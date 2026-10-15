@@ -19,6 +19,16 @@ void main() {
 
   group('EntryBuffer', () {
     group('typing digits', () {
+      test('CA-1236: a digit past 19,999,999.99 is refused as Too large', () {
+        const tooLarge = EntryRefused(EntryRefusal.tooLarge);
+        final edge = type('19999999');
+        expect(edge.typeDigit('9'), tooLarge);
+        expect(type('.99', edge).text, '19999999.99');
+        expect(type('.99', edge).typeDigit('1'), tooLarge);
+        expect(type('2000000').typeDigit('0'), tooLarge);
+        expect(type('1999999').typeDigit('9'), isA<EntryChanged>());
+      });
+
       test('fills the open number and echoes it', () {
         final buffer = type('22');
         expect(buffer, const EntryBuffer([Token(digits: '22')]));
@@ -794,10 +804,10 @@ void main() {
         });
 
         test('past 2⁵³ seconds the fields are padded and left as typed', () {
-          expect(
-            typeAngle('150119987579015:4:7').sealed.text,
-            '150119987579015°04\'07"',
-          );
+          const typed = EntryBuffer([
+            Token(digits: '150119987579015', minutes: '4', seconds: '7'),
+          ]);
+          expect(typed.sealed.text, '150119987579015°04\'07"');
         });
 
         test('R2 (review of 3 Dec, F5): ⌫ out of empty seconds leaves the '
@@ -846,14 +856,8 @@ void main() {
       });
 
       test('the degrees are never touched by the seal, however large', () {
-        expect(
-          typeAngle('150119987579015:32:').text,
-          '150119987579015°32\'00"',
-        );
-        expect(
-          typeAngle('150119987579015:4:7').sealed.text,
-          '150119987579015°04\'07"',
-        );
+        expect(typeAngle('19999999:32:').text, '19999999°32\'00"');
+        expect(typeAngle('19999999:4:7').sealed.text, '19999999°04\'07"');
       });
 
       test('one angle spells the same whether typed or computed (S113)', () {
@@ -905,7 +909,9 @@ void main() {
       });
 
       test('segments past 2⁵³ minutes are left as typed', () {
-        final huge = typeAngle('99999999999999999:5:');
+        const huge = EntryBuffer([
+          Token(digits: '99999999999999999', minutes: '5', seconds: ''),
+        ]);
         expect(huge.text, '99999999999999999°05\'00"');
         expect(typeAngle('9', huge).text, '99999999999999999°05\'9"');
       });

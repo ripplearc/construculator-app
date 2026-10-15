@@ -1,4 +1,5 @@
 import 'package:construculator/libraries/calculator_engine/models/dimension.dart';
+import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:equatable/equatable.dart';
@@ -119,6 +120,11 @@ enum EntryRefusal {
   /// following what the user typed). The part belongs to the compound, so
   /// it never starts a value of its own.
   compoundPartNeedsItsUnit,
+
+  /// A digit that would push the number being typed above
+  /// [Quantity.largestShown] ("Too large": "A number cannot be above
+  /// 19,999,999.99. Press ⌫ to change a number, or C to start again.").
+  tooLarge,
 }
 
 /// What a key did to the buffer.
@@ -439,9 +445,11 @@ class EntryBuffer extends Equatable {
       }
       return _promoted(last, closingMinutes: true);
     }
-    return _replaceLast(
-      last.copyWith(digits: '${last.digits}$digit', typedAs: () => null),
-    );
+    final digits = '${last.digits}$digit';
+    if (double.parse(digits) > Quantity.largestShown) {
+      return const EntryRefused(EntryRefusal.tooLarge);
+    }
+    return _replaceLast(last.copyWith(digits: digits, typedAs: () => null));
   }
 
   /// The D:M:S key (Section 3.5): closes the segment being typed and opens

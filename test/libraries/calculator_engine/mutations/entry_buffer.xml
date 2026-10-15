@@ -204,6 +204,13 @@
             <mutation text="(tokens.last.denominator?.isNotEmpty ?? false);"/>
             <mutation text="tokens.last.typedAs == null;"/>
         </regex>
+
+        <!-- RULE CA-1236: a typed number passes 19,999,999.99, or stops at
+             it -->
+        <regex pattern="if \(double\.parse\(digits\) &gt; Quantity\.largestShown\) \{" dotAll="true" id="entry_buffer.type_digit.too_large">
+            <mutation text="if (double.parse(digits) &gt;= Quantity.largestShown) {"/>
+            <mutation text="if (false) {"/>
+        </regex>
     </rules>
 
     <commands>
