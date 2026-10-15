@@ -310,8 +310,8 @@ void main() {
     test('a percent step that fails shows its own error, never a dimension '
         'error from the bare number (N3)', () {
       for (final keys in [
-        '5 ft + 9 9 9 9 9 9 9 9 9 9 9 % + 9 9 9 9 9 9 9 9 9 9 9 %',
-        '5 ft × 9 9 9 9 9 9 9 9 9 9 9 + 9 9 9 9 9 9 9 9 9 9 9 %',
+        '5 ft + 1 9 9 9 9 9 9 9 % + 1 9 9 9 9 9 9 9 %',
+        '5 ft × 1 9 9 9 9 9 + 1 9 9 9 9 9 9 9 %',
         '1 9 9 9 9 9 9 9 ft × 1 0 0 0 + 1 9 9 9 9 9 9 9 %',
       ]) {
         expect(

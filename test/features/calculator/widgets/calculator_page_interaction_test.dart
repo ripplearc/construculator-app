@@ -941,7 +941,7 @@ void main() {
 
     await press(tester, 'calc_key_clearAll');
     await typeVolume(const [
-      'nine',
+      'one',
       'nine',
       'nine',
       'nine',

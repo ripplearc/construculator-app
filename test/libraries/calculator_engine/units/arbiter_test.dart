@@ -586,11 +586,11 @@ void main() {
         expect(offers, ['Weight: 4.05 ton']);
       });
 
-      test('no material is offered above 19,999,999.99 ton: 99999999yd³ has '
+      test('no material is offered above 19,999,999.99 ton: 19999999yd³ has '
           'no Weight, and of 9999999yd³ only the concrete is left out, so '
           'gravel is proposed first (Section 5, "Too large")', () {
         expect(
-          row(arbiter.arbitrate(pressed('9 9 9 9 9 9 9 9 yd yd yd'), stores)),
+          row(arbiter.arbitrate(pressed('1 9 9 9 9 9 9 9 yd yd yd'), stores)),
           isNot(contains(startsWith('Weight'))),
         );
 
