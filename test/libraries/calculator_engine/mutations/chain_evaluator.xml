@@ -199,6 +199,13 @@
         <regex pattern="final left = chain\.sublist\(0, failsAt - 1\);" dotAll="true" id="tape.edit_failed.worked_from_takes_the_value">
             <mutation text="final left = chain.sublist(0, failsAt);"/>
         </regex>
+
+        <!-- RULE CA-1236: an answer above 19,999,999.99 is offered, or fails
+             as the wrong error -->
+        <regex pattern="ArithmeticValue\(value: final next\) when formatter\.isTooLarge\(next\) =&gt;\s*const ArithmeticFailed\(CalculationError\.outOfRange\)," dotAll="true" id="chain_evaluator.fold.too_large">
+            <mutation text="ArithmeticValue(value: final next) when false =&gt; const ArithmeticFailed(CalculationError.outOfRange),"/>
+            <mutation text="ArithmeticValue(value: final next) when formatter.isTooLarge(next) =&gt; const ArithmeticFailed(CalculationError.dimensionError),"/>
+        </regex>
     </rules>
 
     <commands>

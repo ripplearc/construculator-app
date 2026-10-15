@@ -86,7 +86,7 @@ void main() {
     test('a volume whose weights pass 19,999,999.99 ton offers no weight, '
         'while its cost is shortened (Section 5, "Too large")', () {
       final state = CalculatorState(
-        tape: pressed('9 9 9 9 9 9 9 9 yd yd yd'),
+        tape: pressed('1 9 9 9 9 9 9 9 yd yd yd'),
         stores: const TradeStores(
           densities: densities,
           rates: [CostRate(unit: RateUnit.cubicYard, dollars: 150)],
@@ -95,7 +95,7 @@ void main() {
 
       expect(
         [for (final s in state.suggestions) (s.key, s.text)],
-        [('Cost', '\$15.0B')],
+        [('Cost', '\$3.0B')],
       );
       expect(
         [

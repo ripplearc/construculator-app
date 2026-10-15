@@ -47,6 +47,14 @@ import 'package:equatable/equatable.dart';
 /// spellings, -38.5° and -38°30'00", the sign every other quantity takes,
 /// and a value that rounds to zero reads 0°00'00", never -0°00'00".
 ///
+/// A real value smaller than the rounding is written in words, never as
+/// zero, because a zero says two lengths match when they do not (owner
+/// decision of 4 October 2026): 5ft 1/64in − 5ft reads "Under 1/16in" at the
+/// 1/16 resolution, 5ft − 5ft 1/64in "Short by under 1/16in", and 1/8in ×
+/// 1/8in "Under 0.01ft²". The step is the smallest one the value's unit and
+/// setting show, so lengths, areas and volumes in every unit read alike; a
+/// true zero still reads 0ft 0in, and the exact value stays stored.
+///
 /// The formatter is a value over its preferences: a bloc keeps one per
 /// preference state and two formatters with equal preferences render every
 /// quantity alike.
@@ -78,6 +86,14 @@ class QuantityFormatter extends Equatable {
 
   /// Seconds of arc in one minute.
   static const int secondsPerMinute = 60;
+
+  /// The words before the smallest step a real value smaller than the
+  /// rounding reads as: "Under 1/16in".
+  static const String under = 'Under';
+
+  /// The words before the smallest step a real negative value smaller than
+  /// the rounding reads as: "Short by under 1/16in".
+  static const String shortByUnder = 'Short by under';
 
   /// The settings this formatter renders by.
   final CalculatorPreferences preferences;
@@ -169,6 +185,49 @@ class QuantityFormatter extends Equatable {
   Rational _decimalStep(Unit unit, int decimals) =>
       unit.inchesPer / Rational(math.pow(10, decimals).toInt());
 
+  /// Whether [value] shows a number above [Quantity.largestShown] in the unit
+  /// it is written in, so that the chain refuses it as "Too large" (Section
+  /// 5): 9,999,999 × 9,999,999 is, and so is 20,000,000ft, where
+  /// 19,999,999.99ft is not. The unit never changes by itself to make room.
+  ///
+  /// The number decided on is the one this formatter writes, as the
+  /// prototype's `shownMagnitude` reads it: 19,999,999.6mm writes
+  /// 20,000,000mm and is too large, 19,999,999ft 11.95in writes
+  /// 19999999ft 11-15/16in and is not, and 19,999,999.98 + 0.01, a hair
+  /// above the limit in binary, writes 19,999,999.99. A value of
+  /// 20,000,000 or more in its unit is too large before it is written, and
+  /// so is one that is not a number.
+  ///
+  /// A sum of money is never too large: above [moneyLimit] it takes the short
+  /// form instead, "\$24.6M" (decision tree row 473).
+  bool isTooLarge(Quantity value) {
+    if (!(_amountShown(value).abs() < _firstWholeNumberPastTheLimit)) {
+      return true;
+    }
+    return _leadingNumber(format(value)) > Quantity.largestShown;
+  }
+
+  static const double _firstWholeNumberPastTheLimit = 20000000;
+
+  static final RegExp _shownNumber = RegExp(r'^[−-]?([\d,]+(?:\.\d+)?)');
+
+  static double _leadingNumber(String text) {
+    final digits = _shownNumber.firstMatch(text)?.group(1);
+    if (digits == null) return 0;
+    return double.parse(digits.replaceAll(',', ''));
+  }
+
+  double _amountShown(Quantity value) => switch (value) {
+    Length(unit: Unit.footInch) => value.amountIn(Unit.foot),
+    Length() => value.amountIn(value.unit),
+    Area() => _areaInUnit(value),
+    Volume() => _volumeInUnit(value),
+    Weight() => _weightInUnit(value),
+    Angle() => value.degrees,
+    Scalar() => value.value,
+    Money() => 0,
+  };
+
   /// A stored size (a sheet, a masonry piece, a footing cross-section) the
   /// way the trade quotes it: inches under Imperial (48 × 96) and whole
   /// millimetres under Metric (1200 × 2400), never grouped.
@@ -229,33 +288,41 @@ class QuantityFormatter extends Equatable {
   String _length(Length value, bool group, int typed) => switch (value.unit) {
     Unit.inch => _wholeInchesAndFraction(value.inches, group),
     Unit.footInch => _feetAndInches(value.inches),
-    _ => '${_decimalLengthNumber(value, group, typed)}${value.unit.suffix}',
+    _ => _decimalLength(value, group, typed),
   };
+
+  String _decimalLength(Length value, bool group, int typed) => _numberOrUnder(
+    _decimalLengthNumber(value, group, typed),
+    value.amountIn(value.unit),
+    _lengthRules(value.unit).decimals,
+    value.unit.suffix,
+  );
 
   String _decimalLengthNumber(Length value, bool group, [int typed = 0]) =>
       _numbers.write(
         value.amountIn(value.unit),
-        switch (value.unit) {
-          Unit.metre => DecimalRules(
-            decimals: preferences.metreDisplay.decimals,
-          ),
-          Unit.millimetre => DecimalRules.millimetres,
-          _ => DecimalRules.length,
-        },
+        _lengthRules(value.unit),
         typedDecimals: typed,
         groupThousands: group,
       );
 
+  DecimalRules _lengthRules(Unit unit) => switch (unit) {
+    Unit.metre => DecimalRules(decimals: preferences.metreDisplay.decimals),
+    Unit.millimetre => DecimalRules.millimetres,
+    _ => DecimalRules.length,
+  };
+
   String _wholeInchesAndFraction(Rational inches, bool group) {
     final negative = inches.numerator < 0;
     final (:whole, :fraction) = _inchParts(negative ? -inches : inches);
+    if (whole == 0 && fraction.text.isEmpty && inches.numerator != 0) {
+      return _underOneStep(negative: negative);
+    }
     final text = whole == 0 && fraction.text.isNotEmpty
         ? '${fraction.text.substring(1)}${Unit.inch.suffix}'
         : '${_wholeNumber(whole.toDouble(), group)}'
               '${fraction.text}${Unit.inch.suffix}';
-    return negative && (whole != 0 || fraction.text.isNotEmpty)
-        ? '-$text'
-        : text;
+    return negative ? '-$text' : text;
   }
 
   ({int whole, _InchFraction fraction}) _inchParts(Rational magnitude) {
@@ -276,11 +343,33 @@ class QuantityFormatter extends Equatable {
       feet += 1;
       wholeInches = 0;
     }
+    if (feet == 0 &&
+        wholeInches == 0 &&
+        fraction.text.isEmpty &&
+        magnitude.numerator != 0) {
+      return _underOneStep(negative: negative);
+    }
     final text = '${feet}ft $wholeInches${fraction.text}in';
-    return negative &&
-            (feet != 0 || wholeInches != 0 || fraction.text.isNotEmpty)
-        ? '-$text'
-        : text;
+    return negative ? '-$text' : text;
+  }
+
+  String _underOneStep({required bool negative}) => _under(
+    '1/${preferences.fractionResolution.denominator}${Unit.inch.suffix}',
+    negative: negative,
+  );
+
+  String _under(String step, {required bool negative}) =>
+      '${negative ? shortByUnder : under} $step';
+
+  String _numberOrUnder(
+    String number,
+    double amount,
+    int decimals,
+    String suffix,
+  ) {
+    if (number != '0' || amount == 0) return '$number$suffix';
+    final step = decimals == 0 ? '1' : '0.${'0' * (decimals - 1)}1';
+    return _under('$step$suffix', negative: amount < 0);
   }
 
   _InchFraction _fractionOfInch(Rational remainderInches) {
@@ -391,45 +480,50 @@ class QuantityFormatter extends Equatable {
     ];
   }
 
-  String _area(Area value, bool group, int typed) => switch (value.unit) {
-    Unit.acre => '${_areaNumber(value, group, typed)}${Unit.acre.suffix}',
-    final unit => '${_areaNumber(value, group, typed)}${unit.suffix}²',
-  };
+  String _area(Area value, bool group, int typed) => _numberOrUnder(
+    _areaNumber(value, group, typed),
+    _areaInUnit(value),
+    _areaRules(value.unit).decimals,
+    value.unit == Unit.acre ? Unit.acre.suffix : '${value.unit.suffix}²',
+  );
 
-  String _areaNumber(Area value, bool group, [int typed = 0]) {
-    final (amount, rules) = switch (value.unit) {
-      Unit.acre => (
-        value.squareFeet / Area.squareFeetPerAcre,
-        DecimalRules.acres,
-      ),
-      final unit => (
-        value.squareTicks / unit.ticksPerUnit / unit.ticksPerUnit,
-        DecimalRules.area,
-      ),
-    };
-    return _numbers.write(
-      amount,
-      rules,
-      typedDecimals: typed,
-      groupThousands: group,
-    );
+  String _areaNumber(Area value, bool group, [int typed = 0]) => _numbers.write(
+    _areaInUnit(value),
+    _areaRules(value.unit),
+    typedDecimals: typed,
+    groupThousands: group,
+  );
+
+  DecimalRules _areaRules(Unit unit) =>
+      unit == Unit.acre ? DecimalRules.acres : DecimalRules.area;
+
+  double _areaInUnit(Area value) {
+    if (value.unit == Unit.acre) {
+      return value.squareFeet / Area.squareFeetPerAcre;
+    }
+    final ticksPerUnit = value.unit.ticksPerUnit;
+    return value.squareTicks / ticksPerUnit / ticksPerUnit;
   }
 
-  String _volume(Volume value, bool group, int typed) => switch (value.unit) {
-    Unit.boardFoot =>
-      '${_volumeNumber(value, group, typed)}${Unit.boardFoot.suffix}',
-    final unit => '${_volumeNumber(value, group, typed)}${unit.suffix}³',
-  };
+  String _volume(Volume value, bool group, int typed) => _numberOrUnder(
+    _volumeNumber(value, group, typed),
+    _volumeInUnit(value),
+    DecimalRules.volume.decimals,
+    value.unit == Unit.boardFoot
+        ? Unit.boardFoot.suffix
+        : '${value.unit.suffix}³',
+  );
 
   String _volumeNumber(Volume value, bool group, [int typed = 0]) =>
       _numbers.write(
-        value.unit == Unit.boardFoot ? value.boardFeet : _cubicUnits(value),
+        _volumeInUnit(value),
         DecimalRules.volume,
         typedDecimals: typed,
         groupThousands: group,
       );
 
-  double _cubicUnits(Volume value) {
+  double _volumeInUnit(Volume value) {
+    if (value.unit == Unit.boardFoot) return value.boardFeet;
     final feetPerUnit = Length.ticksPerFoot / value.unit.ticksPerUnit;
     return value.cubicFeet * feetPerUnit * feetPerUnit * feetPerUnit;
   }
@@ -441,24 +535,15 @@ class QuantityFormatter extends Equatable {
 
   String _weightNumber(Weight value, bool group, [int typed = 0]) =>
       _numbers.write(
-        _amountInItsUnit(value),
+        _weightInUnit(value),
         DecimalRules.weight,
         typedDecimals: typed,
         groupThousands: group,
       );
 
-  double _amountInItsUnit(Weight value) =>
+  double _weightInUnit(Weight value) =>
       value.hundredthsOfPound /
       value.unit.hundredthsOfPoundPer(poundsPerTon: preferences.poundsPerTon);
-
-  /// Whether [value], rounded as it is written, is above 19,999,999.99
-  /// ([moneyLimit]) in its own unit, so that a weight that heavy is not
-  /// offered, and an edit that takes an accepted Weight above the limit
-  /// removes it (Section 5, "Too large"; decision tree row 682): the ton is
-  /// the largest weight unit, so such a weight has no larger unit to move
-  /// to.
-  bool isTooLarge(Weight value) =>
-      _shown(_amountInItsUnit(value).abs(), DecimalRules.weight) > moneyLimit;
 
   String _money(Money value, bool group) {
     // Money has two decimals always, "$196,800.00" (decision tree row 590),
