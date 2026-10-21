@@ -209,6 +209,14 @@
         <regex pattern="Money\(\) =&gt; quantity\.cents," dotAll="true" id="chain_arithmetic.money.magnitude">
             <mutation text="Money() =&gt; 0,"/>
         </regex>
+
+        <!-- RULE CA-1236 (R2): a difference that is zero within the float
+             noise of its operands is kept as a residue, or the noise band
+             is so wide that a real small difference is lost -->
+        <regex pattern="value\.abs\(\) &lt;= of \* _floatNoise \? 0 : value;" dotAll="true" id="chain_arithmetic.zero_within_noise">
+            <mutation text="value;"/>
+            <mutation text="value.abs() &lt;= of * 1e-6 ? 0 : value;"/>
+        </regex>
     </rules>
 
     <commands>
