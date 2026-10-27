@@ -43,6 +43,15 @@ enum CalculationError {
   /// 5), a length beyond [ChainArithmetic.maxTicks], or a number that
   /// overflowed to infinity.
   outOfRange,
+
+  /// A real length too small to keep: its exact fraction outgrew a
+  /// [Rational] and, in double math, it is below the 1/512 of a tick a
+  /// computed length holds (1in ÷ 9999999 three times), or it was scaled by
+  /// a number with no finite decimal spelling and rounds to no whole tick
+  /// (1in × 1e-7), so it is refused as "Too small" rather than kept as a
+  /// zero that would say two lengths match when they do not (Section 6,
+  /// "Under 1/16in").
+  tooSmall,
 }
 
 /// The exact quantity a conversion re-spelled an entry from, with the entry
