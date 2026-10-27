@@ -37,10 +37,10 @@
         </regex>
 
         <!-- RULE: a quotient length is rounded to a whole tick -->
-        <regex pattern="_ensureWithinTicks\(ticks\);\s*return Length\.computed\(\s*ticks,\s*unit: unit,\s*cameThroughDoubleMath: cameThroughDoubleMath,\s*\);" dotAll="true" id="chain_arithmetic.kept_length.whole_tick">
+        <regex pattern="_ensureWithinTicks\(ticks\);\s*if \(ticks != 0 &amp;&amp; \(ticks \* Length\.partsPerTick\)\.round\(\) == 0\) \{\s*throw const _TooSmall\(\);\s*\}\s*return Length\.computed\(\s*ticks,\s*unit: unit,\s*cameThroughDoubleMath: cameThroughDoubleMath,\s*\);" dotAll="true" id="chain_arithmetic.kept_length.whole_tick">
             <mutation text="return Length(ticks.round(), unit: unit);"/>
-            <mutation text="return Length.computed(ticks, unit: unit, cameThroughDoubleMath: cameThroughDoubleMath);"/>
-            <mutation text="_ensureWithinTicks(ticks); return Length.computed(ticks, unit: unit);"/>
+            <mutation text="if (ticks != 0 &amp;&amp; (ticks * Length.partsPerTick).round() == 0) { throw const _TooSmall(); } return Length.computed(ticks, unit: unit, cameThroughDoubleMath: cameThroughDoubleMath);"/>
+            <mutation text="_ensureWithinTicks(ticks); if (ticks != 0 &amp;&amp; (ticks * Length.partsPerTick).round() == 0) { throw const _TooSmall(); } return Length.computed(ticks, unit: unit);"/>
         </regex>
 
         <!-- RULE 4: volume ÷ area is no longer a length -->
@@ -266,8 +266,8 @@
         <regex pattern="unit: unit,\s*exactSquareInches: exactSquareInches,\s*\);" dotAll="true" id="chain_arithmetic.b15.area_of_loses_exact">
             <mutation text="unit: unit);"/>
         </regex>
-        <regex pattern="if \(exact != null\) \{\s*return _exactLength\(" dotAll="true" id="chain_arithmetic.b15.kept_ignores_exact">
-            <mutation text="if (false) { return _exactLength("/>
+        <regex pattern="if \(exact\(\) case final inches\?\) \{" dotAll="true" id="chain_arithmetic.b15.kept_ignores_exact">
+            <mutation text="if (null case final inches?) {"/>
         </regex>
 
         <!-- RULE: a number that came through double math scales a length by
@@ -292,19 +292,19 @@
         <regex pattern="length\.preciseTicks / divisor\.value,\s*unit,\s*cameThroughDoubleMath: true," dotAll="true" id="chain_arithmetic.mark.divided">
             <mutation text="length.preciseTicks / divisor.value, unit, cameThroughDoubleMath: false,"/>
         </regex>
-        <regex pattern="length\.inches \* exact,\s*unit,\s*cameThroughDoubleMath: length\.cameThroughDoubleMath," dotAll="true" id="chain_arithmetic.mark.scaled_exactly">
-            <mutation text="length.inches * exact, unit, cameThroughDoubleMath: false,"/>
+        <regex pattern="\(\) =&gt; length\.inches \* exact,\s*\(\) =&gt; length\.preciseTicks \* factor\.value,\s*unit,\s*cameThroughDoubleMath: length\.cameThroughDoubleMath," dotAll="true" id="chain_arithmetic.mark.scaled_exactly">
+            <mutation text="() =&gt; length.inches * exact, () =&gt; length.preciseTicks * factor.value, unit, cameThroughDoubleMath: false,"/>
         </regex>
-        <regex pattern="length\.inches / exact,\s*unit,\s*cameThroughDoubleMath: length\.cameThroughDoubleMath," dotAll="true" id="chain_arithmetic.mark.divided_exactly">
-            <mutation text="length.inches / exact, unit, cameThroughDoubleMath: false,"/>
+        <regex pattern="\(\) =&gt; length\.inches / exact,\s*\(\) =&gt; length\.preciseTicks / divisor\.value,\s*unit,\s*cameThroughDoubleMath: length\.cameThroughDoubleMath," dotAll="true" id="chain_arithmetic.mark.divided_exactly">
+            <mutation text="() =&gt; length.inches / exact, () =&gt; length.preciseTicks / divisor.value, unit, cameThroughDoubleMath: false,"/>
         </regex>
         <regex pattern="if \(!left\.cameThroughDoubleMath &amp;&amp; !right\.cameThroughDoubleMath\) \{" dotAll="true" id="chain_arithmetic.mark.band_skipped">
             <mutation text="if (true) {"/>
             <mutation text="if (false) {"/>
             <mutation text="if (!left.cameThroughDoubleMath || !right.cameThroughDoubleMath) {"/>
         </regex>
-        <regex pattern="withinFloatNoise \? const Rational\(0\) : inches," dotAll="true" id="chain_arithmetic.mark.band_ignored">
-            <mutation text="inches,"/>
+        <regex pattern="withinFloatNoise \? const Rational\(0\) : inches\(\)," dotAll="true" id="chain_arithmetic.mark.band_ignored">
+            <mutation text="inches(),"/>
         </regex>
         <regex pattern="withinFloatNoise: magnitude\.abs\(\) &lt;= _oneKeptPartOfATick," dotAll="true" id="chain_arithmetic.mark.band_width">
             <mutation text="withinFloatNoise: magnitude.abs() &lt; _oneKeptPartOfATick,"/>
@@ -375,6 +375,33 @@
         </regex>
         <regex pattern="Weight\(\) =&gt; quantity\.exactHundredthsOfPound,\s*Length\(\) \|\| Angle\(\) \|\| Scalar\(\) =&gt; null," dotAll="true" id="chain_arithmetic.exact.weight_ratio_dropped">
             <mutation text="Weight() || Length() || Angle() || Scalar() =&gt; null,"/>
+        </regex>
+
+        <!-- RULE CA-1339a: an exact overflow is refused instead of kept in
+             double math -->
+        <regex pattern="\} on RationalOverflow \{\s*return kept\(\);" dotAll="true" id="chain_arithmetic.overflow.not_kept">
+            <mutation text="} on RationalOverflow { rethrow;"/>
+        </regex>
+
+        <!-- RULE CA-1339b: a length too small to keep is kept as zero, or a
+             true zero is refused as too small -->
+        <regex pattern="if \(ticks != 0 &amp;&amp; \(ticks \* Length\.partsPerTick\)\.round\(\) == 0\) \{" dotAll="true" id="chain_arithmetic.too_small.threshold">
+            <mutation text="if (false) {"/>
+            <mutation text="if ((ticks * Length.partsPerTick).round() == 0) {"/>
+            <mutation text="if (ticks != 0 &amp;&amp; (ticks * Length.partsPerTick).round() == 1) {"/>
+        </regex>
+
+
+        <!-- RULE CA-1339c: the double fallback of a sum, a scaling and a
+             division computes the wrong thing -->
+        <regex pattern="_exactOrKeptLength\(inches, \(\) =&gt; ticks, unit\);" dotAll="true" id="chain_arithmetic.overflow.sum_fallback">
+            <mutation text="_exactOrKeptLength(inches, () =&gt; 0, unit);"/>
+        </regex>
+        <regex pattern="\(\) =&gt; length\.preciseTicks \* factor\.value,\s*unit,\s*cameThroughDoubleMath: length\.cameThroughDoubleMath," dotAll="true" id="chain_arithmetic.overflow.scale_fallback">
+            <mutation text="() =&gt; length.preciseTicks / factor.value, unit, cameThroughDoubleMath: length.cameThroughDoubleMath,"/>
+        </regex>
+        <regex pattern="\(\) =&gt; length\.preciseTicks / divisor\.value,\s*unit,\s*cameThroughDoubleMath: length\.cameThroughDoubleMath," dotAll="true" id="chain_arithmetic.overflow.divide_fallback">
+            <mutation text="() =&gt; length.preciseTicks * divisor.value, unit, cameThroughDoubleMath: length.cameThroughDoubleMath,"/>
         </regex>
     </rules>
 
