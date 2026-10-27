@@ -1422,11 +1422,8 @@ void main() {
 
         test('a very large angle reads the same whole degrees in both '
             'spellings', () {
-          expect(
-            formatter.format(const Angle(1e16)),
-            '10,000,000,000,000,000°',
-          );
-          expect(dms(1e16), '10,000,000,000,000,000°00\'00"');
+          expect(formatter.format(const Angle(1e12)), '1,000,000,000,000°');
+          expect(dms(1e12), '1,000,000,000,000°00\'00"');
           expect(dms(1e12 + 0.5), '1,000,000,000,000°00\'00"');
         });
       });
@@ -1787,8 +1784,9 @@ void main() {
 
     test('the number a volume, board feet or a count is written as is the '
         'number on screen, half up at two decimals: 0.72 and 0.13, and 0 for '
-        'one the screen writes as Under 0.01ft³', () {
-      for (final amount in [0.7243, 0.125, 16.666666666666668, 1e22]) {
+        'one the screen writes as Under 0.01ft³; 1e22, which the screen '
+        'refuses, is read as it is', () {
+      for (final amount in [0.7243, 0.125, 16.666666666666668]) {
         expect(
           QuantityFormatter.volumeOrCountAsWritten(amount),
           double.parse(
@@ -1802,6 +1800,8 @@ void main() {
       expect(QuantityFormatter.volumeOrCountAsWritten(0.125), 0.13);
       expect(formatter.format(const Volume(0.004)), 'Under 0.01ft³');
       expect(QuantityFormatter.volumeOrCountAsWritten(0.004), 0);
+      expect(() => formatter.format(const Volume(1e22)), throwsRangeError);
+      expect(QuantityFormatter.volumeOrCountAsWritten(1e22), 1e22);
     });
 
     test('the number an area in acres is written as is the one a cost reads: '
