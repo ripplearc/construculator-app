@@ -63,6 +63,14 @@ import 'package:equatable/equatable.dart';
 /// millimetre reads "Under 1mm" (10m × 1 − 9.9999999m). A true zero still
 /// reads 0ft 0in, 0lbs or 0in/12in, and the exact value stays stored.
 ///
+/// A number the formatter cannot write is refused, never written off: NaN,
+/// an infinity, or a value that reaches [largestExactInteger], from which a
+/// double no longer tells two whole numbers apart. Every writing path throws
+/// a [RangeError] carrying [tooLargeToDisplay] for one, but for a sum of
+/// money, whose short form writes one of any size. The chain never reaches
+/// it, because [isTooLarge] refuses such an answer first, so the error marks
+/// a caller that skipped the gate.
+///
 /// The formatter is a value over its preferences: a bloc keeps one per
 /// preference state and two formatters with equal preferences render every
 /// quantity alike.
@@ -105,10 +113,22 @@ class QuantityFormatter extends Equatable {
   /// \$0.00 and never "-<\$0.01" (decision tree row 678).
   static const String belowZero = 'Below zero';
 
+  /// The first whole number a double no longer holds exactly, 2⁵³. A number
+  /// that reaches it is refused rather than written; [Length.maxTicks] is the
+  /// same bound on a length's ticks.
+  static const double largestExactInteger = 9007199254740992;
+
+  /// The message of the [RangeError] a value the formatter cannot write
+  /// carries: NaN, an infinity, or a number at or above
+  /// [largestExactInteger].
+  static const String tooLargeToDisplay = 'too large to display';
+
   /// The settings this formatter renders by.
   final CalculatorPreferences preferences;
 
-  static const DecimalNumberFormatter _numbers = DecimalNumberFormatter();
+  static const DecimalNumberFormatter _numbers = _GuardedNumberFormatter();
+
+  static const DecimalNumberFormatter _sums = DecimalNumberFormatter();
 
   const QuantityFormatter({this.preferences = CalculatorPreferences.defaults});
 
@@ -234,7 +254,10 @@ class QuantityFormatter extends Equatable {
   /// 19999999ft 11-15/16in and is not, and 19,999,999.98 + 0.01, a hair
   /// above the limit in binary, writes 19,999,999.99. A value of
   /// 20,000,000 or more in its unit is too large before it is written, and
-  /// so is one that is not a number.
+  /// so is one that is not a number. A value whose written number is past
+  /// [largestExactInteger] though the value itself is not, a pitch a hair
+  /// under 90° whose rise in 12in or grade is, is too large by the same
+  /// token: the refusal the writing path raises answers true here.
   ///
   /// A sum of money is never too large: above [moneyLimit] it takes the short
   /// form instead, "\$24.6M" (decision tree row 473).
@@ -242,7 +265,11 @@ class QuantityFormatter extends Equatable {
     if (!(_amountShown(value).abs() < _firstWholeNumberPastTheLimit)) {
       return true;
     }
-    return _leadingNumber(format(value)) > Quantity.largestShown;
+    try {
+      return _leadingNumber(format(value)) > Quantity.largestShown;
+    } on RangeError {
+      return true;
+    }
   }
 
   static const double _firstWholeNumberPastTheLimit = 20000000;
@@ -653,14 +680,14 @@ class QuantityFormatter extends Equatable {
       _shown(amount, DecimalRules.acres);
 
   static double _shown(double value, DecimalRules rules) =>
-      double.parse(_numbers.write(value, rules));
+      double.parse(_sums.write(value, rules));
 
   String _dollars(
     double dollars,
     bool group, [
     DecimalRules rules = DecimalRules.money,
   ]) {
-    final text = _numbers.write(dollars, rules, groupThousands: group);
+    final text = _sums.write(dollars, rules, groupThousands: group);
     return text.startsWith('-') ? '-\$${text.substring(1)}' : '\$$text';
   }
 
@@ -706,7 +733,8 @@ class QuantityFormatter extends Equatable {
   double _rise(Angle value) => math.tan(value.degrees * math.pi / 180);
 
   String _riseInInches(double inches, bool group) {
-    final ticks = inches.abs() * Length.ticksPerInch;
+    final ticks =
+        _GuardedNumberFormatter.writable(inches.abs()) * Length.ticksPerInch;
     var whole = ticks ~/ Length.ticksPerInch;
     final fraction = _fractionOfInch(
       Length.computed(ticks % Length.ticksPerInch, unit: Unit.inch).inches,
@@ -744,13 +772,13 @@ class QuantityFormatter extends Equatable {
     bool group, {
     int secondsDecimals = 0,
   }) {
-    // The seconds stay a double: an int would clamp at 2^63 and show a
-    // different angle from the degrees spelling (CA-1201 owns 2^53). They
-    // are counted in units of the last decimal, so that a rounding that
-    // reaches 60 carries into the minutes.
+    // The seconds are counted in units of the last decimal, so that a
+    // rounding that reaches 60 carries into the minutes.
     final scale = math.pow(10, secondsDecimals).toDouble();
     final cleanUnits = DecimalNumberFormatter.clean(
-      degrees.abs() * secondsPerDegree * scale,
+      _GuardedNumberFormatter.writable(
+        degrees.abs() * secondsPerDegree * scale,
+      ),
     );
     final totalUnits = (cleanUnits + 0.5).floorToDouble();
     final unitsPerDegree = secondsPerDegree * scale;
@@ -779,6 +807,37 @@ class QuantityFormatter extends Equatable {
 
   @override
   List<Object?> get props => [preferences];
+}
+
+class _GuardedNumberFormatter extends DecimalNumberFormatter {
+  const _GuardedNumberFormatter();
+
+  static double writable(double value) {
+    if (_isNaNOrPastTheLastExactInteger(value)) {
+      throw RangeError.value(
+        value,
+        'value',
+        QuantityFormatter.tooLargeToDisplay,
+      );
+    }
+    return value;
+  }
+
+  static bool _isNaNOrPastTheLastExactInteger(double value) =>
+      !(value.abs() < QuantityFormatter.largestExactInteger);
+
+  @override
+  String write(
+    double value,
+    DecimalRules rules, {
+    int typedDecimals = 0,
+    bool groupThousands = false,
+  }) => super.write(
+    writable(value),
+    rules,
+    typedDecimals: typedDecimals,
+    groupThousands: groupThousands,
+  );
 }
 
 typedef _InchFraction = ({
