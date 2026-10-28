@@ -314,6 +314,13 @@
             <mutation text="cubicFeet, unit: value.unit, exactCubicFeet: exactCubicFeet,"/>
             <mutation text="cubicFeet, unit: unit,"/>
         </regex>
+
+        <!-- RULE CA-1201 (R1): an answer the formatter cannot write is
+             offered anyway -->
+        <regex pattern="if \(!formatter\.isTooLarge\(answer\.value\)\) answer," id="deterministic_rules.answers_for.too_large_offered">
+            <mutation text="answer,"/>
+            <mutation text="if (formatter.isTooLarge(answer.value)) answer,"/>
+        </regex>
     </rules>
 
     <commands>
