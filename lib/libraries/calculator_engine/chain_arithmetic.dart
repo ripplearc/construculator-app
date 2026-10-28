@@ -644,7 +644,7 @@ class ChainArithmetic extends Equatable {
 
   Length _keptLength(double ticks, Unit unit) {
     _ensureWithinTicks(ticks);
-    if (ticks != 0 && (ticks * Length.partsPerTick).round() == 0) {
+    if (ticks != 0 && (ticks * Length.partsPerTick).abs() < 1) {
       throw const _TooSmall();
     }
     return Length.computed(ticks, unit: unit);
