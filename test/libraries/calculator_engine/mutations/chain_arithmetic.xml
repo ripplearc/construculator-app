@@ -492,7 +492,7 @@
 
         <!-- RULE CA-1339b: a length too small to keep is kept as zero, or a
              true zero is refused as too small -->
-        <regex pattern="if \(ticks != 0 &amp;&amp; \(ticks \* Length\.partsPerTick\)\.round\(\) == 0\) \{" dotAll="true" id="chain_arithmetic.too_small.threshold">
+        <regex pattern="if \(ticks != 0 &amp;&amp; \(ticks \* Length\.partsPerTick\)\.abs\(\) &lt; 1\) \{" dotAll="true" id="chain_arithmetic.too_small.threshold">
             <mutation text="if (false) {"/>
         </regex>
     </rules>
