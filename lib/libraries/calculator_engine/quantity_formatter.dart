@@ -67,9 +67,11 @@ import 'package:equatable/equatable.dart';
 /// an infinity, or a value that reaches [largestExactInteger], from which a
 /// double no longer tells two whole numbers apart. Every writing path throws
 /// a [RangeError] carrying [tooLargeToDisplay] for one, but for a sum of
-/// money, whose short form writes one of any size. The chain never reaches
-/// it, because [isTooLarge] refuses such an answer first, so the error marks
-/// a caller that skipped the gate.
+/// money, whose short form writes one of any size. Every place that makes an
+/// answer asks [isTooLarge] first and shows "Too large" instead — the chain
+/// ([ChainEvaluator]), a trig key ([Tape.pressTrigKey]) and the rules'
+/// answers ([DeterministicRules.answersFor]) — so the error marks a caller
+/// that skipped the gate.
 ///
 /// The formatter is a value over its preferences: a bloc keeps one per
 /// preference state and two formatters with equal preferences render every
