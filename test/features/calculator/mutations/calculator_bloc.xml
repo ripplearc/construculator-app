@@ -87,8 +87,8 @@
         </regex>
 
         <!-- RULE 6: the close is left out of the state's equality -->
-        <regex pattern="refusal,\s*closesCalculator,\s*settingSaveFailure,\s*\];" dotAll="true" id="calculator_state.props.drop_close">
-            <mutation text="refusal, settingSaveFailure, ];"/>
+        <regex pattern="refusal,\s*closesCalculator,\s*openSettingSheet," dotAll="true" id="calculator_state.props.drop_close">
+            <mutation text="refusal, openSettingSheet,"/>
         </regex>
 
         <!-- RULE 7: no chip is ever inert -->
