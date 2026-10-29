@@ -479,6 +479,63 @@ void main() {
       },
     );
 
+    testWidgets(
+      'a setting sheet\'s options and Update meet the tap target and label '
+      'guidelines in both themes',
+      (tester) async {
+        await setupA11yTest(tester);
+        for (final theme in kA11yTestThemes) {
+          await tester.pumpWidget(makeTestableWidget(theme: theme));
+          BlocProvider.of<CalculatorBloc>(
+            tester.element(find.byType(CoreKeyboard)),
+          ).add(
+            const CalculatorSettingSheetOpened(
+              CalculatorSetting.fractionResolution,
+            ),
+          );
+          await tester.pump();
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+
+          // Tap target size is disabled as in the close-button test (the
+          // guideline reads the whole page, where CoreUI's close button sits
+          // below 48dp), so Update and an option row are measured below.
+          // Text contrast is not checked over the open sheet: the guideline
+          // samples the sheet's text at the page behind it (a 1.05 ratio),
+          // the sampling CA-1377 takes up; CorePreferenceOptionSheet's own
+          // a11y tests in CoreUI cover its contrast.
+          await expectMeetsTapTargetAndLabelGuidelines(
+            tester,
+            find.byKey(CalculatorPage.settingUpdateKey),
+            checkTapTargetSize: false,
+            checkTextContrast: false,
+          );
+          await expectMeetsTapTargetAndLabelGuidelines(
+            tester,
+            find.byKey(CalculatorPage.settingOptionKey('half')),
+            checkTapTargetSize: false,
+            checkTextContrast: false,
+          );
+          expect(
+            tester.getSize(find.byKey(CalculatorPage.settingUpdateKey)).height,
+            greaterThanOrEqualTo(48),
+          );
+          expect(
+            tester
+                .getSize(find.byKey(CalculatorPage.settingOptionKey('half')))
+                .height,
+            greaterThanOrEqualTo(48),
+          );
+
+          await tester.tap(
+            find.bySemanticsLabel(AppLocalizationsEn().calculatorSettingBack),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+        }
+      },
+    );
+
     testWidgets('an abbreviated key is read by its full name', (tester) async {
       final l10n = AppLocalizationsEn();
       await tester.pumpWidget(makeTestableWidget());
