@@ -10,13 +10,13 @@
 
     <rules>
         <!-- RULE 1: the page never leaves -->
-        <regex pattern="current\.closesCalculator &amp;&amp; !previous\.closesCalculator," dotAll="true" id="calculator_page.close.never_pops">
-            <mutation text="false,"/>
+        <regex pattern="\(current\.closesCalculator &amp;&amp; !previous\.closesCalculator\)" dotAll="true" id="calculator_page.close.never_pops">
+            <mutation text="(false)"/>
         </regex>
 
         <!-- RULE 2: every later state pops the page again -->
-        <regex pattern="current\.closesCalculator &amp;&amp; !previous\.closesCalculator," dotAll="true" id="calculator_page.close.pops_again">
-            <mutation text="current.closesCalculator,"/>
+        <regex pattern="\(current\.closesCalculator &amp;&amp; !previous\.closesCalculator\)" dotAll="true" id="calculator_page.close.pops_again">
+            <mutation text="(current.closesCalculator)"/>
         </regex>
 
         <!-- RULE 3 (T1b F1): a new group map keeps the old ordered list -->

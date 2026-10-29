@@ -17,9 +17,10 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// and returns to Home (UX Design Doc Section 1.1).
 ///
 /// The settings (W1, CA-1103) show here as the System of units pill on the
-/// empty tape row (1.1): it sits beside the display, in one row with the
+/// empty tape row (1.1) — beside the display, in one row with the
 /// placeholder text, so the text wraps before it at any width and text
-/// size, and hides as soon as anything is typed.
+/// size, hidden as soon as anything is typed — and as a setting sheet the
+/// bloc asks for ([CalculatorState.openSettingSheet]).
 class CalculatorPage extends StatefulWidget {
   /// Pops the page when the bloc says the calculator closes.
   final AppRouter router;
@@ -40,6 +41,13 @@ class CalculatorPage extends StatefulWidget {
 
   /// The key of the panel drawn behind the display and the pill, for tests.
   static const Key displayPanelKey = ValueKey('calc_display_panel');
+
+  /// The key of a setting sheet's option, for tests.
+  static Key settingOptionKey(String optionId) =>
+      ValueKey('calc_setting_option_$optionId');
+
+  /// The key of a setting sheet's Update button, for tests.
+  static const Key settingUpdateKey = ValueKey('calc_setting_update');
 
   @override
   State<CalculatorPage> createState() => _CalculatorPageState();
@@ -97,6 +105,70 @@ class _CalculatorPageState extends State<CalculatorPage> {
                 bottomRight: Radius.circular(CoreSpacing.space7),
               ),
       );
+
+  Future<void> _showSettingSheet(CalculatorSetting setting) async {
+    final l10n = context.l10n;
+    final settings = CalculatorSettingFormatter(l10n);
+    await CoreQuickSheet.show<void>(
+      context: context,
+      // The tick follows a setting synced from another device while the
+      // sheet is open; the sheet keeps a choice already made on it.
+      child: BlocBuilder<CalculatorBloc, CalculatorState>(
+        bloc: _bloc,
+        buildWhen: (previous, current) =>
+            previous.tape.preferences != current.tape.preferences,
+        builder: (context, state) => CorePreferenceOptionSheet(
+          title: settings.title(setting),
+          options: [
+            for (final id in setting.optionIds)
+              CorePreferenceOption(
+                id: id,
+                label: settings.optionLabel(setting, id),
+              ),
+          ],
+          selectedOptionId: setting.selectedOptionId(state.tape.preferences),
+          updateLabel: l10n.calculatorSettingUpdate,
+          backSemanticsLabel: l10n.calculatorSettingBack,
+          onUpdate: (id) => _bloc.add(CalculatorSettingUpdated(setting, id)),
+          optionKeyOf: CalculatorPage.settingOptionKey,
+          updateButtonKey: CalculatorPage.settingUpdateKey,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    _bloc.add(const CalculatorSettingSheetClosed());
+  }
+
+  void _onSettingsChanged(BuildContext context, CalculatorState state) {
+    final l10n = context.l10n;
+    final settings = CalculatorSettingFormatter(l10n);
+    if (state.openSettingSheet case final setting?) {
+      unawaited(_showSettingSheet(setting));
+    }
+    if (state.settingSaved case final setting?) {
+      CoreToast.showSuccess(
+        context,
+        l10n.calculatorSettingUpdatedMessage,
+        l10n.closeButton,
+        title: settings.title(setting),
+      );
+    }
+    if (state.settingSaveFailure != null) {
+      CoreToast.showError(
+        context,
+        l10n.calculatorSettingSaveFailed,
+        l10n.closeButton,
+      );
+    }
+  }
+
+  bool _settingsChanged(CalculatorState previous, CalculatorState current) =>
+      (current.openSettingSheet != null &&
+          previous.openSettingSheet != current.openSettingSheet) ||
+      (current.settingSaved != null &&
+          previous.settingSaved != current.settingSaved) ||
+      (current.settingSaveFailure != null &&
+          previous.settingSaveFailure != current.settingSaveFailure);
 
   Locale? _groupsLocale;
   Map<String, FunctionGroup>? _groupsById;
@@ -287,8 +359,12 @@ class _CalculatorPageState extends State<CalculatorPage> {
         body: SafeArea(
           child: BlocConsumer<CalculatorBloc, CalculatorState>(
             listenWhen: (previous, current) =>
-                current.closesCalculator && !previous.closesCalculator,
-            listener: (_, _) => widget.router.pop(),
+                (current.closesCalculator && !previous.closesCalculator) ||
+                (!current.closesCalculator &&
+                    _settingsChanged(previous, current)),
+            listener: (context, state) => state.closesCalculator
+                ? widget.router.pop()
+                : _onSettingsChanged(context, state),
             builder: (context, state) {
               final bloc = context.read<CalculatorBloc>();
               final dependentKeys = state.dependentKeys;

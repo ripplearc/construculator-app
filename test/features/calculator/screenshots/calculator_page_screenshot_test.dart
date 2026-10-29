@@ -137,6 +137,32 @@ void main() {
       );
     });
 
+    testWidgets('renders a setting sheet over the page', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = ratio;
+      addTearDown(tester.view.reset);
+      await pumpCalculatorPage(tester: tester, theme: theme);
+
+      BlocProvider.of<CalculatorBloc>(
+        tester.element(find.byType(CoreKeyboard)),
+      ).add(
+        const CalculatorSettingSheetOpened(
+          CalculatorSetting.fractionResolution,
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byKey(CalculatorPage.settingUpdateKey), findsOneWidget);
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile(
+          'goldens/calculator_page/${size.width}x${size.height}/calculator_page_setting_sheet$suffix.png',
+        ),
+      );
+    });
+
     testWidgets('renders the "View all" sheet over the page', (tester) async {
       tester.view.physicalSize = sheetSize;
       tester.view.devicePixelRatio = ratio;
