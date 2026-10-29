@@ -11,6 +11,7 @@ import '../../../../scripts/golden/intended.dart';
 import '../../../../scripts/golden/replay.dart';
 import '../../../../scripts/golden/scenario.dart';
 import '../../../../scripts/golden/snapshot.dart';
+import '../../../features/calculator/utils/calculator_test_harness.dart';
 
 /// Drives [CalculatorBloc] with the prototype's keys and reads its state back
 /// as a [Snapshot], in the words the page would show in English.
@@ -24,7 +25,7 @@ import '../../../../scripts/golden/snapshot.dart';
 /// the bloc has no event for (tapping a tape chip, the sheet) are refused,
 /// and the runner reports the scenario as unsupported from there.
 class BlocScenarioDriver implements ScenarioDriver {
-  CalculatorBloc _bloc = CalculatorBloc();
+  CalculatorBloc _bloc = calculatorBlocForTests();
 
   static final CalculatorLabelFormatter _labels = CalculatorLabelFormatter(
     AppLocalizationsEn(),
@@ -36,7 +37,7 @@ class BlocScenarioDriver implements ScenarioDriver {
   @override
   Future<void> reset() async {
     await _bloc.close();
-    _bloc = CalculatorBloc();
+    _bloc = calculatorBlocForTests();
   }
 
   @override

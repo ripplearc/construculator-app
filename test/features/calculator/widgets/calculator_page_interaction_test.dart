@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
+import '../utils/calculator_test_harness.dart';
 
 void main() {
   Future<void> pumpPage(
@@ -23,7 +24,10 @@ void main() {
         theme: CoreTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: CalculatorPage(router: router ?? FakeAppRouter()),
+        home: CalculatorPage(
+          router: router ?? FakeAppRouter(),
+          calculatorBlocFactory: calculatorBlocForTests,
+        ),
       ),
     );
   }
@@ -645,7 +649,10 @@ void main() {
           builder: (context) => Localizations.override(
             context: context,
             locale: locale,
-            child: CalculatorPage(router: FakeAppRouter()),
+            child: CalculatorPage(
+              router: FakeAppRouter(),
+              calculatorBlocFactory: calculatorBlocForTests,
+            ),
           ),
         ),
       ),

@@ -11,6 +11,7 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../../../../utils/a11y/a11y_guidelines.dart';
 import '../../../../utils/screenshot/font_loader.dart';
+import '../../utils/calculator_test_harness.dart';
 
 // TODO: [CA-1474] The Width, Rise and Slope function keys draw their text
 // below 4.5:1 in the light theme (coreui 0.99.0 and later), and the page-wide
@@ -51,7 +52,10 @@ void main() {
       locale: const Locale('en'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: CalculatorPage(router: FakeAppRouter()),
+      home: CalculatorPage(
+        router: FakeAppRouter(),
+        calculatorBlocFactory: calculatorBlocForTests,
+      ),
     );
   }
 
@@ -440,19 +444,16 @@ void main() {
       },
     );
 
-    testWidgets(
-      'an abbreviated key is read by its full name',
-      (tester) async {
-        final l10n = AppLocalizationsEn();
-        await tester.pumpWidget(makeTestableWidget());
+    testWidgets('an abbreviated key is read by its full name', (tester) async {
+      final l10n = AppLocalizationsEn();
+      await tester.pumpWidget(makeTestableWidget());
 
-        final diag = tester.getSemantics(
-          find.byKey(const ValueKey('calc_key_Diag')),
-        );
+      final diag = tester.getSemantics(
+        find.byKey(const ValueKey('calc_key_Diag')),
+      );
 
-        expect(diag.label, equals(l10n.calculatorKeyDiagFullName));
-        expect(diag.hint, isEmpty);
-      },
-    );
+      expect(diag.label, equals(l10n.calculatorKeyDiagFullName));
+      expect(diag.hint, isEmpty);
+    });
   });
 }
