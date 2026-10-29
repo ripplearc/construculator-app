@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/features/calculator/presentation/formatters/calculator_label_formatter.dart';
+import 'package:construculator/features/calculator/presentation/formatters/calculator_setting_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
@@ -14,6 +15,9 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// [calculatorBlocFactory] for its lifetime and closes with it. It is
 /// pushed above the shell, so ✕ in every state leaves it through [router]
 /// and returns to Home (UX Design Doc Section 1.1).
+///
+/// The settings (W1, CA-1103) show here as the System of units pill on the
+/// empty tape row; the setting sheets follow (4/4).
 class CalculatorPage extends StatefulWidget {
   /// Pops the page when the bloc says the calculator closes.
   final AppRouter router;
@@ -28,6 +32,9 @@ class CalculatorPage extends StatefulWidget {
     required this.router,
     required this.calculatorBlocFactory,
   });
+
+  /// The key of the System of units pill, for tests.
+  static const Key unitsPillKey = ValueKey('calc_units_pill');
 
   @override
   State<CalculatorPage> createState() => _CalculatorPageState();
@@ -48,6 +55,29 @@ class _CalculatorPageState extends State<CalculatorPage> {
   void dispose() {
     unawaited(_bloc.close());
     super.dispose();
+  }
+
+  // The System of units pill (1.1) sits at the right end of the empty tape
+  // row, over the display, until CoreDisplayArea offers a slot for it.
+  // TODO: [CA-1375] Move the pill into CoreDisplayArea's empty tape row
+  // once the display area takes a trailing widget there.
+  // https://ripplearc.youtrack.cloud/issue/CA-1375
+  Widget _unitsPill(
+    CalculatorSettingFormatter settings,
+    CalculatorState state,
+  ) {
+    final system = state.tape.preferences.system;
+    // The large size is the one CoreButton size that meets the 48dp tap
+    // target on its own.
+    return CoreButton(
+      key: CalculatorPage.unitsPillKey,
+      label: settings.unitsLabel(system),
+      size: CoreButtonSize.large,
+      variant: CoreButtonVariant.secondary,
+      fullWidth: false,
+      semanticsHint: settings.unitsHint(system),
+      onPressed: () => _bloc.add(const CalculatorUnitSystemToggled()),
+    );
   }
 
   Locale? _groupsLocale;
@@ -230,6 +260,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
         group.name: _accentFor(colors, group.name.id),
     };
 
+    final settings = CalculatorSettingFormatter(l10n);
+
     return BlocProvider<CalculatorBloc>.value(
       value: _bloc,
       child: Scaffold(
@@ -251,34 +283,46 @@ class _CalculatorPageState extends State<CalculatorPage> {
                       physics: _currentStage != DisplayAreaStage.collapsed
                           ? const NeverScrollableScrollPhysics()
                           : const AlwaysScrollableScrollPhysics(),
-                      child: CoreDisplayArea(
-                        label: switch (state.displayLabel) {
-                          final label? => labels.labelText(label),
-                          null => null,
-                        },
-                        value: labels.valueText(state),
-                        isTyping: state.displayLabel?.isTyping ?? false,
-                        closeSemanticLabel: l10n.closeButton,
-                        historyPlaceholder: l10n.calculatorHistoryPlaceholder,
-                        chipsList: labels.localizeChips(state.chipsList),
-                        // TODO(CA-965): previousSessions is unwired pending
-                        // research into archiving trigger, data model, and
-                        // persistence approach for calculation history.
-                        dependentKeys: [
-                          for (final key in dependentKeys)
-                            labels.dependentKey(
-                              key,
-                              onPressed: () =>
-                                  bloc.add(const CalculatorReadAsAccepted()),
+                      child: Stack(
+                        children: [
+                          CoreDisplayArea(
+                            label: switch (state.displayLabel) {
+                              final label? => labels.labelText(label),
+                              null => null,
+                            },
+                            value: labels.valueText(state),
+                            isTyping: state.displayLabel?.isTyping ?? false,
+                            closeSemanticLabel: l10n.closeButton,
+                            historyPlaceholder:
+                                l10n.calculatorHistoryPlaceholder,
+                            chipsList: labels.localizeChips(state.chipsList),
+                            // TODO(CA-965): previousSessions is unwired pending
+                            // research into archiving trigger, data model, and
+                            // persistence approach for calculation history.
+                            dependentKeys: [
+                              for (final key in dependentKeys)
+                                labels.dependentKey(
+                                  key,
+                                  onPressed: () => bloc.add(
+                                    const CalculatorReadAsAccepted(),
+                                  ),
+                                ),
+                            ],
+                            onClose: () =>
+                                bloc.add(const CalculatorCloseRequested()),
+                            onStageChanged: (stage) {
+                              if (_currentStage != stage) {
+                                setState(() => _currentStage = stage);
+                              }
+                            },
+                          ),
+                          if (state.showsUnitsPill)
+                            Positioned(
+                              top: CoreSpacing.space2,
+                              right: CoreSpacing.space4,
+                              child: _unitsPill(settings, state),
                             ),
                         ],
-                        onClose: () =>
-                            bloc.add(const CalculatorCloseRequested()),
-                        onStageChanged: (stage) {
-                          if (_currentStage != stage) {
-                            setState(() => _currentStage = stage);
-                          }
-                        },
                       ),
                     ),
                   ),
