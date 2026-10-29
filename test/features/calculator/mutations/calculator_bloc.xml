@@ -77,8 +77,8 @@
         </regex>
 
         <!-- RULE 4: a taken key keeps the close -->
-        <regex pattern="notice: \(\) => notice,\s*refusal: \(\) => null,\s*closesCalculator: false," dotAll="true" id="calculator_bloc.fold.taken_key_keeps_close">
-            <mutation text="notice: () => notice, refusal: () => null, closesCalculator: true,"/>
+        <regex pattern="notice: \(\) => notice,\s*closesCalculator: false," dotAll="true" id="calculator_bloc.fold.taken_key_keeps_close">
+            <mutation text="notice: () => notice, closesCalculator: true,"/>
         </regex>
 
         <!-- RULE 5: a refused key keeps the close -->
@@ -87,8 +87,8 @@
         </regex>
 
         <!-- RULE 6: the close is left out of the state's equality -->
-        <regex pattern="refusal,\s*closesCalculator,\s*\];" dotAll="true" id="calculator_state.props.drop_close">
-            <mutation text="refusal, ];"/>
+        <regex pattern="refusal,\s*closesCalculator,\s*settingSaveFailure,\s*\];" dotAll="true" id="calculator_state.props.drop_close">
+            <mutation text="refusal, settingSaveFailure, ];"/>
         </regex>
 
         <!-- RULE 7: no chip is ever inert -->

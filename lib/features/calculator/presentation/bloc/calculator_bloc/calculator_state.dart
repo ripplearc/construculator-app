@@ -63,6 +63,10 @@ class CalculatorState extends Equatable {
   /// The next key clears it, as it does [notice] and [refusal].
   final bool closesCalculator;
 
+  /// Why the last save did not reach the repository, or `null`; the next
+  /// event clears it. The screen keeps the chosen setting meanwhile.
+  final Failure? settingSaveFailure;
+
   /// Creates a [CalculatorState].
   const CalculatorState({
     this.tape = const Tape(),
@@ -71,6 +75,7 @@ class CalculatorState extends Equatable {
     this.notice,
     this.refusal,
     this.closesCalculator = false,
+    this.settingSaveFailure,
   });
 
   /// An empty tape, the first group up, nothing said.
@@ -86,6 +91,7 @@ class CalculatorState extends Equatable {
     TapeNotice? Function()? notice,
     TapeOutcome? Function()? refusal,
     bool? closesCalculator,
+    Failure? Function()? settingSaveFailure,
   }) => CalculatorState(
     tape: tape ?? this.tape,
     currentGroupIndex: currentGroupIndex ?? this.currentGroupIndex,
@@ -93,7 +99,23 @@ class CalculatorState extends Equatable {
     notice: notice != null ? notice() : this.notice,
     refusal: refusal != null ? refusal() : this.refusal,
     closesCalculator: closesCalculator ?? this.closesCalculator,
+    settingSaveFailure: settingSaveFailure != null
+        ? settingSaveFailure()
+        : this.settingSaveFailure,
   );
+
+  /// The same state with what the last event said cleared — the notice,
+  /// the refusal and the save failure — as every event starts from.
+  CalculatorState get silenced => copyWith(
+    notice: () => null,
+    refusal: () => null,
+    settingSaveFailure: () => null,
+  );
+
+  /// Whether the System of units pill shows: only while the tape is empty
+  /// (1.1: "hidden as soon as anything is typed and while a bracket is
+  /// open", and an open bracket is a chip on the tape).
+  bool get showsUnitsPill => tape.isEmpty;
 
   /// The System of units the tape renders by, as the keyboard names it.
   UnitSystem get currentUnitSystem => switch (tape.preferences.system) {
@@ -538,5 +560,6 @@ class CalculatorState extends Equatable {
     notice,
     refusal,
     closesCalculator,
+    settingSaveFailure,
   ];
 }
