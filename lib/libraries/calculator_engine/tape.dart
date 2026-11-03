@@ -137,17 +137,23 @@ enum TapeRefusal {
 
   /// = with no operator to apply and no value waiting for one ("Nothing to
   /// compute yet"); the strip's top suggestion, if any, is the caller's to
-  /// land instead. After a result or an error chip the prototype stays
-  /// quiet (rule 4.12): [Tape.endsWithResult] and [Tape.endsWithError] tell
-  /// the caller when to.
+  /// land instead. After an error chip the prototype stays quiet (rule
+  /// 4.12): [Tape.endsWithError] tells the caller when to.
   nothingToCompute,
 
-  /// = closing a bracket on an operator still waiting for its number
-  /// (( 12 × then =): "Type a number first" / "Type the number after ×,
-  /// then press =" (Section 5.1; decision tree row 108). The bracket stays
-  /// open with its operator, and no Calc lands. The caller names the
-  /// operator from the tape.
+  /// = on an operator still waiting for its number: "Type a number first",
+  /// "Type the number after +, then press =" (team decision of 1 November
+  /// 2026; rule 4.12, a key is never silently dead), on the tape (20ft + =)
+  /// and when = closes a bracket on one (( 12 × then =; Section 5.1;
+  /// decision tree row 108). The operator stays, an open bracket stays open
+  /// with it, and no Calc or strip answer lands over it. The caller names
+  /// the operator from the tape.
   operatorNeedsANumber,
+
+  /// = straight after a result chip (Area = =): "Result already shown",
+  /// "Press C to start a new entry" (owner decision of 31 October 2026).
+  /// Nothing lands; a strip chip tapped still lands its answer.
+  resultAlreadyShown,
 
   /// A digit straight after a closed bracket ("Add an operator first"): it
   /// would join the group's value and the bracket would vanish (Section 5.1).
@@ -441,6 +447,14 @@ class Tape extends Equatable {
   /// chip in place (rule 4.12). A bracket opened here without banking still
   /// folds, because an error chip ends only its own chain.
   bool get endsWithError => chips.isNotEmpty && chips.last is ErrorChip;
+
+  /// Whether the tape ends on an operator still waiting for its number
+  /// (20ft +), so that = is refused with [TapeRefusal.operatorNeedsANumber]
+  /// rather than landing a strip answer over the operator.
+  bool get endsWithOperator => switch (active) {
+    ValueChip(operator: _?, :final entry) => entry.isEmpty,
+    _ => false,
+  };
 
   bool get _hasResult => chips.any((chip) => chip is ResultChip);
 
@@ -1523,13 +1537,16 @@ class Tape extends Equatable {
   /// the part (row 28). [Width] 10 [Feet] 8 = closes the 8 as inches and
   /// then acts as on the closed tape, "Nothing to compute yet" with named
   /// values. Only a closed bracket that is the whole chain lands this way:
-  /// 12ft × 2 ( 3 ) = keeps "Nothing to compute yet" (rows 66, 107). With
-  /// no operator applied, or an operator still waiting for its
-  /// number, it says what it needs, and = closing a bracket on such an
-  /// operator is refused with the operator kept
-  /// ([TapeRefusal.operatorNeedsANumber]; decision tree row 108); a number
-  /// with no unit cannot be left. With a bracket open it closes the bracket
-  /// first (Section 7) and then lands the Calc: a
+  /// 12ft × 2 ( 3 ) = keeps "Nothing to compute yet" (rows 66, 107).
+  /// With no operator applied it says there is nothing to compute; on an
+  /// operator still waiting for its number it asks for the number and keeps
+  /// the operator ([TapeRefusal.operatorNeedsANumber]), and = closing a
+  /// bracket on such an operator is refused the same way (decision tree row
+  /// 108); straight after a result it says the result is already shown
+  /// ([TapeRefusal.resultAlreadyShown]), since a second = would land one
+  /// more chip the user did not ask for; a number with no unit cannot be
+  /// left. With a bracket open it closes the bracket first (Section 7) and
+  /// then lands the Calc: a
   /// reopened bracket the edit emptied is brought back as it was and the
   /// Calc lands on the restored group, with the notice kept. What the
   /// active chip left open is closed before anything is refused, as every
@@ -1572,6 +1589,12 @@ class Tape extends Equatable {
         final TapeChanged removed => removed,
         final TapeOutcome refused => refused,
       };
+    }
+    if (endsWithResult) {
+      return const TapeRefused(TapeRefusal.resultAlreadyShown);
+    }
+    if (endsWithOperator) {
+      return const TapeRefused(TapeRefusal.operatorNeedsANumber);
     }
     final closedInchPart = active?.entry.endsWithOpenInchPart ?? false;
     final tape = _withFractionClosedAsInches()
