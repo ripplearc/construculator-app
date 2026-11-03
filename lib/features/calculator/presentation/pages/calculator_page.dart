@@ -17,7 +17,9 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// and returns to Home (UX Design Doc Section 1.1).
 ///
 /// The settings (W1, CA-1103) show here as the System of units pill on the
-/// empty tape row; the setting sheets follow (4/4).
+/// empty tape row (1.1): it sits beside the display, in one row with the
+/// placeholder text, so the text wraps before it at any width and text
+/// size, and hides as soon as anything is typed.
 class CalculatorPage extends StatefulWidget {
   /// Pops the page when the bloc says the calculator closes.
   final AppRouter router;
@@ -35,6 +37,9 @@ class CalculatorPage extends StatefulWidget {
 
   /// The key of the System of units pill, for tests.
   static const Key unitsPillKey = ValueKey('calc_units_pill');
+
+  /// The key of the panel drawn behind the display and the pill, for tests.
+  static const Key displayPanelKey = ValueKey('calc_display_panel');
 
   @override
   State<CalculatorPage> createState() => _CalculatorPageState();
@@ -57,18 +62,14 @@ class _CalculatorPageState extends State<CalculatorPage> {
     super.dispose();
   }
 
-  // The System of units pill (1.1) sits at the right end of the empty tape
-  // row, over the display, until CoreDisplayArea offers a slot for it.
   // TODO: [CA-1375] Move the pill into CoreDisplayArea's empty tape row
   // once the display area takes a trailing widget there.
   // https://ripplearc.youtrack.cloud/issue/CA-1375
-  Widget _unitsPill(
+  Widget _unitsPillBesideDisplay(
     CalculatorSettingFormatter settings,
     CalculatorState state,
   ) {
     final system = state.tape.preferences.system;
-    // The large size is the one CoreButton size that meets the 48dp tap
-    // target on its own.
     return CoreButton(
       key: CalculatorPage.unitsPillKey,
       label: settings.unitsLabel(system),
@@ -79,6 +80,23 @@ class _CalculatorPageState extends State<CalculatorPage> {
       onPressed: () => _bloc.add(const CalculatorUnitSystemToggled()),
     );
   }
+
+  // TODO: [CA-1375] Drop this box once CoreDisplayArea takes the pill in its
+  // own empty tape row: it paints the display's collapsed panel behind the
+  // row that holds the display and the pill, so the panel keeps its width.
+  // https://ripplearc.youtrack.cloud/issue/CA-1375
+  BoxDecoration _displayPanelBehindThePill(AppColorsExtension colors) =>
+      BoxDecoration(
+        color: _currentStage == DisplayAreaStage.fullScreen
+            ? colors.backgroundBlueMid
+            : colors.backgroundBlueLight,
+        borderRadius: _currentStage == DisplayAreaStage.fullScreen
+            ? BorderRadius.zero
+            : const BorderRadius.only(
+                bottomLeft: Radius.circular(CoreSpacing.space7),
+                bottomRight: Radius.circular(CoreSpacing.space7),
+              ),
+      );
 
   Locale? _groupsLocale;
   Map<String, FunctionGroup>? _groupsById;
@@ -283,46 +301,60 @@ class _CalculatorPageState extends State<CalculatorPage> {
                       physics: _currentStage != DisplayAreaStage.collapsed
                           ? const NeverScrollableScrollPhysics()
                           : const AlwaysScrollableScrollPhysics(),
-                      child: Stack(
-                        children: [
-                          CoreDisplayArea(
-                            label: switch (state.displayLabel) {
-                              final label? => labels.labelText(label),
-                              null => null,
-                            },
-                            value: labels.valueText(state),
-                            isTyping: state.displayLabel?.isTyping ?? false,
-                            closeSemanticLabel: l10n.closeButton,
-                            historyPlaceholder:
-                                l10n.calculatorHistoryPlaceholder,
-                            chipsList: labels.localizeChips(state.chipsList),
-                            // TODO(CA-965): previousSessions is unwired pending
-                            // research into archiving trigger, data model, and
-                            // persistence approach for calculation history.
-                            dependentKeys: [
-                              for (final key in dependentKeys)
-                                labels.dependentKey(
-                                  key,
-                                  onPressed: () => bloc.add(
-                                    const CalculatorReadAsAccepted(),
-                                  ),
+                      child: DecoratedBox(
+                        key: CalculatorPage.displayPanelKey,
+                        decoration: state.showsUnitsPill
+                            ? _displayPanelBehindThePill(colors)
+                            : const BoxDecoration(),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: CoreDisplayArea(
+                                label: switch (state.displayLabel) {
+                                  final label? => labels.labelText(label),
+                                  null => null,
+                                },
+                                value: labels.valueText(state),
+                                isTyping: state.displayLabel?.isTyping ?? false,
+                                closeSemanticLabel: l10n.closeButton,
+                                historyPlaceholder:
+                                    l10n.calculatorHistoryPlaceholder,
+                                chipsList: labels.localizeChips(
+                                  state.chipsList,
                                 ),
-                            ],
-                            onClose: () =>
-                                bloc.add(const CalculatorCloseRequested()),
-                            onStageChanged: (stage) {
-                              if (_currentStage != stage) {
-                                setState(() => _currentStage = stage);
-                              }
-                            },
-                          ),
-                          if (state.showsUnitsPill)
-                            Positioned(
-                              top: CoreSpacing.space2,
-                              right: CoreSpacing.space4,
-                              child: _unitsPill(settings, state),
+                                // TODO(CA-965): previousSessions is unwired
+                                // pending research into archiving trigger,
+                                // data model, and persistence approach for
+                                // calculation history.
+                                dependentKeys: [
+                                  for (final key in dependentKeys)
+                                    labels.dependentKey(
+                                      key,
+                                      onPressed: () => bloc.add(
+                                        const CalculatorReadAsAccepted(),
+                                      ),
+                                    ),
+                                ],
+                                onClose: () =>
+                                    bloc.add(const CalculatorCloseRequested()),
+                                onStageChanged: (stage) {
+                                  if (_currentStage != stage) {
+                                    setState(() => _currentStage = stage);
+                                  }
+                                },
+                              ),
                             ),
-                        ],
+                            if (state.showsUnitsPill)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  top: CoreSpacing.space2,
+                                  right: CoreSpacing.space4,
+                                ),
+                                child: _unitsPillBesideDisplay(settings, state),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
