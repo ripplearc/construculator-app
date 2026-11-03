@@ -1278,6 +1278,44 @@ void main() {
     });
   });
 
+  group('Tape.trigAnswerContinuesAChain', () {
+    test('is true for a trig chip on the right of an operator, false alone, '
+        'with nothing offered, or across the ÷ of its own ratio', () {
+      expect(
+        press(
+          changed(press(const Tape(), '5 ×').pressTrigKey(TrigFunction.sine)),
+          '3 0',
+        ).trigAnswerContinuesAChain,
+        isTrue,
+      );
+      expect(
+        press(
+          changed(
+            press(const Tape(), '5 +').pressTrigKey(TrigFunction.arctangent),
+          ),
+          '1 6 ÷ 1 2',
+        ).trigAnswerContinuesAChain,
+        isTrue,
+      );
+      expect(
+        press(
+          changed(const Tape().pressTrigKey(TrigFunction.sine)),
+          '3 0',
+        ).trigAnswerContinuesAChain,
+        isFalse,
+      );
+      expect(
+        press(
+          changed(const Tape().pressTrigKey(TrigFunction.arctangent)),
+          '1 6 ÷ 1 2',
+        ).trigAnswerContinuesAChain,
+        isFalse,
+      );
+      expect(press(const Tape(), '5 × 3').trigAnswerContinuesAChain, isFalse);
+      expect(const Tape().trigAnswerContinuesAChain, isFalse);
+    });
+  });
+
   group('Chip', () {
     test('an input chip copies with fields cleared or kept', () {
       const chip = ValueChip(
