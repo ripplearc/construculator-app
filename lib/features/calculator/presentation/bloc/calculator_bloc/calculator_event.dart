@@ -95,6 +95,13 @@ class CalculatorReadAsAccepted extends CalculatorEvent {
   const CalculatorReadAsAccepted();
 }
 
+/// The display's ✕ was tapped: it closes the calculator and returns to
+/// Home, whatever is on the tape (Section 1.1). It never clears a value;
+/// ⌫ does that.
+class CalculatorCloseRequested extends CalculatorEvent {
+  const CalculatorCloseRequested();
+}
+
 /// A different group of function keys was selected.
 class CalculatorGroupSelected extends CalculatorEvent {
   /// Index of the newly selected group.
