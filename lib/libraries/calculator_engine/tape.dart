@@ -2555,7 +2555,12 @@ class Tape extends Equatable {
   /// finished, and a unit would make it a typed start (rule 4.16). A
   /// closed bracket at the end of the tape takes no unit
   /// ([TapeRefusal.groupCannotTakeUnit]) unless a chip before it is being
-  /// edited, which the unit goes onto.
+  /// edited, which the unit goes onto. A unit key that would carry the
+  /// number above [Quantity.largestShown] in the new unit is refused as Too
+  /// large, like a typed digit, and the value stays as it was (Section 5.1;
+  /// CA-1365): 15000000 [Ft] then [In] keeps 15000000ft, 19999999 [Ft] 13
+  /// then [In] keeps 19999999ft 13, since the carry would read 20000000ft
+  /// 1in.
   TapeOutcome pressUnit(
     Unit unit, {
     bool holdsLengthOnly = false,
@@ -2605,12 +2610,14 @@ class Tape extends Equatable {
     if (takesACount) return const TapeRefused(TapeRefusal.sidesTakesACount);
     if (chip.entry.isOpen) {
       return _keptWhileTheChainHolds(
-        _entry(
-          chip,
-          chip.entry.closeWith(
-            unit,
-            editing: editing != null,
-            holdsLengthOnly: holdsLengthOnly,
+        _unlessTooLarge(
+          _entry(
+            chip,
+            chip.entry.closeWith(
+              unit,
+              editing: editing != null,
+              holdsLengthOnly: holdsLengthOnly,
+            ),
           ),
         ),
       );
@@ -2636,6 +2643,8 @@ class Tape extends Equatable {
       if (_refusedBesideNamedSizes(value) case final refusal?) return refusal;
     }
     return switch (outcome) {
+      UnitKeyConverted(:final value) when formatter.isTooLarge(value) =>
+        const TapeEntryRefused(EntryRefusal.tooLarge),
       UnitKeyConverted(:final value, :final tokens) ||
       UnitKeyRaised(:final value, :final tokens) => _keptWhileTheChainHolds(
         _replaceLast(_respelled(chip, value, tokens)),
@@ -2764,6 +2773,16 @@ class Tape extends Equatable {
           ),
           notice: notice,
         );
+      }
+    }
+    return outcome;
+  }
+
+  TapeOutcome _unlessTooLarge(TapeOutcome outcome) {
+    if (outcome case TapeChanged(:final tape)) {
+      final value = tape.active?.value(parser);
+      if (value != null && formatter.isTooLarge(value)) {
+        return const TapeEntryRefused(EntryRefusal.tooLarge);
       }
     }
     return outcome;
