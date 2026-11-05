@@ -66,6 +66,11 @@ class Token extends Equatable {
   /// or taken off it, writes the unit the typed way again.
   final bool unitAfterSpace;
 
+  /// Whether the number was begun with the decimal point, so that the 0 in
+  /// front of it was written by the tape and never typed: it does not count
+  /// toward [EntryBuffer.maxDigits], where a typed 0 does (Section 5.1).
+  final bool startedWithPoint;
+
   const Token({
     required this.digits,
     this.denominator,
@@ -75,6 +80,7 @@ class Token extends Equatable {
     this.seconds,
     this.typedAs,
     this.unitAfterSpace = false,
+    this.startedWithPoint = false,
   }) : assert(power >= 1 && power <= 3, 'the unit ladder stops at cubic'),
        assert(
          seconds == null || minutes != null,
@@ -129,6 +135,7 @@ class Token extends Equatable {
     String? Function()? minutes,
     String? Function()? seconds,
     String? Function()? typedAs,
+    bool? startedWithPoint,
   }) {
     return Token(
       digits: digits ?? this.digits,
@@ -139,6 +146,7 @@ class Token extends Equatable {
       seconds: seconds != null ? seconds() : this.seconds,
       typedAs: typedAs != null ? typedAs() : this.typedAs,
       unitAfterSpace: unit == null && unitAfterSpace,
+      startedWithPoint: startedWithPoint ?? this.startedWithPoint,
     );
   }
 
@@ -152,5 +160,6 @@ class Token extends Equatable {
     seconds,
     typedAs,
     unitAfterSpace,
+    startedWithPoint,
   ];
 }

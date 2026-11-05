@@ -92,6 +92,10 @@
         <regex pattern="return \(whole: whole \+ fraction\.carry, fraction: fraction\);" dotAll="true" id="quantity_formatter.inches.carry_subtracted">
             <mutation text="return (whole: whole - fraction.carry, fraction: fraction);"/>
         </regex>
+        <!-- the same of the feet-and-inches split (CA-1236 R7) -->
+        <regex pattern="wholeInches \+= fraction\.carry;\s*if \(wholeInches == 12\) \{" dotAll="true" id="quantity_formatter.feet_inches.carry_subtracted">
+            <mutation text="wholeInches -= fraction.carry; if (wholeInches == 12) {"/>
+        </regex>
 
         <!-- RULE 15: a stored size under Metric divides by the millimetres
              in an inch -->
