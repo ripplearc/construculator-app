@@ -2762,6 +2762,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get calculatorChipTapToEdit => 'Edit';
+
+  @override
+  String get calculatorChipTapToFinish => 'Finish editing';
+
+  @override
   String unitNamePieces(num count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
