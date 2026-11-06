@@ -456,6 +456,9 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
             removedResults: removed,
             refusedUnit: () => null,
             toastClosed: false,
+            groupEditsNoticed: notice == TapeNotice.editingThisGroup
+                ? state.groupEditsNoticed + 1
+                : null,
           ),
         );
       case final TapeOutcome refusal:
@@ -493,6 +496,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     currentGroupIndex: state.currentGroupIndex,
     groupOrder: state.groupOrder,
     toastsRaised: state.toastsRaised,
+    groupEditsNoticed: state.groupEditsNoticed,
   );
 }
 
