@@ -214,6 +214,22 @@
         <regex pattern="tape: state\.tape\.withPreferences\(change\(state\.tape\.preferences\)\),\s*settingSaveFailure: \(\) =&gt; null,\s*\),\s*\);\s*await _saved\(emit, change\);" dotAll="true" id="calculator_bloc.apply_system.old_failure_kept">
             <mutation text="tape: state.tape.withPreferences(change(state.tape.preferences)),),); await _saved(emit, change);"/>
         </regex>
+
+        <!-- RULE 23 (S1c 3/3, CA-1089): a tapped chip never reaches the tape -->
+        <regex pattern="on&lt;CalculatorChipTapped&gt;\(_onChipTapped\);" dotAll="true" id="calculator_bloc.chip_tapped.unwired">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 24: no result is ever drawn dashed -->
+        <regex pattern="ResultChip\(\) when editedIndex != null &amp;&amp; index &gt; editedIndex =&gt;" dotAll="true" id="calculator_state.chips.never_dashed">
+            <mutation text="ResultChip() when false =&gt;"/>
+        </regex>
+
+        <!-- RULE 25: every result is dashed while any chip is edited, the ones
+             before it too -->
+        <regex pattern="ResultChip\(\) when editedIndex != null &amp;&amp; index &gt; editedIndex =&gt;" dotAll="true" id="calculator_state.chips.results_before_edit_dashed">
+            <mutation text="ResultChip() when editedIndex != null =&gt;"/>
+        </regex>
     </rules>
 
     <commands>
