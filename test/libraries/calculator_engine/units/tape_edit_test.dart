@@ -381,7 +381,7 @@ void main() {
       expect(tape.editing, isNotNull);
 
       final updated = changed(tape.pressEquals());
-      expect(texts(updated), ['5', '+4', 'Calc8', '×2']);
+      expect(texts(updated), ['5', '+4', 'Calc9', '×2']);
       expect(updated.editing, isNull);
       expect(updated.active, isNull);
     });
