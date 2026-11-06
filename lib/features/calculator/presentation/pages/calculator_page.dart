@@ -339,11 +339,24 @@ class _CalculatorPageState extends State<CalculatorPage> {
           child: BlocConsumer<CalculatorBloc, CalculatorState>(
             listenWhen: (previous, current) =>
                 (current.closesCalculator && !previous.closesCalculator) ||
+                current.toastsRaised != previous.toastsRaised ||
                 (!current.closesCalculator &&
                     _settingsChanged(previous, current)),
-            listener: (context, state) => state.closesCalculator
-                ? widget.router.pop()
-                : _onSettingsChanged(context, state),
+            listener: (context, state) {
+              if (state.closesCalculator) {
+                widget.router.pop();
+                return;
+              }
+              if (state.toast case final toast?) {
+                CoreToast.showError(
+                  context,
+                  labels.toastBody(toast),
+                  l10n.closeButton,
+                  title: labels.toastTitle(toast),
+                );
+              }
+              _onSettingsChanged(context, state);
+            },
             builder: (context, state) {
               final bloc = context.read<CalculatorBloc>();
               final dependentKeys = state.dependentKeys;

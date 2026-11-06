@@ -83,6 +83,17 @@ class CalculatorState extends Equatable {
   /// key clears it. The screen keeps the chosen setting meanwhile.
   final Failure? settingSaveFailure;
 
+  /// The id of the result chip the last key's edit removed, for the toast
+  /// of Section 5.5 ("Arcsine removed"); `null` otherwise, and cleared by
+  /// the next key like [notice].
+  final String? removedResult;
+
+  /// How many times a key has raised a toast ([toast]) since the screen
+  /// opened. The same guard raised twice leaves the same [toast] in the
+  /// state twice over, so the page watches this count to show it again
+  /// (rule 4.12: no key is ever silently dead).
+  final int toastsRaised;
+
   /// Creates a [CalculatorState].
   const CalculatorState({
     this.tape = const Tape(),
@@ -94,14 +105,16 @@ class CalculatorState extends Equatable {
     this.openSettingSheet,
     this.settingSaved,
     this.settingSaveFailure,
+    this.removedResult,
+    this.toastsRaised = 0,
   });
 
   /// An empty tape, the first group up, nothing said.
   factory CalculatorState.initial() => const CalculatorState();
 
-  /// A copy with the given fields replaced. [notice] and [refusal] take a
-  /// `Function()?` so that `null` (clear it) and absent (keep it) are told
-  /// apart.
+  /// A copy with the given fields replaced. [notice], [refusal] and
+  /// [removedResult] take a `Function()?` so that `null` (clear it) and
+  /// absent (keep it) are told apart.
   CalculatorState copyWith({
     Tape? tape,
     int? currentGroupIndex,
@@ -112,6 +125,8 @@ class CalculatorState extends Equatable {
     CalculatorSetting? Function()? openSettingSheet,
     CalculatorSetting? Function()? settingSaved,
     Failure? Function()? settingSaveFailure,
+    String? Function()? removedResult,
+    int? toastsRaised,
   }) => CalculatorState(
     tape: tape ?? this.tape,
     currentGroupIndex: currentGroupIndex ?? this.currentGroupIndex,
@@ -126,6 +141,8 @@ class CalculatorState extends Equatable {
     settingSaveFailure: settingSaveFailure != null
         ? settingSaveFailure()
         : this.settingSaveFailure,
+    removedResult: removedResult != null ? removedResult() : this.removedResult,
+    toastsRaised: toastsRaised ?? this.toastsRaised,
   );
 
   /// The same state with what the last key said cleared — the notice, the
@@ -604,5 +621,24 @@ class CalculatorState extends Equatable {
     openSettingSheet,
     settingSaved,
     settingSaveFailure,
+    removedResult,
+    toastsRaised,
   ];
+
+  /// What the last key left to say in a toast (Section 5), or `null`: the
+  /// result an edit removed; the editing guard, with the incomplete number
+  /// as the value row shows it, which is nothing for an empty chip. Any
+  /// other refusal has no toast here yet; a result, an error and a bracket
+  /// chip take no tap on the page, so the tape's refusal of one never
+  /// reaches a toast.
+  CalculatorToast? get toast {
+    if (removedResult case final key?) {
+      return CalculatorResultRemovedToast(key: key);
+    }
+    return switch (refusal) {
+      TapeRefused(reason: TapeRefusal.finishThisValueFirst) =>
+        CalculatorFinishValueToast(value: valueText),
+      _ => null,
+    };
+  }
 }
