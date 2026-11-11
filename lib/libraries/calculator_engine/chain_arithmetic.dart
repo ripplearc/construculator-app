@@ -671,6 +671,9 @@ class ChainArithmetic extends Equatable {
   }) {
     final ticks = inches.toDouble() * Length.ticksPerInch;
     _ensureWithinTicks(ticks);
+    if (!inches.isZero && (ticks * Length.partsPerTick).abs() < 1) {
+      throw const _TooSmall();
+    }
     return Length.exact(
       inches,
       unit: unit,
