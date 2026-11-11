@@ -78,8 +78,8 @@
 
         <!-- RULE 7: backspace drops the last chip without reopening the value
              before it -->
-        <regex pattern="final ValueChip previous =&gt; _with\(\[\.\.\.before, _reactivated\(previous\)\]\)," dotAll="true" id="tape.backspace.no_reopen">
-            <mutation text="final ValueChip previous =&gt; _with([...before, previous]),"/>
+        <regex pattern="final ValueChip previous =&gt; TapeChanged\(\s*_with\(\[\.\.\.before, _reactivated\(previous\)\]\),\s*\)," dotAll="true" id="tape.backspace.no_reopen">
+            <mutation text="final ValueChip previous =&gt; TapeChanged(_with([...before, previous])),"/>
         </regex>
 
         <!-- RULE 8: backspace unwinds the tape even while the active chip has
