@@ -110,6 +110,43 @@ void main() {
         );
       });
 
+      test('an angle answer whose decimal spelling is above the limit keeps '
+          'its degrees, minutes and seconds, and so does one recalled into a '
+          'chip', () {
+        const tooLarge = TapeEntryRefused(EntryRefusal.tooLarge);
+        final edge = press(
+          const Tape(),
+          '1 9 9 9 9 9 9 9 DMS 5 9 DMS 5 9 + 0 DMS 0 DMS 0 =',
+        );
+        expect(edge.pressDmsKey(), tooLarge);
+        final below = press(
+          const Tape(),
+          '1 9 9 9 9 9 9 9 DMS 3 0 DMS 0 + 0 DMS 0 DMS 0 =',
+        );
+        expect(below.pressDmsKey(), isA<TapeChanged>());
+
+        const angle = Angle(
+          19999999 + 3599 / 3600,
+          spelling: AngleSpelling.degreesMinutesSeconds,
+        );
+        final spelled = AngleMemory.spelledAnswer(
+          angle,
+          formatter: const QuantityFormatter(),
+        )!;
+        final recalled = Tape(
+          chips: [
+            ValueChip(
+              key: PlainNumberKeys.pitch,
+              entry: spelled,
+              exact: (value: angle, spelled: spelled),
+              keyWantsUnit: false,
+              isActive: true,
+            ),
+          ],
+        );
+        expect(recalled.pressDmsKey(), tooLarge);
+      });
+
       test('S85 under rule 4.10 (CA-1372): 89 is a legal decimal, and the '
           'point that would close it as minutes is refused — nothing '
           'carries into the degrees', () {

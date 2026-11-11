@@ -2056,7 +2056,9 @@ class Tape extends Equatable {
   /// pitch reading, and the Pitch key cycles the three that are (Section
   /// 8). Inside a bracket the key is refused, as a function key is, and on
   /// a count typed under Sides it is refused as a trig key is there
-  /// ([TapeRefusal.sidesIsNotAnAngle]).
+  /// ([TapeRefusal.sidesIsNotAnAngle]). An angle whose other spelling is
+  /// above the limit keeps the one it has, as a unit key leaves a length:
+  /// 19,999,999°59'59" would read 20,000,000°.
   TapeOutcome pressDmsKey() {
     if (openBracket != null) {
       return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic);
@@ -2067,6 +2069,9 @@ class Tape extends Equatable {
       return switch (chips.lastOrNull) {
         ResultChip(:final key) when DeterministicRules.isPitchKey(key) =>
           const TapeRefused(TapeRefusal.pitchHasNoDms),
+        ResultChip(value: final Angle angle)
+            when formatter.isTooLarge(_respelledAngle(angle)) =>
+          const TapeEntryRefused(EntryRefusal.tooLarge),
         ResultChip(value: final Angle angle, :final key, :final operator) =>
           _replaceLastChip(
             ResultChip(
@@ -2083,6 +2088,9 @@ class Tape extends Equatable {
     }
     if (chip.exactValue case final Angle recalled) {
       final angle = _respelledAngle(recalled);
+      if (formatter.isTooLarge(angle)) {
+        return const TapeEntryRefused(EntryRefusal.tooLarge);
+      }
       final entry = AngleMemory.spelledAnswer(angle, formatter: formatter);
       if (entry == null) return TapeChanged(this);
       return _replaceLast(
@@ -2558,9 +2566,9 @@ class Tape extends Equatable {
   /// edited, which the unit goes onto. A unit key that would carry the
   /// number above [Quantity.largestShown] in the new unit is refused as Too
   /// large, like a typed digit, and the value stays as it was (Section 5.1;
-  /// CA-1365): 15000000 [Ft] then [In] keeps 15000000ft, 19999999 [Ft] 13
-  /// then [In] keeps 19999999ft 13, since the carry would read 20000000ft
-  /// 1in.
+  /// CA-1365): 15000000 [Ft] then [In] keeps 15000000ft, and 19999999 [Ft]
+  /// 13 then [In] keeps 19999999ft 13, since the carry would read 20000000ft
+  /// 1in ([EntryBuffer.closeWith] refuses the carry itself).
   TapeOutcome pressUnit(
     Unit unit, {
     bool holdsLengthOnly = false,
@@ -2610,14 +2618,12 @@ class Tape extends Equatable {
     if (takesACount) return const TapeRefused(TapeRefusal.sidesTakesACount);
     if (chip.entry.isOpen) {
       return _keptWhileTheChainHolds(
-        _unlessTooLarge(
-          _entry(
-            chip,
-            chip.entry.closeWith(
-              unit,
-              editing: editing != null,
-              holdsLengthOnly: holdsLengthOnly,
-            ),
+        _entry(
+          chip,
+          chip.entry.closeWith(
+            unit,
+            editing: editing != null,
+            holdsLengthOnly: holdsLengthOnly,
           ),
         ),
       );
@@ -2773,16 +2779,6 @@ class Tape extends Equatable {
           ),
           notice: notice,
         );
-      }
-    }
-    return outcome;
-  }
-
-  TapeOutcome _unlessTooLarge(TapeOutcome outcome) {
-    if (outcome case TapeChanged(:final tape)) {
-      final value = tape.active?.value(parser);
-      if (value != null && formatter.isTooLarge(value)) {
-        return const TapeEntryRefused(EntryRefusal.tooLarge);
       }
     }
     return outcome;
