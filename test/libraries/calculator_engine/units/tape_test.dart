@@ -352,6 +352,7 @@ void main() {
             value: Area(squareTicks, unit: Unit.yard),
             operator: Operator.add,
             isUnitTapped: true,
+            readIn: Unit.yard,
           ),
         );
         expect(converted.active, isNull);
