@@ -7,6 +7,7 @@ import 'package:construculator/libraries/calculator_engine/calculator_engine.dar
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
@@ -336,171 +337,226 @@ class _CalculatorPageState extends State<CalculatorPage> {
       child: Scaffold(
         backgroundColor: colors.pageBackground,
         body: SafeArea(
-          child: BlocConsumer<CalculatorBloc, CalculatorState>(
+          child: BlocListener<CalculatorBloc, CalculatorState>(
             listenWhen: (previous, current) =>
-                (current.closesCalculator && !previous.closesCalculator) ||
-                current.toastsRaised != previous.toastsRaised ||
-                (!current.closesCalculator &&
-                    _settingsChanged(previous, current)),
+                current.toastsRaised != previous.toastsRaised,
             listener: (context, state) {
-              if (state.closesCalculator) {
-                widget.router.pop();
-                return;
-              }
+              // The red Alert is drawn in the page (below), where no key is
+              // under it; coreui's error toast is no live region, so a
+              // screen reader hears it from here.
               if (state.toast case final toast?) {
-                CoreToast.showError(
-                  context,
+                SemanticsService.sendAnnouncement(
+                  View.of(context),
                   labels.toastBody(toast),
-                  l10n.closeButton,
-                  title: labels.toastTitle(toast),
+                  Directionality.of(context),
                 );
               }
-              _onSettingsChanged(context, state);
             },
-            builder: (context, state) {
-              final bloc = context.read<CalculatorBloc>();
-              final dependentKeys = state.dependentKeys;
-              final groups = _groupsInOrder(groupsById, state.groupOrder);
+            child: BlocConsumer<CalculatorBloc, CalculatorState>(
+              listenWhen: (previous, current) =>
+                  (current.closesCalculator && !previous.closesCalculator) ||
+                  (!current.closesCalculator &&
+                      _settingsChanged(previous, current)),
+              listener: (context, state) => state.closesCalculator
+                  ? widget.router.pop()
+                  : _onSettingsChanged(context, state),
+              builder: (context, state) {
+                final bloc = context.read<CalculatorBloc>();
+                final dependentKeys = state.dependentKeys;
+                final groups = _groupsInOrder(groupsById, state.groupOrder);
 
-              return Column(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      physics: _currentStage != DisplayAreaStage.collapsed
-                          ? const NeverScrollableScrollPhysics()
-                          : const AlwaysScrollableScrollPhysics(),
-                      child: CoreDisplayArea(
-                        emptyTapeTrailing: state.showsUnitsPill
-                            ? _unitsPill(settings, state)
-                            : null,
-                        label: switch (state.displayLabel) {
-                          final label? => labels.labelText(label),
-                          null => null,
-                        },
-                        value: labels.valueText(state),
-                        isTyping: state.displayLabel?.isTyping ?? false,
-                        closeSemanticLabel: l10n.closeButton,
-                        historyPlaceholder: l10n.calculatorHistoryPlaceholder,
-                        chipsList: labels.localizeChips(
-                          state.chipsList,
-                          onChipTap: (index) =>
-                              bloc.add(CalculatorChipTapped(index)),
-                        ),
-                        // TODO(CA-965): previousSessions is unwired pending
-                        // research into archiving trigger, data model, and
-                        // persistence approach for calculation history.
-                        dependentKeys: [
-                          for (final key in dependentKeys)
-                            labels.dependentKey(
-                              key,
-                              onPressed: () =>
-                                  bloc.add(const CalculatorReadAsAccepted()),
+                return Column(
+                  children: [
+                    Expanded(
+                      child: Stack(
+                        children: [
+                          Column(
+                            children: [
+                              Expanded(
+                                child: SingleChildScrollView(
+                                  physics:
+                                      _currentStage !=
+                                          DisplayAreaStage.collapsed
+                                      ? const NeverScrollableScrollPhysics()
+                                      : const AlwaysScrollableScrollPhysics(),
+                                  child: CoreDisplayArea(
+                                    emptyTapeTrailing: state.showsUnitsPill
+                                        ? _unitsPill(settings, state)
+                                        : null,
+                                    label: switch (state.displayLabel) {
+                                      final label? => labels.labelText(label),
+                                      null => null,
+                                    },
+                                    value: labels.valueText(state),
+                                    isTyping:
+                                        state.displayLabel?.isTyping ?? false,
+                                    closeSemanticLabel: l10n.closeButton,
+                                    historyPlaceholder:
+                                        l10n.calculatorHistoryPlaceholder,
+                                    chipsList: labels.localizeChips(
+                                      state.chipsList,
+                                      onChipTap: (index) =>
+                                          bloc.add(CalculatorChipTapped(index)),
+                                    ),
+                                    // TODO(CA-965): previousSessions is unwired pending
+                                    // research into archiving trigger, data model, and
+                                    // persistence approach for calculation history.
+                                    dependentKeys: [
+                                      for (final key in dependentKeys)
+                                        labels.dependentKey(
+                                          key,
+                                          onPressed: () => bloc.add(
+                                            const CalculatorReadAsAccepted(),
+                                          ),
+                                        ),
+                                    ],
+                                    onClose: () => bloc.add(
+                                      const CalculatorCloseRequested(),
+                                    ),
+                                    onStageChanged: (stage) {
+                                      if (_currentStage != stage) {
+                                        setState(() => _currentStage = stage);
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ),
+                              CoreSuggestionArea(
+                                layout: CoreSuggestionLayout.twoRows,
+                                // TODO: [CA-1094] Draw a strip note in the warning
+                                // colour, as Section 1.8 asks, once the strip has a
+                                // place for it. https://ripplearc.youtrack.cloud/issue/CA-1094
+                                suggestionAreaPlaceholder: labels.stripText(
+                                  state.stripNote,
+                                ),
+                                aiSuggestions: _stripRow(
+                                  labels,
+                                  bloc,
+                                  state.suggestions,
+                                ),
+                                conversionSuggestions: _stripRow(
+                                  labels,
+                                  bloc,
+                                  state.conversions,
+                                ),
+                                hiddenChipsTextBuilder:
+                                    l10n.calculatorStripHiddenChips,
+                                expandToggleSemanticsLabelBuilder:
+                                    l10n.calculatorStripExpandSemantics,
+                                collapseToggleSemanticsLabel:
+                                    l10n.calculatorStripCollapseSemantics,
+                                toggleSemanticsLabel:
+                                    l10n.calculatorStripToggleSemantics,
+                                conversionsRowTagLabel:
+                                    l10n.calculatorStripConversionsTag,
+                                conversionsRowSemanticsLabel:
+                                    l10n.calculatorStripConversionsSemantics,
+                                secondRowHidden: dependentKeys.isNotEmpty,
+                              ),
+                            ],
+                          ),
+                          if (state.toast case final toast?
+                              when !state.toastClosed)
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              child: Padding(
+                                key: const ValueKey('calculator_alert'),
+                                // Drawn over the bottom of the display area, so
+                                // the key sheet never moves and nothing
+                                // overflows on a short phone; the box ends 4 px
+                                // above the top edge of the key sheet (product
+                                // decision of 13 November 2026; term 2.21 said
+                                // 8 px above the first row of keys).
+                                padding: const EdgeInsets.fromLTRB(
+                                  CoreSpacing.space4,
+                                  0,
+                                  CoreSpacing.space4,
+                                  CoreSpacing.space1,
+                                ),
+                                child: Toast.error(
+                                  description: labels.toastBody(toast),
+                                  closeLabel: l10n.closeButton,
+                                  title: labels.toastTitle(toast),
+                                  onClose: () =>
+                                      bloc.add(const CalculatorToastClosed()),
+                                ),
+                              ),
                             ),
                         ],
-                        onClose: () =>
-                            bloc.add(const CalculatorCloseRequested()),
-                        onStageChanged: (stage) {
-                          if (_currentStage != stage) {
-                            setState(() => _currentStage = stage);
-                          }
+                      ),
+                    ),
+                    TweenAnimationBuilder<double>(
+                      tween: Tween<double>(
+                        begin: 1.0,
+                        end: switch (_currentStage) {
+                          DisplayAreaStage.collapsed => 1.0,
+                          DisplayAreaStage.expandedCurrent => 0.95,
+                          DisplayAreaStage.expandedPrevious => 0.75,
+                          DisplayAreaStage.fullScreen => 0.0,
                         },
                       ),
-                    ),
-                  ),
-                  CoreSuggestionArea(
-                    layout: CoreSuggestionLayout.twoRows,
-                    // TODO: [CA-1094] Draw a strip note in the warning
-                    // colour, as Section 1.8 asks, once the strip has a
-                    // place for it. https://ripplearc.youtrack.cloud/issue/CA-1094
-                    suggestionAreaPlaceholder: labels.stripText(
-                      state.stripNote,
-                    ),
-                    aiSuggestions: _stripRow(labels, bloc, state.suggestions),
-                    conversionSuggestions: _stripRow(
-                      labels,
-                      bloc,
-                      state.conversions,
-                    ),
-                    hiddenChipsTextBuilder: l10n.calculatorStripHiddenChips,
-                    expandToggleSemanticsLabelBuilder:
-                        l10n.calculatorStripExpandSemantics,
-                    collapseToggleSemanticsLabel:
-                        l10n.calculatorStripCollapseSemantics,
-                    toggleSemanticsLabel: l10n.calculatorStripToggleSemantics,
-                    conversionsRowTagLabel: l10n.calculatorStripConversionsTag,
-                    conversionsRowSemanticsLabel:
-                        l10n.calculatorStripConversionsSemantics,
-                    secondRowHidden: dependentKeys.isNotEmpty,
-                  ),
-                  TweenAnimationBuilder<double>(
-                    tween: Tween<double>(
-                      begin: 1.0,
-                      end: switch (_currentStage) {
-                        DisplayAreaStage.collapsed => 1.0,
-                        DisplayAreaStage.expandedCurrent => 0.95,
-                        DisplayAreaStage.expandedPrevious => 0.75,
-                        DisplayAreaStage.fullScreen => 0.0,
-                      },
-                    ),
-                    duration: const Duration(milliseconds: 300),
-                    curve: Curves.easeInOut,
-                    builder: (context, factor, child) => ClipRect(
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        heightFactor: factor,
-                        child: child,
-                      ),
-                    ),
-                    child: CoreKeyboard(
-                      currentGroup:
-                          groups[state.currentGroupIndex.clamp(
-                                0,
-                                groups.length - 1,
-                              )]
-                              .name,
-                      allGroups: groups,
-                      groupAccentColors: groupAccentColors,
-                      currentUnitSystem: state.currentUnitSystem,
-                      result: ResultType(
-                        label: labels.equalsLabel(state.equalsKeyId),
-                      ),
-                      onDigitPressed: (digit) =>
-                          bloc.add(CalculatorDigitPressed(digit.label)),
-                      onUnitSelected: (unit) => bloc.add(_unitEventFor(unit)),
-                      onOperatorPressed: (op) {
-                        if (_operatorEventFor(op) case final event?) {
-                          bloc.add(event);
-                        }
-                      },
-                      onControlAction: (action) =>
-                          bloc.add(CalculatorControlActioned(action)),
-                      onResultTapped: () =>
-                          bloc.add(const CalculatorEqualsPressed()),
-                      onGroupSelected: (groupName) {
-                        final index = groups.indexWhere(
-                          (g) => g.name == groupName,
-                        );
-                        bloc.add(CalculatorGroupSelected(index));
-                      },
-                      onGroupsReordered: (oldIndex, newIndex) => bloc.add(
-                        CalculatorGroupsReordered(
-                          oldIndex: oldIndex,
-                          newIndex: newIndex,
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeInOut,
+                      builder: (context, factor, child) => ClipRect(
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          heightFactor: factor,
+                          child: child,
                         ),
                       ),
-                      reorderSemanticsLabelBuilder:
-                          l10n.calculatorReorderGroupSemantics,
-                      parenSemanticLabel: l10n.calculatorBracketKeySemantics,
-                      parenSemanticHint: l10n.calculatorBracketKeyHint,
-                      onKeyTapped: (key) =>
-                          bloc.add(CalculatorKeySelected(key.id)),
-                      onUnitSystemChanged: (unitSystem) =>
-                          bloc.add(CalculatorUnitSystemChanged(unitSystem)),
+                      child: CoreKeyboard(
+                        currentGroup:
+                            groups[state.currentGroupIndex.clamp(
+                                  0,
+                                  groups.length - 1,
+                                )]
+                                .name,
+                        allGroups: groups,
+                        groupAccentColors: groupAccentColors,
+                        currentUnitSystem: state.currentUnitSystem,
+                        result: ResultType(
+                          label: labels.equalsLabel(state.equalsKeyId),
+                        ),
+                        onDigitPressed: (digit) =>
+                            bloc.add(CalculatorDigitPressed(digit.label)),
+                        onUnitSelected: (unit) => bloc.add(_unitEventFor(unit)),
+                        onOperatorPressed: (op) {
+                          if (_operatorEventFor(op) case final event?) {
+                            bloc.add(event);
+                          }
+                        },
+                        onControlAction: (action) =>
+                            bloc.add(CalculatorControlActioned(action)),
+                        onResultTapped: () =>
+                            bloc.add(const CalculatorEqualsPressed()),
+                        onGroupSelected: (groupName) {
+                          final index = groups.indexWhere(
+                            (g) => g.name == groupName,
+                          );
+                          bloc.add(CalculatorGroupSelected(index));
+                        },
+                        onGroupsReordered: (oldIndex, newIndex) => bloc.add(
+                          CalculatorGroupsReordered(
+                            oldIndex: oldIndex,
+                            newIndex: newIndex,
+                          ),
+                        ),
+                        reorderSemanticsLabelBuilder:
+                            l10n.calculatorReorderGroupSemantics,
+                        parenSemanticLabel: l10n.calculatorBracketKeySemantics,
+                        parenSemanticHint: l10n.calculatorBracketKeyHint,
+                        onKeyTapped: (key) =>
+                            bloc.add(CalculatorKeySelected(key.id)),
+                        onUnitSystemChanged: (unitSystem) =>
+                            bloc.add(CalculatorUnitSystemChanged(unitSystem)),
+                      ),
                     ),
-                  ),
-                ],
-              );
-            },
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
