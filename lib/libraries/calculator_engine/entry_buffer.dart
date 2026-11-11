@@ -434,7 +434,7 @@ class EntryBuffer extends Equatable {
       return EntryBuffer(
         List.unmodifiable([
           ...tokens.sublist(0, tokens.length - 1),
-          Token(digits: last.digits),
+          Token(digits: last.digits, startedWithPoint: last.startedWithPoint),
         ]),
       ).typeDigit(digit, readsAngles: readsAngles);
     }
@@ -497,7 +497,12 @@ class EntryBuffer extends Equatable {
       return const EntryRefused(EntryRefusal.angleHasThreeParts);
     }
     if (last.minutes case final minutes?) {
-      return _withMinutesClosed(last.digits, minutes, typedAs: last.typedAs);
+      return _withMinutesClosed(
+        last.digits,
+        minutes,
+        typedAs: last.typedAs,
+        startedWithPoint: last.startedWithPoint,
+      );
     }
     final closingMinutes =
         last.digits.contains('.') && !last.digits.endsWith('.');
@@ -511,23 +516,40 @@ class EntryBuffer extends Equatable {
         plain.typedAs ?? (plain.digits.contains('.') ? plain.digits : null);
     if (!closingMinutes) {
       return _replaceLast(
-        Token(digits: degrees, minutes: minutes, typedAs: typedAs),
+        Token(
+          digits: degrees,
+          minutes: minutes,
+          typedAs: typedAs,
+          startedWithPoint: plain.startedWithPoint,
+        ),
       );
     }
-    return _withMinutesClosed(degrees, minutes, typedAs: typedAs);
+    return _withMinutesClosed(
+      degrees,
+      minutes,
+      typedAs: typedAs,
+      startedWithPoint: plain.startedWithPoint,
+    );
   }
 
   EntryOutcome _withMinutesClosed(
     String degrees,
     String minutes, {
     required String? typedAs,
+    required bool startedWithPoint,
   }) {
     if (_partRefusal(minutes, isSeconds: false, isClosing: true)
         case final refusal?) {
       return EntryRefused(refusal);
     }
     return _replaceLast(
-      Token(digits: degrees, minutes: minutes, seconds: '', typedAs: typedAs),
+      Token(
+        digits: degrees,
+        minutes: minutes,
+        seconds: '',
+        typedAs: typedAs,
+        startedWithPoint: startedWithPoint,
+      ),
     );
   }
 
@@ -618,7 +640,10 @@ class EntryBuffer extends Equatable {
   /// runs on up the ladder while the part above is as large as its own unit
   /// (1m 95cm 100mm reads 2m 5cm 0mm). A fraction (13/2 is a numerator over
   /// a line, not whole inches), a fraction above it (3/4ft 13in) or a
-  /// decimal above it (18.5ft 13in) is left as typed.
+  /// decimal above it (18.5ft 13in) is left as typed. A carry that would
+  /// push the part above the limit is refused like a digit that would
+  /// ([EntryRefusal.tooLarge]; Section 5.1, "Too large"): 19999999ft 12
+  /// then [In] stays as typed, where 19999999ft 11 [In] closes.
   EntryOutcome closeWith(
     Unit unit, {
     bool editing = false,
@@ -669,6 +694,9 @@ class EntryBuffer extends Equatable {
     final replaced = [...tokens.take(tokens.length - 1), closed];
     final carried = _carryInto(replaced, replaced.length - 1, above, unit);
     if (carried == null) return _replaceLast(closed);
+    if (carried.any((part) => _isTooLarge(part.digits))) {
+      return const EntryRefused(EntryRefusal.tooLarge);
+    }
     return EntryCarried(EntryBuffer(List.unmodifiable(carried)));
   }
 
