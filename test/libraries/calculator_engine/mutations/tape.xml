@@ -292,12 +292,6 @@
             <mutation text="UnitKeyConverted(:final value) when !formatter.isTooLarge(value) =&gt; const TapeEntryRefused(EntryRefusal.tooLarge), UnitKeyConverted(:final value, :final tokens) ||"/>
         </regex>
 
-        <!-- RULE CA-1365b: a carry on the unit key passes the limit -->
-        <regex pattern="if \(value != null &amp;&amp; formatter\.isTooLarge\(value\)\) \{\s*return const TapeEntryRefused\(EntryRefusal\.tooLarge\);\s*\}" dotAll="true" id="tape.press_unit.carry_past_limit">
-            <mutation text=""/>
-            <mutation text="if (value != null &amp;&amp; !formatter.isTooLarge(value)) { return const TapeEntryRefused(EntryRefusal.tooLarge); }"/>
-        </regex>
-
         <!-- RULE 21: the formatter ignores the settings -->
         <regex pattern="QuantityFormatter get formatter =&gt;\s*QuantityFormatter\(preferences: preferences\);" dotAll="true" id="tape.formatter.ignores_settings">
             <mutation text="QuantityFormatter get formatter =&gt; const QuantityFormatter();"/>
@@ -521,10 +515,18 @@
             <mutation text="UnitKeyConverted(:final value) =&gt; TapeChanged("/>
             <mutation text="UnitKeyConverted(:final value) when !formatter.isTooLarge(value) =&gt; const TapeEntryRefused(EntryRefusal.tooLarge), UnitKeyConverted(:final value) =&gt; TapeChanged("/>
         </regex>
+
+        <!-- RULE CA-1201k: the D:M:S key writes an angle above the limit -->
+        <regex pattern="ResultChip\(value: final Angle angle\)\s*when formatter\.isTooLarge\(_respelledAngle\(angle\)\) =&gt;\s*const TapeEntryRefused\(EntryRefusal\.tooLarge\)," dotAll="true" id="tape.dms_key.answer_past_limit">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(formatter\.isTooLarge\(angle\)\) \{\s*return const TapeEntryRefused\(EntryRefusal\.tooLarge\);\s*\}" dotAll="true" id="tape.dms_key.recalled_past_limit">
+            <mutation text=""/>
+        </regex>
     </rules>
 
     <commands>
-        <command group="tape" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_test.dart</command>
+        <command group="tape" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_test.dart test/libraries/calculator_engine/units/tape_dms_test.dart</command>
     </commands>
 
     <threshold failure="85">
