@@ -60,13 +60,18 @@ final class ArithmeticFailed extends ArithmeticOutcome {
 /// 3m), and is otherwise taken in double math, a length kept to 1/512 of a
 /// tick. A length whose exact fraction outgrows what a [Rational] holds
 /// (65085/555951ft + 81712/3171mm ÷ 48011) is kept in double math to
-/// 1/512 of a tick instead, as a rule's answer is, and a real length below
-/// that, too small to keep (1in ÷ 9999999 three times, or 1in × 1e-7), is
-/// refused as [CalculationError.tooSmall]: a zero is never written that
-/// says two lengths match when they do not (Section 6). A length answer
-/// beyond [maxTicks] in either direction, or any answer that overflowed to
-/// infinity, is refused as [CalculationError.outOfRange] rather than
-/// clamped to a wrong number.
+/// 1/512 of a tick instead, as a rule's answer is; the tick limit is read
+/// off the double of the exact inches, so that the check itself never
+/// outgrows the store and 19999999ft + 1/9999973in stays exact, with its
+/// small part kept for the step that takes the big one away again. A real
+/// length below 1/512 of a tick, that is 1/32768 of an inch, is too small
+/// to keep on either path (1in ÷ 9999999 three times; 19999999ft +
+/// 1/9999973in − 19999999ft; 1in × 1e-7) and is refused as
+/// [CalculationError.tooSmall] (Section 5, "Too small"): on no path is a
+/// zero written that says two lengths match when they do not (Section 6).
+/// A length answer beyond [maxTicks] in either direction, or any answer
+/// that overflowed to infinity, is refused as
+/// [CalculationError.outOfRange] rather than clamped to a wrong number.
 ///
 /// Which unit an answer wears follows the operands. An area, a volume or a
 /// weight scaled by a bare number, or summed, keeps the first operand's
@@ -562,7 +567,7 @@ class ChainArithmetic extends Equatable {
     bool cameThroughDoubleMath = false,
   }) {
     _ensureWithinTicks(ticks);
-    if (ticks != 0 && (ticks * Length.partsPerTick).round() == 0) {
+    if (ticks != 0 && (ticks * Length.partsPerTick).abs() < 1) {
       throw const _TooSmall();
     }
     return Length.computed(
@@ -591,9 +596,11 @@ class ChainArithmetic extends Equatable {
     Unit unit, {
     bool cameThroughDoubleMath = false,
   }) {
-    _ensureWithinTicks(
-      (inches * const Rational(Length.ticksPerInch)).toDouble(),
-    );
+    final ticks = inches.toDouble() * Length.ticksPerInch;
+    _ensureWithinTicks(ticks);
+    if (!inches.isZero && (ticks * Length.partsPerTick).abs() < 1) {
+      throw const _TooSmall();
+    }
     return Length.exact(
       inches,
       unit: unit,
