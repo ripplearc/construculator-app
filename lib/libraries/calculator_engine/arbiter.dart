@@ -4,6 +4,7 @@ import 'package:construculator/libraries/calculator_engine/models/arbitration.da
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/trade_stores.dart';
+import 'package:construculator/libraries/calculator_engine/quantity_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/tape.dart';
 import 'package:construculator/libraries/calculator_engine/trades.dart';
 import 'package:construculator/libraries/calculator_engine/unit_converter.dart';
@@ -49,7 +50,14 @@ class Arbiter extends Equatable {
     final trade = tape.countedAreaTrade;
     final counts = area == null
         ? const <TradeCount>[]
-        : _trades.countsFor(trade, area, stores.sizesFor(trade));
+        : [
+            for (final count in _trades.countsFor(
+              trade,
+              area,
+              stores.sizesFor(trade),
+            ))
+              if (!tape.formatter.isTooLarge(count.value)) count,
+          ];
     final silence = _silenceOf(tape);
     if (silence != null) {
       return Arbitration(
@@ -64,13 +72,13 @@ class Arbiter extends Equatable {
     final runningTotal = switch (tape.runningTotal) {
       ChainValue(:final value, isCalculation: true) => StripOffer(
         key: Tape.calcKey,
-        value: value,
+        value: tape.formatter.asOffered(value),
         kind: StripOfferKind.runningTotal,
       ),
       _ => null,
     };
     final trigAnswer = switch (tape.trigAnswer) {
-      final answer? => _answer(answer),
+      final answer? => _answer(answer, tape.formatter),
       null => null,
     };
     final trigLeads = trigAnswer != null && !tape.trigAnswerContinuesAChain;
@@ -118,7 +126,9 @@ class Arbiter extends Equatable {
   /// on. A typed angle is left to the Read-as pill (term 2.14), so is any
   /// number under Pitch (8in under Pitch is a rise per 12in, not a length
   /// to convert), and a pitch answer offers no D:M:S (Section 8); the
-  /// ladder lists its other two readings on row 1 instead. Callers past
+  /// ladder lists its other two readings on row 1 instead. A reading above
+  /// 19,999,999.99 in its unit is left out, since the unit key refuses it
+  /// as Too large (decision tree row 70). Callers past
   /// [arbitrate] see the same list in [Arbitration.conversions], which is
   /// empty while the strip is silent.
   List<Quantity> conversionsFor(Tape tape) {
@@ -133,10 +143,13 @@ class Arbiter extends Equatable {
       _ => null,
     };
     if (value == null) return const [];
-    return const UnitConverter().offersFor(
-      value,
-      system: tape.preferences.system,
-    );
+    return [
+      for (final spelling in const UnitConverter().offersFor(
+        value,
+        system: tape.preferences.system,
+      ))
+        if (!tape.formatter.isTooLarge(spelling)) spelling,
+    ];
   }
 
   /// The answers the rules compute from the named values of [tape], minus
@@ -144,22 +157,26 @@ class Arbiter extends Equatable {
   /// and the tiles of the detail panel, which stay while Calc or a count
   /// takes the row.
   List<StripOffer> ruleAnswersFor(Tape tape) => [
-    for (final answer in _rules.answersFor(tape.namedValues))
+    for (final answer in _rules.answersFor(
+      tape.namedValues,
+      formatter: tape.formatter,
+    ))
       if (!tape.chips.any(
         (chip) => chip is ResultChip && _lands(chip, answer.key),
       ))
-        _answer(answer),
+        _answer(answer, tape.formatter),
   ];
 
   // An area a trade key named is the answer it named, landed.
   static bool _lands(ResultChip chip, String key) =>
       chip.key == key || chip.namedFrom == key;
 
-  static StripOffer _answer(Answer answer) => StripOffer(
-    key: answer.key,
-    value: answer.value,
-    kind: StripOfferKind.answer,
-  );
+  static StripOffer _answer(Answer answer, QuantityFormatter formatter) =>
+      StripOffer(
+        key: answer.key,
+        value: formatter.asOffered(answer.value),
+        kind: StripOfferKind.answer,
+      );
 
   static StripSilence? _silenceOf(Tape tape) {
     if (tape.openBracket != null) return StripSilence.openBracket;

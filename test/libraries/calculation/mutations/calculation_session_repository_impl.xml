@@ -79,6 +79,11 @@
             <mutation text="} on StateError catch (error) {"/>
         </regex>
 
+        <!-- RULE CA-1201j: a saved result above the limit opens as a number -->
+        <regex pattern="\)\.withTooLargeResultsMarked;" id="session_repository.restore.too_large_result_kept">
+            <mutation text=");"/>
+        </regex>
+
         <!-- RULE 7: the restored tape ignores the settings in force -->
         <regex pattern="chips: TapeChipCodec\.decode\(tape\.computation\),\s*preferences: preferences," dotAll="true" id="session_repository.restore.preferences_dropped">
             <mutation text="chips: TapeChipCodec.decode(tape.computation),"/>

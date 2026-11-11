@@ -57,6 +57,23 @@ void main() {
       expect(restored.preferences, metric);
     });
 
+    test('restores a result saved above the limit as Too large, as the real '
+        'repository does', () async {
+      final session = right(await repository.bankSession(sum()));
+      repository.tapes[session.id] = const Tape(
+        chips: [ResultChip(key: Tape.calcKey, value: Scalar(20000000))],
+      );
+      final restored = right(
+        await repository.restoreTape(
+          session.id,
+          preferences: CalculatorPreferences.defaults,
+        ),
+      );
+      expect(restored.chips, const [
+        ErrorChip(CalculationError.outOfRange, replacesAResult: true),
+      ]);
+    });
+
     test('the watch emits now and after a bank, a rename and a delete', () async {
       // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async
       final events = StreamQueue(repository.watchSessions());

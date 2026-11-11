@@ -290,7 +290,7 @@ class CalculatorState extends Equatable {
     BracketChip(isOpen: false, :final inner) => switch (tape.evaluator.fold(
       inner,
     )) {
-      ChainValue(:final value) => tape.formatter.format(value),
+      ChainValue(:final value) => _offeredText(value),
       ChainFailed() || ChainEmpty() => '',
     },
     final chip => _valueTextOf(chip),
@@ -431,8 +431,9 @@ class CalculatorState extends Equatable {
     if (reading == NumberReading.risePerFoot &&
         _isAFinishedRiseFraction(chip)) {
       return switch (chip.value(tape.parser)) {
-        final value? => tape.formatter.format(value),
-        null => chip.entry.text,
+        final value? when !tape.formatter.isTooLarge(value) =>
+          tape.formatter.format(value),
+        _ => chip.entry.text,
       };
     }
     if (reading == null || !_writesItsReading(chip, reading)) {
@@ -744,17 +745,25 @@ class CalculatorState extends Equatable {
           ? evaluator.arithmetic.combine(withPercent, Operator.subtract, total)
           : evaluator.arithmetic.combine(total, Operator.subtract, withPercent);
       if (amount case ArithmeticValue(:final value)) {
+        final formatter = tape.formatter;
+        final offered =
+            formatter.isTooLarge(total) || formatter.isTooLarge(value)
+            ? formatter.asLanded(total)
+            : total;
         return CalculatorPercentTipNote(
           addsToTheTotal: adds,
           percent: percent,
-          total: tape.formatter.format(total),
-          amount: tape.formatter.format(_tipAmount(value, total)),
+          total: formatter.format(offered),
+          amount: formatter.format(_tipAmount(value, offered)),
           ofTheBracket: openIndex != null,
         );
       }
     }
     return null;
   }
+
+  String _offeredText(Quantity value) =>
+      tape.formatter.format(tape.formatter.asOffered(value));
 
   double get _pitchDegrees => switch (tape.namedValues[DimensionKey.pitch.id]) {
     Angle(:final degrees) => degrees,
@@ -920,6 +929,7 @@ class CalculatorState extends Equatable {
         when ticks.abs() < Length.ticksPerFoot =>
       Length(ticks, unit: Unit.inch),
     (Length(:final ticks), Length(:final unit)) => Length(ticks, unit: unit),
+    (final Volume amount, Volume(:final unit)) => amount.spelledIn(unit),
     _ => amount,
   };
 
@@ -1224,7 +1234,7 @@ class CalculatorState extends Equatable {
     ).substring(_lead(bracket.operator).length),
     ResultChip() ||
     ErrorChip() ||
-    null => _withoutZeroInches(tape.formatter.format(value)),
+    null => _withoutZeroInches(_offeredText(value)),
   };
 
   static String _withoutZeroInches(String text) => text.endsWith(_zeroInches)

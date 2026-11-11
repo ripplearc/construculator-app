@@ -147,9 +147,9 @@
             <mutation text="const trade = Trade.masonry;"/>
             <mutation text="const trade = Trade.drywall;"/>
         </regex>
-        <regex pattern="_trades\.countsFor\(trade, area, stores\.sizesFor\(trade\)\);" dotAll="true" id="arbiter.counts.other_trades_sizes">
-            <mutation text="_trades.countsFor(trade, area, stores.sizesFor(Trade.drywall));"/>
-            <mutation text="_trades.countsFor(Trade.drywall, area, stores.sizesFor(trade));"/>
+        <regex pattern="_trades\.countsFor\(\s*trade,\s*area,\s*stores\.sizesFor\(trade\),\s*\)" dotAll="true" id="arbiter.counts.other_trades_sizes">
+            <mutation text="_trades.countsFor(trade, area, stores.sizesFor(Trade.drywall))"/>
+            <mutation text="_trades.countsFor(Trade.drywall, area, stores.sizesFor(trade))"/>
         </regex>
 
         <!-- RULE 18e: the Area a trade key named is offered again behind
@@ -250,8 +250,8 @@
         </regex>
 
         <!-- RULE 29: the conversions ignore the System of units -->
-        <regex pattern="system: tape\.preferences\.system,\s*\);\s*\}" dotAll="true" id="arbiter.conversions.system_ignored">
-            <mutation text="system: MeasurementSystem.metric, ); }"/>
+        <regex pattern="value,\s*system: tape\.preferences\.system,\s*\)\)" dotAll="true" id="arbiter.conversions.system_ignored">
+            <mutation text="value, system: MeasurementSystem.metric, ))"/>
         </regex>
 
         <!-- RULE 30: a metric area under Imperial keeps in² or loses its
@@ -269,6 +269,33 @@
         <regex pattern="for \(final unit in const \[Unit\.foot, Unit\.yard, Unit\.metre\]\)" dotAll="true" id="unit_converter.metric_area.order">
             <mutation text="for (final unit in const [Unit.yard, Unit.foot, Unit.metre])"/>
             <mutation text="for (final unit in const [Unit.foot, Unit.yard, Unit.inch, Unit.metre])"/>
+        </regex>
+
+        <!-- RULE CA-1201i: a rule's answer is measured against the limit as
+             the default settings write it, not as the user's do -->
+        <regex pattern="answersFor\(\s*tape\.namedValues,\s*formatter: tape\.formatter,?\s*\)" dotAll="true" id="arbiter.rules.limit_by_default_settings">
+            <mutation text="answersFor(tape.namedValues)"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): the running total is offered in a unit it is above the limit in -->
+        <regex pattern="value: tape\.formatter\.asOffered\(value\)," dotAll="true" id="arbiter.running_total.above_the_limit">
+            <mutation text="value: value,"/>
+            <mutation text="value: tape.formatter.asLanded(value),"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): so is a rule answer -->
+        <regex pattern="value: formatter\.asOffered\(answer\.value\)," dotAll="true" id="arbiter.rules.answer_above_the_limit">
+            <mutation text="value: answer.value,"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): a count above the limit is offered -->
+        <regex pattern="if \(!tape\.formatter\.isTooLarge\(count\.value\)\) count," dotAll="true" id="arbiter.counts.above_the_limit">
+            <mutation text="count,"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R5): a conversion above the limit is offered -->
+        <regex pattern="if \(!tape\.formatter\.isTooLarge\(spelling\)\) spelling," dotAll="true" id="arbiter.conversions.above_the_limit">
+            <mutation text="spelling,"/>
         </regex>
     </rules>
 

@@ -624,6 +624,11 @@
         <regex pattern="if \(state\.tape != counted\) return;" dotAll="true" id="calculator_bloc.size_updated.over_another_tape">
             <mutation text=""/>
         </regex>
+        <!-- CA-1201 (R5): a count that the new size takes above the limit
+             stays on the tape at the old size -->
+        <regex pattern="if \(recounted != null\) _fold\(emit, recounted\);" dotAll="true" id="calculator_bloc.size_updated.count_not_followed">
+            <mutation text=""/>
+        </regex>
         <!-- T2b 3/3 (CA-1096): a field left as the editor opened it is read
              back rounded, or a retyped field keeps the old measure; an
              Update that changes nothing still writes, or one that changes

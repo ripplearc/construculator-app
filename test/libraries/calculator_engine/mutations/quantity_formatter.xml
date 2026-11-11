@@ -359,8 +359,9 @@
         </regex>
 
         <!-- RULE M4: the decimals are not padded -->
-        <regex pattern="final text = _padDecimals\(\s*_localeNumber\(dollars\.abs\(\), decimals, group\),\s*decimals,\s*\);" dotAll="true" id="quantity_formatter.money.not_padded">
-            <mutation text="final text = _localeNumber(dollars.abs(), decimals, group);"/>
+        <regex pattern="final text = _padDecimals\(\s*_plainNumber\(dollars\.abs\(\), decimals, group\),\s*decimals,\s*\);" dotAll="true" id="quantity_formatter.money.not_padded">
+            <mutation text="final text = _plainNumber(dollars.abs(), decimals, group);"/>
+            <mutation text="final text = _padDecimals(_localeNumber(dollars.abs(), decimals, group), decimals);"/>
         </regex>
 
         <!-- RULE M5: a rate is written per nothing, keeps two decimals so
@@ -526,8 +527,8 @@
         </regex>
 
         <!-- RULE CA-1201d: the D:M:S seconds skip the guard -->
-        <regex pattern="final totalSeconds = _writable\(\s*\(degrees\.abs\(\) \* secondsPerDegree \+ 0\.5\)\.floorToDouble\(\),\s*\);" dotAll="true" id="quantity_formatter.writable.dms_unguarded">
-            <mutation text="final totalSeconds = (degrees.abs() * secondsPerDegree + 0.5).floorToDouble();"/>
+        <regex pattern="final totalUnits = _writable\(\s*\(degrees\.abs\(\) \* secondsPerDegree \* scale \+ 0\.5\)\.floorToDouble\(\),\s*\);" dotAll="true" id="quantity_formatter.writable.dms_unguarded">
+            <mutation text="final totalUnits = (degrees.abs() * secondsPerDegree * scale + 0.5).floorToDouble();"/>
         </regex>
 
         <!-- RULE CA-1201e: a scalar skips the guard on its way to the
@@ -537,8 +538,8 @@
         </regex>
 
         <!-- RULE CA-1201f: a plain number skips the guard -->
-        <regex pattern="_roundDecimalText\(_writable\(value\)\.abs\(\), decimals\)" dotAll="true" id="quantity_formatter.writable.number_unguarded">
-            <mutation text="_roundDecimalText(value.abs(), decimals)"/>
+        <regex pattern="_plainNumber\(_writable\(value\), decimals, group\);" dotAll="true" id="quantity_formatter.writable.number_unguarded">
+            <mutation text="_plainNumber(value, decimals, group);"/>
         </regex>
 
         <!-- RULE CA-1201g: a number the writing path refuses is not too
@@ -551,6 +552,17 @@
              a rise past the last exact integer reaches a toInt -->
         <regex pattern="final ticks = _writable\(inches\.abs\(\)\) \* Length\.ticksPerInch;" id="quantity_formatter.writable.rise_unguarded">
             <mutation text="final ticks = inches.abs() * Length.ticksPerInch;"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): an answer still to land keeps its own unit above the limit, or leaves it below -->
+        <regex pattern="isTooLarge\(value\) \? asLanded\(value\) : value;" dotAll="true" id="quantity_formatter.as_offered.unit">
+            <mutation text="value;"/>
+            <mutation text="asLanded(value);"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): a value too large to write is written to see whether it is a zero -->
+        <regex pattern="if \(isTooLarge\(value\)\) return true;" dotAll="true" id="quantity_formatter.written_in_full.too_large_to_write">
+            <mutation text=""/>
         </regex>
     </rules>
 

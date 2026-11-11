@@ -128,6 +128,56 @@ void main() {
       expect(row(named), isNot(contains(startsWith('Area'))));
     });
 
+    test('a covered area an edit makes too large for the unit it is read in '
+        'goes and is named, as a rule answer does', () {
+      for (final (keys, edit, left) in const [
+        ('5 ft × 5 ft = [Drywal] in', 'tap:0 ⌫ ⌫ 9 9 9 9 9 ft', '99999ft|×5ft'),
+        (
+          '5 ft ft [Drywal] in',
+          'tap:0 ⌫ ⌫ ⌫ 1 9 9 9 9 9 9 9 ft ft',
+          '19999999ft²',
+        ),
+      ]) {
+        final edited = pressed(edit, tape: pressed(keys));
+        final outcome = edited.tapChip(0);
+        expect(texts(changed(outcome)).join('|'), left, reason: keys);
+        expect((outcome as TapeChanged).removed, ['Drywall covered area']);
+      }
+    });
+
+    test('an Area the sides make above the limit is not named by either key '
+        '(Section 5.3)', () {
+      final sides = pressed('[Length] 1 9 9 9 9 9 9 9 ft [Width] 2 ft');
+      for (final trade in Trade.values) {
+        expect(sides.pressTradeKey(trade), isNot(isA<TapeChanged>()));
+      }
+    });
+
+    test('a typed area above the limit, on a tape saved before there was '
+        'one, is not named by either key and not counted (Section 5.3)', () {
+      for (final digits in ['30000000', '9223372036854776']) {
+        final saved = Tape(
+          chips: [
+            ValueChip(
+              entry: EntryBuffer([
+                Token(digits: digits, unit: Unit.centimetre, power: 2),
+              ]),
+              isActive: false,
+            ),
+          ],
+        );
+
+        expect(saved.countedArea, isNull, reason: digits);
+        for (final trade in Trade.values) {
+          expect(
+            saved.pressTradeKey(trade),
+            isNot(isA<TapeChanged>()),
+            reason: digits,
+          );
+        }
+      }
+    });
+
     test('Msnry names it Masonry covered area, which is counted in pieces; '
         'the other key names it again', () {
       final masonry = pressed('$wall accept:Area [Msnry]');
@@ -228,6 +278,14 @@ void main() {
         ('a length', pressed('[Length] 2 0 ft')),
         ('a count', counted(pressed('1 8 0 ft ft'))),
         ('a room', room),
+        (
+          'a room whose walls are above the limit',
+          pressed('[Length] 1 ft [Width] 1 ft [Height] 1 9 9 9 9 9 9 9 ft'),
+        ),
+        (
+          'a room whose floor is above the limit',
+          pressed('[Length] 5 0 0 0 ft [Width] 5 0 0 0 ft [Height] 8 ft'),
+        ),
         ('an area an operator leads', pressed('5 ft ft + 1 8 0 ft ft')),
         ('an open bracket', pressed('( 1 8 0 ft ft')),
         ('a reopened chip', pressed('$wall accept:Area tap:0')),

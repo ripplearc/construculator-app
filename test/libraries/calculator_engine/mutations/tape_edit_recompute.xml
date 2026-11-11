@@ -239,13 +239,13 @@
         </regex>
 
         <!-- RULE G1-4: the count made again keeps its old value -->
-        <regex pattern="\[final made\] =&gt; ResultChip\(key: count\.key, value: made\.value, size: size\)," dotAll="true" id="tape_edit.recount.old_value_kept">
-            <mutation text="[final made] =&gt; ResultChip(key: count.key, value: count.value, size: size),"/>
+        <regex pattern="\[final made\] =&gt; _unlessTooLarge\(\s*ResultChip\(key: count\.key, value: made\.value, size: size\),\s*\)," dotAll="true" id="tape_edit.recount.old_value_kept">
+            <mutation text="[final made] =&gt; _unlessTooLarge(ResultChip(key: count.key, value: count.value, size: size)),"/>
         </regex>
 
         <!-- RULE G1-5: the count made again loses its size -->
-        <regex pattern="\[final made\] =&gt; ResultChip\(key: count\.key, value: made\.value, size: size\)," dotAll="true" id="tape_edit.recount.size_lost">
-            <mutation text="[final made] =&gt; ResultChip(key: count.key, value: made.value),"/>
+        <regex pattern="\[final made\] =&gt; _unlessTooLarge\(\s*ResultChip\(key: count\.key, value: made\.value, size: size\),\s*\)," dotAll="true" id="tape_edit.recount.size_lost">
+            <mutation text="[final made] =&gt; _unlessTooLarge(ResultChip(key: count.key, value: made.value)),"/>
         </regex>
 
         <!-- RULE G1-6: a count lands without its size -->
@@ -266,15 +266,27 @@
 
         <!-- RULE T2b-1 (CA-1096; rule 4.7): a count that names no size is
              made again at the size asked for, or no count is -->
-        <regex pattern="ResultChip\(size: _\?\) &amp;&amp; final count =&gt; switch \(_recounted\(count, size\)\) \{" dotAll="true" id="tape_edit.resize.count_without_a_size">
-            <mutation text="final ResultChip count =&gt; switch (_recounted(count, size)) {"/>
+        <regex pattern="case ResultChip\(size: _\?\) &amp;&amp; final count\) \{" dotAll="true" id="tape_edit.resize.count_without_a_size">
+            <mutation text="case final ResultChip count) {"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): a count made again above the limit is shown -->
+        <regex pattern="\[final made\] =&gt; _unlessTooLarge\(\s*ResultChip\(key: count\.key, value: made\.value, size: size\),\s*\)," dotAll="true" id="tape_edit.recount.above_the_limit">
+            <mutation text="[final made] =&gt; ResultChip(key: count.key, value: made.value, size: size),"/>
         </regex>
 
         <!-- RULE T2b-2: the count made again is put after the old one, or
              takes the chip before it with it -->
-        <regex pattern="final recount\? =&gt; _with\(\[\.\.\.chips\.sublist\(0, chips\.length - 1\), recount\]\)," dotAll="true" id="tape_edit.resize.in_place">
-            <mutation text="final recount? =&gt; _with([...chips, recount]),"/>
-            <mutation text="final recount? =&gt; _with([...chips.sublist(0, chips.length - 2), recount]),"/>
+        <regex pattern="_with\(\[\.\.\.chips\.sublist\(0, chips\.length - 1\), \?recount\]\)," dotAll="true" id="tape_edit.resize.in_place">
+            <mutation text="_with([...chips, ?recount]),"/>
+            <mutation text="_with([...chips.sublist(0, chips.length - 2), ?recount]),"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R5): a count that a smaller size takes above the
+             limit goes unnamed, or one made again is named as removed -->
+        <regex pattern="removed: \[if \(recount == null\) count\.key\]," dotAll="true" id="tape_edit.resize.removed_is_named">
+            <mutation text="removed: const [],"/>
+            <mutation text="removed: [count.key],"/>
         </regex>
 
         <!-- RULE CA-1236 (R13): an edit leaves a result above the limit on
@@ -343,6 +355,19 @@
         <!-- RULE CA-1339b: an edit leaves an answer too small to keep -->
         <regex pattern="evaluator\.answerOf\(chips\.sublist\(_lastChainStart\)\);" dotAll="true" id="tape_edit_recompute.too_small.rebuilt_as_answer">
             <mutation text="evaluator.fold(chips.sublist(_lastChainStart));"/>
+        </regex>
+
+        <!-- RULE CA-1201j: an edit leaves a rule answer or a pitch above the
+             limit in its unit or its spelling, or an old saved tape opens
+             with a number the formatter refuses -->
+        <regex pattern="formatter\.isTooLarge\(rebuilt\.value\) \? null : rebuilt;" id="tape_edit_recompute.rule_answer.above_the_limit">
+            <mutation text="rebuilt;"/>
+        </regex>
+        <regex pattern="return _unlessTooLarge\((\s*ResultChip\(\s*key: result\.key,\s*value: pitch\.spelledAs\(spelling\),\s*operator: result\.operator,\s*\)),?\s*\);" dotAll="true" id="tape_edit_recompute.pitch.above_the_limit">
+            <mutation text="return ResultChip(key: result.key, value: pitch.spelledAs(spelling), operator: result.operator);"/>
+        </regex>
+        <regex pattern="chip is ResultChip \? _orTooLarge\(chip\) : chip," id="tape_edit_recompute.saved.above_the_limit">
+            <mutation text="chip,"/>
         </regex>
     </rules>
 

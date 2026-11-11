@@ -475,6 +475,30 @@
         <regex pattern="if \(stripNote != null\) return const \[\];\s*return \[\s*for \(final spelling in _arbitration\.conversions\)" dotAll="true" id="calculator_state.conversions.under_a_note">
             <mutation text="return [ for (final spelling in _arbitration.conversions)"/>
         </regex>
+
+        <!-- RULE CA-1201 (R4): the value of a bracket, the percent tip and the Alert write a volume in a unit it is above the limit in -->
+        <regex pattern="tape\.formatter\.format\(tape\.formatter\.asOffered\(value\)\);" dotAll="true" id="calculator_state.offered_text.above_the_limit">
+            <mutation text="tape.formatter.format(value);"/>
+            <mutation text="tape.formatter.format(tape.formatter.asLanded(value));"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R5): a pitch fraction above the limit is written off its value -->
+        <regex pattern="final value\? when !tape\.formatter\.isTooLarge\(value\) =&gt;" dotAll="true" id="calculator_state.rise_fraction.above_the_limit">
+            <mutation text="final value? =&gt;"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): the percent tip keeps ft³ above the limit, or writes the amount in another unit than the total -->
+        <regex pattern="formatter\.isTooLarge\(total\) \|\| formatter\.isTooLarge\(value\)\s*\? formatter\.asLanded\(total\)\s*: total;" dotAll="true" id="calculator_state.percent_tip.unit">
+            <mutation text="formatter.isTooLarge(total) ? formatter.asLanded(total) : total;"/>
+            <mutation text="formatter.isTooLarge(value) ? formatter.asLanded(total) : total;"/>
+            <mutation text="formatter.asLanded(total);"/>
+            <mutation text="total;"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): the amount keeps its own unit -->
+        <regex pattern="\(final Volume amount, Volume\(:final unit\)\) =&gt; amount\.spelledIn\(unit\)," dotAll="true" id="calculator_state.percent_tip.amount_unit">
+            <mutation text=""/>
+        </regex>
     </rules>
 
     <commands>

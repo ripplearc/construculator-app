@@ -22,8 +22,8 @@
 
         <!-- RULE 2: only an Area is named, not a Wall or a Circle area
              (Section 3.3: "Takes: An area on the tape") -->
-        <regex pattern="if \(shown case ResultChip\(value: final Area area\)\) return area;" dotAll="true" id="tape_trade_key.names.any_area_answer">
-            <mutation text="if (shown case ResultChip(value: final Area area, key: DeterministicRules.areaKey)) return area;"/>
+        <regex pattern="case ResultChip\(\s*value: final Area area,\s*\)\) \{" dotAll="true" id="tape_trade_key.names.any_area_answer">
+            <mutation text="case ResultChip(value: final Area area, key: DeterministicRules.areaKey)) {"/>
         </regex>
 
         <!-- RULE 3: the named area forgets which answer it was, or a covered
@@ -50,20 +50,8 @@
         </regex>
 
         <!-- RULE 6: an area an operator leads is named -->
-        <regex pattern="if \(shown case ValueChip\(operator: null\)\) \{" dotAll="true" id="tape_trade_key.lands.area_in_a_chain">
-            <mutation text="if (shown case ValueChip()) {"/>
-        </regex>
-
-        <!-- RULE 7: every answer of the sides is taken for an area, so two
-             sides that make one area land none -->
-        <regex pattern="if \(answer\.value is Area\) answer," dotAll="true" id="tape_trade_key.lands.every_answer_an_area">
-            <mutation text="answer,"/>
-        </regex>
-
-        <!-- RULE 8: the first area lands when the sides could mean more
-             than one -->
-        <regex pattern="if \(areas case \[\s*Answer\(key: DeterministicRules\.areaKey, value: final Area area\),\s*\]\) \{" dotAll="true" id="tape_trade_key.lands.first_of_several">
-            <mutation text="if (areas case [Answer(value: final Area area), ...]) {"/>
+        <regex pattern="case final ValueChip shown\s*when shown\.operator == null\) \{" dotAll="true" id="tape_trade_key.lands.area_in_a_chain">
+            <mutation text="case final ValueChip shown) {"/>
         </regex>
 
         <!-- RULE 9: a covered area is not made again after an edit -->
@@ -219,6 +207,21 @@
         </regex>
         <regex pattern="masonry\(Dimension\.area\)," dotAll="true" id="tape_trade_key.needs_kind.masonry_takes">
             <mutation text="masonry(Dimension.length),"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): a covered area made again above the limit is shown -->
+        <regex pattern="return _unlessTooLarge\(\s*ResultChip\(\s*key: covered\.key,\s*value: _inTheReadingOf\(covered, area\),\s*operator: covered\.operator,\s*readIn: covered\.readIn,\s*namedFrom: from,\s*\),\s*\);" dotAll="true" id="tape_trade_key.covered_again.above_the_limit">
+            <mutation text="return ResultChip(key: covered.key, value: _inTheReadingOf(covered, area), operator: covered.operator, readIn: covered.readIn, namedFrom: from);"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): the key names an area above the limit -->
+        <regex pattern="return _withinTheLimit\(_areaTypedOrMadeByTheSides\);" dotAll="true" id="tape_trade_key.lands.above_the_limit">
+            <mutation text="return _areaTypedOrMadeByTheSides;"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R5): a typed area above the limit is counted -->
+        <regex pattern="final Area area =&gt; _withinTheLimit\(area\)," dotAll="true" id="tape_trade_key.counted_area.above_the_limit">
+            <mutation text="final Area area =&gt; area,"/>
         </regex>
     </rules>
 

@@ -71,10 +71,13 @@ import 'package:equatable/equatable.dart';
 /// keeps, reach [largestExactInteger], past which a double no longer tells
 /// two whole numbers apart (99,999,999,999 × 99,999,999,999 used to read
 /// 92,233,720,368,547,760, the int a clamped floor lands on). Every writing
-/// path throws a [RangeError] carrying [tooLargeToDisplay] for one. Every
+/// path throws a [RangeError] carrying [tooLargeToDisplay] for one, but for
+/// a sum of money, whose short form writes one of any size. Every
 /// place that makes an answer asks [isTooLarge] first and shows "Too large"
-/// instead — the chain ([ChainEvaluator]), a trig key ([Tape.pressTrigKey]),
-/// the Pitch key and the pill that re-spells its answer
+/// instead — the chain ([ChainEvaluator], its first value included), a trig
+/// key ([Tape.pressTrigKey]) and the operator that would seal a trig chip's
+/// answer into a chain ([Tape.pressOperator]; = reaches the chain's first
+/// value check), the Pitch key and the pill that re-spells its answer
 /// ([Tape.pressFunctionKey], [Tape.cyclePitchSpelling]), a unit key on a
 /// result ([Tape.pressUnit]) and the rules' answers
 /// ([DeterministicRules.answersFor]) — so the error marks a caller that
@@ -221,14 +224,24 @@ class QuantityFormatter extends Equatable {
     _ => value,
   };
 
+  /// [value], an answer that has not landed yet, in the unit the page writes
+  /// it in: the one it lands in ([asLanded]) once its own would show a
+  /// number above [Quantity.largestShown], else its own. The strip reads
+  /// 1,000,000yd³ over 1000ft × 1000ft × 27ft, never 27,000,000ft³, and
+  /// 480ft³ over 30ft × 4ft × 4ft.
+  Quantity asOffered(Quantity value) =>
+      isTooLarge(value) ? asLanded(value) : value;
+
   /// Whether [value] is written as a number other than 0, so the user can
   /// read it: 0.04m and -5/16in are, and a true zero, "Under 1mm" and
   /// "Below zero" are not. A bare number has no smallest step on screen, so
-  /// it counts from the last of the six decimals a trig ratio shows.
+  /// it counts from the last of the six decimals a trig ratio shows. A value
+  /// above the limit is far from 0, also where it is too large to write.
   bool isWrittenInFull(Quantity value) {
     if (value case Scalar(value: final number)) {
       return number.abs() >= _lastDecimalOfARatio;
     }
+    if (isTooLarge(value)) return true;
     final text = format(value);
     return !text.startsWith(under) &&
         text != underACent &&
@@ -643,7 +656,7 @@ class QuantityFormatter extends Equatable {
     // half-way cent the binary product writes a hair under still rounds up
     // (row 545: "never one hundredth low"), and padded to [decimals].
     final text = _padDecimals(
-      _localeNumber(dollars.abs(), decimals, group),
+      _plainNumber(dollars.abs(), decimals, group),
       decimals,
     );
     final zero = _padDecimals('0', decimals);
@@ -774,9 +787,12 @@ class QuantityFormatter extends Equatable {
     return _localeNumber(_jsMathRound(value * scale) / scale, decimals, group);
   }
 
-  String _localeNumber(double value, int decimals, bool group) {
+  String _localeNumber(double value, int decimals, bool group) =>
+      _plainNumber(_writable(value), decimals, group);
+
+  String _plainNumber(double value, int decimals, bool group) {
     final negative = value < 0;
-    var text = _roundDecimalText(_writable(value).abs(), decimals);
+    var text = _roundDecimalText(value.abs(), decimals);
     if (group) text = _grouped(text);
     return negative && text != '0' ? '-$text' : text;
   }
