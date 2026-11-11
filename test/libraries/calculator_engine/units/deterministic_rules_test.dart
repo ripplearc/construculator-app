@@ -360,6 +360,61 @@ void main() {
         expect(() => texts(answers), returnsNormally);
       });
 
+      test('a volume is left out by the unit it lands in: 27,000,000ft³ '
+          'lands as 1,000,000yd³ under Imperial and is above the limit in '
+          'cubic feet under Metric', () {
+        const thousandFeet = Length(
+          1000 * Length.ticksPerFoot,
+          unit: Unit.foot,
+        );
+        const box = {
+          'Length': thousandFeet,
+          'Width': thousandFeet,
+          'Height': Length(27 * Length.ticksPerFoot, unit: Unit.foot),
+        };
+        const metric = QuantityFormatter(
+          preferences: CalculatorPreferences(system: MeasurementSystem.metric),
+        );
+        expect(
+          rules.answersFor(box).map((answer) => answer.key),
+          contains('Volume'),
+        );
+        expect(
+          rules.answersFor(box, formatter: metric).map((answer) => answer.key),
+          isNot(contains('Volume')),
+        );
+      });
+
+      test('the one area is the Area two sides make, above the limit or not; '
+          'a room has several, also when its walls are above the limit, and '
+          'one side has none', () {
+        Length feet(int feet) =>
+            Length(feet * Length.ticksPerFoot, unit: Unit.foot);
+        String? textOf(Map<String, Quantity> sides) =>
+            switch (rules.onlyAreaOf(sides)) {
+              final area? => '${area.unit.name} ${area.squareFeet.round()}',
+              null => null,
+            };
+
+        expect(textOf({'Length': feet(20), 'Width': feet(9)}), 'foot 180');
+        expect(
+          textOf({'Length': feet(19999999), 'Width': feet(2)}),
+          'foot 39999998',
+        );
+        for (final height in [8, 19999999]) {
+          expect(
+            textOf({
+              'Length': feet(1),
+              'Width': feet(1),
+              'Height': feet(height),
+            }),
+            isNull,
+            reason: 'a floor and walls $height feet high',
+          );
+        }
+        expect(textOf({'Length': feet(20)}), isNull);
+      });
+
       test('CA-1201: a pitch a hair under 90° earns its degrees but no rise '
           'in 12in and no grade, the two readings the formatter could not '
           'write', () {
