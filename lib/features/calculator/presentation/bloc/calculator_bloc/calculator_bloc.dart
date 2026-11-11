@@ -547,7 +547,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
           // as it is.
           if (state.tape != counted) return;
           final recounted = counted.withLastCountAt(stored.piece);
-          if (recounted != null) emit(state.copyWith(tape: recounted));
+          if (recounted != null) _fold(emit, recounted);
         },
       );
     }

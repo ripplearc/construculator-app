@@ -762,6 +762,13 @@ class Tape extends Equatable {
     );
   }
 
+  /// This tape with each result above the limit shown as Too large (Section
+  /// 5.3), for a tape saved before the calculator had a limit: such a result
+  /// can hold a number the formatter refuses to write.
+  Tape get withTooLargeResultsMarked => _with([
+    for (final chip in chips) chip is ResultChip ? _orTooLarge(chip) : chip,
+  ]);
+
   List<TapeChip> _resultsFollowing(ChainEvaluator next) {
     final followed = <TapeChip>[];
     for (final (index, chip) in chips.indexed) {
@@ -1153,7 +1160,9 @@ class Tape extends Equatable {
   /// the display — an accepted Area or a typed 180ft², never a Calc — or,
   /// while the tape ends on counts accepted from it, the area before them.
   /// A key after the counts puts something else on the display, and the
-  /// area leaves with it; `null` when nothing on the display is an area.
+  /// area leaves with it; `null` when nothing on the display is an area, or
+  /// when it is a typed one above the limit, which only a tape saved before
+  /// the calculator had a limit holds.
   Area? get countedArea => _finishedAreaIn(_countedChip);
 
   /// The trade [countedArea] is counted for: masonry for an area the Msnry
@@ -1226,22 +1235,27 @@ class Tape extends Equatable {
   }
 
   Area? get _areaATradeKeyNames {
-    final shown = beingTyped ?? chips.lastOrNull;
-    if (shown case ResultChip(value: final Area area)) return area;
-    if (shown case ValueChip(operator: null)) {
-      if (shown.value(parser) case final Area area) return area;
-      final areas = [
-        for (final answer in const DeterministicRules().answersFor(namedValues))
-          if (answer.value is Area) answer,
-      ];
-      if (areas case [
-        Answer(key: DeterministicRules.areaKey, value: final Area area),
-      ]) {
-        return area;
-      }
+    if (beingTyped ?? chips.lastOrNull case ResultChip(
+      value: final Area area,
+    )) {
+      return area;
+    }
+    return _withinTheLimit(_areaTypedOrMadeByTheSides);
+  }
+
+  Area? get _areaTypedOrMadeByTheSides {
+    if (beingTyped ?? chips.lastOrNull case final ValueChip shown
+        when shown.operator == null) {
+      return switch (shown.value(parser)) {
+        final Area area => area,
+        _ => const DeterministicRules().onlyAreaOf(namedValues),
+      };
     }
     return null;
   }
+
+  Area? _withinTheLimit(Area? area) =>
+      area == null || formatter.isTooLarge(area) ? null : area;
 
   // [named] landed as the answer [from] of the named values, which it
   // keeps so that an edit before it finds that answer again.
@@ -1368,7 +1382,7 @@ class Tape extends Equatable {
 
   Area? _finishedAreaIn(TapeChip? chip) => switch (chip) {
     final ValueChip chip => switch (chip.value(parser)) {
-      final Area area => area,
+      final Area area => _withinTheLimit(area),
       _ => null,
     },
     ResultChip(value: final Area area, :final key) when key != calcKey => area,
@@ -1830,6 +1844,10 @@ class Tape extends Equatable {
     if (tape._unfinished case final refusal?) return refusal;
     if (key == PlainNumberKeys.pitch) {
       if (tape._pitchTheRulesRead case final pitch?) {
+        if (tape.chips.lastOrNull ==
+            const ErrorChip(CalculationError.outOfRange)) {
+          return const TapeRefused(TapeRefusal.noPitchToCycle);
+        }
         return TapeChanged(
           tape.append(
             tape._landedAnswer(
@@ -3191,15 +3209,20 @@ class Tape extends Equatable {
   /// The tape with the count it ends on made again at [size] (rule 4.7:
   /// "Editing the pill recomputes the result in place from the values the
   /// chip holds"): the count keeps its place and its key, and carries
-  /// [size] from now on. `null` when the tape does not end on a count that
-  /// carries a size, or when the area before it has no count at [size].
-  Tape? withLastCountAt(PieceSize size) => switch (chips.lastOrNull) {
-    ResultChip(size: _?) && final count => switch (_recounted(count, size)) {
-      final recount? => _with([...chips.sublist(0, chips.length - 1), recount]),
-      null => null,
-    },
-    _ => null,
-  };
+  /// [size] from now on. When the area before it has no count at [size],
+  /// or one above the limit, the count goes and is named, as it is when an
+  /// edit of the area takes it there. `null` when the tape does not end on
+  /// a count that carries a size.
+  TapeOutcome? withLastCountAt(PieceSize size) {
+    if (chips.lastOrNull case ResultChip(size: _?) && final count) {
+      final recount = _recounted(count, size);
+      return _changed(
+        _with([...chips.sublist(0, chips.length - 1), ?recount]),
+        removed: [if (recount == null) count.key],
+      );
+    }
+    return null;
+  }
 
   /// The tape with the cost it ends on priced again at [rate] (rule 4.7:
   /// "editing the pill recomputes the result in place and updates the
@@ -3886,15 +3909,20 @@ class Tape extends Equatable {
       return _withinTheEdit(rebuilt, failsAsError: failsAsError);
     }
 
-    final answers = const DeterministicRules().answersFor(namedValues);
+    final answers = const DeterministicRules().answersFor(
+      namedValues,
+      formatter: formatter,
+    );
     for (final answer in answers) {
       if (answer.key == result.key) {
-        return ResultChip(
-          key: result.key,
-          value: _inTheReadingOf(result, formatter.asLanded(answer.value)),
-          operator: result.operator,
-          isUnitTapped: result.isUnitTapped,
-          readIn: result.readIn,
+        return _unlessTooLarge(
+          ResultChip(
+            key: result.key,
+            value: _inTheReadingOf(result, formatter.asLanded(answer.value)),
+            operator: result.operator,
+            isUnitTapped: result.isUnitTapped,
+            readIn: result.readIn,
+          ),
         );
       }
     }
@@ -3905,10 +3933,12 @@ class Tape extends Equatable {
             final Angle pitch,
             Angle(:final spelling),
           )) {
-            return ResultChip(
-              key: result.key,
-              value: pitch.spelledAs(spelling),
-              operator: result.operator,
+            return _unlessTooLarge(
+              ResultChip(
+                key: result.key,
+                value: pitch.spelledAs(spelling),
+                operator: result.operator,
+              ),
             );
           }
         }
@@ -3929,25 +3959,31 @@ class Tape extends Equatable {
             _ => null,
           }
         : const DeterministicRules()
-              .answersFor(namedValues)
+              .answersFor(namedValues, formatter: formatter)
               .where((answer) => answer.key == from)
               .map((answer) => answer.value)
               .whereType<Area>()
               .firstOrNull;
     if (area == null) return null;
-    return ResultChip(
-      key: covered.key,
-      value: _inTheReadingOf(covered, area),
-      operator: covered.operator,
-      isUnitTapped: covered.isUnitTapped,
-      readIn: covered.readIn,
-      namedFrom: from,
+    return _unlessTooLarge(
+      ResultChip(
+        key: covered.key,
+        value: _inTheReadingOf(covered, area),
+        operator: covered.operator,
+        isUnitTapped: covered.isUnitTapped,
+        readIn: covered.readIn,
+        namedFrom: from,
+      ),
     );
   }
 
+  ResultChip? _unlessTooLarge(ResultChip rebuilt) =>
+      formatter.isTooLarge(rebuilt.value) ? null : rebuilt;
+
   // A count is made again from the area before it at the size it was made
   // at (rule 4.7: "recomputes in place"); with no area left to count, or an
-  // area of zero or less, there is no count and the chip goes.
+  // area of zero or less, there is no count and the chip goes, as it does
+  // when the count is above the limit.
   ResultChip? _recounted(ResultChip count, PieceSize size) {
     final area = _finishedAreaIn(
       chips.reversed.skip(acceptedCounts.length).firstOrNull,
@@ -3957,7 +3993,9 @@ class Tape extends Equatable {
         .firstOrNull;
     if (area == null || trade == null) return null;
     return switch (const Trades().countsFor(trade, area, [size])) {
-      [final made] => ResultChip(key: count.key, value: made.value, size: size),
+      [final made] => _unlessTooLarge(
+        ResultChip(key: count.key, value: made.value, size: size),
+      ),
       _ => null,
     };
   }

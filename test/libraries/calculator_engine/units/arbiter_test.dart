@@ -36,6 +36,8 @@ void main() {
         'lbs' => current.pressUnit(Unit.pound),
         'bf' => current.pressUnit(Unit.boardFoot),
         '.' => current.typeDigit('.'),
+        '⌫' => current.backspace(),
+        'tap1' => current.tapChip(1),
         '×' => current.pressOperator(Operator.multiply),
         '÷' => current.pressOperator(Operator.divide),
         '+' => current.pressOperator(Operator.add),
@@ -158,6 +160,18 @@ void main() {
             LadderStep(LadderRung.conversions, applies: false),
           ]);
         }
+      });
+
+      test('a length whose other units are all above the limit offers none of '
+          'them, and the placeholder shows as over a bare number (row 70)', () {
+        final arbitration = arbiter.arbitrate(
+          pressed('1 9 9 9 9 9 9 9 m'),
+          stores,
+        );
+
+        expect(arbitration.conversions, isEmpty);
+        expect(arbitration.rung, LadderRung.none);
+        expect(arbitration.showsPlaceholder, isTrue);
       });
 
       test('a silent strip shows no placeholder either, and no conversions: '
@@ -285,6 +299,108 @@ void main() {
           [for (final offer in arbiter.ruleAnswersFor(landed)) offer.key],
           [DeterministicRules.areaKey, DeterministicRules.perimeterKey],
         );
+      });
+
+      test('a Calc whose cubic feet are above the limit is offered in the '
+          'cubic yards = lands it in, and one within the limit in cubic feet '
+          '(Section 5.3)', () {
+        for (final (keys, offered, landed) in const [
+          (
+            '1 0 0 0 ft × 1 0 0 0 ft × 5 3 9 ft',
+            'Calc: 19,962,962.96yd³',
+            'Calc: 19,962,962.96yd³',
+          ),
+          (
+            '1 0 0 ft × 1 0 0 ft × 5 4 ft',
+            'Calc: 540,000ft³',
+            'Calc: 20,000yd³',
+          ),
+        ]) {
+          final typed = pressed(keys);
+          expect(row(arbiter.arbitrate(typed, stores)), [offered]);
+          expect(
+            pressed('=', tape: typed).chips.last,
+            isA<ResultChip>().having(
+              (chip) => '${chip.key}: ${formatter.format(chip.value)}',
+              'landed',
+              landed,
+            ),
+          );
+        }
+      });
+
+      test('a box above the limit in cubic feet is offered in the cubic '
+          'yards it lands in (Section 5.3)', () {
+        const sides = '[Length] 1 0 0 0 ft [Width] 1 0 0 0 ft [Height]';
+        expect(
+          row(arbiter.arbitrate(pressed('$sides 2 7 ft'), stores)).first,
+          'Volume: 1,000,000yd³',
+        );
+        expect(
+          row(arbiter.arbitrate(pressed('$sides 1 0 ft'), stores)).first,
+          'Volume: 10,000,000ft³',
+        );
+      });
+
+      test('a count above the limit is not offered, and neither is one too '
+          'large to write; the other sizes are (Section 5.3)', () {
+        final area = pressed('1 0 0 0 0 0 0 ft ft');
+        final arbitration = arbiter.arbitrate(
+          area,
+          TradeStores(
+            sheetSizes: [
+              sheet(48, 96),
+              sheet(1, 1),
+              const PieceSize(
+                width: Length(1, unit: Unit.inch),
+                height: Length(1, unit: Unit.inch),
+              ),
+            ],
+          ),
+        );
+
+        expect(arbitration.counts.map((count) => count.size), [sheet(48, 96)]);
+        expect(
+          arbitration.offers
+              .map((offer) => offer.count)
+              .nonNulls
+              .map((count) => count.size),
+          [sheet(48, 96)],
+        );
+      });
+
+      test('an answer is above the limit as the user\'s own settings write '
+          'it, when it is offered and when an edit works it out again '
+          '(Section 5.3)', () {
+        const metres = CalculatorPreferences(
+          metreDisplay: MetreDisplay.oneDecimal,
+        );
+        List<String> offered(Tape tape) => [
+          for (final offer in arbiter.ruleAnswersFor(tape)) offer.key,
+        ];
+        const above = '[Length] 9 9 9 9 9 9 9 . 9 7 m [Width] . 0 1 m';
+        expect(offered(pressed(above)), contains('Perimeter'));
+        expect(
+          offered(pressed(above, tape: const Tape(preferences: metres))),
+          isNot(contains('Perimeter')),
+          reason: '19,999,999.96m is written 20,000,000m',
+        );
+
+        final below = pressed(
+          '[Length] 9 9 9 9 9 9 9 . 9 m [Width] . 0 1 m',
+          tape: const Tape(preferences: metres),
+        );
+        final landed = accepted(
+          below,
+          arbiter
+              .ruleAnswersFor(below)
+              .singleWhere((offer) => offer.key == 'Perimeter'),
+        );
+        Iterable<String> results(Tape tape) =>
+            tape.chips.whereType<ResultChip>().map((chip) => chip.key);
+        expect(results(landed), ['Perimeter']);
+        expect(results(pressed('tap1 ⌫ ⌫ 2 m =', tape: landed)), ['Perimeter']);
+        expect(results(pressed('tap1 ⌫ ⌫ 8 m =', tape: landed)), isEmpty);
       });
 
       test('the rule answers are read off the tape while Calc takes the '

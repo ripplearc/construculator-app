@@ -69,11 +69,14 @@ import 'package:equatable/equatable.dart';
 /// a [RangeError] carrying [tooLargeToDisplay] for one, but for a sum of
 /// money, whose short form writes one of any size. Every place that makes an
 /// answer asks [isTooLarge] first and shows "Too large" instead — the chain
-/// ([ChainEvaluator]), a trig key ([Tape.pressTrigKey]), the Pitch key and
-/// the pill that re-spells its answer ([Tape.pressFunctionKey],
-/// [Tape.cyclePitchSpelling]), a unit key on a result ([Tape.pressUnit]) and
-/// the rules' answers ([DeterministicRules.answersFor]) — so the error marks
-/// a caller that skipped the gate.
+/// ([ChainEvaluator], its first value included), a trig key
+/// ([Tape.pressTrigKey]) and the operator that would seal a trig chip's
+/// answer into a chain ([Tape.pressOperator]; = reaches the chain's first
+/// value check), the Pitch key and the pill that re-spells its answer
+/// ([Tape.pressFunctionKey], [Tape.cyclePitchSpelling]), a unit key on a
+/// result ([Tape.pressUnit]) and the rules' answers
+/// ([DeterministicRules.answersFor]) — so the error marks a caller that
+/// skipped the gate.
 ///
 /// The formatter is a value over its preferences: a bloc keeps one per
 /// preference state and two formatters with equal preferences render every
@@ -229,14 +232,24 @@ class QuantityFormatter extends Equatable {
     _ => value,
   };
 
+  /// [value], an answer that has not landed yet, in the unit the page writes
+  /// it in: the one it lands in ([asLanded]) once its own would show a
+  /// number above [Quantity.largestShown], else its own. The strip reads
+  /// 1,000,000yd³ over 1000ft × 1000ft × 27ft, never 27,000,000ft³, and
+  /// 480ft³ over 30ft × 4ft × 4ft.
+  Quantity asOffered(Quantity value) =>
+      isTooLarge(value) ? asLanded(value) : value;
+
   /// Whether [value] is written as a number other than 0, so the user can
   /// read it: 0.04m and -5/16in are, and a true zero, "Under 1mm" and
   /// "Below zero" are not. A bare number has no smallest step on screen, so
-  /// it counts from the last of the six decimals a trig ratio shows.
+  /// it counts from the last of the six decimals a trig ratio shows. A value
+  /// above the limit is far from 0, also where it is too large to write.
   bool isWrittenInFull(Quantity value) {
     if (value case Scalar(value: final number)) {
       return number.abs() >= _lastDecimalOfARatio;
     }
+    if (isTooLarge(value)) return true;
     final text = format(value);
     return !text.startsWith(under) &&
         text != underACent &&

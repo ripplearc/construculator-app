@@ -331,7 +331,10 @@ void main() {
           'written, because the Too large chip stands where the answer the '
           'formatter refuses would have been', () {
         final landed = press(const Tape(), '8 9 . 9 9 9 9 9 9 9 9 5 TAN');
-        expect(landed.chips.last, const ErrorChip(CalculationError.outOfRange));
+        expect(
+          landed.chips.last,
+          const ErrorChip(CalculationError.outOfRange, trigKey: 'Tangent'),
+        );
         for (final chip in landed.chips) {
           if (chip case ResultChip(:final value)) {
             expect(() => formatter.format(value), returnsNormally);
@@ -636,6 +639,22 @@ void main() {
           expect(
             lastResult(press(const Tape(), keys)),
             'Calc $zero',
+            reason: keys,
+          );
+        }
+      });
+
+      test('a tiny volume less a large one is Too large, though the '
+          'difference cannot be written in its cubic millimetres', () {
+        for (final keys in [
+          '. 1 mm mm mm × TAN 8 9 . 9 9 9 9 9 9 − 1 0 0 0 0 0 m m m =',
+          '. 1 mm mm mm × TAN 8 9 . 9 9 9 9 9 9 + 1 0 0 0 0 0 m m m =',
+          '1 4 1 3 7 1 6 6 mm mm mm × SIN 3 1 − 7 2 8 1 1 7 8 mm mm mm '
+              '× 9 9 9 9 9 9 9 − 1 0 0 0 0 0 m m m =',
+        ]) {
+          expect(
+            press(const Tape(), keys).chips.last,
+            const ErrorChip(CalculationError.outOfRange),
             reason: keys,
           );
         }

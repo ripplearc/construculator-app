@@ -615,6 +615,70 @@ void main() {
       ]);
     });
 
+    test('a rule answer read in a smaller unit, or a pitch in its spelling, '
+        'stands while the edit is open, and is removed and named when it is '
+        'above the limit there', () {
+      final area = press(
+        land(press(const Tape(), '[Length] 1 0 0 ft [Width] 1 0 0 ft'), 'Area'),
+        'in',
+      );
+      expect(texts(area).last, 'Area1,440,000in²');
+      const steep = '⌫ ⌫ 8 9 . 9 9 9 9 9 9 9';
+      const steeper = '$steep 9 9 9 9 9';
+      for (final (name, landed, edit) in [
+        ('Area', area, 'tap:0 ⌫ 0 0 ft'),
+        for (final edit in [steep, steeper]) ...[
+          (
+            'Pitch-grade',
+            press(const Tape(), '[Pitch] 4 5 [Pitch] [Pitch] [Pitch]'),
+            'tap:0 $edit',
+          ),
+          (
+            'Pitch-rise per 12in run',
+            press(const Tape(), '[Pitch] 4 5 [Pitch]'),
+            'tap:0 $edit',
+          ),
+        ],
+        (
+          'Pitch-grade',
+          press(const Tape(), '[Rise] 1 in [Run] 1 in [Pitch] [Pitch] [Pitch]'),
+          'tap:0 ⌫ ⌫ 1 9 9 9 9 9 9 9 ft',
+        ),
+      ]) {
+        expect((landed.chips.last as ResultChip).key, name);
+        final open = press(landed, edit);
+        final shown = (open.chips.last as ResultChip).value;
+        expect(formatter.isTooLarge(shown), isFalse, reason: '$name $edit');
+        final sealed = open.tapChip(0) as TapeChanged;
+        expect(
+          sealed.tape.chips.whereType<ResultChip>(),
+          isEmpty,
+          reason: '$name $edit',
+        );
+        expect(sealed.removed, [name], reason: edit);
+      }
+    });
+
+    test('a tape saved with results above the limit shows them as Too large, '
+        'one that no number can write included, and leaves the others', () {
+      const two = ResultChip(key: Tape.calcKey, value: Scalar(2));
+      const huge = ResultChip(key: Tape.calcKey, value: Scalar(1e20));
+      const past = ResultChip(key: 'Tangent', value: Scalar(20000000));
+      const saved = Tape(
+        chips: [two, huge, past, ErrorChip(CalculationError.dimensionError)],
+      );
+      expect(saved.withTooLargeResultsMarked.chips, const [
+        two,
+        ErrorChip(CalculationError.outOfRange, replacesAResult: true),
+        ErrorChip(
+          CalculationError.outOfRange,
+          replacesAResult: true,
+          trigKey: 'Tangent',
+        ),
+        ErrorChip(CalculationError.dimensionError),
+      ]);
+    });
+
     test('a chain that ends on a trig chip is a Calc once the edit is taken '
         'back, never the answer of the trig chip alone', () {
       const past = '. 9 9 9 9 9 9 9 9 5';
@@ -1587,7 +1651,7 @@ void main() {
         'walkthrough 19.1, step 16)', () {
       final counted = count(press(const Tape(), '1 8 0 ft ft'), sheet(48, 96));
 
-      final resized = counted.withLastCountAt(sheet(48, 100))!;
+      final resized = changed(counted.withLastCountAt(sheet(48, 100))!);
 
       expect(texts(resized), ['180ft²', 'Number of sheets5.40']);
       expect((resized.chips.last as ResultChip).size, sheet(48, 100));
@@ -1600,7 +1664,7 @@ void main() {
         sheet(48, 120),
       );
 
-      final resized = both.withLastCountAt(sheet(48, 100))!;
+      final resized = changed(both.withLastCountAt(sheet(48, 100))!);
       final edited = press(resized, 'tap:0 ⌫ ⌫ ⌫ 3 0 ft tap:0');
 
       expect(texts(resized).sublist(3), [
@@ -1614,7 +1678,7 @@ void main() {
     });
 
     test('there is no count to make again on a tape that ends on an area, '
-        'on a count that names no size, or at a size with no face', () {
+        'or on a count that names no size', () {
       final area = lengthWidthArea();
       final unnamed = changed(
         area.landAnswer(Trade.drywall.resultKey, const Scalar(12.83)),
@@ -1622,7 +1686,38 @@ void main() {
 
       expect(area.withLastCountAt(sheet(48, 100)), isNull);
       expect(unnamed.withLastCountAt(sheet(48, 100)), isNull);
-      expect(count(area, sheet(48, 96)).withLastCountAt(sheet(0, 100)), isNull);
+    });
+
+    test('a count an edit takes above the limit goes, and '
+        'the edit names it (Section 5.3)', () {
+      final counted = count(lengthWidthArea(), sheet(1, 1));
+      expect(texts(counted).last, startsWith('Number of sheets'));
+
+      final sealed =
+          press(counted, 'tap:0 ⌫ ⌫ 9 9 9 9 9 ft').tapChip(0) as TapeChanged;
+
+      expect(sealed.removed, ['Number of sheets']);
+      expect(sealed.tape.acceptedCounts, isEmpty);
+    });
+
+    test('a count that a smaller size takes above the limit, or a size with '
+        'no face takes away, goes and is named, and the area stays', () {
+      final counted = count(
+        press(const Tape(), '4 0 0 0 0 0 0 ft ft'),
+        sheet(48, 96),
+      );
+
+      final kept = counted.withLastCountAt(sheet(6, 6))! as TapeChanged;
+      expect(texts(kept.tape).last, 'Number of sheets16,000,000.00');
+      expect(kept.removed, isEmpty);
+      expect(kept.notice, isNull);
+      for (final size in [sheet(3, 3), sheet(0, 100)]) {
+        final gone = counted.withLastCountAt(size)! as TapeChanged;
+
+        expect(texts(gone.tape), ['4000000ft²']);
+        expect(gone.notice, TapeNotice.resultRemoved);
+        expect(gone.removed, ['Number of sheets']);
+      }
     });
 
     test('a masonry count is made again as a masonry count', () {
