@@ -325,6 +325,13 @@ enum TapeRefusal {
   /// [( )] to close with nothing open.
   noBracketToClose,
 
+  /// A digit, [/], a unit key, an operator, = or [( )] while the inside of
+  /// the open bracket ends with the Too large chip ("The bracket holds Too
+  /// large" / "Press ⌫ to fix it, or C to start again."; Section 5.3, "An
+  /// error inside a bracket"; rule 4.12: inside an open bracket a digit
+  /// after Too large does not start a clean tape). ⌫ repairs the inside.
+  bracketHoldsTooLarge,
+
   /// The D:M:S key on a pitch answer, in any of its three spellings
   /// (Pitch-rise per 12in run 6in/12in, Pitch-degrees 26.57°, Pitch-grade
   /// 50%): nothing changes, and the strip note reads "Pitch has no D:M:S.
@@ -1953,7 +1960,7 @@ class Tape extends Equatable {
           when chip.entry.endsWithClosedInchFraction) {
         return const TapeRefused(TapeRefusal.addAnOperatorFirst);
       }
-      return _inside(index, (inner) => inner.typeDigit(digit));
+      return _typedInside(index, (inner) => inner.typeDigit(digit));
     }
     if (_refusedOnAPercent() case final refusal?) return refusal;
     if (editing == null && _endsWithClosedBracket) {
@@ -2347,7 +2354,7 @@ class Tape extends Equatable {
         chipIndex: index,
         from: NumberReading.risePerFoot,
         to: NumberReading.degrees,
-        next: _readAsDegrees(raw),
+        next: _readAsDegrees(raw, startedWithPoint: token.startedWithPoint),
       );
     }
     if (raw.endsWith('.') || !_isARoofSomeoneCouldFrame(raw)) return null;
@@ -2356,7 +2363,9 @@ class Tape extends Equatable {
         chipIndex: index,
         from: NumberReading.risePerFoot,
         to: NumberReading.degrees,
-        next: chip.plainNumberReadsRise ? _readAsDegrees(raw) : _plain(raw),
+        next: chip.plainNumberReadsRise
+            ? _readAsDegrees(raw, startedWithPoint: token.startedWithPoint)
+            : _plain(raw, startedWithPoint: token.startedWithPoint),
       );
     }
     return ReadAsOffer(
@@ -2364,7 +2373,14 @@ class Tape extends Equatable {
       from: NumberReading.degrees,
       to: NumberReading.risePerFoot,
       next: EntryBuffer(
-        List.unmodifiable([Token(digits: raw, unit: Unit.inch, typedAs: raw)]),
+        List.unmodifiable([
+          Token(
+            digits: raw,
+            unit: Unit.inch,
+            typedAs: raw,
+            startedWithPoint: token.startedWithPoint,
+          ),
+        ]),
       ),
     );
   }
@@ -2392,15 +2408,35 @@ class Tape extends Equatable {
         rise <= ReadAsOffer.largestRisePerFoot;
   }
 
-  static EntryBuffer _plain(String digits) =>
-      EntryBuffer(List.unmodifiable([Token(digits: digits)]));
+  static EntryBuffer _plain(String digits, {bool startedWithPoint = false}) =>
+      EntryBuffer(
+        List.unmodifiable([
+          Token(digits: digits, startedWithPoint: startedWithPoint),
+        ]),
+      );
 
-  static EntryBuffer _readAsDegrees(String digits) =>
-      EntryBuffer(List.unmodifiable([Token(digits: digits, typedAs: digits)]));
+  static EntryBuffer _readAsDegrees(
+    String digits, {
+    required bool startedWithPoint,
+  }) => EntryBuffer(
+    List.unmodifiable([
+      Token(
+        digits: digits,
+        typedAs: digits,
+        startedWithPoint: startedWithPoint,
+      ),
+    ]),
+  );
 
-  static EntryBuffer? _readAsDegreesMinutesSeconds(String digits) {
+  static EntryBuffer? _readAsDegreesMinutesSeconds(
+    String digits, {
+    bool startedWithPoint = false,
+  }) {
     if (!digits.contains('.')) return null;
-    return switch (_plain(digits).typeDigit('.', readsAngles: true)) {
+    return switch (_plain(
+      digits,
+      startedWithPoint: startedWithPoint,
+    ).typeDigit('.', readsAngles: true)) {
       EntryChanged(:final buffer) => buffer,
       EntryOutcome() => null,
     };
@@ -2435,7 +2471,7 @@ class Tape extends Equatable {
   /// recalled under Pitch never becomes the typed start of 45/2in.
   TapeOutcome typeFraction() {
     if (openBracketIndex case final index?) {
-      return _inside(index, (inner) => inner.typeFraction());
+      return _typedInside(index, (inner) => inner.typeFraction());
     }
     if (_refusedOnAPercent() case final refusal?) return refusal;
     final chip = active;
@@ -2475,7 +2511,7 @@ class Tape extends Equatable {
     bool takesACount = false,
   }) {
     if (openBracketIndex case final index?) {
-      return _inside(
+      return _typedInside(
         index,
         (inner) => inner.pressUnit(
           unit,
@@ -2767,7 +2803,11 @@ class Tape extends Equatable {
   /// division that failed is gone (5 ÷ 0 = × 2 = is Calc 10 on a clean
   /// tape, where the prototype refuses the key). After a result, or a
   /// sealed value, the operator chains off it. With nothing before it the
-  /// press explains itself ("Type a value first").
+  /// press explains itself ("Type a value first"). On a trig chip whose
+  /// answer is above the limit ([TAN] 89.999999995 then ÷) the operator
+  /// lands the Too large chip instead of a step, as = does (Section 5.3:
+  /// "any step of a chain on the way to it"), so the chip never becomes a
+  /// running total.
   TapeOutcome pressOperator(Operator operator) {
     if (editing case (
       chip: final chip,
@@ -2779,7 +2819,7 @@ class Tape extends Equatable {
       return _leavingEdit((tape) => tape.pressOperator(operator));
     }
     if (openBracketIndex case final index?) {
-      return _inside(index, (inner) => inner.pressOperator(operator));
+      return _typedInside(index, (inner) => inner.pressOperator(operator));
     }
     final chip = active;
     if (chip != null) {
@@ -2793,6 +2833,11 @@ class Tape extends Equatable {
       }
       final tape = _withFractionClosedAsInches();
       if (tape._unfinished case final refusal?) return refusal;
+      if (tape._offersATooLargeTrigAnswer) {
+        return TapeChanged(
+          tape.append(const ErrorChip(CalculationError.outOfRange)),
+        );
+      }
       return TapeChanged(tape._sealed().append(ValueChip(operator: operator)));
     }
     final last = chips.isEmpty ? null : chips.last;
@@ -2964,11 +3009,6 @@ class Tape extends Equatable {
           tape.append(ResultChip(key: answer.key, value: answer.value)),
         );
       }
-    }
-    if (tape._offersATooLargeTrigAnswer) {
-      return TapeChanged(
-        tape.append(const ErrorChip(CalculationError.outOfRange)),
-      );
     }
     return switch (tape.runningTotal) {
       ChainValue(:final value, isCalculation: true) => TapeChanged(
@@ -3364,11 +3404,12 @@ class Tape extends Equatable {
   /// that lands the Too large error chip inside the bracket, the strip goes
   /// silent, and ⌫ removes the chip and reopens the number before it, as
   /// outside a bracket (Section 5, "Too large": "any step of a chain on the
-  /// way to it"; owner decision of 28 October 2026); = on the chip says
-  /// there is nothing to compute, as after an error chip outside. A
-  /// unit typed into a percent bracket a tap reopened keeps the bracket open
-  /// too: a percent has no unit (rule 4.12), so the close is refused as % on
-  /// such a bracket is ([TapeRefusal.percentHasNoUnit]).
+  /// way to it"; owner decision of 28 October 2026). While the chip is there
+  /// the bracket takes no key but ⌫ ([TapeRefusal.bracketHoldsTooLarge]):
+  /// = and [( )] included, so the failed part is never folded away.
+  /// A unit typed into a percent bracket a tap reopened keeps the bracket
+  /// open too: a percent has no unit (rule 4.12), so the close is refused
+  /// as % on such a bracket is ([TapeRefusal.percentHasNoUnit]).
   TapeOutcome closeBracket() {
     final index = openBracketIndex;
     if (index == null) return const TapeRefused(TapeRefusal.noBracketToClose);
@@ -3388,7 +3429,7 @@ class Tape extends Equatable {
       );
     }
     if (inner.chips.last is ErrorChip) {
-      return const TapeRefused(TapeRefusal.nothingToCompute);
+      return const TapeRefused(TapeRefusal.bracketHoldsTooLarge);
     }
     if (inner._unfinished case final refusal?) return refusal;
     final total = inner.runningTotal;
@@ -3936,6 +3977,13 @@ class Tape extends Equatable {
   Tape append(TapeChip chip) {
     final sealed = _sealed();
     return sealed._with([...sealed.chips, chip]);
+  }
+
+  TapeOutcome _typedInside(int index, TapeOutcome Function(Tape inner) key) {
+    if (openBracket?.inner.lastOrNull is ErrorChip) {
+      return const TapeRefused(TapeRefusal.bracketHoldsTooLarge);
+    }
+    return _inside(index, key);
   }
 
   TapeOutcome _inside(int index, TapeOutcome Function(Tape inner) key) {

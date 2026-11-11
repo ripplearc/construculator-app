@@ -1331,7 +1331,7 @@ class CalculatorState extends Equatable {
   }) => switch (failure) {
     ChainFailed(
       error: CalculationError.dimensionError,
-      :final left,
+      :final left?,
       :final leftChip,
       :final right,
       :final rightChip,
