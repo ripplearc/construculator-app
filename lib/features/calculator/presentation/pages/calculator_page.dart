@@ -15,7 +15,9 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// keyboard over one [CalculatorBloc], which the page creates from
 /// [calculatorBlocFactory] for its lifetime and closes with it. It is
 /// pushed above the shell, so ✕ in every state leaves it through [router]
-/// and returns to Home (UX Design Doc Section 1.1).
+/// and returns to Home (UX Design Doc Section 1.1). Folding the keypad, by a
+/// drag or a tap on its handle, shows the detail panel under the strip, and
+/// unfolding it brings the keys back (Section 1.4, term 2.17).
 ///
 /// The settings (W1, CA-1103) show here as the System of units pill on the
 /// empty tape row (1.1) — beside the display, in one row with the
@@ -55,6 +57,17 @@ class _CalculatorPageState extends State<CalculatorPage> {
   late final CalculatorBloc _bloc;
 
   DisplayAreaStage _currentStage = DisplayAreaStage.collapsed;
+  bool _isKeypadFolded = false;
+
+  // CoreGeometryArea always draws the heading of its Attachments section,
+  // and the detail panel of Section 1.4 has no attachments, so the heading
+  // is left without words.
+  static const String _noAttachmentsTitle = '';
+
+  // While the display area is pulled open the room the folded keypad leaves
+  // is the display's, as it is with the keys up.
+  bool get _showsDetailPanel =>
+      _isKeypadFolded && _currentStage == DisplayAreaStage.collapsed;
 
   @override
   void initState() {
@@ -351,6 +364,31 @@ class _CalculatorPageState extends State<CalculatorPage> {
       ),
   ];
 
+  List<CoreDimensionData> _dimensionTiles(
+    CalculatorLabelFormatter labels,
+    List<CalculatorSuggestion> dimensions,
+  ) => [
+    for (final dimension in dimensions)
+      CoreDimensionData(
+        label: labels.suggestionLabel(dimension),
+        value: dimension.text,
+      ),
+  ];
+
+  Widget _detailPanel(
+    CalculatorLabelFormatter labels,
+    List<CalculatorSuggestion> dimensions,
+  ) => SingleChildScrollView(
+    key: const Key('calculator_detail_panel'),
+    child: CoreGeometryArea(
+      dimensionsLabel: labels.l10n.calculatorDetailDimensionsTitle,
+      expandLabel: labels.l10n.calculatorDetailExpandButton,
+      collapseLabel: labels.l10n.calculatorDetailCollapseButton,
+      attachmentsTitleLabel: _noAttachmentsTitle,
+      dimensions: _dimensionTiles(labels, dimensions),
+    ),
+  );
+
   Map<String, FunctionGroup> _buildGroups(CalculatorLabelFormatter labels) => {
     for (final group in _groupTable)
       group.groupId: FunctionGroup(
@@ -423,7 +461,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
                         children: [
                           Column(
                             children: [
-                              Expanded(
+                              Flexible(
+                                flex: _showsDetailPanel ? 0 : 1,
+                                fit: FlexFit.tight,
                                 child: SingleChildScrollView(
                                   controller: _displayScroll,
                                   physics:
@@ -506,6 +546,12 @@ class _CalculatorPageState extends State<CalculatorPage> {
                                     l10n.calculatorStripConversionsSemantics,
                                 secondRowHidden: dependentKeys.isNotEmpty,
                               ),
+                              if (_showsDetailPanel)
+                                Expanded(
+                                  child: state.dimensions.isEmpty
+                                      ? const SizedBox.shrink()
+                                      : _detailPanel(labels, state.dimensions),
+                                ),
                             ],
                           ),
                           if (state.toast case final toast?
@@ -627,6 +673,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
                             bloc.add(CalculatorKeySelected(key.id)),
                         onUnitSystemChanged: (unitSystem) =>
                             bloc.add(CalculatorUnitSystemChanged(unitSystem)),
+                        onCollapseChanged: (isFolded) =>
+                            setState(() => _isKeypadFolded = isFolded),
                       ),
                     ),
                   ],
