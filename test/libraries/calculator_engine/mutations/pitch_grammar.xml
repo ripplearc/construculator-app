@@ -188,8 +188,8 @@
         <regex pattern="to: NumberReading\.degrees,\s*next: _readAsDegrees\(raw\)," dotAll="true" id="read_as.plain_rise.picked_degrees">
             <mutation text="to: NumberReading.degrees, next: _plain(raw),"/>
         </regex>
-        <regex pattern="NumberReading\.degrees when chip\.plainNumberReadsRise =&gt; _readAsDegrees\(\s*raw,\s*\)," dotAll="true" id="read_as.plain_rise.lap_back_to_degrees">
-            <mutation text=""/>
+        <regex pattern="next: chip\.plainNumberReadsRise \? _readAsDegrees\(raw\) : _plain\(raw\)," dotAll="true" id="read_as.plain_rise.lap_back_to_degrees">
+            <mutation text="next: _plain(raw),"/>
         </regex>
         <regex pattern="if \(!_holdsAPlainRise\(chip\) \|\| _holdsARecalledAngle\(chip\)\) \{" dotAll="true" id="read_as.plain_rise.reopened_chip">
             <mutation text="if (_holdsARecalledAngle(chip)) {"/>
@@ -213,6 +213,24 @@
         </regex>
         <regex pattern="if \(editing != null\) \{\s*return _changedActive\(" dotAll="true" id="read_as.plain_rise.edit_stays_open">
             <mutation text="if (false) { return _changedActive("/>
+        </regex>
+        <!-- CA-1094 (decision tree row 255): a tap on another pitch reading
+             appends a chip, any answer rewrites a pitch answer, or a pitch
+             reading rewrites an angle that is no pitch answer -->
+        <regex pattern="\) when DeterministicRules\.isPitchKey\(answered\) &amp;&amp;\s*DeterministicRules\.isPitchKey\(key\)\) \{" dotAll="true" id="pitch_grammar.strip_tap.rewrites_only_a_pitch">
+            <mutation text=") when DeterministicRules.isPitchKey(answered)) {"/>
+            <mutation text=") when DeterministicRules.isPitchKey(key)) {"/>
+        </regex>
+        <regex pattern="return _replaceLastChip\(\s*ResultChip\(key: key, value: value, operator: operator\),\s*\);" dotAll="true" id="pitch_grammar.strip_tap.appends">
+            <mutation text="return TapeChanged(append(ResultChip(key: key, value: value, operator: operator)));"/>
+        </regex>
+
+        <!-- CA-1094 (decision tree row 339): a Sides count no polygon has is
+             used, or a tape with no Sides, or a whole count, is refused -->
+        <regex pattern="if \(namedValues\.containsKey\(DimensionKey\.sides\.id\) &amp;&amp;\s*_sidesOf\(namedValues\) == null\) \{" dotAll="true" id="pitch_grammar.sides.not_whole">
+            <mutation text="if (_sidesOf(namedValues) == null) {"/>
+            <mutation text="if (namedValues.containsKey(DimensionKey.sides.id)) {"/>
+            <mutation text="if (false) {"/>
         </regex>
     </rules>
 
