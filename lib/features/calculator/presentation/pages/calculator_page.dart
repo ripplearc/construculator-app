@@ -60,11 +60,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
   DisplayAreaStage _currentStage = DisplayAreaStage.collapsed;
   bool _isKeypadFolded = false;
 
-  static const String _attachmentsHeadingLeftBlank = '';
-
-  bool get _showsDetailPanelUnderCollapsedDisplay =>
-      _isKeypadFolded && _currentStage == DisplayAreaStage.collapsed;
-
   @override
   void initState() {
     super.initState();
@@ -73,10 +68,15 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
   @override
   void dispose() {
-    _displayScroll.dispose();
     unawaited(_bloc.close());
+    _displayScroll.dispose();
     super.dispose();
   }
+
+  static const String _attachmentsHeadingLeftBlank = '';
+
+  bool get _showsDetailPanelUnderCollapsedDisplay =>
+      _isKeypadFolded && _currentStage == DisplayAreaStage.collapsed;
 
   Widget _unitsPill(
     CalculatorSettingFormatter settings,
