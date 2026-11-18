@@ -27,7 +27,8 @@ import 'package:powersync/powersync.dart';
 /// The calculator feature: its page, the bloc the page creates for its
 /// lifetime, the settings repository the bloc watches, which follows the
 /// signed-in profile through the auth library, and the trade stores
-/// repository over the synced `user_calculator_stores` rows.
+/// repository over the synced `user_calculator_stores` rows, which the bloc
+/// reads the sheet counts through.
 class CalculatorModule extends Module {
   /// The app's shared bootstrap, handed on to the imported
   /// [AuthLibraryModule] so the repository sees the same auth state as the
@@ -94,7 +95,9 @@ class CalculatorModule extends Module {
       () => RecentsRepositoryImpl(dataSource: i()),
       config: BindConfig(onDispose: (repository) => repository.dispose()),
     );
-    i.add<CalculatorBloc>(() => CalculatorBloc(preferencesRepository: i()));
+    i.add<CalculatorBloc>(
+      () => CalculatorBloc(preferencesRepository: i(), materialCounts: i()),
+    );
   }
 
   @override

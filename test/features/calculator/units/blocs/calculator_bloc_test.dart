@@ -5,8 +5,10 @@ import 'package:construculator/features/calculator/calculator_module.dart';
 import 'package:construculator/features/calculator/data/models/calculator_preferences_dto.dart';
 import 'package:construculator/features/calculator/data/models/trade_store_seeds.dart';
 import 'package:construculator/features/calculator/domain/entities/trade_store_entities.dart';
+import 'package:construculator/features/calculator/domain/repositories/trade_stores_repository.dart';
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/features/calculator/presentation/formatters/calculator_label_formatter.dart';
+import 'package:construculator/features/calculator/testing/fake_trade_stores_repository.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_manager.dart';
@@ -25,6 +27,7 @@ void main() {
   const metric = Tape(
     preferences: CalculatorPreferences(system: MeasurementSystem.metric),
   );
+  late FakeTradeStoresRepository stores;
   late CalculatorBloc bloc;
 
   // The real chain from the module: the bloc over the settings repository
@@ -36,11 +39,14 @@ void main() {
     Modular.replaceInstance<AuthNotifier>(harness.authNotifier);
     Modular.replaceInstance<AuthManager>(harness.authManager);
     Modular.replaceInstance<ActiveUserProvider>(harness.activeUserProvider);
+    stores = FakeTradeStoresRepository();
+    Modular.replaceInstance<TradeStoresRepository>(stores);
     bloc = Modular.get<CalculatorBloc>();
   });
 
   tearDown(() async {
     await bloc.close();
+    stores.dispose();
     Modular.destroy();
     harness.dispose();
   });
@@ -1195,12 +1201,18 @@ void main() {
         build: () => bloc,
         seed: () => CalculatorState(tape: lengthWidthArea()),
         act: (bloc) => bloc.add(const CalculatorChipTapped(2)),
-        expect: () => [
-          CalculatorState(
+        // the Area stays on the display, so the store's answer for it
+        // follows the refusal (S2a 2/2)
+        expect: () {
+          final refused = CalculatorState(
             tape: lengthWidthArea(),
             refusal: const TapeRefused(TapeRefusal.chipCannotBeEdited),
-          ),
-        ],
+          );
+          return [
+            refused,
+            refused.copyWith(materialCounts: sheetCountsOf(refused)),
+          ];
+        },
       );
 
       test('while a chip is edited the results after it are drawn dashed, '
@@ -2495,16 +2507,21 @@ void main() {
             ),
           ),
         skip: 10,
-        expect: () => [
-          tapeState(
+        expect: () {
+          final landed = tapeState(
             pressed('[Length] 2 2 ft [Width] 1 8 ft 8 in').append(
               ResultChip(
                 key: DeterministicRules.areaKey,
                 value: leadingOf('[Length] 2 2 ft [Width] 1 8 ft 8 in').value,
               ),
             ),
-          ),
-        ],
+          );
+          // the store's answer for the new area follows the key (S2a 2/2)
+          return [
+            landed,
+            landed.copyWith(materialCounts: sheetCountsOf(landed)),
+          ];
+        },
         verify: (bloc) {
           expect(
             [
@@ -2515,7 +2532,13 @@ void main() {
           );
           expect(bloc.state.labelKeyId, DeterministicRules.areaKey);
           expect(bloc.state.valueText, '410.67ft²');
-          expect(row1(bloc.state), ['Diagonal: 28.85ft', 'Perimeter: 81.33ft']);
+          expect(row1(bloc.state), [
+            'Drywall: 12.83',
+            'Drywall: 11.41',
+            'Drywall: 10.27',
+            'Diagonal: 28.85ft',
+            'Perimeter: 81.33ft',
+          ]);
           expect(row2(bloc.state), [
             '45.63yd²',
             '59,136in²',
@@ -2531,16 +2554,20 @@ void main() {
         build: () => bloc,
         act: (bloc) => type(bloc, '[Length] 2 0 ft [Width] 1 0 ft ='),
         skip: 8,
-        expect: () => [
-          tapeState(
+        expect: () {
+          final landed = tapeState(
             pressed('[Length] 2 0 ft [Width] 1 0 ft').append(
               ResultChip(
                 key: DeterministicRules.areaKey,
                 value: leadingOf('[Length] 2 0 ft [Width] 1 0 ft').value,
               ),
             ),
-          ),
-        ],
+          );
+          return [
+            landed,
+            landed.copyWith(materialCounts: sheetCountsOf(landed)),
+          ];
+        },
         verify: (bloc) => expect(bloc.state.valueText, '200ft²'),
       );
 
@@ -2683,16 +2710,20 @@ void main() {
           );
         },
         skip: 9,
-        expect: () => [
-          tapeState(
+        expect: () {
+          final landed = tapeState(
             pressed('[Length] 2 0 ft [Width] 1 0 ft').append(
               ResultChip(
                 key: DeterministicRules.areaKey,
                 value: leadingOf('[Length] 2 0 ft [Width] 1 0 ft').value,
               ),
             ),
-          ),
-        ],
+          );
+          return [
+            landed,
+            landed.copyWith(materialCounts: sheetCountsOf(landed)),
+          ];
+        },
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
@@ -2753,7 +2784,19 @@ void main() {
             ..add(CalculatorSuggestionAccepted(area));
         },
         skip: 11,
-        expect: () => <CalculatorState>[],
+        // the second tap changes nothing; the one state left is the store's
+        // answer for the Area the first tap landed (S2a 2/2)
+        expect: () {
+          final landed = tapeState(
+            pressed('[Length] 2 2 ft [Width] 1 8 ft 8 in').append(
+              ResultChip(
+                key: DeterministicRules.areaKey,
+                value: leadingOf('[Length] 2 2 ft [Width] 1 8 ft 8 in').value,
+              ),
+            ),
+          );
+          return [landed.copyWith(materialCounts: sheetCountsOf(landed))];
+        },
         verify: (bloc) => expect(
           [for (final chip in bloc.state.chipsList) chip.label],
           ['Length', 'Width', DeterministicRules.areaKey],
@@ -2913,6 +2956,9 @@ void main() {
         skip: 8,
         expect: () {
           final area = landedOn(pressed('[Length] 2 0 ft [Width] 1 0 ft'), 0);
+          // the store's answer for Area 200ft² is queued behind the three
+          // keys and arrives once Diagonal is on the display: no longer
+          // watched, it is dropped (S2a 2/2)
           return [
             tapeState(area),
             tapeState(area).copyWith(
@@ -5357,6 +5403,155 @@ void main() {
         verify: (bloc) {
           expect(bloc.state.materialCounts, isEmpty);
           expect(bloc.state.areaForCounts, isNull);
+          expect(bloc.state.suggestions, isEmpty);
+        },
+      );
+    });
+
+    group('S2a 2/2 (CA-1090): the bloc watches the store for the area on the '
+        'display (requirement R9)', () {
+      void type(CalculatorBloc bloc, String keys) {
+        for (final key in keys.split(' ')) {
+          bloc.add(switch (key) {
+            'ft' => const CalculatorUnitSelected(Unit.foot),
+            '=' => const CalculatorEqualsPressed(),
+            'C' => const CalculatorControlActioned(ControlAction.clearAll),
+            _ when key.startsWith('[') => CalculatorKeySelected(
+              key.substring(1, key.length - 1),
+            ),
+            _ => CalculatorDigitPressed(key),
+          });
+        }
+      }
+
+      List<String> rowOne(CalculatorState state) => [
+        for (final chip in state.suggestions)
+          '${chip.key}: ${chip.text}'
+              '${chip.basis == null ? '' : ' (${chip.basis})'}',
+      ];
+
+      const appendixB = [
+        'Drywall: 5.63 (48in x 96in)',
+        'Drywall: 5.00 (48in x 108in)',
+        'Drywall: 4.50 (48in x 120in)',
+      ];
+
+      StoredSize sheet(int widthInches, int heightInches) => StoredSize(
+        store: SizeStore.sheet,
+        width: Length(widthInches * Length.ticksPerInch, unit: Unit.inch),
+        height: Length(heightInches * Length.ticksPerInch, unit: Unit.inch),
+        position: 0,
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the store answers behind the key that puts an area on the display: '
+        'Area accepted from the strip, and a typed 180 ft ft',
+        build: () => bloc,
+        act: (bloc) async {
+          type(bloc, '[Length] 2 0 ft [Height] 9 ft =');
+          await pumpEventQueue();
+          expect(rowOne(bloc.state), [
+            ...appendixB,
+            'Diagonal: 21.93ft',
+            'Perimeter: 58ft',
+          ]);
+          type(bloc, 'C 1 8 0 ft ft');
+        },
+        verify: (bloc) {
+          expect(rowOne(bloc.state), appendixB);
+          expect(bloc.state.materialCounts, sheetCountsOf(bloc.state));
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a size added to the store shows as one more chip with no key '
+        'pressed (requirement R9; row 224 case 2)',
+        build: () => bloc,
+        act: (bloc) async {
+          type(bloc, '[Length] 2 0 ft [Height] 9 ft =');
+          await pumpEventQueue();
+          await stores.addSize(sheet(48, 100));
+        },
+        verify: (bloc) {
+          expect(rowOne(bloc.state), [
+            ...appendixB,
+            'Drywall: 5.40 (48in x 100in)',
+            'Diagonal: 21.93ft',
+            'Perimeter: 58ft',
+          ]);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the watch follows the unit system: under Metric the store answers '
+        'with the metric seeds (row 214; S24)',
+        build: () => bloc,
+        act: (bloc) async {
+          type(bloc, '[Length] 2 0 ft [Height] 9 ft =');
+          await pumpEventQueue();
+          bloc.add(const CalculatorUnitSystemChanged(UnitSystem.metric));
+        },
+        verify: (bloc) {
+          expect(rowOne(bloc.state).take(3), [
+            'Drywall: 5.81 (1200mm x 2400mm)',
+            'Drywall: 5.16 (1200mm x 2700mm)',
+            'Drywall: 4.65 (1200mm x 3000mm)',
+          ]);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the watch follows the area: after C a new area is answered with its '
+        'own counts',
+        build: () => bloc,
+        act: (bloc) async {
+          type(bloc, '1 8 0 ft ft');
+          await pumpEventQueue();
+          type(bloc, 'C 4 1 0 ft ft');
+        },
+        verify: (bloc) {
+          expect(rowOne(bloc.state), [
+            'Drywall: 12.81 (48in x 96in)',
+            'Drywall: 11.39 (48in x 108in)',
+            'Drywall: 10.25 (48in x 120in)',
+          ]);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the other sizes stay on offer while a chip before the count is '
+        'reopened: the count on the tape keeps the watch on its area (row '
+        '219)',
+        build: () => bloc,
+        act: (bloc) async {
+          type(bloc, '[Length] 2 0 ft [Height] 9 ft =');
+          await pumpEventQueue();
+          bloc.add(CalculatorSuggestionAccepted(bloc.state.suggestions.first));
+          await pumpEventQueue();
+          bloc.add(const CalculatorChipTapped(0));
+        },
+        verify: (bloc) {
+          expect(bloc.state.tape.editing!.index, 0);
+          expect(rowOne(bloc.state).take(2), [
+            'Drywall: 5.00 (48in x 108in)',
+            'Drywall: 4.50 (48in x 120in)',
+          ]);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'C ends the watch with the tape: a size added afterwards changes '
+        'nothing',
+        build: () => bloc,
+        act: (bloc) async {
+          type(bloc, '1 8 0 ft ft');
+          await pumpEventQueue();
+          type(bloc, 'C');
+          await pumpEventQueue();
+          await stores.addSize(sheet(48, 100));
+        },
+        verify: (bloc) {
+          expect(bloc.state.materialCounts, isEmpty);
           expect(bloc.state.suggestions, isEmpty);
         },
       );
