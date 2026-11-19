@@ -663,6 +663,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                         semantics: labels.keyboardSemantics(
                           isKeypadFolded: _isKeypadFolded,
                         ),
+                        labels: labels.keyboardLabels,
                         onKeyTapped: (key) =>
                             bloc.add(CalculatorKeySelected(key.id)),
                         onUnitSystemChanged: (unitSystem) =>
