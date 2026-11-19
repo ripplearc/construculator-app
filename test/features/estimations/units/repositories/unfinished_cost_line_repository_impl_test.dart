@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
@@ -12,6 +13,7 @@ import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
 import 'package:construculator/libraries/storage/interfaces/storage_service.dart';
 import 'package:construculator/libraries/storage/testing/fake_storage_service.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
+import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,11 +52,12 @@ void main() {
   group('UnfinishedCostLineRepository', () {
     const key = 'unfinished_cost_line.account-1';
     late FakeStorageService storage;
+    late FakeClockImpl clock;
     late FakeAuthRepository auth;
     late UnfinishedCostLineRepository repository;
 
     setUp(() {
-      final clock = FakeClockImpl();
+      clock = FakeClockImpl(_openedAt);
       storage = FakeStorageService();
       auth = FakeAuthRepository(clock: clock)
         ..setCurrentCredentials(_credential('account-1'));
@@ -68,6 +71,7 @@ void main() {
       addTearDown(Modular.destroy);
       Modular.replaceInstance<StorageService>(storage);
       Modular.replaceInstance<AuthRepository>(auth);
+      Modular.replaceInstance<Clock>(clock);
       repository = Modular.get<UnfinishedCostLineRepository>();
     });
 
@@ -121,6 +125,45 @@ void main() {
       );
     });
 
+    test('saves in the order asked, without waiting between saves', () async {
+      final saves = [
+        repository.save(_line(itemName: 'P')),
+        repository.save(_line(itemName: 'Pa')),
+        repository.remove(),
+        repository.save(_line(itemName: 'Pai')),
+      ];
+      await Future.wait(saves);
+
+      expect(
+        (await repository.read()),
+        _lineWith('itemName', (l) => l.itemName, 'Pai'),
+      );
+    });
+
+    test('a slow older save never lands after a newer one', () async {
+      final slowWrite = storage.holdNextWrite();
+      final older = repository.save(_line(itemName: 'Primer'));
+      final newer = repository.save(_line(itemName: 'Interior paint'));
+      await storage.heldWriteStarted;
+      slowWrite.complete();
+      await Future.wait([older, newer]);
+
+      expect(
+        (await repository.read()),
+        _lineWith('itemName', (l) => l.itemName, 'Interior paint'),
+      );
+    });
+
+    test('a read waits for a save still running', () async {
+      final slowWrite = storage.holdNextWrite();
+      unawaited(repository.save(_line()));
+      await storage.heldWriteStarted;
+      final read = repository.read();
+      slowWrite.complete();
+
+      expect(await read, _line());
+    });
+
     test('remove leaves no line', () async {
       await repository.save(_line());
 
@@ -128,6 +171,34 @@ void main() {
 
       expect(await repository.read(), isNull);
       expect(storage.valueOf(key), isNull);
+    });
+
+    test('keeps a line changed less than 7 days ago', () async {
+      await repository.save(_line());
+      clock.set(_openedAt.add(const Duration(days: 7) - _oneSecond));
+
+      expect(await repository.read(), _line());
+    });
+
+    test('removes a line changed 7 days ago', () async {
+      await repository.save(_line());
+      clock.set(_openedAt.add(const Duration(days: 7)));
+
+      expect(await repository.read(), isNull);
+      expect(storage.valueOf(key), isNull);
+    });
+
+    test('a save made while an old line is read is kept', () async {
+      await repository.save(_line(itemName: 'Old'));
+      clock.set(_openedAt.add(const Duration(days: 8)));
+      final newer = _line(itemName: 'New', updatedAt: clock.now());
+
+      final read = repository.read();
+      final save = repository.save(newer);
+      await Future.wait([read, save]);
+
+      expect(await read, isNull);
+      expect(await repository.read(), newer);
     });
 
     test('keeps a line apart for each account', () async {
@@ -244,6 +315,8 @@ void main() {
     });
   });
 }
+
+const _oneSecond = Duration(seconds: 1);
 
 String _storedWith(Map<String, Object?> changes) =>
     jsonEncode({..._line().toJson(), ...changes});
