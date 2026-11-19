@@ -141,6 +141,10 @@
             <mutation text="isKeypadFolded: false,"/>
             <mutation text="isKeypadFolded: true,"/>
         </regex>
+        <!-- CA-1370: the keyboard keeps coreui's own English words -->
+        <regex pattern="labels: labels\.keyboardLabels," dotAll="true" id="calculator_page.keyboard.labels_dropped">
+            <mutation text=""/>
+        </regex>
     </rules>
 
     <commands>

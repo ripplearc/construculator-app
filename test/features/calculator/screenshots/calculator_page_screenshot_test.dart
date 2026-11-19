@@ -284,7 +284,7 @@ void main() {
       addTearDown(tester.view.reset);
       await pumpCalculatorPage(tester: tester, theme: theme);
 
-      await tester.tap(find.text('View all'));
+      await tester.tap(find.text(AppLocalizationsEn().calculatorViewAllButton));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
 
@@ -307,7 +307,7 @@ void main() {
         tester,
       ).add(const CalculatorGroupsReordered(oldIndex: 4, newIndex: 0));
       await tester.pump();
-      await tester.tap(find.text('View all'));
+      await tester.tap(find.text(AppLocalizationsEn().calculatorViewAllButton));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
 
