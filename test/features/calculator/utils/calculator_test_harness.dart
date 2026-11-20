@@ -1,4 +1,5 @@
 import 'package:construculator/features/calculator/data/repositories/calculator_preferences_repository_impl.dart';
+import 'package:construculator/features/calculator/domain/usecases/add_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_material_counts_usecase.dart';
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
@@ -80,6 +81,8 @@ class CalculatorTestHarness {
     materialCounts: WatchMaterialCountsUseCase(repository: stores),
     // ignore: no_direct_instantiation
     deleteMaterialSize: DeleteMaterialSizeUseCase(repository: stores),
+    // ignore: no_direct_instantiation
+    addMaterialSize: AddMaterialSizeUseCase(repository: stores),
   );
 
   /// A signed-in profile whose calculator settings are [preferences], as
