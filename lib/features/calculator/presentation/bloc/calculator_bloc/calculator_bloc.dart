@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:construculator/features/calculator/domain/repositories/calculator_preferences_repository.dart';
+import 'package:construculator/features/calculator/domain/usecases/delete_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_material_counts_usecase.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
 import 'package:construculator/libraries/errors/failures.dart';
@@ -16,6 +17,7 @@ part 'calculator_event.dart';
 part 'calculator_group_id.dart';
 part 'calculator_setting.dart';
 part 'dependent_key_id.dart';
+part 'calculator_size_table.dart';
 part 'calculator_state.dart';
 part 'calculator_strip_note.dart';
 part 'calculator_suggestion.dart';
@@ -105,6 +107,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   final CalculatorPreferencesRepository _preferencesRepository;
 
   final WatchMaterialCountsUseCase _materialCounts;
+  final DeleteMaterialSizeUseCase _deleteMaterialSize;
 
   late final StreamSubscription<CalculatorPreferences> _preferencesSubscription;
 
@@ -120,10 +123,12 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   CalculatorPreferences _lastStreamed = CalculatorPreferences.defaults;
 
   /// Creates the bloc over the settings repository it watches and the use
-  /// case that counts the stored sheet sizes for an area.
+  /// cases that count the stored sheet sizes for an area and remove a size
+  /// from the store.
   CalculatorBloc({
     required CalculatorPreferencesRepository preferencesRepository,
     required this._materialCounts,
+    required this._deleteMaterialSize,
   }) : _preferencesRepository = preferencesRepository,
        super(CalculatorState.initial()) {
     on<CalculatorPreferencesArrived>(_onPreferencesArrived);
@@ -132,6 +137,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     on<CalculatorSettingSheetClosed>(_onSettingSheetClosed);
     on<CalculatorSettingUpdated>(_onSettingUpdated);
     on<CalculatorMaterialCountsArrived>(_onMaterialCountsArrived);
+    on<CalculatorSizeRowDeleted>(_onSizeRowDeleted);
     on<CalculatorKeySelected>(_onKeySelected);
     on<CalculatorDigitPressed>(_onDigitPressed);
     on<CalculatorFractionPressed>(_onFractionPressed);
@@ -292,6 +298,29 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   ) {
     if (event.counts.any((count) => count.area != _watchedArea)) return;
     emit(state.copyWith(materialCounts: event.counts));
+  }
+
+  // A swiped row must be gone by the next frame, so it leaves before the
+  // store answers.
+  Future<void> _onSizeRowDeleted(
+    CalculatorSizeRowDeleted event,
+    Emitter<CalculatorState> emit,
+  ) async {
+    final row = state.sizeTable?.rows
+        .where((row) => row.id == event.rowId)
+        .firstOrNull;
+    if (row == null) return;
+    final counts = state.materialCounts;
+    final remaining = [...counts]..remove(row.count);
+    emit(state.copyWith(materialCounts: remaining));
+    final deleted = await _deleteMaterialSize(
+      trade: row.count.trade,
+      size: row.count.size,
+      system: state.tape.preferences.system,
+    );
+    if (deleted.isLeft() && identical(state.materialCounts, remaining)) {
+      emit(state.copyWith(materialCounts: counts));
+    }
   }
 
   static const Map<String, Unit> _unitKeys = {
