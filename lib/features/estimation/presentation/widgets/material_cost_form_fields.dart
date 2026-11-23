@@ -54,14 +54,15 @@ enum _DefaultSave { idle, saving, saved, failed }
 final RegExp _wasteDigits = RegExp(r'^\d{0,3}(\.\d?)?$');
 
 /// The material name, quantity with its unit, and rate rows of the "New
-/// material cost" sheet.
+/// material cost" sheet, or only the quantity when the form opened on a saved
+/// rate with a unit ([MaterialCostFormData.opensQuantityOnly]). That is the
+/// storyboard's quantity screen (CUJ 4 Sub-flow B): it asks one question, so
+/// it enlarges its one number.
 ///
 /// A name too wide for its row ends in "…" while its field is not focused
 /// (storyboard CUJ 4, "Display truncation"). The field keeps the whole name
 /// under the cut text, so a tap puts the caret where the user tapped and a
 /// screen reader reads the whole name.
-///
-// TODO: [CA-1184] open a picked saved rate on the quantity-only screen instead of this full form. https://ripplearc.youtrack.cloud/issue/CA-1184
 class MaterialCostFormFields extends StatefulWidget {
   /// Where Quantity, Rate and Waste put the app's own number pad. While one
   /// of them has focus it holds that field's [NumberPadSession], and the
@@ -345,8 +346,13 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                   _defaultSave == _DefaultSave.saved) &&
               (previous.data.rate != current.data.rate ||
                   previous.data.itemName != current.data.itemName)) ||
-          _isSaving(previous) != _isSaving(current),
-      builder: (context, state) => SingleChildScrollView(
+          _isSaving(previous) != _isSaving(current) ||
+          previous.data.opensQuantityOnly != current.data.opensQuantityOnly ||
+          (current.data.opensQuantityOnly &&
+              previous.data.quantity != current.data.quantity),
+      builder: (context, state) => state.data.opensQuantityOnly
+          ? _buildQuantityOnly(context, state)
+          : SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -613,6 +619,49 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
   void _openNoteField() {
     setState(() => _wasteExpanded = true);
     _noteFocus.requestFocus();
+  }
+
+  // TODO: [CA-1187] add the "Waste — · Add note" row under the quantity. https://ripplearc.youtrack.cloud/issue/CA-1187
+  Widget _buildQuantityOnly(BuildContext context, MaterialCostFormState state) {
+    final l10n = context.l10n;
+    final unit = state.data.unit;
+    final quantity = state.data.quantity;
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              CoreSpacing.space5,
+              CoreSpacing.space3,
+              CoreSpacing.space5,
+              0,
+            ),
+            child: CoreUnderlineTextField(
+              key: const Key('material_quantity_field'),
+              size: CoreUnderlineTextFieldSize.large,
+              label: l10n.materialQuantityQuestion(
+                unit?.countName(l10n, 2) ?? '',
+              ),
+              hintText: l10n.materialQuantityPlaceholder,
+              controller: _quantityController,
+              focusNode: _quantityFocus,
+              readOnly: _isSaving(state),
+              keyboardType: _numberKeyboard,
+              onTap: _selectAll(_quantityController),
+              inputFormatters: [_quantityFormatter],
+              unitText: quantity == null
+                  ? null
+                  : unit?.countName(l10n, quantity),
+              onChanged: (value) => _bloc.add(MaterialQuantityUpdated(value)),
+            ),
+          ),
+          ?widget.trailing,
+          const SizedBox(height: CoreSpacing.space4),
+        ],
+      ),
+    );
   }
 
   void _showAttachedRate(MaterialCostFormData data) {

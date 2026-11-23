@@ -1744,6 +1744,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String materialQuantityQuestion(String unit) {
+    return 'How many $unit?';
+  }
+
+  @override
   String materialRecalledRateSubtitle(String amount, String unit) {
     return '$amount / $unit · your default';
   }
