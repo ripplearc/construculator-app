@@ -251,6 +251,7 @@ class MaterialCostFormBloc
         rateStatus: RateStatus.ownRateConfirmed,
         recalledRateId: entry.id,
         wastePercent: null,
+        opensQuantityOnly: entry.unit != null,
       );
       _formValuesAtOpening = recalled;
       return recalled;

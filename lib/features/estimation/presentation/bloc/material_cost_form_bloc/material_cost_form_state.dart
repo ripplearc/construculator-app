@@ -115,6 +115,7 @@ class MaterialCostFormData extends Equatable {
     this.isFromSampleFile = false,
     this.isRateSaveRunning = false,
     this.typedSearchName,
+    this.opensQuantityOnly = false,
   });
 
   /// The material name entered by the user.
@@ -222,6 +223,11 @@ class MaterialCostFormData extends Equatable {
   /// none was typed. Editing the name or picking a saved rate clears it.
   final String? typedSearchName;
 
+  /// Whether the form shows only the quantity: it opened on a saved rate that
+  /// has a unit, so name, unit and rate are known. Set when the form opens and
+  /// never changed after, so the screen does not switch while the user types.
+  final bool opensQuantityOnly;
+
   /// The name a later search finds the saved rate by: the name typed before
   /// the sample product was appended, or else the whole material name.
   String get nameToFindRateBy => (typedSearchName ?? itemName).trim();
@@ -294,6 +300,7 @@ class MaterialCostFormData extends Equatable {
     bool? isFromSampleFile,
     Object? typedSearchName = _unset,
     bool? isRateSaveRunning,
+    bool? opensQuantityOnly,
   }) {
     return MaterialCostFormData(
       itemName: itemName ?? this.itemName,
@@ -322,6 +329,7 @@ class MaterialCostFormData extends Equatable {
           ? this.typedSearchName
           : typedSearchName as String?,
       isRateSaveRunning: isRateSaveRunning ?? this.isRateSaveRunning,
+      opensQuantityOnly: opensQuantityOnly ?? this.opensQuantityOnly,
     );
   }
 
@@ -343,6 +351,7 @@ class MaterialCostFormData extends Equatable {
     isFromSampleFile,
     typedSearchName,
     isRateSaveRunning,
+    opensQuantityOnly,
   ];
 }
 

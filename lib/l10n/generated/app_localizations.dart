@@ -3240,6 +3240,12 @@ abstract class AppLocalizations {
   /// **'{amount} {unit} · your default'**
   String equipmentRecalledRateSubtitle(String amount, String unit);
 
+  /// Subtitle under the material name on the quantity-only screen opened from a saved rate (storyboard CUJ 4 Sub-flow B, screen 3 Quantity); amount is the pre-formatted saved rate and unit is the singular lowercase unit name, with a space on each side of the slash
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} / {unit} · your default'**
+  String materialRecalledRateSubtitle(String amount, String unit);
+
   /// Day unit in the saved-rate header subtitle, with a space on each side of the slash as in the storyboard (CUJ 6, B 2); the Your recents rows keep yourRatesDaySuffix
   ///
   /// In en, this message translates to:

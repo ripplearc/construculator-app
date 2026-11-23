@@ -1241,6 +1241,55 @@ void main() {
       expect(fieldText(tester, 'material_rate_field'), '52');
     });
 
+    final drywall = YourRateEntry(
+      id: 'drywall-rate',
+      companyId: 'company-1',
+      itemName: '5/8" Type-X drywall',
+      category: CostItemType.material,
+      rate: const Money(amount: 14.75),
+      unit: Unit.sheets,
+      savedAt: DateTime.utc(2026, 1, 10),
+    );
+
+    testWidgets('a saved rate with a unit titles the sheet with its name and '
+        'saved price, as the storyboard\'s quantity screen does', (
+      tester,
+    ) async {
+      await openSheet(tester, initialRateEntry: drywall);
+
+      final header = find.byType(SheetHeader);
+      expect(
+        find.descendant(of: header, matching: find.text('5/8" Type-X drywall')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: header,
+          matching: find.text(r'$14.75 / sheet · your default'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('New material cost'), findsNothing);
+    });
+
+    testWidgets('a saved rate with no unit keeps the New material cost title', (
+      tester,
+    ) async {
+      await openSheet(
+        tester,
+        initialRateEntry: drywall.copyWith(unit: clearField),
+      );
+
+      expect(
+        find.descendant(
+          of: find.byType(SheetHeader),
+          matching: find.text('New material cost'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('your default'), findsNothing);
+    });
+
     testWidgets('a name typed on the search opens the form with that name', (
       tester,
     ) async {

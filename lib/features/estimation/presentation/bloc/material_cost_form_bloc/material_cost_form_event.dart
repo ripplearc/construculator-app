@@ -16,7 +16,7 @@ class MaterialCostFormStarted extends MaterialCostFormEvent {
 
 /// Fired when the form opens on a rate picked from Your rates. The name, rate
 /// and unit arrive filled in and count as how the form opened, so closing it
-/// untouched asks nothing.
+/// untouched asks nothing. A rate with a unit opens the quantity-only form.
 class MaterialSavedRateRecalled extends MaterialCostFormEvent {
   const MaterialSavedRateRecalled(this.entry);
 
