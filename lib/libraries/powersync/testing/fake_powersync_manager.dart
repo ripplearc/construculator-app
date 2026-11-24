@@ -21,6 +21,9 @@ class FakePowerSyncManager implements PowerSyncManager {
   /// Completes when [connect] is first called.
   final connectStarted = Completer<void>();
 
+  /// Called when [connect] starts, before it waits or fails.
+  void Function()? onConnect;
+
   @override
   PowerSyncDatabase get database =>
       throw UnsupportedError('FakePowerSyncManager has no database');
@@ -29,6 +32,7 @@ class FakePowerSyncManager implements PowerSyncManager {
   Future<void> connect() async {
     connectCallCount++;
     if (!connectStarted.isCompleted) connectStarted.complete();
+    onConnect?.call();
     await connectGate?.future;
     if (shouldThrowOnConnect) throw StateError('connect failed');
   }
