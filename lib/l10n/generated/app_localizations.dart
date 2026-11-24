@@ -3868,6 +3868,12 @@ abstract class AppLocalizations {
   /// **'Too large'**
   String get calculatorErrorTooLarge;
 
+  /// Title of the calculator error chip landed when a real length result is below 1/32768 inch after its exact fraction outgrew the store, so it cannot be kept
+  ///
+  /// In en, this message translates to:
+  /// **'Too small'**
+  String get calculatorErrorTooSmall;
+
   /// The calculator's value row under an error chip's title (Dimension Error, Division by zero, Too large), Section 5 of the UX design doc
   ///
   /// In en, this message translates to:
