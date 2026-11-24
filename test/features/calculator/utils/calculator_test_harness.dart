@@ -23,11 +23,17 @@ import 'package:flutter_test/flutter_test.dart';
 /// the defaults and a save answers with an auth failure, as it does for a
 /// signed-out user.
 class CalculatorTestHarness {
-  CalculatorTestHarness();
+  /// A harness over [stores] when the test hands its own in, else over a
+  /// fresh fake the harness disposes.
+  CalculatorTestHarness({FakeTradeStoresRepository? stores})
+    : _ownsStores = stores == null,
+      stores = stores ?? FakeTradeStoresRepository();
 
   /// A harness the current test disposes when it ends.
-  factory CalculatorTestHarness.disposedAfterTest() {
-    final harness = CalculatorTestHarness();
+  factory CalculatorTestHarness.disposedAfterTest({
+    FakeTradeStoresRepository? stores,
+  }) {
+    final harness = CalculatorTestHarness(stores: stores);
     addTearDown(harness.dispose);
     return harness;
   }
@@ -61,7 +67,9 @@ class CalculatorTestHarness {
 
   /// The trade stores, showing Appendix B's defaults until a test changes
   /// them, behind the sheet counts.
-  final FakeTradeStoresRepository stores = FakeTradeStoresRepository();
+  final FakeTradeStoresRepository stores;
+
+  final bool _ownsStores;
 
   /// A bloc over [repository] and [stores], as the page's factory builds
   /// one.
@@ -113,12 +121,13 @@ class CalculatorTestHarness {
   /// Ends the repository, the stores and the notifier.
   void dispose() {
     repository.dispose();
-    stores.dispose();
+    if (_ownsStores) stores.dispose();
     authNotifier.dispose();
   }
 }
 
 /// A bloc over a fresh harness with nothing signed in, for tests that only
-/// need the calculator to render. The harness is disposed when the test ends.
-CalculatorBloc calculatorBlocForTests() =>
-    CalculatorTestHarness.disposedAfterTest().createBloc();
+/// need the calculator to render, over the test's own [stores] when it hands
+/// them in. The harness is disposed when the test ends.
+CalculatorBloc calculatorBlocForTests({FakeTradeStoresRepository? stores}) =>
+    CalculatorTestHarness.disposedAfterTest(stores: stores).createBloc();
