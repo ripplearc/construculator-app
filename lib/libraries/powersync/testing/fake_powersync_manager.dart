@@ -27,7 +27,7 @@ class FakePowerSyncManager implements PowerSyncManager {
     connectCallCount++;
     if (!connectStarted.isCompleted) connectStarted.complete();
     await connectGate?.future;
-    if (shouldThrowOnConnect) throw Exception('connect failed');
+    if (shouldThrowOnConnect) throw StateError('connect failed');
   }
 
   @override
