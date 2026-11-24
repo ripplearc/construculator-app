@@ -33,8 +33,8 @@
         </regex>
 
         <!-- RULE 4a: the Alert's ✕ tells the bloc nothing -->
-        <regex pattern="onClose: \(\) =>\s*bloc\.add\(const CalculatorToastClosed\(\)\)," dotAll="true" id="calculator_page.toast.close_unheard">
-            <mutation text="onClose: () {},"/>
+        <regex pattern="title: labels\.toastTitle\(toast\),\s*onClose: \(\) =&gt;\s*bloc\.add\(const CalculatorToastClosed\(\)\)," dotAll="true" id="calculator_page.toast.close_unheard">
+            <mutation text="title: labels.toastTitle(toast), onClose: () {},"/>
         </regex>
 
         <!-- RULE 4b: a screen reader never hears the message, or hears it
@@ -44,6 +44,17 @@
             <mutation text="current.toast != null,"/>
         </regex>
 
+        <!-- RULE 4c (R3, B2): on a short phone the display never scrolls, so
+             the Alert covers the value it talks about; or the display stays
+             scrolled after the Alert closes -->
+        <regex pattern="if \(hiddenHeight &lt;= 0\) return;" dotAll="true" id="calculator_page.alert.value_stays_under_it">
+            <mutation text="return;"/>
+        </regex>
+        <regex pattern="_displayScroll\.jumpTo\(offset\);" dotAll="true" id="calculator_page.alert.display_not_scrolled_back">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 3 (T1b F1): a new group map keeps the old ordered list -->
         <!-- RULE 5 (T1b F1): a new group map keeps the old ordered list -->
         <regex pattern="when identical\(_orderedFor, order\) &amp;&amp;\s*identical\(_orderedFrom, groupsById\)\) \{" dotAll="true" id="calculator_page.groups.stale_after_locale">
             <mutation text="when identical(_orderedFor, order)) {"/>
