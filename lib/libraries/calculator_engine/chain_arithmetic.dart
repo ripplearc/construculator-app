@@ -63,15 +63,17 @@ final class ArithmeticFailed extends ArithmeticOutcome {
 /// 1/512 of a tick instead, as a rule's answer is; the tick limit is read
 /// off the double of the exact inches, so that the check itself never
 /// outgrows the store and 19999999ft + 1/9999973in stays exact, with its
-/// small part kept for the step that takes the big one away again. A real
-/// length below 1/512 of a tick, that is 1/32768 of an inch, is too small
-/// to keep on either path (1in ÷ 9999999 three times; 19999999ft +
-/// 1/9999973in − 19999999ft; 1in × 1e-7) and is refused as
-/// [CalculationError.tooSmall] (Section 5, "Too small"): on no path is a
-/// zero written that says two lengths match when they do not (Section 6).
-/// A length answer beyond [maxTicks] in either direction, or any answer
-/// that overflowed to infinity, is refused as
-/// [CalculationError.outOfRange] rather than clamped to a wrong number.
+/// small part kept for the step that takes the big one away again. While
+/// its exact fraction fits, a length is kept exactly however small it is:
+/// 1in ÷ 40000 reads Under 1/16in, and 1in ÷ 100000 × 100000 is 1in again.
+/// Only a length that left the exact path can be too small to keep: a real
+/// one below 1/512 of a tick, that is 1/32768 of an inch, is refused as
+/// [CalculationError.tooSmall] (Section 5, "Too small"; 1in ÷ 9999999
+/// three times; 1in × 1e-7): on no path is a zero written that says two
+/// lengths match when they do not (Section 6). A length answer beyond
+/// [maxTicks] in either direction, or any answer that overflowed to
+/// infinity, is refused as [CalculationError.outOfRange] rather than
+/// clamped to a wrong number.
 ///
 /// Which unit an answer wears follows the operands. An area, a volume or a
 /// weight scaled by a bare number, or summed, keeps the first operand's
@@ -598,9 +600,6 @@ class ChainArithmetic extends Equatable {
   }) {
     final ticks = inches.toDouble() * Length.ticksPerInch;
     _ensureWithinTicks(ticks);
-    if (!inches.isZero && (ticks * Length.partsPerTick).abs() < 1) {
-      throw const _TooSmall();
-    }
     return Length.exact(
       inches,
       unit: unit,
