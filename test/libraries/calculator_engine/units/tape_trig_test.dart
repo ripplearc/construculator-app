@@ -308,8 +308,8 @@ void main() {
           expect(lastResult(press(const Tape(), keys)), answer, reason: keys);
         }
         expect(
-          lastResult(press(const Tape(), 'SIN . 0 0 0 0 1 × 1 mm =')),
-          'Calc Under 1mm',
+          press(const Tape(), 'SIN . 0 0 0 0 1 × 1 mm =').chips.last,
+          const ErrorChip(CalculationError.tooSmall),
           reason: 'a real tiny ratio is not 0',
         );
         expect(
@@ -462,7 +462,7 @@ void main() {
           lastResult(
             press(
               const Tape(),
-              '1 0 m × TAN 1 × TAN 8 9 − 9 . 9 9 9 9 9 9 9 9 9 m =',
+              '1 0 m × TAN 1 × TAN 8 9 − 9 . 9 9 9 9 9 5 m =',
             ),
           ),
           'Calc Under 1mm',

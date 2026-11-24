@@ -5685,6 +5685,28 @@ void main() {
         );
         expect(first.valueText, '12');
 
+        final tiny = CalculatorState(
+          tape: Tape(
+            chips: [
+              BracketChip(
+                inner: [
+                  ResultChip(
+                    key: Tape.calcKey,
+                    value: Length.computed(1e-6, unit: Unit.millimetre),
+                  ),
+                  const ValueChip(
+                    operator: Operator.divide,
+                    entry: EntryBuffer([Token(digits: '2')]),
+                    isActive: false,
+                  ),
+                ],
+                isOpen: false,
+              ),
+            ],
+          ),
+        );
+        expect(tiny.valueText, 'Under 1mm', reason: 'a step, not an answer');
+
         final open = stateOf('2 + ( 3 × 4');
         expect(
           open.displayLabel,

@@ -42,11 +42,12 @@ final class ChainFailed extends ChainOutcome {
 
   /// The running total the step started from, named in the toast; `null`
   /// when the chain's first value is itself above the limit (a trig answer
-  /// such as Tangent 89.999999995°), so no step was joined.
+  /// such as Tangent 89.999999995°), so no step was joined, or when the
+  /// answer as a whole is too small to keep.
   final Quantity? left;
 
-  /// The operator that failed; `null` when the first value failed on its
-  /// own.
+  /// The operator that failed; `null` when the first value, or the answer
+  /// as a whole, failed on its own.
   final Operator? operator;
 
   /// The value the step tried to join, named in the toast.
@@ -77,6 +78,16 @@ final class ChainFailed extends ChainOutcome {
   /// is no left-hand side and no operator.
   const ChainFailed.firstValueTooLarge(this.right)
     : error = CalculationError.outOfRange,
+      left = null,
+      operator = null,
+      leftChip = null,
+      rightChip = null;
+
+  /// A chain whose answer is a length too small to keep (Section 5, "Too
+  /// small"; [Length.isTooSmallToKeep]). Every step was joined, so there is
+  /// no left-hand side and no operator to name.
+  const ChainFailed.answerTooSmall(this.right)
+    : error = CalculationError.tooSmall,
       left = null,
       operator = null,
       leftChip = null,
@@ -311,6 +322,18 @@ class ChainEvaluator extends Equatable {
     }
     return const ChainEmpty();
   }
+
+  /// What [chips] answer: their [fold], unless it is a calculated length too
+  /// small to keep, which fails with [CalculationError.tooSmall] (Section 5,
+  /// "Too small"). Only the answer is refused, never a step on the way to
+  /// it: 1mm × SIN 1 ÷ 100 is Too small to land, and × 100 after it reads
+  /// Under 1mm.
+  ChainOutcome answerOf(List<TapeChip> chips) => switch (fold(chips)) {
+    ChainValue(value: final Length length, isCalculation: true)
+        when length.isTooSmallToKeep =>
+      ChainFailed.answerTooSmall(length),
+    final outcome => outcome,
+  };
 
   _RunningChain? _folded(List<TapeChip> chips) {
     var running = _nothing;

@@ -2408,7 +2408,7 @@ class Tape extends Equatable {
   /// The running total of the tape as far as it can be computed: the Calc
   /// the strip offers when it is a calculation, the error the strip goes
   /// silent for, or nothing.
-  ChainOutcome get runningTotal => evaluator.fold(chips);
+  ChainOutcome get runningTotal => evaluator.answerOf(chips);
 
   /// % marks the number being typed as a percent (UX Design Doc Section
   /// 7, "Percent"): after + or − it is that percent of the running total
@@ -3074,7 +3074,7 @@ class Tape extends Equatable {
       return const TapeRefused(TapeRefusal.bracketHoldsTooLarge);
     }
     if (inner._unfinished case final refusal?) return refusal;
-    final total = inner.runningTotal;
+    final total = evaluator.fold(inner.chips);
     if (total case ChainFailed(error: CalculationError.outOfRange)) {
       return TapeChanged(
         _replaceChipAt(
@@ -3371,7 +3371,7 @@ class Tape extends Equatable {
   int get _lastChainStart => _chainOf(chips.length).lastOrNull ?? chips.length;
 
   ChainOutcome get _lastChainTotal =>
-      evaluator.fold(chips.sublist(_lastChainStart));
+      evaluator.answerOf(chips.sublist(_lastChainStart));
 
   bool get _lastChainFailsOnlyAtItsEnd =>
       evaluator.fold(chips.sublist(_lastChainStart, chips.length - 1))

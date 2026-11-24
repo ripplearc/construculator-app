@@ -85,6 +85,15 @@ final class Length extends Quantity {
   /// between exact lengths is real (rule 4.15).
   bool get isKeptToPartOfATick => unroundedTicks != null;
 
+  /// Whether the length is real but below one [partsPerTick]th of a tick,
+  /// 1/32768 inch, and is no longer an exact fraction (UX Design Doc Section
+  /// 5, "Too small"). A step of a chain goes on from such a length; it is
+  /// refused only as an answer ([ChainFailed.answerTooSmall]).
+  bool get isTooSmallToKeep => switch (unroundedTicks) {
+    final ticks? => ticks != 0 && (ticks * partsPerTick).abs() < 1,
+    null => false,
+  };
+
   /// A length of a whole number of ticks of 1/64 inch, which is every
   /// feet-inch-fraction value and the prototype's rounding points.
   const Length(int ticks, {required this.unit})

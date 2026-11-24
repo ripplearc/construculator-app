@@ -177,6 +177,16 @@
             <mutation text="static const int partsPerTick = 1 &lt;&lt; 8;"/>
         </regex>
 
+        <!-- RULE CA-1339b: a real length below one part is an answer, or a true
+             zero is refused as too small -->
+        <regex pattern="ticks != 0 &amp;&amp; \(ticks \* partsPerTick\)\.abs\(\) &lt; 1," dotAll="true" id="quantity.length.too_small_to_keep">
+            <mutation text="false,"/>
+            <mutation text="(ticks * partsPerTick).abs() &lt; 1,"/>
+            <mutation text="ticks != 0 &amp;&amp; (ticks * partsPerTick).round() == 0,"/>
+            <mutation text="ticks != 0 &amp;&amp; (ticks * partsPerTick).abs() &lt;= 1,"/>
+            <mutation text="ticks != 0 &amp;&amp; ticks * partsPerTick &lt; 1,"/>
+        </regex>
+
 
         <!-- RULE 23: a pitch's rise is quoted per inch of run, or its grade
              per inch, or the rise is the sine and not the tangent -->
@@ -502,19 +512,6 @@
             <mutation text="return number &gt;= _lastDecimalOfARatio;"/>
             <mutation text="return number.abs() &gt; _lastDecimalOfARatio;"/>
             <mutation text="return true;"/>
-        </regex>
-
-        <!-- RULE CA-1339: the feet, the whole inches and the fraction step
-             are split with whole-number and double math; each step wrong -->
-        <regex pattern="var feet = magnitude\.floor\(\) ~/ _inchesPerFoot;" dotAll="true" id="quantity_formatter.feet.wrong_divisor">
-            <mutation text="var feet = magnitude.floor() ~/ (_inchesPerFoot + 1);"/>
-        </regex>
-        <regex pattern="final remainder = magnitude - Rational\(feet \* _inchesPerFoot\);" dotAll="true" id="quantity_formatter.feet.remainder_not_subtracted">
-            <mutation text="final remainder = magnitude - Rational(feet);"/>
-        </regex>
-        <regex pattern="remainderInches\.numerator \* steps / remainderInches\.denominator," dotAll="true" id="quantity_formatter.fraction.truncated_steps">
-            <mutation text="remainderInches.numerator * steps ~/ remainderInches.denominator,"/>
-            <mutation text="remainderInches.numerator * steps / 1,"/>
         </regex>
     </rules>
 

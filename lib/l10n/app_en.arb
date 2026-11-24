@@ -3248,6 +3248,10 @@
   "@calculatorErrorTooLarge": {
     "description": "Title of the calculator error chip landed when an answer is above 19,999,999.99 in its unit"
   },
+  "calculatorErrorTooSmall": "Too small",
+  "@calculatorErrorTooSmall": {
+    "description": "Title of the calculator error chip landed when a real length result is below 1/32768 inch after its exact fraction outgrew the store, so it cannot be kept"
+  },
   "calculatorValueError": "Error",
   "@calculatorValueError": {
     "description": "The calculator's value row under an error chip's title (Dimension Error, Division by zero, Too large), Section 5 of the UX design doc"

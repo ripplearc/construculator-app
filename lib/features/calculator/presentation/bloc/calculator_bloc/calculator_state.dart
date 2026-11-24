@@ -287,10 +287,9 @@ class CalculatorState extends Equatable {
   String get valueText => switch (_chipRead) {
     null || ErrorChip() || BracketChip(isOpen: true) => '',
     final ValueChip chip => _entryTextOf(chip),
-    BracketChip(isOpen: false, :final inner) => switch (Tape(
-      chips: inner,
-      preferences: tape.preferences,
-    ).runningTotal) {
+    BracketChip(isOpen: false, :final inner) => switch (tape.evaluator.fold(
+      inner,
+    )) {
       ChainValue(:final value) => tape.formatter.format(value),
       ChainFailed() || ChainEmpty() => '',
     },

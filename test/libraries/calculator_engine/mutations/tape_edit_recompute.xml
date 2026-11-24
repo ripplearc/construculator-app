@@ -339,6 +339,11 @@
         <regex pattern="if \(evaluator\.fold\(chain\)\s*case ChainFailed\(error: CalculationError\.dimensionError\) &amp;&amp;\s*final failure\) \{" dotAll="true" id="tape_edit_recompute.unit_key.refused_for_the_limit">
             <mutation text="if (evaluator.fold(chain) case ChainFailed() &amp;&amp; final failure) {"/>
         </regex>
+
+        <!-- RULE CA-1339b: an edit leaves an answer too small to keep -->
+        <regex pattern="evaluator\.answerOf\(chips\.sublist\(_lastChainStart\)\);" dotAll="true" id="tape_edit_recompute.too_small.rebuilt_as_answer">
+            <mutation text="evaluator.fold(chips.sublist(_lastChainStart));"/>
+        </regex>
     </rules>
 
     <commands>

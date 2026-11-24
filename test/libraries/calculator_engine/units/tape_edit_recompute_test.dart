@@ -392,6 +392,17 @@ void main() {
       expect(texts(press(tape, 'ft tap:0')), ['24ft', '÷12ft', 'Calc2']);
     });
 
+    test('an edit that leaves an answer too small to keep lands Too small in '
+        'its place, and a unit key that would is taken', () {
+      const keys = '1 0 0 in × [SIN] 1 ÷ 1 0 0 0 0 =';
+      final answered = press(const Tape(), keys);
+      expect(texts(answered).last, 'CalcUnder 1/16in');
+      expect(texts(press(answered, 'tap:2 0 0 tap:2')).last, 'tooSmall');
+      final inMillimetres = press(answered, 'tap:0 ⌫ mm');
+      expect(inMillimetres.editing, isNotNull);
+      expect(texts(press(inMillimetres, '=')).last, 'tooSmall');
+    });
+
     test('a unit key that would make the chain fail is refused inside the '
         'edit: the number stays, the edit stays open, and a length unit then '
         'finishes it (R2; product decision of 13 November 2026)', () {

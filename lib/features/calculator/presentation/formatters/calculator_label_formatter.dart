@@ -94,6 +94,7 @@ class CalculatorLabelFormatter {
     CalculationError.dimensionError => l10n.calculatorErrorDimension,
     CalculationError.divisionByZero => l10n.calculatorErrorDivisionByZero,
     CalculationError.outOfRange => l10n.calculatorErrorTooLarge,
+    CalculationError.tooSmall => l10n.calculatorErrorTooSmall,
   };
 
   /// The most characters a suggestion's name may have to replace the =

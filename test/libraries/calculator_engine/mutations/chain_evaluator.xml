@@ -237,6 +237,18 @@
         <regex pattern="\(value: value, steps: steps, noise: noise\)," dotAll="true" id="chain_evaluator.reading_of.bracket_forgets_inner_totals">
             <mutation text="(value: value, steps: steps, noise: 1),"/>
         </regex>
+        <!-- RULE CA-1339b: a step on the way is refused as Too small, or the
+             answer is not -->
+        <regex pattern="ChainValue\(value: final Length length, isCalculation: true\)\s*when length\.isTooSmallToKeep =&gt;" dotAll="true" id="chain_evaluator.answer_of.too_small">
+            <mutation text="ChainValue(value: final Length length) when length.isTooSmallToKeep =&gt;"/>
+            <mutation text="ChainValue(value: final Length length, isCalculation: true) when false =&gt;"/>
+        </regex>
+        <regex pattern="ChainOutcome get runningTotal =&gt; evaluator\.answerOf\(chips\);" dotAll="true" id="chain_evaluator.answer_of.tape_lands_it">
+            <mutation text="ChainOutcome get runningTotal =&gt; evaluator.fold(chips);"/>
+        </regex>
+        <regex pattern="final total = evaluator\.fold\(inner\.chips\);" dotAll="true" id="chain_evaluator.answer_of.bracket_refused">
+            <mutation text="final total = evaluator.answerOf(inner.chips);"/>
+        </regex>
     </rules>
 
     <commands>
