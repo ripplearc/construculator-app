@@ -281,3 +281,13 @@ final class CalculatorPercentDividesByZeroToast extends CalculatorToast {
   @override
   List<Object?> get props => [bracket];
 }
+
+/// "Size not added" / "This size was not added. Try again.": the store
+/// refused the size the size editor sent, for any reason but nobody being
+/// signed in, which the app answers with the sign-in screen (CA-1095 3/3).
+final class CalculatorSizeNotAddedToast extends CalculatorToast {
+  const CalculatorSizeNotAddedToast();
+
+  @override
+  List<Object?> get props => const [];
+}
