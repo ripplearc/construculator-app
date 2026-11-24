@@ -70,12 +70,18 @@ final class ArithmeticFailed extends ArithmeticOutcome {
 /// tick. A sum, a difference or a scaling whose exact fraction outgrows
 /// what a [Rational] holds is an answer too, not an error: it is taken in
 /// double math and kept to 1/512 of a tick, so 10ft × COS 37 × 1.15 is 9ft
-/// 2-3/16in. A real length below that, too small to keep (1in ÷ 9999999
-/// three times, or 1in × 1e-7), is refused as [CalculationError.tooSmall]:
-/// a zero is never written that says two lengths match when they do not
-/// (Section 6). Only a length answer beyond [maxTicks] in either direction,
-/// or any answer that overflowed to infinity, is refused as
-/// [CalculationError.outOfRange] rather than clamped to a wrong number.
+/// 2-3/16in. The tick limit is read off the double of the exact inches, so
+/// that the check itself never outgrows the store and 19999999ft +
+/// 1/9999973in stays exact, with its small part kept for the step that
+/// takes the big one away again. While its exact fraction fits, a length is
+/// kept exactly however small it is: 1in ÷ 40000 reads Under 1/16in, and
+/// 1in ÷ 100000 × 100000 is 1in again. Only a length that left the exact
+/// path can be too small to keep ([Length.isTooSmallToKeep]): the next step
+/// goes on from its unrounded ticks, and [ChainEvaluator.answerOf] refuses
+/// it as an answer (Section 5, "Too small"; 1in ÷ 9999999 three times). A
+/// length answer beyond [maxTicks] in either direction, or any answer that
+/// overflowed to infinity, is refused as [CalculationError.outOfRange]
+/// rather than clamped to a wrong number.
 ///
 /// Which unit an answer wears follows the operands. An area, a volume or a
 /// weight scaled by a bare number, or summed in one system, keeps the first
@@ -209,8 +215,6 @@ class ChainArithmetic extends Equatable {
       };
     } on _TicksOutOfRange {
       return const ArithmeticFailed(CalculationError.outOfRange);
-    } on _TooSmall {
-      return const ArithmeticFailed(CalculationError.tooSmall);
     }
     if (value case final value?) {
       if (!_magnitude(value).isFinite) {
@@ -644,9 +648,6 @@ class ChainArithmetic extends Equatable {
 
   Length _keptLength(double ticks, Unit unit) {
     _ensureWithinTicks(ticks);
-    if (ticks != 0 && (ticks * Length.partsPerTick).abs() < 1) {
-      throw const _TooSmall();
-    }
     return Length.computed(ticks, unit: unit);
   }
 
@@ -671,9 +672,6 @@ class ChainArithmetic extends Equatable {
   }) {
     final ticks = inches.toDouble() * Length.ticksPerInch;
     _ensureWithinTicks(ticks);
-    if (!inches.isZero && (ticks * Length.partsPerTick).abs() < 1) {
-      throw const _TooSmall();
-    }
     return Length.exact(
       inches,
       unit: unit,
@@ -758,8 +756,4 @@ class ChainArithmetic extends Equatable {
 
 class _TicksOutOfRange implements Exception {
   const _TicksOutOfRange();
-}
-
-class _TooSmall implements Exception {
-  const _TooSmall();
 }

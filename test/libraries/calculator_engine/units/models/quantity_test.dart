@@ -63,6 +63,32 @@ void main() {
         expect(Length.computed(0, unit: Unit.inch).inches, Rational.zero);
       });
 
+      test('a real length below 1/32768in is too small to keep, unless it is '
+          'still an exact fraction', () {
+        const part = 1 / Length.partsPerTick;
+        for (final (ticks, isTooSmall) in [
+          (part, false),
+          (-part, false),
+          (part * 0.75, true),
+          (-part * 0.75, true),
+          (1e-20, true),
+          (0.0, false),
+        ]) {
+          expect(
+            Length.computed(ticks, unit: Unit.inch).isTooSmallToKeep,
+            isTooSmall,
+            reason: '$ticks',
+          );
+        }
+        expect(
+          const Length.exact(
+            Rational(1, 999999999),
+            unit: Unit.inch,
+          ).isTooSmallToKeep,
+          isFalse,
+        );
+      });
+
       test('a computed length says that it was rounded, and a respelling '
           'keeps both marks', () {
         final computed = Length.computed(14119.3, unit: Unit.foot);
