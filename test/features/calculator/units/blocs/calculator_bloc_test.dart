@@ -8,10 +8,12 @@ import 'package:construculator/features/calculator/data/models/trade_store_seeds
 import 'package:construculator/features/calculator/data/repositories/trade_stores_repository_impl.dart';
 import 'package:construculator/features/calculator/domain/entities/history_entry.dart';
 import 'package:construculator/features/calculator/domain/entities/trade_store_entities.dart';
+import 'package:construculator/features/calculator/domain/repositories/group_order_repository.dart';
 import 'package:construculator/features/calculator/domain/repositories/trade_stores_repository.dart';
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/features/calculator/presentation/formatters/calculator_label_formatter.dart';
 import 'package:construculator/features/calculator/presentation/formatters/size_entry_parser.dart';
+import 'package:construculator/features/calculator/testing/fake_group_order_repository.dart';
 import 'package:construculator/features/calculator/testing/fake_trade_stores_repository.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
@@ -26,6 +28,7 @@ import 'package:construculator/libraries/errors/calculator_error_type.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -124,6 +127,7 @@ void main() {
   late _GatedStores stores;
   late _GatedHistory history;
   late FakeClockImpl clock;
+  late FakeGroupOrderRepository groupOrder;
   late CalculatorBloc bloc;
   AutoInjector? modularRoot;
 
@@ -146,6 +150,10 @@ void main() {
     Modular.replaceInstance<CalculationSessionRepository>(history);
     clock = FakeClockImpl(history.now);
     Modular.replaceInstance<Clock>(clock);
+    groupOrder = FakeGroupOrderRepository(
+      defaultOrder: CalculatorGroupId.defaultOrder,
+    );
+    Modular.replaceInstance<GroupOrderRepository>(groupOrder);
     bloc = Modular.get<CalculatorBloc>();
   });
 
@@ -154,6 +162,7 @@ void main() {
     await bloc.close();
     stores.dispose();
     history.dispose();
+    groupOrder.dispose();
     Modular.destroy();
     // Modular.destroy() empties this test's module injector but leaves it in
     // the root, and every later lookup walks all of them: without this the
@@ -4778,6 +4787,136 @@ void main() {
         CalculatorGroupId.materials,
         CalculatorGroupId.trigonometry,
       ];
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a drag in View all is written to the phone, and a drag that changes '
+        'nothing writes nothing (L3, CA-1307)',
+        build: () => bloc,
+        act: (bloc) => bloc
+          ..add(const CalculatorGroupsReordered(oldIndex: 3, newIndex: 0))
+          ..add(const CalculatorGroupsReordered(oldIndex: 2, newIndex: 2))
+          ..add(const CalculatorGroupsReordered(oldIndex: 9, newIndex: 0)),
+        verify: (bloc) {
+          expect(groupOrder.saved, reorderedUnitFirst);
+          expect(groupOrder.saveCallCount, 1);
+          expect(bloc.state.groupOrder, reorderedUnitFirst);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the order the phone keeps is the order shown after a restart, and '
+        'the group on the keyboard keeps its place in it (L3, CA-1307)',
+        build: () {
+          groupOrder.saved = reorderedUnitFirst;
+          return Modular.get<CalculatorBloc>();
+        },
+        act: (bloc) async {
+          if (!listEquals(bloc.state.groupOrder, reorderedUnitFirst)) {
+            await bloc.stream.firstWhere(
+              (s) => listEquals(s.groupOrder, reorderedUnitFirst),
+            );
+          }
+          bloc.add(const CalculatorGroupSelected(1));
+        },
+        verify: (bloc) {
+          expect(bloc.state.groupOrder, reorderedUnitFirst);
+          expect(bloc.state.currentGroupIndex, 1);
+          expect(
+            bloc.state.groupOrder[bloc.state.currentGroupIndex],
+            CalculatorGroupId.basicGeometry,
+          );
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'an order arriving from the store while a group is on the keyboard '
+        'keeps that group on the keyboard at its new place, and the same '
+        'order arriving again changes nothing (L3, CA-1307)',
+        build: () => bloc,
+        act: (bloc) async {
+          bloc.add(const CalculatorGroupSelected(2));
+          final arrived = bloc.stream.firstWhere(
+            (s) => listEquals(s.groupOrder, reorderedUnitFirst),
+          );
+          await groupOrder.saveGroupOrder(reorderedUnitFirst);
+          await arrived;
+          bloc.add(const CalculatorGroupOrderArrived(reorderedUnitFirst));
+        },
+        expect: () => [
+          const CalculatorState(currentGroupIndex: 2),
+          const CalculatorState(
+            currentGroupIndex: 3,
+            groupOrder: reorderedUnitFirst,
+          ),
+        ],
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'an order arriving without the group on the keyboard puts the first '
+        'group of the new order on the keyboard (L3, CA-1307)',
+        build: () => bloc,
+        act: (bloc) => bloc
+          ..add(const CalculatorGroupSelected(2))
+          ..add(
+            const CalculatorGroupOrderArrived([
+              CalculatorGroupId.unit,
+              CalculatorGroupId.basicGeometry,
+              CalculatorGroupId.shapes,
+              CalculatorGroupId.trigonometry,
+              'More',
+            ]),
+          ),
+        expect: () => [
+          const CalculatorState(currentGroupIndex: 2),
+          const CalculatorState(
+            currentGroupIndex: 0,
+            groupOrder: [
+              CalculatorGroupId.unit,
+              CalculatorGroupId.basicGeometry,
+              CalculatorGroupId.shapes,
+              CalculatorGroupId.trigonometry,
+              'More',
+            ],
+          ),
+        ],
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a save the phone refuses keeps the dragged order on the keyboard '
+        'and raises no error (L3, CA-1307)',
+        build: () {
+          groupOrder.saveFailure = const CalculatorFailure(
+            errorType: CalculatorErrorType.storageError,
+          );
+          return bloc;
+        },
+        act: (bloc) =>
+            bloc.add(const CalculatorGroupsReordered(oldIndex: 3, newIndex: 0)),
+        expect: () => [
+          const CalculatorState(
+            currentGroupIndex: 1,
+            groupOrder: reorderedUnitFirst,
+          ),
+        ],
+        errors: () => const <Object>[],
+        verify: (bloc) {
+          expect(groupOrder.saveCallCount, 1);
+          expect(groupOrder.saved, isNull);
+          expect(bloc.state.groupOrder, reorderedUnitFirst);
+          expect(bloc.state.toast, isNull);
+        },
+      );
+
+      test('an order arriving from the phone after the bloc is closed does '
+          'not throw and changes nothing (L3, CA-1307)', () async {
+        await bloc.close();
+        await expectLater(
+          groupOrder.saveGroupOrder(reorderedUnitFirst),
+          completes,
+        );
+        expect(bloc.isClosed, isTrue);
+        expect(bloc.state.groupOrder, CalculatorGroupId.defaultOrder);
+      });
 
       blocTest<CalculatorBloc, CalculatorState>(
         'a group dragged to the front in View all leads the order, and the '

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:construculator/features/calculator/domain/entities/history_entry.dart';
 import 'package:construculator/features/calculator/domain/repositories/calculator_preferences_repository.dart';
+import 'package:construculator/features/calculator/domain/repositories/group_order_repository.dart';
 import 'package:construculator/features/calculator/domain/usecases/add_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/bank_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_calculation_session_usecase.dart';
@@ -163,6 +164,8 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   StreamSubscription<TradeStores>? _storesSubscription;
   StreamSubscription<List<HistoryEntry>>? _historySubscription;
 
+  final GroupOrderRepository _groupOrder;
+  late final StreamSubscription<List<String>> _groupOrderSubscription;
   MeasurementSystem? _watchedSystem;
   CalculatorPreferences? _historyPreferences;
 
@@ -178,10 +181,12 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
 
   bool _isLeaving = false;
 
-  /// Creates the bloc over the settings repository it watches and the use
+  /// Creates the bloc over the settings repository it watches, the use
   /// cases that read the trade stores, add a size to a store, rewrite one or
   /// remove one, bank a tape to history or take it out again, and read the
-  /// history back for the history stage.
+  /// history back for the history stage, and the order of the function-key
+  /// groups this phone keeps (L3): the bloc starts from that order and writes
+  /// every drag in View all back to it.
   CalculatorBloc({
     required CalculatorPreferencesRepository preferencesRepository,
     required this._tradeStores,
@@ -191,6 +196,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     required this._bankSession,
     required this._deleteSession,
     required this._watchHistory,
+    required this._groupOrder,
   }) : _preferencesRepository = preferencesRepository,
        super(CalculatorState.initial()) {
     on<CalculatorPreferencesArrived>(_onPreferencesArrived);
@@ -200,6 +206,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     on<CalculatorSettingUpdated>(_onSettingUpdated);
     on<CalculatorTradeStoresArrived>(_onTradeStoresArrived);
     on<CalculatorHistoryArrived>(_onHistoryArrived);
+    on<CalculatorGroupOrderArrived>(_onGroupOrderArrived);
     on<CalculatorSizeRowDeleted>(_onSizeRowDeleted);
     on<CalculatorSizeEditorClosed>(_onSizeEditorClosed);
     on<CalculatorSizePillEdited>(_onSizePillEdited);
@@ -233,6 +240,13 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     });
     _watchEmptyStores(state.tape.preferences.system);
     _followThePreferences(state);
+    _groupOrderSubscription = _groupOrder.watchGroupOrder().listen(
+      (order) => add(CalculatorGroupOrderArrived(order)),
+      // The keyboard keeps the order it shows. Warning level: the
+      // error-level log belongs to the store's own boundary, not to a bloc.
+      onError: (Object error, StackTrace stackTrace) =>
+          _logger.warning('The group order watch failed', error, stackTrace),
+    );
   }
 
   @override
@@ -243,6 +257,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     await _storesSubscription?.cancel();
     await _emptyStoresSubscription?.cancel();
     await _historySubscription?.cancel();
+    await _groupOrderSubscription.cancel();
     return super.close();
   }
 
@@ -395,6 +410,21 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
       // log belongs to the store's own boundary, not to a bloc.
       onError: (Object error, StackTrace stackTrace) =>
           _logger.warning('The trade stores watch failed', error, stackTrace),
+    );
+  }
+
+  void _onGroupOrderArrived(
+    CalculatorGroupOrderArrived event,
+    Emitter<CalculatorState> emit,
+  ) {
+    if (listEquals(event.order, state.groupOrder)) return;
+    final shown = state.groupOrder.elementAtOrNull(state.currentGroupIndex);
+    final index = shown == null ? -1 : event.order.indexOf(shown);
+    emit(
+      state.copyWith(
+        groupOrder: List.unmodifiable(event.order),
+        currentGroupIndex: index < 0 ? 0 : index,
+      ),
     );
   }
 
@@ -845,6 +875,9 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
         currentGroupIndex: order.indexOf(shown),
       ),
     );
+    // The repository reports a refused save; the keyboard keeps the order
+    // it shows either way.
+    unawaited(_groupOrder.saveGroupOrder(order));
   }
 
   Future<void> _onUnitSystemChanged(

@@ -18,6 +18,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
+import '../../../features/calculator/helpers/fake_trade_stores_database.dart';
 import '../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../utils/feature_availability_scope.dart';
 import '../../../utils/start_test_session.dart';
@@ -33,8 +34,11 @@ void main() {
 
   final fakeClock = FakeClockImpl();
   final fakeSupabaseWrapper = FakeSupabaseWrapper(clock: fakeClock);
+  // The calculator page's bloc watches the group-order table as it is
+  // built (CA-1307), which the bare fake database does not answer.
   final appBootstrap = FakeAppBootstrapFactory.create(
     supabaseWrapper: fakeSupabaseWrapper,
+    powerSyncDatabase: FakeTradeStoresDatabase(),
   );
 
   setUp(() {
