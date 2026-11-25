@@ -26,10 +26,11 @@ final class SavedSessionFound extends SavedSessionRead with Equatable {
   /// counts as "not a session", because Supabase treats a value that throws
   /// anything while loading as no session.
   ///
-  /// This is Supabase's own test: the text is JSON and holds an access token.
-  /// A value that fails it gives a first auth event with no session. Supabase
-  /// leaves the value saved, except when it is JSON with no access token:
-  /// then Supabase signs out locally and removes the value itself.
+  /// This is Supabase's own test: the text is JSON and holds an access token
+  /// and a user. A value that is not JSON, or has a bad user, gives a first
+  /// auth event with no session, and Supabase leaves the value saved. A JSON
+  /// value with no access token makes Supabase end the session itself and
+  /// remove the value.
   bool get isReadableSession => _session != null;
 
   /// The user the saved session belongs to, or null when [isReadableSession]
