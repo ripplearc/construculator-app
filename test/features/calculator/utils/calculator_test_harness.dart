@@ -7,6 +7,7 @@ import 'package:construculator/features/calculator/domain/usecases/update_materi
 import 'package:construculator/features/calculator/domain/usecases/watch_history_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_trade_stores_usecase.dart';
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
+import 'package:construculator/features/calculator/testing/fake_group_order_repository.dart';
 import 'package:construculator/features/calculator/testing/fake_trade_stores_repository.dart';
 import 'package:construculator/libraries/auth/check/testing/fake_active_user_provider.dart';
 import 'package:construculator/libraries/auth/data/models/auth_credential.dart';
@@ -34,17 +35,28 @@ class CalculatorTestHarness {
   CalculatorTestHarness({
     FakeTradeStoresRepository? stores,
     FakeCalculationSessionRepository? history,
+    FakeGroupOrderRepository? groupOrder,
   }) : _ownsStores = stores == null,
        stores = stores ?? FakeTradeStoresRepository(),
        _ownsHistory = history == null,
-       history = history ?? FakeCalculationSessionRepository();
+       history = history ?? FakeCalculationSessionRepository(),
+       groupOrder =
+           groupOrder ??
+           FakeGroupOrderRepository(
+             defaultOrder: CalculatorGroupId.defaultOrder,
+           );
 
   /// A harness the current test disposes when it ends.
   factory CalculatorTestHarness.disposedAfterTest({
     FakeTradeStoresRepository? stores,
     FakeCalculationSessionRepository? history,
+    FakeGroupOrderRepository? groupOrder,
   }) {
-    final harness = CalculatorTestHarness(stores: stores, history: history);
+    final harness = CalculatorTestHarness(
+      stores: stores,
+      history: history,
+      groupOrder: groupOrder,
+    );
     addTearDown(harness.dispose);
     return harness;
   }
@@ -90,6 +102,10 @@ class CalculatorTestHarness {
 
   final bool _ownsStores;
 
+  /// The order of the function-key groups this phone keeps, Appendix B's
+  /// until a test hands in its own.
+  final FakeGroupOrderRepository groupOrder;
+
   /// A bloc over [repository] and [stores], as the page's factory builds
   /// one.
   // ignore: no_direct_instantiation
@@ -112,6 +128,7 @@ class CalculatorTestHarness {
       repository: history,
       clock: FakeClockImpl(history.now),
     ),
+    groupOrder: groupOrder,
   );
 
   /// A signed-in profile whose calculator settings are [preferences], as
@@ -160,12 +177,15 @@ class CalculatorTestHarness {
 }
 
 /// A bloc over a fresh harness with nothing signed in, for tests that only
-/// need the calculator to render, over the test's own [stores] when it hands
-/// them in. The harness is disposed when the test ends.
+/// need the calculator to render, over the test's own [stores] and
+/// [groupOrder] when it hands them in. The harness is disposed when the test
+/// ends.
 CalculatorBloc calculatorBlocForTests({
   FakeTradeStoresRepository? stores,
   FakeCalculationSessionRepository? history,
+  FakeGroupOrderRepository? groupOrder,
 }) => CalculatorTestHarness.disposedAfterTest(
   stores: stores,
   history: history,
+  groupOrder: groupOrder,
 ).createBloc();

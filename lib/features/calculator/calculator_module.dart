@@ -150,6 +150,7 @@ class CalculatorModule extends Module {
         bankSession: i(),
         deleteSession: i(),
         watchHistory: i(),
+        groupOrder: i(),
       ),
     );
   }
