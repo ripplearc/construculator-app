@@ -265,6 +265,12 @@
             <mutation text="(TapeRefused(reason: TapeRefusal.noBracketInsideAnEdit), _, _) =&gt; null,"/>
             <mutation text="(TapeRefused(reason: TapeRefusal.noBracketInsideAnEdit), _, _) =&gt; CalculatorFinishValueToast(value: valueText),"/>
         </regex>
+        <!-- S2b (CA-1091): the detail panel shows under a pulled-down display,
+             or shows while the keypad is up -->
+        <regex pattern="bool get showsDetailPanel =&gt;\s*isKeypadFolded &amp;&amp; historyStage == DisplayAreaStage\.collapsed;" dotAll="true" id="calculator_state.detail_panel.when_shown">
+            <mutation text="bool get showsDetailPanel =&gt; historyStage == DisplayAreaStage.collapsed;"/>
+            <mutation text="bool get showsDetailPanel =&gt; isKeypadFolded;"/>
+        </regex>
         <!-- T2a 2/3 (CA-1095): the sheet table of the detail panel -->
         <regex pattern="if \(area == null\) return null;\s*final seenSizes" dotAll="true" id="calculator_state.size_table.without_an_area">
             <mutation text="if (area == null) return const CalculatorSizeTable(areaText: '', rows: []); final seenSizes"/>
