@@ -30,15 +30,19 @@ final class SavedSessionFound extends SavedSessionRead with Equatable {
   /// A value that fails it gives a first auth event with no session. Supabase
   /// leaves the value saved, except when it is JSON with no access token:
   /// then Supabase signs out locally and removes the value itself.
-  bool get isReadableSession => userId != null;
+  bool get isReadableSession => _session != null;
 
   /// The user the saved session belongs to, or null when [isReadableSession]
   /// is false.
-  String? get userId {
+  String? get userId => _session?.user.id;
+
+  /// The access token of the saved session, or null when [isReadableSession]
+  /// is false.
+  String? get accessToken => _session?.accessToken;
+
+  supabase.Session? get _session {
     try {
-      final decoded = json.decode(value);
-      if (decoded is! Map<String, dynamic>) return null;
-      return supabase.Session.fromJson(decoded)?.user.id;
+      return supabase.Session.fromJson(json.decode(value));
     } on Object {
       return null;
     }
