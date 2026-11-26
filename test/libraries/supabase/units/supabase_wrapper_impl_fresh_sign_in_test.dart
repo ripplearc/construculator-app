@@ -41,6 +41,31 @@ void main() {
 
     tearDown(() => supabase.Supabase.instance.dispose());
 
+    test('Supabase does not listen to links itself', () async {
+      final calls = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            // ignore: no_direct_instantiation, reason: the platform channel app_links listens on
+            const MethodChannel('com.llfbandit.app_links/events'),
+            (call) async {
+              calls.add(call.method);
+              return null;
+            },
+          );
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+              // ignore: no_direct_instantiation, reason: the platform channel app_links listens on
+              const MethodChannel('com.llfbandit.app_links/events'),
+              null,
+            ),
+      );
+
+      await initializedWrapper();
+
+      expect(calls, isNot(contains('listen')));
+    });
+
     group('every method that creates a session sets the mark', () {
       final signIns =
           <String, Future<Object?> Function(SupabaseWrapperImpl wrapper)>{

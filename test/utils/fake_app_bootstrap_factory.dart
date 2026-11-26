@@ -5,6 +5,7 @@ import 'package:construculator/libraries/analytics/domain/repositories/analytics
 import 'package:construculator/libraries/analytics/domain/repositories/feature_flag_repository.dart';
 import 'package:construculator/libraries/analytics/testing/fake_feature_flag_repository.dart';
 import 'package:construculator/libraries/app_lifecycle/testing/fake_app_lifecycle_wrapper.dart';
+import 'package:construculator/libraries/app_links/testing/fake_app_links_wrapper.dart';
 import 'package:construculator/libraries/config/interfaces/config.dart';
 import 'package:construculator/libraries/config/interfaces/env_loader.dart';
 import 'package:construculator/libraries/config/testing/fake_app_config.dart';
@@ -37,6 +38,7 @@ class FakeAppBootstrapFactory {
   ///   (e.g. FakeFeatureFlagRepository with overrides) to control flag state
   /// - [appLifecycleWrapper]: Provide a specific fake to move the app between
   ///   foreground and background
+  /// - [appLinksWrapper]: Provide a specific fake to open links on the app
   /// - [sessionService]: Provide a specific SessionService; defaults to
   ///   FakeSessionService, which adds no per-user objects
   /// - [appVersion]: Provide a distinctive version to assert where it ends up
@@ -62,6 +64,7 @@ class FakeAppBootstrapFactory {
     PowerSyncDatabase? powerSyncDatabase,
     FeatureFlagRepository? featureFlagRepository,
     FakeAppLifecycleWrapper? appLifecycleWrapper,
+    FakeAppLinksWrapper? appLinksWrapper,
     SessionService? sessionService,
     String appVersion = '1.0.0',
   }) {
@@ -78,6 +81,7 @@ class FakeAppBootstrapFactory {
           featureFlagRepository ?? FakeFeatureFlagRepository(),
       currentScreenTracker: CurrentScreenTracker(),
       appLifecycleWrapper: appLifecycleWrapper ?? FakeAppLifecycleWrapper(),
+      appLinksWrapper: appLinksWrapper ?? FakeAppLinksWrapper(),
       appVersion: appVersion,
       sessionService: sessionService ?? FakeSessionService(),
     );
