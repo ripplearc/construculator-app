@@ -163,6 +163,27 @@ class SupabaseWrapperImpl implements SupabaseWrapper {
   );
 
   @override
+  Future<bool> signInWithOAuth(
+    supabase.OAuthProvider provider, {
+    String? redirectTo,
+  }) => _supabaseClient.auth.signInWithOAuth(provider, redirectTo: redirectTo);
+
+  @override
+  Future<supabase.AuthResponse> signInWithIdToken({
+    required supabase.OAuthProvider provider,
+    required String idToken,
+    String? accessToken,
+    String? nonce,
+  }) => _asSignInAttempt(
+    () => _supabaseClient.auth.signInWithIdToken(
+      provider: provider,
+      idToken: idToken,
+      accessToken: accessToken,
+      nonce: nonce,
+    ),
+  );
+
+  @override
   Future<FreshSignInClaim?> claimFreshSignIn(supabase.AuthState event) =>
       _freshSignInMarks.claim(event);
 

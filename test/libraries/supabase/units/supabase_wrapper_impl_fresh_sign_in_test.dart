@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:construculator/libraries/secure_storage/testing/fake_secure_storage_wrapper.dart';
 import 'package:construculator/libraries/supabase/supabase_wrapper_impl.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
@@ -85,22 +86,25 @@ void main() {
         expect(await wrapper.claimFreshSignIn(await event), isNotNull);
       });
 
-      test('with only a refresh token is not a sign-in and keeps no mark', () async {
-        final wrapper = await initializedWrapper();
-        final renewal = wrapper.onAuthStateChange.firstWhere(
-          (state) => state.event == supabase.AuthChangeEvent.tokenRefreshed,
-        );
+      test(
+        'with only a refresh token is not a sign-in and keeps no mark',
+        () async {
+          final wrapper = await initializedWrapper();
+          final renewal = wrapper.onAuthStateChange.firstWhere(
+            (state) => state.event == supabase.AuthChangeEvent.tokenRefreshed,
+          );
 
-        await wrapper.setSession(testRefreshToken);
+          await wrapper.setSession(testRefreshToken);
 
-        expect(await wrapper.claimFreshSignIn(await renewal), isNull);
-        expect(
-          await wrapper.claimFreshSignIn(
-            _stateOf(supabase.AuthChangeEvent.signedIn),
-          ),
-          isNull,
-        );
-      });
+          expect(await wrapper.claimFreshSignIn(await renewal), isNull);
+          expect(
+            await wrapper.claimFreshSignIn(
+              _stateOf(supabase.AuthChangeEvent.signedIn),
+            ),
+            isNull,
+          );
+        },
+      );
 
       test('with an expired access token renews and keeps no mark', () async {
         final wrapper = await initializedWrapper(
@@ -218,6 +222,82 @@ void main() {
           isNull,
         );
       });
+    });
+
+    test('signInWithIdToken makes its sign-in event fresh', () async {
+      final wrapper = await initializedWrapper();
+      final event = nextSignInEvent(wrapper);
+
+      await wrapper.signInWithIdToken(
+        provider: supabase.OAuthProvider.google,
+        idToken: 'id-token',
+      );
+
+      expect(await wrapper.claimFreshSignIn(await event), isNotNull);
+    });
+
+    group('signInWithOAuth', () {
+      void answerBrowserLaunch({required bool opens}) {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+              // ignore: no_direct_instantiation, reason: the platform channel url_launcher talks to
+              const MethodChannel('plugins.flutter.io/url_launcher'),
+              (call) async => opens,
+            );
+        addTearDown(
+          () => TestDefaultBinaryMessengerBinding
+              .instance
+              .defaultBinaryMessenger
+              .setMockMethodCallHandler(
+                // ignore: no_direct_instantiation, reason: the platform channel url_launcher talks to
+                const MethodChannel('plugins.flutter.io/url_launcher'),
+                null,
+              ),
+        );
+      }
+
+      test('opening the browser sets no mark', () async {
+        answerBrowserLaunch(opens: true);
+        final wrapper = await initializedWrapper();
+
+        final opened = await wrapper.signInWithOAuth(
+          supabase.OAuthProvider.google,
+        );
+
+        expect(opened, isTrue);
+        expect(
+          await wrapper.claimFreshSignIn(
+            _stateOf(supabase.AuthChangeEvent.signedIn),
+          ),
+          isNull,
+        );
+      });
+
+      test(
+        'the sign-in that returns by link is fresh and leaves no mark',
+        () async {
+          answerBrowserLaunch(opens: true);
+          final wrapper = await initializedWrapper();
+          await wrapper.signInWithOAuth(supabase.OAuthProvider.google);
+          final event = nextSignInEvent(wrapper);
+
+          await wrapper.exchangeCodeForSession('auth-code');
+          final claim = await wrapper.claimFreshSignIn(await event);
+          claim!.markHandled();
+
+          expect(
+            await wrapper.claimFreshSignIn(
+              supabase.AuthState(
+                supabase.AuthChangeEvent.signedIn,
+                supabase.Session.fromJson(
+                  sessionJson(accessToken: 'another-token'),
+                ),
+              ),
+            ),
+            isNull,
+          );
+        },
+      );
     });
 
     test('an event that arrives before the call returns is fresh', () async {
