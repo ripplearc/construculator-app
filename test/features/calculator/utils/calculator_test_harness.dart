@@ -1,5 +1,6 @@
 import 'package:construculator/features/calculator/data/repositories/calculator_preferences_repository_impl.dart';
 import 'package:construculator/features/calculator/domain/usecases/add_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/delete_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_material_counts_usecase.dart';
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
@@ -11,6 +12,7 @@ import 'package:construculator/libraries/auth/domain/types/auth_types.dart';
 import 'package:construculator/libraries/auth/testing/fake_auth_manager.dart';
 import 'package:construculator/libraries/auth/testing/fake_auth_notifier.dart';
 import 'package:construculator/libraries/auth/testing/fake_auth_repository.dart';
+import 'package:construculator/libraries/calculation/testing/fake_calculation_session_repository.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,17 +26,22 @@ import 'package:flutter_test/flutter_test.dart';
 /// the defaults and a save answers with an auth failure, as it does for a
 /// signed-out user.
 class CalculatorTestHarness {
-  /// A harness over [stores] when the test hands its own in, else over a
-  /// fresh fake the harness disposes.
-  CalculatorTestHarness({FakeTradeStoresRepository? stores})
-    : _ownsStores = stores == null,
-      stores = stores ?? FakeTradeStoresRepository();
+  /// A harness over [stores] and [history] when the test hands its own in,
+  /// else over fresh fakes the harness disposes.
+  CalculatorTestHarness({
+    FakeTradeStoresRepository? stores,
+    FakeCalculationSessionRepository? history,
+  }) : _ownsStores = stores == null,
+       stores = stores ?? FakeTradeStoresRepository(),
+       _ownsHistory = history == null,
+       history = history ?? FakeCalculationSessionRepository();
 
   /// A harness the current test disposes when it ends.
   factory CalculatorTestHarness.disposedAfterTest({
     FakeTradeStoresRepository? stores,
+    FakeCalculationSessionRepository? history,
   }) {
-    final harness = CalculatorTestHarness(stores: stores);
+    final harness = CalculatorTestHarness(stores: stores, history: history);
     addTearDown(harness.dispose);
     return harness;
   }
@@ -70,6 +77,12 @@ class CalculatorTestHarness {
   /// them, behind the sheet counts.
   final FakeTradeStoresRepository stores;
 
+  /// History, the calculation library's fake, that Undo takes a banked tape
+  /// out of again.
+  final FakeCalculationSessionRepository history;
+
+  final bool _ownsHistory;
+
   final bool _ownsStores;
 
   /// A bloc over [repository] and [stores], as the page's factory builds
@@ -83,6 +96,8 @@ class CalculatorTestHarness {
     deleteMaterialSize: DeleteMaterialSizeUseCase(repository: stores),
     // ignore: no_direct_instantiation
     addMaterialSize: AddMaterialSizeUseCase(repository: stores),
+    // ignore: no_direct_instantiation
+    deleteSession: DeleteCalculationSessionUseCase(repository: history),
   );
 
   /// A signed-in profile whose calculator settings are [preferences], as
@@ -121,10 +136,11 @@ class CalculatorTestHarness {
     authNotifier.emitUserProfileChanged(user);
   }
 
-  /// Ends the repository, the stores and the notifier.
+  /// Ends the repository, the stores, history and the notifier.
   void dispose() {
     repository.dispose();
     if (_ownsStores) stores.dispose();
+    if (_ownsHistory) history.dispose();
     authNotifier.dispose();
   }
 }
@@ -132,5 +148,10 @@ class CalculatorTestHarness {
 /// A bloc over a fresh harness with nothing signed in, for tests that only
 /// need the calculator to render, over the test's own [stores] when it hands
 /// them in. The harness is disposed when the test ends.
-CalculatorBloc calculatorBlocForTests({FakeTradeStoresRepository? stores}) =>
-    CalculatorTestHarness.disposedAfterTest(stores: stores).createBloc();
+CalculatorBloc calculatorBlocForTests({
+  FakeTradeStoresRepository? stores,
+  FakeCalculationSessionRepository? history,
+}) => CalculatorTestHarness.disposedAfterTest(
+  stores: stores,
+  history: history,
+).createBloc();
