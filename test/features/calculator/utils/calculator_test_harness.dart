@@ -1,5 +1,6 @@
 import 'package:construculator/features/calculator/data/repositories/calculator_preferences_repository_impl.dart';
 import 'package:construculator/features/calculator/domain/usecases/add_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/bank_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_material_counts_usecase.dart';
@@ -77,8 +78,8 @@ class CalculatorTestHarness {
   /// them, behind the sheet counts.
   final FakeTradeStoresRepository stores;
 
-  /// History, the calculation library's fake, that Undo takes a banked tape
-  /// out of again.
+  /// History, the calculation library's fake, that a finished tape is banked
+  /// to and Undo takes it out of again.
   final FakeCalculationSessionRepository history;
 
   final bool _ownsHistory;
@@ -96,6 +97,8 @@ class CalculatorTestHarness {
     deleteMaterialSize: DeleteMaterialSizeUseCase(repository: stores),
     // ignore: no_direct_instantiation
     addMaterialSize: AddMaterialSizeUseCase(repository: stores),
+    // ignore: no_direct_instantiation
+    bankSession: BankCalculationSessionUseCase(repository: history),
     // ignore: no_direct_instantiation
     deleteSession: DeleteCalculationSessionUseCase(repository: history),
   );
