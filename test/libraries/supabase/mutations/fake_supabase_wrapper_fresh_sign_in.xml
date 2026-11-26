@@ -32,6 +32,21 @@
         <regex pattern="(_internalUserId = null;\s*// ignore:[^\n]*\n\s*)_freshSignInMarks = FreshSignInMarks\(\);" dotAll="true" id="fakes.auth.reset_keeps_marks">
             <mutation text="$1"/>
         </regex>
+
+        <!-- RULE: setSession with only a refresh token announces a sign-in instead of a renewal. -->
+        <regex pattern="accessToken == null" dotAll="true" id="fakes.auth.set_session_event_flipped">
+            <mutation text="accessToken != null"/>
+        </regex>
+
+        <!-- RULE: The fake code exchange never throws when configured to. -->
+        <regex pattern="if \(shouldThrowOnExchangeCode\) \{" dotAll="true" id="fakes.auth.exchange_skips_throw">
+            <mutation text="if (!shouldThrowOnExchangeCode) {"/>
+        </regex>
+
+        <!-- RULE: The fake setSession keeps the mark of a call that only renewed the session. -->
+        <regex pattern="if \(accessToken == null\) \{\s*attempt\.discard\(\);" dotAll="true" id="fakes.auth.set_session_keeps_mark_when_renewed">
+            <mutation text="if (false) { attempt.discard();"/>
+        </regex>
     </rules>
 
     <commands>
