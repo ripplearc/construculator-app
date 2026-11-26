@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:construculator/features/calculator/domain/repositories/calculator_preferences_repository.dart';
 import 'package:construculator/features/calculator/domain/usecases/add_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/delete_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_material_counts_usecase.dart';
 import 'package:construculator/features/calculator/presentation/formatters/size_entry_parser.dart';
@@ -106,12 +107,18 @@ part 'calculator_toast.dart';
 /// never guesses what the stream will send: two quick taps on the pill,
 /// metric then imperial, leave nothing in flight, so a later change from
 /// another device is shown as the profile holds it.
+///
+/// The "Saved to history" card names the session history keeps its tape
+/// under ([CalculatorSessionBanked]), and Undo takes that session out of
+/// history again behind the tape it brings back (U1, CA-1097; walkthrough
+/// 13.2).
 class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   final CalculatorPreferencesRepository _preferencesRepository;
 
   final WatchMaterialCountsUseCase _materialCounts;
   final DeleteMaterialSizeUseCase _deleteMaterialSize;
   final AddMaterialSizeUseCase _addMaterialSize;
+  final DeleteCalculationSessionUseCase _deleteSession;
 
   late final StreamSubscription<CalculatorPreferences> _preferencesSubscription;
 
@@ -127,13 +134,14 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   CalculatorPreferences _lastStreamed = CalculatorPreferences.defaults;
 
   /// Creates the bloc over the settings repository it watches and the use
-  /// cases that count the stored sheet sizes for an area, and add a size to
-  /// the store or remove one.
+  /// cases that count the stored sheet sizes for an area, add a size to the
+  /// store or remove one, and take a banked tape out of history again.
   CalculatorBloc({
     required CalculatorPreferencesRepository preferencesRepository,
     required this._materialCounts,
     required this._deleteMaterialSize,
     required this._addMaterialSize,
+    required this._deleteSession,
   }) : _preferencesRepository = preferencesRepository,
        super(CalculatorState.initial()) {
     on<CalculatorPreferencesArrived>(_onPreferencesArrived);
@@ -564,6 +572,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   ) {
     final banked = state.copyWith(
       bankedTape: () => event.tape,
+      bankedSessionId: () => event.sessionId,
       bankedCarriedForward: event.carriedForward,
       toastClosed: false,
     );
@@ -576,19 +585,22 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     );
   }
 
-  void _onUndoPressed(
+  Future<void> _onUndoPressed(
     CalculatorUndoPressed event,
     Emitter<CalculatorState> emit,
-  ) {
+  ) async {
     final banked = state.bankedTape;
     if (banked == null) return;
+    final sessionId = state.bankedSessionId;
     emit(
       state.copyWith(
         tape: banked,
         bankedTape: () => null,
         bankedCarriedForward: false,
+        bankedSessionId: () => null,
       ),
     );
+    if (sessionId != null) await _deleteSession(sessionId);
   }
 
   void _onHistoryViewPressed(
@@ -599,7 +611,13 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     // its stage from the bloc: today it keeps the stage to itself, so a
     // stage set here would hide the keypad under a display that stays
     // collapsed. https://ripplearc.youtrack.cloud/issue/CA-1594
-    emit(state.copyWith(bankedTape: () => null, bankedCarriedForward: false));
+    emit(
+      state.copyWith(
+        bankedTape: () => null,
+        bankedCarriedForward: false,
+        bankedSessionId: () => null,
+      ),
+    );
   }
 
   void _onGroupsReordered(
@@ -672,6 +690,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
             sizeNotAdded: false,
             bankedTape: () => null,
             bankedCarriedForward: false,
+            bankedSessionId: () => null,
             groupEditsNoticed: notice == TapeNotice.editingThisGroup
                 ? state.groupEditsNoticed + 1
                 : null,
@@ -689,6 +708,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
             sizeNotAdded: false,
             bankedTape: () => null,
             bankedCarriedForward: false,
+            bankedSessionId: () => null,
           ),
         );
     }
