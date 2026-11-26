@@ -163,11 +163,11 @@
         <!-- RULE 12d (R7): ⌫ on the emptied divisor of a ÷ 0 a tap reopened
              removes the ÷ and keeps the error chip, or drops the steps after
              the ÷ with the error chip -->
-        <regex pattern="if \(_withDivisorRepaired case final repaired\?\) \{\s*return TapeChanged\(repaired\);\s*\}" dotAll="true" id="tape_edit.backspace.edited_divisor_keeps_error">
-            <mutation text=""/>
+        <regex pattern="if \(index &gt; 0 &amp;&amp; _isDivisionByZeroBeforeItsDivisor\(index - 1\)\) \{" dotAll="true" id="tape_edit.backspace.edited_divisor_keeps_error">
+            <mutation text="if (false) {"/>
         </regex>
-        <regex pattern="return _with\(\[\.\.\.chips\.sublist\(0, index - 1\), \.\.\.chips\.sublist\(index\)\]\);" dotAll="true" id="tape_edit.divisor_repaired.drops_the_steps_after">
-            <mutation text="return _with([...chips.sublist(0, index - 1), chips[index]]);"/>
+        <regex pattern="_with\(\[\.\.\.chips\.sublist\(0, index - 1\), \.\.\.chips\.sublist\(index\)\]\),\s*\);" dotAll="true" id="tape_edit.divisor_repaired.drops_the_steps_after">
+            <mutation text="_with([...chips.sublist(0, index - 1), chips[index]]), );"/>
         </regex>
 
         <!-- RULE 12a (R4): ⌫ removes the emptied first chip in front of the
