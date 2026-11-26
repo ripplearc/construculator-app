@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- SUPABASE WRAPPER SIGN-IN MARK MUTATION TESTING -->
+    <!-- Targets: how a sign-in attempt starts, ends and fails in the wrapper -->
+
+    <files>
+        <file>lib/libraries/supabase/supabase_wrapper_impl.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="^import\s" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <!-- RULE 1: Start no mark before calling Supabase -->
+        <regex pattern="final attempt = _freshSignInMarks\.begin\(\);" dotAll="true" id="wrapper.attempt.skip_begin">
+            <mutation text="final attempt = FreshSignInMarks().begin();"/>
+        </regex>
+
+        <!-- RULE 2: Never record the user of a finished attempt -->
+        <regex pattern="attempt\.finish\(userId: userId\);" dotAll="true" id="wrapper.attempt.skip_finish">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 3: Keep the mark when the sign-in created no session -->
+        <regex pattern="if \(userId == null\) \{\s*attempt\.discard\(\);\s*\} else \{" dotAll="true" id="wrapper.attempt.keep_mark_without_session">
+            <mutation text="if (userId == null) { } else {"/>
+        </regex>
+
+        <!-- RULE 4: Keep the mark when the sign-in failed -->
+        <regex pattern="on Object \{\s*attempt\.discard\(\);" dotAll="true" id="wrapper.attempt.keep_mark_on_failure">
+            <mutation text="on Object {"/>
+        </regex>
+
+        <!-- RULE 5: Swallow the error of a failed sign-in -->
+        <regex pattern="rethrow;" dotAll="true" id="wrapper.attempt.swallow_failure">
+            <mutation text="return Future.value(supabase.AuthResponse());"/>
+        </regex>
+
+        <!-- RULE 6: Claim from a registry that has no marks -->
+        <regex pattern="_freshSignInMarks\.claim\(event\);" dotAll="true" id="wrapper.claim.skip_registry">
+            <mutation text="Future.value(null);"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="supabase_wrapper_impl_fresh_sign_in" expected-return="0">flutter test test/libraries/supabase/units/supabase_wrapper_impl_fresh_sign_in_test.dart</command>
+    </commands>
+
+    <threshold failure="85"/>
+</mutations>
