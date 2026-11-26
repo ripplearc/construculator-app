@@ -20,6 +20,7 @@ import 'package:construculator/libraries/analytics/domain/repositories/analytics
 import 'package:construculator/libraries/analytics/testing/fake_analytics_repository.dart';
 import 'package:construculator/libraries/analytics/testing/fake_feature_flag_repository.dart';
 import 'package:construculator/libraries/app_lifecycle/testing/fake_app_lifecycle_wrapper.dart';
+import 'package:construculator/libraries/app_links/testing/fake_app_links_wrapper.dart';
 import 'package:construculator/libraries/auth/auth_library_module.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_notifier.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_notifier_controller.dart';
@@ -55,6 +56,7 @@ class AuthTestModule extends Module {
     featureFlagRepository: FakeFeatureFlagRepository(),
     currentScreenTracker: CurrentScreenTracker(),
     appLifecycleWrapper: FakeAppLifecycleWrapper(),
+    appLinksWrapper: FakeAppLinksWrapper(),
     appVersion: '1.0.0',
     sessionService: FakeSessionService(),
   );
@@ -82,6 +84,7 @@ class AuthTestModule extends Module {
         featureFlagRepository: appBootstrap.featureFlagRepository,
         currentScreenTracker: appBootstrap.currentScreenTracker,
         appLifecycleWrapper: appBootstrap.appLifecycleWrapper,
+        appLinksWrapper: appBootstrap.appLinksWrapper,
         appVersion: appBootstrap.appVersion,
         sessionService: appBootstrap.sessionService,
       ),

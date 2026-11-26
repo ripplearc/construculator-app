@@ -14,6 +14,10 @@ import 'package:http/http.dart' as http;
 import 'package:stack_trace/stack_trace.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
+/// [SupabaseWrapper] backed by the Supabase client.
+///
+/// Supabase's own handling of sign-in links is turned off: `SignInLinkHandler`
+/// receives the links, so that the fresh sign-in mark is set.
 class SupabaseWrapperImpl implements SupabaseWrapper {
   late supabase.SupabaseClient _supabaseClient;
   late SecureSessionLocalStorage _sessionStorage;
@@ -54,6 +58,7 @@ class SupabaseWrapperImpl implements SupabaseWrapper {
         debug: _envLoader.get('DEBUG_MODE') == 'true',
         httpClient: _httpClient,
         authOptions: supabase.FlutterAuthClientOptions(
+          detectSessionInUri: false,
           localStorage: _sessionStorage,
         ),
       );

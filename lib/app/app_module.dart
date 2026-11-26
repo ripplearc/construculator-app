@@ -9,6 +9,7 @@ import 'package:construculator/libraries/analytics/analytics_module.dart';
 import 'package:construculator/libraries/auth/auth_library_module.dart';
 import 'package:construculator/libraries/auth/check/auth_check_module.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
+import 'package:construculator/libraries/auth/sign_in_links/sign_in_link_module.dart';
 import 'package:construculator/libraries/config/config_module.dart';
 import 'package:construculator/libraries/powersync/powersync_module.dart';
 import 'package:construculator/libraries/router/router_module.dart';
@@ -30,6 +31,7 @@ class AppModule extends Module {
     ProjectModule(appBootstrap),
     PowerSyncModule(appBootstrap),
     AuthCheckModule(appBootstrap),
+    SignInLinkModule(appBootstrap),
   ];
 
   @override
