@@ -268,8 +268,8 @@
 
         <!-- RULE 25: two chips typed under different ton definitions
              compare equal -->
-        <regex pattern="poundsPerTon,\s*keyWantsUnit,\s*readsDegrees,\s*plainNumberReadsRise,\s*isActive,\s*isEditing,\s*followsARemovedResult,\s*\];" dotAll="true" id="chip.props.ignores_typed_ton">
-            <mutation text="keyWantsUnit, readsDegrees, plainNumberReadsRise, isActive, isEditing, followsARemovedResult, ];"/>
+        <regex pattern="poundsPerTon,\s*keyWantsUnit,\s*readsDegrees,\s*plainNumberReadsRise,\s*isActive,\s*isEditing,\s*followsARemovedResult,\s*isPercent,\s*\];" dotAll="true" id="chip.props.ignores_typed_ton">
+            <mutation text="keyWantsUnit, readsDegrees, plainNumberReadsRise, isActive, isEditing, followsARemovedResult, isPercent, ];"/>
         </regex>
 
         <!-- RULE 20: a key press forgets the settings -->
@@ -364,8 +364,8 @@
              trig key or the D:M:S key on a Sides count opens a trig chip or
              answers, an empty Sides chip is refused instead of renamed, or
              any key is refused as a Sides count -->
-        <regex pattern="if \(_isTypingASidesCount\) \{\s*return const TapeRefused\(TapeRefusal\.sidesIsNotAnAngle\);\s*\}\s*if \(_endsWithClosedBracket\)" dotAll="true" id="tape.trig_key.sides_is_not_an_angle">
-            <mutation text="if (_endsWithClosedBracket)"/>
+        <regex pattern="if \(_isTypingASidesCount\) \{\s*return const TapeRefused\(TapeRefusal\.sidesIsNotAnAngle\);\s*\}\s*if \(_refusedOnAPercent\(\) case final refusal\?\) return refusal;\s*if \(_endsWithClosedBracket\)" dotAll="true" id="tape.trig_key.sides_is_not_an_angle">
+            <mutation text="if (_refusedOnAPercent() case final refusal?) return refusal; if (_endsWithClosedBracket)"/>
         </regex>
         <regex pattern="if \(_isTypingASidesCount\) \{\s*return const TapeRefused\(TapeRefusal\.sidesIsNotAnAngle\);\s*\}\s*if \(!chip\.takesAnAngle\)" dotAll="true" id="tape.dms_key.sides_is_not_an_angle">
             <mutation text="if (!chip.takesAnAngle)"/>
