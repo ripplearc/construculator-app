@@ -47,6 +47,11 @@
         <regex pattern="if \(accessToken == null\) \{\s*attempt\.discard\(\);" dotAll="true" id="fakes.auth.set_session_keeps_mark_when_renewed">
             <mutation text="if (false) { attempt.discard();"/>
         </regex>
+
+        <!-- RULE: The fake OAuth sign-in never throws when configured to. -->
+        <regex pattern="if \(shouldThrowOnOAuth\) \{" dotAll="true" id="fakes.auth.oauth_skips_throw">
+            <mutation text="if (!shouldThrowOnOAuth) {"/>
+        </regex>
     </rules>
 
     <commands>

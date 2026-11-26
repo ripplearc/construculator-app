@@ -62,6 +62,12 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
   /// Controls whether [setSession] throws an exception
   bool shouldThrowOnSetSession = false;
 
+  /// Controls whether [signInWithOAuth] throws an exception
+  bool shouldThrowOnOAuth = false;
+
+  /// Controls whether [signInWithIdToken] throws an exception
+  bool shouldThrowOnIdToken = false;
+
   /// Controls whether [resetPasswordForEmail] throws an exception
   bool shouldThrowOnResetPassword = false;
 
@@ -114,6 +120,12 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
 
   /// Error message thrown when [setSession] is attempted
   String? setSessionErrorMessage;
+
+  /// Error message thrown when [signInWithOAuth] is attempted
+  String? oAuthErrorMessage;
+
+  /// Error message thrown when [signInWithIdToken] is attempted
+  String? idTokenErrorMessage;
 
   /// Error message for sign up.
   /// Used to specify the error message thrown when [signUp] is attempted
@@ -552,6 +564,62 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     } else {
       attempt.finish(userId: user.id);
     }
+    return _createAuthResponse(user);
+  }
+
+  @override
+  Future<bool> signInWithOAuth(
+    supabase.OAuthProvider provider, {
+    String? redirectTo,
+  }) async {
+    _methodCalls.add({
+      'method': 'signInWithOAuth',
+      'provider': provider,
+      'redirectTo': redirectTo,
+    });
+
+    if (shouldThrowOnOAuth) {
+      _throwConfiguredException(
+        SupabaseExceptionType.auth,
+        oAuthErrorMessage ?? 'OAuth sign in failed',
+      );
+    }
+
+    return true;
+  }
+
+  @override
+  Future<supabase.AuthResponse> signInWithIdToken({
+    required supabase.OAuthProvider provider,
+    required String idToken,
+    String? accessToken,
+    String? nonce,
+  }) async {
+    final attempt = _freshSignInMarks.begin();
+    _methodCalls.add({
+      'method': 'signInWithIdToken',
+      'provider': provider,
+      'idToken': idToken,
+      'accessToken': accessToken,
+      'nonce': nonce,
+    });
+
+    if (shouldThrowOnIdToken) {
+      attempt.discard();
+      _throwConfiguredException(
+        SupabaseExceptionType.auth,
+        idTokenErrorMessage ?? 'ID token sign in failed',
+      );
+    }
+
+    final user = _createFakeUser('$idToken@example.com');
+    _currentUser = user;
+
+    _authStateController.add(
+      _createAuthState(supabase.AuthChangeEvent.signedIn, user),
+    );
+
+    attempt.finish(userId: user.id);
     return _createAuthResponse(user);
   }
 
@@ -1365,6 +1433,8 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     shouldThrowOnVerifyOtp = false;
     shouldThrowOnExchangeCode = false;
     shouldThrowOnSetSession = false;
+    shouldThrowOnOAuth = false;
+    shouldThrowOnIdToken = false;
     shouldThrowOnResetPassword = false;
     shouldThrowOnSignOut = false;
     shouldThrowOnSelect = false;
@@ -1383,6 +1453,8 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     exchangeCodeErrorMessage = null;
     exchangeCodeFailure = null;
     setSessionErrorMessage = null;
+    oAuthErrorMessage = null;
+    idTokenErrorMessage = null;
     signUpErrorMessage = null;
     otpErrorMessage = null;
     verifyOtpErrorMessage = null;
