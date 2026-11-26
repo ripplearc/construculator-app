@@ -155,11 +155,11 @@ class CalculatorKeypadFoldChanged extends CalculatorEvent {
 }
 
 /// A tape was banked to history and a clean tape started (rule 4.9); the
-/// card shows with Undo and View until the next key press.
-///
-/// Send it after the key event that banked the tape: every key closes the
-/// card, so a bank sent before its own key is closed by that key and the
-/// card never shows (decision tree rows 5, 56 and 317).
+/// card shows with Undo and View until the next key press. The bloc raises
+/// it when the store has taken the tape (U1, CA-1097), after the key event
+/// that banked the tape: every key closes the card, so a bank raised before
+/// its own key would be closed by that key and the card would never show
+/// (decision tree rows 5, 56 and 317).
 class CalculatorSessionBanked extends CalculatorEvent {
   /// The tape that went to history, as it was.
   final Tape tape;
