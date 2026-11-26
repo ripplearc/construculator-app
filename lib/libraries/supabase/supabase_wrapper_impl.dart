@@ -138,6 +138,31 @@ class SupabaseWrapperImpl implements SupabaseWrapper {
   }
 
   @override
+  Future<supabase.AuthSessionUrlResponse> exchangeCodeForSession(
+    String authCode,
+  ) => _runAttempt(
+    () => _supabaseClient.auth.exchangeCodeForSession(authCode),
+    (attempt, response) => attempt.finish(userId: response.session.user.id),
+  );
+
+  @override
+  Future<supabase.AuthResponse> setSession(
+    String refreshToken, {
+    String? accessToken,
+  }) => _runAttempt(
+    () =>
+        _supabaseClient.auth.setSession(refreshToken, accessToken: accessToken),
+    (attempt, response) {
+      final session = response.session;
+      if (session != null && session.accessToken == accessToken) {
+        attempt.finish(userId: session.user.id);
+      } else {
+        attempt.discard();
+      }
+    },
+  );
+
+  @override
   Future<FreshSignInClaim?> claimFreshSignIn(supabase.AuthState event) =>
       _freshSignInMarks.claim(event);
 
@@ -416,17 +441,24 @@ class SupabaseWrapperImpl implements SupabaseWrapper {
 
   Future<supabase.AuthResponse> _asSignInAttempt(
     Future<supabase.AuthResponse> Function() signIn,
+  ) => _runAttempt(signIn, (attempt, response) {
+    final userId = response.session?.user.id;
+    if (userId == null) {
+      attempt.discard();
+    } else {
+      attempt.finish(userId: userId);
+    }
+  });
+
+  Future<T> _runAttempt<T>(
+    Future<T> Function() call,
+    void Function(FreshSignInAttempt attempt, T result) endAttempt,
   ) async {
     final attempt = _freshSignInMarks.begin();
     try {
-      final response = await signIn();
-      final userId = response.session?.user.id;
-      if (userId == null) {
-        attempt.discard();
-      } else {
-        attempt.finish(userId: userId);
-      }
-      return response;
+      final result = await call();
+      endAttempt(attempt, result);
+      return result;
     } on Object {
       attempt.discard();
       rethrow;
