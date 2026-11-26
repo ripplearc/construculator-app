@@ -52,6 +52,7 @@ custom_lint:
       - test/libraries/secure_storage/units/secure_storage_wrapper_impl_test.dart
       - test/libraries/supabase/units/secure_session_local_storage_test.dart
       - test/libraries/supabase/units/supabase_wrapper_impl_session_test.dart
+      - test/libraries/supabase/units/supabase_wrapper_impl_harness.dart
 
   no_direct_instantiation:
     ignored_base_classes:

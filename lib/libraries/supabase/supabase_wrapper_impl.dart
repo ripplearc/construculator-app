@@ -5,6 +5,7 @@ import 'package:construculator/libraries/errors/exceptions.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/secure_storage/interfaces/secure_storage_wrapper.dart';
 import 'package:construculator/libraries/secure_storage/stale_secure_storage_service.dart';
+import 'package:construculator/libraries/supabase/fresh_sign_in/fresh_sign_in_marks.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
 import 'package:construculator/libraries/supabase/secure_session_local_storage.dart';
 import 'package:construculator/libraries/supabase/utils/jwt_parser.dart';
@@ -17,6 +18,8 @@ class SupabaseWrapperImpl implements SupabaseWrapper {
   final EnvLoader _envLoader;
   final SecureStorageWrapper _secureStorage;
   final http.Client? _httpClient;
+  // ignore: no_direct_instantiation, reason: in-memory state owned by this wrapper, not a service
+  final _freshSignInMarks = FreshSignInMarks();
   static final _logger = AppLogger().tag('SupabaseWrapperImpl');
 
   /// The login session is kept in [secureStorage]. [httpClient] stands in for
@@ -78,9 +81,11 @@ class SupabaseWrapperImpl implements SupabaseWrapper {
     required String email,
     required String password,
   }) async {
-    return await _supabaseClient.auth.signInWithPassword(
-      email: email,
-      password: password,
+    return await _asSignInAttempt(
+      () => _supabaseClient.auth.signInWithPassword(
+        email: email,
+        password: password,
+      ),
     );
   }
 
@@ -89,7 +94,9 @@ class SupabaseWrapperImpl implements SupabaseWrapper {
     required String email,
     required String password,
   }) async {
-    return await _supabaseClient.auth.signUp(email: email, password: password);
+    return await _asSignInAttempt(
+      () => _supabaseClient.auth.signUp(email: email, password: password),
+    );
   }
 
   @override
@@ -112,11 +119,13 @@ class SupabaseWrapperImpl implements SupabaseWrapper {
     required String token,
     required supabase.OtpType type,
   }) async {
-    return await _supabaseClient.auth.verifyOTP(
-      email: email,
-      phone: phone,
-      token: token,
-      type: type,
+    return await _asSignInAttempt(
+      () => _supabaseClient.auth.verifyOTP(
+        email: email,
+        phone: phone,
+        token: token,
+        type: type,
+      ),
     );
   }
 
@@ -127,6 +136,10 @@ class SupabaseWrapperImpl implements SupabaseWrapper {
       redirectTo: redirectTo,
     );
   }
+
+  @override
+  Future<FreshSignInClaim?> claimFreshSignIn(supabase.AuthState event) =>
+      _freshSignInMarks.claim(event);
 
   @override
   Future<void> signOut() async {
@@ -399,5 +412,24 @@ class SupabaseWrapperImpl implements SupabaseWrapper {
     }
 
     return null;
+  }
+
+  Future<supabase.AuthResponse> _asSignInAttempt(
+    Future<supabase.AuthResponse> Function() signIn,
+  ) async {
+    final attempt = _freshSignInMarks.begin();
+    try {
+      final response = await signIn();
+      final userId = response.session?.user.id;
+      if (userId == null) {
+        attempt.discard();
+      } else {
+        attempt.finish(userId: userId);
+      }
+      return response;
+    } on Object {
+      attempt.discard();
+      rethrow;
+    }
   }
 }
