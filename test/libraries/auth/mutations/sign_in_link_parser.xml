@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- SIGN-IN LINK PARSER MUTATION TESTING -->
+    <!-- Targets: which links may sign the phone in -->
+
+    <files>
+        <file>lib/libraries/auth/sign_in_links/sign_in_link_parser.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="^import\s" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <!-- RULE 1: Accept a link whose parameters cannot be read -->
+        <regex pattern="if \(fragment == null \|\| query == null\)" dotAll="true" id="parser.unreadable.accept">
+            <mutation text="if (fragment != null &amp;&amp; query != null)"/>
+        </regex>
+
+        <!-- RULE 2: Treat every link as a sign-in link -->
+        <regex pattern="if \(!parameters\.keys\.any\(_signInParameters\.contains\)\)" dotAll="true" id="parser.unrelated.treat_as_sign_in">
+            <mutation text="if (false)"/>
+        </regex>
+
+        <!-- RULE 3: Treat no link as a sign-in link -->
+        <regex pattern="if \(!parameters\.keys\.any\(_signInParameters\.contains\)\)" dotAll="true" id="parser.unrelated.treat_all_as_unrelated">
+            <mutation text="if (true)"/>
+        </regex>
+
+        <!-- RULE 4: Let a link with an access token through -->
+        <regex pattern="if \(parameters\.containsKey\('access_token'\)\)" dotAll="true" id="parser.token.accept">
+            <mutation text="if (false)"/>
+        </regex>
+
+        <!-- RULE 5: Stop recognising an access token as a sign-in parameter -->
+        <regex pattern="'access_token',\s*'error'," dotAll="true" id="parser.token.forget_parameter">
+            <mutation text="'error',"/>
+        </regex>
+
+        <!-- RULE 6: Let a link with an error through -->
+        <regex pattern="if \(parameters\.containsKey\('error'\) \|\|" dotAll="true" id="parser.error.accept_error">
+            <mutation text="if (false ||"/>
+        </regex>
+
+        <!-- RULE 7: Let a link with an error code through -->
+        <regex pattern="parameters\.containsKey\('error_code'\) \|\|" dotAll="true" id="parser.error.accept_error_code">
+            <mutation text="false ||"/>
+        </regex>
+
+        <!-- RULE 8: Let a link with an error description through -->
+        <regex pattern="parameters\.containsKey\('error_description'\)\) \{" dotAll="true" id="parser.error.accept_error_description">
+            <mutation text="false) {"/>
+        </regex>
+
+        <!-- RULE 9: Accept a link with an empty code -->
+        <regex pattern="if \(code\.isEmpty\)" dotAll="true" id="parser.code.accept_empty">
+            <mutation text="if (false)"/>
+        </regex>
+
+        <!-- RULE 11: Ignore a code in the link's fragment -->
+        <regex pattern="\{\.\.\.\?fragment, \.\.\.\?query\}" dotAll="true" id="parser.source.ignore_fragment">
+            <mutation text="{...link.queryParameters}"/>
+        </regex>
+
+        <!-- RULE 12: Ignore a code in the link's query -->
+        <regex pattern="\{\.\.\.\?fragment, \.\.\.\?query\}" dotAll="true" id="parser.source.ignore_query">
+            <mutation text="{...?fragment}"/>
+        </regex>
+
+        <!-- RULE 13: Read an unreadable link as an empty one -->
+        <regex pattern="on FormatException {\s*return null;" dotAll="true" id="parser.unreadable.read_as_empty">
+            <mutation text="on FormatException { return {};"/>
+        </regex>
+
+        <!-- RULE 14: Accept a link whose query cannot be read -->
+        <regex pattern="fragment == null \|\| query == null" dotAll="true" id="parser.unreadable.accept_unreadable_query">
+            <mutation text="fragment == null"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="sign_in_link_parser" expected-return="0">flutter test test/libraries/auth/units/sign_in_links/sign_in_link_parser_test.dart</command>
+    </commands>
+
+    <threshold failure="85"/>
+</mutations>
