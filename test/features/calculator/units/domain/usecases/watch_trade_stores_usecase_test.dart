@@ -81,6 +81,24 @@ void main() {
       expect(stores.masonrySizes, hasLength(2));
     });
 
+    test('172.8 m² over the metric sheet sizes counts 60.00, 53.33 and 48.00 '
+        'sheets, since a seed is exact (CA-1466)', () async {
+      final stores = await useCase(system: MeasurementSystem.metric).first;
+      final squareTicksPerSquareMetre =
+          Unit.metre.ticksPerUnit * Unit.metre.ticksPerUnit;
+      final counts = const Trades().countsFor(
+        Trade.drywall,
+        Area(172.8 * squareTicksPerSquareMetre, unit: Unit.metre),
+        stores.sheetSizes,
+      );
+
+      expect(
+        [for (final count in counts) metric.format(count.value)],
+        ['60.00', '53.33', '48.00'],
+      );
+      expect(counts.first.value.value, closeTo(60, 1e-9));
+    });
+
     test('a size added to either store is in the next snapshot, after the '
         'last one, named by its stored row', () async {
       final withASheet = expectLater(
