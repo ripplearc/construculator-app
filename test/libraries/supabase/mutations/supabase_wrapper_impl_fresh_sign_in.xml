@@ -61,6 +61,11 @@
         <regex pattern="session != null &amp;&amp; session\.accessToken == accessToken" dotAll="true" id="wrapper.set_session.keep_mark_for_any_token">
             <mutation text="session != null &amp;&amp; accessToken != null"/>
         </regex>
+
+        <!-- RULE 11: Supabase handles sign-in links itself again -->
+        <regex pattern="detectSessionInUri: false," dotAll="true" id="wrapper.links.detect_session_in_uri">
+            <mutation text="detectSessionInUri: true,"/>
+        </regex>
     </rules>
 
     <commands>

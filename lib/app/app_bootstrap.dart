@@ -3,6 +3,7 @@ import 'package:construculator/libraries/analytics/current_screen_tracker.dart';
 import 'package:construculator/libraries/analytics/domain/repositories/analytics_repository.dart';
 import 'package:construculator/libraries/analytics/domain/repositories/feature_flag_repository.dart';
 import 'package:construculator/libraries/app_lifecycle/interfaces/app_lifecycle_wrapper.dart';
+import 'package:construculator/libraries/app_links/interfaces/app_links_wrapper.dart';
 import 'package:construculator/libraries/config/interfaces/config.dart';
 import 'package:construculator/libraries/config/interfaces/env_loader.dart';
 import 'package:construculator/libraries/sentry/interfaces/sentry_wrapper.dart';
@@ -136,6 +137,10 @@ class AppBootstrap {
   /// it lets time-limited work pause while the app is in the background.
   final AppLifecycleWrapper appLifecycleWrapper;
 
+  /// The links the operating system opens the app with. By convention only
+  /// the sign-in link handler listens to it.
+  final AppLinksWrapper appLinksWrapper;
+
   /// The app's version name, resolved once from `package_info_plus` because
   /// reading it is asynchronous and it never changes at runtime.
   final String appVersion;
@@ -155,6 +160,7 @@ class AppBootstrap {
     required this.featureFlagRepository,
     required this.currentScreenTracker,
     required this.appLifecycleWrapper,
+    required this.appLinksWrapper,
     required this.appVersion,
     required this.sessionService,
   });
