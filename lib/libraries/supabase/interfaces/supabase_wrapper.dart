@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:construculator/libraries/supabase/data/saved_session_read.dart';
+import 'package:construculator/libraries/supabase/fresh_sign_in/fresh_sign_in_marks.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 /// Interface that wraps Supabase client functionality
@@ -71,6 +72,17 @@ abstract class SupabaseWrapper {
   /// [redirectTo] The URL to redirect to after password reset,
   /// this is currently not used in the app
   Future<void> resetPasswordForEmail(String email, {String? redirectTo});
+
+  /// Returns the claim on the fresh sign-in mark that [event] belongs to, or
+  /// null when the sign-in was not made on this phone just now, as for a
+  /// session restored at app start.
+  ///
+  /// Every wrapper method that creates a session sets the mark itself. Call
+  /// [FreshSignInClaim.markHandled] once the check for [event] has finished,
+  /// not while it is blocked and may be retried. A retry asks with the original
+  /// [event] or keeps the claim: an event rebuilt after a token renewal has a
+  /// new access token and gets no claim.
+  Future<FreshSignInClaim?> claimFreshSignIn(supabase.AuthState event);
 
   /// Sign out the current user
   Future<void> signOut();

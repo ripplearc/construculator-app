@@ -1,67 +1,12 @@
 import 'dart:convert';
 
-import 'package:construculator/libraries/config/testing/fake_env_loader.dart';
 import 'package:construculator/libraries/secure_storage/testing/fake_secure_storage_wrapper.dart';
 import 'package:construculator/libraries/supabase/data/saved_session_read.dart';
-import 'package:construculator/libraries/supabase/supabase_wrapper_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
-const _sessionKey = 'sb-testproject-auth-token';
-const _accessToken = 'access-token-1';
-const _refreshToken = 'refresh-token-1';
-const _userId = 'user-1';
-
-Map<String, dynamic> _sessionJson({
-  String accessToken = _accessToken,
-  String refreshToken = _refreshToken,
-}) => {
-  'access_token': accessToken,
-  'token_type': 'bearer',
-  'expires_in': 3600,
-  'expires_at': 4102444800,
-  'refresh_token': refreshToken,
-  'user': {
-    'id': _userId,
-    'aud': 'authenticated',
-    'email': 'user@example.com',
-    'app_metadata': <String, dynamic>{},
-    'user_metadata': <String, dynamic>{},
-    'created_at': '2026-01-01T00:00:00Z',
-  },
-};
-
-http.Response _response(int status, [Object? body]) =>
-    // ignore: no_direct_instantiation, reason: http.Response is the fake auth server's reply type
-    http.Response(
-      body == null ? '' : jsonEncode(body),
-      status,
-      headers: {'content-type': 'application/json'},
-    );
-
-// ignore: no_direct_instantiation, reason: MockClient is package:http's own fake network for tests
-MockClient _authServer() => MockClient((request) async {
-  if (request.url.path.endsWith('/logout')) return _response(204);
-  return _response(200, _sessionJson());
-});
-
-SupabaseWrapperImpl buildWrapper(
-  FakeSecureStorageWrapper secure,
-  http.Client httpClient,
-) {
-  final env = FakeEnvLoader()
-    ..setEnvVar('SUPABASE_URL', 'https://testproject.supabase.co')
-    ..setEnvVar('SUPABASE_ANON_KEY', 'publishable-key');
-  // ignore: no_direct_instantiation, reason: the wiring under test lives in this constructor and initialize()
-  return SupabaseWrapperImpl(
-    envLoader: env,
-    secureStorage: secure,
-    httpClient: httpClient,
-  );
-}
+import '../helpers/supabase_wrapper_impl_harness.dart';
 
 void main() {
   group('SupabaseWrapperImpl login session storage', () {
@@ -71,9 +16,9 @@ void main() {
       final preferences = await SharedPreferences.getInstance();
       return [
         for (final key in preferences.getKeys())
-          if ('$key ${preferences.get(key)}'.contains(_accessToken) ||
-              '$key ${preferences.get(key)}'.contains(_refreshToken) ||
-              key == _sessionKey)
+          if ('$key ${preferences.get(key)}'.contains(testAccessToken) ||
+              '$key ${preferences.get(key)}'.contains(testRefreshToken) ||
+              key == testSessionKey)
             key,
       ];
     }
@@ -87,26 +32,26 @@ void main() {
     tearDown(() => supabase.Supabase.instance.dispose());
 
     test('a new sign-in stores no token in shared preferences', () async {
-      final wrapper = buildWrapper(secure, _authServer());
+      final wrapper = buildWrapper(secure, authServer());
       await wrapper.initialize();
 
       await wrapper.signInWithPassword(
         email: 'user@example.com',
         password: 'pw',
       );
-      await secure.untilWritten(_sessionKey);
+      await secure.untilWritten(testSessionKey);
 
-      final storedSession = secure.peek(_sessionKey);
-      expect(storedSession, contains(_accessToken));
-      expect(storedSession, contains(_refreshToken));
+      final storedSession = secure.peek(testSessionKey);
+      expect(storedSession, contains(testAccessToken));
+      expect(storedSession, contains(testRefreshToken));
       expect(await tokensInPreferences(), isEmpty);
     });
 
     test('a user signed in before the update stays signed in', () async {
       SharedPreferences.setMockInitialValues({
-        _sessionKey: jsonEncode(_sessionJson()),
+        testSessionKey: jsonEncode(sessionJson()),
       });
-      final wrapper = buildWrapper(secure, _authServer());
+      final wrapper = buildWrapper(secure, authServer());
 
       await wrapper.initialize();
 
@@ -116,46 +61,46 @@ void main() {
             .having(
               (session) => session.accessToken,
               'accessToken',
-              _accessToken,
+              testAccessToken,
             )
             .having(
               (session) => session.refreshToken,
               'refreshToken',
-              _refreshToken,
+              testRefreshToken,
             ),
       );
       expect(
         wrapper.currentUser,
-        isA<supabase.User>().having((user) => user.id, 'id', _userId),
+        isA<supabase.User>().having((user) => user.id, 'id', testUserId),
       );
-      expect(secure.peek(_sessionKey), contains(_refreshToken));
+      expect(secure.peek(testSessionKey), contains(testRefreshToken));
       expect(await tokensInPreferences(), isEmpty);
     });
 
     test('a user stays signed in when the app is relaunched', () async {
-      final firstLaunch = buildWrapper(secure, _authServer());
+      final firstLaunch = buildWrapper(secure, authServer());
       await firstLaunch.initialize();
       await firstLaunch.signInWithPassword(
         email: 'user@example.com',
         password: 'pw',
       );
-      await secure.untilWritten(_sessionKey);
+      await secure.untilWritten(testSessionKey);
       await supabase.Supabase.instance.dispose();
 
-      final secondLaunch = buildWrapper(secure, _authServer());
+      final secondLaunch = buildWrapper(secure, authServer());
       await secondLaunch.initialize();
 
       expect(
         secondLaunch.currentUser,
-        isA<supabase.User>().having((user) => user.id, 'id', _userId),
+        isA<supabase.User>().having((user) => user.id, 'id', testUserId),
       );
     });
 
     test(
       'a reinstall does not restore the previous user from the Keychain',
       () async {
-        secure.seed(_sessionKey, jsonEncode(_sessionJson()));
-        final wrapper = buildWrapper(secure, _authServer());
+        secure.seed(testSessionKey, jsonEncode(sessionJson()));
+        final wrapper = buildWrapper(secure, authServer());
 
         await wrapper.initialize();
 
@@ -167,9 +112,9 @@ void main() {
     test(
       'a reinstall whose Keychain cannot be emptied starts signed out',
       () async {
-        secure.seed(_sessionKey, jsonEncode(_sessionJson()));
+        secure.seed(testSessionKey, jsonEncode(sessionJson()));
         secure.shouldThrowOnDelete = true;
-        final wrapper = buildWrapper(secure, _authServer());
+        final wrapper = buildWrapper(secure, authServer());
 
         await wrapper.initialize();
 
@@ -181,13 +126,13 @@ void main() {
     test(
       'the next launch empties the Keychain after a failed attempt',
       () async {
-        secure.seed(_sessionKey, jsonEncode(_sessionJson()));
+        secure.seed(testSessionKey, jsonEncode(sessionJson()));
         secure.shouldThrowOnDelete = true;
-        await buildWrapper(secure, _authServer()).initialize();
+        await buildWrapper(secure, authServer()).initialize();
         await supabase.Supabase.instance.dispose();
         secure.shouldThrowOnDelete = false;
 
-        final wrapper = buildWrapper(secure, _authServer());
+        final wrapper = buildWrapper(secure, authServer());
         await wrapper.initialize();
 
         expect(wrapper.currentSession, isNull);
@@ -198,19 +143,22 @@ void main() {
     test(
       'a user who signs in after a failed attempt replaces the old session',
       () async {
-        secure.seed(_sessionKey, jsonEncode(_sessionJson(accessToken: 'old')));
+        secure.seed(
+          testSessionKey,
+          jsonEncode(sessionJson(accessToken: 'old')),
+        );
         secure.shouldThrowOnDelete = true;
-        final wrapper = buildWrapper(secure, _authServer());
+        final wrapper = buildWrapper(secure, authServer());
         await wrapper.initialize();
 
         await wrapper.signInWithPassword(
           email: 'user@example.com',
           password: 'pw',
         );
-        await secure.untilWritten(_sessionKey);
+        await secure.untilWritten(testSessionKey);
 
-        expect(secure.peek(_sessionKey), contains(_accessToken));
-        expect(secure.peek(_sessionKey), isNot(contains('old')));
+        expect(secure.peek(testSessionKey), contains(testAccessToken));
+        expect(secure.peek(testSessionKey), isNot(contains('old')));
       },
     );
 
@@ -218,10 +166,10 @@ void main() {
       'an update keeps other secure storage items, so the earlier session key is checked',
       () async {
         SharedPreferences.setMockInitialValues({
-          _sessionKey: jsonEncode(_sessionJson()),
+          testSessionKey: jsonEncode(sessionJson()),
         });
         secure.seed('another-item', 'kept');
-        final wrapper = buildWrapper(secure, _authServer());
+        final wrapper = buildWrapper(secure, authServer());
 
         await wrapper.initialize();
 
@@ -230,16 +178,16 @@ void main() {
     );
 
     test('signing out removes the session from secure storage', () async {
-      final wrapper = buildWrapper(secure, _authServer());
+      final wrapper = buildWrapper(secure, authServer());
       await wrapper.initialize();
       await wrapper.signInWithPassword(
         email: 'user@example.com',
         password: 'pw',
       );
-      await secure.untilWritten(_sessionKey);
+      await secure.untilWritten(testSessionKey);
 
       await wrapper.signOut();
-      await secure.untilRemoved(_sessionKey);
+      await secure.untilRemoved(testSessionKey);
 
       expect(secure.storedKeys, isEmpty);
       expect(await tokensInPreferences(), isEmpty);
@@ -248,9 +196,9 @@ void main() {
     test(
       'a secure store that cannot be read starts the app signed out',
       () async {
-        secure.seed(_sessionKey, jsonEncode(_sessionJson()));
+        secure.seed(testSessionKey, jsonEncode(sessionJson()));
         secure.shouldThrowOnRead = true;
-        final wrapper = buildWrapper(secure, _authServer());
+        final wrapper = buildWrapper(secure, authServer());
 
         await wrapper.initialize();
 
@@ -262,9 +210,9 @@ void main() {
       test(
         'says nothing is saved when a reinstall could not empty the Keychain',
         () async {
-          secure.seed(_sessionKey, jsonEncode(_sessionJson()));
+          secure.seed(testSessionKey, jsonEncode(sessionJson()));
           secure.shouldThrowOnDelete = true;
-          final wrapper = buildWrapper(secure, _authServer());
+          final wrapper = buildWrapper(secure, authServer());
           await wrapper.initialize();
 
           expect(await wrapper.readSavedSession(), isA<SavedSessionAbsent>());
@@ -272,30 +220,30 @@ void main() {
       );
 
       test('returns the session saved by a sign-in', () async {
-        final wrapper = buildWrapper(secure, _authServer());
+        final wrapper = buildWrapper(secure, authServer());
         await wrapper.initialize();
         await wrapper.signInWithPassword(
           email: 'user@example.com',
           password: 'pw',
         );
-        await secure.untilWritten(_sessionKey);
+        await secure.untilWritten(testSessionKey);
 
         final read = await wrapper.readSavedSession();
 
         expect(read, isA<SavedSessionFound>());
-        expect((read as SavedSessionFound).value, contains(_accessToken));
+        expect((read as SavedSessionFound).value, contains(testAccessToken));
       });
 
       test('says nothing is saved after a sign-out', () async {
-        final wrapper = buildWrapper(secure, _authServer());
+        final wrapper = buildWrapper(secure, authServer());
         await wrapper.initialize();
         await wrapper.signInWithPassword(
           email: 'user@example.com',
           password: 'pw',
         );
-        await secure.untilWritten(_sessionKey);
+        await secure.untilWritten(testSessionKey);
         await wrapper.signOut();
-        await secure.untilRemoved(_sessionKey);
+        await secure.untilRemoved(testSessionKey);
 
         expect(await wrapper.readSavedSession(), isA<SavedSessionAbsent>());
       });
@@ -303,9 +251,9 @@ void main() {
       test(
         'says it cannot tell when the secure store cannot be read',
         () async {
-          final wrapper = buildWrapper(secure, _authServer());
+          final wrapper = buildWrapper(secure, authServer());
           await wrapper.initialize();
-          secure.seed(_sessionKey, '{"access_token":"x"}');
+          secure.seed(testSessionKey, '{"access_token":"x"}');
           secure.shouldThrowOnRead = true;
 
           expect(await wrapper.readSavedSession(), isA<SavedSessionUnknown>());
@@ -315,8 +263,8 @@ void main() {
 
     group('removing the saved session', () {
       test('empties secure storage without a sign-out', () async {
-        final wrapper = buildWrapper(secure, _authServer());
-        secure.seed(_sessionKey, '{broken');
+        final wrapper = buildWrapper(secure, authServer());
+        secure.seed(testSessionKey, '{broken');
         await wrapper.initialize();
 
         await wrapper.removeSavedSession();

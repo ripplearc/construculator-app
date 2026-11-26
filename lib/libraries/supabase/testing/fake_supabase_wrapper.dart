@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:construculator/libraries/errors/exceptions.dart';
 import 'package:construculator/libraries/supabase/data/saved_session_read.dart';
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
+import 'package:construculator/libraries/supabase/fresh_sign_in/fresh_sign_in_marks.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_auth_response.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_auth_state.dart';
@@ -272,6 +273,11 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
 
   final Clock _clock;
 
+  var _eventCount = 0;
+
+  // ignore: no_direct_instantiation, reason: in-memory state owned by this wrapper, not a service
+  var _freshSignInMarks = FreshSignInMarks();
+
   /// Constructor for fake supabase wrapper
   FakeSupabaseWrapper({required this._clock});
 
@@ -322,6 +328,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     required String email,
     required String password,
   }) async {
+    final attempt = _freshSignInMarks.begin();
     if (shouldDelayOperations) {
       await completer?.future;
     }
@@ -332,6 +339,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     });
 
     if (shouldThrowOnSignIn) {
+      attempt.discard();
       _throwConfiguredException(
         SupabaseExceptionType.auth,
         signInErrorMessage ?? 'Sign in failed',
@@ -339,6 +347,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     }
 
     if (shouldReturnNullUser) {
+      attempt.discard();
       return _createAuthResponse(null);
     }
 
@@ -347,6 +356,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
 
     _authStateController.add(_createAuthState(signInEvent, user));
 
+    attempt.finish(userId: user.id);
     return _createAuthResponse(user);
   }
 
@@ -355,6 +365,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     required String email,
     required String password,
   }) async {
+    final attempt = _freshSignInMarks.begin();
     _methodCalls.add({
       'method': 'signUp',
       'email': email,
@@ -362,6 +373,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     });
 
     if (shouldThrowOnSignUp) {
+      attempt.discard();
       _throwConfiguredException(
         SupabaseExceptionType.auth,
         signUpErrorMessage ?? 'Sign up failed',
@@ -369,6 +381,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     }
 
     if (shouldReturnNullUser) {
+      attempt.discard();
       return _createAuthResponse(null);
     }
 
@@ -379,6 +392,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
       _createAuthState(supabase.AuthChangeEvent.signedIn, user),
     );
 
+    attempt.finish(userId: user.id);
     return _createAuthResponse(user);
   }
 
@@ -407,6 +421,8 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     }
   }
 
+  /// Always sends `signedIn`, where Supabase sends `passwordRecovery` for the
+  /// recovery type.
   @override
   Future<supabase.AuthResponse> verifyOTP({
     String? email,
@@ -414,6 +430,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     required String token,
     required supabase.OtpType type,
   }) async {
+    final attempt = _freshSignInMarks.begin();
     _methodCalls.add({
       'method': 'verifyOTP',
       'email': email,
@@ -427,6 +444,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     }
 
     if (shouldThrowOnVerifyOtp) {
+      attempt.discard();
       _throwConfiguredException(
         SupabaseExceptionType.auth,
         verifyOtpErrorMessage ?? 'OTP verification failed',
@@ -434,6 +452,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     }
 
     if (shouldReturnNullUser) {
+      attempt.discard();
       return _createAuthResponse(null);
     }
 
@@ -445,6 +464,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
       _createAuthState(supabase.AuthChangeEvent.signedIn, user),
     );
 
+    attempt.finish(userId: user.id);
     return _createAuthResponse(user);
   }
 
@@ -462,6 +482,10 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
       );
     }
   }
+
+  @override
+  Future<FreshSignInClaim?> claimFreshSignIn(supabase.AuthState event) =>
+      _freshSignInMarks.claim(event);
 
   @override
   Future<void> signOut() async {
@@ -1145,7 +1169,10 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
   ) {
     supabase.Session? session;
     if (user != null) {
-      session = FakeSession(user: user);
+      session = FakeSession(
+        user: user,
+        accessToken: 'fake-access-token-${_eventCount++}',
+      );
     }
     return FakeAuthState(event: event, session: session);
   }
@@ -1370,6 +1397,8 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
 
     _projectPermissions.clear();
     _internalUserId = null;
+    // ignore: no_direct_instantiation, reason: in-memory state owned by this wrapper, not a service
+    _freshSignInMarks = FreshSignInMarks();
 
     clearAllData();
     clearMethodCalls();
