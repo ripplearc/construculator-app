@@ -236,8 +236,8 @@
         <regex pattern=":final operator,\s*isUnitTapped: false,\s*\) =&gt;" dotAll="true" id="tape.with_preferences.unit_tap_followed">
             <mutation text=":final operator,) =&gt;"/>
         </regex>
-        <regex pattern="List&lt;Object\?&gt; get props =&gt; \[key, value, operator, isUnitTapped, readIn, size\];" dotAll="true" id="chip.result_chip.props_drop_unit_tap">
-            <mutation text="List&lt;Object?&gt; get props =&gt; [key, value, operator, size];"/>
+        <regex pattern="operator,\s*isUnitTapped,\s*readIn,\s*size,\s*namedFrom,\s*\];" dotAll="true" id="chip.result_chip.props_drop_unit_tap">
+            <mutation text="operator, size, namedFrom, ];"/>
         </regex>
 
         <!-- RULE 22: a typed ton never remembers its definition, so a new
