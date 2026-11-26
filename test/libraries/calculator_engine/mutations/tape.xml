@@ -236,8 +236,8 @@
         <regex pattern=":final operator,\s*isUnitTapped: false,\s*\) =&gt;" dotAll="true" id="tape.with_preferences.unit_tap_followed">
             <mutation text=":final operator,) =&gt;"/>
         </regex>
-        <regex pattern="List&lt;Object\?&gt; get props =&gt; \[key, value, operator, isUnitTapped, readIn\];" dotAll="true" id="chip.result_chip.props_drop_unit_tap">
-            <mutation text="List&lt;Object?&gt; get props =&gt; [key, value, operator];"/>
+        <regex pattern="List&lt;Object\?&gt; get props =&gt; \[key, value, operator, isUnitTapped, readIn, size\];" dotAll="true" id="chip.result_chip.props_drop_unit_tap">
+            <mutation text="List&lt;Object?&gt; get props =&gt; [key, value, operator, size];"/>
         </regex>
 
         <!-- RULE 22: a typed ton never remembers its definition, so a new
@@ -405,8 +405,8 @@
 
         <!-- RULE CA-1088c: the answer lands without closing what the chip left
              open -->
-        <regex pattern="final tape = _withFractionClosedAsInches\(\)\._withFieldClosed\(\);\s*final answer = ResultChip\(key: key, value: value\);" dotAll="true" id="tape.land_answer.skips_close">
-            <mutation text="final tape = this; final answer = ResultChip(key: key, value: value);"/>
+        <regex pattern="final tape = _withFractionClosedAsInches\(\)\._withFieldClosed\(\);\s*final answer = ResultChip\(key: key, value: value, size: size\);" dotAll="true" id="tape.land_answer.skips_close">
+            <mutation text="final tape = this; final answer = ResultChip(key: key, value: value, size: size);"/>
         </regex>
 
         <!-- RULE CA-1088e: a second = after a result lands one more chip, or
