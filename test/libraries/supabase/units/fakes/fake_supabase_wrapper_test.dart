@@ -378,7 +378,11 @@ void main() {
         final signIns =
             <
               String,
-              ({Future<Object?> Function() run, void Function() makeThrow})
+              ({
+                Future<Object?> Function() run,
+                void Function() makeThrow,
+                bool canReturnNoUser,
+              })
             >{
               'signInWithPassword': (
                 run: () => fakeWrapper.signInWithPassword(
@@ -386,6 +390,7 @@ void main() {
                   password: 'password123',
                 ),
                 makeThrow: () => fakeWrapper.shouldThrowOnSignIn = true,
+                canReturnNoUser: true,
               ),
               'signUp': (
                 run: () => fakeWrapper.signUp(
@@ -393,6 +398,7 @@ void main() {
                   password: 'password123',
                 ),
                 makeThrow: () => fakeWrapper.shouldThrowOnSignUp = true,
+                canReturnNoUser: true,
               ),
               'verifyOTP': (
                 run: () => fakeWrapper.verifyOTP(
@@ -401,6 +407,20 @@ void main() {
                   type: supabase.OtpType.email,
                 ),
                 makeThrow: () => fakeWrapper.shouldThrowOnVerifyOtp = true,
+                canReturnNoUser: true,
+              ),
+              'exchangeCodeForSession': (
+                run: () => fakeWrapper.exchangeCodeForSession('auth-code'),
+                makeThrow: () => fakeWrapper.shouldThrowOnExchangeCode = true,
+                canReturnNoUser: false,
+              ),
+              'setSession': (
+                run: () => fakeWrapper.setSession(
+                  'refresh-token',
+                  accessToken: 'access-token',
+                ),
+                makeThrow: () => fakeWrapper.shouldThrowOnSetSession = true,
+                canReturnNoUser: false,
               ),
             };
 
@@ -425,14 +445,52 @@ void main() {
             expect(await fakeWrapper.claimFreshSignIn(events.last), isNull);
           });
 
-          test('${signIn.key} that returns no user leaves no mark', () async {
-            fakeWrapper.shouldReturnNullUser = true;
-            await signIn.value.run();
+          if (signIn.value.canReturnNoUser) {
+            test('${signIn.key} that returns no user leaves no mark', () async {
+              fakeWrapper.shouldReturnNullUser = true;
+              await signIn.value.run();
+              fakeWrapper.setCurrentUser(_restoredUser());
+
+              expect(await fakeWrapper.claimFreshSignIn(events.last), isNull);
+            });
+          }
+        }
+
+        test(
+          'exchangeCodeForSession that fails with another error leaves no mark',
+          () async {
+            fakeWrapper.exchangeCodeFailure = StateError('storage failed');
+            await expectLater(
+              fakeWrapper.exchangeCodeForSession('auth-code'),
+              throwsStateError,
+            );
             fakeWrapper.setCurrentUser(_restoredUser());
 
             expect(await fakeWrapper.claimFreshSignIn(events.last), isNull);
-          });
-        }
+          },
+        );
+
+        test('exchangeCodeForSession for a recovery link is fresh', () async {
+          fakeWrapper.signInEvent = supabase.AuthChangeEvent.passwordRecovery;
+
+          await fakeWrapper.exchangeCodeForSession('auth-code');
+
+          expect(
+            events.single.event,
+            supabase.AuthChangeEvent.passwordRecovery,
+          );
+          expect(await fakeWrapper.claimFreshSignIn(events.single), isNotNull);
+        });
+
+        test('setSession with only a refresh token is not a sign-in and keeps no mark', () async {
+          await fakeWrapper.setSession('refresh-token');
+          final renewal = events.single;
+          fakeWrapper.setCurrentUser(fakeWrapper.currentUser as FakeUser);
+
+          expect(renewal.event, supabase.AuthChangeEvent.tokenRefreshed);
+          expect(await fakeWrapper.claimFreshSignIn(renewal), isNull);
+          expect(await fakeWrapper.claimFreshSignIn(events.last), isNull);
+        });
 
         test('setCurrentUser sets no mark', () async {
           fakeWrapper.setCurrentUser(_restoredUser());

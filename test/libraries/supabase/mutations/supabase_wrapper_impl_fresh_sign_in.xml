@@ -41,6 +41,26 @@
         <regex pattern="_freshSignInMarks\.claim\(event\);" dotAll="true" id="wrapper.claim.skip_registry">
             <mutation text="Future.value(null);"/>
         </regex>
+
+        <!-- RULE 7: A code exchange forgets the user of its attempt -->
+        <regex pattern="attempt\.finish\(userId: response\.session\.user\.id\)" dotAll="true" id="wrapper.exchange.skip_finish">
+            <mutation text="attempt.discard()"/>
+        </regex>
+
+        <!-- RULE 8: setSession drops the access token, so Supabase renews instead of signing in -->
+        <regex pattern=", accessToken: accessToken" dotAll="true" id="wrapper.set_session.drop_access_token">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 8b: setSession keeps the mark of a call that only renewed the session -->
+        <regex pattern="session\.accessToken == accessToken" dotAll="true" id="wrapper.set_session.keep_mark_when_renewed">
+            <mutation text="true"/>
+        </regex>
+
+        <!-- RULE 8c: setSession keeps the mark of any call that was given an access token -->
+        <regex pattern="session != null &amp;&amp; session\.accessToken == accessToken" dotAll="true" id="wrapper.set_session.keep_mark_for_any_token">
+            <mutation text="session != null &amp;&amp; accessToken != null"/>
+        </regex>
     </rules>
 
     <commands>
