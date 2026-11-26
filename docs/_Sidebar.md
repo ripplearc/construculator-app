@@ -18,6 +18,7 @@
 
 ## Security
 - [Secure Storage](Secure-Storage)
+- [Sign-In Links](Sign-In-Links)
 - [Storage Library](Storage-Library)
 - [SSL Pinning](SSL-Pinning-Implementation-Guide)
 
