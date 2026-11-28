@@ -167,11 +167,7 @@ void main() {
       final subscription = state.changes.listen(seen.add);
 
       signIn('user-a', event: supabase.AuthChangeEvent.tokenRefreshed);
-      await queue.enqueue(
-        eventNumber: queue.numberNextEvent(),
-        item: (run) async {},
-        settle: (outcome) async {},
-      );
+      await service.idle;
       await subscription.cancel();
 
       expect(seen, [const FinishedFor('user-a')]);
@@ -206,8 +202,9 @@ void main() {
       );
 
       signIn('user-a', event: supabase.AuthChangeEvent.initialSession);
+      await powerSync.connectStarted.future;
       signIn('user-a', event: supabase.AuthChangeEvent.tokenRefreshed);
-      powerSync.connectGate?.complete();
+      powerSync.connectGate!.complete();
       await finished;
       await subscription.cancel();
 
@@ -244,11 +241,7 @@ void main() {
       final connectsWhenBlocked = powerSync.connectCallCount;
 
       signIn('user-a', event: supabase.AuthChangeEvent.tokenRefreshed);
-      await queue.enqueue(
-        eventNumber: queue.numberNextEvent(),
-        item: (run) async {},
-        settle: (outcome) async {},
-      );
+      await service.idle;
 
       expect(powerSync.connectCallCount, connectsWhenBlocked);
       expect(state.value, const Blocked('user-a'));
@@ -274,11 +267,7 @@ void main() {
       state.requireRestart();
 
       signIn('user-a');
-      await queue.enqueue(
-        eventNumber: queue.numberNextEvent(),
-        item: (run) async {},
-        settle: (outcome) async {},
-      );
+      await service.idle;
 
       expect(powerSync.connectCallCount, 0);
       expect(state.value, const RestartRequired());
