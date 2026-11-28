@@ -217,6 +217,83 @@ void main() {
       },
     );
 
+    test('an event number older than the last one added is ignored', () async {
+      final older = queue.numberNextEvent();
+      final newer = queue.numberNextEvent();
+
+      await queue.enqueue(
+        eventNumber: newer,
+        item: (run) async => log.add('newer'),
+        settle: noSettle,
+      );
+      await queue.enqueue(
+        eventNumber: older,
+        item: (run) async => log.add('older'),
+        settle: noSettle,
+      );
+
+      expect(log, ['newer']);
+    });
+
+    test('a run that timed out cannot start another action', () async {
+      final neverEnds = Completer<void>();
+
+      await queue.enqueue(
+        eventNumber: queue.numberNextEvent(),
+        item: (run) async {
+          try {
+            await run.step(() => neverEnds.future);
+          } on QueueTimeoutException {
+            log.add('timeout caught');
+          }
+          await expectLater(
+            run.step(() async => log.add('second action ran')),
+            throwsA(isA<QueueTimeoutException>()),
+          );
+        },
+        settle: noSettle,
+      );
+
+      expect(log, ['timeout caught']);
+    });
+
+    test('the settle step sees timedOut when the item caught the timeout and '
+        'returned normally', () async {
+      QueueOutcome? seen;
+      final neverEnds = Completer<void>();
+
+      await queue.enqueue(
+        eventNumber: queue.numberNextEvent(),
+        item: (run) async {
+          try {
+            await run.step(() => neverEnds.future);
+          } on QueueTimeoutException {
+            log.add('timeout caught');
+          }
+        },
+        settle: (outcome) async => seen = outcome,
+      );
+
+      expect(seen, QueueOutcome.timedOut);
+    });
+
+    test('a settle step that never ends does not stop the next item', () async {
+      final neverEnds = Completer<void>();
+
+      await queue.enqueue(
+        eventNumber: queue.numberNextEvent(),
+        item: (run) async {},
+        settle: (outcome) => neverEnds.future,
+      );
+      await queue.enqueue(
+        eventNumber: queue.numberNextEvent(),
+        item: (run) async => log.add('next item ran'),
+        settle: noSettle,
+      );
+
+      expect(log, ['next item ran']);
+    });
+
     test('a settle step that throws does not stop the next item', () async {
       await queue.enqueue(
         eventNumber: queue.numberNextEvent(),

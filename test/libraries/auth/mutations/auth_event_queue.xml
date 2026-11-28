@@ -36,9 +36,23 @@
             <mutation text=""/>
         </regex>
 
-        <regex pattern="throw const QueueTimeoutException\(\);" id="run.timeout_rethrown_raw">
-            <mutation text="rethrow;"/>
+        <regex pattern="_onTimedOut\(running\);\s*throw const QueueTimeoutException\(\);" id="run.timeout_rethrown_raw">
+            <mutation text="_onTimedOut(running); rethrow;"/>
+            <mutation text="_onTimedOut(running);"/>
+        </regex>
+
+        <regex pattern="if \(!isCurrent\) throw const QueueTimeoutException\(\);" id="run.step_after_timeout_guard">
+            <mutation text="if (isCurrent) throw const QueueTimeoutException();"/>
             <mutation text=""/>
+        </regex>
+
+        <regex pattern="if \(!run\.isCurrent\) outcome = QueueOutcome\.timedOut;" id="queue.outcome_follows_run">
+            <mutation text="if (run.isCurrent) outcome = QueueOutcome.timedOut;"/>
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="await settle\(outcome\)\.timeout\(_actionTimeout\);" id="queue.settle_has_timeout">
+            <mutation text="await settle(outcome);"/>
         </regex>
 
         <regex pattern="return await running\.timeout\(_timeout\);" id="run.no_timeout">

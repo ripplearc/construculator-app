@@ -36,7 +36,6 @@ class QueueRun {
   final void Function(Future<Object?> action) _onTimedOut;
   bool _timedOut = false;
 
-  /// A run with [id] whose actions time out after [_timeout].
   QueueRun._(this.id, this._timeout, this._onTimedOut);
 
   /// Whether this run may still cause side effects.
@@ -46,8 +45,10 @@ class QueueRun {
   ///
   /// Throws a [QueueTimeoutException] when it takes longer than the timeout.
   /// The action is not cancelled: the queue treats it as still running until
-  /// it ends.
+  /// it ends. A run that has timed out may not start another action, so this
+  /// throws at once without running [action].
   Future<T> step<T>(Future<T> Function() action) async {
+    if (!isCurrent) throw const QueueTimeoutException();
     final running = action();
     try {
       return await running.timeout(_timeout);
@@ -66,6 +67,10 @@ class QueueRun {
 /// settle step, whatever the outcome. A new item starts only after an action
 /// that timed out has stopped; while one has not, items are dropped without a
 /// settle step and the unstopped-run callback is called instead.
+///
+/// A settle step has the same timeout as an action, so a settle step that never
+/// ends cannot stop the queue. The settle step still cannot be cancelled, so it
+/// should not wait on I/O.
 class AuthEventQueue {
   final Duration _actionTimeout;
   final void Function() _onUnstoppedRun;
@@ -117,8 +122,12 @@ class AuthEventQueue {
     if (_unstoppedAction != null) {
       try {
         _onUnstoppedRun();
-      } catch (error) {
-        _logger.error('Reporting an unstopped run failed', error);
+      } catch (error, stackTrace) {
+        _logger.error(
+          'Reporting an unstopped run failed',
+          error.runtimeType,
+          stackTrace,
+        );
       }
       return;
     }
@@ -130,14 +139,21 @@ class AuthEventQueue {
     } on QueueTimeoutException {
       _logger.error('Queue item timed out in run ${run.id}');
       outcome = QueueOutcome.timedOut;
-    } catch (error) {
-      _logger.error('Queue item failed', error.runtimeType);
+    } catch (error, stackTrace) {
+      _logger.error('Queue item failed', error.runtimeType, stackTrace);
       outcome = QueueOutcome.failed;
     }
+    if (!run.isCurrent) outcome = QueueOutcome.timedOut;
     try {
-      await settle(outcome);
-    } catch (error) {
-      _logger.error('Queue settle step failed', error.runtimeType);
+      await settle(outcome).timeout(_actionTimeout);
+    } on TimeoutException {
+      _logger.error('Queue settle step timed out in run ${run.id}');
+    } catch (error, stackTrace) {
+      _logger.error(
+        'Queue settle step failed',
+        error.runtimeType,
+        stackTrace,
+      );
     }
   }
 
