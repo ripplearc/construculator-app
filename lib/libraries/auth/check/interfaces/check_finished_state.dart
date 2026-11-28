@@ -7,7 +7,9 @@ abstract class ActiveUserProvider {
   String? get activeUserId;
 
   /// Completes with the signed-in user, or null when nobody is signed in, once
-  /// the check has a finished value. Never completes after [RestartRequired].
+  /// the check has a finished value. When the state is closed first it
+  /// completes with null, also after [RestartRequired], so null also means that
+  /// nobody is signed in.
   Future<String?> whenFinished();
 
   /// Completes with true once the check has finished for [userId], and with
