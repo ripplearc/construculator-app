@@ -58,10 +58,10 @@ class CheckFinishedStateImpl implements CheckFinishedState, Disposable {
 
   @override
   void settle({required CheckState result, required bool isNewestEvent}) {
-    if (!isNewestEvent) return;
     if (result is Checking || result is RestartRequired) {
       throw ArgumentError.value(result, 'result', 'is not a settled value');
     }
+    if (!isNewestEvent) return;
     setValue(result);
   }
 

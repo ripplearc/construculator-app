@@ -4,9 +4,18 @@
 
     <files>
         <file>lib/libraries/auth/check/check_finished_state_impl.dart</file>
+        <file>lib/libraries/auth/check/check_state.dart</file>
     </files>
 
     <rules>
+        <regex pattern="bool get isFinished =&gt; false;" id="state.base_is_finished">
+            <mutation text="bool get isFinished =&gt; true;"/>
+        </regex>
+
+        <regex pattern="bool get isFinished =&gt; true;" id="state.finished_is_finished">
+            <mutation text="bool get isFinished =&gt; false;"/>
+        </regex>
+
         <regex pattern="BehaviorSubject&lt;CheckState&gt;\.seeded\(const Checking\(\)\)" id="seed.initial_state">
             <mutation text="BehaviorSubject&lt;CheckState&gt;.seeded(const FinishedNobodySignedIn())"/>
             <mutation text="BehaviorSubject&lt;CheckState&gt;.seeded(const RestartRequired())"/>

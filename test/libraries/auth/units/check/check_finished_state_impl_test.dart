@@ -66,6 +66,20 @@ void main() {
           throwsArgumentError,
         );
       });
+
+      test('a value that is not settled is refused for an older event too', () {
+        expect(
+          () => state.settle(result: const Checking(), isNewestEvent: false),
+          throwsArgumentError,
+        );
+        expect(
+          () => state.settle(
+            result: const RestartRequired(),
+            isNewestEvent: false,
+          ),
+          throwsArgumentError,
+        );
+      });
     });
 
     group('sessionEventArrived', () {
@@ -220,11 +234,7 @@ void main() {
 
       test('ignores a finished value left over from another user', () async {
         finishFor('user-b');
-        var completed = false;
-        final result = state.whenFinishedFor('user-a').whenComplete(() {
-          completed = true;
-        });
-        expect(completed, isFalse);
+        final result = state.whenFinishedFor('user-a');
 
         state.sessionEventArrived(userId: 'user-a', sessionModuleAdded: false);
         finishFor('user-a');
@@ -286,17 +296,11 @@ void main() {
         'stays pending while blocked and completes after a finish',
         () async {
           state.settle(result: const Blocked('user-a'), isNewestEvent: true);
-          var completed = false;
-          final result = state.whenFinished().whenComplete(
-            () => completed = true,
-          );
-
-          expect(completed, isFalse);
+          final result = state.whenFinished();
 
           finishFor('user-a');
-          await result;
 
-          expect(completed, isTrue);
+          expect(await result, 'user-a');
         },
       );
     });
