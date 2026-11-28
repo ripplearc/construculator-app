@@ -6,6 +6,7 @@ import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
@@ -25,6 +26,11 @@ class AuthEventService implements Disposable {
 
   StreamSubscription<supabase.AuthState>? _subscription;
   (supabase.AuthChangeEvent, String?, String?)? _lastEvent;
+  Future<void> _lastItem = Future<void>.value();
+
+  /// Completes when the item for the last accepted event has settled.
+  @visibleForTesting
+  Future<void> get idle => _lastItem;
 
   /// Starts listening to [wrapper] at once.
   AuthEventService({
@@ -45,21 +51,20 @@ class AuthEventService implements Disposable {
     final userId = session?.user.id;
     final key = (event.event, userId, session?.accessToken);
     if (key == _lastEvent) return;
-    _lastEvent = key;
 
     _state.sessionEventArrived(
       userId: userId,
       sessionModuleAdded: _signInCheck.activeModuleUserId == userId,
     );
     if (_state.value is Blocked || _state.value is RestartRequired) return;
+    _lastEvent = key;
     final number = _queue.numberNextEvent();
-    unawaited(
-      _queue.enqueue(
-        eventNumber: number,
-        item: (run) => _handle(run, event),
-        settle: (outcome) => _settle(number, outcome),
-      ),
+    _lastItem = _queue.enqueue(
+      eventNumber: number,
+      item: (run) => _handle(run, event),
+      settle: (outcome) => _settle(number, outcome),
     );
+    unawaited(_lastItem);
   }
 
   Future<void> _handle(QueueRun run, supabase.AuthState event) async {
