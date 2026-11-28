@@ -332,6 +332,41 @@ void main() {
       });
     });
 
+    group('another user was active', () {
+      test('a retry after a failed take-over resets the identity before it '
+          'replaces the module', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+        await runCheck('user-a');
+        wrapper.setCurrentUser(user('user-b'));
+        syncedData.shouldThrowOnDelete = true;
+        await expectLater(
+          runCheck('user-b', isFreshSignIn: true),
+          throwsException,
+        );
+        syncedData.shouldThrowOnDelete = false;
+
+        await runCheck('user-b');
+
+        expect(check.activeModuleUserId, 'user-b');
+        expect(identityResets, 1);
+      });
+
+      test('a take-over after the old session ended does not reset the '
+          'identity or end the session again', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+        await runCheck('user-a');
+        sessionService.endSession();
+        final endsBefore = sessionService.endCount;
+        wrapper.setCurrentUser(user('user-b'));
+
+        await runCheck('user-b', isFreshSignIn: true);
+
+        expect(identityResets, 0);
+        expect(sessionService.endCount, endsBefore);
+        expect(check.activeModuleUserId, 'user-b');
+      });
+    });
+
     group('the session changed while the check ran', () {
       test('does nothing when the user signed out before the delete', () async {
         ownerRecords.seed(OwnerRecord(userId: 'user-old'));

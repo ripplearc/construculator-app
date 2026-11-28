@@ -17,6 +17,10 @@ class _SessionSuperseded implements Exception {
 /// compares the session's user with the owner record. Before each step that
 /// changes something it confirms the run is still current and the event's user
 /// is still the signed-in user.
+///
+/// The caller must stop syncing before it runs the check for another user's
+/// event: the delete of the local data requires that PowerSync is not
+/// connected as another user while it runs. This class does not stop it.
 class SignInCheck {
   final OwnerRecordStorageService _ownerRecords;
   final LocalDataDeleteService _deleteService;
@@ -46,8 +50,11 @@ class SignInCheck {
   /// Checks the session of [userId] during [run].
   ///
   /// [isFreshSignIn] is true when the user just signed in and false when the
-  /// session was restored; it only matters when no owner record exists. Throws
-  /// when a step fails or times out, with the module it added removed.
+  /// session was restored. It decides three things: whether the owner record
+  /// is read at all for a user whose module is already added, whether a
+  /// restored session with a leftover logout flag is signed out, and whether a
+  /// missing owner record means a take-over or a sign-out. Throws when a step
+  /// fails or times out, with the module it added removed.
   Future<void> run(
     QueueRun run, {
     required String userId,
@@ -88,7 +95,7 @@ class SignInCheck {
   }
 
   bool _isOtherUserActive(String id) =>
-      _moduleUserId != null && _moduleUserId != id;
+      _sessionService.isActive && _moduleUserId != null && _moduleUserId != id;
 
   void _ensureCurrent(QueueRun run, String userId) {
     final isSameSession = _wrapper.currentSession?.user.id == userId;
@@ -128,8 +135,6 @@ class SignInCheck {
     await run.step(
       () => _deleteService.deleteLocalData(arrivingUserId: userId),
     );
-    _ensureCurrent(run, userId);
-    if (_isOtherUserActive(userId)) await run.step(_resetIdentity);
     await _addModuleAndConnect(run, userId);
   }
 
@@ -146,7 +151,11 @@ class SignInCheck {
 
   Future<void> _addModuleAndConnect(QueueRun run, String userId) async {
     _ensureCurrent(run, userId);
-    if (_isOtherUserActive(userId)) _sessionService.endSession();
+    if (_isOtherUserActive(userId)) {
+      await run.step(_resetIdentity);
+      _ensureCurrent(run, userId);
+      _sessionService.endSession();
+    }
     _sessionService.startSession();
     _moduleUserId = userId;
     try {
