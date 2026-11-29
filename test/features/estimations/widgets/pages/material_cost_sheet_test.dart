@@ -946,6 +946,31 @@ void main() {
       expect(scrolledLine, findsOneWidget);
     });
 
+    testWidgets('after a sample pick, the save line under the rate scrolls '
+        'up with it, to sit 12 above the pinned card', (tester) async {
+      await openSheet(tester);
+      BlocProvider.of<MaterialCostFormBloc>(tester.element(rate)).add(
+        const MaterialSampleRatePicked(
+          itemName: 'Interior paint',
+          rate: 52,
+          unit: Unit.gallons,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final saveLine = find.byKey(const Key('save_as_default_helper_text'));
+      expect(saveLine, findsOneWidget);
+
+      await focus(tester, rate);
+
+      final form = Scrollable.of(tester.element(rate)).context;
+      final visibleEnd = tester.getRect(find.byWidget(form.widget)).bottom;
+      expect(visibleEnd - tester.getRect(saveLine).bottom, 12);
+      expect(
+        tester.getRect(rateRow).bottom,
+        lessThanOrEqualTo(tester.getRect(saveLine).top),
+      );
+    });
+
     testWidgets('on a short phone, where the card scrolls with the form, the '
         'field and its hint still sit 12 above the pad', (tester) async {
       await openSheet(tester, size: const Size(393, 780));
