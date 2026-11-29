@@ -26,6 +26,23 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 const int _maxNameLength = 80;
 
+final _nameLengthFormatter = TextInputFormatter.withFunction((
+  oldValue,
+  newValue,
+) {
+  final oldLength = oldValue.text.characters.length;
+  final newLength = newValue.text.characters.length;
+  // A name over 80 came from a list (storyboard "Appended product names"):
+  // an edit may shorten it, but must never cut it to 80.
+  if (newLength <= _maxNameLength || newLength <= oldLength) return newValue;
+  if (oldLength >= _maxNameLength) return oldValue;
+  final cut = newValue.text.characters.take(_maxNameLength).toString();
+  return TextEditingValue(
+    text: cut,
+    selection: TextSelection.collapsed(offset: cut.length),
+  );
+});
+
 const int _maxWholeDigits = 9;
 
 const double _quantityValueGap = 3;
@@ -349,9 +366,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                 cutsLongTextWhenIdle: true,
                 label: l10n.materialNameLabel,
                 hintText: l10n.materialNamePlaceholder,
-                inputFormatters: [
-                  LengthLimitingTextInputFormatter(_maxNameLength),
-                ],
+                inputFormatters: [_nameLengthFormatter],
                 onChanged: (value) {
                   _typedNameBeforeSample = null;
                   bloc.add(MaterialCostItemTypeChanged(value));

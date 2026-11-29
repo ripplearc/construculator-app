@@ -417,6 +417,57 @@ void main() {
       expect(dataOf().itemName.length, 80);
       expect(find.textContaining('80'), findsNothing);
     });
+
+    group('on a saved name longer than 80', () {
+      final longName = ('Type-X fire-rated gypsum board ' * 4).substring(
+        0,
+        120,
+      );
+
+      Future<void> editLongName(
+        WidgetTester tester,
+        TextEditingValue edit,
+      ) async {
+        await pumpFields(tester, editedItem: materialLine(name: longName));
+        await tester.pumpAndSettle();
+        await tester.tap(nameField);
+        await tester.pumpAndSettle();
+        tester.testTextInput.updateEditingValue(edit);
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('deleting a letter keeps the rest of the name', (
+        tester,
+      ) async {
+        final shorter = longName.substring(0, 119);
+
+        await editLongName(
+          tester,
+          TextEditingValue(
+            text: shorter,
+            selection: const TextSelection.collapsed(offset: 119),
+          ),
+        );
+
+        expect(textOf(tester, nameField), shorter);
+        expect(dataOf().itemName, shorter);
+      });
+
+      testWidgets('typing a letter is ignored, and the name stays whole', (
+        tester,
+      ) async {
+        await editLongName(
+          tester,
+          TextEditingValue(
+            text: '${longName}s',
+            selection: const TextSelection.collapsed(offset: 121),
+          ),
+        );
+
+        expect(textOf(tester, nameField), longName);
+        expect(dataOf().itemName, longName);
+      });
+    });
   });
 
   group('long material name', () {
