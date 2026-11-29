@@ -1,4 +1,5 @@
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
+import 'package:construculator/features/estimation/domain/entities/sample_rate_row.dart';
 import 'package:construculator/features/estimation/domain/repositories/last_used_unit_repository.dart';
 import 'package:construculator/features/estimation/estimation_module.dart';
 import 'package:construculator/features/estimation/presentation/bloc/material_cost_form_bloc/material_cost_form_bloc.dart';
@@ -91,6 +92,7 @@ void main() {
     String? initialName,
     List<LocalizationsDelegate<dynamic>> localizationsDelegates =
         AppLocalizations.localizationsDelegates,
+    List<SampleRateRow> sampleRows = const [],
   }) async {
     bloc = Modular.get<MaterialCostFormBloc>();
     addTearDown(bloc.close);
@@ -110,6 +112,7 @@ void main() {
               initialName: initialName,
               yourRatesBlocFactory: yourRatesBlocWithoutDebounce,
               clock: FakeClockImpl(),
+              sampleRatesFor: (_) => sampleRows,
             ),
           ),
         ),
@@ -1249,6 +1252,158 @@ void main() {
 
       expect(textOf(tester, rateField), isEmpty);
       expect(lookupButton, findsOneWidget);
+    });
+  });
+
+  group('picking a sample cost file rate', () {
+    const proClassic = SampleRateRow(
+      id: 'proclassic',
+      productName: 'ProClassic',
+      rate: Money(amount: 52),
+      unit: Unit.liters,
+    );
+
+    const premiumPlus = SampleRateRow(
+      id: 'premium',
+      productName: 'Premium Plus',
+      rate: Money(amount: 38),
+      unit: Unit.liters,
+    );
+
+    Future<void> pickSample(
+      WidgetTester tester, {
+      String id = 'proclassic',
+    }) async {
+      await tester.tap(find.byKey(const Key('lookup_rate_button')));
+      await tester.pumpAndSettle();
+      final row = find.byKey(Key('sample_rate_row_$id'));
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('material_lookup_use_button')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('appends the product to the typed name and fills the rate '
+        'tagged Sample rate', (tester) async {
+      await pumpFields(tester, sampleRows: const [proClassic]);
+      await tester.enterText(nameField, 'Interior paint');
+
+      await pickSample(tester);
+
+      expect(textOf(tester, nameField), 'Interior paint · ProClassic');
+      expect(textOf(tester, rateField), '52');
+      expect(bloc.state.data.itemName, 'Interior paint · ProClassic');
+      expect(bloc.state.data.rateStatus, RateStatus.sampleRateUnverified);
+    });
+
+    testWidgets('a second sample pick replaces the first product in the '
+        'name', (tester) async {
+      await pumpFields(tester, sampleRows: const [proClassic, premiumPlus]);
+      await tester.enterText(nameField, 'Interior paint');
+      await pickSample(tester);
+      await tester.enterText(rateField, '');
+      await tester.pumpAndSettle();
+
+      await pickSample(tester, id: 'premium');
+
+      expect(textOf(tester, nameField), 'Interior paint · Premium Plus');
+      expect(textOf(tester, rateField), '38');
+      expect(bloc.state.data.itemName, 'Interior paint · Premium Plus');
+    });
+
+    testWidgets('a name typed after a sample pick is the one the next pick '
+        'adds to', (tester) async {
+      await pumpFields(tester, sampleRows: const [proClassic, premiumPlus]);
+      await tester.enterText(nameField, 'Interior paint');
+      await pickSample(tester);
+      await tester.enterText(nameField, 'Exterior paint');
+      await tester.enterText(rateField, '');
+      await tester.pumpAndSettle();
+
+      await pickSample(tester, id: 'premium');
+
+      expect(textOf(tester, nameField), 'Exterior paint · Premium Plus');
+    });
+
+    void seedOwnPaintRate() => database.seedRow({
+      'id': 'own-paint',
+      'company_id': 'company-1',
+      'category': 'material',
+      'item_name': 'Interior paint',
+      'rate_amount': 40.0,
+      'rate_currency': 'USD',
+      'unit': 'liters',
+      'saved_at': '2026-01-10T00:00:00.000Z',
+    });
+
+    Future<void> clearRateAndPickOwnPaintRate(WidgetTester tester) async {
+      await tester.enterText(rateField, '');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('lookup_rate_button')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('your_rates_search_field')),
+        'interior paint',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('your_rate_row_own-paint')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('material_lookup_use_button')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a saved-rate pick after a sample pick goes back to the '
+        'typed name', (tester) async {
+      seedOwnPaintRate();
+      await pumpFields(tester, sampleRows: const [proClassic]);
+      await tester.enterText(nameField, 'Interior paint');
+      await pickSample(tester);
+
+      await clearRateAndPickOwnPaintRate(tester);
+
+      expect(textOf(tester, nameField), 'Interior paint');
+      expect(textOf(tester, rateField), '40');
+      expect(bloc.state.data.itemName, 'Interior paint');
+      expect(bloc.state.data.rateStatus, RateStatus.ownRateConfirmed);
+    });
+
+    testWidgets('a saved-rate pick after a sample pick with no typed name '
+        'takes the saved name', (tester) async {
+      seedOwnPaintRate();
+      await pumpFields(tester, sampleRows: const [proClassic]);
+      await pickSample(tester);
+
+      await clearRateAndPickOwnPaintRate(tester);
+
+      expect(textOf(tester, nameField), 'Interior paint');
+      expect(bloc.state.data.itemName, 'Interior paint');
+    });
+
+    testWidgets('a sample pick after a saved-rate pick adds to the name '
+        'the saved pick left', (tester) async {
+      seedOwnPaintRate();
+      await pumpFields(tester, sampleRows: const [proClassic, premiumPlus]);
+      await tester.enterText(nameField, 'Interior paint');
+      await pickSample(tester);
+      await clearRateAndPickOwnPaintRate(tester);
+      await tester.enterText(rateField, '');
+      await tester.pumpAndSettle();
+
+      await pickSample(tester, id: 'premium');
+
+      expect(textOf(tester, nameField), 'Interior paint · Premium Plus');
+    });
+
+    testWidgets('uses the product alone as the name while none is typed', (
+      tester,
+    ) async {
+      await pumpFields(tester, sampleRows: const [proClassic]);
+
+      await pickSample(tester);
+
+      expect(textOf(tester, nameField), 'ProClassic');
     });
   });
 }
