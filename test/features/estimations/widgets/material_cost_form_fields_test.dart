@@ -1765,20 +1765,43 @@ void main() {
       expect(dataOf().isRateSaveRunning, isFalse);
     });
 
-    testWidgets('a failed save keeps the tag and the link', (tester) async {
+    testWidgets('a failed save keeps the tag and the link and says the rate '
+        'was not saved', (tester) async {
       await openVerify(tester);
       database.executeError = StateError('disk full');
 
       await tester.tap(link);
       await tester.pumpAndSettle();
 
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
       expect(badge, findsOneWidget);
       expect(link, findsOneWidget);
       expect(
-        find.byKey(const Key('saved_as_default_helper_text')),
-        findsNothing,
+        find.descendant(
+          of: find.byKey(const Key('save_as_default_error')),
+          matching: find.text(l10n.yourRatesSaveFailedError),
+        ),
+        findsOneWidget,
       );
       expect(bloc.state.data.rateStatus, RateStatus.sampleRateUnverified);
+    });
+
+    testWidgets('a failed save is read out by a screen reader as it appears', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await openVerify(tester);
+      database.executeError = StateError('disk full');
+
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      expect(
+        tester.getSemantics(find.text(l10n.yourRatesSaveFailedError)),
+        isSemantics(isLiveRegion: true),
+      );
+      handle.dispose();
     });
 
     testWidgets('a second try after a failure saves the rate', (tester) async {
@@ -1791,13 +1814,13 @@ void main() {
       await tester.tap(link);
       await tester.pumpAndSettle();
 
+      expect(find.byKey(const Key('save_as_default_error')), findsNothing);
       expect(badge, findsNothing);
       expect(await savedMaterials(), hasLength(1));
     });
 
-    testWidgets('a name and unit already in Your rates is not saved again', (
-      tester,
-    ) async {
+    testWidgets('a name and unit already in Your rates asks for a label and '
+        'saves the rate under it', (tester) async {
       database.seedRow({
         'id': 'old-paint',
         'company_id': 'company-1',
@@ -1813,10 +1836,113 @@ void main() {
 
       await tester.tap(link);
       await tester.pumpAndSettle();
+      expect(find.byKey(const Key('entry_label_dialog_title')), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('entry_label_field')),
+        'Supplier A',
+      );
+      await tester.tap(find.byKey(const Key('entry_label_dialog_save_button')));
+      await tester.pumpAndSettle();
 
+      expect(find.byKey(const Key('entry_label_dialog_title')), findsNothing);
+      expect(badge, findsNothing);
+      final labels = (await savedMaterials()).map((e) => e.entryLabel);
+      expect(labels, containsAll(['liters', 'Supplier A']));
+    });
+
+    void seedSavedProClassic() => database.seedRow({
+      'id': 'old-paint',
+      'company_id': 'company-1',
+      'category': 'material',
+      'item_name': 'Interior paint · ProClassic',
+      'rate_amount': 48.0,
+      'rate_currency': 'USD',
+      'unit': 'liters',
+      'entry_label': 'liters',
+      'saved_at': '2026-01-01T00:00:00.000Z',
+    });
+
+    testWidgets('the Name this rate dialog speaks of a material, never of '
+        'equipment', (tester) async {
+      seedSavedProClassic();
+      await openVerify(tester);
+
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      expect(
+        find.text(l10n.yourRatesMaterialEntryLabelDialogBody),
+        findsOneWidget,
+      );
+      expect(find.textContaining('equipment'), findsNothing);
+    });
+
+    testWidgets('a label already in use shows one dialog with the taken-name '
+        'error', (tester) async {
+      seedSavedProClassic();
+      await openVerify(tester);
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const Key('entry_label_field')),
+        'liters',
+      );
+      await tester.tap(find.byKey(const Key('entry_label_dialog_save_button')));
+      await tester.pumpAndSettle();
+
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      expect(find.byKey(const Key('entry_label_dialog_title')), findsOneWidget);
+      expect(find.text(l10n.yourRatesEntryLabelTakenError), findsOneWidget);
+    });
+
+    testWidgets('Cancel closes the dialog, keeps the tag and the link, shows '
+        'no error and saves nothing new', (tester) async {
+      seedSavedProClassic();
+      await openVerify(tester);
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const Key('entry_label_dialog_cancel_button')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('entry_label_dialog_title')), findsNothing);
       expect(badge, findsOneWidget);
       expect(link, findsOneWidget);
+      expect(find.byKey(const Key('save_as_default_error')), findsNothing);
       expect(await savedMaterials(), hasLength(1));
+    });
+
+    testWidgets('a new rate typed after a failed save clears the failure '
+        'line', (tester) async {
+      await openVerify(tester);
+      database.executeError = StateError('disk full');
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('save_as_default_error')), findsOneWidget);
+
+      await tester.enterText(rateField, '60');
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('save_as_default_error')), findsNothing);
+    });
+
+    testWidgets('a new rate from the number pad after a failed save clears '
+        'the failure line', (tester) async {
+      await openVerify(tester);
+      database.executeError = StateError('disk full');
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('save_as_default_error')), findsOneWidget);
+
+      // The pad sends the rate to the form without the field's onChanged.
+      bloc.add(const MaterialRateUpdated('60'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('save_as_default_error')), findsNothing);
     });
 
     testWidgets('the link is not offered for a rate picked from Your rates', (
