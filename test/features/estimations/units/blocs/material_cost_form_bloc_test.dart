@@ -1925,6 +1925,46 @@ void main() {
       );
 
       blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'keeps the Sample rate tag and the attached price of a picked rate',
+        build: () => bloc,
+        act: (b) => b
+          ..add(_started)
+          ..add(const MaterialCostItemTypeChanged('Plywood 3/4 in'))
+          ..add(
+            const MaterialPriceAttached(
+              rate: 42.5,
+              rateStatus: RateStatus.sampleRateUnverified,
+              price: AttachedPrice(
+                buyUnit: Unit.sheets,
+                measureUnit: Unit.squareFeet,
+              ),
+            ),
+          ),
+        verify: (_) async {
+          expect(
+            await unfinishedLines.read(),
+            isA<UnfinishedCostLine>()
+                .having((l) => l.rate, 'rate', 42.5)
+                .having(
+                  (l) => l.rateStatus,
+                  'rateStatus',
+                  RateStatus.sampleRateUnverified,
+                )
+                .having(
+                  (l) => l.attachedBuyUnit,
+                  'attachedBuyUnit',
+                  Unit.sheets,
+                )
+                .having(
+                  (l) => l.attachedMeasureUnit,
+                  'attachedMeasureUnit',
+                  Unit.squareFeet,
+                ),
+          );
+        },
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
         'keeps a half-typed line with only a name',
         build: () => bloc,
         act: (b) => b

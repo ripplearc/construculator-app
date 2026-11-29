@@ -23,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../../../../utils/fake_app_bootstrap_factory.dart';
+import '../../../../utils/start_test_session.dart';
 
 void main() {
   late FakeStorageService storage;
@@ -50,6 +51,7 @@ void main() {
       ),
     );
     addTearDown(Modular.destroy);
+    startTestSession();
     Modular.replaceInstance<StorageService>(storage);
     Modular.replaceInstance<AuthRepository>(auth);
   });

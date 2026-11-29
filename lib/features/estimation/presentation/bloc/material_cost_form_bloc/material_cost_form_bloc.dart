@@ -45,7 +45,7 @@ class MaterialCostFormBloc
   bool _unitPicked = false;
   String _estimateId = '';
   bool _openingValuesKnown = false;
-  bool _keepsUnfinishedLine = false;
+  bool _hasSavedUnfinishedLine = false;
 
   MaterialCostFormBloc({
     required this._repository,
@@ -308,7 +308,7 @@ class MaterialCostFormBloc
   }
 
   void _keepUnfinishedLine(MaterialCostFormData data) {
-    _keepsUnfinishedLine = true;
+    _hasSavedUnfinishedLine = true;
     unawaited(
       _unfinishedLineRepository.save(
         UnfinishedCostLine(
@@ -319,6 +319,9 @@ class MaterialCostFormBloc
           quantity: data.quantity,
           unit: data.unit,
           rate: data.rate,
+          rateStatus: data.rateStatus,
+          attachedBuyUnit: data.attachedPrice?.buyUnit,
+          attachedMeasureUnit: data.attachedPrice?.measureUnit,
           updatedAt: _clock.now(),
         ),
       ),
@@ -326,8 +329,8 @@ class MaterialCostFormBloc
   }
 
   void _removeUnfinishedLine() {
-    if (!_keepsUnfinishedLine) return;
-    _keepsUnfinishedLine = false;
+    if (!_hasSavedUnfinishedLine) return;
+    _hasSavedUnfinishedLine = false;
     unawaited(_unfinishedLineRepository.remove());
   }
 
