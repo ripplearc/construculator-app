@@ -2,6 +2,7 @@
 import 'package:construculator/app/app_bootstrap.dart';
 import 'package:construculator/libraries/auth/auth_library_module.dart';
 import 'package:construculator/libraries/auth/check/auth_event_service.dart';
+import 'package:construculator/libraries/auth/check/identity_switcher.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
@@ -63,14 +64,13 @@ class AuthCheckModule extends Module {
           sessionService: appBootstrap.sessionService,
           powerSync: i<PowerSyncManager>(),
           wrapper: i<SupabaseWrapper>(),
-          resetIdentity: _resetIdentity,
+          resetIdentity: IdentitySwitcher(
+            sentryWrapper: appBootstrap.sentryWrapper,
+            analyticsRepository: appBootstrap.analyticsRepository,
+            wrapper: i<SupabaseWrapper>(),
+          ).switchToSignedInUser,
         ),
       ),
     );
-  }
-
-  Future<void> _resetIdentity() async {
-    await appBootstrap.sentryWrapper.setUser(null);
-    await appBootstrap.analyticsRepository.reset();
   }
 }
