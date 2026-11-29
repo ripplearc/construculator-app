@@ -48,9 +48,8 @@ void main() {
       expect(find.byKey(const Key('app_screen')), findsOneWidget);
     });
 
-    testWidgets('takes no taps on the covered screen while it is covered', (
-      tester,
-    ) async {
+    testWidgets('the loading screen takes the taps meant for the covered '
+        'screen', (tester) async {
       await tester.pumpWidget(buildGate());
 
       await tester.tap(
@@ -79,6 +78,29 @@ void main() {
 
       expect(find.bySemanticsLabel('app screen'), findsOneWidget);
       handle.dispose();
+    });
+
+    testWidgets('closes the keyboard of a covered field when the check starts '
+        'again', (tester) async {
+      checkState.emit(const FinishedFor('user-a'));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: createTestTheme(),
+          home: BlocProvider<CheckGateBloc>(
+            create: (_) => buildBloc()..add(const CheckGateStarted()),
+            child: const CheckGate(
+              child: Scaffold(body: TextField(key: Key('covered_field'))),
+            ),
+          ),
+        ),
+      );
+      await tester.showKeyboard(find.byKey(const Key('covered_field')));
+      expect(tester.testTextInput.isVisible, isTrue);
+
+      checkState.emit(const Checking());
+      await tester.pump();
+
+      expect(tester.testTextInput.isVisible, isFalse);
     });
 
     testWidgets('removes the loading screen once the check finished', (

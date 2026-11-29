@@ -7,8 +7,9 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// Covers [child] with a loading screen until the sign-in check has finished.
 ///
 /// [child] stays built underneath, so the router can still move to the sign-in
-/// screen while the check runs, but while the screen is covered it takes no
-/// taps and is left out of the screen reader's tree.
+/// screen while the check runs. While the screen is covered the loading screen
+/// takes every tap, and [child] is left out of the screen reader's tree and
+/// cannot hold keyboard focus.
 class CheckGate extends StatelessWidget {
   /// The app's screens.
   final Widget? child;
@@ -23,8 +24,8 @@ class CheckGate extends StatelessWidget {
         children: [
           ExcludeSemantics(
             excluding: state is CheckGateHolding,
-            child: IgnorePointer(
-              ignoring: state is CheckGateHolding,
+            child: ExcludeFocus(
+              excluding: state is CheckGateHolding,
               child: child ?? const SizedBox.shrink(),
             ),
           ),
