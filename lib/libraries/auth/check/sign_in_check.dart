@@ -174,11 +174,15 @@ class SignInCheck {
     _isConnected = false;
     try {
       await run.step(_powerSync.connect);
-      _isConnected = true;
     } catch (_) {
       _sessionService.endSession();
       _moduleUserId = null;
       rethrow;
     }
+    if (_wrapper.currentSession?.user.id != userId) {
+      await run.step(_powerSync.disconnectKeepingData);
+      return;
+    }
+    _isConnected = true;
   }
 }

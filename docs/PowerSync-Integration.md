@@ -205,8 +205,10 @@ never synced it waits, and with no signal that never ends, so callers bound the 
 shorter); after that the wait is dropped and it reads what the phone holds).
 
 `PowerSyncManagerImpl` does not listen to auth events. `SignInCheck` calls `.connect()` once it
-has decided whose data is on the phone, and `AuthEventService` calls `.disconnect()` when an
-event arrives for a different user and `.disconnectAndClear()` after a sign-out. Everything else — `PowerSyncDatabase`,
+has decided whose data is on the phone. `AuthEventService` calls `SignInCheck.stopSyncing()`
+(which calls `.disconnectKeepingData()`) when an event arrives for a different user, and
+`SignInCheck.clearAfterSignOut()` (which calls `.disconnectAndClear()`) after a sign-out.
+Everything else — `PowerSyncDatabase`,
 `PowerSyncDatabaseWrapper`, feature data sources — is a normal `addLazySingleton` consumer.
 
 **These two lifecycles are independent, layered on the same already-open database:** the
@@ -326,9 +328,12 @@ sign-in check and the auth event service do, in this order for every Supabase au
 2. That triggers `SupabaseWrapper.onAuthStateChange` to emit `AuthChangeEvent.signedOut`.
 3. `AuthEventService` puts the event on the queue. An event with a session runs
    `SignInCheck`, which compares the session's user with the owner record, then adds the
-   session module and calls `connect()`. An event with no session calls
-   `disconnectAndClear()`. An event for a different user than the connected one calls
-   `disconnect()` at once, before it joins the queue. The manager itself ignores the stream.
+   session module and calls `connect()`. An event with no session runs
+   `SignInCheck.clearAfterSignOut()`, which calls `disconnectAndClear()`. An event for a
+   different user than the connected one calls `SignInCheck.stopSyncing()`, which calls
+   `disconnectKeepingData()`, at once, before it joins the queue. If a connect is still
+   running when the different user arrives, the check stops that connection as soon as it
+   ends. The manager itself ignores the stream.
 
 **Sign-out with a different user on the same device:** `disconnectAndClear()` is called
 with `clearLocal: false`, which wipes the locally synced SQLite data after a sign-out
