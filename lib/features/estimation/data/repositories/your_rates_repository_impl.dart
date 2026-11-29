@@ -114,7 +114,7 @@ class YourRatesRepositoryImpl implements YourRatesRepository {
   }
 
   @override
-  Future<Either<Failure, void>> save(
+  Future<Either<Failure, YourRateEntry>> save(
     YourRateEntry entry, {
     Duration? within,
     String? replacesRateId,
@@ -139,7 +139,7 @@ class YourRatesRepositoryImpl implements YourRatesRepository {
     );
     final saved = result.getRightOrNull();
     if (saved != null) await _forgetRefusalOf(saved.entry);
-    return result.fold(Left.new, (_) => const Right(null));
+    return result.fold(Left.new, (saved) => Right(saved.entry));
   }
 
   Future<Either<Failure, _SavedOnPhone>> _saveAfterPendingUndo(

@@ -24,6 +24,7 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../../utils/fake_cost_items_database.dart';
+import '../../../../utils/start_test_session.dart';
 import '../../../../utils/toast_test_utils.dart';
 
 void main() {
@@ -38,6 +39,7 @@ void main() {
         FakeAppBootstrapFactory.create(supabaseWrapper: fakeSupabase),
       ),
     );
+    startTestSession();
     Modular.replaceInstance<PowerSyncDatabaseWrapper>(database);
   });
 
@@ -676,6 +678,27 @@ void main() {
       await tapBack(tester);
 
       expect(dialogTitle(), findsOneWidget);
+    });
+
+    testWidgets('while a Save as my default runs, back waits for it to end '
+        'and only then asks', (tester) async {
+      await openSheet(tester);
+      await typeName(tester, 'Interior paint');
+      final bloc = BlocProvider.of<MaterialCostFormBloc>(
+        tester.element(find.byKey(SheetHeader.backButtonKey)),
+      );
+      bloc.add(const MaterialRateSaveRunningChanged(isRunning: true));
+      await tester.pumpAndSettle();
+
+      await tapBack(tester);
+
+      expect(dialogTitle(), findsNothing);
+      expect(find.text('New material cost'), findsOneWidget);
+
+      bloc.add(const MaterialRateSaveRunningChanged(isRunning: false));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Discard this line?'), findsOneWidget);
     });
   });
   group('number pad', () {

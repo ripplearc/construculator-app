@@ -26,6 +26,7 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 import '../../../../utils/a11y/a11y_guidelines.dart';
 import '../../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../../utils/modular_pump_utils.dart';
+import '../../../../utils/start_test_session.dart';
 
 class _CostItemFormScreenA11yTestModule extends Module {
   final AppBootstrap appBootstrap;
@@ -62,6 +63,7 @@ void main() {
     appBootstrap = FakeAppBootstrapFactory.create(supabaseWrapper: fakeSupabase);
 
     Modular.init(_CostItemFormScreenA11yTestModule(appBootstrap));
+    startTestSession();
     Modular.setInitialRoute(labourRoute);
 
     l10n = lookupAppLocalizations(const Locale('en'));

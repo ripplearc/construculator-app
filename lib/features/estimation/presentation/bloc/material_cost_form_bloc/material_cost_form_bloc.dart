@@ -73,6 +73,22 @@ class MaterialCostFormBloc
         ),
       ),
     );
+    on<MaterialRateSavedAsDefault>(
+      (e, emit) => _emit(
+        emit,
+        (d) => d.rate == e.rate
+            ? d.copyWith(
+                rateStatus: RateStatus.ownRateConfirmed,
+                isFromSampleFile: false,
+                recalledRateId: e.savedRateId,
+              )
+            : d,
+      ),
+    );
+    on<MaterialRateSaveRunningChanged>(
+      (e, emit) =>
+          _emit(emit, (d) => d.copyWith(isRateSaveRunning: e.isRunning)),
+    );
     on<MaterialCostItemTypeChanged>(
       (e, emit) => _emit(
         emit,
@@ -272,7 +288,8 @@ class MaterialCostFormBloc
   ) async {
     if (state is MaterialCostFormSubmitting ||
         state is MaterialCostFormSuccess ||
-        state is MaterialCostFormDeleted) {
+        state is MaterialCostFormDeleted ||
+        _current().isRateSaveRunning) {
       return;
     }
     final draft = _validated(_current());

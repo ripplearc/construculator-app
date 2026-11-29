@@ -127,6 +127,7 @@ class _CostItemFormScreenState extends State<CostItemFormScreen> {
                         state is MaterialCostFormFailure) &&
                     state.data.hasUnsavedChanges,
                 itemNameOf: (state) => state.data.lineName,
+                isSaveRunning: (state) => state.data.isRateSaveRunning,
                 savedLineTotalOf: (state) =>
                     state.data.editedItem?.itemTotalCost,
                 isOwnKeyboardUp: numberPad != null,

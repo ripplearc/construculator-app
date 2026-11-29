@@ -121,7 +121,10 @@ abstract class YourRatesRepository {
   /// whitespace-only) is treated exactly like `null` throughout this rule — a
   /// UI text field naturally hands back '' for an empty input, and this
   /// repository does not rely on callers to normalize that themselves.
-  Future<Either<Failure, void>> save(
+  ///
+  /// Returns the entry as it was saved, with its id, so a caller can mark it
+  /// as used.
+  Future<Either<Failure, YourRateEntry>> save(
     YourRateEntry entry, {
     Duration? within,
     String? replacesRateId,
