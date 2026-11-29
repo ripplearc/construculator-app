@@ -245,6 +245,32 @@ void main() {
       expect(find.text('Add to estimate'), findsOneWidget);
     });
 
+    testWidgets('is disabled while a Save as my default runs, and adds '
+        'nothing when tapped', (tester) async {
+      await pumpFooter(tester);
+      await fill(
+        tester,
+        name: 'Interior paint',
+        quantity: '7',
+        unit: Unit.liters,
+        rate: '52',
+      );
+
+      bloc.add(const MaterialRateSaveRunningChanged(isRunning: true));
+      await tester.pumpAndSettle();
+      expect(isButtonDisabled(tester), isTrue);
+      await tester.tap(
+        find.byKey(AddToEstimateFooter.buttonKey),
+        warnIfMissed: false,
+      );
+      await tester.pumpAndSettle();
+      expect(database.rows, isEmpty);
+
+      bloc.add(const MaterialRateSaveRunningChanged(isRunning: false));
+      await tester.pumpAndSettle();
+      expect(isButtonDisabled(tester), isFalse);
+    });
+
     testWidgets('shows the line total and the estimate before and after', (
       tester,
     ) async {
@@ -493,6 +519,26 @@ void main() {
       );
       expect(find.text('Add to estimate'), findsOneWidget);
       expect(database.rows, isEmpty);
+    });
+
+    testWidgets('the confirm key is disabled and adds nothing while a Save '
+        'as my default runs, and is enabled once it ends', (tester) async {
+      await pumpFooter(tester, numberPad: quantityPad);
+      await fillOthers(tester);
+      bool isConfirmEnabled() => tester
+          .widget<CoreNumberKeypad>(find.byType(CoreNumberKeypad))
+          .isConfirmEnabled;
+
+      bloc.add(const MaterialRateSaveRunningChanged(isRunning: true));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(CoreNumberKeypad.confirmButtonKey));
+      await tester.pumpAndSettle();
+      expect(isConfirmEnabled(), isFalse);
+      expect(database.rows, isEmpty);
+
+      bloc.add(const MaterialRateSaveRunningChanged(isRunning: false));
+      await tester.pumpAndSettle();
+      expect(isConfirmEnabled(), isTrue);
     });
 
     testWidgets('locks every key while the line saves, as the read-only '

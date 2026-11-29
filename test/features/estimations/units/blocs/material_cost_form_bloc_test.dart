@@ -1278,6 +1278,61 @@ void main() {
       );
     });
 
+    group('rate saved as the default', () {
+      const picked = MaterialSampleRatePicked(
+        itemName: 'Interior paint · ProClassic',
+        rate: 52,
+        unit: Unit.liters,
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'makes the saved rate the user\'s own and stops offering to save it',
+        build: () => bloc,
+        act: (b) => b
+          ..add(picked)
+          ..add(
+            const MaterialRateSavedAsDefault(52, savedRateId: 'saved-rate'),
+          ),
+        verify: (b) {
+          final data = _dataOf(b.state);
+          expect(data.rateStatus, RateStatus.ownRateConfirmed);
+          expect(data.offersSaveAsDefault, isFalse);
+          expect(data.recalledRateId, 'saved-rate');
+        },
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'adds nothing while a Save as my default runs',
+        build: () => bloc,
+        act: (b) => b
+          ..add(picked)
+          ..add(const MaterialQuantityUpdated('3'))
+          ..add(const MaterialRateSaveRunningChanged(isRunning: true))
+          ..add(const MaterialCostFormSubmitted(estimateId: 'estimate-1')),
+        verify: (b) {
+          expect(b.state, isA<MaterialCostFormEditing>());
+          expect(_dataOf(b.state).isRateSaveRunning, isTrue);
+          expect(fakeSupabase.getMethodCallsFor('insert'), isEmpty);
+        },
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'leaves a rate typed while the save ran untouched',
+        build: () => bloc,
+        act: (b) => b
+          ..add(picked)
+          ..add(const MaterialRateUpdated('60'))
+          ..add(
+            const MaterialRateSavedAsDefault(52, savedRateId: 'saved-rate'),
+          ),
+        verify: (b) {
+          final data = _dataOf(b.state);
+          expect(data.rateStatus, RateStatus.ownRateUnconfirmed);
+          expect(data.offersSaveAsDefault, isTrue);
+        },
+      );
+    });
+
     group('line total', () {
       blocTest<MaterialCostFormBloc, MaterialCostFormState>(
         'is zero until both quantity and rate are set',

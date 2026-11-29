@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
 import 'package:construculator/features/estimation/domain/entities/sample_rate_row.dart';
 import 'package:construculator/features/estimation/domain/repositories/last_used_unit_repository.dart';
+import 'package:construculator/features/estimation/domain/repositories/your_rates_repository.dart';
 import 'package:construculator/features/estimation/estimation_module.dart';
 import 'package:construculator/features/estimation/presentation/bloc/material_cost_form_bloc/material_cost_form_bloc.dart';
 import 'package:construculator/features/estimation/presentation/helpers/unit_display_name.dart';
@@ -1573,6 +1576,272 @@ void main() {
       await pickSample(tester);
 
       expect(textOf(tester, nameField), 'ProClassic');
+    });
+  });
+
+  group('Save as my default', () {
+    const proClassic = SampleRateRow(
+      id: 'proclassic',
+      productName: 'ProClassic',
+      rate: Money(amount: 52),
+      unit: Unit.liters,
+    );
+    final link = find.byKey(const Key('save_as_default_link'));
+    final badge = find.byKey(const Key('rate_status_badge'));
+
+    Future<void> openVerify(WidgetTester tester) async {
+      await pumpFields(tester, sampleRows: const [proClassic]);
+      await tester.enterText(nameField, 'Interior paint');
+      await tester.tap(find.byKey(const Key('lookup_rate_button')));
+      await tester.pumpAndSettle();
+      final row = find.byKey(const Key('sample_rate_row_proclassic'));
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('material_lookup_use_button')));
+      await tester.pumpAndSettle();
+    }
+
+    Future<List<YourRateEntry>> savedMaterials() async {
+      final result = await Modular.get<YourRatesRepository>().search(
+        '',
+        category: CostItemType.material,
+        companyId: 'company-1',
+      );
+      return result.getRightOrNull()!;
+    }
+
+    testWidgets('saves the sample rate to Your rates under the material name, '
+        'with its unit as the entry label', (tester) async {
+      await openVerify(tester);
+
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+
+      final saved = (await savedMaterials()).single;
+      expect(saved.itemName, 'Interior paint · ProClassic');
+      expect(saved.rate.amount, 52);
+      expect(saved.unit, Unit.liters);
+      expect(saved.entryLabel, 'liters');
+    });
+
+    testWidgets('while the save runs, Add to estimate adds nothing; once it '
+        'ends the line is added with no tag', (tester) async {
+      await openVerify(tester);
+      await tester.enterText(quantityField, '3');
+      final gate = Completer<void>();
+      database.insertGate = gate;
+      addTearDown(() {
+        if (!gate.isCompleted) gate.complete();
+      });
+
+      await tester.tap(link);
+      await tester.pump();
+      expect(dataOf().isRateSaveRunning, isTrue);
+      bloc.add(const MaterialCostFormSubmitted(estimateId: 'estimate-1'));
+      await tester.pump();
+      expect(fakeSupabase.getMethodCallsFor('insert'), isEmpty);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(dataOf().isRateSaveRunning, isFalse);
+      bloc.add(const MaterialCostFormSubmitted(estimateId: 'estimate-1'));
+      await tester.pumpAndSettle();
+      final row =
+          fakeSupabase.getMethodCallsFor('insert').single['data']
+              as Map<String, dynamic>;
+      expect(row['rate_status'], 'own_rate_confirmed');
+    });
+
+    testWidgets('a rate saved as the default is marked used once the line is '
+        'added, so it reads "Used today"', (tester) async {
+      await openVerify(tester);
+      await tester.enterText(quantityField, '3');
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+
+      bloc.add(const MaterialCostFormSubmitted(estimateId: 'estimate-1'));
+      await tester.pumpAndSettle();
+
+      final saved = (await savedMaterials()).single;
+      expect(database.updatedRowIds, [saved.id]);
+      expect(saved.lastUsedAt, isNotNull);
+    });
+
+    for (final offset in [-15, 15]) {
+      testWidgets('a tap ${offset.abs()} dp ${offset < 0 ? 'above' : 'below'} '
+          'the link centre saves the rate', (tester) async {
+        await openVerify(tester);
+
+        await tester.tapAt(
+          tester.getCenter(link) + Offset(0, offset.toDouble()),
+        );
+        await tester.pumpAndSettle();
+
+        expect(await savedMaterials(), hasLength(1));
+      });
+    }
+
+    testWidgets('once saved, the tag and the link go and the line says it '
+        'is saved', (tester) async {
+      await openVerify(tester);
+
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      expect(badge, findsNothing);
+      expect(link, findsNothing);
+      expect(
+        find.byKey(const Key('save_as_default_helper_text')),
+        findsNothing,
+      );
+      expect(
+        find.text(
+          l10n.materialSavedToYourRatesHint(
+            l10n.yourRatesName,
+            'interior paint',
+          ),
+          findRichText: true,
+        ),
+        findsOneWidget,
+      );
+      expect(bloc.state.data.rateStatus, RateStatus.ownRateConfirmed);
+    });
+
+    testWidgets('while the save runs the link reads as disabled, and a '
+        'second tap saves nothing more', (tester) async {
+      final handle = tester.ensureSemantics();
+      await openVerify(tester);
+      database.insertGate = Completer<void>();
+
+      await tester.tap(link);
+      await tester.pump();
+      expect(
+        tester.getSemantics(link),
+        isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
+      );
+      await tester.tap(link);
+      await tester.pump();
+      database.insertGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(database.insertedRows, hasLength(1));
+      handle.dispose();
+    });
+
+    testWidgets('the saved line goes once the name is changed', (tester) async {
+      await openVerify(tester);
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(nameField, 'Primer');
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('saved_as_default_helper_text')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('a failed save ends the running save, so Add to estimate is '
+        'enabled again', (tester) async {
+      await openVerify(tester);
+      final gate = Completer<void>();
+      database
+        ..insertGate = gate
+        ..failRowInserts = true;
+      addTearDown(() {
+        if (!gate.isCompleted) gate.complete();
+      });
+
+      await tester.tap(link);
+      await tester.pump();
+      expect(dataOf().isRateSaveRunning, isTrue);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(dataOf().isRateSaveRunning, isFalse);
+    });
+
+    testWidgets('a failed save keeps the tag and the link', (tester) async {
+      await openVerify(tester);
+      database.executeError = StateError('disk full');
+
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+
+      expect(badge, findsOneWidget);
+      expect(link, findsOneWidget);
+      expect(
+        find.byKey(const Key('saved_as_default_helper_text')),
+        findsNothing,
+      );
+      expect(bloc.state.data.rateStatus, RateStatus.sampleRateUnverified);
+    });
+
+    testWidgets('a second try after a failure saves the rate', (tester) async {
+      await openVerify(tester);
+      database.executeError = StateError('disk full');
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+
+      database.executeError = null;
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+
+      expect(badge, findsNothing);
+      expect(await savedMaterials(), hasLength(1));
+    });
+
+    testWidgets('a name and unit already in Your rates is not saved again', (
+      tester,
+    ) async {
+      database.seedRow({
+        'id': 'old-paint',
+        'company_id': 'company-1',
+        'category': 'material',
+        'item_name': 'Interior paint · ProClassic',
+        'rate_amount': 48.0,
+        'rate_currency': 'USD',
+        'unit': 'liters',
+        'entry_label': 'liters',
+        'saved_at': '2026-01-01T00:00:00.000Z',
+      });
+      await openVerify(tester);
+
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+
+      expect(badge, findsOneWidget);
+      expect(link, findsOneWidget);
+      expect(await savedMaterials(), hasLength(1));
+    });
+
+    testWidgets('the link is not offered for a rate picked from Your rates', (
+      tester,
+    ) async {
+      database.seedRow({
+        'id': 'paint-rate',
+        'company_id': 'company-1',
+        'category': 'material',
+        'item_name': 'Interior paint',
+        'rate_amount': 52.0,
+        'rate_currency': 'USD',
+        'unit': 'liters',
+        'saved_at': '2026-01-10T00:00:00.000Z',
+      });
+      await pumpFields(tester);
+      await tester.enterText(nameField, 'interior paint');
+      await tester.tap(find.byKey(const Key('lookup_rate_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('your_rate_row_paint-rate')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('material_lookup_use_button')));
+      await tester.pumpAndSettle();
+
+      expect(link, findsNothing);
     });
   });
 }

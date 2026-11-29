@@ -80,6 +80,9 @@ class MaterialAddToEstimateFooter extends StatelessWidget {
             state is MaterialCostFormSubmitting ||
             state is MaterialCostFormSuccess ||
             state is MaterialCostFormDeleted;
+        // Save as my default is running: nothing may add the line until it
+        // ends, so the line takes the saved rate's id.
+        final isBusy = isSubmitting || data.isRateSaveRunning;
         // The fields are read-only while the line saves; the pad's keys
         // never reach the platform input, so they are locked here instead.
         VoidCallback unlessSaving(VoidCallback edit) =>
@@ -99,7 +102,7 @@ class MaterialAddToEstimateFooter extends StatelessWidget {
               ? () => _confirmDelete(context, data.lineName)
               : null,
           block: blocker == null ? null : _blockFor(data, blocker, l10n),
-          isBusy: isSubmitting,
+          isBusy: isBusy,
           errorMessage: switch (state) {
             MaterialCostFormFailure(whileDeleting: true) =>
               l10n.deleteLineFailedError,
@@ -126,7 +129,7 @@ class MaterialAddToEstimateFooter extends StatelessWidget {
                   confirmLabel: data.isEditingExistingLine
                       ? l10n.saveThisLineButton
                       : l10n.addToEstimateButton,
-                  isConfirmEnabled: blocker == null && !isSubmitting,
+                  isConfirmEnabled: blocker == null && !isBusy,
                 ),
         );
       },
