@@ -24,6 +24,7 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../../utils/fake_cost_items_database.dart';
+import '../../../../utils/start_test_session.dart';
 import '../../../../utils/toast_test_utils.dart';
 
 void main() {
@@ -38,6 +39,7 @@ void main() {
         FakeAppBootstrapFactory.create(supabaseWrapper: fakeSupabase),
       ),
     );
+    startTestSession();
     Modular.replaceInstance<PowerSyncDatabaseWrapper>(database);
   });
 

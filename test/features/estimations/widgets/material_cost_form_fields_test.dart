@@ -1641,17 +1641,17 @@ void main() {
       expect(dataOf().isRateSaveRunning, isTrue);
       bloc.add(const MaterialCostFormSubmitted(estimateId: 'estimate-1'));
       await tester.pump();
-      expect(fakeSupabase.getMethodCallsFor('insert'), isEmpty);
+      expect(database.costItems.rows, isEmpty);
 
       gate.complete();
       await tester.pumpAndSettle();
       expect(dataOf().isRateSaveRunning, isFalse);
       bloc.add(const MaterialCostFormSubmitted(estimateId: 'estimate-1'));
       await tester.pumpAndSettle();
-      final row =
-          fakeSupabase.getMethodCallsFor('insert').single['data']
-              as Map<String, dynamic>;
-      expect(row['rate_status'], 'own_rate_confirmed');
+      expect(
+        database.costItems.rows.single['rate_status'],
+        'own_rate_confirmed',
+      );
     });
 
     testWidgets('a rate saved as the default is marked used once the line is '
