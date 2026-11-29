@@ -22,6 +22,9 @@
         <regex pattern="json is Map&lt;String, dynamic&gt;" dotAll="false" id="unfinished_line.read.type_check">
             <mutation text="json is! Map&lt;String, dynamic&gt;"/>
         </regex>
+        <regex pattern="e\.runtimeType" dotAll="false" id="unfinished_line.log.error_type_only">
+            <mutation text="'$e'"/>
+        </regex>
     </rules>
 
     <commands>

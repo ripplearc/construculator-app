@@ -7,6 +7,8 @@ import 'package:construculator/features/estimation/estimation_module.dart';
 import 'package:construculator/libraries/auth/data/models/auth_credential.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_repository.dart';
 import 'package:construculator/libraries/auth/testing/fake_auth_repository.dart';
+import 'package:construculator/libraries/logging/app_logger.dart';
+import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
 import 'package:construculator/libraries/storage/interfaces/storage_service.dart';
 import 'package:construculator/libraries/storage/testing/fake_storage_service.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
@@ -37,6 +39,8 @@ UnfinishedCostLine _line({
   quantity: 12,
   unit: Unit.liters,
   rate: 14.3,
+  rateStatus: RateStatus.sampleRateUnverified,
+  attachedBuyUnit: Unit.liters,
   wastePercent: 10,
   note: 'Two coats',
   updatedAt: updatedAt ?? _openedAt,
@@ -197,6 +201,38 @@ void main() {
         expect(await repository.read(), isNull);
       });
     }
+
+    group('logs', () {
+      late FakeSentryWrapper sentry;
+
+      setUp(() {
+        sentry = FakeSentryWrapper();
+        AppLogger.setSentryWrapper(sentry);
+        addTearDown(() => AppLogger.setSentryWrapper(null));
+      });
+
+      test('no typed words when the stored line is damaged', () async {
+        final whole = _storedWith({'note': 'call Jo 555-1234'});
+        await storage.saveData<String>(
+          key,
+          whole.substring(0, whole.length - 1),
+        );
+
+        expect(await repository.read(), isNull);
+        expect(sentry.breadcrumbs, hasLength(1));
+        expect(sentry.breadcrumbs.single.data, {'error': 'FormatException'});
+        expect(sentry.breadcrumbs.single.message, isNot(contains('call Jo')));
+      });
+
+      test('only the error type when a save fails', () async {
+        storage.shouldThrowOnWrite = true;
+
+        await repository.save(_line());
+
+        expect(sentry.breadcrumbs.single.message, contains('Could not change'));
+        expect(sentry.breadcrumbs.single.data, {'error': 'StateError'});
+      });
+    });
 
     test('reads an unknown unit as no unit', () async {
       await storage.saveData<String>(key, _storedWith({'unit': 'furlongs'}));

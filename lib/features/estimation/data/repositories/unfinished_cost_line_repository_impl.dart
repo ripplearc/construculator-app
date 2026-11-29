@@ -46,7 +46,9 @@ class UnfinishedCostLineRepositoryImpl implements UnfinishedCostLineRepository {
           ? UnfinishedCostLine.fromJson(json)
           : null;
     } catch (e) {
-      _logger.warning('Could not read the unfinished cost line: $e');
+      // The error text of a damaged value quotes the value, which holds the
+      // name and note the user typed, so only the error's type is logged.
+      _logger.warning('Could not read the unfinished cost line', e.runtimeType);
       return null;
     }
   }
@@ -57,7 +59,10 @@ class UnfinishedCostLineRepositoryImpl implements UnfinishedCostLineRepository {
     try {
       await write(key);
     } catch (e) {
-      _logger.warning('Could not change the unfinished cost line: $e');
+      _logger.warning(
+        'Could not change the unfinished cost line',
+        e.runtimeType,
+      );
     }
   }
 
