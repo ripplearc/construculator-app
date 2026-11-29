@@ -68,6 +68,9 @@ class MaterialCostFormFields extends StatefulWidget {
   /// rate sheet.
   final Clock clock;
 
+  /// The sample cost file rates the Look up a rate sheet lists for a search.
+  final List<SampleRateRow> Function(String query) sampleRatesFor;
+
   const MaterialCostFormFields({
     super.key,
     this.numberPad,
@@ -77,6 +80,7 @@ class MaterialCostFormFields extends StatefulWidget {
     this.initialName,
     required this.yourRatesBlocFactory,
     required this.clock,
+    this.sampleRatesFor = noSampleRates,
   });
 
   @override
@@ -85,6 +89,7 @@ class MaterialCostFormFields extends StatefulWidget {
 
 class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
   final _nameController = TextEditingController();
+  String? _typedNameBeforeSample;
   final _quantityController = TextEditingController();
   final _nameFocus = FocusNode();
   final _quantityFocus = FocusNode();
@@ -134,15 +139,33 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
       initialQuery: _nameController.text.trim(),
       clock: widget.clock,
       blocFactory: widget.yourRatesBlocFactory,
-      sampleRatesFor: noSampleRates,
+      sampleRatesFor: widget.sampleRatesFor,
     );
-    if (pick is! MaterialLookupYourRate || !mounted) return;
-    final entry = pick.entry;
-    if (_nameController.text.trim().isEmpty) {
-      _nameController.text = entry.itemName;
+    if (pick == null || !mounted) return;
+    _rateController.text = formatTrimmedNumber(pick.rate.amount);
+    final bloc = context.read<MaterialCostFormBloc>();
+    switch (pick) {
+      case MaterialLookupYourRate(:final entry):
+        if (_typedNameBeforeSample case final typedName?) {
+          _typedNameBeforeSample = null;
+          _nameController.text = typedName;
+          bloc.add(MaterialCostItemTypeChanged(typedName));
+        }
+        if (_nameController.text.trim().isEmpty) {
+          _nameController.text = entry.itemName;
+        }
+        bloc.add(MaterialRateLookedUp(entry));
+      case MaterialLookupSampleRate(:final row):
+        final typedName = _typedNameBeforeSample ??= _nameController.text;
+        _nameController.text = row.materialNameAfter(typedName);
+        bloc.add(
+          MaterialSampleRatePicked(
+            itemName: _nameController.text,
+            rate: row.rate.amount,
+            unit: row.unit,
+          ),
+        );
     }
-    _rateController.text = formatTrimmedNumber(entry.rate.amount);
-    context.read<MaterialCostFormBloc>().add(MaterialRateLookedUp(entry));
   }
 
   @override
@@ -192,8 +215,10 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                 inputFormatters: [
                   LengthLimitingTextInputFormatter(_maxNameLength),
                 ],
-                onChanged: (value) =>
-                    bloc.add(MaterialCostItemTypeChanged(value)),
+                onChanged: (value) {
+                  _typedNameBeforeSample = null;
+                  bloc.add(MaterialCostItemTypeChanged(value));
+                },
               ),
             ),
             _RevealedFieldRow(
