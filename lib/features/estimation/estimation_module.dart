@@ -217,6 +217,7 @@ class EstimationModule extends Module {
         repository: i.get(),
         lastUsedUnitRepository: i.get(),
         yourRatesRepository: i.get(),
+        unfinishedLineRepository: i.get(),
         clock: i.get(),
         idGenerator: i.get(),
       ),
