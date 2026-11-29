@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
 import 'package:construculator/features/estimation/estimation_module.dart';
 import 'package:construculator/features/estimation/presentation/bloc/your_rates_bloc/your_rates_bloc.dart';
@@ -120,6 +122,26 @@ void main() {
 
     expect(title, findsNothing);
     expect(database.insertedRows.single['entry_label'], 'Supplier B');
+  });
+
+  testWidgets('stays open while the save runs', (tester) async {
+    await openDialog(tester);
+    final insertGate = database.insertGate = Completer<void>();
+
+    await tester.enterText(field, 'Supplier B');
+    await tester.tap(save);
+    await tester.pump();
+    // Long enough for a closing dialog to leave the screen, and well inside
+    // the save time limit.
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(title, findsOneWidget);
+    expect(database.insertedRows, isEmpty);
+
+    insertGate.complete();
+    await tester.pumpAndSettle();
+
+    expect(title, findsNothing);
   });
 
   testWidgets('asks for a label when only spaces are typed, and saves '

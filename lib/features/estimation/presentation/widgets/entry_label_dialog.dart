@@ -44,12 +44,6 @@ class _EntryLabelDialogState extends State<EntryLabelDialog> {
 
   void _handleSaveState(BuildContext context, YourRatesState state) {
     switch (state) {
-      case YourRatesSaveLabelTaken():
-        setState(() => _error = context.l10n.yourRatesEntryLabelTakenError);
-      case YourRatesSaveSucceeded() ||
-          YourRatesSaveFailed() ||
-          YourRatesSaveNoCompany():
-        Navigator.of(context).pop();
       case YourRatesSaving() ||
           YourRatesLoading() ||
           YourRatesRetrying() ||
@@ -58,6 +52,12 @@ class _EntryLabelDialogState extends State<EntryLabelDialog> {
           YourRatesError() ||
           YourRatesSaveCollision():
         break;
+      case YourRatesSaveLabelTaken():
+        setState(() => _error = context.l10n.yourRatesEntryLabelTakenError);
+      case YourRatesSaveSucceeded() ||
+          YourRatesSaveFailed() ||
+          YourRatesSaveNoCompany():
+        Navigator.of(context).pop();
     }
   }
 
