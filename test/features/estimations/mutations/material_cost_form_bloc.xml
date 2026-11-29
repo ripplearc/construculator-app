@@ -163,10 +163,10 @@
         <regex pattern="    _formValuesAtOpening = _current\(\);\n    _openingValuesKnown = true;" dotAll="true" id="material_form.unfinished.opened_new">
             <mutation text="    _formValuesAtOpening = _current();"/>
         </regex>
-        <regex pattern="if \(!_keepsUnfinishedLine\) return;" dotAll="false" id="material_form.unfinished.remove_only_own">
+        <regex pattern="if \(!_hasSavedUnfinishedLine\) return;" dotAll="false" id="material_form.unfinished.remove_only_own">
             <mutation text=""/>
         </regex>
-        <regex pattern="    _keepsUnfinishedLine = true;\n" dotAll="true" id="material_form.unfinished.mark_kept">
+        <regex pattern="    _hasSavedUnfinishedLine = true;\n" dotAll="true" id="material_form.unfinished.mark_kept">
             <mutation text=""/>
         </regex>
         <regex pattern="_estimateId = event\.estimateId;" dotAll="false" id="material_form.unfinished.estimate_id">
@@ -188,6 +188,15 @@
             <mutation text=""/>
         </regex>
         <regex pattern="          rate: data\.rate,\n" dotAll="true" id="material_form.unfinished.rate">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="          rateStatus: data\.rateStatus,\n" dotAll="true" id="material_form.unfinished.rate_status">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="          attachedBuyUnit: data\.attachedPrice\?\.buyUnit,\n" dotAll="true" id="material_form.unfinished.attached_buy_unit">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="          attachedMeasureUnit: data\.attachedPrice\?\.measureUnit,\n" dotAll="true" id="material_form.unfinished.attached_measure_unit">
             <mutation text=""/>
         </regex>
     </rules>
