@@ -98,6 +98,7 @@ class AuthManagerImpl implements AuthManager {
         _logger.warning('Error in auth state stream', error.runtimeType);
         if (error is supabase.AuthSessionMissingException) {
           _logger.warning('Auth-specific error, emitting unauthenticated');
+          _authenticationAttempt++;
           _emitAuthStateChanged(AuthStatus.unauthenticated, null);
         } else {
           _logger.warning(
