@@ -193,7 +193,26 @@ void main() {
       expect(powerSync.disconnectKeepingDataCallCount, 0);
     });
 
-    test('a failed disconnect is logged and the check still runs', () async {
+    test('a different user who signs in while the connect runs stops that '
+        'connection', () async {
+      powerSync.connectGate = Completer<void>();
+      signIn('user-a');
+      await powerSync.connectStarted.future;
+      signIn('user-b');
+      ownerRecords.shouldReadUnknown = true;
+      final blocked = expectLater(
+        state.changes,
+        emitsThrough(const Blocked('user-b')),
+      );
+
+      powerSync.connectGate!.complete();
+      await blocked;
+
+      expect(powerSync.disconnectKeepingDataCallCount, 1);
+      expect(check.activeModuleUserId, isNull);
+    });
+
+    test('a failed disconnect does not stop the check', () async {
       final firstFinished = expectLater(
         state.changes,
         emitsThrough(const FinishedFor('user-a')),
