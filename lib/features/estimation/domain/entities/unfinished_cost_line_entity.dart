@@ -86,8 +86,11 @@ class UnfinishedCostLine extends Equatable {
       costItemId: _stringOrNull(json['costItemId']),
       itemName: _stringOrNull(json['itemName']) ?? '',
       quantity: _doubleOrNull(json['quantity']),
-      unit: Unit.values.where((unit) => unit.name == json['unit']).firstOrNull,
+      unit: _unitOrNull(json['unit']),
       rate: _doubleOrNull(json['rate']),
+      rateStatus: _rateStatusOrNull(json['rateStatus']),
+      attachedBuyUnit: _unitOrNull(json['attachedBuyUnit']),
+      attachedMeasureUnit: _unitOrNull(json['attachedMeasureUnit']),
       wastePercent: _doubleOrNull(json['wastePercent']),
       note: _stringOrNull(json['note']),
       updatedAt: updatedAt.toLocal(),
@@ -115,6 +118,12 @@ class UnfinishedCostLine extends Equatable {
 
   static double? _doubleOrNull(Object? value) =>
       value is num ? value.toDouble() : null;
+
+  static Unit? _unitOrNull(Object? value) =>
+      Unit.values.where((unit) => unit.name == value).firstOrNull;
+
+  static RateStatus? _rateStatusOrNull(Object? value) =>
+      value is String ? RateStatus.fromJson(value) : null;
 
   @override
   List<Object?> get props => [

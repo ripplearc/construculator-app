@@ -178,6 +178,65 @@ void main() {
       );
     });
 
+    test('reads optional fields of the wrong type as empty', () {
+      final json = {
+        ...line.toJson(),
+        'costItemId': 7,
+        'itemName': 7,
+        'quantity': '12',
+        'rate': '42.5',
+        'rateStatus': 3,
+        'attachedBuyUnit': 7,
+        'attachedMeasureUnit': true,
+        'wastePercent': true,
+        'note': 1,
+      };
+
+      expect(
+        UnfinishedCostLine.fromJson(json),
+        isA<UnfinishedCostLine>()
+            .having((l) => l.costItemId, 'costItemId', isNull)
+            .having((l) => l.itemName, 'itemName', '')
+            .having((l) => l.quantity, 'quantity', isNull)
+            .having((l) => l.rate, 'rate', isNull)
+            .having((l) => l.rateStatus, 'rateStatus', isNull)
+            .having((l) => l.attachedBuyUnit, 'attachedBuyUnit', isNull)
+            .having((l) => l.attachedMeasureUnit, 'attachedMeasureUnit', isNull)
+            .having((l) => l.wastePercent, 'wastePercent', isNull)
+            .having((l) => l.note, 'note', isNull),
+      );
+    });
+
+    test('reads an unknown rate status as no rate', () {
+      final json = {...line.toJson(), 'rateStatus': 'guessed'};
+
+      expect(
+        UnfinishedCostLine.fromJson(json),
+        _lineWith('rateStatus', (l) => l.rateStatus, RateStatus.missing),
+      );
+    });
+
+    test('reads a line with no rate status and no attached price', () {
+      final json = {
+        ...line.toJson(),
+        'rateStatus': null,
+        'attachedBuyUnit': null,
+        'attachedMeasureUnit': null,
+      };
+
+      expect(
+        UnfinishedCostLine.fromJson(json),
+        isA<UnfinishedCostLine>()
+            .having((l) => l.rateStatus, 'rateStatus', isNull)
+            .having((l) => l.attachedBuyUnit, 'attachedBuyUnit', isNull)
+            .having(
+              (l) => l.attachedMeasureUnit,
+              'attachedMeasureUnit',
+              isNull,
+            ),
+      );
+    });
+
     test('reads back the saved line id', () {
       final json = {...line.toJson(), 'costItemId': 'item-7'};
 
