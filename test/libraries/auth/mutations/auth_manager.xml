@@ -136,8 +136,14 @@
         <regex pattern="if \(identifiesUser\) \{" dotAll="false" id="gate.identify_negated">
             <mutation text="if (!identifiesUser) {"/>
         </regex>
-        <regex pattern="_authenticationAttempt\+\+;\s*_emitAuthStateChanged\(AuthStatus\.unauthenticated, null\);" dotAll="false" id="gate.sign_out_keeps_waiter">
-            <mutation text="_emitAuthStateChanged(AuthStatus.unauthenticated, null);"/>
+        <regex pattern="signedOut\) \{\s*_authenticationAttempt\+\+;" dotAll="false" id="gate.sign_out_keeps_waiter">
+            <mutation text="signedOut) {"/>
+        </regex>
+        <regex pattern="final isChecked = await _activeUserProvider\.whenFinishedFor\(user\.id\);" dotAll="false" id="gate.any_finished_value">
+            <mutation text="await _activeUserProvider.whenFinished(); const isChecked = true;"/>
+        </regex>
+        <regex pattern="AuthSessionMissingException\) \{\s*_logger\.warning\('Auth-specific error, emitting unauthenticated'\);\s*_authenticationAttempt\+\+;" dotAll="false" id="gate.session_missing_keeps_waiter">
+            <mutation text="AuthSessionMissingException) { _logger.warning('Auth-specific error, emitting unauthenticated');"/>
         </regex>
 
     </rules>

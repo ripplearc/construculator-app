@@ -94,6 +94,7 @@ void main() {
         );
 
         supabaseWrapper.setCurrentUser(user);
+        await Modular.get<ActiveUserProvider>().whenFinishedFor('test-id');
         expect(authNotifier.stateChangedEvents, hasLength(1));
 
         authNotifier.reset();
