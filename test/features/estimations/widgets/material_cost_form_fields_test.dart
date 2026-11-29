@@ -1441,7 +1441,7 @@ void main() {
           of: find.byKey(const Key('save_as_default_helper_text')),
           matching: find.text(
             l10n.materialSaveAsDefaultHelperText(
-              r'$52.00 /Liters',
+              r'$52.00 /l',
               l10n.yourRatesName,
               'interior paint',
             ),

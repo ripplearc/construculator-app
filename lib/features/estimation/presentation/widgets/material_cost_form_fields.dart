@@ -445,7 +445,7 @@ class _SaveAsDefaultHint extends StatelessWidget {
     final amount = DisplayFormatter.currency.format(data.rate);
     final price = switch (data.unit) {
       final unit? =>
-        '$amount ${l10n.materialRatePerUnitSuffix(unit.displayName(l10n))}',
+        '$amount ${l10n.materialRatePerUnitSuffix(unit.symbol(l10n))}',
       null => amount,
     };
     return _FieldHint(
