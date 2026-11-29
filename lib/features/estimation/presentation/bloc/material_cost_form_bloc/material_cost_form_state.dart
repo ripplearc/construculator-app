@@ -151,16 +151,21 @@ class MaterialCostFormData extends Equatable {
   static const double newMaterialWastePercent = 10;
 
   /// Extra material allowed for waste, from 0 to [maxWastePercent], or null
-  /// while the field is empty. It opens at [newMaterialWastePercent]. Empty
-  /// adds nothing, the same as 0, but is kept apart so it can show as a dash.
+  /// while the field is empty. It opens at [newMaterialWastePercent], or
+  /// empty for a saved rate, which carries no waste. Empty adds nothing, the
+  /// same as 0, but is kept apart so it can show as a dash.
   final double? wastePercent;
 
   /// The note saved as the line's description, or null when there is none.
   final String? note;
 
-  /// Whether [wastePercent] still holds the value suggested for a new line.
+  /// Whether [wastePercent] still holds the value suggested for a new
+  /// material. A saved line or a saved rate was priced before, so its waste is
+  /// never a suggestion.
   bool get isWasteSuggested =>
-      !isEditingExistingLine && wastePercent == newMaterialWastePercent;
+      !isEditingExistingLine &&
+      recalledRateId == null &&
+      wastePercent == newMaterialWastePercent;
 
   /// Whether name, quantity, unit and rate are all present and in range.
   final bool isValid;

@@ -1038,16 +1038,15 @@ void main() {
       expect(find.text(emptyHint), findsNothing);
     });
 
-    testWidgets('a typed 0 reads 0.0%, apart from an empty waste', (
-      tester,
-    ) async {
+    testWidgets('a typed 0 reads 0%, as the field does, apart from an empty '
+        'waste', (tester) async {
       await pumpFields(tester);
       await openRow(tester);
 
       await typeWaste(tester, '0');
 
       expect(dataOf().wastePercent, 0);
-      expect(summary('Waste 0.0%'), findsOneWidget);
+      expect(summary('Waste 0%'), findsOneWidget);
     });
 
     testWidgets('an emptied waste reads as a dash with its own hint and '
@@ -1244,6 +1243,29 @@ void main() {
       );
       expect(bloc.state.data.rateStatus, RateStatus.ownRateConfirmed);
       expect(bloc.state.data.hasUnsavedChanges, isFalse);
+    });
+
+    testWidgets('a picked saved rate opens with no waste: a dash, an empty '
+        'field and the no-suggestion hint', (tester) async {
+      await pumpFields(tester, initialRateEntry: savedRate);
+      await tester.pumpAndSettle();
+      final wasteSummary = find.text('Waste —', findRichText: true);
+
+      expect(wasteSummary, findsOneWidget);
+      expect(bloc.state.data.wastePercent, isNull);
+
+      await tester.tap(wasteSummary);
+      await tester.pumpAndSettle();
+
+      expect(textOf(tester, find.byKey(const Key('material_waste_field'))), '');
+      expect(
+        find.text('No suggested waste for this material — add your own'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Suggested for a new material — change or clear anytime'),
+        findsNothing,
+      );
     });
 
     testWidgets('a rate with cents is put back as typed, not rounded', (

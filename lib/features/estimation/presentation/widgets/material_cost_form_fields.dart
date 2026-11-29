@@ -156,6 +156,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
     } else if (widget.initialRateEntry case final entry?) {
       _nameController.text = entry.itemName;
       _rateController.text = formatTrimmedNumber(entry.rate.amount);
+      _wasteController.text = '';
       _bloc.add(MaterialSavedRateRecalled(entry));
     } else if (widget.initialName case final name?) {
       _nameController.text = name;
@@ -520,9 +521,10 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
         return CoreDetailsRow(
           key: const Key('material_waste_row'),
           label: l10n.materialWasteLabel,
-          value: waste == null
-              ? l10n.materialWasteUnsetText
-              : DisplayFormatter.formatPercent(waste),
+          value: switch (waste) {
+            null => l10n.materialWasteUnsetText,
+            _ => '${formatTrimmedNumber(waste)}%',
+          },
           expanded: _wasteExpanded,
           onToggle: _toggleWasteRow,
           child: CoreUnderlineTextField(

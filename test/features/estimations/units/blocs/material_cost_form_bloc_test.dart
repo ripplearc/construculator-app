@@ -1067,6 +1067,41 @@ void main() {
       );
 
       blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'opens with no waste and no suggestion, since a saved rate carries '
+        'no waste',
+        build: () => bloc,
+        act: (b) => b
+          ..add(MaterialSavedRateRecalled(savedRate))
+          ..add(const MaterialQuantityUpdated('3')),
+        verify: (b) {
+          expect(_dataOf(b.state).wastePercent, isNull);
+          expect(_dataOf(b.state).isWasteSuggested, isFalse);
+        },
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'does not call a typed 10% a suggestion on a saved rate',
+        build: () => bloc,
+        act: (b) => b
+          ..add(MaterialSavedRateRecalled(savedRate))
+          ..add(const MaterialWasteUpdated('10')),
+        verify: (b) {
+          expect(_dataOf(b.state).wastePercent, 10);
+          expect(_dataOf(b.state).isWasteSuggested, isFalse);
+        },
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'saves the line with no waste',
+        build: () => bloc,
+        act: (b) => b
+          ..add(MaterialSavedRateRecalled(savedRate))
+          ..add(const MaterialQuantityUpdated('3'))
+          ..add(const MaterialCostFormSubmitted(estimateId: 'estimate-1')),
+        verify: (_) => expect(database.rows.single['waste_percent'], isNull),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
         'does not mark it as used when the line is never added',
         build: () => bloc,
         act: (b) => b

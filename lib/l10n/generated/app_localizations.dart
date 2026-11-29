@@ -4942,7 +4942,7 @@ abstract class AppLocalizations {
   /// **'Waste'**
   String get materialWasteLabel;
 
-  /// Shown after Waste on the closed row while the waste field is empty; distinct from a typed 0.0%
+  /// Shown after Waste on the closed row while the waste field is empty; distinct from a typed 0%
   ///
   /// In en, this message translates to:
   /// **'—'**

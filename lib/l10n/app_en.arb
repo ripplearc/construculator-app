@@ -4310,7 +4310,7 @@
   },
   "materialWasteUnsetText": "—",
   "@materialWasteUnsetText": {
-    "description": "Shown after Waste on the closed row while the waste field is empty; distinct from a typed 0.0%"
+    "description": "Shown after Waste on the closed row while the waste field is empty; distinct from a typed 0%"
   },
   "materialWasteSuggestedHint": "Suggested for a new material — change or clear anytime",
   "@materialWasteSuggestedHint": {
