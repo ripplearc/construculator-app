@@ -4466,7 +4466,7 @@ abstract class AppLocalizations {
   /// **'These come in different sizes, so each price also shows the price per {unit}.'**
   String materialLookupPricePerUnitFootnote(String unit);
 
-  /// A sample rate's price per takeoff unit, such as '$0.13/Square meters'; amount is pre-formatted currency and unit is materialRatePerUnitSuffix
+  /// A sample rate's price per takeoff unit, such as '$0.13/sqm'; amount is pre-formatted currency and unit is materialRatePerUnitSuffix
   ///
   /// In en, this message translates to:
   /// **'{amount}{unit}'**

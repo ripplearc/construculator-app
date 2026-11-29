@@ -374,7 +374,7 @@ class _SampleGroup extends StatelessWidget {
                 Expanded(
                   child: Text(
                     l10n.materialLookupPricePerUnitFootnote(
-                      columnUnit.displayName(l10n),
+                      columnUnit.symbol(l10n),
                     ),
                     style: textTheme.bodySmallRegular.copyWith(
                       color: colorTheme.textBody,

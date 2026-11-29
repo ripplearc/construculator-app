@@ -813,7 +813,9 @@ void main() {
         find.descendant(
           of: footnote,
           matching: find.text(
-            l10n.materialLookupPricePerUnitFootnote(l10n.unitSquareMeters),
+            l10n.materialLookupPricePerUnitFootnote(
+              l10n.unitSymbolSquareMeters,
+            ),
           ),
         ),
         findsOneWidget,
