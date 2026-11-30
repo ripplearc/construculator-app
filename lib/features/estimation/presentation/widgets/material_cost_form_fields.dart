@@ -661,6 +661,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
       null => '',
     };
     _noteController.text = item.description ?? '';
+    _wasteExpanded = item.description != null;
   }
 
   bool _isRateMissing(MaterialCostFormState state) =>

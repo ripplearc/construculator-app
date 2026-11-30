@@ -247,7 +247,8 @@ void main() {
       expect(find.text(l10n.noChangeYetLabel), findsOneWidget);
     });
 
-    testWidgets('shows the stored note in the note field', (tester) async {
+    testWidgets('opens the waste row on a stored note and shows the note in '
+        'full', (tester) async {
       await openEditSheet(
         tester,
         line: MaterialCostItem(
@@ -266,8 +267,6 @@ void main() {
           description: 'Back wall only',
         ),
       );
-      await tester.tap(find.text('Waste —', findRichText: true));
-      await tester.pumpAndSettle();
 
       expect(inField('material_note_field', 'Back wall only'), findsOneWidget);
       expect(find.text(l10n.noChangeYetLabel), findsOneWidget);
