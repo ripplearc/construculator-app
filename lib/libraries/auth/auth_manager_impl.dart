@@ -414,6 +414,9 @@ class AuthManagerImpl implements AuthManager {
     _logger.info('Logging out user');
     try {
       final companyResolver = _currentCompanyResolver();
+      // TODO: [CA-1462] Move the session end below into the sign-out handler,
+      // which removes the session module on every sign-out reason.
+      // https://ripplearc.youtrack.cloud/issue/CA-1462
       await _wrapper.signOut();
       _sessionService.endSession();
 
