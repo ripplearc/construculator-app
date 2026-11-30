@@ -4287,5 +4287,15 @@
   "@costItemsRetryButton": {
     "description": "Button on the estimate screen that reloads the cost lines after a failed load",
     "context": "No storyboard frame shows a failed load. This keeps a failed load from looking like an empty estimate. The wording is the product decision given in the review of PR 901."
+  },
+  "restartRequiredTitle": "Restart the app",
+  "@restartRequiredTitle": {
+    "description": "Title of the screen that asks the user to close and reopen the app",
+    "context": "Shown after Erase all data on this phone, or when an earlier run did not stop. No storyboard or Figma frame exists for it. The sign-out design (CA-1297) says the team owns the wording, so this is a placeholder for the team to confirm."
+  },
+  "restartRequiredBody": "Close Construculator completely, then open it again to continue.",
+  "@restartRequiredBody": {
+    "description": "Body of the screen that asks the user to close and reopen the app",
+    "context": "No storyboard or Figma frame exists for it. The team owns the wording (CA-1297), so this is a placeholder for the team to confirm."
   }
 }

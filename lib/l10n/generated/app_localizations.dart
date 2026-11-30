@@ -4961,6 +4961,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get costItemsRetryButton;
+
+  /// Title of the screen that asks the user to close and reopen the app
+  ///
+  /// In en, this message translates to:
+  /// **'Restart the app'**
+  String get restartRequiredTitle;
+
+  /// Body of the screen that asks the user to close and reopen the app
+  ///
+  /// In en, this message translates to:
+  /// **'Close Construculator completely, then open it again to continue.'**
+  String get restartRequiredBody;
 }
 
 class _AppLocalizationsDelegate
