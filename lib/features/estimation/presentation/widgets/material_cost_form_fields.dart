@@ -49,6 +49,8 @@ const double _nameBottomPadding = 6;
 
 const double _lookupButtonTapSize = 48;
 
+const int _pluralUnitCount = 2;
+
 enum _DefaultSave { idle, saving, saved, failed }
 
 final RegExp _wasteDigits = RegExp(r'^\d{0,3}(\.\d?)?$');
@@ -350,9 +352,9 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
           previous.data.opensQuantityOnly != current.data.opensQuantityOnly ||
           (current.data.opensQuantityOnly &&
               previous.data.quantity != current.data.quantity),
-      builder: (context, state) => state.data.opensQuantityOnly
-          ? _buildQuantityOnly(context, state)
-          : SingleChildScrollView(
+      builder: (context, state) => switch (state.data.quantityOnlyRate?.unit) {
+        final unit? => _buildQuantityOnly(context, state, unit),
+        null => SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -545,6 +547,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
           ],
         ),
       ),
+      },
     );
   }
 
@@ -622,9 +625,12 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
   }
 
   // TODO: [CA-1187] add the "Waste — · Add note" row under the quantity. https://ripplearc.youtrack.cloud/issue/CA-1187
-  Widget _buildQuantityOnly(BuildContext context, MaterialCostFormState state) {
+  Widget _buildQuantityOnly(
+    BuildContext context,
+    MaterialCostFormState state,
+    Unit unit,
+  ) {
     final l10n = context.l10n;
-    final unit = state.data.unit;
     final quantity = state.data.quantity;
     return SingleChildScrollView(
       child: Column(
@@ -642,7 +648,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
               key: const Key('material_quantity_field'),
               size: CoreUnderlineTextFieldSize.large,
               label: l10n.materialQuantityQuestion(
-                unit?.countName(l10n, 2) ?? '',
+                unit.countName(l10n, _pluralUnitCount),
               ),
               hintText: l10n.materialQuantityPlaceholder,
               controller: _quantityController,
@@ -653,7 +659,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
               inputFormatters: [_quantityFormatter],
               unitText: quantity == null
                   ? null
-                  : unit?.countName(l10n, quantity),
+                  : unit.countName(l10n, quantity),
               onChanged: (value) => _bloc.add(MaterialQuantityUpdated(value)),
             ),
           ),
