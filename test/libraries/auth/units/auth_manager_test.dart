@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:construculator/libraries/analytics/domain/entities/analytics_event.dart';
 import 'package:construculator/libraries/analytics/domain/entities/analytics_user_properties.dart';
 import 'package:construculator/libraries/analytics/domain/repositories/analytics_repository.dart';
@@ -1589,6 +1591,25 @@ void main() {
           contains(const AnalyticsEvent(name: 'user_logged_out')),
         );
         expect(analyticsRepository.callSequence, ['track', 'reset']);
+      });
+
+      test('logout resets analytics only after the logout event is tracked',
+          () async {
+        await authManager.loginWithEmail(testEmail, testPassword);
+        final trackGate = Completer<void>();
+        final trackStarted = Completer<void>();
+        analyticsRepository.trackGate = trackGate;
+        analyticsRepository.trackStarted = trackStarted;
+
+        final logout = authManager.logout();
+        await trackStarted.future;
+
+        expect(analyticsRepository.resetCallCount, 0);
+
+        trackGate.complete();
+        await logout;
+
+        expect(analyticsRepository.resetCallCount, 1);
       });
 
       test('logout should not call reset on failure', () async {

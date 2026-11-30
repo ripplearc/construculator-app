@@ -33,6 +33,14 @@ abstract class PosthogWrapper {
   /// Resets all cached identity, reverting to an anonymous session.
   Future<void> reset();
 
+  /// Asks the SDK to send the queued events now.
+  ///
+  /// Completes when the request reaches the SDK, not when the network send
+  /// finishes. [reset] does not clear the queue, and an event keeps the user
+  /// id it was captured with. No-ops if this wrapper isn't enabled (see
+  /// [initialize]).
+  Future<void> flush();
+
   /// Updates the current user's person properties without changing identity.
   Future<void> setPersonProperties({Map<String, dynamic>? userProperties});
 

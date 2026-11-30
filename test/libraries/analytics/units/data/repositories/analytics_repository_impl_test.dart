@@ -289,6 +289,23 @@ void main() {
         });
       });
 
+      test('sends the queued events before clearing the identity', () async {
+        await repository.reset();
+
+        expect(fakePosthogWrapper.flushAndResetSequence, ['flush', 'reset']);
+      });
+
+      test('clears the identity when flushing the queued events throws',
+          () async {
+        fakePosthogWrapper.flushErrorToThrow = StateError('flush failed');
+
+        final result = await repository.reset();
+
+        _expectRight(result, (_) {
+          expect(fakePosthogWrapper.resetCallCount, 1);
+        });
+      });
+
       test('maps errors to a Failure', () async {
         fakePosthogWrapper.errorToThrow = Exception('boom');
 
