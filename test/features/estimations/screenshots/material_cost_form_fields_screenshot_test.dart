@@ -24,6 +24,7 @@ import '../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../utils/fake_your_rates_database.dart';
 import '../../../utils/screenshot/font_loader.dart';
 import '../../../utils/start_test_session.dart';
+import '../helpers/cost_line_test_items.dart';
 
 void main() {
   const size = Size(390.0, 400.0);
@@ -79,6 +80,8 @@ void main() {
   Future<void> pumpFields(
     WidgetTester tester,
     ThemeData theme, {
+    MaterialCostItem? editedItem,
+    double textScale = 1,
     Size viewSize = size,
   }) async {
     tester.view.physicalSize = viewSize;
@@ -93,12 +96,17 @@ void main() {
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: BlocProvider<MaterialCostFormBloc>.value(
-            value: bloc,
-            child: MaterialCostFormFields(
-              yourRatesBlocFactory: Modular.get<YourRatesBloc>,
-              clock: FakeClockImpl(),
+        home: MediaQuery.withClampedTextScaling(
+          minScaleFactor: textScale,
+          maxScaleFactor: textScale,
+          child: Scaffold(
+            body: BlocProvider<MaterialCostFormBloc>.value(
+              value: bloc,
+              child: MaterialCostFormFields(
+                yourRatesBlocFactory: Modular.get<YourRatesBloc>,
+                clock: FakeClockImpl(),
+                editedItem: editedItem,
+              ),
             ),
           ),
         ),
@@ -257,6 +265,33 @@ void main() {
           find.byType(MaterialCostFormFields),
           matchesGoldenFile(
             'goldens/material_cost_form_fields/material_${entry.key}$suffix.png',
+          ),
+        );
+      });
+    }
+
+    // Longer than the 80 a user can type: an opened line keeps its full name.
+    final longName = ('Type-X fire-rated gypsum board ' * 4).substring(0, 120);
+
+    for (final (textScale, name, viewSize) in [
+      (1.0, 'long_name', size),
+      // Large text makes each row taller; the view grows so all three show.
+      (2.0, 'long_name_2x', const Size(390, 400)),
+    ]) {
+      testWidgets('a 120 character name ends in "…" on one line at text size '
+          '$textScale', (tester) async {
+        await pumpFields(
+          tester,
+          theme,
+          editedItem: materialLine(name: longName),
+          textScale: textScale,
+          viewSize: viewSize,
+        );
+
+        await expectLater(
+          find.byType(MaterialCostFormFields),
+          matchesGoldenFile(
+            'goldens/material_cost_form_fields/$name$suffix.png',
           ),
         );
       });
