@@ -19,7 +19,8 @@ void main() {
     WidgetTester tester,
     ThemeData theme, {
     double lineTotal = 520,
-    double? deliveryFee,
+    double? chargeAmount,
+    String chargeLabel = 'incl. delivery',
     String estimateName = 'Bedroom 2',
     double? estimateTotal = 2993.62,
     AddToEstimateBlock? block,
@@ -45,7 +46,13 @@ void main() {
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: AddToEstimatePanel(
                       lineTotal: lineTotal,
-                      deliveryFee: deliveryFee,
+                      charge: switch (chargeAmount) {
+                        final amount? => AddToEstimateCharge(
+                          label: chargeLabel,
+                          amount: amount,
+                        ),
+                        null => null,
+                      },
                       estimateName: estimateName,
                       estimateTotal: estimateTotal,
                       block: block,
@@ -74,8 +81,19 @@ void main() {
     });
 
     testWidgets('ready, with delivery fee', (tester) async {
-      await pumpPanel(tester, theme, lineTotal: 605, deliveryFee: 85);
+      await pumpPanel(tester, theme, lineTotal: 605, chargeAmount: 85);
       await expectGolden(tester, 'ready_with_delivery', suffix);
+    });
+
+    testWidgets('ready, with waste', (tester) async {
+      await pumpPanel(
+        tester,
+        theme,
+        lineTotal: 171.60,
+        chargeAmount: 15.60,
+        chargeLabel: 'incl. 10% waste',
+      );
+      await expectGolden(tester, 'ready_with_waste', suffix);
     });
 
     testWidgets('ready, with a long estimate name', (tester) async {
@@ -99,7 +117,7 @@ void main() {
         tester,
         theme,
         lineTotal: 605,
-        deliveryFee: 85,
+        chargeAmount: 85,
         estimateName: '',
         estimateTotal: null,
       );
