@@ -1285,26 +1285,22 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('a rate or name typed after the pick never shows as the saved '
-        'default in the title', (tester) async {
+    testWidgets('the title keeps the saved name and price while the quantity '
+        'is typed and cleared, with no name or rate to edit', (tester) async {
       await openSheet(tester, initialRateEntry: drywall);
 
-      await tester.enterText(
-        find.byKey(const Key('material_rate_field')),
-        '20',
-      );
-      await tester.enterText(
-        find.byKey(const Key('material_name_field')),
-        'Plywood',
-      );
-      await tester.pumpAndSettle();
+      await enterQuantityAndClosePad(tester);
       expect(inHeader('5/8" Type-X drywall'), findsOneWidget);
       expect(inHeader(r'$14.75 / sheet · your default'), findsOneWidget);
 
-      await tester.enterText(find.byKey(const Key('material_rate_field')), '');
+      await tester.enterText(
+        find.byKey(const Key('material_quantity_field')),
+        '',
+      );
       await tester.pumpAndSettle();
       expect(inHeader(r'$14.75 / sheet · your default'), findsOneWidget);
-      expect(find.text('New material cost'), findsNothing);
+      expect(find.byKey(const Key('material_rate_field')), findsNothing);
+      expect(find.byKey(const Key('material_name_field')), findsNothing);
     });
 
     testWidgets('keeps the saved name and price in the title while the line '
@@ -1351,6 +1347,44 @@ void main() {
         await tester.tap(find.text('5/8" Type-X drywall'));
         await tester.pumpAndSettle();
       }
+
+      testWidgets('the quantity cannot be changed while the line is being '
+          'saved', (tester) async {
+        await openSheet(tester, initialRateEntry: drywall);
+        await enterQuantityAndClosePad(tester);
+        database.writeGate = Completer<void>();
+
+        await tester.tap(find.byKey(AddToEstimateFooter.buttonKey));
+        await tester.pump();
+
+        expect(
+          tester
+              .widget<TextField>(
+                find.descendant(of: quantity, matching: find.byType(TextField)),
+              )
+              .readOnly,
+          isTrue,
+        );
+        database.writeGate!.complete();
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('a failed add keeps the quantity-only sheet and the typed '
+          'quantity', (tester) async {
+        database.executeError = StateError('disk full');
+        await openSheet(tester, initialRateEntry: drywall);
+        await enterQuantityAndClosePad(tester);
+
+        await tester.tap(find.byKey(AddToEstimateFooter.buttonKey));
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text('25'), findsOneWidget);
+        expect(find.text('How many sheets?'), findsOneWidget);
+        expect(find.byKey(const Key('material_rate_field')), findsNothing);
+        expect(isAddDisabled(tester), isFalse);
+        await tester.pump(kToastDismissDuration);
+      });
 
       testWidgets('a tap on the number opens the pad in place of the form '
           'button, and its keys fill the quantity and the card', (
