@@ -1,11 +1,17 @@
 import 'package:construculator/app/check_gate/check_gate.dart';
 import 'package:construculator/app/check_gate/check_gate_bloc.dart';
+import 'package:construculator/l10n/generated/app_localizations.dart';
+import 'package:construculator/libraries/auth/check/check_state.dart';
 import 'package:construculator/libraries/auth/check/testing/fake_check_finished_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../utils/screenshot/font_loader.dart';
+
+CheckGateBloc buildBloc(FakeCheckFinishedState checkState) =>
+    // ignore: no_direct_instantiation, reason: the bloc is built from its fake
+    CheckGateBloc(checkFinishedState: checkState);
 
 void main() {
   const size = Size(390, 844);
@@ -28,12 +34,11 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: theme,
           home: BlocProvider<CheckGateBloc>(
-            // ignore: no_direct_instantiation, reason: the bloc is built from its fake
-            create: (_) =>
-                CheckGateBloc(checkFinishedState: checkState)
-                  ..add(const CheckGateStarted()),
+            create: (_) => buildBloc(checkState)..add(const CheckGateStarted()),
             child: const CheckGate(child: Text('app screen')),
           ),
         ),
@@ -45,6 +50,35 @@ void main() {
         find.byType(CheckGate),
         matchesGoldenFile(
           'goldens/$testName/${size.width}x${size.height}/$testName$suffix.png',
+        ),
+      );
+    });
+
+    testWidgets('asks the user to restart the app', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = ratio;
+      addTearDown(tester.view.reset);
+      final checkState = FakeCheckFinishedState();
+      addTearDown(checkState.dispose);
+      checkState.emit(const RestartRequired());
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: theme,
+          home: BlocProvider<CheckGateBloc>(
+            create: (_) => buildBloc(checkState)..add(const CheckGateStarted()),
+            child: const CheckGate(child: Text('app screen')),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await expectLater(
+        find.byType(CheckGate),
+        matchesGoldenFile(
+          'goldens/check_gate_restart_required/${size.width}x${size.height}/check_gate_restart_required$suffix.png',
         ),
       );
     });
