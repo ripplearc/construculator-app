@@ -60,6 +60,13 @@ class PosthogWrapperImpl implements PosthogWrapper {
   }
 
   @override
+  Future<void> flush() async {
+    if (!_isEnabled) return;
+
+    await _posthogSdk.flush();
+  }
+
+  @override
   Future<void> setPersonProperties({
     Map<String, dynamic>? userProperties,
   }) async {

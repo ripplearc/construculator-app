@@ -212,8 +212,9 @@ opt-in, that's one gate to wire rather than every instrumentation call to retrof
 **File:** `lib/libraries/analytics/domain/repositories/analytics_repository.dart`
 
 ```dart
-/// Domain-only contract. SDK lifecycle methods (initialize, flush) are
-/// infrastructure concerns handled in AnalyticsRepositoryImpl and app bootstrap.
+/// Domain-only contract. SDK lifecycle methods are infrastructure concerns:
+/// initialize runs in app bootstrap, and flush runs inside
+/// AnalyticsRepositoryImpl.reset().
 abstract class AnalyticsRepository {
   Future<Either<Failure, void>> track(AnalyticsEvent event);
 
@@ -233,6 +234,8 @@ abstract class AnalyticsRepository {
   });
 }
 ```
+
+`reset()` asks the SDK to send the events already queued, then clears the identity. The SDK's own `reset()` does not clear the queue, and each event keeps the user id it was captured with, so queued events never attach to the next user (read from the PostHog Android 6.48.0 and iOS 3.69.9 sources, not tested on a device). The wrapper's `flush()` completes when the request reaches the SDK, not when the network send ends. If the request fails, it is logged as a warning, the identity is still cleared, and the events stay queued.
 
 ### Domain Layer: Feature Flag Repository Interface
 
@@ -301,7 +304,7 @@ abstract class PosthogSdk {
   Future<void> setup(PostHogConfig config);
   Future<void> capture({required String eventName, Map<String, Object>? properties});
   Future<void> identify({required String userId, Map<String, Object>? userProperties});
-  // reset(), setUserProperties(), group() delegate the same way — omitted for brevity
+  // reset(), flush(), setUserProperties(), group() delegate the same way — omitted for brevity
 }
 ```
 
@@ -875,7 +878,7 @@ blocTest<AddCostEstimationBloc, AddCostEstimationState>(
 5. Track intent events only when needed for UX funnels; use outcome events for KPI reporting
 
 ### Performance
-1. PostHog SDK batches events automatically — do not call `flush()` manually
+1. PostHog SDK batches events automatically — do not call `flush()` manually; the only caller is `AnalyticsRepositoryImpl.reset()`, which asks the SDK to send the queue before the identity is cleared
 2. Use `await` on tracking calls but do not block critical user paths on analytics completion
 3. Cache feature flag values in BLoC state — never evaluate flags inside `build()`
 

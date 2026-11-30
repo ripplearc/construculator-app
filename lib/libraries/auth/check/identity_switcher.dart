@@ -9,6 +9,9 @@ import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.da
 /// The login already identified the arriving user before the sign-in check
 /// runs its take-over, so clearing the old identity also clears the new one.
 /// This identifies the signed-in user again after the clear.
+///
+/// Clearing the analytics identity first asks the SDK to send the events
+/// already queued, and they keep the previous user's id.
 class IdentitySwitcher {
   final SentryWrapper _sentryWrapper;
   final AnalyticsRepository _analyticsRepository;

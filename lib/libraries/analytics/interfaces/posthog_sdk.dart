@@ -30,6 +30,9 @@ abstract class PosthogSdk {
   /// Resets all cached identity; mirrors `Posthog().reset`.
   Future<void> reset();
 
+  /// Sends the queued events now; mirrors `Posthog().flush`.
+  Future<void> flush();
+
   /// Sets person properties without changing identity; mirrors
   /// `Posthog().setPersonProperties`.
   ///

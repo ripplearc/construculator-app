@@ -78,6 +78,12 @@ class FakeSentryWrapper implements SentryWrapper {
     this.userId = userId;
   }
 
+  /// Removes every recorded breadcrumb, as the real wrapper does on Sentry.
+  @override
+  Future<void> clearBreadcrumbs() async {
+    breadcrumbs.clear();
+  }
+
   /// Clears all recorded calls.
   void reset() {
     breadcrumbs.clear();
