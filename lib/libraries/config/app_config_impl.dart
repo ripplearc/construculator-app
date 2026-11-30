@@ -14,6 +14,7 @@ class AppConfigImpl implements Config {
   late String _appName;
   late String _baseAppName;
   late bool _debugFeaturesEnabled;
+  late int _keptDataDays;
 
   @override
   Future<void> initialize(Environment env) async {
@@ -35,6 +36,7 @@ class AppConfigImpl implements Config {
 
     _baseAppName = _envLoader.get('APP_NAME') ?? 'Construculator';
     _debugFeaturesEnabled = _environment != Environment.prod;
+    _keptDataDays = _readKeptDataDays();
 
     if (_environment == Environment.prod) {
       _appName = _baseAppName;
@@ -46,6 +48,20 @@ class AppConfigImpl implements Config {
         .emoji('🚀')
         .info('AppConfig initialized for ${getEnvironmentName(environment)}');
     _logger.emoji('📱').info('App Name: $_appName');
+  }
+
+  int _readKeptDataDays() {
+    final raw = _envLoader.get(keptDataDaysKey);
+    if (raw == null || raw.isEmpty) return defaultKeptDataDays;
+    final days = int.tryParse(raw, radix: 10);
+    if (days == null || days < 1 || days > maxKeptDataDays) {
+      _logger.warning(
+        '$keptDataDaysKey is not a whole number from 1 to $maxKeptDataDays, '
+        'using $defaultKeptDataDays',
+      );
+      return defaultKeptDataDays;
+    }
+    return days;
   }
 
   @override
@@ -80,4 +96,7 @@ class AppConfigImpl implements Config {
 
   @override
   bool get debugFeaturesEnabled => _debugFeaturesEnabled;
+
+  @override
+  int get keptDataDays => _keptDataDays;
 }
