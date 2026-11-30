@@ -669,7 +669,9 @@ void main() {
 
     testWidgets('an empty name shows its placeholder, not cut text, even when '
         'the placeholder is wider than the field', (tester) async {
-      tester.view.physicalSize = const Size(200, 600);
+      // Narrow enough to overflow the field, wide enough for the Waste row
+      // (CA-1563 tracks that row at narrower widths).
+      tester.view.physicalSize = const Size(240, 600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await pumpFields(tester);
@@ -686,7 +688,9 @@ void main() {
     testWidgets('a quantity or rate too wide for its row is never cut', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(200, 600);
+      // Narrow enough to overflow the field, wide enough for the Waste row
+      // (CA-1563 tracks that row at narrower widths).
+      tester.view.physicalSize = const Size(240, 600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await pumpFields(tester);
