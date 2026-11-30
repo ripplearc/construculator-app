@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- BLOCKED RETRY MUTATION TESTING -->
+    <files>
+        <file>lib/libraries/auth/check/blocked_retry.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="_logger\.(debug|info|warning|error)\s*\(" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="if \(blocked is! Blocked\) return Future&lt;void&gt;\.value\(\);(?=\s*return _queue)" id="retry.skip_not_blocked_guard">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(blocked is! Blocked\) return Future&lt;void&gt;\.value\(\);" id="retry.not_blocked_guard_inverted">
+            <mutation text="if (blocked is Blocked) return Future&lt;void&gt;.value();"/>
+        </regex>
+        <regex pattern="if \(_state\.value is! Blocked\) return;(?=\s*final flag)" id="retry.skip_item_guard">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(_state\.value is! Blocked\) return;(?=\s*final flag)" id="retry.item_guard_inverted">
+            <mutation text="if (_state.value is Blocked) return;"/>
+        </regex>
+        <regex pattern="final flag = await _readFlag\(run\);" id="retry.skip_read_flag">
+            <mutation text="final PendingDelete? flag = null;"/>
+        </regex>
+        <regex pattern="await _recovery\.run\(run, isFirstAttempt: false\);" id="retry.skip_recovery">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="isFirstAttempt: false" id="retry.recovery_first_attempt">
+            <mutation text="isFirstAttempt: true"/>
+        </regex>
+        <regex pattern="await _checkSession\(run, isFreshSignIn: _isArrival\(flag\)\);" id="retry.skip_check_session">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="isFreshSignIn: _isArrival\(flag\)\);" id="retry.fresh_always">
+            <mutation text="isFreshSignIn: true);"/>
+        </regex>
+        <regex pattern="isFreshSignIn: _isArrival\(flag\)\);" id="retry.fresh_never">
+            <mutation text="isFreshSignIn: false);"/>
+        </regex>
+        <regex pattern="isFreshSignIn: _isArrival\(flag\)\);" id="retry.fresh_negated">
+            <mutation text="isFreshSignIn: !_isArrival(flag));"/>
+        </regex>
+        <regex pattern="settle: _settle," id="retry.settle_skipped">
+            <mutation text="settle: (_) async {},"/>
+        </regex>
+        <regex pattern="if \(blocked is! Blocked\) return false;" id="retry.offer_skip_blocked_guard">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(blocked is! Blocked\) return false;" id="retry.offer_guard_inverted">
+            <mutation text="if (blocked is Blocked) return false;"/>
+        </regex>
+        <regex pattern="if \(blocked is! Blocked\) return false;" id="retry.offer_guard_returns_true">
+            <mutation text="if (blocked is! Blocked) return true;"/>
+        </regex>
+        <regex pattern="userId: blocked\.userId," id="retry.offer_wrong_user">
+            <mutation text="userId: null,"/>
+        </regex>
+        <regex pattern="flag: await _currentFlag\(\),(?=\s*\);)" id="retry.offer_ignores_flag">
+            <mutation text="flag: null,"/>
+        </regex>
+        <regex pattern="OwnerRecordFound\(:final record\) =&gt; record\.pendingDelete,(?=\s*_ =&gt; null,\s*\};\s*\} on Object)" id="retry.current_flag_drops_flag">
+            <mutation text="OwnerRecordFound() =&gt; null,"/>
+        </regex>
+        <regex pattern="return null;" id="retry.current_flag_failure_rethrown">
+            <mutation text="rethrow;"/>
+        </regex>
+        <regex pattern="OwnerRecordFound\(:final record\) =&gt; record\.pendingDelete,(?=\s*_ =&gt; null,\s*\};\s*bool _isArrival)" id="retry.read_flag_drops_flag">
+            <mutation text="OwnerRecordFound() =&gt; null,"/>
+        </regex>
+        <regex pattern="switch \(await run\.step\(_ownerRecords\.read\)\)" id="retry.read_flag_skip_step">
+            <mutation text="switch (await _ownerRecords.read())"/>
+        </regex>
+        <regex pattern="flag\?\.kind == PendingDeleteKind\.arrivalOfNewUser" id="retry.arrival_negated">
+            <mutation text="flag?.kind != PendingDeleteKind.arrivalOfNewUser"/>
+        </regex>
+        <regex pattern="flag\?\.kind == PendingDeleteKind\.arrivalOfNewUser" id="retry.arrival_other_kind">
+            <mutation text="flag?.kind == PendingDeleteKind.logoutOrNoOwnerRecord"/>
+        </regex>
+        <regex pattern="flag\?\.kind == PendingDeleteKind\.arrivalOfNewUser" id="retry.arrival_always">
+            <mutation text="true"/>
+        </regex>
+        <regex pattern="if \(userId == null\) return;" id="retry.check_session_skip_null_guard">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(userId == null\) return;" id="retry.check_session_guard_inverted">
+            <mutation text="if (userId != null) return;"/>
+        </regex>
+        <regex pattern="final userId = _wrapper\.currentSession\?\.user\.id;(?=\s*if \(userId == null\) return;)" id="retry.check_session_no_user">
+            <mutation text="final String? userId = null;"/>
+        </regex>
+        <regex pattern="await _signInCheck\.run\(run, userId: userId, isFreshSignIn: isFreshSignIn\);" id="retry.check_session_skip_run">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="isFreshSignIn: isFreshSignIn\);" id="retry.check_session_fresh_flipped">
+            <mutation text="isFreshSignIn: !isFreshSignIn);"/>
+        </regex>
+        <regex pattern="if \(_state\.value is! Blocked\) return;(?=\s*final userId)" id="retry.settle_skip_guard">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(_state\.value is! Blocked\) return;(?=\s*final userId)" id="retry.settle_guard_inverted">
+            <mutation text="if (_state.value is Blocked) return;"/>
+        </regex>
+        <regex pattern="final userId = _wrapper\.currentSession\?\.user\.id;(?=\s*final isDone)" id="retry.settle_wrong_user">
+            <mutation text="final String? userId = null;"/>
+        </regex>
+        <regex pattern="outcome == QueueOutcome\.completed" id="retry.done_outcome_negated">
+            <mutation text="outcome != QueueOutcome.completed"/>
+        </regex>
+        <regex pattern="outcome == QueueOutcome\.completed &amp;&amp;" id="retry.done_ignores_outcome">
+            <mutation text="true &amp;&amp;"/>
+        </regex>
+        <regex pattern="userId == null \|\| _signInCheck" id="retry.done_user_check_negated">
+            <mutation text="userId != null || _signInCheck"/>
+        </regex>
+        <regex pattern="\|\| _signInCheck\.activeModuleUserId == userId" id="retry.done_user_check_and">
+            <mutation text="&amp;&amp; _signInCheck.activeModuleUserId == userId"/>
+        </regex>
+        <regex pattern="_signInCheck\.activeModuleUserId == userId\)" id="retry.done_module_user_negated">
+            <mutation text="_signInCheck.activeModuleUserId != userId)"/>
+        </regex>
+        <regex pattern="\|\| _signInCheck\.activeModuleUserId == userId\)" id="retry.done_ignores_module">
+            <mutation text="|| true)"/>
+        </regex>
+        <regex pattern="if \(!isDone\) \{" id="retry.not_done_inverted">
+            <mutation text="if (isDone) {"/>
+        </regex>
+        <regex pattern="await _attempts\.recordHungRun\(\);" id="retry.skip_hung_record">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="outcome == QueueOutcome\.timedOut" id="retry.hung_check_negated">
+            <mutation text="outcome != QueueOutcome.timedOut"/>
+        </regex>
+        <regex pattern="outcome == QueueOutcome\.timedOut\)" id="retry.hung_check_always">
+            <mutation text="true)"/>
+        </regex>
+        <regex pattern="outcome == QueueOutcome\.timedOut" id="retry.hung_check_failed_outcome">
+            <mutation text="outcome == QueueOutcome.failed"/>
+        </regex>
+        <regex pattern="(if \(outcome == QueueOutcome\.timedOut\) await _attempts\.recordHungRun\(\);)\s*(await _attempts\.recordFailure\(.*?\);)" dotAll="true" id="retry.record_after_hung_swapped">
+            <mutation text="$2&#10;$1"/>
+        </regex>
+        <regex pattern="if \(await _attempts\.hasHungRuns\(\)\) return true;" id="retry.offer_skips_hung_check">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(await _attempts\.hasHungRuns\(\)\) return true;" id="retry.offer_hung_negated">
+            <mutation text="if (!await _attempts.hasHungRuns()) return true;"/>
+        </regex>
+        <regex pattern="if \(await _attempts\.hasHungRuns\(\)\) return true;" id="retry.offer_hung_returns_false">
+            <mutation text="if (await _attempts.hasHungRuns()) return false;"/>
+        </regex>
+        <regex pattern="await _attempts\.recordFailure\(.*?\);" dotAll="true" id="retry.skip_record_failure">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="userId: userId,(?=\s*flag: await _currentFlag)" id="retry.record_wrong_user">
+            <mutation text="userId: null,"/>
+        </regex>
+        <regex pattern="flag: await _currentFlag\(\),(?=\s*\);)" id="retry.record_ignores_flag">
+            <mutation text="flag: null,"/>
+        </regex>
+        <regex pattern="Blocked\(userId\)" id="retry.blocked_loses_user">
+            <mutation text="Blocked(null)"/>
+        </regex>
+        <regex pattern="isNewestEvent: true\);" id="retry.blocked_settle_not_newest">
+            <mutation text="isNewestEvent: false);"/>
+        </regex>
+        <regex pattern="_state\.settle\(result: Blocked\(userId\), isNewestEvent: true\);" id="retry.skip_blocked_settle">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="isNewestEvent: true\);\s*return;\s*\}" id="retry.blocked_falls_through">
+            <mutation text="isNewestEvent: true);&#10;    }"/>
+        </regex>
+        <regex pattern="await _attempts\.forgetHungRuns\(\);" id="retry.skip_forget_hung">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="result: userId == null\s*\? const FinishedNobodySignedIn\(\)\s*: FinishedFor\(userId\)," id="retry.finished_always_nobody">
+            <mutation text="result: const FinishedNobodySignedIn(),"/>
+        </regex>
+        <regex pattern="FinishedFor\(userId\)" id="retry.finished_wrong_user">
+            <mutation text="FinishedFor('other-user')"/>
+        </regex>
+        <regex pattern="const FinishedNobodySignedIn\(\)\s*:" id="retry.finished_nobody_becomes_blocked">
+            <mutation text="Blocked(null) :"/>
+        </regex>
+        <regex pattern="isNewestEvent: true,\s*\);" id="retry.finished_settle_not_newest">
+            <mutation text="isNewestEvent: false,&#10;    );"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="blocked_retry" expected-return="0">flutter test test/libraries/auth/units/check/blocked_retry_test.dart</command>
+        <command group="blocked_retry" expected-return="0">flutter test test/libraries/auth/units/check/blocked_recovery_impl_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

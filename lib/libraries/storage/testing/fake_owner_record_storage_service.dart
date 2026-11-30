@@ -1,4 +1,6 @@
 // coverage:ignore-file
+import 'dart:async';
+
 import 'package:construculator/libraries/storage/interfaces/owner_record_storage_service.dart';
 import 'package:construculator/libraries/storage/models/owner_record.dart';
 
@@ -15,6 +17,9 @@ class FakeOwnerRecordStorageService implements OwnerRecordStorageService {
 
   /// When true, [remove] throws.
   bool shouldThrowOnRemove = false;
+
+  /// When set, every [read] waits for it before it returns.
+  Completer<void>? readGate;
 
   /// Called at the end of every [read], so a test can change the world between
   /// two steps of the code under test.
@@ -41,6 +46,7 @@ class FakeOwnerRecordStorageService implements OwnerRecordStorageService {
     shouldReadUnknown = false;
     shouldThrowOnWrite = false;
     shouldThrowOnRemove = false;
+    readGate = null;
     writes.clear();
     afterRead = null;
     afterWrite = null;
@@ -48,6 +54,7 @@ class FakeOwnerRecordStorageService implements OwnerRecordStorageService {
 
   @override
   Future<OwnerRecordRead> read() async {
+    await readGate?.future;
     final result = shouldReadUnknown ? const OwnerRecordUnknown() : _current;
     afterRead?.call();
     return result;
