@@ -13,6 +13,42 @@
     </exclude>
 
     <rules>
+        <regex pattern="_clockAtStart \?\?= _keptDataLimit\.recordStartAndCheckClock\(\);" dotAll="true" id="limit.clock_read_every_attempt">
+            <mutation text="_keptDataLimit.recordStartAndCheckClock();"/>
+        </regex>
+        <regex pattern="await _enforceKeptDataLimit\(run, record, saved, clockAtStart\);" dotAll="true" id="limit.enforce_skipped">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="saved is! SavedSessionAbsent \|\| signOutDate == null" dotAll="true" id="limit.session_guard_inverted">
+            <mutation text="saved is SavedSessionAbsent || signOutDate == null"/>
+        </regex>
+        <regex pattern="saved is! SavedSessionAbsent \|\| signOutDate == null" dotAll="true" id="limit.session_guard_removed">
+            <mutation text="signOutDate == null"/>
+        </regex>
+        <regex pattern="saved is! SavedSessionAbsent \|\| signOutDate == null" dotAll="true" id="limit.date_guard_inverted">
+            <mutation text="saved is! SavedSessionAbsent || signOutDate != null"/>
+        </regex>
+        <regex pattern="if \(clamped != signOutDate\) \{" dotAll="true" id="limit.clamp_branch_inverted">
+            <mutation text="if (clamped == signOutDate) {"/>
+        </regex>
+        <regex pattern="OwnerRecord\(userId: record\.userId, signOutDate: clamped\)" dotAll="true" id="limit.clamp_not_saved">
+            <mutation text="OwnerRecord(userId: record.userId, signOutDate: signOutDate)"/>
+        </regex>
+        <regex pattern="!_keptDataLimit\.isExpired\(signOutDate, clockAtStart\) \|\|" dotAll="true" id="limit.expired_inverted">
+            <mutation text="_keptDataLimit.isExpired(signOutDate, clockAtStart) ||"/>
+        </regex>
+        <regex pattern="!_keptDataLimit\.isExpired\(signOutDate, clockAtStart\) \|\|" dotAll="true" id="limit.expired_ignored">
+            <mutation text="false ||"/>
+        </regex>
+        <regex pattern="\|\|\s*_wrapper\.currentSession != null\) \{" dotAll="true" id="limit.session_recheck_removed">
+            <mutation text=") {"/>
+        </regex>
+        <regex pattern="_wrapper\.currentSession != null\) \{\s*return;\s*\}\s*await run\.step\(_deleteService\.deleteLocalData\);" dotAll="true" id="limit.session_recheck_inverted">
+            <mutation text="_wrapper.currentSession == null) { return; } await run.step(_deleteService.deleteLocalData);"/>
+        </regex>
+        <regex pattern="return;\s*\}\s*await run\.step\(_deleteService\.deleteLocalData\);\s*\}\s*Future&lt;void&gt; _signOutThenDelete" dotAll="true" id="limit.delete_skipped">
+            <mutation text="return; } } Future&lt;void&gt; _signOutThenDelete"/>
+        </regex>
         <regex pattern="if \(record == null\) return;" dotAll="true" id="record.none.guard_inverted">
             <mutation text="if (record != null) return;"/>
         </regex>

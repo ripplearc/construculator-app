@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:construculator/libraries/auth/check/kept_data_limit_service.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
 import 'package:construculator/libraries/auth/check/sign_out_intent.dart';
@@ -13,7 +14,9 @@ import 'package:construculator/libraries/powersync/testing/fake_powersync_manage
 import 'package:construculator/libraries/powersync/testing/fake_synced_data_service.dart';
 import 'package:construculator/libraries/session/testing/fake_session_service.dart';
 import 'package:construculator/libraries/storage/local_data_delete_service.dart';
+import 'package:construculator/libraries/storage/models/device_setting.dart';
 import 'package:construculator/libraries/storage/models/owner_record.dart';
+import 'package:construculator/libraries/storage/testing/fake_device_space_storage_service.dart';
 import 'package:construculator/libraries/storage/testing/fake_owner_record_storage_service.dart';
 import 'package:construculator/libraries/storage/testing/fake_storage_service.dart';
 import 'package:construculator/libraries/supabase/data/saved_session_read.dart';
@@ -31,12 +34,14 @@ String _savedSessionOf(String userId) => json.encode({
 
 void main() {
   late FakeOwnerRecordStorageService ownerRecords;
+  late FakeDeviceSpaceStorageService deviceSpace;
   late FakeSyncedDataService syncedData;
   late FakeSupabaseWrapper wrapper;
   late FakeClockImpl clock;
   late AuthEventQueue queue;
   late StartUpRecovery recovery;
   late PendingSignOutIntent signOutIntent;
+  late SignOutHandler signOutHandler;
 
   Future<void> runRecovery({bool isFirstAttempt = true}) async {
     Object? error;
@@ -76,6 +81,7 @@ void main() {
 
   setUp(() {
     ownerRecords = FakeOwnerRecordStorageService();
+    deviceSpace = FakeDeviceSpaceStorageService();
     syncedData = FakeSyncedDataService();
     clock = FakeClockImpl(DateTime.utc(2026, 11, 25, 9));
     wrapper = FakeSupabaseWrapper(clock: clock);
@@ -94,7 +100,7 @@ void main() {
       registrations: const [],
     );
     // ignore: no_direct_instantiation, reason: the handler runs on fakes with the real delete routine
-    final signOutHandler = SignOutHandler(
+    signOutHandler = SignOutHandler(
       // ignore: no_direct_instantiation, reason: the real check stops syncing for the handler
       signInCheck: SignInCheck(
         ownerRecords: ownerRecords,
@@ -120,6 +126,12 @@ void main() {
       signOutIntent: signOutIntent,
       wrapper: wrapper,
       clock: clock,
+      // ignore: no_direct_instantiation, reason: the kept-data limit runs on the fake device space
+      keptDataLimit: KeptDataLimitService(
+        deviceSpace: deviceSpace,
+        clock: clock,
+        days: 30,
+      ),
       removalPollInterval: const Duration(milliseconds: 1),
     );
   });
@@ -620,6 +632,341 @@ void main() {
         await expectLater(runRemoval(), throwsException);
 
         expect(ownerRecords.writes, isEmpty);
+      });
+    });
+
+    group('with the kept-data limit', () {
+      const days = 30;
+      final now = DateTime.utc(2026, 11, 25, 9);
+      final dayBefore = now.subtract(const Duration(days: 1));
+
+      void seedLastOpened(DateTime value) => deviceSpace.saveSetting<String>(
+        DeviceSetting.lastOpenedDate,
+        value.toIso8601String(),
+      );
+
+      void seedSignedOutAt(DateTime signOutDate) => ownerRecords.seed(
+        OwnerRecord(userId: 'user-a', signOutDate: signOutDate),
+      );
+
+      DateTime? savedLastOpened() {
+        final saved = deviceSpace.valueOf(DeviceSetting.lastOpenedDate);
+        return saved is String ? DateTime.parse(saved) : null;
+      }
+
+      setUp(() {
+        seedLastOpened(dayBefore);
+        wrapper.setCurrentUser(null);
+      });
+
+      test('deletes kept data one second after the limit', () async {
+        seedSignedOutAt(now.subtract(const Duration(days: days, seconds: 1)));
+
+        await runRecovery();
+
+        expect(syncedData.deleteCallCount, 1);
+        expect(ownerRecords.record, isNull);
+      });
+
+      test('keeps kept data one second before the limit', () async {
+        final signedOut = now.subtract(const Duration(days: days, seconds: -1));
+        seedSignedOutAt(signedOut);
+
+        await runRecovery();
+
+        expect(syncedData.deleteCallCount, 0);
+        expect(
+          ownerRecords.record,
+          OwnerRecord(userId: 'user-a', signOutDate: signedOut),
+        );
+      });
+
+      test('keeps kept data exactly at the limit', () async {
+        seedSignedOutAt(now.subtract(const Duration(days: days)));
+
+        await runRecovery();
+
+        expect(syncedData.deleteCallCount, 0);
+      });
+
+      test('never deletes while a session is saved', () async {
+        seedSignedOutAt(now.subtract(const Duration(days: 400)));
+        wrapper.seedSavedSession(_savedSessionOf('user-a'));
+
+        await runRecovery();
+
+        expect(syncedData.deleteCallCount, 0);
+        expect(ownerRecords.record!.userId, 'user-a');
+      });
+
+      test('does not delete while a session is current', () async {
+        seedSignedOutAt(now.subtract(const Duration(days: 400)));
+        wrapper.setCurrentUser(FakeUser(id: 'user-a', createdAt: '2026-01-01'));
+
+        await runRecovery();
+
+        expect(syncedData.deleteCallCount, 0);
+        expect(ownerRecords.record!.userId, 'user-a');
+      });
+
+      test('finishes an expiry delete that failed at the next run', () async {
+        seedSignedOutAt(now.subtract(const Duration(days: 400)));
+        syncedData.shouldThrowOnDelete = true;
+
+        await expectLater(runRecovery(), throwsException);
+        syncedData.shouldThrowOnDelete = false;
+        await runRecovery(isFirstAttempt: false);
+
+        expect(syncedData.deleteCallCount, 2);
+        expect(ownerRecords.record, isNull);
+      });
+
+      test('never deletes while a saved value is not a session', () async {
+        seedSignedOutAt(now.subtract(const Duration(days: 400)));
+        wrapper.seedSavedSession('{broken');
+
+        await runRecovery();
+
+        expect(syncedData.deleteCallCount, 0);
+      });
+
+      test('does not delete when no sign-out date is saved', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+
+        await runRecovery();
+
+        expect(syncedData.deleteCallCount, 0);
+        expect(
+          ownerRecords.record,
+          OwnerRecord(userId: 'user-a', signOutDate: now),
+        );
+      });
+
+      test('does not delete when the clock was set backward', () async {
+        seedLastOpened(now.add(const Duration(days: 1)));
+        seedSignedOutAt(now.subtract(const Duration(days: 400)));
+
+        await runRecovery();
+
+        expect(syncedData.deleteCallCount, 0);
+        expect(savedLastOpened(), now);
+      });
+
+      test('deletes at the next start after a backward step', () async {
+        seedLastOpened(now.add(const Duration(days: 1)));
+        seedSignedOutAt(now.subtract(const Duration(days: 400)));
+        await runRecovery();
+        // ignore: no_direct_instantiation, reason: a second app run builds a new recovery
+        final nextRun = StartUpRecovery(
+          ownerRecords: ownerRecords,
+          // ignore: no_direct_instantiation, reason: the real delete routine runs on fakes
+          deleteService: LocalDataDeleteService(
+            ownerRecords: ownerRecords,
+            database: FakePowerSyncDatabaseWrapper(),
+            syncedData: syncedData,
+            userSpace: FakeStorageService(),
+            registrations: const [],
+          ),
+          signOutHandler: signOutHandler,
+          signOutIntent: signOutIntent,
+          wrapper: wrapper,
+          clock: clock,
+          // ignore: no_direct_instantiation, reason: the kept-data limit runs on the fake device space
+          keptDataLimit: KeptDataLimitService(
+            deviceSpace: deviceSpace,
+            clock: clock,
+            days: days,
+          ),
+          removalPollInterval: const Duration(milliseconds: 1),
+        );
+        clock.advance(const Duration(days: 1));
+
+        await queue.enqueue(
+          eventNumber: queue.numberNextEvent(),
+          item: (run) => nextRun.run(run),
+          settle: (outcome) async {},
+        );
+
+        expect(syncedData.deleteCallCount, 1);
+      });
+
+      test(
+        'lowers a sign-out date after now to now and keeps the data',
+        () async {
+          seedSignedOutAt(now.add(const Duration(days: 3)));
+
+          await runRecovery();
+
+          expect(syncedData.deleteCallCount, 0);
+          expect(
+            ownerRecords.record,
+            OwnerRecord(userId: 'user-a', signOutDate: now),
+          );
+        },
+      );
+
+      test(
+        'keeps a sign-out date after now when the clock was set backward',
+        () async {
+          final signedOut = now.add(const Duration(days: 3));
+          seedLastOpened(now.add(const Duration(days: 1)));
+          seedSignedOutAt(signedOut);
+
+          await runRecovery();
+
+          expect(ownerRecords.writes, isEmpty);
+          expect(ownerRecords.record!.signOutDate, signedOut);
+          expect(savedLastOpened(), now);
+        },
+      );
+
+      test(
+        'keeps a sign-out date saved after the start of the run, on a retry',
+        () async {
+          await runRecovery();
+          clock.advance(const Duration(hours: 2));
+          final signedOut = now.add(const Duration(hours: 1));
+          seedSignedOutAt(signedOut);
+
+          await runRecovery(isFirstAttempt: false);
+
+          expect(ownerRecords.writes, isEmpty);
+          expect(ownerRecords.record!.signOutDate, signedOut);
+        },
+      );
+
+      test('keeps a sign-out date that is not after now', () async {
+        final signedOut = now.subtract(const Duration(days: 3));
+        seedSignedOutAt(signedOut);
+
+        await runRecovery();
+
+        expect(ownerRecords.writes, isEmpty);
+        expect(ownerRecords.record!.signOutDate, signedOut);
+      });
+
+      test(
+        'does not delete after a jump of more than twice the limit',
+        () async {
+          seedLastOpened(
+            now.subtract(const Duration(days: days * 2, seconds: 1)),
+          );
+          seedSignedOutAt(now.subtract(const Duration(days: 400)));
+
+          await runRecovery();
+
+          expect(syncedData.deleteCallCount, 0);
+          expect(savedLastOpened(), now);
+        },
+      );
+
+      test('deletes after a jump of exactly twice the limit', () async {
+        seedLastOpened(now.subtract(const Duration(days: days * 2)));
+        seedSignedOutAt(now.subtract(const Duration(days: 400)));
+
+        await runRecovery();
+
+        expect(syncedData.deleteCallCount, 1);
+      });
+
+      test(
+        'a retry in the same run does not delete after such a jump',
+        () async {
+          seedLastOpened(
+            now.subtract(const Duration(days: days * 2, seconds: 1)),
+          );
+          seedSignedOutAt(now.subtract(const Duration(days: 400)));
+          await runRecovery();
+
+          await runRecovery(isFirstAttempt: false);
+
+          expect(syncedData.deleteCallCount, 0);
+        },
+      );
+
+      test('does not delete at the first start and saves its time', () async {
+        deviceSpace.reset();
+        seedSignedOutAt(now.subtract(const Duration(days: 400)));
+
+        await runRecovery();
+
+        expect(syncedData.deleteCallCount, 0);
+        expect(savedLastOpened(), now);
+      });
+
+      test('saves the time of the start even with no owner record', () async {
+        await runRecovery();
+
+        expect(savedLastOpened(), now);
+      });
+
+      test('does not delete and does not fail when the clock cannot be '
+          'checked', () async {
+        seedSignedOutAt(now.subtract(const Duration(days: 400)));
+        deviceSpace.shouldThrowOnRead = true;
+
+        await runRecovery();
+
+        expect(syncedData.deleteCallCount, 0);
+      });
+
+      test('finishes without deleting when the device space does not answer '
+          'in time', () async {
+        seedSignedOutAt(now.subtract(const Duration(days: 400)));
+        deviceSpace.holdReadsUntil = Completer<void>().future;
+        // ignore: no_direct_instantiation, reason: the class under test is built from its fakes
+        final impatient = StartUpRecovery(
+          ownerRecords: ownerRecords,
+          // ignore: no_direct_instantiation, reason: the real delete routine runs on fakes
+          deleteService: LocalDataDeleteService(
+            ownerRecords: ownerRecords,
+            database: FakePowerSyncDatabaseWrapper(),
+            syncedData: syncedData,
+            userSpace: FakeStorageService(),
+            registrations: const [],
+          ),
+          signOutHandler: signOutHandler,
+          signOutIntent: signOutIntent,
+          wrapper: wrapper,
+          clock: clock,
+          // ignore: no_direct_instantiation, reason: a short timeout is built from the same fakes
+          keptDataLimit: KeptDataLimitService(
+            deviceSpace: deviceSpace,
+            clock: clock,
+            days: days,
+            storageTimeout: const Duration(milliseconds: 10),
+          ),
+          removalPollInterval: const Duration(milliseconds: 1),
+        );
+
+        await queue.enqueue(
+          eventNumber: queue.numberNextEvent(),
+          item: (run) => impatient.run(run),
+          settle: (outcome) async {},
+        );
+
+        expect(syncedData.deleteCallCount, 0);
+        expect(
+          ownerRecords.record!.signOutDate,
+          now.subtract(const Duration(days: 400)),
+        );
+      });
+
+      test('still finishes a pending delete after a jump of more than twice '
+          'the limit', () async {
+        seedLastOpened(
+          now.subtract(const Duration(days: days * 2, seconds: 1)),
+        );
+        ownerRecords.seed(
+          OwnerRecord(
+            userId: 'user-a',
+            pendingDelete: const PendingDelete.logoutOrNoOwnerRecord(),
+          ),
+        );
+
+        await runRecovery();
+
+        expect(syncedData.deleteCallCount, 1);
       });
     });
   });

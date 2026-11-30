@@ -1,3 +1,4 @@
+import 'package:construculator/libraries/auth/check/kept_data_limit_service.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
 import 'package:construculator/libraries/auth/check/sign_out_intent.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
@@ -48,12 +49,15 @@ class StartUpRecovery {
   final SignOutHandler _signOutHandler;
   final PendingSignOutIntent _signOutIntent;
   final Clock _clock;
+  final KeptDataLimitService _keptDataLimit;
   final Duration _removalPollInterval;
   final _logger = AppLogger().tag('StartUpRecovery');
   bool _didSignOut = false;
+  Future<StartClockReading>? _clockAtStart;
 
   /// Recovery that reads [wrapper] and finishes deletes with [deleteService].
-  /// [clock] gives the sign-out date it saves.
+  /// [clock] gives the sign-out date it saves, and [keptDataLimit] says when
+  /// kept data is too old to stay.
   ///
   /// After its own sign-out it asks [wrapper] at a fixed interval (50 ms by
   /// default) whether Supabase has removed the saved session yet.
@@ -64,6 +68,7 @@ class StartUpRecovery {
     required this._signOutHandler,
     required this._signOutIntent,
     required this._clock,
+    required this._keptDataLimit,
     this._removalPollInterval = const Duration(milliseconds: 50),
   });
 
@@ -81,15 +86,23 @@ class StartUpRecovery {
   /// that still ended the session: recovery logs a warning and finishes the
   /// delete, and rethrows any error while a session is still current.
   ///
+  /// It also checks the clock once per app run and saves the time of this
+  /// start. With no flag set and no saved value of any kind, a sign-out date
+  /// that lies after now is lowered to now when the clock can be trusted. Kept
+  /// data whose sign-out date is more than the limit old is deleted only when
+  /// the clock can be trusted at this start and no session is current.
+  ///
   /// Throws when the owner record or the saved session cannot be read, or when
   /// a step fails or times out; the flag then stays set for the next attempt.
   Future<void> run(QueueRun run, {bool isFirstAttempt = true}) async {
+    final clockAtStart = await run.step(_readClockOnce);
     final record = await _readOwnerRecord(run);
     if (record == null) return;
     final saved = await _readSavedSession(run);
     final pendingDelete = record.pendingDelete;
     if (pendingDelete == null) {
       await _saveMissingSignOutDate(run, record, saved);
+      await _enforceKeptDataLimit(run, record, saved, clockAtStart);
       return;
     }
     if (_isLogoutWithSavedSession(pendingDelete, saved)) {
@@ -169,6 +182,37 @@ class StartUpRecovery {
         OwnerRecord(userId: record.userId, signOutDate: _clock.now()),
       ),
     );
+  }
+
+  Future<StartClockReading> _readClockOnce() =>
+      _clockAtStart ??= _keptDataLimit.recordStartAndCheckClock();
+
+  Future<void> _enforceKeptDataLimit(
+    QueueRun run,
+    OwnerRecord record,
+    SavedSessionRead saved,
+    StartClockReading clockAtStart,
+  ) async {
+    final signOutDate = record.signOutDate;
+    if (saved is! SavedSessionAbsent || signOutDate == null) return;
+    final reading = StartClockReading(
+      now: _clock.now().toUtc(),
+      isTrusted: clockAtStart.isTrusted,
+    );
+    final clamped = _keptDataLimit.clampSignOutDate(signOutDate, reading);
+    if (clamped != signOutDate) {
+      await run.step(
+        () => _ownerRecords.write(
+          OwnerRecord(userId: record.userId, signOutDate: clamped),
+        ),
+      );
+      return;
+    }
+    if (!_keptDataLimit.isExpired(signOutDate, reading) ||
+        _wrapper.currentSession != null) {
+      return;
+    }
+    await run.step(_deleteService.deleteLocalData);
   }
 
   Future<void> _signOutThenDelete(
