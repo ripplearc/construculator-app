@@ -13,9 +13,9 @@ UI Components - Touch Feedback
 
 ## Description
 
-`InkWell`, `InkResponse` and `Ink` do not paint the splash themselves. They paint it on the nearest `Material` above them. Every widget between that `Material` and the `InkWell` is painted **on top of** the splash. When one of those widgets paints a color — a `Container(color:)`, a `DecoratedBox`, a `ColoredBox` — the splash is hidden under it. The tap still works, but there is no visual feedback, so the button looks dead to the user. (In a `Stack`, a sibling painted after the `InkWell` takes the tap too; see below.)
+`InkWell`, `InkResponse` and `Ink` do not paint the splash themselves. They paint it on the nearest `Material` above them. Every widget between that `Material` and the `InkWell` is painted **on top of** the splash. When one of those widgets paints a color — a `Container(color:)`, a `DecoratedBox`, a `ColoredBox` — the splash is hidden under it. The tap still works, but there is no visual feedback, so the button looks dead to the user. (In a `Stack`, a sibling painted after the `InkWell` takes the tap too, unless it is inside `IgnorePointer`; see below.)
 
-The same goes for a `Stack`. The `Material` paints the splash under **all** of its children, so an opaque sibling that covers the `InkWell` in a `Stack` hides the splash in any order: putting the bare `InkWell` last does not help. The fix is to wrap the `InkWell` in its own `Material(type: MaterialType.transparency)` **and put that `Material` last in the `Stack`**, or to use `Ink.image`. Once the `InkWell` has its own `Material`, the order matters: the `Stack` paints its children in order, so an opaque sibling after the new `Material` paints over its splash and also takes the tap, and `onTap` never runs.
+The same goes for a `Stack`. The `Material` paints the splash under **all** of its children, so an opaque sibling that covers the `InkWell` in a `Stack` hides the splash in any order: putting the bare `InkWell` last does not help. The fix is to wrap the `InkWell` in its own `Material(type: MaterialType.transparency)` **and put that `Material` last in the `Stack`**, or to use `Ink.image`. Once the `InkWell` has its own `Material`, the order matters: the `Stack` paints its children in order, so an opaque sibling after the new `Material` paints over its splash. It also takes the tap, so `onTap` never runs, unless the sibling is inside `IgnorePointer`: then the tap goes through, but the splash is still hidden, so it is still a Major.
 
 A sibling that covers the centre or most of the tap area counts as a full cover: the finger is usually there, so the splash is hidden where the user looks. Only a sibling that leaves the centre and most of the area open, such as a small badge or icon in a corner, hides just the splash under it, and the tap still shows.
 
@@ -40,8 +40,9 @@ Does the widget use Ink / InkWell / InkResponse?
       │  that covers it (any order)?                   → Wrap the InkWell in its own Material
       │                                                   and put it last in the Stack (fix A),
       │                                                   or Ink.image
-      ├─ Own Material is a Stack child, with an opaque
-      │  sibling after it that covers it?              → Move that Material last in the Stack
+      ├─ Own Material is a Stack child (or wrapped only
+      │  in Positioned, Semantics, Padding), with an
+      │  opaque sibling after it that covers it?       → Move that Material last in the Stack
       ├─ Reach a Material first?                       → OK
       ├─ Reach a colored widget first?                 → Add a Material between them (fix A)
       │                                                   or move the color onto Ink (fix B)
@@ -129,10 +130,14 @@ For each hit:
      or most of it), before or after the InkWell's branch, counts as a
      colored widget. A small Positioned badge or icon in a corner, which
      leaves the centre and most of the tap area open, does not.
-     When the first Material( reached is a direct child of a `Stack(`
-     (an entry of its children: list), read that Stack's children after
-     it. An opaque one that covers the area as above paints over the
-     splash and takes the tap, so it counts as a colored widget too.
+     When the first Material( reached is a child of a `Stack(` (an entry
+     of its children: list, or wrapped only in widgets that paint nothing,
+     such as Positioned, Positioned.fill, PositionedDirectional, Semantics
+     or Padding), read that Stack's children after that entry. An opaque
+     one that covers the area as above paints over the splash, so it
+     counts as a colored widget too. It also takes the tap, unless it is
+     inside `IgnorePointer`; inside `IgnorePointer` it still hides the
+     splash.
      Siblings before that Material( are fine.
      Skip the hit if the InkWell draws no ink on purpose (NoSplash +
      transparent overlay, see above).
@@ -163,8 +168,8 @@ Only ancestors in the **same widget's** `build`, and the helpers it calls, count
 |---|---|---|
 | `Container(color: x, child: InkWell(...))` | `Container(color: x, child: Material(type: MaterialType.transparency, child: InkWell(...)))` | Major |
 | `DecoratedBox(decoration: BoxDecoration(color: x, borderRadius: r), child: InkWell(...))` | `Material(color: x, borderRadius: r, child: InkWell(borderRadius: r, ...))` | Major |
-| `Stack(children: [Image(...), InkWell(...)])`, the `Image` filling the `Stack` (in any order) | Put the `InkWell` with its own `Material(type: MaterialType.transparency)` LAST in the `Stack`, after the full-size `Image` (or use `Ink.image`). If the `Image` comes after the `InkWell`, it also takes the tap | Major |
-| `Stack(children: [Material(type: MaterialType.transparency, child: InkWell(...)), Image(...)])`, the `Image` filling the `Stack` | Move the `Material` last: `Stack(children: [Image(...), Material(..., child: InkWell(...))])` | Major |
+| `Stack(children: [Image(...), InkWell(...)])`, the `Image` filling the `Stack` (in any order) | Put the `InkWell` with its own `Material(type: MaterialType.transparency)` LAST in the `Stack`, after the full-size `Image` (or use `Ink.image`). If the `Image` comes after the `InkWell`, it also takes the tap, unless it is inside `IgnorePointer` | Major |
+| `Stack(children: [Positioned.fill(child: Material(type: MaterialType.transparency, child: InkWell(...))), Positioned.fill(child: Image(...))])` | Move the `Material` entry last: `Stack(children: [Positioned.fill(child: Image(...)), Positioned.fill(child: Material(..., child: InkWell(...)))])` | Major |
 | `Stack(children: [InkWell(...), Positioned(top: 0, height: 70, left: 0, right: 0, child: ColoredBox(...))])`, a 100 dp tap area | Treat it as a full cover: wrap the `InkWell` in its own `Material` and put it last, or shrink the box to a corner | Major |
 | `Material(child: InkWell(child: Container(color: x, ...)))` (fill on the child) | Move the fill to `Ink(color: x)` above the `InkWell`, or onto the `Material` | Major |
 | `Stack(children: [InkWell(...), Positioned(top: 0, right: 0, child: badge)])` | Nothing to fix: the badge covers only its corner, so the splash shows | No finding |
