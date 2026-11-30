@@ -14,7 +14,9 @@ import 'package:construculator/libraries/powersync/testing/fake_powersync_databa
 import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
 import 'package:construculator/libraries/session/interfaces/session_service.dart';
 import 'package:construculator/libraries/session/testing/fake_session_service.dart';
+import 'package:construculator/libraries/storage/interfaces/device_space_storage_service.dart';
 import 'package:construculator/libraries/storage/interfaces/owner_record_storage_service.dart';
+import 'package:construculator/libraries/storage/testing/fake_device_space_storage_service.dart';
 import 'package:construculator/libraries/storage/testing/fake_owner_record_storage_service.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
@@ -43,6 +45,9 @@ class FakeAppBootstrapFactory {
   /// - [appLinksWrapper]: Provide a specific fake to open links on the app
   /// - [sessionService]: Provide a specific SessionService; defaults to
   ///   FakeSessionService, which adds no per-user objects
+  /// - [deviceSpaceStorage]: Provide a specific DeviceSpaceStorageService;
+  ///   defaults to FakeDeviceSpaceStorageService, so no test reads the platform
+  ///   preferences
   /// - [appVersion]: Provide a distinctive version to assert where it ends up
   ///
   /// When parameters are omitted, sensible test defaults are provided.
@@ -69,6 +74,7 @@ class FakeAppBootstrapFactory {
     FakeAppLinksWrapper? appLinksWrapper,
     SessionService? sessionService,
     OwnerRecordStorageService? ownerRecordStorage,
+    DeviceSpaceStorageService? deviceSpaceStorage,
     String appVersion = '1.0.0',
   }) {
     return AppBootstrap(
@@ -88,6 +94,7 @@ class FakeAppBootstrapFactory {
       appVersion: appVersion,
       sessionService: sessionService ?? FakeSessionService(),
       ownerRecordStorage: ownerRecordStorage ?? FakeOwnerRecordStorageService(),
+      deviceSpaceStorage: deviceSpaceStorage ?? FakeDeviceSpaceStorageService(),
     );
   }
 }
