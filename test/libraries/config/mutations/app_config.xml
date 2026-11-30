@@ -4,6 +4,27 @@
         <file>lib/libraries/config/app_config_impl.dart</file>
     </files>
     <rules>
+        <regex pattern="if \(raw == null \|\| raw\.isEmpty\) return defaultKeptDataDays;" id="kept_days.empty_inverted">
+            <mutation text="if (raw == null || raw.isNotEmpty) return defaultKeptDataDays;"/>
+        </regex>
+        <regex pattern="days == null \|\| days &lt; 1" id="kept_days.null_check_inverted">
+            <mutation text="days != null || days &lt; 1"/>
+        </regex>
+        <regex pattern="days &lt; 1" id="kept_days.lower_bound_inclusive">
+            <mutation text="days &lt;= 1"/>
+        </regex>
+        <regex pattern="days &gt; maxKeptDataDays" id="kept_days.upper_bound_inclusive">
+            <mutation text="days &gt;= maxKeptDataDays"/>
+        </regex>
+        <regex pattern="return defaultKeptDataDays;\s*\}\s*return days;" id="kept_days.invalid_returns_one">
+            <mutation text="return 1; } return days;"/>
+        </regex>
+        <regex pattern="int\.tryParse\(raw, radix: 10\)" id="kept_days.radix_removed">
+            <mutation text="int.tryParse(raw)"/>
+        </regex>
+        <regex pattern="return days;" id="kept_days.returns_default_always">
+            <mutation text="return defaultKeptDataDays;"/>
+        </regex>
         <regex pattern="baseAppName = _dotEnvLoader.get\('APP_NAME'\) \?\? 'Construculator';" id="app_config.defaultBaseAppName">
             <mutation text="baseAppName = _dotEnvLoader.get('APP_NAME') ?? 'MutatedApp';"/>
         </regex>

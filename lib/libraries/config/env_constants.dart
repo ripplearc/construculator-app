@@ -12,6 +12,20 @@ const String prodAlias = '';
 
 const String sentryDsnKey = 'SENTRY_DSN';
 
+/// Env key for how many days after a sign-out kept data may stay on the phone.
+///
+/// A missing, empty, non-numeric or out-of-range value means
+/// [defaultKeptDataDays].
+const String keptDataDaysKey = 'KEPT_DATA_DAYS';
+
+/// The kept-data limit used when [keptDataDaysKey] gives no usable value.
+const int defaultKeptDataDays = 30;
+
+/// The largest accepted [keptDataDaysKey] value, 10 years.
+///
+/// A larger value is treated as a typo and replaced by [defaultKeptDataDays].
+const int maxKeptDataDays = 3650;
+
 /// Single kill switch for PostHog (analytics and feature flags alike) —
 /// no separate `POSTHOG_ENABLED` flag exists.
 const String analyticsEnabledKey = 'ANALYTICS_ENABLED';

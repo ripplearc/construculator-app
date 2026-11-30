@@ -7,6 +7,14 @@ class FakeAppConfig implements Config {
   String _appName = 'Construculator';
   String _baseAppName = 'Construculator';
   bool _debugFeaturesEnabled = true;
+  int _keptDataDays = defaultKeptDataDays;
+
+  /// Sets how many days kept data may stay for the fake config.
+  ///
+  /// [days] is the kept-data limit to return from [keptDataDays].
+  void setKeptDataDays(int days) {
+    _keptDataDays = days;
+  }
 
   /// Sets the environment for the fake config.
   ///
@@ -74,4 +82,7 @@ class FakeAppConfig implements Config {
 
   @override
   bool get debugFeaturesEnabled => _debugFeaturesEnabled;
+
+  @override
+  int get keptDataDays => _keptDataDays;
 }

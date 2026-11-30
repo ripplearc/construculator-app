@@ -183,6 +183,7 @@ POSTHOG_DEBUG=true
 | `SUPABASE_ANON_KEY` | Supabase anonymous key | Copy the ` Publishable key` from `supabase start` output |
 | `DEBUG_MODE` | Enable debug logging | `true` for development, `false` for production |
 | `ANALYTICS_ENABLED` | Enable analytics (single kill switch, currently gates PostHog) | `true` for local development, `false` for qa/prod |
+| `KEPT_DATA_DAYS` | Days kept data may stay on the phone after a sign-out (optional) | Leave unset for 30. A missing, empty or invalid value, or one outside 1 to 3650, means 30 |
 | `SENTRY_DSN` | Sentry error tracking DSN | Leave empty for local dev |
 | `POSTHOG_API_KEY` | PostHog project API key (dev only for now) | Leave empty for local dev, or use your PostHog project key |
 | `POSTHOG_HOST` | PostHog ingestion host (dev only for now) | Leave empty for local dev, or use your PostHog instance URL |
