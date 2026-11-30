@@ -343,6 +343,8 @@ class MaterialCostFormBloc
           rateStatus: data.rateStatus,
           attachedBuyUnit: data.attachedPrice?.buyUnit,
           attachedMeasureUnit: data.attachedPrice?.measureUnit,
+          wastePercent: data.wastePercent,
+          note: data.note,
           updatedAt: _clock.now(),
         ),
       ),

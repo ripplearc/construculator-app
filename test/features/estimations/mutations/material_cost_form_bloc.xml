@@ -199,6 +199,12 @@
         <regex pattern="          attachedMeasureUnit: data\.attachedPrice\?\.measureUnit,\n" dotAll="true" id="material_form.unfinished.attached_measure_unit">
             <mutation text=""/>
         </regex>
+        <regex pattern="          wastePercent: data\.wastePercent,\n" dotAll="true" id="material_form.unfinished.waste">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="          note: data\.note,\n" dotAll="true" id="material_form.unfinished.note">
+            <mutation text=""/>
+        </regex>
         <regex pattern="waste &gt;= 0 &amp;&amp;" dotAll="false" id="bloc.waste.min_boundary">
             <mutation text="waste &gt; 0 &amp;&amp;"/>
         </regex>

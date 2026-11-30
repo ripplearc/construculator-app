@@ -2188,6 +2188,42 @@ void main() {
       );
 
       blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'keeps the typed waste',
+        build: () => bloc,
+        act: (b) => b
+          ..add(_started)
+          ..add(const MaterialWasteUpdated('15')),
+        verify: (_) async {
+          expect(
+            await unfinishedLines.read(),
+            isA<UnfinishedCostLine>().having(
+              (l) => l.wastePercent,
+              'wastePercent',
+              15,
+            ),
+          );
+        },
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'keeps the typed note',
+        build: () => bloc,
+        act: (b) => b
+          ..add(_started)
+          ..add(const MaterialNoteUpdated('Bedroom walls only')),
+        verify: (_) async {
+          expect(
+            await unfinishedLines.read(),
+            isA<UnfinishedCostLine>().having(
+              (l) => l.note,
+              'note',
+              'Bedroom walls only',
+            ),
+          );
+        },
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
         'keeps a half-typed line with only a name',
         build: () => bloc,
         act: (b) => b
