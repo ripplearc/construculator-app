@@ -27,6 +27,10 @@ cp "${SCRIPT_DIR}/build_ios_when_needed.sh" "${WORK_DIR}/scripts/build_ios_when_
 cat >"${WORK_DIR}/scripts/start_ios_build_and_wait.sh" <<'EOF2'
 #!/bin/bash
 echo "$1 app=$CODEMAGIC_APP_ID" >"$(dirname "$0")/started"
+if [ -n "${FAKE_WAIT_HANG:-}" ]; then
+  trap 'echo cancelled >"$(dirname "$0")/cancelled"' EXIT
+  for _ in $(seq 100); do sleep 0.1; done
+fi
 exit "${FAKE_WAIT_EXIT:-0}"
 EOF2
 TARGET="${WORK_DIR}/scripts/build_ios_when_needed.sh"
@@ -101,6 +105,23 @@ assert_true "a skip needs no branch" exit_code_is 0
 OUTPUT="$("$TARGET" feature/x 2>&1)"
 EXIT_CODE=$?
 assert_true "rejects a call without the decision file argument" exit_code_is 2
+
+# A SIGTERM sent to the wrapper alone must reach the script that cancels the Mac build.
+rm -f "$STARTED" "${WORK_DIR}/scripts/cancelled"
+printf 'run: x\n' >"${WORK_DIR}/decision.txt"
+FAKE_WAIT_HANG=1 "$TARGET" feature/x "${WORK_DIR}/decision.txt" >/dev/null 2>&1 &
+WRAPPER_PID=$!
+for _ in $(seq 50); do
+  [ -e "$STARTED" ] && break
+  sleep 0.1
+done
+sleep 0.2
+kill -TERM "$WRAPPER_PID" 2>/dev/null
+wait "$WRAPPER_PID" 2>/dev/null
+sleep 0.3
+OUTPUT=""
+cancel_was_sent() { [ -e "${WORK_DIR}/scripts/cancelled" ]; }
+assert_true "cancels the Mac build when only the wrapper gets SIGTERM" cancel_was_sent
 
 if [ "$FAILURES" -gt 0 ]; then
   echo "❌ ${FAILURES} case(s) failed"

@@ -31,4 +31,4 @@ case "$DECISION" in
 esac
 
 export CODEMAGIC_APP_ID="${CODEMAGIC_APP_ID:-${CM_PROJECT_ID:-}}"
-bash "$SCRIPT_DIR/start_ios_build_and_wait.sh" "$BRANCH"
+exec bash "$SCRIPT_DIR/start_ios_build_and_wait.sh" "$BRANCH"
