@@ -15,6 +15,9 @@ class FakeDeviceSpaceStorageService implements DeviceSpaceStorageService {
   /// When true, [saveSetting] throws.
   bool shouldThrowOnWrite = false;
 
+  /// When set, [getSetting] waits for it to complete before it answers.
+  Future<void>? holdReadsUntil;
+
   /// The value saved for [setting], or null when nothing is saved.
   Object? valueOf(DeviceSetting setting) => _settings[setting];
 
@@ -23,10 +26,12 @@ class FakeDeviceSpaceStorageService implements DeviceSpaceStorageService {
     _settings.clear();
     shouldThrowOnRead = false;
     shouldThrowOnWrite = false;
+    holdReadsUntil = null;
   }
 
   @override
   Future<T?> getSetting<T>(DeviceSetting setting) async {
+    await holdReadsUntil;
     if (shouldThrowOnRead) throw Exception('read failed');
     final value = _settings[setting];
     return value is T ? value : null;

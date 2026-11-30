@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- KEPT-DATA LIMIT CLOCK RULES MUTATION TESTING (decides when data is deleted: critical path) -->
+
+    <files>
+        <file>lib/libraries/auth/check/kept_data_limit_service.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="^\s*///.*$" dotAll="false"/>
+        <regex pattern="^\s*//.*$" dotAll="false"/>
+        <regex pattern="^import\s" dotAll="false"/>
+    </exclude>
+
+    <commands>
+        <command group="kept_data_limit_service" expected-return="0">flutter test test/libraries/auth/units/check/kept_data_limit_service_test.dart</command>
+    </commands>
+
+    <rules>
+        <regex pattern="lastOpened != null &amp;&amp;" dotAll="true" id="trust.unknown_last_start_trusted">
+            <mutation text="lastOpened == null &amp;&amp;"/>
+        </regex>
+        <regex pattern="!now\.isBefore\(lastOpened\)" dotAll="true" id="trust.backward_step_trusted">
+            <mutation text="now.isBefore(lastOpened)"/>
+        </regex>
+        <regex pattern="!now\.isBefore\(lastOpened\)" dotAll="true" id="trust.backward_check_flipped_to_after">
+            <mutation text="!now.isAfter(lastOpened)"/>
+        </regex>
+        <regex pattern="now\.difference\(lastOpened\) &lt;= _limit \* 2" dotAll="true" id="trust.jump_bound_exclusive">
+            <mutation text="now.difference(lastOpened) &lt; _limit * 2"/>
+        </regex>
+        <regex pattern="now\.difference\(lastOpened\) &lt;= _limit \* 2" dotAll="true" id="trust.jump_bound_three_times">
+            <mutation text="now.difference(lastOpened) &lt;= _limit * 3"/>
+        </regex>
+        <regex pattern="now\.difference\(lastOpened\) &lt;= _limit \* 2" dotAll="true" id="trust.jump_bound_once">
+            <mutation text="now.difference(lastOpened) &lt;= _limit"/>
+        </regex>
+        <regex pattern="now\.difference\(lastOpened\) &lt;= _limit \* 2" dotAll="true" id="trust.jump_ignored">
+            <mutation text="true"/>
+        </regex>
+        <regex pattern="_clock\.now\(\)\.toUtc\(\)" dotAll="true" id="now.local_time_kept">
+            <mutation text="_clock.now()"/>
+        </regex>
+        <regex pattern="await _deviceSpace\.saveSetting&lt;String&gt;\(\s*DeviceSetting\.lastOpenedDate,\s*now\.toIso8601String\(\),\s*\);" dotAll="true" id="last_opened.save_skipped">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="saved == null \? null :" dotAll="true" id="last_opened.null_check_inverted">
+            <mutation text="saved != null ? null :"/>
+        </regex>
+        <regex pattern="reading\.isTrusted &amp;&amp; reading\.now\.difference\(signOutDate\) &gt; _limit" dotAll="true" id="expired.trust_ignored">
+            <mutation text="reading.now.difference(signOutDate) &gt; _limit"/>
+        </regex>
+        <regex pattern="reading\.isTrusted &amp;&amp; reading\.now\.difference\(signOutDate\) &gt; _limit" dotAll="true" id="expired.trust_negated">
+            <mutation text="!reading.isTrusted &amp;&amp; reading.now.difference(signOutDate) &gt; _limit"/>
+        </regex>
+        <regex pattern="reading\.now\.difference\(signOutDate\) &gt; _limit" dotAll="true" id="expired.limit_inclusive">
+            <mutation text="reading.now.difference(signOutDate) &gt;= _limit"/>
+        </regex>
+        <regex pattern="reading\.now\.difference\(signOutDate\) &gt; _limit" dotAll="true" id="expired.limit_doubled">
+            <mutation text="reading.now.difference(signOutDate) &gt; _limit * 2"/>
+        </regex>
+        <regex pattern="reading\.now\.difference\(signOutDate\) &gt; _limit" dotAll="true" id="expired.difference_reversed">
+            <mutation text="signOutDate.difference(reading.now) &gt; _limit"/>
+        </regex>
+        <regex pattern="reading\.isTrusted &amp;&amp; signOutDate\.isAfter\(reading\.now\)" dotAll="true" id="clamp.after_became_before">
+            <mutation text="reading.isTrusted &amp;&amp; signOutDate.isBefore(reading.now)"/>
+        </regex>
+        <regex pattern="reading\.isTrusted &amp;&amp; signOutDate\.isAfter\(reading\.now\)" dotAll="true" id="clamp.never_clamps">
+            <mutation text="false"/>
+        </regex>
+        <regex pattern="reading\.isTrusted &amp;&amp; signOutDate\.isAfter\(reading\.now\)" dotAll="true" id="clamp.trust_ignored">
+            <mutation text="signOutDate.isAfter(reading.now)"/>
+        </regex>
+        <regex pattern="\? reading\.now\s+: signOutDate" dotAll="true" id="clamp.branches_swapped">
+            <mutation text="? signOutDate : reading.now"/>
+        </regex>
+        <regex pattern="return StartClockReading\(now: now, isTrusted: false\);" dotAll="true" id="failure.reading_trusted">
+            <mutation text="return StartClockReading(now: now, isTrusted: true);"/>
+        </regex>
+        <regex pattern="\.timeout\(_storageTimeout\)" dotAll="true" id="storage.timeout_removed">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_limit = Duration\(days: days\)" dotAll="true" id="limit.days_changed_to_hours">
+            <mutation text="_limit = Duration(hours: days)"/>
+        </regex>
+    </rules>
+</mutations>
