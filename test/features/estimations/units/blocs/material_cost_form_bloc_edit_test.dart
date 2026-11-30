@@ -393,6 +393,14 @@ void main() {
     );
 
     blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+      'never calls a stored 10% waste a suggestion',
+      setUp: seedRichLine,
+      build: () => bloc,
+      act: open,
+      verify: (bloc) => expect(bloc.state.data.isWasteSuggested, isFalse),
+    );
+
+    blocTest<MaterialCostFormBloc, MaterialCostFormState>(
       'opens a stored line with no waste with the waste empty',
       setUp: seedLine,
       build: () => bloc,
