@@ -26,7 +26,7 @@ import '../../../utils/screenshot/font_loader.dart';
 import '../../../utils/start_test_session.dart';
 
 void main() {
-  const size = Size(390.0, 300.0);
+  const size = Size(390.0, 400.0);
   const openWasteSize = Size(390.0, 480.0);
   TestWidgetsFlutterBinding.ensureInitialized();
 
