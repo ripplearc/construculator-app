@@ -418,6 +418,39 @@ void main() {
       expect(find.textContaining('80'), findsNothing);
     });
 
+    testWidgets('a paste past 80 keeps the caret where the paste ended and the '
+        'word being composed', (tester) async {
+      await pumpFields(tester);
+      await tester.tap(nameField);
+      await tester.pumpAndSettle();
+      tester.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: 'a' * 70,
+          selection: const TextSelection.collapsed(offset: 10),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      tester.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: '${'a' * 10}${'b' * 20}${'a' * 60}',
+          selection: const TextSelection.collapsed(offset: 30),
+          composing: const TextRange(start: 10, end: 30),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final value = tester
+          .widget<TextField>(
+            find.descendant(of: nameField, matching: find.byType(TextField)),
+          )
+          .controller!
+          .value;
+      expect(value.text.length, 80);
+      expect(value.selection, const TextSelection.collapsed(offset: 30));
+      expect(value.composing, const TextRange(start: 10, end: 30));
+    });
+
     group('on a saved name longer than 80', () {
       final longName = ('Type-X fire-rated gypsum board ' * 4).substring(
         0,
