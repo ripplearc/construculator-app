@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:construculator/libraries/storage/models/device_setting.dart';
 import 'package:construculator/libraries/storage/testing/fake_device_space_storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,6 +64,58 @@ void main() {
       expect(await fake.getSetting<int>(DeviceSetting.hungRunCount), isNull);
       await fake.saveSetting<int>(DeviceSetting.hungRunCount, 2);
       expect(fake.valueOf(DeviceSetting.hungRunCount), 2);
+    });
+
+    test('removeSetting fails when told to, and keeps the value', () async {
+      await fake.saveSetting(DeviceSetting.hungRunCount, 1);
+      fake.shouldThrowOnRemove = true;
+
+      await expectLater(
+        fake.removeSetting(DeviceSetting.hungRunCount),
+        throwsStateError,
+      );
+      expect(fake.valueOf(DeviceSetting.hungRunCount), 1);
+    });
+
+    test('reset also clears the remove failure switch', () async {
+      fake.shouldThrowOnRemove = true;
+
+      fake.reset();
+
+      await fake.removeSetting(DeviceSetting.hungRunCount);
+    });
+
+    test('a save waits for its gate', () async {
+      fake.saveGate = Completer<void>();
+
+      final saving = fake.saveSetting(DeviceSetting.hungRunCount, 1);
+      expect(fake.valueOf(DeviceSetting.hungRunCount), isNull);
+      fake.saveGate!.complete();
+      await saving;
+
+      expect(fake.valueOf(DeviceSetting.hungRunCount), 1);
+    });
+
+    test('a removal waits for its gate', () async {
+      await fake.saveSetting(DeviceSetting.hungRunCount, 1);
+      fake.removeGate = Completer<void>();
+
+      final removing = fake.removeSetting(DeviceSetting.hungRunCount);
+      expect(fake.valueOf(DeviceSetting.hungRunCount), 1);
+      fake.removeGate!.complete();
+      await removing;
+
+      expect(fake.valueOf(DeviceSetting.hungRunCount), isNull);
+    });
+
+    test('reset forgets both gates', () async {
+      fake.saveGate = Completer<void>();
+      fake.removeGate = Completer<void>();
+
+      fake.reset();
+
+      expect(fake.saveGate, isNull);
+      expect(fake.removeGate, isNull);
     });
   });
 }

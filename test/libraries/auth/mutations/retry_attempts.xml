@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- RETRY ATTEMPTS MUTATION TESTING -->
+    <files>
+        <file>lib/libraries/auth/check/retry_attempts.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="_logger\.(debug|info|warning|error)\s*\(" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="_failuresBeforeErase = 2;" id="attempts.threshold_three">
+            <mutation text="_failuresBeforeErase = 3;"/>
+        </regex>
+        <regex pattern="_failuresBeforeErase = 2;" id="attempts.threshold_one">
+            <mutation text="_failuresBeforeErase = 1;"/>
+        </regex>
+        <regex pattern="failures &gt;= _failuresBeforeErase\) return true;" id="attempts.boundary_greater">
+            <mutation text="failures &gt; _failuresBeforeErase) return true;"/>
+        </regex>
+        <regex pattern="failures &gt;= _failuresBeforeErase\) return true;" id="attempts.boundary_less">
+            <mutation text="failures &lt; _failuresBeforeErase) return true;"/>
+        </regex>
+        <regex pattern="if \(failures &gt;= _failuresBeforeErase\) return true;" id="attempts.skip_failure_check">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="failures &gt;= _failuresBeforeErase\) return true;" id="attempts.failure_check_returns_false">
+            <mutation text="failures &gt;= _failuresBeforeErase) return false;"/>
+        </regex>
+        <regex pattern="_failedRetries\[\(userId, flag\)\] \?\? 0" id="attempts.read_wrong_flag">
+            <mutation text="_failedRetries[(userId, null)] ?? 0"/>
+        </regex>
+        <regex pattern="_failedRetries\[\(userId, flag\)\] \?\? 0" id="attempts.read_ignores_user">
+            <mutation text="_failedRetries[(null, flag)] ?? 0"/>
+        </regex>
+        <!-- EQUIVALENT: a missing count of 1 instead of 0 stays below _failuresBeforeErase = 2, so the answer never changes (it would matter only for a threshold of 1, which attempts.threshold_one covers) -->
+        <regex pattern="_failedRetries\[\(userId, flag\)\] \?\? 0" id="attempts.read_default_one">
+            <mutation text="_failedRetries[(userId, flag)] ?? 1"/>
+        </regex>
+        <regex pattern="final key = \(userId, flag\);" id="attempts.write_ignores_flag">
+            <mutation text="final key = (userId, null);"/>
+        </regex>
+        <regex pattern="final key = \(userId, flag\);" id="attempts.write_ignores_user">
+            <mutation text="final key = (null, flag);"/>
+        </regex>
+        <regex pattern="\(_failedRetries\[key\] \?\? 0\) \+ 1" id="attempts.count_minus">
+            <mutation text="(_failedRetries[key] ?? 0) - 1"/>
+        </regex>
+        <regex pattern="\(_failedRetries\[key\] \?\? 0\) \+ 1" id="attempts.count_plus_two">
+            <mutation text="(_failedRetries[key] ?? 0) + 2"/>
+        </regex>
+        <regex pattern="\(_failedRetries\[key\] \?\? 0\) \+ 1" id="attempts.count_default_one">
+            <mutation text="(_failedRetries[key] ?? 1) + 1"/>
+        </regex>
+        <regex pattern="final hungRuns = await _hungRunCount\(\);" id="attempts.hung_run_skip_read">
+            <mutation text="final hungRuns = 0;"/>
+        </regex>
+        <regex pattern="await _deviceSpace\.saveSetting\(DeviceSetting\.hungRunCount, hungRuns \+ 1\);" id="attempts.hung_run_skip_save">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="hungRuns \+ 1\);" id="attempts.hung_run_minus">
+            <mutation text="hungRuns - 1);"/>
+        </regex>
+        <regex pattern="hungRuns \+ 1\);" id="attempts.hung_run_plus_two">
+            <mutation text="hungRuns + 2);"/>
+        </regex>
+        <regex pattern="hungRuns \+ 1\);" id="attempts.hung_run_no_increment">
+            <mutation text="hungRuns);"/>
+        </regex>
+        <regex pattern="\} catch \(error, stackTrace\) \{(?=\s*_logger\.warning\(\s*'Could not save)" id="attempts.hung_run_save_swallows_nothing">
+            <mutation text="} on ArgumentError catch (error, stackTrace) {"/>
+        </regex>
+        <regex pattern="await _deviceSpace\.removeSetting\(DeviceSetting\.hungRunCount\);" id="attempts.skip_forget">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="\} catch \(error, stackTrace\) \{(?=\s*_logger\.warning\(\s*'Could not remove)" id="attempts.forget_swallows_nothing">
+            <mutation text="} on ArgumentError catch (error, stackTrace) {"/>
+        </regex>
+        <regex pattern="return hasHungRuns\(\);" id="attempts.offer_ignores_hung_runs">
+            <mutation text="return false;"/>
+        </regex>
+        <regex pattern="return hasHungRuns\(\);" id="attempts.offer_always">
+            <mutation text="return true;"/>
+        </regex>
+        <regex pattern="return await _hungRunCount\(\) &gt; 0;" id="attempts.hung_boundary_ge">
+            <mutation text="return await _hungRunCount() &gt;= 0;"/>
+        </regex>
+        <regex pattern="return await _hungRunCount\(\) &gt; 0;" id="attempts.hung_boundary_gt_one">
+            <mutation text="return await _hungRunCount() &gt; 1;"/>
+        </regex>
+        <regex pattern="return await _hungRunCount\(\) &gt; 0;" id="attempts.hung_always_true">
+            <mutation text="return true;"/>
+        </regex>
+        <regex pattern="return await _hungRunCount\(\) &gt; 0;" id="attempts.hung_always_false">
+            <mutation text="return false;"/>
+        </regex>
+        <regex pattern="return false;" id="attempts.read_failure_offers_erase">
+            <mutation text="return true;"/>
+        </regex>
+        <regex pattern="\} catch \(error, stackTrace\) \{(?=\s*_logger\.warning\(\s*'Could not read)" id="attempts.read_failure_not_caught">
+            <mutation text="} on ArgumentError catch (error, stackTrace) {"/>
+        </regex>
+        <regex pattern="getSetting&lt;int&gt;\(DeviceSetting\.hungRunCount\) \?\? 0;" id="attempts.missing_count_is_one">
+            <mutation text="getSetting&lt;int&gt;(DeviceSetting.hungRunCount) ?? 1;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="retry_attempts" expected-return="0">flutter test test/libraries/auth/units/check/retry_attempts_test.dart</command>
+    </commands>
+
+    <threshold failure="70">
+        <rating over="70" name="A"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
