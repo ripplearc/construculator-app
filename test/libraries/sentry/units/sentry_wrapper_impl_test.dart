@@ -372,5 +372,25 @@ void main() {
         expect(scope.user, isNull);
       });
     });
+
+    group('clearBreadcrumbs', () {
+      test('removes every breadcrumb from the scope', () async {
+        await initializeWithDsn();
+        final scope = Scope(SentryFlutterOptions());
+        await scope.addBreadcrumb(Breadcrumb(message: 'first'));
+        await scope.addBreadcrumb(Breadcrumb(message: 'second'));
+
+        await sentryWrapper.clearBreadcrumbs();
+
+        await fakeSentrySdk.configureScopeCallbacks.single(scope);
+        expect(scope.breadcrumbs, isEmpty);
+      });
+
+      test('is a no-op before initialization', () async {
+        await sentryWrapper.clearBreadcrumbs();
+
+        expect(fakeSentrySdk.configureScopeCallbacks, isEmpty);
+      });
+    });
   });
 }

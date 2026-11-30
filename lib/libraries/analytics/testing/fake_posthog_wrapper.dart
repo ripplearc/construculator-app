@@ -21,6 +21,13 @@ class FakePosthogWrapper implements PosthogWrapper {
   /// Number of times [reset] was called.
   int resetCallCount = 0;
 
+  /// Number of times [flush] was called.
+  int flushCallCount = 0;
+
+  /// Names of the [flush] and [reset] calls in the order they happened, so a
+  /// test can assert the queued events were sent before the identity went.
+  final List<String> flushAndResetSequence = [];
+
   /// Recorded calls to [setPersonProperties].
   final List<Map<String, dynamic>?> setPersonPropertiesCalls = [];
 
@@ -58,6 +65,10 @@ class FakePosthogWrapper implements PosthogWrapper {
   /// [getFeatureFlagVariant], and [getFeatureFlagPayload] throw this
   /// instead of recording the call.
   Object? errorToThrow;
+
+  /// If set, only [flush] throws this, so a test can fail the send while
+  /// every other call keeps working.
+  Object? flushErrorToThrow;
 
   @override
   Future<void> initialize({
@@ -101,6 +112,15 @@ class FakePosthogWrapper implements PosthogWrapper {
     final error = errorToThrow;
     if (error != null) throw error;
     resetCallCount++;
+    flushAndResetSequence.add('reset');
+  }
+
+  @override
+  Future<void> flush() async {
+    final error = flushErrorToThrow ?? errorToThrow;
+    if (error != null) throw error;
+    flushCallCount++;
+    flushAndResetSequence.add('flush');
   }
 
   @override
@@ -168,6 +188,8 @@ class FakePosthogWrapper implements PosthogWrapper {
     capturedEvents.clear();
     identifyCalls.clear();
     resetCallCount = 0;
+    flushCallCount = 0;
+    flushAndResetSequence.clear();
     setPersonPropertiesCalls.clear();
     groupCalls.clear();
     isFeatureEnabledCalls.clear();
@@ -178,6 +200,7 @@ class FakePosthogWrapper implements PosthogWrapper {
     getFeatureFlagPayloadCalls.clear();
     payloadOverrides.clear();
     errorToThrow = null;
+    flushErrorToThrow = null;
   }
 }
 
