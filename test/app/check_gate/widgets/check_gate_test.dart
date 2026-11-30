@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:construculator/app/check_gate/check_gate.dart';
 import 'package:construculator/app/check_gate/check_gate_bloc.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
@@ -137,18 +139,6 @@ void main() {
       );
     });
 
-    testWidgets('keeps the loading screen while blocked', (tester) async {
-      await tester.pumpWidget(buildGate());
-
-      checkState.emit(const Blocked('user-a'));
-      await tester.pump();
-
-      expect(
-        find.byKey(const Key('check_gate_loading_screen')),
-        findsOneWidget,
-      );
-    });
-
     group('when a restart is required', () {
       setUp(() => checkState.emit(const RestartRequired()));
 
@@ -188,6 +178,207 @@ void main() {
         );
 
         expect(taps, 0);
+      });
+    });
+
+    group('when the check is blocked', () {
+      setUp(() => checkState.emit(const Blocked('user-a')));
+
+      AppLocalizations l10n(WidgetTester tester) => AppLocalizations.of(
+        tester.element(find.byKey(const Key('check_gate_retry_screen'))),
+      )!;
+
+      testWidgets('shows the retry screen with Retry and Sign out', (
+        tester,
+      ) async {
+        await tester.pumpWidget(buildGate());
+        await tester.pump();
+
+        expect(
+          find.byKey(const Key('check_gate_retry_screen')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('retry_button')), findsOneWidget);
+        expect(find.byKey(const Key('sign_out_button')), findsOneWidget);
+        expect(
+          find.byKey(const Key('check_gate_loading_screen')),
+          findsNothing,
+        );
+      });
+
+      testWidgets('offers no Erase before recovery says so', (tester) async {
+        await tester.pumpWidget(buildGate());
+        await tester.pump();
+
+        expect(find.byKey(const Key('erase_button')), findsNothing);
+      });
+
+      testWidgets('offers Erase once recovery says so', (tester) async {
+        recovery.offersErase = true;
+        await tester.pumpWidget(buildGate());
+        await tester.pump();
+
+        expect(find.byKey(const Key('erase_button')), findsOneWidget);
+      });
+
+      testWidgets('Retry asks recovery to retry', (tester) async {
+        await tester.pumpWidget(buildGate());
+        await tester.pump();
+
+        await tester.tap(find.byKey(const Key('retry_button')));
+        await tester.pump();
+
+        expect(recovery.retryCallCount, 1);
+      });
+
+      testWidgets('Sign out asks recovery to sign out', (tester) async {
+        await tester.pumpWidget(buildGate());
+        await tester.pump();
+
+        await tester.tap(find.byKey(const Key('sign_out_button')));
+        await tester.pump();
+
+        expect(recovery.signOutCallCount, 1);
+      });
+
+      testWidgets('shows a busy screen with no buttons while Retry runs', (
+        tester,
+      ) async {
+        recovery.retryGate = Completer<void>();
+        await tester.pumpWidget(buildGate());
+        await tester.pump();
+
+        await tester.tap(find.byKey(const Key('retry_button')));
+        await tester.pump();
+
+        expect(find.text(l10n(tester).retryScreenBusyTitle), findsOneWidget);
+        expect(find.byKey(const Key('retry_button')), findsNothing);
+        expect(find.byKey(const Key('sign_out_button')), findsNothing);
+        recovery.retryGate!.complete();
+        await tester.pump();
+      });
+
+      testWidgets('shows the buttons again when a retry failed', (
+        tester,
+      ) async {
+        await tester.pumpWidget(buildGate());
+        await tester.pump();
+
+        await tester.tap(find.byKey(const Key('retry_button')));
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.byKey(const Key('retry_button')), findsOneWidget);
+      });
+
+      testWidgets('shows an error when Sign out failed', (tester) async {
+        recovery.signOutSucceeds = false;
+        await tester.pumpWidget(buildGate());
+        await tester.pump();
+
+        await tester.tap(find.byKey(const Key('sign_out_button')));
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text(l10n(tester).retryScreenSignOutError), findsOneWidget);
+        expect(find.byKey(const Key('retry_button')), findsOneWidget);
+      });
+
+      testWidgets('Erase asks for a confirmation that names the unsent edits', (
+        tester,
+      ) async {
+        recovery.offersErase = true;
+        await tester.pumpWidget(buildGate());
+        await tester.pump();
+
+        await tester.tap(find.byKey(const Key('erase_button')));
+        await tester.pump();
+
+        expect(find.text(l10n(tester).eraseConfirmTitle), findsOneWidget);
+        expect(find.text(l10n(tester).eraseConfirmBody), findsOneWidget);
+        expect(recovery.eraseCallCount, 0);
+      });
+
+      testWidgets('confirming the erase asks recovery to erase and shows the '
+          'busy screen', (tester) async {
+        recovery.offersErase = true;
+        recovery.eraseGate = Completer<void>();
+        await tester.pumpWidget(buildGate());
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('erase_button')));
+        await tester.pump();
+
+        await tester.tap(find.byKey(const Key('erase_confirm_button')));
+        await tester.pump();
+
+        expect(recovery.eraseCallCount, 1);
+        expect(find.text(l10n(tester).retryScreenBusyTitle), findsOneWidget);
+        expect(find.byKey(const Key('retry_button')), findsNothing);
+        recovery.eraseGate!.complete();
+        await tester.pump();
+      });
+
+      testWidgets(
+        'closes the erase confirmation when Erase is no longer offered',
+        (tester) async {
+          recovery.offersErase = true;
+          await tester.pumpWidget(buildGate());
+          await tester.pump();
+          await tester.tap(find.byKey(const Key('erase_button')));
+          await tester.pump();
+          expect(find.byKey(const Key('erase_confirm_button')), findsOneWidget);
+
+          recovery.offersErase = false;
+          checkState.emit(const Blocked('user-b'));
+          await tester.pump();
+          await tester.pump();
+
+          expect(find.byKey(const Key('erase_confirm_button')), findsNothing);
+          expect(find.byKey(const Key('retry_button')), findsOneWidget);
+        },
+      );
+
+      testWidgets('cancelling the confirmation erases nothing and goes back', (
+        tester,
+      ) async {
+        recovery.offersErase = true;
+        await tester.pumpWidget(buildGate());
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('erase_button')));
+        await tester.pump();
+
+        await tester.tap(find.byKey(const Key('erase_cancel_button')));
+        await tester.pump();
+
+        expect(recovery.eraseCallCount, 0);
+        expect(find.byKey(const Key('retry_button')), findsOneWidget);
+      });
+
+      testWidgets('takes the taps meant for the covered screen', (
+        tester,
+      ) async {
+        await tester.pumpWidget(buildGate());
+        await tester.pump();
+
+        await tester.tap(
+          find.byKey(const Key('app_screen')),
+          warnIfMissed: false,
+        );
+
+        expect(taps, 0);
+      });
+
+      testWidgets('hides the retry screen once the check finished', (
+        tester,
+      ) async {
+        await tester.pumpWidget(buildGate());
+        await tester.pump();
+
+        checkState.emit(const FinishedFor('user-a'));
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.byKey(const Key('check_gate_retry_screen')), findsNothing);
       });
     });
   });

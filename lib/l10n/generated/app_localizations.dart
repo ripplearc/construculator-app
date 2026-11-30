@@ -4973,6 +4973,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close Construculator completely, then open it again to continue.'**
   String get restartRequiredBody;
+
+  /// Title of the screen shown when a delete or the sign-in check failed or timed out
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get retryScreenTitle;
+
+  /// Body of the retry screen
+  ///
+  /// In en, this message translates to:
+  /// **'Construculator could not finish setting up the data on this phone. Try again, or sign out.'**
+  String get retryScreenBody;
+
+  /// Button that runs the failed check again
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retryScreenRetryButton;
+
+  /// Button on the retry screen that signs the user out
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get retryScreenSignOutButton;
+
+  /// Button on the retry screen, shown after two failed retries or a hung run, that starts the erase
+  ///
+  /// In en, this message translates to:
+  /// **'Erase all data on this phone'**
+  String get retryScreenEraseButton;
+
+  /// Error shown on the retry screen when Sign out failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign out. Try again.'**
+  String get retryScreenSignOutError;
+
+  /// Title shown on the retry screen while Retry, Sign out or Erase runs
+  ///
+  /// In en, this message translates to:
+  /// **'Working on it'**
+  String get retryScreenBusyTitle;
+
+  /// Title of the confirmation before everything on the phone is erased
+  ///
+  /// In en, this message translates to:
+  /// **'Erase all data on this phone?'**
+  String get eraseConfirmTitle;
+
+  /// Body of the erase confirmation. Names what is lost, including unsent edits
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes the data Construculator keeps on this phone, including changes that have not been sent yet. They cannot be recovered. The app then needs to restart.'**
+  String get eraseConfirmBody;
+
+  /// Button that confirms the erase
+  ///
+  /// In en, this message translates to:
+  /// **'Erase everything'**
+  String get eraseConfirmButton;
+
+  /// Button that closes the erase confirmation without erasing
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get eraseCancelButton;
 }
 
 class _AppLocalizationsDelegate
