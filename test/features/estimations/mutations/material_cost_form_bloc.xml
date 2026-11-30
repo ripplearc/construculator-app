@@ -252,6 +252,26 @@
         <regex pattern="note: item\.description," dotAll="false" id="bloc.edit_opened.note">
             <mutation text="note: null,"/>
         </regex>
+        <regex pattern="wastePercent: d\.isWasteSuggested \? null : d\.wastePercent," dotAll="false" id="bloc.lookup.empties_suggested_waste">
+            <mutation text="wastePercent: d.wastePercent,"/>
+            <mutation text="wastePercent: null,"/>
+        </regex>
+        <regex pattern="recalledRateId: entry\.id,\n        wastePercent: null," dotAll="true" id="bloc.recall.no_waste">
+            <mutation text="recalledRateId: entry.id,"/>
+        </regex>
+        <regex pattern="this\.wastePercent = newMaterialWastePercent," dotAll="false" id="state.waste.new_material_default">
+            <mutation text="this.wastePercent,"/>
+        </regex>
+        <regex pattern="newMaterialWastePercent = 10;" dotAll="false" id="state.waste.new_material_constant">
+            <mutation text="newMaterialWastePercent = 15;"/>
+        </regex>
+        <regex pattern="!isEditingExistingLine &amp;&amp;\n      recalledRateId == null &amp;&amp;" dotAll="true" id="state.waste.suggested_conditions">
+            <mutation text="recalledRateId == null &amp;&amp;"/>
+            <mutation text="!isEditingExistingLine &amp;&amp;"/>
+        </regex>
+        <regex pattern="wastePercent == newMaterialWastePercent;" dotAll="false" id="state.waste.suggested_value">
+            <mutation text="wastePercent != null;"/>
+        </regex>
     </rules>
 
     <commands>

@@ -68,6 +68,7 @@ class MaterialCostFormBloc
           unit: e.entry.unit ?? d.unit,
           rateStatus: RateStatus.ownRateConfirmed,
           recalledRateId: e.entry.id,
+          wastePercent: d.isWasteSuggested ? null : d.wastePercent,
           isFromSampleFile: false,
           typedSearchName: null,
         ),

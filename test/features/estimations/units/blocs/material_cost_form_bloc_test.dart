@@ -1239,6 +1239,25 @@ void main() {
           ..add(const MaterialCostFormSubmitted(estimateId: 'estimate-1')),
         verify: (_) => expect(yourRates.updatedRowIds, ['paint-rate']),
       );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'empties the suggested 10% waste, since a saved rate carries no waste',
+        build: () => bloc,
+        act: (b) => b.add(MaterialRateLookedUp(savedRate)),
+        verify: (b) {
+          expect(_dataOf(b.state).wastePercent, isNull);
+          expect(_dataOf(b.state).isWasteSuggested, isFalse);
+        },
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'keeps a waste the user typed',
+        build: () => bloc,
+        act: (b) => b
+          ..add(const MaterialWasteUpdated('15'))
+          ..add(MaterialRateLookedUp(savedRate)),
+        verify: (b) => expect(_dataOf(b.state).wastePercent, 15),
+      );
     });
 
     group('sample rate picked on Look up a rate', () {
@@ -1258,6 +1277,16 @@ void main() {
           expect(data.rate, 52);
           expect(data.unit, Unit.liters);
           expect(data.rateStatus, RateStatus.sampleRateUnverified);
+        },
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'keeps the suggested 10% waste of a new material',
+        build: () => bloc,
+        act: (b) => b.add(picked),
+        verify: (b) {
+          expect(_dataOf(b.state).wastePercent, 10);
+          expect(_dataOf(b.state).isWasteSuggested, isTrue);
         },
       );
 

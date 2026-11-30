@@ -1449,6 +1449,24 @@ void main() {
       });
     }
 
+    testWidgets('a picked saved rate empties the suggested waste: a dash, an '
+        'empty field and the no-suggestion hint', (tester) async {
+      await pumpFields(tester);
+      await tester.enterText(nameField, 'interior paint');
+
+      await pickFromLookup(tester);
+      final wasteSummary = find.text('Waste —', findRichText: true);
+
+      expect(wasteSummary, findsOneWidget);
+      await tester.tap(wasteSummary);
+      await tester.pumpAndSettle();
+      expect(textOf(tester, find.byKey(const Key('material_waste_field'))), '');
+      expect(
+        find.text('No suggested waste for this material — add your own'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('a picked saved rate has no tag and no offer to save it', (
       tester,
     ) async {

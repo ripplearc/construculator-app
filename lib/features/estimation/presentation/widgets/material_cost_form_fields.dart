@@ -297,11 +297,15 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
     return BlocConsumer<MaterialCostFormBloc, MaterialCostFormState>(
       // An attached price fills or clears the rate without the user typing.
       // A second price can share the first one's units, so its rate is
-      // watched too.
+      // watched too. A looked-up saved rate can empty the waste the same way.
       listenWhen: (previous, current) =>
           previous.data.attachedPrice != current.data.attachedPrice ||
-          previous.data.rate != current.data.rate,
-      listener: (context, state) => _showAttachedRate(state.data),
+          previous.data.rate != current.data.rate ||
+          previous.data.wastePercent != current.data.wastePercent,
+      listener: (context, state) {
+        _showAttachedRate(state.data);
+        _showEmptiedWaste(state.data);
+      },
       buildWhen: (previous, current) =>
           previous.data.unit != current.data.unit ||
           previous.data.rateStatus != current.data.rateStatus ||
@@ -559,6 +563,11 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
     final rate = data.rate;
     if (double.tryParse(_rateController.text) == rate) return;
     _rateController.text = rate?.toStringAsFixed(2) ?? '';
+  }
+
+  void _showEmptiedWaste(MaterialCostFormData data) {
+    if (data.wastePercent != null || _wasteFocus.hasFocus) return;
+    _wasteController.text = '';
   }
 
   MaterialCostFormBloc get _bloc => context.read<MaterialCostFormBloc>();

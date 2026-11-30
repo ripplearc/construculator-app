@@ -152,8 +152,9 @@ class MaterialCostFormData extends Equatable {
 
   /// Extra material allowed for waste, from 0 to [maxWastePercent], or null
   /// while the field is empty. It opens at [newMaterialWastePercent], or
-  /// empty for a saved rate, which carries no waste. Empty adds nothing, the
-  /// same as 0, but is kept apart so it can show as a dash.
+  /// empty for a saved rate, which carries no waste. A saved rate looked up
+  /// later empties it too while it is still the suggestion. Empty adds
+  /// nothing, the same as 0, but is kept apart so it can show as a dash.
   final double? wastePercent;
 
   /// The note saved as the line's description, or null when there is none.
