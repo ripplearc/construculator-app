@@ -36,7 +36,9 @@ final _nameLengthFormatter = TextInputFormatter.withFunction((
   // an edit may shorten it, but must never cut it to 80.
   if (newLength <= _maxNameLength || newLength <= oldLength) return newValue;
   if (oldLength >= _maxNameLength) return oldValue;
-  return LengthLimitingTextInputFormatter.truncate(newValue, _maxNameLength);
+  return LengthLimitingTextInputFormatter(
+    _maxNameLength,
+  ).formatEditUpdate(oldValue, newValue);
 });
 
 const int _maxWholeDigits = 9;
