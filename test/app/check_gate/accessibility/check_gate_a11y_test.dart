@@ -1,11 +1,13 @@
 import 'package:construculator/app/check_gate/check_gate.dart';
 import 'package:construculator/app/check_gate/check_gate_bloc.dart';
+import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/auth/check/check_state.dart';
 import 'package:construculator/libraries/auth/check/testing/fake_check_finished_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../utils/a11y/a11y_guidelines.dart';
 import '../../../utils/screenshot/font_loader.dart';
 
 void main() {
@@ -19,6 +21,8 @@ void main() {
       CheckGateBloc(checkFinishedState: checkState);
 
   Widget buildGate(ThemeData theme) => MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     theme: theme,
     home: BlocProvider<CheckGateBloc>(
       create: (_) => buildBloc()..add(const CheckGateStarted()),
@@ -72,6 +76,35 @@ void main() {
       expect(
         find.byKey(const Key('check_gate_loading_screen')),
         findsOneWidget,
+      );
+    });
+
+    testWidgets('the restart screen reads its title and body and meets the '
+        'contrast guideline in both themes', (tester) async {
+      await setupA11yTest(tester);
+      checkState.emit(const RestartRequired());
+      late AppLocalizations l10n;
+
+      await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+        tester,
+        buildGate,
+        find.byKey(const Key('check_gate_restart_screen')),
+        checkTapTargetSize: false,
+        checkLabeledTapTarget: false,
+        setupAfterPump: (tester) async {
+          l10n = AppLocalizations.of(
+            tester.element(find.byKey(const Key('check_gate_restart_screen'))),
+          )!;
+          expect(
+            find.bySemanticsLabel(l10n.restartRequiredTitle),
+            findsOneWidget,
+          );
+          expect(
+            find.bySemanticsLabel(l10n.restartRequiredBody),
+            findsOneWidget,
+          );
+          expect(find.bySemanticsLabel('app screen'), findsNothing);
+        },
       );
     });
   });
