@@ -2,7 +2,7 @@
 <!-- Two or three sentences on what changed and why. Ticket: CA-... -->
 
 ## Size
-<!-- Production lines added (insertions), counted with the command in .claude/rules/01-digestible-pr.md. -->
+<!-- Production lines added (insertions), counted with the command in .claude/rules/01-digestible-pr.md. For a stacked PR, use the parent branch as the base. -->
 <!-- Count lib/**/*.dart only; leave out *.g.dart, *.freezed.dart and other generated files. -->
 
 ## How it was tested
