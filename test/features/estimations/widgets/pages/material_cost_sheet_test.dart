@@ -17,6 +17,7 @@ import 'package:construculator/libraries/router/testing/fake_router.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1338,6 +1339,24 @@ void main() {
       expect(inHeader(r'$14.75 / sheet · your default'), findsOneWidget);
       expect(isAddDisabled(tester), isFalse);
       await tester.pump(kToastDismissDuration);
+    });
+
+    testWidgets('at 2.0 text on a 320 dp phone the saved price wraps instead '
+        'of being cut', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openSheet(
+        tester,
+        size: const Size(320, 917),
+        initialRateEntry: drywall,
+      );
+
+      final subtitle = tester.renderObject<RenderParagraph>(
+        find.byKey(SheetHeader.subtitleKey),
+      );
+      expect(subtitle.text.toPlainText(), r'$14.75 / sheet · your default');
+      expect(subtitle.didExceedMaxLines, isFalse);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('a saved rate with no unit keeps the New material cost title', (

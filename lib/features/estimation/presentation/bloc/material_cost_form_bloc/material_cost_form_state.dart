@@ -115,7 +115,7 @@ class MaterialCostFormData extends Equatable {
     this.isFromSampleFile = false,
     this.isRateSaveRunning = false,
     this.typedSearchName,
-    this.opensQuantityOnly = false,
+    this.quantityOnlyRate,
   });
 
   /// The material name entered by the user.
@@ -223,10 +223,14 @@ class MaterialCostFormData extends Equatable {
   /// none was typed. Editing the name or picking a saved rate clears it.
   final String? typedSearchName;
 
-  /// Whether the form shows only the quantity: it opened on a saved rate that
-  /// has a unit, so name, unit and rate are known. Set when the form opens and
-  /// never changed after, so the screen does not switch while the user types.
-  final bool opensQuantityOnly;
+  /// The saved rate the form opened on when that rate has a unit, so name,
+  /// unit and rate are known and only the quantity is asked. Set when the form
+  /// opens and never changed after, so the screen does not switch while the
+  /// user types, and the header keeps showing the saved price.
+  final YourRateEntry? quantityOnlyRate;
+
+  /// Whether the form shows only the quantity ([quantityOnlyRate] is set).
+  bool get opensQuantityOnly => quantityOnlyRate != null;
 
   /// The name a later search finds the saved rate by: the name typed before
   /// the sample product was appended, or else the whole material name.
@@ -300,7 +304,7 @@ class MaterialCostFormData extends Equatable {
     bool? isFromSampleFile,
     Object? typedSearchName = _unset,
     bool? isRateSaveRunning,
-    bool? opensQuantityOnly,
+    YourRateEntry? quantityOnlyRate,
   }) {
     return MaterialCostFormData(
       itemName: itemName ?? this.itemName,
@@ -329,7 +333,7 @@ class MaterialCostFormData extends Equatable {
           ? this.typedSearchName
           : typedSearchName as String?,
       isRateSaveRunning: isRateSaveRunning ?? this.isRateSaveRunning,
-      opensQuantityOnly: opensQuantityOnly ?? this.opensQuantityOnly,
+      quantityOnlyRate: quantityOnlyRate ?? this.quantityOnlyRate,
     );
   }
 
@@ -351,7 +355,7 @@ class MaterialCostFormData extends Equatable {
     isFromSampleFile,
     typedSearchName,
     isRateSaveRunning,
-    opensQuantityOnly,
+    quantityOnlyRate,
   ];
 }
 
