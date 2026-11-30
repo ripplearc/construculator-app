@@ -2928,4 +2928,39 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get restartRequiredBody =>
       'Close Construculator completely, then open it again to continue.';
+
+  @override
+  String get retryScreenTitle => 'Something went wrong';
+
+  @override
+  String get retryScreenBody =>
+      'Construculator could not finish setting up the data on this phone. Try again, or sign out.';
+
+  @override
+  String get retryScreenRetryButton => 'Retry';
+
+  @override
+  String get retryScreenSignOutButton => 'Sign out';
+
+  @override
+  String get retryScreenEraseButton => 'Erase all data on this phone';
+
+  @override
+  String get retryScreenSignOutError => 'Could not sign out. Try again.';
+
+  @override
+  String get retryScreenBusyTitle => 'Working on it';
+
+  @override
+  String get eraseConfirmTitle => 'Erase all data on this phone?';
+
+  @override
+  String get eraseConfirmBody =>
+      'This deletes the data Construculator keeps on this phone, including changes that have not been sent yet. They cannot be recovered. The app then needs to restart.';
+
+  @override
+  String get eraseConfirmButton => 'Erase everything';
+
+  @override
+  String get eraseCancelButton => 'Cancel';
 }

@@ -4297,5 +4297,60 @@
   "@restartRequiredBody": {
     "description": "Body of the screen that asks the user to close and reopen the app",
     "context": "No storyboard or Figma frame exists for it. The team owns the wording (CA-1297), so this is a placeholder for the team to confirm."
+  },
+  "retryScreenTitle": "Something went wrong",
+  "@retryScreenTitle": {
+    "description": "Title of the screen shown when a delete or the sign-in check failed or timed out",
+    "context": "No storyboard or Figma frame exists for the retry screen. The sign-out design (CA-1297) says the team owns the wording, so this is a placeholder for the team to confirm."
+  },
+  "retryScreenBody": "Construculator could not finish setting up the data on this phone. Try again, or sign out.",
+  "@retryScreenBody": {
+    "description": "Body of the retry screen",
+    "context": "No storyboard or Figma frame exists for the retry screen. The sign-out design (CA-1297) says the team owns the wording, so this is a placeholder for the team to confirm."
+  },
+  "retryScreenRetryButton": "Retry",
+  "@retryScreenRetryButton": {
+    "description": "Button that runs the failed check again",
+    "context": "No storyboard or Figma frame exists for the retry screen. The sign-out design (CA-1297) says the team owns the wording, so this is a placeholder for the team to confirm."
+  },
+  "retryScreenSignOutButton": "Sign out",
+  "@retryScreenSignOutButton": {
+    "description": "Button on the retry screen that signs the user out",
+    "context": "No storyboard or Figma frame exists for the retry screen. The sign-out design (CA-1297) says the team owns the wording, so this is a placeholder for the team to confirm."
+  },
+  "retryScreenEraseButton": "Erase all data on this phone",
+  "@retryScreenEraseButton": {
+    "description": "Button on the retry screen, shown after two failed retries or a hung run, that starts the erase",
+    "context": "No storyboard or Figma frame exists for the retry screen. The sign-out design (CA-1297) says the team owns the wording, so this is a placeholder for the team to confirm."
+  },
+  "retryScreenSignOutError": "Could not sign out. Try again.",
+  "@retryScreenSignOutError": {
+    "description": "Error shown on the retry screen when Sign out failed",
+    "context": "No storyboard or Figma frame exists for the retry screen. The sign-out design (CA-1297) says the team owns the wording, so this is a placeholder for the team to confirm."
+  },
+  "retryScreenBusyTitle": "Working on it",
+  "@retryScreenBusyTitle": {
+    "description": "Title shown on the retry screen while Retry, Sign out or Erase runs",
+    "context": "No storyboard or Figma frame exists for the retry screen. The sign-out design (CA-1297) says the team owns the wording, so this is a placeholder for the team to confirm."
+  },
+  "eraseConfirmTitle": "Erase all data on this phone?",
+  "@eraseConfirmTitle": {
+    "description": "Title of the confirmation before everything on the phone is erased",
+    "context": "No storyboard or Figma frame exists for the retry screen. The sign-out design (CA-1297) says the team owns the wording, so this is a placeholder for the team to confirm."
+  },
+  "eraseConfirmBody": "This deletes the data Construculator keeps on this phone, including changes that have not been sent yet. They cannot be recovered. The app then needs to restart.",
+  "@eraseConfirmBody": {
+    "description": "Body of the erase confirmation. Names what is lost, including unsent edits",
+    "context": "No storyboard or Figma frame exists for the retry screen. The sign-out design (CA-1297) says the team owns the wording, so this is a placeholder for the team to confirm."
+  },
+  "eraseConfirmButton": "Erase everything",
+  "@eraseConfirmButton": {
+    "description": "Button that confirms the erase",
+    "context": "No storyboard or Figma frame exists for the retry screen. The sign-out design (CA-1297) says the team owns the wording, so this is a placeholder for the team to confirm."
+  },
+  "eraseCancelButton": "Cancel",
+  "@eraseCancelButton": {
+    "description": "Button that closes the erase confirmation without erasing",
+    "context": "No storyboard or Figma frame exists for the retry screen. The sign-out design (CA-1297) says the team owns the wording, so this is a placeholder for the team to confirm."
   }
 }
