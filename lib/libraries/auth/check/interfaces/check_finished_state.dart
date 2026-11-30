@@ -1,3 +1,4 @@
+// coverage:ignore-file
 import 'package:construculator/libraries/auth/check/check_state.dart';
 
 /// The one place that says which user's data readers may read.
