@@ -624,7 +624,6 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
     _noteFocus.requestFocus();
   }
 
-  // TODO: [CA-1187] add the "Waste — · Add note" row under the quantity. https://ripplearc.youtrack.cloud/issue/CA-1187
   Widget _buildQuantityOnly(
     BuildContext context,
     MaterialCostFormState state,
@@ -662,6 +661,15 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                   : unit.countName(l10n, quantity),
               onChanged: (value) => _bloc.add(MaterialQuantityUpdated(value)),
             ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              CoreSpacing.space5,
+              CoreSpacing.space4,
+              CoreSpacing.space5,
+              0,
+            ),
+            child: _buildWasteRow(context, isSaving: _isSaving(state)),
           ),
           ?widget.trailing,
           const SizedBox(height: CoreSpacing.space4),

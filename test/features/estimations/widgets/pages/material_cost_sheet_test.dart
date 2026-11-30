@@ -1348,6 +1348,30 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      testWidgets('the Waste row sits under the quantity, starts empty, and '
+          'a typed waste reaches the card', (tester) async {
+        final wasteRow = find.byKey(const Key('material_waste_row'));
+        final wasteSummary = find.text('Waste —', findRichText: true);
+        await openSheet(tester, initialRateEntry: drywall);
+        await enterQuantityAndClosePad(tester);
+
+        expect(wasteSummary, findsOneWidget);
+        expect(
+          tester.getRect(wasteRow).top,
+          greaterThanOrEqualTo(tester.getRect(quantity).bottom),
+        );
+
+        await tester.tap(wasteSummary);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('material_waste_field')),
+          '10',
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('incl. 10% waste'), findsOneWidget);
+      });
+
       testWidgets('the quantity cannot be changed while the line is being '
           'saved', (tester) async {
         await openSheet(tester, initialRateEntry: drywall);
