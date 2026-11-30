@@ -284,25 +284,26 @@ class _CostItemFormScreenState extends State<CostItemFormScreen> {
         builder: (context, isScrolled, _) => Stack(
           children: [
             BlocBuilder<MaterialCostFormBloc, MaterialCostFormState>(
-              builder: (context, state) => switch (state.data) {
-                MaterialCostFormData(
-                  opensQuantityOnly: true,
-                  :final itemName,
-                  :final rate?,
-                  :final unit?,
-                ) =>
-                  SheetHeader(
-                    title: itemName,
-                    subtitle: materialRecalledRateSubtitle(
-                      context,
-                      rate: rate,
-                      unit: unit,
+              // The saved rate is read from the entry the form opened on, not
+              // the fields, so a typed rate is never shown as the default.
+              builder: (context, state) =>
+                  switch ((state.data, widget.initialRateEntry)) {
+                    (
+                      MaterialCostFormData(opensQuantityOnly: true),
+                      YourRateEntry(:final itemName, :final rate, :final unit?),
+                    ) =>
+                      SheetHeader(
+                        title: itemName,
+                        subtitle: materialRecalledRateSubtitle(
+                          context,
+                          rate: rate.amount,
+                          unit: unit,
+                        ),
+                      ),
+                    (final data, _) => SheetHeader(
+                      title: data.isEditingExistingLine ? data.lineName : title,
                     ),
-                  ),
-                final data => SheetHeader(
-                  title: data.isEditingExistingLine ? data.lineName : title,
-                ),
-              },
+                  },
             ),
             if (isScrolled)
               Positioned(

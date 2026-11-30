@@ -1272,6 +1272,74 @@ void main() {
       expect(find.text('New material cost'), findsNothing);
     });
 
+    Finder inHeader(String text) => find.descendant(
+      of: find.byType(SheetHeader),
+      matching: find.text(text),
+    );
+
+    Future<void> enterQuantityAndClosePad(WidgetTester tester) async {
+      await tester.enterText(
+        find.byKey(const Key('material_quantity_field')),
+        '25',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(inHeader('5/8" Type-X drywall'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a rate or name typed after the pick never shows as the saved '
+        'default in the title', (tester) async {
+      await openSheet(tester, initialRateEntry: drywall);
+
+      await tester.enterText(
+        find.byKey(const Key('material_rate_field')),
+        '20',
+      );
+      await tester.enterText(
+        find.byKey(const Key('material_name_field')),
+        'Plywood',
+      );
+      await tester.pumpAndSettle();
+      expect(inHeader('5/8" Type-X drywall'), findsOneWidget);
+      expect(inHeader(r'$14.75 / sheet · your default'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('material_rate_field')), '');
+      await tester.pumpAndSettle();
+      expect(inHeader(r'$14.75 / sheet · your default'), findsOneWidget);
+      expect(find.text('New material cost'), findsNothing);
+    });
+
+    testWidgets('keeps the saved name and price in the title while the line '
+        'is being saved', (tester) async {
+      await openSheet(tester, initialRateEntry: drywall);
+      await enterQuantityAndClosePad(tester);
+      database.writeGate = Completer<void>();
+
+      await tester.tap(find.byKey(AddToEstimateFooter.buttonKey));
+      await tester.pump();
+
+      expect(inHeader('5/8" Type-X drywall'), findsOneWidget);
+      expect(inHeader(r'$14.75 / sheet · your default'), findsOneWidget);
+      database.writeGate!.complete();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('keeps the saved name and price in the title when adding '
+        'fails', (tester) async {
+      database.executeError = StateError('disk full');
+      await openSheet(tester, initialRateEntry: drywall);
+      await enterQuantityAndClosePad(tester);
+
+      await tester.tap(find.byKey(AddToEstimateFooter.buttonKey));
+      await tester.pump();
+      await tester.pump();
+
+      expect(inHeader('5/8" Type-X drywall'), findsOneWidget);
+      expect(inHeader(r'$14.75 / sheet · your default'), findsOneWidget);
+      expect(isAddDisabled(tester), isFalse);
+      await tester.pump(kToastDismissDuration);
+    });
+
     testWidgets('a saved rate with no unit keeps the New material cost title', (
       tester,
     ) async {

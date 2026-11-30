@@ -1001,7 +1001,7 @@ void main() {
         'a form opened blank or on a looked-up rate is never quantity-only',
         build: () => bloc,
         act: (b) => b
-          ..add(const MaterialCostFormStarted())
+          ..add(_started)
           ..add(const MaterialCostItemTypeChanged('Interior paint'))
           ..add(MaterialRateLookedUp(savedRate)),
         verify: (b) => expect(_dataOf(b.state).opensQuantityOnly, isFalse),
