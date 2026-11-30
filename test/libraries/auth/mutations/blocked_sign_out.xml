@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- BLOCKED SIGN OUT MUTATION TESTING -->
+    <files>
+        <file>lib/libraries/auth/check/blocked_sign_out.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="_logger\.(debug|info|warning|error)\s*\(" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="if \(_state\.value is! Blocked\) return false;" id="signout.skip_blocked_guard">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(_state\.value is! Blocked\) return false;" id="signout.blocked_guard_inverted">
+            <mutation text="if (_state.value is Blocked) return false;"/>
+        </regex>
+        <regex pattern="if \(_state\.value is! Blocked\) return false;" id="signout.blocked_guard_returns_true">
+            <mutation text="if (_state.value is! Blocked) return true;"/>
+        </regex>
+        <regex pattern="logout = await _authManager\.logout\(\);(?=\s*\}\s*if \(!logout\.isSuccess &amp;&amp; _wrapper\.currentSession != null)" id="signout.skip_second_logout">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(!logout\.isSuccess &amp;&amp; _wrapper\.currentSession == null\) \{" id="signout.second_logout_never">
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="if \(!logout\.isSuccess &amp;&amp; _wrapper\.currentSession == null\) \{" id="signout.second_logout_always">
+            <mutation text="if (true) {"/>
+        </regex>
+        <regex pattern="if \(!logout\.isSuccess &amp;&amp; _wrapper\.currentSession == null\) \{" id="signout.second_logout_even_on_success">
+            <mutation text="if (_wrapper.currentSession == null) {"/>
+        </regex>
+        <regex pattern="if \(!logout\.isSuccess &amp;&amp; _wrapper\.currentSession == null\) \{" id="signout.second_logout_even_with_session">
+            <mutation text="if (!logout.isSuccess) {"/>
+        </regex>
+        <regex pattern="if \(!logout\.isSuccess &amp;&amp; _wrapper\.currentSession == null\) \{" id="signout.second_logout_negate_result">
+            <mutation text="if (logout.isSuccess &amp;&amp; _wrapper.currentSession == null) {"/>
+        </regex>
+        <regex pattern="if \(!logout\.isSuccess &amp;&amp; _wrapper\.currentSession == null\) \{" id="signout.second_logout_negate_session">
+            <mutation text="if (!logout.isSuccess &amp;&amp; _wrapper.currentSession != null) {"/>
+        </regex>
+        <regex pattern="if \(!logout\.isSuccess &amp;&amp; _wrapper\.currentSession == null\) \{" id="signout.second_logout_or">
+            <mutation text="if (!logout.isSuccess || _wrapper.currentSession == null) {"/>
+        </regex>
+        <regex pattern="if \(!logout\.isSuccess &amp;&amp; _wrapper\.currentSession != null\) return false;" id="signout.skip_session_early_return">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(!logout\.isSuccess &amp;&amp; _wrapper\.currentSession != null\) return false;" id="signout.session_return_negate_result">
+            <mutation text="if (logout.isSuccess &amp;&amp; _wrapper.currentSession != null) return false;"/>
+        </regex>
+        <regex pattern="_wrapper\.currentSession != null\) return false;" id="signout.negate_session_choice">
+            <mutation text="_wrapper.currentSession == null) return false;"/>
+        </regex>
+        <regex pattern="if \(!logout\.isSuccess &amp;&amp; _wrapper\.currentSession != null\) return false;" id="signout.session_return_or">
+            <mutation text="if (!logout.isSuccess || _wrapper.currentSession != null) return false;"/>
+        </regex>
+        <regex pattern="if \(!logout\.isSuccess &amp;&amp; _wrapper\.currentSession != null\) return false;" id="signout.session_return_true">
+            <mutation text="if (!logout.isSuccess &amp;&amp; _wrapper.currentSession != null) return true;"/>
+        </regex>
+        <regex pattern="await _queue\.enqueueWithoutEvent\(.*?\n    \);" dotAll="true" id="signout.skip_enqueue">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(_state\.value is! Blocked\) return;(?=\s*await run)" id="signout.skip_item_guard">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(_state\.value is! Blocked\) return;(?=\s*await run)" id="signout.item_guard_inverted">
+            <mutation text="if (_state.value is Blocked) return;"/>
+        </regex>
+        <regex pattern="await _signOutHandler\.run\(.*?\);" dotAll="true" id="signout.skip_delete">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="intent: SignOutIntent\.delete," id="signout.intent_keep">
+            <mutation text="intent: SignOutIntent.keep,"/>
+        </regex>
+        <regex pattern="intent: SignOutIntent\.delete," id="signout.intent_handled">
+            <mutation text="intent: SignOutIntent.handled,"/>
+        </regex>
+        <regex pattern="settle: \(_\) =&gt; _settle\(\)," id="signout.skip_settle">
+            <mutation text="settle: (_) async {},"/>
+        </regex>
+        <regex pattern="return true;" id="signout.result_flipped">
+            <mutation text="return false;"/>
+        </regex>
+        <regex pattern="if \(_state\.value is! Blocked\) return;(?=\s*final userId)" id="signout.settle_skip_guard">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(_state\.value is! Blocked\) return;(?=\s*final userId)" id="signout.settle_guard_inverted">
+            <mutation text="if (_state.value is Blocked) return;"/>
+        </regex>
+        <regex pattern="final userId = _wrapper\.currentSession\?\.user\.id;" id="signout.settle_ignores_session">
+            <mutation text="final String? userId = null;"/>
+        </regex>
+        <regex pattern="userId == null \? const FinishedNobodySignedIn\(\) : Blocked\(userId\)" id="signout.swap_results">
+            <mutation text="userId == null ? Blocked(userId) : const FinishedNobodySignedIn()"/>
+        </regex>
+        <regex pattern="result: userId == null \? const FinishedNobodySignedIn\(\) : Blocked\(userId\)" id="signout.always_finished">
+            <mutation text="result: const FinishedNobodySignedIn()"/>
+        </regex>
+        <regex pattern=": Blocked\(userId\)" id="signout.blocked_loses_user">
+            <mutation text=": Blocked(null)"/>
+        </regex>
+        <regex pattern="isNewestEvent: true" id="signout.settle_not_newest">
+            <mutation text="isNewestEvent: false"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="blocked_sign_out" expected-return="0">flutter test test/libraries/auth/units/check/blocked_sign_out_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
