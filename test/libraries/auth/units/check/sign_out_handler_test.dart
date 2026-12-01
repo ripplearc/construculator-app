@@ -1,0 +1,218 @@
+import 'package:construculator/libraries/auth/check/sign_in_check.dart';
+import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
+import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
+import 'package:construculator/libraries/powersync/testing/fake_powersync_database_wrapper.dart';
+import 'package:construculator/libraries/powersync/testing/fake_powersync_manager.dart';
+import 'package:construculator/libraries/powersync/testing/fake_synced_data_service.dart';
+import 'package:construculator/libraries/session/testing/fake_session_service.dart';
+import 'package:construculator/libraries/storage/local_data_delete_service.dart';
+import 'package:construculator/libraries/storage/models/owner_record.dart';
+import 'package:construculator/libraries/storage/testing/fake_owner_record_storage_service.dart';
+import 'package:construculator/libraries/storage/testing/fake_storage_service.dart';
+import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
+import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
+
+void main() {
+  late FakeOwnerRecordStorageService ownerRecords;
+  late FakeSyncedDataService syncedData;
+  late FakePowerSyncManager powerSync;
+  late FakeClockImpl clock;
+  late AuthEventQueue queue;
+  late SignOutHandler handler;
+
+  Future<void> handle(supabase.SignOutReason? reason) async {
+    Object? error;
+    await queue.enqueue(
+      eventNumber: queue.numberNextEvent(),
+      item: (run) async {
+        try {
+          await handler.run(run, reason);
+        } catch (e) {
+          error = e;
+          rethrow;
+        }
+      },
+      settle: (outcome) async {},
+    );
+    if (error != null) throw error!;
+  }
+
+  setUp(() {
+    ownerRecords = FakeOwnerRecordStorageService();
+    syncedData = FakeSyncedDataService();
+    powerSync = FakePowerSyncManager();
+    clock = FakeClockImpl(DateTime.utc(2026, 11, 30));
+    // ignore: no_direct_instantiation, reason: unit test builds the queue from its settings
+    queue = AuthEventQueue(
+      actionTimeout: const Duration(milliseconds: 50),
+      onUnstoppedRun: () {},
+    );
+    // ignore: no_direct_instantiation, reason: the real delete routine runs on fakes
+    final deleteService = LocalDataDeleteService(
+      ownerRecords: ownerRecords,
+      database: FakePowerSyncDatabaseWrapper(),
+      syncedData: syncedData,
+      userSpace: FakeStorageService(),
+      registrations: const [],
+    );
+    // ignore: no_direct_instantiation, reason: the handler uses the real check to stop syncing
+    final check = SignInCheck(
+      ownerRecords: ownerRecords,
+      deleteService: deleteService,
+      sessionService: FakeSessionService(),
+      powerSync: powerSync,
+      wrapper: FakeSupabaseWrapper(clock: clock),
+      resetIdentity: () async {},
+    );
+    // ignore: no_direct_instantiation, reason: the class under test is built from its fakes
+    handler = SignOutHandler(
+      signInCheck: check,
+      ownerRecords: ownerRecords,
+      deleteService: deleteService,
+      clock: clock,
+    );
+  });
+
+  group('SignOutHandler', () {
+    group('a logout', () {
+      test('deletes the local data and the owner record', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+
+        await handle(supabase.SignOutReason.userInitiated);
+
+        expect(syncedData.deleteCallCount, 1);
+        expect(ownerRecords.record, isNull);
+        expect(powerSync.disconnectKeepingDataCallCount, 1);
+      });
+
+      test('deletes even when a sign-out date is saved', () async {
+        ownerRecords.seed(
+          OwnerRecord(userId: 'user-a', signOutDate: DateTime.utc(2026, 11, 1)),
+        );
+
+        await handle(supabase.SignOutReason.userInitiated);
+
+        expect(syncedData.deleteCallCount, 1);
+      });
+    });
+
+    for (final reason in [
+      supabase.SignOutReason.sessionExpired,
+      supabase.SignOutReason.sessionMissing,
+    ]) {
+      group('a session that ended as ${reason.name}', () {
+        test('keeps the edits and saves the sign-out date', () async {
+          ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+
+          await handle(reason);
+
+          expect(syncedData.deleteCallCount, 0);
+          expect(powerSync.clearCallCount, 0);
+          expect(powerSync.disconnectKeepingDataCallCount, 1);
+          expect(
+            ownerRecords.record,
+            OwnerRecord(userId: 'user-a', signOutDate: clock.now()),
+          );
+        });
+
+        test('keeps an earlier sign-out date', () async {
+          final earlier = DateTime.utc(2026, 11, 1);
+          ownerRecords.seed(
+            OwnerRecord(userId: 'user-a', signOutDate: earlier),
+          );
+          ownerRecords.writes.clear();
+
+          await handle(reason);
+
+          expect(ownerRecords.writes, isEmpty);
+          expect(ownerRecords.record!.signOutDate, earlier);
+        });
+
+        test('deletes when a delete flag is set', () async {
+          ownerRecords.seed(
+            OwnerRecord(
+              userId: 'user-a',
+              pendingDelete: const PendingDelete.logoutOrNoOwnerRecord(),
+            ),
+          );
+
+          await handle(reason);
+
+          expect(syncedData.deleteCallCount, 1);
+        });
+
+        test('deletes when nobody owns the data', () async {
+          await handle(reason);
+
+          expect(syncedData.deleteCallCount, 1);
+        });
+      });
+    }
+
+    group('a sign-out with no reason', () {
+      test('keeps the data when no delete flag is set', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+
+        await handle(null);
+
+        expect(syncedData.deleteCallCount, 0);
+        expect(ownerRecords.record!.signOutDate, clock.now());
+      });
+
+      test('deletes when a delete flag is set', () async {
+        ownerRecords.seed(
+          OwnerRecord(
+            userId: 'user-a',
+            pendingDelete: const PendingDelete.logoutOrNoOwnerRecord(),
+          ),
+        );
+
+        await handle(null);
+
+        expect(syncedData.deleteCallCount, 1);
+      });
+    });
+
+    test(
+      'a sign-out with no reason and no owner record changes nothing',
+      () async {
+        await handle(null);
+
+        expect(syncedData.deleteCallCount, 0);
+        expect(ownerRecords.writes, isEmpty);
+      },
+    );
+
+    test('an unreadable owner record with no reason is not taken for an empty '
+        'start, it throws', () async {
+      ownerRecords.shouldReadUnknown = true;
+
+      await expectLater(
+        handle(null),
+        throwsA(isA<OwnerRecordUnreadableException>()),
+      );
+
+      expect(syncedData.deleteCallCount, 0);
+      expect(ownerRecords.writes, isEmpty);
+    });
+
+    test(
+      'an unreadable owner record only stops syncing, it deletes nothing and '
+      'saves nothing',
+      () async {
+        ownerRecords.shouldReadUnknown = true;
+
+        await expectLater(
+          handle(supabase.SignOutReason.userInitiated),
+          throwsA(isA<OwnerRecordUnreadableException>()),
+        );
+
+        expect(powerSync.disconnectKeepingDataCallCount, 1);
+        expect(syncedData.deleteCallCount, 0);
+        expect(ownerRecords.writes, isEmpty);
+      },
+    );
+  });
+}

@@ -7,8 +7,8 @@ import 'package:powersync/powersync.dart';
 /// The local database is opened during app bootstrap and is usable offline at
 /// all times. Syncing with the backend, however, requires an authenticated
 /// session, so the sign-in check [connect]s it once the user's data is known
-/// to belong to them, and [disconnectAndClear]s it after a sign-out until the
-/// sign-out handler (CA-1462) exists.
+/// to belong to them. The sign-out handler stops it after a sign-out and then
+/// clears the synced data or keeps it, by what ended the session.
 ///
 /// Implementations do not listen to authentication changes: the caller decides
 /// when to connect and disconnect.
