@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- MARKUP CHARGE CALCULATOR MUTATION TESTING -->
+    <!-- Targets: rounding, percentage markup and largest-remainder split of a flat amount -->
+
+    <files>
+        <file>lib/features/preview/domain/calculators/markup_charge_calculator.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="overallType == MarkupType\.granular" dotAll="false" id="calculator.config.granular_check_negated">
+            <mutation text="overallType != MarkupType.granular"/>
+        </regex>
+        <regex pattern="if \(configuration\.overallType == MarkupType\.granular\) \{" dotAll="false" id="calculator.config.granular_check_always_false">
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="MarkupCategory\.material: _toMarkup\(configuration\.materialValue\)" dotAll="false" id="calculator.config.granular_swaps_material_and_labor">
+            <mutation text="MarkupCategory.material: _toMarkup(configuration.laborValue)"/>
+        </regex>
+        <regex pattern="MarkupCategory\.equipment: _toMarkup\(configuration\.equipmentValue\)" dotAll="false" id="calculator.config.granular_drops_equipment">
+            <mutation text="MarkupCategory.equipment: null"/>
+        </regex>
+        <regex pattern="overall\.type == MarkupValueType\.percentage" dotAll="false" id="calculator.config.overall_percentage_negated">
+            <mutation text="overall.type != MarkupValueType.percentage"/>
+        </regex>
+        <regex pattern="_costOf\(_linesIn\(category, lines\)\)," dotAll="false" id="calculator.config.overall_split_ignores_category_cost">
+            <mutation text="1,"/>
+        </regex>
+        <regex pattern="if \(_linesIn\(category, lines\)\.isNotEmpty\) category," dotAll="false" id="calculator.config.empty_categories_get_a_share">
+            <mutation text="category,"/>
+        </regex>
+        <regex pattern="_linesIn\(category, lines\)\.isNotEmpty" dotAll="false" id="calculator.config.only_empty_categories_get_a_share">
+            <mutation text="_linesIn(category, lines).isEmpty"/>
+        </regex>
+        <regex pattern="categoriesWithLines\[i\]: _AmountMarkup\(shares\[i\]\)" dotAll="false" id="calculator.config.overall_share_index_shifted">
+            <mutation text="categoriesWithLines[i]: _AmountMarkup(shares[shares.length - 1 - i])"/>
+        </regex>
+        <regex pattern="value\.type == MarkupValueType\.percentage" dotAll="false" id="calculator.markup.percentage_negated">
+            <mutation text="value.type != MarkupValueType.percentage"/>
+        </regex>
+        <regex pattern="\(value\.value \* _basisPointsPerPercent\)\.round\(\)" dotAll="false" id="calculator.markup.rate_floored">
+            <mutation text="(value.value * _basisPointsPerPercent).floor()"/>
+        </regex>
+        <regex pattern="\(value\.value \* _basisPointsPerPercent\)\.round\(\)" dotAll="false" id="calculator.markup.rate_ceiled">
+            <mutation text="(value.value * _basisPointsPerPercent).ceil()"/>
+        </regex>
+        <regex pattern="value\.value \* _basisPointsPerPercent" dotAll="false" id="calculator.markup.rate_scaled_wrong">
+            <mutation text="value.value * 10"/>
+        </regex>
+        <regex pattern="null => costs," dotAll="false" id="calculator.apply.null_markup_charges_extra_cent">
+            <mutation text="null => [for (final cost in costs) cost + 1],"/>
+        </regex>
+        <regex pattern="costs\[i\] \+ shares\[i\]" dotAll="false" id="calculator.apply.amount_share_subtracted">
+            <mutation text="costs[i] - shares[i]"/>
+        </regex>
+        <regex pattern="amountCents: amounts\[i\]" dotAll="false" id="calculator.apply.amount_ignores_share">
+            <mutation text="amountCents: costs[i]"/>
+        </regex>
+        <regex pattern="sum \+ _lineCost\(line\)" dotAll="false" id="calculator.cost.sum_subtracts">
+            <mutation text="sum - _lineCost(line)"/>
+        </regex>
+        <regex pattern="_quantityScale = 1000000" dotAll="false" id="calculator.scale.quantity_scale_smaller">
+            <mutation text="_quantityScale = 100000"/>
+        </regex>
+        <regex pattern="_wholeBasisPoints = 10000;" dotAll="false" id="calculator.scale.whole_basis_points_smaller">
+            <mutation text="_wholeBasisPoints = 1000;"/>
+        </regex>
+        <regex pattern="_basisPointsPerPercent = 100;" dotAll="false" id="calculator.scale.basis_points_per_percent_smaller">
+            <mutation text="_basisPointsPerPercent = 10;"/>
+        </regex>
+        <regex pattern="_centsPerDollar = 100;" dotAll="false" id="calculator.scale.cents_per_dollar_smaller">
+            <mutation text="_centsPerDollar = 10;"/>
+        </regex>
+        <regex pattern="_wholeBasisPoints \+ basisPoints" dotAll="false" id="calculator.amount.rate_subtracted">
+            <mutation text="_wholeBasisPoints - basisPoints"/>
+        </regex>
+        <regex pattern="BigInt\.from\(markedUpUnitPrice\)" dotAll="false" id="calculator.amount.unit_price_not_marked_up">
+            <mutation text="BigInt.from(line.unitPriceCents)"/>
+        </regex>
+        <regex pattern="\(line\.quantity \* _quantityScale\)\.round\(\)" dotAll="false" id="calculator.quantity.floored">
+            <mutation text="(line.quantity * _quantityScale).floor()"/>
+        </regex>
+        <regex pattern="\(line\.quantity \* _quantityScale\)\.round\(\)" dotAll="false" id="calculator.quantity.ceiled">
+            <mutation text="(line.quantity * _quantityScale).ceil()"/>
+        </regex>
+        <regex pattern="\(dollars \* _centsPerDollar\)\.round\(\)" dotAll="false" id="calculator.cents.dollars_floored">
+            <mutation text="(dollars * _centsPerDollar).floor()"/>
+        </regex>
+        <regex pattern="\(dollars \* _centsPerDollar\)\.round\(\)" dotAll="false" id="calculator.cents.dollars_ceiled">
+            <mutation text="(dollars * _centsPerDollar).ceil()"/>
+        </regex>
+        <regex pattern="numerator \* BigInt\.two \+ scaledDenominator" dotAll="false" id="calculator.round.half_cent_dropped">
+            <mutation text="numerator * BigInt.two"/>
+        </regex>
+        <regex pattern="numerator \* BigInt\.two \+ scaledDenominator" dotAll="false" id="calculator.round.half_cent_subtracted">
+            <mutation text="numerator * BigInt.two - scaledDenominator"/>
+        </regex>
+        <regex pattern="weight == 0" dotAll="false" id="calculator.split.zero_weights_check_negated">
+            <mutation text="weight != 0"/>
+        </regex>
+        <regex pattern="weights\.every\(\(weight\) => weight == 0\)" dotAll="false" id="calculator.split.zero_weights_check_removed">
+            <mutation text="false"/>
+        </regex>
+        <regex pattern="List\.filled\(weights\.length, 1\)" dotAll="false" id="calculator.split.equal_weights_zero">
+            <mutation text="List.filled(weights.length, 0)"/>
+        </regex>
+        <regex pattern="sum \+ weight" dotAll="false" id="calculator.split.total_weight_subtracts">
+            <mutation text="sum - weight"/>
+        </regex>
+        <regex pattern="\(product ~/ totalWeight\)" dotAll="false" id="calculator.split.share_rounded_up">
+            <mutation text="(product ~/ totalWeight + BigInt.one)"/>
+        </regex>
+        <regex pattern="\(products\[b\] % totalWeight\)\.compareTo\(\s*products\[a\] % totalWeight,\s*\)" dotAll="true" id="calculator.split.remainder_order_reversed">
+            <mutation text="(products[a] % totalWeight).compareTo(products[b] % totalWeight)"/>
+        </regex>
+        <regex pattern="remainderOrder : a\.compareTo\(b\)" dotAll="false" id="calculator.split.tie_goes_to_later_index">
+            <mutation text="remainderOrder : b.compareTo(a)"/>
+        </regex>
+        <regex pattern="remainderOrder != 0 \? remainderOrder : a\.compareTo\(b\)" dotAll="false" id="calculator.split.tie_ignored">
+            <mutation text="remainderOrder"/>
+        </regex>
+        <regex pattern="take\(leftoverCents\)" dotAll="false" id="calculator.split.leftover_one_short">
+            <mutation text="take(leftoverCents - 1)"/>
+        </regex>
+        <regex pattern="take\(leftoverCents\)" dotAll="false" id="calculator.split.leftover_one_extra">
+            <mutation text="take(leftoverCents + 1)"/>
+        </regex>
+        <regex pattern="shares\[index\]\+\+" dotAll="false" id="calculator.split.leftover_decrements">
+            <mutation text="shares[index]--"/>
+        </regex>
+        <regex pattern="a \+ b\)" dotAll="false" id="calculator.split.leftover_sum_subtracts">
+            <mutation text="a - b)"/>
+        </regex>
+        <regex pattern="weights\.every\(" dotAll="false" id="calculator.split.zero_weights_check_any">
+            <mutation text="weights.any("/>
+        </regex>
+        <regex pattern=": weights;" dotAll="false" id="calculator.split.zero_weight_part_gets_a_share">
+            <mutation text=": [for (final weight in weights) weight == 0 ? 1 : weight];"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="markup_charge_calculator" expected-return="0">flutter test test/features/preview/units/domain/calculators/markup_charge_calculator_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="40" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
