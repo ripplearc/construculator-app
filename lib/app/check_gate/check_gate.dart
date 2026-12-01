@@ -33,7 +33,7 @@ class CheckGate extends StatelessWidget {
                 child: child ?? const SizedBox.shrink(),
               ),
             ),
-            if (state is CheckGateHolding)
+            if (state is CheckGateHolding || state is CheckGateBlocked)
               Positioned.fill(
                 key: const Key('check_gate_loading_screen'),
                 child: ColoredBox(
