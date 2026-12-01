@@ -44,6 +44,11 @@ class FakeCalculationSessionsDatabase extends FakePowerSyncDatabase {
 
   Set<String>? _pending;
 
+  /// Lets the next write start at once, whatever zone the last one ran
+  /// in: a widget test's write leaves the lock on a future of that test's
+  /// fake zone, which the next test never drives.
+  void releaseWriteLock() => _writeLock = Future.value();
+
   /// Ends the change stream, so every watch closes.
   Future<void> closeChanges() => _changes.close();
 

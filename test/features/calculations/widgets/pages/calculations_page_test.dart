@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:construculator/features/calculations/calculations_module.dart';
 import 'package:construculator/features/calculations/presentation/bloc/calculation_sessions_bloc/calculation_sessions_bloc.dart';
 import 'package:construculator/features/calculations/presentation/pages/calculations_page.dart';
+import 'package:construculator/features/calculations/presentation/widgets/calculation_session_rename_sheet.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/calculation/domain/repositories/calculation_session_repository.dart';
@@ -61,8 +62,11 @@ void main() {
   );
 
   setUp(() {
+    CoreToast.disableTimers();
     database.tables.clear();
+    database.releaseWriteLock();
     database.readError = null;
+    database.writeError = null;
     supabase.setInternalUserId('user-1');
     clock.set(today);
     Modular.init(
@@ -79,10 +83,12 @@ void main() {
   });
 
   tearDown(() {
+    CoreToast.cleanup();
     Modular.destroy();
   });
 
   tearDownAll(() async {
+    CoreToast.enableTimers();
     await database.closeChanges();
     supabase.dispose();
   });
@@ -99,6 +105,30 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
+  }
+
+  // The fake database's write lock is a future of the real event loop, so
+  // each round flushes that loop and the test's fake one.
+  Future<void> tapUntil(
+    WidgetTester tester,
+    Finder button,
+    bool Function(CalculationSessionsState state) reached,
+  ) async {
+    final bloc = BlocProvider.of<CalculationSessionsBloc>(
+      tester.element(find.byType(CalculationsPage)),
+    );
+    var isReached = false;
+    final subscription = bloc.stream.listen(
+      (state) => isReached = isReached || reached(state),
+    );
+    addTearDown(subscription.cancel);
+    await tester.tap(button);
+    for (var round = 0; round < 20 && !isReached; round++) {
+      await tester.pump();
+      await tester.runAsync(() async {});
+    }
+    expect(isReached, isTrue);
+    await tester.pumpAndSettle();
   }
 
   group('CalculationsPage', () {
@@ -467,6 +497,191 @@ void main() {
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);
+      });
+    });
+
+    group('rename', () {
+      final field = find.byKey(CalculationSessionRenameSheet.fieldKey);
+      final save = find.byKey(CalculationSessionRenameSheet.saveKey);
+
+      Finder inField(String text) =>
+          find.descendant(of: field, matching: find.text(text));
+
+      Future<void> openRename(WidgetTester tester, String id) async {
+        await tester.longPress(find.byKey(Key('calculation_session_$id')));
+        await tester.pumpAndSettle();
+      }
+
+      bool renameEnded(CalculationSessionsState state) =>
+          state is CalculationSessionsRenameEnded;
+
+      testWidgets(
+        'the rename sheet starts with the name on the row, and Save renames '
+        'the row and closes the sheet',
+        (tester) async {
+          final id = await banked(tester, '3 × 4 =', at: today);
+          await pumpPage(tester);
+          await openRename(tester, id);
+
+          expect(find.text(l10n.calculationsRenameTitle), findsOneWidget);
+          expect(inField(l10n.calculationsRenameLabel), findsOneWidget);
+          expect(find.text(l10n.calculationsRenameSave), findsOneWidget);
+          expect(inField('12'), findsOneWidget);
+          await tester.enterText(field, 'Deck joists');
+          await tapUntil(tester, save, renameEnded);
+
+          expect(field, findsNothing);
+          expect(rowReading(id, 'Deck joists'), findsOneWidget);
+          expect(rowReading(id, '12'), findsNothing);
+        },
+      );
+
+      testWidgets(
+        'the field starts empty for a row that reads Not finished alone',
+        (tester) async {
+          final id = await banked(tester, '7 +', at: today);
+          database.tables.remove('calculator_tapes');
+          await pumpPage(tester);
+          await openRename(tester, id);
+
+          expect(inField(''), findsOneWidget);
+          expect(inField(l10n.calculationsSessionNotFinished), findsNothing);
+        },
+      );
+
+      testWidgets('Save with an empty name keeps the sheet open and says so '
+          'under the field, until the next keystroke', (tester) async {
+        final id = await banked(tester, '3 × 4 =', at: today);
+        await pumpPage(tester);
+        await openRename(tester, id);
+
+        await tester.enterText(field, '   ');
+        await tester.tap(save);
+        await tester.pump();
+
+        expect(inField(l10n.calculationsRenameEmptyName), findsOneWidget);
+
+        await tester.enterText(field, 'D');
+        await tester.pump();
+
+        expect(find.text(l10n.calculationsRenameEmptyName), findsNothing);
+      });
+
+      testWidgets(
+        'a rename the store refuses keeps the sheet open with what was typed '
+        'and says so in a red Alert',
+        (tester) async {
+          final id = await banked(tester, '3 × 4 =', at: today);
+          await pumpPage(tester);
+          await openRename(tester, id);
+
+          database.writeError = StateError('disk full');
+          await tester.enterText(field, 'Deck');
+          await tapUntil(tester, save, renameEnded);
+
+          expect(inField('Deck'), findsOneWidget);
+          expect(find.text(l10n.calculationsRenameFailedTitle), findsOneWidget);
+          expect(find.text(l10n.calculationsRenameFailedBody), findsOneWidget);
+          // The keyboard is gone, so the Alert does not sit behind it.
+          expect(tester.testTextInput.isVisible, isFalse);
+
+          CoreToast.cleanup();
+          database.writeError = null;
+          await tapUntil(tester, save, renameEnded);
+
+          expect(field, findsNothing);
+          expect(rowReading(id, 'Deck'), findsOneWidget);
+        },
+      );
+
+      test('reads as decision tree row 612 says', () {
+        expect(
+          [
+            l10n.calculationsRenameTitle,
+            l10n.calculationsRenameLabel,
+            l10n.calculationsRenameSave,
+            l10n.calculationsRenameEmptyName,
+            l10n.calculationsRenameFailedTitle,
+            l10n.calculationsRenameFailedBody,
+          ],
+          [
+            'Rename calculation',
+            'Name',
+            'Save',
+            'Type a name.',
+            'Name not saved',
+            'The name was not saved. Try again.',
+          ],
+        );
+      });
+
+      testWidgets('Save with the name left as it was closes the sheet', (
+        tester,
+      ) async {
+        final id = await banked(tester, '3 × 4 =', at: today);
+        await pumpPage(tester);
+        await openRename(tester, id);
+
+        await tapUntil(tester, save, renameEnded);
+
+        expect(field, findsNothing);
+        expect(rowReading(id, '12'), findsOneWidget);
+      });
+
+      testWidgets('a very long name typed is saved whole and its row does not '
+          'overflow', (tester) async {
+        final longName = 'Kitchen and hallway drywall ' * 9;
+        final id = await banked(tester, '3 × 4 =', at: today);
+        await pumpPage(tester);
+        await openRename(tester, id);
+
+        await tester.enterText(field, longName);
+        await tapUntil(tester, save, renameEnded);
+
+        expect(field, findsNothing);
+        expect(rowReading(id, longName.trim()), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('the refused empty name and Save fit 320 px at text scale '
+          '2.0', (tester) async {
+        await tester.binding.setSurfaceSize(const Size(320, 568));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final id = await banked(tester, '3 × 4 =', at: today);
+        await pumpPage(tester);
+        await openRename(tester, id);
+
+        await tester.enterText(field, '');
+        await tester.tap(save);
+        await tester.pump();
+
+        expect(
+          inField(l10n.calculationsRenameEmptyName).hitTestable(),
+          findsOneWidget,
+        );
+        expect(save.hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('Save tapped twice closes the sheet and leaves the page '
+          'open', (tester) async {
+        final id = await banked(tester, '3 × 4 =', at: today);
+        await pumpPage(tester);
+        await openRename(tester, id);
+        await tester.enterText(field, 'Deck');
+
+        var ended = 0;
+        await tester.tap(save);
+        await tapUntil(
+          tester,
+          save,
+          (state) => renameEnded(state) && ++ended == 2,
+        );
+
+        expect(field, findsNothing);
+        expect(rowReading(id, 'Deck'), findsOneWidget);
       });
     });
   });

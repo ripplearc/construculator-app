@@ -1,5 +1,7 @@
 import 'package:construculator/features/calculations/calculations_module.dart';
+import 'package:construculator/features/calculations/presentation/widgets/calculation_session_rename_sheet.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
+import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/calculation/domain/repositories/calculation_session_repository.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
@@ -25,11 +27,12 @@ void main() {
   final database = FakeCalculationSessionsDatabase();
   final supabase = FakeSupabaseWrapper(clock: FakeClockImpl(today));
   final clock = FakeClockImpl(today);
+  final l10n = AppLocalizationsEn();
   late CalculationSessionRepository repository;
 
   // Banking runs the fake store's write chain, which a widget test's fake
   // clock would never drive to its end.
-  Future<void> banked(
+  Future<String> banked(
     WidgetTester tester,
     String keys, {
     required DateTime at,
@@ -39,16 +42,22 @@ void main() {
     final result = await tester.runAsync(
       () => repository.bankSession(typedTape(keys), title: title),
     );
-    expect(switch (result) {
-      final banked? => banked.isRight(),
-      null => false,
-    }, isTrue);
+    return switch (result) {
+      final banked? => banked.fold(
+        (failure) => throw StateError('$failure'),
+        (session) => session.id,
+      ),
+      null => throw StateError('the bank did not finish'),
+    };
   }
 
   setUp(() async {
+    CoreToast.disableTimers();
     await loadAppFontsAll();
     database.tables.clear();
+    database.releaseWriteLock();
     database.readError = null;
+    database.writeError = null;
     supabase.setInternalUserId('user-1');
     clock.set(today);
     Modular.init(
@@ -64,10 +73,12 @@ void main() {
   });
 
   tearDown(() {
+    CoreToast.cleanup();
     Modular.destroy();
   });
 
   tearDownAll(() async {
+    CoreToast.enableTimers();
     await database.closeChanges();
     supabase.dispose();
   });
@@ -132,6 +143,78 @@ void main() {
         find.byType(Scaffold),
         matchesGoldenFile(
           'goldens/calculations_page/${size.width}x${size.height}/calculations_page_search_no_match$suffix.png',
+        ),
+      );
+    });
+
+    testWidgets('renders the rename sheet with an empty name refused', (
+      tester,
+    ) async {
+      final id = await banked(
+        tester,
+        '3 × 4 =',
+        at: today,
+        title: 'Deck joists',
+      );
+      await pumpPage(tester, theme);
+      await tester.longPress(find.byKey(Key('calculation_session_$id')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(CalculationSessionRenameSheet.fieldKey),
+        ' ',
+      );
+      await tester.tap(find.byKey(CalculationSessionRenameSheet.saveKey));
+      await tester.pumpAndSettle();
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile(
+          'goldens/calculations_page/${size.width}x${size.height}/calculations_page_rename_refused$suffix.png',
+        ),
+      );
+    });
+
+    Future<void> tapUntilShown(
+      WidgetTester tester,
+      Finder button,
+      Finder alert,
+    ) async {
+      await tester.tap(button);
+      for (var round = 0; round < 20 && !tester.any(alert); round++) {
+        await tester.pump();
+        await tester.runAsync(() async {});
+      }
+      await tester.pumpAndSettle();
+      expect(alert, findsOneWidget);
+    }
+
+    testWidgets('renders the Alert of a name the store refused', (
+      tester,
+    ) async {
+      final id = await banked(
+        tester,
+        '3 × 4 =',
+        at: today,
+        title: 'Deck joists',
+      );
+      await pumpPage(tester, theme);
+      await tester.longPress(find.byKey(Key('calculation_session_$id')));
+      await tester.pumpAndSettle();
+      database.writeError = StateError('disk full');
+      await tester.enterText(
+        find.byKey(CalculationSessionRenameSheet.fieldKey),
+        'Deck',
+      );
+      await tapUntilShown(
+        tester,
+        find.byKey(CalculationSessionRenameSheet.saveKey),
+        find.text(l10n.calculationsRenameFailedTitle),
+      );
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile(
+          'goldens/calculations_page/${size.width}x${size.height}/calculations_page_rename_failed$suffix.png',
         ),
       );
     });

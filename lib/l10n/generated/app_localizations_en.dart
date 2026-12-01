@@ -4267,6 +4267,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get calculationsRenameTitle => 'Rename calculation';
+
+  @override
+  String get calculationsRenameLabel => 'Name';
+
+  @override
+  String get calculationsRenameSave => 'Save';
+
+  @override
+  String get calculationsRenameEmptyName => 'Type a name.';
+
+  @override
+  String get calculationsRenameFailedTitle => 'Name not saved';
+
+  @override
+  String get calculationsRenameFailedBody =>
+      'The name was not saved. Try again.';
+
+  @override
   String get retryScreenTitle => 'Something went wrong';
 
   @override

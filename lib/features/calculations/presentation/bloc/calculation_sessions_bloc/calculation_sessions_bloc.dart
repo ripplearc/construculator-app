@@ -38,6 +38,13 @@ part 'calculation_sessions_state.dart';
 /// filtered list, so a session banked while a query is typed shows only
 /// when it matches. A query typed while the watch has failed filters the
 /// last list and keeps the error.
+///
+/// A rename gives the session the trimmed name, and refuses an empty one
+/// before the store sees it. A name the row already reads is done with no
+/// write, so a session with no title keeps none. It ends in
+/// [CalculationSessionsRenameEnded], then the state the bloc was in, so a
+/// failed watch keeps its error; the new name reaches the list through the
+/// watch.
 class CalculationSessionsBloc
     extends Bloc<CalculationSessionsEvent, CalculationSessionsState> {
   final CalculationSessionRepository _repository;
@@ -57,6 +64,7 @@ class CalculationSessionsBloc
     on<CalculationSessionOpenEnded>(_onOpenEnded);
     on<CalculationSessionsDayChecked>(_onDayChecked);
     on<CalculationSessionsSearchChanged>(_onSearchChanged);
+    on<CalculationSessionRenamed>(_onRenamed);
     on<_CalculationSessionsUpdated>(_onUpdated);
     on<_CalculationSessionsFailed>(_onFailed);
   }
@@ -109,6 +117,47 @@ class CalculationSessionsBloc
       return;
     }
     _emitList(emit);
+  }
+
+  Future<void> _onRenamed(
+    CalculationSessionRenamed event,
+    Emitter<CalculationSessionsState> emit,
+  ) async {
+    final title = event.title.trim();
+    if (title.isEmpty) {
+      _endRename(emit, CalculationSessionRenameOutcome.emptyName);
+      return;
+    }
+    final isUnchanged = _lastSessions.any(
+      (session) =>
+          session.id == event.sessionId && _rowOf(session).name == title,
+    );
+    if (isUnchanged) {
+      _endRename(emit, CalculationSessionRenameOutcome.done);
+      return;
+    }
+    final result = await _repository.renameSession(event.sessionId, title);
+    _endRename(
+      emit,
+      result.isRight()
+          ? CalculationSessionRenameOutcome.done
+          : CalculationSessionRenameOutcome.failed,
+    );
+  }
+
+  void _endRename(
+    Emitter<CalculationSessionsState> emit,
+    CalculationSessionRenameOutcome outcome,
+  ) {
+    final shown = state;
+    emit(
+      CalculationSessionsRenameEnded(
+        shown.days ?? const [],
+        outcome: outcome,
+        query: shown.query,
+      ),
+    );
+    emit(shown);
   }
 
   void _emitList(Emitter<CalculationSessionsState> emit) {

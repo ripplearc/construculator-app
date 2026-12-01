@@ -6824,6 +6824,42 @@ abstract class AppLocalizations {
   /// **'No calculations match \"{query}\"'**
   String calculationsSearchNoMatch(String query);
 
+  /// Title of the sheet that renames a session in the Calculations tab (decision tree row 612)
+  ///
+  /// In en, this message translates to:
+  /// **'Rename calculation'**
+  String get calculationsRenameTitle;
+
+  /// Label of the name field in the rename sheet of the Calculations tab (decision tree row 612)
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get calculationsRenameLabel;
+
+  /// Button of the rename sheet of the Calculations tab that saves the name (decision tree row 612)
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get calculationsRenameSave;
+
+  /// Under the name field of the rename sheet when Save was tapped with an empty name; the sheet stays open (decision tree row 612)
+  ///
+  /// In en, this message translates to:
+  /// **'Type a name.'**
+  String get calculationsRenameEmptyName;
+
+  /// Title of the red Alert over the rename sheet when the phone's store refused the rename; the sheet stays open (decision tree row 612)
+  ///
+  /// In en, this message translates to:
+  /// **'Name not saved'**
+  String get calculationsRenameFailedTitle;
+
+  /// Body of the red Alert titled calculationsRenameFailedTitle (decision tree row 612)
+  ///
+  /// In en, this message translates to:
+  /// **'The name was not saved. Try again.'**
+  String get calculationsRenameFailedBody;
+
   /// Title of the screen shown when a delete or the sign-in check failed or timed out
   ///
   /// In en, this message translates to:
