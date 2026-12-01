@@ -3724,6 +3724,12 @@ abstract class AppLocalizations {
   /// **'Here will show what you type'**
   String get calculatorHistoryPlaceholder;
 
+  /// Date label of a history card whose tape was banked today (Section 1.6)
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get calculatorHistoryToday;
+
   /// Calculator key label for the width dimension
   ///
   /// In en, this message translates to:

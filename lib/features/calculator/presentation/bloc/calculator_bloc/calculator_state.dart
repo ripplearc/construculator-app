@@ -961,6 +961,27 @@ class CalculatorState extends Equatable {
     history,
   ];
 
+  /// The cards of the history stage, newest first (Section 1.6): each past
+  /// tape's chips drawn as the display draws a tape with nothing open and
+  /// nothing being edited, and the result it was banked with. Built once
+  /// per history that lands: every state that keeps the history reads the
+  /// same cards, so a key press builds none.
+  List<CalculatorHistoryCard> get historyCards =>
+      _cards[history] ??= _cardsOf(history);
+
+  static final _cards = Expando<List<CalculatorHistoryCard>>();
+
+  static List<CalculatorHistoryCard> _cardsOf(List<HistoryEntry> history) => [
+    for (final entry in history)
+      CalculatorHistoryCard(
+        id: entry.session.id,
+        isToday: entry.isToday,
+        bankedAt: entry.session.lastCalculationAt,
+        chips: CalculatorState(tape: entry.tape).chipsList,
+        resultText: entry.session.resultText,
+      ),
+  ];
+
   /// Whether leaving the calculator banks the tape (term 2.19, "leaving
   /// the page"; Section 5.1: "the open tape is saved to history, finished
   /// or not"): it holds more than a value still being typed. An empty tape

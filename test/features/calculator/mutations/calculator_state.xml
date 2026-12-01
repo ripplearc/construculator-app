@@ -277,6 +277,20 @@
         <regex pattern="toastClosed,\s*materialCounts,\s*history,\s*\];" dotAll="true" id="calculator_state.props.drop_history">
             <mutation text="toastClosed, materialCounts,];"/>
         </regex>
+        <!-- U2 2/2 (CA-1098): the history cards read the entries -->
+        <!-- the cards are built again on every read -->
+        <regex pattern="_cards\[history\] \?\?= _cardsOf\(history\);" dotAll="true" id="calculator_state.history_card.built_every_read">
+            <mutation text="_cardsOf(history);"/>
+        </regex>
+        <regex pattern="isToday: entry\.isToday," dotAll="true" id="calculator_state.history_card.today_inverted">
+            <mutation text="isToday: !entry.isToday,"/>
+        </regex>
+        <regex pattern="chips: CalculatorState\(tape: entry\.tape\)\.chipsList," dotAll="true" id="calculator_state.history_card.no_chips">
+            <mutation text="chips: const [],"/>
+        </regex>
+        <regex pattern="resultText: entry\.session\.resultText," dotAll="true" id="calculator_state.history_card.no_result">
+            <mutation text="resultText: null,"/>
+        </regex>
     </rules>
 
     <commands>

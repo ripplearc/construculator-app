@@ -251,6 +251,16 @@
         <regex pattern="\]\.join\(' '\)\) \{" dotAll="true" id="calculator_label_formatter.card.unspaced">
             <mutation text="].join()) {"/>
         </regex>
+
+        <!-- U2 (CA-1098): a history card is dated Today or by day, and reads
+             the result it was banked with -->
+        <regex pattern="dateLabel: card\.isToday\s*\? l10n\.calculatorHistoryToday\s*: _dayFormat\.format\(card\.bankedAt\.toLocal\(\)\)," dotAll="true" id="calculator_label_formatter.history.day_swapped">
+            <mutation text="dateLabel: card.isToday ? _dayFormat.format(card.bankedAt.toLocal()) : l10n.calculatorHistoryToday,"/>
+            <mutation text="dateLabel: l10n.calculatorHistoryToday,"/>
+        </regex>
+        <regex pattern="value: card\.resultText \?\? '',\s*\),\s*\];" dotAll="true" id="calculator_label_formatter.history.result_dropped">
+            <mutation text="value: '',),];"/>
+        </regex>
     </rules>
 
     <commands>

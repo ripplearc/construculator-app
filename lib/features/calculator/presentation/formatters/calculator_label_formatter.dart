@@ -3,6 +3,7 @@ import 'package:construculator/features/calculator/presentation/formatters/size_
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
 import 'package:flutter/foundation.dart';
+import 'package:intl/intl.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 /// The words the calculator page shows for the engine's stable ids: a
@@ -32,6 +33,27 @@ class CalculatorLabelFormatter {
 
   /// The id of the Trigonometry group.
   static const String trigonometryGroupId = CalculatorGroupId.trigonometry;
+
+  /// The cards of the history stage as the display draws them (Section
+  /// 1.6): each dated "Today" or by day in the app's locale, its chips in
+  /// the words of this locale and read-only, and the result it was banked
+  /// with; a tape banked without one reads as an empty value.
+  List<CoreHistorySessionData> historySessions(
+    List<CalculatorHistoryCard> cards,
+  ) => [
+    for (final card in cards)
+      CoreHistorySessionData(
+        id: card.id,
+        dateLabel: card.isToday
+            ? l10n.calculatorHistoryToday
+            : _dayFormat.format(card.bankedAt.toLocal()),
+        chipsList: localizeChips(card.chips),
+        value: card.resultText ?? '',
+      ),
+  ];
+
+  // The app's current locale, as the dashboard cards write their dates.
+  static final _dayFormat = DateFormat.yMMMd();
 
   /// The visible name of a function-key group.
   String groupLabel(String groupId) => switch (groupId) {

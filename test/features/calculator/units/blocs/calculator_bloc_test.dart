@@ -2735,6 +2735,96 @@ void main() {
       });
     });
 
+    group('U2 2/2 (CA-1098): the history cards the display area draws '
+        '(Section 1.6, "Session card")', () {
+      CalculatorBloc watching() {
+        history.watchesChanges = true;
+        return Modular.get<CalculatorBloc>();
+      }
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a card reads its session: the chips as the display draws a tape '
+        'with nothing open, the result it was banked with, Today and when it '
+        'was banked (walkthrough 13.3)',
+        setUp: () async {
+          await history.bankSession(pressed('1 + 1 ='));
+          await history.bankSession(pressed('1 2 ft × 5 ft ='));
+        },
+        build: watching,
+        verify: (bloc) {
+          final cards = bloc.state.historyCards;
+          expect(
+            [for (final card in cards) card.id],
+            ['session-2', 'session-1'],
+          );
+          expect(
+            [
+              for (final chip in cards.first.chips)
+                '${chip.label} ${chip.value}',
+            ],
+            ['null 12ft', 'null ×5ft', 'Calc 60ft²'],
+          );
+          expect(
+            [for (final chip in cards.first.chips) chip.type],
+            [
+              CoreCalculatorChipType.editable,
+              CoreCalculatorChipType.editable,
+              CoreCalculatorChipType.result,
+            ],
+          );
+          expect(cards.first.resultText, '60ft²');
+          expect(cards.first.isToday, isTrue);
+          expect(cards.first.bankedAt, history.now);
+        },
+      );
+
+      test('the cards are built once per history that lands: a state that '
+          'keeps the history, copied or made anew as C makes it, keeps the '
+          'very cards, and a new history builds new ones', () async {
+        await history.bankSession(pressed('1 2 ft'));
+        final entries = [
+          HistoryEntry(
+            session: history.sessions.single,
+            tape: pressed('1 2 ft'),
+            isToday: true,
+          ),
+        ];
+        final landed = const CalculatorState().copyWith(history: entries);
+
+        final typed = landed.copyWith(tape: pressed('5'));
+
+        expect(identical(typed.historyCards, landed.historyCards), isTrue);
+        expect(
+          identical(
+            CalculatorState(history: entries).historyCards,
+            landed.historyCards,
+          ),
+          isTrue,
+        );
+        expect(typed.copyWith(history: const []).historyCards, isEmpty);
+        expect(landed.historyCards.single.chips.single.value, '12ft');
+      });
+
+      test('a card of a tape banked on another day is not dated Today, and a '
+          'tape banked without a result has no result text', () async {
+        await history.bankSession(pressed('1 2 ft'));
+        final card = CalculatorState(
+          history: [
+            HistoryEntry(
+              session: history.sessions.single,
+              tape: pressed('1 2 ft'),
+              isToday: false,
+            ),
+          ],
+        ).historyCards.single;
+
+        expect(card.isToday, isFalse);
+        expect(card.resultText, isNull);
+        expect(card.chips.single.value, '12ft');
+        expect(card.bankedAt, history.now);
+      });
+    });
+
     group('S2b: the history stage and the keypad fold live in the bloc '
         '(Sections 1.4 and 1.6; CA-1091)', () {
       blocTest<CalculatorBloc, CalculatorState>(

@@ -2115,6 +2115,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculatorHistoryPlaceholder => 'Here will show what you type';
 
   @override
+  String get calculatorHistoryToday => 'Today';
+
+  @override
   String get calculatorKeyWidth => 'Width';
 
   @override

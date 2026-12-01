@@ -2,6 +2,7 @@ import 'package:construculator/features/calculator/presentation/bloc/calculator_
 import 'package:construculator/features/calculator/presentation/pages/calculator_page.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
+import 'package:construculator/libraries/calculation/testing/fake_calculation_session_repository.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
 import 'package:construculator/libraries/router/testing/fake_router.dart';
 import 'package:flutter/material.dart';
@@ -145,6 +146,93 @@ void main() {
           ),
           isSemantics(isLiveRegion: true),
         );
+      },
+    );
+
+    testWidgets(
+      'the earlier session peeking above the tape after a swipe down reads '
+      'its date, chips and result at the text contrast guideline in both '
+      'themes (Section 1.6; U2, CA-1098)',
+      (tester) async {
+        await setupA11yTest(tester);
+        for (final theme in [createTestTheme(), createTestThemeDark()]) {
+          final history = FakeCalculationSessionRepository();
+          addTearDown(history.dispose);
+          // a fresh page per theme: the page keeps its bloc and the display
+          // its stage across a theme change
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              locale: const Locale('en'),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: CalculatorPage(
+                router: FakeAppRouter(),
+                calculatorBlocFactory: () =>
+                    calculatorBlocForTests(history: history),
+              ),
+            ),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          final bloc = BlocProvider.of<CalculatorBloc>(
+            tester.element(find.byType(CoreKeyboard)),
+          );
+          bloc
+            ..add(const CalculatorDigitPressed('2'))
+            ..add(const CalculatorOperatorPressed(Operator.add))
+            ..add(const CalculatorDigitPressed('3'))
+            ..add(const CalculatorEqualsPressed())
+            ..add(const CalculatorDigitPressed('9'));
+          if (bloc.state.history.isEmpty) {
+            await tester.runAsync(
+              () => bloc.stream.firstWhere((state) => state.history.isNotEmpty),
+            );
+          }
+          bloc.add(const CalculatorToastClosed());
+          // the typing dots beside "Value" never settle, so the frames are
+          // pumped by hand
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          await tester.fling(
+            find.byType(CoreDisplayArea),
+            const Offset(0, 300),
+            1000,
+          );
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          expect(bloc.state.historyStage, DisplayAreaStage.expandedPrevious);
+
+          final section = find.byKey(
+            const Key('display_area_previous_section'),
+          );
+          expect(section, findsOneWidget);
+          expect(
+            find.descendant(
+              of: section,
+              matching: find.text(AppLocalizationsEn().calculatorHistoryToday),
+            ),
+            findsOneWidget,
+          );
+          final handle = tester.ensureSemantics();
+          // the text of the section alone, in both themes, as the light
+          // theme is checked above: over the whole section the sampler
+          // reads 0.78 in the dark theme, below any text it draws
+          final text = find.descendant(
+            of: section,
+            matching: find.byElementPredicate(
+              (element) =>
+                  element.widget is RichText &&
+                  element.findAncestorWidgetOfExactType<Icon>() == null,
+            ),
+          );
+          await expectLater(
+            tester,
+            meetsGuideline(CustomMinimumContrastGuideline(finder: text)),
+          );
+          handle.dispose();
+        }
       },
     );
 
