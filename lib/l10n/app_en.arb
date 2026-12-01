@@ -760,10 +760,6 @@
     "description": "Text for add estimation button",
     "context": "https://www.figma.com/design/vugaGpii5HfgEQHPbrS3mU/Construculator-Visual-Design?node-id=57361-6592&t=LRsSVoyqW6AaIfXf-4"
   },
-  "calculations": "Calculations",
-  "@calculations": {
-    "description": "Label for calculations tab or header"
-  },
   "members": "Members",
   "@members": {
     "description": "Label for members tab or header"
@@ -4427,5 +4423,21 @@
   "@costItemsRetryButton": {
     "description": "Button on the estimate screen that reloads the cost lines after a failed load",
     "context": "No storyboard frame shows a failed load. This keeps a failed load from looking like an empty estimate. The wording is the product decision given in the review of PR 901."
+  },
+  "calculationsDayToday": "Today",
+  "@calculationsDayToday": {
+    "description": "Heading of the Calculations tab section that holds the sessions banked today (UX Design Doc Section 1.6: a card is dated Today or by day)"
+  },
+  "calculationsEmptyState": "No calculations yet. Finished tapes are saved here.",
+  "@calculationsEmptyState": {
+    "description": "Shown on the Calculations tab while the phone holds no session (term 2.19: every finished tape is kept as a session on this phone)"
+  },
+  "calculationsLoadError": "Calculations could not be loaded.",
+  "@calculationsLoadError": {
+    "description": "Shown on the Calculations tab when the watch over the phone's sessions fails: alone before any list arrived, above the last list shown after one"
+  },
+  "calculationsSessionNotFinished": "Not finished",
+  "@calculationsSessionNotFinished": {
+    "description": "Shown beside a Calculations tab row whose session was banked without a result, as when ✕ closes the calculator; the row reads the tape as typed (UX Design Doc term 2.19: an open tape joins the history with the label Not finished)"
   }
 }

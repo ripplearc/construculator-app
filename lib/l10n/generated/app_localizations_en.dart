@@ -496,9 +496,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addEstimation => 'Add estimation';
 
   @override
-  String get calculations => 'Calculations';
-
-  @override
   String get members => 'Members';
 
   @override
@@ -2993,4 +2990,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get costItemsRetryButton => 'Try again';
+
+  @override
+  String get calculationsDayToday => 'Today';
+
+  @override
+  String get calculationsEmptyState =>
+      'No calculations yet. Finished tapes are saved here.';
+
+  @override
+  String get calculationsLoadError => 'Calculations could not be loaded.';
+
+  @override
+  String get calculationsSessionNotFinished => 'Not finished';
 }
