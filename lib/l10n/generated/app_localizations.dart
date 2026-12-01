@@ -5962,6 +5962,30 @@ abstract class AppLocalizations {
   /// **'{key} keeps {value}'**
   String calculatorToastKeepsLengthTitle(String key, String value);
 
+  /// Title of the calculator's red Alert when history refused to take a tape (CA-1555; decision tree row 600, case A)
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved to history'**
+  String get calculatorToastNotSavedToHistoryTitle;
+
+  /// Body of the red Alert when history refused to take a tape; name is what the Saved to history card would show, or the whole unfinished tape as typed, 12 × 5 + (CA-1555; decision tree row 600, case A)
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is not in history. Write it down if you need it.'**
+  String calculatorToastNotSavedToHistoryBody(String name);
+
+  /// Title of the calculator's red Alert when Undo brought a tape back but history refused to take its session out (CA-1555; decision tree row 600, case B)
+  ///
+  /// In en, this message translates to:
+  /// **'Still in history'**
+  String get calculatorToastStillInHistoryTitle;
+
+  /// Body of the red Alert when Undo brought a tape back but history refused to take its session out (CA-1555; decision tree row 600, case B)
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is back on screen. It is also still in history.'**
+  String calculatorToastStillInHistoryBody(String name);
+
   /// The receipt card after a tape is banked to history, beside the result it took (UX Design Doc Section 1.7, term 2.19)
   ///
   /// In en, this message translates to:

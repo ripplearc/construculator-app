@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- HISTORY REFUSES A SAVE OR A DELETE (CA-1555) -->
+    <!-- Targets: which Alert shows, when, on which page, and what takes it down. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <!-- CA-1555 (decision tree row 600): a refused save says nothing, on
+             the screen or the next time the calculator opens after a ✕;
+             nobody signed in speaks; "Still in history" never shows, or
+             shows for a session already gone; the next key leaves either
+             Alert up; a stale close of the card takes the Alert down -->
+        <regex pattern="if \(_isNotSignedIn\(failure\)\) return;" dotAll="true" id="calculator_bloc.not_banked.signed_out_speaks">
+            <mutation text=""/>
+            <mutation text="return;"/>
+        </regex>
+        <regex pattern="if \(isClosed \|\| _isLeaving \|\| state\.closesCalculator\) \{\s*return _unsavedTapes\.keep\(tape\);\s*\}" dotAll="true" id="calculator_bloc.not_banked.left_tape_lost">
+            <mutation text=""/>
+            <mutation text="if (isClosed || _isLeaving || state.closesCalculator) { return; }"/>
+            <mutation text="if (isClosed || _isLeaving) { return _unsavedTapes.keep(tape); }"/>
+            <mutation text="return _unsavedTapes.keep(tape);"/>
+        </regex>
+        <!-- a save refused once the calculator is open again waits for the
+             open after it; the page ✕ is closing takes the tape it kept -->
+        <regex pattern="\(_\) =&gt; _showTheUnsavedTape\(\),\s*\);\s*_showTheUnsavedTape\(\);" dotAll="true" id="calculator_bloc.not_banked.late_answer_unheard">
+            <mutation text="(_) {}, ); _showTheUnsavedTape();"/>
+            <mutation text="(_) =&gt; _showTheUnsavedTape(), );"/>
+        </regex>
+        <regex pattern="if \(_isLeaving \|\| state\.closesCalculator\) return;\s*if \(_unsavedTapes" dotAll="true" id="calculator_bloc.not_banked.closing_page_takes_the_tape">
+            <mutation text="if (_unsavedTapes"/>
+            <mutation text="if (state.closesCalculator) return; if (_unsavedTapes"/>
+            <mutation text="if (_isLeaving) return; if (_unsavedTapes"/>
+        </regex>
+        <!-- a tape refused while the page still moves out is told on the page
+             that leaves, and never again -->
+        <regex pattern="\(_, _\) =&gt; _isLeaving = true" dotAll="true" id="calculator_bloc.not_banked.leaving_unheard">
+            <mutation text="(_, _) {}"/>
+        </regex>
+        <regex pattern="add\(CalculatorSessionNotBanked\(tape\)\);" dotAll="true" id="calculator_bloc.not_banked.silent_on_screen">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="banked\.fold\(\(failure\) =&gt; _onRefused\(failure, left\), \(_\) \{\}\);" dotAll="true" id="calculator_bloc.not_banked.close_says_nothing">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="add\(CalculatorSessionNotBanked\(unsaved\)\);" dotAll="true" id="calculator_bloc.not_banked.next_open_silent">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="state\.withoutMessage\.copyWith\(\s*unsavedTape: \(\) =&gt; event\.tape,\s*toastClosed: false,\s*\)," dotAll="true" id="calculator_bloc.not_banked.tape_forgotten">
+            <mutation text="state.withoutMessage.copyWith(toastClosed: false),"/>
+            <mutation text="state.withoutMessage.copyWith(unsavedTape: () =&gt; event.tape),"/>
+            <mutation text="state.copyWith(unsavedTape: () =&gt; event.tape, toastClosed: false),"/>
+        </regex>
+        <!-- "Still in history" over a tape cleared, or saved again, before
+             history answered the delete -->
+        <regex pattern="if \(leftBefore != _tapesLeft\) return;" dotAll="true" id="calculator_bloc.undo.still_in_history_for_a_tape_gone">
+            <mutation text=""/>
+            <mutation text="if (state.tape.isEmpty) return;"/>
+        </regex>
+        <!-- a tape a second Undo took off the screen is said to be back when
+             history refuses its delete (row 600) -->
+        <regex pattern="final leftBefore = \+\+_tapesLeft;" dotAll="true" id="calculator_bloc.undo.replaced_by_undo_not_counted">
+            <mutation text="final leftBefore = _tapesLeft;"/>
+        </regex>
+        <regex pattern="when change\.nextState\.leavesTheTapeOf\(broughtBack\)\) \{" dotAll="true" id="calculator_bloc.undo.clear_not_counted">
+            <mutation text="when false) {"/>
+            <mutation text=") {"/>
+        </regex>
+        <!-- a lone value that got an operator and lost it again is taken for
+             one that left (rows 600 and 603) -->
+        <regex pattern="leavesTheTapeOf\(broughtBack\)\) \{" dotAll="true" id="calculator_bloc.undo.last_state_compared">
+            <mutation text="leavesTheTapeOf(change.currentState)) {"/>
+        </regex>
+        <regex pattern="_broughtBack = state;" dotAll="true" id="calculator_bloc.undo.brought_back_forgotten">
+            <mutation text=""/>
+            <mutation text="_broughtBack ??= state;"/>
+        </regex>
+        <!-- a tape that held work and then holds none has left; a lone value
+             has left only once it is cleared or erased, and a function key
+             alone is a value too (rows 600 and 603) -->
+        <regex pattern="broughtBack\.holdsWorkToBank &amp;&amp; !holdsWorkToBank \|\|" dotAll="true" id="calculator_state.leaves_the_tape.work">
+            <mutation text=""/>
+            <mutation text="!holdsWorkToBank ||"/>
+        </regex>
+        <regex pattern="!holdsWorkToBank \|\| _isBlank;" dotAll="true" id="calculator_state.leaves_the_tape.lone_value">
+            <mutation text="!holdsWorkToBank;"/>
+            <mutation text="!holdsWorkToBank || tape.isEmpty;"/>
+        </regex>
+        <regex pattern="chip is ValueChip &amp;&amp; chip\.entry\.isEmpty &amp;&amp; chip\.key == null" dotAll="true" id="calculator_state.leaves_the_tape.key_alone">
+            <mutation text="chip is ValueChip &amp;&amp; chip.entry.isEmpty"/>
+        </regex>
+        <regex pattern="_tapesLeft\+\+;\s*// The card says" dotAll="true" id="calculator_bloc.undo.save_not_counted">
+            <mutation text="// The card says"/>
+        </regex>
+        <regex pattern="\(failure\) =&gt; !_isNotFound\(failure\)," dotAll="true" id="calculator_bloc.undo.not_found_speaks_or_nothing_does">
+            <mutation text="(failure) =&gt; _isNotFound(failure),"/>
+            <mutation text="(failure) =&gt; false,"/>
+        </regex>
+        <regex pattern="if \(leftInHistory &amp;&amp; state\.unsavedTape == null\) \{" dotAll="true" id="calculator_bloc.undo.still_in_history_over_an_unsaved_tape">
+            <mutation text="if (leftInHistory) {"/>
+        </regex>
+        <regex pattern="state\.withoutMessage\.copyWith\(\s*tapeLeftInHistory: \(\) =&gt; restored,\s*toastClosed: false,\s*\)," dotAll="true" id="calculator_bloc.undo.still_in_history_unsaid">
+            <mutation text="state.withoutMessage.copyWith(toastClosed: false),"/>
+            <mutation text="state.withoutMessage.copyWith(tapeLeftInHistory: () =&gt; restored),"/>
+            <mutation text="state.copyWith(tapeLeftInHistory: () =&gt; restored, toastClosed: false),"/>
+        </regex>
+        <!-- a message that is over leaves one of its marks behind, or a
+             refusal only the strip words is cleared with it (row 457) -->
+        <regex pattern="toast == null\s*\? this\s*: silenced\.copyWith\(" dotAll="true" id="calculator_state.without_message.refusal">
+            <mutation text="silenced.copyWith("/>
+            <mutation text="toast == null ? this : copyWith("/>
+        </regex>
+        <regex pattern="refusedUnit: \(\) =&gt; null,\s*landedAnError: false,\s*removedResults: const \[\],\s*sizeNotAdded: false,\s*unsavedTape: \(\) =&gt; null,\s*tapeLeftInHistory: \(\) =&gt; null,\s*bankedTape: \(\) =&gt; null,\s*bankedSessionId: \(\) =&gt; null,\s*bankedCarriedForward: false," dotAll="true" id="calculator_state.without_message.mark_left">
+            <mutation text="landedAnError: false, removedResults: const [], sizeNotAdded: false, unsavedTape: () =&gt; null, tapeLeftInHistory: () =&gt; null, bankedTape: () =&gt; null, bankedSessionId: () =&gt; null, bankedCarriedForward: false,"/>
+            <mutation text="refusedUnit: () =&gt; null, removedResults: const [], sizeNotAdded: false, unsavedTape: () =&gt; null, tapeLeftInHistory: () =&gt; null, bankedTape: () =&gt; null, bankedSessionId: () =&gt; null, bankedCarriedForward: false,"/>
+            <mutation text="refusedUnit: () =&gt; null, landedAnError: false, sizeNotAdded: false, unsavedTape: () =&gt; null, tapeLeftInHistory: () =&gt; null, bankedTape: () =&gt; null, bankedSessionId: () =&gt; null, bankedCarriedForward: false,"/>
+            <mutation text="refusedUnit: () =&gt; null, landedAnError: false, removedResults: const [], unsavedTape: () =&gt; null, tapeLeftInHistory: () =&gt; null, bankedTape: () =&gt; null, bankedSessionId: () =&gt; null, bankedCarriedForward: false,"/>
+            <mutation text="refusedUnit: () =&gt; null, landedAnError: false, removedResults: const [], sizeNotAdded: false, tapeLeftInHistory: () =&gt; null, bankedTape: () =&gt; null, bankedSessionId: () =&gt; null, bankedCarriedForward: false,"/>
+            <mutation text="refusedUnit: () =&gt; null, landedAnError: false, removedResults: const [], sizeNotAdded: false, unsavedTape: () =&gt; null, bankedTape: () =&gt; null, bankedSessionId: () =&gt; null, bankedCarriedForward: false,"/>
+            <mutation text="refusedUnit: () =&gt; null, landedAnError: false, removedResults: const [], sizeNotAdded: false, unsavedTape: () =&gt; null, tapeLeftInHistory: () =&gt; null, bankedSessionId: () =&gt; null, bankedCarriedForward: false,"/>
+            <mutation text="refusedUnit: () =&gt; null, landedAnError: false, removedResults: const [], sizeNotAdded: false, unsavedTape: () =&gt; null, tapeLeftInHistory: () =&gt; null, bankedTape: () =&gt; null, bankedCarriedForward: false,"/>
+            <mutation text="refusedUnit: () =&gt; null, landedAnError: false, removedResults: const [], sizeNotAdded: false, unsavedTape: () =&gt; null, tapeLeftInHistory: () =&gt; null, bankedTape: () =&gt; null, bankedSessionId: () =&gt; null,"/>
+        </regex>
+        <regex pattern="unsavedTape: \(\) =&gt; null,\s*tapeLeftInHistory: \(\) =&gt; null,\s*\);" dotAll="true" id="calculator_bloc.key.history_alert_kept">
+            <mutation text="tapeLeftInHistory: () =&gt; null, );"/>
+            <mutation text="unsavedTape: () =&gt; null, );"/>
+        </regex>
+        <regex pattern="if \(event\.raised case final raised\? when raised != state\.toastsRaised\) \{\s*return;\s*\}" dotAll="true" id="calculator_bloc.toast_closed.stale_close_takes_new_alert">
+            <mutation text=""/>
+        </regex>
+        <!-- a history Alert the user closed comes back with the next card -->
+        <regex pattern="toastClosed: true,\s*unsavedTape: \(\) =&gt; null,\s*tapeLeftInHistory: \(\) =&gt; null," dotAll="true" id="calculator_bloc.toast_closed.history_alert_returns">
+            <mutation text="toastClosed: true, tapeLeftInHistory: () =&gt; null,"/>
+            <mutation text="toastClosed: true, unsavedTape: () =&gt; null,"/>
+        </regex>
+
+        <!-- CA-1555: the two history Alerts never show, or the state forgets
+             them -->
+        <regex pattern="if \(unsavedTape case final unsaved\?\) \{\s*return CalculatorNotSavedToHistoryToast\(_nameInHistory\(unsaved\)\);\s*\}" dotAll="true" id="calculator_state.toast.not_saved_unsaid">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(tapeLeftInHistory case final left\?\) \{\s*return CalculatorStillInHistoryToast\(_nameInHistory\(left\)\);\s*\}" dotAll="true" id="calculator_state.toast.still_in_history_unsaid">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="BracketChip\(\) =&gt; '\)'," dotAll="true" id="calculator_state.name.bracket_unclosed">
+            <mutation text="BracketChip() =&gt; '',"/>
+        </regex>
+        <regex pattern="BracketChip\(isOpen: true\) =&gt; '',\s*BracketChip\(isPercent: true\) =&gt; '\)%',\s*BracketChip\(\) =&gt; '\)',\s*\};\s*return '\(\$inside" dotAll="true" id="calculator_state.name.open_bracket_closed">
+            <mutation text="BracketChip(isPercent: true) =&gt; ')%', BracketChip() =&gt; ')', }; return '($inside"/>
+            <mutation text="BracketChip(isOpen: true) =&gt; '', BracketChip() =&gt; ')', }; return '($inside"/>
+        </regex>
+        <regex pattern="unsavedTape,\s*tapeLeftInHistory,\s*notice," dotAll="true" id="calculator_state.props.history_alerts_dropped">
+            <mutation text="notice,"/>
+        </regex>
+        <!-- a strip chip says a history Alert again (row 609) -->
+        <regex pattern="if \(next\.toast is CalculatorHistoryToast\) \{" dotAll="true" id="calculator_bloc.strip.history_alert_counted_again">
+            <mutation text="if (next.toast is CalculatorSavedToHistoryToast) {"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_history_refusal_bloc" expected-return="0">flutter test --timeout 2s test/features/calculator/units/blocs/calculator_history_refusal_bloc_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

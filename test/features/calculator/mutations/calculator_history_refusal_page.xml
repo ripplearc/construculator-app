@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- HISTORY REFUSES WHILE THE PAGE LEAVES (CA-1555) -->
+    <!-- Targets: the bloc hears that Back or a swipe took the page away. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/pages/calculator_page.dart</file>
+    </files>
+
+    <rules>
+        <!-- CA-1555 (row 600): the bloc is not told that Back or a swipe took
+             the page away -->
+        <regex pattern="if \(didPop\) _bloc\.add\(const CalculatorPageLeft\(\)\);" dotAll="true" id="calculator_page.pop.leaving_unsaid">
+            <mutation text=""/>
+        </regex>
+        <!-- the ✕ of an Alert takes down the one that replaced it -->
+        <regex pattern="closeLabel: l10n\.closeButton,\s*title: labels\.toastTitle\(toast\),\s*onClose: \(\) =&gt; bloc\.add\(\s*CalculatorToastClosed\(\s*raised: state\.toastsRaised,\s*\),\s*\)," dotAll="true" id="calculator_page.toast.stale_close_takes_new_alert">
+            <mutation text="closeLabel: l10n.closeButton, title: labels.toastTitle(toast), onClose: () =&gt; bloc.add(const CalculatorToastClosed()),"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_history_refusal_page" expected-return="0">flutter test --timeout 2s test/features/calculator/widgets/calculator_history_refusal_page_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE CLOSE RULES OF THE MESSAGES THAT CA-1555 WROTE ANEW -->
+
+    <files>
+        <file>lib/features/calculator/presentation/pages/calculator_page.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="closeLabel: l10n\.closeButton,\s*title: labels\.toastTitle\(toast\),\s*onClose: \(\) =&gt; bloc\.add\(\s*CalculatorToastClosed\(\s*raised: state\.toastsRaised,\s*\),\s*\)," dotAll="true" id="calculator_page.toast.close_unheard.repaired">
+            <mutation text="closeLabel: l10n.closeButton, title: labels.toastTitle(toast), onClose: () {},"/>
+        </regex>
+        <regex pattern="actionLabel: l10n\.closeButton,\s*onAction: \(\) =&gt; bloc\.add\(\s*CalculatorToastClosed\(\s*raised: state\.toastsRaised,\s*\),\s*\),\s*onClose: \(\) =&gt; bloc\.add\(\s*CalculatorToastClosed\(\s*raised: state\.toastsRaised,\s*\),\s*\),\s*duration: null," dotAll="true" id="calculator_page.group_toast.timed.repaired">
+            <mutation text="actionLabel: l10n.closeButton, onAction: () =&gt; bloc.add(CalculatorToastClosed(raised: state.toastsRaised)), onClose: () =&gt; bloc.add(CalculatorToastClosed(raised: state.toastsRaised)), duration: const Duration(seconds: 5),"/>
+        </regex>
+        <regex pattern="const CalculatorHistoryViewPressed\(\),\s*\),\s*onClose: \(\) =&gt; bloc\.add\(\s*CalculatorToastClosed\(\s*raised: state\.toastsRaised,\s*\),\s*\),\s*duration: null," dotAll="true" id="calculator_page.saved_card.timed.repaired">
+            <mutation text="const CalculatorHistoryViewPressed(), ), onClose: () =&gt; bloc.add(CalculatorToastClosed(raised: state.toastsRaised)), duration: const Duration(seconds: 5),"/>
+        </regex>
+        <regex pattern="onAction: \(\) =&gt; bloc\.add\(\s*CalculatorToastClosed\(\s*raised: state\.toastsRaised,\s*\),\s*\),\s*onClose: \(\) =&gt; bloc\.add\(\s*CalculatorToastClosed\(\s*raised: state\.toastsRaised,\s*\),\s*\)," dotAll="true" id="calculator_page.group_toast.action_unheard.repaired">
+            <mutation text="onAction: () {}, onClose: () {},"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_history_card_page" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/widgets/calculator_history_refusal_page_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

@@ -28,6 +28,7 @@ import 'package:construculator/features/calculator/presentation/bloc/calculator_
 import 'package:construculator/features/calculator/presentation/pages/calculator_page.dart';
 import 'package:construculator/libraries/auth/auth_library_module.dart';
 import 'package:construculator/libraries/calculation/calculation_library_module.dart';
+import 'package:construculator/libraries/calculation/domain/repositories/unsaved_tape_repository.dart';
 import 'package:construculator/libraries/powersync/powersync_module.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
 import 'package:construculator/libraries/router/router_module.dart';
@@ -151,6 +152,7 @@ class CalculatorModule extends Module {
         deleteSession: i(),
         watchHistory: i(),
         groupOrder: i(),
+        unsavedTapes: Modular.get<UnsavedTapeRepository>(),
       ),
     );
   }

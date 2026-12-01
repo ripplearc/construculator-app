@@ -480,8 +480,15 @@ class _CalculatorPageState extends State<CalculatorPage> {
       ),
   };
 
+  void _onPop(bool didPop, Object? _) {
+    if (didPop) _bloc.add(const CalculatorPageLeft());
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      PopScope(onPopInvokedWithResult: _onPop, child: _calculator(context));
+
+  Widget _calculator(BuildContext context) {
     final colors = context.colorTheme;
     final l10n = context.l10n;
     final labels = CalculatorLabelFormatter(l10n);
@@ -687,10 +694,14 @@ class _CalculatorPageState extends State<CalculatorPage> {
                                       description: labels.toastBody(toast),
                                       actionLabel: l10n.closeButton,
                                       onAction: () => bloc.add(
-                                        const CalculatorToastClosed(),
+                                        CalculatorToastClosed(
+                                          raised: state.toastsRaised,
+                                        ),
                                       ),
                                       onClose: () => bloc.add(
-                                        const CalculatorToastClosed(),
+                                        CalculatorToastClosed(
+                                          raised: state.toastsRaised,
+                                        ),
                                       ),
                                       duration: null,
                                     ),
@@ -710,7 +721,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
                                         const CalculatorHistoryViewPressed(),
                                       ),
                                       onClose: () => bloc.add(
-                                        const CalculatorToastClosed(),
+                                        CalculatorToastClosed(
+                                          raised: state.toastsRaised,
+                                        ),
                                       ),
                                       duration: null,
                                     ),
@@ -718,8 +731,11 @@ class _CalculatorPageState extends State<CalculatorPage> {
                                     description: labels.toastBody(toast),
                                     closeLabel: l10n.closeButton,
                                     title: labels.toastTitle(toast),
-                                    onClose: () =>
-                                        bloc.add(const CalculatorToastClosed()),
+                                    onClose: () => bloc.add(
+                                      CalculatorToastClosed(
+                                        raised: state.toastsRaised,
+                                      ),
+                                    ),
                                   ),
                                 },
                               ),

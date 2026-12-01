@@ -120,6 +120,15 @@ class CalculatorCloseRequested extends CalculatorEvent {
   const CalculatorCloseRequested();
 }
 
+/// The page left the screen's stack, by ✕, the system Back or a swipe that
+/// went all the way, and may still be moving out: from here on what history
+/// refuses is told the next time the calculator opens (decision tree row
+/// 600).
+class CalculatorPageLeft extends CalculatorEvent {
+  /// Creates the event.
+  const CalculatorPageLeft();
+}
+
 /// A different group of function keys was selected.
 class CalculatorGroupSelected extends CalculatorEvent {
   /// Index of the newly selected group.
@@ -180,6 +189,22 @@ class CalculatorSessionBanked extends CalculatorEvent {
 
   @override
   List<Object?> get props => [tape, sessionId, carriedForward];
+}
+
+/// History refused the tape a key, C, ✕ or leaving the page banked, for any
+/// reason but nobody being signed in, which the app answers with the sign-in
+/// screen: the red Alert "Not saved to history" shows (CA-1555; decision
+/// tree row 600, case A). For a tape refused after the calculator was left
+/// it arrives when the calculator next opens.
+class CalculatorSessionNotBanked extends CalculatorEvent {
+  /// The tape history refused, as it was.
+  final Tape tape;
+
+  /// History refused [tape].
+  const CalculatorSessionNotBanked(this.tape);
+
+  @override
+  List<Object?> get props => [tape];
 }
 
 /// Undo on the "Saved to history" card: the banked tape comes back exactly
@@ -297,7 +322,17 @@ class CalculatorResetRequested extends CalculatorEvent {
 /// The ✕ of the red Alert was tapped (Section 5: the message closes on its
 /// ✕ or the next keypad key).
 class CalculatorToastClosed extends CalculatorEvent {
-  const CalculatorToastClosed();
+  /// Which Alert the ✕ belonged to, as [CalculatorState.toastsRaised] read
+  /// when it was drawn, or `null` to close whatever shows: a card's own
+  /// close follows its Undo, and must not take an Alert that Undo raised
+  /// meanwhile ("Still in history", CA-1555) down with it.
+  final int? raised;
+
+  /// The message counted as [raised] closed, or any when it is `null`.
+  const CalculatorToastClosed({this.raised});
+
+  @override
+  List<Object?> get props => [raised];
 }
 
 /// The trade stores answered, or changed, while an area is on the display

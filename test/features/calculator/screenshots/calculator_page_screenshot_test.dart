@@ -4,6 +4,8 @@ import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/calculation/testing/fake_calculation_session_repository.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
+import 'package:construculator/libraries/errors/calculator_error_type.dart';
+import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/router/testing/fake_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -278,6 +280,63 @@ void main() {
         find.byType(Scaffold),
         matchesGoldenFile(
           'goldens/calculator_page/${size.width}x${size.height}/calculator_page_saved_to_history$suffix.png',
+        ),
+      );
+    });
+
+    testWidgets('renders the red Alert "Not saved to history" over the tape C '
+        'cleared, and "Still in history" over the tape Undo brought back when '
+        'history refuses (CA-1555; decision tree row 600)', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = ratio;
+      addTearDown(tester.view.reset);
+      final history = FakeCalculationSessionRepository();
+      addTearDown(history.dispose);
+      await pumpCalculatorPage(tester: tester, theme: theme, history: history);
+      final bloc = blocOf(tester);
+      Future<void> finishAreaAndClear() async {
+        bloc
+          ..add(const CalculatorDigitPressed('1'))
+          ..add(const CalculatorDigitPressed('2'))
+          ..add(const CalculatorUnitSelected(Unit.foot))
+          ..add(const CalculatorOperatorPressed(Operator.multiply))
+          ..add(const CalculatorDigitPressed('5'))
+          ..add(const CalculatorUnitSelected(Unit.foot))
+          ..add(const CalculatorEqualsPressed())
+          ..add(const CalculatorControlActioned(ControlAction.clearAll));
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      const refused = CalculatorFailure(
+        errorType: CalculatorErrorType.storageError,
+      );
+      history.writeFailure = refused;
+      await finishAreaAndClear();
+
+      expect(bloc.state.toast, isA<CalculatorNotSavedToHistoryToast>());
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile(
+          'goldens/calculator_page/${size.width}x${size.height}/calculator_page_not_saved_to_history$suffix.png',
+        ),
+      );
+
+      history.writeFailure = null;
+      await finishAreaAndClear();
+      expect(bloc.state.toast, isA<CalculatorSavedToHistoryToast>());
+      history.writeFailure = refused;
+      bloc.add(const CalculatorUndoPressed());
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(bloc.state.toast, isA<CalculatorStillInHistoryToast>());
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile(
+          'goldens/calculator_page/${size.width}x${size.height}/calculator_page_still_in_history$suffix.png',
         ),
       );
     });

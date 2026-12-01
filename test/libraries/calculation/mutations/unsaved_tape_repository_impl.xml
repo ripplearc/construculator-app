@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- UNSAVED TAPE REPOSITORY (CA-1555, decision tree row 600) -->
+    <!-- Targets: a tape kept after its user signed out, the calculator
+         already open hearing of a tape kept, and the tape handed out once -->
+
+    <files>
+        <file>lib/libraries/calculation/data/repositories/unsaved_tape_repository_impl.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="if \(_arrivals\.isClosed\) return;" dotAll="true" id="unsaved_tape.keep.signed_out">
+            <mutation text=""/>
+            <mutation text="return;"/>
+        </regex>
+        <regex pattern="_arrivals\.add\(null\);" dotAll="true" id="unsaved_tape.keep.nobody_told">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="final kept = _tape;\s*_tape = null;" dotAll="true" id="unsaved_tape.take.handed_out_twice">
+            <mutation text="final kept = _tape;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="unsaved_tape" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculation/units/data/repositories/unsaved_tape_repository_impl_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

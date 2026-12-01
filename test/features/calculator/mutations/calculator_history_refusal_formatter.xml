@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- HISTORY REFUSES: THE WORDS OF ITS ALERTS (CA-1555) -->
+    <!-- Targets: the title and the body of each Alert, and the name of the tape in it. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/formatters/calculator_label_formatter.dart</file>
+    </files>
+
+    <rules>
+        <!-- CA-1555: the history Alerts' titles and bodies -->
+        <regex pattern="CalculatorNotSavedToHistoryToast\(\) =&gt;\s*l10n\.calculatorToastNotSavedToHistoryTitle," dotAll="true" id="calculator_label_formatter.not_saved.title_as_body">
+            <mutation text="CalculatorNotSavedToHistoryToast() =&gt; l10n.calculatorToastStillInHistoryTitle,"/>
+        </regex>
+        <regex pattern="CalculatorStillInHistoryToast\(\) =&gt; l10n\.calculatorToastStillInHistoryTitle," dotAll="true" id="calculator_label_formatter.still_in_history.title_as_body">
+            <mutation text="CalculatorStillInHistoryToast() =&gt; l10n.calculatorToastNotSavedToHistoryTitle,"/>
+        </regex>
+        <regex pattern="l10n\.calculatorToastNotSavedToHistoryBody\(tapeName\(name\)\)," dotAll="true" id="calculator_label_formatter.not_saved.body_as_title">
+            <mutation text="l10n.calculatorToastStillInHistoryBody(tapeName(name)),"/>
+            <mutation text="l10n.calculatorToastNotSavedToHistoryBody(''),"/>
+        </regex>
+        <regex pattern="l10n\.calculatorToastStillInHistoryBody\(tapeName\(name\)\)," dotAll="true" id="calculator_label_formatter.still_in_history.body_as_title">
+            <mutation text="l10n.calculatorToastNotSavedToHistoryBody(tapeName(name)),"/>
+            <mutation text="l10n.calculatorToastStillInHistoryBody(''),"/>
+        </regex>
+        <regex pattern="toastHighlight\(name\.card\) \?\?\s*\[" dotAll="true" id="calculator_label_formatter.tape_name.card_ignored">
+            <mutation text="["/>
+        </regex>
+        <regex pattern="\?step\.operator\?\.symbol,\s*if \(step\.key case final key\?\) displayLabel\(key\),\s*if \(step\.text\.isNotEmpty\) step\.text," dotAll="true" id="calculator_label_formatter.tape_name.step_part_dropped">
+            <mutation text="if (step.key case final key?) displayLabel(key), if (step.text.isNotEmpty) step.text,"/>
+            <mutation text="?step.operator?.symbol, if (step.text.isNotEmpty) step.text,"/>
+            <mutation text="?step.operator?.symbol, if (step.key case final key?) displayLabel(key),"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_history_refusal_formatter" expected-return="0">flutter test --timeout 2s test/features/calculator/units/formatters/calculator_history_refusal_formatter_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

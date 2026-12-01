@@ -1,7 +1,9 @@
 import 'package:construculator/app/app_bootstrap.dart';
 import 'package:construculator/libraries/calculation/data/data_source/powersync_local_calculation_session_data_source.dart';
 import 'package:construculator/libraries/calculation/data/repositories/calculation_session_repository_impl.dart';
+import 'package:construculator/libraries/calculation/data/repositories/unsaved_tape_repository_impl.dart';
 import 'package:construculator/libraries/calculation/domain/repositories/calculation_session_repository.dart';
+import 'package:construculator/libraries/calculation/domain/repositories/unsaved_tape_repository.dart';
 import 'package:construculator/libraries/powersync/powersync_module.dart';
 import 'package:construculator/libraries/supabase/supabase_module.dart';
 import 'package:construculator/libraries/time/clock_module.dart';
@@ -39,3 +41,13 @@ class CalculationLibraryModule extends Module {
     );
   }
 }
+
+/// Adds the calculation object that belongs to one signed-in user: the tape
+/// history refused after the calculator was left.
+///
+/// Only the session module calls this, so the next user starts with none.
+void registerCalculationPerUserObjects(Injector i) =>
+    i.addLazySingleton<UnsavedTapeRepository>(
+      UnsavedTapeRepositoryImpl.new,
+      config: BindConfig(onDispose: (repository) => repository.dispose()),
+    );

@@ -11,6 +11,7 @@ import 'package:construculator/features/calculator/domain/usecases/update_materi
 import 'package:construculator/features/calculator/domain/usecases/watch_history_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_trade_stores_usecase.dart';
 import 'package:construculator/features/calculator/presentation/formatters/size_entry_parser.dart';
+import 'package:construculator/libraries/calculation/domain/repositories/unsaved_tape_repository.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
 import 'package:construculator/libraries/errors/calculator_error_type.dart';
 import 'package:construculator/libraries/errors/failures.dart';
@@ -146,6 +147,17 @@ part 'calculator_toast.dart';
 /// display back to its normal, closed stage before they do their usual
 /// job, at any stage (decision tree row 607;
 /// [CalculatorState.withHistoryClosed]).
+///
+/// History can refuse either step (CA-1555; decision tree row 600). A tape
+/// it did not take raises the red Alert "Not saved to history"
+/// ([CalculatorSessionNotBanked]), with no Undo; when ✕ or leaving the page
+/// banked it, the Alert waits in [UnsavedTapeRepository] and shows once,
+/// the next time the calculator opens in this session, or at once when it
+/// opened again before history answered. A tape Undo brought back while
+/// history kept its session raises "Still in history"
+/// ([CalculatorState.tapeLeftInHistory]). The next key closes either, and a
+/// message closed before one of these two Alerts does not come back with it
+/// ([CalculatorState.withoutMessage]).
 class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   final CalculatorPreferencesRepository _preferencesRepository;
 
@@ -156,8 +168,10 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   final BankCalculationSessionUseCase _bankSession;
   final DeleteCalculationSessionUseCase _deleteSession;
   final WatchHistoryUseCase _watchHistory;
+  final UnsavedTapeRepository _unsavedTapes;
 
   late final StreamSubscription<CalculatorPreferences> _preferencesSubscription;
+  late final StreamSubscription<void> _unsavedTapesSubscription;
 
   static final _logger = AppLogger().tag('CalculatorBloc');
 
@@ -184,19 +198,24 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
 
   bool _isLeaving = false;
 
+  int _tapesLeft = 0;
+
+  CalculatorState? _broughtBack;
+
   /// Creates the bloc over the settings repository it watches, the use
   /// cases that read the trade stores, add a size to a store, rewrite one or
-  /// remove one, bank a tape to history or take it out again, and read the
-  /// history back for the history stage, and the order of the function-key
-  /// groups this phone keeps (L3): the bloc starts from that order, on its
-  /// first group unless a group was picked before it arrived, and writes every
-  /// drag in View all back to it. While a drag's order is being saved, the
-  /// echo of an earlier drag's save, and the order the phone held before the
-  /// first drag when it arrives late, are passed over, so two drags in a row
-  /// never show the first order again; any other order the store sends (a clear
-  /// for a different user) is shown, so a save the store does not echo never
-  /// leaves the keyboard deaf to it. A save the store refuses stops the wait. A
-  /// watch the store cannot read keeps the order shown.
+  /// remove one, bank a tape to history or take it out again, read the
+  /// history back for the history stage, keep a tape history refused after
+  /// the calculator was left for the next open, and keep the order of the
+  /// function-key groups on this phone (L3). The bloc starts from that order,
+  /// on its first group unless a group was picked before it arrived, and
+  /// writes every drag in View all back to it. While a drag's order is being
+  /// saved, the echo of an earlier drag's save, and the order the phone held
+  /// before the first drag when it arrives late, are passed over, so two drags
+  /// in a row never show the first order again; any other order the store
+  /// sends (a clear for a different user) is shown, so a save the store does
+  /// not echo never leaves the keyboard deaf to it. A save the store refuses
+  /// stops the wait. A watch the store cannot read keeps the order shown.
   CalculatorBloc({
     required CalculatorPreferencesRepository preferencesRepository,
     required this._tradeStores,
@@ -207,6 +226,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     required this._deleteSession,
     required this._watchHistory,
     required this._groupOrder,
+    required this._unsavedTapes,
   }) : _preferencesRepository = preferencesRepository,
        super(CalculatorState.initial()) {
     on<CalculatorPreferencesArrived>(_onPreferencesArrived);
@@ -231,12 +251,14 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     on<CalculatorReadAsAccepted>(_onReadAsAccepted);
     on<CalculatorControlActioned>(_onControlActioned);
     on<CalculatorCloseRequested>(_onCloseRequested);
+    on<CalculatorPageLeft>((_, _) => _isLeaving = true);
     on<CalculatorChipTapped>(_onChipTapped);
     on<CalculatorGroupSelected>(_onGroupSelected);
     on<CalculatorGroupsReordered>(_onGroupsReordered);
     on<CalculatorHistoryStageChanged>(_onHistoryStageChanged);
     on<CalculatorKeypadFoldChanged>(_onKeypadFoldChanged);
     on<CalculatorSessionBanked>(_onSessionBanked);
+    on<CalculatorSessionNotBanked>(_onSessionNotBanked);
     on<CalculatorUndoPressed>(_onUndoPressed);
     on<CalculatorHistoryViewPressed>(_onHistoryViewPressed);
     on<CalculatorUnitSystemChanged>(_onUnitSystemChanged);
@@ -257,12 +279,30 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
       onError: (Object error, StackTrace stackTrace) =>
           _logger.warning('The group order watch failed', error, stackTrace),
     );
+    _unsavedTapesSubscription = _unsavedTapes.arrivals.listen(
+      (_) => _showTheUnsavedTape(),
+    );
+    _showTheUnsavedTape();
+  }
+
+  void _showTheUnsavedTape() {
+    // a tape this calculator kept on its own way out is the next one's
+    if (_isLeaving || state.closesCalculator) return;
+    if (_unsavedTapes.take() case final unsaved?) {
+      add(CalculatorSessionNotBanked(unsaved));
+    }
   }
 
   @override
   Future<void> close() async {
     _isLeaving = true;
-    if (!isClosed && state.holdsWorkToBank) await _bankSession(state.tape);
+    // not awaited, so the save below starts at once
+    unawaited(_unsavedTapesSubscription.cancel());
+    if (!isClosed && state.holdsWorkToBank) {
+      final left = state.tape;
+      final banked = await _bankSession(left);
+      banked.fold((failure) => _onRefused(failure, left), (_) {});
+    }
     await _preferencesSubscription.cancel();
     await _storesSubscription?.cancel();
     await _emptyStoresSubscription?.cancel();
@@ -359,6 +399,10 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   @override
   void onChange(Change<CalculatorState> change) {
     super.onChange(change);
+    if (_broughtBack case final broughtBack?
+        when change.nextState.leavesTheTapeOf(broughtBack)) {
+      _tapesLeft++;
+    }
     _followTheMeasureOnScreen(change.nextState);
     _watchEmptyStores(change.nextState.tape.preferences.system);
     _followThePreferences(change.nextState);
@@ -868,6 +912,17 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     );
   }
 
+  void _onSessionNotBanked(
+    CalculatorSessionNotBanked event,
+    Emitter<CalculatorState> emit,
+  ) => _emitCountingToast(
+    emit,
+    state.withoutMessage.copyWith(
+      unsavedTape: () => event.tape,
+      toastClosed: false,
+    ),
+  );
+
   Future<void> _onUndoPressed(
     CalculatorUndoPressed event,
     Emitter<CalculatorState> emit,
@@ -877,17 +932,50 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     final sessionId = state.bankedSessionId;
     // the tape comes back under the settings in force, a units change made
     // while the card was up included (rule 4.14; row 609)
+    final restored = banked.withPreferences(state.tape.preferences);
     emit(
       state.silenced.withHistoryClosed().copyWith(
         landedAnError: false,
-        tape: banked.withPreferences(state.tape.preferences),
+        tape: restored,
         bankedTape: () => null,
         bankedCarriedForward: false,
         bankedSessionId: () => null,
       ),
     );
-    if (sessionId != null) await _deleteSession(sessionId);
+    if (sessionId == null) return;
+    _broughtBack = state;
+    final leftBefore = ++_tapesLeft;
+    final deleted = await _deleteSession(sessionId);
+    // The tape was cleared or saved again before history answered, so it is
+    // no longer "back on screen" and the second entry is allowed (row 600).
+    if (leftBefore != _tapesLeft) return;
+    // A session history no longer has is out of it already; any other
+    // refusal leaves the tape on screen and in history both.
+    final leftInHistory = deleted.fold(
+      (failure) => !_isNotFound(failure),
+      (_) => false,
+    );
+    // "Not saved to history" stays: it may be all that still names its tape
+    if (leftInHistory && state.unsavedTape == null) {
+      _emitCountingToast(
+        emit,
+        state.withoutMessage.copyWith(
+          tapeLeftInHistory: () => restored,
+          toastClosed: false,
+        ),
+      );
+    }
   }
+
+  static bool _isNotFound(Failure failure) => switch (failure) {
+    CalculatorFailure(errorType: CalculatorErrorType.notFound) => true,
+    _ => false,
+  };
+
+  static bool _isNotSignedIn(Failure failure) => switch (failure) {
+    CalculatorFailure(errorType: CalculatorErrorType.notSignedIn) => true,
+    _ => false,
+  };
 
   void _onHistoryViewPressed(
     CalculatorHistoryViewPressed event,
@@ -1003,6 +1091,8 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
             bankedTape: () => null,
             bankedCarriedForward: false,
             bankedSessionId: () => null,
+            unsavedTape: () => null,
+            tapeLeftInHistory: () => null,
           );
     switch (outcome) {
       case TapeChanged(:final tape, :final notice, :final removed):
@@ -1085,30 +1175,40 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
         _ => false,
       };
 
-  // The card says "Saved to history", so it shows only once the store has
-  // taken the tape; a tape the store refused shows none.
   Future<void> _bank(Tape tape, {bool carriedForward = false}) async {
+    _tapesLeft++;
+    // The card says "Saved to history", so it shows only once the store has
+    // taken the tape.
     final banked = await _bankSession(tape);
-    if (isClosed || _isLeaving) return;
-    banked.fold(
-      (_) {},
-      (session) => add(
+    banked.fold((failure) => _onRefused(failure, tape), (session) {
+      if (isClosed || _isLeaving) return;
+      add(
         CalculatorSessionBanked(
           tape,
           sessionId: session.id,
           carriedForward: carriedForward,
         ),
-      ),
-    );
+      );
+    });
+  }
+
+  void _onRefused(Failure failure, Tape tape) {
+    // Nobody signed in is the sign-in screen's to answer (row 505); once the
+    // calculator has been left the Alert waits for the next open (row 600).
+    if (_isNotSignedIn(failure)) return;
+    if (isClosed || _isLeaving || state.closesCalculator) {
+      return _unsavedTapes.keep(tape);
+    }
+    add(CalculatorSessionNotBanked(tape));
   }
 
   void _emitKeepingTheCard(
     Emitter<CalculatorState> emit,
     CalculatorState next,
   ) {
-    // a card the strip left up stays as it was: closed if the user closed
-    // it, and not announced again
-    if (next.toast is CalculatorSavedToHistoryToast) {
+    // a card or a history Alert the strip left up stays as it was: closed if
+    // the user closed it, and not announced again
+    if (next.toast is CalculatorHistoryToast) {
       return emit(next.copyWith(toastClosed: state.toastClosed));
     }
     _emitCountingToast(emit, next);
@@ -1128,7 +1228,21 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   void _onToastClosed(
     CalculatorToastClosed event,
     Emitter<CalculatorState> emit,
-  ) => emit(state.copyWith(toastClosed: true));
+  ) {
+    // a close that belonged to an Alert since replaced leaves the new one
+    if (event.raised case final raised? when raised != state.toastsRaised) {
+      return;
+    }
+    // a history Alert the user closed is over, so the next card is not
+    // drawn as that Alert again (row 457)
+    emit(
+      state.copyWith(
+        toastClosed: true,
+        unsavedTape: () => null,
+        tapeLeftInHistory: () => null,
+      ),
+    );
+  }
 
   CalculatorState _cleared() => CalculatorState(
     tape: Tape(preferences: state.tape.preferences),

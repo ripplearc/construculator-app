@@ -90,6 +90,18 @@ class CalculatorState extends Equatable {
   /// (rule 4.9: an operator after a result), so the card says so.
   final bool bankedCarriedForward;
 
+  /// The tape history refused to take when a key, C, ✕ or leaving the page
+  /// banked it, which the red Alert "Not saved to history" names; `null`
+  /// once the next key closed the Alert (CA-1555; decision tree row 600,
+  /// case A).
+  final Tape? unsavedTape;
+
+  /// The tape Undo brought back while history refused to take its session
+  /// out, so it is on screen and still in history, which the red Alert
+  /// "Still in history" names; `null` once the next key closed the Alert
+  /// (CA-1555; decision tree row 600, case B).
+  final Tape? tapeLeftInHistory;
+
   /// What the tape said when it took the last key, or `null`.
   final TapeNotice? notice;
 
@@ -182,6 +194,8 @@ class CalculatorState extends Equatable {
     this.bankedTape,
     this.bankedSessionId,
     this.bankedCarriedForward = false,
+    this.unsavedTape,
+    this.tapeLeftInHistory,
     this.notice,
     this.refusal,
     this.closesCalculator = false,
@@ -215,6 +229,8 @@ class CalculatorState extends Equatable {
     Tape? Function()? bankedTape,
     String? Function()? bankedSessionId,
     bool? bankedCarriedForward,
+    Tape? Function()? unsavedTape,
+    Tape? Function()? tapeLeftInHistory,
     TapeNotice? Function()? notice,
     TapeOutcome? Function()? refusal,
     bool? closesCalculator,
@@ -242,6 +258,10 @@ class CalculatorState extends Equatable {
         ? bankedSessionId()
         : this.bankedSessionId,
     bankedCarriedForward: bankedCarriedForward ?? this.bankedCarriedForward,
+    unsavedTape: unsavedTape != null ? unsavedTape() : this.unsavedTape,
+    tapeLeftInHistory: tapeLeftInHistory != null
+        ? tapeLeftInHistory()
+        : this.tapeLeftInHistory,
     notice: notice != null ? notice() : this.notice,
     refusal: refusal != null ? refusal() : this.refusal,
     closesCalculator: closesCalculator ?? this.closesCalculator,
@@ -272,6 +292,24 @@ class CalculatorState extends Equatable {
     settingSaved: () => null,
     settingSaveFailure: () => null,
   );
+
+  /// This state with its message over, so that a later message of history
+  /// brings back neither one the user closed nor one it takes the place of
+  /// (decision tree row 457: "X or the next key closes it"). A refusal that
+  /// raised no message stays: a note of the strip may speak for it.
+  CalculatorState get withoutMessage => toast == null
+      ? this
+      : silenced.copyWith(
+          refusedUnit: () => null,
+          landedAnError: false,
+          removedResults: const [],
+          sizeNotAdded: false,
+          unsavedTape: () => null,
+          tapeLeftInHistory: () => null,
+          bankedTape: () => null,
+          bankedSessionId: () => null,
+          bankedCarriedForward: false,
+        );
 
   /// Whether the System of units pill shows: only while the tape is empty
   /// (1.1: "hidden as soon as anything is typed and while a bracket is
@@ -881,14 +919,17 @@ class CalculatorState extends Equatable {
     ];
   }
 
-  CalculatorSavedToHistoryToast _savedToHistoryToast(Tape banked) {
+  static CalculatorSavedToHistoryToast _savedToHistoryToast(
+    Tape banked, {
+    bool carriedForward = false,
+  }) {
     final chips = banked.chips;
     switch (chips.lastOrNull) {
       case ResultChip(:final key, :final value):
         return CalculatorSavedToHistoryToast(
           resultKey: key,
           resultText: banked.formatter.format(value),
-          carriedForward: bankedCarriedForward,
+          carriedForward: carriedForward,
         );
       case ErrorChip(:final error):
         // the card names the keys of the chain that failed and the error
@@ -904,15 +945,52 @@ class CalculatorState extends Equatable {
               _typedStepOf(chip),
           ].join(' '),
           error: error,
-          carriedForward: bankedCarriedForward,
+          carriedForward: carriedForward,
         );
       default:
         return CalculatorSavedToHistoryToast(
           resultKey: null,
           resultText: null,
-          carriedForward: bankedCarriedForward,
+          carriedForward: carriedForward,
         );
     }
+  }
+
+  static CalculatorTapeName _nameInHistory(Tape tape) => CalculatorTapeName(
+    card: _savedToHistoryToast(tape),
+    steps: [
+      for (final chip in tape.chips)
+        switch (chip) {
+          ValueChip(:final operator, :final key, :final text) =>
+            CalculatorTypedStep(operator: operator, key: key, text: text),
+          BracketChip(:final operator) => CalculatorTypedStep(
+            operator: operator,
+            text: _typedBracketOf(chip),
+          ),
+          ResultChip(:final operator, :final key, :final value) =>
+            CalculatorTypedStep(
+              operator: operator,
+              key: key,
+              text: tape.formatter.format(value),
+            ),
+          ErrorChip(:final error) => CalculatorTypedStep(
+            key: error.name,
+            text: '',
+          ),
+        },
+    ],
+  );
+
+  static String _typedBracketOf(BracketChip bracket) {
+    final inside = [
+      for (final chip in bracket.inner) _typedStepOf(chip),
+    ].where((step) => step.isNotEmpty).join(' ').trimRight();
+    final closing = switch (bracket) {
+      BracketChip(isOpen: true) => '',
+      BracketChip(isPercent: true) => ')%',
+      BracketChip() => ')',
+    };
+    return '($inside$closing';
   }
 
   static String _typedStepOf(TapeChip chip) {
@@ -980,6 +1058,8 @@ class CalculatorState extends Equatable {
     bankedTape,
     bankedSessionId,
     bankedCarriedForward,
+    unsavedTape,
+    tapeLeftInHistory,
     notice,
     refusal,
     sizeNotAdded,
@@ -1034,6 +1114,17 @@ class CalculatorState extends Equatable {
     }
     return tape.chips.length > beingTyped;
   }
+
+  /// Whether the tape Undo brought back in [broughtBack] is gone from the
+  /// screen in this state: it held work and this one holds none, or nothing
+  /// is left on the tape. A lone value that is still there, typed on or not,
+  /// has not left, whatever came after it and went again.
+  bool leavesTheTapeOf(CalculatorState broughtBack) =>
+      broughtBack.holdsWorkToBank && !holdsWorkToBank || _isBlank;
+
+  bool get _isBlank => tape.chips.every(
+    (chip) => chip is ValueChip && chip.entry.isEmpty && chip.key == null,
+  );
 
   /// This state with the display back in its normal, closed stage, as C,
   /// a reset and Undo leave it at any stage of the history (decision tree
@@ -1117,7 +1208,15 @@ class CalculatorState extends Equatable {
         groupEditsNoticed <= groupEditToastsShown) {
       return const CalculatorEditingGroupToast();
     }
-    if (bankedTape case final banked?) return _savedToHistoryToast(banked);
+    if (unsavedTape case final unsaved?) {
+      return CalculatorNotSavedToHistoryToast(_nameInHistory(unsaved));
+    }
+    if (tapeLeftInHistory case final left?) {
+      return CalculatorStillInHistoryToast(_nameInHistory(left));
+    }
+    if (bankedTape case final banked?) {
+      return _savedToHistoryToast(banked, carriedForward: bankedCarriedForward);
+    }
     if (notice == TapeNotice.entryClosedNothingToCompute) {
       return _nothingToComputeToast ?? _clashOfTheFailedStep;
     }

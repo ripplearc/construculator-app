@@ -897,6 +897,9 @@ class CalculatorLabelFormatter {
       l10n.calculatorToastAlreadyInUnitTitle(
         _unitInWords(value) ?? unitName(unit),
       ),
+    CalculatorNotSavedToHistoryToast() =>
+      l10n.calculatorToastNotSavedToHistoryTitle,
+    CalculatorStillInHistoryToast() => l10n.calculatorToastStillInHistoryTitle,
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyTitle,
     CalculatorMinutesTwoDigitsToast() || CalculatorMinutesThirdDigitToast() =>
       l10n.calculatorToastMinutesTwoDigitsTitle,
@@ -962,6 +965,20 @@ class CalculatorLabelFormatter {
       },
     CalculatorToast() => null,
   };
+
+  /// What the history Alerts call a tape (decision tree row 600): the name
+  /// on its "Saved to history" card, "Area 120ft²", or the whole tape as
+  /// typed when the card names none, "12 × 5 +".
+  String tapeName(CalculatorTapeName name) =>
+      toastHighlight(name.card) ??
+      [
+        for (final step in name.steps)
+          [
+            ?step.operator?.symbol,
+            if (step.key case final key?) displayLabel(key),
+            if (step.text.isNotEmpty) step.text,
+          ].join(' '),
+      ].join(' ');
 
   /// The body of [toast], in the words of UX Design Doc Section 5.
   String toastBody(CalculatorToast toast) => switch (toast) {
@@ -1134,6 +1151,10 @@ class CalculatorLabelFormatter {
         value,
       ),
     final CalculatorAlreadyInUnitToast toast => alreadyInUnitBody(toast),
+    CalculatorNotSavedToHistoryToast(:final name) =>
+      l10n.calculatorToastNotSavedToHistoryBody(tapeName(name)),
+    CalculatorStillInHistoryToast(:final name) =>
+      l10n.calculatorToastStillInHistoryBody(tapeName(name)),
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyBody,
     CalculatorMinutesTwoDigitsToast() =>
       l10n.calculatorToastMinutesTwoDigitsBody,

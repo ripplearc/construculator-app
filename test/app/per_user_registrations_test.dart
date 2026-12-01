@@ -5,6 +5,8 @@ import 'package:construculator/features/estimation/domain/usecases/add_cost_esti
 import 'package:construculator/features/estimation/estimation_module.dart';
 import 'package:construculator/features/project/domain/usecases/get_project_header_usecase.dart';
 import 'package:construculator/features/project/project_module.dart';
+import 'package:construculator/libraries/calculation/domain/repositories/unsaved_tape_repository.dart';
+import 'package:construculator/libraries/calculator_engine/tape.dart';
 import 'package:construculator/libraries/company/domain/current_company_resolver.dart';
 import 'package:construculator/libraries/project/domain/repositories/project_repository.dart';
 import 'package:construculator/libraries/project/interfaces/current_project_notifier.dart';
@@ -48,9 +50,11 @@ void main() {
       expect(Modular.tryGet<ProjectDropdownBloc>(), isNull);
       expect(Modular.tryGet<GetProjectHeaderUseCase>(), isNull);
       expect(Modular.tryGet<AddCostEstimationUseCase>(), isNull);
+      expect(Modular.tryGet<UnsavedTapeRepository>(), isNull);
     });
 
-    test('add the company, project, dashboard, header and estimation objects', () {
+    test('add the company, project, dashboard, header, estimation and '
+        'calculation objects', () {
       sessionService.startSession();
 
       expect(Modular.tryGet<CurrentCompanyResolver>(), isNotNull);
@@ -59,6 +63,7 @@ void main() {
       expect(Modular.tryGet<ProjectDropdownBloc>(), isNotNull);
       expect(Modular.tryGet<GetProjectHeaderUseCase>(), isNotNull);
       expect(Modular.tryGet<AddCostEstimationUseCase>(), isNotNull);
+      expect(Modular.tryGet<UnsavedTapeRepository>(), isNotNull);
     });
 
     test('remove every object when the session ends', () {
@@ -75,6 +80,7 @@ void main() {
       expect(Modular.tryGet<ProjectDropdownBloc>(), isNull);
       expect(Modular.tryGet<GetProjectHeaderUseCase>(), isNull);
       expect(Modular.tryGet<AddCostEstimationUseCase>(), isNull);
+      expect(Modular.tryGet<UnsavedTapeRepository>(), isNull);
     });
 
     test('close the project dropdown when the session ends', () {
@@ -120,6 +126,7 @@ void main() {
       final header = Modular.get<GetProjectHeaderUseCase>();
       final addUseCase = Modular.get<AddCostEstimationUseCase>();
       Modular.get<CurrentProjectNotifier>().setCurrentProjectId('project-1');
+      Modular.get<UnsavedTapeRepository>().keep(const Tape());
       sessionService.endSession();
 
       sessionService.startSession();
@@ -129,6 +136,7 @@ void main() {
       expect(Modular.get<GetProjectHeaderUseCase>(), isNot(same(header)));
       expect(Modular.get<AddCostEstimationUseCase>(), isNot(same(addUseCase)));
       expect(Modular.get<CurrentProjectNotifier>().currentProjectId, isNull);
+      expect(Modular.get<UnsavedTapeRepository>().take(), isNull);
     });
   });
 }

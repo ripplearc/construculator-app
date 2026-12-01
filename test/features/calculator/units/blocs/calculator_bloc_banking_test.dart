@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
-import 'package:construculator/libraries/errors/calculator_error_type.dart';
-import 'package:construculator/libraries/errors/failures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
@@ -497,22 +495,6 @@ void main() {
               history.tapes['session-2'],
               carriedForward('5 + 5 =', '× 2'),
             );
-          },
-        );
-
-        blocTest<CalculatorBloc, CalculatorState>(
-          'a tape the store refuses shows no card: the key still does its job '
-          'and nothing claims to be saved',
-          build: () => bloc,
-          setUp: () => history.writeFailure = const CalculatorFailure(
-            errorType: CalculatorErrorType.storageError,
-          ),
-          act: (bloc) => type(bloc, '2 + 3 = 9 C'),
-          skip: 4,
-          expect: () => [tapeState(pressed('9')), CalculatorState.initial()],
-          verify: (bloc) {
-            expect(history.bankCallCount, 1);
-            expect(history.sessions, isEmpty);
           },
         );
 
