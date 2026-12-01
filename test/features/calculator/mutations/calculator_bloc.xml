@@ -89,8 +89,8 @@
         </regex>
 
         <!-- RULE 6: the close is left out of the state's equality -->
-        <regex pattern="closesCalculator,\s*removedResults,\s*refusedUnit,\s*groupEditsNoticed,\s*toastsRaised,\s*toastClosed,\s*materialCounts,\s*\];" dotAll="true" id="calculator_state.props.drop_close">
-            <mutation text="removedResults, refusedUnit, groupEditsNoticed, toastsRaised, toastClosed, materialCounts, ];"/>
+        <regex pattern="closesCalculator,\s*removedResults,\s*refusedUnit,\s*groupEditsNoticed,\s*toastsRaised,\s*toastClosed,\s*materialCounts,\s*history,\s*\];" dotAll="true" id="calculator_state.props.drop_close">
+            <mutation text="removedResults, refusedUnit, groupEditsNoticed, toastsRaised, toastClosed, materialCounts, history, ];"/>
         </regex>
 
         <!-- RULE 7: no chip is ever inert -->
@@ -578,6 +578,24 @@
             <mutation text="await _addMaterialSize(trade: Trade.masonry,"/>
         </regex>
 
+        <!-- U2 (CA-1098): the history stage reads the store back: the watch
+             starts with the bloc, follows the preferences, hands every
+             answer to the state, and C keeps the cards -->
+        <regex pattern="on&lt;CalculatorToastClosed&gt;\(_onToastClosed\);\s*_followThePreferences\(state\);" dotAll="true" id="calculator_bloc.history.never_watched">
+            <mutation text="on&lt;CalculatorToastClosed&gt;(_onToastClosed);"/>
+        </regex>
+        <regex pattern="_followTheAreaOnScreen\(change\.nextState\);\s*_followThePreferences\(change\.nextState\);" dotAll="true" id="calculator_bloc.history.preferences_not_followed">
+            <mutation text="_followTheAreaOnScreen(change.nextState);"/>
+        </regex>
+        <regex pattern="\(history\) =&gt; add\(CalculatorHistoryArrived\(history\)\)," dotAll="true" id="calculator_bloc.history.answer_dropped">
+            <mutation text="(history) =&gt; add(const CalculatorHistoryArrived([])),"/>
+        </regex>
+        <regex pattern="\) =&gt; emit\(state\.copyWith\(history: event\.history\)\);" dotAll="true" id="calculator_bloc.history.unheard">
+            <mutation text=") =&gt; emit(state.copyWith(history: const []));"/>
+        </regex>
+        <regex pattern="groupEditsNoticed: state\.groupEditsNoticed,\s*history: state\.history,\s*\);" dotAll="true" id="calculator_bloc.cleared.history_forgotten">
+            <mutation text="groupEditsNoticed: state.groupEditsNoticed,);"/>
+        </regex>
     </rules>
 
     <commands>

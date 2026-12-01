@@ -138,6 +138,12 @@ class CalculatorState extends Equatable {
   /// never offered while the store's next answer is on its way.
   final List<TradeCount> materialCounts;
 
+  /// The history on this phone as the history stage shows it (Section
+  /// 1.6, rule 4.13): the signed-in user's past sessions, newest first,
+  /// each with its tape restored under the tape's preferences; empty until
+  /// the store answers and while nobody is signed in.
+  final List<HistoryEntry> history;
+
   /// Creates a [CalculatorState].
   const CalculatorState({
     this.tape = const Tape(),
@@ -158,6 +164,7 @@ class CalculatorState extends Equatable {
     this.groupEditsNoticed = 0,
     this.materialCounts = const [],
     this.sizeNotAdded = false,
+    this.history = const [],
   });
 
   /// An empty tape, the first group up, nothing said.
@@ -185,6 +192,7 @@ class CalculatorState extends Equatable {
     int? groupEditsNoticed,
     List<TradeCount>? materialCounts,
     bool? sizeNotAdded,
+    List<HistoryEntry>? history,
   }) => CalculatorState(
     tape: tape ?? this.tape,
     currentGroupIndex: currentGroupIndex ?? this.currentGroupIndex,
@@ -206,6 +214,7 @@ class CalculatorState extends Equatable {
     groupEditsNoticed: groupEditsNoticed ?? this.groupEditsNoticed,
     materialCounts: materialCounts ?? this.materialCounts,
     sizeNotAdded: sizeNotAdded ?? this.sizeNotAdded,
+    history: history ?? this.history,
   );
 
   /// The System of units the tape renders by, as the keyboard names it.
@@ -949,6 +958,7 @@ class CalculatorState extends Equatable {
     toastsRaised,
     toastClosed,
     materialCounts,
+    history,
   ];
 
   /// Whether leaving the calculator banks the tape (term 2.19, "leaving

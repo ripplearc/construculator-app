@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:construculator/features/calculator/data/models/trade_store_seeds.dart';
+import 'package:construculator/features/calculator/domain/entities/history_entry.dart';
 import 'package:construculator/features/calculator/domain/entities/trade_store_entities.dart';
 import 'package:construculator/features/calculator/domain/usecases/add_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/bank_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/watch_history_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_material_counts_usecase.dart';
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/features/calculator/presentation/formatters/calculator_label_formatter.dart';
@@ -19,6 +21,7 @@ import 'package:construculator/libraries/calculator_engine/calculator_engine.dar
 import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/calculator_error_type.dart';
 import 'package:construculator/libraries/errors/failures.dart';
+import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -35,8 +38,9 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 class _CalculatorBlocTestModule extends Module {
   final FakeTradeStoresRepository stores;
   final FakeCalculationSessionRepository history;
+  final FakeClockImpl clock;
 
-  _CalculatorBlocTestModule(this.stores, this.history);
+  _CalculatorBlocTestModule(this.stores, this.history, this.clock);
 
   @override
   void binds(Injector i) {
@@ -55,6 +59,9 @@ class _CalculatorBlocTestModule extends Module {
     i.add<DeleteCalculationSessionUseCase>(
       () => DeleteCalculationSessionUseCase(repository: history),
     );
+    i.add<WatchHistoryUseCase>(
+      () => WatchHistoryUseCase(repository: history, clock: clock),
+    );
     i.add<CalculatorBloc>(
       () => CalculatorBloc(
         materialCounts: i(),
@@ -62,6 +69,7 @@ class _CalculatorBlocTestModule extends Module {
         addMaterialSize: i(),
         bankSession: i(),
         deleteSession: i(),
+        watchHistory: i(),
       ),
     );
   }
@@ -72,6 +80,30 @@ class _CalculatorBlocTestModule extends Module {
 /// the calculator, before the store has answered.
 class _GatedHistory extends FakeCalculationSessionRepository {
   Completer<void>? gate;
+
+  /// Whether the watch reports every bank and delete, as the real store
+  /// does; off for the key tests, whose state lists are about the keys,
+  /// and on for the history stage's own group (U2).
+  bool watchesChanges = false;
+
+  /// An error the watch raises after its first answer, when set.
+  Object? watchError;
+
+  @override
+  Stream<List<CalculationSession>> watchSessions() {
+    if (!watchesChanges) return Stream.value(List.unmodifiable(sessions));
+    final error = watchError;
+    if (error == null) return super.watchSessions();
+    return super
+        .watchSessions()
+        .take(1)
+        .asyncExpand(
+          (first) => Stream.fromFutures([
+            Future.value(first),
+            Future<List<CalculationSession>>.error(error),
+          ]),
+        );
+  }
 
   @override
   Future<Either<Failure, CalculationSession>> bankSession(
@@ -86,12 +118,14 @@ class _GatedHistory extends FakeCalculationSessionRepository {
 void main() {
   late FakeTradeStoresRepository stores;
   late _GatedHistory history;
+  late FakeClockImpl clock;
   late CalculatorBloc bloc;
 
   setUp(() {
     stores = FakeTradeStoresRepository();
     history = _GatedHistory();
-    Modular.init(_CalculatorBlocTestModule(stores, history));
+    clock = FakeClockImpl(history.now);
+    Modular.init(_CalculatorBlocTestModule(stores, history, clock));
     bloc = Modular.get<CalculatorBloc>();
   });
 
@@ -2516,6 +2550,187 @@ void main() {
           ),
           'Adds 10% of the total 1,234,567,890 = 1.',
           reason: 'a tip within the limit is shown whole',
+        );
+      });
+    });
+
+    group('U2 (CA-1098): the history stage reads the store back (Section '
+        '1.6, rule 4.13)', () {
+      CalculatorBloc watching() {
+        history.watchesChanges = true;
+        return Modular.get<CalculatorBloc>();
+      }
+
+      Future<CalculatorState> historyOf(
+        CalculatorBloc bloc,
+        bool Function(List<HistoryEntry> history) test,
+      ) => bloc.stream.firstWhere((state) => test(state.history));
+
+      void type(CalculatorBloc bloc, String keys) {
+        for (final key in keys.split(' ')) {
+          bloc.add(switch (key) {
+            'ft' => const CalculatorUnitSelected(Unit.foot),
+            '×' => const CalculatorOperatorPressed(Operator.multiply),
+            '+' => const CalculatorOperatorPressed(Operator.add),
+            '=' => const CalculatorEqualsPressed(),
+            'C' => const CalculatorControlActioned(ControlAction.clearAll),
+            _ => CalculatorDigitPressed(key),
+          });
+        }
+      }
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the sessions history holds arrive newest first with their tapes '
+        'restored, dated Today when banked on the day they are read '
+        '(walkthrough 13.3)',
+        setUp: () async {
+          await history.bankSession(pressed('1 + 1 ='));
+          await history.bankSession(pressed('1 2 ft × 5 ft ='));
+        },
+        build: watching,
+        expect: () => [
+          CalculatorState(
+            history: [
+              HistoryEntry(
+                session: history.sessions[0],
+                tape: pressed('1 2 ft × 5 ft ='),
+                isToday: true,
+              ),
+              HistoryEntry(
+                session: history.sessions[1],
+                tape: pressed('1 + 1 ='),
+                isToday: true,
+              ),
+            ],
+          ),
+        ],
+        verify: (bloc) {
+          final entries = bloc.state.history;
+          expect(
+            [for (final entry in entries) entry.session.id],
+            ['session-2', 'session-1'],
+          );
+          expect(entries.first.session.resultText, '60ft²');
+          expect(entries.first.isToday, isTrue);
+          expect(entries.first.session.lastCalculationAt, history.now);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a tape banked on another day is dated by day, not Today',
+        build: () {
+          clock.set(DateTime.utc(2026, 1, 2, 9));
+          return watching();
+        },
+        act: (bloc) async {
+          await history.bankSession(pressed('2 + 3 ='));
+          await historyOf(bloc, (history) => history.isNotEmpty);
+        },
+        verify: (bloc) {
+          expect(bloc.state.history.single.isToday, isFalse);
+          expect(
+            bloc.state.history.single.session.lastCalculationAt,
+            history.now,
+          );
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a tape a key banks joins the history behind its card, and Undo takes '
+        'it out of the history again (walkthrough 13.2)',
+        build: watching,
+        act: (bloc) async {
+          final arrived = historyOf(bloc, (history) => history.isNotEmpty);
+          final carded = bloc.stream.firstWhere(
+            (state) => state.bankedTape != null,
+          );
+          type(bloc, '2 + 3 = 9');
+          await arrived;
+          await carded;
+          expect(bloc.state.history.single.tape, pressed('2 + 3 ='));
+          expect(bloc.state.history.single.session.resultText, '5');
+          bloc.add(const CalculatorUndoPressed());
+          await historyOf(bloc, (history) => history.isEmpty);
+        },
+        verify: (bloc) {
+          expect(bloc.state.tape, pressed('2 + 3 ='));
+          expect(bloc.state.history, isEmpty);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'C keeps the cards: the history stage shows the past sessions above '
+        'the empty tape',
+        setUp: () async {
+          await history.bankSession(pressed('2 + 3 ='));
+        },
+        build: watching,
+        act: (bloc) async {
+          await historyOf(bloc, (history) => history.isNotEmpty);
+          type(bloc, '7 C');
+        },
+        verify: (bloc) {
+          expect(bloc.state.tape, const Tape());
+          expect(bloc.state.history, hasLength(1));
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the history is read again under the preferences in force: Metric '
+        'chosen on the empty tape restores every stored tape under Metric '
+        '(rule 4.14)',
+        setUp: () async {
+          await history.bankSession(pressed('1 2 ft × 1 ft ='));
+        },
+        build: watching,
+        act: (bloc) async {
+          await historyOf(bloc, (history) => history.isNotEmpty);
+          expect(
+            bloc.state.history.single.tape.preferences.system,
+            MeasurementSystem.imperial,
+          );
+          bloc.add(const CalculatorUnitSystemChanged(UnitSystem.metric));
+          await historyOf(
+            bloc,
+            (history) =>
+                history.isNotEmpty &&
+                history.single.tape.preferences.system ==
+                    MeasurementSystem.metric,
+          );
+        },
+        verify: (bloc) => expect(
+          bloc.state.history.single.tape.preferences,
+          bloc.state.tape.preferences,
+        ),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'an error on the watch is not thrown, and the stage keeps the cards '
+        'it showed',
+        setUp: () async {
+          await history.bankSession(pressed('2 + 3 ='));
+          history.watchError = StateError('the store went away');
+        },
+        build: watching,
+        act: (bloc) async {
+          await historyOf(bloc, (history) => history.isNotEmpty);
+          type(bloc, '4');
+          await bloc.stream.firstWhere((state) => state.valueText == '4');
+        },
+        verify: (bloc) => expect(bloc.state.history, hasLength(1)),
+      );
+
+      test('two states that differ only in their history are not equal, so '
+          'the stage redraws when a session comes or goes', () async {
+        await history.bankSession(pressed('2 + 3 ='));
+        final entry = HistoryEntry(
+          session: history.sessions.single,
+          tape: pressed('2 + 3 ='),
+          isToday: true,
+        );
+        expect(
+          CalculatorState(history: [entry]),
+          isNot(equals(const CalculatorState())),
         );
       });
     });

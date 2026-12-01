@@ -271,6 +271,12 @@
             <mutation text="switch (chips.whereType&lt;ResultChip&gt;().firstOrNull) {"/>
             <mutation text="switch (chips.firstOrNull) {"/>
         </regex>
+
+        <!-- U2 (CA-1098): two states that differ in their history are not
+             equal -->
+        <regex pattern="toastClosed,\s*materialCounts,\s*history,\s*\];" dotAll="true" id="calculator_state.props.drop_history">
+            <mutation text="toastClosed, materialCounts,];"/>
+        </regex>
     </rules>
 
     <commands>
