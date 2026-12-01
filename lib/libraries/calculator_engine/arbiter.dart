@@ -133,7 +133,10 @@ class Arbiter extends Equatable {
       _ => null,
     };
     if (value == null) return const [];
-    return const UnitConverter().offersFor(value);
+    return const UnitConverter().offersFor(
+      value,
+      system: tape.preferences.system,
+    );
   }
 
   /// The answers the rules compute from the named values of [tape], minus
