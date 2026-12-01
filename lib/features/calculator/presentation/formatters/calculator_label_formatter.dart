@@ -677,6 +677,10 @@ class CalculatorLabelFormatter {
       l10n.calculatorToastNoSheetSizesTitle,
     CalculatorNoSizesToast(trade: Trade.masonry) =>
       l10n.calculatorToastNoPieceSizesTitle,
+    CalculatorLengthMoreThanZeroToast() =>
+      l10n.calculatorToastLengthMoreThanZeroTitle,
+    CalculatorVolumeMoreThanZeroToast() =>
+      l10n.calculatorToastVolumeMoreThanZeroTitle,
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyTitle,
     CalculatorMinutesTwoDigitsToast() || CalculatorMinutesThirdDigitToast() =>
       l10n.calculatorToastMinutesTwoDigitsTitle,
@@ -774,6 +778,10 @@ class CalculatorLabelFormatter {
     CalculatorAreaMoreThanZeroToast() =>
       l10n.calculatorToastAreaMoreThanZeroBody,
     CalculatorNoSizesToast() => l10n.calculatorToastNoSizesBody,
+    CalculatorLengthMoreThanZeroToast() =>
+      l10n.calculatorToastLengthMoreThanZeroBody,
+    CalculatorVolumeMoreThanZeroToast() =>
+      l10n.calculatorToastVolumeMoreThanZeroBody,
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyBody,
     CalculatorMinutesTwoDigitsToast() =>
       l10n.calculatorToastMinutesTwoDigitsBody,
