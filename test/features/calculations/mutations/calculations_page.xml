@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATIONS PAGE: THE ACTIONS AND THE DELETE OF A ROW (V3 2/2,
+         CA-1102) -->
+    <!-- Targets: the actions closed without a choice, or left by a session
+         that is gone, open nothing; only the answer Delete deletes; the
+         swiped row stays until the store deleted it; and a delete the store
+         refuses is said. -->
+
+    <files>
+        <file>lib/features/calculations/presentation/pages/calculations_page.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 1: an action chosen after the session left the list runs on
+             a row that is gone -->
+        <regex pattern="if \(!context\.mounted\) return;\s*switch \(action\)" dotAll="true" id="calculations_page.actions.row_gone">
+            <mutation text="switch (action)"/>
+        </regex>
+
+        <!-- RULE 1a: a row, or a day, takes over the actions of the one that
+             left the list above it -->
+        <regex pattern="_SessionRow\(key: ValueKey\(row\.sessionId\), row: row\)," id="calculations_page.actions.row_has_its_own_key">
+            <mutation text="_SessionRow(row: row),"/>
+        </regex>
+        <regex pattern="_DaySection\(key: ValueKey\(day\.day\), day: day\)" id="calculations_page.actions.day_has_its_own_key">
+            <mutation text="_DaySection(day: day)"/>
+        </regex>
+
+        <!-- RULE 2: closing the actions asks to delete -->
+        <regex pattern="case null:\s*break;" dotAll="true" id="calculations_page.actions.closed_asks">
+            <mutation text="case null: await _askToDelete(context, shownName);"/>
+        </regex>
+
+        <!-- RULE 3: a tap outside the question deletes, or Cancel does -->
+        <regex pattern="if \(keepsSession == false\)" dotAll="true" id="calculations_page.delete.only_the_answer_delete">
+            <mutation text="if (keepsSession != true)"/>
+            <mutation text="if (keepsSession == true)"/>
+        </regex>
+
+        <!-- RULE 4: the swiped row goes before the store deleted it -->
+        <regex pattern="await _askToDelete\(context, title\);\s*return false;" dotAll="true" id="calculations_page.swipe.row_stays">
+            <mutation text="await _askToDelete(context, title); return true;"/>
+        </regex>
+
+        <!-- RULE 5: a delete the store refuses is not said -->
+        <regex pattern="_showAlert\(context, context\.l10n\.calculationsDeleteFailed\(name\)\);" dotAll="true" id="calculations_page.delete.failure_said">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculations_page" expected-return="0">flutter test --timeout 2s test/features/calculations/widgets/pages/calculations_page_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

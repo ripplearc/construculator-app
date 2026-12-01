@@ -170,6 +170,30 @@ final class CalculationSessionsRenameEnded extends CalculationSessionsState {
   List<Object?> get props => [days, query, request, outcome];
 }
 
+/// The store refused to delete the session whose row reads [name], or the
+/// session was already gone. The bloc goes straight back to the state it
+/// was in.
+final class CalculationSessionsDeleteFailed extends CalculationSessionsState {
+  @override
+  final List<CalculationSessionDay> days;
+
+  @override
+  final String query;
+
+  /// What the row of the session reads.
+  final String name;
+
+  /// The delete of [name] failed while [days] stay on screen.
+  const CalculationSessionsDeleteFailed(
+    this.days, {
+    required this.name,
+    this.query = '',
+  });
+
+  @override
+  List<Object?> get props => [days, query, name];
+}
+
 /// The watch failed; [lastKnownDays] stays on screen when there was one.
 final class CalculationSessionsError extends CalculationSessionsState {
   /// The sections shown before the failure, or `null`.

@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:construculator/features/calculations/presentation/bloc/calculation_sessions_bloc/calculation_sessions_bloc.dart';
 import 'package:construculator/features/calculations/presentation/pages/calculations_page.dart';
+import 'package:construculator/features/calculations/presentation/widgets/calculation_session_actions_sheet.dart';
 import 'package:construculator/features/calculations/presentation/widgets/calculation_session_rename_sheet.dart';
+import 'package:construculator/features/estimation/presentation/widgets/confirmation_dialog.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
+import 'package:construculator/libraries/calculation/domain/repositories/calculation_session_repository.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
 import 'package:construculator/libraries/router/routes/calculator_routes.dart';
 import 'package:construculator/libraries/router/testing/fake_router.dart';
@@ -745,6 +748,410 @@ void main() {
 
         expect(field, findsNothing);
         expect(rowReading(id, 'Deck'), findsOneWidget);
+      });
+    });
+
+    group('delete', () {
+      final delete = find.byKey(ConfirmationDialog.secondaryButtonKey);
+      final cancel = find.byKey(ConfirmationDialog.primaryButtonKey);
+
+      Finder onButton(Finder button, String label) =>
+          find.descendant(of: button, matching: find.text(label));
+
+      Future<void> askByLongPress(WidgetTester tester, String id) async {
+        await openActions(tester, id);
+        await tester.tap(find.byKey(CalculationSessionActionsSheet.deleteKey));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> askBySwipe(WidgetTester tester, String id) async {
+        await tester.fling(
+          find.byKey(Key('calculation_session_$id')),
+          const Offset(-400, 0),
+          1000,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      // Gives a write asked by mistake the rounds it needs to reach the
+      // store, so that a kept row proves nothing was deleted.
+      Future<void> letTheStoreWrite(WidgetTester tester) async {
+        for (var round = 0; round < 20; round++) {
+          await tester.pump();
+          await tester.runAsync(() async {});
+        }
+        await tester.pumpAndSettle();
+      }
+
+      void expectTheQuestion(String name) {
+        expect(find.text(l10n.calculationsDeleteTitle(name)), findsOneWidget);
+        expect(find.text(l10n.calculationsDeleteBody), findsOneWidget);
+        expect(onButton(delete, l10n.calculationsDeleteAction), findsOneWidget);
+        expect(onButton(cancel, l10n.calculationsDeleteCancel), findsOneWidget);
+      }
+
+      test('reads as decision tree row 612 says', () {
+        expect(
+          [
+            l10n.calculationsRenameAction,
+            l10n.calculationsDeleteAction,
+            l10n.calculationsDeleteCancel,
+            l10n.calculationsDeleteTitle('Deck'),
+            l10n.calculationsDeleteBody,
+            l10n.calculationsDeleteFailed('Deck'),
+            l10n.calculationsDeleteSemanticLabel('Deck'),
+          ],
+          [
+            'Rename',
+            'Delete',
+            'Cancel',
+            'Delete "Deck"?',
+            'It is deleted from this phone.',
+            '"Deck" was not deleted. Try again.',
+            'Delete Deck',
+          ],
+        );
+      });
+
+      testWidgets('a long press on a row opens Rename and Delete under what '
+          'the row reads', (tester) async {
+        final id = await banked(tester, '3 × 4 =', at: today, title: 'Deck');
+        await pumpPage(tester);
+
+        await openActions(tester, id);
+
+        final sheet = find.byType(CalculationSessionActionsSheet);
+        for (final text in [
+          'Deck',
+          l10n.calculationsRenameAction,
+          l10n.calculationsDeleteAction,
+        ]) {
+          expect(
+            find.descendant(of: sheet, matching: find.text(text)),
+            findsOneWidget,
+          );
+        }
+      });
+
+      for (final (way, close) in [
+        (
+          'a tap outside',
+          (WidgetTester tester) => tester.tapAt(const Offset(10, 10)),
+        ),
+        (
+          'a swipe down',
+          (WidgetTester tester) => tester.fling(
+            find.byType(CalculationSessionActionsSheet),
+            const Offset(0, 400),
+            2000,
+          ),
+        ),
+      ]) {
+        testWidgets('the actions closed by $way ask nothing and change '
+            'nothing', (tester) async {
+          final id = await banked(tester, '3 × 4 =', at: today, title: 'Deck');
+          await pumpPage(tester);
+          await openActions(tester, id);
+          expect(find.byType(CalculationSessionActionsSheet), findsOneWidget);
+
+          await close(tester);
+          await letTheStoreWrite(tester);
+
+          expect(find.byType(CalculationSessionActionsSheet), findsNothing);
+          expect(find.byType(CalculationSessionRenameSheet), findsNothing);
+          expect(find.byType(ConfirmationDialog), findsNothing);
+          expect(rowReading(id, 'Deck').hitTestable(), findsOneWidget);
+          expect(database.tables['calculator_sessions'], [
+            containsPair('title', 'Deck'),
+          ]);
+        });
+      }
+
+      for (final (action, key) in [
+        ('Rename', CalculationSessionActionsSheet.renameKey),
+        ('Delete', CalculationSessionActionsSheet.deleteKey),
+      ]) {
+        testWidgets('$action on a session that left the list while its actions '
+            'were open closes them and opens nothing', (tester) async {
+          final below = await banked(tester, '5 × 5 =', at: today);
+          final id = await banked(tester, '3 × 4 =', at: today, title: 'Deck');
+          final above = await banked(tester, '1 + 2 =', at: today);
+          await pumpPage(tester);
+          await openActions(tester, id);
+
+          await tester.runAsync(() async {
+            final deleted = await Modular.get<CalculationSessionRepository>()
+                .deleteSession(id);
+            expect(deleted.isRight(), isTrue);
+          });
+          await letTheStoreWrite(tester);
+          expect(find.byKey(Key('calculation_session_$id')), findsNothing);
+          await tester.tap(find.byKey(key));
+          await letTheStoreWrite(tester);
+
+          expect(tester.takeException(), isNull);
+          expect(find.byType(CalculationSessionActionsSheet), findsNothing);
+          expect(find.byType(CalculationSessionRenameSheet), findsNothing);
+          expect(find.byType(ConfirmationDialog), findsNothing);
+          expect(rowReading(above, '3').hitTestable(), findsOneWidget);
+          expect(rowReading(below, '25').hitTestable(), findsOneWidget);
+        });
+      }
+
+      for (final (place, day) in [
+        ('in its section', yesterday),
+        ('in a section of its own', today),
+      ]) {
+        testWidgets('Rename still renames the row whose actions are open when '
+            'the row above it, $place, leaves the list', (tester) async {
+          final id = await banked(tester, '3 × 4 =', at: yesterday);
+          final above = await banked(tester, '1 + 2 =', at: day);
+          await pumpPage(tester);
+          await openActions(tester, id);
+
+          await tester.runAsync(() async {
+            final deleted = await Modular.get<CalculationSessionRepository>()
+                .deleteSession(above);
+            expect(deleted.isRight(), isTrue);
+          });
+          await letTheStoreWrite(tester);
+          expect(find.byKey(Key('calculation_session_$above')), findsNothing);
+          await tester.tap(
+            find.byKey(CalculationSessionActionsSheet.renameKey),
+          );
+          await tester.pumpAndSettle();
+          await tester.enterText(
+            find.byKey(CalculationSessionRenameSheet.fieldKey),
+            'Deck',
+          );
+          await tapUntil(
+            tester,
+            find.byKey(CalculationSessionRenameSheet.saveKey),
+            (state) => state is CalculationSessionsRenameEnded,
+          );
+
+          expect(rowReading(id, 'Deck').hitTestable(), findsOneWidget);
+        });
+      }
+
+      testWidgets('a renamed session is asked about, and deleted, by its new '
+          'name', (tester) async {
+        final id = await banked(tester, '3 × 4 =', at: today);
+        await pumpPage(tester);
+        await openActions(tester, id);
+        await tester.tap(find.byKey(CalculationSessionActionsSheet.renameKey));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(CalculationSessionRenameSheet.fieldKey),
+          'Deck',
+        );
+        await tapUntil(
+          tester,
+          find.byKey(CalculationSessionRenameSheet.saveKey),
+          (state) => state is CalculationSessionsRenameEnded,
+        );
+
+        await askByLongPress(tester, id);
+        expectTheQuestion('Deck');
+        await tapUntil(
+          tester,
+          delete,
+          (state) => state == const CalculationSessionsLoaded([]),
+        );
+
+        expect(find.byKey(const Key('calculations_empty')), findsOneWidget);
+        expect(database.tables['calculator_sessions'], isEmpty);
+      });
+
+      testWidgets('a delete under a search takes the row off it, keeps the '
+          'search and says nothing else matches', (tester) async {
+        final deck = await banked(
+          tester,
+          '3 × 4 =',
+          at: today,
+          title: 'Deck joists',
+        );
+        final room = await banked(tester, '5 × 5 =', at: today);
+        await pumpPage(tester);
+        await tester.enterText(find.byKey(CoreSearchBox.textFieldKey), 'deck');
+        await tester.pump();
+
+        await askBySwipe(tester, deck);
+        await tapUntil(
+          tester,
+          delete,
+          (state) =>
+              state == const CalculationSessionsLoaded([], query: 'deck'),
+        );
+
+        expect(
+          find.text(l10n.calculationsSearchNoMatch('deck')),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(CoreSearchBox.clearButtonKey));
+        await tester.pump();
+        expect(rowReading(room, '25').hitTestable(), findsOneWidget);
+        expect(find.byKey(Key('calculation_session_$deck')), findsNothing);
+      });
+
+      testWidgets('a very long name fits the actions, the question, the '
+          'rename sheet and the Alert on a 320 px phone at text size 2.0', (
+        tester,
+      ) async {
+        final name = List.filled(20, 'Deck joists').join(' ');
+        await tester.binding.setSurfaceSize(const Size(320, 640));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final id = await banked(tester, '3 × 4 =', at: today, title: name);
+        await pumpPage(tester);
+        // The name wraps over more lines than the phone shows, so the row is
+        // pressed near its top.
+        final onTheRow =
+            tester.getTopLeft(find.byKey(Key('calculation_session_$id'))) +
+            const Offset(40, 40);
+
+        await tester.longPressAt(onTheRow);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(CalculationSessionActionsSheet.deleteKey));
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.calculationsDeleteTitle(name)), findsOneWidget);
+        await tester.ensureVisible(cancel);
+        await tester.pumpAndSettle();
+        await tester.tap(cancel);
+        await tester.pumpAndSettle();
+        expect(find.byType(ConfirmationDialog), findsNothing);
+
+        await tester.longPressAt(onTheRow);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(CalculationSessionActionsSheet.renameKey));
+        await tester.pumpAndSettle();
+        final save = find.byKey(CalculationSessionRenameSheet.saveKey);
+        await tester.ensureVisible(save);
+        await tester.pumpAndSettle();
+
+        expect(save.hitTestable(), findsOneWidget);
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+
+        database.writeError = StateError('disk full');
+        await tester.longPressAt(onTheRow);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(CalculationSessionActionsSheet.deleteKey));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(delete);
+        await tester.pumpAndSettle();
+        await tapUntil(
+          tester,
+          delete,
+          (state) => state is CalculationSessionsDeleteFailed,
+        );
+
+        expect(find.text(l10n.calculationsDeleteFailed(name)), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      for (final (way, ask) in [
+        ('a long press and Delete', askByLongPress),
+        ('a swipe', askBySwipe),
+      ]) {
+        testWidgets('$way asks first; Cancel, or a tap outside, keeps the '
+            'row', (tester) async {
+          final id = await banked(tester, '3 × 4 =', at: today, title: 'Deck');
+          await pumpPage(tester);
+
+          await ask(tester, id);
+          expectTheQuestion('Deck');
+          await tester.tap(cancel);
+          await letTheStoreWrite(tester);
+
+          expect(find.text(l10n.calculationsDeleteTitle('Deck')), findsNothing);
+          expect(rowReading(id, 'Deck').hitTestable(), findsOneWidget);
+
+          await ask(tester, id);
+          expectTheQuestion('Deck');
+          await tester.tapAt(const Offset(10, 10));
+          await letTheStoreWrite(tester);
+
+          expect(find.text(l10n.calculationsDeleteTitle('Deck')), findsNothing);
+          expect(rowReading(id, 'Deck').hitTestable(), findsOneWidget);
+          expect(database.tables['calculator_sessions'], hasLength(1));
+        });
+
+        testWidgets('$way, then Delete, takes that session alone off the '
+            'phone', (tester) async {
+          final id = await banked(tester, '3 × 4 =', at: today);
+          final twin = await banked(tester, '3 × 4 =', at: today);
+          await pumpPage(tester);
+
+          await ask(tester, id);
+          expectTheQuestion('12');
+          await tapUntil(
+            tester,
+            delete,
+            (state) =>
+                state is CalculationSessionsLoaded &&
+                state.days.single.rows.length == 1,
+          );
+
+          expect(find.byKey(Key('calculation_session_$id')), findsNothing);
+          expect(rowReading(twin, '12').hitTestable(), findsOneWidget);
+          expect(database.tables['calculator_tapes'], [
+            containsPair('session_id', twin),
+          ]);
+        });
+
+        testWidgets('$way, then a delete the store refuses, keeps the row '
+            'and says so in a red Alert', (tester) async {
+          final id = await banked(tester, '1 2 × 5 +', at: today);
+          await pumpPage(tester);
+          database.writeError = StateError('disk full');
+
+          await ask(tester, id);
+          expectTheQuestion('12 × 5 +');
+          await tapUntil(
+            tester,
+            delete,
+            (state) => state is CalculationSessionsDeleteFailed,
+          );
+
+          expect(
+            find.text(l10n.calculationsDeleteFailed('12 × 5 +')),
+            findsOneWidget,
+          );
+          expect(rowReading(id, '12 × 5 +').hitTestable(), findsOneWidget);
+        });
+      }
+
+      testWidgets('a swipe the other way asks nothing', (tester) async {
+        final id = await banked(tester, '3 × 4 =', at: today);
+        await pumpPage(tester);
+
+        await tester.fling(
+          find.byKey(Key('calculation_session_$id')),
+          const Offset(400, 0),
+          1000,
+        );
+        await tester.pumpAndSettle();
+
+        expect(delete, findsNothing);
+        expect(rowReading(id, '12').hitTestable(), findsOneWidget);
+      });
+
+      testWidgets('deleting the last session shows the empty state', (
+        tester,
+      ) async {
+        final id = await banked(tester, '3 × 4 =', at: today);
+        await pumpPage(tester);
+
+        await askBySwipe(tester, id);
+        await tapUntil(
+          tester,
+          delete,
+          (state) => state == const CalculationSessionsLoaded([]),
+        );
+
+        expect(find.byKey(const Key('calculations_empty')), findsOneWidget);
       });
     });
   });

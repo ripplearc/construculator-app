@@ -2,13 +2,13 @@
 <mutations version="1.0">
     <!-- CALCULATION SESSIONS BLOC: THE CALCULATIONS TAB'S LIST BY DAY AND
          THE OPEN ACTION (V1, CA-1100), THE LOCAL SEARCH (V2, CA-1101) AND
-         RENAME (V3, CA-1102) -->
+         RENAME AND DELETE (V3, CA-1102) -->
     <!-- Targets: the local day a session belongs to and how its section is
          headed (Today or the date); what each row reads; what a restart and
          a failed watch keep on screen and that a restart drops the watch it
          replaces; and that only a listed session opens, once until it is
          left, with the bloc back in the state it was in; the search; and
-         what a rename reports before the bloc goes back to the state it was
+         what a rename or a failed delete reports before the bloc goes back to the state it was
          in. The command runs the tests at UTC+13, where a UTC day and a
          local day differ, so the local-day rule is tested on a UTC machine
          too. -->
@@ -247,6 +247,21 @@
         <regex pattern="request:\s*request,\s*outcome:\s*outcome," dotAll="true" id="calculation_sessions_bloc.rename.names_its_save">
             <mutation text="request: CalculationSessionRenamed('', request.title), outcome: outcome,"/>
             <mutation text="request: CalculationSessionRenamed(request.sessionId, ''), outcome: outcome,"/>
+        </regex>
+
+        <!-- RULE 36 (V3): a delete the store took reports a failure, and one
+             it refused reports nothing -->
+        <regex pattern="if \(result\.isRight\(\)\) return;" dotAll="true" id="calculation_sessions_bloc.delete.reports_the_store_answer">
+            <mutation text="if (result.isLeft()) return;"/>
+        </regex>
+
+        <!-- RULE 37 (V3): the bloc stays on the failed delete, forgets the
+             query on it, or shows the list as loaded whatever it showed
+             before, so a failed watch loses its error -->
+        <regex pattern="name: event\.name,\s*query: shown\.query,\s*\),\s*\);\s*emit\(shown\);" dotAll="true" id="calculation_sessions_bloc.delete.back_to_what_was_shown">
+            <mutation text="name: event.name, query: shown.query, ), );"/>
+            <mutation text="name: event.name, ), ); emit(shown);"/>
+            <mutation text="name: event.name, query: shown.query, ), ); emit(CalculationSessionsLoaded(shown.days ?? const [], query: shown.query));"/>
         </regex>
     </rules>
 

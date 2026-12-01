@@ -6501,6 +6501,52 @@
   "@calculationsRenameFailedLateBody": {
     "description": "Body of the red Alert titled calculationsRenameFailedTitle on the Calculations tab, when the rename sheet was closed before the phone's store refused the name, so there is no Save to tap"
   },
+  "calculationsRenameAction": "Rename",
+  "@calculationsRenameAction": {
+    "description": "Action of a Calculations tab row, opened by a long press, that renames the session (Full Design Doc, Detailed Design, Apps)"
+  },
+  "calculationsDeleteAction": "Delete",
+  "@calculationsDeleteAction": {
+    "description": "Action of a Calculations tab row, opened by a long press, that asks to delete the session; also the answer of that question that deletes it (decision tree row 612)"
+  },
+  "calculationsDeleteCancel": "Cancel",
+  "@calculationsDeleteCancel": {
+    "description": "The safe default answer of the delete question in the Calculations tab: it keeps the session (decision tree row 612)"
+  },
+  "calculationsDeleteTitle": "Delete \"{name}\"?",
+  "@calculationsDeleteTitle": {
+    "description": "Title of the question before a session is deleted from the Calculations tab, naming the session as its row reads (decision tree row 612)",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Deck joists"
+      }
+    }
+  },
+  "calculationsDeleteBody": "It is deleted from this phone.",
+  "@calculationsDeleteBody": {
+    "description": "Body of the delete question in the Calculations tab (decision tree row 612; Design Appendices B: a session belongs to this phone and is never uploaded)"
+  },
+  "calculationsDeleteFailed": "\"{name}\" was not deleted. Try again.",
+  "@calculationsDeleteFailed": {
+    "description": "Red Alert on the Calculations tab when the phone's store refused a confirmed delete, naming the session as its row reads (decision tree row 612)",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Deck joists"
+      }
+    }
+  },
+  "calculationsDeleteSemanticLabel": "Delete {name}",
+  "@calculationsDeleteSemanticLabel": {
+    "description": "Screen-reader label of the action on a Calculations tab row that stands in for the swipe to delete (decision tree row 612)",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Deck joists"
+      }
+    }
+  },
   "retryScreenTitle": "Something went wrong",
   "@retryScreenTitle": {
     "description": "Title of the screen shown when a delete or the sign-in check failed or timed out",

@@ -47,6 +47,12 @@ part 'calculation_sessions_state.dart';
 /// [CalculationSessionsRenameEnded], then the state the bloc was in, so a
 /// failed watch keeps its error; the new name reaches the list through the
 /// watch.
+///
+/// A delete removes the session and its tape from this phone (Design
+/// Appendices B: a session is never uploaded, so there is no server row to
+/// keep), and the watch takes the row off the list and any search. One that
+/// fails answers [CalculationSessionsDeleteFailed], then the state the bloc
+/// was in.
 class CalculationSessionsBloc
     extends Bloc<CalculationSessionsEvent, CalculationSessionsState> {
   final CalculationSessionRepository _repository;
@@ -68,6 +74,7 @@ class CalculationSessionsBloc
     on<CalculationSessionsDayChecked>(_onDayChecked);
     on<CalculationSessionsSearchChanged>(_onSearchChanged);
     on<CalculationSessionRenamed>(_onRenamed);
+    on<CalculationSessionDeleted>(_onDeleted);
     on<_CalculationSessionsUpdated>(_onUpdated);
     on<_CalculationSessionsFailed>(_onFailed);
   }
@@ -167,6 +174,23 @@ class CalculationSessionsBloc
         shown.days ?? const [],
         request: request,
         outcome: outcome,
+        query: shown.query,
+      ),
+    );
+    emit(shown);
+  }
+
+  Future<void> _onDeleted(
+    CalculationSessionDeleted event,
+    Emitter<CalculationSessionsState> emit,
+  ) async {
+    final result = await _repository.deleteSession(event.sessionId);
+    if (result.isRight()) return;
+    final shown = state;
+    emit(
+      CalculationSessionsDeleteFailed(
+        shown.days ?? const [],
+        name: event.name,
         query: shown.query,
       ),
     );

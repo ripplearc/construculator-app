@@ -1,5 +1,7 @@
 import 'package:construculator/features/calculations/calculations_module.dart';
+import 'package:construculator/features/calculations/presentation/widgets/calculation_session_actions_sheet.dart';
 import 'package:construculator/features/calculations/presentation/widgets/calculation_session_rename_sheet.dart';
+import 'package:construculator/features/estimation/presentation/widgets/confirmation_dialog.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/calculation/domain/repositories/calculation_session_repository.dart';
@@ -147,9 +149,7 @@ void main() {
       );
     });
 
-    testWidgets('renders the rename sheet with an empty name refused', (
-      tester,
-    ) async {
+    Future<void> openActions(WidgetTester tester) async {
       final id = await banked(
         tester,
         '3 × 4 =',
@@ -158,6 +158,62 @@ void main() {
       );
       await pumpPage(tester, theme);
       await tester.longPress(find.byKey(Key('calculation_session_$id')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('renders the actions of a row', (tester) async {
+      await openActions(tester);
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile(
+          'goldens/calculations_page/${size.width}x${size.height}/calculations_page_row_actions$suffix.png',
+        ),
+      );
+    });
+
+    testWidgets('renders a row swiped halfway to delete', (tester) async {
+      final id = await banked(
+        tester,
+        '3 × 4 =',
+        at: today,
+        title: 'Deck joists',
+      );
+      await pumpPage(tester, theme);
+      final swipe = await tester.startGesture(
+        tester.getCenter(find.byKey(Key('calculation_session_$id'))),
+      );
+      await swipe.moveBy(const Offset(-20, 0));
+      await swipe.moveBy(const Offset(-120, 0));
+      await tester.pump();
+
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile(
+          'goldens/calculations_page/${size.width}x${size.height}/calculations_page_swipe_to_delete$suffix.png',
+        ),
+      );
+      await swipe.cancel();
+    });
+
+    testWidgets('renders the delete question', (tester) async {
+      await openActions(tester);
+      await tester.tap(find.byKey(CalculationSessionActionsSheet.deleteKey));
+      await tester.pumpAndSettle();
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile(
+          'goldens/calculations_page/${size.width}x${size.height}/calculations_page_delete_question$suffix.png',
+        ),
+      );
+    });
+
+    testWidgets('renders the rename sheet with an empty name refused', (
+      tester,
+    ) async {
+      await openActions(tester);
+      await tester.tap(find.byKey(CalculationSessionActionsSheet.renameKey));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(CalculationSessionRenameSheet.fieldKey),
@@ -191,14 +247,8 @@ void main() {
     testWidgets('renders the Alert of a name the store refused', (
       tester,
     ) async {
-      final id = await banked(
-        tester,
-        '3 × 4 =',
-        at: today,
-        title: 'Deck joists',
-      );
-      await pumpPage(tester, theme);
-      await tester.longPress(find.byKey(Key('calculation_session_$id')));
+      await openActions(tester);
+      await tester.tap(find.byKey(CalculationSessionActionsSheet.renameKey));
       await tester.pumpAndSettle();
       database.writeError = StateError('disk full');
       await tester.enterText(
@@ -215,6 +265,27 @@ void main() {
         find.byType(MaterialApp),
         matchesGoldenFile(
           'goldens/calculations_page/${size.width}x${size.height}/calculations_page_rename_failed$suffix.png',
+        ),
+      );
+    });
+
+    testWidgets('renders the Alert of a delete the store refused', (
+      tester,
+    ) async {
+      await openActions(tester);
+      await tester.tap(find.byKey(CalculationSessionActionsSheet.deleteKey));
+      await tester.pumpAndSettle();
+      database.writeError = StateError('disk full');
+      await tapUntilShown(
+        tester,
+        find.byKey(ConfirmationDialog.secondaryButtonKey),
+        find.text(l10n.calculationsDeleteFailed('Deck joists')),
+      );
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile(
+          'goldens/calculations_page/${size.width}x${size.height}/calculations_page_delete_failed$suffix.png',
         ),
       );
     });

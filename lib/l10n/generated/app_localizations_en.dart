@@ -4290,6 +4290,33 @@ class AppLocalizationsEn extends AppLocalizations {
       'The name was not saved. Try again.';
 
   @override
+  String get calculationsRenameAction => 'Rename';
+
+  @override
+  String get calculationsDeleteAction => 'Delete';
+
+  @override
+  String get calculationsDeleteCancel => 'Cancel';
+
+  @override
+  String calculationsDeleteTitle(String name) {
+    return 'Delete \"$name\"?';
+  }
+
+  @override
+  String get calculationsDeleteBody => 'It is deleted from this phone.';
+
+  @override
+  String calculationsDeleteFailed(String name) {
+    return '\"$name\" was not deleted. Try again.';
+  }
+
+  @override
+  String calculationsDeleteSemanticLabel(String name) {
+    return 'Delete $name';
+  }
+
+  @override
   String get retryScreenTitle => 'Something went wrong';
 
   @override
