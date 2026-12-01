@@ -10,9 +10,14 @@ enum _SyncState {
   /// A sync connection is established.
   connected,
 
-  /// The connection is down, but the previous user's synced rows are still in
-  /// local SQLite and must be cleared before any new connection.
+  /// The connection is down after a clear that failed, so the previous user's
+  /// synced rows are still in local SQLite and must be cleared before any new
+  /// connection.
   clearPending,
+
+  /// The connection was stopped on purpose and the rows and unsent edits were
+  /// kept. Only the same user may connect again without a clear.
+  keptRows,
 }
 
 /// Default [PowerSyncManager]. It connects, disconnects and clears only when
@@ -29,7 +34,7 @@ class PowerSyncManagerImpl implements PowerSyncManager {
   // Tail of the lifecycle operation chain. Every [connect] and
   // [disconnectAndClear] is appended to it, so the two can never interleave
   // and observe each other's half-applied state.
-  Future<void> _operations = Future<void>.value();
+  Future<void> _operations = Future.value();
 
   PowerSyncManagerImpl({required this._database, required this._connector});
 
@@ -48,7 +53,11 @@ class PowerSyncManagerImpl implements PowerSyncManager {
   }
 
   @override
-  Future<void> connect() => _serialize(_connect);
+  Future<void> connect() => _serialize(() => _connect(keepRows: false));
+
+  @override
+  Future<void> connectKeepingData() =>
+      _serialize(() => _connect(keepRows: true));
 
   @override
   Future<void> disconnectKeepingData() => _serialize(_disconnectKeepingData);
@@ -59,10 +68,13 @@ class PowerSyncManagerImpl implements PowerSyncManager {
   @override
   Future<void> disconnectAndClearOrThrow() => _serialize(_clearOrThrow);
 
-  Future<void> _connect() async {
-    if (_state == _SyncState.clearPending) {
+  Future<void> _connect({required bool keepRows}) async {
+    final mustClear =
+        _state == _SyncState.clearPending ||
+        (_state == _SyncState.keptRows && !keepRows);
+    if (mustClear) {
       await _disconnectAndClear();
-      if (_state == _SyncState.clearPending) {
+      if (_state != _SyncState.disconnected) {
         throw StateError('PowerSync did not connect: a clear is still pending');
       }
     }
@@ -84,7 +96,7 @@ class PowerSyncManagerImpl implements PowerSyncManager {
       return;
     }
     await _database.disconnect();
-    _state = _SyncState.clearPending;
+    _state = _SyncState.keptRows;
   }
 
   Future<void> _disconnectAndClear() async {
