@@ -19,6 +19,8 @@ import 'package:construculator/libraries/auth/domain/types/auth_types.dart';
 import 'package:construculator/libraries/auth/testing/fake_auth_manager.dart';
 import 'package:construculator/libraries/auth/testing/fake_auth_notifier.dart';
 import 'package:construculator/libraries/auth/testing/fake_auth_repository.dart';
+import 'package:construculator/libraries/calculation/data/repositories/unsaved_tape_repository_impl.dart';
+import 'package:construculator/libraries/calculation/domain/repositories/unsaved_tape_repository.dart';
 import 'package:construculator/libraries/calculation/testing/fake_calculation_session_repository.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
@@ -92,6 +94,11 @@ class CalculatorTestHarness {
   /// "Today".
   final FakeCalculationSessionRepository history;
 
+  /// The tapes history refused after a bloc of [createBloc] was closed, in
+  /// memory for the next one, as the signed-in user's session keeps them.
+  // ignore: no_direct_instantiation
+  final UnsavedTapeRepository unsavedTapes = UnsavedTapeRepositoryImpl();
+
   final bool _ownsHistory;
 
   final bool _ownsStores;
@@ -136,6 +143,7 @@ class CalculatorTestHarness {
       clock: FakeClockImpl(history.now),
     ),
     groupOrder: groupOrder,
+    unsavedTapes: unsavedTapes,
   );
 
   /// A signed-in profile whose calculator settings are [preferences], as

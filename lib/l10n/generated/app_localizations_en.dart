@@ -3633,6 +3633,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get calculatorToastNotSavedToHistoryTitle => 'Not saved to history';
+
+  @override
+  String calculatorToastNotSavedToHistoryBody(String name) {
+    return '$name is not in history. Write it down if you need it.';
+  }
+
+  @override
+  String get calculatorToastStillInHistoryTitle => 'Still in history';
+
+  @override
+  String calculatorToastStillInHistoryBody(String name) {
+    return '$name is back on screen. It is also still in history.';
+  }
+
+  @override
   String get calculatorToastSavedToHistory => 'Saved to history';
 
   @override

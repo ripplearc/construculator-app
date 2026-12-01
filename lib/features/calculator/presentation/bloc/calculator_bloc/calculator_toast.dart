@@ -393,13 +393,22 @@ final class CalculatorAddAnOperatorFirstToast extends CalculatorToast {
   List<Object?> get props => const [];
 }
 
+/// What history says of a tape it was asked to keep or give back: the "Saved
+/// to history" card and the two red Alerts of a refusal (decision tree row
+/// 600). A strip chip leaves each of them up and the next keypad key closes
+/// it (rows 56, 600 and 609).
+sealed class CalculatorHistoryToast extends CalculatorToast {
+  /// A message about the history of a tape.
+  const CalculatorHistoryToast();
+}
+
 /// The "Saved to history" card (Section 1.7, term 2.19): a session was
 /// banked; the card names the result it took ("Calc 60ft²"), or the keys
 /// and the error of a tape that ended in one ("9999999ft × 9999999 = Too
 /// large", decision tree rows 35 and 153), says "carried forward" when an
 /// operator took the result into the new tape (rule 4.9), and offers Undo
 /// and View. It has no timer: it stays until the next key press.
-final class CalculatorSavedToHistoryToast extends CalculatorToast {
+final class CalculatorSavedToHistoryToast extends CalculatorHistoryToast {
   /// The key of the banked tape's last result, or of the result an error
   /// tape went on from; `null` for a tape banked without one.
   final String? resultKey;
@@ -951,4 +960,71 @@ final class CalculatorSidesTakesACountToast extends CalculatorToast {
 
   @override
   List<Object?> get props => [unit, count, hasItsSize];
+}
+
+/// "Not saved to history" / "{name} is not in history. Write it down if you
+/// need it.": history refused the tape a key after a result, C, ✕ or leaving
+/// the page banked. The Alert carries no Undo, since no card shows, and the
+/// next key closes it (CA-1555; decision tree row 600, case A).
+final class CalculatorNotSavedToHistoryToast extends CalculatorHistoryToast {
+  /// What the "Saved to history" card would have called the tape.
+  final CalculatorTapeName name;
+
+  /// The Alert over the tape [name].
+  const CalculatorNotSavedToHistoryToast(this.name);
+
+  @override
+  List<Object?> get props => [name];
+}
+
+/// "Still in history" / "{name} is back on screen. It is also still in
+/// history.": Undo brought the banked tape back and history refused to take
+/// its session out, so the next bank of it makes a second entry, which is
+/// allowed (CA-1555; decision tree row 600, case B).
+final class CalculatorStillInHistoryToast extends CalculatorHistoryToast {
+  /// What the "Saved to history" card called the tape.
+  final CalculatorTapeName name;
+
+  /// The Alert over the tape [name].
+  const CalculatorStillInHistoryToast(this.name);
+
+  @override
+  List<Object?> get props => [name];
+}
+
+/// What the history Alerts call a tape (decision tree row 600): the name the
+/// "Saved to history" card shows, "Area 120ft²", or for a tape saved before
+/// it was finished the whole tape as typed, "12 × 5 +".
+final class CalculatorTapeName extends Equatable {
+  /// The card of the tape, which names a tape that ends on a result or an
+  /// error.
+  final CalculatorSavedToHistoryToast card;
+
+  /// The chips of the tape in order, which name a tape the card does not.
+  final List<CalculatorTypedStep> steps;
+
+  /// The name of the tape that has [card] and [steps].
+  const CalculatorTapeName({required this.card, required this.steps});
+
+  @override
+  List<Object?> get props => [card, steps];
+}
+
+/// One chip of a tape as it was typed: the operator that leads it, the key
+/// it stands under and its value.
+final class CalculatorTypedStep extends Equatable {
+  /// The operator in front of the chip, or `null`.
+  final Operator? operator;
+
+  /// The id of the key or the error the chip is named by, or `null`.
+  final String? key;
+
+  /// The value as typed, empty for a chip that still waits for its number.
+  final String text;
+
+  /// The step [operator] [key] [text].
+  const CalculatorTypedStep({required this.text, this.operator, this.key});
+
+  @override
+  List<Object?> get props => [operator, key, text];
 }

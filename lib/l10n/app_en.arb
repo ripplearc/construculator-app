@@ -5595,6 +5595,34 @@
       }
     }
   },
+  "calculatorToastNotSavedToHistoryTitle": "Not saved to history",
+  "@calculatorToastNotSavedToHistoryTitle": {
+    "description": "Title of the calculator's red Alert when history refused to take a tape (CA-1555; decision tree row 600, case A)"
+  },
+  "calculatorToastNotSavedToHistoryBody": "{name} is not in history. Write it down if you need it.",
+  "@calculatorToastNotSavedToHistoryBody": {
+    "description": "Body of the red Alert when history refused to take a tape; name is what the Saved to history card would show, or the whole unfinished tape as typed, 12 × 5 + (CA-1555; decision tree row 600, case A)",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Area 120ft²"
+      }
+    }
+  },
+  "calculatorToastStillInHistoryTitle": "Still in history",
+  "@calculatorToastStillInHistoryTitle": {
+    "description": "Title of the calculator's red Alert when Undo brought a tape back but history refused to take its session out (CA-1555; decision tree row 600, case B)"
+  },
+  "calculatorToastStillInHistoryBody": "{name} is back on screen. It is also still in history.",
+  "@calculatorToastStillInHistoryBody": {
+    "description": "Body of the red Alert when Undo brought a tape back but history refused to take its session out (CA-1555; decision tree row 600, case B)",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Area 120ft²"
+      }
+    }
+  },
   "calculatorToastSavedToHistory": "Saved to history",
   "@calculatorToastSavedToHistory": {
     "description": "The receipt card after a tape is banked to history, beside the result it took (UX Design Doc Section 1.7, term 2.19)"

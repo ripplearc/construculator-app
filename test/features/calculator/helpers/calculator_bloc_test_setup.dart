@@ -25,6 +25,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../utils/fake_app_bootstrap_factory.dart';
+import '../../../utils/start_test_session.dart';
 import '../utils/calculator_test_harness.dart';
 import 'fake_trade_stores_database.dart';
 
@@ -150,6 +151,7 @@ void setUpCalculatorBloc() {
     harness = CalculatorTestHarness();
     Modular.init(CalculatorModule(FakeAppBootstrapFactory.create()));
     modularRoot ??= Modular.get<AutoInjector>();
+    startTestSession();
     Modular.replaceInstance<AuthNotifier>(harness.authNotifier);
     Modular.replaceInstance<AuthManager>(harness.authManager);
     Modular.replaceInstance<ActiveUserProvider>(harness.activeUserProvider);

@@ -901,6 +901,67 @@ void main() {
     );
 
     testWidgets(
+      'the close button of the red Alert "Not saved to history" is labelled '
+      'and meets the tap target and contrast guidelines in both themes '
+      '(CA-1555)',
+      (tester) async {
+        await setupA11yTest(tester);
+        for (final theme in kA11yTestThemes) {
+          await tester.pumpWidget(
+            KeyedSubtree(
+              key: ValueKey(theme.brightness),
+              child: makeTestableWidget(theme: theme),
+            ),
+          );
+          await tester.pump();
+          final bloc = BlocProvider.of<CalculatorBloc>(
+            tester.element(find.byType(CoreKeyboard)),
+          );
+          bloc.add(
+            const CalculatorSessionNotBanked(
+              Tape(
+                chips: [
+                  ResultChip(
+                    key: Tape.calcKey,
+                    value: Area(
+                      60.0 *
+                          Area.squareInchesPerSquareFoot *
+                          Area.squareTicksPerSquareInch,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+
+          final l10n = AppLocalizationsEn();
+          final name = '${l10n.calculatorResultCalc} 60ft²';
+          final title = find.text(l10n.calculatorToastNotSavedToHistoryTitle);
+          final body = find.text(
+            l10n.calculatorToastNotSavedToHistoryBody(name),
+          );
+          // Tap target size is disabled as in the close-button test: the
+          // Alert's close button is CoreUI's 40×40 button (CA-1447).
+          for (final finder in [
+            title,
+            body,
+            find.byKey(const Key('toast_close_button')),
+          ]) {
+            await expectMeetsTapTargetAndLabelGuidelines(
+              tester,
+              finder,
+              checkTapTargetSize: false,
+              checkTextContrast: theme.brightness == Brightness.dark,
+            );
+          }
+          await _expectLightThemeContrastOf(tester, theme, title);
+        }
+      },
+    );
+
+    testWidgets(
       'the Close action of the "Editing this group" receipt is labelled and '
       'meets the tap target and contrast guidelines in both themes',
       (tester) async {

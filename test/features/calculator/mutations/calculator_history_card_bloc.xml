@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE RULES OF THE SAVED TO HISTORY CARD THAT CA-1555 WROTE ANEW -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="tape: restored,\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false,\s*bankedSessionId: \(\) =&gt; null," dotAll="true" id="calculator_bloc.undo.tape_left.repaired">
+            <mutation text="bankedTape: () =&gt; null, bankedCarriedForward: false, bankedSessionId: () =&gt; null,"/>
+            <mutation text="tape: restored, bankedCarriedForward: false, bankedSessionId: () =&gt; null,"/>
+            <mutation text="tape: restored, bankedTape: () =&gt; null, bankedSessionId: () =&gt; null,"/>
+        </regex>
+        <regex pattern="\? state\s*: state\.copyWith\(\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false,\s*bankedSessionId: \(\) =&gt; null,\s*unsavedTape: \(\) =&gt; null,\s*tapeLeftInHistory: \(\) =&gt; null,\s*\);" dotAll="true" id="calculator_bloc.key.card_kept.repaired">
+            <mutation text="? state : state.copyWith(bankedCarriedForward: false, bankedSessionId: () =&gt; null, unsavedTape: () =&gt; null, tapeLeftInHistory: () =&gt; null);"/>
+            <mutation text="? state : state.copyWith(bankedTape: () =&gt; null, bankedSessionId: () =&gt; null, unsavedTape: () =&gt; null, tapeLeftInHistory: () =&gt; null);"/>
+            <mutation text="? state : state.copyWith(bankedTape: () =&gt; null, bankedCarriedForward: false, unsavedTape: () =&gt; null, tapeLeftInHistory: () =&gt; null);"/>
+            <mutation text="? state : state;"/>
+        </regex>
+        <regex pattern="if \(next\.toast is CalculatorHistoryToast\) \{" dotAll="true" id="calculator_bloc.strip.card_counted_again.repaired">
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="final restored = banked\.withPreferences\(state\.tape\.preferences\);" dotAll="true" id="calculator_bloc.undo.old_units.repaired">
+            <mutation text="final restored = banked;"/>
+        </regex>
+        <regex pattern="if \(sessionId == null\) return;" dotAll="true" id="calculator_bloc.undo.session_left_in_history.repaired">
+            <mutation text="if (sessionId == null || sessionId.isNotEmpty) return;"/>
+        </regex>
+        <regex pattern="if \(isClosed \|\| _isLeaving\) return;" dotAll="true" id="calculator_bloc.bank.card_after_the_bloc_closed.repaired">
+            <mutation text=""/>
+            <mutation text="if (isClosed) return;"/>
+        </regex>
+        <regex pattern="if \(!isClosed &amp;&amp; state\.holdsWorkToBank\) \{\s*final left" dotAll="true" id="calculator_bloc.close.banks.repaired">
+            <mutation text="if (false) { final left"/>
+            <mutation text="if (true) { final left"/>
+            <mutation text="if (!isClosed) { final left"/>
+        </regex>
+        <regex pattern="if \(!isClosed &amp;&amp; state\.holdsWorkToBank\) \{\s*final left" dotAll="true" id="calculator_bloc.close.banks_on_every_close.repaired">
+            <mutation text="if (state.holdsWorkToBank) { final left"/>
+        </regex>
+        <regex pattern="toastClosed: true,\s*unsavedTape: \(\) =&gt; null,\s*tapeLeftInHistory" dotAll="true" id="calculator_bloc.toast_closed.ignored.repaired">
+            <mutation text="unsavedTape: () =&gt; null, tapeLeftInHistory"/>
+        </regex>
+        <regex pattern="resultKey: key,\s*resultText: banked\.formatter\.format\(value\),\s*carriedForward: carriedForward," dotAll="true" id="calculator_state.card.result_forgotten.repaired">
+            <mutation text="resultKey: null, resultText: null, carriedForward: carriedForward,"/>
+            <mutation text="resultKey: key, resultText: banked.formatter.format(value), carriedForward: true,"/>
+        </regex>
+        <regex pattern="error: error,\s*carriedForward: carriedForward," dotAll="true" id="calculator_state.card.always_carried.repaired">
+            <mutation text="error: error, carriedForward: true,"/>
+            <mutation text="error: null, carriedForward: carriedForward,"/>
+        </regex>
+        <regex pattern="resultText: null,\s*carriedForward: carriedForward," dotAll="true" id="calculator_state.card.unnamed_always_carried.repaired">
+            <mutation text="resultText: null, carriedForward: true,"/>
+        </regex>
+        <regex pattern="landedAnError: false,\s*tape: restored," dotAll="true" id="calculator_bloc.landed_an_error.kept_by_undo.repaired">
+            <mutation text="landedAnError: true, tape: restored,"/>
+        </regex>
+        <!-- the "Saved to history" card never says carried forward -->
+        <regex pattern="_savedToHistoryToast\(banked, carriedForward: bankedCarriedForward\);" dotAll="true" id="calculator_state.toast.card_never_carried">
+            <mutation text="_savedToHistoryToast(banked);"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_history_card_bloc" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_history_refusal_bloc_test.dart test/features/calculator/units/blocs/calculator_bloc_banking_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
