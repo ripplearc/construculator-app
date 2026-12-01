@@ -1,12 +1,17 @@
 import 'dart:async';
 
 import 'package:construculator/features/calculations/presentation/bloc/calculation_sessions_bloc/calculation_sessions_bloc.dart';
+import 'package:construculator/features/calculations/presentation/widgets/calculation_session_actions_sheet.dart';
 import 'package:construculator/features/calculations/presentation/widgets/calculation_session_rename_sheet.dart';
+// TODO: [CA-1315] import the dialog from CoreUI once it has moved there.
+// https://ripplearc.youtrack.cloud/issue/CA-1315
+import 'package:construculator/features/estimation/presentation/widgets/confirmation_dialog.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:construculator/libraries/formatting/display_formatter.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
 import 'package:construculator/libraries/router/routes/calculator_routes.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
@@ -24,9 +29,11 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// search field above the list is a local query over those sessions, by
 /// title or result text, and a search nothing matches says so with what was
 /// typed (decision tree row 612; Full Design Doc, "Detailed Design", Apps);
-/// there is no project filter. A long press on a row opens its rename
-/// sheet, which says itself that the store refused a name; once the sheet is
-/// closed the page says it, in a red Alert of its own.
+/// there is no project filter. A long press on a row opens its actions,
+/// Rename and Delete, and a swipe to the start deletes it too; both ways to
+/// delete ask first. The rename sheet says itself that the store refused a
+/// name; once the sheet is closed the page says it in a red Alert, as it does
+/// for a delete the store refuses.
 class CalculationsPage extends StatefulWidget {
   /// The router that pushes the calculator route.
   final AppRouter router;
@@ -81,6 +88,8 @@ class _CalculationsPageState extends State<CalculationsPage> {
           context.l10n.calculationsRenameFailedLateBody,
           title: context.l10n.calculationsRenameFailedTitle,
         );
+      case CalculationSessionsDeleteFailed(:final name):
+        _showAlert(context, context.l10n.calculationsDeleteFailed(name));
       default:
         break;
     }
@@ -148,7 +157,11 @@ class _CalculationsPageState extends State<CalculationsPage> {
                           ),
                         ?noMatch,
                         for (final day in days)
-                          _DaySection(day: day, onRename: _rename),
+                          _DaySection(
+                            key: ValueKey(day.day),
+                            day: day,
+                            onRename: _rename,
+                          ),
                       ],
                     ),
             ),
@@ -229,7 +242,7 @@ class _DaySection extends StatelessWidget {
   final CalculationSessionDay day;
   final ValueChanged<CalculationSessionRow> onRename;
 
-  const _DaySection({required this.day, required this.onRename});
+  const _DaySection({super.key, required this.day, required this.onRename});
 
   String _heading(BuildContext context) => switch (day.label) {
     CalculationDayLabel.today => context.l10n.calculationsDayToday,
@@ -262,7 +275,8 @@ class _DaySection extends StatelessWidget {
           ),
         ),
       ),
-      for (final row in day.rows) _SessionRow(row: row, onRename: onRename),
+      for (final row in day.rows)
+        _SessionRow(key: ValueKey(row.sessionId), row: row, onRename: onRename),
     ],
   );
 }
@@ -271,7 +285,38 @@ class _SessionRow extends StatelessWidget {
   final CalculationSessionRow row;
   final ValueChanged<CalculationSessionRow> onRename;
 
-  const _SessionRow({required this.row, required this.onRename});
+  const _SessionRow({super.key, required this.row, required this.onRename});
+
+  Future<void> _showActions(BuildContext context, String shownName) async {
+    final action = await CalculationSessionActionsSheet.show(
+      context,
+      name: shownName,
+    );
+    if (!context.mounted) return;
+    switch (action) {
+      case CalculationSessionRowAction.rename:
+        onRename(row);
+      case CalculationSessionRowAction.delete:
+        await _askToDelete(context, shownName);
+      case null:
+        break;
+    }
+  }
+
+  Future<void> _askToDelete(BuildContext context, String shownName) async {
+    final bloc = context.read<CalculationSessionsBloc>();
+    final keepsSession = await ConfirmationDialog.show(
+      context,
+      title: context.l10n.calculationsDeleteTitle(shownName),
+      body: TextSpan(text: context.l10n.calculationsDeleteBody),
+      primaryLabel: context.l10n.calculationsDeleteCancel,
+      secondaryLabel: context.l10n.calculationsDeleteAction,
+      isSecondaryDestructive: true,
+    );
+    if (keepsSession == false) {
+      bloc.add(CalculationSessionDeleted(row.sessionId, name: shownName));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -284,14 +329,41 @@ class _SessionRow extends StatelessWidget {
       CalculationSessionRow(:final name?) => (name, null),
       CalculationSessionRow(name: null) => (notFinished, null),
     };
-    return GestureDetector(
+    return Dismissible(
       key: Key('calculation_session_${row.sessionId}'),
-      onLongPress: () => onRename(row),
-      child: CoreListRow(
-        title: title,
-        value: value,
-        onTap: () => context.read<CalculationSessionsBloc>().add(
-          CalculationSessionOpened(row.sessionId),
+      direction: DismissDirection.endToStart,
+      confirmDismiss: (_) async {
+        // The row slides back; a session the store deleted leaves the list
+        // through the watch.
+        await _askToDelete(context, title);
+        return false;
+      },
+      background: Container(
+        color: context.colorTheme.backgroundRedMid,
+        alignment: AlignmentDirectional.centerEnd,
+        padding: const EdgeInsetsDirectional.only(end: CoreSpacing.space4),
+        child: CoreIconWidget(
+          icon: CoreIcons.delete,
+          color: context.colorTheme.iconRed,
+          size: CoreIconSize.size24,
+        ),
+      ),
+      child: Semantics(
+        customSemanticsActions: {
+          CustomSemanticsAction(
+            label: context.l10n.calculationsDeleteSemanticLabel(title),
+          ): () =>
+              unawaited(_askToDelete(context, title)),
+        },
+        child: GestureDetector(
+          onLongPress: () => _showActions(context, title),
+          child: CoreListRow(
+            title: title,
+            value: value,
+            onTap: () => context.read<CalculationSessionsBloc>().add(
+              CalculationSessionOpened(row.sessionId),
+            ),
+          ),
         ),
       ),
     );

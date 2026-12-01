@@ -71,6 +71,21 @@ final class CalculationSessionRenamed extends CalculationSessionsEvent {
   List<Object?> get props => [sessionId, title];
 }
 
+/// A confirmed delete of the session called [sessionId].
+final class CalculationSessionDeleted extends CalculationSessionsEvent {
+  /// The id of the session to delete.
+  final String sessionId;
+
+  /// What its row reads, to name it when the delete fails.
+  final String name;
+
+  /// Deletes [sessionId], whose row reads [name].
+  const CalculationSessionDeleted(this.sessionId, {required this.name});
+
+  @override
+  List<Object?> get props => [sessionId, name];
+}
+
 final class _CalculationSessionsUpdated extends CalculationSessionsEvent {
   final List<CalculationSession> sessions;
 

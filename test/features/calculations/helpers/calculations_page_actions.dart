@@ -1,6 +1,7 @@
 import 'package:construculator/features/calculations/calculations_module.dart';
 import 'package:construculator/features/calculations/presentation/bloc/calculation_sessions_bloc/calculation_sessions_bloc.dart';
 import 'package:construculator/features/calculations/presentation/pages/calculations_page.dart';
+import 'package:construculator/features/calculations/presentation/widgets/calculation_session_actions_sheet.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/calculation/domain/repositories/calculation_session_repository.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
@@ -91,9 +92,16 @@ Future<void> tapUntil(
   bool Function(CalculationSessionsState state) reached,
 ) => waitFor(tester, reached, afterTapping: button);
 
-/// Opens the rename sheet of the session [id] from its row.
-Future<void> openRename(WidgetTester tester, String id) async {
+/// Opens the menu of the session [id] with a long press on its row.
+Future<void> openActions(WidgetTester tester, String id) async {
   await tester.longPress(find.byKey(Key('calculation_session_$id')));
+  await tester.pumpAndSettle();
+}
+
+/// Opens the rename sheet of the session [id] from its menu.
+Future<void> openRename(WidgetTester tester, String id) async {
+  await openActions(tester, id);
+  await tester.tap(find.byKey(CalculationSessionActionsSheet.renameKey));
   await tester.pumpAndSettle();
 }
 

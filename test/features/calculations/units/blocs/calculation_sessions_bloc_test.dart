@@ -1215,4 +1215,125 @@ void main() {
       ],
     );
   });
+
+  group('CalculationSessionsBloc – delete', () {
+    Future<CalculationSessionsLoaded> watchedAndListed(
+      CalculationSessionsBloc bloc,
+    ) {
+      bloc.add(const CalculationSessionsWatchStarted());
+      return listed(bloc);
+    }
+
+    String onlyId(CalculationSessionsLoaded loaded) =>
+        loaded.days.single.rows.single.sessionId;
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a delete takes the session and its tape off the phone, so the list '
+      'and a matching search lose it (acceptance criterion 1)',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () async {
+        await banked('3 × 4 =', at: today);
+        await banked('5 × 5 =', at: today);
+      },
+      act: (bloc) async {
+        await watchedAndListed(bloc);
+        bloc.add(const CalculationSessionsSearchChanged('12'));
+        final filtered =
+            await bloc.stream.firstWhere((state) => state.query == '12')
+                as CalculationSessionsLoaded;
+        bloc.add(CalculationSessionDeleted(onlyId(filtered), name: '12'));
+        await bloc.stream.firstWhere(
+          (state) => state == const CalculationSessionsLoaded([], query: '12'),
+        );
+        bloc.add(const CalculationSessionsSearchChanged(''));
+      },
+      skip: 3,
+      expect: () => [
+        const CalculationSessionsLoaded([], query: '12'),
+        isA<CalculationSessionsLoaded>().having(namesByDay, 'names by day', [
+          ['25'],
+        ]),
+      ],
+      verify: (_) {
+        expect(database.tables['calculator_sessions'], hasLength(1));
+        expect(database.tables['calculator_tapes'], [
+          containsPair('session_id', onlyStoredSessionId()),
+        ]);
+      },
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a delete the store refuses, or of a session that is gone, names the '
+      'session, keeps the query and keeps the row',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () => banked('3 × 4 =', at: today),
+      act: (bloc) async {
+        final loaded = await watchedAndListed(bloc);
+        bloc.add(const CalculationSessionsSearchChanged('1'));
+        bloc.add(const CalculationSessionDeleted('session-gone', name: 'Deck'));
+        await bloc.stream.firstWhere(
+          (state) => state is CalculationSessionsDeleteFailed,
+        );
+        database.writeError = StateError('disk full');
+        bloc.add(CalculationSessionDeleted(onlyId(loaded), name: '12'));
+      },
+      skip: 3,
+      expect: () => [
+        for (final name in ['Deck', '12']) ...[
+          isA<CalculationSessionsDeleteFailed>()
+              .having((state) => state.name, 'name', name)
+              .having((state) => state.query, 'query', '1'),
+          isA<CalculationSessionsLoaded>()
+              .having((state) => state.query, 'query', '1')
+              .having(namesByDay, 'names by day', [
+                ['12'],
+              ]),
+        ],
+      ],
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a delete before the first list arrives reaches the store and says '
+      'nothing; one that fails is told over an empty list, then goes back to '
+      'loading',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      act: (bloc) async {
+        final session = await banked('3 × 4 =', at: today);
+        bloc
+          ..add(CalculationSessionDeleted(session.id, name: '12'))
+          ..add(const CalculationSessionDeleted('session-gone', name: 'Deck'));
+      },
+      expect: () => [
+        isA<CalculationSessionsDeleteFailed>()
+            .having((state) => state.name, 'name', 'Deck')
+            .having((state) => state.days, 'days', isEmpty),
+        const CalculationSessionsLoading(),
+      ],
+      verify: (_) => expect(database.tables['calculator_sessions'], isEmpty),
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a delete that fails after the watch failed keeps the error over the '
+      'last list',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () => banked('3 × 4 =', at: today),
+      act: (bloc) async {
+        final loaded = await watchedAndListed(bloc);
+        final failed = bloc.stream.firstWhere(
+          (state) => state is CalculationSessionsError,
+        );
+        database.readError = StateError('disk gone');
+        database.notifyChanged('calculator_sessions');
+        await failed;
+        bloc.add(CalculationSessionDeleted(onlyId(loaded), name: '12'));
+      },
+      skip: 3,
+      expect: () => [
+        isA<CalculationSessionsDeleteFailed>(),
+        isA<CalculationSessionsError>().having(namesByDay, 'names by day', [
+          ['12'],
+        ]),
+      ],
+    );
+  });
 }

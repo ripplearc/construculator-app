@@ -1,6 +1,8 @@
 import 'package:construculator/features/calculations/calculations_module.dart';
 import 'package:construculator/features/calculations/presentation/bloc/calculation_sessions_bloc/calculation_sessions_bloc.dart';
+import 'package:construculator/features/calculations/presentation/widgets/calculation_session_actions_sheet.dart';
 import 'package:construculator/features/calculations/presentation/widgets/calculation_session_rename_sheet.dart';
+import 'package:construculator/features/estimation/presentation/widgets/confirmation_dialog.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/calculation/domain/repositories/calculation_session_repository.dart';
@@ -8,6 +10,7 @@ import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.
 import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -163,6 +166,84 @@ void main() {
         );
       },
     );
+
+    testWidgets('the row actions meet the guidelines in both themes', (
+      tester,
+    ) async {
+      await setupA11yTest(tester);
+      Widget actions(ThemeData theme) => sheet(
+        const CalculationSessionActionsSheet(name: 'Deck'),
+        theme: theme,
+      );
+      for (final key in [
+        CalculationSessionActionsSheet.renameKey,
+        CalculationSessionActionsSheet.deleteKey,
+      ]) {
+        await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+          tester,
+          actions,
+          find.byKey(key),
+        );
+      }
+    });
+
+    testWidgets('the delete question meets the guidelines in both themes', (
+      tester,
+    ) async {
+      await setupA11yTest(tester);
+      Widget question(ThemeData theme) => sheet(
+        ConfirmationDialog(
+          title: l10n.calculationsDeleteTitle('Deck'),
+          body: TextSpan(text: l10n.calculationsDeleteBody),
+          primaryLabel: l10n.calculationsDeleteCancel,
+          secondaryLabel: l10n.calculationsDeleteAction,
+          isSecondaryDestructive: true,
+        ),
+        theme: theme,
+      );
+      for (final key in [
+        ConfirmationDialog.primaryButtonKey,
+        ConfirmationDialog.secondaryButtonKey,
+      ]) {
+        await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+          tester,
+          question,
+          find.byKey(key),
+        );
+      }
+    });
+
+    testWidgets('a screen reader deletes a row with its action "Delete Deck", '
+        'which asks as the swipe does', (tester) async {
+      await setupA11yTest(tester);
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(makeTestableWidget(createTestTheme()));
+      await tester.pump();
+      await tester.pump();
+
+      final row = tester.getSemantics(
+        find.descendant(
+          of: find.byKey(Key('calculation_session_$sessionId')),
+          matching: find.byType(CoreListRow),
+        ),
+      );
+      tester.binding.performSemanticsAction(
+        SemanticsActionEvent(
+          type: SemanticsAction.customAction,
+          nodeId: row.id,
+          viewId: tester.view.viewId,
+          arguments: CustomSemanticsAction.getIdentifier(
+            CustomSemanticsAction(
+              label: l10n.calculationsDeleteSemanticLabel('Deck'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.calculationsDeleteTitle('Deck')), findsOneWidget);
+      semantics.dispose();
+    });
 
     testWidgets('a day heading is read as a header', (tester) async {
       await setupA11yTest(tester);

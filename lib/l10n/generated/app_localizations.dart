@@ -6866,6 +6866,48 @@ abstract class AppLocalizations {
   /// **'The name was not saved. Try again.'**
   String get calculationsRenameFailedLateBody;
 
+  /// Action of a Calculations tab row, opened by a long press, that renames the session (Full Design Doc, Detailed Design, Apps)
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get calculationsRenameAction;
+
+  /// Action of a Calculations tab row, opened by a long press, that asks to delete the session; also the answer of that question that deletes it (decision tree row 612)
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get calculationsDeleteAction;
+
+  /// The safe default answer of the delete question in the Calculations tab: it keeps the session (decision tree row 612)
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get calculationsDeleteCancel;
+
+  /// Title of the question before a session is deleted from the Calculations tab, naming the session as its row reads (decision tree row 612)
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"?'**
+  String calculationsDeleteTitle(String name);
+
+  /// Body of the delete question in the Calculations tab (decision tree row 612; Design Appendices B: a session belongs to this phone and is never uploaded)
+  ///
+  /// In en, this message translates to:
+  /// **'It is deleted from this phone.'**
+  String get calculationsDeleteBody;
+
+  /// Red Alert on the Calculations tab when the phone's store refused a confirmed delete, naming the session as its row reads (decision tree row 612)
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" was not deleted. Try again.'**
+  String calculationsDeleteFailed(String name);
+
+  /// Screen-reader label of the action on a Calculations tab row that stands in for the swipe to delete (decision tree row 612)
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}'**
+  String calculationsDeleteSemanticLabel(String name);
+
   /// Title of the screen shown when a delete or the sign-in check failed or timed out
   ///
   /// In en, this message translates to:
