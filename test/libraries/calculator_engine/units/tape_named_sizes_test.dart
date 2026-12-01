@@ -1,0 +1,318 @@
+import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  const formatter = QuantityFormatter();
+
+  Tape changed(TapeOutcome outcome) {
+    if (outcome case TapeChanged(:final tape)) return tape;
+    throw StateError('expected the tape to change, got $outcome');
+  }
+
+  bool holdsLengthOnly(Tape tape) => switch (tape.beingTyped) {
+    ValueChip(:final key?) => LengthOnlyKeys.all.contains(key),
+    _ => false,
+  };
+
+  TapeOutcome press(Tape tape, String key) => switch (key) {
+    'ft' => tape.pressUnit(Unit.foot, holdsLengthOnly: holdsLengthOnly(tape)),
+    'in' => tape.pressUnit(Unit.inch, holdsLengthOnly: holdsLengthOnly(tape)),
+    '×' => tape.pressOperator(Operator.multiply),
+    '÷' => tape.pressOperator(Operator.divide),
+    '=' => tape.pressEquals(),
+    '⌫' => tape.backspace(),
+    _ when key.startsWith('[') => tape.pressFunctionKey(
+      key.substring(1, key.length - 1),
+      keyWantsUnit: !PlainNumberKeys.all.contains(
+        key.substring(1, key.length - 1),
+      ),
+    ),
+    _ => tape.typeDigit(key),
+  };
+
+  /// The tape after [keys], each pressed on the engine as the keyboard
+  /// presses it.
+  Tape pressed(String keys, {Tape tape = const Tape()}) {
+    var current = tape;
+    for (final key in keys.split(' ')) {
+      current = changed(press(current, key));
+    }
+    return current;
+  }
+
+  List<String> texts(Tape tape) => [
+    for (final chip in tape.chips)
+      switch (chip) {
+        ValueChip(:final key, :final operator, :final entry) =>
+          '${switch (operator) {
+            final operator? => operator.symbol,
+            null => '',
+          }}${switch (key) {
+            final key? => key,
+            null => '',
+          }}${entry.text}',
+        ResultChip(:final key, :final value) =>
+          '$key${formatter.format(value)}',
+        ErrorChip(:final error) => error.name,
+        BracketChip(:final expression) => expression,
+      },
+  ];
+
+  String areaOnItsOwn(Tape tape) => switch (tape.typedAreaOnItsOwn) {
+    final chip? => chip.entry.text,
+    null => 'none',
+  };
+
+  const area = TapeRefused(TapeRefusal.areaBesideNamedSizes);
+  const onlyHeight = TapeRefusal.onlyHeightGoesWithAnArea;
+
+  group('Tape: a typed area or volume does not sit next to named sizes '
+      '(rule 4.5; decision tree rows 585, 586 and 597; CA-1581)', () {
+    test('Length 20 Inch Height 9 Inch 50 Inch, then Inch: refused at the '
+        'second Inch, and 50in stays as its own chip (acceptance criterion '
+        '5)', () {
+      final tape = pressed('[Length] 2 0 in [Height] 9 in 5 0 in');
+
+      expect(press(tape, 'in'), area);
+      expect(texts(tape), ['Length20in', 'Height9in', '50in']);
+      expect(tape.namedSizes.map((chip) => chip.key), ['Length', 'Height']);
+    });
+
+    test('Length 3 Inch 2 Inch, then Inch: refused the same way next to the '
+        'one named size that is not Height (rule 4.5; its words wait on '
+        'open question K11)', () {
+      final tape = pressed('[Length] 3 in 2 in');
+
+      expect(press(tape, 'in'), area);
+      expect(texts(tape), ['Length3in', '2in']);
+    });
+
+    test('in feet the area cannot be typed after the sizes: Length 20 Feet '
+        'Height 9 Feet 50 then Feet is refused as the inch part (rows 101 '
+        'and 547), while 50 Feet Feet after inch sizes is refused at its '
+        'raise', () {
+      expect(
+        press(pressed('[Length] 2 0 ft [Height] 9 ft 5 0'), 'ft'),
+        const TapeEntryRefused(EntryRefusal.compoundPartNeedsItsUnit),
+      );
+      expect(
+        press(pressed('[Length] 2 0 in [Height] 9 in 5 0 ft'), 'ft'),
+        area,
+      );
+    });
+
+    test('the same key twice is one size: Length 20 Inch Length 30 Inch '
+        '50 Inch, then Inch, sits beside one Length, and with Height 9 Inch '
+        'too the two sizes are Length 30in and Height 9in', () {
+      expect(
+        press(pressed('[Length] 2 0 in [Length] 3 0 in 5 0 in'), 'in'),
+        area,
+      );
+      final tape = pressed(
+        '[Length] 2 0 in [Length] 3 0 in [Height] 9 in 5 0 in',
+      );
+
+      expect(press(tape, 'in'), area);
+      expect(tape.namedSizes.map((chip) => '${chip.key}${chip.entry.text}'), [
+        'Length30in',
+        'Height9in',
+      ]);
+    });
+
+    test('a result before the sizes adds no size: 5 × 3 = Length 20 Inch '
+        'Height 9 Inch 50 Inch, then Inch, sits beside the two sizes only '
+        '(the bloc opens a new tape for a number after a result, so an older '
+        'chain with sizes never reaches here; the bloc test pins that)', () {
+      final tape = pressed('5 × 3 = [Length] 2 0 in [Height] 9 in 5 0 in');
+
+      expect(press(tape, 'in'), area);
+      expect(tape.namedSizes.map((chip) => chip.key), ['Length', 'Height']);
+    });
+
+    test('next to Height alone the area is accepted (row 586), and a third '
+        'press for a volume is accepted as at the base until open question '
+        'K11 decides it', () {
+      final tape = pressed('[Height] 9 in 5 0 in in');
+
+      expect(texts(tape), ['Height9in', '50in²']);
+      expect(texts(changed(press(tape, 'in'))), ['Height9in', '50in³']);
+      expect(texts(pressed('5 0 ft ft [Height] 9 ft')), ['50ft²', 'Height9ft']);
+    });
+
+    test('with no named size the press still makes an area or a volume: '
+        '180 Feet Feet is 180ft², 2 Inch Inch × 3 = lands a result, and '
+        'Inch three times a volume (acceptance criterion 8)', () {
+      expect(texts(pressed('1 8 0 ft ft')), ['180ft²']);
+      expect(pressed('1 8 0 ft ft').countedArea, isA<Area>());
+      // row 336 reads this Calc as 0.04ft²; the base lands 6in², a value
+      // rule outside this change (rows 336, 589), so only the result is
+      // pinned here
+      expect(texts(pressed('2 in in × 3')), ['2in²', '×3']);
+      expect(pressed('2 in in × 3 =').chips.last, isA<ResultChip>());
+      expect(texts(pressed('2 in in in')), ['2in³']);
+    });
+
+    test('a conversion is not a raise: Feet on 24in beside two named sizes '
+        'still converts, and a named size raised under its own key keeps '
+        'the key\'s own refusal', () {
+      final sides = pressed('[Length] 2 0 in [Height] 9 in');
+
+      expect(texts(pressed('2 4 in ft', tape: sides)), [
+        'Length20in',
+        'Height9in',
+        '2ft',
+      ]);
+      expect(
+        press(pressed('[Width] 5 in', tape: sides), 'in'),
+        isA<TapeUnitRefused>(),
+      );
+    });
+
+    test('a reopened bare chip beside named sizes keeps the editing guards '
+        'of Section 5.5 and is not refused here, as in the prototype', () {
+      final tape = pressed('[Length] 2 0 in [Height] 9 in 5 0 in');
+      final reopened = changed(tape.tapChip(2));
+
+      expect(texts(changed(press(reopened, 'in'))), [
+        'Length20in',
+        'Height9in',
+        '50in²',
+      ]);
+    });
+
+    test('2 Inch Inch, then Length or Width: refused at once and 2in² '
+        'stays; Height 9 Inch then goes on beside it (acceptance criterion '
+        '6; row 597)', () {
+      final area = pressed('2 in in');
+
+      expect(
+        area.pressFunctionKey('Length'),
+        const TapeKeyRefused(onlyHeight, 'Length'),
+      );
+      expect(
+        area.pressFunctionKey('Width'),
+        const TapeKeyRefused(onlyHeight, 'Width'),
+      );
+      expect(areaOnItsOwn(area), '2in²');
+      expect(texts(pressed('2 in in [Height] 9 in')), ['2in²', 'Height9in']);
+    });
+
+    test('row 597 reads the typed area on its own wherever it stands after '
+        'the last result: Length after 2in² Height 9in, after an empty '
+        'Height chip renamed, after a zero area and after the largest area '
+        'is refused the same way', () {
+      for (final keys in [
+        '2 in in [Height] 9 in',
+        '2 in in [Height]',
+        '0 in in',
+        '9 9 9 9 9 9 9 9 ft ft',
+      ]) {
+        expect(
+          pressed(keys).pressFunctionKey('Length'),
+          const TapeKeyRefused(onlyHeight, 'Length'),
+          reason: keys,
+        );
+      }
+      expect(areaOnItsOwn(pressed('0 in in')), '0in²');
+      expect(areaOnItsOwn(pressed('9 9 9 9 9 9 9 9 ft ft')), '99999999ft²');
+    });
+
+    test('an area worked into a chain, one before a result, one ⌫ took '
+        'back to a length, and a volume are not a typed area on its own: '
+        'Length goes on after each', () {
+      for (final keys in [
+        '2 in in × 3 =',
+        '2 in in × 3',
+        '2 in in ⌫',
+        '2 in in in',
+        '5 × 3 =',
+        '2 in in 5 in × 3 =',
+        '2 in in 5 in ÷ 0 =',
+      ]) {
+        final tape = pressed(keys);
+
+        expect(tape.typedAreaOnItsOwn, isNull, reason: keys);
+        expect(tape.pressFunctionKey('Length'), isA<TapeChanged>());
+      }
+    });
+
+    test('a reopened area chip leaves its edit first, and Length is then '
+        'refused for the area it leaves on its own', () {
+      final reopened = changed(pressed('2 in in [Height] 9 in').tapChip(0));
+
+      expect(
+        reopened.pressFunctionKey('Length'),
+        const TapeKeyRefused(onlyHeight, 'Length'),
+      );
+    });
+
+    test('only a bare value is read: an area under a key, or one an '
+        'operator leads, is not a typed area on its own, and a value under a '
+        'key that takes any unit keeps its own rule beside the sizes', () {
+      for (final keys in ['[Cost] 2 in in', '5 × 2 in in']) {
+        expect(areaOnItsOwn(pressed(keys)), 'none', reason: keys);
+      }
+      expect(
+        press(pressed('[Length] 2 0 in [Height] 9 in [Cost] 5 0 in'), 'in'),
+        isNot(area),
+      );
+    });
+
+    test('only Length, Width and Height are named sizes (rows 585, 586 and '
+        '597 name them): Radius 5 Inch 2 Inch Inch and Rise 6 Inch 50 Inch '
+        'Inch make the area as at the base, and Length 20 Inch Radius 5 Inch '
+        'sits beside one size, Length', () {
+      expect(texts(pressed('[Radius] 5 in 2 in in')), ['Radius5in', '2in²']);
+      expect(texts(pressed('[Rise] 6 in 5 0 in in')), ['Rise6in', '50in²']);
+      final tape = pressed('[Length] 2 0 in [Radius] 5 in 5 0 in');
+
+      expect(press(tape, 'in'), area);
+      expect(tape.namedSizes.map((chip) => chip.key), ['Length']);
+    });
+
+    test('a value an operator leads is multiplied, not refused: Length 3 '
+        'Inch × 2 Inch Inch, Length 20 Inch Height 9 Inch × 50 Inch Inch '
+        'and Height 9 Inch × 50 Inch Inch Inch all go on', () {
+      expect(texts(pressed('[Length] 3 in × 2 in in')), ['Length3in', '×2in²']);
+      expect(texts(pressed('[Length] 2 0 in [Height] 9 in × 5 0 in in')), [
+        'Length20in',
+        'Height9in',
+        '×50in²',
+      ]);
+      expect(texts(pressed('[Height] 9 in × 5 0 in in in')), [
+        'Height9in',
+        '×50in³',
+      ]);
+    });
+
+    test('Rise, Run, Radius, Diameter and Diag after a typed area go on as '
+        'at the base: row 597 refuses only Length and Width (and Depth, '
+        'which the keyboard has no key for)', () {
+      for (final key in ['Rise', 'Run', 'Radius', 'Diameter', 'Diag']) {
+        expect(pressed('2 in in').pressFunctionKey(key), isA<TapeChanged>());
+      }
+    });
+
+    test('namedSizes lists the finished length under each key, the last '
+        'one winning, in the order the keys first appear, and leaves out a '
+        'bare value, a count and a value still typed', () {
+      expect(const Tape().namedSizes, isEmpty);
+      String named(String keys) => pressed(
+        keys,
+      ).namedSizes.map((chip) => '${chip.key}${chip.entry.text}').join(' ');
+
+      expect(named('5 in [Width] 1 0 ft [Length] 2'), 'Width10ft');
+      expect(named('[Width] 1 0 ft [Sides] 6'), 'Width10ft');
+      expect(
+        named('[Width] 1 0 ft [Sides] 6 [Length] 2 ft'),
+        'Width10ft Length2ft',
+      );
+      expect(named('[Width] 1 0 ft [Length] 1 2 ft 5'), 'Width10ft');
+      expect(named('[Height] 9 in [Length] 2 0 in'), 'Height9in Length20in');
+      expect(
+        named('[Length] 2 0 in [Height] 9 in [Length] 3 0 in'),
+        'Length30in Height9in',
+      );
+    });
+  });
+}

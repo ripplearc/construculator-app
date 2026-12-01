@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR ENGINE: A TYPED AREA OR VOLUME DOES NOT SIT NEXT TO NAMED
+         SIZES (CA-1581; rule 4.5; decision tree rows 585, 586 and 597) -->
+    <!-- Targets: which named sizes are counted (RULES 1-2, 7); when a raise
+         to an area is refused (RULES 3-5); which typed area Length and Width
+         are refused beside (RULES 8-12). -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 1: a size under any key, or a value under no key, counts as
+             a named size -->
+        <regex pattern="\) when _namedSizeKeys\.contains\(key\) &amp;&amp; chip\.value\(parser\) is Length\)" dotAll="true" id="tape_named_sizes.named.only_length_width_height">
+            <mutation text=") when chip.value(parser) is Length)"/>
+        </regex>
+        <regex pattern="DimensionKey\.height\.id,\s*\};" dotAll="true" id="tape_named_sizes.named.height_is_a_size">
+            <mutation text="};"/>
+        </regex>
+
+        <!-- RULE 2: a count or an angle counts as a named size -->
+        <regex pattern="_namedSizeKeys\.contains\(key\) &amp;&amp; chip\.value\(parser\) is Length\)" dotAll="true" id="tape_named_sizes.named.not_a_length">
+            <mutation text="_namedSizeKeys.contains(key) &amp;&amp; chip.value(parser) != null)"/>
+        </regex>
+
+        <!-- RULE 3: a named value, or one an operator leads, is refused its
+             raise too, or the guard is gone -->
+        <regex pattern="\) when chip\.key == null &amp;&amp; chip\.operator == null &amp;&amp; editing == null\) \{\s*if \(_refusedBesideNamedSizes\(value\) case final refusal\?\) return refusal;\s*\}" dotAll="true" id="tape_named_sizes.guard.named_or_gone">
+            <mutation text=") when false) { }"/>
+            <mutation text=") when chip.operator == null &amp;&amp; editing == null) { if (_refusedBesideNamedSizes(value) case final refusal?) return refusal; }"/>
+            <mutation text=") when chip.key == null &amp;&amp; editing == null) { if (_refusedBesideNamedSizes(value) case final refusal?) return refusal; }"/>
+            <mutation text=") when chip.key == null &amp;&amp; chip.operator == null) { if (_refusedBesideNamedSizes(value) case final refusal?) return refusal; }"/>
+        </regex>
+
+        <!-- RULE 4: an area beside two sizes is let in, or beside one -->
+        <regex pattern="when sizes\.length &gt;= 2 \|\|" dotAll="true" id="tape_named_sizes.area.two_or_more">
+            <mutation text="when sizes.length &gt; 2 ||"/>
+            <mutation text="when sizes.length &gt;= 1 ||"/>
+        </regex>
+
+        <!-- RULE 5: Height alone refuses the area too, or every lone size
+             accepts it -->
+        <regex pattern="sizes\.length == 1 &amp;&amp;\s*sizes\.single\.key != DimensionKey\.height\.id =&gt;" dotAll="true" id="tape_named_sizes.area.height_alone">
+            <mutation text="sizes.length == 1 =&gt;"/>
+            <mutation text="false =&gt;"/>
+        </regex>
+
+        
+
+        <!-- RULE 7: the same key twice counts as two sizes -->
+        <regex pattern="key: chip,\s*\}\.values\.toList\(\);" dotAll="true" id="tape_named_sizes.named.last_under_a_key">
+            <mutation text="'$key${chips.indexOf(chip)}': chip, }.values.toList();"/>
+        </regex>
+
+        <!-- RULE 8: an area before a result or an error is still read -->
+        <regex pattern="if \(chip is ResultChip \|\| chip is ErrorChip\) return null;" dotAll="true" id="tape_named_sizes.area_alone.stops_at_an_answer">
+            <mutation text=""/>
+            <mutation text="if (chip is ResultChip) return null;"/>
+            <mutation text="if (chip is ErrorChip) return null;"/>
+        </regex>
+
+        <!-- RULE 9: an area worked into a chain counts as on its own -->
+        <regex pattern="ValueChip\(operator: _\?\) \|\| BracketChip\(operator: _\?\) =&gt; true," dotAll="true" id="tape_named_sizes.area_alone.joins_the_next">
+            <mutation text="ValueChip(operator: _?) || BracketChip(operator: _?) =&gt; false,"/>
+        </regex>
+
+        <!-- RULE 10: a named or an operator-led area counts as on its own -->
+        <regex pattern="if \(chip case ValueChip\(\s*key: null,\s*operator: null,\s*\) when" dotAll="true" id="tape_named_sizes.area_alone.bare">
+            <mutation text="if (chip case ValueChip(operator: null) when"/>
+            <mutation text="if (chip case ValueChip(key: null) when"/>
+        </regex>
+
+        <!-- RULE 11: a volume or any value counts as a typed area -->
+        <regex pattern="when !joinsTheNext &amp;&amp; chip\.value\(parser\) is Area\)" dotAll="true" id="tape_named_sizes.area_alone.an_area">
+            <mutation text="when !joinsTheNext &amp;&amp; chip.value(parser) is Quantity)"/>
+            <mutation text="when chip.value(parser) is Area)"/>
+        </regex>
+
+        <!-- RULE 12: Length and Width are let in beside a typed area, every
+             key is refused there, or Width is let in -->
+        <regex pattern="if \(_goesBesideATypedAreaOnly\.contains\(key\) &amp;&amp; typedAreaOnItsOwn != null\) \{" dotAll="true" id="tape_named_sizes.length_width.refused">
+            <mutation text="if (false) {"/>
+            <mutation text="if (typedAreaOnItsOwn != null) {"/>
+        </regex>
+        <regex pattern="DimensionKey\.length\.id,\s*DimensionKey\.width\.id,\s*\};" dotAll="true" id="tape_named_sizes.length_width.keys">
+            <mutation text="DimensionKey.length.id, };"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_named_sizes" expected-return="0">flutter test test/libraries/calculator_engine/units/tape_named_sizes_test.dart test/libraries/calculator_engine/units/tape_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
