@@ -43,6 +43,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
+import '../../libraries/calculation/helpers/fake_calculation_sessions_database.dart';
 import '../../utils/dashboard_shell_test_module.dart';
 import '../../utils/fake_app_bootstrap_factory.dart';
 import '../../utils/feature_availability_scope.dart';
@@ -89,6 +90,9 @@ void main() {
 
     appBootstrap = FakeAppBootstrapFactory.create(
       supabaseWrapper: fakeSupabaseWrapper,
+      // The Calculations tab watches the phone's sessions through the real
+      // calculation library, so the database must answer that watch.
+      powerSyncDatabase: FakeCalculationSessionsDatabase(),
       featureFlagRepository: FakeFeatureFlagRepository()
         ..flagOverrides['calculator-enabled'] = true,
     );
