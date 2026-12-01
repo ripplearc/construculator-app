@@ -1,4 +1,6 @@
 // coverage:ignore-file
+import 'dart:async';
+
 import 'package:construculator/app/app_bootstrap.dart';
 import 'package:construculator/libraries/auth/auth_library_module.dart';
 import 'package:construculator/libraries/auth/check/auth_event_service.dart';
@@ -15,6 +17,7 @@ import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
 import 'package:construculator/libraries/auth/check/sign_out_intent.dart';
 import 'package:construculator/libraries/auth/check/start_up_recovery.dart';
+import 'package:construculator/libraries/auth/check/unstopped_run_handler.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_manager.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
 import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
@@ -37,7 +40,8 @@ import 'package:flutter_modular/flutter_modular.dart';
 
 /// Wires the sign-in check, the queue it runs on and the service that feeds
 /// both from the Supabase auth events, and the retry screen's recovery
-/// ([BlockedRecovery]) on the same queue, check and recovery instances.
+/// ([BlockedRecovery]) on the same queue, check and recovery instances. A run
+/// the queue finds still hung is handled by [UnstoppedRunHandler].
 ///
 /// [AuthEventService] is an eager singleton, so it listens from the moment the
 /// module is committed at app start, before the first screen.
@@ -76,10 +80,16 @@ class AuthCheckModule extends Module {
     i.addSingleton<RetryAttempts>(
       () => RetryAttempts(deviceSpace: i<DeviceSpaceStorageService>()),
     );
+    i.addSingleton<UnstoppedRunHandler>(
+      () => UnstoppedRunHandler(
+        state: i<CheckFinishedState>(),
+        attempts: i<RetryAttempts>(),
+      ),
+    );
     i.addSingleton<AuthEventQueue>(
       () => AuthEventQueue(
         actionTimeout: actionTimeout,
-        onUnstoppedRun: () => i<CheckFinishedState>().requireRestart(),
+        onUnstoppedRun: () => unawaited(i<UnstoppedRunHandler>().handle()),
       ),
     );
     i.addSingleton<LocalDataDeleteService>(
