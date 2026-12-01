@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:construculator/features/calculator/data/repositories/trade_stores_repository_impl.dart';
 import 'package:construculator/features/calculator/domain/entities/trade_store_entities.dart';
@@ -36,6 +38,15 @@ void main() {
         ..add(const CalculatorUnitSelected(Unit.foot))
         ..add(const CalculatorUnitSelected(Unit.foot));
 
+      Future<CalculatorToast?> submit(
+        CalculatorBloc bloc,
+        List<String> fields,
+      ) {
+        final answer = Completer<CalculatorToast?>();
+        bloc.add(CalculatorSizeSubmitted(fields, answer));
+        return answer.future;
+      }
+
       blocTest<CalculatorBloc, CalculatorState>(
         '4 [Feet] by 12 [Feet] adds 48in x 144in at 3.75 after the last row, '
         'with its chip at the end of the strip; the tape stays (walkthrough '
@@ -46,7 +57,7 @@ void main() {
           await bloc.stream.firstWhere(
             (state) => state.materialCounts.isNotEmpty,
           );
-          bloc.add(const CalculatorSizeEditorClosed(['4Feet', '12Feet']));
+          expect(await submit(bloc, ['4Feet', '12Feet']), isNull);
         },
         verify: (bloc) {
           expect(rows(bloc.state), [
@@ -72,10 +83,15 @@ void main() {
           final added = bloc.stream.firstWhere(
             (state) => state.materialCounts.length == 4,
           );
-          bloc
-            ..add(const CalculatorSizeEditorClosed(['4Feet', '8']))
-            ..add(const CalculatorSizeEditorClosed(['48', '8Feet']))
-            ..add(const CalculatorSizeEditorClosed(['4Feet', '12Feet']));
+          expect(
+            await submit(bloc, ['4Feet', '8']),
+            const CalculatorSizeNotAddedToast(),
+          );
+          expect(
+            await submit(bloc, ['48', '8Feet']),
+            const CalculatorSizeNotAddedToast(),
+          );
+          expect(await submit(bloc, ['4Feet', '12Feet']), isNull);
           await added;
         },
         verify: (bloc) {
@@ -97,12 +113,12 @@ void main() {
           final four = bloc.stream.firstWhere(
             (state) => state.materialCounts.length == 4,
           );
-          bloc.add(const CalculatorSizeEditorClosed(['4Feet6', '8Feet']));
+          expect(await submit(bloc, ['4Feet6', '8Feet']), isNull);
           await four;
           final five = bloc.stream.firstWhere(
             (state) => state.materialCounts.length == 5,
           );
-          bloc.add(const CalculatorSizeEditorClosed(['48Inch1/2', '96Inch']));
+          expect(await submit(bloc, ['48Inch1/2', '96Inch']), isNull);
           await five;
         },
         verify: (bloc) {
@@ -125,14 +141,18 @@ void main() {
         ('99999999999999Inch', '96Inch'),
       ]) {
         blocTest<CalculatorBloc, CalculatorState>(
-          'Length "$length" by Width "$width" spells no size and adds nothing',
+          'Length "$length" by Width "$width" spells no size: nothing is '
+          'added and the editor is told so',
           build: () => bloc,
           act: (bloc) async {
             type180SquareFeet(bloc);
             await bloc.stream.firstWhere(
               (state) => state.materialCounts.isNotEmpty,
             );
-            bloc.add(CalculatorSizeEditorClosed([length, width]));
+            expect(
+              await submit(bloc, [length, width]),
+              const CalculatorSizeNotAddedToast(),
+            );
           },
           verify: (bloc) async {
             expect(rows(bloc.state), hasLength(3));
@@ -145,121 +165,6 @@ void main() {
           },
         );
       }
-
-      blocTest<CalculatorBloc, CalculatorState>(
-        'a size the store refuses is said so in a red Alert, "Size not '
-        'added", which the next key clears, and no row is added (N2)',
-        build: () => bloc,
-        act: (bloc) async {
-          type180SquareFeet(bloc);
-          await bloc.stream.firstWhere(
-            (state) => state.materialCounts.isNotEmpty,
-          );
-          stores.writeFailure = const CalculatorFailure(
-            errorType: CalculatorErrorType.storageError,
-          );
-          final refused = bloc.stream.firstWhere((state) => state.sizeNotAdded);
-          bloc.add(const CalculatorSizeEditorClosed(['4Feet', '12Feet']));
-          final told = await refused;
-          expect(told.toast, const CalculatorSizeNotAddedToast());
-          expect(told.toastsRaised, 1);
-          expect(rows(told), hasLength(3));
-          final cleared = bloc.stream.firstWhere(
-            (state) => !state.sizeNotAdded,
-          );
-          bloc.add(const CalculatorDigitPressed('7'));
-          expect((await cleared).toast, isNull);
-        },
-        verify: (bloc) async {
-          expect(
-            await stores
-                .watchSizes(SizeStore.sheet, MeasurementSystem.imperial)
-                .first,
-            hasLength(3),
-          );
-        },
-      );
-
-      blocTest<CalculatorBloc, CalculatorState>(
-        'a key the tape refuses clears "Size not added" too, as any key '
-        'clears the last one\'s message (N2)',
-        build: () => bloc,
-        act: (bloc) async {
-          type180SquareFeet(bloc);
-          await bloc.stream.firstWhere(
-            (state) => state.materialCounts.isNotEmpty,
-          );
-          stores.writeFailure = const CalculatorFailure(
-            errorType: CalculatorErrorType.storageError,
-          );
-          final refused = bloc.stream.firstWhere((state) => state.sizeNotAdded);
-          bloc.add(const CalculatorSizeEditorClosed(['4Feet', '12Feet']));
-          await refused;
-          final cleared = bloc.stream.firstWhere(
-            (state) => !state.sizeNotAdded,
-          );
-          bloc.add(const CalculatorFractionPressed());
-          expect((await cleared).refusal, isNotNull);
-        },
-        verify: (bloc) async {
-          expect(
-            await stores
-                .watchSizes(SizeStore.sheet, MeasurementSystem.imperial)
-                .first,
-            hasLength(3),
-          );
-        },
-      );
-
-      test('two states that differ only in "Size not added" are not equal, '
-          'so the page draws the Alert and takes it down again', () {
-        expect(
-          const CalculatorState(sizeNotAdded: true),
-          isNot(equals(const CalculatorState())),
-        );
-      });
-
-      blocTest<CalculatorBloc, CalculatorState>(
-        'with nobody signed in the add says nothing of its own: the app '
-        'answers that with the sign-in screen (N2)',
-        build: () => bloc,
-        act: (bloc) async {
-          type180SquareFeet(bloc);
-          await bloc.stream.firstWhere(
-            (state) => state.materialCounts.isNotEmpty,
-          );
-          stores.signedIn = false;
-          bloc
-            ..add(const CalculatorSizeEditorClosed(['4Feet', '12Feet']))
-            ..add(const CalculatorGroupSelected(1));
-          await bloc.stream.firstWhere((state) => state.currentGroupIndex == 1);
-        },
-        verify: (bloc) {
-          expect(bloc.state.sizeNotAdded, isFalse);
-          expect(bloc.state.toast, isNull);
-        },
-      );
-
-      blocTest<CalculatorBloc, CalculatorState>(
-        'the editor closed without Add adds nothing',
-        build: () => bloc,
-        act: (bloc) async {
-          type180SquareFeet(bloc);
-          await bloc.stream.firstWhere(
-            (state) => state.materialCounts.isNotEmpty,
-          );
-          bloc.add(const CalculatorSizeEditorClosed([]));
-        },
-        verify: (bloc) async {
-          expect(rows(bloc.state), hasLength(3));
-          expect(
-            await stores
-                .watchSizes(SizeStore.sheet, MeasurementSystem.imperial)
-                .first,
-            hasLength(3),
-          );
-        },
-      );
 
       group('T2b 2/3 (CA-1096): Update in the editor of a count\'s pill '
           'rewrites the stored size and makes the count again in place '
@@ -712,6 +617,14 @@ void main() {
         expect(
           imperial.sizeEntry('4Feet20CM'),
           const SizeEntryRefused(SizeEntryRefusal.otherSystem),
+        );
+      });
+
+      test('two states that differ only in "Size not added" are not equal, '
+          'so the page draws the Alert and takes it down again', () {
+        expect(
+          const CalculatorState(sizeNotAdded: true),
+          isNot(equals(const CalculatorState())),
         );
       });
     });

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR BLOC: A SIZE THE STORE REFUSES (T2a, CA-1538) -->
+    <!-- Targets: the answer "+ Add size" waits for, the page's red Alert once the
+         editor has closed, and the row a broken delete puts back. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <!-- a delete the store throws on puts the swiped row back, unless newer stores came -->
+        <regex pattern="if \(identical\(state\.stores, remaining\)\) \{\s*emit\(state\.copyWith\(stores: stores\)\);\s*\}\s*addError\(error, stackTrace\);" dotAll="true" id="calculator_bloc.size_row_deleted.broken_store_row_kept_off">
+            <mutation text="addError(error, stackTrace);"/>
+        </regex>
+        <regex pattern="if \(identical\(state\.stores, remaining\)\) \{\s*emit\(state\.copyWith\(stores: stores\)\);\s*\}\s*addError\(error, stackTrace\);" dotAll="true" id="calculator_bloc.size_row_deleted.broken_store_over_newer_counts">
+            <mutation text="if (true) { emit(state.copyWith(stores: stores)); } addError(error, stackTrace);"/>
+        </regex>
+        <regex pattern="addError\(error, stackTrace\);\s*\}\s*\}\s*Future&lt;void&gt; _onSizeSubmitted" dotAll="true" id="calculator_bloc.size_row_deleted.broken_store_unreported">
+            <mutation text="} } Future&lt;void&gt; _onSizeSubmitted"/>
+        </regex>
+
+        <!-- Add answers the editor once: null closes it, the words keep it open (rows 505, 525) -->
+        <regex pattern="CalculatorFailure\(errorType: CalculatorErrorType\.notSignedIn\) =&gt;\s*null," dotAll="true" id="calculator_bloc.size_submitted.signed_out_told">
+            <mutation text="CalculatorFailure(errorType: CalculatorErrorType.notSignedIn) =&gt; const CalculatorSizeNotAddedToast(),"/>
+        </regex>
+        <regex pattern="if \(width == null \|\| height == null\) \{\s*return const CalculatorSizeNotAddedToast\(\);\s*\}" dotAll="true" id="calculator_bloc.size_submitted.unreadable_size_closes">
+            <mutation text="if (width == null || height == null) return null;"/>
+        </regex>
+        <regex pattern="return const CalculatorSizeNotAddedToast\(\);\s*\}\s*Future&lt;void&gt; _onSizePillEdited" dotAll="true" id="calculator_bloc.size_submitted.one_field_or_none_closes">
+            <mutation text="return null; } Future&lt;void&gt; _onSizePillEdited"/>
+        </regex>
+        <regex pattern="event\.answer\.complete\(said\);" dotAll="true" id="calculator_bloc.size_submitted.never_answered">
+            <mutation text="event.answer.complete(null);"/>
+        </regex>
+        <regex pattern="said = const CalculatorSizeNotAddedToast\(\);\s*addError\(error, stackTrace\);" dotAll="true" id="calculator_bloc.size_submitted.broken_store_closes">
+            <mutation text="said = null; addError(error, stackTrace);"/>
+        </regex>
+        <regex pattern="said = const CalculatorSizeNotAddedToast\(\);\s*addError\(error, stackTrace\);" dotAll="true" id="calculator_bloc.size_submitted.broken_store_unreported">
+            <mutation text="said = const CalculatorSizeNotAddedToast();"/>
+        </regex>
+
+        <!-- the editor closed first: the page says it in its red Alert, until the next key or "+ Add size" (row 683) -->
+        <regex pattern="said != null &amp;&amp; !event\.isEditorOpen\(\)" dotAll="true" id="calculator_bloc.size_submitted.closed_editor_ignored">
+            <mutation text="false"/>
+            <mutation text="said != null"/>
+            <mutation text="!event.isEditorOpen()"/>
+        </regex>
+        <regex pattern="emit,\s*state\.copyWith\(sizeNotAdded: true, toastClosed: false\)" dotAll="true" id="calculator_bloc.size_submitted.closed_editor_alert">
+            <mutation text="emit, state.copyWith(sizeNotAdded: false, toastClosed: false)"/>
+            <mutation text="emit, state.copyWith(sizeNotAdded: true, toastClosed: true)"/>
+        </regex>
+        <regex pattern="said = null;\s*\}\s*event\.answer" dotAll="true" id="calculator_bloc.size_submitted.closed_editor_still_answered">
+            <mutation text="} event.answer"/>
+        </regex>
+        <regex pattern="\) =&gt; emit\(state\.copyWith\(sizeNotAdded: false\)\);" dotAll="true" id="calculator_bloc.size_editor_opened.alert_stays">
+            <mutation text=") =&gt; emit(state);"/>
+        </regex>
+        <regex pattern="on&lt;CalculatorSizeEditorOpened&gt;\(_onSizeEditorOpened\);" dotAll="true" id="calculator_bloc.size_editor_opened.unhandled">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(sizeNotAdded\) return const CalculatorSizeNotAddedToast\(\);" dotAll="true" id="calculator_state.toast.size_alert_unsaid">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="size_not_added" expected-return="0">flutter test --timeout 2s test/features/calculator/units/blocs/calculator_bloc_size_not_added_test.dart</command>
+        <command group="size_not_added" expected-return="0">flutter test --timeout 2s test/features/calculator/units/blocs/calculator_bloc_add_size_test.dart --plain-name spells</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
