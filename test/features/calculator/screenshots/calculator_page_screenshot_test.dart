@@ -1,9 +1,12 @@
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/features/calculator/presentation/pages/calculator_page.dart';
+import 'package:construculator/features/calculator/testing/fake_trade_stores_repository.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/calculation/testing/fake_calculation_session_repository.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
+import 'package:construculator/libraries/errors/calculator_error_type.dart';
+import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/router/testing/fake_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -23,6 +26,7 @@ void main() {
     required WidgetTester tester,
     required ThemeData theme,
     FakeCalculationSessionRepository? history,
+    FakeTradeStoresRepository? stores,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -33,7 +37,8 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: CalculatorPage(
           router: FakeAppRouter(),
-          calculatorBlocFactory: () => calculatorBlocForTests(history: history),
+          calculatorBlocFactory: () =>
+              calculatorBlocForTests(stores: stores, history: history),
         ),
       ),
     );
@@ -678,6 +683,76 @@ void main() {
         find.byType(MaterialApp),
         matchesGoldenFile(
           'goldens/calculator_page/${size.width}x${size.height}/calculator_page_edit_size_editor$suffix.png',
+        ),
+      );
+    });
+
+    testWidgets('renders the size editor saying "Size not added" above '
+        'Length 4 [Feet] and Width 8 [Feet] after the store refused the '
+        'size (rows 505 and 525; CA-1538)', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = ratio;
+      addTearDown(tester.view.reset);
+      final stores = FakeTradeStoresRepository();
+      addTearDown(stores.dispose);
+      stores.writeFailure = const CalculatorFailure(
+        errorType: CalculatorErrorType.storageError,
+      );
+      await pumpCalculatorPage(tester: tester, theme: theme, stores: stores);
+
+      blocOf(tester)
+        ..add(const CalculatorDigitPressed('1'))
+        ..add(const CalculatorDigitPressed('8'))
+        ..add(const CalculatorDigitPressed('0'))
+        ..add(const CalculatorUnitSelected(Unit.foot))
+        ..add(const CalculatorUnitSelected(Unit.foot));
+      await tester.pump();
+      await tester.tap(
+        find.bySemanticsLabel(
+          AppLocalizationsEn().calculatorKeypadHandleHideSemantics,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(
+        find.bySemanticsLabel(
+          AppLocalizationsEn().calculatorSheetTableAddButton,
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      Finder inEditor(Finder finder) => find.descendant(
+        of: find.byType(CoreValueEditorSheet),
+        matching: finder,
+      );
+      for (final key in const ['calc_key_four', 'calc_key_feet']) {
+        await tester.tap(inEditor(find.byKey(ValueKey(key))));
+        await tester.pump();
+      }
+      await tester.tap(
+        inEditor(
+          find.text('${AppLocalizationsEn().calculatorSizeEditorWidthField}*'),
+        ),
+      );
+      await tester.pump();
+      for (final key in const ['calc_key_eight', 'calc_key_feet']) {
+        await tester.tap(inEditor(find.byKey(ValueKey(key))));
+        await tester.pump();
+      }
+      await tester.tap(inEditor(find.byKey(CoreResultButton.testKey)));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+        inEditor(find.byKey(CoreValueEditorSheet.submitErrorKey)),
+        findsOneWidget,
+      );
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile(
+          'goldens/calculator_page/${size.width}x${size.height}/calculator_page_add_size_refused$suffix.png',
         ),
       );
     });

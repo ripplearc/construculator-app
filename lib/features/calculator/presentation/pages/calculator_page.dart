@@ -394,12 +394,16 @@ class _CalculatorPageState extends State<CalculatorPage> {
     CalculatorLabelFormatter labels,
     CalculatorState state,
   ) async {
-    final fields = await _sizeEditorFields(
+    _bloc.add(const CalculatorSizeEditorOpened());
+    var editorOpen = true;
+    await _showSizeEditor(
       labels,
       state,
       resultLabel: labels.l10n.calculatorSizeEditorAddButton,
+      onSubmit: (result) =>
+          _submitSize(labels, result.values, () => editorOpen),
     );
-    _bloc.add(CalculatorSizeEditorClosed(fields));
+    editorOpen = false;
   }
 
   Future<void> _editSize(
@@ -407,25 +411,26 @@ class _CalculatorPageState extends State<CalculatorPage> {
     CalculatorState state,
     CalculatorStoredSizePill pill,
   ) async {
-    final fields = await _sizeEditorFields(
+    final entry = await _showSizeEditor(
       labels,
       state,
       resultLabel: labels.l10n.calculatorSizeEditorUpdateButton,
       startsOn: CoreSizeCardData(id: pill.id.name, values: pill.editorFields),
     );
-    _bloc.add(CalculatorSizePillEdited(fields));
+    _bloc.add(CalculatorSizePillEdited(entry?.values ?? const []));
   }
 
-  // The value editor over the keyboard (Section 1.5), titled "Edit size"
-  // when it starts on a stored size and "Add size" when it starts empty;
-  // answers the fields as typed, or none when it closed any other way than
-  // by its equals key: a swipe down, a tap above it or the back gesture.
-  Future<List<String>> _sizeEditorFields(
+  Future<SizeEntryResult?> _showSizeEditor(
     CalculatorLabelFormatter labels,
     CalculatorState state, {
     required String resultLabel,
     CoreSizeCardData? startsOn,
-  }) async {
+    CoreSizeEntrySubmit? onSubmit,
+  }) {
+    // The value editor over the keyboard (Section 1.5), titled "Edit size"
+    // when it starts on a stored size and "Add size" when it starts empty;
+    // answers the fields as typed, or none when it closed any other way than
+    // by its equals key: a swipe down, a tap above it or the back gesture.
     final fields = [
       labels.l10n.calculatorSizeEditorLengthField,
       labels.l10n.calculatorSizeEditorWidthField,
@@ -433,7 +438,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     // CoreValueEditorSheet does not tell its validator which field it
     // reads; on Add it runs over every field in order, so the count names it.
     var validatedFields = 0;
-    final entry = await CoreValueEditorSheet.show(
+    return CoreValueEditorSheet.show(
       context: context,
       initialData: startsOn,
       titles: fields,
@@ -446,8 +451,28 @@ class _CalculatorPageState extends State<CalculatorPage> {
         state.sizeEntry(text),
         field: fields[validatedFields++ % fields.length],
       ),
+      onSubmit: onSubmit,
     );
-    return entry?.values ?? const [];
+  }
+
+  Future<CoreValueEditorError?> _submitSize(
+    CalculatorLabelFormatter labels,
+    List<String> fields,
+    bool Function() isEditorOpen,
+  ) async {
+    // Add waits for the store's answer: nothing to say closes the editor,
+    // and "Size not added" keeps it open with the size as typed (rows 505
+    // and 525); once the editor has closed, the bloc says it on the page.
+    final answer = Completer<CalculatorToast?>();
+    _bloc.add(
+      CalculatorSizeSubmitted(fields, answer, isEditorOpen: isEditorOpen),
+    );
+    final said = await answer.future;
+    if (said == null) return null;
+    return CoreValueEditorError(
+      title: labels.toastTitle(said),
+      message: labels.toastBody(said),
+    );
   }
 
   Widget _detailPanel(CalculatorLabelFormatter labels, CalculatorState state) =>
