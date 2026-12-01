@@ -2,6 +2,7 @@ import 'package:construculator/app/check_gate/check_gate.dart';
 import 'package:construculator/app/check_gate/check_gate_bloc.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/auth/check/check_state.dart';
+import 'package:construculator/libraries/auth/check/testing/fake_blocked_recovery.dart';
 import 'package:construculator/libraries/auth/check/testing/fake_check_finished_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -11,7 +12,10 @@ import '../../../utils/screenshot/font_loader.dart';
 
 CheckGateBloc buildBloc(FakeCheckFinishedState checkState) =>
     // ignore: no_direct_instantiation, reason: the bloc is built from its fake
-    CheckGateBloc(checkFinishedState: checkState);
+    CheckGateBloc(
+      checkFinishedState: checkState,
+      blockedRecovery: FakeBlockedRecovery(),
+    );
 
 void main() {
   const size = Size(390, 844);
