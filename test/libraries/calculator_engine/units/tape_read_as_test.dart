@@ -130,7 +130,8 @@ void main() {
         expect(
           press(const Tape(), '[Pitch] 8 DMS 3').readAsOffer,
           isNull,
-          reason: 'a D:M:S the key typed has no other reading, even one '
+          reason:
+              'a D:M:S the key typed has no other reading, even one '
               'whose digits would read as a roof',
         );
         expect(press(const Tape(), '[Pitch] 3 8 DMS').readAsOffer, isNull);
