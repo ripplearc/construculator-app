@@ -181,6 +181,8 @@ via #367, and the per-feature data sources land later still (#405 onward).
 abstract class PowerSyncManager {
   PowerSyncDatabase get database;
   Future<void> connect();
+  Future<void> connectKeepingData();
+  Future<void> disconnectKeepingData();
   Future<void> disconnectAndClear();
   Future<void> disconnectAndClearOrThrow();
 }
@@ -210,7 +212,8 @@ never synced it waits, and with no signal that never ends, so callers bound the 
 shorter); after that the wait is dropped and it reads what the phone holds).
 
 `PowerSyncManagerImpl` does not listen to auth events. `SignInCheck` calls `.connect()` once it
-has decided whose data is on the phone. `AuthEventService` calls `SignInCheck.stopSyncing()`
+has decided whose data is on the phone, or `.connectKeepingData()` when the owner record
+names the user who signs in, so the edits kept after an expired session are not cleared. `AuthEventService` calls `SignInCheck.stopSyncing()`
 (which calls `.disconnectKeepingData()`) when an event arrives for a different user, and
 `SignInCheck.clearAfterSignOut()` (which calls `.disconnectAndClear()`) after a sign-out.
 Everything else — `PowerSyncDatabase`,

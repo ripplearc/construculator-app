@@ -37,6 +37,15 @@ class FakePowerSyncManager implements PowerSyncManager {
     if (shouldThrowOnConnect) throw StateError('connect failed');
   }
 
+  /// How many times [connectKeepingData] was called.
+  int connectKeepingDataCallCount = 0;
+
+  @override
+  Future<void> connectKeepingData() {
+    connectKeepingDataCallCount++;
+    return connect();
+  }
+
   /// How many times [disconnectKeepingData] was called.
   int disconnectKeepingDataCallCount = 0;
 
