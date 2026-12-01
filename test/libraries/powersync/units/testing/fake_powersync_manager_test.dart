@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:construculator/libraries/powersync/testing/fake_powersync_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -32,6 +34,34 @@ void main() {
 
       expect(calls, 1);
       expect(fake.connectCallCount, 1);
+    });
+
+    test('counts every close', () async {
+      final fake = FakePowerSyncManager();
+
+      await fake.disconnectAndClose();
+      await fake.disconnectAndClose();
+
+      expect(fake.closeCallCount, 2);
+    });
+
+    test('a close fails when told to', () async {
+      final fake = FakePowerSyncManager()..shouldThrowOnClose = true;
+
+      await expectLater(fake.disconnectAndClose(), throwsStateError);
+      expect(fake.closeCallCount, 1);
+    });
+
+    test('a close waits for its gate', () async {
+      final fake = FakePowerSyncManager()..closeGate = Completer<void>();
+      var closed = false;
+
+      final closing = fake.disconnectAndClose().then((_) => closed = true);
+      expect(closed, isFalse);
+      fake.closeGate!.complete();
+      await closing;
+
+      expect(closed, isTrue);
     });
   });
 }

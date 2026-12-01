@@ -107,6 +107,32 @@ void main() {
       expect(manager.database, same(fakeDatabase));
     });
 
+    test('disconnectAndClose closes the database', () async {
+      final manager = startManager();
+      await manager.connect();
+
+      await manager.disconnectAndClose();
+
+      expect(fakeDatabase.closeCallCount, 1);
+    });
+
+    test('disconnectAndClose throws when the database cannot close', () async {
+      final manager = startManager();
+      fakeDatabase.closeError = Exception('close failed');
+
+      await expectLater(manager.disconnectAndClose(), throwsException);
+    });
+
+    test('a connect after disconnectAndClose connects again', () async {
+      final manager = startManager();
+      await manager.connect();
+      await manager.disconnectAndClose();
+
+      await manager.connect();
+
+      expect(fakeDatabase.connectCallCount, 2);
+    });
+
     group('disconnect', () {
       test('drops the connection and keeps the synced data', () async {
         final manager = startManager();
