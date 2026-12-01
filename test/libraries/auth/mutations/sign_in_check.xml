@@ -47,9 +47,6 @@
             <mutation text="? null : _moduleUserId;"/>
         </regex>
 
-        <regex pattern="await run\.step\(_powerSync\.disconnectAndClear\);" id="sign_out.clear_skipped">
-            <mutation text=""/>
-        </regex>
 
         <regex pattern="on _SessionSuperseded \{\s*return;\s*\}" id="run.superseded_rethrown">
             <mutation text="on _SessionSuperseded { rethrow; }"/>
@@ -236,9 +233,6 @@
         </regex>
         <regex pattern="if \(!isFreshSignIn &amp;&amp; activeModuleUserId == userId\) return;" id="check.skip_ignores_fresh">
             <mutation text="if (activeModuleUserId == userId) return;"/>
-        </regex>
-        <regex pattern="    _isConnected = false;\n    await run\.step\(_powerSync\.disconnectAndClear\);" id="clear.keeps_connected_flag">
-            <mutation text="    await run.step(_powerSync.disconnectAndClear);"/>
         </regex>
         <regex pattern="    _isConnected = false;\n    return _powerSync\.disconnectKeepingData\(\);" id="stop.keeps_connected_flag">
             <mutation text="    return _powerSync.disconnectKeepingData();"/>

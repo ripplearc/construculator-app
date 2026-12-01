@@ -2903,6 +2903,91 @@ void main() {
         );
       });
     });
+
+    group('sign-out reasons', () {
+      test('signOut emits signedOut with the userInitiated reason', () async {
+        final signedOut = expectLater(
+          fakeWrapper.onAuthStateChange,
+          emits(
+            predicate<supabase.AuthState>(
+              (state) =>
+                  state.event == supabase.AuthChangeEvent.signedOut &&
+                  state.signOutReason == supabase.SignOutReason.userInitiated,
+            ),
+          ),
+        );
+
+        await fakeWrapper.signOut();
+
+        await signedOut;
+      });
+
+      test('setCurrentUser(null) emits signedOut with the userInitiated '
+          'reason', () async {
+        final signedOut = expectLater(
+          fakeWrapper.onAuthStateChange,
+          emits(
+            predicate<supabase.AuthState>(
+              (state) =>
+                  state.event == supabase.AuthChangeEvent.signedOut &&
+                  state.signOutReason == supabase.SignOutReason.userInitiated,
+            ),
+          ),
+        );
+
+        fakeWrapper.setCurrentUser(null);
+
+        await signedOut;
+      });
+
+      test('endSessionBecause removes the user and emits signedOut with the '
+          'given reason', () async {
+        fakeWrapper.setCurrentUser(
+          FakeUser(id: 'user-1', createdAt: '2026-01-01'),
+        );
+        final signedOut = expectLater(
+          fakeWrapper.onAuthStateChange,
+          emits(
+            predicate<supabase.AuthState>(
+              (state) =>
+                  state.event == supabase.AuthChangeEvent.signedOut &&
+                  state.signOutReason == supabase.SignOutReason.sessionExpired,
+            ),
+          ),
+        );
+
+        fakeWrapper.endSessionBecause(supabase.SignOutReason.sessionExpired);
+
+        await signedOut;
+        expect(fakeWrapper.currentUser, isNull);
+      });
+
+      test('renewAccessToken emits tokenRefreshed for the signed-in user with '
+          'the given token', () async {
+        fakeWrapper.setCurrentUser(
+          FakeUser(id: 'user-1', createdAt: '2026-01-01'),
+        );
+        final renewed = expectLater(
+          fakeWrapper.onAuthStateChange,
+          emits(
+            predicate<supabase.AuthState>(
+              (state) =>
+                  state.event == supabase.AuthChangeEvent.tokenRefreshed &&
+                  state.session!.user.id == 'user-1' &&
+                  state.session!.accessToken == 'token-2',
+            ),
+          ),
+        );
+
+        fakeWrapper.renewAccessToken('token-2');
+
+        await renewed;
+      });
+
+      test('renewAccessToken throws when nobody is signed in', () {
+        expect(() => fakeWrapper.renewAccessToken('token-2'), throwsStateError);
+      });
+    });
   });
 }
 

@@ -283,9 +283,40 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
       _authStateController.add(_createAuthState(signInEvent, user));
     } else {
       _authStateController.add(
-        _createAuthState(supabase.AuthChangeEvent.signedOut, null),
+        _createAuthState(
+          supabase.AuthChangeEvent.signedOut,
+          null,
+          signOutReason: supabase.SignOutReason.userInitiated,
+        ),
       );
     }
+  }
+
+  /// Emits a token renewal for the signed-in user, carrying [accessToken].
+  ///
+  /// Throws a [StateError] when nobody is signed in.
+  void renewAccessToken(String accessToken) {
+    final user = _currentUser;
+    if (user == null) throw StateError('Nobody is signed in');
+    _authStateController.add(
+      FakeAuthState(
+        event: supabase.AuthChangeEvent.tokenRefreshed,
+        session: FakeSession(user: user, accessToken: accessToken),
+      ),
+    );
+  }
+
+  /// Ends the session the way Supabase does when it cannot refresh it: the
+  /// user is gone and a signed-out event carries [reason].
+  void endSessionBecause(supabase.SignOutReason reason) {
+    _currentUser = null;
+    _authStateController.add(
+      _createAuthState(
+        supabase.AuthChangeEvent.signedOut,
+        null,
+        signOutReason: reason,
+      ),
+    );
   }
 
   /// Emits Supabase's first event when it found no session to load.
@@ -479,7 +510,11 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     _readsUntilRemoved = savedSessionReadsAfterSignOutBeforeRemoval;
     _savedSession = const SavedSessionAbsent();
     _authStateController.add(
-      _createAuthState(supabase.AuthChangeEvent.signedOut, null),
+      _createAuthState(
+        supabase.AuthChangeEvent.signedOut,
+        null,
+        signOutReason: supabase.SignOutReason.userInitiated,
+      ),
     );
     await signOutGate?.future;
     if (shouldThrowAfterSignOutEndedSession) {
@@ -1141,13 +1176,18 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
 
   supabase.AuthState _createAuthState(
     supabase.AuthChangeEvent event,
-    supabase.User? user,
-  ) {
+    supabase.User? user, {
+    supabase.SignOutReason? signOutReason,
+  }) {
     supabase.Session? session;
     if (user != null) {
       session = FakeSession(user: user);
     }
-    return FakeAuthState(event: event, session: session);
+    return FakeAuthState(
+      event: event,
+      session: session,
+      signOutReason: signOutReason,
+    );
   }
 
   void _throwConfiguredException(

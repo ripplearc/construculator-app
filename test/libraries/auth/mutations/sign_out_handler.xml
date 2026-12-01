@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- SIGN OUT HANDLER MUTATION TESTING (whether kept edits or the whole local copy survive a sign-out: critical path) -->
+
+    <files>
+        <file>lib/libraries/auth/check/sign_out_handler.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="^\s*///.*$" dotAll="false"/>
+        <regex pattern="_logger\.(debug|info|warning|error)\s*\(" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <!-- delete or keep -->
+        <regex pattern="reason == supabase\.SignOutReason\.userInitiated" id="delete.logout_negated">
+            <mutation text="reason != supabase.SignOutReason.userInitiated"/>
+        </regex>
+        <regex pattern="reason == supabase\.SignOutReason\.userInitiated \|\|" id="delete.logout_ignored">
+            <mutation text="false ||"/>
+        </regex>
+        <regex pattern="record\.pendingDelete != null;" id="delete.flag_negated">
+            <mutation text="record.pendingDelete == null;"/>
+        </regex>
+        <regex pattern="record\.pendingDelete != null;" id="delete.flag_ignored">
+            <mutation text="false;"/>
+        </regex>
+        <regex pattern="record == null \|\| _shouldDelete\(reason, record\)" id="delete.no_owner_negated">
+            <mutation text="record != null || _shouldDelete(reason, record)"/>
+        </regex>
+        <regex pattern="record == null \|\| _shouldDelete\(reason, record\)" id="delete.no_owner_ignored">
+            <mutation text="_shouldDelete(reason, record!)"/>
+        </regex>
+        <regex pattern="await run\.step\(_deleteService\.deleteLocalData\);\s*return;" id="delete.falls_through_to_keep">
+            <mutation text="await run.step(_deleteService.deleteLocalData);"/>
+        </regex>
+        <regex pattern="await run\.step\(_deleteService\.deleteLocalData\);" id="delete.skipped">
+            <mutation text=""/>
+        </regex>
+
+        <!-- keep: the sign-out date -->
+        <regex pattern="if \(record\.signOutDate != null\) return;" id="keep.earlier_date_overwritten">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(record\.signOutDate != null\) return;" id="keep.date_check_negated">
+            <mutation text="if (record.signOutDate == null) return;"/>
+        </regex>
+        <regex pattern="OwnerRecord\(userId: record\.userId, signOutDate: _clock\.now\(\)\)" id="keep.date_is_not_now">
+            <mutation text="OwnerRecord(userId: record.userId, signOutDate: DateTime.utc(2000))"/>
+        </regex>
+        <regex pattern="OwnerRecord\(userId: record\.userId, signOutDate: _clock\.now\(\)\)" id="keep.user_dropped">
+            <mutation text="OwnerRecord(userId: 'someone-else', signOutDate: _clock.now())"/>
+        </regex>
+
+        <!-- stopping syncing and the owner record read -->
+        <regex pattern="await run\.step\(_signInCheck\.stopSyncing\);" id="stop.skipped">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="OwnerRecordUnknown\(\) =&gt; throw const OwnerRecordUnreadableException\(\)," id="read.unknown_ignored">
+            <mutation text="OwnerRecordUnknown() =&gt; null,"/>
+        </regex>
+        <regex pattern="OwnerRecordAbsent\(\) =&gt; null," id="read.absent_is_unreadable">
+            <mutation text="OwnerRecordAbsent() =&gt; throw const OwnerRecordUnreadableException(),"/>
+        </regex>
+
+        <!-- ending the session -->
+        <regex pattern="if \(record == null &amp;&amp; reason == null\) return;" id="read.absent_without_reason_deletes">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(record == null &amp;&amp; reason == null\) return;" id="read.absent_with_reason_ignored">
+            <mutation text="if (record == null || reason == null) return;"/>
+        </regex>
+        <regex pattern="await run\.step\(_signInCheck\.stopSyncing\);\s*final record" id="stop.after_read_skipped">
+            <mutation text="final record"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="sign_out_handler" expected-return="0">flutter test test/libraries/auth/units/check/sign_out_handler_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="95" name="A"/>
+        <rating over="90" name="B"/>
+        <rating over="85" name="C"/>
+    </threshold>
+</mutations>

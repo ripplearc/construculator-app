@@ -48,13 +48,8 @@ class SignInCheck {
   String? get activeModuleUserId =>
       _sessionService.isActive && _isConnected ? _moduleUserId : null;
 
-  /// Stops syncing and clears the synced data after a sign-out. The module stays.
-  Future<void> clearAfterSignOut(QueueRun run) async {
-    _isConnected = false;
-    await run.step(_powerSync.disconnectAndClear);
-  }
-
-  /// Stops syncing at once, keeping the rows, for an event of another user.
+  /// Stops syncing at once, keeping the rows and the unsent edits, for an event
+  /// of another user and for a sign-out.
   Future<void> stopSyncing() {
     _isConnected = false;
     return _powerSync.disconnectKeepingData();

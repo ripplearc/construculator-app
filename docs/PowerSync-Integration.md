@@ -215,7 +215,9 @@ shorter); after that the wait is dropped and it reads what the phone holds).
 has decided whose data is on the phone, or `.connectKeepingData()` when the owner record
 names the user who signs in, so the edits kept after an expired session are not cleared. `AuthEventService` calls `SignInCheck.stopSyncing()`
 (which calls `.disconnectKeepingData()`) when an event arrives for a different user, and
-`SignInCheck.clearAfterSignOut()` (which calls `.disconnectAndClear()`) after a sign-out.
+hands an event with no session to `SignOutHandler`. The handler stops syncing, then runs
+the shared delete routine (a logout, a delete flag, or no owner record) or keeps the data
+and saves the sign-out date (an expired or unreadable session).
 Everything else — `PowerSyncDatabase`,
 `PowerSyncDatabaseWrapper`, feature data sources — is a normal `addLazySingleton` consumer.
 
@@ -329,7 +331,8 @@ manager's state, so a later `connect()` works, and a failed clear is retried bef
 connect. Only `PowerSyncSyncedDataService` calls it.
 
 **Feature code never calls `powerSyncManager.connect()` or `.disconnectAndClear()`.** The
-sign-in check and the auth event service do, in this order for every Supabase auth event:
+sign-in check, the sign-out handler and the auth event service do, in this order for every
+Supabase auth event:
 
 1. `AuthManagerImpl.logout()` calls `SupabaseWrapper.signOut()` → the Supabase SDK's own
    `auth.signOut()`. `AuthManagerImpl` has no PowerSync awareness at all.
@@ -337,10 +340,11 @@ sign-in check and the auth event service do, in this order for every Supabase au
 3. `AuthEventService` puts the event on the queue. An event with a session runs
    `SignInCheck`, which compares the session's user with the owner record, then adds the
    session module and calls `connect()`. An event with no session runs
-   `SignInCheck.clearAfterSignOut()`, which calls `disconnectAndClear()`, except a first
+   `SignOutHandler`, which stops syncing and then deletes or keeps the local data by what
+   ended the session, except a first
    event (`initialSession`) whose saved value cannot be read as a session: start-up
    recovery removes that value, saves the sign-out date when an owner record exists, and
-   clears nothing (the stopgap clear is replaced by the sign-out handler in CA-1462). A
+   clears nothing. A
    saved value that reads fine, or a read that fails, removes nothing and ends in the
    blocked state. Start-up recovery is the first item on the queue; it finishes a delete
    that a crash stopped before any event item runs. An event for a different user than
@@ -349,9 +353,10 @@ sign-in check and the auth event service do, in this order for every Supabase au
    running when the different user arrives, the check stops that connection as soon as it
    ends. The manager itself ignores the stream.
 
-**Sign-out with a different user on the same device:** `disconnectAndClear()` is called
-with `clearLocal: false`, which wipes the locally synced SQLite data after a sign-out
-and keeps the `Table.localOnly` tables. The next sign-in check for a different user triggers
+**Sign-out with a different user on the same device:** the shared delete routine calls
+`disconnectAndClearOrThrow()`, which uses `clearLocal: false`. It wipes the locally synced
+SQLite data and keeps the `Table.localOnly` tables. A sign-out for an expired session only
+stops syncing and clears nothing. The next sign-in check for a different user triggers
 a fresh `connect()` and resync, so synced rows do not leak between users. Local-only rows
 do stay, which is why they are registered below. This wasn't independently tested
 end-to-end in this spike. It's a read of the implementation's intent, not a verified

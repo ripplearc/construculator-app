@@ -9,6 +9,7 @@ import 'package:construculator/libraries/auth/auth_library_module.dart';
 import 'package:construculator/libraries/auth/check/auth_event_service.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
+import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
 import 'package:construculator/libraries/auth/check/start_up_recovery.dart';
 import 'package:construculator/libraries/auth/data/models/auth_state.dart';
 import 'package:construculator/libraries/auth/domain/types/auth_types.dart';
@@ -123,6 +124,13 @@ void main() {
       ),
       state: Modular.get<CheckFinishedState>(),
       signInCheck: signInCheck,
+      // ignore: no_direct_instantiation, reason: the handler under test is built from its fakes
+      signOutHandler: SignOutHandler(
+        signInCheck: signInCheck,
+        ownerRecords: ownerRecords,
+        deleteService: deleteService,
+        clock: FakeClockImpl(),
+      ),
       recovery: recovery,
     );
     authNotifier = Modular.get<AuthNotifier>();
