@@ -32,6 +32,12 @@ class FakePowerSyncDatabase implements PowerSyncDatabase {
   /// Number of times [disconnectAndClear] has been called.
   int disconnectAndClearCallCount = 0;
 
+  /// Number of times [close] has been called.
+  int closeCallCount = 0;
+
+  /// When set, [close] throws this error.
+  Object? closeError;
+
   /// The `clearLocal` argument of the most recent [disconnectAndClear] call,
   /// or null if it has not been called.
   bool? lastClearLocal;
@@ -67,6 +73,8 @@ class FakePowerSyncDatabase implements PowerSyncDatabase {
     lastConnector = null;
     disconnectCallCount = 0;
     disconnectAndClearCallCount = 0;
+    closeCallCount = 0;
+    closeError = null;
     lastClearLocal = null;
     connectError = null;
     disconnectAndClearError = null;
@@ -93,6 +101,13 @@ class FakePowerSyncDatabase implements PowerSyncDatabase {
       throw error;
     }
     completedOperations.add('connect');
+  }
+
+  @override
+  Future<void> close() async {
+    closeCallCount++;
+    final error = closeError;
+    if (error != null) throw error;
   }
 
   @override
