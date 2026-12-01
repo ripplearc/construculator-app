@@ -12,6 +12,7 @@ void main() {
       Weight(7800, unit: Unit.ton),
       Angle(26.57),
       Scalar(0.013),
+      Money(19680000),
     ];
 
     test('every dimension survives the round trip through a row', () {

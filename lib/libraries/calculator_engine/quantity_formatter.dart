@@ -69,6 +69,16 @@ class QuantityFormatter extends Equatable {
   /// Decimals a stored size keeps under Imperial: 47.24in.
   static const int storedInchDecimals = 2;
 
+  /// The largest sum written in full; above it a cost takes the short form
+  /// of decision tree row 473, since money has no larger unit to move to.
+  static const double moneyLimit = 19999999.99;
+
+  static const int _centsPerDollar = 100;
+
+  static const int _dollarsPerMillion = 1000000;
+
+  static const int _millionsPerBillion = 1000;
+
   /// Millimetres in one inch, for stored sizes under Metric.
   static const double millimetresPerInch = 25.4;
 
@@ -105,6 +115,7 @@ class QuantityFormatter extends Equatable {
           groupThousands,
         ),
         Scalar() => _scalar(value.value, groupThousands),
+        Money() => _money(value, groupThousands),
       };
 
   /// The length [format] writes, as a length: [value] rounded to the last
@@ -291,7 +302,7 @@ class QuantityFormatter extends Equatable {
         unitAfterSpace: unit == Unit.ton,
       ),
     ],
-    Angle() || Scalar() => const [],
+    Angle() || Scalar() || Money() => const [],
   };
 
   List<Token> _inchTokens(Rational inches) {
@@ -381,6 +392,50 @@ class QuantityFormatter extends Equatable {
       resultDecimals,
       group,
     );
+  }
+
+  String _money(Money value, bool group) {
+    // Money has two decimals always, "$196,800.00" (decision tree row 590),
+    // and above the limit the short form of row 473: millions with one
+    // decimal, "$24.6M", and from 1,000M billions, "$1.2B", rounded half up.
+    // A sum above zero that rounds to no cent reads "<$0.01" (rule 4.15). The
+    // limit and the billions are judged on the rounded amount, so a sum shown
+    // as $19,999,999.99 stays in full and 999.99M reads $1.0B.
+    final dollars = value.cents / _centsPerDollar;
+    if (!isShortForm(value)) {
+      final text = _dollars(dollars, group);
+      return value.cents > 0 && text == _dollars(0, group) ? underACent : text;
+    }
+    final millions = dollars / _dollarsPerMillion;
+    return _rounded(millions.abs(), 1) < _millionsPerBillion
+        ? '${_dollars(millions, group, decimals: 1)}M'
+        : '${_dollars(millions / _millionsPerBillion, group, decimals: 1)}B';
+  }
+
+  /// What a sum above zero and under half a cent reads: "<\$0.01", never
+  /// \$0.00 (rule 4.15; decision tree row 340).
+  static const String underACent = '<\$0.01';
+
+  /// Whether [value], rounded to the cent, is above [moneyLimit] and so
+  /// takes the short form of decision tree row 473 ("\$24.6M"): a chip
+  /// with no rate that cannot be tapped or accepted.
+  static bool isShortForm(Money value) =>
+      _rounded((value.cents / _centsPerDollar).abs(), resultDecimals) >
+      moneyLimit;
+
+  static double _rounded(double value, int decimals) =>
+      double.parse(_roundDecimalText(value, decimals));
+
+  String _dollars(double dollars, bool group, {int decimals = resultDecimals}) {
+    // The dollars are rounded on their decimal text, half up, so that a
+    // half-way cent the binary product writes a hair under still rounds up
+    // (row 545: "never one hundredth low"), and padded to [decimals].
+    final text = _padDecimals(
+      _localeNumber(dollars.abs(), decimals, group),
+      decimals,
+    );
+    final zero = _padDecimals('0', decimals);
+    return '${dollars < 0 && text != zero ? '-' : ''}\$$text';
   }
 
   String _angle(Angle value, bool group) => switch (value.spelling) {
@@ -473,8 +528,10 @@ class QuantityFormatter extends Equatable {
     return double.parse(value.toStringAsPrecision(2)).toString();
   }
 
-  String _paddedNumber(double value, int decimals, bool group) {
-    final text = _jsRoundedNumber(value, decimals, group);
+  String _paddedNumber(double value, int decimals, bool group) =>
+      _padDecimals(_jsRoundedNumber(value, decimals, group), decimals);
+
+  String _padDecimals(String text, int decimals) {
     final point = text.indexOf('.');
     final shown = point == -1 ? 0 : text.length - point - 1;
     return '${point == -1 ? '$text.' : text}${'0' * (decimals - shown)}';
@@ -492,7 +549,7 @@ class QuantityFormatter extends Equatable {
     return negative && text != '0' ? '-$text' : text;
   }
 
-  String _roundDecimalText(double value, int decimals) {
+  static String _roundDecimalText(double value, int decimals) {
     var text = value.toString();
     if (text.contains('e')) text = value.toStringAsFixed(decimals);
     final point = text.indexOf('.');
@@ -512,7 +569,7 @@ class QuantityFormatter extends Equatable {
     );
   }
 
-  String _incrementDigits(String digits) {
+  static String _incrementDigits(String digits) {
     final units = digits.codeUnits.toList();
     var index = units.length - 1;
     while (index >= 0) {
@@ -527,7 +584,7 @@ class QuantityFormatter extends Equatable {
     return '1${String.fromCharCodes(units)}';
   }
 
-  String _trimFraction(String text) =>
+  static String _trimFraction(String text) =>
       text.contains('.') ? text.replaceFirst(RegExp(r'\.?0+$'), '') : text;
 
   String _grouped(String text) {

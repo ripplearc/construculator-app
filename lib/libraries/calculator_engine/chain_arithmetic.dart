@@ -208,6 +208,7 @@ class ChainArithmetic extends Equatable {
       ),
       Angle() => Angle(magnitude, spelling: _sumSpelling(left, right as Angle)),
       Scalar() => Scalar(magnitude),
+      Money() => Money(magnitude),
     };
   }
 
@@ -236,6 +237,7 @@ class ChainArithmetic extends Equatable {
     Weight() => Weight(scale(quantity.hundredthsOfPound), unit: quantity.unit),
     Angle() => Angle(scale(quantity.degrees)),
     Scalar() => Scalar(scale(quantity.value)),
+    Money() => Money(scale(quantity.cents)),
   };
 
   Length _scaledLength(Length length, double factor) {
@@ -282,6 +284,7 @@ class ChainArithmetic extends Equatable {
     Weight() => quantity.hundredthsOfPound,
     Angle() => quantity.degrees,
     Scalar() => quantity.value,
+    Money() => quantity.cents,
   };
 
   double _cubicTicks(Volume volume) =>
