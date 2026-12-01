@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CHECK GATE BLOC MUTATION TESTING -->
+    <files>
+        <file>lib/app/check_gate/check_gate_bloc.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="_logger\.(debug|info|warning|error)\s*\(" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="super\(_gateFor\(checkFinishedState\.value, canErase: false\)\)" id="gate.initial_can_erase_true">
+            <mutation text="super(_gateFor(checkFinishedState.value, canErase: true))"/>
+        </regex>
+        <regex pattern="RestartRequired\(\) =&gt; const CheckGateRestartRequired\(\)," id="gate.restart_shows_released">
+            <mutation text="RestartRequired() =&gt; const CheckGateReleased(),"/>
+        </regex>
+        <regex pattern="Blocked\(\) =&gt; CheckGateBlocked\(canErase: canErase\)," id="gate.blocked_negates_can_erase">
+            <mutation text="Blocked() =&gt; CheckGateBlocked(canErase: !canErase),"/>
+        </regex>
+        <regex pattern="Blocked\(\) =&gt; CheckGateBlocked\(canErase: canErase\)," id="gate.blocked_drops_can_erase">
+            <mutation text="Blocked() =&gt; CheckGateBlocked(canErase: false),"/>
+        </regex>
+        <regex pattern="Blocked\(\) =&gt; CheckGateBlocked\(canErase: canErase\)," id="gate.blocked_always_can_erase">
+            <mutation text="Blocked() =&gt; CheckGateBlocked(canErase: true),"/>
+        </regex>
+        <regex pattern="_ when checkState\.isFinished =&gt;" id="gate.finished_negated">
+            <mutation text="_ when !checkState.isFinished =&gt;"/>
+        </regex>
+        <regex pattern="_ =&gt; const CheckGateHolding\(\)," id="gate.holding_shows_released">
+            <mutation text="_ =&gt; const CheckGateReleased(),"/>
+        </regex>
+        <regex pattern="get props =&gt; \[canErase, isWorking, hasSignOutError\];" id="gate.props_drop_can_erase">
+            <mutation text="get props =&gt; [isWorking, hasSignOutError];"/>
+        </regex>
+        <regex pattern="get props =&gt; \[canErase, isWorking, hasSignOutError\];" id="gate.props_drop_working">
+            <mutation text="get props =&gt; [canErase, hasSignOutError];"/>
+        </regex>
+        <regex pattern="get props =&gt; \[canErase, isWorking, hasSignOutError\];" id="gate.props_drop_sign_out_error">
+            <mutation text="get props =&gt; [canErase, isWorking];"/>
+        </regex>
+        <regex pattern="this\.isWorking = false," id="gate.default_working_true">
+            <mutation text="this.isWorking = true,"/>
+        </regex>
+        <regex pattern="this\.hasSignOutError = false," id="gate.default_sign_out_error_true">
+            <mutation text="this.hasSignOutError = true,"/>
+        </regex>
+        <regex pattern="\? current\s*: gate;" id="gate.busy_swapped">
+            <mutation text="? gate : current;"/>
+        </regex>
+        <regex pattern="_blockedRecovery\.shouldOfferErase," id="gate.offers_erase_always_true">
+            <mutation text="() async =&gt; true,"/>
+        </regex>
+        <regex pattern="_blockedRecovery\.shouldOfferErase," id="gate.offers_erase_always_false">
+            <mutation text="() async =&gt; false,"/>
+        </regex>
+        <regex pattern="_blockedRecovery\.shouldOfferErase," id="gate.offers_erase_negated">
+            <mutation text="() async =&gt; !await _blockedRecovery.shouldOfferErase(),"/>
+        </regex>
+        <regex pattern="'Could not tell whether to offer Erase',\s*false," dotAll="true" id="gate.offers_erase_failure_offers">
+            <mutation text="'Could not tell whether to offer Erase',&#10;    true,"/>
+        </regex>
+        <regex pattern="_attempt\(\s*'Could not tell whether to offer Erase',\s*false,\s*_blockedRecovery\.shouldOfferErase,\s*\)" dotAll="true" id="gate.offers_erase_failure_not_caught">
+            <mutation text="_blockedRecovery.shouldOfferErase()"/>
+        </regex>
+        <regex pattern="if \(current is! CheckGateBlocked \|\|\s*current\.isWorking \|\|\s*!current\.canErase\) \{\s*return;\s*\}" id="gate.erase_ignores_working">
+            <mutation text="if (current is! CheckGateBlocked || !current.canErase) {&#10;      return;&#10;    }"/>
+        </regex>
+        <regex pattern="if \(current is! CheckGateBlocked \|\|\s*current\.isWorking \|\|\s*!current\.canErase\) \{\s*return;\s*\}" id="gate.erase_ignores_can_erase">
+            <mutation text="if (current is! CheckGateBlocked || current.isWorking) {&#10;      return;&#10;    }"/>
+        </regex>
+        <regex pattern="if \(current is! CheckGateBlocked \|\|\s*current\.isWorking \|\|\s*!current\.canErase\) \{\s*return;\s*\}" id="gate.erase_working_inverted">
+            <mutation text="if (current is! CheckGateBlocked || !current.isWorking || !current.canErase) {&#10;      return;&#10;    }"/>
+        </regex>
+        <regex pattern="if \(current is! CheckGateBlocked \|\|\s*current\.isWorking \|\|\s*!current\.canErase\) \{\s*return;\s*\}" id="gate.erase_can_erase_inverted">
+            <mutation text="if (current is! CheckGateBlocked || current.isWorking || current.canErase) {&#10;      return;&#10;    }"/>
+        </regex>
+        <regex pattern="emit\(CheckGateBlocked\(canErase: current\.canErase, isWorking: true\)\);(?=\s*await _attempt\('Erase failed')" id="gate.erase_skip_busy_emit">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="emit\(CheckGateBlocked\(canErase: current\.canErase, isWorking: true\)\);(?=\s*await _attempt\('Erase failed')" id="gate.erase_busy_flag_off">
+            <mutation text="emit(CheckGateBlocked(canErase: current.canErase));"/>
+        </regex>
+        <regex pattern="emit\(CheckGateBlocked\(canErase: current\.canErase, isWorking: true\)\);(?=\s*await _attempt\('Erase failed')" id="gate.erase_busy_drops_can_erase">
+            <mutation text="emit(CheckGateBlocked(canErase: false, isWorking: true));"/>
+        </regex>
+        <regex pattern="await _attempt\('Erase failed', null, _blockedRecovery\.erase\);" id="gate.erase_skip_erase">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="await _attempt\('Erase failed', null, _blockedRecovery\.erase\);" id="gate.erase_not_caught">
+            <mutation text="await _blockedRecovery.erase();"/>
+        </regex>
+        <regex pattern="if \(current is! CheckGateBlocked \|\| current\.isWorking\) return;(?=\s*emit\(CheckGateBlocked\(canErase: current\.canErase, isWorking: true\)\);\s*await _attempt\('Retry failed')" dotAll="true" id="gate.retry_ignores_working">
+            <mutation text="if (current is! CheckGateBlocked) return;"/>
+        </regex>
+        <regex pattern="if \(current is! CheckGateBlocked \|\| current\.isWorking\) return;(?=\s*emit\(CheckGateBlocked\(canErase: current\.canErase, isWorking: true\)\);\s*await _attempt\('Retry failed')" dotAll="true" id="gate.retry_working_inverted">
+            <mutation text="if (current is! CheckGateBlocked || !current.isWorking) return;"/>
+        </regex>
+        <regex pattern="emit\(CheckGateBlocked\(canErase: current\.canErase, isWorking: true\)\);(?=\s*await _attempt\('Retry failed')" id="gate.retry_skip_busy_emit">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="emit\(CheckGateBlocked\(canErase: current\.canErase, isWorking: true\)\);(?=\s*await _attempt\('Retry failed')" id="gate.retry_busy_flag_off">
+            <mutation text="emit(CheckGateBlocked(canErase: current.canErase));"/>
+        </regex>
+        <regex pattern="emit\(CheckGateBlocked\(canErase: current\.canErase, isWorking: true\)\);(?=\s*await _attempt\('Retry failed')" id="gate.retry_busy_drops_can_erase">
+            <mutation text="emit(CheckGateBlocked(canErase: false, isWorking: true));"/>
+        </regex>
+        <regex pattern="await _attempt\('Retry failed', null, _blockedRecovery\.retry\);" id="gate.retry_skip_retry">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="await _attempt\('Retry failed', null, _blockedRecovery\.retry\);" id="gate.retry_not_caught">
+            <mutation text="await _blockedRecovery.retry();"/>
+        </regex>
+        <regex pattern="final canErase = await _attempt\(\s*'Could not tell whether to offer Erase',\s*false,\s*_blockedRecovery\.shouldOfferErase,\s*\);" dotAll="true" id="gate.offer_keeps_old_can_erase">
+            <mutation text="final canErase = state is CheckGateBlocked &amp;&amp; (state as CheckGateBlocked).canErase;"/>
+        </regex>
+        <regex pattern="final canErase = await _attempt\(\s*'Could not tell whether to offer Erase',\s*false,\s*_blockedRecovery\.shouldOfferErase,\s*\);" dotAll="true" id="gate.offer_never_offers">
+            <mutation text="final canErase = false;"/>
+        </regex>
+        <regex pattern="final canErase = await _attempt\(\s*'Could not tell whether to offer Erase',\s*false,\s*_blockedRecovery\.shouldOfferErase,\s*\);" dotAll="true" id="gate.offer_always_answers_yes">
+            <mutation text="final canErase = true;"/>
+        </regex>
+        <regex pattern="final canErase = await _attempt\(\s*'Could not tell whether to offer Erase',\s*false,\s*_blockedRecovery\.shouldOfferErase,\s*\);" dotAll="true" id="gate.offer_negates_answer">
+            <mutation text="final canErase = !await _blockedRecovery.shouldOfferErase();"/>
+        </regex>
+        <regex pattern="if \(current is! CheckGateBlocked \|\| current\.isWorking\) return;(?=\s*emit\(CheckGateBlocked\(canErase: current\.canErase, isWorking: true\)\);\s*final signedOut)" dotAll="true" id="gate.signout_ignores_working">
+            <mutation text="if (current is! CheckGateBlocked) return;"/>
+        </regex>
+        <regex pattern="if \(current is! CheckGateBlocked \|\| current\.isWorking\) return;(?=\s*emit\(CheckGateBlocked\(canErase: current\.canErase, isWorking: true\)\);\s*final signedOut)" dotAll="true" id="gate.signout_working_inverted">
+            <mutation text="if (current is! CheckGateBlocked || !current.isWorking) return;"/>
+        </regex>
+        <regex pattern="emit\(CheckGateBlocked\(canErase: current\.canErase, isWorking: true\)\);(?=\s*final signedOut = await _attempt)" id="gate.signout_skip_busy_emit">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="emit\(CheckGateBlocked\(canErase: current\.canErase, isWorking: true\)\);(?=\s*final signedOut = await _attempt)" id="gate.signout_busy_flag_off">
+            <mutation text="emit(CheckGateBlocked(canErase: current.canErase));"/>
+        </regex>
+        <regex pattern="emit\(CheckGateBlocked\(canErase: current\.canErase, isWorking: true\)\);(?=\s*final signedOut = await _attempt)" id="gate.signout_busy_drops_can_erase">
+            <mutation text="emit(CheckGateBlocked(canErase: false, isWorking: true));"/>
+        </regex>
+        <regex pattern="'Sign out failed',\s*false," dotAll="true" id="gate.signout_starts_signed_out">
+            <mutation text="'Sign out failed',&#10;      true,"/>
+        </regex>
+        <regex pattern="_blockedRecovery\.signOut," id="gate.signout_skip_sign_out">
+            <mutation text="() async =&gt; true,"/>
+        </regex>
+        <regex pattern="_blockedRecovery\.signOut," id="gate.signout_negates_result">
+            <mutation text="() async =&gt; !await _blockedRecovery.signOut(),"/>
+        </regex>
+        <regex pattern="final signedOut = await _attempt\(\s*'Sign out failed',\s*false,\s*_blockedRecovery\.signOut,\s*\);" dotAll="true" id="gate.signout_not_caught">
+            <mutation text="final signedOut = await _blockedRecovery.signOut();"/>
+        </regex>
+        <regex pattern="hasSignOutError: !signedOut" id="gate.signout_error_not_negated">
+            <mutation text="hasSignOutError: signedOut"/>
+        </regex>
+        <regex pattern="hasSignOutError: !signedOut" id="gate.signout_error_never">
+            <mutation text="hasSignOutError: false"/>
+        </regex>
+        <regex pattern="hasSignOutError: !signedOut" id="gate.signout_error_always">
+            <mutation text="hasSignOutError: true"/>
+        </regex>
+        <regex pattern="canErase: current is CheckGateBlocked &amp;&amp; current\.canErase," id="gate.follow_forgets_can_erase">
+            <mutation text="canErase: false,"/>
+        </regex>
+        <regex pattern="canErase: current is CheckGateBlocked &amp;&amp; current\.canErase," id="gate.follow_always_offers">
+            <mutation text="canErase: true,"/>
+        </regex>
+        <regex pattern="canErase: current is CheckGateBlocked &amp;&amp; current\.canErase," id="gate.follow_offers_unless_blocked">
+            <mutation text="canErase: current is CheckGateBlocked || current.canErase,"/>
+        </regex>
+        <regex pattern="final isBusy = current is CheckGateBlocked &amp;&amp; current\.isWorking;" id="gate.busy_ignores_working">
+            <mutation text="final isBusy = current is CheckGateBlocked;"/>
+        </regex>
+        <regex pattern="final isBusy = current is CheckGateBlocked &amp;&amp; current\.isWorking;" id="gate.busy_negates_working">
+            <mutation text="final isBusy = current is CheckGateBlocked &amp;&amp; !current.isWorking;"/>
+        </regex>
+        <regex pattern="final isBusy = current is CheckGateBlocked &amp;&amp; current\.isWorking;" id="gate.busy_never_kept">
+            <mutation text="final isBusy = false;"/>
+        </regex>
+        <regex pattern="return gate is CheckGateBlocked &amp;&amp;" id="gate.busy_ignores_new_gate">
+            <mutation text="return gate is! CheckGateBlocked &amp;&amp;"/>
+        </regex>
+        <regex pattern="canErase: canErase,\s*isWorking: current\.isWorking," dotAll="true" id="gate.offer_forgets_answer">
+            <mutation text="canErase: false,&#10;        isWorking: current.isWorking,"/>
+        </regex>
+        <regex pattern="canErase: canErase,\s*isWorking: current\.isWorking," dotAll="true" id="gate.offer_always_offers">
+            <mutation text="canErase: true,&#10;        isWorking: current.isWorking,"/>
+        </regex>
+        <regex pattern="isWorking: current\.isWorking,\s*hasSignOutError" dotAll="true" id="gate.offer_forgets_busy">
+            <mutation text="isWorking: false,&#10;        hasSignOutError"/>
+        </regex>
+        <regex pattern="hasSignOutError: current\.hasSignOutError," id="gate.offer_forgets_sign_out_error">
+            <mutation text="hasSignOutError: false,"/>
+        </regex>
+        <regex pattern="add\(_CheckGateEraseOfferRequested\(checkState\.userId\)\);" id="gate.follow_skips_offer_request">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(checkState is Blocked\) \{" id="gate.follow_requests_for_every_state">
+            <mutation text="if (true) {"/>
+        </regex>
+        <regex pattern="_CheckGateEraseOfferRequested\(checkState\.userId\)" id="gate.follow_requests_wrong_user">
+            <mutation text="_CheckGateEraseOfferRequested(null)"/>
+        </regex>
+        <regex pattern="current is! CheckGateBlocked \|\|\s*latest is! Blocked \|\|\s*latest\.userId != event\.userId" dotAll="true" id="gate.offer_drops_state_check">
+            <mutation text="latest is! Blocked || latest.userId != event.userId"/>
+        </regex>
+        <regex pattern="current is! CheckGateBlocked \|\|\s*latest is! Blocked \|\|\s*latest\.userId != event\.userId" dotAll="true" id="gate.offer_drops_blocked_check">
+            <mutation text="current is! CheckGateBlocked || latest is! Blocked"/>
+        </regex>
+        <regex pattern="canErase: shown\.canErase," id="gate.again_forgets_can_erase">
+            <mutation text="canErase: false,"/>
+        </regex>
+        <regex pattern="canErase: shown\.canErase," id="gate.again_always_offers">
+            <mutation text="canErase: true,"/>
+        </regex>
+        <regex pattern="hasSignOutError: hasSignOutError," id="gate.again_forgets_error">
+            <mutation text="hasSignOutError: false,"/>
+        </regex>
+        <regex pattern="hasSignOutError: hasSignOutError," id="gate.again_always_errors">
+            <mutation text="hasSignOutError: true,"/>
+        </regex>
+        <regex pattern="add\(_CheckGateEraseOfferRequested\(latest\.userId\)\);" id="gate.again_skips_offer_refresh">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_CheckGateEraseOfferRequested\(latest\.userId\)" id="gate.again_refreshes_wrong_user">
+            <mutation text="_CheckGateEraseOfferRequested(null)"/>
+        </regex>
+        <regex pattern="_showButtonsAgain\(emit, hasSignOutError: !signedOut\);" id="gate.signout_error_dropped">
+            <mutation text="_showButtonsAgain(emit, hasSignOutError: false);"/>
+        </regex>
+        <regex pattern="_showButtonsAgain\(emit, hasSignOutError: !signedOut\);" id="gate.signout_error_always_2">
+            <mutation text="_showButtonsAgain(emit, hasSignOutError: true);"/>
+        </regex>
+        <regex pattern="hasSignOutError: !signedOut" id="gate.signout_error_inverted">
+            <mutation text="hasSignOutError: signedOut"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="check_gate_bloc" expected-return="0">flutter test test/app/check_gate/units/check_gate_bloc_test.dart</command>
+    </commands>
+
+    <threshold failure="70">
+        <rating over="70" name="A"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

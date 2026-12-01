@@ -1,4 +1,5 @@
 import 'package:construculator/app/app_module.dart';
+import 'package:construculator/app/check_gate/check_gate_bloc.dart';
 import 'package:construculator/app/shell/shell_module.dart';
 import 'package:construculator/features/consent/consent_module.dart';
 import 'package:construculator/libraries/consent/consent_gate_readiness.dart';
@@ -51,6 +52,13 @@ void main() {
             'only CA-971 flipping the const may register the gate route, '
             'whose Accept button records a consent acceptance.',
       );
+    });
+
+    test('builds a check gate bloc that can act on a blocked check', () {
+      Modular.init(AppModule(FakeAppBootstrapFactory.create()));
+      addTearDown(Modular.destroy);
+
+      expect(Modular.get<CheckGateBloc>(), isA<CheckGateBloc>());
     });
   });
 }
