@@ -428,14 +428,16 @@ void main() {
         };
         late FakeCostItemRefusalDatabase phone;
         late SupabasePowerSyncConnector clockedConnector;
+        late String? Function() activeUser;
 
         setUp(() {
+          activeUser = () => fakeSupabase.currentUser?.id;
           phone = FakeCostItemRefusalDatabase()..seedCostItem(phoneLine);
           clockedConnector = SupabasePowerSyncConnector(
             supabaseWrapper: fakeSupabase,
             envLoader: fakeEnvLoader,
             clock: FakeClockImpl(refusedAt),
-            activeUserId: () => fakeSupabase.currentUser?.id,
+            activeUserId: () => activeUser(),
           );
         });
 
@@ -478,6 +480,23 @@ void main() {
           expect(jsonDecode(record['line']! as String), phoneLine);
           expect(fakeSupabase.getMethodCallsFor('delete'), hasLength(1));
           expect(transaction.isCompleted, isTrue);
+        });
+
+        test('refused with 42501 after the session ended keeps the edit and '
+            'records nothing', () async {
+          refuseWithRlsDenial(onUpdate: false);
+          activeUser = () => 'user-1';
+          fakeSupabase.setCurrentUser(null);
+          final transaction = FakeCrudTransaction([putLine()]);
+          phone.setNextTransaction(transaction);
+
+          await expectLater(
+            clockedConnector.uploadData(phone),
+            throwsA(isA<Exception>()),
+          );
+
+          expect(phone.refusals, isEmpty);
+          expect(transaction.isCompleted, isFalse);
         });
 
         test('refused with 42501 on a PATCH is recorded and the transaction '
@@ -793,6 +812,61 @@ void main() {
             expect(transaction.isCompleted, isTrue);
           },
         );
+
+        group('RLS denial (42501) of a batch', () {
+          late FakeCrudTransaction transaction;
+
+          setUp(() {
+            fakeSupabase.shouldThrowOnUpsert = true;
+            fakeSupabase.upsertExceptionType = SupabaseExceptionType.postgrest;
+            fakeSupabase.postgrestErrorCode = PostgresErrorCode.rlsViolation;
+            transaction = FakeCrudTransaction([
+              CrudEntry(1, UpdateType.put, 'projects', 'proj-1', null, {
+                'id': 'proj-1',
+              }),
+            ]);
+            fakeDatabase.setNextTransaction(transaction);
+          });
+
+          test('keeps the edit when there is no session', () async {
+            _activeUserOf = () => 'user-1';
+            fakeSupabase.setCurrentUser(null);
+
+            await expectLater(
+              connector.uploadData(fakeDatabase),
+              throwsA(isA<Exception>()),
+            );
+
+            expect(transaction.isCompleted, isFalse);
+          });
+
+          test('keeps the edit when another user became active after the batch '
+              'was read', () async {
+            _activeUserOf = () =>
+                fakeSupabase.getMethodCallsFor('upsert').isEmpty
+                ? 'user-1'
+                : 'user-2';
+
+            await expectLater(
+              connector.uploadData(fakeDatabase),
+              throwsA(isA<Exception>()),
+            );
+
+            expect(transaction.isCompleted, isFalse);
+          });
+
+          test('keeps the edit when the session is another user\'s', () async {
+            signIn(id: 'user-2');
+            _activeUserOf = () => 'user-1';
+
+            await expectLater(
+              connector.uploadData(fakeDatabase),
+              throwsA(isA<Exception>()),
+            );
+
+            expect(transaction.isCompleted, isFalse);
+          });
+        });
 
         for (final (name, code) in [
           (
@@ -1208,6 +1282,49 @@ void main() {
             expect(update['data'], isNot(contains('id')));
             expect(transaction.isCompleted, isTrue);
           });
+
+          test('refused with 42501 after the session ended keeps the edit and '
+              'records nothing', () async {
+            fakeSupabase.shouldThrowOnUpsert = true;
+            fakeSupabase.upsertExceptionType = SupabaseExceptionType.postgrest;
+            fakeSupabase.postgrestErrorCode = PostgresErrorCode.rlsViolation;
+            _activeUserOf = () => 'user-1';
+            fakeSupabase.setCurrentUser(null);
+            final transaction = FakeCrudTransaction([
+              CrudEntry(1, UpdateType.put, 'your_rates', 'phone-2-id', null, {
+                'company_id': 'company-1',
+                'category': 'equipment',
+                'item_name': 'Mini excavator',
+                'rate_amount': 400.0,
+                'equipment_method': 'day',
+                'entry_label': null,
+              }),
+            ]);
+            fakeDatabase.setNextTransaction(transaction);
+
+            await expectLater(
+              connector.uploadData(fakeDatabase),
+              throwsA(isA<Exception>()),
+            );
+
+            expect(fakeSupabase.getMethodCallsFor('update'), isEmpty);
+            expect(transaction.isCompleted, isFalse);
+          });
+
+          test(
+            'a duplicate (23505) is still reconciled after the session ended, '
+            'because only a 42501 denial needs a session',
+            () async {
+              final transaction = queueSecondPhoneRate();
+              _activeUserOf = () => 'user-1';
+              fakeSupabase.setCurrentUser(null);
+
+              await connector.uploadData(fakeDatabase);
+
+              expect(fakeSupabase.getMethodCallsFor('update'), hasLength(1));
+              expect(transaction.isCompleted, isTrue);
+            },
+          );
 
           test('a different pricing method is not overwritten', () async {
             fakeSupabase.addTableData('your_rates', [
