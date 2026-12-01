@@ -1261,22 +1261,23 @@ void main() {
 
     testWidgets(
       'the sheet table under the folded keypad: each trash button is read '
-      'as "Delete" and its size, is at least 48 x 48, and the table meets '
+      'as "Delete" and its size in words, is at least 48 x 48, and the table meets '
       'the label and contrast guidelines in both themes',
       (tester) async {
         await setupA11yTest(tester);
         final l10n = AppLocalizationsEn();
-        // TODO: [CA-1521] A table with no pencil merges the trash button
-        // into its row's node in coreui 0.106.0, so the button's words are
-        // found inside the row's reading.
-        // https://ripplearc.youtrack.cloud/issue/CA-1521
+        // With the pencil beside it (CA-1524) the trash button keeps a node
+        // of its own, so it is found by its exact label; the row's node is
+        // what offers Delete as an action.
         final deleteFirst = find.bySemanticsLabel(
-          RegExp(
-            RegExp.escape(
-              l10n.calculatorSheetTableDeleteSemantics('48in x 96in'),
+          l10n.calculatorSheetTableDeleteSemantics(
+            l10n.calculatorSheetTableSpokenSize(
+              l10n.calculatorSheetTableSpokenSide(48, '48', 'inch'),
+              l10n.calculatorSheetTableSpokenSide(96, '96', 'inch'),
             ),
           ),
         );
+        final firstRow = find.byKey(const ValueKey('sheet_48x96in'));
         for (final theme in kA11yTestThemes) {
           await tester.pumpWidget(
             KeyedSubtree(
@@ -1308,7 +1309,7 @@ void main() {
           );
           expect(
             tester
-                .getSemantics(deleteFirst)
+                .getSemantics(firstRow)
                 .getSemanticsData()
                 .customSemanticsActionIds,
             isNotEmpty,

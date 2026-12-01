@@ -10,14 +10,14 @@
     </files>
 
     <rules>
-        <regex pattern="onSubmit: \(result\) =&gt;\s*_submitSize\(labels, result\.values, \(\) =&gt; editorOpen\)," dotAll="true" id="calculator_page.add_size.never_submitted">
-            <mutation text=""/>
+        <regex pattern="CalculatorSizeSubmitted\(\s*result\.values,\s*answer," dotAll="true" id="calculator_page.add_size.never_submitted">
+            <mutation text="CalculatorSizeSubmitted(const [], answer,"/>
         </regex>
         <regex pattern="\);\s*editorOpen = false;" dotAll="true" id="calculator_page.add_size.closed_editor_reads_open">
             <mutation text=");"/>
         </regex>
-        <regex pattern="CalculatorSizeSubmitted\(fields, answer, isEditorOpen: isEditorOpen\)" dotAll="true" id="calculator_page.add_size.editor_state_unsent">
-            <mutation text="CalculatorSizeSubmitted(fields, answer)"/>
+        <regex pattern="isEditorOpen: \(\) =&gt; editorOpen,\s*\)" dotAll="true" id="calculator_page.add_size.editor_state_unsent">
+            <mutation text=")"/>
         </regex>
         <regex pattern="_bloc\.add\(const CalculatorSizeEditorOpened\(\)\);" dotAll="true" id="calculator_page.add_size.alert_stays_open">
             <mutation text=""/>

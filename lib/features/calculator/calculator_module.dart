@@ -17,6 +17,7 @@ import 'package:construculator/features/calculator/domain/usecases/add_material_
 import 'package:construculator/features/calculator/domain/usecases/bank_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/find_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/update_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_fence_count_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_footing_volumes_usecase.dart';
@@ -131,6 +132,9 @@ class CalculatorModule extends Module {
     i.add<UpdateMaterialSizeUseCase>(
       () => UpdateMaterialSizeUseCase(repository: i()),
     );
+    i.add<FindMaterialSizeUseCase>(
+      () => FindMaterialSizeUseCase(repository: i()),
+    );
     i.add<BankCalculationSessionUseCase>(
       () => BankCalculationSessionUseCase(repository: i()),
     );
@@ -147,6 +151,7 @@ class CalculatorModule extends Module {
         deleteMaterialSize: i(),
         addMaterialSize: i(),
         updateMaterialSize: i(),
+        findMaterialSize: i(),
         bankSession: i(),
         deleteSession: i(),
         watchHistory: i(),

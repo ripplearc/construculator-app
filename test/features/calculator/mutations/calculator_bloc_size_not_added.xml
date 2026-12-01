@@ -36,11 +36,8 @@
         <regex pattern="_ =&gt; const CalculatorSizeNotAddedToast\(\),\s*\},\s*\(_\) =&gt; null," dotAll="true" id="calculator_bloc.size_submitted.refusal_closes">
             <mutation text="_ =&gt; null, }, (_) =&gt; null,"/>
         </regex>
-        <regex pattern="if \(width == null \|\| height == null\) \{\s*return const CalculatorSizeNotAddedToast\(\);\s*\}" dotAll="true" id="calculator_bloc.size_submitted.unreadable_size_closes">
-            <mutation text="if (width == null || height == null) return null;"/>
-        </regex>
-        <regex pattern="return const CalculatorSizeNotAddedToast\(\);\s*\}\s*Future&lt;void&gt; _onSizePillEdited" dotAll="true" id="calculator_bloc.size_submitted.one_field_or_none_closes">
-            <mutation text="return null; } Future&lt;void&gt; _onSizePillEdited"/>
+        <regex pattern="if \(size == null\) return const CalculatorSizeNotAddedToast\(\);\s*return _storeAnswer\(\s*await _addMaterialSize" dotAll="true" id="calculator_bloc.size_submitted.unreadable_size_closes">
+            <mutation text="if (size == null) return null; return _storeAnswer(await _addMaterialSize"/>
         </regex>
         <regex pattern="event\.answer\.complete\(said\);" dotAll="true" id="calculator_bloc.size_submitted.never_answered">
             <mutation text="event.answer.complete(null);"/>

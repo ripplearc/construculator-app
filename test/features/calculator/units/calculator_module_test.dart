@@ -5,6 +5,7 @@ import 'package:construculator/features/calculator/domain/repositories/recents_r
 import 'package:construculator/features/calculator/domain/repositories/trade_stores_repository.dart';
 import 'package:construculator/features/calculator/domain/usecases/bank_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_calculation_session_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/find_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/update_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_history_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_trade_stores_usecase.dart';
@@ -83,6 +84,13 @@ void main() {
       test('binds one recents repository over PowerSync', () {
         final repository = Modular.get<RecentsRepository>();
         expect(repository, same(Modular.get<RecentsRepository>()));
+      });
+
+      test('binds the use case that finds a stored size', () {
+        expect(
+          Modular.get<FindMaterialSizeUseCase>(),
+          isA<FindMaterialSizeUseCase>(),
+        );
       });
 
       test('binds one group order repository over PowerSync, showing the '
