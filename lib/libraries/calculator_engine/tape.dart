@@ -1640,7 +1640,11 @@ class Tape extends Equatable {
   /// [Slope] 6 [Feet] or [Lbs] never reads 6ft or 6lbs. [takesACount] is
   /// true under Sides, which takes a count, so every unit is refused there
   /// and Sides 6 [Feet] [Feet] never reads 6ft². Pitch takes a
-  /// length as inches of rise per 12in of run (rule 4.10). An angle typed
+  /// length as inches of rise per 12in of run (rule 4.10), and [Inch] on a
+  /// rise in 12 closed with Inch is refused as on [Pitch] 6 [Inch]
+  /// ([UnitKeyRefusal.keepsLength]): [Pitch] 6/12 [Inch] [Inch] keeps
+  /// 6in/12in, never 6in² (Section 5, a unit pressed again "at any time
+  /// under Pitch"; decision tree rows 456 and 622). An angle typed
   /// as degrees, minutes and seconds is refused a unit under any key
   /// (Section 5.4, "That value is already an angle"), and so is an angle
   /// recalled from the drawer in either spelling: a recalled value is
@@ -1705,6 +1709,9 @@ class Tape extends Equatable {
           ),
         ),
       );
+    }
+    if (chip.readsRiseInTwelve && chip.entry.tokens.single.unit == unit) {
+      return const TapeUnitRefused(UnitKeyRefused(UnitKeyRefusal.keepsLength));
     }
     final value = chip.value(parser);
     if (value == null) {

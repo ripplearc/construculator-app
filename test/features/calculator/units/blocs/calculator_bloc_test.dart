@@ -1535,6 +1535,58 @@ void main() {
       });
 
       blocTest<CalculatorBloc, CalculatorState>(
+        'Inch again on [Pitch] 6/12 [Inch] gives the row 456 Alert, '
+        '"Pitch keeps 6in", never a silent refusal (Section 5, "at any time '
+        'under Pitch"; rows 456 and 622; CA-1541)',
+        build: () => bloc,
+        seed: () => CalculatorState(tape: pressed('[Pitch] 6 / 1 2 in')),
+        act: (bloc) => bloc.add(const CalculatorUnitSelected(Unit.inch)),
+        expect: () => [
+          CalculatorState(
+            tape: pressed('[Pitch] 6 / 1 2 in'),
+            refusal: const TapeUnitRefused(
+              UnitKeyRefused(UnitKeyRefusal.keepsLength),
+            ),
+            refusedUnit: Unit.inch,
+            toastsRaised: 1,
+          ),
+        ],
+        verify: (bloc) => expect(
+          bloc.state.toast,
+          const CalculatorKeepsLengthToast(
+            key: 'Pitch',
+            unit: Unit.inch,
+            value: '6in',
+          ),
+        ),
+      );
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the first Inch on [Pitch] 6/12 is accepted with no Alert: the chip '
+        'stays 6in/12in (row 622)',
+        build: () => bloc,
+        seed: () => CalculatorState(tape: pressed('[Pitch] 6 / 1 2')),
+        act: (bloc) => bloc.add(const CalculatorUnitSelected(Unit.inch)),
+        verify: (bloc) {
+          expect(bloc.state.toast, isNull);
+          expect(bloc.state.valueText, '6in/12in');
+        },
+      );
+      blocTest<CalculatorBloc, CalculatorState>(
+        'Inch again on [Pitch] 6 [Inch] names the rise, "Pitch keeps 6in", '
+        'never 6in/12in (row 456)',
+        build: () => bloc,
+        seed: () => CalculatorState(tape: pressed('[Pitch] 6 in')),
+        act: (bloc) => bloc.add(const CalculatorUnitSelected(Unit.inch)),
+        verify: (bloc) => expect(
+          bloc.state.toast,
+          const CalculatorKeepsLengthToast(
+            key: 'Pitch',
+            unit: Unit.inch,
+            value: '6in',
+          ),
+        ),
+      );
+      blocTest<CalculatorBloc, CalculatorState>(
         'a unit pressed again under a dimension key is kept with the refusal, '
         'and the toast says what it would make (S65: "would make this 4in²")',
         build: () => bloc,
@@ -2999,6 +3051,29 @@ void main() {
               chip.value,
           ],
           ['1/4in/12in', '+'],
+        );
+        expect(
+          stateOf('[Pitch] 6 / 1 2 in').valueText,
+          '6in/12in',
+          reason:
+              'a fraction over 12 closed with Inch is the rise in 12, '
+              'never 6/12in/12in (CA-1541)',
+        );
+        expect(
+          [
+            for (final chip in stateOf('[Pitch] 6 / 1 2 in +').chipsList)
+              chip.value,
+          ],
+          ['6in/12in', '+'],
+        );
+        expect(stateOf('[Pitch] 1 8 / 1 2 in').valueText, '18in/12in');
+        expect(stateOf('[Pitch] 7 / 1 6 in').valueText, '7/16in/12in');
+        expect(
+          stateOf('[Pitch] 6 / 1 2 in').displayLabel,
+          const CalculatorDisplayLabel(
+            keyId: 'Pitch',
+            reading: NumberReading.risePerFoot,
+          ),
         );
         expect(stateOf('[Slope] 7').valueText, '7%');
         expect(stateOf('[SIN] 3 8 . 3 0').valueText, '38.30°');

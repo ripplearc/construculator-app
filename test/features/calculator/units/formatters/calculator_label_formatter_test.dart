@@ -246,6 +246,20 @@ void main() {
       expect(labels.toastBody(toast), contains('would make this 4in²'));
     });
 
+    test('under Pitch the "keeps" Alert has the row 456 words', () {
+      const toast = CalculatorKeepsLengthToast(
+        key: 'Pitch',
+        unit: Unit.inch,
+        value: '6in',
+      );
+      expect(labels.toastTitle(toast), 'Pitch keeps 6in');
+      expect(
+        labels.toastBody(toast),
+        'Pressing inches again would make this 6in² — Pitch can\'t hold an '
+        'area or volume.',
+      );
+    });
+
     test('a removed result is one sentence naming the result by its label', () {
       const toast = CalculatorResultRemovedToast(keys: ['Arcsine']);
       expect(labels.toastTitle(toast), isNull);

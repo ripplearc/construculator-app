@@ -97,16 +97,16 @@
         <!-- RULE 6 (CA-1071, 2/2): a fraction over 12 under Pitch is read
              with any denominator, under a trig key, not at all, as inches
              of run rather than per 12in, in degrees, or cannot be sealed -->
-        <regex pattern="entry\.tokens\.single\.denominator == '\$\{Angle\.inchesPerFootOfRun\}' &amp;&amp;" dotAll="true" id="pitch.rise_over_twelve.any_denominator">
-            <mutation text="entry.tokens.single.denominator != null &amp;&amp;"/>
+        <regex pattern="token\.denominator == '\$\{Angle\.inchesPerFootOfRun\}' &amp;&amp;" dotAll="true" id="pitch.rise_over_twelve.any_denominator">
+            <mutation text="token.denominator != null &amp;&amp;"/>
         </regex>
         <regex pattern="readsDegrees &amp;&amp;\s*trigFunction == null &amp;&amp;\s*entry\.tokens\.length == 1 &amp;&amp;" dotAll="true" id="pitch.rise_over_twelve.under_trig">
             <mutation text="readsDegrees &amp;&amp; entry.tokens.length == 1 &amp;&amp;"/>
         </regex>
-        <regex pattern="if \(_isRiseOverTwelve\) \{\s*return Angle\.ofRisePerFoot\(double\.parse\(entry\.tokens\.single\.digits\)\);\s*\}" dotAll="true" id="pitch.rise_over_twelve.not_read">
+        <regex pattern="if \(readsRiseInTwelve\) \{\s*return Angle\.ofRisePerFoot\(double\.parse\(entry\.tokens\.single\.digits\)\);\s*\}" dotAll="true" id="pitch.rise_over_twelve.not_read">
             <mutation text=""/>
         </regex>
-        <regex pattern="_isPlainNumber \|\|\s*_isRiseOverTwelve;" dotAll="true" id="pitch.rise_over_twelve.unreadable">
+        <regex pattern="_isPlainNumber \|\|\s*readsRiseInTwelve;" dotAll="true" id="pitch.rise_over_twelve.unreadable">
             <mutation text="_isPlainNumber;"/>
         </regex>
         <regex pattern="factory Angle\.ofRisePerFoot\(double inches\) =&gt; Angle\.ofRiseOverRun\(\s*inches / inchesPerFootOfRun,\s*\)\.spelledAs\(AngleSpelling\.risePerFoot\);" dotAll="true" id="angle.of_rise.per_inch_of_run">
@@ -119,6 +119,23 @@
         <regex pattern="Angle\(math\.atan\(riseOverRun\) \* 180 / math\.pi\);" dotAll="true" id="angle.of_ratio.radians">
             <mutation text="Angle(math.atan(riseOverRun));"/>
             <mutation text="Angle(math.tan(riseOverRun) * 180 / math.pi);"/>
+        </regex>
+
+        <!-- RULE (CA-1541): a fraction over 12 closed with Inch is the rise in
+             12 the bare fraction is, never half an inch of rise; and a bare
+             fraction over 12 still needs no unit key -->
+        <regex pattern="\(token\.unit == null \|\| token\.unit == Unit\.inch &amp;&amp; token\.power == 1\) &amp;&amp;" dotAll="true" id="pitch.rise_in_twelve.bare_or_inch">
+            <mutation text="token.unit == null &amp;&amp;"/>
+            <mutation text="(token.unit == Unit.inch &amp;&amp; token.power == 1) &amp;&amp;"/>
+            <mutation text="true &amp;&amp;"/>
+        </regex>
+        <regex pattern="if \(readsRiseInTwelve\) \{\s*return Angle\.ofRisePerFoot\(double\.parse\(entry\.tokens\.single\.digits\)\);\s*\}\s*if \(entry\.isComplete\) return _typedUnder\(parser\)\.parse\(entry\.tokens\);" dotAll="true" id="pitch.rise_in_twelve.read_before_the_parser">
+            <mutation text="if (entry.isComplete) return _typedUnder(parser).parse(entry.tokens); if (readsRiseInTwelve) { return Angle.ofRisePerFoot(double.parse(entry.tokens.single.digits)); }"/>
+        </regex>
+        <!-- HARDEN (SMALLLINES): Inch again on a rise in 12 closed with
+             Inch is refused as Pitch 6 Inch Inch is, never silently -->
+        <regex pattern="if \(chip\.readsRiseInTwelve &amp;&amp; chip\.entry\.tokens\.single\.unit == unit\) \{" dotAll="true" id="pitch.rise_in_twelve.inch_again_keeps_length">
+            <mutation text="if (false) {"/>
         </regex>
     </rules>
 

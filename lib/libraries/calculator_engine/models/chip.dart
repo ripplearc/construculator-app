@@ -1,5 +1,6 @@
 import 'package:construculator/libraries/calculator_engine/entry_buffer.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
+import 'package:construculator/libraries/calculator_engine/models/token.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_parser.dart';
 import 'package:construculator/libraries/calculator_engine/trig.dart';
@@ -147,8 +148,9 @@ final class ValueChip extends TapeChip {
   /// number typed as degrees, minutes and seconds is an angle whatever key
   /// it sits under, in that spelling: the segments are its unit (rule 4.10),
   /// so 38°30' [SIN] is the sine of 38.5° and 60° + 12°01' is 72.02°. Under
-  /// Pitch a bare fraction over 12 is the rise in 12 a roofer quotes, with
-  /// no unit key needed: [Pitch] 6/12 is 6in/12in, 26.57° (rule 4.10); any
+  /// Pitch a fraction over 12 is the rise in 12 a roofer quotes, with no
+  /// unit key needed and the same with one: [Pitch] 6/12 and [Pitch] 6/12
+  /// [Inch] are both 6in/12in, 26.57° (rule 4.10; [readsRiseInTwelve]); any
   /// other fraction keeps its usual reading and still needs its unit.
   ///
   /// A trig chip ([trigFunction]) is worth its answer, not its digits, so
@@ -162,10 +164,10 @@ final class ValueChip extends TapeChip {
       return trigFunction?.answerTo(operand);
     }
     if (exactValue case final value?) return value;
-    if (entry.isComplete) return _typedUnder(parser).parse(entry.tokens);
-    if (_isRiseOverTwelve) {
+    if (readsRiseInTwelve) {
       return Angle.ofRisePerFoot(double.parse(entry.tokens.single.digits));
     }
+    if (entry.isComplete) return _typedUnder(parser).parse(entry.tokens);
     if (!_isPlainNumber) return null;
     if (entry.isDegreesMinutesSeconds || readsDegrees) return _typedAngle;
     return Scalar(entry.tokens.first.value);
@@ -238,17 +240,25 @@ final class ValueChip extends TapeChip {
       exactValue != null ||
       entry.isComplete ||
       _isPlainNumber ||
-      _isRiseOverTwelve;
+      readsRiseInTwelve;
 
   bool get _isPlainNumber => (key == null || !keyWantsUnit) && _isBareNumber;
 
-  bool get _isRiseOverTwelve =>
+  /// Whether the chip's one token is a fraction over 12 under Pitch, bare
+  /// or closed with the Inch key: the rise in 12 a roofer quotes, so
+  /// [Pitch] 6/12 and [Pitch] 6/12 [Inch] both read 6in/12in and never
+  /// "6/12in/12in" (rule 4.10), where any other fraction keeps its usual
+  /// reading ([Pitch] 1/4 [Inch] is a quarter inch of rise).
+  bool get readsRiseInTwelve =>
       readsDegrees &&
       trigFunction == null &&
       entry.tokens.length == 1 &&
-      entry.tokens.single.unit == null &&
-      entry.tokens.single.denominator == '${Angle.inchesPerFootOfRun}' &&
-      double.tryParse(entry.tokens.single.digits) != null;
+      _isARiseInTwelve(entry.tokens.single);
+
+  static bool _isARiseInTwelve(Token token) =>
+      (token.unit == null || token.unit == Unit.inch && token.power == 1) &&
+      token.denominator == '${Angle.inchesPerFootOfRun}' &&
+      double.tryParse(token.digits) != null;
 
   /// The trig function the chip asks, when its key is a trig key (Sine…,
   /// Arcsine…), else `null`.

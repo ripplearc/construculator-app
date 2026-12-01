@@ -254,6 +254,58 @@ void main() {
         expect(roof.readAsOffer, isNull);
       });
 
+      test('[Pitch] 6/12 then [Inch] is the same rise in 12, 6in/12in, never '
+          '6/12in/12in or half an inch of rise (CA-1541)', () {
+        final roof = press(const Tape(), '[Pitch] 6 / 1 2 in');
+        expect(strip(roof), [
+          'Pitch-degrees: 26.57°',
+          'Pitch-rise per 12in run: 6in/12in',
+          'Pitch-grade: 50%',
+        ]);
+        expect(
+          roof.active!.value(const QuantityParser()),
+          Angle.ofRisePerFoot(6),
+        );
+        expect(roof.active!.readsRiseInTwelve, isTrue);
+        expect(roof.readAsOffer, isNull);
+        expect(lastResult(press(roof, '× 2 =')), 'Calc 53.13°');
+        expect(
+          strip(press(const Tape(), '[Pitch] 1 8 / 1 2 in'))[1],
+          'Pitch-rise per 12in run: 18in/12in',
+          reason: 'a rise over 12in is still in 12',
+        );
+        final bare = press(const Tape(), '[Pitch] 6 / 1 2');
+        expect(bare.active!.readsRiseInTwelve, isTrue);
+        expect(
+          press(const Tape(), '[Pitch] 1 / 4 in').active!.readsRiseInTwelve,
+          isFalse,
+          reason: 'a quarter inch is not a rise in 12',
+        );
+        expect(
+          press(const Tape(), 'SIN 6 / 1 2').active!.readsRiseInTwelve,
+          isFalse,
+          reason: 'only Pitch reads a fraction over 12',
+        );
+      });
+
+      test('[Pitch] 6/12 [Inch] then [Inch] again is refused as [Pitch] 6 '
+          '[Inch] [Inch] is: Pitch keeps the length, never a silent no '
+          '(Section 5, "at any time under Pitch"; row 456; CA-1541)', () {
+        const keepsLength = TapeUnitRefused(
+          UnitKeyRefused(UnitKeyRefusal.keepsLength),
+        );
+        final roof = press(const Tape(), '[Pitch] 6 / 1 2 in');
+        expect(pressKey(roof, 'in'), keepsLength);
+        expect(
+          pressKey(press(const Tape(), '[Pitch] 6 in'), 'in'),
+          keepsLength,
+        );
+        expect(
+          pressKey(press(const Tape(), '[Pitch] 1 2 / 1 2 in'), 'in'),
+          keepsLength,
+        );
+      });
+
       test('any other fraction keeps its usual reading and needs its unit', () {
         final sixteenths = press(const Tape(), '[Pitch] 7 / 1 6');
         expect(strip(sixteenths), isEmpty);
@@ -266,9 +318,8 @@ void main() {
           'Pitch-rise per 12in run: 1/4in/12in',
         );
         expect(
-          strip(press(const Tape(), '[Pitch] 6 / 1 2 in'))[1],
-          'Pitch-rise per 12in run: 1/2in/12in',
-          reason: 'with a unit the fraction is half an inch of rise',
+          strip(press(const Tape(), '[Pitch] 7 / 1 6 in'))[1],
+          'Pitch-rise per 12in run: 7/16in/12in',
         );
         final sine = press(const Tape(), 'SIN 6 / 1 2');
         expect(sine.trigAnswer, isNull);
