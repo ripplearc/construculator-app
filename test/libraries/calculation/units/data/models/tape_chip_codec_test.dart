@@ -289,6 +289,72 @@ void main() {
       );
     });
 
+    test('a cost keeps the rate it was priced at, dollars and waste per '
+        'unit; a result with no rate writes none, and a rate per an unknown '
+        'unit or with no number is refused naming where it sits (E1, '
+        'CA-1067; rule 4.7)', () {
+      const rate = CostRate(
+        unit: RateUnit.squareFoot,
+        dollars: 12.3,
+        wastePercent: 7,
+      );
+      const chips = <TapeChip>[
+        ResultChip(key: 'Calc', value: Area(16000.0 * 147456)),
+        ResultChip(key: 'Cost', value: Money(21057600), rate: rate),
+      ];
+
+      final json = TapeChipCodec.encode(chips);
+      final written =
+          (jsonDecode(json) as Map<String, Object?>)['chips']! as List<Object?>;
+
+      expect(TapeChipCodec.decode(json), chips);
+      expect(
+        (written[0]! as Map<String, Object?>).containsKey('rate'),
+        isFalse,
+      );
+      expect((written[1]! as Map<String, Object?>)['rate'], {
+        'unit': 'squareFoot',
+        'dollars': 12.3,
+        'waste': 7.0,
+      });
+
+      String tape(Map<String, Object?> rate) => jsonEncode({
+        'schema_version': 1,
+        'chips': [
+          {
+            'type': 'result',
+            'key': 'Cost',
+            'value': {'dim': 'money', 'value': 100},
+            'rate': rate,
+          },
+        ],
+      });
+      expect(
+        () => TapeChipCodec.decode(
+          tape({'unit': 'perHour', 'dollars': 1, 'waste': 0}),
+        ),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            contains('chips[0].rate.unit'),
+          ),
+        ),
+      );
+      expect(
+        () => TapeChipCodec.decode(
+          tape({'unit': 'squareFoot', 'dollars': 'twelve', 'waste': 0}),
+        ),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            contains('chips[0].rate.dollars'),
+          ),
+        ),
+      );
+    });
+
     test('a size whose side is no length, or is missing, is refused naming '
         'where it sits', () {
       final side =

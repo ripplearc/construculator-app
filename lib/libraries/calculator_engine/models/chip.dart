@@ -1,3 +1,4 @@
+import 'package:construculator/libraries/calculator_engine/cost.dart';
 import 'package:construculator/libraries/calculator_engine/entry_buffer.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/read_as_offer.dart';
@@ -441,6 +442,11 @@ final class ResultChip extends TapeChip {
   /// typed area and for every other result.
   final String? namedFrom;
 
+  /// The stored rate a cost was priced at (Section 9, "Cost"; rule 4.7):
+  /// what its Rate and Waste pills show, and what the cost is made again
+  /// from when a chip before it is edited. `null` for every other result.
+  final CostRate? rate;
+
   const ResultChip({
     required this.key,
     required this.value,
@@ -449,6 +455,7 @@ final class ResultChip extends TapeChip {
     this.readIn,
     this.size,
     this.namedFrom,
+    this.rate,
   });
 
   @override
@@ -460,6 +467,7 @@ final class ResultChip extends TapeChip {
     readIn,
     size,
     namedFrom,
+    rate,
   ];
 }
 

@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE COST ON THE TAPE (E1, CA-1067; UX Design Doc Section 9,
+         "Cost"; rule 4.7) -->
+    <!-- Targets: a cost lands with its rate (RULES 1-2); the pills
+         recompute the cost it ends on (RULES 3-5); an edit before a cost
+         prices the new value again (RULES 6-8); a rate is part of a
+         result's equality (RULE 9). -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+        <file>lib/libraries/calculator_engine/models/chip.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 1: a cost lands without its rate -->
+        <regex pattern="final answer = ResultChip\(\s*key: key,\s*value: _inCubicYardsWhenLarge\(value\),\s*size: size,\s*rate: rate,\s*\);" dotAll="true" id="tape_cost.lands_without_rate">
+            <mutation text="final answer = ResultChip(key: key, value: _inCubicYardsWhenLarge(value), size: size);"/>
+        </regex>
+
+        <!-- RULE 2: a cost accepted during an edit lands without its rate -->
+        <regex pattern="\(tape\) =&gt; tape\.landAnswer\(key, value, size: size, rate: rate\)," dotAll="true" id="tape_cost.lands_without_rate_from_an_edit">
+            <mutation text="(tape) =&gt; tape.landAnswer(key, value, size: size),"/>
+        </regex>
+
+        <!-- RULE 3: the pills recompute a tape that does not end on a cost -->
+        <regex pattern="ResultChip\(rate: _\?\) &amp;&amp; final cost =&gt; switch \(_with\(" dotAll="true" id="tape_cost.recost.any_result">
+            <mutation text="final ResultChip cost =&gt; switch (_with("/>
+        </regex>
+
+        <!-- RULE 4: the recomputed cost is priced from the cost itself -->
+        <regex pattern="\)\._recosted\(cost, rate\)\) \{\s*final recost\? =&gt; _with\(\[\.\.\.chips\.sublist\(0, chips\.length - 1\), recost\]\)," dotAll="true" id="tape_cost.recost.from_itself">
+            <mutation text=")._recosted(cost, rate)) { final recost? =&gt; _with([...chips, recost]),"/>
+        </regex>
+
+        <!-- RULE 5: the pills' recount reads the whole tape -->
+        <regex pattern="ResultChip\(rate: _\?\) &amp;&amp; final cost =&gt; switch \(_with\(\s*chips\.sublist\(0, chips\.length - 1\),\s*\)\._recosted\(cost, rate\)\)" dotAll="true" id="tape_cost.recost.whole_tape">
+            <mutation text="ResultChip(rate: _?) &amp;&amp; final cost =&gt; switch (_recosted(cost, rate))"/>
+        </regex>
+
+        <!-- RULE 6: an edit before a cost does not price it again -->
+        <regex pattern="if \(result\.rate case final rate\?\) return _recosted\(result, rate\);" dotAll="true" id="tape_cost.rebuild.not_recosted">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 7: a count before the cost is not priced per sheet -->
+        <regex pattern="key == Trade\.drywall\.resultKey,\s*\),\s*final ValueChip chip =&gt; \(chip\.value\(parser\), false\)," dotAll="true" id="tape_cost.recost.count_not_per_sheet">
+            <mutation text="false, ), final ValueChip chip =&gt; (chip.value(parser), false),"/>
+        </regex>
+
+        <!-- RULE 8: the cost made again keeps its old value, or loses its
+             rate -->
+        <regex pattern="final made\? =&gt; ResultChip\(key: cost\.key, value: made\.cost, rate: rate\)," dotAll="true" id="tape_cost.recost.old_value_or_rate">
+            <mutation text="final made? =&gt; ResultChip(key: cost.key, value: cost.value, rate: rate),"/>
+            <mutation text="final made? =&gt; ResultChip(key: cost.key, value: made.cost),"/>
+        </regex>
+
+        <!-- RULE 9: two costs that differ by rate alone are equal -->
+        <regex pattern="namedFrom,\s*rate,\s*\];" dotAll="true" id="tape_cost.rate_not_in_equality">
+            <mutation text="namedFrom, ];"/>
+        </regex>
+
+        <!-- RULE A1 (row 624): a typed value is priced again rounded, not
+             as it was typed -->
+        <regex pattern="isTyped: chips\.lastOrNull is ValueChip," dotAll="true" id="tape_cost.recost_typed">
+            <mutation text="isTyped: false,"/>
+            <mutation text="isTyped: true,"/>
+        </regex>
+
+        <!-- RULE A2 (rows 624 and 625): a cost is priced again as an
+             Imperial answer would show its volume, whatever the system -->
+        <regex pattern="system: preferences\.system,\s*\)\) \{\s*final made\?" dotAll="true" id="tape_cost.recost_system">
+            <mutation text=")) { final made?"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_cost" expected-return="0">flutter test test/libraries/calculator_engine/units/tape_cost_test.dart test/libraries/calculator_engine/units/tape_edit_recompute_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

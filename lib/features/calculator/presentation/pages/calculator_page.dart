@@ -346,7 +346,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
         kind: switch (suggestion.kind) {
           CalculatorSuggestionKind.answer ||
           CalculatorSuggestionKind.runningTotal => SuggestionKind.deterministic,
-          CalculatorSuggestionKind.materialCount => SuggestionKind.predictive,
+          CalculatorSuggestionKind.materialCount ||
+          CalculatorSuggestionKind.materialWeight ||
+          CalculatorSuggestionKind.cost => SuggestionKind.predictive,
           CalculatorSuggestionKind.conversion => SuggestionKind.conversion,
         },
         onTap: () => bloc.add(CalculatorSuggestionAccepted(suggestion)),

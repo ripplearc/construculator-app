@@ -67,6 +67,41 @@ void main() {
         for (final size in stores.sheetSizes) size.id,
       ], everyElement(isNotNull));
       expect({for (final size in stores.sheetSizes) size.id}, hasLength(3));
+      expect(
+        stores.densities,
+        const [
+          NamedDensity(name: 'concrete', poundsPerCubicYard: 4050),
+          NamedDensity(name: 'gravel', poundsPerCubicYard: 3000),
+          NamedDensity(name: 'sand', poundsPerCubicYard: 2700),
+        ],
+        reason: 'Appendix B\'s densities ride in the same snapshot (G2)',
+      );
+    });
+
+    test('a material added to the densities store is in the next snapshot, '
+        'after the last one, under both unit systems', () async {
+      final withTopsoil = expectLater(
+        useCase(system: MeasurementSystem.metric),
+        emitsThrough(
+          isA<TradeStores>().having(
+            (stores) => [for (final density in stores.densities) density.name],
+            'materials',
+            ['concrete', 'gravel', 'sand', 'topsoil'],
+          ),
+        ),
+      );
+
+      await repository.addDensity(
+        const StoredDensity(
+          name: 'topsoil',
+          poundsPerCubicYard: 2000,
+          position: 0,
+        ),
+      );
+      await withTopsoil;
+
+      final stores = await useCase(system: MeasurementSystem.imperial).first;
+      expect(stores.densities.last.poundsPerCubicYard, 2000);
     });
 
     test('under Metric the sheet sizes are the metric defaults, and the '
