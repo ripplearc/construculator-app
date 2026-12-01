@@ -222,6 +222,45 @@ void main() {
       await events.cancel();
     });
 
+    test('every session handed out carries its tape as typed, in the chip '
+        'texts written at the bank: the bank\'s answer, a read, a watch and '
+        'a search', () async {
+      final open = right(await repository.bankSession(pressed('1 2 × 5 +')));
+      final named = right(
+        await repository.bankSession(pressed('3 × 4 ='), title: 'Hall'),
+      );
+      expect(open.typedTape, '12 × 5 +');
+      expect(named.typedTape, '3 × 4 12');
+      expect(right(await repository.getSession(open.id)).typedTape, '12 × 5 +');
+      expect((await repository.watchSessions().first).map((s) => s.typedTape), [
+        '3 × 4 12',
+        '12 × 5 +',
+      ]);
+      expect(right(await repository.search('hall')), [named]);
+    });
+
+    test('a change to the list reads the tapes as typed in one query, '
+        'not one per session', () async {
+      for (final keys in ['2 + 3 =', '4 × 5 =', '7 +']) {
+        right(await repository.bankSession(pressed(keys)));
+      }
+      // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async
+      final events = StreamQueue(repository.watchSessions());
+      final listed = await events.next;
+      expect(listed, hasLength(3));
+      database.reads.clear();
+
+      final renamed = listed.last.id;
+      expect(await repository.renameSession(renamed, 'Hall'), isRight(null));
+      expect((await events.next).last.title, 'Hall');
+
+      expect(
+        database.reads.where((sql) => sql.contains('FROM calculator_tapes')),
+        hasLength(1),
+      );
+      await events.cancel();
+    });
+
     test('getSession and search read the signed-in user\'s sessions; a '
         'session that is gone is notFound', () async {
       final session = right(
@@ -276,13 +315,16 @@ void main() {
       },
     );
 
-    test('a session whose tape row is gone still reads, but its tape is '
-        'notFound', () async {
+    test('a session whose tape row is gone still reads, with no tape as '
+        'typed, but its tape is notFound', () async {
       final session = right(await repository.bankSession(pressed('2 + 3 =')));
       database.tables['calculator_tapes']!.removeWhere(
         (row) => row['session_id'] == session.id,
       );
-      expect(await repository.getSession(session.id), isRight(session));
+      expect(
+        await repository.getSession(session.id),
+        isRight(session.copyWith(typedTape: '')),
+      );
       expect(
         await repository.restoreTape(
           session.id,

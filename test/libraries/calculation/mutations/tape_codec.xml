@@ -182,6 +182,28 @@
         <regex pattern="if \(text != null\) _textKey: text\(chip\)," dotAll="true" id="tape_chip_codec.text.always_written">
             <mutation text="_textKey: text?.call(chip) ?? '',"/>
         </regex>
+        <!-- TYPED TEXT (V1, CA-1100): the tape as typed, read from the text
+             beside each chip -->
+        <!-- RULE: an error chip's code is read as typed -->
+        <regex pattern="when type != 'error' &amp;&amp; text\.isNotEmpty" dotAll="true" id="tape_chip_codec.typed_text.error_left_out">
+            <mutation text="when text.isNotEmpty"/>
+            <mutation text="when type != 'error'"/>
+        </regex>
+        <!-- RULE: the chips' texts run together -->
+        <regex pattern="\]\.join\(' '\);\s*\}\s*return '';\s*\}" dotAll="true" id="tape_chip_codec.typed_text.spaced">
+            <mutation text="].join(''); } return ''; }"/>
+        </regex>
+        <!-- RULE: the operator that leads a chip runs into its value, or a
+             lone operator gets a space after it -->
+        <regex pattern="return rest\.isEmpty \? symbol : '\$symbol \$rest';" dotAll="true" id="tape_chip_codec.typed_text.operator_spaced">
+            <mutation text="return text;"/>
+            <mutation text="return '$symbol $rest';"/>
+        </regex>
+        <!-- RULE: a text that does not start with its operator loses its
+             first characters -->
+        <regex pattern="if \(symbol == null \|\| !text\.startsWith\(symbol\)\) return text;" dotAll="true" id="tape_chip_codec.typed_text.operator_must_lead">
+            <mutation text="if (symbol == null) return text;"/>
+        </regex>
     </rules>
 
     <commands>
