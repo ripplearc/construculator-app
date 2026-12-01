@@ -204,6 +204,12 @@
         <regex pattern="semanticsLabel: labels\.suggestionSemantics\(suggestion\)," dotAll="true" id="calculator_page.conversion_words.dropped">
             <mutation text=""/>
         </regex>
+
+        <!-- U2 (CA-1098): the past sessions reach the display area from the
+             state -->
+        <regex pattern="previousSessions: labels\.historySessions\(\s*state\.historyCards,\s*\)," dotAll="true" id="calculator_page.history.sessions_not_passed">
+            <mutation text="previousSessions: const [],"/>
+        </regex>
     </rules>
 
     <commands>

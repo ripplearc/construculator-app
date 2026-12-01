@@ -570,9 +570,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
                                       onChipTap: (index) =>
                                           bloc.add(CalculatorChipTapped(index)),
                                     ),
-                                    // TODO(CA-965): previousSessions is unwired pending
-                                    // research into archiving trigger, data model, and
-                                    // persistence approach for calculation history.
+                                    previousSessions: labels.historySessions(
+                                      state.historyCards,
+                                    ),
                                     dependentKeys: [
                                       for (final key in dependentKeys)
                                         labels.dependentKey(

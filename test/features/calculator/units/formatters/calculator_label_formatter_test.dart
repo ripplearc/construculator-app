@@ -1635,4 +1635,91 @@ void main() {
       expect(labels.localizeChips([chip]).single.label, isNull);
     });
   });
+  group('CalculatorLabelFormatter.historySessions', () {
+    final l10n = AppLocalizationsEn();
+    final labels = CalculatorLabelFormatter(l10n);
+    const chips = [
+      CoreCalculatorChip(
+        label: 'Length',
+        value: '12ft',
+        type: CoreCalculatorChipType.editable,
+      ),
+      CoreCalculatorChip(
+        label: 'Calc',
+        value: '60ft²',
+        type: CoreCalculatorChipType.result,
+      ),
+    ];
+    final banked = DateTime.utc(2025, 12, 31, 12);
+
+    test('a card banked today reads Today, and one banked on another day '
+        'reads that day in the locale (Section 1.6)', () {
+      final sessions = labels.historySessions([
+        CalculatorHistoryCard(
+          id: 'session-2',
+          isToday: true,
+          bankedAt: banked,
+          chips: chips,
+          resultText: '60ft²',
+        ),
+        CalculatorHistoryCard(
+          id: 'session-1',
+          isToday: false,
+          bankedAt: banked,
+          chips: chips,
+          resultText: '5',
+        ),
+      ]);
+
+      expect(
+        [for (final session in sessions) session.id],
+        ['session-2', 'session-1'],
+      );
+      expect(sessions.first.dateLabel, l10n.calculatorHistoryToday);
+      expect(sessions.first.dateLabel, 'Today');
+      expect(sessions.last.dateLabel, 'Dec 31, 2025');
+      expect(sessions.first.value, '60ft²');
+      expect(sessions.last.value, '5');
+    });
+
+    test('the chips of a card are read in the words of the locale, with no '
+        'tap on them', () {
+      final session = labels.historySessions([
+        CalculatorHistoryCard(
+          id: 'session-1',
+          isToday: true,
+          bankedAt: banked,
+          chips: chips,
+          resultText: '60ft²',
+        ),
+      ]).single;
+
+      expect(
+        [for (final chip in session.chipsList) chip.label],
+        [l10n.calculatorKeyLength, l10n.calculatorResultCalc],
+      );
+      expect(
+        [for (final chip in session.chipsList) chip.value],
+        ['12ft', '60ft²'],
+      );
+      expect(
+        [for (final chip in session.chipsList) chip.onTap],
+        [isNull, isNull],
+      );
+    });
+
+    test('a tape banked without a result has an empty value', () {
+      final session = labels.historySessions([
+        CalculatorHistoryCard(
+          id: 'session-1',
+          isToday: true,
+          bankedAt: banked,
+          chips: chips,
+          resultText: null,
+        ),
+      ]).single;
+
+      expect(session.value, '');
+    });
+  });
 }

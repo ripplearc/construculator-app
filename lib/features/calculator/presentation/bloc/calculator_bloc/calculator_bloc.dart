@@ -24,6 +24,7 @@ part 'calculator_display_label.dart';
 part 'calculator_event.dart';
 part 'calculator_group_id.dart';
 part 'calculator_setting.dart';
+part 'calculator_history_card.dart';
 part 'dependent_key_id.dart';
 part 'calculator_size_table.dart';
 part 'calculator_state.dart';
