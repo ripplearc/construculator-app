@@ -787,7 +787,8 @@ void main() {
         'empty tape', () async {
       expect(
         driver.snapshot().ladder,
-        'error: no, tradeFollowOn: no, rules: no, conversions: no',
+        'error: no, tradeFollowOn: no, rules: no, implications: no, '
+        'conversions: no',
       );
 
       for (final key in const [

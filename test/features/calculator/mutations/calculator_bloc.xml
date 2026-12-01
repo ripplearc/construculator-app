@@ -470,9 +470,11 @@
              the watch is opened again and answers with the same stores,
              and without the second an empty event meets empty stores, so
              both mutants end in an equal state. -->
-        <regex pattern="final system = next\.areaForCounts == null\s*\? null\s*: next\.tape\.preferences\.system;" dotAll="true" id="calculator_bloc.watch.whatever_the_display_holds">
+        <regex pattern="final system =\s*next\.areaForCounts == null &amp;&amp; next\.volumeForWeights == null\s*\? null\s*: next\.tape\.preferences\.system;" dotAll="true" id="calculator_bloc.watch.whatever_the_display_holds">
             <mutation text="final system = next.tape.preferences.system;"/>
             <mutation text="final system = next.areaForCounts != null ? null : next.tape.preferences.system;"/>
+            <mutation text="final system = next.areaForCounts == null ? null : next.tape.preferences.system;"/>
+            <mutation text="final system = next.volumeForWeights == null ? null : next.tape.preferences.system;"/>
         </regex>
         <!-- RULE (R1, F2): a store error on the watch is left uncaught -->
         <regex pattern="onError: \(Object error, StackTrace stackTrace\) =&gt;\s*_logger\.warning\('The trade stores watch failed', error, stackTrace\)," dotAll="true" id="calculator_bloc.watch.error_uncaught">
@@ -539,8 +541,8 @@
         <regex pattern="if \(!identical\(size, row\.count\.size\)\) size," dotAll="true" id="calculator_bloc.size_row_deleted.row_kept_until_store_answers">
             <mutation text="size,"/>
         </regex>
-        <regex pattern="\],\s*masonrySizes: stores\.masonrySizes,\s*\);" dotAll="true" id="calculator_bloc.size_row_deleted.other_store_emptied">
-            <mutation text="], );"/>
+        <regex pattern="\],\s*masonrySizes: stores\.masonrySizes,\s*densities: stores\.densities," dotAll="true" id="calculator_bloc.size_row_deleted.other_store_emptied">
+            <mutation text="], densities: stores.densities,"/>
         </regex>
         <regex pattern="emit\(state\.copyWith\(stores: remaining\)\);" dotAll="true" id="calculator_bloc.size_row_deleted.no_early_emit">
             <mutation text=""/>
@@ -657,6 +659,19 @@
         </regex>
         <regex pattern="_tradeKeys = \{'Drywal': Trade\.drywall\};" dotAll="true" id="calculator_bloc.trade_key.wrong_trade">
             <mutation text="_tradeKeys = {'Drywal': Trade.masonry};"/>
+        </regex>
+
+        <!-- E1 (CA-1067), the implications rung: a weight accepted lands
+             nothing -->
+        <regex pattern="\(tape\) =&gt; tape\.landAnswer\(MaterialWeight\.key, suggestion\.value\)," dotAll="true" id="calculator_bloc.accept.weight_lands_nothing">
+            <mutation text="(tape) =&gt; TapeChanged(tape),"/>
+        </regex>
+
+        <!-- E1 (CA-1067): a cost accepted lands nothing, or lands without
+             its rate -->
+        <regex pattern="\(tape\) =&gt; tape\.landAnswer\(\s*MaterialCost\.key,\s*suggestion\.value,\s*rate: suggestion\.cost\?\.rate,\s*\)," dotAll="true" id="calculator_bloc.accept.cost_lands_nothing">
+            <mutation text="(tape) =&gt; TapeChanged(tape),"/>
+            <mutation text="(tape) =&gt; tape.landAnswer(MaterialCost.key, suggestion.value),"/>
         </regex>
     </rules>
 

@@ -29,9 +29,9 @@ const Map<Operator, CoreIconData> operatorIcons = {
 /// strip (CA-1088, S1b), which the engine's ladder chooses for the tape
 /// over the stores (G1, CA-1072; G2, CA-1073; rule 4.4) — its error state,
 /// the sheet counts of the area on screen, the rule answers, the value's
-/// conversions and the placeholder, with no cost or weight (rungs 3 and 4,
-/// held by the product owner), no bind offers and no remembered values
-/// (G3, CA-1074). T1a (CA-1092) owns the display's final shape.
+/// cost and a volume's weights (E1, CA-1067), the value's conversions and
+/// the placeholder, with no bind offers and no remembered values (G3,
+/// CA-1074). T1a (CA-1092) owns the display's final shape.
 class CalculatorState extends Equatable {
   /// The label the equals key reads while a chain continues from a result
   /// (rule 4.9: "only the equals key relabels to Ans while the chain is
@@ -445,6 +445,13 @@ class CalculatorState extends Equatable {
   /// still on its way.
   List<TradeCount> get materialCounts => _arbitration.counts;
 
+  /// The volume the implications rung weighs (rule 4.4; term 2.10): a
+  /// volume result the tape ends on, or a typed one no operator leads;
+  /// `null` when nothing on the display is one. The bloc reads the stores
+  /// while this names a volume, as it does while [areaForCounts] names an
+  /// area.
+  Volume? get volumeForWeights => _arbitration.weighedVolume;
+
   CalculatorSuggestion _suggestion(StripOffer offer) => CalculatorSuggestion(
     key: offer.key,
     value: offer.value,
@@ -452,12 +459,18 @@ class CalculatorState extends Equatable {
       StripOfferKind.answer => CalculatorSuggestionKind.answer,
       StripOfferKind.runningTotal => CalculatorSuggestionKind.runningTotal,
       StripOfferKind.materialCount => CalculatorSuggestionKind.materialCount,
+      StripOfferKind.materialWeight => CalculatorSuggestionKind.materialWeight,
+      StripOfferKind.cost => CalculatorSuggestionKind.cost,
     },
     text: tape.formatter.format(offer.value),
     count: offer.count,
-    basis: switch (offer.count) {
-      final count? => tape.formatter.formatPieceSize(count.size),
-      null => null,
+    weight: offer.weight,
+    cost: offer.cost,
+    basis: switch ((offer.count, offer.weight, offer.cost)) {
+      (final count?, _, _) => tape.formatter.formatPieceSize(count.size),
+      (null, final weight?, _) => weight.density.name,
+      (null, null, final cost?) => tape.formatter.formatRate(cost.rate),
+      (null, null, null) => null,
     },
   );
 
