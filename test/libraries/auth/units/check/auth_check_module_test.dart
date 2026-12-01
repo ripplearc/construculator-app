@@ -75,5 +75,23 @@ void main() {
 
       expect(retryDone, isTrue);
     });
+
+    test('a run the queue finds still hung asks for a restart through the '
+        'handler the module wires', () async {
+      final queue = Modular.get<AuthEventQueue>();
+      final hungAction = Completer<void>();
+      addTearDown(hungAction.complete);
+      await queue.enqueueWithoutEvent(
+        item: (run) => run.step(() => hungAction.future),
+        settle: (_) async {},
+      );
+
+      await Future.wait([
+        for (var i = 0; i < 3; i++)
+          queue.enqueueWithoutEvent(item: (_) async {}, settle: (_) async {}),
+      ]);
+
+      expect(Modular.get<CheckFinishedState>().value, const RestartRequired());
+    });
   });
 }
