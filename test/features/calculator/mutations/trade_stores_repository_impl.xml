@@ -49,8 +49,8 @@
         </regex>
 
         <!-- RULE 6: the entries are shown as read, not in position order -->
-        <regex pattern="return _inPositionOrder\(entries, store\.positionOf\);" dotAll="true" id="trade_stores_repository.lay_over.unordered">
-            <mutation text="return entries;"/>
+        <regex pattern="\.\.\._inPositionOrder\(entries, store\.positionOf\)," dotAll="true" id="trade_stores_repository.lay_over.unordered">
+            <mutation text="...entries,"/>
         </regex>
 
         <!-- RULE 7: an added entry takes the place after the first, or the
@@ -69,8 +69,28 @@
 
         <!-- RULE 9: an update of an entry that is neither stored nor a
              default is written as a default -->
-        <regex pattern="return entity;\s*\}\s*if \(seed == null\) throw const _NotFound\(\);" dotAll="true" id="trade_stores_repository.update.seedless_written">
-            <mutation text="return entity;&#10;    }"/>
+        <regex pattern="return fromRow\(row\);\s*\}\s*if \(seed == null\) throw const _NotFound\(\);" dotAll="true" id="trade_stores_repository.update.seedless_written">
+            <mutation text="return fromRow(row);&#10;    }"/>
+        </regex>
+
+        <!-- RULE 9b: a rewritten row answers as it was handed in, not as
+             the store keeps it, so 4ft x 100in answers its height in inches
+             while the store and every read hold it in feet -->
+        <regex pattern="return fromRow\(row\);" dotAll="true" id="trade_stores_repository.update.answers_as_handed_in">
+            <mutation text="return entity;"/>
+        </regex>
+
+        <!-- RULE 9c (row 632): a changed default of the other unit system
+             is left out of the shown system, or every default's own row is
+             shown as an entry of the user's beside the default -->
+        <regex pattern="if \(!shownSeeds\.contains\(seed\) &amp;&amp; !row\.isDeleted &amp;&amp; store\.acceptsAdded\)" dotAll="true" id="trade_stores_repository.watch.other_system_default_shown">
+            <mutation text="if (false)"/>
+            <mutation text="if (!shownSeeds.contains(seed) &amp;&amp; store.acceptsAdded)"/>
+            <mutation text="if (shownSeeds.contains(seed) &amp;&amp; !row.isDeleted &amp;&amp; store.acceptsAdded)"/>
+            <mutation text="if (!shownSeeds.contains(seed) &amp;&amp; !row.isDeleted)"/>
+        </regex>
+        <regex pattern="\.\.\._inPositionOrder\(otherSystemChanges, store\.positionOf\),\s*\];" dotAll="true" id="trade_stores_repository.watch.other_system_default_among_defaults">
+            <mutation text="]..insertAll(0, otherSystemChanges);"/>
         </regex>
 
         <!-- RULE 10: a delete of a row nobody has is answered as done -->

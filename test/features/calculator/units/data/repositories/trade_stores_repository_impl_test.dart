@@ -191,7 +191,9 @@ void main() {
         },
       );
 
-      test('a changed metric sheet does not show under Imperial', () async {
+      test('a changed metric sheet is the user\'s size, so it shows under '
+          'Imperial too, after the defaults as a size the user added, and '
+          'keeps its place under Metric (row 632)', () async {
         final metricSeeds = TradeStoreSeeds.sizes(
           SizeStore.sheet,
           MeasurementSystem.metric,
@@ -209,12 +211,103 @@ void main() {
           '48in x 96in',
           '48in x 108in',
           '48in x 120in',
+          '39.38in x 94.49in',
         ]);
         final metric = await shownSizes(
           SizeStore.sheet,
           MeasurementSystem.metric,
         );
         expect(render(metric, metricFormatter).first, '1000mm x 2400mm');
+      });
+
+      CalculatorStoreRowDto metricSheetRow(int widthMm) =>
+          TradeStoreRowMapper.sizeToRow(
+            TradeStoreSeeds.sizes(
+              SizeStore.sheet,
+              MeasurementSystem.metric,
+            ).first.copyWith(width: Length(widthMm, unit: Unit.millimetre)),
+            userId: user,
+            now: clock.now(),
+          );
+
+      test('of two live rows for one changed metric sheet, only the newest '
+          'shows under Imperial (row 632)', () async {
+        final older = metricSheetRow(2520);
+        clock.advance(const Duration(minutes: 1));
+        final newer = metricSheetRow(2540);
+        await dataSource.insertRow(newer);
+        await dataSource.insertRow(older);
+
+        final imperial = await shownSizes(
+          SizeStore.sheet,
+          MeasurementSystem.imperial,
+        );
+
+        expect(render(imperial), [
+          '48in x 96in',
+          '48in x 108in',
+          '48in x 120in',
+          '39.69in x 94.49in',
+        ]);
+      });
+
+      test('a newer delete of a changed metric sheet hides its older live '
+          'row under Imperial (row 632)', () async {
+        final olderLive = metricSheetRow(2520);
+        clock.advance(const Duration(minutes: 1));
+        final newerDeleted = metricSheetRow(
+          2540,
+        ).copyWith(deletedAt: clock.now());
+        await dataSource.insertRow(olderLive);
+        await dataSource.insertRow(newerDeleted);
+
+        final imperial = await shownSizes(
+          SizeStore.sheet,
+          MeasurementSystem.imperial,
+        );
+
+        expect(render(imperial), [
+          '48in x 96in',
+          '48in x 108in',
+          '48in x 120in',
+        ]);
+      });
+
+      test('an Imperial sheet changed and then deleted shows in neither '
+          'system (row 632)', () async {
+        final first = TradeStoreSeeds.sizes(
+          SizeStore.sheet,
+          MeasurementSystem.imperial,
+        ).first;
+        final changed = right(
+          await repository.updateSize(
+            first.copyWith(height: const Length(100 * inch, unit: Unit.inch)),
+          ),
+        );
+        final metricBefore = await shownSizes(
+          SizeStore.sheet,
+          MeasurementSystem.metric,
+        );
+
+        await repository.deleteSize(changed);
+
+        expect(
+          render(metricBefore, metricFormatter),
+          contains('1219mm x 2540mm'),
+        );
+        final metric = await shownSizes(
+          SizeStore.sheet,
+          MeasurementSystem.metric,
+        );
+        expect(
+          render(metric, metricFormatter),
+          isNot(contains('1219mm x 2540mm')),
+        );
+        final imperial = await shownSizes(
+          SizeStore.sheet,
+          MeasurementSystem.imperial,
+        );
+        expect(render(imperial), ['48in x 108in', '48in x 120in']);
       });
 
       test(
@@ -282,6 +375,29 @@ void main() {
           expect(rows(), hasLength(1));
         },
       );
+
+      test('an added size rewritten 4ft wide and 100in high answers as the '
+          'store keeps it, both sides in feet, as it reads back', () async {
+        final stored = right(
+          await repository.addSize(inches(SizeStore.sheet, 48, 96)),
+        );
+
+        final rewritten = right(
+          await repository.updateSize(
+            stored.copyWith(
+              width: const Length(48 * inch, unit: Unit.foot),
+              height: const Length(100 * inch, unit: Unit.inch),
+            ),
+          ),
+        );
+
+        final shown = await shownSizes(
+          SizeStore.sheet,
+          MeasurementSystem.imperial,
+        );
+        expect(rewritten, shown.last);
+        expect(rewritten.height.unit, Unit.foot);
+      });
 
       test(
         'an entry that is neither stored nor a default is not found',
@@ -498,6 +614,25 @@ void main() {
           expect(await repository.watchFence().first, TradeStoreSeeds.fence);
         },
       );
+
+      test('a waste row naming a unit no default has is not shown: only a '
+          'size store takes an entry of the user\'s beyond its defaults '
+          '(row 632)', () async {
+        await dataSource.insertRow(
+          TradeStoreRowMapper.wasteToRow(
+            const StoredWaste(unit: RateUnit.sheet, percent: 9),
+            userId: user,
+            now: clock.now(),
+          ).copyWith(
+            values: const {
+              CalculatorStoreRowDto.seedKey: 'retired_unit',
+              'percent': 9,
+            },
+          ),
+        );
+
+        expect(await repository.watchWaste().first, TradeStoreSeeds.waste);
+      });
 
       test(
         'every unit has a waste factor of 0% until its own is changed',

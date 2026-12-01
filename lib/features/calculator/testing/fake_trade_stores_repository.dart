@@ -15,8 +15,11 @@ import 'package:construculator/libraries/errors/failures.dart';
 ///
 /// A deleted entry stays in its list, hidden from the watches, and comes
 /// back when it is changed again, as the real repository's soft-deleted row
-/// does. With nobody signed in a watch shows Appendix B alone and ends, as
-/// the real one does.
+/// does. A changed default shows in the other unit system too, as the
+/// user's size, after the last entry, as the real repository shows it
+/// (decision tree row 632); entries at one position keep their order.
+/// With nobody signed in a watch shows Appendix B alone and ends, as the
+/// real one does.
 class FakeTradeStoresRepository implements TradeStoresRepository {
   /// Every size on show, defaults and user-added, across the three stores
   /// and both sheet seed sets.
@@ -69,15 +72,25 @@ class FakeTradeStoresRepository implements TradeStoresRepository {
     MeasurementSystem system,
   ) {
     final seeds = TradeStoreSeeds.sizes(store, system).map((s) => s.seed);
+    final ofStore = _shown(sizes).where((size) => size.store == store);
     return _watch(
-      () => _inOrder(
-        _shown(sizes).where(
-          (size) =>
-              size.store == store &&
-              (size.seed == null || seeds.contains(size.seed)),
+      () => [
+        ..._inOrder(
+          ofStore.where(
+            (size) => size.seed == null || seeds.contains(size.seed),
+          ),
+          (size) => size.position,
         ),
-        (size) => size.position,
-      ),
+        ..._inOrder(
+          ofStore.where(
+            (size) =>
+                size.seed != null &&
+                size.id != null &&
+                !seeds.contains(size.seed),
+          ),
+          (size) => size.position,
+        ),
+      ],
       () => TradeStoreSeeds.sizes(store, system),
     );
   }
@@ -231,7 +244,10 @@ class FakeTradeStoresRepository implements TradeStoresRepository {
         onError: controller.addError,
         onDone: controller.close,
       );
-      controller.onCancel = subscription.cancel;
+      // Not handed back to the listener: a read that takes the first
+      // value and leaves (`.first`) would wait on it, and under a widget
+      // test's fake clock that future never completes.
+      controller.onCancel = () => unawaited(subscription.cancel());
     });
   }
 
@@ -258,8 +274,14 @@ class FakeTradeStoresRepository implements TradeStoresRepository {
     }
   }
 
-  List<T> _inOrder<T>(Iterable<T> entries, int Function(T) positionOf) =>
-      entries.toList()..sort((a, b) => positionOf(a).compareTo(positionOf(b)));
+  List<T> _inOrder<T>(Iterable<T> entries, int Function(T) positionOf) {
+    final indexed = entries.indexed.toList()
+      ..sort((a, b) {
+        final byPosition = positionOf(a.$2).compareTo(positionOf(b.$2));
+        return byPosition != 0 ? byPosition : a.$1.compareTo(b.$1);
+      });
+    return [for (final (_, entry) in indexed) entry];
+  }
 
   int _after<T>(Iterable<T> entries, int Function(T) positionOf) =>
       entries.isEmpty

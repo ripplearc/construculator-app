@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
 import 'package:equatable/equatable.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -178,6 +180,41 @@ class SizeEntryParser {
       RegExp.escape(_fractionKeyFace),
     ].join('|'),
   );
+
+  /// The key faces that spell [length] in a field under [system], which
+  /// the editor opened from a table row's pencil starts on: 48in is
+  /// "48 Inch" and 1200mm is "1200 MM", in the typing form of term 2.16
+  /// (decision tree row 633), the number as the table writes it
+  /// ([QuantityFormatter.formatStoredLength]), so that [read] takes the
+  /// field back as what the row shows. A side the table writes as zero
+  /// (under 0.005in, or under 0.5mm under Metric) is spelled as the
+  /// smallest step the table writes, 0.01in or 1mm, since [read] refuses
+  /// a size of zero. A side larger than [largestNumber] in the units of
+  /// [system] is spelled as it is, and [read] refuses it as too large.
+  String facesOf(Length length, MeasurementSystem system) {
+    final (suffix, face, smallestStep) = switch (system) {
+      MeasurementSystem.imperial => (
+        Unit.inch.suffix,
+        UnitType.inch.label,
+        (1 / pow(10, QuantityFormatter.storedInchDecimals)).toString(),
+      ),
+      MeasurementSystem.metric => (
+        Unit.millimetre.suffix,
+        UnitType.millimeter.label,
+        '1',
+      ),
+    };
+    final writer = QuantityFormatter(
+      preferences: CalculatorPreferences(system: system),
+    );
+    final shown = writer.formatStoredLength(length);
+    final isShownAsZero =
+        length.inches.toDouble() != 0 &&
+        shown == writer.formatStoredLength(Length(0, unit: length.unit));
+    return isShownAsZero
+        ? '$smallestStep $face'
+        : shown.replaceFirst(suffix, ' $face');
+  }
 
   /// The length [text] spells under [system], or `null` when [read]
   /// refuses it.

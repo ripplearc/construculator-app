@@ -132,6 +132,31 @@
         <regex pattern="UnitType\.centimeter\.label: Unit\.centimetre," dotAll="true" id="size_entry_parser.face.cm_as_mm">
             <mutation text="UnitType.centimeter.label: Unit.millimetre,"/>
         </regex>
+
+        <!-- RULES (CA-1524; term 2.18): a stored size is spelled with
+             another key's face, or with the table's suffix left in -->
+        <regex pattern="Unit\.inch\.suffix,\s*UnitType\.inch\.label," dotAll="true" id="size_entry_parser.faces.imperial_face">
+            <mutation text="Unit.inch.suffix, UnitType.feet.label,"/>
+        </regex>
+        <regex pattern="Unit\.millimetre\.suffix,\s*UnitType\.millimeter\.label," dotAll="true" id="size_entry_parser.faces.metric_face">
+            <mutation text="Unit.millimetre.suffix, UnitType.centimeter.label,"/>
+        </regex>
+        <regex pattern=": shown\.replaceFirst\(suffix, ' \$face'\);" dotAll="true" id="size_entry_parser.faces.suffix_left_in">
+            <mutation text=": shown;"/>
+            <mutation text=": shown.replaceFirst(suffix, face);"/>
+        </regex>
+        <!-- CA-1524 (row 633): a side the table writes as zero opens on
+             "0 Inch" or "0 MM", a face the editor refuses as zero, or on the
+             smallest step with no unit -->
+        <regex pattern="length\.inches\.toDouble\(\) != 0 &amp;&amp;\s*shown ==" dotAll="true" id="size_entry_parser.faces.zero_side_stepped">
+            <mutation text="shown =="/>
+        </regex>
+        <regex pattern="return isShownAsZero\s*\?" dotAll="true" id="size_entry_parser.faces.zero_side_shown_as_zero">
+            <mutation text="return false ?"/>
+        </regex>
+        <regex pattern="\? '\$smallestStep \$face'" dotAll="true" id="size_entry_parser.faces.smallest_step_without_unit">
+            <mutation text="? smallestStep"/>
+        </regex>
     </rules>
 
     <commands>
