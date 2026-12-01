@@ -85,23 +85,23 @@
         </regex>
 
         <!-- stop syncing for other user -->
-        <regex pattern="if \(userId == null \|\| connectedUserId == null\) return;" id="stop.guard_and">
-            <mutation text="if (userId == null &amp;&amp; connectedUserId == null) return;"/>
+        <regex pattern="if \(connectedUserId == null \|\| userId == connectedUserId\) return;" id="stop.guard_and">
+            <mutation text="if (connectedUserId == null &amp;&amp; userId == connectedUserId) return;"/>
         </regex>
-        <regex pattern="userId == null \|\| connectedUserId == null" id="stop.user_null_dropped">
+        <regex pattern="if \(connectedUserId == null \|\| userId == connectedUserId\) return;" id="stop.guard_removed">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="connectedUserId == null \|\| userId == connectedUserId" id="stop.connected_null_dropped">
+            <mutation text="userId == connectedUserId"/>
+        </regex>
+        <regex pattern="connectedUserId == null \|\| userId == connectedUserId" id="stop.same_user_dropped">
             <mutation text="connectedUserId == null"/>
         </regex>
-        <regex pattern="userId == null \|\| connectedUserId == null" id="stop.connected_null_dropped">
-            <mutation text="userId == null"/>
+        <regex pattern="\|\| userId == connectedUserId\) return;" id="stop.same_user_negated">
+            <mutation text="|| userId != connectedUserId) return;"/>
         </regex>
-        <regex pattern="userId == null \|\| connectedUserId == null\) return;" id="stop.guard_removed">
-            <mutation text="false) return;"/>
-        </regex>
-        <regex pattern="if \(userId == connectedUserId\) return;" id="stop.same_user_negated">
-            <mutation text="if (userId != connectedUserId) return;"/>
-        </regex>
-        <regex pattern="if \(userId == connectedUserId\) return;" id="stop.same_user_removed">
-            <mutation text=""/>
+        <regex pattern="if \(userId == null\) return;\s*unawaited" id="stop.sign_out_guard_removed">
+            <mutation text="unawaited"/>
         </regex>
         <regex pattern="_signInCheck\.stopSyncing\(\)\.onError" id="stop.disconnect_skipped">
             <mutation text="Future&lt;void&gt;.value().onError"/>

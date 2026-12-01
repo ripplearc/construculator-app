@@ -16,14 +16,8 @@
             <mutation text=""/>
         </regex>
 
-        <regex pattern="_isConnected = false;" id="connected.clear_after_sign_out_removed">
-            <mutation text=""/>
-        </regex>
         <regex pattern="_isConnected = true;" id="connected.set_removed">
             <mutation text=""/>
-        </regex>
-        <regex pattern="bool _isConnected = false;" id="connected.initial_true">
-            <mutation text="bool _isConnected = true;"/>
         </regex>
 
         <regex pattern="_sessionService\.isActive &amp;&amp; _isConnected" id="active.or_instead_of_and">

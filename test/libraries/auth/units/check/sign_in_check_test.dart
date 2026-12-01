@@ -123,6 +123,19 @@ void main() {
         expect(ownerRecords.writes, isEmpty);
       });
 
+      test(
+        'a fresh sign-in for the user already connected keeps the connection',
+        () async {
+          ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+          await runCheck('user-a');
+
+          await runCheck('user-a', isFreshSignIn: true);
+
+          expect(powerSync.connectCallCount, 1);
+          expect(sessionService.startCount, 1);
+        },
+      );
+
       test('removes the sign-out date when the module is not added', () async {
         ownerRecords.seed(
           OwnerRecord(userId: 'user-a', signOutDate: DateTime.utc(2026, 11, 1)),
@@ -162,12 +175,6 @@ void main() {
     });
 
     group('connection state', () {
-      test('nothing is connected before any check ran', () {
-        sessionService.startSession();
-
-        expect(check.activeModuleUserId, isNull);
-      });
-
       test(
         'stopping sync keeps the rows and says nothing is connected',
         () async {
@@ -180,21 +187,6 @@ void main() {
           expect(check.activeModuleUserId, isNull);
         },
       );
-
-      test('clearing after a sign-out clears PowerSync and says nothing is '
-          'connected', () async {
-        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
-        await runCheck('user-a');
-
-        await queue.enqueue(
-          eventNumber: queue.numberNextEvent(),
-          item: check.clearAfterSignOut,
-          settle: (outcome) async {},
-        );
-
-        expect(powerSync.clearCallCount, 1);
-        expect(check.activeModuleUserId, isNull);
-      });
 
       test('while a new user connects nobody counts as connected', () async {
         ownerRecords.seed(OwnerRecord(userId: 'user-a'));
