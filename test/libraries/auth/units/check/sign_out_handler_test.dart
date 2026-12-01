@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
+import 'package:construculator/libraries/auth/check/sign_out_intent.dart';
 import 'package:construculator/libraries/auth/check/testing/fake_sign_in_screen_navigator.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_database_wrapper.dart';
@@ -27,13 +28,16 @@ void main() {
   late AuthEventQueue queue;
   late SignOutHandler handler;
 
-  Future<void> handle(supabase.SignOutReason? reason) async {
+  Future<void> handle(
+    supabase.SignOutReason? reason, {
+    SignOutIntent? intent,
+  }) async {
     Object? error;
     await queue.enqueue(
       eventNumber: queue.numberNextEvent(),
       item: (run) async {
         try {
-          await handler.run(run, reason);
+          await handler.run(run, reason, intent: intent);
         } catch (e) {
           error = e;
           rethrow;
@@ -248,6 +252,65 @@ void main() {
 
       expect(signInScreen.showCount, 0);
       expect(sessionService.endCount, 0);
+    });
+
+    group('a sign-out the app started with an intent', () {
+      test('handled changes nothing, because the item that started it did '
+          'the work', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+        ownerRecords.writes.clear();
+
+        await handle(
+          supabase.SignOutReason.userInitiated,
+          intent: SignOutIntent.handled,
+        );
+
+        expect(syncedData.deleteCallCount, 0);
+        expect(powerSync.disconnectKeepingDataCallCount, 0);
+        expect(ownerRecords.writes, isEmpty);
+      });
+
+      test('delete wins over an expired session', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+
+        await handle(
+          supabase.SignOutReason.sessionExpired,
+          intent: SignOutIntent.delete,
+        );
+
+        expect(syncedData.deleteCallCount, 1);
+      });
+
+      test('keep wins over a logout', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+
+        await handle(
+          supabase.SignOutReason.userInitiated,
+          intent: SignOutIntent.keep,
+        );
+
+        expect(syncedData.deleteCallCount, 0);
+        expect(ownerRecords.record!.signOutDate, clock.now());
+      });
+
+      test('keep still deletes when a delete flag is set', () async {
+        ownerRecords.seed(
+          OwnerRecord(
+            userId: 'user-a',
+            pendingDelete: const PendingDelete.logoutOrNoOwnerRecord(),
+          ),
+        );
+
+        await handle(null, intent: SignOutIntent.keep);
+
+        expect(syncedData.deleteCallCount, 1);
+      });
+
+      test('keep deletes when nobody owns the data', () async {
+        await handle(null, intent: SignOutIntent.keep);
+
+        expect(syncedData.deleteCallCount, 1);
+      });
     });
 
     test(

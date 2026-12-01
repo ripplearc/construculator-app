@@ -9,6 +9,7 @@ import 'package:construculator/libraries/auth/check/auth_event_service.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
+import 'package:construculator/libraries/auth/check/sign_out_intent.dart';
 import 'package:construculator/libraries/auth/check/start_up_recovery.dart';
 import 'package:construculator/libraries/auth/check/testing/fake_sign_in_screen_navigator.dart';
 import 'package:construculator/libraries/auth/data/models/auth_state.dart';
@@ -104,13 +105,6 @@ void main() {
       userSpace: FakeStorageService(),
       registrations: const [],
     );
-    // ignore: no_direct_instantiation, reason: recovery runs on fakes with the real delete routine
-    final recovery = StartUpRecovery(
-      ownerRecords: ownerRecords,
-      deleteService: deleteService,
-      wrapper: supabase,
-      clock: FakeClockImpl(),
-    );
     // ignore: no_direct_instantiation, reason: the check under test runs on fakes and the real session
     signInCheck = SignInCheck(
       ownerRecords: ownerRecords,
@@ -119,6 +113,26 @@ void main() {
       powerSync: powerSync,
       wrapper: supabase,
       resetIdentity: () async {},
+    );
+    // ignore: no_direct_instantiation, reason: the handler under test is built from its fakes
+    final signOutHandler = SignOutHandler(
+      signInCheck: signInCheck,
+      ownerRecords: ownerRecords,
+      deleteService: deleteService,
+      signInScreen: signInScreen,
+      clock: FakeClockImpl(),
+      routerTimeout: const Duration(seconds: 1),
+    );
+    // ignore: no_direct_instantiation, reason: the intent of the sign-out the app starts is shared state
+    final signOutIntent = PendingSignOutIntent();
+    // ignore: no_direct_instantiation, reason: recovery runs on fakes with the real delete routine
+    final recovery = StartUpRecovery(
+      ownerRecords: ownerRecords,
+      deleteService: deleteService,
+      wrapper: supabase,
+      signOutHandler: signOutHandler,
+      signOutIntent: signOutIntent,
+      clock: FakeClockImpl(),
     );
     // ignore: no_direct_instantiation, reason: the service under test is built from its fakes and the real session
     authEventService = AuthEventService(
@@ -130,15 +144,8 @@ void main() {
       ),
       state: Modular.get<CheckFinishedState>(),
       signInCheck: signInCheck,
-      // ignore: no_direct_instantiation, reason: the handler under test is built from its fakes
-      signOutHandler: SignOutHandler(
-        signInCheck: signInCheck,
-        ownerRecords: ownerRecords,
-        deleteService: deleteService,
-        signInScreen: signInScreen,
-        clock: FakeClockImpl(),
-        routerTimeout: const Duration(seconds: 1),
-      ),
+      signOutHandler: signOutHandler,
+      signOutIntent: signOutIntent,
       recovery: recovery,
     );
     authNotifier = Modular.get<AuthNotifier>();
