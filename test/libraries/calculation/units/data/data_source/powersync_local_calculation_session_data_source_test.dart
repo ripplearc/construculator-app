@@ -79,6 +79,26 @@ void main() {
       expect(await dataSource.fetchTapeBySessionId('session-2'), tape(2));
     });
 
+    test('the tapes of several sessions read back in one query, those of '
+        'ids with no tape left out, and no ids read nothing', () async {
+      await bank(1);
+      await bank(2);
+      await bank(3);
+      database.reads.clear();
+
+      expect(
+        await dataSource.fetchTapesBySessionIds([
+          'session-3',
+          'session-1',
+          'session-gone',
+        ]),
+        unorderedEquals([tape(1), tape(3)]),
+      );
+      expect(database.reads, hasLength(1));
+      expect(await dataSource.fetchTapesBySessionIds(const []), isEmpty);
+      expect(database.reads, hasLength(1));
+    });
+
     test('a watch emits the list now and after a bank, a rename and a '
         'delete, the session and its tape arriving together', () async {
       // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async

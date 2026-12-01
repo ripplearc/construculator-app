@@ -12,6 +12,7 @@ import 'package:equatable/equatable.dart';
 /// typed — is its own row (`calculator_tapes`, the `computation` JSON);
 /// the session row keeps what a history card shows without re-running the
 /// formatter: [title], the last result's [resultText] and its [result].
+/// A read brings the tape's own [typedTape] along with the row.
 class CalculationSession extends Equatable {
   /// The row id.
   final String id;
@@ -40,6 +41,10 @@ class CalculationSession extends Equatable {
   /// by, newest first.
   final DateTime lastCalculationAt;
 
+  /// The tape as typed, its chips as the tape spelled them when it was
+  /// banked, joined by spaces ("12 × 5 +"); empty when no tape was read.
+  final String typedTape;
+
   const CalculationSession({
     required this.id,
     required this.creatorUserId,
@@ -49,6 +54,7 @@ class CalculationSession extends Equatable {
     this.title,
     this.resultText,
     this.result,
+    this.typedTape = '',
   });
 
   /// A copy with the given fields replaced; [title], [resultText] and
@@ -62,6 +68,7 @@ class CalculationSession extends Equatable {
     DateTime? createdAt,
     DateTime? updatedAt,
     DateTime? lastCalculationAt,
+    String? typedTape,
   }) => CalculationSession(
     id: id ?? this.id,
     creatorUserId: creatorUserId ?? this.creatorUserId,
@@ -71,6 +78,7 @@ class CalculationSession extends Equatable {
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     lastCalculationAt: lastCalculationAt ?? this.lastCalculationAt,
+    typedTape: typedTape ?? this.typedTape,
   );
 
   @override
@@ -83,5 +91,6 @@ class CalculationSession extends Equatable {
     createdAt,
     updatedAt,
     lastCalculationAt,
+    typedTape,
   ];
 }

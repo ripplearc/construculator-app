@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATION SESSIONS BLOC: THE CALCULATIONS TAB'S LIST BY DAY AND
+         THE OPEN ACTION (V1, CA-1100) -->
+    <!-- Targets: the local day a session belongs to and how its section is
+         headed (Today or the date); what each row reads; what a restart and
+         a failed watch keep on screen and that a restart drops the watch it
+         replaces; and that only a listed session opens, once until it is
+         left, with the bloc back in the state it was in. The command runs
+         the tests at UTC+13, where a UTC day and a local day differ, so the
+         local-day rule is tested on a UTC machine too. -->
+
+    <files>
+        <file>lib/features/calculations/presentation/bloc/calculation_sessions_bloc/calculation_sessions_bloc.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 1: today's section is headed by its date and every other
+             one Today -->
+        <regex pattern="label: day == today" dotAll="true" id="calculation_sessions_bloc.label.today">
+            <mutation text="label: day != today"/>
+        </regex>
+
+        <!-- RULE 2: every section is dated by the clock's day, so all the
+             sessions share one section -->
+        <regex pattern="\.putIfAbsent\(_localDayOf\(session\.lastCalculationAt\), \(\) =&gt; \[\]\)" dotAll="true" id="calculation_sessions_bloc.group.by_the_session_day">
+            <mutation text=".putIfAbsent(_localDayOf(_clock.now()), () =&gt; [])"/>
+        </regex>
+
+        <!-- RULE 3: the day a session belongs to loses its day of month -->
+        <regex pattern="return DateTime\(local\.year, local\.month, local\.day\);" dotAll="true" id="calculation_sessions_bloc.group.local_day">
+            <mutation text="return DateTime(local.year, local.month);"/>
+        </regex>
+
+        <!-- RULE 4: the day is the UTC day, not the local one -->
+        <regex pattern="final local = at\.toLocal\(\);" dotAll="true" id="calculation_sessions_bloc.group.to_local">
+            <mutation text="final local = at;"/>
+        </regex>
+
+        <!-- RULE 5: a finished session with a title reads its result -->
+        <regex pattern="name: session\.title \?\? resultText," dotAll="true" id="calculation_sessions_bloc.row.finished_title">
+            <mutation text="name: resultText,"/>
+        </regex>
+
+        <!-- RULE 6: an unfinished session with a title reads its tape, and
+             one with neither a title nor a readable tape reads an empty name
+             instead of none -->
+        <regex pattern="final title\? =&gt; title," dotAll="true" id="calculation_sessions_bloc.row.unfinished_title">
+            <mutation text="final title? =&gt; session.typedTape,"/>
+        </regex>
+        <regex pattern="null when session\.typedTape\.isEmpty =&gt; null," dotAll="true" id="calculation_sessions_bloc.row.no_tape_no_name">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 7: a finished session is marked Not finished -->
+        <regex pattern="isNotFinished: false," dotAll="true" id="calculation_sessions_bloc.row.finished">
+            <mutation text="isNotFinished: true,"/>
+        </regex>
+
+        <!-- RULE 8: an unfinished session is not marked -->
+        <regex pattern="isNotFinished: true," dotAll="true" id="calculation_sessions_bloc.row.unfinished">
+            <mutation text="isNotFinished: false,"/>
+        </regex>
+
+        <!-- RULE 9: a restart forgets the list on screen -->
+        <regex pattern="emit\(CalculationSessionsLoading\(lastKnownDays: state\.days\)\);" dotAll="true" id="calculation_sessions_bloc.restart.keeps_last_known">
+            <mutation text="emit(const CalculationSessionsLoading());"/>
+        </regex>
+
+        <!-- RULE 10: a restart leaves the watch it replaces open, or keeps
+             the taps a session opened before it held -->
+        <regex pattern="await replaced\?\.cancel\(\);" dotAll="true" id="calculation_sessions_bloc.restart.drops_old_watch">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_isOpening = false;\s*final replaced" dotAll="true" id="calculation_sessions_bloc.restart.frees_taps">
+            <mutation text="final replaced"/>
+        </regex>
+
+        <!-- RULE 11: closing the bloc leaves its watch open -->
+        <regex pattern="await _subscription\?\.cancel\(\);" dotAll="true" id="calculation_sessions_bloc.close.drops_watch">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 12: a failed watch forgets the list on screen -->
+        <regex pattern="emit\(CalculationSessionsError\(lastKnownDays: state\.days\)\);" dotAll="true" id="calculation_sessions_bloc.error.keeps_last_known">
+            <mutation text="emit(const CalculationSessionsError());"/>
+        </regex>
+
+        <!-- RULE 13: a second tap opens again while the first is open -->
+        <regex pattern="if \(days == null \|\| _isOpening\) return;" dotAll="true" id="calculation_sessions_bloc.open.once_at_a_time">
+            <mutation text="if (days == null) return;"/>
+        </regex>
+
+        <!-- RULE 14: a tap opens an id the list does not hold -->
+        <regex pattern="if \(!listed\) return;" dotAll="true" id="calculation_sessions_bloc.open.only_a_listed_session">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 15: opening does not hold off the next tap -->
+        <regex pattern="_isOpening = true;" dotAll="true" id="calculation_sessions_bloc.open.holds_taps">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 16: leaving the opened session never lets a tap open again -->
+        <regex pattern="Emitter&lt;CalculationSessionsState&gt; emit,\s*\) \{\s*_isOpening = false;\s*\}" dotAll="true" id="calculation_sessions_bloc.open.ended_frees_taps">
+            <mutation text="Emitter&lt;CalculationSessionsState&gt; emit, ) {}"/>
+        </regex>
+
+        <!-- RULE 17: after Opening the bloc shows the list as loaded,
+             whatever it showed before, or stays on Opening -->
+        <regex pattern="emit\(shown\);" dotAll="true" id="calculation_sessions_bloc.open.back_to_what_was_shown">
+            <mutation text="emit(CalculationSessionsLoaded(days));"/>
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculation_sessions_bloc" expected-return="0">env TZ=Pacific/Auckland flutter test test/features/calculations/units/blocs/calculation_sessions_bloc_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

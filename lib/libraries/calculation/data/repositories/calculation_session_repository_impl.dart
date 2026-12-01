@@ -27,8 +27,10 @@ import 'package:rxdart/rxdart.dart';
 /// A banked session keeps what its history card shows: the last chip's
 /// value and text when the tape ends on a result, nothing when it does not
 /// ("Not finished", term 2.19), and beside every chip in the tape JSON its
-/// text under the settings the tape was banked with. A read, a rename, a
-/// restore or a delete by id is the signed-in user's: nobody signed in is
+/// text under the settings the tape was banked with; every session handed
+/// out carries its tape as typed, read back from those texts with one tape
+/// query per list. A read, a rename, a restore or a delete by id is the
+/// signed-in user's: nobody signed in is
 /// `notSignedIn`, and a session another user banked is `notFound`, as one
 /// that is gone. A tape whose JSON this build cannot read — one written by
 /// a later build, or a damaged row — is a `notFound` failure, logged as a
@@ -107,25 +109,26 @@ class CalculationSessionRepositoryImpl implements CalculationSessionRepository {
       updatedAt: now,
       lastCalculationAt: now,
     );
+    final computation = TapeChipCodec.encode(
+      tape.chips,
+      text: (chip) => _textOf(chip, formatter),
+    );
     await _dataSource.insertSession(
       session,
       CalculationTapeDto(
         id: uuid.v4(),
         sessionId: session.id,
-        computation: TapeChipCodec.encode(
-          tape.chips,
-          text: (chip) => _textOf(chip, formatter),
-        ),
+        computation: computation,
         schemaVersion: TapeChipCodec.schemaVersion,
         createdAt: now,
       ),
     );
-    return session.toEntity();
+    return session.toEntity(typedTape: TapeChipCodec.typedText(computation));
   }, 'banking a session');
 
   @override
   Future<Either<Failure, CalculationSession>> getSession(String id) => _guard(
-    () async => (await _ownedSession(id)).toEntity(),
+    () async => (await _withTypedTapes([await _ownedSession(id)])).single,
     'reading a session',
   );
 
@@ -174,7 +177,7 @@ class CalculationSessionRepositoryImpl implements CalculationSessionRepository {
   Future<Either<Failure, List<CalculationSession>>> search(String query) =>
       _guard(() async {
         final rows = await _dataSource.searchSessions(_signedInUserId(), query);
-        return [for (final row in rows) row.toEntity()];
+        return _withTypedTapes(rows);
       }, 'searching the sessions');
 
   @override
@@ -193,9 +196,22 @@ class CalculationSessionRepositoryImpl implements CalculationSessionRepository {
 
   Stream<List<CalculationSession>> _sessionsOf(String? userId) => userId == null
       ? Stream.value(const [])
-      : _dataSource
-            .watchSessions(userId)
-            .map((rows) => [for (final row in rows) row.toEntity()]);
+      : _dataSource.watchSessions(userId).asyncMap(_withTypedTapes);
+
+  Future<List<CalculationSession>> _withTypedTapes(
+    List<CalculationSessionDto> rows,
+  ) async {
+    final tapes = await _dataSource.fetchTapesBySessionIds([
+      for (final row in rows) row.id,
+    ]);
+    final typed = {
+      for (final tape in tapes)
+        tape.sessionId: TapeChipCodec.typedText(tape.computation),
+    };
+    return [
+      for (final row in rows) row.toEntity(typedTape: typed[row.id] ?? ''),
+    ];
+  }
 
   void _keepTheUserThroughAnAuthError(Object error, StackTrace stackTrace) =>
       _logger.warning(

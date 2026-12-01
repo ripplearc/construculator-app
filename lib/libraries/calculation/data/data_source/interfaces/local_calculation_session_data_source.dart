@@ -22,6 +22,12 @@ abstract class LocalCalculationSessionDataSource {
   /// none.
   Future<CalculationTapeDto?> fetchTapeBySessionId(String sessionId);
 
+  /// The tapes of the sessions called [sessionIds], read in one query; a
+  /// session with no tape has none in the list, and no ids read nothing.
+  Future<List<CalculationTapeDto>> fetchTapesBySessionIds(
+    List<String> sessionIds,
+  );
+
   /// Writes [session] and its [tape] in one transaction, then keeps
   /// [session] and prunes the oldest of the user's other sessions, so the
   /// number kept is left in all. Nothing is written when a step fails, and

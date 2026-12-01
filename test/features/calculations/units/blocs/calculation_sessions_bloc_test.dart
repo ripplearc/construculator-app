@@ -1,0 +1,477 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:construculator/features/calculations/presentation/bloc/calculation_sessions_bloc/calculation_sessions_bloc.dart';
+import 'package:construculator/libraries/calculation/domain/entities/calculation_session.dart';
+import 'package:construculator/libraries/calculation/domain/repositories/calculation_session_repository.dart';
+import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
+import 'package:construculator/libraries/time/interfaces/clock.dart';
+import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
+import 'package:flutter_modular/flutter_modular.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../../libraries/calculation/helpers/fake_calculation_sessions_database.dart';
+import '../../../../utils/fake_app_bootstrap_factory.dart';
+import '../../helpers/calculation_sessions_test_module.dart';
+
+void main() {
+  final today = DateTime(2026, 11, 25, 12);
+  final yesterday = DateTime(2026, 11, 24, 12);
+  final threeDaysAgo = DateTime(2026, 11, 22, 12);
+  final database = FakeCalculationSessionsDatabase();
+  final supabase = FakeSupabaseWrapper(clock: FakeClockImpl(today));
+  final clock = FakeClockImpl(today);
+  late CalculationSessionRepository repository;
+
+  Future<CalculationSession> banked(
+    String keys, {
+    required DateTime at,
+    String? title,
+  }) async {
+    clock.set(at);
+    final result = await repository.bankSession(typedTape(keys), title: title);
+    return result.fold(
+      (failure) => throw StateError('$failure'),
+      (session) => session,
+    );
+  }
+
+  Future<CalculationSessionsLoaded> listed(CalculationSessionsBloc bloc) => bloc
+      .stream
+      .firstWhere((state) => state is CalculationSessionsLoaded)
+      .then((state) => state as CalculationSessionsLoaded);
+
+  List<List<String?>> namesByDay(CalculationSessionsState state) =>
+      switch (state.days) {
+        final days? => [
+          for (final day in days) [for (final row in day.rows) row.name],
+        ],
+        null => const [],
+      };
+
+  Object? onlyStoredSessionId() => switch (database.tables) {
+    {'calculator_sessions': [final row]} => row['id'],
+    _ => null,
+  };
+
+  setUp(() {
+    database.tables.clear();
+    database.readError = null;
+    supabase.setInternalUserId('user-1');
+    clock.set(today);
+    Modular.init(
+      CalculationSessionsTestModule(
+        FakeAppBootstrapFactory.create(
+          supabaseWrapper: supabase,
+          powerSyncDatabase: database,
+        ),
+      ),
+    );
+    Modular.replaceInstance<Clock>(clock);
+    repository = Modular.get<CalculationSessionRepository>();
+  });
+
+  tearDown(() {
+    Modular.destroy();
+  });
+
+  tearDownAll(() async {
+    await database.closeChanges();
+    supabase.dispose();
+  });
+
+  group('CalculationSessionsBloc – the list by day', () {
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'starts loading with nothing known and lists no section while the '
+      'phone holds no session',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      act: (bloc) => bloc.add(const CalculationSessionsWatchStarted()),
+      expect: () => const [
+        CalculationSessionsLoading(),
+        CalculationSessionsLoaded([]),
+      ],
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'groups the sessions by local calendar day, newest first in every '
+      'section and across them, headed Today for today and by date for '
+      'every earlier day, yesterday included',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () async {
+        await banked('3 × 4 =', at: threeDaysAgo);
+        await banked('2 + 2 =', at: yesterday);
+        await banked('1 2 ft', at: today.subtract(const Duration(hours: 2)));
+        await banked('5 × 5 =', at: today);
+      },
+      act: (bloc) => bloc.add(const CalculationSessionsWatchStarted()),
+      verify: (bloc) {
+        final days = (bloc.state as CalculationSessionsLoaded).days;
+        expect(days.map((day) => day.label), [
+          CalculationDayLabel.today,
+          CalculationDayLabel.date,
+          CalculationDayLabel.date,
+        ]);
+        expect(days.map((day) => day.day), [
+          DateTime(2026, 11, 25),
+          DateTime(2026, 11, 24),
+          DateTime(2026, 11, 22),
+        ]);
+        expect(namesByDay(bloc.state), [
+          ['25', '12ft'],
+          ['4'],
+          ['12'],
+        ]);
+      },
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a session banked half an hour before local midnight is in the day '
+      'before, and one banked just after it is Today',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () async {
+        await banked('3 × 4 =', at: DateTime(2026, 11, 24, 23, 30));
+        await banked('2 + 2 =', at: DateTime(2026, 11, 25, 0, 10));
+        clock.set(DateTime(2026, 11, 25, 0, 30));
+      },
+      act: (bloc) => bloc.add(const CalculationSessionsWatchStarted()),
+      verify: (bloc) {
+        final days = (bloc.state as CalculationSessionsLoaded).days;
+        expect(days.map((day) => (day.day, day.label)), [
+          (DateTime(2026, 11, 25), CalculationDayLabel.today),
+          (DateTime(2026, 11, 24), CalculationDayLabel.date),
+        ]);
+        expect(namesByDay(bloc.state), [
+          ['4'],
+          ['12'],
+        ]);
+      },
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a session dated after today, as when the phone\'s clock was set '
+      'back, is headed by its date and never as a second Today',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () async {
+        await banked('3 × 4 =', at: today);
+        await banked('2 + 2 =', at: DateTime(2026, 11, 27, 9));
+        clock.set(today);
+      },
+      act: (bloc) => bloc.add(const CalculationSessionsWatchStarted()),
+      verify: (bloc) {
+        final days = (bloc.state as CalculationSessionsLoaded).days;
+        expect(days.map((day) => (day.day, day.label)), [
+          (DateTime(2026, 11, 27), CalculationDayLabel.date),
+          (DateTime(2026, 11, 25), CalculationDayLabel.today),
+        ]);
+      },
+    );
+  });
+
+  group('CalculationSessionsBloc – what a row reads', () {
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a finished session reads its result, or its title when it has one; '
+      'an unfinished one reads the tape as typed, or its title, and is '
+      'marked Not finished',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () async {
+        await banked('3 × 4 =', at: threeDaysAgo);
+        await banked('5 × 5 =', at: yesterday, title: 'Deck');
+        await banked('1 2 × 5 +', at: today.subtract(const Duration(hours: 1)));
+        await banked('7 +', at: today, title: 'Fence');
+      },
+      act: (bloc) => bloc.add(const CalculationSessionsWatchStarted()),
+      verify: (bloc) {
+        final days = (bloc.state as CalculationSessionsLoaded).days;
+        expect(
+          [for (final day in days) ...day.rows],
+          [
+            isA<CalculationSessionRow>()
+                .having((row) => row.name, 'name', 'Fence')
+                .having((row) => row.isNotFinished, 'isNotFinished', isTrue),
+            isA<CalculationSessionRow>()
+                .having((row) => row.name, 'name', '12 × 5 +')
+                .having((row) => row.isNotFinished, 'isNotFinished', isTrue),
+            isA<CalculationSessionRow>()
+                .having((row) => row.name, 'name', 'Deck')
+                .having((row) => row.isNotFinished, 'isNotFinished', isFalse),
+            isA<CalculationSessionRow>()
+                .having((row) => row.name, 'name', '12')
+                .having((row) => row.isNotFinished, 'isNotFinished', isFalse),
+          ],
+        );
+      },
+    );
+  });
+
+  group('CalculationSessionsBloc – a row with nothing to read', () {
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'an unfinished session with no title whose tape cannot be read has no '
+      'name, so its row reads Not finished alone (term 2.19)',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () async {
+        await banked('7 +', at: today);
+        database.tables.remove('calculator_tapes');
+      },
+      act: (bloc) => bloc.add(const CalculationSessionsWatchStarted()),
+      verify: (bloc) {
+        final row = (bloc.state as CalculationSessionsLoaded).days.single.rows;
+        expect(row.single.name, isNull);
+        expect(row.single.isNotFinished, isTrue);
+      },
+    );
+  });
+
+  group('CalculationSessionsBloc – the watch', () {
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a tape banked in the calculator after the watch started joins the '
+      'list without a restart (acceptance criterion 1)',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      act: (bloc) async {
+        bloc.add(const CalculationSessionsWatchStarted());
+        await listed(bloc);
+        await banked('3 × 4 =', at: today);
+      },
+      skip: 2,
+      expect: () => [
+        isA<CalculationSessionsLoaded>().having(namesByDay, 'names by day', [
+          ['12'],
+        ]),
+      ],
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a restart keeps the last list on screen while it loads',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () => banked('3 × 4 =', at: today),
+      act: (bloc) async {
+        bloc.add(const CalculationSessionsWatchStarted());
+        await listed(bloc);
+        bloc.add(const CalculationSessionsWatchStarted());
+      },
+      skip: 1,
+      expect: () => [
+        isA<CalculationSessionsLoaded>(),
+        isA<CalculationSessionsLoading>().having(namesByDay, 'names by day', [
+          ['12'],
+        ]),
+        isA<CalculationSessionsLoaded>(),
+      ],
+    );
+
+    test('a restart drops the watch it replaces, so once the bloc is '
+        'closed no watch is left on the store', () async {
+      await banked('3 × 4 =', at: today);
+      final bloc = Modular.get<CalculationSessionsBloc>()
+        ..add(const CalculationSessionsWatchStarted());
+      await listed(bloc);
+      bloc.add(const CalculationSessionsWatchStarted());
+      await listed(bloc);
+      expect(database.isWatched, isTrue);
+
+      await bloc.close();
+
+      expect(database.isWatched, isFalse);
+    });
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a sign-out while the list is shown empties it',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () => banked('3 × 4 =', at: today),
+      act: (bloc) async {
+        bloc.add(const CalculationSessionsWatchStarted());
+        await listed(bloc);
+        supabase
+          ..setInternalUserId(null)
+          ..setCurrentUser(null);
+      },
+      skip: 2,
+      expect: () => const [CalculationSessionsLoaded([])],
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'with nobody signed in the list is empty',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () async {
+        await banked('3 × 4 =', at: today);
+        supabase.setInternalUserId(null);
+      },
+      act: (bloc) => bloc.add(const CalculationSessionsWatchStarted()),
+      expect: () => const [
+        CalculationSessionsLoading(),
+        CalculationSessionsLoaded([]),
+      ],
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a watch that fails before any list says so with nothing known',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () => database.readError = StateError('disk gone'),
+      act: (bloc) => bloc.add(const CalculationSessionsWatchStarted()),
+      expect: () => const [
+        CalculationSessionsLoading(),
+        CalculationSessionsError(),
+      ],
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a watch that fails after a list keeps the last list on screen',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () async {
+        await banked('3 × 4 =', at: today);
+        await banked('2 + 2 =', at: today);
+      },
+      act: (bloc) async {
+        bloc.add(const CalculationSessionsWatchStarted());
+        await listed(bloc);
+        database.readError = StateError('disk gone');
+        database.notifyChanged('calculator_sessions');
+        await bloc.stream.firstWhere(
+          (state) => state is CalculationSessionsError,
+        );
+      },
+      skip: 2,
+      expect: () => [
+        isA<CalculationSessionsError>().having(namesByDay, 'names by day', [
+          ['4', '12'],
+        ]),
+      ],
+    );
+  });
+
+  group('CalculationSessionsBloc – opening a session', () {
+    Future<String> openFirstRow(CalculationSessionsBloc bloc) async {
+      bloc.add(const CalculationSessionsWatchStarted());
+      final id = (await listed(bloc)).days.single.rows.single.sessionId;
+      bloc.add(CalculationSessionOpened(id));
+      return id;
+    }
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'opening a listed session answers Opening with its id and is back on '
+      'the list at once',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () => banked('3 × 4 =', at: today),
+      act: openFirstRow,
+      skip: 2,
+      expect: () => [
+        isA<CalculationSessionsOpening>()
+            .having(
+              (state) => state.sessionId,
+              'sessionId',
+              onlyStoredSessionId(),
+            )
+            .having(namesByDay, 'names by day', [
+              ['12'],
+            ]),
+        isA<CalculationSessionsLoaded>().having(namesByDay, 'names by day', [
+          ['12'],
+        ]),
+      ],
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a second tap while the opened session is still open opens nothing; '
+      'once it is left a tap opens again',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () => banked('3 × 4 =', at: today),
+      act: (bloc) async {
+        final id = await openFirstRow(bloc);
+        bloc
+          ..add(CalculationSessionOpened(id))
+          ..add(const CalculationSessionOpenEnded())
+          ..add(CalculationSessionOpened(id));
+      },
+      skip: 2,
+      expect: () => [
+        isA<CalculationSessionsOpening>(),
+        isA<CalculationSessionsLoaded>(),
+        isA<CalculationSessionsOpening>(),
+        isA<CalculationSessionsLoaded>(),
+      ],
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a restart frees the taps held by a session opened before it',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () => banked('3 × 4 =', at: today),
+      act: (bloc) async {
+        final id = await openFirstRow(bloc);
+        await listed(bloc);
+        bloc.add(const CalculationSessionsWatchStarted());
+        await listed(bloc);
+        bloc.add(CalculationSessionOpened(id));
+      },
+      skip: 4,
+      expect: () => [
+        isA<CalculationSessionsLoading>(),
+        isA<CalculationSessionsLoaded>(),
+        isA<CalculationSessionsOpening>(),
+        isA<CalculationSessionsLoaded>(),
+      ],
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a tap after the watch failed opens the session and keeps the error',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () => banked('3 × 4 =', at: today),
+      act: (bloc) async {
+        bloc.add(const CalculationSessionsWatchStarted());
+        final id = (await listed(bloc)).days.single.rows.single.sessionId;
+        database.readError = StateError('disk gone');
+        database.notifyChanged('calculator_sessions');
+        await bloc.stream.firstWhere(
+          (state) => state is CalculationSessionsError,
+        );
+        bloc.add(CalculationSessionOpened(id));
+      },
+      skip: 3,
+      expect: () => [
+        isA<CalculationSessionsOpening>(),
+        isA<CalculationSessionsError>().having(namesByDay, 'names by day', [
+          ['12'],
+        ]),
+      ],
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a tap during a restart opens the session and stays loading over the '
+      'last list',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () => banked('3 × 4 =', at: today),
+      act: (bloc) async {
+        bloc.add(const CalculationSessionsWatchStarted());
+        final id = (await listed(bloc)).days.single.rows.single.sessionId;
+        bloc
+          ..add(const CalculationSessionsWatchStarted())
+          ..add(CalculationSessionOpened(id));
+      },
+      skip: 2,
+      expect: () => [
+        isA<CalculationSessionsLoading>(),
+        isA<CalculationSessionsOpening>(),
+        isA<CalculationSessionsLoading>().having(namesByDay, 'names by day', [
+          ['12'],
+        ]),
+        isA<CalculationSessionsLoaded>(),
+      ],
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'opening an id the list does not hold does nothing',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () => banked('3 × 4 =', at: today),
+      act: (bloc) async {
+        bloc.add(const CalculationSessionsWatchStarted());
+        await listed(bloc);
+        bloc.add(const CalculationSessionOpened('session-gone'));
+      },
+      skip: 2,
+      expect: () => const <CalculationSessionsState>[],
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'opening before any list arrived does nothing',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      act: (bloc) => bloc.add(const CalculationSessionOpened('session-1')),
+      expect: () => const <CalculationSessionsState>[],
+    );
+  });
+}

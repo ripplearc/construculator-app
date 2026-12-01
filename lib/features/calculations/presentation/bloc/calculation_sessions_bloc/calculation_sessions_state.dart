@@ -1,0 +1,122 @@
+part of 'calculation_sessions_bloc.dart';
+
+/// How a day section is headed (Section 1.6: a card is "dated Today or by
+/// day").
+enum CalculationDayLabel {
+  /// The section of the current local calendar day.
+  today,
+
+  /// A section headed by its [CalculationSessionDay.day].
+  date,
+}
+
+/// One row of the list: a session as the tab reads it.
+final class CalculationSessionRow extends Equatable {
+  /// The id of the session the row pushes the calculator route with.
+  final String sessionId;
+
+  /// What the row reads: the session's title when it has one, otherwise
+  /// the result it was banked with ("60ft²"), or the tape as typed ("12 × 5
+  /// +") when it was banked without a result; `null` for a session banked
+  /// without a result whose tape cannot be read, so that the row reads "Not
+  /// finished" alone (term 2.19).
+  final String? name;
+
+  /// Whether the session was banked without a result, so the row is
+  /// labelled "Not finished" (term 2.19).
+  final bool isNotFinished;
+
+  /// A row reading [name] for the session called [sessionId].
+  const CalculationSessionRow({
+    required this.sessionId,
+    required this.name,
+    required this.isNotFinished,
+  });
+
+  @override
+  List<Object?> get props => [sessionId, name, isNotFinished];
+}
+
+/// One section of the list: the sessions last banked on [day], newest
+/// first.
+final class CalculationSessionDay extends Equatable {
+  /// The local calendar day, at midnight.
+  final DateTime day;
+
+  /// How the section is headed.
+  final CalculationDayLabel label;
+
+  /// The rows of the day's sessions, newest first; never empty.
+  final List<CalculationSessionRow> rows;
+
+  /// A section of [rows] banked on [day], headed by [label].
+  const CalculationSessionDay({
+    required this.day,
+    required this.label,
+    required this.rows,
+  });
+
+  @override
+  List<Object?> get props => [day, label, rows];
+}
+
+/// What the Calculations tab shows.
+sealed class CalculationSessionsState extends Equatable {
+  /// Lets the states below be constant.
+  const CalculationSessionsState();
+
+  /// The sections last shown, or `null` before the first list arrived.
+  List<CalculationSessionDay>? get days;
+
+  @override
+  List<Object?> get props => [days];
+}
+
+/// The watch is starting; [lastKnownDays] stays on screen meanwhile.
+final class CalculationSessionsLoading extends CalculationSessionsState {
+  /// The sections shown before the restart, or `null` on the first start.
+  final List<CalculationSessionDay>? lastKnownDays;
+
+  /// Loading over [lastKnownDays].
+  const CalculationSessionsLoading({this.lastKnownDays});
+
+  @override
+  List<CalculationSessionDay>? get days => lastKnownDays;
+}
+
+/// The phone's sessions, in sections by day; empty when there are none.
+final class CalculationSessionsLoaded extends CalculationSessionsState {
+  @override
+  final List<CalculationSessionDay> days;
+
+  /// The list as [days].
+  const CalculationSessionsLoaded(this.days);
+}
+
+/// A row was tapped: the page pushes the calculator route with
+/// [sessionId]. The bloc goes straight back to the state it was in.
+final class CalculationSessionsOpening extends CalculationSessionsState {
+  @override
+  final List<CalculationSessionDay> days;
+
+  /// The id of the session to open.
+  final String sessionId;
+
+  /// Opening [sessionId] while [days] stay on screen.
+  const CalculationSessionsOpening(this.days, {required this.sessionId});
+
+  @override
+  List<Object?> get props => [days, sessionId];
+}
+
+/// The watch failed; [lastKnownDays] stays on screen when there was one.
+final class CalculationSessionsError extends CalculationSessionsState {
+  /// The sections shown before the failure, or `null`.
+  final List<CalculationSessionDay>? lastKnownDays;
+
+  /// An error over [lastKnownDays].
+  const CalculationSessionsError({this.lastKnownDays});
+
+  @override
+  List<CalculationSessionDay>? get days => lastKnownDays;
+}

@@ -80,14 +80,16 @@ class PowerSyncLocalCalculationSessionDataSource
       'WHERE ${DatabaseConstants.creatorUserIdColumn} = ? '
       'AND ${DatabaseConstants.idColumn} != ? $_newestFirst';
 
-  static const _tapeSql =
+  static const _tapesSql =
       'SELECT ${DatabaseConstants.idColumn}, '
       '${DatabaseConstants.sessionIdColumn}, '
       '${DatabaseConstants.computationColumn}, '
       '${DatabaseConstants.schemaVersionColumn}, '
       '${DatabaseConstants.createdAtColumn} '
       'FROM ${DatabaseConstants.calculatorTapesTable} '
-      'WHERE ${DatabaseConstants.sessionIdColumn} = ?';
+      'WHERE ${DatabaseConstants.sessionIdColumn}';
+
+  static const _tapeSql = '$_tapesSql = ?';
 
   static const _insertSessionSql =
       'INSERT INTO ${DatabaseConstants.calculatorSessionsTable} '
@@ -141,6 +143,19 @@ class PowerSyncLocalCalculationSessionDataSource
   Future<CalculationTapeDto?> fetchTapeBySessionId(String sessionId) async {
     final rows = await _database.getAll(_tapeSql, [sessionId]);
     return rows.map(CalculationTapeDto.fromRow).firstOrNull;
+  }
+
+  @override
+  Future<List<CalculationTapeDto>> fetchTapesBySessionIds(
+    List<String> sessionIds,
+  ) async {
+    if (sessionIds.isEmpty) return const [];
+    final placeholders = List.filled(sessionIds.length, '?').join(', ');
+    final rows = await _database.getAll(
+      '$_tapesSql IN ($placeholders)',
+      sessionIds,
+    );
+    return rows.map(CalculationTapeDto.fromRow).toList();
   }
 
   @override
