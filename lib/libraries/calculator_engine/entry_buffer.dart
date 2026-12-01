@@ -301,8 +301,8 @@ class EntryBuffer extends Equatable {
   /// way the trade writes it, 5ft 7-1/2in (Section 6), a zero whole part
   /// included, as the strip writes it: 0ft 0-7/16in accepted from the strip
   /// reads 0ft 0-7/16in on the tape (walkthrough 21.2, step 18). A ton
-  /// accepted from the strip keeps the space the chip wrote (2.5 ton), where
-  /// a typed ton reads 78ton ([Token.unitAfterSpace]).
+  /// accepted from the strip reads as the chip wrote it (2.5 tons, 1 ton,
+  /// Under 0.01 tons), where a typed ton reads 78ton ([Token.reading]).
   String get text {
     final text = StringBuffer();
     for (final (index, token) in tokens.indexed) {
@@ -318,6 +318,7 @@ class EntryBuffer extends Equatable {
 
   String _spelled(Token token) {
     if (token.isDegreesMinutesSeconds) return _degreesMinutesSeconds(token);
+    if (token.reading case final reading?) return reading;
     return '${token.digits}'
         '${token.denominator == null ? '' : '/${token.denominator}'}'
         '${token.unitAfterSpace ? ' ' : ''}'

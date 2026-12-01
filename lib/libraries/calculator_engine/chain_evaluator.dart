@@ -433,7 +433,12 @@ class ChainEvaluator extends Equatable {
       );
     }
     if (running.failure != null) return running;
-    return switch (arithmetic.combine(total, operator, value)) {
+    return switch (arithmetic.combine(
+      total,
+      operator,
+      value,
+      bothTyped: running.typed != null && source is ValueChip,
+    )) {
       ArithmeticValue(value: final next) => (
         total: next,
         steps: running.steps + 1 + stepsInside,

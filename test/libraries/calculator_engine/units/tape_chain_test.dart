@@ -20,6 +20,7 @@ void main() {
         'lbs' => current.pressUnit(Unit.pound),
         'cm' => current.pressUnit(Unit.centimetre),
         'm' => current.pressUnit(Unit.metre),
+        'mm' => current.pressUnit(Unit.millimetre),
         'bf' => current.pressUnit(Unit.boardFoot),
         '×' => current.pressOperator(Operator.multiply),
         '÷' => current.pressOperator(Operator.divide),
@@ -515,6 +516,104 @@ void main() {
           lastResult(press(const Tape(), '1 9 9 9 9 9 9 9 yd × 1 =')),
           'Calc 19,999,999yd',
         );
+      });
+    });
+
+    group('decision tree rows 589 and 336: inch areas on the tape', () {
+      test('50in² × 9in = and 9in × 50in² = both land Calc 450in³', () {
+        for (final keys in ['5 0 in in × 9 in =', '9 in × 5 0 in in =']) {
+          final tape = press(const Tape(), keys);
+          expect(lastResult(tape), 'Calc 450in³', reason: keys);
+        }
+      });
+
+      test('feet do not change: 50ft² × 9ft = lands Calc 450ft³', () {
+        expect(
+          lastResult(press(const Tape(), '5 0 ft ft × 9 ft =')),
+          'Calc 450ft³',
+        );
+      });
+
+      test('2in² × 3 = lands Calc 0.04ft² (row 336)', () {
+        final tape = press(const Tape(), '2 in in × 3');
+        expect(calc(tape), '0.04ft²');
+        expect(lastResult(press(tape, '=')), 'Calc 0.04ft²');
+      });
+
+      test('an in² area worked out before × answers in ft³: 50in² + 10in² '
+          '= × 9in = and 50in² + 10in² × 9in = land Calc 0.31ft³, and so '
+          'does a closed bracket, which is a calculation (doc line 1034)', () {
+        for (final keys in [
+          '5 0 in in + 1 0 in in = × 9 in =',
+          '5 0 in in + 1 0 in in × 9 in =',
+        ]) {
+          expect(lastResult(press(const Tape(), keys)), 'Calc 0.31ft³');
+        }
+        final bracketFirst = press(
+          changed(const Tape().pressBracket()),
+          '5 0 in in',
+        );
+        final closed = changed(bracketFirst.pressBracket());
+        expect(lastResult(press(closed, '× 9 in =')), 'Calc 0.26ft³');
+        final bracketLast = press(
+          changed(press(const Tape(), '9 in ×').pressBracket()),
+          '5 0 in in',
+        );
+        final closedLast = changed(bracketLast.pressBracket());
+        expect(lastResult(press(closedLast, '=')), 'Calc 0.26ft³');
+      });
+
+      test('a chip reopened into a typed in² area or a typed inch length '
+          'lands in³ again: 60in² × 9in, 50in² from 50ft², 9in from 9ft', () {
+        Tape edited(String keys, int chip, String edit) {
+          final reopened = changed(press(const Tape(), keys).tapChip(chip));
+          return changed(press(reopened, edit).tapChip(chip));
+        }
+
+        expect(
+          lastResult(edited('5 0 in in × 9 in =', 0, '⌫ ⌫ ⌫ ⌫ 6 0 in in')),
+          'Calc 540in³',
+        );
+        expect(
+          lastResult(edited('5 0 ft ft × 9 in =', 0, '⌫ ⌫ in in')),
+          'Calc 450in³',
+        );
+        expect(
+          lastResult(edited('5 0 in in × 9 ft =', 1, '⌫ in')),
+          'Calc 450in³',
+        );
+      });
+
+      test('0.5in² × 1 = reads Calc 0ft² until CA-1236 brings the words '
+          '"Under 0.01ft²" (row 336 writes a scaled in² area in ft²)', () {
+        final tape = press(const Tape(), '0 . 5 in in × 1');
+        expect(calc(tape), '0ft²');
+        expect(lastResult(press(tape, '=')), 'Calc 0ft²');
+      });
+    });
+
+    group('millimetres on the tape: Auto decimals, and the comma only on '
+        'a result (rows 330 and 344; answers P1 and Q53)', () {
+      test('1m + 1mm = and 1mm + 1m = both land Calc 1,001mm (row 344)', () {
+        for (final keys in ['1 m + 1 mm =', '1 mm + 1 m =']) {
+          expect(
+            lastResult(press(const Tape(), keys)),
+            'Calc 1,001mm',
+            reason: keys,
+          );
+        }
+      });
+
+      test('5mm ÷ 3 = lands Calc 1.667mm, and 2.5mm × 3 = Calc 7.5mm', () {
+        expect(lastResult(press(const Tape(), '5 mm ÷ 3 =')), 'Calc 1.667mm');
+        expect(lastResult(press(const Tape(), '2 . 5 mm × 3 =')), 'Calc 7.5mm');
+      });
+
+      test('a typed 1001mm keeps no comma on the tape, while its result '
+          'has one', () {
+        final tape = press(const Tape(), '1 0 0 1 mm + 0 mm =');
+        expect((tape.chips.first as ValueChip).entry.text, '1001mm');
+        expect(lastResult(tape), 'Calc 1,001mm');
       });
     });
 

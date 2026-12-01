@@ -19,6 +19,7 @@ void main() {
         'yd' => current.pressUnit(Unit.yard),
         'cm' => current.pressUnit(Unit.centimetre),
         'm' => current.pressUnit(Unit.metre),
+        'mm' => current.pressUnit(Unit.millimetre),
         'lbs' => current.pressUnit(Unit.pound),
         'ton' => current.pressUnit(Unit.ton),
         'bf' => current.pressUnit(Unit.boardFoot),
@@ -556,8 +557,19 @@ void main() {
           '0ft 0-7/16in → 0ft 0-7/16in',
         );
         expect(accepted('1 0 bf', Unit.foot), '0.83ft³ → 0.83ft³');
-        expect(accepted('5 lbs', Unit.ton), '0 ton → 0 ton');
-        expect(accepted('5 0 0 0 lbs', Unit.ton), '2.5 ton → 2.5 ton');
+        expect(
+          accepted('2 6 4 in', Unit.millimetre),
+          '6,705.6mm → 6705.6mm',
+          reason:
+              'row 330: the decimal millimetre stays; the comma is a '
+              'result\'s, never a tape entry\'s (answer Q53)',
+        );
+        expect(
+          accepted('5 lbs', Unit.ton),
+          'Under 0.01 tons → Under 0.01 tons',
+          reason: 'a weight too small to show never reads "0 tons" (row 590)',
+        );
+        expect(accepted('5 0 0 0 lbs', Unit.ton), '2.5 tons → 2.5 tons');
         expect(
           changed(
             press(const Tape(), '1 m').pressUnit(Unit.inch),
@@ -1171,10 +1183,10 @@ void main() {
 
       test('S59: a new ton definition re-renders a result, not its value', () {
         const tape = Tape(chips: [weight]);
-        expect(tape.formatter.format(weight.value), '22.28 ton');
+        expect(tape.formatter.format(weight.value), '22.28 tons');
         final reread = tape.withPreferences(longTon);
         expect(reread.chips, tape.chips);
-        expect(reread.formatter.format(weight.value), '19.89 ton');
+        expect(reread.formatter.format(weight.value), '19.89 tons');
       });
 
       test('S60: Diagonal 5.22m reads 5.2m once the metre display is 0.0', () {
@@ -1221,7 +1233,7 @@ void main() {
         expect(reread.poundsPerTon, 2240);
         expect(reread.active!.entry.text, '78ton');
         expect(reread.active!.value(reread.parser), shortTons78);
-        expect(reread.formatter.format(shortTons78), '69.64 ton');
+        expect(reread.formatter.format(shortTons78), '69.64 tons');
       });
 
       test('a chain typed before the change keeps its sum, and = again', () {
@@ -1229,12 +1241,12 @@ void main() {
         expect(texts(tape), ['78ton', '1ton', 'Calc']);
         final sum = (tape.chips.last as ResultChip).value as Weight;
         expect(sum.hundredthsOfPound, 79 * 2000 * 100);
-        expect(tape.formatter.format(sum), '79 ton');
+        expect(tape.formatter.format(sum), '79 tons');
 
         final reread = tape.withPreferences(longTon);
         expect(texts(reread), texts(tape));
         expect((reread.chips.last as ResultChip).value, sum);
-        expect(reread.formatter.format(sum), '70.54 ton');
+        expect(reread.formatter.format(sum), '70.54 tons');
 
         final again = press(reread, '⌫ =');
         expect(texts(again), texts(tape));
