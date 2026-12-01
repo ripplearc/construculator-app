@@ -41,6 +41,8 @@ void main() {
     test(
       'clears the identity and identifies nobody when no one is signed in',
       () async {
+        sentry.userId = 'user-a';
+
         await switcher.switchToSignedInUser();
 
         expect(sentry.userId, isNull);
