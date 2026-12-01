@@ -27,9 +27,9 @@ void main() {
   ];
 
   const appendixBWeights = [
-    '22.28 ton (concrete, 4,050lbs/yd³)',
-    '16.5 ton (gravel, 3,000lbs/yd³)',
-    '14.85 ton (sand, 2,700lbs/yd³)',
+    '22.28 tons (concrete, 4,050lbs/yd³)',
+    '16.5 tons (gravel, 3,000lbs/yd³)',
+    '14.85 tons (sand, 2,700lbs/yd³)',
   ];
 
   setUp(() {
@@ -85,14 +85,14 @@ void main() {
           appendixBWeights,
           [
             appendixBWeights[0],
-            '17.6 ton (gravel, 3,200lbs/yd³)',
+            '17.6 tons (gravel, 3,200lbs/yd³)',
             appendixBWeights[2],
           ],
           [
             appendixBWeights[0],
-            '17.6 ton (gravel, 3,200lbs/yd³)',
+            '17.6 tons (gravel, 3,200lbs/yd³)',
             appendixBWeights[2],
-            '11 ton (topsoil, 2,000lbs/yd³)',
+            '11 tons (topsoil, 2,000lbs/yd³)',
           ],
         ]),
       );

@@ -229,9 +229,9 @@
         <regex pattern="Unit\.metre =&gt; _decimalStep\(unit, preferences\.metreDisplay\.decimals\)," dotAll="true" id="formatter.written.metre_step">
             <mutation text="Unit.metre =&gt; _decimalStep(unit, resultDecimals),"/>
         </regex>
-        <regex pattern="Unit\.millimetre =&gt; unit\.inchesPer,\s*_ =&gt; _decimalStep\(unit, resultDecimals\)," dotAll="true" id="formatter.written.other_steps">
-            <mutation text="Unit.millimetre =&gt; _decimalStep(unit, resultDecimals), _ =&gt; _decimalStep(unit, resultDecimals),"/>
-            <mutation text="Unit.millimetre =&gt; unit.inchesPer, _ =&gt; _decimalStep(unit, 0),"/>
+        <regex pattern="Unit\.millimetre =&gt; _decimalStep\(unit, millimetreDecimals\),\s*_ =&gt; _decimalStep\(unit, resultDecimals\)," dotAll="true" id="formatter.written.other_steps">
+            <mutation text="Unit.millimetre =&gt; unit.inchesPer, _ =&gt; _decimalStep(unit, resultDecimals),"/>
+            <mutation text="Unit.millimetre =&gt; _decimalStep(unit, millimetreDecimals), _ =&gt; _decimalStep(unit, 0),"/>
         </regex>
         <regex pattern="unit\.inchesPer / Rational\(math\.pow\(10, decimals\)\.toInt\(\)\);" dotAll="true" id="formatter.written.decimal_step">
             <mutation text="unit.inchesPer / Rational(math.pow(10, decimals + 1).toInt());"/>
@@ -281,7 +281,7 @@
 
         <!-- RULE R4: a ton token is written without the space the chip
              shows, or every weight gets one -->
-        <regex pattern="unitAfterSpace: unit == Unit\.ton," dotAll="true" id="formatter.tokens.ton_space">
+        <regex pattern="unitAfterSpace: unit == Unit\.ton \|\| unit == Unit\.metricTon," dotAll="true" id="formatter.tokens.ton_space">
             <mutation text="unitAfterSpace: false,"/>
             <mutation text="unitAfterSpace: true,"/>
         </regex>
@@ -293,6 +293,54 @@
         <!-- RULE (S2a 1/2, CA-1090): a piece reads height first -->
         <regex pattern="'\$\{formatStoredLength\(size\.width\)\} x \$\{formatStoredLength\(size\.height\)\}'" dotAll="true" id="quantity_formatter.piece_size.height_first">
             <mutation text="'${formatStoredLength(size.height)} x ${formatStoredLength(size.width)}'"/>
+        </regex>
+
+        <!-- CA-1568: the ton words (decision tree rows 353 and 590) -->
+        <!-- RULE W1: "tons" for every number, or "ton" for every number,
+             or "ton" for -1 too, instead of "ton" for exactly 1 -->
+        <regex pattern="\$\{tonWord\(value\.unit, isOne: number == '1'\)\}" dotAll="true" id="quantity_formatter.tons.one_is_plural">
+            <mutation text="${tonWord(value.unit, isOne: false)}"/>
+            <mutation text="${tonWord(value.unit, isOne: true)}"/>
+            <mutation text="${tonWord(value.unit, isOne: number == '1' || number == '-1')}"/>
+        </regex>
+
+        <!-- RULE W2: a weight that rounds to 0.00 tons reads "0 tons", or a
+             weight of nothing reads "Under 0.01 tons" -->
+        <regex pattern="final tooSmall = number == '0' &amp;&amp; value\.hundredthsOfPound &gt; 0;" dotAll="true" id="quantity_formatter.tons.zero_reads_zero">
+            <mutation text="final tooSmall = false;"/>
+            <mutation text="final tooSmall = number == '0';"/>
+            <mutation text="final tooSmall = number == '0' &amp;&amp; value.hundredthsOfPound &gt;= 0;"/>
+        </regex>
+
+        <!-- RULE W3: a weight just below zero reads "0 tons" or "Under 0.01
+             tons" instead of "Below zero", or a zero reads "Below zero" -->
+        <regex pattern="if \(number == '0' &amp;&amp; value\.hundredthsOfPound &lt; 0\) return belowZero;" dotAll="true" id="quantity_formatter.tons.below_zero">
+            <mutation text=""/>
+            <mutation text="if (number == '0' &amp;&amp; value.hundredthsOfPound &lt;= 0) return belowZero;"/>
+        </regex>
+
+        <!-- RULE W4: metric tons lose their "m" -->
+        <regex pattern="'\$\{unit == Unit\.metricTon \? 'm ' : ''\}\$\{isOne \? 'ton' : 'tons'\}';" dotAll="true" id="quantity_formatter.tons.metric_word">
+            <mutation text="'${isOne ? 'ton' : 'tons'}';"/>
+        </regex>
+
+        <!-- RULE W5: a conversion chip in tons carries no reading, so the
+             tape reads "2.5ton" after accepting "2.5 tons" and "0ton" after
+             "Under 0.01 tons" -->
+        <regex pattern="reading: unit == Unit\.ton \|\| unit == Unit\.metricTon\s*\? _tons\(value, false\)\s*: null," dotAll="true" id="quantity_formatter.tokens.tons_without_reading">
+            <mutation text="reading: null,"/>
+            <mutation text="reading: _tons(value, false),"/>
+        </regex>
+
+        <!-- CA-1568: millimetres keep Auto decimals (answer P1; row 330) -->
+        <!-- RULE MM1: a millimetre result is whole again (6,706mm), or keeps
+             two decimals only -->
+        <regex pattern="static const int millimetreDecimals = 3;" dotAll="true" id="quantity_formatter.millimetres.decimals">
+            <mutation text="static const int millimetreDecimals = 0;"/>
+            <mutation text="static const int millimetreDecimals = 2;"/>
+        </regex>
+        <regex pattern="Unit\.millimetre =&gt; millimetreDecimals,\s*_ =&gt; resultDecimals," dotAll="true" id="quantity_formatter.millimetres.written_whole">
+            <mutation text="Unit.millimetre =&gt; 0, _ =&gt; resultDecimals,"/>
         </regex>
     </rules>
 

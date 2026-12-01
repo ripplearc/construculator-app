@@ -75,6 +75,23 @@
         <regex pattern="typedAs: optionalText\(json, _typedAsKey, where\)," dotAll="true" id="tape_value_codec.token.typed_as_dropped">
             <mutation text="typedAs: null,"/>
         </regex>
+        <!-- RULE (hardening, CA-1568 row 590): a ton accepted from the strip
+             loses its reading or its space in history, or every ton gains
+             them -->
+        <regex pattern="if \(token\.unitAfterSpace\) _unitAfterSpaceKey: true," dotAll="true" id="tape_value_codec.token.space_not_written">
+            <mutation text=""/>
+            <mutation text="_unitAfterSpaceKey: true,"/>
+        </regex>
+        <regex pattern="_readingKey: \?token\.reading," dotAll="true" id="tape_value_codec.token.reading_not_written">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="unitAfterSpace: json\[_unitAfterSpaceKey\] == true," dotAll="true" id="tape_value_codec.token.space_not_read">
+            <mutation text=""/>
+            <mutation text="unitAfterSpace: true,"/>
+        </regex>
+        <regex pattern="reading: optionalText\(json, _readingKey, where\)," dotAll="true" id="tape_value_codec.token.reading_not_read">
+            <mutation text=""/>
+        </regex>
 
         <!-- RULE 6: a value of the wrong type is read anyway -->
         <regex pattern="final num value when value\.isFinite =&gt; value\.toDouble\(\),\s*_ =&gt; throw FormatException\('Unreadable tape: \$where\.\$valueKey'\)," dotAll="true" id="tape_value_codec.real.any_type">
