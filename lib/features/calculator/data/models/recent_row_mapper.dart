@@ -37,6 +37,7 @@ abstract final class RecentRowMapper {
       Dimension.weight => Weight(magnitude, unit: _unitOf(row)),
       Dimension.angle => Angle(magnitude),
       Dimension.scalar => Scalar(magnitude),
+      Dimension.money => Money(magnitude),
     };
   }
 
@@ -47,6 +48,7 @@ abstract final class RecentRowMapper {
     Weight(:final hundredthsOfPound) => hundredthsOfPound,
     Angle(:final degrees) => degrees,
     Scalar(:final value) => value,
+    Money(:final cents) => cents,
   };
 
   static String _unit(Quantity value) => switch (value) {
@@ -54,7 +56,7 @@ abstract final class RecentRowMapper {
     Area(:final unit) ||
     Volume(:final unit) ||
     Weight(:final unit) => unit.name,
-    Angle() || Scalar() => '',
+    Angle() || Scalar() || Money() => '',
   };
 
   static Dimension _dimensionOf(Map<String, Object?> row) =>

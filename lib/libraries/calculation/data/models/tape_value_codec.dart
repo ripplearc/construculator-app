@@ -84,6 +84,7 @@ abstract final class TapeValueCodec {
       _decimalsKey: value.decimals,
       _padsDecimalsKey: value.padsDecimals,
     },
+    Money() => {dimensionKey: value.dimension.name, valueKey: value.cents},
   };
 
   /// The quantity [json] holds; [where] names it in a [FormatException].
@@ -117,6 +118,7 @@ abstract final class TapeValueCodec {
         decimals: _decimals(map, where),
         padsDecimals: flag(map, _padsDecimalsKey, where),
       ),
+      'money' => Money(_real(map, where)),
       _ => throw FormatException('Unreadable tape: $where.$dimensionKey'),
     };
   }

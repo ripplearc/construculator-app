@@ -181,6 +181,18 @@
         <regex pattern="b\.ticksPerUnit &lt; a\.ticksPerUnit \? b : a;" dotAll="true" id="chain_arithmetic.voted_unit.largest_wins">
             <mutation text="b.ticksPerUnit &gt; a.ticksPerUnit ? b : a;"/>
         </regex>
+
+        <!-- RULE 21 (E1, CA-1067): money summed loses its cents, scaled
+             keeps them, or is measured by nothing -->
+        <regex pattern="Money\(\) =&gt; Money\(magnitude\)," dotAll="true" id="chain_arithmetic.money.sum">
+            <mutation text="Money() =&gt; Money(0),"/>
+        </regex>
+        <regex pattern="Money\(\) =&gt; Money\(scale\(quantity\.cents\)\)," dotAll="true" id="chain_arithmetic.money.scaled">
+            <mutation text="Money() =&gt; Money(quantity.cents),"/>
+        </regex>
+        <regex pattern="Money\(\) =&gt; quantity\.cents," dotAll="true" id="chain_arithmetic.money.magnitude">
+            <mutation text="Money() =&gt; 0,"/>
+        </regex>
     </rules>
 
     <commands>

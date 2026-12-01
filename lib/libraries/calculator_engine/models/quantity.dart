@@ -392,3 +392,21 @@ final class Scalar extends Quantity {
   @override
   List<Object?> get props => [value, decimals, padsDecimals];
 }
+
+/// A sum of money: the cost of a quantity at a stored rate (UX Design Doc
+/// Section 9, "Cost"). Kept in cents, exact as the rule computes it, and
+/// written with two decimals at display (decision tree row 590). There is
+/// one currency, so a sum has no unit.
+final class Money extends Quantity {
+  /// The sum in cents.
+  final double cents;
+
+  /// [cents] of money.
+  const Money(this.cents);
+
+  @override
+  Dimension get dimension => Dimension.money;
+
+  @override
+  List<Object?> get props => [cents];
+}

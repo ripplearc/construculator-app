@@ -57,6 +57,7 @@ void main() {
         const Length(0, unit: Unit.foot),
         const Length(-1260, unit: Unit.centimetre),
         const Angle(-0.5),
+        const Money(19680000),
       ];
       for (final value in values) {
         final row = CalculationSessionDto.fromEntity(
@@ -65,7 +66,7 @@ void main() {
         final read = CalculationSessionDto.fromRow(row).result;
         expect(read, value, reason: '$value');
         expect(read!.dimension, value.dimension);
-        if (value is Angle || value is Scalar) {
+        if (value is Angle || value is Scalar || value is Money) {
           expect(row['result_unit'], isNull, reason: '$value');
         }
       }

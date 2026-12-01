@@ -81,7 +81,7 @@ class UnitConverter {
       ],
       AngleSpelling.risePerFoot || AngleSpelling.grade => const [],
     },
-    Scalar() => const [],
+    Scalar() || Money() => const [],
   };
 
   static const Map<Unit, List<Unit>> _lengthOffersByTypedUnit = {

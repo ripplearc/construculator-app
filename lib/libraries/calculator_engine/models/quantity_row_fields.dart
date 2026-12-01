@@ -14,7 +14,8 @@ import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 abstract final class QuantityRowFields {
   /// The canonical magnitude of [value]: a length's precise ticks, an
   /// area's square ticks, a volume's cubic feet, a weight's hundredths of a
-  /// pound, an angle's degrees, a bare number itself.
+  /// pound, an angle's degrees, a bare number itself, an amount of money's
+  /// cents.
   static double magnitude(Quantity value) => switch (value) {
     Length() => value.preciseTicks,
     Area() => value.squareTicks,
@@ -22,16 +23,17 @@ abstract final class QuantityRowFields {
     Weight() => value.hundredthsOfPound,
     Angle() => value.degrees,
     Scalar() => value.value,
+    Money() => value.cents,
   };
 
   /// The name of the unit [value] is spelled in, or `null` for an angle, a
-  /// bare number or no value.
+  /// bare number, an amount of money or no value.
   static String? unitName(Quantity? value) => switch (value) {
     Length(:final unit) ||
     Area(:final unit) ||
     Volume(:final unit) ||
     Weight(:final unit) => unit.name,
-    Angle() || Scalar() || null => null,
+    Angle() || Scalar() || Money() || null => null,
   };
 
   /// The quantity laid flat in [row] under [valueColumn], [dimensionColumn]
@@ -60,6 +62,7 @@ abstract final class QuantityRowFields {
       Dimension.weight => Weight(value, unit: readUnit()),
       Dimension.angle => Angle(value),
       Dimension.scalar => Scalar(value),
+      Dimension.money => Money(value),
       null => throw FormatException(
         'Unreadable $rowName row: $dimensionColumn',
       ),

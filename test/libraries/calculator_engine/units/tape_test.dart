@@ -524,7 +524,7 @@ void main() {
                     Area(:final unit) ||
                     Volume(:final unit) ||
                     Weight(:final unit) => unit,
-                    Scalar() || Angle() => null,
+                    Scalar() || Angle() || Money() => null,
                   } ==
                   unit,
             );
@@ -533,7 +533,7 @@ void main() {
           Area(:final squareTicks) => squareTicks,
           Volume(:final cubicFeet) => cubicFeet,
           Weight(:final hundredthsOfPound) => hundredthsOfPound,
-          Scalar() || Angle() => value,
+          Scalar() || Angle() || Money() => value,
         };
         String accepted(String keys, Unit unit) {
           final tape = press(const Tape(), keys);

@@ -26,6 +26,8 @@ void main() {
         const Scalar(12, decimals: 2, padsDecimals: true),
         const Scalar(0),
         const Length(0, unit: Unit.inch),
+        const Money(19680000),
+        const Money(2306.5),
       ];
       for (final value in values) {
         final json = TapeValueCodec.quantity(value);

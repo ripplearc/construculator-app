@@ -294,6 +294,41 @@
         <regex pattern="'\$\{formatStoredLength\(size\.width\)\} x \$\{formatStoredLength\(size\.height\)\}'" dotAll="true" id="quantity_formatter.piece_size.height_first">
             <mutation text="'${formatStoredLength(size.height)} x ${formatStoredLength(size.width)}'"/>
         </regex>
+
+        <!-- E1 (CA-1067): money (decision tree rows 473 and 590) -->
+        <!-- RULE M1: the limit is not the one of row 473, is judged on the
+             unrounded sum, or the short form never shows -->
+        <regex pattern="_rounded\(\(value\.cents / _centsPerDollar\)\.abs\(\), resultDecimals\) &gt;\s*moneyLimit;" dotAll="true" id="quantity_formatter.money.limit">
+            <mutation text="_rounded((value.cents / _centsPerDollar).abs(), resultDecimals) &gt;= moneyLimit;"/>
+            <mutation text="(value.cents / _centsPerDollar).abs() &gt; moneyLimit;"/>
+            <mutation text="false;"/>
+        </regex>
+
+        <!-- RULE M2: billions start at the wrong million, or before the
+             millions are rounded -->
+        <regex pattern="return _rounded\(millions\.abs\(\), 1\) &lt; _millionsPerBillion" dotAll="true" id="quantity_formatter.money.billions">
+            <mutation text="return _rounded(millions.abs(), 1) &lt;= _millionsPerBillion"/>
+            <mutation text="return millions.abs() &lt; _millionsPerBillion"/>
+            <mutation text="return true"/>
+        </regex>
+
+        <!-- RULE M2a (hardening): a sum under half a cent reads $0.00, or
+             nothing reads <$0.01 -->
+        <regex pattern="return value\.cents &gt; 0 &amp;&amp; text == _dollars\(0, group\) \? underACent : text;" dotAll="true" id="quantity_formatter.money.under_a_cent">
+            <mutation text="return text;"/>
+            <mutation text="return value.cents &gt;= 0 &amp;&amp; text == _dollars(0, group) ? underACent : text;"/>
+        </regex>
+
+        <!-- RULE M3: the sign is lost, or a zero reads negative -->
+        <regex pattern="return '\$\{dollars &lt; 0 &amp;&amp; text != zero \? '-' : ''\}\\\$\$text';" dotAll="true" id="quantity_formatter.money.sign">
+            <mutation text="return '\\$$text';"/>
+            <mutation text="return '${dollars &lt; 0 ? '-' : ''}\\$$text';"/>
+        </regex>
+
+        <!-- RULE M4: the decimals are not padded -->
+        <regex pattern="final text = _padDecimals\(\s*_localeNumber\(dollars\.abs\(\), decimals, group\),\s*decimals,\s*\);" dotAll="true" id="quantity_formatter.money.not_padded">
+            <mutation text="final text = _localeNumber(dollars.abs(), decimals, group);"/>
+        </regex>
     </rules>
 
     <commands>
