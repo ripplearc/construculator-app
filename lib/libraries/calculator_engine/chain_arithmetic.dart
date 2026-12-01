@@ -58,10 +58,14 @@ final class ArithmeticFailed extends ArithmeticOutcome {
 /// unit (500bf ÷ 4 reads 125bf; 500bf + 1yd³ = 824bf; 1yd² + 2ft² = 3yd²).
 /// A length answer, scaled, summed or made from other quantities, is
 /// written as the trade compound, or in the smallest metric unit typed when
-/// every length that went in was metric, whatever their order (3yd × 2 =
-/// 18ft 0in; 1m + 1mm = 1,001mm, where metres would hide the millimetre);
-/// an area or a volume made from lengths answers in feet, or in that
-/// metric unit by the same vote (2cm × 3cm = 6cm²). A sum or difference of
+/// every length that went in was metric, whatever their order (3yd + 2ft =
+/// 11ft 0in; 1m + 1mm = 1,001mm, where metres would hide the millimetre),
+/// or in yards when every length that went in was in yards (3yd + 2yd =
+/// 5yd, 3yd × 2 = 6yd; product manager decision of 6 November 2026, the
+/// yard counterpart of the metric vote); an area or a volume made from
+/// lengths answers in feet, or in yards or that metric unit by the same
+/// votes (3yd × 2yd = 6yd², 3yd × 2yd × 1yd = 6yd³, 2cm × 3cm = 6cm²;
+/// 3yd × 2ft = 18ft²). A sum or difference of
 /// lengths or of areas that mixes imperial and metric follows the System of
 /// units setting, in either order (Section 6; owner decision of 3 October
 /// 2026): 12ft + 1m reads 15ft 3-3/8in under Imperial and 4.66m under
@@ -282,9 +286,11 @@ class ChainArithmetic extends Equatable {
       Length.ticksPerFoot *
       Length.ticksPerFoot;
 
-  Unit _lengthUnit(List<Unit> units) => _votedUnit(units, Unit.footInch);
+  Unit _lengthUnit(List<Unit> units) =>
+      _yardUnitOf(units) ?? _votedUnit(units, Unit.footInch);
 
-  Unit _systemUnit(List<Unit> units) => _votedUnit(units, Unit.foot);
+  Unit _systemUnit(List<Unit> units) =>
+      _yardUnitOf(units) ?? _votedUnit(units, Unit.foot);
 
   Unit _votedUnit(List<Unit> units, Unit imperial) {
     final lengths = units.where((unit) => unit.compoundRank > 0);
@@ -295,6 +301,14 @@ class ChainArithmetic extends Equatable {
       return _settingUnit(imperial);
     }
     return lengths.reduce(_smallerUnit);
+  }
+
+  Unit? _yardUnitOf(List<Unit> units) {
+    final lengths = units.where((unit) => unit.compoundRank > 0);
+    if (lengths.isEmpty || !lengths.every((unit) => unit == Unit.yard)) {
+      return null;
+    }
+    return Unit.yard;
   }
 
   Unit _areaSumUnit(Unit first, Unit second) =>

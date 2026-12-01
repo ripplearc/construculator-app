@@ -444,6 +444,80 @@ void main() {
       });
     });
 
+    group('CA-1444: yards alone answer in yards (product manager decision of '
+        '6 November 2026)', () {
+      test('3 yd + 2 yd = lands Calc 5yd, and 3 yd × 2 = lands Calc 6yd', () {
+        expect(lastResult(press(const Tape(), '3 yd + 2 yd =')), 'Calc 5yd');
+        expect(lastResult(press(const Tape(), '3 yd × 2 =')), 'Calc 6yd');
+      });
+
+      test('a yard chain that lands on zero, below zero, or goes on from a '
+          'Calc carried forward still answers in yards', () {
+        expect(
+          lastResult(press(const Tape(), '3 yd + 2 yd − 5 yd =')),
+          'Calc 0yd',
+        );
+        expect(lastResult(press(const Tape(), '3 yd − 5 yd =')), 'Calc -2yd');
+        expect(
+          lastResult(press(const Tape(), '3 yd + 2 yd = + 1 yd =')),
+          'Calc 6yd',
+        );
+        expect(
+          lastResult(press(const Tape(), '3 yd + 2 yd = + 1 ft =')),
+          'Calc 16ft 0in',
+        );
+        expect(lastResult(press(const Tape(), '6 yd ÷ 2 yd =')), 'Calc 3');
+      });
+
+      test('3 yd + 2 ft = lands Calc 11ft 0in, as before', () {
+        expect(
+          lastResult(press(const Tape(), '3 yd + 2 ft =')),
+          'Calc 11ft 0in',
+        );
+      });
+
+      test('3 yd × 2 yd = lands Calc 6yd², and a third yard makes Calc '
+          '6yd³ (Q54)', () {
+        expect(lastResult(press(const Tape(), '3 yd × 2 yd =')), 'Calc 6yd²');
+        expect(
+          lastResult(press(const Tape(), '3 yd × 2 yd × 1 yd =')),
+          'Calc 6yd³',
+        );
+        expect(
+          lastResult(press(const Tape(), '3 yd yd × 2 yd =')),
+          'Calc 6yd³',
+        );
+      });
+
+      test('a yard area carried forward from its Calc stays in yards, and a '
+          'foot after it turns the answer to feet', () {
+        expect(
+          lastResult(press(const Tape(), '3 yd × 2 yd = × 2 yd =')),
+          'Calc 12yd³',
+        );
+        expect(
+          lastResult(press(const Tape(), '3 yd × 2 yd = ÷ 2 yd =')),
+          'Calc 3yd',
+        );
+        expect(
+          lastResult(press(const Tape(), '3 yd × 2 yd = × 1 ft =')),
+          'Calc 54ft³',
+        );
+      });
+
+      test('3 yd × 2 ft = lands Calc 18ft², in either order', () {
+        expect(lastResult(press(const Tape(), '3 yd × 2 ft =')), 'Calc 18ft²');
+        expect(lastResult(press(const Tape(), '2 ft × 3 yd =')), 'Calc 18ft²');
+      });
+
+      test('19999999 yd × 1 = reads its number in yards', () {
+        expect(
+          lastResult(press(const Tape(), '1 9 9 9 9 9 9 9 yd × 1 =')),
+          'Calc 19,999,999yd',
+        );
+      });
+    });
+
     group('errors', () {
       test('78lbs ÷ 12ft = lands a Dimension Error chip (S18)', () {
         final tape = press(const Tape(), '7 8 lbs ÷ 1 2 ft');

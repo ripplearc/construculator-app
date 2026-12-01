@@ -492,6 +492,24 @@ void main() {
       expect(texts(tape), hasLength(3));
     });
 
+    test('CA-1444: a yard factor reopened and changed to feet turns the '
+        'Calc after it from 6yd² to 18ft², and back to yards it reads 15yd² '
+        '(Q54)', () {
+      final yardArea = press(const Tape(), '3 yd × 2 yd =');
+      expect(texts(yardArea), ['3yd', '×2yd', 'Calc6yd²']);
+
+      expect(texts(press(yardArea, 'tap:1 ⌫ ft tap:1')), [
+        '3yd',
+        '×2ft',
+        'Calc18ft²',
+      ]);
+      expect(texts(press(yardArea, 'tap:1 ⌫ ⌫ 5 yd tap:1')), [
+        '3yd',
+        '×5yd',
+        'Calc15yd²',
+      ]);
+    });
+
     test('tapping the reopened chip again finishes the edit: nothing '
         'changed, nothing recomputed (S66)', () {
       final tape = press(lengthWidthArea(), 'tap:1 tap:1');

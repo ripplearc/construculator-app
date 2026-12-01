@@ -420,8 +420,8 @@
   {
    "scenario": "S81",
    "checkpoint": "the chain works: 18ft × 2 = 36ft",
-   "reason": "As above: both values stay on the tape, so × takes the last finished one, 4yd, and 4yd × 2 is 24ft 0in. An operator still chains off a sealed value.",
-   "dart": {"kind": "value", "equals": "24ft 0in"}
+   "reason": "As above: both values stay on the tape, so × takes the last finished one, 4yd, and 4yd × 2 is 8yd, in yards because every length in the chain is in yards (product manager decision of 6 November 2026, CA-1444). An operator still chains off a sealed value.",
+   "dart": {"kind": "value", "equals": "8yd"}
   }
  ]
 }
