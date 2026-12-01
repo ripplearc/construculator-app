@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:construculator/libraries/auth/check/check_state.dart';
 import 'package:construculator/libraries/auth/check/testing/fake_check_finished_state.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,6 +47,27 @@ void main() {
       fake.emit(const FinishedFor('user-a'));
 
       expect(await result, 'user-a');
+    });
+
+    test('whenFinishedFor completes once that user finishes', () async {
+      final forUserB = fake.whenFinishedFor('user-b');
+
+      fake.emit(const FinishedFor('user-a'));
+      fake.emit(const FinishedFor('user-b'));
+
+      expect(await forUserB, isTrue);
+    });
+
+    test('whenFinishedAsked completes once a reader is holding back', () async {
+      var asked = false;
+      unawaited(fake.whenFinishedAsked.then((_) => asked = true));
+      await Future<void>.value();
+      expect(asked, isFalse);
+
+      unawaited(fake.whenFinishedFor('user-a'));
+
+      await fake.whenFinishedAsked;
+      expect(asked, isTrue);
     });
 
     test('requireRestart sets restart required', () {
