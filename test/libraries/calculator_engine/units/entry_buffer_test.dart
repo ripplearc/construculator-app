@@ -166,6 +166,45 @@ void main() {
         expect(type('8', inches).closeWith(Unit.foot), isA<EntrySplit>());
       });
 
+      test('the part being typed names the unit it waits for, and whether = '
+          'closes it: an inch part under a foot does, one of a foot or more '
+          'and a metric part do not (rule 4.5; decision tree rows 77, 79, '
+          '101; CA-1548)', () {
+        final feet = changed(type('12').closeWith(Unit.foot));
+        expect(type('5', feet).openPartUnit, Unit.inch);
+        expect(type('5', feet).openInchPartFitsAFoot, isTrue);
+        expect(type('55', feet).openPartUnit, Unit.inch);
+        expect(type('55', feet).openInchPartFitsAFoot, isFalse);
+        expect(type('12', feet).openInchPartFitsAFoot, isFalse);
+        final yards = changed(type('3').closeWith(Unit.yard));
+        expect(type('2', yards).openPartUnit, Unit.foot);
+        final metres = changed(type('1').closeWith(Unit.metre));
+        expect(type('5', metres).openPartUnit, Unit.centimetre);
+        expect(type('5', metres).openInchPartFitsAFoot, isFalse);
+        final centimetres = changed(
+          type('5', metres).closeWith(Unit.centimetre),
+        );
+        expect(type('3', centimetres).openPartUnit, Unit.millimetre);
+        expect(type('12').openPartUnit, isNull);
+        expect(feet.openPartUnit, isNull);
+        expect(
+          changed(type('5', feet).closeWith(Unit.inch)).openPartUnit,
+          isNull,
+        );
+        expect(changed(type('1', feet).typeFraction()).openPartUnit, isNull);
+        final inches = changed(type('7').closeWith(Unit.inch));
+        expect(type('8', inches).openPartUnit, isNull);
+        const squareFeet = EntryBuffer([
+          Token(digits: '180', unit: Unit.foot, power: 2),
+        ]);
+        expect(type('5', squareFeet).openPartUnit, isNull);
+        expect(type('5').openInchPartFitsAFoot, isFalse);
+        final decimalFeet = changed(type('12.5').closeWith(Unit.foot));
+        expect(type('55', decimalFeet).openInchPartFitsAFoot, isFalse);
+        expect(type('12', decimalFeet).openInchPartFitsAFoot, isFalse);
+        expect(type('11.5', decimalFeet).openInchPartFitsAFoot, isTrue);
+      });
+
       test('a unit that cannot continue a value that takes no part starts a '
           'new value', () {
         final pounds = changed(type('5').closeWith(Unit.pound));

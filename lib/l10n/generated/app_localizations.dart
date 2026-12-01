@@ -4223,6 +4223,52 @@ abstract class AppLocalizations {
   /// **'Press × to multiply. Or press C to start a new tape.'**
   String get calculatorToastBesideNamedSizesBody;
 
+  /// Red Alert title when a key other than the compound part's unit key is pressed on a number typed after feet, yards, metres or centimetres (rule 4.5; decision tree rows 101, 337 and 547; CA-1581); number is the part as typed
+  ///
+  /// In en, this message translates to:
+  /// **'{number} has no unit yet'**
+  String calculatorToastPartHasNoUnitYetTitle(String number);
+
+  /// Red Alert body for a compound part with no unit yet: the unit key that closes it and the compound it makes (decision tree rows 101 and 547; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Press {key} for {value}. Or press ⌫, then + or ×.'**
+  String calculatorToastPartHasNoUnitYetBody(String key, String value);
+
+  /// Red Alert body for a compound part with no unit yet under a dimension key, when = closes it as well: an inch part under 12 (decision tree row 337; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Press {key} or = for {value}. Or press ⌫, then + or ×.'**
+  String calculatorToastPartHasNoUnitYetOrEqualsBody(String key, String value);
+
+  /// Red Alert body under "<number> has no unit yet" when = is pressed on a compound whose inch part is a foot or more, which only the unit key closes: the unit key and the compound it makes before the carry (decision tree row 77, words of 1 December 2026; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Press {key} for {value}.'**
+  String calculatorToastPartHasNoUnitYetOnEqualsBody(String key, String value);
+
+  /// Red Alert body under "Can't append <unit> here" when a metric unit key is pressed on a part typed after feet: the unit key that finishes the part and the compound it makes (decision tree row 69)
+  ///
+  /// In en, this message translates to:
+  /// **'A value stays in one system. Press {key} to finish {value}.'**
+  String calculatorToastStaysInOneSystemBody(String key, String value);
+
+  /// Red Alert title when a weight unit key is pressed on a part typed after a length (decision tree row 73)
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t add a weight here'**
+  String get calculatorToastCannotAddAWeightTitle;
+
+  /// Red Alert body under "Can't add a weight here": the value as typed, the unit key that finishes its part and the compound it makes (decision tree row 73)
+  ///
+  /// In en, this message translates to:
+  /// **'{typed} is a length. Press {key} to finish {value}.'**
+  String calculatorToastPartIsALengthBody(
+    String typed,
+    String key,
+    String value,
+  );
+
   /// Error under a field of the calculator's size editor when the field holds no size, or a size of zero
   ///
   /// In en, this message translates to:

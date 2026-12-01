@@ -627,6 +627,14 @@ class CalculatorLabelFormatter {
       l10n.calculatorToastAreaBesideNamedSizesTitle,
     CalculatorOnlyHeightGoesWithAnAreaToast(:final key) =>
       l10n.calculatorToastLastKeyPressDidNothingTitle(displayLabel(key)),
+    CalculatorPartHasNoUnitYetToast(:final number) =>
+      l10n.calculatorToastPartHasNoUnitYetTitle(number),
+    CalculatorPartRefusesUnitToast(
+      refusedUnit: Unit(dimension: Dimension.weight),
+    ) =>
+      l10n.calculatorToastCannotAddAWeightTitle,
+    CalculatorPartRefusesUnitToast(:final refusedUnit) =>
+      l10n.calculatorToastCannotAppendTitle(unitName(refusedUnit)),
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyTitle,
     CalculatorMinutesTwoDigitsToast() || CalculatorMinutesThirdDigitToast() =>
       l10n.calculatorToastMinutesTwoDigitsTitle,
@@ -735,6 +743,35 @@ class CalculatorLabelFormatter {
       l10n.calculatorToastBesideNamedSizesBody,
     CalculatorOnlyHeightGoesWithAnAreaToast(:final area) =>
       l10n.calculatorToastOnlyHeightGoesWithAnAreaBody(area),
+    CalculatorPartHasNoUnitYetToast(
+      :final value,
+      :final unit,
+      refusedEquals: true,
+    ) =>
+      l10n.calculatorToastPartHasNoUnitYetOnEqualsBody(
+        _unitKeyName(unit),
+        value,
+      ),
+    CalculatorPartHasNoUnitYetToast(
+      :final value,
+      :final unit,
+      offersEquals: true,
+    ) =>
+      l10n.calculatorToastPartHasNoUnitYetOrEqualsBody(
+        _unitKeyName(unit),
+        value,
+      ),
+    CalculatorPartHasNoUnitYetToast(:final value, :final unit) =>
+      l10n.calculatorToastPartHasNoUnitYetBody(_unitKeyName(unit), value),
+    CalculatorPartRefusesUnitToast(
+      refusedUnit: Unit(dimension: Dimension.weight),
+      :final typed,
+      :final value,
+      :final unit,
+    ) =>
+      l10n.calculatorToastPartIsALengthBody(typed, _unitKeyName(unit), value),
+    CalculatorPartRefusesUnitToast(:final value, :final unit) =>
+      l10n.calculatorToastStaysInOneSystemBody(_unitKeyName(unit), value),
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyBody,
     CalculatorMinutesTwoDigitsToast() =>
       l10n.calculatorToastMinutesTwoDigitsBody,
