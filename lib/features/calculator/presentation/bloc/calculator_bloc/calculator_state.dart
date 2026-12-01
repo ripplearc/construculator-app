@@ -330,9 +330,9 @@ class CalculatorState extends Equatable {
   }
 
   static bool _isAFinishedRiseFraction(ValueChip chip) =>
-      !chip.isActive &&
       switch (chip.entry.tokens) {
-        [Token(denominator: _?, unit: null)] => true,
+        [Token(denominator: _?, unit: null)] => !chip.isActive,
+        [Token(denominator: _?, unit: Unit.inch)] => chip.readsRiseInTwelve,
         _ => false,
       };
 
@@ -650,6 +650,10 @@ class CalculatorState extends Equatable {
   /// length, not `<kind>`" (one message whether the unit came first or after
   /// a finished length) and "keeps" under a dimension key on fresh entry
   /// and on a reopened chip alike, "Can't append" on a reopened compound.
+  /// Under Pitch the "keeps" words name the rise the Inch key made, not the
+  /// pitch it reads as: [Pitch] 6 [Inch] [Inch] and [Pitch] 6/12 [Inch]
+  /// [Inch] both say "Pitch keeps 6in" and "would make this 6in²", never
+  /// 6in/12in² (decision tree rows 456 and 622).
   /// Pitch is no length: a weight or the lumber unit under it reads "Pitch
   /// cannot use a weight" (rule 4.10), and a unit refused after a rise
   /// already typed there has no words in the doc and none here. Neither
@@ -711,9 +715,20 @@ class CalculatorState extends Equatable {
         final unit?,
         final key?,
       ) =>
-        CalculatorKeepsLengthToast(key: key, unit: unit, value: valueText),
+        CalculatorKeepsLengthToast(
+          key: key,
+          unit: unit,
+          value: key == PlainNumberKeys.pitch ? _riseOf(valueText) : valueText,
+        ),
       _ => null,
     };
+  }
+
+  static String _riseOf(String pitch) {
+    const perFootOfRun = '/${Angle.inchesPerFootOfRun}in';
+    return pitch.endsWith(perFootOfRun)
+        ? pitch.substring(0, pitch.length - perFootOfRun.length)
+        : pitch;
   }
 
   static bool _isABareNumber(ValueChip? typed) =>

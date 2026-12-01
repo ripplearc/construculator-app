@@ -1255,6 +1255,7 @@ void main() {
           'feet and a metric length', () {
         for (final (keys, degrees) in const [
           ('[Pitch] 6 / 1 2', '26.57'),
+          ('[Pitch] 6 / 1 2 in', '26.57'),
           ('[Pitch] 6 in 1 / 2 in', '28.44'),
           ('[Pitch] 1 / 2 in', '2.39'),
           ('[Pitch] 1 ft 4 in', '53.13'),

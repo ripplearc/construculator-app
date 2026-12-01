@@ -53,6 +53,26 @@
             <mutation text=""/>
             <mutation text="if (tape.editing != null) return _hasAResult ? null : updateKey;"/>
         </regex>
+
+        <!-- RULE (CA-1541): a fraction over 12 closed with Inch writes its
+             value, 6in/12in, not the typed text with the suffix (6/12in/12in);
+             a quarter inch keeps the suffix form -->
+        <regex pattern="\[Token\(denominator: _\?, unit: Unit\.inch\)\] =&gt; chip\.readsRiseInTwelve," dotAll="true" id="calculator_state.value_text.rise_in_twelve_with_inch">
+            <mutation text="[Token(denominator: _?, unit: Unit.inch)] =&gt; false,"/>
+            <mutation text="[Token(denominator: _?, unit: Unit.inch)] =&gt; true,"/>
+        </regex>
+        <regex pattern="\[Token\(denominator: _\?, unit: null\)\] =&gt; !chip\.isActive," dotAll="true" id="calculator_state.value_text.bare_fraction_while_typing">
+            <mutation text="[Token(denominator: _?, unit: null)] =&gt; true,"/>
+        </regex>
+
+        <!-- RULE (CA-1541, rows 456 and 622): Inch again under Pitch names
+             the rise, "Pitch keeps 6in", never the pitch 6in/12in -->
+        <regex pattern="value: key == PlainNumberKeys\.pitch \? _riseOf\(valueText\) : valueText," dotAll="true" id="calculator_state.keeps_length.pitch_names_the_rise">
+            <mutation text="value: valueText,"/>
+        </regex>
+        <regex pattern="return pitch\.endsWith\(perFootOfRun\)\s*\? pitch\.substring\(0, pitch\.length - perFootOfRun\.length\)\s*: pitch;" dotAll="true" id="calculator_state.keeps_length.rise_without_the_run">
+            <mutation text="return pitch;"/>
+        </regex>
     </rules>
 
     <commands>
