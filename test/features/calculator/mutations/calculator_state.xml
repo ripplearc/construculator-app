@@ -475,6 +475,12 @@
         <regex pattern="if \(stripNote != null\) return const \[\];\s*return \[\s*for \(final spelling in _arbitration\.conversions\)" dotAll="true" id="calculator_state.conversions.under_a_note">
             <mutation text="return [ for (final spelling in _arbitration.conversions)"/>
         </regex>
+
+        <!-- U2 (CA-1098): two states that differ in their history are not
+             equal -->
+        <regex pattern="toastClosed,\s*stores,\s*history,\s*\];" dotAll="true" id="calculator_state.props.drop_history">
+            <mutation text="toastClosed, stores,];"/>
+        </regex>
     </rules>
 
     <commands>

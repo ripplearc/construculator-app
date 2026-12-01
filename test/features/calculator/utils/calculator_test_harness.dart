@@ -4,6 +4,7 @@ import 'package:construculator/features/calculator/domain/usecases/bank_calculat
 import 'package:construculator/features/calculator/domain/usecases/delete_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/update_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/watch_history_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_trade_stores_usecase.dart';
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/features/calculator/testing/fake_trade_stores_repository.dart';
@@ -80,7 +81,9 @@ class CalculatorTestHarness {
   final FakeTradeStoresRepository stores;
 
   /// History, the calculation library's fake, that a finished tape is banked
-  /// to and Undo takes it out of again.
+  /// to and Undo takes it out of again, and that the history stage reads
+  /// back dated by the fake's write stamp, so a banked tape's card reads
+  /// "Today".
   final FakeCalculationSessionRepository history;
 
   final bool _ownsHistory;
@@ -104,6 +107,11 @@ class CalculatorTestHarness {
     bankSession: BankCalculationSessionUseCase(repository: history),
     // ignore: no_direct_instantiation
     deleteSession: DeleteCalculationSessionUseCase(repository: history),
+    // ignore: no_direct_instantiation
+    watchHistory: WatchHistoryUseCase(
+      repository: history,
+      clock: FakeClockImpl(history.now),
+    ),
   );
 
   /// A signed-in profile whose calculator settings are [preferences], as

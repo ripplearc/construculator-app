@@ -5,6 +5,7 @@ import 'package:construculator/features/calculator/domain/repositories/trade_sto
 import 'package:construculator/features/calculator/domain/usecases/bank_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/update_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/watch_history_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_trade_stores_usecase.dart';
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_manager.dart';
@@ -103,6 +104,8 @@ void main() {
           Modular.get<DeleteCalculationSessionUseCase>(),
           isA<DeleteCalculationSessionUseCase>(),
         );
+
+        expect(Modular.get<WatchHistoryUseCase>(), isA<WatchHistoryUseCase>());
 
         final bloc = Modular.get<CalculatorBloc>();
         final another = Modular.get<CalculatorBloc>();

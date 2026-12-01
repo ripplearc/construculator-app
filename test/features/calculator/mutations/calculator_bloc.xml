@@ -705,6 +705,24 @@
         <regex pattern="'Msnry': MaterialsKey\.masonry,\s*'Drywal': MaterialsKey\.drywall," dotAll="true" id="calculator_bloc.materials_key.drywall_unread">
             <mutation text="'Msnry': MaterialsKey.masonry,"/>
         </regex>
+        <!-- U2 (CA-1098): the history stage reads the store back: the watch
+             starts with the bloc, follows the preferences, hands every
+             answer to the state, and C keeps the cards -->
+        <regex pattern="_watchEmptyStores\(state\.tape\.preferences\.system\);\s*_followThePreferences\(state\);" dotAll="true" id="calculator_bloc.history.never_watched">
+            <mutation text="_watchEmptyStores(state.tape.preferences.system);"/>
+        </regex>
+        <regex pattern="_watchEmptyStores\(change\.nextState\.tape\.preferences\.system\);\s*_followThePreferences\(change\.nextState\);" dotAll="true" id="calculator_bloc.history.preferences_not_followed">
+            <mutation text="_watchEmptyStores(change.nextState.tape.preferences.system);"/>
+        </regex>
+        <regex pattern="\(history\) =&gt; add\(CalculatorHistoryArrived\(history\)\)," dotAll="true" id="calculator_bloc.history.answer_dropped">
+            <mutation text="(history) =&gt; add(const CalculatorHistoryArrived([])),"/>
+        </regex>
+        <regex pattern="\) =&gt; emit\(state\.copyWith\(history: event\.history\)\);" dotAll="true" id="calculator_bloc.history.unheard">
+            <mutation text=") =&gt; emit(state.copyWith(history: const []));"/>
+        </regex>
+        <regex pattern="groupEditsNoticed: state\.groupEditsNoticed,\s*history: state\.history,\s*\);" dotAll="true" id="calculator_bloc.cleared.history_forgotten">
+            <mutation text="groupEditsNoticed: state.groupEditsNoticed,);"/>
+        </regex>
     </rules>
 
     <commands>
