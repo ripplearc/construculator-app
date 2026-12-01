@@ -96,7 +96,13 @@ final class ArithmeticFailed extends ArithmeticOutcome {
 /// yard counterpart of the metric vote); an area or a volume made from
 /// lengths answers in feet, or in yards or that metric unit by the same
 /// votes (3yd × 2yd = 6yd², 3yd × 2yd × 1yd = 6yd³, 2cm × 3cm = 6cm²;
-/// 3yd × 2ft = 18ft²). A sum or difference of
+/// 3yd × 2ft = 18ft²); a typed area in in² times a typed length in inches
+/// answers in in³, the unit of the tape, in either order (50in² × 9in =
+/// 450in³, 50in² × 9-1/2in = 475in³; decision tree row 589), while a worked-out in² area, a sum or a
+/// carried Calc, answers in ft³ as every other area × length does
+/// (50in² + 10in² = × 9in reads 0.31ft³), and an area typed in inches
+/// scaled by a bare number answers in feet (2in² × 3 = 0.04ft²; row 336).
+/// A sum or difference of
 /// lengths or of areas that mixes imperial and metric follows the System of
 /// units setting, in either order (Section 6; owner decision of 3 October
 /// 2026): 12ft + 1m reads 15ft 3-3/8in under Imperial and 4.66m under
@@ -192,6 +198,11 @@ class ChainArithmetic extends Equatable {
   /// earlier step left reads as the true zero it is. A difference
   /// [isWrittenInFull] says yes to is one the user can read, so that band
   /// never makes it 0: 30kg × TAN 89.9999 − 17188733.84kg is 0.01kg.
+  ///
+  /// [bothInInches] says both values were read straight from chips the user
+  /// typed in inches alone, neither worked out nor carried; only then does an
+  /// in² area times a length answer in in³ (decision tree row 589), 9-1/2in
+  /// as well as 9in.
   ArithmeticOutcome combine(
     Quantity left,
     Operator operator,
@@ -199,6 +210,7 @@ class ChainArithmetic extends Equatable {
     double leftNoise = 1,
     double rightNoise = 1,
     bool Function(Quantity difference)? isWrittenInFull,
+    bool bothInInches = false,
   }) {
     final noiseSize = math.max(
       _magnitude(left).abs() * leftNoise,
@@ -207,7 +219,7 @@ class ChainArithmetic extends Equatable {
     final Quantity? value;
     try {
       value = switch (operator) {
-        Operator.multiply => _multiply(left, right),
+        Operator.multiply => _multiply(left, right, bothInInches: bothInInches),
         Operator.divide => _divide(left, right),
         Operator.add || Operator.subtract => _addOrSubtract(
           left,
@@ -246,14 +258,26 @@ class ChainArithmetic extends Equatable {
     return const ArithmeticFailed(CalculationError.dimensionError);
   }
 
-  Quantity? _multiply(Quantity left, Quantity right) => switch ((left, right)) {
+  Quantity? _multiply(
+    Quantity left,
+    Quantity right, {
+    required bool bothInInches,
+  }) => switch ((left, right)) {
     (final Length a, final Length b) => Area(
       _magnitude(a) * _magnitude(b),
       unit: _systemUnit([a.unit, b.unit]),
       exactSquareInches: _exactProduct(_exactOf(a), _exactOf(b)),
     ),
-    (final Area area, final Length length) => _volumeOf(area, length),
-    (final Length length, final Area area) => _volumeOf(area, length),
+    (final Area area, final Length length) => _volumeOf(
+      area,
+      length,
+      bothInInches: bothInInches,
+    ),
+    (final Length length, final Area area) => _volumeOf(
+      area,
+      length,
+      bothInInches: bothInInches,
+    ),
     (final Scalar factor, final other) ||
     (final other, final Scalar factor) => _scaled(
       other,
@@ -461,7 +485,7 @@ class ChainArithmetic extends Equatable {
     final Length length => scaleLength(length),
     Area() => Area(
       scale(quantity.squareTicks),
-      unit: quantity.unit,
+      unit: _scaledAreaUnit(quantity.unit),
       exactSquareInches: scaleExact(quantity.exactSquareInches),
     ),
     Volume() => Volume(
@@ -683,17 +707,23 @@ class ChainArithmetic extends Equatable {
     );
   }
 
-  Volume _volumeOf(Area area, Length length) => Volume(
-    area.squareFeet * _magnitude(length) / Length.ticksPerFoot,
-    unit: _systemUnit([area.unit, length.unit]),
-    exactCubicFeet: _exactProduct(
-      area.exactSquareInches,
-      _exactQuotient(
-        _exactOf(length),
-        const Rational(_cubicInchesPerCubicFoot),
-      ),
-    ),
-  );
+  Volume _volumeOf(Area area, Length length, {required bool bothInInches}) =>
+      Volume(
+        area.squareFeet * _magnitude(length) / Length.ticksPerFoot,
+        unit: _volumeUnit(area.unit, length.unit, bothInInches: bothInInches),
+        exactCubicFeet: _exactProduct(
+          area.exactSquareInches,
+          _exactQuotient(
+            _exactOf(length),
+            const Rational(_cubicInchesPerCubicFoot),
+          ),
+        ),
+      );
+
+  Unit _volumeUnit(Unit area, Unit length, {required bool bothInInches}) =>
+      bothInInches ? Unit.inch : _systemUnit([area, length]);
+
+  Unit _scaledAreaUnit(Unit unit) => unit == Unit.inch ? Unit.foot : unit;
 
   static const int _cubicInchesPerCubicFoot = 1728;
 

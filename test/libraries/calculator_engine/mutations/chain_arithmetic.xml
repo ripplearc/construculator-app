@@ -164,8 +164,8 @@
         </regex>
 
         <!-- RULE 14: area × length is no longer a volume -->
-        <regex pattern="\(final Area area, final Length length\) =&gt; _volumeOf\(area, length\)," dotAll="true" id="chain_arithmetic.multiply.area_by_length">
-            <mutation text="(final Area area, final Length length) when false =&gt; _volumeOf(area, length),"/>
+        <regex pattern="\(final Area area, final Length length\) =&gt; _volumeOf\(" dotAll="true" id="chain_arithmetic.multiply.area_by_length">
+            <mutation text="(final Area area, final Length length) when false =&gt; _volumeOf("/>
         </regex>
 
         <!-- RULE 15: a bare number on the left no longer scales -->
@@ -231,6 +231,34 @@
         </regex>
         <regex pattern="Money\(\) =&gt; quantity\.cents," dotAll="true" id="chain_arithmetic.money.magnitude">
             <mutation text="Money() =&gt; 0,"/>
+        </regex>
+
+        <!-- RULE 34 (CA-1568): a typed in² area times a typed length in
+             inches answers in feet, any inch beside the pair answers in
+             in³, or a worked-out in² area answers in in³ too (decision tree
+             row 589: only a typed area) -->
+        <regex pattern="bothInInches\s*\?\s*Unit\.inch\s*:\s*_systemUnit\(\[area,\s*length\]\);" dotAll="true" id="chain_arithmetic.volume_unit.inch_by_inch">
+            <mutation text="_systemUnit([area, length]);"/>
+            <mutation text="Unit.inch;"/>
+        </regex>
+        <regex pattern="Operator\.multiply =&gt; _multiply\(left, right, bothInInches: bothInInches\)," dotAll="true" id="chain_arithmetic.combine.typed_dropped">
+            <mutation text="Operator.multiply =&gt; _multiply(left, right, bothInInches: true),"/>
+        </regex>
+        <regex pattern="\(final Area area, final Length length\) =&gt; _volumeOf\(\s*area,\s*length,\s*bothInInches: bothInInches," dotAll="true" id="chain_arithmetic.multiply.area_first_typed_dropped">
+            <mutation text="(final Area area, final Length length) =&gt; _volumeOf(area, length, bothInInches: true,"/>
+            <mutation text="(final Area area, final Length length) =&gt; _volumeOf(area, length, bothInInches: false,"/>
+        </regex>
+        <regex pattern="\(final Length length, final Area area\) =&gt; _volumeOf\(\s*area,\s*length,\s*bothInInches: bothInInches," dotAll="true" id="chain_arithmetic.multiply.length_first_typed_dropped">
+            <mutation text="(final Length length, final Area area) =&gt; _volumeOf(area, length, bothInInches: true,"/>
+            <mutation text="(final Length length, final Area area) =&gt; _volumeOf(area, length, bothInInches: false,"/>
+        </regex>
+
+        <!-- RULE 35 (CA-1568): an inch area scaled by a bare number keeps
+             in² instead of answering in feet, or every area answers in
+             feet (row 336) -->
+        <regex pattern="Unit _scaledAreaUnit\(Unit unit\) =&gt; unit == Unit\.inch \? Unit\.foot : unit;" dotAll="true" id="chain_arithmetic.scaled_area.keeps_inches">
+            <mutation text="Unit _scaledAreaUnit(Unit unit) =&gt; unit;"/>
+            <mutation text="Unit _scaledAreaUnit(Unit unit) =&gt; Unit.foot;"/>
         </regex>
     </rules>
 

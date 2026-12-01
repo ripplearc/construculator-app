@@ -565,6 +565,27 @@ void main() {
       expect(texts(tape), hasLength(3));
     });
 
+    test('a saved tape whose lone bracket of yards was Too large, from before '
+        'yards stayed yards, gets its Calc back as soon as the edited bracket '
+        'closes, spelled as = lands it', () {
+      final saved = Tape(
+        chips: [
+          press(const Tape(), '( 9 9 9 9 9 9 9 yd =').chips.first,
+          const ErrorChip(CalculationError.outOfRange, replacesAResult: true),
+        ],
+      );
+      expect(texts(saved), ['(9999999yd)', 'outOfRange']);
+
+      expect(texts(press(saved, 'tap:0 ⌫ ⌫ yd (')), [
+        '(999999yd)',
+        'Calc999,999yd',
+      ]);
+      expect(texts(press(saved, 'tap:0 ⌫ ⌫ ft (')), [
+        '(999999ft)',
+        'Calc999999ft 0in',
+      ]);
+    });
+
     test('CA-1444: a yard factor reopened and changed to feet turns the '
         'Calc after it from 6yd² to 18ft², and back to yards it reads 15yd² '
         '(Q54)', () {
