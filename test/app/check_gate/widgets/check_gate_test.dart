@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../utils/screenshot/font_loader.dart';
+import '../../../utils/screenshot/font_loader.dart';
 
 void main() {
   late FakeCheckFinishedState checkState;
