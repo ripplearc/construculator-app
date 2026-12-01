@@ -15,7 +15,6 @@ import 'package:construculator/libraries/auth/interfaces/auth_repository.dart';
 import 'package:construculator/libraries/company/domain/current_company_resolver.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/sentry/interfaces/sentry_wrapper.dart';
-import 'package:construculator/libraries/session/interfaces/session_service.dart';
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
@@ -28,7 +27,6 @@ class AuthManagerImpl implements AuthManager {
   final AnalyticsRepository _analyticsRepository;
   final CurrentCompanyResolver? Function() _currentCompanyResolver;
   final Future<void> Function() _clearKeptCompanyId;
-  final SessionService _sessionService;
   final ActiveUserProvider _activeUserProvider;
   final _logger = AppLogger().tag('AuthManagerImpl');
   late final StreamSubscription<supabase.AuthState> _authSubscription;
@@ -44,7 +42,6 @@ class AuthManagerImpl implements AuthManager {
     required this._analyticsRepository,
     required this._currentCompanyResolver,
     required this._clearKeptCompanyId,
-    required this._sessionService,
     required this._activeUserProvider,
   }) {
     _initAuthListener();
@@ -89,9 +86,8 @@ class AuthManagerImpl implements AuthManager {
           _authenticationAttempt++;
           unawaited(_clearCompanyData(_currentCompanyResolver()));
           _emitAuthStateChanged(AuthStatus.unauthenticated, null);
-          // The session stays: Supabase also sends signedOut when a token
-          // refresh fails, and open screens still hold its objects. It ends at
-          // logout or when a different user signs in.
+          // The sign-out handler ends the session after the sign-in screen
+          // shows, because open screens still hold its objects until then.
         }
       },
       onError: (error) {
@@ -414,11 +410,7 @@ class AuthManagerImpl implements AuthManager {
     _logger.info('Logging out user');
     try {
       final companyResolver = _currentCompanyResolver();
-      // TODO: [CA-1462] Move the session end below into the sign-out handler,
-      // which removes the session module on every sign-out reason.
-      // https://ripplearc.youtrack.cloud/issue/CA-1462
       await _wrapper.signOut();
-      _sessionService.endSession();
 
       await _sentryWrapper.setUser(null);
       unawaited(

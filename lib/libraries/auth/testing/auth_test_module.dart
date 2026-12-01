@@ -14,7 +14,6 @@ import 'package:construculator/libraries/company/data/data_source/powersync_loca
 import 'package:construculator/libraries/company/domain/current_company_resolver.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_database_wrapper.dart';
 import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
-import 'package:construculator/libraries/session/testing/fake_session_service.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
 import 'package:construculator/libraries/supabase/testing/supabase_test_module.dart';
 import 'package:construculator/libraries/time/testing/clock_test_module.dart';
@@ -55,7 +54,6 @@ class AuthTestModule extends Module {
         analyticsRepository: FakeAnalyticsRepository(),
         currentCompanyResolver: () => i<CurrentCompanyResolver>(),
         clearKeptCompanyId: () async {},
-        sessionService: FakeSessionService(),
         activeUserProvider: FakeActiveUserProvider(
           userIdOf: () => i<SupabaseWrapper>().currentUser?.id,
         ),

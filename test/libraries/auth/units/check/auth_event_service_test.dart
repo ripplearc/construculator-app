@@ -7,6 +7,7 @@ import 'package:construculator/libraries/auth/check/check_state.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
 import 'package:construculator/libraries/auth/check/start_up_recovery.dart';
+import 'package:construculator/libraries/auth/check/testing/fake_sign_in_screen_navigator.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_database_wrapper.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_manager.dart';
@@ -101,7 +102,9 @@ void main() {
         signInCheck: check,
         ownerRecords: ownerRecords,
         deleteService: deleteService,
+        signInScreen: FakeSignInScreenNavigator(),
         clock: FakeClockImpl(),
+        routerTimeout: const Duration(seconds: 1),
       ),
       recovery: recovery,
     );

@@ -14,7 +14,8 @@ import 'package:powersync/powersync.dart';
 ///
 /// Call [setNextTransaction] to control what [getNextCrudTransaction] returns.
 /// Each call to [getNextCrudTransaction] consumes and clears the queued
-/// transaction, matching real PowerSync behaviour.
+/// transaction, matching real PowerSync behaviour. [disconnectAndClear] also
+/// drops the queued transaction, as real PowerSync drops the unsent edits.
 class FakePowerSyncDatabase implements PowerSyncDatabase {
   CrudTransaction? _nextTransaction;
 
@@ -107,6 +108,7 @@ class FakePowerSyncDatabase implements PowerSyncDatabase {
     if (error != null) {
       throw error;
     }
+    _nextTransaction = null;
     completedOperations.add('disconnectAndClear');
   }
 

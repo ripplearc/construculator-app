@@ -231,6 +231,25 @@ void main() {
         expect(check.activeModuleUserId, isNull);
       });
 
+      test('ending the session removes the module and the same user then '
+          'starts a new session', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+        await runCheck('user-a');
+
+        check.endSession();
+
+        expect(check.isSessionActive, isFalse);
+        expect(check.activeModuleUserId, isNull);
+        expect(sessionService.endCount, 1);
+
+        await runCheck('user-a');
+
+        expect(check.isSessionActive, isTrue);
+        expect(check.activeModuleUserId, 'user-a');
+        expect(sessionService.startCount, 2);
+        expect(sessionService.endCount, 1);
+      });
+
       test('while a new user connects nobody counts as connected', () async {
         ownerRecords.seed(OwnerRecord(userId: 'user-a'));
         await runCheck('user-a');

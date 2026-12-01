@@ -7,7 +7,6 @@ import 'package:construculator/libraries/auth/domain/types/auth_types.dart';
 import 'package:construculator/libraries/auth/testing/fake_auth_notifier.dart';
 import 'package:construculator/libraries/auth/testing/fake_auth_repository.dart';
 import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
-import 'package:construculator/libraries/session/testing/fake_session_service.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
@@ -35,7 +34,6 @@ void main() {
       analyticsRepository: analytics,
       currentCompanyResolver: () => null,
       clearKeptCompanyId: () async {},
-      sessionService: FakeSessionService(),
       activeUserProvider: checkState,
     );
   }
@@ -95,7 +93,6 @@ void main() {
           return null;
         },
         clearKeptCompanyId: () async {},
-        sessionService: FakeSessionService(),
         activeUserProvider: checkState,
       );
       addTearDown(manager.dispose);
@@ -149,7 +146,6 @@ void main() {
         analyticsRepository: analytics,
         currentCompanyResolver: () => null,
         clearKeptCompanyId: () async {},
-        sessionService: FakeSessionService(),
         activeUserProvider: realState,
       );
       addTearDown(manager.dispose);

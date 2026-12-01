@@ -46,7 +46,6 @@ class AuthLibraryModule extends Module {
         currentCompanyResolver: () => Modular.tryGet<CurrentCompanyResolver>(),
         clearKeptCompanyId: () =>
             Modular.get<LocalCurrentCompanyDataSource>().clearCompanyId(),
-        sessionService: appBootstrap.sessionService,
         activeUserProvider: i(),
       ),
       config: BindConfig(onDispose: (manager) => manager.dispose()),
