@@ -491,6 +491,12 @@ class QuantityFormatter extends Equatable {
       _shown((value.cents / _centsPerDollar).abs(), DecimalRules.money) >
       moneyLimit;
 
+  /// [amount], zero or more, as an area or a weight is written at
+  /// [resultDecimals], and read back: 1.015 reads 1.02 though its double is
+  /// a hair under.
+  static double roundedAsWritten(double amount) =>
+      _shown(amount, DecimalRules.area);
+
   static double _shown(double value, DecimalRules rules) =>
       double.parse(_numbers.write(value, rules));
 

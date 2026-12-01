@@ -2995,10 +2995,7 @@ class Tape extends Equatable {
   }
 
   Quantity _inCubicYardsWhenLarge(Quantity value) => switch (value) {
-    Volume(unit: Unit.foot, :final cubicFeet)
-        when preferences.system == MeasurementSystem.imperial &&
-            cubicFeet >= Volume.cubicFeetPerCubicYard =>
-      value.spelledIn(Unit.yard),
+    final Volume volume => volume.shownAsAnswerUnder(preferences.system),
     _ => value,
   };
 

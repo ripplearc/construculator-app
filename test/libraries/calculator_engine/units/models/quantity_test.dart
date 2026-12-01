@@ -101,7 +101,20 @@ void main() {
 
       test('keeps its square ticks when re-spelled in acres', () {
         const area = Area(1);
-        expect(area.spelledIn(Unit.acre), const Area(1, unit: Unit.acre));
+        expect(
+          area.spelledIn(Unit.acre),
+          const Area(1, unit: Unit.acre, firstMadeIn: Unit.foot),
+        );
+      });
+
+      test('a unit tap keeps the unit the area was first made in, and two '
+          'areas first made in different units are not equal (row 624)', () {
+        final madeInYards = const Area(1, unit: Unit.yard);
+        final tapped = madeInYards.spelledIn(Unit.foot);
+        expect(madeInYards.firstMadeIn, Unit.yard);
+        expect(tapped.unit, Unit.foot);
+        expect(tapped.firstMadeIn, Unit.yard);
+        expect(tapped, isNot(const Area(1)));
       });
 
       test('refuses a unit that is neither a length nor acres', () {
