@@ -120,6 +120,28 @@
         <regex pattern="\} on _NotFound \{\s*return const Left\(\s*CalculatorFailure\(errorType: CalculatorErrorType\.notFound\),\s*\);" dotAll="true" id="session_repository.guard.not_found">
             <mutation text="} on _NotFound { return const Left( CalculatorFailure(errorType: CalculatorErrorType.storageError), );"/>
         </regex>
+        <!-- TYPED TAPE (V1, CA-1100): every session handed out carries its
+             tape as typed -->
+        <!-- RULE: a watched session reads no tape as typed -->
+        <regex pattern="\.asyncMap\(_withTypedTapes\);" dotAll="true" id="session_repository.typed_tape.watch">
+            <mutation text=".map((rows) =&gt; [for (final row in rows) row.toEntity()]);"/>
+        </regex>
+        <!-- RULE: a session read by id reads no tape as typed -->
+        <regex pattern="\(\) async =&gt; \(await _withTypedTapes\(\[await _ownedSession\(id\)\]\)\)\.single," dotAll="true" id="session_repository.typed_tape.get">
+            <mutation text="() async =&gt; (await _ownedSession(id)).toEntity(),"/>
+        </regex>
+        <!-- RULE: a search reads no tape as typed -->
+        <regex pattern="return _withTypedTapes\(rows\);" dotAll="true" id="session_repository.typed_tape.search">
+            <mutation text="return [for (final row in rows) row.toEntity()];"/>
+        </regex>
+        <!-- RULE: the bank answers with no tape as typed -->
+        <regex pattern="return session\.toEntity\(\s*typedTape: TapeChipCodec\.typedText\(computation\),?\s*\);" dotAll="true" id="session_repository.typed_tape.bank">
+            <mutation text="return session.toEntity();"/>
+        </regex>
+        <!-- RULE: a session whose tape is gone reads something as typed -->
+        <regex pattern="typedTape: typed\[row\.id\] \?\? ''" dotAll="true" id="session_repository.typed_tape.no_tape">
+            <mutation text="typedTape: typed[row.id] ?? '?'"/>
+        </regex>
     </rules>
 
     <commands>

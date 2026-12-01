@@ -61,6 +61,39 @@ abstract final class TapeChipCodec {
     _chipsKey: [for (final chip in chips) _chip(chip, text)],
   });
 
+  /// The tape as typed, from the `text` [encode] wrote beside each chip of
+  /// [json]: the chips' texts in order, joined by spaces, with a space after
+  /// the operator that leads a chip ("12 × 5 +", decision tree row 600). An
+  /// error chip is left out, its text being the error's code rather than
+  /// words the tape shows; a chip with no text adds nothing, and a [json]
+  /// that holds no chip list reads as empty.
+  static String typedText(String json) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(json);
+    } on FormatException {
+      return '';
+    }
+    if (decoded case {_chipsKey: final List<Object?> chips}) {
+      return [
+        for (final chip in chips)
+          if (chip case {
+            _typeKey: final type,
+            _textKey: final String text,
+          } when type != 'error' && text.isNotEmpty)
+            _spacedAfterOperator(text, chip[_operatorKey]),
+      ].join(' ');
+    }
+    return '';
+  }
+
+  static String _spacedAfterOperator(String text, Object? operatorName) {
+    final symbol = Operator.values.asNameMap()[operatorName]?.symbol;
+    if (symbol == null || !text.startsWith(symbol)) return text;
+    final rest = text.substring(symbol.length);
+    return rest.isEmpty ? symbol : '$symbol $rest';
+  }
+
   /// The chips [json] holds.
   static List<TapeChip> decode(String json) {
     final Object? decoded;

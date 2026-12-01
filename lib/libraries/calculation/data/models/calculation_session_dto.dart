@@ -85,8 +85,8 @@ class CalculationSessionDto extends Equatable {
         ),
       );
 
-  /// The session this row keeps.
-  CalculationSession toEntity() => CalculationSession(
+  /// The session this row keeps, with its tape's [typedTape].
+  CalculationSession toEntity({String typedTape = ''}) => CalculationSession(
     id: id,
     creatorUserId: creatorUserId,
     title: title,
@@ -95,6 +95,7 @@ class CalculationSessionDto extends Equatable {
     createdAt: createdAt,
     updatedAt: updatedAt,
     lastCalculationAt: lastCalculationAt,
+    typedTape: typedTape,
   );
 
   /// The row's columns, the id included.

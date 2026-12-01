@@ -283,6 +283,30 @@ void main() {
       expect(TapeChipCodec.decode(json), [length, area]);
     });
 
+    test('typedText reads the tape as typed from the texts beside its '
+        'chips, joined by spaces with a space after each leading operator '
+        '(row 600: "12 × 5 +"), leaving out an error chip, a chip with no '
+        'text or an empty one, keeping whole a text its operator does not '
+        'lead, and reading anything that holds no chip list as empty', () {
+      final json = jsonEncode({
+        'schema_version': 1,
+        'chips': [
+          {'type': 'common', 'text': '12'},
+          {'type': 'common', 'op': 'multiply', 'text': '×5'},
+          {'type': 'common', 'text': ''},
+          {'type': 'result'},
+          {'type': 'error', 'text': 'tooLarge'},
+          {'type': 'bracket', 'op': 'subtract', 'text': '−(3×4)'},
+          {'type': 'result', 'op': 'add', 'text': '60ft²'},
+          {'type': 'common', 'op': 'add', 'text': '+'},
+        ],
+      });
+      expect(TapeChipCodec.typedText(json), '12 × 5 − (3×4) 60ft² +');
+      expect(TapeChipCodec.typedText('not a tape'), '');
+      expect(TapeChipCodec.typedText(jsonEncode({'schema_version': 1})), '');
+      expect(TapeChipCodec.typedText(jsonEncode(['12'])), '');
+    });
+
     test('the version-1 wire format of a banked rectangle is pinned', () {
       const wire =
           '{"schema_version":1,"chips":['
