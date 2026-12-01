@@ -2979,7 +2979,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculatorKeyResultHint => 'Calculates and displays the result';
 
   @override
-  String get calculatorKeyboardHandleSemantics => 'Keyboard drag handle';
+  String get calculatorKeypadHandleHideSemantics => 'Hide keypad';
+
+  @override
+  String get calculatorKeypadHandleShowSemantics => 'Show keypad';
 
   @override
   String get calculatorViewAllSemantics => 'View all function keys';
