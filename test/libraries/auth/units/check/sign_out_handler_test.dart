@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
+import 'package:construculator/libraries/auth/check/testing/fake_sign_in_screen_navigator.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_database_wrapper.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_manager.dart';
@@ -19,6 +22,8 @@ void main() {
   late FakeSyncedDataService syncedData;
   late FakePowerSyncManager powerSync;
   late FakeClockImpl clock;
+  late FakeSessionService sessionService;
+  late FakeSignInScreenNavigator signInScreen;
   late AuthEventQueue queue;
   late SignOutHandler handler;
 
@@ -43,6 +48,8 @@ void main() {
     ownerRecords = FakeOwnerRecordStorageService();
     syncedData = FakeSyncedDataService();
     powerSync = FakePowerSyncManager();
+    sessionService = FakeSessionService();
+    signInScreen = FakeSignInScreenNavigator();
     clock = FakeClockImpl(DateTime.utc(2026, 11, 30));
     // ignore: no_direct_instantiation, reason: unit test builds the queue from its settings
     queue = AuthEventQueue(
@@ -61,7 +68,7 @@ void main() {
     final check = SignInCheck(
       ownerRecords: ownerRecords,
       deleteService: deleteService,
-      sessionService: FakeSessionService(),
+      sessionService: sessionService,
       powerSync: powerSync,
       wrapper: FakeSupabaseWrapper(clock: clock),
       resetIdentity: () async {},
@@ -71,7 +78,9 @@ void main() {
       signInCheck: check,
       ownerRecords: ownerRecords,
       deleteService: deleteService,
+      signInScreen: signInScreen,
       clock: clock,
+      routerTimeout: const Duration(milliseconds: 20),
     );
   });
 
@@ -173,6 +182,72 @@ void main() {
 
         expect(syncedData.deleteCallCount, 1);
       });
+    });
+
+    group('the session', () {
+      setUp(() {
+        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+        sessionService.startSession();
+      });
+
+      test('ends after the sign-in screen shows, not before', () async {
+        var wasActiveWhileShowing = false;
+        signInScreen.onShow = () =>
+            wasActiveWhileShowing = sessionService.isActive;
+
+        await handle(supabase.SignOutReason.sessionExpired);
+
+        expect(signInScreen.showCount, 1);
+        expect(wasActiveWhileShowing, isTrue);
+        expect(sessionService.isActive, isFalse);
+        expect(sessionService.endCount, 1);
+      });
+
+      test('ends on a logout as well', () async {
+        await handle(supabase.SignOutReason.userInitiated);
+
+        expect(signInScreen.showCount, 1);
+        expect(sessionService.isActive, isFalse);
+      });
+
+      test('still ends when the router is too slow', () async {
+        signInScreen.gate = Completer<void>();
+
+        await handle(supabase.SignOutReason.sessionExpired);
+
+        expect(sessionService.isActive, isFalse);
+        expect(ownerRecords.record!.signOutDate, clock.now());
+      });
+
+      test('still ends and deletes when the router fails', () async {
+        signInScreen.error = StateError('router gone');
+
+        await handle(supabase.SignOutReason.userInitiated);
+
+        expect(sessionService.isActive, isFalse);
+        expect(syncedData.deleteCallCount, 1);
+      });
+
+      test('stays when the owner record cannot be read', () async {
+        ownerRecords.shouldReadUnknown = true;
+
+        await expectLater(
+          handle(supabase.SignOutReason.sessionExpired),
+          throwsA(isA<OwnerRecordUnreadableException>()),
+        );
+
+        expect(signInScreen.showCount, 0);
+        expect(sessionService.isActive, isTrue);
+      });
+    });
+
+    test('with no session active nothing is shown and nothing ends', () async {
+      ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+
+      await handle(supabase.SignOutReason.sessionExpired);
+
+      expect(signInScreen.showCount, 0);
+      expect(sessionService.endCount, 0);
     });
 
     test(
