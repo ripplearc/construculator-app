@@ -351,3 +351,61 @@ final class CalculatorNoSizesToast extends CalculatorToast {
   @override
   List<Object?> get props => [trade];
 }
+
+/// A bare value refused its raise to an area beside the named sizes on the
+/// tape (decision tree rows 585 and 586; CA-1581). Beside two or more sizes
+/// the Alert reads "Last Inch press did nothing" / "Length 20in and Height
+/// 9in already make an area. 50 stays 50in." (the UX writer, 26 November
+/// 2026). Beside one Length or Width, which rule 4.5 refuses with no words
+/// yet, it shows the prototype's words "An area cannot sit next to named
+/// sizes" / "Press × to multiply. Or press C to start a new tape." until
+/// open question K11 gives them.
+final class CalculatorBesideNamedSizesToast extends CalculatorToast {
+  /// The unit key that was pressed again.
+  final Unit unit;
+
+  /// The ids of the named sizes on the tape, in tape order.
+  final List<String> sizeKeys;
+
+  /// The named sizes as the tape writes them ("20in"), in the same order.
+  final List<String> sizeValues;
+
+  /// The number of the bare value without its unit ("50").
+  final String number;
+
+  /// The bare value as the value row shows it ("50in").
+  final String value;
+
+  /// The Alert for [unit] pressed again on the bare value [value].
+  const CalculatorBesideNamedSizesToast({
+    required this.unit,
+    required this.sizeKeys,
+    required this.sizeValues,
+    required this.number,
+    required this.value,
+  });
+
+  @override
+  List<Object?> get props => [unit, sizeKeys, sizeValues, number, value];
+}
+
+/// "Last Length press did nothing" / "Only Height goes with 2in². Press
+/// Height for a volume, or press × to multiply.": Length or Width pressed
+/// while the tape holds a typed area on its own (decision tree row 597;
+/// rule 4.5). The area stays with its strip offers.
+final class CalculatorOnlyHeightGoesWithAnAreaToast extends CalculatorToast {
+  /// The id of the key that did nothing ("Length").
+  final String key;
+
+  /// The typed area as the tape writes it ("2in²").
+  final String area;
+
+  /// The Alert for [key] pressed beside the typed [area].
+  const CalculatorOnlyHeightGoesWithAnAreaToast({
+    required this.key,
+    required this.area,
+  });
+
+  @override
+  List<Object?> get props => [key, area];
+}

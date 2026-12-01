@@ -303,6 +303,35 @@
         <regex pattern="CalculatorNoSizesToast\(\) =&gt; l10n\.calculatorToastNoSizesBody," dotAll="true" id="calculator_label_formatter.toast.no_sizes_body">
             <mutation text="CalculatorNoSizesToast() =&gt; l10n.calculatorToastAreaMoreThanZeroBody,"/>
         </regex>
+
+        <!-- RULES (CA-1581; rows 585, 586): the Alert beside named sizes
+             takes the wrong title or body for its case, or the title names
+             the key by its unit name -->
+        <regex pattern="CalculatorBesideNamedSizesToast\(:final unit, sizeKeys: \[_, _, \.\.\.\]\) =&gt;\s*l10n\.calculatorToastLastKeyPressDidNothingTitle\(_unitKeyName\(unit\)\)," dotAll="true" id="calculator_label_formatter.toast.last_press_title">
+            <mutation text=""/>
+            <mutation text="CalculatorBesideNamedSizesToast(:final unit, sizeKeys: [_, _, ...]) =&gt; l10n.calculatorToastLastKeyPressDidNothingTitle(unitKeyFace(unit)),"/>
+        </regex>
+        <regex pattern="sizeKeys: \[final first, final second, \.\.\.\],\s*sizeValues: \[final firstValue, final secondValue, \.\.\.\]," dotAll="true" id="calculator_label_formatter.toast.already_make_an_area_body">
+            <mutation text="sizeKeys: [final second, final first, ...], sizeValues: [final firstValue, final secondValue, ...],"/>
+        </regex>
+        <!-- RULES (CA-1581; row 597): Length after a typed area takes the
+             area-beside-sizes words, or names the key by its id -->
+        <regex pattern="CalculatorOnlyHeightGoesWithAnAreaToast\(:final key\) =&gt;\s*l10n\.calculatorToastLastKeyPressDidNothingTitle\(displayLabel\(key\)\)," dotAll="true" id="calculator_label_formatter.toast.only_height_title">
+            <mutation text=""/>
+            <mutation text="CalculatorOnlyHeightGoesWithAnAreaToast(:final key) =&gt; l10n.calculatorToastLastKeyPressDidNothingTitle(key.toLowerCase()),"/>
+        </regex>
+        <regex pattern="CalculatorOnlyHeightGoesWithAnAreaToast\(:final area\) =&gt;\s*l10n\.calculatorToastOnlyHeightGoesWithAnAreaBody\(area\)," dotAll="true" id="calculator_label_formatter.toast.only_height_body">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="Unit\.foot =&gt; l10n\.calculatorKeyFeet," dotAll="true" id="calculator_label_formatter.unit_key_name.feet">
+            <mutation text="Unit.foot =&gt; unitKeyFace(unit),"/>
+        </regex>
+        <regex pattern="Unit\.yard =&gt; l10n\.calculatorKeyYards," dotAll="true" id="calculator_label_formatter.unit_key_name.yards">
+            <mutation text="Unit.yard =&gt; unitKeyFace(unit),"/>
+        </regex>
+        <regex pattern="Unit\.inch =&gt; l10n\.calculatorKeyInch," dotAll="true" id="calculator_label_formatter.unit_key_name.inch">
+            <mutation text="Unit.inch =&gt; unitKeyFace(unit),"/>
+        </regex>
     </rules>
 
     <commands>
