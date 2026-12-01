@@ -1893,6 +1893,9 @@ class _TestAppModule extends Module {
     i.addSingleton<CurrentCompanyResolver>(
       () => CurrentCompanyResolverImpl(
         supabaseWrapper: i(),
+        activeUserProvider: FakeActiveUserProvider(
+          userIdOf: () => i<SupabaseWrapper>().currentUser?.id,
+        ),
         localDataSource: i(),
       ),
     );

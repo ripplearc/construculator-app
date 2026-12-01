@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:construculator/libraries/auth/check/testing/fake_active_user_provider.dart';
 import 'package:construculator/libraries/company/data/current_company_resolver_impl.dart';
 import 'package:construculator/libraries/company/data/data_source/interfaces/local_current_company_data_source.dart';
 import 'package:construculator/libraries/company/data/data_source/powersync_local_current_company_data_source.dart';
@@ -20,6 +21,11 @@ import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
+
+var checkIsRunning = false;
+
+String? signedInUserIdOf(FakeSupabaseWrapper wrapper) =>
+    wrapper.currentUser?.id;
 
 void main() {
   final sentry = FakeSentryWrapper();
@@ -61,6 +67,7 @@ void main() {
     });
 
     setUp(() {
+      checkIsRunning = false;
       supabaseWrapper.reset();
       supabaseWrapper.setCurrentUser(_userOne);
       failingWrites.reset();
@@ -299,6 +306,9 @@ void main() {
       // ignore: no_direct_instantiation, reason: needs a wrapper whose rpc calls are held one by one, which Modular's shared fake cannot do
       final raceResolver = CurrentCompanyResolverImpl(
         supabaseWrapper: perCallWrapper,
+        activeUserProvider: FakeActiveUserProvider(
+          userIdOf: () => signedInUserIdOf(perCallWrapper),
+        ),
         localDataSource: localDataSource,
       );
 
@@ -333,6 +343,9 @@ void main() {
       // ignore: no_direct_instantiation, reason: needs a wrapper whose rpc calls are held one by one, which Modular's shared fake cannot do
       final app = CurrentCompanyResolverImpl(
         supabaseWrapper: perCallWrapper,
+        activeUserProvider: FakeActiveUserProvider(
+          userIdOf: () => signedInUserIdOf(perCallWrapper),
+        ),
         localDataSource: localDataSource,
       );
 
@@ -621,6 +634,21 @@ void main() {
           ),
         );
       });
+
+      test(
+        'keeps nothing for a user the sign-in check has not finished for',
+        () async {
+          checkIsRunning = true;
+          answerWith('company-1');
+
+          final result = await resolver.resolve();
+          loseSignal();
+          final offline = await restartedApp().resolve();
+
+          expect(result.getRightOrNull(), 'company-1');
+          expect(offline.isLeft(), isTrue);
+        },
+      );
 
       test('keeps nothing when nobody is signed in', () async {
         supabaseWrapper.setCurrentUser(null);
@@ -936,6 +964,10 @@ class _CompanyTestAppModule extends Module {
     i.addSingleton<CurrentCompanyResolver>(
       () => CurrentCompanyResolverImpl(
         supabaseWrapper: supabaseWrapper,
+        activeUserProvider: FakeActiveUserProvider(
+          userIdOf: () =>
+              checkIsRunning ? null : supabaseWrapper.currentUser?.id,
+        ),
         localDataSource: i(),
       ),
     );
@@ -944,6 +976,9 @@ class _CompanyTestAppModule extends Module {
     i.add<CurrentCompanyResolver>(
       () => CurrentCompanyResolverImpl(
         supabaseWrapper: supabaseWrapper,
+        activeUserProvider: FakeActiveUserProvider(
+          userIdOf: () => supabaseWrapper.currentUser?.id,
+        ),
         localDataSource: i(),
       ),
       key: 'restartedApp',
@@ -951,6 +986,9 @@ class _CompanyTestAppModule extends Module {
     i.add<CurrentCompanyResolver>(
       () => CurrentCompanyResolverImpl(
         supabaseWrapper: supabaseWrapper,
+        activeUserProvider: FakeActiveUserProvider(
+          userIdOf: () => supabaseWrapper.currentUser?.id,
+        ),
         localDataSource: PowerSyncLocalCurrentCompanyDataSource(
           database: failingWrites,
         ),
@@ -960,6 +998,9 @@ class _CompanyTestAppModule extends Module {
     i.add<CurrentCompanyResolver>(
       () => CurrentCompanyResolverImpl(
         supabaseWrapper: supabaseWrapper,
+        activeUserProvider: FakeActiveUserProvider(
+          userIdOf: () => supabaseWrapper.currentUser?.id,
+        ),
         localDataSource: PowerSyncLocalCurrentCompanyDataSource(
           database: failingReads,
         ),
@@ -973,6 +1014,9 @@ CurrentCompanyResolver _resolverOver(FakeSupabaseWrapper wrapper) =>
     // ignore: no_direct_instantiation, reason: needs a wrapper that answers or fails each rpc function separately, which Modular's shared fake cannot do
     CurrentCompanyResolverImpl(
       supabaseWrapper: wrapper,
+      activeUserProvider: FakeActiveUserProvider(
+        userIdOf: () => wrapper.currentUser?.id,
+      ),
       localDataSource: Modular.get<LocalCurrentCompanyDataSource>(),
     );
 

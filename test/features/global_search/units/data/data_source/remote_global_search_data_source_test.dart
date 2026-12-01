@@ -5,6 +5,8 @@ import 'package:construculator/features/global_search/data/data_source/remote_gl
 import 'package:construculator/features/global_search/data/models/pagination_params_dto.dart';
 import 'package:construculator/features/global_search/data/models/search_params_dto.dart';
 import 'package:construculator/features/global_search/global_search_module.dart';
+import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
+import 'package:construculator/libraries/auth/check/testing/fake_active_user_provider.dart';
 import 'package:construculator/libraries/global_search/data/search_scope_dto.dart';
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
 import 'package:construculator/libraries/supabase/database_constants.dart';
@@ -71,6 +73,7 @@ void main() {
     late RemoteGlobalSearchDataSource dataSource;
     late FakeSupabaseWrapper fakeSupabaseWrapper;
     late FakeClockImpl fakeClock;
+    var checkIsRunning = false;
 
     setUpAll(() {
       fakeClock = FakeClockImpl();
@@ -79,6 +82,13 @@ void main() {
           FakeAppBootstrapFactory.create(
             supabaseWrapper: FakeSupabaseWrapper(clock: fakeClock),
           ),
+        ),
+      );
+      Modular.replaceInstance<ActiveUserProvider>(
+        FakeActiveUserProvider(
+          userIdOf: () => checkIsRunning
+              ? null
+              : Modular.get<SupabaseWrapper>().currentUser?.id,
         ),
       );
       fakeSupabaseWrapper =
@@ -92,6 +102,7 @@ void main() {
     });
 
     setUp(() {
+      checkIsRunning = false;
       fakeSupabaseWrapper.reset();
     });
 
@@ -214,10 +225,7 @@ void main() {
             paramsMap['filter_by_date_to'],
             equals(filterDateTo.toIso8601String()),
           );
-          expect(
-            paramsMap['filter_by_owners'],
-            equals(['owner-1', 'owner-2']),
-          );
+          expect(paramsMap['filter_by_owners'], equals(['owner-1', 'owner-2']));
           expect(paramsMap['scope'], equals('estimation'));
           expect(paramsMap['projects_offset'], equals(10));
           expect(paramsMap['estimations_offset'], equals(10));
@@ -226,38 +234,35 @@ void main() {
         },
       );
 
-      test(
-        'should send exactly the param names declared by the global_search '
-        'RPC — PostgREST resolves functions by named arguments, so an '
-        'undeclared name fails every call with PGRST202 (CA-838)',
-        () async {
-          fakeSupabaseWrapper.setRpcResponse(
-            DatabaseConstants.globalSearchRpcFunction,
-            {'projects': [], 'estimations': [], 'members': []},
-          );
+      test('should send exactly the param names declared by the global_search '
+          'RPC — PostgREST resolves functions by named arguments, so an '
+          'undeclared name fails every call with PGRST202 (CA-838)', () async {
+        fakeSupabaseWrapper.setRpcResponse(
+          DatabaseConstants.globalSearchRpcFunction,
+          {'projects': [], 'estimations': [], 'members': []},
+        );
 
-          await dataSource.search(const SearchParamsDto(query: 'test'));
+        await dataSource.search(const SearchParamsDto(query: 'test'));
 
-          final paramsMap =
-              fakeSupabaseWrapper.getMethodCallsFor('rpc').first['params']
-                  as Map<String, dynamic>;
-          expect(
-            paramsMap.keys,
-            unorderedEquals(const [
-              'query',
-              'filter_by_tag',
-              'filter_by_date_from',
-              'filter_by_date_to',
-              'filter_by_owners',
-              'scope',
-              'projects_offset',
-              'estimations_offset',
-              'members_offset',
-              'limit',
-            ]),
-          );
-        },
-      );
+        final paramsMap =
+            fakeSupabaseWrapper.getMethodCallsFor('rpc').first['params']
+                as Map<String, dynamic>;
+        expect(
+          paramsMap.keys,
+          unorderedEquals(const [
+            'query',
+            'filter_by_tag',
+            'filter_by_date_from',
+            'filter_by_date_to',
+            'filter_by_owners',
+            'scope',
+            'projects_offset',
+            'estimations_offset',
+            'members_offset',
+            'limit',
+          ]),
+        );
+      });
 
       test('should rethrow PostgrestException when RPC throws', () async {
         fakeSupabaseWrapper.shouldThrowOnRpc = true;
@@ -447,6 +452,35 @@ void main() {
         expect(result, hasLength(2));
         expect(result, containsAll(['wall', 'concrete']));
       });
+
+      test(
+        'should return no recent searches while the sign-in check runs',
+        () async {
+          fakeSupabaseWrapper.setCurrentUser(
+            FakeUser(
+              id: testUserId,
+              email: 'test@test.com',
+              createdAt: fakeClock.now().toIso8601String(),
+            ),
+          );
+          fakeSupabaseWrapper
+              .addTableData(DatabaseConstants.searchHistoryTable, [
+                _fakeSearchHistoryData(
+                  id: '1',
+                  userId: testUserId,
+                  searchTerm: 'wall',
+                  scope: SearchScopeDto.dashboard.name,
+                ),
+              ]);
+          checkIsRunning = true;
+
+          final result = await dataSource.getRecentSearches(
+            SearchScopeDto.dashboard,
+          );
+
+          expect(result, isEmpty);
+        },
+      );
 
       test('should return empty list when no user logged in', () async {
         fakeSupabaseWrapper.setCurrentUser(null);
