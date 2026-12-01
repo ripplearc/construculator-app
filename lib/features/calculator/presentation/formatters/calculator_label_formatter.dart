@@ -594,6 +594,13 @@ class CalculatorLabelFormatter {
     _ => unitName(unit),
   };
 
+  String _unitKeyName(Unit unit) => switch (unit) {
+    Unit.foot => l10n.calculatorKeyFeet,
+    Unit.inch => l10n.calculatorKeyInch,
+    Unit.yard => l10n.calculatorKeyYards,
+    _ => unitKeyFace(unit),
+  };
+
   /// The longest strip note that fits two lines on a 300 px screen (UX
   /// Design Doc Section 1.8: "Each English note is about 52 characters or
   /// fewer").
@@ -789,6 +796,12 @@ class CalculatorLabelFormatter {
       ),
       _ => l10n.calculatorToastMaterialsNeedsLengthTitle(_keyName(key)),
     },
+    CalculatorBesideNamedSizesToast(:final unit, sizeKeys: [_, _, ...]) =>
+      l10n.calculatorToastLastKeyPressDidNothingTitle(_unitKeyName(unit)),
+    CalculatorBesideNamedSizesToast() =>
+      l10n.calculatorToastAreaBesideNamedSizesTitle,
+    CalculatorOnlyHeightGoesWithAnAreaToast(:final key) =>
+      l10n.calculatorToastLastKeyPressDidNothingTitle(displayLabel(key)),
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyTitle,
     CalculatorMinutesTwoDigitsToast() || CalculatorMinutesThirdDigitToast() =>
       l10n.calculatorToastMinutesTwoDigitsTitle,
@@ -891,6 +904,24 @@ class CalculatorLabelFormatter {
     CalculatorVolumeMoreThanZeroToast() =>
       l10n.calculatorToastVolumeMoreThanZeroBody,
     final CalculatorMaterialsKeyNeedsToast toast => needsBody(toast),
+    CalculatorBesideNamedSizesToast(
+      sizeKeys: [final first, final second, ...],
+      sizeValues: [final firstValue, final secondValue, ...],
+      :final number,
+      :final value,
+    ) =>
+      l10n.calculatorToastAlreadyMakeAnAreaBody(
+        displayLabel(first),
+        firstValue,
+        displayLabel(second),
+        secondValue,
+        number,
+        value,
+      ),
+    CalculatorBesideNamedSizesToast() =>
+      l10n.calculatorToastBesideNamedSizesBody,
+    CalculatorOnlyHeightGoesWithAnAreaToast(:final area) =>
+      l10n.calculatorToastOnlyHeightGoesWithAnAreaBody(area),
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyBody,
     CalculatorMinutesTwoDigitsToast() =>
       l10n.calculatorToastMinutesTwoDigitsBody,
