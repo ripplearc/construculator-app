@@ -197,6 +197,18 @@
         <regex pattern=": Unit\.pound\)\s*: first;" dotAll="true" id="chain_arithmetic.weight_sum.one_system_second_unit">
             <mutation text=": Unit.pound) : second;"/>
         </regex>
+
+        <!-- RULE 22 (E1, CA-1067): money summed loses its cents, scaled
+             keeps them, or is measured by nothing -->
+        <regex pattern="Money\(\) =&gt; Money\(magnitude\)," dotAll="true" id="chain_arithmetic.money.sum">
+            <mutation text="Money() =&gt; Money(0),"/>
+        </regex>
+        <regex pattern="Money\(\) =&gt; Money\(scale\(quantity\.cents\)\)," dotAll="true" id="chain_arithmetic.money.scaled">
+            <mutation text="Money() =&gt; Money(quantity.cents),"/>
+        </regex>
+        <regex pattern="Money\(\) =&gt; quantity\.cents," dotAll="true" id="chain_arithmetic.money.magnitude">
+            <mutation text="Money() =&gt; 0,"/>
+        </regex>
     </rules>
 
     <commands>

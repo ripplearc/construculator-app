@@ -162,7 +162,7 @@ class CalculatorLabelFormatter {
     Area(:final unit) => l10n.calculatorUnitWords('square', unitName(unit)),
     Volume(:final unit) => l10n.calculatorUnitWords('cubic', unitName(unit)),
     Angle(:final spelling) => l10n.calculatorAngleSpellingWords(spelling.name),
-    Scalar() => null,
+    Scalar() || Money() => null,
   };
 
   /// The label on a function key, of a result chip's key, or of an answer

@@ -679,7 +679,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
       holdsLengthOnly: _holdsLengthOnly(tape),
       takesAGrade: _takesAGrade(tape),
     ),
-    Scalar() => TapeChanged(tape),
+    Scalar() || Money() => TapeChanged(tape),
   };
 
   void _onControlActioned(

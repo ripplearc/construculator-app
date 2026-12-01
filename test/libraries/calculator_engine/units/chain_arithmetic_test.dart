@@ -212,6 +212,92 @@ void main() {
           error,
         );
       });
+
+      test('money follows the generic rows: scaled by a bare number, summed '
+          'with money, divided by money into a ratio, and refused against a '
+          'length (Section 9: a cost is a sum, not a size)', () {
+        expect(
+          arithmetic.combine(
+            const Money(19680000),
+            Operator.multiply,
+            const Scalar(2),
+          ),
+          const ArithmeticValue(Money(39360000)),
+        );
+        expect(
+          arithmetic.combine(
+            const Scalar(0.5),
+            Operator.multiply,
+            const Money(100),
+          ),
+          const ArithmeticValue(Money(50)),
+        );
+        expect(
+          arithmetic.combine(const Money(100), Operator.add, const Money(50)),
+          const ArithmeticValue(Money(150)),
+        );
+        expect(
+          arithmetic.combine(
+            const Money(100),
+            Operator.subtract,
+            const Money(50),
+          ),
+          const ArithmeticValue(Money(50)),
+        );
+        expect(
+          arithmetic.combine(
+            const Money(100),
+            Operator.divide,
+            const Money(50),
+          ),
+          const ArithmeticValue(Scalar(2)),
+        );
+        expect(
+          arithmetic.combine(
+            const Money(100),
+            Operator.divide,
+            const Scalar(4),
+          ),
+          const ArithmeticValue(Money(25)),
+        );
+        expect(
+          arithmetic.combine(const Money(100), Operator.multiply, feet(1)),
+          const ArithmeticFailed(CalculationError.dimensionError),
+        );
+        expect(
+          arithmetic.combine(const Money(100), Operator.add, squareFeet(1)),
+          const ArithmeticFailed(CalculationError.dimensionError),
+        );
+      });
+
+      test('money times money and money plus a bare number are dimension '
+          'errors, and money divided by no money is a division by zero, as '
+          'for any pair the table can divide', () {
+        expect(
+          arithmetic.combine(
+            const Money(100),
+            Operator.multiply,
+            const Money(50),
+          ),
+          const ArithmeticFailed(CalculationError.dimensionError),
+        );
+        expect(
+          arithmetic.combine(const Money(100), Operator.add, const Scalar(5)),
+          const ArithmeticFailed(CalculationError.dimensionError),
+        );
+        expect(
+          arithmetic.combine(
+            const Scalar(5),
+            Operator.subtract,
+            const Money(100),
+          ),
+          const ArithmeticFailed(CalculationError.dimensionError),
+        );
+        expect(
+          arithmetic.combine(const Money(100), Operator.divide, const Money(0)),
+          const ArithmeticFailed(CalculationError.divisionByZero),
+        );
+      });
     });
 
     group('÷', () {
