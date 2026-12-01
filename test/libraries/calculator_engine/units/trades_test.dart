@@ -680,11 +680,24 @@ void main() {
           );
           expect(
             postsOf(
-              Length.exact(const Rational(24004, 1270), unit: Unit.millimetre),
+              Length.exact(
+                const Rational(4800004, 254000),
+                unit: Unit.millimetre,
+              ),
               Length.exact(const Rational(60, 127), unit: Unit.millimetre),
             ),
             41,
-            reason: '480.08mm reads 480mm, 40 spacings of 12mm',
+            reason: '480.0004mm reads 480mm, 40 spacings of 12mm',
+          );
+          expect(
+            postsOf(
+              Length.exact(const Rational(24004, 1270), unit: Unit.millimetre),
+              Length.exact(const Rational(60, 127), unit: Unit.millimetre),
+            ),
+            42,
+            reason:
+                '480.08mm reads 480.08mm (Auto, row 330), past 40 '
+                'spacings of 12mm',
           );
           expect(
             postsOf(
@@ -1116,12 +1129,12 @@ void main() {
         return cubicFeet * feetPerUnit * feetPerUnit * feetPerUnit;
       }
 
-      test('S48, row 243: 11yd³ is 22.28 ton of concrete, 16.5 ton of '
-          'gravel and 14.85 ton of sand, in the store\'s order', () {
+      test('S48, row 243: 11yd³ is 22.28 tons of concrete, 16.5 tons of '
+          'gravel and 14.85 tons of sand, in the store\'s order', () {
         expect(texts(imperial(elevenCubicYards)), [
-          '22.28 ton (concrete)',
-          '16.5 ton (gravel)',
-          '14.85 ton (sand)',
+          '22.28 tons (concrete)',
+          '16.5 tons (gravel)',
+          '14.85 tons (sand)',
         ]);
         expect(MaterialWeight.key, 'Weight');
       });
@@ -1133,7 +1146,7 @@ void main() {
         expect(weight.unit, Unit.ton);
       });
 
-      test('S50: the footing\'s 0.72yd³ on screen weighs 1.46 ton of '
+      test('S50: the footing\'s 0.72yd³ on screen weighs 1.46 tons of '
           'concrete, 1.08 of gravel and 0.97 of sand — the shown volume, '
           'not the exact 0.7243yd³, which would weigh 1.47', () {
         final footing = trades
@@ -1147,9 +1160,9 @@ void main() {
         expect(formatter.format(footing), '0.72yd³');
         expect(footing.cubicFeet / 27, closeTo(0.724279, 1e-6));
         expect(texts(imperial(footing)), [
-          '1.46 ton (concrete)',
-          '1.08 ton (gravel)',
-          '0.97 ton (sand)',
+          '1.46 tons (concrete)',
+          '1.08 tons (gravel)',
+          '0.97 tons (sand)',
         ]);
         expect(
           imperial(footing).first.cubicYardsAsFirstMade,
@@ -1157,22 +1170,22 @@ void main() {
         );
       });
 
-      test('row 231: 20ft³ is 1.5 ton of concrete and 1,750.7yd³ is '
-          '3,545.17 ton', () {
-        expect(texts(imperial(const Volume(20))).first, '1.5 ton (concrete)');
+      test('row 231: 20ft³ is 1.5 tons of concrete and 1,750.7yd³ is '
+          '3,545.17 tons', () {
+        expect(texts(imperial(const Volume(20))).first, '1.5 tons (concrete)');
         expect(
           texts(imperial(const Volume(1750.7 * 27, unit: Unit.yard))).first,
-          '3,545.17 ton (concrete)',
+          '3,545.17 tons (concrete)',
         );
       });
 
       test('row 232: board feet are weighed as shown too — 50.1751bf, '
-          'which shows 50.18bf, is 0.31 ton of concrete', () {
+          'which shows 50.18bf, is 0.31 tons of concrete', () {
         const boardFeet = Volume(50.1751 / 12, unit: Unit.boardFoot);
         expect(formatter.format(boardFeet), '50.18bf');
         final weight = imperial(boardFeet).first;
         expect(weight.cubicYardsAsFirstMade, closeTo(50.18 / 12 / 27, 1e-12));
-        expect(texts([weight]).single, '0.31 ton (concrete)');
+        expect(texts([weight]).single, '0.31 tons (concrete)');
       });
 
       test('a volume written in cubic inches or metres is weighed as it '
@@ -1208,7 +1221,7 @@ void main() {
         final weight = imperial(elevenCubicYards).first;
         const heavier = NamedDensity(name: 'gravel', poundsPerCubicYard: 3200);
         final recounted = weight.recount(heavier)!;
-        expect(texts([recounted]).single, '17.6 ton (gravel)');
+        expect(texts([recounted]).single, '17.6 tons (gravel)');
         expect(recounted.volume, elevenCubicYards);
         expect(recounted.system, MeasurementSystem.imperial);
         expect(
@@ -1262,7 +1275,7 @@ void main() {
           'which shows as 0.00, is weighed at its stored value: 16.2lbs of '
           'concrete, never 0', () {
         const oneHundredth = Volume(0.01 * 27, unit: Unit.yard);
-        expect(texts(imperial(oneHundredth)).first, '0.02 ton (concrete)');
+        expect(texts(imperial(oneHundredth)).first, '0.02 tons (concrete)');
         const underADisplayStep = Volume(0.004 * 27, unit: Unit.yard);
         final weights = imperial(underADisplayStep);
         expect(weights, hasLength(3));
@@ -1297,33 +1310,36 @@ void main() {
       });
 
       test('a weight on a half-way value is weighed exactly — 2.01yd³ '
-          'of gravel is 6,030lbs and reads 3.02 ton, as a typed 6,030lbs '
+          'of gravel is 6,030lbs and reads 3.02 tons, as a typed 6,030lbs '
           'in tons does', () {
         const twoPointOhOne = Volume(2.01 * 27, unit: Unit.yard);
         final gravelWeight = imperial(twoPointOhOne)[1].weight;
         expect(gravelWeight.hundredthsOfPound, 603000);
-        expect(formatter.format(gravelWeight), '3.02 ton');
+        expect(formatter.format(gravelWeight), '3.02 tons');
         expect(
           formatter.format(const Weight(603000, unit: Unit.ton)),
-          '3.02 ton',
+          '3.02 tons',
         );
       });
 
       test('the other half-way weights read the step above — 3.4ft³ of '
-          'concrete 0.26 ton, 0.29yd³ of gravel 0.44 ton, 2.4bf of concrete '
-          '0.02 ton, and 2.8yd³ of sand 3.38 ton at 2,240 lb to the ton', () {
-        expect(texts(imperial(const Volume(3.4))).first, '0.26 ton (concrete)');
+          'concrete 0.26 tons, 0.29yd³ of gravel 0.44 tons, 2.4bf of concrete '
+          '0.02 tons, and 2.8yd³ of sand 3.38 tons at 2,240 lb to the ton', () {
+        expect(
+          texts(imperial(const Volume(3.4))).first,
+          '0.26 tons (concrete)',
+        );
         expect(
           imperial(const Volume(3.4)).first.weight.hundredthsOfPound,
           51000,
         );
         expect(
           texts(imperial(const Volume(0.29 * 27, unit: Unit.yard)))[1],
-          '0.44 ton (gravel)',
+          '0.44 tons (gravel)',
         );
         expect(
           texts(imperial(const Volume(2.4 / 12, unit: Unit.boardFoot))).first,
-          '0.02 ton (concrete)',
+          '0.02 tons (concrete)',
         );
         final sandWeight = imperial(
           const Volume(2.8 * 27, unit: Unit.yard),
@@ -1334,7 +1350,7 @@ void main() {
             tonDefinition: TonDefinition.longTon,
           ),
         );
-        expect(longTons.format(sandWeight), '3.38 ton');
+        expect(longTons.format(sandWeight), '3.38 tons');
       });
 
       test('a shown volume in in³ and m³ is weighed through its exact '
@@ -1385,37 +1401,37 @@ void main() {
         );
       });
 
-      test('rule 4.15 (CA-1517): 2ft³ of concrete offers 0.15 ton, and a '
+      test('rule 4.15 (CA-1517): 2ft³ of concrete offers 0.15 tons, and a '
           'unit tap does not change it — [Yards] shows 0.07yd³ and still '
-          'offers 0.15 ton, and [Feet] shows 2ft³ again at 0.15 ton', () {
+          'offers 0.15 tons, and [Feet] shows 2ft³ again at 0.15 tons', () {
         const twoCubicFeet = Volume(2);
         expect(formatter.format(twoCubicFeet), '2ft³');
-        expect(texts(imperial(twoCubicFeet)).first, '0.15 ton (concrete)');
+        expect(texts(imperial(twoCubicFeet)).first, '0.15 tons (concrete)');
         final inYards = twoCubicFeet.spelledIn(Unit.yard);
         expect(formatter.format(inYards), '0.07yd³');
-        expect(texts(imperial(inYards)).first, '0.15 ton (concrete)');
+        expect(texts(imperial(inYards)).first, '0.15 tons (concrete)');
         expect(
           imperial(inYards).first.weight.hundredthsOfPound,
           closeTo(30000, 1e-6),
         );
         final backInFeet = inYards.spelledIn(Unit.foot);
         expect(formatter.format(backInFeet), '2ft³');
-        expect(texts(imperial(backInFeet)).first, '0.15 ton (concrete)');
+        expect(texts(imperial(backInFeet)).first, '0.15 tons (concrete)');
         expect(backInFeet, twoCubicFeet);
       });
 
       test('an answer first made as 0.07yd³ weighs the 0.07yd³ on screen, '
-          '0.14 ton, and is not the same answer as 2ft³ written in yards', () {
+          '0.14 tons, and is not the same answer as 2ft³ written in yards', () {
         const madeInYards = Volume(2, unit: Unit.yard);
         expect(formatter.format(madeInYards), '0.07yd³');
-        expect(texts(imperial(madeInYards)).first, '0.14 ton (concrete)');
+        expect(texts(imperial(madeInYards)).first, '0.14 tons (concrete)');
         expect(madeInYards.firstMadeIn, Unit.yard);
         expect(const Volume(2).spelledIn(Unit.yard), isNot(madeInYards));
       });
 
       test('every tap after the first keeps the weight: S50\'s 0.72yd³ '
-          'written as 19.56ft³ and then in board feet still weighs 1.46 ton, '
-          'not the 1.47 ton of 19.56ft³', () {
+          'written as 19.56ft³ and then in board feet still weighs 1.46 tons, '
+          'not the 1.47 tons of 19.56ft³', () {
         final footing = trades
             .footingVolumesFor(
               const Length(22 * Length.ticksPerFoot, unit: Unit.foot),
@@ -1426,10 +1442,10 @@ void main() {
             .volume;
         final inFeet = footing.spelledIn(Unit.foot);
         expect(formatter.format(inFeet), '19.56ft³');
-        expect(texts(imperial(inFeet)).first, '1.46 ton (concrete)');
+        expect(texts(imperial(inFeet)).first, '1.46 tons (concrete)');
         final inBoardFeet = inFeet.spelledIn(Unit.boardFoot);
         expect(inBoardFeet.firstMadeIn, Unit.yard);
-        expect(texts(imperial(inBoardFeet)).first, '1.46 ton (concrete)');
+        expect(texts(imperial(inBoardFeet)).first, '1.46 tons (concrete)');
         expect(
           imperial(inBoardFeet).first.cubicYardsAsFirstMade,
           closeTo(0.72, 1e-12),
@@ -1452,7 +1468,7 @@ void main() {
           '210lbs of 0.07yd³', () {
         final weight = imperial(const Volume(2).spelledIn(Unit.yard)).first;
         final recounted = weight.recount(gravel)!;
-        expect(texts([recounted]).single, '0.11 ton (gravel)');
+        expect(texts([recounted]).single, '0.11 tons (gravel)');
         expect(
           recounted.weight.hundredthsOfPound,
           closeTo(2 / 27 * 3000 * 100, 1e-6),
@@ -1494,9 +1510,9 @@ void main() {
       // 19,999,999.99" (Section 5.3).
       test('the largest volume the parser accepts, 19,999,999.99yd³ of '
           'concrete, comes out of the engine as the raw weight '
-          '40,499,999.98 ton, above the Too large limit', () {
+          '40,499,999.98 tons, above the Too large limit', () {
         const largest = Volume(19999999.99 * 27, unit: Unit.yard);
-        expect(texts(imperial(largest)).first, '40,499,999.98 ton (concrete)');
+        expect(texts(imperial(largest)).first, '40,499,999.98 tons (concrete)');
       });
 
       test('a density is usable when it is a finite number above zero', () {

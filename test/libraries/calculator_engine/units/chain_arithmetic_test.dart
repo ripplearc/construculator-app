@@ -90,6 +90,124 @@ void main() {
         );
       });
 
+      group('decision tree rows 589 and 336: inch areas', () {
+        Area squareInches(double squareInches) =>
+            Area(squareInches * Area.squareTicksPerSquareInch, unit: Unit.inch);
+
+        test('a typed in² area times a typed length in inches answers in '
+            'in³, in either order: 50in² × 9in = 450in³ (row 589)', () {
+          final volume = value(
+            arithmetic.combine(
+              squareInches(50),
+              Operator.multiply,
+              inches(9),
+              bothTyped: true,
+            ),
+          );
+          expect(volume, isA<Volume>());
+          expect((volume as Volume).unit, Unit.inch);
+          expect(volume.cubicFeet * 1728, closeTo(450, 1e-9));
+          expect(
+            value(
+              arithmetic.combine(
+                inches(9),
+                Operator.multiply,
+                squareInches(50),
+                bothTyped: true,
+              ),
+            ),
+            volume,
+          );
+        });
+
+        test('an in² area or an inch length that was worked out, not typed, '
+            'answers in ft³, in either order: 60in² × 9in = 0.31ft³', () {
+          for (final (left, right) in [
+            (squareInches(60), inches(9)),
+            (inches(9), squareInches(60)),
+          ]) {
+            final volume = value(
+              arithmetic.combine(left, Operator.multiply, right),
+            );
+            expect((volume as Volume).unit, Unit.foot, reason: '$left');
+            expect(volume.cubicFeet * 1728, closeTo(540, 1e-9));
+          }
+        });
+
+        test('feet do not change: 50ft² × 9ft = 450ft³, and a pair that '
+            'mixes inches with feet answers in feet', () {
+          final feetCubed = value(
+            arithmetic.combine(squareFeet(50), Operator.multiply, feet(9)),
+          );
+          expect((feetCubed as Volume).unit, Unit.foot);
+          expect(feetCubed.cubicFeet, closeTo(450, 1e-9));
+          for (final (area, length) in [
+            (squareInches(50), feet(9)),
+            (squareFeet(50), inches(9)),
+          ]) {
+            final mixed = value(
+              arithmetic.combine(
+                area,
+                Operator.multiply,
+                length,
+                bothTyped: true,
+              ),
+            );
+            expect(
+              (mixed as Volume).unit,
+              Unit.foot,
+              reason: '$area × $length',
+            );
+          }
+        });
+
+        test('an inch area scaled by a bare number answers in feet: '
+            '2in² × 3 = 0.04ft² (row 336), 6in² ÷ 3 too, and every other '
+            'area keeps its unit', () {
+          final scaled = value(
+            arithmetic.combine(
+              squareInches(2),
+              Operator.multiply,
+              const Scalar(3),
+            ),
+          );
+          expect(
+            scaled,
+            Area(6.0 * Area.squareTicksPerSquareInch, unit: Unit.foot),
+          );
+          expect(
+            value(
+              arithmetic.combine(
+                const Scalar(3),
+                Operator.multiply,
+                squareInches(2),
+              ),
+            ),
+            scaled,
+          );
+          expect(
+            value(
+              arithmetic.combine(
+                squareInches(6),
+                Operator.divide,
+                const Scalar(3),
+              ),
+            ),
+            Area(2.0 * Area.squareTicksPerSquareInch, unit: Unit.foot),
+          );
+          expect(
+            value(
+              arithmetic.combine(
+                squareFeet(9, unit: Unit.yard),
+                Operator.multiply,
+                const Scalar(2),
+              ),
+            ),
+            squareFeet(18, unit: Unit.yard),
+          );
+        });
+      });
+
       test('a volume keeps its unit: 8bf × 20 = 160bf', () {
         final volume = value(
           arithmetic.combine(

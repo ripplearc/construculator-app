@@ -39,7 +39,12 @@ import 'package:equatable/equatable.dart';
 /// in front (-8-3/4in). The feet of a compound are never grouped, as the
 /// prototype writes them raw ("4368ft 0in"). A volume speaks the unit the
 /// question was asked in (500bf ÷ 4 reads 125bf, not 10.42ft³), and tons take
-/// a space before the word ("0.04 ton") where lbs and kg do not.
+/// a space before the word ("0.04 tons", "12 m tons") where lbs and kg do
+/// not; the word is "ton" for exactly 1 and "tons" for every other number,
+/// and a weight that rounds to 0.00 tons reads "Under 0.01 tons", or "Below
+/// zero" under zero, never "0 tons" (decision tree rows 353 and 590; Section
+/// 6). Millimetres take Auto decimals: up to three, end zeros removed
+/// (6,705.6mm; decision tree row 330).
 ///
 /// An angle reads in decimal degrees (27.55°) or, re-spelled, the way a
 /// survey sheet writes it (Section 6, "Rounding at display"; scenario
@@ -54,7 +59,7 @@ import 'package:equatable/equatable.dart';
 /// preference state and two formatters with equal preferences render every
 /// quantity alike.
 class QuantityFormatter extends Equatable {
-  /// Decimals a computed result keeps: 410.67ft², 7.33yd, 0.04 ton.
+  /// Decimals a computed result keeps: 410.67ft², 7.33yd, 0.04 tons.
   static const int resultDecimals = 2;
 
   /// Decimals of a pitch written as a grade (Section 8: 133.3%); the rise
@@ -63,6 +68,10 @@ class QuantityFormatter extends Equatable {
 
   /// A grade is a ratio in hundredths: a rise of 0.07 per unit of run is 7%.
   static const int percent = 100;
+
+  /// Decimals a millimetre result keeps at most (Auto: 6,705.6mm, 1.667mm,
+  /// 2mm; decision tree rows 325 and 330), end zeros removed.
+  static const int millimetreDecimals = 3;
 
   /// Decimals an area in acres keeps: 0.3673acre.
   static const int acreDecimals = 4;
@@ -127,7 +136,8 @@ class QuantityFormatter extends Equatable {
   /// The length [format] writes, as a length: [value] rounded to the last
   /// step the screen shows in its own unit — the fractional resolution in
   /// inches and in feet and inches, the metre decimals of the setting,
-  /// whole millimetres, and two decimals in feet, yards and centimetres.
+  /// [millimetreDecimals] in millimetres, and two decimals in feet, yards
+  /// and centimetres.
   /// At 1/16, 80ft 0-1/64in is 80ft 0in; at 0.00, 24.0001m is 24m. A rule
   /// that counts over a length counts this one, so the count follows what
   /// the user reads (Section 9, "Fence": counts use the length on screen).
@@ -139,7 +149,7 @@ class QuantityFormatter extends Equatable {
       Unit.inch ||
       Unit.footInch => Rational(1, preferences.fractionResolution.denominator),
       Unit.metre => _decimalStep(unit, preferences.metreDisplay.decimals),
-      Unit.millimetre => unit.inchesPer,
+      Unit.millimetre => _decimalStep(unit, millimetreDecimals),
       _ => _decimalStep(unit, resultDecimals),
     };
     try {
@@ -218,7 +228,7 @@ class QuantityFormatter extends Equatable {
   String _decimalLengthNumber(Length value, bool group) =>
       _localeNumber(value.amountIn(value.unit), switch (value.unit) {
         Unit.metre => preferences.metreDisplay.decimals,
-        Unit.millimetre => 0,
+        Unit.millimetre => millimetreDecimals,
         _ => resultDecimals,
       }, group);
 
@@ -288,7 +298,7 @@ class QuantityFormatter extends Equatable {
   /// [footInchTokens], inches as whole inches and the fraction of an inch
   /// at the Fractional resolution setting (39-3/8in), every other unit as
   /// the number [format] writes under it, with the unit's power (0.83ft³,
-  /// 1777.78yd², 0.91m, 0.03 ton). So a chip accepted from the strip reads
+  /// 1777.78yd², 0.91m, 0.03 tons). So a chip accepted from the strip reads
   /// on the tape as it read on the strip, never a respelling of the same
   /// value (Section 1.2; decision tree row 201), where the unit key alone
   /// would read 39.37in or 0.8333ft³ ([QuantitySpeller]). The tokens are
@@ -319,7 +329,10 @@ class QuantityFormatter extends Equatable {
       Token(
         digits: _weightNumber(value, false),
         unit: unit,
-        unitAfterSpace: unit == Unit.ton,
+        unitAfterSpace: unit == Unit.ton || unit == Unit.metricTon,
+        reading: unit == Unit.ton || unit == Unit.metricTon
+            ? _tons(value, false)
+            : null,
       ),
     ],
     Angle() || Scalar() || Money() => const [],
@@ -399,9 +412,28 @@ class QuantityFormatter extends Equatable {
   }
 
   String _weight(Weight value, bool group) => switch (value.unit) {
-    Unit.ton => '${_weightNumber(value, group)} ${Unit.ton.suffix}',
+    Unit.ton || Unit.metricTon => _tons(value, group),
     final unit => '${_weightNumber(value, group)}${unit.suffix}',
   };
+
+  /// The word a weight in tons takes after its number: "ton" for exactly 1,
+  /// "tons" for every other number, "m ton" and "m tons" for metric tons
+  /// (decision tree row 590: "ton" is a word, not a symbol).
+  static String tonWord(Unit unit, {required bool isOne}) =>
+      '${unit == Unit.metricTon ? 'm ' : ''}${isOne ? 'ton' : 'tons'}';
+
+  /// What a weight in tons above zero but too small to show as a number
+  /// reads before its word: "Under 0.01 tons", never "0 tons" (decision
+  /// tree rows 353 and 590).
+  static const String underAHundredthOfATon = 'Under 0.01';
+
+  String _tons(Weight value, bool group) {
+    final number = _weightNumber(value, group);
+    if (number == '0' && value.hundredthsOfPound < 0) return belowZero;
+    final tooSmall = number == '0' && value.hundredthsOfPound > 0;
+    return '${tooSmall ? underAHundredthOfATon : number} '
+        '${tonWord(value.unit, isOne: number == '1')}';
+  }
 
   String _weightNumber(Weight value, bool group) {
     final perUnit = value.unit.hundredthsOfPoundPer(
