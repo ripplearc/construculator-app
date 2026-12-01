@@ -694,6 +694,25 @@ void main() {
       expect(labels.toastBody(noPieces), labels.toastBody(noSheets));
     });
 
+    test('"Length must be more than zero" and "Volume must be more than '
+        'zero" (CA-1582; Section 21.3; row 407)', () {
+      const length = CalculatorLengthMoreThanZeroToast();
+      const volume = CalculatorVolumeMoreThanZeroToast();
+
+      expect(labels.toastTitle(length), 'Length must be more than zero');
+      expect(
+        labels.toastBody(length),
+        'This length has no footing, fence or count. Tap a chip to change a '
+        'number, or press C to start a new entry.',
+      );
+      expect(labels.toastTitle(volume), 'Volume must be more than zero');
+      expect(
+        labels.toastBody(volume),
+        'This volume has no weight. Tap a chip to change a number, or press '
+        'C to start a new entry.',
+      );
+    });
+
     test('"<Key> takes a length, not <kind>" names the key and the kind of '
         'the unit pressed, and its body the key to remove, then Feet or Inch '
         '(B2; product decision of 13 November 2026)', () {

@@ -2411,6 +2411,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'Drag the keypad down and tap + Add size.';
 
   @override
+  String get calculatorToastLengthMoreThanZeroTitle =>
+      'Length must be more than zero';
+
+  @override
+  String get calculatorToastLengthMoreThanZeroBody =>
+      'This length has no footing, fence or count. Tap a chip to change a number, or press C to start a new entry.';
+
+  @override
+  String get calculatorToastVolumeMoreThanZeroTitle =>
+      'Volume must be more than zero';
+
+  @override
+  String get calculatorToastVolumeMoreThanZeroBody =>
+      'This volume has no weight. Tap a chip to change a number, or press C to start a new entry.';
+
+  @override
   String get calculatorSizeEditorSizeError => 'Size must be more than zero.';
 
   @override

@@ -330,6 +330,19 @@
             <mutation text="!toast.insideABracket ? l10n.calculatorClashPressBackspace(rightText) : l10n.calculatorClashTapToChange(rightText),"/>
             <mutation text="toast.insideABracket ? l10n.calculatorClashPressBackspace(leftText) : l10n.calculatorClashTapToChange(leftText),"/>
         </regex>
+
+        <!-- RULES (CA-1582): the Materials keys' Alerts have each other's
+             words -->
+        <regex pattern="CalculatorLengthMoreThanZeroToast\(\) =&gt;\s*l10n\.calculatorToastLengthMoreThanZeroTitle," dotAll="true" id="calculator_label_formatter.toast.length_more_than_zero_title">
+            <mutation text="CalculatorLengthMoreThanZeroToast() =&gt; l10n.calculatorToastVolumeMoreThanZeroTitle,"/>
+        </regex>
+        <regex pattern="CalculatorVolumeMoreThanZeroToast\(\) =&gt;\s*l10n\.calculatorToastVolumeMoreThanZeroTitle," dotAll="true" id="calculator_label_formatter.toast.volume_more_than_zero_title">
+            <mutation text="CalculatorVolumeMoreThanZeroToast() =&gt; l10n.calculatorToastAreaMoreThanZeroTitle,"/>
+        </regex>
+        <regex pattern="CalculatorLengthMoreThanZeroToast\(\) =&gt;\s*l10n\.calculatorToastLengthMoreThanZeroBody,\s*CalculatorVolumeMoreThanZeroToast\(\) =&gt;\s*l10n\.calculatorToastVolumeMoreThanZeroBody," dotAll="true" id="calculator_label_formatter.toast.more_than_zero_bodies">
+            <mutation text="CalculatorLengthMoreThanZeroToast() =&gt; l10n.calculatorToastVolumeMoreThanZeroBody, CalculatorVolumeMoreThanZeroToast() =&gt; l10n.calculatorToastLengthMoreThanZeroBody,"/>
+            <mutation text="CalculatorLengthMoreThanZeroToast() || CalculatorVolumeMoreThanZeroToast() =&gt; l10n.calculatorToastAreaMoreThanZeroBody,"/>
+        </regex>
     </rules>
 
     <commands>

@@ -477,6 +477,74 @@ void main() {
     );
   });
 
+  testWidgets('5 Feet − 10 Feet = then Fence draws "Length must be more '
+      'than zero" with the row 407 body over a tape that does not change '
+      '(CA-1582; decision tree rows 407 and 466)', (tester) async {
+    await pumpPage(tester);
+    final bloc = blocOf(tester);
+    final l10n = l10nOf(tester);
+    for (final key in const [
+      'calc_key_five',
+      'calc_key_feet',
+      'calc_key_subtract',
+      'calc_key_one',
+      'calc_key_zero',
+      'calc_key_feet',
+    ]) {
+      await press(tester, key);
+    }
+    await tester.tap(find.byKey(CoreResultButton.testKey));
+    await settle(tester);
+    final before = bloc.state.tape;
+
+    bloc.add(const CalculatorGroupSelected(2));
+    await settle(tester);
+    await press(tester, 'calc_key_Fence');
+    await settle(tester);
+
+    expect(
+      find.text(l10n.calculatorToastLengthMoreThanZeroTitle),
+      findsOneWidget,
+    );
+    expect(
+      find.text(l10n.calculatorToastLengthMoreThanZeroBody),
+      findsOneWidget,
+    );
+    expect(bloc.state.tape, before);
+  });
+
+  testWidgets('0 Feet Feet Feet then Weight draws "Volume must be more than '
+      'zero" with the row 407 body over a tape that does not change '
+      '(CA-1582; decision tree row 407)', (tester) async {
+    await pumpPage(tester);
+    final bloc = blocOf(tester);
+    final l10n = l10nOf(tester);
+    for (final key in const [
+      'calc_key_zero',
+      'calc_key_feet',
+      'calc_key_feet',
+      'calc_key_feet',
+    ]) {
+      await press(tester, key);
+    }
+    final before = bloc.state.tape;
+
+    bloc.add(const CalculatorGroupSelected(2));
+    await settle(tester);
+    await press(tester, 'calc_key_Weight');
+    await settle(tester);
+
+    expect(
+      find.text(l10n.calculatorToastVolumeMoreThanZeroTitle),
+      findsOneWidget,
+    );
+    expect(
+      find.text(l10n.calculatorToastVolumeMoreThanZeroBody),
+      findsOneWidget,
+    );
+    expect(bloc.state.tape, before);
+  });
+
   String equalsFace(WidgetTester tester) =>
       tester.widget<CoreKeyboard>(find.byType(CoreKeyboard)).result.label;
 

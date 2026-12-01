@@ -3610,6 +3610,22 @@
   "@calculatorToastNoSizesBody": {
     "description": "Red Alert body when a trade key is pressed and its store holds no size: how to add one (UX Design Doc Section 1.4)"
   },
+  "calculatorToastLengthMoreThanZeroTitle": "Length must be more than zero",
+  "@calculatorToastLengthMoreThanZeroTitle": {
+    "description": "Red Alert title when the Footng, Fence or Qty@OC key is pressed on a length of zero or less (UX Design Doc Section 21.3, \"Keys that must also answer\")"
+  },
+  "calculatorToastLengthMoreThanZeroBody": "This length has no footing, fence or count. Tap a chip to change a number, or press C to start a new entry.",
+  "@calculatorToastLengthMoreThanZeroBody": {
+    "description": "Red Alert body when the Footng, Fence or Qty@OC key is pressed on a length of zero or less (UX Design Doc Section 21.3)"
+  },
+  "calculatorToastVolumeMoreThanZeroTitle": "Volume must be more than zero",
+  "@calculatorToastVolumeMoreThanZeroTitle": {
+    "description": "Red Alert title when the Weight or Cost key is pressed on a volume of zero or less (UX Design Doc Section 21.3)"
+  },
+  "calculatorToastVolumeMoreThanZeroBody": "This volume has no weight. Tap a chip to change a number, or press C to start a new entry.",
+  "@calculatorToastVolumeMoreThanZeroBody": {
+    "description": "Red Alert body when the Weight or Cost key is pressed on a volume of zero or less (UX Design Doc Section 21.3)"
+  },
   "calculatorSizeEditorSizeError": "Size must be more than zero.",
   "@calculatorSizeEditorSizeError": {
     "description": "Error under a field of the calculator's size editor when the field holds no size, or a size of zero"
