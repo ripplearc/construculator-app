@@ -3,7 +3,11 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-const _databaseFileName = 'construculator.db';
+/// The start of the name of every file the app itself keeps in its own
+/// storage, which is also the start of the database file name.
+const ownFileNamePrefix = 'construculator';
+
+const _databaseFileName = '$ownFileNamePrefix.db';
 
 /// The path of the on-device database file, in the app's own storage.
 ///
