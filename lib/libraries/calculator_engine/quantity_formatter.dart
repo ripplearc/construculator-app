@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:construculator/libraries/calculator_engine/cost.dart';
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
@@ -173,6 +174,17 @@ class QuantityFormatter extends Equatable {
   /// [formatStoredLength] writes it.
   String formatPieceSize(PieceSize size) =>
       '${formatStoredLength(size.width)} x ${formatStoredLength(size.height)}';
+
+  /// A rate as the Rate pill and the rates list write it: the dollars with
+  /// two decimals, a slash, and what they are per — "$12.30/ft²",
+  /// "$14.50/sheet", "$412.00/1,000bf" (Section 9, "Cost"; decision tree
+  /// rows 233 and 590).
+  String formatRate(CostRate rate) =>
+      '${_dollars(rate.dollars, true)}/${rate.unit.basis}';
+
+  /// A waste factor as the Waste pill writes it: the percent as a plain
+  /// number and the sign, "0%", "7%", "12.5%" (rows 233 and 235).
+  String formatWaste(double percent) => '${_scalar(percent, false)}%';
 
   /// A density stored in lbs/yd³ in the unit the setting chooses.
   String formatDensity(double poundsPerCubicYard) {

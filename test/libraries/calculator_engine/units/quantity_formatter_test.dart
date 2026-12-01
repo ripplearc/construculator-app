@@ -630,6 +630,42 @@ void main() {
         expect(formatter.format(const Money(0)), '\$0.00');
       });
 
+      test('a rate reads as dollars per basis with two decimals: '
+          '\$12.30/ft², \$14.50/sheet, \$412.00/1,000bf (rows 233, 590)', () {
+        expect(
+          formatter.formatRate(
+            const CostRate(unit: RateUnit.squareFoot, dollars: 12.3),
+          ),
+          '\$12.30/ft²',
+        );
+        expect(
+          formatter.formatRate(
+            const CostRate(unit: RateUnit.sheet, dollars: 14.5),
+          ),
+          '\$14.50/sheet',
+        );
+        expect(
+          formatter.formatRate(
+            const CostRate(unit: RateUnit.thousandBoardFeet, dollars: 412),
+          ),
+          '\$412.00/1,000bf',
+        );
+        expect(
+          formatter.formatRate(
+            const CostRate(unit: RateUnit.cubicYard, dollars: 1500),
+          ),
+          '\$1,500.00/yd³',
+        );
+      });
+
+      test('a waste factor reads as a plain percent: 0%, 7%, 12.5% '
+          '(rows 233 and 235)', () {
+        expect(formatter.formatWaste(0), '0%');
+        expect(formatter.formatWaste(7), '7%');
+        expect(formatter.formatWaste(12.5), '12.5%');
+        expect(formatter.formatWaste(1000), '1000%');
+      });
+
       test('money has no tokens to type and no units to offer', () {
         expect(formatter.tokens(const Money(100)), isEmpty);
         expect(
