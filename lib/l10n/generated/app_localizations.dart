@@ -6754,6 +6754,24 @@ abstract class AppLocalizations {
   /// **'Not finished'**
   String get calculationsSessionNotFinished;
 
+  /// Placeholder of the Calculations tab search field, a local query over the phone's sessions by title or result text (decision tree row 612; Full Design Doc, Detailed Design, Apps)
+  ///
+  /// In en, this message translates to:
+  /// **'Search calculations'**
+  String get calculationsSearchHint;
+
+  /// Screen-reader name of the clear button of the Calculations tab search field
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get calculationsSearchClear;
+
+  /// Shown on the Calculations tab when no session's title or result text contains what was typed in the search field, naming what was typed (decision tree row 612)
+  ///
+  /// In en, this message translates to:
+  /// **'No calculations match \"{query}\"'**
+  String calculationsSearchNoMatch(String query);
+
   /// Title of the screen shown when a delete or the sign-in check failed or timed out
   ///
   /// In en, this message translates to:

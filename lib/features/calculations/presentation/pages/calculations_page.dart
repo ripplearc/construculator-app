@@ -19,7 +19,11 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 ///
 /// A session has no project on this phone (Full Design Doc, "Sessions live
 /// on the device"), so a row shows no project. When the watch fails after
-/// a list was shown, the list stays under the load-failed message.
+/// a list was shown, the list stays under the load-failed message. The
+/// search field above the list is a local query over those sessions, by
+/// title or result text, and a search nothing matches says so with what was
+/// typed (decision tree row 612; Full Design Doc, "Detailed Design", Apps);
+/// there is no project filter.
 class CalculationsPage extends StatelessWidget {
   /// The router that pushes the calculator route.
   final AppRouter router;
@@ -65,31 +69,47 @@ class CalculationsPage extends StatelessWidget {
                   child: CoreLoadingIndicator(),
                 );
         }
-        if (days.isEmpty && !failed) {
+        if (days.isEmpty && !failed && state.query.isEmpty) {
           return _Message(
             key: const Key('calculations_empty'),
             title: context.l10n.calculationsEmptyTitle,
             text: context.l10n.calculationsEmptyBody,
           );
         }
-        return ListView(
-          key: const Key('calculations_list'),
-          padding: const EdgeInsets.symmetric(
-            horizontal: CoreSpacing.space2,
-            vertical: CoreSpacing.space4,
-          ),
+        final noMatch = days.isEmpty && state.query.isNotEmpty
+            ? _Message(
+                key: const Key('calculations_no_match'),
+                text: context.l10n.calculationsSearchNoMatch(state.query),
+              )
+            : null;
+        return Column(
           children: [
-            if (failed)
-              Padding(
-                key: const Key('calculations_stale_error'),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: CoreSpacing.space2,
-                ),
-                child: CoreInlineErrorRow(
-                  message: context.l10n.calculationsLoadError,
-                ),
-              ),
-            for (final day in days) _DaySection(day: day),
+            const _SearchField(),
+            Expanded(
+              child: noMatch != null && !failed
+                  ? noMatch
+                  : ListView(
+                      key: const Key('calculations_list'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: CoreSpacing.space2,
+                        vertical: CoreSpacing.space4,
+                      ),
+                      children: [
+                        if (failed)
+                          Padding(
+                            key: const Key('calculations_stale_error'),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: CoreSpacing.space2,
+                            ),
+                            child: CoreInlineErrorRow(
+                              message: context.l10n.calculationsLoadError,
+                            ),
+                          ),
+                        ?noMatch,
+                        for (final day in days) _DaySection(day: day),
+                      ],
+                    ),
+            ),
           ],
         );
       },
@@ -97,27 +117,50 @@ class CalculationsPage extends StatelessWidget {
   }
 }
 
+class _SearchField extends StatelessWidget {
+  const _SearchField();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      CoreSpacing.space4,
+      CoreSpacing.space4,
+      CoreSpacing.space4,
+      0,
+    ),
+    child: CoreSearchBox(
+      key: const Key('calculations_search'),
+      hintText: context.l10n.calculationsSearchHint,
+      clearSemanticLabel: context.l10n.calculationsSearchClear,
+      onChanged: (query) => context.read<CalculationSessionsBloc>().add(
+        CalculationSessionsSearchChanged(query),
+      ),
+    ),
+  );
+}
+
 class _Message extends StatelessWidget {
-  final String title;
+  final String? title;
   final String text;
 
-  const _Message({super.key, required this.title, required this.text});
+  const _Message({super.key, this.title, required this.text});
 
   @override
   Widget build(BuildContext context) => Center(
-    child: Padding(
+    child: SingleChildScrollView(
       padding: const EdgeInsets.all(CoreSpacing.space6),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         spacing: CoreSpacing.space2,
         children: [
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: context.textTheme.titleMediumSemiBold.copyWith(
-              color: context.colorTheme.textHeadline,
+          if (title case final title?)
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: context.textTheme.titleMediumSemiBold.copyWith(
+                color: context.colorTheme.textHeadline,
+              ),
             ),
-          ),
           Text(
             text,
             textAlign: TextAlign.center,

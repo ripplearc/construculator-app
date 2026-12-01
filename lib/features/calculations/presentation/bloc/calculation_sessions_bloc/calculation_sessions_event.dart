@@ -43,6 +43,19 @@ final class CalculationSessionsDayChecked extends CalculationSessionsEvent {
   const CalculationSessionsDayChecked();
 }
 
+/// The search field changed: list only the sessions whose title or result
+/// text contains [query]; an empty query lists them all.
+final class CalculationSessionsSearchChanged extends CalculationSessionsEvent {
+  /// What was typed, as typed; the bloc trims it.
+  final String query;
+
+  /// Searches for [query].
+  const CalculationSessionsSearchChanged(this.query);
+
+  @override
+  List<Object?> get props => [query];
+}
+
 final class _CalculationSessionsUpdated extends CalculationSessionsEvent {
   final List<CalculationSession> sessions;
 

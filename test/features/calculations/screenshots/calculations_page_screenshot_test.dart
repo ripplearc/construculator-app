@@ -7,6 +7,7 @@ import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../../../libraries/calculation/helpers/fake_calculation_sessions_database.dart';
 import '../../../utils/fake_app_bootstrap_factory.dart';
@@ -117,6 +118,20 @@ void main() {
         find.byType(Scaffold),
         matchesGoldenFile(
           'goldens/calculations_page/${size.width}x${size.height}/calculations_page_by_day$suffix.png',
+        ),
+      );
+    });
+
+    testWidgets('renders a search nothing matches', (tester) async {
+      await banked(tester, '3 × 4 =', at: today, title: 'Deck joists');
+      await pumpPage(tester, theme);
+      await tester.enterText(find.byKey(CoreSearchBox.textFieldKey), 'plywood');
+      await tester.pump();
+
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile(
+          'goldens/calculations_page/${size.width}x${size.height}/calculations_page_search_no_match$suffix.png',
         ),
       );
     });

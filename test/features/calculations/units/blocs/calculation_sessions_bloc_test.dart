@@ -648,4 +648,203 @@ void main() {
       expect: () => const <CalculationSessionsState>[],
     );
   });
+
+  group('CalculationSessionsBloc – search', () {
+    Future<void> bankThree() async {
+      await banked('3 × 4 =', at: threeDaysAgo);
+      await banked('2 + 2 =', at: yesterday, title: 'Drywall ceiling');
+      await banked('1 2 ft', at: today);
+    }
+
+    Future<CalculationSessionsLoaded> watchedAndListed(
+      CalculationSessionsBloc bloc,
+    ) {
+      bloc.add(const CalculationSessionsWatchStarted());
+      return listed(bloc);
+    }
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'lists only the sessions whose title or result text contains the '
+      'query, whatever the case, and keeps their sections',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: bankThree,
+      act: (bloc) async {
+        await watchedAndListed(bloc);
+        bloc.add(const CalculationSessionsSearchChanged('DRYWALL'));
+        bloc.add(const CalculationSessionsSearchChanged('12'));
+      },
+      skip: 2,
+      expect: () => [
+        isA<CalculationSessionsLoaded>()
+            .having((state) => state.query, 'query', 'DRYWALL')
+            .having(
+              (state) => state.days.single.day,
+              'section',
+              DateTime(2026, 11, 24),
+            )
+            .having(namesByDay, 'names by day', [
+              ['Drywall ceiling'],
+            ]),
+        isA<CalculationSessionsLoaded>()
+            .having((state) => state.query, 'query', '12')
+            .having(
+              (state) => state.days.single.day,
+              'section',
+              DateTime(2026, 11, 22),
+            )
+            .having(namesByDay, 'names by day', [
+              ['12'],
+            ]),
+      ],
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a query nothing matches lists no section under that query, and '
+      'clearing it brings every session back (acceptance criterion 2)',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: bankThree,
+      act: (bloc) async {
+        await watchedAndListed(bloc);
+        bloc.add(const CalculationSessionsSearchChanged('  joists '));
+        bloc.add(const CalculationSessionsSearchChanged('  '));
+      },
+      skip: 2,
+      expect: () => [
+        const CalculationSessionsLoaded([], query: 'joists'),
+        isA<CalculationSessionsLoaded>()
+            .having((state) => state.query, 'query', '')
+            .having((state) => state.days, 'days', hasLength(3)),
+      ],
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a tape banked while a query is typed joins the list only when it '
+      'matches',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      act: (bloc) async {
+        await watchedAndListed(bloc);
+        bloc.add(const CalculationSessionsSearchChanged('25'));
+        await bloc.stream.firstWhere((state) => state.query == '25');
+        await banked('3 × 4 =', at: today);
+        await banked('5 × 5 =', at: today);
+      },
+      skip: 3,
+      // The 12 leaves the filtered list empty as it was, so the next
+      // state is the 25's.
+      expect: () => [
+        isA<CalculationSessionsLoaded>().having(namesByDay, 'names by day', [
+          ['25'],
+        ]),
+      ],
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a query typed before any list arrived waits for the list and '
+      'filters it',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: bankThree,
+      act: (bloc) {
+        bloc.add(const CalculationSessionsSearchChanged('4'));
+        bloc.add(const CalculationSessionsWatchStarted());
+      },
+      expect: () => [
+        const CalculationSessionsLoading(),
+        isA<CalculationSessionsLoaded>()
+            .having((state) => state.query, 'query', '4')
+            .having(namesByDay, 'names by day', [
+              ['Drywall ceiling'],
+            ]),
+      ],
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'opening a matched session keeps the query on both states',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: bankThree,
+      act: (bloc) async {
+        await watchedAndListed(bloc);
+        bloc.add(const CalculationSessionsSearchChanged('drywall'));
+        final filtered =
+            await bloc.stream.firstWhere((state) => state.query == 'drywall')
+                as CalculationSessionsLoaded;
+        bloc.add(
+          CalculationSessionOpened(filtered.days.single.rows.single.sessionId),
+        );
+      },
+      skip: 3,
+      expect: () => [
+        isA<CalculationSessionsOpening>().having(
+          (state) => state.query,
+          'query',
+          'drywall',
+        ),
+        isA<CalculationSessionsLoaded>()
+            .having((state) => state.query, 'query', 'drywall')
+            .having((state) => state.days, 'days', hasLength(1)),
+      ],
+    );
+
+    Future<void> failTheWatch(CalculationSessionsBloc bloc) async {
+      final failed = bloc.stream.firstWhere(
+        (state) => state is CalculationSessionsError,
+      );
+      database.readError = StateError('disk gone');
+      database.notifyChanged('calculator_sessions');
+      await failed;
+    }
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a query typed after the watch failed filters the last list and keeps '
+      'the error, and clearing it brings the last list back under the error',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: bankThree,
+      act: (bloc) async {
+        await watchedAndListed(bloc);
+        await failTheWatch(bloc);
+        bloc.add(const CalculationSessionsSearchChanged('drywall'));
+        bloc.add(const CalculationSessionsSearchChanged(''));
+      },
+      skip: 3,
+      expect: () => [
+        isA<CalculationSessionsError>()
+            .having((state) => state.query, 'query', 'drywall')
+            .having(namesByDay, 'names by day', [
+              ['Drywall ceiling'],
+            ]),
+        isA<CalculationSessionsError>()
+            .having((state) => state.query, 'query', '')
+            .having((state) => state.days, 'days', hasLength(3)),
+      ],
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a watch that fails, and one started again, keep the query with the '
+      'filtered list',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: bankThree,
+      act: (bloc) async {
+        await watchedAndListed(bloc);
+        bloc.add(const CalculationSessionsSearchChanged('drywall'));
+        await bloc.stream.firstWhere((state) => state.query == 'drywall');
+        await failTheWatch(bloc);
+        database.readError = null;
+        await watchedAndListed(bloc);
+      },
+      skip: 3,
+      expect: () => [
+        for (final matcher in [
+          isA<CalculationSessionsError>(),
+          isA<CalculationSessionsLoading>(),
+          isA<CalculationSessionsLoaded>(),
+        ])
+          matcher.having((state) => state.query, 'query', 'drywall').having(
+            namesByDay,
+            'names by day',
+            [
+              ['Drywall ceiling'],
+            ],
+          ),
+      ],
+    );
+  });
 }
