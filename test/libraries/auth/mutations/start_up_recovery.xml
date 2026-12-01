@@ -43,9 +43,11 @@
         <regex pattern="await run\.step\(_wrapper\.removeSavedSession\);" dotAll="true" id="first_event.removal_skipped">
             <mutation text=""/>
         </regex>
-        <regex pattern="if \(record != null\) \{\s*await _saveMissingSignOutDate\(" dotAll="true" id="first_event.record_guard_inverted">
-            <mutation text="if (record == null) {
-          await _saveMissingSignOutDate("/>
+        <regex pattern="if \(record != null &amp;&amp; record\.pendingDelete == null\) \{" dotAll="true" id="first_event.record_guard_inverted">
+            <mutation text="if (record == null || record.pendingDelete == null) {"/>
+        </regex>
+        <regex pattern="if \(record != null &amp;&amp; record\.pendingDelete == null\) \{" dotAll="true" id="first_event.flag_ignored">
+            <mutation text="if (record != null) {"/>
         </regex>
         <regex pattern="return true;" dotAll="true" id="first_event.removed_flag_false">
             <mutation text="return false;"/>
@@ -102,7 +104,7 @@
         <regex pattern="await run\.step\(\(\) =&gt; _untilSavedSessionRemoved\(run\)\);" dotAll="true" id="sign_out.wait_skipped">
             <mutation text=""/>
         </regex>
-        <regex pattern="await run\.step\(_deleteService\.deleteLocalData\);" dotAll="true" id="sign_out.delete_skipped">
+        <regex pattern="await _signOutHandler\.run\(\s*run,\s*supabase\.SignOutReason\.userInitiated,\s*intent: SignOutIntent\.delete,\s*\);" dotAll="true" id="sign_out.delete_skipped">
             <mutation text=""/>
         </regex>
         <regex pattern="_didSignOut = true;" dotAll="true" id="sign_out.did_sign_out_not_set">
@@ -140,6 +142,15 @@
         </regex>
         <regex pattern="return saved\.userId == arrivingUserId \? arrivingUserId : null;" dotAll="true" id="arrival.other_user_accepted">
             <mutation text="return arrivingUserId;"/>
+        </regex>
+        <regex pattern="_signOutIntent\.set\(SignOutIntent\.handled\);" dotAll="true" id="sign_out.intent_not_handled">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="\} finally \{\s*_signOutIntent\.clear\(\);\s*\}" dotAll="true" id="sign_out.intent_not_cleared">
+            <mutation text="} finally {}"/>
+        </regex>
+        <regex pattern="intent: SignOutIntent\.keep," dotAll="true" id="first_event.intent_delete">
+            <mutation text="intent: SignOutIntent.delete,"/>
         </regex>
     </rules>
 

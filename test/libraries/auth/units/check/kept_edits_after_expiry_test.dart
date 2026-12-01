@@ -5,6 +5,7 @@ import 'package:construculator/libraries/auth/check/check_state.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
+import 'package:construculator/libraries/auth/check/sign_out_intent.dart';
 import 'package:construculator/libraries/auth/check/start_up_recovery.dart';
 import 'package:construculator/libraries/auth/check/testing/fake_sign_in_screen_navigator.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
@@ -102,6 +103,17 @@ void main() {
       wrapper: fakeSupabase,
       resetIdentity: () async {},
     );
+    // ignore: no_direct_instantiation, reason: the handler under test is built from its real collaborators
+    final signOutHandler = SignOutHandler(
+      signInCheck: check,
+      ownerRecords: ownerRecords,
+      deleteService: deleteService,
+      signInScreen: FakeSignInScreenNavigator(),
+      clock: clock,
+      routerTimeout: const Duration(seconds: 1),
+    );
+    // ignore: no_direct_instantiation, reason: the intent of the sign-out the app starts is shared state
+    final signOutIntent = PendingSignOutIntent();
     // ignore: no_direct_instantiation, reason: the service under test is built from its real collaborators
     service = AuthEventService(
       wrapper: fakeSupabase,
@@ -112,20 +124,15 @@ void main() {
       ),
       state: state,
       signInCheck: check,
-      // ignore: no_direct_instantiation, reason: the handler under test is built from its real collaborators
-      signOutHandler: SignOutHandler(
-        signInCheck: check,
-        ownerRecords: ownerRecords,
-        deleteService: deleteService,
-        signInScreen: FakeSignInScreenNavigator(),
-        clock: clock,
-        routerTimeout: const Duration(seconds: 1),
-      ),
+      signOutHandler: signOutHandler,
+      signOutIntent: signOutIntent,
       // ignore: no_direct_instantiation, reason: recovery runs on fakes with the real delete routine
       recovery: StartUpRecovery(
         ownerRecords: ownerRecords,
         deleteService: deleteService,
         wrapper: fakeSupabase,
+        signOutHandler: signOutHandler,
+        signOutIntent: signOutIntent,
         clock: clock,
       ),
     );

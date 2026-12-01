@@ -6,6 +6,7 @@ import 'package:construculator/libraries/auth/check/check_finished_state_impl.da
 import 'package:construculator/libraries/auth/check/check_state.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
+import 'package:construculator/libraries/auth/check/sign_out_intent.dart';
 import 'package:construculator/libraries/auth/check/start_up_recovery.dart';
 import 'package:construculator/libraries/auth/check/testing/fake_sign_in_screen_navigator.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
@@ -41,6 +42,9 @@ void main() {
   late AuthEventQueue queue;
   late AuthEventService service;
   late SignInCheck check;
+  late FakeSignInScreenNavigator signInScreen;
+  late FakeClockImpl handlerClock;
+  late PendingSignOutIntent signOutIntent;
   late AuthEventService Function() buildService;
   late int identityResets;
   late int unstoppedRuns;
@@ -60,6 +64,10 @@ void main() {
     wrapper = FakeSupabaseWrapper(clock: FakeClockImpl());
     identityResets = 0;
     unstoppedRuns = 0;
+    // ignore: no_direct_instantiation, reason: the fake records what the handler shows
+    signInScreen = FakeSignInScreenNavigator();
+    // ignore: no_direct_instantiation, reason: the clock gives the sign-out date the handler saves
+    handlerClock = FakeClockImpl();
     // ignore: no_direct_instantiation, reason: the service under test is built from its collaborators
     state = CheckFinishedStateImpl();
     // ignore: no_direct_instantiation, reason: the service under test is built from its collaborators
@@ -75,13 +83,6 @@ void main() {
       userSpace: FakeStorageService(),
       registrations: const [],
     );
-    // ignore: no_direct_instantiation, reason: recovery runs on fakes with the real delete routine
-    final recovery = StartUpRecovery(
-      ownerRecords: ownerRecords,
-      deleteService: deleteService,
-      wrapper: wrapper,
-      clock: FakeClockImpl(),
-    );
     // ignore: no_direct_instantiation, reason: the service under test is built from its collaborators
     check = SignInCheck(
       ownerRecords: ownerRecords,
@@ -91,21 +92,34 @@ void main() {
       wrapper: wrapper,
       resetIdentity: () async => identityResets++,
     );
+    // ignore: no_direct_instantiation, reason: the handler under test is built from its fakes
+    final signOutHandler = SignOutHandler(
+      signInCheck: check,
+      ownerRecords: ownerRecords,
+      deleteService: deleteService,
+      signInScreen: signInScreen,
+      clock: handlerClock,
+      routerTimeout: const Duration(seconds: 1),
+    );
+    // ignore: no_direct_instantiation, reason: the intent of the sign-out the app starts is shared state
+    signOutIntent = PendingSignOutIntent();
+    // ignore: no_direct_instantiation, reason: recovery runs on fakes with the real delete routine
+    final recovery = StartUpRecovery(
+      ownerRecords: ownerRecords,
+      deleteService: deleteService,
+      wrapper: wrapper,
+      signOutHandler: signOutHandler,
+      signOutIntent: signOutIntent,
+      clock: FakeClockImpl(),
+    );
     // ignore: no_direct_instantiation, reason: the service under test is built from its collaborators
     buildService = () => AuthEventService(
       wrapper: wrapper,
       queue: queue,
       state: state,
       signInCheck: check,
-      // ignore: no_direct_instantiation, reason: the handler under test is built from its fakes
-      signOutHandler: SignOutHandler(
-        signInCheck: check,
-        ownerRecords: ownerRecords,
-        deleteService: deleteService,
-        signInScreen: FakeSignInScreenNavigator(),
-        clock: FakeClockImpl(),
-        routerTimeout: const Duration(seconds: 1),
-      ),
+      signOutHandler: signOutHandler,
+      signOutIntent: signOutIntent,
       recovery: recovery,
     );
     service = buildService();
@@ -437,6 +451,64 @@ void main() {
       expect(ownerRecords.record, OwnerRecord(userId: 'user-b'));
     });
 
+    test('a sign-out the app tagged handled does nothing, and a tag works '
+        'once', () async {
+      final firstFinished = expectLater(
+        state.changes,
+        emitsThrough(const FinishedFor('user-a')),
+      );
+      signIn('user-a');
+      await firstFinished;
+      final deletesBefore = syncedData.deleteCallCount;
+      signOutIntent.set(SignOutIntent.handled);
+      final nobody = expectLater(
+        state.changes,
+        emitsThrough(const FinishedNobodySignedIn()),
+      );
+
+      wrapper.setCurrentUser(null);
+      await nobody;
+
+      expect(syncedData.deleteCallCount, deletesBefore);
+      expect(signOutIntent.take(), isNull);
+    });
+
+    test('a sign-in event leaves the tag of a sign-out that is still to '
+        'come', () async {
+      signOutIntent.set(SignOutIntent.handled);
+      final finished = expectLater(
+        state.changes,
+        emitsThrough(const FinishedFor('user-a')),
+      );
+
+      signIn('user-a');
+      await finished;
+
+      expect(signOutIntent.take(), SignOutIntent.handled);
+    });
+
+    test('a sign-out the app tagged keep keeps the data even though the '
+        'reason is a logout', () async {
+      final firstFinished = expectLater(
+        state.changes,
+        emitsThrough(const FinishedFor('user-a')),
+      );
+      signIn('user-a');
+      await firstFinished;
+      final deletesBefore = syncedData.deleteCallCount;
+      signOutIntent.set(SignOutIntent.keep);
+      final nobody = expectLater(
+        state.changes,
+        emitsThrough(const FinishedNobodySignedIn()),
+      );
+
+      wrapper.setCurrentUser(null);
+      await nobody;
+
+      expect(syncedData.deleteCallCount, deletesBefore);
+      expect(ownerRecords.record!.signOutDate, handlerClock.now().toUtc());
+    });
+
     test('the same user signing in again after an expired session connects '
         'PowerSync again', () async {
       final firstFinished = expectLater(
@@ -682,6 +754,21 @@ void main() {
           expect(ownerRecords.record, isNull);
         },
       );
+
+      test('signs out a saved session that has a logout flag and deletes '
+          'once, and the sign-out event it causes does nothing more', () async {
+        await restartWith(() {
+          ownerRecords.seed(
+            OwnerRecord(userId: 'user-a', pendingDelete: logoutFlag),
+          );
+          wrapper.setCurrentUser(user('user-a'));
+          wrapper.seedSavedSession(_savedSessionOf('user-a'));
+        });
+        await service.idle;
+
+        expect(syncedData.deleteCallCount, 1);
+        expect(ownerRecords.record, isNull);
+      });
 
       test('sets no finished value when it succeeds', () async {
         await restartWith(() => ownerRecords.seed(OwnerRecord(userId: 'a')));
