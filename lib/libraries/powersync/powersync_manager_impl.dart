@@ -29,8 +29,7 @@ class PowerSyncManagerImpl implements PowerSyncManager {
   // Tail of the lifecycle operation chain. Every [connect] and
   // [disconnectAndClear] is appended to it, so the two can never interleave
   // and observe each other's half-applied state.
-  // ignore: no_direct_instantiation, reason: the finished first link of the chain, not a service
-  Future<void> _operations = Future<void>.value();
+  Future<void> _operations = Future.value(); // ignore: no_direct_instantiation
 
   PowerSyncManagerImpl({required this._database, required this._connector});
 
