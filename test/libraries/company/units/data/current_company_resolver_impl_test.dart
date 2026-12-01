@@ -24,6 +24,9 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 var checkIsRunning = false;
 
+String? signedInUserIdOf(FakeSupabaseWrapper wrapper) =>
+    wrapper.currentUser?.id;
+
 void main() {
   final sentry = FakeSentryWrapper();
   AppLogger.setSentryWrapper(sentry);
@@ -304,7 +307,7 @@ void main() {
       final raceResolver = CurrentCompanyResolverImpl(
         supabaseWrapper: perCallWrapper,
         activeUserProvider: FakeActiveUserProvider(
-          userIdOf: () => perCallWrapper.currentUser?.id,
+          userIdOf: () => signedInUserIdOf(perCallWrapper),
         ),
         localDataSource: localDataSource,
       );
@@ -341,7 +344,7 @@ void main() {
       final app = CurrentCompanyResolverImpl(
         supabaseWrapper: perCallWrapper,
         activeUserProvider: FakeActiveUserProvider(
-          userIdOf: () => perCallWrapper.currentUser?.id,
+          userIdOf: () => signedInUserIdOf(perCallWrapper),
         ),
         localDataSource: localDataSource,
       );
