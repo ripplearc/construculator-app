@@ -53,7 +53,8 @@ Supabase Postgres  →  PowerSync Service  →  Flutter SDK (PowerSyncDatabase) 
   the edits stay on the phone and the upload is retried later. Every other upload error is treated as
   transient and rethrown so PowerSync retries automatically, except the ones the
   connector reconciles, records as a refusal, or skips as a duplicate default whose live
-  row is gone.
+  row is gone. A request that gets
+  no answer within 15 seconds fails and is retried the same way.
 
 ---
 
