@@ -53,6 +53,16 @@ import 'package:construculator/libraries/logging/app_logger.dart';
 /// if that fails too, answers with the auth library's error type rather
 /// than "no profile".
 ///
+/// ## Reads and saves wait for the sign-in check
+///
+/// A read or a save waits until the sign-in check has finished for the user
+/// who is signed in, so no profile is read or written for a user whose
+/// check has not started or has not finished. The wait compares the user
+/// the check finished for with the signed-in credential, because the check
+/// state still holds the previous user in the tick before the auth state
+/// arrives. While the check is blocked, the wait does not end and a save
+/// does not return (CA-1497).
+///
 /// ## Sign-out and a user switch
 ///
 /// A sign-out announces no profile — the dashboard reads a `null` profile
@@ -107,9 +117,12 @@ class CalculatorPreferencesRepositoryImpl
     CalculatorPreferences preferences,
   ) async {
     _followProfile();
-    if (_activeUserProvider.activeUserId == null) {
+    if (_isCheckPendingForSignedInUser) {
+      // TODO: [CA-1497] a save waits for ever while the check is blocked. https://ripplearc.youtrack.cloud/issue/CA-1497
       await _activeUserProvider.whenFinished();
-      if (_isDisposed) return Left(UserNotFoundFailure());
+      if (_isDisposed || _isCheckPendingForSignedInUser) {
+        return Left(UserNotFoundFailure());
+      }
     }
     final credentials = _authManager.getCurrentCredentials();
     if (credentials.isSuccess &&
@@ -200,16 +213,22 @@ class CalculatorPreferencesRepositoryImpl
     _onProfileChanged(user);
   }
 
+  String? get _signedInCredentialId =>
+      _authManager.getCurrentCredentials().data?.id;
+
+  bool get _isCheckPendingForSignedInUser {
+    final signedInId = _signedInCredentialId;
+    return signedInId != null && _activeUserProvider.activeUserId != signedInId;
+  }
+
   Future<AuthErrorType?> _loadSignedInProfile() {
-    if (_activeUserProvider.activeUserId != null) {
-      return _loadProfileOfFinishedUser();
-    }
-    return _loadProfileAfterCheck();
+    if (_isCheckPendingForSignedInUser) return _loadProfileAfterCheck();
+    return _loadProfileOfFinishedUser();
   }
 
   Future<AuthErrorType?> _loadProfileAfterCheck() async {
     await _activeUserProvider.whenFinished();
-    if (_isDisposed) return null;
+    if (_isDisposed || _isCheckPendingForSignedInUser) return null;
     return _loadProfileOfFinishedUser();
   }
 

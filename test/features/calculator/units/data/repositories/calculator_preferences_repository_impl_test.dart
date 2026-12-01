@@ -194,6 +194,68 @@ void main() {
         expect(authRepository.getUserProfileCalls, ['cred-1']);
       });
 
+      test('a save while the check runs again for the same user waits '
+          'before it writes', () async {
+        checkState.emit(const FinishedFor('cred-1'));
+        signIn(userWith({'theme': 'dark'}));
+        await heldRepository.savePreferences(metric);
+        checkState.emit(const Checking());
+
+        final saved = heldRepository.savePreferences(metric);
+        await checkState.whenFinishedAsked;
+
+        expect(authRepository.updateProfileCalls, hasLength(1));
+
+        checkState.emit(const FinishedFor('cred-1'));
+        await saved;
+
+        expect(authRepository.updateProfileCalls, hasLength(2));
+      });
+
+      test('a save reads no profile while the check still holds the previous '
+          'user', () async {
+        checkState.emit(const FinishedFor('cred-0'));
+        signIn(userWith({'theme': 'dark'}));
+
+        final saved = heldRepository.savePreferences(metric);
+        await checkState.whenFinishedAsked;
+
+        expect(authRepository.getUserProfileCalls, isEmpty);
+
+        checkState.emit(const FinishedFor('cred-1'));
+        final result = await saved;
+
+        expect(savedOf(result), metric);
+        expect(authRepository.getUserProfileCalls, ['cred-1']);
+      });
+
+      test('a watcher reads no profile while the check finished for nobody '
+          'and a user has just signed in', () async {
+        checkState.emit(const FinishedNobodySignedIn());
+        signIn(
+          userWith({
+            'calculator': {'system': 'metric'},
+          }),
+        );
+
+        final applied = expectLater(
+          heldRepository.watchPreferences(),
+          emitsThrough(
+            predicate<CalculatorPreferences>(
+              (preferences) => preferences.system == MeasurementSystem.metric,
+            ),
+          ),
+        );
+        await checkState.whenFinishedAsked;
+
+        expect(authRepository.getUserProfileCalls, isEmpty);
+
+        checkState.emit(const FinishedFor('cred-1'));
+        await applied;
+
+        expect(authRepository.getUserProfileCalls, ['cred-1']);
+      });
+
       test('a save that waits for the check answers not found when the '
           'repository was disposed meanwhile', () async {
         signIn(userWith({'theme': 'dark'}));
@@ -206,6 +268,7 @@ void main() {
 
         expect(savedOf(result), isNull);
         expect(authRepository.updateProfileCalls, isEmpty);
+        expect(authRepository.getUserProfileCalls, isEmpty);
       });
 
       test('a repository disposed while it waits reads nothing', () async {
