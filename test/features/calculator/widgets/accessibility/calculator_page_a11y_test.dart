@@ -675,22 +675,23 @@ void main() {
 
     testWidgets(
       'the sheet table under the folded keypad: each trash button is read '
-      'as "Delete" and its size, is at least 48 x 48, and the table meets '
+      'as "Delete" and its size in words, is at least 48 x 48, and the table meets '
       'the label and contrast guidelines in both themes',
       (tester) async {
         await setupA11yTest(tester);
         final l10n = AppLocalizationsEn();
-        // TODO: [CA-1521] A table with no pencil merges the trash button
-        // into its row's node in coreui 0.106.0, so the button's words are
-        // found inside the row's reading.
-        // https://ripplearc.youtrack.cloud/issue/CA-1521
+        // With the pencil beside it (CA-1524) the trash button keeps a node
+        // of its own, so it is found by its exact label; the row's node is
+        // what offers Delete as an action.
         final deleteFirst = find.bySemanticsLabel(
-          RegExp(
-            RegExp.escape(
-              l10n.calculatorSheetTableDeleteSemantics('48in x 96in'),
+          l10n.calculatorSheetTableDeleteSemantics(
+            l10n.calculatorSheetTableSpokenSize(
+              l10n.calculatorSheetTableSpokenSide(48, '48', 'inch'),
+              l10n.calculatorSheetTableSpokenSide(96, '96', 'inch'),
             ),
           ),
         );
+        final firstRow = find.byKey(const ValueKey('sheet_48x96in'));
         for (final theme in kA11yTestThemes) {
           await tester.pumpWidget(
             KeyedSubtree(
@@ -722,7 +723,7 @@ void main() {
           );
           expect(
             tester
-                .getSemantics(deleteFirst)
+                .getSemantics(firstRow)
                 .getSemanticsData()
                 .customSemanticsActionIds,
             isNotEmpty,
@@ -910,6 +911,71 @@ void main() {
             );
             expect(body.style!.color, theme.coreColors.textError);
           }
+        }
+      },
+    );
+
+    testWidgets(
+      'the pencil of a sheet table row is a button read as "Edit 48 inches '
+      'by 96 inches" that meets the tap-target and label guidelines in both themes, '
+      'and the editor it opens is titled "Edit size" (CA-1524)',
+      (tester) async {
+        await setupA11yTest(tester);
+        final l10n = AppLocalizationsEn();
+        final pencil = find.bySemanticsLabel(
+          l10n.calculatorSheetTableEditSemantics(
+            l10n.calculatorSheetTableSpokenSize(
+              l10n.calculatorSheetTableSpokenSide(48, '48', 'inch'),
+              l10n.calculatorSheetTableSpokenSide(96, '96', 'inch'),
+            ),
+          ),
+        );
+        for (final theme in kA11yTestThemes) {
+          await tester.pumpWidget(
+            KeyedSubtree(
+              key: ValueKey(theme.brightness),
+              child: makeTestableWidget(theme: theme),
+            ),
+          );
+          await tester.pump();
+          BlocProvider.of<CalculatorBloc>(
+              tester.element(find.byType(CoreKeyboard)),
+            )
+            ..add(const CalculatorDigitPressed('1'))
+            ..add(const CalculatorDigitPressed('8'))
+            ..add(const CalculatorDigitPressed('0'))
+            ..add(const CalculatorUnitSelected(Unit.foot))
+            ..add(const CalculatorUnitSelected(Unit.foot));
+          await tester.pump();
+          await tester.tap(
+            find.bySemanticsLabel(l10n.calculatorKeyboardHandleSemantics),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+
+          // The page-wide tap-target guideline trips on CoreUI's own 40 dp
+          // close button (CA-1447), so the pencil's size is checked alone.
+          await expectMeetsTapTargetAndLabelGuidelines(
+            tester,
+            pencil,
+            checkTapTargetSize: false,
+            checkTextContrast: theme.brightness == Brightness.dark,
+          );
+          final button = tester.getSize(pencil);
+          expect(button.width, greaterThanOrEqualTo(48));
+          expect(button.height, greaterThanOrEqualTo(48));
+          final data = tester.getSemantics(pencil).getSemanticsData();
+          expect(data.flagsCollection.isButton, isTrue);
+          expect(data.hasAction(SemanticsAction.tap), isTrue);
+
+          await tester.tap(pencil);
+          await tester.pumpAndSettle();
+          final title = find.descendant(
+            of: find.byType(CoreValueEditorSheet),
+            matching: find.text(l10n.calculatorSizeEditorEditTitle),
+          );
+          expect(title, findsOneWidget);
+          await _expectLightThemeContrastOf(tester, theme, title);
         }
       },
     );

@@ -212,6 +212,24 @@
         <regex pattern="countText: tape\.formatter\.format\(count\.value\)," dotAll="true" id="calculator_state.size_table.raw_count">
             <mutation text="countText: '${count.count}',"/>
         </regex>
+        <!-- CA-1524: a row starts the editor on its own size, width first,
+             spelled under the unit system in force -->
+        <regex pattern="parser\.facesOf\(count\.size\.width, system\),\s*parser\.facesOf\(count\.size\.height, system\)," dotAll="true" id="calculator_state.size_table.editor_fields_swapped">
+            <mutation text="parser.facesOf(count.size.height, system), parser.facesOf(count.size.width, system),"/>
+        </regex>
+        <regex pattern="final system = tape\.preferences\.system;\s*final sideUnit = " dotAll="true" id="calculator_state.size_table.editor_fields_always_imperial">
+            <mutation text="const system = MeasurementSystem.imperial; final sideUnit = "/>
+        </regex>
+        <regex pattern="MeasurementSystem\.imperial =&gt; Unit\.inch,\s*MeasurementSystem\.metric =&gt; Unit\.millimetre," dotAll="true" id="calculator_state.size_table.spoken_unit_swapped">
+            <mutation text="MeasurementSystem.imperial =&gt; Unit.millimetre, MeasurementSystem.metric =&gt; Unit.inch,"/>
+            <mutation text="MeasurementSystem.imperial =&gt; Unit.inch, MeasurementSystem.metric =&gt; Unit.centimetre,"/>
+        </regex>
+        <regex pattern="String number\(String face\) =&gt; face\.split\(' '\)\.first;" dotAll="true" id="calculator_state.size_table.spoken_number_keeps_suffix">
+            <mutation text="String number(String face) =&gt; face;"/>
+        </regex>
+        <regex pattern="widthNumber: number\(editorFields\.first\),\s*heightNumber: number\(editorFields\.last\)," dotAll="true" id="calculator_state.size_table.spoken_sides_swapped">
+            <mutation text="widthNumber: number(editorFields.last), heightNumber: number(editorFields.first),"/>
+        </regex>
         <regex pattern="dimensions\.isNotEmpty \|\| sizeTable != null;" dotAll="true" id="calculator_state.has_details.one_part_only">
             <mutation text="dimensions.isNotEmpty;"/>
             <mutation text="sizeTable != null;"/>

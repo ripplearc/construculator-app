@@ -9,6 +9,7 @@
 
     <files>
         <file>lib/features/calculator/presentation/pages/calculator_page.dart</file>
+        <file>lib/features/calculator/presentation/formatters/calculator_label_formatter.dart</file>
     </files>
 
     <rules>
@@ -170,8 +171,8 @@
         </regex>
         <!-- CA-1538: Add waits for the store's answer; "Size not added" keeps
              the editor open with its title and body -->
-        <regex pattern="onSubmit: \(result\) =&gt; _submitSize\(labels, result\.values\)," dotAll="true" id="calculator_page.add_size.never_submitted">
-            <mutation text=""/>
+        <regex pattern="submit\(answer, result\.values\);" dotAll="true" id="calculator_page.add_size.never_submitted">
+            <mutation text="submit(answer, const []);"/>
         </regex>
         <regex pattern="if \(said == null\) return null;" dotAll="true" id="calculator_page.add_size.refusal_closes_the_editor">
             <mutation text="return null;"/>
@@ -179,11 +180,57 @@
         <regex pattern="title: labels\.toastTitle\(said\),\s*message: labels\.toastBody\(said\)," dotAll="true" id="calculator_page.add_size.words_swapped">
             <mutation text="title: labels.toastBody(said), message: labels.toastTitle(said),"/>
         </regex>
+        <!-- CA-1524: a row's pencil opens the editor on that row, titled Edit
+             size, filled width first, with an Update key, and is read as
+             "Edit <size>" -->
+        <regex pattern="onEdit: \(row, _\) =&gt; _editSize\(labels, state, table, row\.id\)," dotAll="true" id="calculator_page.edit_size.opens_nothing">
+            <mutation text="onEdit: (row, _) {},"/>
+        </regex>
+        <regex pattern="\.calculatorSheetTableEditSemantics\(_spokenSize\(labels, table, row\)\)," dotAll="true" id="calculator_page.edit_size.read_as_delete">
+            <mutation text=".calculatorSheetTableDeleteSemantics(_spokenSize(labels, table, row)),"/>
+        </regex>
+        <regex pattern="\.calculatorSheetTableDeleteSemantics\(_spokenSize\(labels, table, row\)\)," dotAll="true" id="calculator_page.delete_size.read_as_written">
+            <mutation text=".calculatorSheetTableDeleteSemantics(row.values.first),"/>
+        </regex>
+        <regex pattern="null =&gt; card\.values\.first," dotAll="true" id="calculator_page.spoken_size.gone_card_unlabelled">
+            <mutation text="null =&gt; '',"/>
+        </regex>
+        <regex pattern="final row\? =&gt; labels\.sizeRowSpoken\(row\)," dotAll="true" id="calculator_page.spoken_size.read_as_written">
+            <mutation text="final row? =&gt; row.sizeText,"/>
+        </regex>
+        <regex pattern="if \(_isSizeEditorOpen\) return;" dotAll="true" id="calculator_page.size_editor.second_call_opens_another">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="\} finally \{\s*_isSizeEditorOpen = false;\s*\}" dotAll="true" id="calculator_page.size_editor.never_opens_again">
+            <mutation text="} finally {}"/>
+        </regex>
+        <regex pattern="_sideSpoken\(row\.widthNumber, row\.sideUnit\),\s*_sideSpoken\(row\.heightNumber, row\.sideUnit\)," dotAll="true" id="calculator_label_formatter.spoken_size.sides_swapped">
+            <mutation text="_sideSpoken(row.heightNumber, row.sideUnit), _sideSpoken(row.widthNumber, row.sideUnit),"/>
+        </regex>
+        <!-- CA-1524 (row 633): a side of one is said in the plural, or a
+             side is said with the table's suffix in place of its word -->
+        <regex pattern="l10n\.calculatorSheetTableSpokenSide\(num\.parse\(number\), number, unit\.name\)" dotAll="true" id="calculator_label_formatter.spoken_side.always_plural">
+            <mutation text="l10n.calculatorSheetTableSpokenSide(2, number, unit.name)"/>
+            <mutation text="l10n.calculatorSheetTableSpokenSide(num.parse(number), number, unit.suffix)"/>
+        </regex>
+        <regex pattern="if \(row == null\) return;\s*await _sizeEditor\(" dotAll="true" id="calculator_page.edit_size.known_row_opens_nothing">
+            <mutation text="if (row != null) return; await _sizeEditor("/>
+        </regex>
+        <regex pattern="resultLabel: labels\.l10n\.calculatorSizeEditorUpdateButton," dotAll="true" id="calculator_page.edit_size.key_reads_add">
+            <mutation text="resultLabel: labels.l10n.calculatorSizeEditorAddButton,"/>
+        </regex>
+        <regex pattern="startsOn: CoreSizeCardData\(id: row\.id, values: row\.editorFields\)," dotAll="true" id="calculator_page.edit_size.fields_swapped">
+            <mutation text="startsOn: CoreSizeCardData(id: row.id, values: row.editorFields.reversed.toList()),"/>
+        </regex>
+        <regex pattern="editSizeTitle: labels\.l10n\.calculatorSizeEditorEditTitle," dotAll="true" id="calculator_page.edit_size.titled_add">
+            <mutation text="editSizeTitle: labels.l10n.calculatorSheetTableAddButton,"/>
+        </regex>
     </rules>
 
     <commands>
         <command group="calculator_page" expected-return="0">flutter test test/features/calculator/widgets/calculator_page_interaction_test.dart</command>
         <command group="calculator_page" expected-return="0">flutter test test/features/calculator/widgets/calculator_page_test.dart</command>
+        <command group="calculator_page" expected-return="0">flutter test test/features/calculator/units/formatters/calculator_label_formatter_test.dart</command>
     </commands>
 
     <threshold failure="85">

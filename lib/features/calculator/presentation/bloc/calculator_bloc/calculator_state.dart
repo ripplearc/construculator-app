@@ -481,11 +481,28 @@ class CalculatorState extends Equatable {
     final sizeText = tape.formatter.formatPieceSize(count.size);
     final before = seenSizes[sizeText] ?? 0;
     seenSizes[sizeText] = before + 1;
+    const parser = SizeEntryParser();
+    final system = tape.preferences.system;
+    final sideUnit = switch (system) {
+      MeasurementSystem.imperial => Unit.inch,
+      MeasurementSystem.metric => Unit.millimetre,
+    };
+    final editorFields = [
+      parser.facesOf(count.size.width, system),
+      parser.facesOf(count.size.height, system),
+    ];
+    // The spoken number is the editor's, so a side the table writes as
+    // zero is said as the smallest step its editor opens on.
+    String number(String face) => face.split(' ').first;
     return CalculatorSizeRow(
       id: count.size.id ?? '$sizeText#$before',
       sizeText: sizeText,
       countText: tape.formatter.format(count.value),
       count: count,
+      editorFields: editorFields,
+      widthNumber: number(editorFields.first),
+      heightNumber: number(editorFields.last),
+      sideUnit: sideUnit,
     );
   }
 

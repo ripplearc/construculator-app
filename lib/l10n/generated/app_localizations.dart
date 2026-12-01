@@ -4066,11 +4066,29 @@ abstract class AppLocalizations {
   /// **'No. of sheet'**
   String get calculatorSheetTableCountColumn;
 
-  /// Screen reader label of the delete button on a row of the calculator detail panel's sheet table
+  /// Screen reader label of the delete button on a row of the calculator detail panel's sheet table: Delete and the size as a screen reader says it (decision tree row 633)
   ///
   /// In en, this message translates to:
   /// **'Delete {size}'**
   String calculatorSheetTableDeleteSemantics(String size);
+
+  /// A size of the calculator detail panel's sheet table as a screen reader says it, in the labels of the row's pencil and trash: its two sides, each spoken by calculatorSheetTableSpokenSide (decision tree row 633)
+  ///
+  /// In en, this message translates to:
+  /// **'{width} by {height}'**
+  String calculatorSheetTableSpokenSize(String width, String height);
+
+  /// One side of a size of the calculator detail panel's sheet table as a screen reader says it, the number as the table writes it and the unit spelled out, singular for exactly one (1 inch, 1.5 inches): inch under Imperial, millimetre under Metric (decision tree row 633)
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{side} {unit, select, millimetre{millimeter} other{inch}}} other{{side} {unit, select, millimetre{millimeters} other{inches}}}}'**
+  String calculatorSheetTableSpokenSide(num count, String side, String unit);
+
+  /// Screen reader label of the pencil on a row of the calculator detail panel's sheet table, which opens the size editor on that size: Edit and the size as a screen reader says it (decision tree row 633)
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {size}'**
+  String calculatorSheetTableEditSemantics(String size);
 
   /// Action of the calculator detail panel's sheet table that opens the size editor to add a sheet size, and the title of that editor
   ///
@@ -4089,6 +4107,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Width'**
   String get calculatorSizeEditorWidthField;
+
+  /// Title of the calculator's value editor when it opens on a stored size from a row's pencil in the detail panel's sheet table (UX Design Doc Section 1.5: "The Edit size sheet")
+  ///
+  /// In en, this message translates to:
+  /// **'Edit size'**
+  String get calculatorSizeEditorEditTitle;
+
+  /// Face of the equals key of the calculator's value editor when it opens on a stored size: the press rewrites that size (UX Design Doc Section 1.5)
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get calculatorSizeEditorUpdateButton;
 
   /// Equals key of the calculator's size editor that adds the typed size to the stored sheet sizes
   ///

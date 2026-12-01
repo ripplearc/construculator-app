@@ -18,6 +18,7 @@
     <files>
         <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
         <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_size_table.dart</file>
     </files>
 
     <rules>
@@ -430,23 +431,74 @@
         <regex pattern="_ =&gt; const CalculatorSizeNotAddedToast\(\),\s*\},\s*\(_\) =&gt; null," dotAll="true" id="calculator_bloc.size_submitted.refusal_closes">
             <mutation text="_ =&gt; null, }, (_) =&gt; null,"/>
         </regex>
-        <regex pattern="if \(width == null \|\| height == null\) \{\s*return const CalculatorSizeNotAddedToast\(\);\s*\}" dotAll="true" id="calculator_bloc.size_submitted.unreadable_size_closes">
-            <mutation text="if (width == null || height == null) return null;"/>
+        <regex pattern="if \(size == null\) return const CalculatorSizeNotAddedToast\(\);\s*return _storeAnswer\(\s*await _addMaterialSize" dotAll="true" id="calculator_bloc.size_submitted.unreadable_size_closes">
+            <mutation text="if (size == null) return null; return _storeAnswer(await _addMaterialSize"/>
         </regex>
         <regex pattern="event\.answer\.complete\(await _addSize\(event\.fields\)\);" dotAll="true" id="calculator_bloc.size_submitted.never_answered">
             <mutation text="await _addSize(event.fields); event.answer.complete(null);"/>
         </regex>
-        <regex pattern="event\.answer\.complete\(const CalculatorSizeNotAddedToast\(\)\);\s*addError\(error, stackTrace\);" dotAll="true" id="calculator_bloc.size_submitted.broken_store_closes">
-            <mutation text="event.answer.complete(null); addError(error, stackTrace);"/>
+        <regex pattern="is reported on the bloc\.\s*event\.answer\.complete\(const CalculatorSizeNotAddedToast\(\)\);" dotAll="true" id="calculator_bloc.size_submitted.broken_store_closes">
+            <mutation text="is reported on the bloc.&#10;      event.answer.complete(null);"/>
         </regex>
-        <regex pattern="event\.answer\.complete\(const CalculatorSizeNotAddedToast\(\)\);\s*addError\(error, stackTrace\);\s*\}\s*\}\s*Future&lt;CalculatorToast\?&gt; _addSize" dotAll="true" id="calculator_bloc.size_submitted.broken_store_unreported">
+        <regex pattern="event\.answer\.complete\(const CalculatorSizeNotAddedToast\(\)\);\s*addError\(error, stackTrace\);\s*\}\s*\}\s*Future&lt;void&gt; _onSizeRowEdited" dotAll="true" id="calculator_bloc.size_submitted.broken_store_unreported">
+            <mutation text="event.answer.complete(const CalculatorSizeNotAddedToast()); } } Future&lt;void&gt; _onSizeRowEdited"/>
+        </regex>
+        <regex pattern="_rewriteSize\(event\.row, event\.fields\)\);\s*\} catch \(error, stackTrace\) \{\s*event\.answer\.complete\(const CalculatorSizeNotAddedToast\(\)\);" dotAll="true" id="calculator_bloc.size_row_edited.broken_store_closes">
+            <mutation text="_rewriteSize(event.row, event.fields)); } catch (error, stackTrace) { event.answer.complete(null);"/>
+        </regex>
+        <regex pattern="event\.answer\.complete\(const CalculatorSizeNotAddedToast\(\)\);\s*addError\(error, stackTrace\);\s*\}\s*\}\s*Future&lt;CalculatorToast\?&gt; _addSize" dotAll="true" id="calculator_bloc.size_row_edited.broken_store_unreported">
             <mutation text="event.answer.complete(const CalculatorSizeNotAddedToast()); } } Future&lt;CalculatorToast?&gt; _addSize"/>
         </regex>
-        <regex pattern="return const CalculatorSizeNotAddedToast\(\);\s*\}\s*static const Map&lt;String, Unit&gt; _unitKeys" dotAll="true" id="calculator_bloc.size_submitted.one_field_or_none_closes">
-            <mutation text="return null; } static const Map&lt;String, Unit&gt; _unitKeys"/>
+        <regex pattern="if \(fields case \[final lengthText, final widthText\]\) \{" dotAll="true" id="calculator_bloc.size_of.one_field_or_none_read">
+            <mutation text="if (fields case [final lengthText, final widthText, ...]) {"/>
         </regex>
         <regex pattern="await _addMaterialSize\(\s*trade: Trade\.drywall," dotAll="true" id="calculator_bloc.size_added.to_masonry">
             <mutation text="await _addMaterialSize(trade: Trade.masonry,"/>
+        </regex>
+        <!-- CA-1524: Update from a row's pencil rewrites that stored row in its
+             place — the right row, the right measure each way round, a row
+             that left the table or a size the parser cannot read is answered
+             "Size not added", and the answer reaches the editor -->
+        <regex pattern="if \(row\.isStartedBy\(fields\)\) \{" dotAll="true" id="calculator_bloc.size_row_edited.changed_read_as_unchanged">
+            <mutation text="if (!row.isStartedBy(fields)) {"/>
+        </regex>
+        <!-- CA-1524 (rows 632 and 409): a size left as it opened is written
+             over the stored row; a row deleted while its editor was open is
+             not added back; a default another phone edited meanwhile is
+             written back over that edit -->
+        <regex pattern="if \(stored != null\) return null;" dotAll="true" id="calculator_bloc.size_row_edited.unchanged_written">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(stored != null\) return null;" dotAll="true" id="calculator_bloc.size_row_edited.deleted_row_not_added_back">
+            <mutation text="return null;"/>
+        </regex>
+        <regex pattern="if \(stored != null\) return null;" dotAll="true" id="calculator_bloc.size_row_edited.edit_elsewhere_overwritten">
+            <mutation text="if (stored == null) return null;"/>
+        </regex>
+        <!-- CA-1524: a field still holding the face it opened on is read
+             back from that rounded face instead of keeping the stored side -->
+        <regex pattern="final width = lengthText == openedLength" dotAll="true" id="calculator_bloc.size_row_edited.opened_length_read_back">
+            <mutation text="final width = false"/>
+        </regex>
+        <regex pattern="final height = widthText == openedWidth" dotAll="true" id="calculator_bloc.size_row_edited.opened_width_read_back">
+            <mutation text="final height = false"/>
+        </regex>
+        <regex pattern="fields\.indexed\.every\(\(field\) =&gt; field\.\$2 == editorFields\[field\.\$1\]\);" dotAll="true" id="calculator_size_row.started_by.any_fields">
+            <mutation text="true;"/>
+        </regex>
+        <regex pattern="if \(size == null\) return const CalculatorSizeNotAddedToast\(\);\s*return _storeAnswer\(\s*await _updateMaterialSize" dotAll="true" id="calculator_bloc.size_row_edited.unreadable_closes">
+            <mutation text="if (size == null) return null; return _storeAnswer(await _updateMaterialSize"/>
+        </regex>
+        <regex pattern="trade: row\.count\.trade,\s*size: row\.count\.size,\s*width: size\.width,\s*height: size\.height,\s*system: state\.tape\.preferences\.system," dotAll="true" id="calculator_bloc.size_row_edited.wrong_row_or_measure">
+            <mutation text="trade: row.count.trade, size: PieceSize(width: size.width, height: size.height), width: size.width, height: size.height, system: state.tape.preferences.system,"/>
+            <mutation text="trade: row.count.trade, size: row.count.size, width: size.height, height: size.width, system: state.tape.preferences.system,"/>
+            <mutation text="trade: Trade.masonry, size: row.count.size, width: size.width, height: size.height, system: state.tape.preferences.system,"/>
+        </regex>
+        <regex pattern="event\.answer\.complete\(await _rewriteSize\(event\.row, event\.fields\)\);" dotAll="true" id="calculator_bloc.size_row_edited.never_answered">
+            <mutation text="await _rewriteSize(event.row, event.fields); event.answer.complete(null);"/>
+        </regex>
+        <regex pattern="return PieceSize\(width: width, height: height\);" dotAll="true" id="calculator_bloc.size_of.sides_swapped">
+            <mutation text="return PieceSize(width: height, height: width);"/>
         </regex>
     </rules>
 

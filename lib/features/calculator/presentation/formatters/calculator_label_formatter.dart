@@ -389,6 +389,18 @@ class CalculatorLabelFormatter {
   /// The unit spelled out for a toast ("yards", "pounds"; Section 5.2).
   String unitName(Unit unit) => l10n.calculatorUnitName(unit.name);
 
+  /// A row of the sheet table as a screen reader says its size, "48 inches
+  /// by 96 inches", where the table shows 48in x 96in, and "1 inch" for a
+  /// side of exactly one (decision tree row 633).
+  String sizeRowSpoken(CalculatorSizeRow row) =>
+      l10n.calculatorSheetTableSpokenSize(
+        _sideSpoken(row.widthNumber, row.sideUnit),
+        _sideSpoken(row.heightNumber, row.sideUnit),
+      );
+
+  String _sideSpoken(String number, Unit unit) =>
+      l10n.calculatorSheetTableSpokenSide(num.parse(number), number, unit.name);
+
   /// The kind of [unit] for "`<Key>` takes a length, not `<kind>`": weight,
   /// an area, a volume, or board feet for the lumber unit (Section 5.2;
   /// product decision of 13 November 2026).

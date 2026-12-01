@@ -2305,6 +2305,40 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String calculatorSheetTableSpokenSize(String width, String height) {
+    return '$width by $height';
+  }
+
+  @override
+  String calculatorSheetTableSpokenSide(num count, String side, String unit) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.selectLogic(unit, {
+      'millimetre': 'millimeters',
+      'other': 'inches',
+    });
+    String _temp1 = intl.Intl.selectLogic(unit, {
+      'millimetre': 'millimeter',
+      'other': 'inch',
+    });
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$side $_temp0',
+      one: '$side $_temp1',
+    );
+    return '$_temp2';
+  }
+
+  @override
+  String calculatorSheetTableEditSemantics(String size) {
+    return 'Edit $size';
+  }
+
+  @override
   String get calculatorSheetTableAddButton => 'Add size';
 
   @override
@@ -2312,6 +2346,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calculatorSizeEditorWidthField => 'Width';
+
+  @override
+  String get calculatorSizeEditorEditTitle => 'Edit size';
+
+  @override
+  String get calculatorSizeEditorUpdateButton => 'Update';
 
   @override
   String get calculatorSizeEditorAddButton => 'Add';

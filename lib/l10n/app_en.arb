@@ -3434,11 +3434,54 @@
   },
   "calculatorSheetTableDeleteSemantics": "Delete {size}",
   "@calculatorSheetTableDeleteSemantics": {
-    "description": "Screen reader label of the delete button on a row of the calculator detail panel's sheet table",
+    "description": "Screen reader label of the delete button on a row of the calculator detail panel's sheet table: Delete and the size as a screen reader says it (decision tree row 633)",
     "placeholders": {
       "size": {
         "type": "String",
-        "example": "48in x 96in"
+        "example": "48 inches by 96 inches"
+      }
+    }
+  },
+  "calculatorSheetTableSpokenSize": "{width} by {height}",
+  "@calculatorSheetTableSpokenSize": {
+    "description": "A size of the calculator detail panel's sheet table as a screen reader says it, in the labels of the row's pencil and trash: its two sides, each spoken by calculatorSheetTableSpokenSide (decision tree row 633)",
+    "placeholders": {
+      "width": {
+        "type": "String",
+        "example": "48 inches"
+      },
+      "height": {
+        "type": "String",
+        "example": "96 inches"
+      }
+    }
+  },
+  "calculatorSheetTableSpokenSide": "{count, plural, =1{{side} {unit, select, millimetre{millimeter} other{inch}}} other{{side} {unit, select, millimetre{millimeters} other{inches}}}}",
+  "@calculatorSheetTableSpokenSide": {
+    "description": "One side of a size of the calculator detail panel's sheet table as a screen reader says it, the number as the table writes it and the unit spelled out, singular for exactly one (1 inch, 1.5 inches): inch under Imperial, millimetre under Metric (decision tree row 633)",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "compact",
+        "example": "48"
+      },
+      "side": {
+        "type": "String",
+        "example": "48"
+      },
+      "unit": {
+        "type": "String",
+        "example": "inch"
+      }
+    }
+  },
+  "calculatorSheetTableEditSemantics": "Edit {size}",
+  "@calculatorSheetTableEditSemantics": {
+    "description": "Screen reader label of the pencil on a row of the calculator detail panel's sheet table, which opens the size editor on that size: Edit and the size as a screen reader says it (decision tree row 633)",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "example": "48 inches by 96 inches"
       }
     }
   },
@@ -3453,6 +3496,14 @@
   "calculatorSizeEditorWidthField": "Width",
   "@calculatorSizeEditorWidthField": {
     "description": "Second field of the calculator's size editor: the height of the sheet size being added"
+  },
+  "calculatorSizeEditorEditTitle": "Edit size",
+  "@calculatorSizeEditorEditTitle": {
+    "description": "Title of the calculator's value editor when it opens on a stored size from a row's pencil in the detail panel's sheet table (UX Design Doc Section 1.5: \"The Edit size sheet\")"
+  },
+  "calculatorSizeEditorUpdateButton": "Update",
+  "@calculatorSizeEditorUpdateButton": {
+    "description": "Face of the equals key of the calculator's value editor when it opens on a stored size: the press rewrites that size (UX Design Doc Section 1.5)"
   },
   "calculatorSizeEditorAddButton": "Add",
   "@calculatorSizeEditorAddButton": {

@@ -42,6 +42,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
   DisplayAreaStage _currentStage = DisplayAreaStage.collapsed;
   bool _isKeypadFolded = false;
+  bool _isSizeEditorOpen = false;
 
   @override
   void initState() {
@@ -287,17 +288,65 @@ class _CalculatorPageState extends State<CalculatorPage> {
       for (final row in table.rows)
         CoreSizeCardData(id: row.id, values: [row.sizeText, row.countText]),
     ],
-    deleteRowSemanticsLabelBuilder: (row) =>
-        labels.l10n.calculatorSheetTableDeleteSemantics(row.values.first),
+    deleteRowSemanticsLabelBuilder: (row) => labels.l10n
+        .calculatorSheetTableDeleteSemantics(_spokenSize(labels, table, row)),
     onDeleted: (id) => _bloc.add(CalculatorSizeRowDeleted(id)),
+    editRowSemanticsLabelBuilder: (row) => labels.l10n
+        .calculatorSheetTableEditSemantics(_spokenSize(labels, table, row)),
+    onEdit: (row, _) => _editSize(labels, state, table, row.id),
     addLabel: labels.l10n.calculatorSheetTableAddButton,
     onAdd: () => _addSize(labels, state),
   );
 
+  static String _spokenSize(
+    CalculatorLabelFormatter labels,
+    CalculatorSizeTable table,
+    CoreSizeCardData card,
+  ) => switch (table.rowById(card.id)) {
+    final row? => labels.sizeRowSpoken(row),
+    null => card.values.first,
+  };
+
   Future<void> _addSize(
     CalculatorLabelFormatter labels,
     CalculatorState state,
+  ) => _sizeEditor(
+    labels,
+    state,
+    resultLabel: labels.l10n.calculatorSizeEditorAddButton,
+    submit: (answer, fields) =>
+        _bloc.add(CalculatorSizeSubmitted(fields, answer)),
+  );
+
+  Future<void> _editSize(
+    CalculatorLabelFormatter labels,
+    CalculatorState state,
+    CalculatorSizeTable table,
+    String rowId,
   ) async {
+    final row = table.rowById(rowId);
+    if (row == null) return;
+    await _sizeEditor(
+      labels,
+      state,
+      resultLabel: labels.l10n.calculatorSizeEditorUpdateButton,
+      startsOn: CoreSizeCardData(id: row.id, values: row.editorFields),
+      submit: (answer, fields) =>
+          _bloc.add(CalculatorSizeRowEdited(row, fields, answer)),
+    );
+  }
+
+  Future<void> _sizeEditor(
+    CalculatorLabelFormatter labels,
+    CalculatorState state, {
+    required String resultLabel,
+    required void Function(Completer<CalculatorToast?>, List<String>) submit,
+    CoreSizeCardData? startsOn,
+  }) async {
+    // CoreUI calls onEdit and onAdd on every tap, so a tap while the editor
+    // is open is ignored.
+    if (_isSizeEditorOpen) return;
+    _isSizeEditorOpen = true;
     final fields = [
       labels.l10n.calculatorSizeEditorLengthField,
       labels.l10n.calculatorSizeEditorWidthField,
@@ -305,32 +354,35 @@ class _CalculatorPageState extends State<CalculatorPage> {
     // CoreValueEditorSheet does not tell its validator which field it
     // reads; on Add it runs over every field in order, so the count names it.
     var validatedFields = 0;
-    await CoreValueEditorSheet.show(
-      context: context,
-      titles: fields,
-      addSizeTitle: labels.l10n.calculatorSheetTableAddButton,
-      editSizeTitle: labels.l10n.calculatorSheetTableAddButton,
-      resultLabel: labels.l10n.calculatorSizeEditorAddButton,
-      keyboardSemantics: labels.keyboardSemantics,
-      keyboardLabels: labels.keyboardLabels,
-      validator: (text) => labels.sizeEntryError(
-        state.sizeEntry(text),
-        field: fields[validatedFields++ % fields.length],
-      ),
-      onSubmit: (result) => _submitSize(labels, result.values),
-    );
+    try {
+      await CoreValueEditorSheet.show(
+        context: context,
+        initialData: startsOn,
+        titles: fields,
+        addSizeTitle: labels.l10n.calculatorSheetTableAddButton,
+        editSizeTitle: labels.l10n.calculatorSizeEditorEditTitle,
+        resultLabel: resultLabel,
+        keyboardSemantics: labels.keyboardSemantics,
+        keyboardLabels: labels.keyboardLabels,
+        validator: (text) => labels.sizeEntryError(
+          state.sizeEntry(text),
+          field: fields[validatedFields++ % fields.length],
+        ),
+        onSubmit: (result) async {
+          final answer = Completer<CalculatorToast?>();
+          submit(answer, result.values);
+          return _editorError(labels, await answer.future);
+        },
+      );
+    } finally {
+      _isSizeEditorOpen = false;
+    }
   }
 
-  Future<CoreValueEditorError?> _submitSize(
+  static CoreValueEditorError? _editorError(
     CalculatorLabelFormatter labels,
-    List<String> fields,
-  ) async {
-    // Add waits for the store's answer: nothing to say closes the editor,
-    // and "Size not added" keeps it open with the size as typed (rows 505
-    // and 525).
-    final answer = Completer<CalculatorToast?>();
-    _bloc.add(CalculatorSizeSubmitted(fields, answer));
-    final said = await answer.future;
+    CalculatorToast? said,
+  ) {
     if (said == null) return null;
     return CoreValueEditorError(
       title: labels.toastTitle(said),

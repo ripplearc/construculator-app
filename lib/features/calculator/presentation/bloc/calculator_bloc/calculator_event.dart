@@ -225,3 +225,36 @@ class CalculatorSizeSubmitted extends CalculatorEvent {
   @override
   List<Object?> get props => [fields, answer];
 }
+
+/// Update in the size editor opened from a row's pencil in the detail
+/// panel's sheet table (Section 1.4: "edited with the pencil"; walkthrough
+/// 11.5; term 2.18). [fields] holds the Length and Width fields as typed,
+/// and the stored size behind [row] is rewritten to that size, in its
+/// place, so its count and its chip change where they are; a size that
+/// left the store while the editor was open is added back as a new row
+/// (decision tree row 409). Fields that still hold what the editor started
+/// on write nothing. The editor waits for [answer] as it does for Add: it
+/// closes once the row is rewritten, and stays open with every field as
+/// typed when the store refused it, showing "Size not added" above the
+/// fields (decision tree rows 505 and 525). Not a key: the tape and what
+/// the last key said stay.
+class CalculatorSizeRowEdited extends CalculatorEvent {
+  /// The row the pencil was tapped on, as it read when the editor opened.
+  final CalculatorSizeRow row;
+
+  /// The editor's fields: Length (the size's width), then Width (its
+  /// height).
+  final List<String> fields;
+
+  /// Completed with `null` once the row is rewritten, when nothing was
+  /// changed, and with nobody signed in, which the app answers with the
+  /// sign-in screen; completed with the words the editor shows when the
+  /// store refused the size.
+  final Completer<CalculatorToast?> answer;
+
+  /// Creates the Update of [row] to [fields], answered through [answer].
+  const CalculatorSizeRowEdited(this.row, this.fields, this.answer);
+
+  @override
+  List<Object?> get props => [row, fields, answer];
+}
