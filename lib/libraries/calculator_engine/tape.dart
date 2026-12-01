@@ -56,10 +56,10 @@ abstract final class LengthOnlyKeys {
   };
 }
 
-/// The Materials keys that read a length, a volume or the value on screen
-/// rather than an area (Section 3.3): Footng, Fence and Qty@OC take a
-/// length, Weight a volume, Cost the value on screen. What each reads, and
-/// what refuses it, is [Tape.pressMaterialsKey]'s.
+/// The Materials keys whose refusals the tape reads before the key does its
+/// job (Section 3.3): Footng, Fence and Qty@OC take a length, Weight a
+/// volume, Cost the value on screen, and Msnry an area. What each reads,
+/// and what refuses it, is [Tape.pressMaterialsKey]'s.
 enum MaterialsKey {
   /// Footng: concrete for a length at each stored cross-section.
   footing,
@@ -75,6 +75,10 @@ enum MaterialsKey {
 
   /// Cost: the value on screen, an area or a volume, at its stored rate.
   cost,
+
+  /// Msnry: blocks or bricks over an area, read as [Tape.pressTradeKey]
+  /// reads it for [Trade.masonry].
+  masonry,
 }
 
 /// Why a key could not apply to the tape as a whole (Section 5.1). Refusals
@@ -340,7 +344,7 @@ enum TapeRefusal {
   noSheetSizes,
 
   /// The Msnry key on an area while the masonry store holds no size ("No
-  /// piece sizes", the same pattern; Section 1.4).
+  /// block or brick sizes", the same pattern; Section 1.4; row 599).
   noPieceSizes,
 
   /// The Footng, Fence or Qty@OC key on a length of zero or less ("Length
@@ -802,22 +806,23 @@ class Tape extends Equatable {
   static bool isACoveredAreaKey(String key) =>
       Trade.values.any((trade) => trade.coveredAreaKey == key);
 
-  /// What the Footng, Fence, Qty@OC, Weight and Cost keys read on the
-  /// display, before any of them does its job (Section 3.3: "Takes: A
+  /// What the Footng, Fence, Qty@OC, Weight, Cost and Msnry keys read on
+  /// the display, before any of them does its job (Section 3.3: "Takes: A
   /// Length on the tape", "A volume on screen", "The value on screen"),
   /// and what refuses it. The three length keys read the Calc or the typed
   /// length on the display; behind a value named with another side they
   /// read the Length on the tape instead (row 485: Fence uses the Length,
   /// never the Width). Behind an operator, a bare number, an area or a
   /// volume they read nothing, whatever Length the tape holds; Weight reads
-  /// the volume shown; Cost the area or the volume shown. A value of zero
-  /// or less is refused — [TapeRefusal.lengthMustBeMoreThanZero],
-  /// [TapeRefusal.volumeMustBeMoreThanZero], and for Cost on an area
-  /// [TapeRefusal.areaMustBeMoreThanZero] (Section 21.3, "Keys that must
-  /// also answer"; decision tree rows 407, 459, 460 and 466). Refused, the
-  /// tape stays as it was. A store with nothing to read the value by is
-  /// not refused here: the cross-section and spacing tables its Alert
-  /// points at are not built yet (Section 1.4).
+  /// the volume shown; Cost the area or the volume shown; Msnry the area
+  /// [pressTradeKey] would name. A value of zero or less is refused —
+  /// [TapeRefusal.lengthMustBeMoreThanZero],
+  /// [TapeRefusal.volumeMustBeMoreThanZero], and for Cost or Msnry on an
+  /// area [TapeRefusal.areaMustBeMoreThanZero] (Section 21.3, "Keys that
+  /// must also answer"; decision tree rows 407, 458, 459, 460 and 466).
+  /// Refused, the tape stays as it was. A store with nothing to read the
+  /// value by is not refused here: the cross-section, spacing and block
+  /// tables its Alert points at are not built yet (Section 1.4).
   ///
   /// `null` when the key has nothing to refuse: a value above zero,
   /// nothing it reads (an operator in front of the shown value, a value
@@ -866,6 +871,7 @@ class Tape extends Equatable {
       },
       MaterialsKey.weight => value is Volume ? value : null,
       MaterialsKey.cost => value is Area || value is Volume ? value : null,
+      MaterialsKey.masonry => _areaATradeKeyNames,
     };
   }
 

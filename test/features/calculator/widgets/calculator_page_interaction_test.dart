@@ -545,6 +545,46 @@ void main() {
     expect(bloc.state.tape, before);
   });
 
+  testWidgets('( 0 Feet − 12 Feet ) × 10 Feet = then Msnry draws "Area '
+      'must be more than zero" with the row 458 body, and the chip stays '
+      'Calc (CA-1582; decision tree row 458)', (tester) async {
+    await pumpPage(tester);
+    final bloc = blocOf(tester);
+    final l10n = l10nOf(tester);
+    for (final key in const [
+      'calc_key_paren',
+      'calc_key_zero',
+      'calc_key_feet',
+      'calc_key_subtract',
+      'calc_key_one',
+      'calc_key_two',
+      'calc_key_feet',
+      'calc_key_paren',
+      'calc_key_multiply',
+      'calc_key_one',
+      'calc_key_zero',
+      'calc_key_feet',
+    ]) {
+      await press(tester, key);
+    }
+    await tester.tap(find.byKey(CoreResultButton.testKey));
+    await settle(tester);
+    final before = bloc.state.tape;
+
+    bloc.add(const CalculatorGroupSelected(2));
+    await settle(tester);
+    await press(tester, 'calc_key_Msnry');
+    await settle(tester);
+
+    expect(
+      find.text(l10n.calculatorToastAreaMoreThanZeroTitle),
+      findsOneWidget,
+    );
+    expect(find.text(l10n.calculatorToastAreaMoreThanZeroBody), findsOneWidget);
+    expect(bloc.state.labelKeyId, Tape.calcKey);
+    expect(bloc.state.tape, before);
+  });
+
   String equalsFace(WidgetTester tester) =>
       tester.widget<CoreKeyboard>(find.byType(CoreKeyboard)).result.label;
 

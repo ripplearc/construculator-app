@@ -6518,6 +6518,52 @@ void main() {
           );
         }
 
+        blocTest<CalculatorBloc, CalculatorState>(
+          '( 0 Feet − 12 Feet ) × 10 Feet = then Msnry is refused with "Area '
+          'must be more than zero": the display keeps the area and the chip '
+          'stays Calc (row 458)',
+          build: () => bloc,
+          act: (bloc) async {
+            final told = bloc.stream.firstWhere((state) => state.toast != null);
+            bloc.add(const CalculatorControlActioned(ControlAction.paren));
+            press(bloc, '0 ft − 1 2 ft');
+            bloc.add(const CalculatorControlActioned(ControlAction.paren));
+            press(bloc, '× 1 0 ft = [Msnry]');
+            await told;
+          },
+          verify: (bloc) {
+            expect(bloc.state.toast, const CalculatorAreaMoreThanZeroToast());
+            expect(bloc.state.labelKeyId, Tape.calcKey);
+            expect(bloc.state.tape, pressed('( 0 ft − 1 2 ft ( × 1 0 ft ='));
+          },
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'Msnry on an area above zero, with every block size deleted or '
+          'not, raises no Alert and does what it did before: the piece '
+          'counts are held (rows 239 and 513) and the block table its Alert '
+          'would point at is not built (row 599)',
+          build: () => bloc,
+          act: (bloc) async {
+            final pieces = await stores
+                .watchSizes(SizeStore.masonry, MeasurementSystem.imperial)
+                .first;
+            for (final piece in pieces) {
+              await stores.deleteSize(piece);
+            }
+            final expected = pressed('1 8 0 ft ft [Msnry]');
+            final opened = bloc.stream.firstWhere(
+              (state) => state.tape == expected || state.toast != null,
+            );
+            press(bloc, '1 8 0 ft ft [Msnry]');
+            await opened;
+          },
+          verify: (bloc) {
+            expect(bloc.state.toast, isNull);
+            expect(bloc.state.tape, pressed('1 8 0 ft ft [Msnry]'));
+          },
+        );
+
         test('each refusal of a Materials key has its own Alert', () {
           CalculatorToast? toastOf(TapeRefusal reason) =>
               const CalculatorState()

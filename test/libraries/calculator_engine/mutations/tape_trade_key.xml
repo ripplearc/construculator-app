@@ -154,6 +154,11 @@
             <mutation text="MaterialsKey.weight =&gt; value is Volume || value is Area ? value : null, MaterialsKey.cost =&gt; value is Area || value is Volume ? value : null,"/>
             <mutation text="MaterialsKey.weight =&gt; value is Volume ? value : null, MaterialsKey.cost =&gt; value is Area ? value : null,"/>
         </regex>
+        <!-- RULE 21 (row 458): Msnry reads no area, so a zero area is not
+             refused -->
+        <regex pattern="MaterialsKey\.masonry =&gt; _areaATradeKeyNames," dotAll="true" id="tape_trade_key.materials.masonry_reads_the_area">
+            <mutation text="MaterialsKey.masonry =&gt; null,"/>
+        </regex>
     </rules>
 
     <commands>

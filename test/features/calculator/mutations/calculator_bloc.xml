@@ -672,6 +672,9 @@
             <mutation text="'Footng': MaterialsKey.footing, 'Fence': MaterialsKey.fence, 'Qty@OC': MaterialsKey.quantityAtSpacing, 'Weight': MaterialsKey.weight,"/>
             <mutation text="'Footng': MaterialsKey.footing, 'Fence': MaterialsKey.fence, 'Qty@OC': MaterialsKey.quantityAtSpacing, 'Cost': MaterialsKey.cost,"/>
         </regex>
+        <regex pattern="'Cost': MaterialsKey\.cost,\s*'Msnry': MaterialsKey\.masonry," dotAll="true" id="calculator_bloc.materials_key.masonry_unread">
+            <mutation text="'Cost': MaterialsKey.cost,"/>
+        </regex>
     </rules>
 
     <commands>

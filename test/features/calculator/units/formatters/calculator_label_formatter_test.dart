@@ -673,8 +673,8 @@ void main() {
     });
 
     test('a trade key that cannot count says why, in the doc\'s words: '
-        '"Area must be more than zero", "No sheet sizes" and "No piece '
-        'sizes" (CA-1478; Sections 21.3 and 1.4)', () {
+        '"Area must be more than zero", "No sheet sizes" and "No block or '
+        'brick sizes" (CA-1478; Sections 21.3 and 1.4; row 599)', () {
       const zero = CalculatorAreaMoreThanZeroToast();
       const noSheets = CalculatorNoSizesToast(Trade.drywall);
       const noPieces = CalculatorNoSizesToast(Trade.masonry);
@@ -686,7 +686,7 @@ void main() {
         'to start a new entry.',
       );
       expect(labels.toastTitle(noSheets), 'No sheet sizes');
-      expect(labels.toastTitle(noPieces), 'No piece sizes');
+      expect(labels.toastTitle(noPieces), 'No block or brick sizes');
       expect(
         labels.toastBody(noSheets),
         'Drag the keypad down and tap + Add size.',

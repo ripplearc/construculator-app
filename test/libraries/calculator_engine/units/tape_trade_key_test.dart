@@ -262,7 +262,8 @@ void main() {
     });
 
     test('with its store empty the key is refused on an area it would '
-        'name: "No sheet sizes" for Drywal and "No piece sizes" for Msnry, '
+        'name: "No sheet sizes" for Drywal and "No block or brick sizes" for '
+        'Msnry, '
         'on an accepted Area, a typed area and two sides alike (row 411)', () {
       for (final keys in ['$wall accept:Area', '1 0 0 ft ft', wall]) {
         final tape = pressed(keys);
@@ -625,6 +626,52 @@ void main() {
         20 * Length.ticksPerFoot,
       );
       expect(laterChain.pressMaterialsKey(MaterialsKey.fence), isNull);
+    });
+
+    test('Msnry on an area of zero or less is refused with "Area must be '
+        'more than zero", as Drywal is (row 458): a negative Calc, a zero '
+        'Calc and a typed 0ft²', () {
+      for (final keys in [
+        '( 0 ft − 1 2 ft ( × 1 0 ft =',
+        '0 ft × 1 0 ft =',
+        '0 ft ft',
+      ]) {
+        expect(
+          pressed(keys).pressMaterialsKey(MaterialsKey.masonry),
+          const TapeRefused(TapeRefusal.areaMustBeMoreThanZero),
+          reason: keys,
+        );
+      }
+    });
+
+    test('Msnry reads the area Drywal would name, and refuses nothing above '
+        'zero, two sides included: what it lands there is not built here '
+        '(rows 239 and 513 are held)', () {
+      final sides = pressed('[Length] 2 2 ft [Height] 6 ft 6 in');
+
+      expect(
+        (sides.quantityAMaterialsKeyReads(MaterialsKey.masonry) as Area)
+            .squareTicks,
+        143 * Length.ticksPerFoot * Length.ticksPerFoot,
+      );
+      for (final keys in [
+        '1 8 0 ft ft',
+        '[Length] 2 2 ft [Height] 6 ft 6 in',
+      ]) {
+        expect(
+          pressed(keys).pressMaterialsKey(MaterialsKey.masonry),
+          isNull,
+          reason: keys,
+        );
+      }
+      for (final keys in ['2 0 ft', '1 2', '']) {
+        final tape = keys.isEmpty ? const Tape() : pressed(keys);
+        expect(
+          tape.quantityAMaterialsKeyReads(MaterialsKey.masonry),
+          isNull,
+          reason: '"$keys"',
+        );
+      }
     });
   });
 }
