@@ -85,7 +85,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   }) : super(CalculatorState.initial()) {
     on<CalculatorMaterialCountsArrived>(_onMaterialCountsArrived);
     on<CalculatorSizeRowDeleted>(_onSizeRowDeleted);
-    on<CalculatorSizeEditorClosed>(_onSizeEditorClosed);
+    on<CalculatorSizeSubmitted>(_onSizeSubmitted);
     on<CalculatorKeySelected>(_onKeySelected);
     on<CalculatorDigitPressed>(_onDigitPressed);
     on<CalculatorFractionPressed>(_onFractionPressed);
@@ -169,46 +169,64 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     // A swiped row must be gone by the next frame, so it leaves before the
     // store answers.
     emit(state.copyWith(materialCounts: remaining));
-    final deleted = await _deleteMaterialSize(
-      trade: row.count.trade,
-      size: row.count.size,
-      system: state.tape.preferences.system,
-    );
-    if (deleted.isLeft() && identical(state.materialCounts, remaining)) {
-      emit(state.copyWith(materialCounts: counts));
+    try {
+      final deleted = await _deleteMaterialSize(
+        trade: row.count.trade,
+        size: row.count.size,
+        system: state.tape.preferences.system,
+      );
+      if (deleted.isLeft() && identical(state.materialCounts, remaining)) {
+        emit(state.copyWith(materialCounts: counts));
+      }
+    } catch (error, stackTrace) {
+      // A store that broke instead of answering deleted nothing, so the
+      // row comes back as it does after a refusal.
+      if (identical(state.materialCounts, remaining)) {
+        emit(state.copyWith(materialCounts: counts));
+      }
+      addError(error, stackTrace);
     }
   }
 
-  Future<void> _onSizeEditorClosed(
-    CalculatorSizeEditorClosed event,
+  Future<void> _onSizeSubmitted(
+    CalculatorSizeSubmitted event,
     Emitter<CalculatorState> emit,
   ) async {
-    if (event.fields case [final lengthText, final widthText]) {
+    try {
+      event.answer.complete(await _addSize(event.fields));
+    } catch (error, stackTrace) {
+      // A store that broke instead of answering still answers the editor,
+      // or its Add key would stay held; the error is reported on the bloc.
+      event.answer.complete(const CalculatorSizeNotAddedToast());
+      addError(error, stackTrace);
+    }
+  }
+
+  Future<CalculatorToast?> _addSize(List<String> fields) async {
+    // The editor refuses a field that spells no size before Add, so a size
+    // the parser cannot read is answered as not added, never as added.
+    if (fields case [final lengthText, final widthText]) {
       final width = state.sizeEntryLength(lengthText);
       final height = state.sizeEntryLength(widthText);
-      if (width == null || height == null) return;
+      if (width == null || height == null) {
+        return const CalculatorSizeNotAddedToast();
+      }
       final added = await _addMaterialSize(
         trade: Trade.drywall,
         width: width,
         height: height,
       );
-      added.fold((failure) {
-        // Nobody signed in is the app's to answer, with the sign-in
-        // screen; any other refusal the user is told about here.
-        // TODO: [CA-1538] Keep the editor open with both values instead,
-        // once CoreUI lets the app answer Add before the sheet closes.
-        // https://ripplearc.youtrack.cloud/issue/CA-1538
-        if (failure case CalculatorFailure(
-          errorType: CalculatorErrorType.notSignedIn,
-        )) {
-          return;
-        }
-        _emitCountingToast(
-          emit,
-          state.copyWith(sizeNotAdded: true, toastClosed: false),
-        );
-      }, (_) {});
+      // Nobody signed in is the app's to answer, with the sign-in screen;
+      // any other refusal keeps the editor open with its words.
+      return added.fold(
+        (failure) => switch (failure) {
+          CalculatorFailure(errorType: CalculatorErrorType.notSignedIn) => null,
+          _ => const CalculatorSizeNotAddedToast(),
+        },
+        (_) => null,
+      );
     }
+    return const CalculatorSizeNotAddedToast();
   }
 
   static const Map<String, Unit> _unitKeys = {
@@ -455,7 +473,6 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
             removedResults: removed,
             refusedUnit: () => null,
             toastClosed: false,
-            sizeNotAdded: false,
             groupEditsNoticed: notice == TapeNotice.editingThisGroup
                 ? state.groupEditsNoticed + 1
                 : null,
@@ -471,7 +488,6 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
             removedResults: const [],
             refusedUnit: () => unit,
             toastClosed: false,
-            sizeNotAdded: false,
           ),
         );
     }

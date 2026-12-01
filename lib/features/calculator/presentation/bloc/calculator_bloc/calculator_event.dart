@@ -200,21 +200,28 @@ class CalculatorSizeRowDeleted extends CalculatorEvent {
   List<Object?> get props => [rowId];
 }
 
-/// The size editor opened from "+ Add size" in the detail panel's sheet
-/// table closed (Section 1.4; term 2.18). Closed with Add, [fields] holds
-/// the Length and Width fields as typed, and the size, width first, is
-/// added to the drywall store; its count reaches the table and the strip
-/// through the open watch (R9). Closed any other way, [fields] is empty and
-/// nothing is added, as it is for a field that spells no size, which the
-/// editor refuses before Add. Not a key: the tape and what the last key
-/// said stay.
-class CalculatorSizeEditorClosed extends CalculatorEvent {
+/// Add in the size editor opened from "+ Add size" in the detail panel's
+/// sheet table (Section 1.4; term 2.18). [fields] holds the Length and
+/// Width fields as typed, and the size, width first, is added to the
+/// drywall store; its count reaches the table and the strip through the
+/// open watch (R9). The editor waits for [answer]: it closes once the size
+/// is in the store, and stays open with every field as typed when the
+/// store refused it, showing "Size not added" above the fields (decision
+/// tree rows 505 and 525; CA-1538). Not a key: the tape and what the last
+/// key said stay.
+class CalculatorSizeSubmitted extends CalculatorEvent {
   /// The editor's fields: Length (the new size's width), then Width (its
-  /// height); empty when the editor closed without Add.
+  /// height).
   final List<String> fields;
 
-  const CalculatorSizeEditorClosed(this.fields);
+  /// Completed with `null` once the size is in the store, and with nobody
+  /// signed in, which the app answers with the sign-in screen; completed
+  /// with the words the editor shows when the store refused the size.
+  final Completer<CalculatorToast?> answer;
+
+  /// Creates the Add of [fields], answered through [answer].
+  const CalculatorSizeSubmitted(this.fields, this.answer);
 
   @override
-  List<Object?> get props => [fields];
+  List<Object?> get props => [fields, answer];
 }

@@ -305,7 +305,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     // CoreValueEditorSheet does not tell its validator which field it
     // reads; on Add it runs over every field in order, so the count names it.
     var validatedFields = 0;
-    final entry = await CoreValueEditorSheet.show(
+    await CoreValueEditorSheet.show(
       context: context,
       titles: fields,
       addSizeTitle: labels.l10n.calculatorSheetTableAddButton,
@@ -317,8 +317,25 @@ class _CalculatorPageState extends State<CalculatorPage> {
         state.sizeEntry(text),
         field: fields[validatedFields++ % fields.length],
       ),
+      onSubmit: (result) => _submitSize(labels, result.values),
     );
-    _bloc.add(CalculatorSizeEditorClosed(entry?.values ?? const []));
+  }
+
+  Future<CoreValueEditorError?> _submitSize(
+    CalculatorLabelFormatter labels,
+    List<String> fields,
+  ) async {
+    // Add waits for the store's answer: nothing to say closes the editor,
+    // and "Size not added" keeps it open with the size as typed (rows 505
+    // and 525).
+    final answer = Completer<CalculatorToast?>();
+    _bloc.add(CalculatorSizeSubmitted(fields, answer));
+    final said = await answer.future;
+    if (said == null) return null;
+    return CoreValueEditorError(
+      title: labels.toastTitle(said),
+      message: labels.toastBody(said),
+    );
   }
 
   Widget _detailPanel(CalculatorLabelFormatter labels, CalculatorState state) =>
