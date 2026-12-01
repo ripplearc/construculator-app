@@ -531,7 +531,11 @@ void main() {
           ..add(const CalculatorUnitSelected(Unit.foot))
           ..add(const CalculatorEqualsPressed()),
         skip: 7,
-        expect: () => [tapeState(pressed('7 8 lbs ÷ 1 2 ft ='))],
+        expect: () => [
+          tapeState(
+            pressed('7 8 lbs ÷ 1 2 ft ='),
+          ).copyWith(toastsRaised: 1, landedAnError: true),
+        ],
         verify: (bloc) {
           expect(bloc.state.labelKeyId, CalculationError.dimensionError.name);
           expect(bloc.state.valueText, '');
@@ -3557,8 +3561,11 @@ void main() {
           act: (bloc) => type(bloc, '[Length] 2 2 ft ÷ 2 lbs = [Width]'),
           skip: 8,
           expect: () => [
-            tapeState(pressed('[Width]')),
-            carded(pressed('[Width]'), pressed('[Length] 2 2 ft ÷ 2 lbs =')),
+            tapeState(pressed('[Width]')).copyWith(toastsRaised: 1),
+            carded(
+              pressed('[Width]'),
+              pressed('[Length] 2 2 ft ÷ 2 lbs ='),
+            ).copyWith(toastsRaised: 2),
           ],
           verify: (bloc) =>
               expect(history.tapes['session-1']!.endsWithError, isTrue),
@@ -3672,8 +3679,11 @@ void main() {
           act: (bloc) => type(bloc, '7 8 lbs ÷ 1 2 ft = [Length]'),
           skip: 8,
           expect: () => [
-            tapeState(pressed('[Length]')),
-            carded(pressed('[Length]'), pressed('7 8 lbs ÷ 1 2 ft =')),
+            tapeState(pressed('[Length]')).copyWith(toastsRaised: 1),
+            carded(
+              pressed('[Length]'),
+              pressed('7 8 lbs ÷ 1 2 ft ='),
+            ).copyWith(toastsRaised: 2),
           ],
           verify: (bloc) {
             expect(
@@ -4407,7 +4417,11 @@ void main() {
         build: () => bloc,
         act: (bloc) => type(bloc, '7 8 lbs ÷ 1 2 ft ='),
         skip: 7,
-        expect: () => [tapeState(pressed('7 8 lbs ÷ 1 2 ft ='))],
+        expect: () => [
+          tapeState(
+            pressed('7 8 lbs ÷ 1 2 ft ='),
+          ).copyWith(toastsRaised: 1, landedAnError: true),
+        ],
         verify: (bloc) {
           expect(bloc.state.suggestions, isEmpty);
           expect(bloc.state.conversions, isEmpty);
@@ -7661,5 +7675,496 @@ void main() {
         expect(state.refusal, isNull);
       },
     );
+
+    group('CA-1551: the red Alert "Calculation can\'t be processed" names '
+        'the two values that did not fit with their kinds, then the next step '
+        '(Section 5.3; decision tree rows 294, 298 and 598; S18, S73)', () {
+      const pounds = Weight(7800, unit: Unit.pound);
+      const twelveFeet = Length(12 * Length.ticksPerFoot, unit: Unit.foot);
+      final labels = CalculatorLabelFormatter(AppLocalizationsEn());
+
+      void type(CalculatorBloc bloc, String keys) {
+        for (final key in keys.split(' ')) {
+          bloc.add(switch (key) {
+            'ft' => const CalculatorUnitSelected(Unit.foot),
+            'in' => const CalculatorUnitSelected(Unit.inch),
+            'lbs' => const CalculatorKeySelected('lbs'),
+            '×' => const CalculatorOperatorPressed(Operator.multiply),
+            '÷' => const CalculatorOperatorPressed(Operator.divide),
+            '+' => const CalculatorOperatorPressed(Operator.add),
+            '−' => const CalculatorOperatorPressed(Operator.subtract),
+            '=' => const CalculatorEqualsPressed(),
+            '(' => const CalculatorControlActioned(ControlAction.paren),
+            '⌫' => const CalculatorControlActioned(ControlAction.delete),
+            'C' => const CalculatorControlActioned(ControlAction.clearAll),
+            _ when key.startsWith('tap:') => CalculatorChipTapped(
+              int.parse(key.substring(4)),
+            ),
+            _ when key.startsWith('[') => CalculatorKeySelected(
+              key.substring(1, key.length - 1),
+            ),
+            _ => CalculatorDigitPressed(key),
+          });
+        }
+      }
+
+      String bodyOf(CalculatorState state) => switch (state.toast) {
+        final toast? => labels.toastBody(toast),
+        null => '',
+      };
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        '78 Lbs ÷ 12 Feet = lands the Dimension Error chip and the Alert '
+        'reads "78lbs is a weight and 12ft is a length. Tap 12ft to change '
+        'it." (row 598, case 3; S18)',
+        build: () => bloc,
+        act: (bloc) => type(bloc, '7 8 lbs ÷ 1 2 ft ='),
+        skip: 7,
+        expect: () => [
+          tapeState(
+            pressed('7 8 lbs ÷ 1 2 ft ='),
+          ).copyWith(toastsRaised: 1, landedAnError: true),
+        ],
+        verify: (bloc) {
+          const landed = CalculatorIncompatibleKindsToast(
+            left: pounds,
+            leftText: '78lbs',
+            right: twelveFeet,
+            rightText: '12ft',
+            insideABracket: false,
+          );
+          expect(bloc.state.toast, landed);
+          expect(labels.toastTitle(landed), "Calculation can't be processed");
+          expect(
+            bodyOf(bloc.state),
+            '78lbs is a weight and 12ft is a length. Tap 12ft to change it.',
+          );
+          expect(bloc.state.valueText, '');
+          expect(bloc.state.suggestions, isEmpty);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        '12 Feet ÷ 78 Lbs = names the same two values the other way round, '
+        'the running result first',
+        build: () => bloc,
+        act: (bloc) => type(bloc, '1 2 ft ÷ 7 8 lbs ='),
+        verify: (bloc) => expect(
+          bodyOf(bloc.state),
+          '12ft is a length and 78lbs is a weight. Tap 78lbs to change it.',
+        ),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        '( 6 Feet + 2 Lbs then ( ) is refused: the bracket stays open with '
+        'everything typed and the Alert reads "6ft is a length and 2lbs is a '
+        'weight. Press ⌫ to change 2lbs." (row 598, case 1); ⌫, Feet and ( ) '
+        'then close it and the Alert goes',
+        build: () => bloc,
+        act: (bloc) => type(bloc, '( 6 ft + 2 lbs ( ⌫ ft ('),
+        skip: 6,
+        expect: () => [
+          tapeState(pressed('( 6 ft + 2 lbs')).copyWith(
+            refusal: () => pressed('( 6 ft + 2 lbs').pressBracket(),
+            toastsRaised: 1,
+          ),
+          tapeState(pressed('( 6 ft + 2 lbs ⌫')).copyWith(toastsRaised: 1),
+          tapeState(pressed('( 6 ft + 2 lbs ⌫ ft')).copyWith(toastsRaised: 1),
+          tapeState(pressed('( 6 ft + 2 lbs ⌫ ft (')).copyWith(toastsRaised: 1),
+        ],
+        verify: (bloc) {
+          expect(bloc.state.toast, isNull);
+          expect(bloc.state.tape.openBracket, isNull);
+          expect(bloc.state.valueText, '8ft 0in');
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the bracket Alert names the value just typed and the running result '
+        'inside the bracket',
+        build: () => bloc,
+        act: (bloc) => type(bloc, '( 6 ft + 2 lbs ('),
+        verify: (bloc) {
+          expect(bloc.state.tape.openBracket, isNotNull);
+          expect(
+            bodyOf(bloc.state),
+            '6ft is a length and 2lbs is a weight. Press ⌫ to change 2lbs.',
+          );
+        },
+      );
+
+      for (final (keys, body) in const [
+        (
+          '1 + ( 1 ft + 2 (',
+          '1ft has a unit and 2 has none. Press ⌫ to change 2.',
+        ),
+        ('( 1 ft + 2 =', '1ft has a unit and 2 has none. Press ⌫ to change 2.'),
+        (
+          '( 2 + 3 ft (',
+          '2 has no unit and 3ft has a unit. Press ⌫ to change 3ft.',
+        ),
+        (
+          '( 2 + 3 + 3 ft (',
+          '5 has no unit and 3ft has a unit. Press ⌫ to change 3ft.',
+        ),
+      ]) {
+        blocTest<CalculatorBloc, CalculatorState>(
+          '$keys keeps the bracket open and the Alert says which value has no '
+          'unit: "$body" (rows 294 and 598, case 2)',
+          build: () => bloc,
+          act: (bloc) => type(bloc, keys),
+          verify: (bloc) {
+            expect(bloc.state.refusal, isA<TapeBracketFailed>());
+            expect(bloc.state.tape.openBracket, isNotNull);
+            expect(bodyOf(bloc.state), body);
+          },
+        );
+      }
+
+      for (final (keys, body, edge) in const [
+        (
+          '6 ft + 2 ft + 2 lbs =',
+          '8ft is a length and 2lbs is a weight. Tap 2lbs to change it.',
+          'a worked-out length drops its 0in part (Q56)',
+        ),
+        (
+          '6 ft + 2 ft 1 0 in + 2 lbs =',
+          '8ft 10in is a length and 2lbs is a weight. Tap 2lbs to change it.',
+          'a worked-out 10in keeps its inches',
+        ),
+        (
+          '7 8 + 1 2 ft =',
+          '78 has no unit and 12ft has a unit. Tap 12ft to change it.',
+          'a number with no unit first (S73)',
+        ),
+        (
+          '7 8 lbs ÷ 1 2 ft + 3 =',
+          '78lbs is a weight and 12ft is a length. Tap 12ft to change it.',
+          'the step that failed, not the last value typed',
+        ),
+        (
+          '1 2 ft + ( 2 lbs + 3 lbs ( =',
+          '12ft is a length and (2lbs+3lbs) is a weight. Tap (2lbs+3lbs) to '
+              'change it.',
+          'a closed bracket as the tape writes it',
+        ),
+        (
+          '6 ft 0 in + 2 lbs =',
+          '6ft 0in is a length and 2lbs is a weight. Tap 2lbs to change it.',
+          'a typed 0in stays, as the tape writes it',
+        ),
+        (
+          '2 . 5 ft + 2 lbs =',
+          '2.5ft is a length and 2lbs is a weight. Tap 2lbs to change it.',
+          'a typed decimal as the tape writes it',
+        ),
+        (
+          '0 ft + 2 lbs =',
+          '0ft is a length and 2lbs is a weight. Tap 2lbs to change it.',
+          'zero typed',
+        ),
+        (
+          '6 ft − 6 ft + 2 lbs =',
+          '0ft is a length and 2lbs is a weight. Tap 2lbs to change it.',
+          'zero worked out',
+        ),
+        (
+          '2 ft − 6 ft + 2 lbs =',
+          '-4ft is a length and 2lbs is a weight. Tap 2lbs to change it.',
+          'a negative result',
+        ),
+        (
+          '0 . 0 0 0 1 in + 2 lbs =',
+          '0.0001in is a length and 2lbs is a weight. Tap 2lbs to change it.',
+          'a typed value that shows as 0',
+        ),
+        (
+          '0 . 0 0 0 1 in + 0 . 0 0 0 1 in + 2 lbs =',
+          '0ft is a length and 2lbs is a weight. Tap 2lbs to change it.',
+          'a worked-out value that shows as 0',
+        ),
+        (
+          '1 9 9 9 9 9 9 9 ft + 1 9 9 9 9 9 9 9 ft + 2 lbs =',
+          '39999998ft is a length and 2lbs is a weight. Tap 2lbs to change it.',
+          'a result above 19,999,999.99 as the tape writes that result',
+        ),
+        (
+          '9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 lbs ÷ 2 ft =',
+          '999999999999999lbs is a weight and 2ft is a length. Tap 2ft to '
+              'change it.',
+          'the largest number the entry takes',
+        ),
+        (
+          '[Length] 2 2 ft ÷ 2 lbs =',
+          '22ft is a length and 2lbs is a weight. Tap 2lbs to change it.',
+          'a named value first, written as its chip writes its value',
+        ),
+        (
+          '2 lbs + [Length] 2 2 ft =',
+          '2lbs is a weight and 22ft is a length. Tap 22ft to change it.',
+          'a named value joined',
+        ),
+        (
+          '[Pitch] 3 0 × 2 ft =',
+          '30° is an angle and 2ft is a length. Tap 2ft to change it.',
+          'Pitch × length is a Dimension Error (row 301) with the one body of '
+              'row 598, not a Run prompt',
+        ),
+      ]) {
+        blocTest<CalculatorBloc, CalculatorState>(
+          '$keys reads "$body": $edge',
+          build: () => bloc,
+          act: (bloc) => type(bloc, keys),
+          verify: (bloc) => expect(bodyOf(bloc.state), body),
+        );
+      }
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        '5 Lbs + ATAN 16 ÷ 12 = names the Arctangent worked out across its ÷ '
+        'as an angle: "5lbs is a weight and 53.13° is an angle."',
+        build: () => bloc,
+        act: (bloc) => type(bloc, '5 lbs + [ATAN] 1 6 ÷ 1 2 ='),
+        verify: (bloc) => expect(
+          bodyOf(bloc.state),
+          startsWith('5lbs is a weight and 53.13° is an angle. '),
+        ),
+      );
+
+      test('Calc 8ft 0in carried on to + 2 Lbs = reads 8ft too: a result on '
+          'the tape is worked out, so its 0in part drops (Q56)', () {
+        expect(
+          bodyOf(
+            tapeState(
+              pressed('6 ft + 2 ft = + 2 lbs ='),
+            ).copyWith(landedAnError: true),
+          ),
+          '8ft is a length and 2lbs is a weight. Tap 2lbs to change it.',
+        );
+      });
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a second = has nothing more to land, and raises the same Alert again',
+        build: () => bloc,
+        act: (bloc) => type(bloc, '7 8 lbs ÷ 1 2 ft = ='),
+        skip: 7,
+        expect: () => [
+          tapeState(
+            pressed('7 8 lbs ÷ 1 2 ft ='),
+          ).copyWith(toastsRaised: 1, landedAnError: true),
+          tapeState(pressed('7 8 lbs ÷ 1 2 ft =')).copyWith(
+            refusal: () => const TapeRefused(TapeRefusal.nothingToCompute),
+            toastsRaised: 2,
+          ),
+        ],
+        verify: (bloc) => expect(
+          bodyOf(bloc.state),
+          '78lbs is a weight and 12ft is a length. Tap 12ft to change it.',
+        ),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        '⌫ after the error chip removes it and the Alert with it, and C '
+        'after it clears the tape and the Alert',
+        build: () => bloc,
+        act: (bloc) => type(bloc, '7 8 lbs ÷ 1 2 ft = ⌫ C'),
+        skip: 8,
+        expect: () => [
+          tapeState(pressed('7 8 lbs ÷ 1 2 ft = ⌫')).copyWith(toastsRaised: 1),
+          const CalculatorState(toastsRaised: 1),
+        ],
+        verify: (bloc) => expect(bloc.state.toast, isNull),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'C straight after the error chip clears the tape and the Alert',
+        build: () => bloc,
+        act: (bloc) => type(bloc, '7 8 lbs ÷ 1 2 ft = C'),
+        skip: 7,
+        expect: () => [
+          tapeState(
+            pressed('7 8 lbs ÷ 1 2 ft ='),
+          ).copyWith(toastsRaised: 1, landedAnError: true),
+          const CalculatorState(toastsRaised: 1),
+        ],
+        verify: (bloc) => expect(bloc.state.toast, isNull),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'only the key that lands the error chip raises the Alert: 78 Lbs ÷ '
+        '12 Feet =, then 5 banks the tape, and Undo brings the error tape '
+        'back with no Alert, since no key landed it',
+        build: () => bloc,
+        act: (bloc) async {
+          type(bloc, '7 8 lbs ÷ 1 2 ft = 5');
+          await bloc.stream.firstWhere((state) => state.bankedTape != null);
+          bloc.add(const CalculatorUndoPressed());
+        },
+        skip: 10,
+        expect: () => [
+          tapeState(pressed('7 8 lbs ÷ 1 2 ft =')).copyWith(toastsRaised: 2),
+        ],
+        verify: (bloc) => expect(bloc.state.toast, isNull),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a strip chip no longer offered, accepted after the error chip, '
+        'lands nothing and does not raise the Alert again',
+        build: () => bloc,
+        act: (bloc) => bloc
+          ..add(const CalculatorDigitPressed('7'))
+          ..add(const CalculatorDigitPressed('8'))
+          ..add(const CalculatorKeySelected('lbs'))
+          ..add(const CalculatorOperatorPressed(Operator.divide))
+          ..add(const CalculatorDigitPressed('1'))
+          ..add(const CalculatorDigitPressed('2'))
+          ..add(const CalculatorUnitSelected(Unit.foot))
+          ..add(const CalculatorEqualsPressed())
+          ..add(
+            const CalculatorSuggestionAccepted(
+              CalculatorSuggestion(
+                key: Tape.calcKey,
+                value: Scalar(5),
+                kind: CalculatorSuggestionKind.runningTotal,
+                text: '5',
+              ),
+            ),
+          ),
+        skip: 8,
+        expect: () => [
+          tapeState(pressed('7 8 lbs ÷ 1 2 ft =')).copyWith(toastsRaised: 1),
+        ],
+        verify: (bloc) => expect(bloc.state.toast, isNull),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'tapping a chip of the failed step and tapping it again with nothing '
+        'changed lands nothing, so the Alert does not come back (S66)',
+        build: () => bloc,
+        act: (bloc) => type(bloc, '7 8 lbs ÷ 1 2 ft = tap:0 tap:0 tap:1 tap:1'),
+        skip: 7,
+        expect: () => [
+          for (final keys in ['=', 'tap:0', 'tap:0', 'tap:1', 'tap:1'])
+            isA<CalculatorState>().having(
+              (state) => state.toastsRaised,
+              'toastsRaised after $keys',
+              1,
+            ),
+        ],
+        verify: (bloc) {
+          expect(bloc.state.tape.chips.last, isA<ErrorChip>());
+          expect(bloc.state.toast, isNull);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a chip edit has no Alert of this kind yet: 10 Feet + 2 Feet =, tap '
+        '10ft, ⌫ ⌫ ⌫, 5, then Lbs is refused inside the edit with the chip '
+        'kept open and nothing said, and Feet then gives Calc 7ft 0in (row '
+        '416)',
+        build: () => bloc,
+        act: (bloc) => type(bloc, '1 0 ft + 2 ft = tap:0 ⌫ ⌫ ⌫ 5 lbs ft'),
+        skip: 12,
+        expect: () => [
+          tapeState(pressed('1 0 ft + 2 ft = tap:0 ⌫ ⌫ ⌫ 5')).copyWith(
+            refusal: () => const TapeRefused(TapeRefusal.unitBreaksTheChain),
+            refusedUnit: () => Unit.pound,
+          ),
+          tapeState(pressed('1 0 ft + 2 ft = tap:0 ⌫ ⌫ ⌫ 5 ft')),
+        ],
+        verify: (bloc) => expect(
+          bloc.state.tape.chips.last,
+          const ResultChip(
+            key: Tape.calcKey,
+            value: Length(7 * Length.ticksPerFoot, unit: Unit.footInch),
+          ),
+        ),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        '78 Lbs ÷ 12 Feet =, then tapping 78lbs, ⌫ ⌫ ⌫, 5 and closing the '
+        'edit on a step that still fails: the edit lands the error chip '
+        'again with no Alert, and no key of the edit raises one',
+        build: () => bloc,
+        act: (bloc) => type(bloc, '7 8 lbs ÷ 1 2 ft = tap:0 ⌫ ⌫ ⌫ 5 tap:0'),
+        skip: 8,
+        expect: () => [
+          for (final keys in [
+            'tap:0',
+            'tap:0 ⌫',
+            'tap:0 ⌫ ⌫',
+            'tap:0 ⌫ ⌫ ⌫',
+            'tap:0 ⌫ ⌫ ⌫ 5',
+            'tap:0 ⌫ ⌫ ⌫ 5 tap:0',
+          ])
+            isA<CalculatorState>()
+                .having((state) => state.toast, 'toast after $keys', isNull)
+                .having((state) => state.toastsRaised, 'toastsRaised', 1),
+        ],
+        verify: (bloc) => expect(
+          bloc.state.tape.chips.last,
+          const ErrorChip(
+            CalculationError.dimensionError,
+            replacesAResult: true,
+          ),
+        ),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'an edit that fixes the units removes the error chip with no Alert: '
+        'tap ÷12ft, ⌫ ⌫ ⌫, 12, Lbs, and tap it again (Section 5.3, "How to '
+        'recover")',
+        build: () => bloc,
+        act: (bloc) =>
+            type(bloc, '7 8 lbs ÷ 1 2 ft = tap:1 ⌫ ⌫ ⌫ 1 2 lbs tap:1'),
+        verify: (bloc) {
+          expect(bloc.state.toast, isNull);
+          expect(bloc.state.tape.chips.last, isA<ResultChip>());
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a division by zero has its own error: 5 ÷ ( 2 − 2 ) = lands its '
+        'error chip with no "Calculation can\'t be processed" Alert, and '
+        'neither does ( 1 ÷ 0 then = (Section 5.3, "Division by zero")',
+        build: () => bloc,
+        act: (bloc) => type(bloc, '5 ÷ ( 2 − 2 ( = C ( 1 ÷ 0 ='),
+        verify: (bloc) {
+          expect(
+            bloc.state.toast,
+            isNot(isA<CalculatorIncompatibleKindsToast>()),
+          );
+          expect(
+            bloc.state.refusal,
+            isA<TapeBracketFailed>().having(
+              (refused) => refused.failure.error,
+              'error',
+              CalculationError.divisionByZero,
+            ),
+          );
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        '5 ÷ ( 2 − 2 ) = lands a Division by zero chip and no Alert of this '
+        'kind',
+        build: () => bloc,
+        act: (bloc) => type(bloc, '5 ÷ ( 2 − 2 ( ='),
+        verify: (bloc) {
+          expect(bloc.state.tape.chips.last, isA<ErrorChip>());
+          expect(
+            bloc.state.tape.failedStep,
+            isA<ChainFailed>().having(
+              (failed) => failed.error,
+              'error',
+              CalculationError.divisionByZero,
+            ),
+          );
+          expect(
+            bloc.state.toast,
+            isNot(isA<CalculatorIncompatibleKindsToast>()),
+          );
+        },
+      );
+    });
   });
 }

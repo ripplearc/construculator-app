@@ -558,6 +558,114 @@ void main() {
       }
     });
 
+    test('"Calculation can\'t be processed" names the two values with their '
+        'kinds, the running result first, then the next step: a tap on the '
+        'value after the error chip, ⌫ inside a bracket (CA-1551; Section '
+        '5.3; decision tree row 598)', () {
+      const pounds = Weight(7800, unit: Unit.pound);
+      const feet = Length(12 * Length.ticksPerFoot, unit: Unit.foot);
+      const landed = CalculatorIncompatibleKindsToast(
+        left: pounds,
+        leftText: '78lbs',
+        right: feet,
+        rightText: '12ft',
+        insideABracket: false,
+      );
+
+      expect(labels.toastTitle(landed), "Calculation can't be processed");
+      expect(
+        labels.toastBody(landed),
+        '78lbs is a weight and 12ft is a length. Tap 12ft to change it.',
+      );
+      expect(
+        labels.toastBody(
+          const CalculatorIncompatibleKindsToast(
+            left: Length(6 * Length.ticksPerFoot, unit: Unit.foot),
+            leftText: '6ft',
+            right: Weight(200, unit: Unit.pound),
+            rightText: '2lbs',
+            insideABracket: true,
+          ),
+        ),
+        '6ft is a length and 2lbs is a weight. Press ⌫ to change 2lbs.',
+      );
+    });
+
+    test('"Calculation can\'t be processed" says which value has no unit, '
+        'never "plain number" (CA-1551; decision tree row 598)', () {
+      expect(
+        labels.toastBody(
+          const CalculatorIncompatibleKindsToast(
+            left: Length(Length.ticksPerFoot, unit: Unit.foot),
+            leftText: '1ft',
+            right: Scalar(2),
+            rightText: '2',
+            insideABracket: true,
+          ),
+        ),
+        '1ft has a unit and 2 has none. Press ⌫ to change 2.',
+      );
+      expect(
+        labels.toastBody(
+          const CalculatorIncompatibleKindsToast(
+            left: Scalar(5),
+            leftText: '5',
+            right: Length(3 * Length.ticksPerFoot, unit: Unit.foot),
+            rightText: '3ft',
+            insideABracket: true,
+          ),
+        ),
+        '5 has no unit and 3ft has a unit. Press ⌫ to change 3ft.',
+      );
+      expect(
+        labels.toastBody(
+          const CalculatorIncompatibleKindsToast(
+            left: Scalar(78),
+            leftText: '78',
+            right: Length(12 * Length.ticksPerFoot, unit: Unit.foot),
+            rightText: '12ft',
+            insideABracket: false,
+          ),
+        ),
+        '78 has no unit and 12ft has a unit. Tap 12ft to change it.',
+      );
+    });
+
+    test('each kind reads as row 598 words it: a length, an area, a volume '
+        '(board feet too), a weight, an angle; never "dimensions"', () {
+      expect(
+        labels.clashKind(const Length(768, unit: Unit.footInch)),
+        'a length',
+      );
+      expect(labels.clashKind(const Length(768, unit: Unit.metre)), 'a length');
+      expect(labels.clashKind(const Area(1)), 'an area');
+      expect(labels.clashKind(const Area(1, unit: Unit.acre)), 'an area');
+      expect(labels.clashKind(const Volume(1)), 'a volume');
+      expect(
+        labels.clashKind(const Volume(1, unit: Unit.boardFoot)),
+        'a volume',
+      );
+      expect(labels.clashKind(const Weight(1, unit: Unit.ton)), 'a weight');
+      expect(labels.clashKind(const Angle(30)), 'an angle');
+      expect(
+        labels.toastBody(
+          const CalculatorIncompatibleKindsToast(
+            left: Area(12),
+            leftText: '12ft²',
+            right: Angle(30),
+            rightText: '30°',
+            insideABracket: false,
+          ),
+        ),
+        '12ft² is an area and 30° is an angle. Tap 30° to change it.',
+      );
+    });
+
+    test('a number with no unit has no kind word: it reads as a neutral '
+        '"a value", never the engine\'s name for it', () {
+      expect(labels.clashKind(const Scalar(2)), 'a value');
+    });
+
     test('"Size not added" tells the user the store refused the size (N2)', () {
       const toast = CalculatorSizeNotAddedToast();
       expect(labels.toastTitle(toast), 'Size not added');

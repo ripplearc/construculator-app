@@ -44,15 +44,35 @@ final class ChainFailed extends ChainOutcome {
   /// The value the step tried to join, named in the toast.
   final Quantity right;
 
+  /// The chip [left] was read from, when the running total is that one
+  /// value chip as typed; `null` when a step, a result or a bracket worked
+  /// it out. The red Alert writes a typed value as the tape does and a
+  /// worked-out one as an answer (decision tree row 598).
+  final ValueChip? leftChip;
+
+  /// The chip [right] was read from, the one the red Alert asks the user to
+  /// change (row 598); `null` when [right] is worked out from more than
+  /// one chip, as an Arctangent's ratio is, or is a result on the tape.
+  final TapeChip? rightChip;
+
   const ChainFailed(
     this.error, {
     required this.left,
     required this.operator,
     required this.right,
+    this.leftChip,
+    this.rightChip,
   });
 
   @override
-  List<Object?> get props => [error, left, operator, right];
+  List<Object?> get props => [
+    error,
+    left,
+    operator,
+    right,
+    leftChip,
+    rightChip,
+  ];
 }
 
 /// The tape holds nothing that can be folded: no chips, nothing after its
@@ -290,18 +310,21 @@ class ChainEvaluator extends Equatable {
           final worth = isPercent
               ? _percentOf(running, operator, reading.value)
               : ArithmeticValue(reading.value);
+          final source = reach == null ? chip : null;
           running = switch (worth) {
             ArithmeticValue(:final value) => _joined(
               running,
               operator,
               value,
               stepsInside: reading.steps,
+              source: source,
             ),
             ArithmeticFailed(:final error) => _failedAt(
               running,
               operator,
               reading.value,
               error,
+              source: source,
             ),
           };
       }
@@ -314,7 +337,12 @@ class ChainEvaluator extends Equatable {
     return const ChainEmpty();
   }
 
-  static const _RunningChain _nothing = (total: null, steps: 0, failure: null);
+  static const _RunningChain _nothing = (
+    total: null,
+    steps: 0,
+    failure: null,
+    typed: null,
+  );
 
   ArithmeticOutcome _percentOf(
     _RunningChain running,
@@ -343,8 +371,9 @@ class ChainEvaluator extends Equatable {
     _RunningChain running,
     Operator? operator,
     Quantity value,
-    CalculationError error,
-  ) {
+    CalculationError error, {
+    required TapeChip? source,
+  }) {
     final total = running.total;
     if (total == null || operator == null || running.failure != null) {
       return running;
@@ -357,7 +386,10 @@ class ChainEvaluator extends Equatable {
         left: total,
         operator: operator,
         right: value,
+        leftChip: running.typed,
+        rightChip: source,
       ),
+      typed: running.typed,
     );
   }
 
@@ -389,10 +421,16 @@ class ChainEvaluator extends Equatable {
     Operator? operator,
     Quantity value, {
     int stepsInside = 0,
+    TapeChip? source,
   }) {
     final total = running.total;
     if (total == null || operator == null) {
-      return (total: value, steps: stepsInside, failure: null);
+      return (
+        total: value,
+        steps: stepsInside,
+        failure: null,
+        typed: source is ValueChip ? source : null,
+      );
     }
     if (running.failure != null) return running;
     return switch (arithmetic.combine(total, operator, value)) {
@@ -400,6 +438,7 @@ class ChainEvaluator extends Equatable {
         total: next,
         steps: running.steps + 1 + stepsInside,
         failure: null,
+        typed: null,
       ),
       ArithmeticFailed(:final error) => (
         total: total,
@@ -409,7 +448,10 @@ class ChainEvaluator extends Equatable {
           left: total,
           operator: operator,
           right: value,
+          leftChip: running.typed,
+          rightChip: source,
         ),
+        typed: running.typed,
       ),
     };
   }
@@ -430,6 +472,9 @@ class ChainEvaluator extends Equatable {
   List<Object?> get props => [parser, arithmetic];
 }
 
-/// The chain being folded: its total so far, the operators applied to reach
-/// it, and the step that failed, which stays until a new chain starts.
-typedef _RunningChain = ({Quantity? total, int steps, ChainFailed? failure});
+typedef _RunningChain = ({
+  Quantity? total,
+  int steps,
+  ChainFailed? failure,
+  ValueChip? typed,
+});

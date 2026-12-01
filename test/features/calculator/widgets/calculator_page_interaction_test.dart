@@ -426,6 +426,57 @@ void main() {
   AppLocalizations l10nOf(WidgetTester tester) =>
       AppLocalizations.of(tester.element(find.byType(CoreKeyboard)))!;
 
+  testWidgets('"Calculation can\'t be processed" is drawn with the user\'s '
+      'own values: 1 + ( 1 Feet + 2 then ( ) keeps the bracket open and '
+      'reads "1ft has a unit and 2 has none. Press ⌫ to change 2.", and 78 + '
+      '12 Feet = lands the error chip with "Tap 12ft to change it." '
+      '(CA-1551; decision tree row 598; S73)', (tester) async {
+    await pumpPage(tester);
+    final bloc = blocOf(tester);
+    final l10n = l10nOf(tester);
+
+    for (final key in const [
+      'calc_key_one',
+      'calc_key_add',
+      'calc_key_paren',
+      'calc_key_one',
+      'calc_key_feet',
+      'calc_key_add',
+      'calc_key_two',
+      'calc_key_paren',
+    ]) {
+      await press(tester, key);
+    }
+    await settle(tester);
+    expect(bloc.state.tape.openBracket, isNotNull);
+    expect(
+      find.text(l10n.calculatorToastIncompatibleKindsTitle),
+      findsOneWidget,
+    );
+    expect(
+      find.text('1ft has a unit and 2 has none. Press ⌫ to change 2.'),
+      findsOneWidget,
+    );
+
+    await press(tester, 'calc_key_clearAll');
+    for (final key in const [
+      'calc_key_seven',
+      'calc_key_eight',
+      'calc_key_add',
+      'calc_key_one',
+      'calc_key_two',
+      'calc_key_feet',
+    ]) {
+      await press(tester, key);
+    }
+    await tester.tap(find.byKey(CoreResultButton.testKey));
+    await settle(tester);
+    expect(
+      find.text('78 has no unit and 12ft has a unit. Tap 12ft to change it.'),
+      findsOneWidget,
+    );
+  });
+
   String equalsFace(WidgetTester tester) =>
       tester.widget<CoreKeyboard>(find.byType(CoreKeyboard)).result.label;
 

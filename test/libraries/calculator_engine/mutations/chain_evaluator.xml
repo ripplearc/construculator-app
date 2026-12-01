@@ -20,9 +20,9 @@
         </regex>
 
         <!-- RULE 2: a result chip does not restart the count of steps -->
-        <regex pattern="return \(total: value, steps: stepsInside, failure: null\);" dotAll="true" id="chain_evaluator.fold.result_keeps_steps">
-            <mutation text="return (total: value, steps: running.steps, failure: null);"/>
-            <mutation text="return (total: value, steps: stepsInside, failure: running.failure);"/>
+        <regex pattern="return \(\s*total: value,\s*steps: stepsInside,\s*failure: null," dotAll="true" id="chain_evaluator.fold.result_keeps_steps">
+            <mutation text="return (total: value, steps: running.steps, failure: null,"/>
+            <mutation text="return (total: value, steps: stepsInside, failure: running.failure,"/>
         </regex>
 
         <!-- RULE 3: an error chip empties the whole tape instead of ending
@@ -143,6 +143,42 @@
              chip -->
         <regex pattern="ChainFailed\(:final error\) =&gt; TapeChanged\(tape\.append\(ErrorChip\(error\)\)\)," dotAll="true" id="tape.press_equals.error_as_result">
             <mutation text="ChainFailed() =&gt; TapeChanged(append(const ResultChip(key: calcKey, value: Scalar(0)))),"/>
+        </regex>
+
+        <!-- RULES (CA-1551): the failed step carries the chips the red Alert
+             writes (decision tree row 598): the value chip a chain starts
+             from is forgotten, kept after a step worked a new total out, or
+             the chip joined is dropped, swapped, or kept for an Arctangent
+             worked out across its ÷ -->
+        <regex pattern="typed: source is ValueChip \? source : null," dotAll="true" id="chain_evaluator.fold.typed_start_forgotten">
+            <mutation text="typed: null,"/>
+        </regex>
+        <regex pattern="steps: running\.steps \+ 1 \+ stepsInside,\s*failure: null,\s*typed: null," dotAll="true" id="chain_evaluator.fold.typed_kept_after_a_step">
+            <mutation text="steps: running.steps + 1 + stepsInside, failure: null, typed: running.typed,"/>
+        </regex>
+        <regex pattern="leftChip: running\.typed,\s*rightChip: source,\s*\),\s*typed: running\.typed,\s*\),\s*\};" dotAll="true" id="chain_evaluator.fold.failed_step_chips">
+            <mutation text="leftChip: running.typed, rightChip: null, ), typed: running.typed, ), };"/>
+            <mutation text="leftChip: null, rightChip: source, ), typed: running.typed, ), };"/>
+        </regex>
+        <regex pattern="leftChip: running\.typed,\s*rightChip: source,\s*\),\s*typed: running\.typed,\s*\);" dotAll="true" id="chain_evaluator.fold.failed_percent_chips">
+            <mutation text="leftChip: null, rightChip: source, ), typed: running.typed, );"/>
+            <mutation text="leftChip: running.typed, rightChip: null, ), typed: running.typed, );"/>
+        </regex>
+        <regex pattern="final source = reach == null \? chip : null;" dotAll="true" id="chain_evaluator.fold.arctangent_has_no_chip">
+            <mutation text="final source = chip;"/>
+            <mutation text="final source = reach == null ? null : chip;"/>
+        </regex>
+
+        <!-- RULES (CA-1551): the failed step behind the error chip that ends
+             the tape is read from the whole tape, error chip included, so
+             the chain is broken off and no step is found; or it is read off
+             any last chip; or it is never found -->
+        <regex pattern="return switch \(_with\(chips\.sublist\(0, chips\.length - 1\)\)\._lastChainTotal\) \{\s*final ChainFailed failure =&gt; failure," dotAll="true" id="tape.failed_step.whole_tape">
+            <mutation text="return switch (_lastChainTotal) { final ChainFailed failure =&gt; failure,"/>
+            <mutation text="return switch (_with(chips.sublist(0, chips.length - 1))._lastChainTotal) { final ChainFailed failure =&gt; null,"/>
+        </regex>
+        <regex pattern="if \(!endsWithError\) return null;" dotAll="true" id="tape.failed_step.any_last_chip">
+            <mutation text="if (chips.isEmpty) return null;"/>
         </regex>
     </rules>
 
