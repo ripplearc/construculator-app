@@ -165,13 +165,14 @@ void main() {
       );
       signIn('user-a');
       await firstFinished;
-      powerSync.connectGate = Completer<void>();
+      final connectGate = Completer<void>();
+      powerSync.connectGate = connectGate;
 
       signIn('user-b');
 
       expect(powerSync.disconnectKeepingDataCallCount, 1);
       expect(powerSync.connectCallCount, 1);
-      powerSync.connectGate?.complete();
+      connectGate.complete();
     });
 
     test('the first sign-in and a token renewal for the same user disconnect '
