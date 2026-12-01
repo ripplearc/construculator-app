@@ -103,6 +103,109 @@ void main() {
       });
     });
 
+    test('an area or a volume a unit tap wrote in another unit keeps the unit '
+        'it was first made in through the row, and one never tapped writes '
+        'no such unit (row 624)', () {
+      const squareTicksPerSquareFoot =
+          Area.squareTicksPerSquareInch * Area.squareInchesPerSquareFoot;
+      const madeInFeet = Area(100.0 * squareTicksPerSquareFoot);
+      final inYards = madeInFeet.spelledIn(Unit.yard);
+      final landedInYards = const Volume(450).spelledIn(Unit.yard);
+
+      expect(TapeValueCodec.quantity(inYards), {
+        'dim': 'area',
+        'value': 100.0 * squareTicksPerSquareFoot,
+        'unit': 'yard',
+        'first': 'foot',
+      });
+      expect(TapeValueCodec.quantity(madeInFeet), isNot(contains('first')));
+      expect(
+        TapeValueCodec.quantity(const Volume(450)),
+        isNot(contains('first')),
+      );
+      final restored = [
+        for (final value in [inYards, landedInYards])
+          TapeValueCodec.quantityFrom(
+            TapeValueCodec.quantity(value),
+            'chips[0].value',
+          ),
+      ];
+
+      expect(restored, [inYards, landedInYards]);
+      expect((restored.first as Area).firstMadeIn, Unit.foot);
+      expect((restored.last as Volume).firstMadeIn, Unit.foot);
+      expect((restored.last as Volume).unit, Unit.yard);
+    });
+
+    test('a restored 100ft² that Yards wrote as 11.11yd² is still priced at '
+        'the ft² rate, \$1,230.00, never the \$1,366.67 of 11.11yd² at '
+        '\$123.00/yd², and a row with no first unit reads as made in the unit '
+        'it is spelled in (row 624: a unit tap never changes the cost)', () {
+      const squareTicksPerSquareFoot =
+          Area.squareTicksPerSquareInch * Area.squareInchesPerSquareFoot;
+      const rates = [
+        CostRate(unit: RateUnit.squareFoot, dollars: 12.3),
+        CostRate(unit: RateUnit.squareYard, dollars: 123),
+      ];
+      final inYards = const Area(
+        100.0 * squareTicksPerSquareFoot,
+      ).spelledIn(Unit.yard);
+
+      final restored = TapeValueCodec.quantityFrom(
+        TapeValueCodec.quantity(inYards),
+        'chips[0].value',
+      );
+      final older = TapeValueCodec.quantityFrom({
+        'dim': 'area',
+        'value': 100.0 * squareTicksPerSquareFoot,
+        'unit': 'yard',
+      }, 'chips[0].value');
+
+      expect(
+        const QuantityFormatter().format(
+          const Trades().costFor(restored, rates)!.cost,
+        ),
+        '\$1,230.00',
+      );
+      expect((older as Area).firstMadeIn, Unit.yard);
+    });
+
+    test('a first unit of another dimension, or of no unit, is unreadable and '
+        'names where, while a first unit of the value\'s own dimension, an '
+        'acre or board feet, reads', () {
+      final acres = TapeValueCodec.quantityFrom({
+        'dim': 'area',
+        'value': 1,
+        'unit': 'foot',
+        'first': 'acre',
+      }, 'chips[0].value');
+      final boardFeet = TapeValueCodec.quantityFrom({
+        'dim': 'volume',
+        'value': 1,
+        'unit': 'foot',
+        'first': 'boardFoot',
+      }, 'chips[0].value');
+      expect((acres as Area).firstMadeIn, Unit.acre);
+      expect((boardFeet as Volume).firstMadeIn, Unit.boardFoot);
+      for (final json in [
+        {'dim': 'area', 'value': 1, 'unit': 'yard', 'first': 'pound'},
+        {'dim': 'volume', 'value': 1, 'unit': 'yard', 'first': 'cubit'},
+        {'dim': 'volume', 'value': 1, 'unit': 'yard', 'first': 3},
+      ]) {
+        expect(
+          () => TapeValueCodec.quantityFrom(json, 'chips[0].value'),
+          throwsA(
+            isA<FormatException>().having(
+              (error) => error.message,
+              'message',
+              contains('chips[0].value.first'),
+            ),
+          ),
+          reason: '$json',
+        );
+      }
+    });
+
     test('a quantity that cannot be read names where, as a format error', () {
       final bad = <Object?>[
         null,

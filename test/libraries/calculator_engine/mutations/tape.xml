@@ -445,20 +445,23 @@
         <regex pattern="_inTheReadingOf\(result, _inCubicYardsWhenLarge\(answer\.value\)\)," dotAll="true" id="tape.cubic_yards.not_after_an_edit">
             <mutation text="_inTheReadingOf(result, answer.value),"/>
         </regex>
-        <regex pattern="Volume\(unit: Unit\.foot, :final cubicFeet\)\s*when preferences" dotAll="true" id="tape.cubic_yards.any_unit">
-            <mutation text="Volume(:final cubicFeet) when preferences"/>
+        <regex pattern="unit == Unit\.foot &amp;&amp;\s*system == MeasurementSystem\.imperial &amp;&amp;" dotAll="true" id="tape.cubic_yards.any_unit">
+            <mutation text="system == MeasurementSystem.imperial &amp;&amp;"/>
         </regex>
-        <regex pattern="preferences\.system == MeasurementSystem\.imperial &amp;&amp;\s*cubicFeet &gt;= Volume\.cubicFeetPerCubicYard =&gt;" dotAll="true" id="tape.cubic_yards.boundary_or_system">
-            <mutation text="cubicFeet &gt;= Volume.cubicFeetPerCubicYard =&gt;"/>
-            <mutation text="preferences.system == MeasurementSystem.imperial &amp;&amp; cubicFeet &gt; Volume.cubicFeetPerCubicYard =&gt;"/>
-            <mutation text="preferences.system == MeasurementSystem.imperial &amp;&amp; cubicFeet &gt;= 0 =&gt;"/>
+        <regex pattern="system == MeasurementSystem\.imperial &amp;&amp;\s*cubicFeet &gt;= cubicFeetPerCubicYard\s*\?" dotAll="true" id="tape.cubic_yards.boundary_or_system">
+            <mutation text="cubicFeet &gt;= cubicFeetPerCubicYard ?"/>
+            <mutation text="system == MeasurementSystem.imperial &amp;&amp; cubicFeet &gt; cubicFeetPerCubicYard ?"/>
+            <mutation text="system == MeasurementSystem.imperial &amp;&amp; cubicFeet &gt;= 0 ?"/>
         </regex>
         <regex pattern="static const int cubicFeetPerCubicYard = 27;" dotAll="true" id="quantity.cubic_yard.wrong_size">
             <mutation text="static const int cubicFeetPerCubicYard = 28;"/>
             <mutation text="static const int cubicFeetPerCubicYard = 26;"/>
         </regex>
-        <regex pattern="value\.spelledIn\(Unit\.yard\),\s*_ =&gt; value,\s*\};" dotAll="true" id="tape.cubic_yards.wrong_unit">
-            <mutation text="value.spelledIn(Unit.metre), _ =&gt; value, };"/>
+        <regex pattern="\? spelledIn\(Unit\.yard\)\s*: this;" dotAll="true" id="tape.cubic_yards.wrong_unit">
+            <mutation text="? spelledIn(Unit.metre) : this;"/>
+        </regex>
+        <regex pattern="final Volume volume =&gt; volume\.shownAsAnswerUnder\(preferences\.system\)," dotAll="true" id="tape.cubic_yards.not_landed">
+            <mutation text="final Volume volume =&gt; volume,"/>
         </regex>
 
         <!-- Decision tree row 589 Case 4 (updated 11 December 2026): a Calc

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:construculator/libraries/calculator_engine/cost.dart';
 import 'package:construculator/libraries/calculator_engine/decimal_number_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
@@ -493,11 +494,12 @@ Rational _cubicYardsPerUnit(Unit unit) {
 /// for every stored masonry size, one offer per size in the store's order;
 /// a length becomes concrete for every stored footing cross-section, posts
 /// and rails at the stored fence spacing, or members at every stored
-/// on-centre spacing; a volume becomes a weight for every stored material.
-/// The port of the prototype's `materials`, `footingChips`, `fenceCalc`,
-/// `qtyOcChips` and `weightChip`, over what the trade-stores repository
-/// holds; which value earns the offers, and when, is the arbiter's, and so
-/// is the Cost follow-on after a trade result, which is a rule of its own.
+/// on-centre spacing; a volume becomes a weight for every stored material;
+/// a priced value becomes its cost at the stored rate of its unit. The port
+/// of the prototype's `materials`, `footingChips`, `fenceCalc`,
+/// `qtyOcChips`, `weightChip` and `costChipFor`, over what the trade-stores
+/// repository holds; which value earns the offers, and when, is the
+/// arbiter's.
 class Trades extends Equatable {
   const Trades();
 
@@ -606,6 +608,42 @@ class Trades extends Equatable {
           MaterialWeight(volume: volume, density: density, system: system),
     ];
   }
+
+  /// The cost of [value] at the rate of its unit among [rates] (Section 9,
+  /// "Cost"; requirement R10), or `null` when no rate is quoted per that
+  /// unit, so an acre, an in³ (decision tree row 589) or a bare number has
+  /// no cost, or when the rate can price nothing. A bare number is priced
+  /// per sheet only when [isSheetCount] says it is a drywall count. A value
+  /// that is not a finite number has no cost, nor has an area, a volume or
+  /// a count of zero or less, as it has no weight or count (rows 407, 457
+  /// and 460: such a value "must be more than zero"); a count above zero
+  /// that shows 0.00 costs $0.00 (row 467). [isTyped] says [value] is shown
+  /// as it was typed, so it is priced as typed (row 624). [system] says the
+  /// unit a volume was first shown in (row 624: the amount "as it was first
+  /// shown").
+  MaterialCost? costFor(
+    Quantity value,
+    List<CostRate> rates, {
+    bool isSheetCount = false,
+    bool isTyped = false,
+    MeasurementSystem system = MeasurementSystem.imperial,
+  }) {
+    if (!_isPriceable(value)) return null;
+    return MaterialCost.of(
+      value,
+      rates,
+      isSheetCount: isSheetCount,
+      isTyped: isTyped,
+      system: system,
+    );
+  }
+
+  static bool _isPriceable(Quantity value) => switch (value) {
+    Area(:final squareTicks) => squareTicks.isFinite && squareTicks > 0,
+    Volume(:final cubicFeet) => cubicFeet.isFinite && cubicFeet > 0,
+    Scalar(:final value) => value.isFinite && value > 0,
+    _ => true,
+  };
 
   @override
   List<Object?> get props => const [];

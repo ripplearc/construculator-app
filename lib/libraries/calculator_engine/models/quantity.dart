@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/dimension.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
@@ -187,8 +188,16 @@ final class Area extends Quantity {
   /// [Unit.acre].
   final Unit unit;
 
-  const Area(this.squareTicks, {this.unit = Unit.foot})
-    : assert(
+  /// The unit the answer was first made in, before any unit tap. A unit tap
+  /// ([spelledIn]) changes [unit] only and keeps this one, so the cost of
+  /// the answer stays as it was first made (row 624).
+  final Unit firstMadeIn;
+
+  /// [squareTicks] written in [unit], first made in [firstMadeIn], which is
+  /// [unit] unless a unit tap wrote the answer in another unit.
+  const Area(this.squareTicks, {this.unit = Unit.foot, Unit? firstMadeIn})
+    : firstMadeIn = firstMadeIn ?? unit,
+      assert(
         unit == Unit.inch ||
             unit == Unit.foot ||
             unit == Unit.yard ||
@@ -206,11 +215,13 @@ final class Area extends Quantity {
   double get squareFeet =>
       squareTicks / squareTicksPerSquareInch / squareInchesPerSquareFoot;
 
-  /// The same area written in another unit.
-  Area spelledIn(Unit unit) => Area(squareTicks, unit: unit);
+  /// The same area written in another unit, still first made in
+  /// [firstMadeIn].
+  Area spelledIn(Unit unit) =>
+      Area(squareTicks, unit: unit, firstMadeIn: firstMadeIn);
 
   @override
-  List<Object?> get props => [squareTicks, unit];
+  List<Object?> get props => [squareTicks, unit, firstMadeIn];
 }
 
 /// A solid, kept in cubic feet whatever unit it is written in: a length
@@ -261,6 +272,17 @@ final class Volume extends Quantity {
   /// [firstMadeIn].
   Volume spelledIn(Unit unit) =>
       Volume(cubicFeet, unit: unit, firstMadeIn: firstMadeIn);
+
+  /// This volume as an answer first shows it under [system]: under Imperial
+  /// cubic feet of one cubic yard or more show in yd³, still first made in
+  /// ft³ (CA-1073, product decision of 6 December 2026, item 2); any other
+  /// volume shows as it is.
+  Volume shownAsAnswerUnder(MeasurementSystem system) =>
+      unit == Unit.foot &&
+          system == MeasurementSystem.imperial &&
+          cubicFeet >= cubicFeetPerCubicYard
+      ? spelledIn(Unit.yard)
+      : this;
 
   @override
   List<Object?> get props => [cubicFeet, unit, firstMadeIn];

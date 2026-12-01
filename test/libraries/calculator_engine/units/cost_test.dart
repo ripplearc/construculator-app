@@ -2,14 +2,34 @@ import 'package:construculator/libraries/calculator_engine/calculator_engine.dar
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  const formatter = QuantityFormatter();
+  const trades = Trades();
   const squareTicksPerSquareFoot =
       Area.squareTicksPerSquareInch * Area.squareInchesPerSquareFoot;
+
+  /// Appendix B's seed rates (decision tree row 236).
+  const rates = [
+    CostRate(unit: RateUnit.squareFoot, dollars: 12.3),
+    CostRate(unit: RateUnit.squareYard, dollars: 123),
+    CostRate(unit: RateUnit.squareMetre, dollars: 132),
+    CostRate(unit: RateUnit.squareInch, dollars: 0.09),
+    CostRate(unit: RateUnit.cubicFoot, dollars: 6.5),
+    CostRate(unit: RateUnit.cubicYard, dollars: 150),
+    CostRate(unit: RateUnit.cubicMetre, dollars: 196),
+    CostRate(unit: RateUnit.sheet, dollars: 14.5),
+    CostRate(unit: RateUnit.thousandBoardFeet, dollars: 412),
+  ];
 
   Area squareFeet(double squareFeet, {Unit unit = Unit.foot}) =>
       Area(squareFeet * squareTicksPerSquareFoot, unit: unit);
 
   Volume cubicFeet(double cubicFeet, {Unit unit = Unit.foot}) =>
       Volume(cubicFeet, unit: unit);
+
+  String priced(Quantity value, {bool isSheetCount = false}) {
+    final cost = trades.costFor(value, rates, isSheetCount: isSheetCount);
+    return cost == null ? 'no cost' : formatter.format(cost.cost);
+  }
 
   group('RateUnit', () {
     test('a value is priced per the unit it is shown in: ft², yd², m², in², '
@@ -111,6 +131,359 @@ void main() {
         rate.copyWith(wastePercent: 7),
         const CostRate(unit: RateUnit.cubicYard, dollars: 150, wastePercent: 7),
       );
+    });
+  });
+
+  group('MaterialCost (Section 9, "Cost"; requirement R10)', () {
+    test('an area costs the shown square feet times the ft² rate: 16,000ft² '
+        'at \$12.30/ft² is \$196,800.00 (walkthrough 20.1; row 231)', () {
+      expect(priced(squareFeet(16000)), '\$196,800.00');
+      expect(priced(squareFeet(60)), '\$738.00');
+    });
+
+    test('each area unit takes its own rate, over the shown amount in that '
+        'unit: yd², m² and in² (row 232: 2in² is \$0.18)', () {
+      expect(priced(squareFeet(9, unit: Unit.yard)), '\$123.00');
+      expect(priced(squareFeet(1, unit: Unit.inch)), '\$12.96');
+      expect(priced(squareFeet(2 / 144, unit: Unit.inch)), '\$0.18');
+      expect(
+        priced(Area(squareTicksPerSquareFoot / 0.09290304, unit: Unit.metre)),
+        '\$132.00',
+      );
+    });
+
+    test('a volume costs the shown amount in its unit: 20ft³ at \$6.50 is '
+        '\$130.00 (row 231), 1750.7yd³ at \$150.00 is \$262,605.00 '
+        '(walkthrough 20.2), 1m³ at \$196.00', () {
+      expect(priced(cubicFeet(20)), '\$130.00');
+      expect(priced(cubicFeet(1750.7 * 27, unit: Unit.yard)), '\$262,605.00');
+      expect(
+        priced(cubicFeet(1 / 0.028316846592, unit: Unit.metre)),
+        '\$196.00',
+      );
+    });
+
+    test('lumber is priced per thousand board feet: 56bf at \$412 is '
+        '\$23.07 (S54; doc 10.1), and 50.1751bf costs its shown 50.18bf, '
+        '\$20.67 (row 232)', () {
+      expect(priced(cubicFeet(56 / 12, unit: Unit.boardFoot)), '\$23.07');
+      expect(priced(cubicFeet(50.1751 / 12, unit: Unit.boardFoot)), '\$20.67');
+    });
+
+    test('a sheet count is priced by the count it shows, never by the stored '
+        'fraction: 5.63 sheets are \$81.64 (row 468), 1.5625 sheets cost '
+        '1.56 (row 464), and 0.00 sheets cost \$0.00 (row 467)', () {
+      expect(priced(const Scalar(5.625), isSheetCount: true), '\$81.64');
+      final tenDollars = [const CostRate(unit: RateUnit.sheet, dollars: 10)];
+      expect(
+        formatter.format(
+          trades
+              .costFor(const Scalar(1.5625), tenDollars, isSheetCount: true)!
+              .cost,
+        ),
+        '\$15.60',
+      );
+      expect(priced(const Scalar(0.003125), isSheetCount: true), '\$0.00');
+      expect(priced(const Scalar(5.625)), 'no cost');
+    });
+
+    test('a sheet count of zero or less, or one that is not a finite number, '
+        'has no cost, as an area or a volume of zero or less has none (rows '
+        '407, 457 and 460: "must be more than zero")', () {
+      for (final count in [0.0, -1.0, double.nan, double.infinity]) {
+        expect(
+          priced(Scalar(count), isSheetCount: true),
+          'no cost',
+          reason: '$count',
+        );
+      }
+    });
+
+    test('a cost that falls on a half cent rounds half up from the exact '
+        'product, though the binary product falls a hair under it: 0.35 '
+        'sheets at \$14.50 is 507.5 cents, \$5.08, never \$5.07, and 0.57 '
+        'sheets \$8.27, never \$8.26 (Section 6, "Nothing is rounded until '
+        'it is displayed"; decision tree row 545)', () {
+      final halfCent = trades.costFor(
+        const Scalar(0.35),
+        rates,
+        isSheetCount: true,
+      )!;
+      expect(0.35 * 14.5 * 100, lessThan(507.5));
+      expect(halfCent.cost.cents, 507.5);
+      expect(formatter.format(halfCent.cost), '\$5.08');
+      expect(priced(const Scalar(0.57), isSheetCount: true), '\$8.27');
+    });
+
+    test('the waste is added on top: 60ft² at 10% is \$811.80 (row 235), '
+        '1750.7yd³ at 7% is \$280,987.35 (walkthrough 20.2)', () {
+      final tenPercent = [
+        const CostRate(
+          unit: RateUnit.squareFoot,
+          dollars: 12.3,
+          wastePercent: 10,
+        ),
+      ];
+      expect(
+        formatter.format(trades.costFor(squareFeet(60), tenPercent)!.cost),
+        '\$811.80',
+      );
+      final sevenPercent = [
+        const CostRate(unit: RateUnit.cubicYard, dollars: 150, wastePercent: 7),
+      ];
+      expect(
+        formatter.format(
+          trades
+              .costFor(cubicFeet(1750.7 * 27, unit: Unit.yard), sevenPercent)!
+              .cost,
+        ),
+        '\$280,987.35',
+      );
+    });
+
+    test('an in³ result, an acre, a length, a weight, a bare number and a '
+        'unit the store has no rate for have no cost (row 589)', () {
+      expect(priced(cubicFeet(450 / 1728, unit: Unit.inch)), 'no cost');
+      expect(priced(squareFeet(43560, unit: Unit.acre)), 'no cost');
+      expect(priced(const Length(768, unit: Unit.foot)), 'no cost');
+      expect(priced(const Weight(200000, unit: Unit.ton)), 'no cost');
+      expect(priced(const Scalar(12)), 'no cost');
+      expect(
+        trades.costFor(squareFeet(16000), [
+          const CostRate(unit: RateUnit.cubicYard, dollars: 150),
+        ]),
+        isNull,
+      );
+    });
+
+    test('a rate that can price nothing, and a value that is not a number, '
+        'have no cost', () {
+      expect(
+        trades.costFor(squareFeet(16000), [
+          const CostRate(unit: RateUnit.squareFoot, dollars: -1),
+        ]),
+        isNull,
+      );
+      expect(trades.costFor(squareFeet(double.nan), rates), isNull);
+      expect(trades.costFor(cubicFeet(double.infinity), rates), isNull);
+    });
+
+    test('an area or a volume of zero or less has no cost, as it has no '
+        'weight: the strip never offers a Cost chip the key would refuse '
+        '(decision tree row 407: "a volume of 0 then Weight (also Cost)" is '
+        '"Volume must be more than zero"; row 460: a zero area "then Cost" '
+        'lands no Cost chip)', () {
+      expect(priced(squareFeet(0)), 'no cost');
+      expect(priced(squareFeet(-100)), 'no cost');
+      expect(priced(cubicFeet(0)), 'no cost');
+      expect(priced(cubicFeet(-2)), 'no cost');
+      expect(priced(cubicFeet(0, unit: Unit.boardFoot)), 'no cost');
+      expect(priced(squareFeet(1 / 9216)), '<\$0.01');
+    });
+
+    test('an area is priced at the amount its text shows, rounded half up on '
+        'its decimal text as the formatter writes it: 1.015ft² reads '
+        '1.02ft² and costs 1.02 × \$12.30 = \$12.55, never the \$12.42 of '
+        'a binary 1.01; a volume rounds the same way, so 1.015ft³ reads '
+        '1.02ft³ and costs 1.02 × \$6.50 (rows 237 and 464: "each cost '
+        'uses the shown quantity")', () {
+      final area = squareFeet(1.015);
+      expect(formatter.format(area), '1.02ft²');
+      expect(trades.costFor(area, rates)!.shownAmount, 1.02);
+      expect(priced(area), '\$12.55');
+      expect(priced(squareFeet(10.005)), '\$123.12');
+      final volume = cubicFeet(1.015);
+      expect(formatter.format(volume), '1.02ft³');
+      expect(priced(volume), '\$6.63');
+    });
+
+    test('the quantity is priced as the display shows it, at two decimals '
+        'in the rate\'s unit, half up (rows 237 and 238: 113.1ft² is '
+        '\$1,391.13, 0.72yd³ is \$108.00); a volume that shows 0.00 is '
+        'priced as stored', () {
+      expect(priced(squareFeet(113.097335529)), '\$1,391.13');
+      expect(priced(cubicFeet(0.7243 * 27, unit: Unit.yard)), '\$108.00');
+      final cost = trades.costFor(
+        cubicFeet(0.001 * 27, unit: Unit.yard),
+        rates,
+      )!;
+      expect(cost.shownAmount, closeTo(0.001, 1e-9));
+      expect(formatter.format(cost.cost), '\$0.15');
+    });
+
+    test('a typed value is priced as it was typed, in every unit, with no '
+        'rounding: 0.0741yd³ typed costs 0.0741 × \$150.00 = \$11.12, '
+        'never the \$10.50 of 0.07yd³; the same volume as a result is '
+        'priced as shown (row 624: "Cost prices the amount on screen")', () {
+      final volume = cubicFeet(0.0741 * 27, unit: Unit.yard);
+      final typed = trades.costFor(volume, rates, isTyped: true)!;
+      expect(typed.shownAmount, closeTo(0.0741, 1e-9));
+      expect(formatter.format(typed.cost), '\$11.12');
+      expect(priced(volume), '\$10.50');
+      final area = squareFeet(2.345);
+      expect(
+        formatter.format(trades.costFor(area, rates, isTyped: true)!.cost),
+        '\$28.84',
+      );
+      expect(priced(area), '\$28.91');
+    });
+
+    test('a volume is priced in the unit it was first made in, so a unit tap '
+        'never changes its cost: 2ft³ with \$150.00/yd³ saved costs \$11.11, '
+        'and still \$11.11 once Yards writes it as 0.07yd³, never \$10.50 '
+        '(row 624, Case 4; CA-1517 criterion 4)', () {
+      const yards = CostRate(unit: RateUnit.cubicYard, dollars: 150);
+      const feet = CostRate(unit: RateUnit.cubicFoot, dollars: 150 / 27);
+      const madeInFeet = Volume(2);
+      final tapped = madeInFeet.spelledIn(Unit.yard);
+
+      final before = trades.costFor(madeInFeet, [yards, feet], isTyped: true)!;
+      final after = trades.costFor(tapped, [yards, feet], isTyped: true)!;
+
+      expect(formatter.format(before.cost), '\$11.11');
+      expect(formatter.format(after.cost), '\$11.11');
+      expect(after.rate, feet);
+      expect(after.quantity, madeInFeet);
+      expect(trades.costFor(tapped, [yards]), isNull);
+    });
+
+    test('an area is priced in the unit it was first made in, so a unit tap '
+        'never changes its cost: 100ft² with \$12.30/ft² saved costs '
+        '\$1,230.00, and still \$1,230.00 once Yards writes it as 11.11yd² '
+        'or Acres as 0.0023 acres, never the \$1,366.67 of 11.11yd² at '
+        '\$123.00/yd² (row 624)', () {
+      const feet = CostRate(unit: RateUnit.squareFoot, dollars: 12.3);
+      const yards = CostRate(unit: RateUnit.squareYard, dollars: 123);
+      final madeInFeet = squareFeet(100);
+      final inYards = madeInFeet.spelledIn(Unit.yard);
+      final inAcres = madeInFeet.spelledIn(Unit.acre);
+
+      final before = trades.costFor(madeInFeet, [yards, feet], isTyped: true)!;
+      final afterYards = trades.costFor(inYards, [yards, feet], isTyped: true)!;
+      final afterAcres = trades.costFor(inAcres, [yards, feet], isTyped: true)!;
+
+      expect(formatter.format(before.cost), '\$1,230.00');
+      expect(formatter.format(afterYards.cost), '\$1,230.00');
+      expect(formatter.format(afterAcres.cost), '\$1,230.00');
+      expect(afterYards.rate, feet);
+      expect(afterYards.quantity, madeInFeet);
+      expect(inYards.firstMadeIn, Unit.foot);
+      expect(inYards, isNot(squareFeet(100, unit: Unit.yard)));
+      expect(trades.costFor(inYards, [yards]), isNull);
+    });
+
+    test('the cost uses the exact converted price: 2in² at \$12.30/ft² '
+        'converted to in², 0.085417, is \$0.17, never the \$0.18 of a '
+        'rounded \$0.09/in² (row 626)', () {
+      const converted = CostRate(
+        unit: RateUnit.squareInch,
+        dollars: 12.3 / 144,
+      );
+      final cost = trades.costFor(squareFeet(2 / 144, unit: Unit.inch), const [
+        converted,
+      ], isTyped: true)!;
+      expect(formatter.format(cost.cost), '\$0.17');
+    });
+
+    test('a slab of 1.98yd³ at \$150.00/yd³ costs the 1.98yd³ on screen, '
+        '\$297.00, never an order amount rounded up to 2yd³ (rows 624 and '
+        '625)', () {
+      expect(priced(cubicFeet(1.98 * 27, unit: Unit.yard)), '\$297.00');
+    });
+
+    test('a volume that lands in yd³ is priced in yd³, the unit it was '
+        'first shown in: 450ft³ lands as 16.67yd³ and costs 16.67yd³ × '
+        '\$150.00 = \$2,500.50, never the \$2,500.00 of 450ft³ at the ft³ '
+        'price, and still \$2,500.50 after Feet writes it as 450ft³ (rows '
+        '624 and 625)', () {
+      const yards = CostRate(unit: RateUnit.cubicYard, dollars: 150);
+      const feet = CostRate(unit: RateUnit.cubicFoot, dollars: 150 / 27);
+      final landed = const Volume(
+        450,
+      ).shownAsAnswerUnder(MeasurementSystem.imperial);
+      final tapped = landed.spelledIn(Unit.foot);
+
+      final cost = trades.costFor(landed, const [feet, yards])!;
+      final afterTap = trades.costFor(tapped, const [feet, yards])!;
+
+      expect(landed.unit, Unit.yard);
+      expect(landed.firstMadeIn, Unit.foot);
+      expect(formatter.format(cost.cost), '\$2,500.50');
+      expect(cost.rate, yards);
+      expect(formatter.format(afterTap.cost), '\$2,500.50');
+      expect(trades.costFor(landed, const [feet]), isNull);
+    });
+
+    test('under Metric, and for a typed volume, the unit first shown is the '
+        'unit it was made in: 450ft³ costs 450ft³ at the ft³ price, and '
+        '30ft³ typed costs \$195.00 at \$6.50/ft³ with no yd³ price saved', () {
+      const feet = CostRate(unit: RateUnit.cubicFoot, dollars: 6.5);
+      const yards = CostRate(unit: RateUnit.cubicYard, dollars: 150);
+
+      final metric = trades.costFor(const Volume(450), const [
+        feet,
+        yards,
+      ], system: MeasurementSystem.metric)!;
+      final typed = trades.costFor(const Volume(30), const [
+        feet,
+      ], isTyped: true)!;
+
+      expect(metric.rate, feet);
+      expect(formatter.format(metric.cost), '\$2,925.00');
+      expect(formatter.format(typed.cost), '\$195.00');
+    });
+
+    test('a volume of less than one cubic yard in ft³ shows in ft³ and is '
+        'priced there, and one first made in yd³ in yd³: 26ft³ at '
+        '\$6.50/ft³ is \$169.00, 27ft³ lands as 1.00yd³ at \$150.00', () {
+      const feet = CostRate(unit: RateUnit.cubicFoot, dollars: 6.5);
+      const yards = CostRate(unit: RateUnit.cubicYard, dollars: 150);
+
+      final under = trades.costFor(const Volume(26), const [feet, yards])!;
+      final atOne = trades.costFor(const Volume(27), const [feet, yards])!;
+
+      expect(formatter.format(under.cost), '\$169.00');
+      expect(formatter.format(atOne.cost), '\$150.00');
+      expect(
+        const Volume(
+          27,
+          unit: Unit.inch,
+        ).shownAsAnswerUnder(MeasurementSystem.imperial).unit,
+        Unit.inch,
+      );
+    });
+
+    test('recount prices the same quantity at another rate or waste, and '
+        'refuses a rate per another unit or one that prices nothing, so '
+        'the pill keeps the last good one', () {
+      final cost = trades.costFor(squareFeet(16000), rates)!;
+
+      final fifteen = cost.recount(cost.rate.copyWith(dollars: 15))!;
+      expect(formatter.format(fifteen.cost), '\$240,000.00');
+      expect(fifteen.quantity, cost.quantity);
+
+      final wasted = cost.recount(cost.rate.copyWith(wastePercent: 10))!;
+      expect(formatter.format(wasted.cost), '\$216,480.00');
+
+      expect(
+        cost.recount(const CostRate(unit: RateUnit.cubicYard, dollars: 15)),
+        isNull,
+      );
+      expect(cost.recount(cost.rate.copyWith(dollars: -5)), isNull);
+      expect(cost.recount(cost.rate.copyWith(wastePercent: -5)), isNull);
+    });
+
+    test('a cost is equal to another of the same quantity and rate, and to '
+        'nothing else', () {
+      final one = trades.costFor(squareFeet(16000), rates)!;
+      final same = trades.costFor(squareFeet(16000), rates)!;
+      final other = trades.costFor(squareFeet(60), rates)!;
+      expect(one, same);
+      expect(one, isNot(other));
+      expect(one.recount(one.rate.copyWith(dollars: 15)), isNot(one));
+      final typed = trades.costFor(squareFeet(16000), rates, isTyped: true)!;
+      expect(typed, isNot(one));
+      expect(typed.recount(typed.rate.copyWith(dollars: 15))!.isTyped, isTrue);
     });
   });
 }
