@@ -122,11 +122,12 @@ abstract class YourRatesRepository {
   ///
   /// A row the server refused and never accepted is deleted before a write,
   /// unless it has the id the new price gets (the id comes from the name,
-  /// method and label): that row is updated in place, so no delete goes up for
-  /// an id another phone may have saved. When no accepted row is left, [entry]
-  /// is saved as a new row, because the change would otherwise go up as an edit
-  /// to a row the server has never seen. A successful save forgets the refusal
-  /// recorded for the item, so the price just saved is the one shown.
+  /// method and label): that row is written again as a whole row, so it goes
+  /// up as a full row (a PUT) and no delete goes up for an id another phone may
+  /// have saved. When no accepted row is left, [entry] is saved as a new row,
+  /// because the change would otherwise go up as an edit to a row the server
+  /// has never seen. A successful save forgets the refusal recorded for the
+  /// item, so the price just saved is the one shown.
   ///
   /// A save that is not done after [within] (the repository's own limit when
   /// null) returns an `EstimationErrorType.timeoutError` failure. If the phone
