@@ -1143,6 +1143,23 @@ void main() {
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
+        'CA-1444: a chain of yards alone answers in yards on the value row '
+        '(product manager decision of 6 November 2026)',
+        build: () => bloc,
+        act: (bloc) => bloc
+          ..add(const CalculatorDigitPressed('3'))
+          ..add(const CalculatorUnitSelected(Unit.yard))
+          ..add(const CalculatorOperatorPressed(Operator.add))
+          ..add(const CalculatorDigitPressed('2'))
+          ..add(const CalculatorUnitSelected(Unit.yard))
+          ..add(const CalculatorEqualsPressed()),
+        verify: (bloc) {
+          expect(bloc.state.valueText, '5yd');
+          expect(bloc.state.tape, pressed('3 yd + 2 yd ='));
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
         'the System of units toggle sets the tape\'s own preferences, so a '
         'mixed sum follows it',
         build: () => bloc,

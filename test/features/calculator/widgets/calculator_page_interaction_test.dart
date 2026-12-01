@@ -718,6 +718,27 @@ void main() {
     expect(equalsFace(tester), l10n.calculatorEqualsAns);
   });
 
+  testWidgets('CA-1444: 3 Yards × 2 Yards = answers in yards, 6yd² on the '
+      'value row, and the strip still offers it in feet, 54ft², as every '
+      'length in it is in yards (product manager decision of 6 November '
+      '2026; Q54)', (tester) async {
+    await pumpPage(tester);
+    for (final key in const [
+      'calc_key_three',
+      'calc_key_yards',
+      'calc_key_multiply',
+      'calc_key_two',
+      'calc_key_yards',
+    ]) {
+      await press(tester, key);
+    }
+    await tester.tap(find.byKey(CoreResultButton.testKey));
+    await tester.pump();
+
+    expect(bigValueOf('6yd²', CoreTheme.light()), findsOneWidget);
+    expect(find.text('54ft²'), findsOneWidget);
+  });
+
   testWidgets('the label row names the reading of a bare number, and the '
       'value row writes it after the number', (tester) async {
     await pumpPage(tester);
