@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE COST RULE (E1, CA-1067; UX Design Doc Section 9, "Cost";
+         requirement R10) -->
+    <!-- Targets: which unit a value is priced per (RULES 1-4); what a rate
+         can price (RULE 5). -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/cost.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 1: board feet are priced per the cubic unit instead of per
+             thousand -->
+        <regex pattern="Volume\(unit: Unit\.boardFoot\) =&gt; \(Unit\.boardFoot, 1\)," dotAll="true" id="cost.unit.board_feet_as_a_volume">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 2: an area is matched by its unit with the wrong power -->
+        <regex pattern="Area\(:final unit\) =&gt; \(unit, 2\)," dotAll="true" id="cost.unit.area_power">
+            <mutation text="Area(:final unit) =&gt; (unit, 3),"/>
+        </regex>
+
+        <!-- RULE 3: a rate matches by unit alone, so an in³ takes the in²
+             rate -->
+        <regex pattern="if \(rate\.unit == unit &amp;&amp; rate\.power == power\) return rate;" dotAll="true" id="cost.unit.power_ignored">
+            <mutation text="if (rate.unit == unit) return rate;"/>
+        </regex>
+
+        <!-- RULE 4: lumber's thousand is lost -->
+        <regex pattern="quantityPer: 1000," dotAll="true" id="cost.unit.thousand_lost">
+            <mutation text="quantityPer: 1,"/>
+        </regex>
+
+        <!-- RULE 5: a rate below zero prices -->
+        <regex pattern="dollars\.isFinite &amp;&amp;\s*dollars &gt;= 0 &amp;&amp;\s*wastePercent\.isFinite &amp;&amp;\s*wastePercent &gt;= 0;" dotAll="true" id="cost.rate.usable">
+            <mutation text="dollars.isFinite &amp;&amp; wastePercent.isFinite &amp;&amp; wastePercent &gt;= 0;"/>
+            <mutation text="dollars.isFinite &amp;&amp; dollars &gt;= 0 &amp;&amp; wastePercent.isFinite;"/>
+            <mutation text="dollars &gt;= 0 &amp;&amp; wastePercent &gt;= 0;"/>
+            <mutation text="dollars &gt;= 0 &amp;&amp; wastePercent.isFinite &amp;&amp; wastePercent &gt;= 0;"/>
+            <mutation text="dollars.isFinite &amp;&amp; dollars &gt; 0 &amp;&amp; wastePercent.isFinite &amp;&amp; wastePercent &gt;= 0;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="cost" expected-return="0">flutter test test/libraries/calculator_engine/units/cost_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

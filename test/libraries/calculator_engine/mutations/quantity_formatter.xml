@@ -329,6 +329,16 @@
         <regex pattern="final text = _padDecimals\(\s*_localeNumber\(dollars\.abs\(\), decimals, group\),\s*decimals,\s*\);" dotAll="true" id="quantity_formatter.money.not_padded">
             <mutation text="final text = _localeNumber(dollars.abs(), decimals, group);"/>
         </regex>
+
+        <!-- RULE M5: a rate is written per nothing -->
+        <regex pattern="'\$\{_dollars\(rate\.dollars, true\)\}/\$\{rate\.unit\.basis\}';" dotAll="true" id="quantity_formatter.rate.no_basis">
+            <mutation text="_dollars(rate.dollars, true);"/>
+        </regex>
+
+        <!-- RULE M6: a waste factor is written without its sign -->
+        <regex pattern="String formatWaste\(double percent\) =&gt; '\$\{_scalar\(percent, false\)\}%';" dotAll="true" id="quantity_formatter.waste.no_sign">
+            <mutation text="String formatWaste(double percent) =&gt; _scalar(percent, false);"/>
+        </regex>
     </rules>
 
     <commands>
