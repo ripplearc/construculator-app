@@ -645,7 +645,9 @@ void main() {
             ..add(const CalculatorUnitSelected(Unit.foot))
             ..add(const CalculatorEqualsPressed());
           await tester.pump();
-          await tester.tap(find.bySemanticsLabel('Keyboard drag handle'));
+          await tester.tap(
+            find.bySemanticsLabel(l10n.calculatorKeypadHandleHideSemantics),
+          );
           await tester.pump();
           await tester.pump(const Duration(seconds: 1));
 
@@ -663,6 +665,71 @@ void main() {
             findsOneWidget,
           );
         }
+      },
+    );
+
+    testWidgets(
+      'the keypad handle is read by what a tap on it will do, "Hide keypad" '
+      'while the keys are up and "Show keypad" while they are folded, and '
+      'each name meets the label guidelines in both themes '
+      '(Section 1.4, decision tree row 412; CA-1535)',
+      (tester) async {
+        await setupA11yTest(tester);
+        final l10n = AppLocalizationsEn();
+        final hideKeypad = find.bySemanticsLabel(
+          l10n.calculatorKeypadHandleHideSemantics,
+        );
+        final showKeypad = find.bySemanticsLabel(
+          l10n.calculatorKeypadHandleShowSemantics,
+        );
+        Widget pageIn(ThemeData theme) => KeyedSubtree(
+          key: ValueKey(theme.brightness),
+          child: makeTestableWidget(theme: theme),
+        );
+        Future<void> acceptArea(WidgetTester tester) async {
+          BlocProvider.of<CalculatorBloc>(
+              tester.element(find.byType(CoreKeyboard)),
+            )
+            ..add(const CalculatorKeySelected('Length'))
+            ..add(const CalculatorDigitPressed('2'))
+            ..add(const CalculatorDigitPressed('0'))
+            ..add(const CalculatorUnitSelected(Unit.foot))
+            ..add(const CalculatorKeySelected('Height'))
+            ..add(const CalculatorDigitPressed('9'))
+            ..add(const CalculatorUnitSelected(Unit.foot))
+            ..add(const CalculatorEqualsPressed());
+          await tester.pump();
+          expect(showKeypad, findsNothing);
+        }
+
+        // Tap target size is disabled as in the close-button test: the
+        // guideline reads the whole page, where CoreUI's close button and
+        // keypad handle sit below 48dp (the handle's 48dp height is CA-1361).
+        // Text contrast is off too: after the area, Width, Rise and Slope are
+        // disabled keys, which WCAG 1.4.3 does not hold to a contrast ratio,
+        // and CoreUI draws them at 2.4 to 3.1:1 in the light theme.
+        await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+          tester,
+          pageIn,
+          hideKeypad,
+          checkTapTargetSize: false,
+          checkTextContrast: false,
+          setupAfterPump: acceptArea,
+        );
+        await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+          tester,
+          pageIn,
+          showKeypad,
+          checkTapTargetSize: false,
+          checkTextContrast: false,
+          setupAfterPump: (tester) async {
+            await acceptArea(tester);
+            await tester.tap(hideKeypad);
+            await tester.pump();
+            await tester.pump(const Duration(seconds: 1));
+            expect(hideKeypad, findsNothing);
+          },
+        );
       },
     );
   });

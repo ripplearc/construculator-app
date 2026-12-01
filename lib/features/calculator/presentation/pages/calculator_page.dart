@@ -514,9 +514,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
                         child: child,
                       ),
                     ),
-                    // TODO: [CA-1535] Pass "Hide keypad" / "Show keypad" as the
-                    // handle name by the fold state (Section 1.4).
-                    // https://ripplearc.youtrack.cloud/issue/CA-1535
                     child: CoreKeyboard(
                       currentGroup:
                           groups[state.currentGroupIndex.clamp(
@@ -551,7 +548,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
                           newIndex: newIndex,
                         ),
                       ),
-                      semantics: labels.keyboardSemantics,
+                      semantics: labels.keyboardSemantics(
+                        isKeypadFolded: _isKeypadFolded,
+                      ),
                       onKeyTapped: (key) =>
                           bloc.add(CalculatorKeySelected(key.id)),
                       onUnitSystemChanged: (unitSystem) =>

@@ -170,7 +170,11 @@
         <regex pattern="groupHeader: l10n\.calculatorGroupHeaderSemantics," dotAll="true" id="calculator_label_formatter.keyboard.group_header">
             <mutation text="groupHeader: l10n.calculatorReorderGroupSemantics,"/>
         </regex>
-        <regex pattern="dragHandle: l10n\.calculatorKeyboardHandleSemantics," dotAll="true" id="calculator_label_formatter.keyboard.drag_handle">
+        <!-- CA-1535: the fold handle is read by what a tap on it will do (Section 1.4; row 412) -->
+        <regex pattern="dragHandle: isKeypadFolded\s*\? l10n\.calculatorKeypadHandleShowSemantics\s*: l10n\.calculatorKeypadHandleHideSemantics," dotAll="true" id="calculator_label_formatter.keyboard.drag_handle">
+            <mutation text="dragHandle: isKeypadFolded ? l10n.calculatorKeypadHandleHideSemantics : l10n.calculatorKeypadHandleShowSemantics,"/>
+            <mutation text="dragHandle: l10n.calculatorKeypadHandleHideSemantics,"/>
+            <mutation text="dragHandle: l10n.calculatorKeypadHandleShowSemantics,"/>
             <mutation text="dragHandle: l10n.calculatorViewAllSemantics,"/>
         </regex>
     </rules>
