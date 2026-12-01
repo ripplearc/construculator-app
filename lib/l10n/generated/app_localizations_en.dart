@@ -2349,7 +2349,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculatorToastNoSheetSizesTitle => 'No sheet sizes';
 
   @override
-  String get calculatorToastNoPieceSizesTitle => 'No piece sizes';
+  String get calculatorToastNoPieceSizesTitle => 'No block or brick sizes';
 
   @override
   String get calculatorToastIncompatibleKindsTitle =>
