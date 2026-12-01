@@ -26,8 +26,8 @@
         </regex>
 
         <!-- RULE 3: a dimension is read as another -->
-        <regex pattern="'area' =&gt; Area\(\s*_real\(map, where\),\s*unit: _unitOf\(map, where, Dimension\.area\),\s*\)," dotAll="true" id="tape_value_codec.quantity.area_as_volume">
-            <mutation text="'area' =&gt; Volume(_real(map, where), unit: _unitOf(map, where, Dimension.area)),"/>
+        <regex pattern="'area' =&gt; Area\(\s*_real\(map, where\),\s*unit: _unitOf\(map, where, Dimension\.area\)," dotAll="true" id="tape_value_codec.quantity.area_as_volume">
+            <mutation text="'area' =&gt; Volume(_real(map, where), unit: _unitOf(map, where, Dimension.area),"/>
         </regex>
         <regex pattern="'weight' =&gt; Weight\(\s*_real\(map, where\),\s*unit: _unitOf\(map, where, Dimension\.weight\),\s*\)," dotAll="true" id="tape_value_codec.quantity.weight_as_volume">
             <mutation text="'weight' =&gt; Volume(_real(map, where), unit: _unitOf(map, where, Dimension.weight)),"/>
@@ -49,6 +49,28 @@
         </regex>
         <regex pattern="unit: _unitOf\(map, where, Dimension\.length\)," dotAll="true" id="tape_value_codec.unit.length_checked_as_weight">
             <mutation text="unit: _unitOf(map, where, Dimension.weight),"/>
+        </regex>
+
+        <!-- RULE 3b (E1, CA-1067; row 624): an area or a volume loses the
+             unit it was first made in on the way to the row or back, or
+             every one names it -->
+        <regex pattern="valueKey: value\.squareTicks,\s*unitKey: value\.unit\.name,\s*if \(value\.firstMadeIn != value\.unit\)\s*_firstMadeInKey: value\.firstMadeIn\.name," dotAll="true" id="tape_value_codec.area.first_made_in_not_written">
+            <mutation text="valueKey: value.squareTicks, unitKey: value.unit.name,"/>
+            <mutation text="valueKey: value.squareTicks, unitKey: value.unit.name, _firstMadeInKey: value.firstMadeIn.name,"/>
+        </regex>
+        <regex pattern="valueKey: value\.cubicFeet,\s*unitKey: value\.unit\.name,\s*if \(value\.firstMadeIn != value\.unit\)\s*_firstMadeInKey: value\.firstMadeIn\.name," dotAll="true" id="tape_value_codec.volume.first_made_in_not_written">
+            <mutation text="valueKey: value.cubicFeet, unitKey: value.unit.name,"/>
+            <mutation text="valueKey: value.cubicFeet, unitKey: value.unit.name, _firstMadeInKey: value.firstMadeIn.name,"/>
+        </regex>
+        <regex pattern="firstMadeIn: _firstMadeIn\(map, where, Dimension\.area\)," dotAll="true" id="tape_value_codec.area.first_made_in_not_read">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="firstMadeIn: _firstMadeIn\(map, where, Dimension\.volume\)," dotAll="true" id="tape_value_codec.volume.first_made_in_not_read">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="'\$where\.\$_firstMadeInKey',\s*dimension," dotAll="true" id="tape_value_codec.first_made_in.where_unnamed">
+            <mutation text="where, dimension,"/>
+            <mutation text="'$where.$_firstMadeInKey', Dimension.length,"/>
         </regex>
 
         <!-- RULE 4: an angle loses its spelling, a bare number its decimals -->
