@@ -2,16 +2,18 @@ import 'package:construculator/libraries/calculator_engine/chain_evaluator.dart'
 import 'package:construculator/libraries/calculator_engine/deterministic_rules.dart';
 import 'package:construculator/libraries/calculator_engine/models/arbitration.dart';
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
+import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/trade_stores.dart';
 import 'package:construculator/libraries/calculator_engine/tape.dart';
 import 'package:construculator/libraries/calculator_engine/trades.dart';
+import 'package:construculator/libraries/calculator_engine/unit_converter.dart';
 import 'package:equatable/equatable.dart';
 
 /// The arbiter: the pure function that decides what the suggestion strip
 /// shows after every key press (UX Design Doc term 2.8, rule 4.4;
-/// requirement R5), the port of the prototype's `arbitrateCore` for its
-/// first rungs. It walks the ladder and stops at the first rung with
-/// something to say, and records each question in [Arbitration.trace].
+/// requirement R5), the port of the prototype's `arbitrateCore`. It walks
+/// the ladder and stops at the first rung with something to say, and
+/// records each question in [Arbitration.trace].
 ///
 /// Rung 1, the error state: the strip is silent while the chain holds an
 /// error chip or a step it cannot compute, and while a bracket is open.
@@ -21,7 +23,16 @@ import 'package:equatable/equatable.dart';
 /// row holds the other sizes alone. Rung 3, the rules: a trig chip's
 /// answer leads when the chip stands alone or builds its own ratio, the
 /// running total takes the row while an operator has values on both sides,
-/// and otherwise the named values earn the answers not yet landed.
+/// and otherwise the named values earn the answers not yet landed. The
+/// conversions: a value on the display with nothing smarter to say has
+/// only its other units, which fill row 2 at every rung (term 2.12;
+/// decision tree rows 329 and 332). Below that the placeholder shows, a
+/// function key pressed with nothing typed under it included: the
+/// remembered values it would offer back are G3's drawer (CA-1074; term
+/// 2.11), and with no drawer the rule 4.4 ladder ends on "Otherwise the
+/// placeholder". A result's implications, its cost and its weight, have no
+/// rung yet: the product owner holds them (CA-1073, comment of 6 December
+/// 2026).
 class Arbiter extends Equatable {
   final DeterministicRules _rules;
   final Trades _trades;
@@ -69,13 +80,19 @@ class Arbiter extends Equatable {
     final ruleOffers = runningTotal != null || accepted.isNotEmpty
         ? const <StripOffer>[]
         : ruleAnswersFor(tape);
+    final conversions = conversionsFor(tape);
     final follows = accepted.isNotEmpty || countOffers.isNotEmpty;
     final answers =
         trigAnswer != null || runningTotal != null || ruleOffers.isNotEmpty;
+    final converts = conversions.isNotEmpty;
     return Arbitration(
       rung: follows
           ? LadderRung.tradeFollowOn
-          : (answers ? LadderRung.rules : LadderRung.none),
+          : answers
+          ? LadderRung.rules
+          : converts
+          ? LadderRung.conversions
+          : LadderRung.none,
       offers: [
         if (trigLeads) trigAnswer,
         ?runningTotal,
@@ -85,12 +102,38 @@ class Arbiter extends Equatable {
       ],
       countedArea: area,
       counts: counts,
+      conversions: conversions,
       trace: [
         const LadderStep(LadderRung.error, applies: false),
         LadderStep(LadderRung.tradeFollowOn, applies: follows),
         if (!follows) LadderStep(LadderRung.rules, applies: answers),
+        if (!follows && !answers)
+          LadderStep(LadderRung.conversions, applies: converts),
       ],
     );
+  }
+
+  /// The value on the display in each unit the strip offers it in: the
+  /// value being typed once it is complete, else the chip the tape ends
+  /// on. A typed angle is left to the Read-as pill (term 2.14), so is any
+  /// number under Pitch (8in under Pitch is a rise per 12in, not a length
+  /// to convert), and a pitch answer offers no D:M:S (Section 8); the
+  /// ladder lists its other two readings on row 1 instead. Callers past
+  /// [arbitrate] see the same list in [Arbitration.conversions], which is
+  /// empty while the strip is silent.
+  List<Quantity> conversionsFor(Tape tape) {
+    final value = switch (tape.beingTyped ?? tape.chips.lastOrNull) {
+      ValueChip(key: PlainNumberKeys.pitch) => null,
+      final ValueChip chip => switch (chip.value(tape.parser)) {
+        Angle() || Scalar() || null => null,
+        final value => value,
+      },
+      ResultChip(:final key, :final value) =>
+        DeterministicRules.isPitchKey(key) ? null : value,
+      _ => null,
+    };
+    if (value == null) return const [];
+    return const UnitConverter().offersFor(value);
   }
 
   /// The answers the rules compute from the named values of [tape], minus

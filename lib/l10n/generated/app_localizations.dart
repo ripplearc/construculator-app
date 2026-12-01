@@ -3982,10 +3982,10 @@ abstract class AppLocalizations {
   /// **'Update'**
   String get calculatorEqualsUpdate;
 
-  /// Text of the calculator suggestion strip when nothing applies yet
+  /// Text of the calculator suggestion strip when nothing applies yet (UX Design Doc Section 1.2, 'Placeholder'; decision tree row 122: the hint line says 'Suggestions')
   ///
   /// In en, this message translates to:
-  /// **'Here you can see smart suggestions from us'**
+  /// **'Suggestions'**
   String get calculatorStripPlaceholder;
 
   /// Screen-reader label of a tape chip for a bracket the user is still typing inside; inside is what has been typed in it so far
