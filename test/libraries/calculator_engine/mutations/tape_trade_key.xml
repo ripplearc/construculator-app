@@ -167,6 +167,11 @@
         <regex pattern="final shown = beingTyped \?\? chips\.lastOrNull;\s*final value = _valueShownBy\(shown\);" dotAll="true" id="tape_trade_key.materials.reads_the_chip_being_typed">
             <mutation text="final shown = chips.lastOrNull; final value = _valueShownBy(shown);"/>
         </regex>
+        <!-- RULE 21 (row 458): Msnry reads no area, so a zero area is not
+             refused -->
+        <regex pattern="MaterialsKey\.masonry =&gt; _areaATradeKeyNames," dotAll="true" id="tape_trade_key.materials.masonry_reads_the_area">
+            <mutation text="MaterialsKey.masonry =&gt; null,"/>
+        </regex>
     </rules>
 
     <commands>
