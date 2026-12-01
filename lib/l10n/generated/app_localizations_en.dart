@@ -4218,6 +4218,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculationsSessionNotFinished => 'Not finished';
 
   @override
+  String get calculationsSearchHint => 'Search calculations';
+
+  @override
+  String get calculationsSearchClear => 'Clear search';
+
+  @override
+  String calculationsSearchNoMatch(String query) {
+    return 'No calculations match \"$query\"';
+  }
+
+  @override
   String get retryScreenTitle => 'Something went wrong';
 
   @override

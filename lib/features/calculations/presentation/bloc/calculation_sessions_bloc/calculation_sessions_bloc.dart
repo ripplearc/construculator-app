@@ -30,6 +30,14 @@ part 'calculation_sessions_state.dart';
 /// to the state it was in. No other tap opens a session until
 /// [CalculationSessionOpenEnded] says that route was left, or a restart
 /// frees the taps.
+///
+/// A search is a local query over the sessions on this phone (Full Design
+/// Doc, "Detailed Design", Apps: by title or result text, no project
+/// filter): the sessions whose title or result text contains the query,
+/// case-insensitively, in the same sections; the watch keeps feeding the
+/// filtered list, so a session banked while a query is typed shows only
+/// when it matches. A query typed while the watch has failed filters the
+/// last list and keeps the error.
 class CalculationSessionsBloc
     extends Bloc<CalculationSessionsEvent, CalculationSessionsState> {
   final CalculationSessionRepository _repository;
@@ -38,6 +46,7 @@ class CalculationSessionsBloc
   bool _isOpening = false;
   List<CalculationSession> _lastSessions = const [];
   Timer? _dayCheck;
+  String _query = '';
 
   /// Creates the bloc over the history [repository], dating the sections
   /// from [clock].
@@ -47,6 +56,7 @@ class CalculationSessionsBloc
     on<CalculationSessionOpened>(_onOpened);
     on<CalculationSessionOpenEnded>(_onOpenEnded);
     on<CalculationSessionsDayChecked>(_onDayChecked);
+    on<CalculationSessionsSearchChanged>(_onSearchChanged);
     on<_CalculationSessionsUpdated>(_onUpdated);
     on<_CalculationSessionsFailed>(_onFailed);
   }
@@ -55,7 +65,9 @@ class CalculationSessionsBloc
     CalculationSessionsWatchStarted event,
     Emitter<CalculationSessionsState> emit,
   ) async {
-    emit(CalculationSessionsLoading(lastKnownDays: state.days));
+    emit(
+      CalculationSessionsLoading(lastKnownDays: state.days, query: state.query),
+    );
     _isOpening = false;
     final replaced = _subscription;
     _subscription = _repository.watchSessions().listen(
@@ -71,7 +83,7 @@ class CalculationSessionsBloc
     Emitter<CalculationSessionsState> emit,
   ) {
     _lastSessions = event.sessions;
-    emit(CalculationSessionsLoaded(_byDay(_lastSessions)));
+    _emitList(emit);
     _checkTheDayAtNextMidnight();
   }
 
@@ -80,9 +92,31 @@ class CalculationSessionsBloc
     Emitter<CalculationSessionsState> emit,
   ) {
     if (state is! CalculationSessionsLoaded) return;
-    emit(CalculationSessionsLoaded(_byDay(_lastSessions)));
+    _emitList(emit);
     _checkTheDayAtNextMidnight();
   }
+
+  void _onSearchChanged(
+    CalculationSessionsSearchChanged event,
+    Emitter<CalculationSessionsState> emit,
+  ) {
+    _query = event.query.trim();
+    if (state.days == null) return;
+    if (state is CalculationSessionsError) {
+      emit(
+        CalculationSessionsError(lastKnownDays: _matchingDays, query: _query),
+      );
+      return;
+    }
+    _emitList(emit);
+  }
+
+  void _emitList(Emitter<CalculationSessionsState> emit) {
+    emit(CalculationSessionsLoaded(_matchingDays, query: _query));
+  }
+
+  List<CalculationSessionDay> get _matchingDays =>
+      _byDay(_matching(_lastSessions));
 
   void _checkTheDayAtNextMidnight() {
     _dayCheck?.cancel();
@@ -94,11 +128,27 @@ class CalculationSessionsBloc
     );
   }
 
+  List<CalculationSession> _matching(List<CalculationSession> sessions) {
+    if (_query.isEmpty) return sessions;
+    final needle = _query.toLowerCase();
+    return [
+      for (final session in sessions)
+        if (_contains(session.title, needle) ||
+            _contains(session.resultText, needle))
+          session,
+    ];
+  }
+
+  static bool _contains(String? text, String needle) =>
+      text?.toLowerCase().contains(needle) ?? false;
+
   void _onFailed(
     _CalculationSessionsFailed event,
     Emitter<CalculationSessionsState> emit,
   ) {
-    emit(CalculationSessionsError(lastKnownDays: state.days));
+    emit(
+      CalculationSessionsError(lastKnownDays: state.days, query: state.query),
+    );
   }
 
   void _onOpened(
@@ -113,7 +163,13 @@ class CalculationSessionsBloc
     );
     if (!listed) return;
     _isOpening = true;
-    emit(CalculationSessionsOpening(days, sessionId: event.sessionId));
+    emit(
+      CalculationSessionsOpening(
+        days,
+        sessionId: event.sessionId,
+        query: shown.query,
+      ),
+    );
     emit(shown);
   }
 

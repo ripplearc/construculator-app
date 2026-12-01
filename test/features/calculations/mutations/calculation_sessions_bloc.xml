@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mutations version="1.0">
     <!-- CALCULATION SESSIONS BLOC: THE CALCULATIONS TAB'S LIST BY DAY AND
-         THE OPEN ACTION (V1, CA-1100) -->
+         THE OPEN ACTION (V1, CA-1100), AND THE LOCAL SEARCH (V2, CA-1101) -->
     <!-- Targets: the local day a session belongs to and how its section is
          headed (Today or the date); what each row reads; what a restart and
          a failed watch keep on screen and that a restart drops the watch it
          replaces; and that only a listed session opens, once until it is
-         left, with the bloc back in the state it was in. The command runs
+         left, with the bloc back in the state it was in; and the search. The command runs
          the tests at UTC+13, where a UTC day and a local day differ, so the
          local-day rule is tested on a UTC machine too. -->
 
@@ -62,9 +62,10 @@
             <mutation text="isNotFinished: false,"/>
         </regex>
 
-        <!-- RULE 9: a restart forgets the list on screen -->
-        <regex pattern="emit\(CalculationSessionsLoading\(lastKnownDays: state\.days\)\);" dotAll="true" id="calculation_sessions_bloc.restart.keeps_last_known">
-            <mutation text="emit(const CalculationSessionsLoading());"/>
+        <!-- RULE 9: a restart forgets the list on screen, or its query -->
+        <regex pattern="CalculationSessionsLoading\(lastKnownDays: state\.days, query: state\.query\)" dotAll="true" id="calculation_sessions_bloc.restart.keeps_last_known">
+            <mutation text="const CalculationSessionsLoading()"/>
+            <mutation text="CalculationSessionsLoading(lastKnownDays: state.days)"/>
         </regex>
 
         <!-- RULE 10: a restart leaves the watch it replaces open, or keeps
@@ -81,9 +82,10 @@
             <mutation text=""/>
         </regex>
 
-        <!-- RULE 12: a failed watch forgets the list on screen -->
-        <regex pattern="emit\(CalculationSessionsError\(lastKnownDays: state\.days\)\);" dotAll="true" id="calculation_sessions_bloc.error.keeps_last_known">
-            <mutation text="emit(const CalculationSessionsError());"/>
+        <!-- RULE 12: a failed watch forgets the list on screen, or its query -->
+        <regex pattern="CalculationSessionsError\(lastKnownDays: state\.days, query: state\.query\)" dotAll="true" id="calculation_sessions_bloc.error.keeps_last_known">
+            <mutation text="const CalculationSessionsError()"/>
+            <mutation text="CalculationSessionsError(lastKnownDays: state.days)"/>
         </regex>
 
         <!-- RULE 13: a second tap opens again while the first is open -->
@@ -120,18 +122,18 @@
         </regex>
 
         <!-- RULE 19: a day check does not head the last list again -->
-        <regex pattern="return;\s*emit\(CalculationSessionsLoaded\(_byDay\(_lastSessions\)\)\);" dotAll="true" id="calculation_sessions_bloc.day_check.re_heads">
-            <mutation text="return;"/>
+        <regex pattern="return;\s*_emitList\(emit\);\s*_checkTheDayAtNextMidnight\(\);" dotAll="true" id="calculation_sessions_bloc.day_check.re_heads">
+            <mutation text="return; _checkTheDayAtNextMidnight();"/>
         </regex>
 
         <!-- RULE 20: after a day check no check waits for the next midnight -->
-        <regex pattern="_checkTheDayAtNextMidnight\(\);\s*\}\s*void _checkTheDayAtNextMidnight" dotAll="true" id="calculation_sessions_bloc.day_check.repeats">
-            <mutation text="}  void _checkTheDayAtNextMidnight"/>
+        <regex pattern="_checkTheDayAtNextMidnight\(\);\s*\}\s*void _onSearchChanged" dotAll="true" id="calculation_sessions_bloc.day_check.repeats">
+            <mutation text="}  void _onSearchChanged"/>
         </regex>
 
         <!-- RULE 21: a new list leaves no check waiting for midnight -->
-        <regex pattern="emit\(CalculationSessionsLoaded\(_byDay\(_lastSessions\)\)\);\s*_checkTheDayAtNextMidnight\(\);\s*\}\s*void _onDayChecked" dotAll="true" id="calculation_sessions_bloc.day_check.armed_by_a_list">
-            <mutation text="emit(CalculationSessionsLoaded(_byDay(_lastSessions))); }  void _onDayChecked"/>
+        <regex pattern="_emitList\(emit\);\s*_checkTheDayAtNextMidnight\(\);\s*\}\s*void _onDayChecked" dotAll="true" id="calculation_sessions_bloc.day_check.armed_by_a_list">
+            <mutation text="_emitList(emit); }  void _onDayChecked"/>
         </regex>
 
         <!-- RULE 22: the check is made a day late, or an hour after
@@ -149,6 +151,46 @@
         <!-- RULE 24: closing the bloc leaves its midnight check waiting -->
         <regex pattern="_dayCheck\?\.cancel\(\);\s*await _subscription" dotAll="true" id="calculation_sessions_bloc.day_check.cancelled_on_close">
             <mutation text="await _subscription"/>
+        </regex>
+
+        <!-- RULE 25 (V2): the query is not trimmed -->
+        <regex pattern="_query = event\.query\.trim\(\);" dotAll="true" id="calculation_sessions_bloc.search.trims">
+            <mutation text="_query = event.query;"/>
+        </regex>
+
+        <!-- RULE 26 (V2): a query before any list emits a list of nothing -->
+        <regex pattern="_query = event\.query\.trim\(\);\s*if \(state\.days == null\) return;" dotAll="true" id="calculation_sessions_bloc.search.waits_for_a_list">
+            <mutation text="_query = event.query.trim();"/>
+        </regex>
+
+        <!-- RULE 27 (V2): an empty query lists nothing, or every query
+             lists everything -->
+        <regex pattern="if \(_query\.isEmpty\) return sessions;" dotAll="true" id="calculation_sessions_bloc.search.empty_query_lists_all">
+            <mutation text="if (_query.isEmpty) return const [];"/>
+            <mutation text="return sessions;"/>
+        </regex>
+
+        <!-- RULE 28 (V2): the match is case-sensitive -->
+        <regex pattern="final needle = _query\.toLowerCase\(\);" dotAll="true" id="calculation_sessions_bloc.search.case_insensitive">
+            <mutation text="final needle = _query;"/>
+        </regex>
+
+        <!-- RULE 29 (V2): the title alone, or the result text alone, is
+             searched -->
+        <regex pattern="if \(_contains\(session\.title, needle\) \|\|\s*_contains\(session\.resultText, needle\)\)" dotAll="true" id="calculation_sessions_bloc.search.title_or_result">
+            <mutation text="if (_contains(session.title, needle))"/>
+            <mutation text="if (_contains(session.resultText, needle))"/>
+        </regex>
+
+        <!-- RULE 30 (V2): Opening forgets the query -->
+        <regex pattern="query: shown\.query," dotAll="true" id="calculation_sessions_bloc.open.keeps_the_query">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 31 (V2): a query typed after the watch failed drops the
+             error -->
+        <regex pattern="if \(state is CalculationSessionsError\) \{" dotAll="true" id="calculation_sessions_bloc.search.keeps_the_error">
+            <mutation text="if (state is CalculationSessionsLoading) {"/>
         </regex>
     </rules>
 

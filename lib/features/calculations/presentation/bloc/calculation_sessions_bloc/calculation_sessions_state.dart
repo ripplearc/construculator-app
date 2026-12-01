@@ -68,8 +68,13 @@ sealed class CalculationSessionsState extends Equatable {
   /// The sections last shown, or `null` before the first list arrived.
   List<CalculationSessionDay>? get days;
 
+  /// The trimmed search query the sections are filtered by; `''` lists
+  /// every session, so an empty [days] under a query means nothing
+  /// matches, and under none that the phone holds no session.
+  String get query;
+
   @override
-  List<Object?> get props => [days];
+  List<Object?> get props => [days, query];
 }
 
 /// The watch is starting; [lastKnownDays] stays on screen meanwhile.
@@ -77,20 +82,27 @@ final class CalculationSessionsLoading extends CalculationSessionsState {
   /// The sections shown before the restart, or `null` on the first start.
   final List<CalculationSessionDay>? lastKnownDays;
 
-  /// Loading over [lastKnownDays].
-  const CalculationSessionsLoading({this.lastKnownDays});
+  @override
+  final String query;
+
+  /// Loading over [lastKnownDays], filtered by [query].
+  const CalculationSessionsLoading({this.lastKnownDays, this.query = ''});
 
   @override
   List<CalculationSessionDay>? get days => lastKnownDays;
 }
 
-/// The phone's sessions, in sections by day; empty when there are none.
+/// The phone's sessions, in sections by day; empty when there are none,
+/// or when none matches [query].
 final class CalculationSessionsLoaded extends CalculationSessionsState {
   @override
   final List<CalculationSessionDay> days;
 
-  /// The list as [days].
-  const CalculationSessionsLoaded(this.days);
+  @override
+  final String query;
+
+  /// The sessions matching [query] as [days].
+  const CalculationSessionsLoaded(this.days, {this.query = ''});
 }
 
 /// A row was tapped: the page pushes the calculator route with
@@ -102,11 +114,18 @@ final class CalculationSessionsOpening extends CalculationSessionsState {
   /// The id of the session to open.
   final String sessionId;
 
+  @override
+  final String query;
+
   /// Opening [sessionId] while [days] stay on screen.
-  const CalculationSessionsOpening(this.days, {required this.sessionId});
+  const CalculationSessionsOpening(
+    this.days, {
+    required this.sessionId,
+    this.query = '',
+  });
 
   @override
-  List<Object?> get props => [days, sessionId];
+  List<Object?> get props => [days, sessionId, query];
 }
 
 /// The watch failed; [lastKnownDays] stays on screen when there was one.
@@ -114,8 +133,11 @@ final class CalculationSessionsError extends CalculationSessionsState {
   /// The sections shown before the failure, or `null`.
   final List<CalculationSessionDay>? lastKnownDays;
 
-  /// An error over [lastKnownDays].
-  const CalculationSessionsError({this.lastKnownDays});
+  @override
+  final String query;
+
+  /// An error over [lastKnownDays], filtered by [query].
+  const CalculationSessionsError({this.lastKnownDays, this.query = ''});
 
   @override
   List<CalculationSessionDay>? get days => lastKnownDays;

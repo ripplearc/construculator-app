@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../../../../libraries/calculation/helpers/fake_calculation_sessions_database.dart';
 import '../../../../utils/fake_app_bootstrap_factory.dart';
@@ -291,6 +292,182 @@ void main() {
       await tester.pump();
 
       expect(find.byKey(const Key('calculations_loading')), findsOneWidget);
+    });
+
+    group('search', () {
+      testWidgets('the search field is not shown while the phone holds no '
+          'session', (tester) async {
+        await pumpPage(tester);
+
+        expect(find.byKey(const Key('calculations_search')), findsNothing);
+      });
+
+      testWidgets(
+        'typing lists only the matching sessions and says when nothing '
+        'matches; clearing brings the whole list back',
+        (tester) async {
+          final deck = await banked(
+            tester,
+            '3 × 4 =',
+            at: yesterday,
+            title: 'Deck joists',
+          );
+          final room = await banked(tester, '5 × 5 =', at: today);
+          await pumpPage(tester);
+          expect(find.text(l10n.calculationsSearchHint), findsOneWidget);
+
+          await tester.enterText(
+            find.byKey(CoreSearchBox.textFieldKey),
+            'joist',
+          );
+          await tester.pump();
+
+          expect(find.byKey(Key('calculation_session_$deck')), findsOneWidget);
+          expect(find.byKey(Key('calculation_session_$room')), findsNothing);
+          expect(find.text(l10n.calculationsDayToday), findsNothing);
+
+          await tester.enterText(
+            find.byKey(CoreSearchBox.textFieldKey),
+            'plywood',
+          );
+          await tester.pump();
+
+          expect(
+            find.byKey(const Key('calculations_no_match')),
+            findsOneWidget,
+          );
+          expect(
+            find.text(l10n.calculationsSearchNoMatch('plywood')),
+            findsOneWidget,
+          );
+          expect(find.byKey(const Key('calculations_list')), findsNothing);
+          expect(find.byKey(const Key('calculations_search')), findsOneWidget);
+
+          await tester.tap(find.byKey(CoreSearchBox.clearButtonKey));
+          await tester.pump();
+
+          expect(find.byKey(Key('calculation_session_$deck')), findsOneWidget);
+          expect(find.byKey(Key('calculation_session_$room')), findsOneWidget);
+          expect(find.byKey(const Key('calculations_no_match')), findsNothing);
+        },
+      );
+
+      test('reads as decision tree row 612 says', () {
+        expect(l10n.calculationsSearchHint, 'Search calculations');
+        expect(
+          l10n.calculationsSearchNoMatch('plywood'),
+          'No calculations match "plywood"',
+        );
+      });
+
+      testWidgets('typing "drywall" lists only the session whose title '
+          'mentions it', (tester) async {
+        final ceiling = await banked(
+          tester,
+          '3 × 4 =',
+          at: yesterday,
+          title: 'Drywall ceiling',
+        );
+        final room = await banked(tester, '5 × 5 =', at: today);
+        await pumpPage(tester);
+
+        await tester.enterText(
+          find.byKey(CoreSearchBox.textFieldKey),
+          'drywall',
+        );
+        await tester.pump();
+
+        expect(rowReading(ceiling, 'Drywall ceiling'), findsOneWidget);
+        expect(find.byKey(Key('calculation_session_$room')), findsNothing);
+      });
+
+      testWidgets(
+        'a search typed after the load failed filters the last list, says '
+        'when nothing matches and keeps the load-failed message',
+        (tester) async {
+          final deck = await banked(
+            tester,
+            '3 × 4 =',
+            at: yesterday,
+            title: 'Deck joists',
+          );
+          final room = await banked(tester, '5 × 5 =', at: today);
+          await pumpPage(tester);
+          database.readError = StateError('disk gone');
+          database.notifyChanged('calculator_sessions');
+          await tester.pump();
+          await tester.pump();
+
+          await tester.enterText(
+            find.byKey(CoreSearchBox.textFieldKey),
+            'joist',
+          );
+          await tester.pump();
+
+          expect(find.byKey(Key('calculation_session_$deck')), findsOneWidget);
+          expect(find.byKey(Key('calculation_session_$room')), findsNothing);
+          expect(find.text(l10n.calculationsLoadError), findsOneWidget);
+
+          await tester.enterText(
+            find.byKey(CoreSearchBox.textFieldKey),
+            'plywood',
+          );
+          await tester.pump();
+
+          expect(
+            find.byKey(const Key('calculations_no_match')),
+            findsOneWidget,
+          );
+          expect(find.text(l10n.calculationsLoadError), findsOneWidget);
+        },
+      );
+
+      testWidgets('a long search nothing matches does not overflow a small '
+          'screen', (tester) async {
+        await tester.binding.setSurfaceSize(const Size(320, 240));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await banked(tester, '3 × 4 =', at: today);
+        await pumpPage(tester);
+
+        await tester.enterText(
+          find.byKey(CoreSearchBox.textFieldKey),
+          'plywood ' * 40,
+        );
+        await tester.pump();
+
+        expect(find.byKey(const Key('calculations_no_match')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('the field and the no-match line fit 320 px at text scale '
+          '2.0', (tester) async {
+        await tester.binding.setSurfaceSize(const Size(320, 568));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await banked(tester, '3 × 4 =', at: today);
+        await pumpPage(tester);
+
+        await tester.enterText(
+          find.byKey(CoreSearchBox.textFieldKey),
+          'plywood',
+        );
+        await tester.pump();
+
+        expect(
+          find.text(l10n.calculationsSearchNoMatch('plywood')).hitTestable(),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(CoreSearchBox.textFieldKey).hitTestable(),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(CoreSearchBox.clearButtonKey).hitTestable(),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      });
     });
   });
 }
