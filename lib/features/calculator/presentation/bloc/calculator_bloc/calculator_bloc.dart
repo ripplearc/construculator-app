@@ -729,6 +729,14 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     CalculatorEqualsPressed event,
     Emitter<CalculatorState> emit,
   ) {
+    if (state.tape.beingTyped?.entry.endsWithOpenInchPart ?? false) {
+      _press(emit, (tape) => tape.pressEquals());
+      if (state.notice != TapeNotice.entryClosedNothingToCompute) return;
+      if (state.equalsLands case final leading?) {
+        _accept(emit, leading, keepsTheCard: false);
+      }
+      return;
+    }
     if (state.equalsLands case final leading?) {
       return _accept(emit, leading, keepsTheCard: false);
     }

@@ -276,6 +276,41 @@ class EntryBuffer extends Equatable {
         previous.power == 1;
   }
 
+  /// The unit key the part being typed waits for, when the number is the
+  /// open part of a compound: Inch after whole or decimal feet (12ft 5),
+  /// Feet after yards, cm after metres, mm after centimetres (Section 6; a
+  /// part belongs to the compound, [EntryRefusal.compoundPartNeedsItsUnit]).
+  /// `null` while nothing waits: a bare number, a part with its unit, a
+  /// fraction, an angle.
+  Unit? get openPartUnit {
+    if (tokens.length < 2) return null;
+    final last = tokens.last;
+    final previous = tokens[tokens.length - 2];
+    final above = previous.unit;
+    if (above == null ||
+        last.unit != null ||
+        last.denominator != null ||
+        last.isDegreesMinutesSeconds ||
+        !_takesACompoundPart(previous)) {
+      return null;
+    }
+    for (final unit in Unit.lengthUnits) {
+      if (unit.isMetric == above.isMetric &&
+          unit.compoundRank == above.compoundRank - 1) {
+        return unit;
+      }
+    }
+    return null;
+  }
+
+  /// Whether the open inch part fits under a foot, so that = closes it as
+  /// inches without a carry (12ft 5, decision tree row 79) — false for 12ft
+  /// 55, which only the Inch key closes, carrying it to 16ft 7in (row 77).
+  /// The typed number decides, after whole or decimal feet alike (12.5ft 55
+  /// waits for Inch too), as the prototype's check of the part under 12.
+  bool get openInchPartFitsAFoot =>
+      endsWithOpenInchPart && tokens.last.value < 12;
+
   /// Whether the last token is a fraction closed as inches by the Inch key
   /// (3/4in, 7-1/2in): nothing can follow it inside the value, so the next
   /// digit starts a chip of its own (rule 4.5; decision tree row 84). A
