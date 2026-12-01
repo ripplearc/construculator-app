@@ -274,10 +274,12 @@ void main() {
           formatter.format(huge.spelledIn(Unit.metre)),
           '2,540,000,000,000.03m',
         );
-        expect(const UnitConverter().offersFor(huge).map(formatter.format), [
-          '8333333333333ft 5in',
-          '2,540,000,000,000,026mm',
-        ]);
+        expect(
+          const UnitConverter()
+              .offersFor(huge, system: MeasurementSystem.imperial)
+              .map(formatter.format),
+          ['8333333333333ft 5in', '2,540,000,000,000,026mm'],
+        );
         expect(
           formatter.format(huge.spelledIn(Unit.inch)),
           '100,000,000,000,001in',

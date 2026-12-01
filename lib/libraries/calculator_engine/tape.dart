@@ -2662,6 +2662,18 @@ class Tape extends Equatable {
   /// A count lands with the stored [size] it was made at
   /// ([ResultChip.size]; rule 4.7), so that an edit before it counts the
   /// new area at the same size.
+  ///
+  /// Under Imperial a volume answer in feet of
+  /// [Volume.cubicFeetPerCubicYard] or more — the box's Volume, a Column, a
+  /// Cone — lands in yd³, the feet it was made in kept as its first unit,
+  /// as a tap on yd³ would write it: Width 30ft, Length 4ft, Height 4in,
+  /// then =, lands Volume 1.48yd³ (CA-1073, product decision of 6 December
+  /// 2026, item 2). The full value is compared, so 26.999ft³ stays in
+  /// feet. A Calc made with × never lands here and keeps its unit (rule
+  /// 4.5: "In feet, 50 [Feet] [Feet] × 9 [Feet] = gives 450ft³"; decision
+  /// tree row 114), and so does a typed volume (Section 6: "Entries keep
+  /// their typed unit"). An edit before the answer makes it again by the
+  /// same rule, unless a unit tap chose its unit (rule 4.8).
   TapeOutcome landAnswer(String key, Quantity value, {PieceSize? size}) {
     if (editing != null) {
       return _leavingEdit((tape) => tape.landAnswer(key, value, size: size));
@@ -2678,7 +2690,11 @@ class Tape extends Equatable {
       );
     }
     final tape = _withFractionClosedAsInches()._withFieldClosed();
-    final answer = ResultChip(key: key, value: value, size: size);
+    final answer = ResultChip(
+      key: key,
+      value: _inCubicYardsWhenLarge(value),
+      size: size,
+    );
     if (tape.endsWithOperator) {
       return const TapeRefused(TapeRefusal.answerNeedsANumber);
     }
@@ -2690,6 +2706,14 @@ class Tape extends Equatable {
     if (tape._unfinished case final refusal?) return refusal;
     return TapeChanged(tape.append(answer));
   }
+
+  Quantity _inCubicYardsWhenLarge(Quantity value) => switch (value) {
+    Volume(unit: Unit.foot, :final cubicFeet)
+        when preferences.system == MeasurementSystem.imperial &&
+            cubicFeet >= Volume.cubicFeetPerCubicYard =>
+      value.spelledIn(Unit.yard),
+    _ => value,
+  };
 
   /// The tape with the count it ends on made again at [size] (rule 4.7:
   /// "Editing the pill recomputes the result in place from the values the
@@ -3298,7 +3322,7 @@ class Tape extends Equatable {
       if (answer.key == result.key) {
         return ResultChip(
           key: result.key,
-          value: _inTheReadingOf(result, answer.value),
+          value: _inTheReadingOf(result, _inCubicYardsWhenLarge(answer.value)),
           operator: result.operator,
           isUnitTapped: result.isUnitTapped,
           readIn: result.readIn,

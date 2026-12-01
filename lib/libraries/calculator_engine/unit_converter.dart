@@ -1,3 +1,4 @@
+import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 
@@ -29,11 +30,28 @@ class UnitConverter {
   /// volume is offered the same square or cubic units whatever unit it was
   /// raised in, as the prototype's `areaConversions` does, so 100cm² still
   /// reads as 0.11ft² on the strip.
-  List<Quantity> offersFor(Quantity value) => switch (value) {
+  ///
+  /// Under the Imperial [system] an area in m² or cm² offers ft², yd² and
+  /// m², with no in² (CA-1073, product decision of 6 December 2026, item
+  /// 3: "Row U lists ft², yd², m², with m² checked and no in²"), and acres
+  /// once the lot is acre-sized, as every area does; under Metric it keeps
+  /// the list above.
+  List<Quantity> offersFor(
+    Quantity value, {
+    required MeasurementSystem system,
+  }) => switch (value) {
     Length() =>
       (_lengthOffersByTypedUnit[value.unit] ?? const [])
           .map(value.spelledIn)
           .toList(growable: false),
+    Area(unit: Unit.metre || Unit.centimetre)
+        when system == MeasurementSystem.imperial =>
+      [
+        for (final unit in const [Unit.foot, Unit.yard, Unit.metre])
+          if (unit != value.unit) value.spelledIn(unit),
+        if (value.squareFeet / Area.squareFeetPerAcre >= smallestAcreOffer)
+          value.spelledIn(Unit.acre),
+      ],
     Area() => [
       for (final unit in const [Unit.foot, Unit.yard, Unit.inch, Unit.metre])
         if (unit != value.unit) value.spelledIn(unit),
