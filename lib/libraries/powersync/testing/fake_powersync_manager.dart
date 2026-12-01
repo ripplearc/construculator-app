@@ -60,4 +60,20 @@ class FakePowerSyncManager implements PowerSyncManager {
 
   @override
   Future<void> disconnectAndClearOrThrow() async => clearCallCount++;
+
+  /// How many times [disconnectAndClose] was called.
+  int closeCallCount = 0;
+
+  /// When true, [disconnectAndClose] throws.
+  bool shouldThrowOnClose = false;
+
+  /// When set, [disconnectAndClose] waits for it before it returns.
+  Completer<void>? closeGate;
+
+  @override
+  Future<void> disconnectAndClose() async {
+    closeCallCount++;
+    await closeGate?.future;
+    if (shouldThrowOnClose) throw StateError('close failed');
+  }
 }
