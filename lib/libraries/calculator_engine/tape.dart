@@ -119,13 +119,6 @@ enum TapeRefusal {
   /// ( 2 + 3 ) = × 4 retyped as (5) reads (5) | ×4 | Calc 20 (Section 7).
   stepLostItsValue,
 
-  /// A unit key inside a chip edit that would make the chip's chain fail
-  /// (10ft + 2ft =, tap 10ft, ⌫ ⌫ ⌫, 5, then Lbs): the number stays, the edit
-  /// stays open, and the red Alert names the fix (product decision of 13
-  /// November 2026). Under a dimension key the key-named guard speaks
-  /// first ([EntryRefusal.needsLength]).
-  unitBreaksTheChain,
-
   /// An operator with no value before it ("Type a value first").
   typeAValueFirst,
 
@@ -407,6 +400,39 @@ final class TapeBracketFailed extends TapeOutcome {
   List<Object?> get props => [failure];
 }
 
+/// A unit key inside a chip edit was refused because the chip's chain would
+/// fail (10ft + 2ft =, tap 10ft, ⌫ ⌫ ⌫, 5, then Lbs): the number stays, the
+/// edit stays open, and the red Alert "Calculation can't be processed"
+/// names the step that would fail (product decision of 13 November 2026;
+/// decision tree rows 416 and 598). Under a dimension key the key-named
+/// guard speaks first ([EntryRefusal.needsLength]).
+final class TapeEditFailed extends TapeOutcome {
+  /// The step the edit would make fail, with both operands and the chips
+  /// they were read from.
+  final ChainFailed failure;
+
+  /// The reopened chip as the unit key would have left it (5lbs), the value
+  /// the Alert asks the user to change.
+  final ValueChip edited;
+
+  /// The chips the failing step's running result is worked out from when
+  /// the edited chip is one of them and not the step's own value: 6 Feet ×
+  /// 2 + 3 Feet =, 6ft edited into 6lbs, fails at +3ft on 12lbs worked out
+  /// from 6lbs and ×2. Empty when the edited chip is one of the step's two
+  /// values.
+  final List<TapeChip> workedFrom;
+
+  /// The refusal of the edit that would make [failure], on [edited].
+  const TapeEditFailed(
+    this.failure, {
+    required this.edited,
+    this.workedFrom = const [],
+  });
+
+  @override
+  List<Object?> get props => [failure, edited, workedFrom];
+}
+
 /// The key was refused by the tape and nothing changed.
 final class TapeRefused extends TapeOutcome {
   /// Why.
@@ -588,6 +614,21 @@ class Tape extends Equatable {
   /// chip in place (rule 4.12). A bracket opened here without banking still
   /// folds, because an error chip ends only its own chain.
   bool get endsWithError => chips.isNotEmpty && chips.last is ErrorChip;
+
+  /// The step the error chip ending the tape stands for, with both
+  /// operands and the chips they were read from — the two values the
+  /// dimension table could not join (78lbs ÷ 12ft =), which the red Alert
+  /// "Calculation can't be processed" names (Section 5.3; decision tree
+  /// row 598) — or `null` while the tape ends on anything else, or on an
+  /// error chip whose chain no longer holds the step (an edit removed it,
+  /// rule 4.8).
+  ChainFailed? get failedStep {
+    if (!endsWithError) return null;
+    return switch (_with(chips.sublist(0, chips.length - 1))._lastChainTotal) {
+      final ChainFailed failure => failure,
+      ChainValue() || ChainEmpty() => null,
+    };
+  }
 
   /// Whether the tape ends on an operator still waiting for its number
   /// (20ft +), so that = is refused with [TapeRefusal.operatorNeedsANumber]
@@ -1823,22 +1864,36 @@ class Tape extends Equatable {
   TapeOutcome _keptWhileTheChainHolds(TapeOutcome outcome) {
     if (editing == null) return outcome;
     if (outcome case TapeChanged(:final tape)) {
-      if (tape.editing case (:final index, chip: _)) {
-        if (tape._chainAround(index) is ChainFailed) {
-          return const TapeRefused(TapeRefusal.unitBreaksTheChain);
+      if (tape.editing case (:final index, :final chip)) {
+        final start = tape._chainOf(index + 1).last;
+        final chain = tape._chainAround(start, index);
+        if (evaluator.fold(chain) case final ChainFailed failure) {
+          return TapeEditFailed(
+            failure,
+            edited: chip,
+            workedFrom: _workedFromAnEdit(chain, index - start),
+          );
         }
       }
     }
     return outcome;
   }
 
-  ChainOutcome _chainAround(int index) {
-    final start = _chainOf(index + 1).last;
+  List<TapeChip> _chainAround(int start, int index) {
     var end = index;
     while (end + 1 < chips.length && _leadsOn(chips[end + 1])) {
       end++;
     }
-    return evaluator.fold(chips.sublist(start, end + 1));
+    return chips.sublist(start, end + 1);
+  }
+
+  List<TapeChip> _workedFromAnEdit(List<TapeChip> chain, int edited) {
+    var failsAt = 1;
+    while (evaluator.fold(chain.sublist(0, failsAt)) is! ChainFailed) {
+      failsAt++;
+    }
+    final left = chain.sublist(0, failsAt - 1);
+    return edited < left.length && left.length > 1 ? left : const [];
   }
 
   static bool _leadsOn(TapeChip chip) => switch (chip) {

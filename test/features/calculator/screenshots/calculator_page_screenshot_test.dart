@@ -63,8 +63,9 @@ void main() {
     });
 
     testWidgets('renders a tape with a result chip carried forward, a closed '
-        'bracket chip, an input chip and an error chip (Section 1.1, term '
-        '2.22; rule 4.9)', (tester) async {
+        'bracket chip, an input chip and an error chip, with the red Alert '
+        'naming the two values that did not fit (Section 1.1, term 2.22; '
+        'rule 4.9; decision tree row 598)', (tester) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = ratio;
       addTearDown(tester.view.reset);

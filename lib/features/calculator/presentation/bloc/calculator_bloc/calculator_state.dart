@@ -131,6 +131,14 @@ class CalculatorState extends Equatable {
   /// How many reopenings of a bracket are told how to close it.
   static const int groupEditToastsShown = 3;
 
+  /// Whether the last key landed the error chip the tape now ends on, a
+  /// new one rather than the one it already ended on, so that the red Alert
+  /// of Section 5.3 is raised by the key that failed (78 Lbs ÷ 12 Feet =)
+  /// and not again by a tape that comes back to it with no key failing,
+  /// as Undo brings a banked error tape back. The next key clears it, as it
+  /// does [notice] and [refusal].
+  final bool landedAnError;
+
   /// The trade stores as the ladder reads them (G1, CA-1072; requirement
   /// R9): the stored sizes the bloc last read while an area is on the
   /// display, in the user's order; empty until the store answers and once
@@ -157,6 +165,7 @@ class CalculatorState extends Equatable {
     this.groupEditsNoticed = 0,
     this.stores = const TradeStores(),
     this.sizeNotAdded = false,
+    this.landedAnError = false,
   });
 
   /// An empty tape, the first group up, nothing said.
@@ -184,6 +193,7 @@ class CalculatorState extends Equatable {
     int? groupEditsNoticed,
     TradeStores? stores,
     bool? sizeNotAdded,
+    bool? landedAnError,
   }) => CalculatorState(
     tape: tape ?? this.tape,
     currentGroupIndex: currentGroupIndex ?? this.currentGroupIndex,
@@ -205,6 +215,7 @@ class CalculatorState extends Equatable {
     groupEditsNoticed: groupEditsNoticed ?? this.groupEditsNoticed,
     stores: stores ?? this.stores,
     sizeNotAdded: sizeNotAdded ?? this.sizeNotAdded,
+    landedAnError: landedAnError ?? this.landedAnError,
   );
 
   /// The System of units the tape renders by, as the keyboard names it.
@@ -858,6 +869,7 @@ class CalculatorState extends Equatable {
     groupOrder,
     historyStage,
     isKeypadFolded,
+    landedAnError,
     bankedTape,
     bankedSessionId,
     bankedCarriedForward,
@@ -911,10 +923,21 @@ class CalculatorState extends Equatable {
   /// already typed there has no words in the doc and none here. Neither
   /// has a fraction under Pitch: the body would name what Inch and = give
   /// for a bare number, and = on Pitch 1/4 is refused while on Pitch 6/12
-  /// it gives 26.57°, the angle of that rise in 12. The
-  /// key-named guards speak only while a chip under a key is being typed:
-  /// the tape refuses a unit key on a result the same way (Section 5.2 has
-  /// no message for that), and that refusal stays silent here. Any other
+  /// it gives 26.57°, the angle of that rise in 12. "Calculation can't be
+  /// processed" names the two values that did not fit, with their kinds
+  /// (Section 5.3; decision tree row 598): for a bracket that cannot close
+  /// and for the Dimension Error chip the last key landed ([landedAnError]),
+  /// while no chip is reopened, and again on a second = that has nothing
+  /// more to land; a typed value as the tape writes it, a worked-out one
+  /// with no 0in part. A tape that comes back to the error chip with no key
+  /// landing it, as Undo brings one back, raises nothing. A unit refused
+  /// inside a chip edit because its chain would fail names the step that
+  /// would fail and ends on ⌫ for the edited chip (rows 416 and 598); a
+  /// chip edit's recompute that lands the error chip has no message here
+  /// yet. The key-named guards speak only while a chip under a
+  /// key is being typed: the tape refuses a unit key on a result the same
+  /// way (Section 5.2 has no message for that), and that refusal stays
+  /// silent here. Any other
   /// refusal has no message here yet; a result, an error and a bracket chip
   /// take no tap on the page, so the tape's refusal of one never reaches a
   /// message.
@@ -987,9 +1010,25 @@ class CalculatorState extends Equatable {
       (TapeEntryRefused(reason: EntryRefusal.angleHasThreeParts), _, _) =>
         const CalculatorAngleThreePartsToast(),
       (TapeRefused(reason: TapeRefusal.nothingToCompute), _, _) =>
-        _rangeWarningOnEquals,
+        _rangeWarningOnEquals ?? _landedClash,
       (TapeRefused(reason: TapeRefusal.areaMustBeMoreThanZero), _, _) =>
         const CalculatorAreaMoreThanZeroToast(),
+      (TapeBracketFailed(:final failure), _, _) => _clashOf(
+        failure,
+        insideABracket: true,
+      ),
+      (
+        TapeEditFailed(:final failure, :final edited, :final workedFrom),
+        _,
+        _,
+      ) =>
+        _clashOf(
+          failure,
+          insideABracket: false,
+          edited: edited,
+          workedFrom: workedFrom,
+        ),
+      (null, _, _) when landedAnError => _landedClash,
       (TapeRefused(reason: TapeRefusal.noSheetSizes), _, _) =>
         const CalculatorNoSizesToast(Trade.drywall),
       (TapeRefused(reason: TapeRefusal.noPieceSizes), _, _) =>
@@ -1018,6 +1057,72 @@ class CalculatorState extends Equatable {
       _ => null,
     };
   }
+
+  CalculatorToast? get _landedClash =>
+      switch ((tape.editing, tape.chips.lastOrNull, tape.failedStep)) {
+        (null, ErrorChip(replacesAResult: false), final failure?) => _clashOf(
+          failure,
+          insideABracket: false,
+        ),
+        _ => null,
+      };
+
+  CalculatorToast? _clashOf(
+    ChainFailed failure, {
+    required bool insideABracket,
+    ValueChip? edited,
+    List<TapeChip> workedFrom = const [],
+  }) => switch (failure) {
+    ChainFailed(
+      error: CalculationError.dimensionError,
+      :final left,
+      :final leftChip,
+      :final right,
+      :final rightChip,
+    ) =>
+      CalculatorIncompatibleKindsToast(
+        left: left,
+        leftText: _clashTextOf(leftChip, left),
+        right: right,
+        rightText: _clashTextOf(rightChip, right),
+        insideABracket: insideABracket,
+        editedText: edited == null ? null : _entryTextOf(edited),
+        leftSource: workedFrom.isEmpty
+            ? null
+            : workedFrom.map(_spacedTextOf).join(' '),
+      ),
+    ChainFailed() => null,
+  };
+
+  String _spacedTextOf(TapeChip chip) {
+    final lead = _lead(switch (chip) {
+      ValueChip(:final operator) ||
+      BracketChip(:final operator) ||
+      ResultChip(:final operator) => operator,
+      ErrorChip() => null,
+    });
+    final text = switch (chip) {
+      ResultChip() => _withoutZeroInches(_valueTextOf(chip)),
+      _ => _valueTextOf(chip),
+    };
+    return lead.isEmpty ? text : '$lead ${text.substring(lead.length)}';
+  }
+
+  String _clashTextOf(TapeChip? chip, Quantity value) => switch (chip) {
+    final ValueChip typed => _entryTextOf(typed),
+    final BracketChip bracket => _valueTextOf(
+      bracket,
+    ).substring(_lead(bracket.operator).length),
+    ResultChip() ||
+    ErrorChip() ||
+    null => _withoutZeroInches(tape.formatter.format(value)),
+  };
+
+  static String _withoutZeroInches(String text) => text.endsWith(_zeroInches)
+      ? text.substring(0, text.length - _zeroInches.length)
+      : text;
+
+  static final String _zeroInches = ' 0${Unit.inch.suffix}';
 
   static bool _isABareNumber(ValueChip? typed) =>
       typed != null &&
