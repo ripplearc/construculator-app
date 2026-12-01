@@ -402,13 +402,8 @@ void main() {
     });
 
     test('an Imperial default updated under Metric is rewritten in its '
-        'place, and no row is added to either system (rule 4.7)', () async {
-      final metricBefore = await shown(
-        SizeStore.sheet,
-        MeasurementSystem.metric,
-        metric,
-      );
-
+        'place, and shows under Metric too, after the last size, as a size '
+        'the user added (rule 4.7, row 632)', () async {
       await useCase(
         trade: Trade.drywall,
         size: inches(48, 96, id: 'sheet_48x96in'),
@@ -422,14 +417,17 @@ void main() {
         '48in x 108in',
         '48in x 120in',
       ]);
-      expect(
-        await shown(SizeStore.sheet, MeasurementSystem.metric, metric),
-        metricBefore,
-      );
+      expect(await shown(SizeStore.sheet, MeasurementSystem.metric, metric), [
+        '1200mm x 2400mm',
+        '1200mm x 2700mm',
+        '1200mm x 3000mm',
+        '1219mm x 2540mm',
+      ]);
     });
 
     test('a Metric default updated under Imperial is rewritten in its '
-        'place, and no row is added to either system (rule 4.7)', () async {
+        'place, and shows under Imperial too, after the last size, as a size '
+        'the user added (rule 4.7, row 632)', () async {
       final metricDefault = (await stored(
         SizeStore.sheet,
         MeasurementSystem.metric,
@@ -452,6 +450,7 @@ void main() {
         '48in x 96in',
         '48in x 108in',
         '48in x 120in',
+        '47.24in x 98.43in',
       ]);
     });
 

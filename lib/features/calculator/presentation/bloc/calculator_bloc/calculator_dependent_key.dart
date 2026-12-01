@@ -47,8 +47,8 @@ final class CalculatorStoredSizePill extends CalculatorDependentKey {
   final String sizeText;
 
   /// What the value editor opens on from the pill (term 2.18): the size's
-  /// width, then its height, each as the editor's keys type it, "48Inch"
-  /// and "96Inch".
+  /// width, then its height, each in key faces with a space before the
+  /// unit, "48 Inch" and "96 Inch" (decision tree row 633).
   final List<String> editorFields;
 
   /// The pill [id] over the size written as [sizeText], edited from

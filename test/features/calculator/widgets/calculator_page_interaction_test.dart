@@ -3205,8 +3205,8 @@ void main() {
         inEditor(find.text(l10n.calculatorSizeEditorEditTitle)),
         findsOneWidget,
       );
-      expect(inEditor(find.text('48Inch')), findsOneWidget);
-      expect(inEditor(find.text('96Inch')), findsOneWidget);
+      expect(inEditor(find.text('48 Inch')), findsOneWidget);
+      expect(inEditor(find.text('96 Inch')), findsOneWidget);
       expect(
         inEditor(find.text(l10n.calculatorSizeEditorUpdateButton)),
         findsOneWidget,
