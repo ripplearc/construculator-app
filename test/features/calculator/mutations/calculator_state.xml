@@ -366,6 +366,16 @@
         <regex pattern="ResultChip\(\) =&gt; _withoutZeroInches\(_valueTextOf\(chip\)\)," dotAll="true" id="calculator_state.toast.edit_clash_source_calc_zero_inches">
             <mutation text="ResultChip() =&gt; _valueTextOf(chip),"/>
         </regex>
+
+        <!-- RULES (CA-1582): a Materials key's refusal raises no Alert, or
+             the wrong one -->
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.lengthMustBeMoreThanZero\), _, _\) =&gt;\s*const CalculatorLengthMoreThanZeroToast\(\)," dotAll="true" id="calculator_state.toast.length_of_zero_silent">
+            <mutation text=""/>
+            <mutation text="(TapeRefused(reason: TapeRefusal.lengthMustBeMoreThanZero), _, _) =&gt; const CalculatorVolumeMoreThanZeroToast(),"/>
+        </regex>
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.volumeMustBeMoreThanZero\), _, _\) =&gt;\s*const CalculatorVolumeMoreThanZeroToast\(\)," dotAll="true" id="calculator_state.toast.volume_of_zero_silent">
+            <mutation text=""/>
+        </regex>
     </rules>
 
     <commands>

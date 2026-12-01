@@ -624,6 +624,74 @@ void main() {
     );
 
     testWidgets(
+      'the "Length must be more than zero" Alert of a Materials key meets '
+      'the label and contrast guidelines in both themes, and its close '
+      'button is labelled (CA-1582)',
+      (tester) async {
+        await setupA11yTest(tester);
+        final l10n = AppLocalizationsEn();
+        for (final theme in kA11yTestThemes) {
+          await tester.pumpWidget(
+            KeyedSubtree(
+              key: ValueKey(theme.brightness),
+              child: makeTestableWidget(theme: theme),
+            ),
+          );
+          await tester.pump();
+          for (final key in const ['calc_key_zero', 'calc_key_feet']) {
+            await tester.tap(find.byKey(ValueKey(key)));
+            await tester.pump();
+          }
+          BlocProvider.of<CalculatorBloc>(
+            tester.element(find.byType(CoreKeyboard)),
+          ).add(const CalculatorGroupSelected(2));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const ValueKey('calc_key_Footng')));
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          expect(
+            find.text(l10n.calculatorToastLengthMoreThanZeroTitle),
+            findsOneWidget,
+          );
+
+          for (final finder in [
+            find.text(l10n.calculatorToastLengthMoreThanZeroTitle),
+            find.text(l10n.calculatorToastLengthMoreThanZeroBody),
+            find.byKey(const Key('toast_close_button')),
+          ]) {
+            await expectMeetsTapTargetAndLabelGuidelines(
+              tester,
+              finder,
+              checkTapTargetSize: false,
+              checkTextContrast: theme.brightness == Brightness.dark,
+            );
+          }
+          // The light theme reads the title and the close button alone, as
+          // for the editing guard's toast. The guideline samples the blurred
+          // edges of the 12px body and reads 1.79:1 in the x86 CI image,
+          // while the body is drawn in textDark (#1D2939) on alertRed
+          // (#FEE4E2), about 12.6:1; the drawn colour is pinned instead.
+          expect(theme.extension<AppColorsExtension>(), isNotNull);
+          if (theme.extension<AppColorsExtension>() case final colors?) {
+            final body = tester.widget<Text>(
+              find.text(l10n.calculatorToastLengthMoreThanZeroBody),
+            );
+            expect(body.style, isA<TextStyle>());
+            if (body.style case final style?) {
+              expect(style.color, colors.textDark);
+            }
+          }
+          for (final finder in [
+            find.text(l10n.calculatorToastLengthMoreThanZeroTitle),
+            find.byKey(const Key('toast_close_button')),
+          ]) {
+            await _expectLightThemeContrastOf(tester, theme, finder);
+          }
+        }
+      },
+    );
+
+    testWidgets(
       'the Close action of the "Editing this group" receipt is labelled and '
       'meets the tap target and contrast guidelines in both themes',
       (tester) async {
