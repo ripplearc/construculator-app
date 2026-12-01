@@ -6423,6 +6423,30 @@
       }
     }
   },
+  "calculationsRenameTitle": "Rename calculation",
+  "@calculationsRenameTitle": {
+    "description": "Title of the sheet that renames a session in the Calculations tab (decision tree row 612)"
+  },
+  "calculationsRenameLabel": "Name",
+  "@calculationsRenameLabel": {
+    "description": "Label of the name field in the rename sheet of the Calculations tab (decision tree row 612)"
+  },
+  "calculationsRenameSave": "Save",
+  "@calculationsRenameSave": {
+    "description": "Button of the rename sheet of the Calculations tab that saves the name (decision tree row 612)"
+  },
+  "calculationsRenameEmptyName": "Type a name.",
+  "@calculationsRenameEmptyName": {
+    "description": "Under the name field of the rename sheet when Save was tapped with an empty name; the sheet stays open (decision tree row 612)"
+  },
+  "calculationsRenameFailedTitle": "Name not saved",
+  "@calculationsRenameFailedTitle": {
+    "description": "Title of the red Alert over the rename sheet when the phone's store refused the rename; the sheet stays open (decision tree row 612)"
+  },
+  "calculationsRenameFailedBody": "The name was not saved. Try again.",
+  "@calculationsRenameFailedBody": {
+    "description": "Body of the red Alert titled calculationsRenameFailedTitle (decision tree row 612)"
+  },
   "retryScreenTitle": "Something went wrong",
   "@retryScreenTitle": {
     "description": "Title of the screen shown when a delete or the sign-in check failed or timed out",

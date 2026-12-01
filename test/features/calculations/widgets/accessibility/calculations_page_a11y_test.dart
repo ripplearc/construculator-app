@@ -1,4 +1,6 @@
 import 'package:construculator/features/calculations/calculations_module.dart';
+import 'package:construculator/features/calculations/presentation/bloc/calculation_sessions_bloc/calculation_sessions_bloc.dart';
+import 'package:construculator/features/calculations/presentation/widgets/calculation_session_rename_sheet.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/calculation/domain/repositories/calculation_session_repository.dart';
@@ -6,6 +8,7 @@ import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.
 import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -31,6 +34,7 @@ void main() {
 
   setUp(() async {
     database.tables.clear();
+    database.releaseWriteLock();
     database.readError = null;
     supabase.setInternalUserId('user-1');
     clock.set(today);
@@ -112,6 +116,50 @@ void main() {
         await expectMeetsTapTargetAndLabelGuidelines(
           tester,
           find.byKey(CoreSearchBox.clearButtonKey),
+        );
+      },
+    );
+
+    // Each sheet is checked on its own: over the page, the contrast guideline
+    // would read the page's dimmed text too.
+    Widget sheet(Widget child, {required ThemeData theme}) => MaterialApp(
+      theme: theme,
+      locale: const Locale('en'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+        body: BlocProvider<CalculationSessionsBloc>(
+          create: (_) => Modular.get<CalculationSessionsBloc>(),
+          child: child,
+        ),
+      ),
+    );
+
+    testWidgets(
+      'the rename sheet, with an empty name refused, meets the guidelines '
+      'in both themes',
+      (tester) async {
+        await setupA11yTest(tester);
+        await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+          tester,
+          (theme) => sheet(
+            CalculationSessionRenameSheet(
+              sessionId: sessionId,
+              currentName: 'Deck',
+            ),
+            theme: theme,
+          ),
+          find.byKey(CalculationSessionRenameSheet.saveKey),
+          setupAfterPump: (tester) async {
+            await tester.enterText(
+              find.byKey(CalculationSessionRenameSheet.fieldKey),
+              ' ',
+            );
+            await tester.tap(find.byKey(CalculationSessionRenameSheet.saveKey));
+            await tester.pump();
+            await tester.pump();
+            expect(find.text(l10n.calculationsRenameEmptyName), findsOneWidget);
+          },
         );
       },
     );

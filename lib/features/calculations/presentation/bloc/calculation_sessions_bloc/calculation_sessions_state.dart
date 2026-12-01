@@ -128,6 +128,41 @@ final class CalculationSessionsOpening extends CalculationSessionsState {
   List<Object?> get props => [days, sessionId, query];
 }
 
+/// What a rename came to.
+enum CalculationSessionRenameOutcome {
+  /// The store took the name; the watch shows it.
+  done,
+
+  /// The name was empty once trimmed; nothing was written.
+  emptyName,
+
+  /// The store refused the name, or the session was already gone.
+  failed,
+}
+
+/// A rename ended with [outcome]: the rename sheet closes, or stays open
+/// with the reason. The bloc goes straight back to the state it was in.
+final class CalculationSessionsRenameEnded extends CalculationSessionsState {
+  @override
+  final List<CalculationSessionDay> days;
+
+  @override
+  final String query;
+
+  /// How the rename ended.
+  final CalculationSessionRenameOutcome outcome;
+
+  /// The rename ended with [outcome] while [days] stay on screen.
+  const CalculationSessionsRenameEnded(
+    this.days, {
+    required this.outcome,
+    this.query = '',
+  });
+
+  @override
+  List<Object?> get props => [days, query, outcome];
+}
+
 /// The watch failed; [lastKnownDays] stays on screen when there was one.
 final class CalculationSessionsError extends CalculationSessionsState {
   /// The sections shown before the failure, or `null`.

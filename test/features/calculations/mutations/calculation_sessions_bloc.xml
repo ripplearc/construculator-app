@@ -1,14 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mutations version="1.0">
     <!-- CALCULATION SESSIONS BLOC: THE CALCULATIONS TAB'S LIST BY DAY AND
-         THE OPEN ACTION (V1, CA-1100), AND THE LOCAL SEARCH (V2, CA-1101) -->
+         THE OPEN ACTION (V1, CA-1100), THE LOCAL SEARCH (V2, CA-1101) AND
+         RENAME (V3, CA-1102) -->
     <!-- Targets: the local day a session belongs to and how its section is
          headed (Today or the date); what each row reads; what a restart and
          a failed watch keep on screen and that a restart drops the watch it
          replaces; and that only a listed session opens, once until it is
-         left, with the bloc back in the state it was in; and the search. The command runs
-         the tests at UTC+13, where a UTC day and a local day differ, so the
-         local-day rule is tested on a UTC machine too. -->
+         left, with the bloc back in the state it was in; the search; and
+         what a rename reports before the bloc goes back to the state it was
+         in. The command runs the tests at UTC+13, where a UTC day and a
+         local day differ, so the local-day rule is tested on a UTC machine
+         too. -->
 
     <files>
         <file>lib/features/calculations/presentation/bloc/calculation_sessions_bloc/calculation_sessions_bloc.dart</file>
@@ -110,9 +113,9 @@
 
         <!-- RULE 17: after Opening the bloc shows the list as loaded,
              whatever it showed before, or stays on Opening -->
-        <regex pattern="emit\(shown\);" dotAll="true" id="calculation_sessions_bloc.open.back_to_what_was_shown">
-            <mutation text="emit(CalculationSessionsLoaded(days));"/>
-            <mutation text=""/>
+        <regex pattern="emit\(shown\);\s*\}\s*void _onOpenEnded" dotAll="true" id="calculation_sessions_bloc.open.back_to_what_was_shown">
+            <mutation text="emit(CalculationSessionsLoaded(days)); } void _onOpenEnded"/>
+            <mutation text="} void _onOpenEnded"/>
         </regex>
         <!-- RULE 18: a day check before any list is loaded shows an empty
              list, or every day check is dropped -->
@@ -183,14 +186,44 @@
         </regex>
 
         <!-- RULE 30 (V2): Opening forgets the query -->
-        <regex pattern="query: shown\.query," dotAll="true" id="calculation_sessions_bloc.open.keeps_the_query">
-            <mutation text=""/>
+        <regex pattern="sessionId: event\.sessionId,\s*query: shown\.query," dotAll="true" id="calculation_sessions_bloc.open.keeps_the_query">
+            <mutation text="sessionId: event.sessionId,"/>
         </regex>
 
         <!-- RULE 31 (V2): a query typed after the watch failed drops the
              error -->
         <regex pattern="if \(state is CalculationSessionsError\) \{" dotAll="true" id="calculation_sessions_bloc.search.keeps_the_error">
             <mutation text="if (state is CalculationSessionsLoading) {"/>
+        </regex>
+
+        <!-- RULE 32 (V3): the name is not trimmed, or an empty name reaches
+             the store -->
+        <regex pattern="final title = event\.title\.trim\(\);\s*if \(title\.isEmpty\) \{" dotAll="true" id="calculation_sessions_bloc.rename.refuses_an_empty_name">
+            <mutation text="final title = event.title; if (title.isEmpty) {"/>
+            <mutation text="final title = event.title.trim(); if (false) {"/>
+        </regex>
+
+        <!-- RULE 32a (V3): a name the row already reads is written, or the
+             name of another session, or a title alone, stops the write -->
+        <regex pattern="session\.id == event\.sessionId &amp;&amp; _rowOf\(session\)\.name == title," id="calculation_sessions_bloc.rename.skips_an_unchanged_name">
+            <mutation text="false,"/>
+            <mutation text="_rowOf(session).name == title,"/>
+            <mutation text="session.id == event.sessionId &amp;&amp; session.title == title,"/>
+        </regex>
+
+        <!-- RULE 33 (V3): a refused rename reports done, and one the store
+             took reports failed -->
+        <regex pattern="result\.isRight\(\)\s*\? CalculationSessionRenameOutcome\.done" dotAll="true" id="calculation_sessions_bloc.rename.reports_the_store_answer">
+            <mutation text="result.isLeft() ? CalculationSessionRenameOutcome.done"/>
+        </regex>
+
+        <!-- RULE 34 (V3): the bloc stays on the ended rename, forgets the
+             query on it, or shows the list as loaded whatever it showed
+             before, so a failed watch loses its error -->
+        <regex pattern="outcome: outcome,\s*query: shown\.query,\s*\),\s*\);\s*emit\(shown\);" dotAll="true" id="calculation_sessions_bloc.rename.back_to_what_was_shown">
+            <mutation text="outcome: outcome, query: shown.query, ), );"/>
+            <mutation text="outcome: outcome, ), ); emit(shown);"/>
+            <mutation text="outcome: outcome, query: shown.query, ), ); emit(CalculationSessionsLoaded(shown.days ?? const [], query: shown.query));"/>
         </regex>
     </rules>
 

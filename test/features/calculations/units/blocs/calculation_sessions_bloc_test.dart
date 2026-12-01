@@ -59,6 +59,7 @@ void main() {
   setUp(() {
     database.tables.clear();
     database.readError = null;
+    database.writeError = null;
     supabase.setInternalUserId('user-1');
     clock.set(today);
     Modular.init(
@@ -844,6 +845,209 @@ void main() {
               ['Drywall ceiling'],
             ],
           ),
+      ],
+    );
+  });
+
+  group('CalculationSessionsBloc – rename', () {
+    Future<CalculationSessionsLoaded> watchedAndListed(
+      CalculationSessionsBloc bloc,
+    ) {
+      bloc.add(const CalculationSessionsWatchStarted());
+      return listed(bloc);
+    }
+
+    String onlyId(CalculationSessionsLoaded loaded) =>
+        loaded.days.single.rows.single.sessionId;
+
+    TypeMatcher<CalculationSessionsRenameEnded> renameEnded(
+      CalculationSessionRenameOutcome outcome,
+    ) => isA<CalculationSessionsRenameEnded>().having(
+      (state) => state.outcome,
+      'outcome',
+      outcome,
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a rename gives the session the trimmed name, reports done and the '
+      'watch shows the new name',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () => banked('3 × 4 =', at: today),
+      act: (bloc) async {
+        final loaded = await watchedAndListed(bloc);
+        bloc.add(CalculationSessionRenamed(onlyId(loaded), '  Deck joists '));
+      },
+      skip: 2,
+      expect: () => [
+        renameEnded(CalculationSessionRenameOutcome.done),
+        isA<CalculationSessionsLoaded>(),
+        isA<CalculationSessionsLoaded>().having(namesByDay, 'names by day', [
+          ['Deck joists'],
+        ]),
+      ],
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'an empty name, spaces included, is refused before the store sees it',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () => banked('3 × 4 =', at: today),
+      act: (bloc) async {
+        final loaded = await watchedAndListed(bloc);
+        bloc.add(CalculationSessionRenamed(onlyId(loaded), '   '));
+      },
+      skip: 2,
+      expect: () => [
+        renameEnded(CalculationSessionRenameOutcome.emptyName),
+        isA<CalculationSessionsLoaded>(),
+      ],
+      verify: (_) {
+        expect(database.tables['calculator_sessions'], [
+          containsPair('title', isNull),
+        ]);
+      },
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a name the row already reads is done with no write, spaces around it '
+      'included, so an untitled session keeps no title',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () => banked('3 × 4 =', at: today),
+      act: (bloc) async {
+        final loaded = await watchedAndListed(bloc);
+        database.writeError = StateError('disk full');
+        bloc.add(CalculationSessionRenamed(onlyId(loaded), ' 12 '));
+      },
+      skip: 2,
+      expect: () => [
+        renameEnded(CalculationSessionRenameOutcome.done),
+        isA<CalculationSessionsLoaded>().having(namesByDay, 'names by day', [
+          ['12'],
+        ]),
+      ],
+      verify: (_) {
+        expect(database.tables['calculator_sessions'], [
+          containsPair('title', isNull),
+        ]);
+      },
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a session takes a name another session already has, and only it changes',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () async {
+        await banked('3 × 4 =', at: yesterday, title: 'Deck');
+        await banked('5 × 5 =', at: today);
+      },
+      act: (bloc) async {
+        final loaded = await watchedAndListed(bloc);
+        final newest = loaded.days.first.rows.single.sessionId;
+        bloc.add(CalculationSessionRenamed(newest, 'Deck'));
+      },
+      skip: 4,
+      expect: () => [
+        isA<CalculationSessionsLoaded>().having(namesByDay, 'names by day', [
+          ['Deck'],
+          ['Deck'],
+        ]),
+      ],
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a rename before the first list arrives reaches the store and ends over '
+      'an empty list, then goes back to loading',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      act: (bloc) async {
+        final session = await banked('3 × 4 =', at: today);
+        bloc.add(CalculationSessionRenamed(session.id, 'Deck'));
+      },
+      expect: () => [
+        renameEnded(
+          CalculationSessionRenameOutcome.done,
+        ).having((state) => state.days, 'days', isEmpty),
+        const CalculationSessionsLoading(),
+      ],
+      verify: (_) {
+        expect(database.tables['calculator_sessions'], [
+          containsPair('title', 'Deck'),
+        ]);
+      },
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a rename the store refuses, or of a session that is gone, reports '
+      'failed and keeps the list',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () => banked('3 × 4 =', at: today),
+      act: (bloc) async {
+        final loaded = await watchedAndListed(bloc);
+        bloc.add(const CalculationSessionRenamed('session-gone', 'Deck'));
+        await listed(bloc);
+        database.writeError = StateError('disk full');
+        bloc.add(CalculationSessionRenamed(onlyId(loaded), 'Deck'));
+      },
+      skip: 2,
+      expect: () => [
+        renameEnded(CalculationSessionRenameOutcome.failed),
+        isA<CalculationSessionsLoaded>(),
+        renameEnded(CalculationSessionRenameOutcome.failed),
+        isA<CalculationSessionsLoaded>().having(namesByDay, 'names by day', [
+          ['12'],
+        ]),
+      ],
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a renamed session joins a search for its new name and leaves one it '
+      'no longer matches, and the query stays on the state in between',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () => banked('3 × 4 =', at: today, title: 'Deck'),
+      act: (bloc) async {
+        final loaded = await watchedAndListed(bloc);
+        bloc.add(const CalculationSessionsSearchChanged('deck'));
+        await bloc.stream.firstWhere((state) => state.query == 'deck');
+        bloc.add(CalculationSessionRenamed(onlyId(loaded), 'Fence'));
+        await bloc.stream.firstWhere(
+          (state) =>
+              state == const CalculationSessionsLoaded([], query: 'deck'),
+        );
+        bloc.add(const CalculationSessionsSearchChanged('fence'));
+      },
+      skip: 3,
+      expect: () => [
+        renameEnded(
+          CalculationSessionRenameOutcome.done,
+        ).having((state) => state.query, 'query', 'deck'),
+        isA<CalculationSessionsLoaded>().having(namesByDay, 'names by day', [
+          ['Deck'],
+        ]),
+        const CalculationSessionsLoaded([], query: 'deck'),
+        isA<CalculationSessionsLoaded>().having(namesByDay, 'names by day', [
+          ['Fence'],
+        ]),
+      ],
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a rename refused after the watch failed keeps the error over the '
+      'last list',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () => banked('3 × 4 =', at: today),
+      act: (bloc) async {
+        final loaded = await watchedAndListed(bloc);
+        final failed = bloc.stream.firstWhere(
+          (state) => state is CalculationSessionsError,
+        );
+        database.readError = StateError('disk gone');
+        database.notifyChanged('calculator_sessions');
+        await failed;
+        bloc.add(CalculationSessionRenamed(onlyId(loaded), 'Deck'));
+      },
+      skip: 3,
+      expect: () => [
+        renameEnded(CalculationSessionRenameOutcome.failed),
+        isA<CalculationSessionsError>().having(namesByDay, 'names by day', [
+          ['12'],
+        ]),
       ],
     );
   });

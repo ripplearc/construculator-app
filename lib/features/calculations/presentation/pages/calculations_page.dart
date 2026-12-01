@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:construculator/features/calculations/presentation/bloc/calculation_sessions_bloc/calculation_sessions_bloc.dart';
+import 'package:construculator/features/calculations/presentation/widgets/calculation_session_rename_sheet.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:construculator/libraries/formatting/display_formatter.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
@@ -23,7 +24,8 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// search field above the list is a local query over those sessions, by
 /// title or result text, and a search nothing matches says so with what was
 /// typed (decision tree row 612; Full Design Doc, "Detailed Design", Apps);
-/// there is no project filter.
+/// there is no project filter. A long press on a row opens its rename
+/// sheet; a name the store refuses is said in a red Alert.
 class CalculationsPage extends StatelessWidget {
   /// The router that pushes the calculator route.
   final AppRouter router;
@@ -40,16 +42,33 @@ class CalculationsPage extends StatelessWidget {
     }
   }
 
+  void _showAlert(BuildContext context, String body, {String? title}) {
+    // The Alert would sit behind the keyboard of an open rename sheet.
+    FocusManager.instance.primaryFocus?.unfocus();
+    CoreToast.showError(context, body, context.l10n.closeLabel, title: title);
+  }
+
+  void _onStateChanged(BuildContext context, CalculationSessionsState state) {
+    switch (state) {
+      case CalculationSessionsOpening(:final sessionId):
+        unawaited(_open(context.read<CalculationSessionsBloc>(), sessionId));
+      case CalculationSessionsRenameEnded(
+        outcome: CalculationSessionRenameOutcome.failed,
+      ):
+        _showAlert(
+          context,
+          context.l10n.calculationsRenameFailedBody,
+          title: context.l10n.calculationsRenameFailedTitle,
+        );
+      default:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<CalculationSessionsBloc, CalculationSessionsState>(
-      listener: (context, state) {
-        if (state is CalculationSessionsOpening) {
-          unawaited(
-            _open(context.read<CalculationSessionsBloc>(), state.sessionId),
-          );
-        }
-      },
+      listener: _onStateChanged,
       builder: (context, state) {
         final days = state.days;
         final failed = state is CalculationSessionsError;
@@ -231,12 +250,20 @@ class _SessionRow extends StatelessWidget {
       CalculationSessionRow(:final name?) => (name, null),
       CalculationSessionRow(name: null) => (notFinished, null),
     };
-    return CoreListRow(
+    return GestureDetector(
       key: Key('calculation_session_${row.sessionId}'),
-      title: title,
-      value: value,
-      onTap: () => context.read<CalculationSessionsBloc>().add(
-        CalculationSessionOpened(row.sessionId),
+      onLongPress: () => CalculationSessionRenameSheet.show(
+        context,
+        bloc: context.read<CalculationSessionsBloc>(),
+        sessionId: row.sessionId,
+        currentName: row.name ?? '',
+      ),
+      child: CoreListRow(
+        title: title,
+        value: value,
+        onTap: () => context.read<CalculationSessionsBloc>().add(
+          CalculationSessionOpened(row.sessionId),
+        ),
       ),
     );
   }

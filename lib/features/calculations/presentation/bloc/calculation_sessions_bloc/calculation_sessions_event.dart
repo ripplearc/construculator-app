@@ -56,6 +56,21 @@ final class CalculationSessionsSearchChanged extends CalculationSessionsEvent {
   List<Object?> get props => [query];
 }
 
+/// Rename asked of the session called [sessionId]: give it [title].
+final class CalculationSessionRenamed extends CalculationSessionsEvent {
+  /// The id of the session to rename.
+  final String sessionId;
+
+  /// The name as typed; the bloc trims it and refuses an empty one.
+  final String title;
+
+  /// Renames [sessionId] to [title].
+  const CalculationSessionRenamed(this.sessionId, this.title);
+
+  @override
+  List<Object?> get props => [sessionId, title];
+}
+
 final class _CalculationSessionsUpdated extends CalculationSessionsEvent {
   final List<CalculationSession> sessions;
 
