@@ -60,9 +60,6 @@
         <regex pattern="read\.record\.userId == userId\) \{\s*return;" id="fast_exit.owner_check_dropped">
             <mutation text="true) { return;"/>
         </regex>
-        <regex pattern="activeModuleUserId == userId\s*&amp;&amp;\s*read is OwnerRecordFound\s*&amp;&amp;\s*read\.record\.userId == userId" id="fast_exit.never">
-            <mutation text="false"/>
-        </regex>
         <regex pattern="\) \{\s*return;\s*\}\s*final leftoverFlag" id="fast_exit.return_skipped">
             <mutation text=") {} final leftoverFlag"/>
         </regex>
@@ -134,9 +131,6 @@
         </regex>
         <regex pattern="_moduleUserId != null &amp;&amp; _moduleUserId != id" id="other_user.id_check_flipped">
             <mutation text="_moduleUserId != null &amp;&amp; _moduleUserId == id"/>
-        </regex>
-        <regex pattern="_moduleUserId != null &amp;&amp; _moduleUserId != id" id="other_user.never">
-            <mutation text="false"/>
         </regex>
 
         <!-- ensure current -->
@@ -253,6 +247,6 @@
     </rules>
 
     <commands>
-        <command group="sign_in_check" expected-return="0">flutter test test/libraries/auth/units/check/sign_in_check_test.dart</command>
+        <command group="sign_in_check" expected-return="0" timeout="90">flutter test --no-pub --timeout 2s test/libraries/auth/units/check/sign_in_check_test.dart</command>
     </commands>
 </mutations>

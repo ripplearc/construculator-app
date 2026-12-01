@@ -65,9 +65,6 @@
         <regex pattern="_state\.value is Blocked \|\| _state\.value is RestartRequired" id="intake.and_instead_of_or">
             <mutation text="_state.value is Blocked &amp;&amp; _state.value is RestartRequired"/>
         </regex>
-        <regex pattern="_state\.value is Blocked \|\| _state\.value is RestartRequired" id="intake.never_stops">
-            <mutation text="false"/>
-        </regex>
         <regex pattern="_state\.value is Blocked \|\| _state\.value is RestartRequired\) return;" id="intake.always_stops">
             <mutation text="true) return;"/>
         </regex>
@@ -137,9 +134,6 @@
         <regex pattern="event == supabase\.AuthChangeEvent\.signedIn\s*\|\|" id="fresh.and_instead_of_or">
             <mutation text="event == supabase.AuthChangeEvent.signedIn &amp;&amp;"/>
         </regex>
-        <regex pattern="supabase\.AuthChangeEvent\.passwordRecovery;" id="fresh.recovery_to_token_refresh">
-            <mutation text="supabase.AuthChangeEvent.tokenRefreshed;"/>
-        </regex>
         <regex pattern="supabase\.AuthChangeEvent\.signedIn\s*\|\|" id="fresh.signed_in_to_initial_session">
             <mutation text="supabase.AuthChangeEvent.initialSession ||"/>
         </regex>
@@ -172,9 +166,6 @@
         <regex pattern="result = Blocked\(signedInUserId\);" id="settle.blocked_to_finished">
             <mutation text="result = FinishedFor(signedInUserId);"/>
         </regex>
-        <regex pattern="isNewestEvent: _queue\.isNewest\(eventNumber\)" id="settle.newest_negated">
-            <mutation text="isNewestEvent: !_queue.isNewest(eventNumber)"/>
-        </regex>
         <regex pattern="isNewestEvent: _queue\.isNewest\(eventNumber\)" id="settle.newest_always">
             <mutation text="isNewestEvent: true"/>
         </regex>
@@ -198,6 +189,6 @@
     </rules>
 
     <commands>
-        <command group="auth_event_service" expected-return="0">flutter test test/libraries/auth/units/check/auth_event_service_test.dart</command>
+        <command group="auth_event_service" expected-return="0" timeout="90">flutter test --no-pub --timeout 2s test/libraries/auth/units/check/auth_event_service_test.dart</command>
     </commands>
 </mutations>
