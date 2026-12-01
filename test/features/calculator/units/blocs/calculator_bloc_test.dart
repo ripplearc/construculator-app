@@ -275,6 +275,13 @@ void main() {
         for (final size in TradeStoreSeeds.sizes(SizeStore.masonry, system))
           PieceSize(width: size.width, height: size.height, id: size.seed),
       ],
+      densities: [
+        for (final density in TradeStoreSeeds.densities)
+          NamedDensity(
+            name: density.name,
+            poundsPerCubicYard: density.poundsPerCubicYard,
+          ),
+      ],
     );
   }
 
@@ -6300,10 +6307,16 @@ void main() {
             );
           },
           skip: keys.split(' ').length,
+          // a volume on the display is weighed, so the store's answer
+          // follows the conversion (E1, the implications rung)
           expect: () => [
             isA<CalculatorState>()
                 .having((s) => s.valueText, 'valueText', chip)
                 .having((s) => s.refusal, 'refusal', isNull),
+            if (chip.endsWith('³'))
+              isA<CalculatorState>()
+                  .having((s) => s.valueText, 'valueText', chip)
+                  .having((s) => s.stores.densities, 'densities', isNotEmpty),
           ],
           verify: (bloc) => expect(stateOf(keys).conversions[index].text, chip),
         );
@@ -8531,6 +8544,162 @@ void main() {
       });
     });
 
+    group('E1 (CA-1067): the implications rung as the state reads it, the '
+        'weights of a volume (rule 4.4; term 2.10)', () {
+      const densities = [
+        NamedDensity(name: 'concrete', poundsPerCubicYard: 4050),
+        NamedDensity(name: 'gravel', poundsPerCubicYard: 3000),
+      ];
+
+      CalculatorState weighed(String keys) => CalculatorState(
+        tape: pressed(keys),
+        stores: const TradeStores(densities: densities),
+      );
+
+      test('a volume on the display offers its weight in every stored '
+          'material, each chip naming the material it used, with the '
+          'volume\'s conversions on row 2 (term 2.10; Section 9)', () {
+        final state = weighed('2 yd yd yd');
+
+        expect(
+          [for (final s in state.suggestions) (s.key, s.kind, s.text, s.basis)],
+          [
+            (
+              'Weight',
+              CalculatorSuggestionKind.materialWeight,
+              '4.05 ton',
+              'concrete',
+            ),
+            (
+              'Weight',
+              CalculatorSuggestionKind.materialWeight,
+              '3 ton',
+              'gravel',
+            ),
+          ],
+        );
+        expect(
+          state.suggestions.first.weight,
+          isA<MaterialWeight>().having(
+            (weight) => weight.density,
+            'density',
+            densities.first,
+          ),
+        );
+        expect(
+          [for (final s in state.conversions) s.text],
+          ['54ft³', '1.53m³', '648bf'],
+        );
+        expect(state.ladderTrace.last.rung, LadderRung.implications);
+        expect(state.equalsKeyId, 'Weight');
+        expect(state.showsStripPlaceholder, isFalse);
+      });
+
+      test('with no density stored a volume has only its conversions, and a '
+          'length is never weighed', () {
+        expect(
+          CalculatorState(tape: pressed('2 yd yd yd')).suggestions,
+          isEmpty,
+        );
+        expect(weighed('2 yd').suggestions, isEmpty);
+      });
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'accepting a weight lands it as a result under Weight, as the pill '
+        'will recount it later (Section 9, "Weight")',
+        build: () => bloc,
+        seed: () => weighed('2 yd yd yd'),
+        act: (bloc) => bloc.add(
+          CalculatorSuggestionAccepted(bloc.state.suggestions.first),
+        ),
+        verify: (bloc) {
+          final state = bloc.state;
+          expect(
+            state.tape.chips.last,
+            ResultChip(
+              key: MaterialWeight.key,
+              value: const Weight(810000, unit: Unit.ton),
+            ),
+          );
+          expect(state.labelKeyId, MaterialWeight.key);
+          expect(state.valueText, '4.05 ton');
+          expect(state.suggestions, isEmpty);
+        },
+      );
+
+      const rates = [
+        CostRate(unit: RateUnit.squareFoot, dollars: 12.3),
+        CostRate(unit: RateUnit.cubicYard, dollars: 150, wastePercent: 7),
+      ];
+
+      CalculatorState priced(String keys) => CalculatorState(
+        tape: pressed(keys),
+        stores: const TradeStores(densities: densities, rates: rates),
+      );
+
+      test('a priced value on the display offers its cost at the stored '
+          'rate of its unit, the chip naming the rate it used, before the '
+          'weights (E1, CA-1067; Section 9, "Cost"; rows 231 and 233)', () {
+        final area = priced('2 0 0 ft × 8 0 ft =');
+        expect(
+          [for (final s in area.suggestions) (s.key, s.kind, s.text, s.basis)],
+          [
+            (
+              'Cost',
+              CalculatorSuggestionKind.cost,
+              '\$196,800.00',
+              '\$12.30/ft²',
+            ),
+          ],
+        );
+        expect(
+          area.suggestions.single.cost,
+          isA<MaterialCost>().having((cost) => cost.rate, 'rate', rates.first),
+        );
+        expect(
+          area.equalsKeyId,
+          isNull,
+          reason: '= after a result lands nothing',
+        );
+
+        final volume = priced('2 yd yd yd');
+        expect(volume.equalsKeyId, 'Cost');
+        expect(
+          [for (final s in volume.suggestions) (s.key, s.text, s.basis)],
+          [
+            ('Cost', '\$321.00', '\$150.00/yd³'),
+            ('Weight', '4.05 ton', 'concrete'),
+            ('Weight', '3 ton', 'gravel'),
+          ],
+        );
+        expect(priced('[Length] 2 2 ft').suggestions, isEmpty);
+      });
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'accepting a cost lands it as a result under Cost with the rate it '
+        'was priced at, which its pills state (walkthrough 20.1)',
+        build: () => bloc,
+        seed: () => priced('2 0 0 ft × 8 0 ft ='),
+        act: (bloc) => bloc.add(
+          CalculatorSuggestionAccepted(bloc.state.suggestions.first),
+        ),
+        verify: (bloc) {
+          final state = bloc.state;
+          expect(
+            state.tape.chips.last,
+            const ResultChip(
+              key: MaterialCost.key,
+              value: Money(19680000),
+              rate: CostRate(unit: RateUnit.squareFoot, dollars: 12.3),
+            ),
+          );
+          expect(state.labelKeyId, MaterialCost.key);
+          expect(state.valueText, '\$196,800.00');
+          expect(state.suggestions, isEmpty);
+        },
+      );
+    });
+
     group('G2 (CA-1073): rung 5 after the product decision of 6 December '
         '2026, items 2 and 3', () {
       const metric = CalculatorPreferences(system: MeasurementSystem.metric);
@@ -10095,6 +10264,7 @@ void main() {
         for (final key in keys.split(' ')) {
           bloc.add(switch (key) {
             'ft' => const CalculatorUnitSelected(Unit.foot),
+            'yd' => const CalculatorUnitSelected(Unit.yard),
             '=' => const CalculatorEqualsPressed(),
             'C' => const CalculatorControlActioned(ControlAction.clearAll),
             _ when key.startsWith('[') => CalculatorKeySelected(
@@ -10189,6 +10359,39 @@ void main() {
             'Diagonal: 21.93ft',
             'Perimeter: 58ft',
           ]);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the store answers behind the key that puts a volume on the display '
+        'too, with its densities, so the weights reach the strip (E1, the '
+        'implications rung; term 2.10); C takes them away with the volume',
+        build: () => bloc,
+        act: (bloc) async {
+          await until(
+            bloc,
+            (state) => state.suggestions.length == 3,
+            () => type(bloc, '2 yd yd yd'),
+          );
+          expect(bloc.state.volumeForWeights, isNotNull);
+          expect(rowOne(bloc.state), [
+            'Weight: 4.05 ton (concrete)',
+            'Weight: 3 ton (gravel)',
+            'Weight: 2.7 ton (sand)',
+          ]);
+          expect(
+            [for (final s in bloc.state.suggestions) s.basis],
+            ['concrete', 'gravel', 'sand'],
+          );
+          await until(
+            bloc,
+            (state) => state.stores == const TradeStores(),
+            () => type(bloc, 'C'),
+          );
+        },
+        verify: (bloc) {
+          expect(bloc.state.volumeForWeights, isNull);
+          expect(bloc.state.suggestions, isEmpty);
         },
       );
 

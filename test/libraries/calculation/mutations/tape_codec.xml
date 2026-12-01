@@ -311,7 +311,18 @@
             <mutation text=""/>
         </regex>
 
-        <!-- RULE 15 (E1, CA-1067): money is read as nothing -->
+        <!-- RULE 15 (E1, CA-1067; rule 4.7): a cost's rate is not written,
+             not read, or read with its waste as its dollars; money is read
+             as nothing -->
+        <regex pattern="_dollarsKey: rate\.dollars,\s*_wasteKey: rate\.wastePercent," dotAll="true" id="tape_chip_codec.rate.dollars_and_waste_swapped">
+            <mutation text="_dollarsKey: rate.wastePercent, _wasteKey: rate.dollars,"/>
+        </regex>
+        <regex pattern="rate: switch \(json\[_rateKey\]\) \{\s*null =&gt; null," dotAll="true" id="tape_chip_codec.rate.dropped_on_read">
+            <mutation text="rate: switch (null) { null =&gt; null,"/>
+        </regex>
+        <regex pattern="dollars: _real\(json, _dollarsKey, where\),\s*wastePercent: _real\(json, _wasteKey, where\)," dotAll="true" id="tape_chip_codec.rate.read_swapped">
+            <mutation text="dollars: _real(json, _wasteKey, where), wastePercent: _real(json, _dollarsKey, where),"/>
+        </regex>
         <regex pattern="'money' =&gt; Money\(_real\(map, where\)\)," dotAll="true" id="tape_value_codec.money.not_read">
             <mutation text=""/>
         </regex>
