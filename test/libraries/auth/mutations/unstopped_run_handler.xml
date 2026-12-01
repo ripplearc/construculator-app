@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- UNSTOPPED RUN HANDLER MUTATION TESTING -->
+    <files>
+        <file>lib/libraries/auth/check/unstopped_run_handler.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="_logger\.(debug|info|warning|error)\s*\(" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="_state\.requireRestart\(\);" id="handler.skip_require_restart">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="return _attempts\.recordHungRun\(\);" id="handler.skip_record_hung_run">
+            <mutation text="return Future&lt;void&gt;.value();"/>
+        </regex>
+        <regex pattern="return _attempts\.recordHungRun\(\);" id="handler.record_not_awaited">
+            <mutation text="_attempts.recordHungRun();&#10;    return Future&lt;void&gt;.value();"/>
+        </regex>
+        <regex pattern="_state\.requireRestart\(\);(\s*if \(_isCounted\) return Future&lt;void&gt;\.value\(\);\s*_isCounted = true;\s*)return _attempts\.recordHungRun\(\);" dotAll="true" id="handler.restart_only_after_record">
+            <mutation text="$1return _attempts.recordHungRun().then((_) =&gt; _state.requireRestart());"/>
+        </regex>
+        <regex pattern="if \(_isCounted\) return Future&lt;void&gt;\.value\(\);" id="handler.counts_every_call">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(_isCounted\) return Future&lt;void&gt;\.value\(\);" id="handler.counts_only_later_calls">
+            <mutation text="if (!_isCounted) return Future&lt;void&gt;.value();"/>
+        </regex>
+        <regex pattern="if \(_isCounted\) return Future&lt;void&gt;\.value\(\);" id="handler.never_counts">
+            <mutation text="return Future&lt;void&gt;.value();"/>
+        </regex>
+        <regex pattern="_isCounted = true;" id="handler.forgets_counted">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_isCounted = true;" id="handler.counted_flag_false">
+            <mutation text="_isCounted = false;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="unstopped_run_handler" expected-return="0">flutter test test/libraries/auth/units/check/unstopped_run_handler_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
