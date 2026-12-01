@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:construculator/features/calculator/domain/entities/history_entry.dart';
 import 'package:construculator/features/calculator/domain/repositories/calculator_preferences_repository.dart';
 import 'package:construculator/features/calculator/domain/usecases/add_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/bank_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/update_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/watch_history_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_trade_stores_usecase.dart';
 import 'package:construculator/features/calculator/presentation/formatters/size_entry_parser.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
@@ -130,6 +132,15 @@ part 'calculator_toast.dart';
 /// tape ([CalculatorSessionBanked]), and Undo takes the session out of
 /// history again behind the tape it brings back (walkthrough 13.2). Leaving
 /// banks once, however often the bloc is closed.
+///
+/// The history stage reads the same store back (U2, CA-1098; Section 1.6,
+/// rule 4.13): from the first state on, the bloc watches the past sessions
+/// through [WatchHistoryUseCase] under the tape's preferences — again
+/// under the new ones whenever they change, since a stored tape is
+/// rendered by the settings in force (rule 4.14) — and every answer
+/// arrives as [CalculatorHistoryArrived]. How far the display is pulled
+/// down is the display's own gesture; the bloc keeps the stage it settled
+/// on ([CalculatorHistoryStageChanged]).
 class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   final CalculatorPreferencesRepository _preferencesRepository;
 
@@ -139,14 +150,17 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   final UpdateMaterialSizeUseCase _updateMaterialSize;
   final BankCalculationSessionUseCase _bankSession;
   final DeleteCalculationSessionUseCase _deleteSession;
+  final WatchHistoryUseCase _watchHistory;
 
   late final StreamSubscription<CalculatorPreferences> _preferencesSubscription;
 
   static final _logger = AppLogger().tag('CalculatorBloc');
 
   StreamSubscription<TradeStores>? _storesSubscription;
+  StreamSubscription<List<HistoryEntry>>? _historySubscription;
 
   MeasurementSystem? _watchedSystem;
+  CalculatorPreferences? _historyPreferences;
 
   StreamSubscription<TradeStores>? _emptyStoresSubscription;
 
@@ -162,7 +176,8 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
 
   /// Creates the bloc over the settings repository it watches and the use
   /// cases that read the trade stores, add a size to a store, rewrite one or
-  /// remove one, and bank a tape to history or take it out again.
+  /// remove one, bank a tape to history or take it out again, and read the
+  /// history back for the history stage.
   CalculatorBloc({
     required CalculatorPreferencesRepository preferencesRepository,
     required this._tradeStores,
@@ -171,6 +186,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     required this._updateMaterialSize,
     required this._bankSession,
     required this._deleteSession,
+    required this._watchHistory,
   }) : _preferencesRepository = preferencesRepository,
        super(CalculatorState.initial()) {
     on<CalculatorPreferencesArrived>(_onPreferencesArrived);
@@ -179,6 +195,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     on<CalculatorSettingSheetClosed>(_onSettingSheetClosed);
     on<CalculatorSettingUpdated>(_onSettingUpdated);
     on<CalculatorTradeStoresArrived>(_onTradeStoresArrived);
+    on<CalculatorHistoryArrived>(_onHistoryArrived);
     on<CalculatorSizeRowDeleted>(_onSizeRowDeleted);
     on<CalculatorSizeEditorClosed>(_onSizeEditorClosed);
     on<CalculatorSizePillEdited>(_onSizePillEdited);
@@ -211,6 +228,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
       add(CalculatorPreferencesArrived(preferences));
     });
     _watchEmptyStores(state.tape.preferences.system);
+    _followThePreferences(state);
   }
 
   @override
@@ -220,6 +238,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     await _preferencesSubscription.cancel();
     await _storesSubscription?.cancel();
     await _emptyStoresSubscription?.cancel();
+    await _historySubscription?.cancel();
     return super.close();
   }
 
@@ -313,6 +332,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     super.onChange(change);
     _followTheAreaOnScreen(change.nextState);
     _watchEmptyStores(change.nextState.tape.preferences.system);
+    _followThePreferences(change.nextState);
   }
 
   void _watchEmptyStores(MeasurementSystem system) {
@@ -329,6 +349,27 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
           _logger.warning('The empty stores watch failed', error, stackTrace),
     );
   }
+
+  // A stored tape is rendered by the settings in force (rule 4.14), so the
+  // history is read again under every change of the preferences.
+  void _followThePreferences(CalculatorState next) {
+    final preferences = next.tape.preferences;
+    if (preferences == _historyPreferences) return;
+    unawaited(_historySubscription?.cancel());
+    _historyPreferences = preferences;
+    _historySubscription = _watchHistory(preferences: preferences).listen(
+      (history) => add(CalculatorHistoryArrived(history)),
+      // The stage keeps the cards it showed. Warning level: the error-level
+      // log belongs to the store's own boundary, not to a bloc.
+      onError: (Object error, StackTrace stackTrace) =>
+          _logger.warning('The history watch failed', error, stackTrace),
+    );
+  }
+
+  void _onHistoryArrived(
+    CalculatorHistoryArrived event,
+    Emitter<CalculatorState> emit,
+  ) => emit(state.copyWith(history: event.history));
 
   void _followTheAreaOnScreen(CalculatorState next) {
     final system = next.areaForCounts == null
@@ -968,6 +1009,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     isKeypadFolded: state.isKeypadFolded,
     toastsRaised: state.toastsRaised,
     groupEditsNoticed: state.groupEditsNoticed,
+    history: state.history,
   );
 }
 

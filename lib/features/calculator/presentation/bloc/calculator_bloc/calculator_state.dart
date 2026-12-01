@@ -158,6 +158,12 @@ class CalculatorState extends Equatable {
   /// the area has left.
   final TradeStores stores;
 
+  /// The history on this phone as the history stage shows it (Section
+  /// 1.6, rule 4.13): the signed-in user's past sessions, newest first,
+  /// each with its tape restored under the tape's preferences; empty until
+  /// the store answers and while nobody is signed in.
+  final List<HistoryEntry> history;
+
   /// Creates a [CalculatorState].
   const CalculatorState({
     this.tape = const Tape(),
@@ -182,6 +188,7 @@ class CalculatorState extends Equatable {
     this.stores = const TradeStores(),
     this.sizeNotAdded = false,
     this.landedAnError = false,
+    this.history = const [],
   });
 
   /// An empty tape, the first group up, nothing said.
@@ -213,6 +220,7 @@ class CalculatorState extends Equatable {
     TradeStores? stores,
     bool? sizeNotAdded,
     bool? landedAnError,
+    List<HistoryEntry>? history,
   }) => CalculatorState(
     tape: tape ?? this.tape,
     currentGroupIndex: currentGroupIndex ?? this.currentGroupIndex,
@@ -242,6 +250,7 @@ class CalculatorState extends Equatable {
     stores: stores ?? this.stores,
     sizeNotAdded: sizeNotAdded ?? this.sizeNotAdded,
     landedAnError: landedAnError ?? this.landedAnError,
+    history: history ?? this.history,
   );
 
   /// The same state with what the last key said cleared — the notice, the
@@ -948,6 +957,7 @@ class CalculatorState extends Equatable {
     toastsRaised,
     toastClosed,
     stores,
+    history,
   ];
 
   /// Whether leaving the calculator banks the tape (term 2.19, "leaving
