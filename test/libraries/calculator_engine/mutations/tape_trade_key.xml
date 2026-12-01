@@ -15,9 +15,9 @@
     <rules>
         <!-- RULE 1: the key names an area inside an open bracket or while a
              chip is reopened -->
-        <regex pattern="if \(editing != null \|\| openBracket != null\) return null;" dotAll="true" id="tape_trade_key.guards.acts_in_an_edit_or_a_bracket">
-            <mutation text="if (openBracket != null) return null;"/>
-            <mutation text="if (editing != null) return null;"/>
+        <regex pattern="if \(editing != null \|\| openBracket != null\) return null;\s*final area = _areaATradeKeyNames;" dotAll="true" id="tape_trade_key.guards.acts_in_an_edit_or_a_bracket">
+            <mutation text="if (openBracket != null) return null; final area = _areaATradeKeyNames;"/>
+            <mutation text="if (editing != null) return null; final area = _areaATradeKeyNames;"/>
         </regex>
 
         <!-- RULE 2: only an Area is named, not a Wall or a Circle area
@@ -111,6 +111,48 @@
              its empty store -->
         <regex pattern="final area = _areaATradeKeyNames;\s*if \(area == null\) return null;" dotAll="true" id="tape_trade_key.refuses.nothing_to_name">
             <mutation text="final area = _areaATradeKeyNames ?? const Area(1);"/>
+        </regex>
+
+        <!-- RULES 16-21 (CA-1582; Section 21.3): the Materials keys that
+             read a length, a volume or the value on screen refuse zero or
+             less -->
+        <!-- RULE 16: a length of zero or less is allowed, or a positive one
+             refused -->
+        <regex pattern="Length\(:final preciseTicks\) when preciseTicks &lt;= 0 =&gt; const TapeRefused\(" dotAll="true" id="tape_trade_key.materials.length_of_zero_or_less">
+            <mutation text="Length(:final preciseTicks) when preciseTicks &lt; 0 =&gt; const TapeRefused("/>
+            <mutation text="Length(:final preciseTicks) when false =&gt; const TapeRefused("/>
+        </regex>
+        <!-- RULE 17: a volume of zero is allowed, or the Alert is the area's -->
+        <regex pattern="Volume\(:final cubicFeet\) when !cubicFeet\.isFinite \|\| cubicFeet &lt;= 0 =&gt;\s*const TapeRefused\(TapeRefusal\.volumeMustBeMoreThanZero\)," dotAll="true" id="tape_trade_key.materials.volume_of_zero_or_less">
+            <mutation text="Volume(:final cubicFeet) when !cubicFeet.isFinite || cubicFeet &lt; 0 =&gt; const TapeRefused(TapeRefusal.volumeMustBeMoreThanZero),"/>
+            <mutation text="Volume(:final cubicFeet) when !cubicFeet.isFinite || cubicFeet &lt;= 0 =&gt; const TapeRefused(TapeRefusal.areaMustBeMoreThanZero),"/>
+        </regex>
+        <!-- RULE 18: Cost on an area of zero is allowed -->
+        <regex pattern="Area\(:final squareTicks\) when !squareTicks\.isFinite \|\| squareTicks &lt;= 0 =&gt;\s*const TapeRefused\(TapeRefusal\.areaMustBeMoreThanZero\),\s*_ =&gt; null,\s*\};\s*\}\s*/// The value \[key\] reads" dotAll="true" id="tape_trade_key.materials.cost_area_of_zero">
+            <mutation text="_ =&gt; null, }; } /// The value [key] reads"/>
+            <mutation text="Area(:final squareTicks) when !squareTicks.isFinite || squareTicks &lt; 0 =&gt; const TapeRefused(TapeRefusal.areaMustBeMoreThanZero), _ =&gt; null, }; } /// The value [key] reads"/>
+        </regex>
+        <!-- RULE 19: a chip reopened or a bracket open is refused -->
+        <regex pattern="if \(editing != null \|\| openBracket != null\) return null;\s*return switch \(quantityAMaterialsKeyReads\(key\)\)" dotAll="true" id="tape_trade_key.materials.edit_or_bracket">
+            <mutation text="return switch (quantityAMaterialsKeyReads(key))"/>
+            <mutation text="if (openBracket != null) return null; return switch (quantityAMaterialsKeyReads(key))"/>
+            <mutation text="if (editing != null) return null; return switch (quantityAMaterialsKeyReads(key))"/>
+        </regex>
+        <!-- RULE 20: the length keys read the side on the display whatever
+             its name, never the named Length behind another side, or the
+             named Length behind anything; a value an operator leads is
+             read; Weight reads an area, or Cost no volume -->
+        <regex pattern="_ when isNamedOtherwise =&gt;\s*switch \(namedValues\[DimensionKey\.length\.id\]\) \{\s*final Length length =&gt; length,\s*_ =&gt; null,\s*\},\s*final Length length =&gt; length,\s*_ =&gt; null," dotAll="true" id="tape_trade_key.materials.reads_the_named_side">
+            <mutation text="_ when false =&gt; null, final Length length =&gt; length, _ =&gt; null,"/>
+            <mutation text="_ when isNamedOtherwise =&gt; null, final Length length =&gt; length, _ =&gt; null,"/>
+            <mutation text="_ when isNamedOtherwise =&gt; switch (namedValues[DimensionKey.length.id]) { final Length length =&gt; length, _ =&gt; null, }, final Length length =&gt; length, _ =&gt; switch (namedValues[DimensionKey.length.id]) { final Length length =&gt; length, _ =&gt; null, },"/>
+        </regex>
+        <regex pattern="ValueChip\(operator: null\) =&gt; shown\.value\(parser\)," dotAll="true" id="tape_trade_key.materials.operator_led_value_unread">
+            <mutation text="ValueChip() =&gt; shown.value(parser),"/>
+        </regex>
+        <regex pattern="MaterialsKey\.weight =&gt; value is Volume \? value : null,\s*MaterialsKey\.cost =&gt; value is Area \|\| value is Volume \? value : null," dotAll="true" id="tape_trade_key.materials.reads_what_it_takes">
+            <mutation text="MaterialsKey.weight =&gt; value is Volume || value is Area ? value : null, MaterialsKey.cost =&gt; value is Area || value is Volume ? value : null,"/>
+            <mutation text="MaterialsKey.weight =&gt; value is Volume ? value : null, MaterialsKey.cost =&gt; value is Area ? value : null,"/>
         </regex>
     </rules>
 

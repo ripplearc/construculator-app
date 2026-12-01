@@ -35,6 +35,7 @@ void main() {
           Unit.inch,
           holdsLengthOnly: LengthOnlyKeys.all.contains(current.beingTyped?.key),
         ),
+        'lbs' => current.pressUnit(Unit.pound),
         '×' => current.pressOperator(Operator.multiply),
         '+' => current.pressOperator(Operator.add),
         '−' => current.pressOperator(Operator.subtract),
@@ -390,6 +391,240 @@ void main() {
             .having((c) => c.removed, 'removed', ['Drywall covered area'])
             .having((c) => c.tape.chips, 'chips', hasLength(1)),
       );
+    });
+  });
+
+  group('Tape.pressMaterialsKey says why Footng, Fence, Qty@OC, Weight and '
+      'Cost cannot answer (CA-1582; Section 21.3, "Keys that must also '
+      'answer")', () {
+    const lengthKeys = [
+      MaterialsKey.footing,
+      MaterialsKey.fence,
+      MaterialsKey.quantityAtSpacing,
+    ];
+
+    test('a length of zero or less is refused with "Length must be more '
+        'than zero" by Footng, Fence and Qty@OC: a typed 0ft and a negative '
+        'Calc (rows 407 and 466)', () {
+      for (final keys in ['0 ft', '5 ft − 1 0 ft =']) {
+        final tape = pressed(keys);
+
+        for (final key in lengthKeys) {
+          expect(
+            tape.pressMaterialsKey(key),
+            const TapeRefused(TapeRefusal.lengthMustBeMoreThanZero),
+            reason: '$keys, $key',
+          );
+        }
+      }
+    });
+
+    test('a length above zero is not refused, typed bare, under Length or '
+        'as a Calc (rows 425 and 446)', () {
+      for (final keys in ['2 0 ft', '[Length] 2 0 ft', '1 0 ft × 2 =']) {
+        final tape = pressed(keys);
+
+        for (final key in lengthKeys) {
+          expect(tape.pressMaterialsKey(key), isNull, reason: '$keys, $key');
+        }
+      }
+    });
+
+    test('the length keys read the Length named value behind another named '
+        'side, never the side on the display (row 485), and nothing from a '
+        'tape without one', () {
+      final sides = pressed('[Length] 2 0 ft [Width] 1 0 ft');
+      expect(
+        sides.quantityAMaterialsKeyReads(MaterialsKey.fence),
+        sides.namedValues[DimensionKey.length.id],
+      );
+      expect(
+        (sides.quantityAMaterialsKeyReads(MaterialsKey.fence) as Length)
+            .preciseTicks,
+        20 * Length.ticksPerFoot,
+      );
+
+      for (final keys in ['[Height] 9 ft', '1 8 0 ft ft', '1 2', '']) {
+        final tape = keys.isEmpty ? const Tape() : pressed(keys);
+
+        for (final key in lengthKeys) {
+          expect(
+            tape.quantityAMaterialsKeyReads(key),
+            isNull,
+            reason: '"$keys", $key',
+          );
+          expect(tape.pressMaterialsKey(key), isNull, reason: '"$keys", $key');
+        }
+      }
+    });
+
+    test('the Length on the tape is read only behind another named side: '
+        'behind an operator, a bare number or an area nothing is read, so '
+        '[Length] 0ft + 5ft, [Length] 0ft +, [Length] 0ft × 2 and [Length] '
+        '0ft × 10ft² are not refused, and [Length] 20ft − 20ft is not read '
+        'as 20ft (row 485; point 9)', () {
+      for (final keys in [
+        '[Length] 0 ft + 5 ft',
+        '[Length] 0 ft +',
+        '[Length] 0 ft × 2',
+        '[Length] 0 ft × 1 0 ft ft',
+        '[Length] 2 0 ft − 2 0 ft',
+      ]) {
+        final tape = pressed(keys);
+
+        for (final key in lengthKeys) {
+          expect(
+            tape.quantityAMaterialsKeyReads(key),
+            isNull,
+            reason: '$keys, $key',
+          );
+          expect(tape.pressMaterialsKey(key), isNull, reason: '$keys, $key');
+        }
+      }
+    });
+
+    test('a volume of zero or less is refused with "Volume must be more '
+        'than zero" by Weight and Cost, typed, as a zero Calc and as a '
+        'negative Calc (row 407)', () {
+      for (final keys in [
+        '0 ft ft ft',
+        '0 ft × 1 ft × 1 ft =',
+        '( 0 ft − 2 ft ( × 1 ft × 1 ft =',
+      ]) {
+        final tape = pressed(keys);
+
+        for (final key in const [MaterialsKey.weight, MaterialsKey.cost]) {
+          expect(
+            tape.pressMaterialsKey(key),
+            const TapeRefused(TapeRefusal.volumeMustBeMoreThanZero),
+            reason: '$keys, $key',
+          );
+        }
+      }
+    });
+
+    test('Cost on an area of zero or less is refused with "Area must be '
+        'more than zero": the negative area of F10 (row 459), a zero Calc and a '
+        'typed 0ft² (row 460); Weight reads no area', () {
+      for (final keys in [
+        '( 0 ft − 1 2 ft ( × 1 0 ft =',
+        '0 ft ft',
+        '0 ft × 1 0 ft =',
+      ]) {
+        final tape = pressed(keys);
+
+        expect(
+          tape.pressMaterialsKey(MaterialsKey.cost),
+          const TapeRefused(TapeRefusal.areaMustBeMoreThanZero),
+          reason: keys,
+        );
+        expect(tape.pressMaterialsKey(MaterialsKey.weight), isNull);
+        expect(
+          tape.quantityAMaterialsKeyReads(MaterialsKey.weight),
+          isNull,
+          reason: keys,
+        );
+      }
+    });
+
+    test('a volume or an area above zero, a length, a bare number and an '
+        'empty tape are not Weight\'s or Cost\'s to refuse', () {
+      for (final keys in ['2 ft ft ft', '1 8 0 ft ft', '2 0 ft', '1 2', '']) {
+        final tape = keys.isEmpty ? const Tape() : pressed(keys);
+
+        for (final key in const [MaterialsKey.weight, MaterialsKey.cost]) {
+          expect(tape.pressMaterialsKey(key), isNull, reason: '"$keys", $key');
+        }
+      }
+    });
+
+    test('a chip reopened or a bracket open is not the key\'s to refuse, '
+        'even on a zero', () {
+      for (final keys in ['0 ft tap:0', '( 0 ft']) {
+        final tape = pressed(keys);
+
+        for (final key in MaterialsKey.values) {
+          expect(tape.pressMaterialsKey(key), isNull, reason: '$keys, $key');
+        }
+      }
+    });
+
+    test('a Dimension Error chip ends what the keys read: the Length 0ft '
+        'before it is not refused, as a key after an error starts a clean '
+        'tape (Section 5.3, "Dimension Error (chip)")', () {
+      final tape = pressed('[Length] 0 ft + 5 lbs =');
+      expect(tape.endsWithError, isTrue);
+
+      for (final key in MaterialsKey.values) {
+        expect(tape.quantityAMaterialsKeyReads(key), isNull, reason: '$key');
+        expect(tape.pressMaterialsKey(key), isNull, reason: '$key');
+      }
+    });
+
+    test('a length that shows as 0in is above zero and not refused, as '
+        'Drywal does not refuse an area that shows as 0ft² (row 407 refuses '
+        'zero or less)', () {
+      final tape = pressed('0 . 0 0 0 1 in');
+
+      for (final key in const [
+        MaterialsKey.footing,
+        MaterialsKey.fence,
+        MaterialsKey.quantityAtSpacing,
+      ]) {
+        expect(tape.pressMaterialsKey(key), isNull, reason: '$key');
+      }
+    });
+
+    test('the largest length the entry takes, 14 digits of feet, and 14 '
+        'digits of cubic feet are read and not refused', () {
+      const digits = '9 9 9 9 9 9 9 9 9 9 9 9 9 9';
+      final length = pressed('$digits ft');
+      final volume = pressed('$digits ft ft ft');
+
+      expect(
+        length.quantityAMaterialsKeyReads(MaterialsKey.footing),
+        isA<Length>(),
+      );
+      expect(length.pressMaterialsKey(MaterialsKey.footing), isNull);
+      expect(
+        volume.quantityAMaterialsKeyReads(MaterialsKey.weight),
+        isA<Volume>(),
+      );
+      expect(volume.pressMaterialsKey(MaterialsKey.weight), isNull);
+      expect(volume.pressMaterialsKey(MaterialsKey.cost), isNull);
+    });
+
+    test('an edit that makes the Calc zero is read after the edit closes: '
+        '5ft − 2ft = edited to 2ft − 2ft = is refused; a ⌫ right after '
+        'the edit reads the chip it leaves on the display', () {
+      final edited = pressed('5 ft − 2 ft = tap:0 ⌫ ⌫ 2 ft tap:0');
+      final afterBackspace = changed(edited.backspace());
+
+      expect(texts(edited), ['2ft', '−2ft', 'Calc0ft 0in']);
+      expect(
+        edited.pressMaterialsKey(MaterialsKey.fence),
+        const TapeRefused(TapeRefusal.lengthMustBeMoreThanZero),
+      );
+      expect(texts(afterBackspace), ['2ft', '−2ft']);
+      expect(afterBackspace.pressMaterialsKey(MaterialsKey.fence), isNull);
+    });
+
+    test('the length keys read the Length on the tape, not only on the '
+        'display: Length 0ft before a Width is refused, and a Length above '
+        'zero in an earlier chain is read behind a later Width (point 9)', () {
+      expect(
+        pressed(
+          '[Length] 0 ft [Width] 1 0 ft',
+        ).pressMaterialsKey(MaterialsKey.footing),
+        const TapeRefused(TapeRefusal.lengthMustBeMoreThanZero),
+      );
+      final laterChain = pressed('[Length] 2 0 ft × 2 = [Width] 0 ft');
+      expect(
+        (laterChain.quantityAMaterialsKeyReads(MaterialsKey.fence) as Length)
+            .preciseTicks,
+        20 * Length.ticksPerFoot,
+      );
+      expect(laterChain.pressMaterialsKey(MaterialsKey.fence), isNull);
     });
   });
 }
