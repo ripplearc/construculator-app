@@ -3360,9 +3360,9 @@
   "@calculatorEqualsUpdate": {
     "description": "Face of the calculator equals key while a tape chip is reopened for edit and the tape has a result: the press finishes the edit and recomputes the result"
   },
-  "calculatorStripPlaceholder": "Here you can see smart suggestions from us",
+  "calculatorStripPlaceholder": "Suggestions",
   "@calculatorStripPlaceholder": {
-    "description": "Text of the calculator suggestion strip when nothing applies yet"
+    "description": "Text of the calculator suggestion strip when nothing applies yet (UX Design Doc Section 1.2, 'Placeholder'; decision tree row 122: the hint line says 'Suggestions')"
   },
   "calculatorBracketOpenSemantics": "Open bracket, {inside}",
   "@calculatorBracketOpenSemantics": {

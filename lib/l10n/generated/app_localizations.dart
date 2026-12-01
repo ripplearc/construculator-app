@@ -3991,7 +3991,7 @@ abstract class AppLocalizations {
   /// Text of the calculator suggestion strip when nothing applies yet
   ///
   /// In en, this message translates to:
-  /// **'Here you can see smart suggestions from us'**
+  /// **'Suggestions'**
   String get calculatorStripPlaceholder;
 
   /// Screen-reader label of a tape chip for a bracket the user is still typing inside; inside is what has been typed in it so far

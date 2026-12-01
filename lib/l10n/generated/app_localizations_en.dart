@@ -2251,8 +2251,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculatorEqualsUpdate => 'Update';
 
   @override
-  String get calculatorStripPlaceholder =>
-      'Here you can see smart suggestions from us';
+  String get calculatorStripPlaceholder => 'Suggestions';
 
   @override
   String calculatorBracketOpenSemantics(String inside) {

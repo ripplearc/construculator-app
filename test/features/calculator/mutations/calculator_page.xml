@@ -123,8 +123,9 @@
         <regex pattern="note: labels\.noteText\(state\.stripNote\)," dotAll="true" id="calculator_page.strip_note.not_shown">
             <mutation text="note: null,"/>
         </regex>
-        <regex pattern="suggestionAreaPlaceholder:\s*l10n\.calculatorStripPlaceholder," dotAll="true" id="calculator_page.strip_note.placeholder_dropped">
+        <regex pattern="suggestionAreaPlaceholder:\s*state\.showsStripPlaceholder\s*\? l10n\.calculatorStripPlaceholder\s*: ''," dotAll="true" id="calculator_page.strip_note.placeholder_dropped">
             <mutation text="suggestionAreaPlaceholder: '',"/>
+            <mutation text="suggestionAreaPlaceholder: l10n.calculatorStripPlaceholder,"/>
         </regex>
         <!-- CA-1198: the keyboard keeps CoreUI's own English -->
         <regex pattern="semantics: labels\.keyboardSemantics," dotAll="true" id="calculator_page.keyboard.semantics_dropped">

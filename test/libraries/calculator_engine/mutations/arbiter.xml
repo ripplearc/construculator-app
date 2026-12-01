@@ -8,7 +8,9 @@
          still offers, and the rung and trace it leaves (RULES 13-22); the
          area a silent strip still names and the order of row 1 (RULES 18a
          to 18d); how an accepted count hides its offer, by size or by value
-         (RULES 17, 17a, 17b). -->
+         (RULES 17, 17a, 17b); the conversions rung of G2 — which rung it
+         is filed under, what the trace asks, which value is converted and
+         when the placeholder shows (RULES 23-28). -->
 
     <files>
         <file>lib/libraries/calculator_engine/arbiter.dart</file>
@@ -91,9 +93,9 @@
         <regex pattern="LadderStep\(LadderRung\.rules, applies: answers\)," dotAll="true" id="arbiter.trace.rules">
             <mutation text="const LadderStep(LadderRung.rules, applies: true),"/>
         </regex>
-        <regex pattern=": \(answers \? LadderRung\.rules : LadderRung\.none\)," dotAll="true" id="arbiter.rung.always_rules">
-            <mutation text=": LadderRung.rules,"/>
-            <mutation text=": LadderRung.none,"/>
+        <regex pattern=": answers\s*\? LadderRung\.rules\s*: converts" dotAll="true" id="arbiter.rung.always_rules">
+            <mutation text=": true ? LadderRung.rules : converts"/>
+            <mutation text=": false ? LadderRung.rules : converts"/>
         </regex>
 
         <!-- RULE 13: every result is a count, or none is -->
@@ -206,6 +208,43 @@
         <!-- RULE 22: a trade counts by the other trade's store -->
         <regex pattern="Trade\.drywall =&gt; sheetSizes,\s*Trade\.masonry =&gt; masonrySizes," dotAll="true" id="trade_stores.sizes_for.swapped">
             <mutation text="Trade.drywall =&gt; masonrySizes, Trade.masonry =&gt; sheetSizes,"/>
+        </regex>
+
+        <!-- G2 (CA-1073): the conversions and the placeholder. RULES 23-28. -->
+
+        <!-- RULE 23: a value's conversions leave the placeholder up -->
+        <regex pattern="\? LadderRung\.conversions\s*: LadderRung\.none," dotAll="true" id="arbiter.rung.conversions_as_none">
+            <mutation text="? LadderRung.none : LadderRung.none,"/>
+            <mutation text="? LadderRung.rules : LadderRung.none,"/>
+        </regex>
+
+        <!-- RULE 24: the conversions are asked after a rung that answered,
+             or never -->
+        <regex pattern="if \(!follows &amp;&amp; !answers\)\s*LadderStep\(LadderRung\.conversions, applies: converts\)," dotAll="true" id="arbiter.trace.conversions_always_asked">
+            <mutation text="LadderStep(LadderRung.conversions, applies: converts),"/>
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 25: a number under Pitch is converted as a length -->
+        <regex pattern="ValueChip\(key: PlainNumberKeys\.pitch\) =&gt; null,\s*final ValueChip chip =&gt; switch \(chip\.value\(tape\.parser\)\)" dotAll="true" id="arbiter.conversions.pitch_converted">
+            <mutation text="final ValueChip chip =&gt; switch (chip.value(tape.parser))"/>
+        </regex>
+
+        <!-- RULE 26: a pitch answer offers its D:M:S -->
+        <regex pattern="DeterministicRules\.isPitchKey\(key\) \? null : value," dotAll="true" id="arbiter.conversions.pitch_answer_converted">
+            <mutation text="value,"/>
+        </regex>
+
+        <!-- RULE 27: a typed angle or a bare number is converted -->
+        <regex pattern="Angle\(\) \|\| Scalar\(\) \|\| null =&gt; null," dotAll="true" id="arbiter.conversions.angle_converted">
+            <mutation text="Scalar() || null =&gt; null,"/>
+        </regex>
+
+        <!-- RULE 28: the placeholder shows at every rung, or under the
+             conversions -->
+        <regex pattern="bool get showsPlaceholder =&gt; rung == LadderRung\.none;" dotAll="true" id="arbitration.placeholder.at_every_rung">
+            <mutation text="bool get showsPlaceholder =&gt; rung != LadderRung.none;"/>
+            <mutation text="bool get showsPlaceholder =&gt; rung == LadderRung.none || rung == LadderRung.conversions;"/>
         </regex>
     </rules>
 

@@ -446,6 +446,53 @@ void main() {
     }
   }
 
+  testWidgets('the strip shows its placeholder while nothing applies, and '
+      'stays empty while it is silent: an open bracket, and 2 ÷ 0 '
+      '(Section 1.2, "after an error the area stays empty on purpose"; '
+      'row 410)', (tester) async {
+    await pumpPage(tester);
+    final l10n = l10nOf(tester);
+    expect(find.text(l10n.calculatorStripPlaceholder), findsOneWidget);
+
+    for (final key in const ['calc_key_paren', 'calc_key_three']) {
+      await press(tester, key);
+    }
+    expect(find.text(l10n.calculatorStripPlaceholder), findsNothing);
+
+    await press(tester, 'calc_key_clearAll');
+    expect(find.text(l10n.calculatorStripPlaceholder), findsOneWidget);
+    for (final key in const [
+      'calc_key_two',
+      'calc_key_divide',
+      'calc_key_zero',
+    ]) {
+      await press(tester, key);
+    }
+    expect(find.text(l10n.calculatorStripPlaceholder), findsNothing);
+  });
+
+  testWidgets('a function key pressed with nothing typed under it keeps the '
+      'placeholder, alone and after a named side (rule 4.4, "Otherwise the '
+      'placeholder"; the remembered values are G3\'s drawer, CA-1074)', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    final l10n = l10nOf(tester);
+
+    await press(tester, 'calc_key_Length');
+    expect(find.text(l10n.calculatorStripPlaceholder), findsOneWidget);
+
+    for (final key in const [
+      'calc_key_one',
+      'calc_key_two',
+      'calc_key_feet',
+      'calc_key_Width',
+    ]) {
+      await press(tester, key);
+    }
+    expect(find.text(l10n.calculatorStripPlaceholder), findsOneWidget);
+  });
+
   testWidgets('the strip names the answers from l10n over their values and '
       'the conversions by their values alone', (tester) async {
     await pumpPage(tester);

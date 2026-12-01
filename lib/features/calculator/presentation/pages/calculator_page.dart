@@ -494,7 +494,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
                               child: CoreSuggestionArea(
                                 layout: CoreSuggestionLayout.twoRows,
                                 suggestionAreaPlaceholder:
-                                    l10n.calculatorStripPlaceholder,
+                                    state.showsStripPlaceholder
+                                    ? l10n.calculatorStripPlaceholder
+                                    : '',
                                 note: labels.noteText(state.stripNote),
                                 aiSuggestions: _stripRow(
                                   labels,
@@ -518,7 +520,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                                     l10n.calculatorStripConversionsTag,
                                 conversionsRowSemanticsLabel:
                                     l10n.calculatorStripConversionsSemantics,
-                                secondRowHidden: dependentKeys.isNotEmpty,
+                                secondRowHidden: state.conversionsRowYields,
                               ),
                             ),
                             if (state.showsDetailPanel)

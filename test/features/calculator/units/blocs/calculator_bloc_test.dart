@@ -5463,6 +5463,66 @@ void main() {
       });
     });
 
+    group('G2 (CA-1073): the lower rungs of the ladder as the state reads '
+        'them (rule 4.4; terms 2.11 and 2.12; Section 1.2)', () {
+      test('the strip shows its placeholder on an empty tape and under a '
+          'bare number, and not while a value has its conversions, a note '
+          'takes the strip or an error silences it (row 410)', () {
+        expect(const CalculatorState().showsStripPlaceholder, isTrue);
+        expect(
+          CalculatorState(tape: pressed('7 8')).showsStripPlaceholder,
+          isTrue,
+        );
+        expect(
+          CalculatorState(
+            tape: pressed('[Length] 2 2 ft'),
+          ).showsStripPlaceholder,
+          isFalse,
+        );
+        final noted = CalculatorState(tape: pressed('[Pitch] 9 5'));
+        expect(noted.stripNote, isNotNull);
+        expect(noted.showsStripPlaceholder, isFalse);
+        expect(
+          CalculatorState(
+            tape: pressed('7 8 lbs ÷ 1 2 ft ='),
+          ).showsStripPlaceholder,
+          isFalse,
+        );
+      });
+
+      test('row 2 yields to the pills: while the Read-as pill or a count\'s '
+          'size pill shows under the value, and not before (rows 355 and '
+          '455)', () {
+        expect(
+          CalculatorState(
+            tape: pressed('[Length] 2 2 ft'),
+          ).conversionsRowYields,
+          isFalse,
+        );
+        final readAs = CalculatorState(tape: pressed('[Pitch] 8 . 4 5'));
+        expect(readAs.dependentKeys.single, isA<CalculatorReadAsPill>());
+        expect(readAs.conversionsRowYields, isTrue);
+
+        final area = pressed('1 8 0 ft ft');
+        final counted = CalculatorState(
+          tape: area,
+          stores: storesOf(tapeState(area)),
+        );
+        final landed = counted.copyWith(
+          tape: switch (counted.tape.landAnswer(
+            Trade.drywall.resultKey,
+            counted.materialCounts.first.value,
+            size: counted.materialCounts.first.size,
+          )) {
+            TapeChanged(:final tape) => tape,
+            _ => throw StateError('the count did not land'),
+          },
+        );
+        expect(landed.dependentKeys.single, isA<CalculatorStoredSizePill>());
+        expect(landed.conversionsRowYields, isTrue);
+      });
+    });
+
     group('T2a 1/2: the tiles of the detail panel (Section 1.4)', () {
       CalculatorState stateOf(String keys) =>
           CalculatorState(tape: pressed(keys));
