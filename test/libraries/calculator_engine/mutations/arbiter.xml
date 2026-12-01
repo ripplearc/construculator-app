@@ -10,13 +10,15 @@
          to 18d); how an accepted count hides its offer, by size or by value
          (RULES 17, 17a, 17b); the conversions rung of G2 — which rung it
          is filed under, what the trace asks, which value is converted and
-         when the placeholder shows (RULES 23-28). -->
+         when the placeholder shows (RULES 23-28); the metric area list
+         under Imperial of 6 December 2026 (RULES 29-30). -->
 
     <files>
         <file>lib/libraries/calculator_engine/arbiter.dart</file>
         <file>lib/libraries/calculator_engine/models/arbitration.dart</file>
         <file>lib/libraries/calculator_engine/models/trade_stores.dart</file>
         <file>lib/libraries/calculator_engine/tape.dart</file>
+        <file>lib/libraries/calculator_engine/unit_converter.dart</file>
     </files>
 
     <rules>
@@ -246,10 +248,30 @@
             <mutation text="bool get showsPlaceholder =&gt; rung != LadderRung.none;"/>
             <mutation text="bool get showsPlaceholder =&gt; rung == LadderRung.none || rung == LadderRung.conversions;"/>
         </regex>
+
+        <!-- RULE 29: the conversions ignore the System of units -->
+        <regex pattern="system: tape\.preferences\.system,\s*\);\s*\}" dotAll="true" id="arbiter.conversions.system_ignored">
+            <mutation text="system: MeasurementSystem.metric, ); }"/>
+        </regex>
+
+        <!-- RULE 30: a metric area under Imperial keeps in² or loses its
+             acre, or an area in feet takes its list -->
+        <regex pattern="Area\(unit: Unit\.metre \|\| Unit\.centimetre\)\s*when system == MeasurementSystem\.imperial =&gt;" dotAll="true" id="unit_converter.metric_area.wrong_list">
+            <mutation text="Area(unit: Unit.metre || Unit.centimetre) when system == MeasurementSystem.metric =&gt;"/>
+            <mutation text="Area(unit: Unit.metre) when system == MeasurementSystem.imperial =&gt;"/>
+            <mutation text="Area() when system == MeasurementSystem.imperial =&gt;"/>
+        </regex>
+        <regex pattern="value\.spelledIn\(Unit\.acre\),\s*\],\s*Area\(\) =&gt; \[" dotAll="true" id="unit_converter.metric_area.acre_dropped">
+            <mutation text="value.spelledIn(Unit.yard), ], Area() =&gt; ["/>
+        </regex>
+        <regex pattern="for \(final unit in const \[Unit\.foot, Unit\.yard, Unit\.metre\]\)" dotAll="true" id="unit_converter.metric_area.order">
+            <mutation text="for (final unit in const [Unit.yard, Unit.foot, Unit.metre])"/>
+            <mutation text="for (final unit in const [Unit.foot, Unit.yard, Unit.inch, Unit.metre])"/>
+        </regex>
     </rules>
 
     <commands>
-        <command group="arbiter" expected-return="0">flutter test test/libraries/calculator_engine/units/arbiter_test.dart test/libraries/calculator_engine/units/tape_trade_key_test.dart</command>
+        <command group="arbiter" expected-return="0">flutter test test/libraries/calculator_engine/units/arbiter_test.dart test/libraries/calculator_engine/units/tape_trade_key_test.dart test/libraries/calculator_engine/units/unit_converter_test.dart</command>
     </commands>
 
     <threshold failure="85">

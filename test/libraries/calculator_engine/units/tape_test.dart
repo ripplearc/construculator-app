@@ -41,6 +41,14 @@ void main() {
     return current;
   }
 
+  Quantity activeValueOf(Tape tape) => switch (tape.active) {
+    final chip? => switch (chip.value(tape.parser)) {
+      final value? => value,
+      null => throw StateError('the active chip holds no value'),
+    },
+    null => throw StateError('the tape has no active chip'),
+  };
+
   List<String> texts(Tape tape) => [
     for (final chip in tape.chips)
       switch (chip) {
@@ -471,7 +479,7 @@ void main() {
       test('a ft-in conversion accepted from the strip reads as the strip '
           'chip wrote it and keeps the exact value (X33; rule 4.15)', () {
         Length footInchOffer(Tape tape) => const UnitConverter()
-            .offersFor(tape.active!.value(tape.parser)!)
+            .offersFor(activeValueOf(tape), system: tape.preferences.system)
             .whereType<Length>()
             .firstWhere((length) => length.unit == Unit.footInch);
         final metre = press(const Tape(), '1 m');
@@ -508,7 +516,7 @@ void main() {
           'wrote it, a zero whole inch before a fraction included (decision '
           'tree row 201; walkthrough 21.2 step 18)', () {
         Quantity offerIn(Tape tape, Unit unit) => const UnitConverter()
-            .offersFor(tape.active!.value(tape.parser)!)
+            .offersFor(activeValueOf(tape), system: tape.preferences.system)
             .firstWhere(
               (offer) =>
                   switch (offer) {
@@ -1487,6 +1495,161 @@ void main() {
       ),
       keys,
     );
+
+    group('a box\'s Volume of 27ft³ or more lands in yd³ under Imperial '
+        '(CA-1073, product decision of 6 December 2026, item 2)', () {
+      const formatter = QuantityFormatter();
+      const metric = CalculatorPreferences(system: MeasurementSystem.metric);
+
+      Quantity landed(Tape tape, String key, Quantity value) =>
+          switch (changed(tape.landAnswer(key, value)).chips.last) {
+            ResultChip(:final value) => value,
+            final chip => throw StateError('$chip landed no result'),
+          };
+
+      final box = named('Width', '3 0 ft [Length] 4 ft [Height] 4 in');
+
+      test('Width 30ft, Length 4ft, Height 4in: 40ft³ lands as 1.48yd³ and '
+          'keeps feet as the unit it was made in, as a tap on yd³ writes '
+          'it (S383)', () {
+        final volume = landed(
+          box,
+          DeterministicRules.volumeKey,
+          const Volume(40),
+        );
+
+        expect(formatter.format(volume), '1.48yd³');
+        expect(
+          volume,
+          isA<Volume>()
+              .having((v) => v.cubicFeet, 'cubicFeet', 40)
+              .having((v) => v.unit, 'unit', Unit.yard)
+              .having((v) => v.firstMadeIn, 'firstMadeIn', Unit.foot),
+        );
+      });
+
+      test('the full value is compared: exactly 27ft³ is 1yd³, while '
+          '26.999ft³, shown as 27ft³, zero and a negative volume stay in '
+          'feet', () {
+        expect(
+          formatter.format(
+            landed(box, DeterministicRules.volumeKey, const Volume(27)),
+          ),
+          '1yd³',
+        );
+        for (final (cubicFeet, text) in const [
+          (26.999, '27ft³'),
+          (0.0, '0ft³'),
+          (-40.0, '-40ft³'),
+        ]) {
+          expect(
+            formatter.format(
+              landed(box, DeterministicRules.volumeKey, Volume(cubicFeet)),
+            ),
+            text,
+          );
+        }
+      });
+
+      test('every volume answer the strip lands follows the rule, not the box '
+          'alone: a Column of 31.42ft³ lands 1.16yd³, a Cone of 10.47ft³ '
+          'stays in feet (6 December 2026, item 2; prototype #56)', () {
+        final column = named('Height', '1 0 ft [Radius] 1 ft');
+        final offers = {
+          for (final answer in const DeterministicRules().answersFor(
+            column.namedValues,
+          ))
+            answer.key: answer.value,
+        };
+        expect(
+          [
+            for (final key in [
+              DeterministicRules.columnKey,
+              DeterministicRules.coneKey,
+            ])
+              formatter.format(landed(column, key, offers[key] as Volume)),
+          ],
+          ['1.16yd³', '10.47ft³'],
+        );
+      });
+
+      test('a side reopened under the landed volume makes it again by the '
+          'same rule: Width 90ft lands 4.44yd³, Width 3ft 4ft³, and a '
+          'volume a unit tap wrote in feet stays in feet (rule 4.8)', () {
+        final landedBox = changed(
+          box.landAnswer(DeterministicRules.volumeKey, const Volume(40)),
+        );
+        Quantity afterEdit(Tape tape, String keys) =>
+            (press(changed(tape.tapChip(0)), keys).chips.last as ResultChip)
+                .value;
+
+        expect(
+          formatter.format(afterEdit(landedBox, '⌫ ⌫ ⌫ 9 0 ft =')),
+          '4.44yd³',
+        );
+        expect(formatter.format(afterEdit(landedBox, '⌫ ⌫ ⌫ 3 ft =')), '4ft³');
+        final tappedToFeet = changed(
+          landedBox.acceptConversion(
+            const Volume(40),
+            holdsLengthOnly: false,
+            takesAGrade: false,
+          ),
+        );
+        expect(
+          formatter.format(afterEdit(tappedToFeet, '⌫ ⌫ ⌫ 9 0 ft =')),
+          '120ft³',
+        );
+      });
+
+      test('a box past the largest number the screen shows lands in yd³ '
+          'too: 300ft on every side is 27,000,000ft³, landed as '
+          '1,000,000yd³', () {
+        expect(
+          formatter.format(
+            landed(
+              named('Width', '3 0 0 ft [Length] 3 0 0 ft [Height] 3 0 0 ft'),
+              DeterministicRules.volumeKey,
+              const Volume(27000000),
+            ),
+          ),
+          '1,000,000yd³',
+        );
+      });
+
+      test('Metric, a box in metres and a Calc made with × keep the unit '
+          'they were made in (rule 4.5, "50 [Feet] [Feet] × 9 [Feet] = gives '
+          '450ft³"; row 114)', () {
+        expect(
+          formatter.format(
+            landed(
+              const Tape(preferences: metric),
+              DeterministicRules.volumeKey,
+              const Volume(40),
+            ),
+          ),
+          '40ft³',
+        );
+        expect(
+          landed(
+            box,
+            DeterministicRules.volumeKey,
+            const Volume(40, unit: Unit.metre),
+          ),
+          const Volume(40, unit: Unit.metre),
+        );
+        expect(
+          texts(press(const Tape(), '5 0 ft ft × 9 ft =')).last,
+          Tape.calcKey,
+        );
+        expect(
+          formatter.format(
+            (press(const Tape(), '5 0 ft ft × 9 ft =').chips.last as ResultChip)
+                .value,
+          ),
+          '450ft³',
+        );
+      });
+    });
 
     test('a tap while an operator waits for its number is refused as = is, '
         'and the operator stays (walkthrough 21.3; product decision of 13 '

@@ -192,6 +192,12 @@
         <regex pattern="return entry\?\.values \?\? const \[\];" dotAll="true" id="calculator_page.size_editor.answer_dropped">
             <mutation text="return const [];"/>
         </regex>
+
+        <!-- CA-1073 (6 December 2026, item 1): a conversion chip is read
+             without its unit in words -->
+        <regex pattern="semanticsLabel: labels\.suggestionSemantics\(suggestion\)," dotAll="true" id="calculator_page.conversion_words.dropped">
+            <mutation text=""/>
+        </regex>
     </rules>
 
     <commands>

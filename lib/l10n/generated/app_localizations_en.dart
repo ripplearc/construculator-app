@@ -2287,6 +2287,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculatorStripConversionsSemantics => 'Convert to other units';
 
   @override
+  String calculatorConversionSemantics(String value, String unit) {
+    return '$value, in $unit';
+  }
+
+  @override
+  String calculatorUnitWords(String power, String unit) {
+    String _temp0 = intl.Intl.selectLogic(power, {
+      'square': 'square $unit',
+      'cubic': 'cubic $unit',
+      'other': '$unit',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String calculatorAngleSpellingWords(String spelling) {
+    String _temp0 = intl.Intl.selectLogic(spelling, {
+      'degreesMinutesSeconds': 'degrees, minutes and seconds',
+      'other': 'degrees',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get calculatorDetailDimensionsTitle => 'Dimensions';
 
   @override

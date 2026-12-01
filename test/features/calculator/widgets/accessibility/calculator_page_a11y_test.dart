@@ -313,6 +313,44 @@ void main() {
     );
 
     testWidgets(
+      'a conversion chip is read with its unit in words, "264in, in inches" '
+      '(CA-1073, 6 December 2026, item 1)',
+      (tester) async {
+        await setupA11yTest(tester);
+        final handle = tester.ensureSemantics();
+        try {
+          await tester.pumpWidget(makeTestableWidget());
+          for (final key in const [
+            'calc_key_Length',
+            'calc_key_two',
+            'calc_key_two',
+            'calc_key_feet',
+          ]) {
+            await tester.tap(find.byKey(ValueKey(key)));
+            await tester.pump();
+          }
+          await tester.pump(CoreSuggestionArea.animationDuration);
+
+          expect(
+            tester
+                .getSemantics(
+                  find.byKey(CoreSuggestionArea.conversionChipTestKey(0)),
+                )
+                .label,
+            contains(
+              AppLocalizationsEn().calculatorConversionSemantics(
+                '264in',
+                AppLocalizationsEn().calculatorUnitName(Unit.inch.name),
+              ),
+            ),
+          );
+        } finally {
+          handle.dispose();
+        }
+      },
+    );
+
+    testWidgets(
       'the value row reading Error under an error chip meets the contrast '
       'guideline in both themes',
       (tester) async {

@@ -303,6 +303,30 @@
         <regex pattern="CalculatorNoSizesToast\(\) =&gt; l10n\.calculatorToastNoSizesBody," dotAll="true" id="calculator_label_formatter.toast.no_sizes_body">
             <mutation text="CalculatorNoSizesToast() =&gt; l10n.calculatorToastAreaMoreThanZeroBody,"/>
         </regex>
+
+        <!-- CA-1073 (6 December 2026, item 1): a conversion is read with its
+             unit in words -->
+        <regex pattern="kind: CalculatorSuggestionKind\.conversion,\s*:final text,\s*:final value,\s*\) =&gt;" dotAll="true" id="calculator_label_formatter.conversion_words.every_kind">
+            <mutation text=":final text, :final value, ) =&gt;"/>
+        </regex>
+        <regex pattern="final words\? =&gt; l10n\.calculatorConversionSemantics\(text, words\)," dotAll="true" id="calculator_label_formatter.conversion_words.no_words">
+            <mutation text="final words? =&gt; text,"/>
+            <mutation text="final words? =&gt; words,"/>
+        </regex>
+        <regex pattern="Area\(unit: final unit &amp;&amp; Unit\.acre\) \|\|\s*Volume\(unit: final unit &amp;&amp; Unit\.boardFoot\) =&gt; unitName\(unit\)," dotAll="true" id="calculator_label_formatter.conversion_words.square_acres">
+            <mutation text="Volume(unit: final unit &amp;&amp; Unit.boardFoot) =&gt; unitName(unit),"/>
+            <mutation text="Area(unit: final unit &amp;&amp; Unit.acre) =&gt; unitName(unit),"/>
+        </regex>
+        <regex pattern="l10n\.calculatorUnitWords\('square', unitName\(unit\)\)," dotAll="true" id="calculator_label_formatter.conversion_words.area_cubed">
+            <mutation text="l10n.calculatorUnitWords('cubic', unitName(unit)),"/>
+        </regex>
+        <regex pattern="l10n\.calculatorUnitWords\('cubic', unitName\(unit\)\)," dotAll="true" id="calculator_label_formatter.conversion_words.volume_squared">
+            <mutation text="l10n.calculatorUnitWords('square', unitName(unit)),"/>
+        </regex>
+        <regex pattern="Angle\(:final spelling\) =&gt; l10n\.calculatorAngleSpellingWords\(spelling\.name\)," dotAll="true" id="calculator_label_formatter.conversion_words.angle_unread">
+            <mutation text="Angle() =&gt; null,"/>
+            <mutation text="Angle() =&gt; l10n.calculatorAngleSpellingWords('degrees'),"/>
+        </regex>
     </rules>
 
     <commands>

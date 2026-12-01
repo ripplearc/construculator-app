@@ -243,6 +243,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       SuggestionData(
         label: labels.suggestionLabel(suggestion),
         value: labels.suggestionText(suggestion),
+        semanticsLabel: labels.suggestionSemantics(suggestion),
         kind: switch (suggestion.kind) {
           CalculatorSuggestionKind.answer ||
           CalculatorSuggestionKind.runningTotal => SuggestionKind.deterministic,

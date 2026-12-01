@@ -527,6 +527,32 @@ void main() {
     expect([
       for (final chip in strip.conversionSuggestions!) chip.kind,
     ], everyElement(SuggestionKind.conversion));
+    if (strip case CoreSuggestionArea(
+      conversionSuggestions: final conversions?,
+      aiSuggestions: final answers?,
+    )) {
+      expect(
+        [for (final chip in conversions) chip.semanticsLabel],
+        [
+          l10n.calculatorConversionSemantics(
+            '224in',
+            l10n.calculatorUnitName(Unit.inch.name),
+          ),
+          l10n.calculatorConversionSemantics(
+            '5.69m',
+            l10n.calculatorUnitName(Unit.metre.name),
+          ),
+        ],
+        reason:
+            'a conversion keeps the unit name in words for a screen '
+            'reader (CA-1073, 6 December 2026, item 1)',
+      );
+      expect([
+        for (final chip in answers) chip.semanticsLabel,
+      ], everyElement(isNull));
+    } else {
+      fail('the strip has no rows');
+    }
     expect(find.text(l10n.calculatorAnswerArea), findsOneWidget);
     expect(find.text(l10n.calculatorStripPlaceholder), findsNothing);
     expect(equalsFace(tester), l10n.calculatorAnswerArea);

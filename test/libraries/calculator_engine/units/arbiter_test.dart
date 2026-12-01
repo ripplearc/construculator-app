@@ -25,6 +25,7 @@ void main() {
       final outcome = switch (key) {
         'ft' => current.pressUnit(Unit.foot),
         'in' => current.pressUnit(Unit.inch),
+        'm' => current.pressUnit(Unit.metre),
         'lbs' => current.pressUnit(Unit.pound),
         '×' => current.pressOperator(Operator.multiply),
         '÷' => current.pressOperator(Operator.divide),
@@ -510,6 +511,31 @@ void main() {
             reason: keys,
           );
         }
+      });
+
+      test('the conversions follow the System of units: a metric area under '
+          'Imperial offers ft² and yd², and under Metric in² too (CA-1073, '
+          '6 December 2026, item 3; S349)', () {
+        List<String> rowTwo(Tape tape) => [
+          for (final value in arbiter.arbitrate(tape, stores).conversions)
+            formatter.format(value),
+        ];
+        const keys = '4 . 2 m × 3 . 6 m =';
+
+        expect(rowTwo(pressed(keys)), ['162.75ft²', '18.08yd²']);
+        expect(
+          rowTwo(
+            pressed(
+              keys,
+              tape: const Tape(
+                preferences: CalculatorPreferences(
+                  system: MeasurementSystem.metric,
+                ),
+              ),
+            ),
+          ),
+          ['162.75ft²', '18.08yd²', '23,436.05in²'],
+        );
       });
 
       test('the conversions are read at every rung, so row 2 stays under '
