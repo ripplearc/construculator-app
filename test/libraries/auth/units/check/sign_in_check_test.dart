@@ -605,7 +605,7 @@ void main() {
         await runCheck('user-a');
 
         expect(ownerRecords.writes, hasLength(1));
-        expect(wrapper.currentSession?.user.id, 'user-b');
+        expect(wrapper.currentSession!.user.id, 'user-b');
       });
 
       test('does nothing when the run timed out before it started the '

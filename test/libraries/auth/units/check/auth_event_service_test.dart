@@ -419,7 +419,8 @@ void main() {
     test('an event for a user that arrives while another user is being '
         'checked leaves the settling to the newest event', () async {
       ownerRecords.seed(OwnerRecord(userId: 'user-a'));
-      powerSync.connectGate = Completer<void>();
+      final connectGate = Completer<void>();
+      powerSync.connectGate = connectGate;
       final seen = <CheckState>[];
       final subscription = state.changes.listen(seen.add);
       final finished = expectLater(
@@ -429,7 +430,7 @@ void main() {
 
       signIn('user-a', event: supabase.AuthChangeEvent.initialSession);
       signIn('user-b');
-      powerSync.connectGate?.complete();
+      connectGate.complete();
       await finished;
       await subscription.cancel();
 
