@@ -425,6 +425,60 @@ class CalculatorLabelFormatter {
   static String _kindName(Unit unit) =>
       unit == Unit.boardFoot ? 'boardFeet' : unit.dimension.name;
 
+  /// The kind of [quantity] in the "Calculation can't be processed" Alert
+  /// (Section 5.3; decision tree row 598): a length, an area, a volume —
+  /// board feet too —, a weight or an angle. A number with no unit has no
+  /// kind and reads as the neutral "a value"; the Alert never names it so,
+  /// it says that value has no unit instead.
+  String clashKind(Quantity quantity) =>
+      l10n.calculatorClashKind(quantity.dimension.name);
+
+  /// The body of the "Calculation can't be processed" Alert (row 598): the
+  /// two values with their kinds, or which of them has no unit, then the
+  /// next step — ⌫ on the edited chip in a chip edit, ⌫ inside a bracket
+  /// that stays open, a tap on the value after the Dimension Error chip
+  /// landed. A chip edit that breaks a later step says where the running
+  /// result comes from: "6lbs × 2 is 12lbs, a weight. 3ft is a length."
+  String clashBody(CalculatorIncompatibleKindsToast toast) {
+    final CalculatorIncompatibleKindsToast(
+      :left,
+      :leftText,
+      :right,
+      :rightText,
+      :editedText,
+      :leftSource,
+    ) = toast;
+    final clash = switch ((left, right, leftSource)) {
+      (_, Scalar(), _) => l10n.calculatorClashSecondHasNoUnit(
+        leftText,
+        rightText,
+      ),
+      (Scalar(), _, _) => l10n.calculatorClashFirstHasNoUnit(
+        leftText,
+        rightText,
+      ),
+      (_, _, final source?) => l10n.calculatorClashWorkedOut(
+        source,
+        leftText,
+        clashKind(left),
+        rightText,
+        clashKind(right),
+      ),
+      _ => l10n.calculatorClashKinds(
+        leftText,
+        clashKind(left),
+        rightText,
+        clashKind(right),
+      ),
+    };
+    final nextStep = switch ((editedText, toast.insideABracket)) {
+      (final edited?, _) => l10n.calculatorClashPressBackspace(edited),
+      (null, true) => l10n.calculatorClashPressBackspace(rightText),
+      (null, false) => l10n.calculatorClashTapToChange(rightText),
+    };
+    return l10n.calculatorToastIncompatibleKindsBody(clash, nextStep);
+  }
+
   /// The face of the key that presses [unit], for a toast that points at
   /// the key ("Press ⌫ to remove Lbs"; Section 5.2): the Unit group's keys
   /// by their localized labels, and a unit column key by its spelled-out
@@ -615,6 +669,8 @@ class CalculatorLabelFormatter {
     CalculatorKeepsLengthToast(:final key, :final value) =>
       l10n.calculatorToastKeepsLengthTitle(displayLabel(key), value),
     CalculatorSizeNotAddedToast() => l10n.calculatorToastSizeNotAddedTitle,
+    CalculatorIncompatibleKindsToast() =>
+      l10n.calculatorToastIncompatibleKindsTitle,
     CalculatorAreaMoreThanZeroToast() =>
       l10n.calculatorToastAreaMoreThanZeroTitle,
     CalculatorNoSizesToast(trade: Trade.drywall) =>
@@ -714,6 +770,7 @@ class CalculatorLabelFormatter {
         displayLabel(key),
       ),
     CalculatorSizeNotAddedToast() => l10n.calculatorToastSizeNotAddedBody,
+    final CalculatorIncompatibleKindsToast toast => clashBody(toast),
     CalculatorAreaMoreThanZeroToast() =>
       l10n.calculatorToastAreaMoreThanZeroBody,
     CalculatorNoSizesToast() => l10n.calculatorToastNoSizesBody,
