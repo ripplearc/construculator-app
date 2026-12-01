@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:construculator/app/app_bootstrap.dart';
@@ -13,6 +14,7 @@ import 'package:construculator/libraries/supabase/data/supabase_types.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:powersync/powersync.dart';
@@ -791,6 +793,97 @@ void main() {
       });
 
       group('error handling', () {
+        group('a request that gets no answer', () {
+          late FakeCrudTransaction transaction;
+
+          setUp(() {
+            fakeSupabase.shouldDelayOperations = true;
+            fakeSupabase.completer = Completer<void>();
+            transaction = FakeCrudTransaction([
+              CrudEntry(1, UpdateType.put, 'projects', 'proj-1', null, {
+                'name': 'First',
+              }),
+            ]);
+            fakeDatabase.setNextTransaction(transaction);
+          });
+
+          test('is still waited for just before the timeout', () {
+            fakeAsync((async) {
+              var finished = false;
+              connector
+                  .uploadData(fakeDatabase)
+                  .then(
+                    (_) => finished = true,
+                    onError: (_) => finished = true,
+                  );
+
+              async.elapse(const Duration(seconds: 14));
+
+              expect(finished, isFalse);
+            });
+          });
+
+          test('fails the upload at the timeout and keeps the batch', () {
+            fakeAsync((async) {
+              Object? failure;
+              connector.uploadData(fakeDatabase).catchError((Object error) {
+                failure = error;
+              });
+
+              async.elapse(const Duration(seconds: 16));
+
+              expect(failure, isA<TimeoutException>());
+              expect(transaction.isCompleted, isFalse);
+            });
+          });
+
+          for (final entry in [
+            CrudEntry(1, UpdateType.patch, 'projects', 'proj-1', null, {
+              'name': 'Renamed',
+            }),
+            CrudEntry(1, UpdateType.delete, 'projects', 'proj-1', null, null),
+          ]) {
+            test(
+              'fails a ${entry.op.name} at the timeout and keeps the batch',
+              () {
+                fakeAsync((async) {
+                  final own = FakeCrudTransaction([entry]);
+                  fakeDatabase.setNextTransaction(own);
+                  Object? failure;
+                  connector.uploadData(fakeDatabase).catchError((Object error) {
+                    failure = error;
+                  });
+
+                  async.elapse(const Duration(seconds: 16));
+
+                  expect(failure, isA<TimeoutException>());
+                  expect(own.isCompleted, isFalse);
+                });
+              },
+            );
+          }
+
+          test('makes fetchCredentials return null', () {
+            fakeAsync((async) {
+              fakeEnvLoader.setEnvVar(
+                'POWERSYNC_URL',
+                'https://ps.example.com',
+              );
+              PowerSyncCredentials? credentials;
+              var finished = false;
+              connector.fetchCredentials().then((value) {
+                credentials = value;
+                finished = true;
+              });
+
+              async.elapse(const Duration(seconds: 16));
+
+              expect(finished, isTrue);
+              expect(credentials, isNull);
+            });
+          });
+        });
+
         test(
           'RLS denial (42501) completes transaction without rethrowing',
           () async {

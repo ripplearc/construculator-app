@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:construculator/libraries/config/interfaces/env_loader.dart';
@@ -59,6 +60,12 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 /// rethrown so PowerSync retries the batch, except the ones the connector
 /// reconciles, records as a refusal, or skips as a duplicate default whose live
 /// row is gone.
+///
+/// Each of the connector's own requests fails after 15 seconds without an
+/// answer, so a disconnect that waits for the running upload is not held up by
+/// a hung request. A timeout is retried like any other transient error, except
+/// that `fetchCredentials` returns null and the lookup of the last accepted
+/// price for a refused line gives up and records the refusal without a price.
 class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
   final SupabaseWrapper _supabaseWrapper;
   final EnvLoader _envLoader;
@@ -66,6 +73,8 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
   final String? Function() _activeUserId;
   String? _batchUserId;
   static final _logger = AppLogger().tag('SupabasePowerSyncConnector');
+
+  static const _requestTimeout = Duration(seconds: 15);
 
   static const _calculationNotJsonReason = 'calculation is not JSON';
 
@@ -102,7 +111,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
     }
 
     try {
-      await _supabaseWrapper.refreshSession();
+      await _withinTimeout(_supabaseWrapper.refreshSession());
       _logger.debug('Session refreshed successfully');
     } catch (error) {
       _logger.warning('Failed to refresh session: $error');
@@ -426,14 +435,16 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
     Map<String, dynamic> item,
   ) async {
     try {
-      final rows = await _supabaseWrapper.selectMatch(
-        table: operation.table,
-        filters: {
-          DatabaseConstants.companyIdColumn:
-              item[DatabaseConstants.companyIdColumn],
-          DatabaseConstants.categoryColumn:
-              item[DatabaseConstants.categoryColumn],
-        },
+      final rows = await _withinTimeout(
+        _supabaseWrapper.selectMatch(
+          table: operation.table,
+          filters: {
+            DatabaseConstants.companyIdColumn:
+                item[DatabaseConstants.companyIdColumn],
+            DatabaseConstants.categoryColumn:
+                item[DatabaseConstants.categoryColumn],
+          },
+        ),
       );
       final accepted = rows
           .where((row) => _hasSameRateKey(row, item))
@@ -458,14 +469,16 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
     }
 
     _ensureBatchUserIsActive();
-    final saved = await _supabaseWrapper.selectMatch(
-      table: operation.table,
-      filters: {
-        DatabaseConstants.companyIdColumn:
-            rate[DatabaseConstants.companyIdColumn],
-        DatabaseConstants.categoryColumn:
-            rate[DatabaseConstants.categoryColumn],
-      },
+    final saved = await _withinTimeout(
+      _supabaseWrapper.selectMatch(
+        table: operation.table,
+        filters: {
+          DatabaseConstants.companyIdColumn:
+              rate[DatabaseConstants.companyIdColumn],
+          DatabaseConstants.categoryColumn:
+              rate[DatabaseConstants.categoryColumn],
+        },
+      ),
     );
     final sameKey = saved
         .where((row) => _hasSameRateKey(row, rate))
@@ -477,11 +490,13 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
       'this change overwrites it, so the last change received wins',
     );
     _ensureBatchUserIsActive();
-    await _supabaseWrapper.update(
-      table: operation.table,
-      data: rate,
-      filterColumn: DatabaseConstants.idColumn,
-      filterValue: sameKey[DatabaseConstants.idColumn],
+    await _withinTimeout(
+      _supabaseWrapper.update(
+        table: operation.table,
+        data: rate,
+        filterColumn: DatabaseConstants.idColumn,
+        filterValue: sameKey[DatabaseConstants.idColumn],
+      ),
     );
     return true;
   }
@@ -521,12 +536,14 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
     if (userId == null || kind == null || seed == null) return false;
 
     _ensureBatchUserIsActive();
-    final saved = await _supabaseWrapper.selectMatch(
-      table: operation.table,
-      filters: {
-        DatabaseConstants.userIdColumn: userId,
-        DatabaseConstants.storeKindColumn: kind,
-      },
+    final saved = await _withinTimeout(
+      _supabaseWrapper.selectMatch(
+        table: operation.table,
+        filters: {
+          DatabaseConstants.userIdColumn: userId,
+          DatabaseConstants.storeKindColumn: kind,
+        },
+      ),
     );
     final live = saved
         .where(
@@ -542,11 +559,13 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
       'this change overwrites it, so the last change received wins',
     );
     _ensureBatchUserIsActive();
-    await _supabaseWrapper.update(
-      table: operation.table,
-      data: row,
-      filterColumn: DatabaseConstants.idColumn,
-      filterValue: live[DatabaseConstants.idColumn],
+    await _withinTimeout(
+      _supabaseWrapper.update(
+        table: operation.table,
+        data: row,
+        filterColumn: DatabaseConstants.idColumn,
+        filterValue: live[DatabaseConstants.idColumn],
+      ),
     );
     return true;
   }
@@ -586,16 +605,18 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
             'opData is null for PUT operation on table ${operation.table}',
           );
         }
-        await _supabaseWrapper.upsert(
-          table: operation.table,
-          data: {
-            ..._withNullsForOmittedColumns(
-              operation.table,
-              _withDecodedJsonColumn(operation.table, putData),
-            ),
-            'id': operation.id,
-          },
-          onConflict: 'id',
+        await _withinTimeout(
+          _supabaseWrapper.upsert(
+            table: operation.table,
+            data: {
+              ..._withNullsForOmittedColumns(
+                operation.table,
+                _withDecodedJsonColumn(operation.table, putData),
+              ),
+              'id': operation.id,
+            },
+            onConflict: 'id',
+          ),
         );
       case UpdateType.patch:
         final patchData = operation.opData;
@@ -604,20 +625,27 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
             'opData is null for PATCH operation on table ${operation.table}',
           );
         }
-        await _supabaseWrapper.update(
-          table: operation.table,
-          data: _withDecodedJsonColumn(operation.table, patchData),
-          filterColumn: 'id',
-          filterValue: operation.id,
+        await _withinTimeout(
+          _supabaseWrapper.update(
+            table: operation.table,
+            data: _withDecodedJsonColumn(operation.table, patchData),
+            filterColumn: 'id',
+            filterValue: operation.id,
+          ),
         );
       case UpdateType.delete:
-        await _supabaseWrapper.delete(
-          table: operation.table,
-          filterColumn: 'id',
-          filterValue: operation.id,
+        await _withinTimeout(
+          _supabaseWrapper.delete(
+            table: operation.table,
+            filterColumn: 'id',
+            filterValue: operation.id,
+          ),
         );
     }
   }
+
+  Future<T> _withinTimeout<T>(Future<T> request) =>
+      request.timeout(_requestTimeout);
 
   Map<String, dynamic> _withNullsForOmittedColumns(
     String table,
@@ -659,6 +687,13 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
       // The local optimistic change persists in SQLite, but was rejected by the server.
       // Users should be notified via a conflict notification UI.
       return;
+    }
+
+    if (error is TimeoutException) {
+      _logger.warning(
+        'A request got no answer in time. PowerSync will retry automatically.',
+      );
+      throw error;
     }
 
     _logger.error(
