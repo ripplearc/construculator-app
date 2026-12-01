@@ -189,8 +189,8 @@
         <regex pattern="editSizeTitle: labels\.l10n\.calculatorSizeEditorEditTitle," dotAll="true" id="calculator_page.edit_size.titled_add">
             <mutation text="editSizeTitle: labels.l10n.calculatorSheetTableAddButton,"/>
         </regex>
-        <regex pattern="resultLabel: labels\.l10n\.calculatorSizeEditorUpdateButton," dotAll="true" id="calculator_page.edit_size.key_reads_add">
-            <mutation text="resultLabel: labels.l10n.calculatorSizeEditorAddButton,"/>
+        <regex pattern="resultLabel: labels\.l10n\.calculatorSizeEditorUpdateButton,\s*startsOn: CoreSizeCardData" dotAll="true" id="calculator_page.edit_size.key_reads_add">
+            <mutation text="resultLabel: labels.l10n.calculatorSizeEditorAddButton, startsOn: CoreSizeCardData"/>
         </regex>
         <regex pattern="_bloc\.add\(CalculatorSizePillEdited\(fields\)\);" dotAll="true" id="calculator_page.edit_size.fields_dropped">
             <mutation text="_bloc.add(const CalculatorSizePillEdited([]));"/>

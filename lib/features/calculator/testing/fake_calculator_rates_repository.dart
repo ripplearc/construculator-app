@@ -28,6 +28,10 @@ class FakeCalculatorRatesRepository implements CalculatorRatesRepository {
   /// The failure every write answers with while set.
   Failure? writeFailure;
 
+  /// What every write waits on before it answers while set, as a store
+  /// that is slow to answer.
+  Future<void>? writeGate;
+
   /// Whether a user is signed in; a write with nobody signed in is refused.
   bool signedIn = true;
 
@@ -60,6 +64,7 @@ class FakeCalculatorRatesRepository implements CalculatorRatesRepository {
 
   @override
   Future<Either<Failure, StoredRate>> updateRate(StoredRate rate) async {
+    if (writeGate case final gate?) await gate;
     if (!signedIn) {
       return const Left(
         CalculatorFailure(errorType: CalculatorErrorType.notSignedIn),

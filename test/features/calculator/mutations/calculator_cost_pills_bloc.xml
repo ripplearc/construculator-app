@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE PRICE AND WASTE PILLS UNDER A COST, IN THE BLOC (CA-1633; rule 4.7;
+         decision tree rows 233 to 235, 457, 473, 505, 525, 529 and 675) -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE (hardening, row 473): a tap on a cost in the short form
+             lands it -->
+        <regex pattern="if \(!suggestion\.canBeAccepted \|\|" dotAll="true" id="calculator_bloc.accept.short_cost_lands">
+            <mutation text="if (false ||"/>
+        </regex>
+
+        <!-- CA-1633 (rule 4.7; rows 234, 235): the pill edits are not
+             handled; a field is read without its guards; the rate's dollars
+             or the waste are stored under the other; the cost is priced
+             again over a tape a key put there meanwhile, or not at all -->
+        <regex pattern="on&lt;CalculatorRatePillEdited&gt;\(_onRatePillEdited\);" dotAll="true" id="calculator_bloc.rate_edited.unhandled">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="on&lt;CalculatorWastePillEdited&gt;\(_onWastePillEdited\);" dotAll="true" id="calculator_bloc.waste_edited.unhandled">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="return number != null &amp;&amp; number &gt;= 0 \? number : null;" dotAll="true" id="calculator_bloc.pill_field.unguarded">
+            <mutation text="return number;"/>
+            <mutation text="return number != null &amp;&amp; number &gt; 0 ? number : null;"/>
+        </regex>
+
+        <!-- row 529: a waste of 100% or more, or a rate too large, is
+             stored -->
+        <regex pattern="if \(state\.costEntryTooLarge\(pill, field\)\) return null;" dotAll="true" id="calculator_bloc.pill_field.too_large_stored">
+            <mutation text=""/>
+        </regex>
+
+        <!-- a field left as the editor opened it writes back the two
+             decimals it shows; the stored number typed another way is
+             stored again; each pill is held to its own number -->
+        <regex pattern="if \(field == state\._editorNumber\(pill, stored\)\) return null;" dotAll="true" id="calculator_bloc.pill_field.untouched_rounds_the_store">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="return number == stored \? null : number;" dotAll="true" id="calculator_bloc.pill_field.same_number_stored">
+            <mutation text="return number;"/>
+        </regex>
+
+        <regex pattern="stored: rate\.dollars," dotAll="true" id="calculator_bloc.rate_edited.held_to_the_waste">
+            <mutation text="stored: rate.wastePercent,"/>
+        </regex>
+
+        <regex pattern="stored: rate\.wastePercent," dotAll="true" id="calculator_bloc.waste_edited.held_to_the_rate">
+            <mutation text="stored: rate.dollars,"/>
+        </regex>
+
+        <!-- rows 505 and 525: a refused price or waste says nothing, names
+             the other number, or stays closed after its first Alert was -->
+        <regex pattern="refusedWrite: \(\) =&gt; const CalculatorRateNotSavedToast\(\),\s*toastClosed: false," dotAll="true" id="calculator_bloc.rate_edited.refusal_silent">
+            <mutation text="toastClosed: false,"/>
+            <mutation text="refusedWrite: () =&gt; const CalculatorWasteNotSavedToast(), toastClosed: false,"/>
+            <mutation text="refusedWrite: () =&gt; const CalculatorRateNotSavedToast(),"/>
+        </regex>
+
+        <regex pattern="refusedWrite: \(\) =&gt; const CalculatorWasteNotSavedToast\(\),\s*toastClosed: false," dotAll="true" id="calculator_bloc.waste_edited.refusal_silent">
+            <mutation text="toastClosed: false,"/>
+            <mutation text="refusedWrite: () =&gt; const CalculatorRateNotSavedToast(), toastClosed: false,"/>
+            <mutation text="refusedWrite: () =&gt; const CalculatorWasteNotSavedToast(),"/>
+        </regex>
+
+        <!-- row 457: a message closed before the refusal is drawn again
+             after a good Update -->
+        <regex pattern="state\.silenced\.copyWith\(\s*removedResults: const \[\],\s*refusedWrite: \(\) =&gt; const CalculatorRateNotSavedToast\(\)," dotAll="true" id="calculator_bloc.rate_edited.closed_alert_comes_back">
+            <mutation text="state.copyWith(removedResults: const [], refusedWrite: () =&gt; const CalculatorRateNotSavedToast(),"/>
+            <mutation text="state.silenced.copyWith(refusedWrite: () =&gt; const CalculatorRateNotSavedToast(),"/>
+        </regex>
+
+        <regex pattern="state\.silenced\.copyWith\(\s*removedResults: const \[\],\s*refusedWrite: \(\) =&gt; const CalculatorWasteNotSavedToast\(\)," dotAll="true" id="calculator_bloc.waste_edited.closed_alert_comes_back">
+            <mutation text="state.copyWith(removedResults: const [], refusedWrite: () =&gt; const CalculatorWasteNotSavedToast(),"/>
+            <mutation text="state.silenced.copyWith(refusedWrite: () =&gt; const CalculatorWasteNotSavedToast(),"/>
+        </regex>
+
+        <regex pattern="state\.copyWith\(tape: repriced, refusedWrite: \(\) =&gt; null\)" dotAll="true" id="calculator_bloc.reprice.alert_outlives_the_retry">
+            <mutation text="state.copyWith(tape: repriced)"/>
+        </regex>
+
+        <regex pattern="_repriceIfStill\(emit, priced, rate\.copyWith\(dollars: stored\.dollars\)\)," dotAll="true" id="calculator_bloc.rate_edited.not_repriced">
+            <mutation text="null,"/>
+            <mutation text="_repriceIfStill(emit, priced, rate.copyWith(wastePercent: stored.dollars)),"/>
+        </regex>
+
+        <regex pattern="rate\.copyWith\(wastePercent: stored\.percent\),\s*\)," dotAll="true" id="calculator_bloc.waste_edited.stored_as_dollars">
+            <mutation text="rate.copyWith(dollars: stored.percent), ),"/>
+        </regex>
+
+        <regex pattern="if \(state\.tape != priced\) return;\s*final repriced = priced\.withLastCostAt\(rate\);" dotAll="true" id="calculator_bloc.reprice.over_another_tape">
+            <mutation text="final repriced = priced.withLastCostAt(rate);"/>
+            <mutation text="if (state.tape != priced) return; final repriced = state.tape.withLastCostAt(rate.copyWith(dollars: 0));"/>
+        </regex>
+
+        <!-- the next key, a refused one too, leaves the Alert of a refused write -->
+        <regex pattern="refusedWrite: \(\) =&gt; null,\s*groupEditsNoticed:" dotAll="true" id="calculator_bloc.key.refused_write_kept">
+            <mutation text="groupEditsNoticed:"/>
+        </regex>
+
+        <regex pattern="sizeNotAdded: false,\s*refusedWrite: \(\) =&gt; null,\s*\)," dotAll="true" id="calculator_bloc.refused_key.refused_write_kept">
+            <mutation text="sizeNotAdded: false, ),"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_cost_pills_bloc" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_bloc_cost_pills_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

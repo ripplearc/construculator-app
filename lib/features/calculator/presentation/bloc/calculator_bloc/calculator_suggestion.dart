@@ -83,6 +83,14 @@ final class CalculatorSuggestion extends Equatable {
     this.basis,
   });
 
+  /// Whether accepting the chip lands it: every chip but a cost above the
+  /// largest sum written in full, which reads in the short form "\$24.6M"
+  /// and cannot be tapped or accepted (decision tree row 473).
+  bool get canBeAccepted => switch (value) {
+    final Money cost => !QuantityFormatter.isShortForm(cost),
+    _ => true,
+  };
+
   @override
   List<Object?> get props => [
     key,

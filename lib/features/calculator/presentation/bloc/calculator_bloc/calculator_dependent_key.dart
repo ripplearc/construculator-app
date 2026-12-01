@@ -2,8 +2,9 @@ part of 'calculator_bloc.dart';
 
 /// A pill under the value (Section 1.1, "Dependent-key row"): what the
 /// engine offers to re-read or re-spell on the display, and the stored
-/// fact a trade result was made from. The other pills a trade result
-/// carries (Rate, Waste…) arrive with their stores (G2, G3).
+/// fact a trade result was made from: a count's size, a cost's rate and
+/// waste. The other pills a trade result carries (Cross-section, O.C.,
+/// Density…) arrive with their keys.
 sealed class CalculatorDependentKey extends Equatable {
   const CalculatorDependentKey();
 }
@@ -61,4 +62,34 @@ final class CalculatorStoredSizePill extends CalculatorDependentKey {
 
   @override
   List<Object?> get props => [id, sizeText, editorFields];
+}
+
+/// A pill of the rate a cost was priced at (Section 9, "Cost": "the result
+/// carries Rate and Waste pills"; rule 4.7): the price pill, "\$12.30/ft²"
+/// alone (design owner, 20 December 2026), or the Waste pill, "Add waste"
+/// at 0% and "Waste: 7%" after a change (decision tree rows 233 and 235),
+/// each opening the single-value editor on the number it holds (term 2.18;
+/// walkthroughs 20.1 and 20.2).
+final class CalculatorCostPill extends CalculatorDependentKey {
+  /// Which of the two the pill is: [DependentKeyId.rate] or
+  /// [DependentKeyId.waste].
+  final DependentKeyId id;
+
+  /// The rate or the waste as the formatter writes it: \$12.30/ft², 7%;
+  /// `null` for a waste of 0%, which the pill offers to add.
+  final String? text;
+
+  /// The number the editor opens on, as the editor's keys type it: "12.3",
+  /// "7".
+  final String editorValue;
+
+  /// The pill [id] over [text], edited from [editorValue].
+  const CalculatorCostPill({
+    required this.id,
+    required this.text,
+    required this.editorValue,
+  });
+
+  @override
+  List<Object?> get props => [id, text, editorValue];
 }

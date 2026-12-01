@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- UPDATE COST RATE USE CASE MUTATION TESTING (CA-1633; rule 4.7;
+         decision tree row 234) -->
+    <!-- Targets: which unit is rewritten and with what. -->
+
+    <files>
+        <file>lib/features/calculator/domain/usecases/update_cost_rate_usecase.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 1: the rate is stored under another unit, or with the old
+             dollars -->
+        <regex pattern="_repository\.updateRate\(StoredRate\(unit: unit, dollars: dollars\)\);" dotAll="true" id="update_cost_rate.wrong_unit_or_dollars">
+            <mutation text="_repository.updateRate(StoredRate(unit: RateUnit.cubicYard, dollars: dollars));"/>
+            <mutation text="_repository.updateRate(StoredRate(unit: unit, dollars: 12.3));"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="update_cost_rate" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/domain/usecases/update_cost_rate_usecase_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

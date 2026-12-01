@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE EDITORS OF A COST'S PILLS ON THE PAGE (CA-1633; term 2.18; row 529) -->
+
+    <files>
+        <file>lib/features/calculator/presentation/pages/calculator_page.dart</file>
+    </files>
+
+    <rules>
+        <!-- the key of a cost's editor reads Add -->
+        <regex pattern="resultLabel: labels\.l10n\.calculatorSizeEditorUpdateButton,\s*initialValue:" dotAll="true" id="calculator_page.edit_cost.key_reads_add">
+            <mutation text="resultLabel: labels.l10n.calculatorSizeEditorAddButton, initialValue:"/>
+        </regex>
+
+        <!-- CA-1633 (term 2.18; walkthroughs 20.1, 20.2): a cost's pill
+             opens nothing; the editor opens empty or titled for the size; the
+             Waste editor's answer goes to the rate; the answer is dropped -->
+        <regex pattern="final CalculatorCostPill pill =&gt;\s*\(\) =&gt; _editCostPill\(\s*labels,\s*state,\s*pill,\s*\)," dotAll="true" id="calculator_page.edit_cost.opens_nothing">
+            <mutation text="CalculatorCostPill() =&gt; () {},"/>
+        </regex>
+
+        <regex pattern="initialValue: pill\.editorValue," dotAll="true" id="calculator_page.edit_cost.opens_empty">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="title: labels\.costEditorTitle\(pill\)," dotAll="true" id="calculator_page.edit_cost.titled_for_a_size">
+            <mutation text="title: labels.l10n.calculatorSizeEditorEditTitle,"/>
+        </regex>
+
+        <regex pattern="DependentKeyId\.waste =&gt; CalculatorWastePillEdited\(entry\.value\),\s*_ =&gt; CalculatorRatePillEdited\(entry\.value\)," dotAll="true" id="calculator_page.edit_cost.answer_to_the_other_pill">
+            <mutation text="_ =&gt; CalculatorRatePillEdited(entry.value),"/>
+            <mutation text="DependentKeyId.waste =&gt; CalculatorWastePillEdited(''), _ =&gt; CalculatorRatePillEdited(entry.value),"/>
+        </regex>
+
+        <regex pattern="validator: \(field\) =&gt; state\.refusesCostEntry\(pill, field\)\s*\? labels\.l10n\.calculatorCostEditorTooLargeError\s*: null," dotAll="true" id="calculator_page.edit_cost.too_large_taken">
+            <mutation text=""/>
+            <mutation text="validator: (field) =&gt; state.costEntryTooLarge(pill.id, field) ? labels.l10n.calculatorCostEditorTooLargeError : null,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_cost_pills_page" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/widgets/calculator_page_cost_pills_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

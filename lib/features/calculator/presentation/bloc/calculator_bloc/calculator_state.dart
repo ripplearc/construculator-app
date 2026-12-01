@@ -126,6 +126,11 @@ class CalculatorState extends Equatable {
   /// clears it, as it does [notice] and [refusal].
   final bool sizeNotAdded;
 
+  /// What the page says of a write the store refused after its editor had
+  /// closed (decision tree row 525); the next key clears it, as it does
+  /// [sizeNotAdded], and so does an edit that prices the cost again.
+  final CalculatorToast? refusedWrite;
+
   /// How many times a key has raised a message ([toast]) since the screen
   /// opened. The same guard raised twice leaves the same [toast] in the
   /// state twice over, so the page watches this count to announce it again
@@ -195,6 +200,7 @@ class CalculatorState extends Equatable {
     this.groupEditsNoticed = 0,
     this.stores = const TradeStores(),
     this.sizeNotAdded = false,
+    this.refusedWrite,
     this.landedAnError = false,
     this.history = const [],
   });
@@ -228,6 +234,7 @@ class CalculatorState extends Equatable {
     int? groupEditsNoticed,
     TradeStores? stores,
     bool? sizeNotAdded,
+    CalculatorToast? Function()? refusedWrite,
     bool? landedAnError,
     List<HistoryEntry>? history,
   }) => CalculatorState(
@@ -259,6 +266,7 @@ class CalculatorState extends Equatable {
     groupEditsNoticed: groupEditsNoticed ?? this.groupEditsNoticed,
     stores: stores ?? this.stores,
     sizeNotAdded: sizeNotAdded ?? this.sizeNotAdded,
+    refusedWrite: refusedWrite != null ? refusedWrite() : this.refusedWrite,
     landedAnError: landedAnError ?? this.landedAnError,
     history: history ?? this.history,
   );
@@ -371,11 +379,13 @@ class CalculatorState extends Equatable {
   };
 
   /// The pills under the value (Section 1.1): the Read-as offer the tape
-  /// makes for the number on the display (term 2.14), and under a count
-  /// the stored size it was made at, "Sheet size: 48in x 96in" (rule 4.7).
-  /// A pitch answer carries no pill: the strip lists its other two
-  /// readings and Pitch cycles them (Section 8, "There is no 'Pitch
-  /// written as' pill").
+  /// makes for the number on the display (term 2.14), under a count the
+  /// stored size it was made at, "Sheet size: 48in x 96in", and under a
+  /// cost the price and the waste it was priced at, "\$12.30/ft²" and "Add
+  /// waste" until a waste is set (rule 4.7; decision tree rows 233 and 235).
+  /// A pitch answer carries no pill: the strip lists its other two readings
+  /// and Pitch cycles them (Section 8, "There is no 'Pitch written as'
+  /// pill").
   List<CalculatorDependentKey> get dependentKeys => [
     if (tape.readAsOffer case final offer?)
       if (tape.chips[offer.chipIndex] case final ValueChip chip)
@@ -393,7 +403,71 @@ class CalculatorState extends Equatable {
         sizeText: tape.formatter.formatPieceSize(size),
         editorFields: [sizeEntryFaces(size.width), sizeEntryFaces(size.height)],
       ),
+    if (rateOnDisplay case final rate?) ...[
+      CalculatorCostPill(
+        id: DependentKeyId.rate,
+        text: tape.formatter.formatRate(rate),
+        editorValue: _editorNumber(DependentKeyId.rate, rate.dollars),
+      ),
+      CalculatorCostPill(
+        id: DependentKeyId.waste,
+        text: rate.wastePercent == 0
+            ? null
+            : tape.formatter.formatWaste(rate.wastePercent),
+        editorValue: _editorNumber(DependentKeyId.waste, rate.wastePercent),
+      ),
+    ],
   ];
+
+  /// The rate the cost on the display was priced at (rule 4.7): what its
+  /// Rate and Waste pills state and what the editors rewrite. `null` when
+  /// the display reads anything else.
+  CostRate? get rateOnDisplay => switch (_chipRead) {
+    ResultChip(key: MaterialCost.key, rate: final rate?) => rate,
+    _ => null,
+  };
+
+  /// Whether the editor of the cost pill [pill] refuses [field] as too
+  /// large: a waste of 100% or more (decision tree row 529), a price above
+  /// the largest number the calculator writes, or either of them too long to
+  /// store ([isTooLongANumber]). The editor stays open and says so under the
+  /// field (term 2.16).
+  bool costEntryTooLarge(DependentKeyId pill, String field) {
+    final number = double.tryParse(field.trim());
+    if (number == null) return false;
+    if (isTooLongANumber(field)) return true;
+    return pill == DependentKeyId.waste
+        ? number >= _wasteLimit
+        : number > QuantityFormatter.moneyLimit;
+  }
+
+  static const double _wasteLimit = 100;
+
+  /// Whether the editor of the cost pill [pill] refuses [field] on Update:
+  /// it is too large ([costEntryTooLarge]) and not the number the editor
+  /// opened on, which the store holds already (a waste of 99.999% opens as
+  /// 100).
+  bool refusesCostEntry(CalculatorCostPill pill, String field) =>
+      field != pill.editorValue && costEntryTooLarge(pill.id, field);
+
+  /// Whether [field] of a store editor spells a number the calculator does
+  /// not take: more than 8 digits before the point, or more than 15 digits
+  /// (decision tree row 521: the 9th and the 16th digit are refused).
+  bool isTooLongANumber(String field) {
+    final [whole, ...decimals] = field.trim().split('.');
+    return whole.length > _wholeDigitLimit ||
+        whole.length + decimals.join().length > _digitLimit;
+  }
+
+  static const int _wholeDigitLimit = 8;
+  static const int _digitLimit = 15;
+
+  String _editorNumber(DependentKeyId pill, double value) =>
+      // A number as the single-value editor's keys type it: 12.3, 150, 7. A
+      // price keeps the decimals its pill shows: 0.0854.
+      pill == DependentKeyId.rate
+      ? tape.formatter.formatRateEntry(value)
+      : tape.formatter.format(Scalar(value), groupThousands: false);
 
   /// The count on the display with the stored size it was made at (rule
   /// 4.7): the trade that counted it and the size its pill states. `null`
@@ -654,9 +728,10 @@ class CalculatorState extends Equatable {
     ];
   }
 
-  /// The suggestion = lands (Section 1.2): the first one on the strip,
-  /// unless an operator still waits for its number, where = says why
-  /// instead of landing anything. Once the tape has a result, = lands only a
+  /// The suggestion = lands (Section 1.2): the first one on the strip that
+  /// can be accepted ([CalculatorSuggestion.canBeAccepted]), unless an
+  /// operator still waits for its number, where = says why instead of
+  /// landing anything. Once the tape has a result, = lands only a
   /// running total or a trig answer, never a rule answer the named values
   /// earned nor a sheet count, a weight or a cost read from it: "= still
   /// lands that suggestion.
@@ -666,7 +741,7 @@ class CalculatorState extends Equatable {
   /// an accepted Area the counts lead row 1 under the = sign.
   CalculatorSuggestion? get equalsLands {
     if (tape.endsWithOperator) return null;
-    final leading = suggestions.firstOrNull;
+    final leading = suggestions.where((chip) => chip.canBeAccepted).firstOrNull;
     if (leading == null || _isARuleAnswerAfterAResult(leading)) return null;
     return leading;
   }
@@ -990,6 +1065,7 @@ class CalculatorState extends Equatable {
     notice,
     refusal,
     sizeNotAdded,
+    refusedWrite,
     closesCalculator,
     openSettingSheet,
     settingSaved,
@@ -1102,6 +1178,7 @@ class CalculatorState extends Equatable {
   /// message.
   CalculatorToast? get toast {
     if (sizeNotAdded) return const CalculatorSizeNotAddedToast();
+    if (refusedWrite case final refused?) return refused;
     if (removedResults.isNotEmpty) {
       return CalculatorResultRemovedToast(keys: removedResults);
     }

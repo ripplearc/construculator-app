@@ -3136,6 +3136,10 @@
   "@calculatorPillRate": {
     "description": "Dependent-key pill: the unit rate behind a cost"
   },
+  "calculatorPillAddWaste": "Add waste",
+  "@calculatorPillAddWaste": {
+    "description": "Dependent-key pill under a cost while its waste is 0%: a pencil that opens the waste editor (decision tree rows 233 and 235)"
+  },
   "calculatorPillWaste": "Waste",
   "@calculatorPillWaste": {
     "description": "Dependent-key pill: the waste allowance behind a cost"
@@ -3562,6 +3566,40 @@
   "@calculatorPillEditSizeHint": {
     "description": "Screen-reader hint of the Sheet size and Piece size pills under a count in the calculator: what a tap does"
   },
+  "calculatorPillEditRateHint": "Edits the rate",
+  "@calculatorPillEditRateHint": {
+    "description": "Screen-reader hint of the Rate pill under a cost in the calculator: what a tap does"
+  },
+  "calculatorPillEditWasteHint": "Edits the waste",
+  "@calculatorPillEditWasteHint": {
+    "description": "Screen-reader hint of the Waste pill under a cost in the calculator: what a tap does"
+  },
+  "calculatorRateEditorTitle": "Edit rate",
+  "@calculatorRateEditorTitle": {
+    "description": "Title of the calculator's single-value editor when it opens on a stored rate from the Rate pill of a cost (UX Design Doc term 2.18; walkthrough 20.1)"
+  },
+  "calculatorRateEditorField": "Rate per {basis}",
+  "@calculatorRateEditorField": {
+    "description": "Label of the rate editor's one field, over what the rate is per: ft², yd³, sheet, 1,000bf",
+    "placeholders": {
+      "basis": {
+        "type": "String",
+        "example": "ft²"
+      }
+    }
+  },
+  "calculatorWasteEditorTitle": "Edit waste",
+  "@calculatorWasteEditorTitle": {
+    "description": "Title of the calculator's single-value editor when it opens on the waste factor from the Waste pill of a cost (walkthrough 20.2; decision tree row 628)"
+  },
+  "calculatorWasteEditorField": "Waste (%)",
+  "@calculatorWasteEditorField": {
+    "description": "Label of the waste editor's one field, a percent (decision tree row 628)"
+  },
+  "calculatorCostEditorTooLargeError": "Type a smaller number.",
+  "@calculatorCostEditorTooLargeError": {
+    "description": "Error under the field of the calculator's rate or waste editor: a waste of 100% or more, or a rate above 19,999,999.99 (decision tree row 529; UX Design Doc term 2.16)"
+  },
   "calculatorSizeEditorAddButton": "Add",
   "@calculatorSizeEditorAddButton": {
     "description": "Equals key of the calculator's size editor that adds the typed size to the stored sheet sizes"
@@ -3573,6 +3611,22 @@
   "calculatorToastSizeNotAddedBody": "This size was not added. Try again.",
   "@calculatorToastSizeNotAddedBody": {
     "description": "Body of the 'Size not added' Alert of the calculator (CA-1095)"
+  },
+  "calculatorToastRateNotSavedTitle": "Rate not saved",
+  "@calculatorToastRateNotSavedTitle": {
+    "description": "Title of the red Alert when the store refuses a rate sent from an editor of the calculator (CA-1633; decision tree rows 505 and 525)"
+  },
+  "calculatorToastRateNotSavedBody": "This rate was not saved. Try again.",
+  "@calculatorToastRateNotSavedBody": {
+    "description": "Body of the 'Rate not saved' Alert of the calculator (CA-1633)"
+  },
+  "calculatorToastWasteNotSavedTitle": "Waste not saved",
+  "@calculatorToastWasteNotSavedTitle": {
+    "description": "Title of the red Alert when the store refuses a waste sent from an editor of the calculator (CA-1633; decision tree rows 505 and 525)"
+  },
+  "calculatorToastWasteNotSavedBody": "This waste was not saved. Try again.",
+  "@calculatorToastWasteNotSavedBody": {
+    "description": "Body of the 'Waste not saved' Alert of the calculator (CA-1633)"
   },
   "calculatorToastAreaMoreThanZeroTitle": "Area must be more than zero",
   "@calculatorToastAreaMoreThanZeroTitle": {

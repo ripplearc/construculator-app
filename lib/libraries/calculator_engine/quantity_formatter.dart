@@ -342,6 +342,12 @@ class QuantityFormatter extends Equatable {
       '\$${_numbers.write(rate.dollars, DecimalRules.rate, groupThousands: true)}'
       '/${rate.unit.basis}';
 
+  /// The dollars of a rate as the pill's editor opens on them: the number of
+  /// [formatRate] with no sign, no commas and no zeros at its end — "12.3",
+  /// "150", "0.0854".
+  String formatRateEntry(double dollars) =>
+      _numbers.write(dollars, const DecimalRules.fixed(4));
+
   /// A waste factor as the Waste pill writes it: the percent as a plain
   /// number and the sign, "0%", "7%", "12.5%" (rows 233 and 235).
   String formatWaste(double percent) =>

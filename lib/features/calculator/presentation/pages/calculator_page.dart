@@ -416,6 +416,32 @@ class _CalculatorPageState extends State<CalculatorPage> {
     _bloc.add(CalculatorSizePillEdited(fields));
   }
 
+  Future<void> _editCostPill(
+    CalculatorLabelFormatter labels,
+    CalculatorState state,
+    CalculatorCostPill pill,
+  ) async {
+    final rate = state.rateOnDisplay;
+    if (rate == null) return;
+    final entry = await CoreValueEditorSheet.showSingleValue(
+      context: context,
+      title: labels.costEditorTitle(pill),
+      label: labels.costEditorField(pill, rate),
+      resultLabel: labels.l10n.calculatorSizeEditorUpdateButton,
+      initialValue: pill.editorValue,
+      validator: (field) => state.refusesCostEntry(pill, field)
+          ? labels.l10n.calculatorCostEditorTooLargeError
+          : null,
+      keyboardSemantics: labels.keyboardSemantics(isKeypadFolded: false),
+      keyboardLabels: labels.keyboardLabels,
+    );
+    if (entry == null) return;
+    _bloc.add(switch (pill.id) {
+      DependentKeyId.waste => CalculatorWastePillEdited(entry.value),
+      _ => CalculatorRatePillEdited(entry.value),
+    });
+  }
+
   // The value editor over the keyboard (Section 1.5), titled "Edit size"
   // when it starts on a stored size and "Add size" when it starts empty;
   // answers the fields as typed, or none when it closed any other way than
@@ -593,6 +619,12 @@ class _CalculatorPageState extends State<CalculatorPage> {
                                             final CalculatorStoredSizePill
                                             pill =>
                                               () => _editSize(
+                                                labels,
+                                                state,
+                                                pill,
+                                              ),
+                                            final CalculatorCostPill pill =>
+                                              () => _editCostPill(
                                                 labels,
                                                 state,
                                                 pill,
