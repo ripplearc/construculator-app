@@ -4159,7 +4159,7 @@ abstract class AppLocalizations {
   /// Red Alert title when the Msnry key is pressed on an area and the masonry-size store is empty (UX Design Doc Section 1.4)
   ///
   /// In en, this message translates to:
-  /// **'No piece sizes'**
+  /// **'No block or brick sizes'**
   String get calculatorToastNoPieceSizesTitle;
 
   /// Red Alert title when a step joins two kinds the dimension table refuses: a key lands a Dimension Error chip, or a bracket cannot close (UX Design Doc Section 5.3; decision tree rows 294, 298 and 598)

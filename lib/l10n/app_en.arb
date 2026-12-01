@@ -3504,7 +3504,7 @@
   "@calculatorToastNoSheetSizesTitle": {
     "description": "Red Alert title when the Drywal key is pressed on an area and the sheet-size store is empty (UX Design Doc Section 1.4: \"A store may be empty\")"
   },
-  "calculatorToastNoPieceSizesTitle": "No piece sizes",
+  "calculatorToastNoPieceSizesTitle": "No block or brick sizes",
   "@calculatorToastNoPieceSizesTitle": {
     "description": "Red Alert title when the Msnry key is pressed on an area and the masonry-size store is empty (UX Design Doc Section 1.4)"
   },

@@ -340,8 +340,8 @@ final class CalculatorAreaMoreThanZeroToast extends CalculatorToast {
 
 /// "No sheet sizes" / "Drag the keypad down and tap + Add size.": a trade
 /// key on an area while the store [trade] counts by holds no size, "No
-/// piece sizes" for masonry (Section 1.4: "A store may be empty"; row 411;
-/// CA-1478).
+/// block or brick sizes" for masonry (Section 1.4: "A store may be empty";
+/// rows 411 and 599; CA-1478).
 final class CalculatorNoSizesToast extends CalculatorToast {
   /// The trade whose store is empty.
   final Trade trade;

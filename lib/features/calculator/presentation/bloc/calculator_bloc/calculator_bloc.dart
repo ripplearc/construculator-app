@@ -364,6 +364,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     'Qty@OC': MaterialsKey.quantityAtSpacing,
     'Weight': MaterialsKey.weight,
     'Cost': MaterialsKey.cost,
+    'Msnry': MaterialsKey.masonry,
   };
 
   static const Set<String> _materialsKeys = {
