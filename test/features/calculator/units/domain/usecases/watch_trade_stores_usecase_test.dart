@@ -1,4 +1,6 @@
 import 'package:construculator/features/calculator/data/data_source/powersync_local_trade_stores_data_source.dart';
+import 'package:construculator/features/calculator/data/models/trade_store_seeds.dart';
+import 'package:construculator/features/calculator/data/repositories/calculator_rates_repository_impl.dart';
 import 'package:construculator/features/calculator/data/repositories/trade_stores_repository_impl.dart';
 import 'package:construculator/features/calculator/domain/entities/trade_store_entities.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_trade_stores_usecase.dart';
@@ -12,6 +14,7 @@ import '../../../helpers/fake_trade_stores_database.dart';
 void main() {
   late FakeTradeStoresDatabase database;
   late TradeStoresRepositoryImpl repository;
+  late CalculatorRatesRepositoryImpl rates;
   late WatchTradeStoresUseCase useCase;
   const formatter = QuantityFormatter();
   const metric = QuantityFormatter(
@@ -44,11 +47,14 @@ void main() {
       clock: clock,
     );
     // ignore: no_direct_instantiation
-    useCase = WatchTradeStoresUseCase(repository: repository);
+    rates = CalculatorRatesRepositoryImpl();
+    // ignore: no_direct_instantiation
+    useCase = WatchTradeStoresUseCase(repository: repository, rates: rates);
   });
 
   tearDown(() async {
     repository.dispose();
+    rates.dispose();
     await database.closeChanges();
   });
 
@@ -76,6 +82,97 @@ void main() {
         ],
         reason: 'Appendix B\'s densities ride in the same snapshot (G2)',
       );
+    });
+
+    test('a new account has the sizes and the densities in its snapshot and '
+        'no rate, a waste factor stored first included; a saved price is '
+        'there with the waste of its unit, 0% until the Waste pill sets it '
+        '(rows 233 and 593)', () async {
+      await repository.updateWaste(
+        const StoredWaste(unit: RateUnit.cubicYard, percent: 7),
+      );
+      final fresh = await useCase(system: MeasurementSystem.imperial).first;
+      expect(fresh.densities.map((density) => density.name), [
+        for (final density in TradeStoreSeeds.densities) density.name,
+      ]);
+      expect(fresh.rates, isEmpty);
+
+      for (final unit in const [RateUnit.cubicYard, RateUnit.squareFoot]) {
+        await rates.updateRate(StoredRate(unit: unit, dollars: 12.3));
+      }
+      final saved = await useCase(system: MeasurementSystem.imperial).first;
+      expect(saved.rates, const [
+        CostRate(unit: RateUnit.squareFoot, dollars: 12.3),
+        CostRate(unit: RateUnit.cubicYard, dollars: 12.3, wastePercent: 7),
+      ]);
+    });
+
+    test('a rate the Rate pill rewrote and a waste factor the Waste pill '
+        'set are in the next snapshot, under the unit each was stored for '
+        '(rows 234 and 235)', () async {
+      await rates.updateRate(
+        const StoredRate(unit: RateUnit.cubicYard, dollars: 150),
+      );
+      final repriced = expectLater(
+        useCase(system: MeasurementSystem.imperial),
+        emitsThrough(
+          isA<TradeStores>().having(
+            (stores) =>
+                stores.rates.firstWhere((r) => r.unit == RateUnit.squareFoot),
+            'the ft² rate',
+            const CostRate(
+              unit: RateUnit.squareFoot,
+              dollars: 15,
+              wastePercent: 10,
+            ),
+          ),
+        ),
+      );
+
+      await rates.updateRate(
+        const StoredRate(unit: RateUnit.squareFoot, dollars: 15),
+      );
+      await repository.updateWaste(
+        const StoredWaste(unit: RateUnit.squareFoot, percent: 10),
+      );
+      await repriced;
+
+      final stores = await useCase(system: MeasurementSystem.imperial).first;
+      expect(
+        stores.rates.firstWhere((r) => r.unit == RateUnit.cubicYard),
+        const CostRate(unit: RateUnit.cubicYard, dollars: 150),
+        reason: 'the other units keep their rate and 0% waste',
+      );
+    });
+
+    test('three prices saved one after the other for one unit end on the '
+        'last one (row 627)', () async {
+      final last = expectLater(
+        useCase(
+          system: MeasurementSystem.imperial,
+        ).map((stores) => [for (final rate in stores.rates) rate.dollars]),
+        emitsThrough(
+          emitsInOrder([
+            [14],
+            emitsDone,
+          ]),
+        ),
+      );
+
+      for (final dollars in const [12.3, 15.0, 14.0]) {
+        await rates.updateRate(
+          StoredRate(unit: RateUnit.squareFoot, dollars: dollars),
+        );
+      }
+      expect(
+        (await useCase(system: MeasurementSystem.imperial).first).rates,
+        const [CostRate(unit: RateUnit.squareFoot, dollars: 14)],
+      );
+      rates.dispose();
+      repository.dispose();
+      await database.closeChanges();
+
+      await last;
     });
 
     test('a material added to the densities store is in the next snapshot, '

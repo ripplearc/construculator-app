@@ -140,6 +140,19 @@ void main() {
     });
   });
 
+  group('StoredRate', () {
+    test('is equal by its unit and its dollars', () {
+      const rate = StoredRate(unit: RateUnit.squareFoot, dollars: 12.3);
+
+      expect(rate, StoredRate(unit: rate.unit, dollars: rate.dollars));
+      expect(rate, isNot(StoredRate(unit: rate.unit, dollars: 15)));
+      expect(
+        rate,
+        isNot(StoredRate(unit: RateUnit.sheet, dollars: rate.dollars)),
+      );
+    });
+  });
+
   group('StoredWaste', () {
     test('starts at 0% and copies by value', () {
       const waste = StoredWaste(unit: RateUnit.squareFoot);

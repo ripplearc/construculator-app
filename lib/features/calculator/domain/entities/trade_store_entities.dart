@@ -169,6 +169,26 @@ class FenceConfiguration extends Equatable {
   List<Object?> get props => [onCentre, railsPerSection];
 }
 
+/// A price the user saved for one [RateUnit], as the rates store holds it
+/// (Section 9, "Cost": "Rates are stored per unit"): the dollars one unit of
+/// the quantity costs, lumber per 1,000 bf. The Rate pill's Update rewrites
+/// it in place (decision tree row 234). One per [RateUnit], so it needs no
+/// id, and never a default, as the app shows no price the user did not save
+/// (row 593).
+class StoredRate extends Equatable {
+  /// The unit the rate is per.
+  final RateUnit unit;
+
+  /// Dollars per [RateUnit.quantityPer] of the quantity.
+  final double dollars;
+
+  /// A rate of [dollars] per [unit].
+  const StoredRate({required this.unit, required this.dollars});
+
+  @override
+  List<Object?> get props => [unit, dollars];
+}
+
 /// The waste factor the Waste pill set for one unit, in percent: 0% until
 /// the pill is edited (Appendix B). One per [RateUnit], so it needs no id.
 class StoredWaste extends Equatable {

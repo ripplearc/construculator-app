@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE VALUE ON THE DISPLAY A RATE COULD PRICE (CA-1633; decision tree
+         rows 331, 624 and 677) -->
+    <!-- Targets: the ladder names the value whether or not a price is saved,
+         silent or not, in the unit the cost is priced in, and none for a
+         value with no cost. The cost itself is in arbiter_weight_cost.xml. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/arbiter.dart</file>
+        <file>lib/libraries/calculator_engine/cost.dart</file>
+        <file>lib/libraries/calculator_engine/models/arbitration.dart</file>
+    </files>
+
+    <rules>
+        <!-- a silent strip forgets the priced value, or the ladder names none -->
+        <regex pattern="pricedValue: priced\.value,\s*trace: const \[LadderStep\(LadderRung\.error, applies: true\)\]," dotAll="true" id="arbiter.priced_value.lost_in_silence">
+            <mutation text="trace: const [LadderStep(LadderRung.error, applies: true)],"/>
+        </regex>
+        <regex pattern="pricedValue: priced\.value,\s*conversions: conversions," dotAll="true" id="arbiter.priced_value.not_named">
+            <mutation text="conversions: conversions,"/>
+        </regex>
+
+        <!-- a value no rate is per is named, or none ever is -->
+        <regex pattern="value: unit == null \? null : value," dotAll="true" id="arbiter.priced_value.any_value">
+            <mutation text="value: value,"/>
+            <mutation text="value: null,"/>
+        </regex>
+
+        <!-- a sheet count is not named, or every bare number is -->
+        <regex pattern="MaterialCost\.unitFor\(value, isSheetCount: isSheetCount\);" dotAll="true" id="arbiter.priced_value.count">
+            <mutation text="MaterialCost.unitFor(value);"/>
+            <mutation text="MaterialCost.unitFor(value, isSheetCount: true);"/>
+        </regex>
+        <regex pattern="Scalar\(\) =&gt; isSheetCount \? RateUnit\.sheet : null," dotAll="true" id="cost.unit_for.count">
+            <mutation text="Scalar() =&gt; RateUnit.sheet,"/>
+            <mutation text="Scalar() =&gt; null,"/>
+        </regex>
+
+        <!-- an answer a tap wrote in acres, cm² or in³ is no longer priced
+             by the unit it was first shown in -->
+        <regex pattern="_ =&gt; RateUnit\.of\(_asFirstShown\(value\)\)," dotAll="true" id="cost.unit_for.as_tapped">
+            <mutation text="_ =&gt; RateUnit.of(value),"/>
+        </regex>
+
+        <!-- the priced value is left out of the ladder's equality -->
+        <regex pattern="weighedVolume,\s*pricedValue,\s*conversions," dotAll="true" id="arbitration.props.priced_value">
+            <mutation text="weighedVolume, conversions,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="arbiter_priced_value" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/arbiter_priced_value_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

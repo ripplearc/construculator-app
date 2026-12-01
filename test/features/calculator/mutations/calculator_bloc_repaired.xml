@@ -15,11 +15,12 @@
              the watch is opened again and answers with the same stores,
              and without the second an empty event meets empty stores, so
              both mutants end in an equal state. -->
-        <regex pattern="final system =\s*next\.areaForCounts == null &amp;&amp; next\.volumeForWeights == null\s*\? null\s*: next\.tape\.preferences\.system;" dotAll="true" id="calculator_bloc.watch.whatever_the_display_holds.repaired">
+        <regex pattern="final system =\s*next\.areaForCounts == null &amp;&amp;\s*next\.volumeForWeights == null &amp;&amp;\s*next\.valueForCost == null\s*\? null\s*: next\.tape\.preferences\.system;" dotAll="true" id="calculator_bloc.watch.whatever_the_display_holds.repaired">
             <mutation text="final system = next.tape.preferences.system;"/>
             <mutation text="final system = next.areaForCounts != null ? null : next.tape.preferences.system;"/>
             <mutation text="final system = next.areaForCounts == null ? null : next.tape.preferences.system;"/>
             <mutation text="final system = next.volumeForWeights == null ? null : next.tape.preferences.system;"/>
+            <mutation text="final system = next.areaForCounts == null &amp;&amp; next.volumeForWeights == null ? null : next.tape.preferences.system;"/>
         </regex>
     </rules>
 

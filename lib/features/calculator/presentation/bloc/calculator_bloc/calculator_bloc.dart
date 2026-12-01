@@ -401,7 +401,10 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   ) => emit(state.copyWith(history: event.history));
 
   void _followTheMeasureOnScreen(CalculatorState next) {
-    final system = next.areaForCounts == null && next.volumeForWeights == null
+    final system =
+        next.areaForCounts == null &&
+            next.volumeForWeights == null &&
+            next.valueForCost == null
         ? null
         : next.tape.preferences.system;
     if (system == _watchedSystem) return;

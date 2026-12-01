@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE RATES STORE ON THE PHONE (CA-1633; UX Design Doc Section
+         9, "Cost"; decision tree rows 234 and 593) -->
+    <!-- Targets: no made-up price at the start (RULE 1); Update
+         rewrites in place, tells the watches and is safe after a sign-out
+         (RULES 2-4); the snapshot keeps the unit's order (RULE 5); dispose ends
+         the watches (RULE 6). -->
+
+    <files>
+        <file>lib/features/calculator/data/repositories/calculator_rates_repository_impl.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 1 (row 593): a new account starts with a price -->
+        <regex pattern="final Map&lt;RateUnit, StoredRate&gt; _rates = \{\};" dotAll="true" id="rates_impl.starts.with_a_price">
+            <mutation text="final Map&lt;RateUnit, StoredRate&gt; _rates = {RateUnit.squareFoot: const StoredRate(unit: RateUnit.squareFoot, dollars: 12.3)};"/>
+        </regex>
+
+        <!-- RULE 2: Update stores nothing, or stores the rate under
+             another unit -->
+        <regex pattern="_rates\[rate\.unit\] = rate;" dotAll="true" id="rates_impl.update.lost_or_misfiled">
+            <mutation text=""/>
+            <mutation text="_rates[RateUnit.sheet] = rate;"/>
+        </regex>
+
+        <!-- RULE 3: Update tells no watch -->
+        <regex pattern="if \(!_changes\.isClosed\) _changes\.add\(null\);\s*return Right\(rate\);" dotAll="true" id="rates_impl.update.silent">
+            <mutation text="return Right(rate);"/>
+        </regex>
+
+        <!-- RULE 4: Update throws once the session has ended -->
+        <regex pattern="if \(!_changes\.isClosed\)" dotAll="true" id="rates_impl.update.throws_after_sign_out">
+            <mutation text="if (true)"/>
+        </regex>
+
+        <!-- RULE 5: the snapshot is in the map's order, not the unit's -->
+        <regex pattern="for \(final unit in RateUnit\.values\) \?_rates\[unit\]," dotAll="true" id="rates_impl.snapshot.order">
+            <mutation text="for (final unit in RateUnit.values.reversed) ?_rates[unit],"/>
+        </regex>
+
+        <!-- RULE 6: dispose ends no watch -->
+        <regex pattern="unawaited\(_changes\.close\(\)\);" dotAll="true" id="rates_impl.dispose.open">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="rates_impl" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/data/repositories/calculator_rates_repository_impl_test.dart test/features/calculator/units/domain/usecases/watch_trade_stores_usecase_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

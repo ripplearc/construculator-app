@@ -64,6 +64,7 @@ class Arbiter extends Equatable {
           ];
     final silence = _silenceOf(tape);
     final volume = _volumeOnDisplay(tape);
+    final priced = _pricedOnDisplay(tape);
     if (silence != null) {
       return Arbitration(
         rung: LadderRung.error,
@@ -71,6 +72,7 @@ class Arbiter extends Equatable {
         countedArea: area,
         counts: counts,
         weighedVolume: volume,
+        pricedValue: priced.value,
         trace: const [LadderStep(LadderRung.error, applies: true)],
       );
     }
@@ -99,7 +101,7 @@ class Arbiter extends Equatable {
     final weights = runningTotal != null || accepted.isNotEmpty
         ? const <StripOffer>[]
         : _weightsOf(volume, tape, stores);
-    final cost = runningTotal != null ? null : _costOf(tape, stores);
+    final cost = runningTotal != null ? null : _costOf(priced, stores, tape);
     final conversions = conversionsFor(tape);
     final follows =
         accepted.isNotEmpty || weighsAlready || countOffers.isNotEmpty;
@@ -130,6 +132,7 @@ class Arbiter extends Equatable {
       countedArea: area,
       counts: counts,
       weighedVolume: volume,
+      pricedValue: priced.value,
       conversions: conversions,
       trace: [
         const LadderStep(LadderRung.error, applies: false),
@@ -224,13 +227,15 @@ class Arbiter extends Equatable {
     ];
   }
 
-  StripOffer? _costOf(Tape tape, TradeStores stores) {
-    // The cost of the value on the display at the rate of its unit: the
-    // result the tape ends on — a sheet count priced by the count it shows,
-    // a cost itself priced no further — or a typed value no operator leads,
-    // the one being typed included, priced as it was typed (row 624).
-    if (tape.isAnEarlierChipOpen) return null;
-    final read = tape.pricedChip;
+  ({Quantity? value, bool isSheetCount, bool isTyped}) _pricedOnDisplay(
+    Tape tape,
+  ) {
+    // The value a cost can be made from: the result the tape ends on — a
+    // sheet count priced by the count it shows, a cost itself priced no
+    // further — or a typed value no operator leads, the one being typed
+    // included, priced as it was typed (row 624). While an earlier chip is
+    // open there is none, as the value may still change.
+    final read = tape.isAnEarlierChipOpen ? null : tape.pricedChip;
     final (value, isSheetCount) = switch (read) {
       ResultChip(key: MaterialCost.key) => (null, false),
       ResultChip(:final key, :final value) => (
@@ -243,12 +248,28 @@ class Arbiter extends Equatable {
       ),
       _ => (null, false),
     };
+    final unit = value == null
+        ? null
+        : MaterialCost.unitFor(value, isSheetCount: isSheetCount);
+    return (
+      value: unit == null ? null : value,
+      isSheetCount: isSheetCount,
+      isTyped: read is ValueChip,
+    );
+  }
+
+  StripOffer? _costOf(
+    ({Quantity? value, bool isSheetCount, bool isTyped}) priced,
+    TradeStores stores,
+    Tape tape,
+  ) {
+    final value = priced.value;
     if (value == null) return null;
     final cost = _trades.costFor(
       value,
       stores.rates,
-      isSheetCount: isSheetCount,
-      isTyped: read is ValueChip,
+      isSheetCount: priced.isSheetCount,
+      isTyped: priced.isTyped,
     );
     if (cost == null) return null;
     return StripOffer(

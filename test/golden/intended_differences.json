@@ -282,8 +282,8 @@
   {
    "scenario": "S16",
    "checkpoint": "cost proposal on row 1, conversions on row 2",
-   "reason": "Waits for G3 (CA-1074): the ladder's trade rungs (sheet counts, cost, weight, bind offers) read the stores; S1b maps only what the engine answers today (CA-1088). The Dart answer pins what the strip shows meanwhile.",
-   "dart": {"kind": "all", "checks": [{"kind": "stripLength", "equals": 0}, {"kind": "strip2At", "index": 0, "equals": "6.67yd²"}]}
+   "reason": "Money has two decimals (decision tree row 590) and the chip has no \"?\", as the price is one the user saved (row 593): the Dart chip reads \"Cost: $738.00 ($12.30/ft²)\" where the prototype reads \"Cost: $738 ($12.3/ft²) ?\" (CA-1633).",
+   "dart": {"kind": "all", "checks": [{"kind": "stripAt", "index": 0, "equals": "Cost: $738.00 ($12.30/ft²)"}, {"kind": "strip2At", "index": 0, "equals": "6.67yd²"}]}
   },
   {
    "scenario": "S25",

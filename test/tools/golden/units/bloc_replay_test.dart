@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/features/calculator/presentation/formatters/calculator_label_formatter.dart';
+import 'package:construculator/features/calculator/testing/fake_calculator_rates_repository.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/calculation/testing/fake_calculation_session_repository.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
@@ -19,7 +20,7 @@ import '../../../features/calculator/utils/calculator_test_harness.dart';
 ///
 /// The bloc maps what the engine answers today (S1b) and the sheet counts
 /// the store answers for an area (S2a), over a fake store seeded with
-/// Appendix B's sizes; the ladder's other rungs, the sheets and the tape's
+/// Appendix B's sizes, with a price saved for every unit; the ladder's other rungs, the sheets and the tape's
 /// own taps are still to come, so a scenario that needs them fails at that
 /// checkpoint — which is what this driver is for: the readable diff of
 /// what the app shows against what the prototype showed, and the score the
@@ -38,7 +39,12 @@ import '../../../features/calculator/utils/calculator_test_harness.dart';
 class BlocScenarioDriver implements ScenarioDriver {
   FakeCalculationSessionRepository _history =
       FakeCalculationSessionRepository();
-  late CalculatorBloc _bloc = calculatorBlocForTests(history: _history);
+  FakeCalculatorRatesRepository _rates =
+      FakeCalculatorRatesRepository.withEveryPriceSaved();
+  late CalculatorBloc _bloc = calculatorBlocForTests(
+    history: _history,
+    rates: _rates,
+  );
 
   static final CalculatorLabelFormatter _labels = CalculatorLabelFormatter(
     AppLocalizationsEn(),
@@ -47,17 +53,20 @@ class BlocScenarioDriver implements ScenarioDriver {
   /// The bloc under test, for the test to close.
   CalculatorBloc get bloc => _bloc;
 
-  /// Closes the bloc, then the history it banked to on the way out.
+  /// Closes the bloc, then the history it banked to on the way out and the
+  /// prices it read.
   Future<void> dispose() async {
     await _bloc.close();
     _history.dispose();
+    _rates.dispose();
   }
 
   @override
   Future<void> reset() async {
     await dispose();
     _history = FakeCalculationSessionRepository();
-    _bloc = calculatorBlocForTests(history: _history);
+    _rates = FakeCalculatorRatesRepository.withEveryPriceSaved();
+    _bloc = calculatorBlocForTests(history: _history, rates: _rates);
   }
 
   // The prototype's preference for editing in place, which the design
@@ -478,7 +487,8 @@ void main() {
           diff,
           contains(
             'strip=[Drywall: 11.41 sheets (48in x 108in), '
-            'Drywall: 10.27 sheets (48in x 120in)]',
+            'Drywall: 10.27 sheets (48in x 120in), '
+            'Cost: \$186.04 (\$14.50/sheet)]',
           ),
         );
         expect(diff, contains("depKey='Sheet size: 48in x 96in'"));

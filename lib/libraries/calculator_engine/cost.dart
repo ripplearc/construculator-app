@@ -196,15 +196,8 @@ final class MaterialCost extends Equatable {
     bool isSheetCount = false,
     bool isTyped = false,
   }) {
-    final priced = switch (value) {
-      Area(:final firstMadeIn) => value.spelledIn(firstMadeIn),
-      Volume(:final firstShownIn) => value.spelledIn(firstShownIn),
-      _ => value,
-    };
-    final unit = switch (priced) {
-      Scalar() => isSheetCount ? RateUnit.sheet : null,
-      _ => RateUnit.of(priced),
-    };
+    final priced = _asFirstShown(value);
+    final unit = unitFor(value, isSheetCount: isSheetCount);
     if (unit == null) return null;
     for (final rate in rates) {
       if (rate.unit == unit) {
@@ -215,6 +208,22 @@ final class MaterialCost extends Equatable {
     }
     return null;
   }
+
+  /// The unit [of] prices [value] per, whether or not a rate is saved for it,
+  /// so a caller knows which value on the display a rate could price; `null`
+  /// for a value with no cost. A bare number is priced per sheet only when
+  /// [isSheetCount] says it is a drywall count.
+  static RateUnit? unitFor(Quantity value, {bool isSheetCount = false}) =>
+      switch (value) {
+        Scalar() => isSheetCount ? RateUnit.sheet : null,
+        _ => RateUnit.of(_asFirstShown(value)),
+      };
+
+  static Quantity _asFirstShown(Quantity value) => switch (value) {
+    Area(:final firstMadeIn) => value.spelledIn(firstMadeIn),
+    Volume(:final firstShownIn) => value.spelledIn(firstShownIn),
+    _ => value,
+  };
 
   /// [value] priced at [rate] by the number on screen, or `null` when [rate]
   /// prices another kind of quantity (lumber is priced per thousand board
