@@ -1,4 +1,6 @@
+import 'package:construculator/libraries/storage/file_app_files_eraser.dart';
 import 'package:construculator/libraries/storage/file_owner_record_storage_service.dart';
+import 'package:construculator/libraries/storage/interfaces/app_files_eraser.dart';
 import 'package:construculator/libraries/storage/interfaces/device_space_storage_service.dart';
 import 'package:construculator/libraries/storage/interfaces/owner_record_storage_service.dart';
 import 'package:construculator/libraries/storage/interfaces/storage_service.dart';
@@ -27,6 +29,9 @@ class StorageModule extends Module {
       () => FileOwnerRecordStorageService(
         directory: getApplicationSupportDirectory,
       ),
+    );
+    i.addLazySingleton<AppFilesEraser>(
+      () => FileAppFilesEraser(directory: getApplicationSupportDirectory),
     );
   }
 }
