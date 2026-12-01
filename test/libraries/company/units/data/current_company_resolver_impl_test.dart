@@ -22,6 +22,8 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
+var checkIsRunning = false;
+
 void main() {
   final sentry = FakeSentryWrapper();
   AppLogger.setSentryWrapper(sentry);
@@ -62,6 +64,7 @@ void main() {
     });
 
     setUp(() {
+      checkIsRunning = false;
       supabaseWrapper.reset();
       supabaseWrapper.setCurrentUser(_userOne);
       failingWrites.reset();
@@ -629,6 +632,21 @@ void main() {
         );
       });
 
+      test(
+        'keeps nothing for a user the sign-in check has not finished for',
+        () async {
+          checkIsRunning = true;
+          answerWith('company-1');
+
+          final result = await resolver.resolve();
+          loseSignal();
+          final offline = await restartedApp().resolve();
+
+          expect(result.getRightOrNull(), 'company-1');
+          expect(offline.isLeft(), isTrue);
+        },
+      );
+
       test('keeps nothing when nobody is signed in', () async {
         supabaseWrapper.setCurrentUser(null);
         answerWith('company-1');
@@ -944,7 +962,8 @@ class _CompanyTestAppModule extends Module {
       () => CurrentCompanyResolverImpl(
         supabaseWrapper: supabaseWrapper,
         activeUserProvider: FakeActiveUserProvider(
-          userIdOf: () => supabaseWrapper.currentUser?.id,
+          userIdOf: () =>
+              checkIsRunning ? null : supabaseWrapper.currentUser?.id,
         ),
         localDataSource: i(),
       ),
