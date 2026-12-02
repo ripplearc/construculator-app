@@ -76,7 +76,7 @@ void main() {
       ),
       wrapper: wrapper,
       clock: clock,
-      removalPollInterval: const Duration(milliseconds: 1),
+      removalPollInterval: Duration.zero,
     );
   });
 
@@ -122,7 +122,10 @@ void main() {
         await runRecovery();
 
         expect(ownerRecords.writes, isEmpty);
-        expect(ownerRecords.record?.signOutDate, earlier);
+        expect(
+          ownerRecords.record,
+          OwnerRecord(userId: 'user-a', signOutDate: earlier),
+        );
       });
 
       test('saves no date and deletes nothing when the saved session cannot '
@@ -139,13 +142,20 @@ void main() {
         expect(syncedData.deleteCallCount, 0);
       });
 
-      test('saves no date when a saved value is not a session', () async {
+      test('saves today as the sign-out date when a saved value is not a '
+          'session', () async {
         ownerRecords.seed(OwnerRecord(userId: 'user-a'));
         wrapper.seedSavedSession('{broken');
 
         await runRecovery();
 
-        expect(ownerRecords.writes, isEmpty);
+        expect(
+          ownerRecords.record,
+          OwnerRecord(
+            userId: 'user-a',
+            signOutDate: DateTime.utc(2026, 11, 25, 9),
+          ),
+        );
       });
 
       test('fails on an unreadable owner record without deleting', () async {

@@ -70,6 +70,10 @@ class StartUpRecovery {
   /// that still ended the session: recovery logs a warning and finishes the
   /// delete, and rethrows any error while a session is still current.
   ///
+  /// With no flag and no saved session, recovery saves today as the sign-out
+  /// date, unless a date is already saved. A saved value that is not a session
+  /// counts as no session.
+  ///
   /// Throws when the owner record or the saved session cannot be read, or when
   /// a step fails or times out; the flag then stays set for the next attempt.
   Future<void> run(QueueRun run, {required bool isFirstAttempt}) async {
@@ -116,13 +120,16 @@ class StartUpRecovery {
     OwnerRecord record,
     SavedSessionRead saved,
   ) async {
-    if (saved is! SavedSessionAbsent || record.signOutDate != null) return;
+    if (_hasSession(saved) || record.signOutDate != null) return;
     await run.step(
       () => _ownerRecords.write(
         OwnerRecord(userId: record.userId, signOutDate: _clock.now()),
       ),
     );
   }
+
+  bool _hasSession(SavedSessionRead saved) =>
+      saved is SavedSessionFound && saved.isReadableSession;
 
   Future<void> _signOutThenDelete(
     QueueRun run,
