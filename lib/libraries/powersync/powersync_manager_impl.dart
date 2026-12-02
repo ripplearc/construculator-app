@@ -31,9 +31,9 @@ class PowerSyncManagerImpl implements PowerSyncManager {
 
   _SyncState _state = _SyncState.disconnected;
 
-  // Tail of the lifecycle operation chain. Every [connect] and
-  // [disconnectAndClear] is appended to it, so the two can never interleave
-  // and observe each other's half-applied state.
+  // Tail of the lifecycle operation chain. Every connect and clear is appended
+  // to it, so two operations can never interleave and observe each other's
+  // half-applied state.
   Future<void> _operations = Future.value(); // ignore: no_direct_instantiation
 
   PowerSyncManagerImpl({required this._database, required this._connector});
@@ -65,9 +65,6 @@ class PowerSyncManagerImpl implements PowerSyncManager {
   @override
   Future<void> disconnectMarkingRowsForClear() =>
       _serialize(_disconnectMarkingRowsForClear);
-
-  @override
-  Future<void> disconnectAndClear() => _serialize(_disconnectAndClear);
 
   @override
   Future<void> disconnectAndClearOrThrow() => _serialize(_clearOrThrow);
