@@ -456,6 +456,56 @@ void main() {
         expect(spelled(null), isNull);
       });
 
+      test('markupColumns names every markup column with its value', () {
+        const markup = MarkupConfiguration(
+          overallType: MarkupType.granular,
+          overallValue: MarkupValue(type: MarkupValueType.amount, value: 500),
+          materialValue: MarkupValue(
+            type: MarkupValueType.percentage,
+            value: 20,
+          ),
+          laborValue: MarkupValue(type: MarkupValueType.amount, value: 200),
+          equipmentValue: MarkupValue(
+            type: MarkupValueType.percentage,
+            value: 10,
+          ),
+        );
+
+        expect(CostEstimateDto.markupColumns(markup), {
+          'markup_type': 'granular',
+          'overall_markup_value_type': 'amount',
+          'overall_markup_value': 500.0,
+          'material_markup_value_type': 'percentage',
+          'material_markup_value': 20.0,
+          'labor_markup_value_type': 'amount',
+          'labor_markup_value': 200.0,
+          'equipment_markup_value_type': 'percentage',
+          'equipment_markup_value': 10.0,
+        });
+      });
+
+      test('markupColumns leaves a missing granular part null', () {
+        const markup = MarkupConfiguration(
+          overallType: MarkupType.overall,
+          overallValue: MarkupValue(
+            type: MarkupValueType.percentage,
+            value: 15,
+          ),
+        );
+
+        expect(CostEstimateDto.markupColumns(markup), {
+          'markup_type': 'overall',
+          'overall_markup_value_type': 'percentage',
+          'overall_markup_value': 15.0,
+          'material_markup_value_type': null,
+          'material_markup_value': null,
+          'labor_markup_value_type': null,
+          'labor_markup_value': null,
+          'equipment_markup_value_type': null,
+          'equipment_markup_value': null,
+        });
+      });
+
       test('dtos that differ only in level or switch are not equal', () {
         expect(dtoWith(detailLevel: 'summary'), isNot(dtoWith()));
         expect(dtoWith(showMarkup: true), isNot(dtoWith()));
