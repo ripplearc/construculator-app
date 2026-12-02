@@ -122,6 +122,8 @@ class DatabaseConstants {
   static const String updatedAtColumn = 'updated_at';
   static const String statusColumn = 'status';
   static const String isLockedColumn = 'is_locked';
+  static const String detailLevelColumn = 'detail_level';
+  static const String showMarkupColumn = 'show_markup';
   static const String lockedByUserIdColumn = 'locked_by_user_id';
   static const String lockedAtColumn = 'locked_at';
   static const String projectNameColumn = 'project_name';

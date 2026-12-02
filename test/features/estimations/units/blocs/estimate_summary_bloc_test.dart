@@ -29,7 +29,9 @@ class _PhoneWithEstimate extends FakeCostItemsDatabase {
   Map<String, dynamic>? _estimateRow;
 
   void setEstimateRow(Map<String, dynamic>? row) {
-    _estimateRow = row == null ? null : {...row, 'is_locked': 0};
+    _estimateRow = row == null
+        ? null
+        : {...row, 'is_locked': 0, 'show_markup': 0};
     _estimateChanges.add(null);
   }
 

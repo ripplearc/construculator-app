@@ -36,6 +36,8 @@ class EstimationTestDataMapFactory {
     String? equipmentMarkupValueType,
     double? equipmentMarkupValue,
     double? totalCost,
+    String? detailLevel,
+    bool? showMarkup,
     bool? isLocked,
     String? lockedByUserId,
     String? lockedAt,
@@ -60,9 +62,10 @@ class EstimationTestDataMapFactory {
       'labor_markup_value': laborMarkupValue ?? laborMarkupDefault,
       'equipment_markup_value_type':
           equipmentMarkupValueType ?? markupValueTypePercentage,
-      'equipment_markup_value':
-          equipmentMarkupValue ?? equipmentMarkupDefault,
+      'equipment_markup_value': equipmentMarkupValue ?? equipmentMarkupDefault,
       'total_cost': totalCost ?? totalCostDefault,
+      'detail_level': detailLevel,
+      'show_markup': showMarkup ?? false,
       'is_locked': isLocked ?? false,
       'locked_by_user_id': lockedByUserId,
       'locked_at': lockedAt,

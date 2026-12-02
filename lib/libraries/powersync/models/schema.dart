@@ -194,6 +194,10 @@ const Schema schema = Schema([
       Column.text('equipment_markup_value_type'),
       Column.real('equipment_markup_value'),
       Column.real('total_cost'),
+      Column.text('detail_level'),
+
+      // Boolean stored as integer: 0 = false (markup inside the prices), 1 = true
+      Column.integer('show_markup'),
 
       // Boolean stored as integer: 0 = false (unlocked), 1 = true (locked)
       Column.integer('is_locked'),
