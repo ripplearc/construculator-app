@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:construculator/libraries/storage/interfaces/owner_record_storage_service.dart';
 import 'package:construculator/libraries/storage/models/owner_record.dart';
 import 'package:construculator/libraries/storage/testing/fake_owner_record_storage_service.dart';
@@ -127,6 +129,28 @@ void main() {
       expect(await fake.read(), isA<OwnerRecordAbsent>());
       await fake.write(userOne);
       await fake.remove();
+    });
+
+    test('a read waits for its gate', () async {
+      final fake = FakeOwnerRecordStorageService()
+        ..readGate = Completer<void>();
+      var read = false;
+
+      final reading = fake.read().then((_) => read = true);
+      expect(read, isFalse);
+      fake.readGate!.complete();
+      await reading;
+
+      expect(read, isTrue);
+    });
+
+    test('reset forgets the read gate', () async {
+      final fake = FakeOwnerRecordStorageService()
+        ..readGate = Completer<void>();
+
+      fake.reset();
+
+      expect(fake.readGate, isNull);
     });
   });
 }
