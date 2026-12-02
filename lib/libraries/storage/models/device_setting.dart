@@ -26,4 +26,8 @@ enum DeviceSetting {
   /// How many runs of the sign-in check hung, so the erase option survives a
   /// restart.
   hungRunCount,
+
+  /// The detail level of the estimate opened last on this phone. An estimate
+  /// with no saved level opens at it.
+  lastEstimateDetailLevel,
 }

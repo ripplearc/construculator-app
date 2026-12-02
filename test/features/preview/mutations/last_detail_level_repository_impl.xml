@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- LAST DETAIL LEVEL REPOSITORY MUTATION TESTING (CA-1503) -->
+    <!-- Targets: the default level, the stored name and the failure paths -->
+
+    <files>
+        <file>lib/features/preview/data/repositories/last_detail_level_repository_impl.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="_firstEstimateLevel =\s*EstimateDetailLevel\.summary;" dotAll="true" id="last_level.first_estimate_not_summary">
+            <mutation text="_firstEstimateLevel = EstimateDetailLevel.detailed;"/>
+        </regex>
+        <regex pattern="orElse: \(\) =&gt; _firstEstimateLevel," dotAll="true" id="last_level.unknown_name_not_defaulted">
+            <mutation text="orElse: () =&gt; EstimateDetailLevel.quantities,"/>
+        </regex>
+        <regex pattern="\(level\) =&gt; level\.name == name," dotAll="true" id="last_level.name_match_negated">
+            <mutation text="(level) =&gt; level.name != name,"/>
+        </regex>
+        <regex pattern="getSetting&lt;String&gt;\(\s*DeviceSetting\.lastEstimateDetailLevel,\s*\)" dotAll="true" id="last_level.read_uses_wrong_setting">
+            <mutation text="getSetting&lt;String&gt;(DeviceSetting.onboardingSeen)"/>
+        </regex>
+        <regex pattern="DeviceSetting\.lastEstimateDetailLevel,\s*level\.name," dotAll="true" id="last_level.save_uses_wrong_setting">
+            <mutation text="DeviceSetting.onboardingSeen,
+        level.name,"/>
+        </regex>
+        <regex pattern="level\.name,\s*\);\s*return const Right\(null\);" dotAll="true" id="last_level.save_stores_the_wrong_value">
+            <mutation text="EstimateDetailLevel.summary.name,
+      );
+      return const Right(null);"/>
+        </regex>
+        <regex pattern="'Failed to read the last detail level', e, stack\);\s*return Left\(UnexpectedFailure\(\)\);" dotAll="true" id="last_level.read_failure_hidden">
+            <mutation text="'Failed to read the last detail level', e, stack);
+      return Right(_firstEstimateLevel);"/>
+        </regex>
+        <regex pattern="'Failed to save the last detail level', e, stack\);\s*return Left\(UnexpectedFailure\(\)\);" dotAll="true" id="last_level.write_failure_hidden">
+            <mutation text="'Failed to save the last detail level', e, stack);
+      return const Right(null);"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="last_detail_level_repository" expected-return="0">flutter test test/features/preview/units/data/repositories/last_detail_level_repository_impl_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
