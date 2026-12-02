@@ -12,8 +12,12 @@ class FakeAuthState implements supabase.AuthState {
   @override
   final supabase.Session? session;
 
+  /// Why the session ended, for a signed-out event
+  @override
+  final supabase.SignOutReason? signOutReason;
+
   /// Creates a new [FakeAuthState]
-  FakeAuthState({required this.event, this.session});
+  FakeAuthState({required this.event, this.session, this.signOutReason});
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:construculator/libraries/auth/check/check_state.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
+import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
 import 'package:construculator/libraries/auth/check/start_up_recovery.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
@@ -29,11 +30,15 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 /// Supabase's first event settles. A failed
 /// recovery runs again at the start of the next item, whatever the item is,
 /// including a fresh sign-in. That retry never signs anyone out.
+///
+/// An event with no session goes to the [SignOutHandler], which deletes or keeps
+/// the local data by what ended the session.
 class AuthEventService implements Disposable {
   final SupabaseWrapper _wrapper;
   final AuthEventQueue _queue;
   final CheckFinishedState _state;
   final SignInCheck _signInCheck;
+  final SignOutHandler _signOutHandler;
   final StartUpRecovery _recovery;
   final _logger = AppLogger().tag('AuthEventService');
 
@@ -55,6 +60,7 @@ class AuthEventService implements Disposable {
     required this._queue,
     required this._state,
     required this._signInCheck,
+    required this._signOutHandler,
     required this._recovery,
   }) {
     _subscription = _wrapper.onAuthStateChange.listen(
@@ -145,10 +151,8 @@ class AuthEventService implements Disposable {
       if (await _removeUnreadableSavedSessionOnFirstEvent(run, event.event)) {
         return;
       }
-      // TODO: [CA-1462] Replace this clear with the sign-out handler, which
-      // decides by the reason whether to delete or keep the data.
-      // https://ripplearc.youtrack.cloud/issue/CA-1462
-      await _signInCheck.clearAfterSignOut(run);
+      if (_wrapper.currentSession != null) return;
+      await _signOutHandler.run(run, event.signOutReason);
       return;
     }
     await _signInCheck.run(

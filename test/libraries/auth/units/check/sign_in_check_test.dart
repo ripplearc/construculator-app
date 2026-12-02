@@ -45,9 +45,9 @@ void main() {
     if (error != null) throw error!;
   }
 
-  Future<void> runClearAfterSignOut() => queue.enqueue(
+  Future<void> runStopSyncing() => queue.enqueue(
     eventNumber: queue.numberNextEvent(),
-    item: check.clearAfterSignOut,
+    item: (run) => check.stopSyncing(),
     settle: (outcome) async {},
   );
 
@@ -215,18 +215,19 @@ void main() {
         },
       );
 
-      test('clearing after a sign-out clears PowerSync and says nothing is '
+      test('stopping syncing keeps the rows and says nothing is '
           'connected', () async {
         ownerRecords.seed(OwnerRecord(userId: 'user-a'));
         await runCheck('user-a');
 
         await queue.enqueue(
           eventNumber: queue.numberNextEvent(),
-          item: check.clearAfterSignOut,
+          item: (run) => check.stopSyncing(),
           settle: (outcome) async {},
         );
 
-        expect(powerSync.clearCallCount, 1);
+        expect(powerSync.disconnectKeepingDataCallCount, 1);
+        expect(powerSync.clearCallCount, 0);
         expect(check.activeModuleUserId, isNull);
       });
 
@@ -461,15 +462,15 @@ void main() {
         expect(check.activeModuleUserId, 'user-a');
       });
 
-      test('after a sign-out clear no module is active, the session module '
+      test('after syncing stops no module is active, the session module '
           'stays and the same user gets PowerSync back without a new '
           'session', () async {
         ownerRecords.seed(OwnerRecord(userId: 'user-a'));
         await runCheck('user-a');
 
-        await runClearAfterSignOut();
+        await runStopSyncing();
 
-        expect(powerSync.clearCallCount, 1);
+        expect(powerSync.disconnectKeepingDataCallCount, 1);
         expect(check.activeModuleUserId, isNull);
         expect(sessionService.isActive, isTrue);
 

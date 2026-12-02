@@ -2,6 +2,11 @@
 <mutations version="1.0">
     <!-- AUTH EVENT SERVICE MUTATION TESTING (every auth event, in order: critical path) -->
 
+    <!-- Equivalent mutants, left out because no test can tell them apart:
+         settle.module_dropped: a completed item for the newest session event always leaves the
+           module connected for the signed-in user, so the extra module check never decides.
+         dispose.subscription_kept: a second cancel of the same subscription does nothing. -->
+
     <files>
         <file>lib/libraries/auth/check/auth_event_service.dart</file>
     </files>
@@ -111,11 +116,14 @@
         <regex pattern="if \(userId == null\) \{" id="handle.null_negated">
             <mutation text="if (userId != null) {"/>
         </regex>
-        <regex pattern="await _signInCheck\.clearAfterSignOut\(run\);" id="handle.clear_skipped">
+        <regex pattern="await _signOutHandler\.run\(run, event\.signOutReason\);" id="handle.sign_out_skipped">
             <mutation text=""/>
         </regex>
-        <regex pattern="await _signInCheck\.clearAfterSignOut\(run\);\s*return;" id="handle.no_return_after_clear">
-            <mutation text="await _signInCheck.clearAfterSignOut(run);"/>
+        <regex pattern="event\.signOutReason\)" id="handle.reason_dropped">
+            <mutation text="null)"/>
+        </regex>
+        <regex pattern="await _signOutHandler\.run\(run, event\.signOutReason\);\s*return;" id="handle.no_return_after_sign_out">
+            <mutation text="await _signOutHandler.run(run, event.signOutReason);"/>
         </regex>
         <regex pattern="await _signInCheck\.run\(" id="handle.check_skipped">
             <mutation text="if (false) await _signInCheck.run(" />
@@ -163,9 +171,6 @@
         <regex pattern="_signInCheck\.activeModuleUserId == signedInUserId\)" id="settle.module_negated">
             <mutation text="_signInCheck.activeModuleUserId != signedInUserId)"/>
         </regex>
-        <regex pattern="&amp;&amp;\s*_signInCheck\.activeModuleUserId == signedInUserId\)" id="settle.module_dropped">
-            <mutation text=")"/>
-        </regex>
         <regex pattern="result = FinishedFor\(signedInUserId\);" id="settle.finished_to_blocked">
             <mutation text="result = Blocked(signedInUserId);"/>
         </regex>
@@ -186,14 +191,17 @@
         </regex>
 
         <!-- dispose -->
-        <regex pattern="_subscription = null;" id="dispose.subscription_kept">
-            <mutation text=""/>
-        </regex>
         <regex pattern="if \(subscription != null\) unawaited\(subscription\.cancel\(\)\);" id="dispose.cancel_skipped">
             <mutation text=""/>
         </regex>
         <regex pattern="if \(subscription != null\)" id="dispose.null_negated">
             <mutation text="if (subscription == null)"/>
+        </regex>
+        <regex pattern="if \(_wrapper\.currentSession != null\) return;" id="handle.newer_session_ignored">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(_wrapper\.currentSession != null\) return;" id="handle.newer_session_negated">
+            <mutation text="if (_wrapper.currentSession == null) return;"/>
         </regex>
     </rules>
 
