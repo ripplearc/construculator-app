@@ -1838,35 +1838,47 @@ void main() {
         expect(find.byType(CostItemFormScreen), findsNothing);
       });
 
-      testWidgets('a picked recent material opens the form with its name, '
-          'rate and unit filled in', (tester) async {
+      testWidgets('a picked recent material asks only for the quantity, and '
+          'the number pad\'s Add to estimate saves the line at its saved '
+          'price', (tester) async {
         database.seedRows([
           {
-            'id': 'paint-rate',
+            'id': 'drywall-rate',
             'company_id': 'company-1',
             'category': 'material',
-            'item_name': 'Interior paint',
-            'rate_amount': 52.0,
+            'item_name': '5/8" Type-X drywall',
+            'rate_amount': 14.75,
             'rate_currency': 'USD',
-            'unit': 'liters',
+            'unit': 'sheets',
             'saved_at': clock.now().toIso8601String(),
           },
         ]);
         await openMaterialRecents(tester);
 
-        await tester.tap(find.byKey(const Key('your_rate_row_paint-rate')));
+        await tester.tap(find.byKey(const Key('your_rate_row_drywall-rate')));
         await tester.pumpAndSettle();
 
         expect(find.byType(CostItemFormScreen), findsOneWidget);
-        expect(fieldText(tester, 'material_name_field'), 'Interior paint');
-        expect(fieldText(tester, 'material_rate_field'), '52');
-        expect(
-          find.descendant(
-            of: find.byKey(const Key('material_unit_pill')),
-            matching: find.text(l10n.unitSymbolLiters),
-          ),
-          findsOneWidget,
-        );
+        expect(find.text(r'$14.75 / sheet · your default'), findsOneWidget);
+        expect(find.text('How many sheets?'), findsOneWidget);
+        expect(find.byKey(const Key('material_name_field')), findsNothing);
+        expect(find.byKey(const Key('material_rate_field')), findsNothing);
+
+        await tester.tap(find.byKey(const Key('material_quantity_field')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(AddToEstimateFooter.buttonKey), findsNothing);
+        await tester.tap(find.byKey(const Key('calc_key_two')));
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('calc_key_five')));
+        await tester.pump();
+        await tester.tap(find.byKey(CoreNumberKeypad.confirmButtonKey));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CostItemFormScreen), findsNothing);
+        final saved = database.costItems.rows.single;
+        expect(saved['estimate_id'], testEstimationId);
+        expect(saved['item_name'], '5/8" Type-X drywall');
+        expect(saved['item_total_cost'], 368.75);
       });
 
       testWidgets('a typed name opens the form with that name', (tester) async {

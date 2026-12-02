@@ -259,5 +259,31 @@ void main() {
         },
       );
     });
+
+    for (final (state, finder, openPad) in [
+      ('down', find.byKey(const Key('material_quantity_field')), false),
+      ('up', find.byType(CoreNumberKeypad), true),
+    ]) {
+      testWidgets('a11y: the quantity-only sheet of a saved material with the '
+          'number pad $state meets tap target, label and contrast guidelines '
+          'in both themes', (tester) async {
+        setUpAuthenticatedUser();
+        await setupA11yTest(tester);
+        await pumpAppAtRoute(tester, makeApp(), labourRoute);
+
+        await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+          tester,
+          (theme) => makeSheetApp(theme, initialRateEntry: drywall),
+          finder,
+          setupAfterPump: (t) async {
+            await t.tap(find.byKey(const Key('open_sheet')));
+            await t.pumpAndSettle();
+            if (!openPad) return;
+            await t.tap(find.byKey(const Key('material_quantity_field')));
+            await t.pumpAndSettle();
+          },
+        );
+      });
+    }
   });
 }

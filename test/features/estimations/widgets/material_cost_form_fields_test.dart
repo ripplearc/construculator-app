@@ -6,7 +6,6 @@ import 'package:construculator/features/estimation/domain/repositories/last_used
 import 'package:construculator/features/estimation/domain/repositories/your_rates_repository.dart';
 import 'package:construculator/features/estimation/estimation_module.dart';
 import 'package:construculator/features/estimation/presentation/bloc/material_cost_form_bloc/material_cost_form_bloc.dart';
-import 'package:construculator/features/estimation/presentation/helpers/unit_display_name.dart';
 import 'package:construculator/features/estimation/presentation/widgets/material_cost_form_fields.dart';
 import 'package:construculator/features/estimation/presentation/widgets/number_pad_session.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
@@ -1610,24 +1609,68 @@ void main() {
       unit: Unit.liters,
       savedAt: DateTime.utc(2026, 1, 10),
     );
+    // A saved rate with no unit cannot be added from the quantity screen, so
+    // it still opens the full form.
+    final unitless = savedRate.copyWith(unit: clearField);
+    final drywall = savedRate.copyWith(
+      itemName: '5/8" Type-X drywall',
+      rate: const Money(amount: 14.75),
+      unit: Unit.sheets,
+    );
 
-    testWidgets('a picked saved rate fills the name, rate and unit', (
+    testWidgets('a saved rate with a unit asks only how many', (tester) async {
+      await pumpFields(tester, initialRateEntry: drywall);
+      await tester.pumpAndSettle();
+
+      expect(find.text('How many sheets?'), findsOneWidget);
+      expect(textOf(tester, quantityField), isEmpty);
+      expect(nameField, findsNothing);
+      expect(rateField, findsNothing);
+      expect(unitPill, findsNothing);
+      expect(find.byKey(const Key('lookup_rate_button')), findsNothing);
+    });
+
+    testWidgets('a typed quantity reaches the form, with the unit word after '
+        'it in the singular for one', (tester) async {
+      await pumpFields(tester, initialRateEntry: drywall);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(quantityField, '1');
+      await tester.pump();
+      expect(find.text('sheet'), findsOneWidget);
+
+      await tester.enterText(quantityField, '25');
+      await tester.pump();
+      expect(find.text('sheets'), findsOneWidget);
+      expect(bloc.state.data.quantity, 25);
+      expect(bloc.state.data.lineTotal, 368.75);
+      expect(bloc.state.data.isValid, isTrue);
+    });
+
+    testWidgets('the quantity keeps its limit of four decimals', (
       tester,
     ) async {
-      await pumpFields(tester, initialRateEntry: savedRate);
+      await pumpFields(tester, initialRateEntry: drywall);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(quantityField, '1.23456');
+      await tester.pump();
+
+      expect(textOf(tester, quantityField), isEmpty);
+      await tester.enterText(quantityField, '1.2345');
+      await tester.pump();
+      expect(textOf(tester, quantityField), '1.2345');
+    });
+
+    testWidgets('a picked saved rate with no unit fills the name and rate of '
+        'the full form', (tester) async {
+      await pumpFields(tester, initialRateEntry: unitless);
       await tester.pumpAndSettle();
 
       expect(textOf(tester, nameField), 'Interior paint');
       expect(textOf(tester, rateField), '52');
       expect(textOf(tester, quantityField), isEmpty);
-      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
-      expect(
-        find.descendant(
-          of: unitPill,
-          matching: find.text(Unit.liters.symbol(l10n)),
-        ),
-        findsOneWidget,
-      );
+      expect(unitPill, findsOneWidget);
       expect(bloc.state.data.rateStatus, RateStatus.ownRateConfirmed);
       expect(bloc.state.data.hasUnsavedChanges, isFalse);
     });
@@ -1660,7 +1703,7 @@ void main() {
     ) async {
       await pumpFields(
         tester,
-        initialRateEntry: savedRate.copyWith(rate: const Money(amount: 9.5)),
+        initialRateEntry: unitless.copyWith(rate: const Money(amount: 9.5)),
       );
       await tester.pumpAndSettle();
 
@@ -1670,7 +1713,7 @@ void main() {
     testWidgets('shows a picked rate as currency until the field is tapped', (
       tester,
     ) async {
-      await pumpFields(tester, initialRateEntry: savedRate);
+      await pumpFields(tester, initialRateEntry: unitless);
       await tester.pumpAndSettle();
       String shownRate() {
         final field = tester.widget<EditableText>(

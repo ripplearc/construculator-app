@@ -1221,9 +1221,8 @@ void main() {
         .controller
         .text;
 
-    testWidgets('a picked saved rate opens the form with its name and rate', (
-      tester,
-    ) async {
+    testWidgets('a picked saved rate with no unit opens the full form with '
+        'its name and rate', (tester) async {
       await openSheet(
         tester,
         initialRateEntry: YourRateEntry(
@@ -1232,7 +1231,6 @@ void main() {
           itemName: 'Interior paint',
           category: CostItemType.material,
           rate: const Money(amount: 52),
-          unit: Unit.liters,
           savedAt: DateTime.utc(2026, 1, 10),
         ),
       );
@@ -1287,26 +1285,22 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('a rate or name typed after the pick never shows as the saved '
-        'default in the title', (tester) async {
+    testWidgets('the title keeps the saved name and price while the quantity '
+        'is typed and cleared, with no name or rate to edit', (tester) async {
       await openSheet(tester, initialRateEntry: drywall);
 
-      await tester.enterText(
-        find.byKey(const Key('material_rate_field')),
-        '20',
-      );
-      await tester.enterText(
-        find.byKey(const Key('material_name_field')),
-        'Plywood',
-      );
-      await tester.pumpAndSettle();
+      await enterQuantityAndClosePad(tester);
       expect(inHeader('5/8" Type-X drywall'), findsOneWidget);
       expect(inHeader(r'$14.75 / sheet · your default'), findsOneWidget);
 
-      await tester.enterText(find.byKey(const Key('material_rate_field')), '');
+      await tester.enterText(
+        find.byKey(const Key('material_quantity_field')),
+        '',
+      );
       await tester.pumpAndSettle();
       expect(inHeader(r'$14.75 / sheet · your default'), findsOneWidget);
-      expect(find.text('New material cost'), findsNothing);
+      expect(find.byKey(const Key('material_rate_field')), findsNothing);
+      expect(find.byKey(const Key('material_name_field')), findsNothing);
     });
 
     testWidgets('keeps the saved name and price in the title while the line '
@@ -1338,6 +1332,169 @@ void main() {
       expect(inHeader(r'$14.75 / sheet · your default'), findsOneWidget);
       expect(isAddDisabled(tester), isFalse);
       await tester.pump(kToastDismissDuration);
+    });
+
+    group('quantity-only, with the number pad', () {
+      final quantity = find.byKey(const Key('material_quantity_field'));
+      final numberPad = find.byType(CoreNumberKeypad);
+
+      Future<void> tapKey(WidgetTester tester, String name) async {
+        await tester.tap(find.byKey(Key('calc_key_$name')));
+        await tester.pump();
+      }
+
+      Future<void> closePad(WidgetTester tester) async {
+        await tester.tap(find.text('5/8" Type-X drywall'));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('the Waste row sits under the quantity, starts empty, and '
+          'a typed waste reaches the card', (tester) async {
+        final wasteRow = find.byKey(const Key('material_waste_row'));
+        final wasteSummary = find.text('Waste —', findRichText: true);
+        await openSheet(tester, initialRateEntry: drywall);
+        await enterQuantityAndClosePad(tester);
+
+        expect(wasteSummary, findsOneWidget);
+        expect(
+          tester.getRect(wasteRow).top,
+          greaterThanOrEqualTo(tester.getRect(quantity).bottom),
+        );
+
+        await tester.tap(wasteSummary);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('material_waste_field')),
+          '10',
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('incl. 10% waste'), findsOneWidget);
+      });
+
+      testWidgets('the quantity cannot be changed while the line is being '
+          'saved', (tester) async {
+        await openSheet(tester, initialRateEntry: drywall);
+        await enterQuantityAndClosePad(tester);
+        database.writeGate = Completer<void>();
+
+        await tester.tap(find.byKey(AddToEstimateFooter.buttonKey));
+        await tester.pump();
+
+        expect(
+          tester
+              .widget<TextField>(
+                find.descendant(of: quantity, matching: find.byType(TextField)),
+              )
+              .readOnly,
+          isTrue,
+        );
+        database.writeGate!.complete();
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('a failed add keeps the quantity-only sheet and the typed '
+          'quantity', (tester) async {
+        database.executeError = StateError('disk full');
+        await openSheet(tester, initialRateEntry: drywall);
+        await enterQuantityAndClosePad(tester);
+
+        await tester.tap(find.byKey(AddToEstimateFooter.buttonKey));
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text('25'), findsOneWidget);
+        expect(find.text('How many sheets?'), findsOneWidget);
+        expect(find.byKey(const Key('material_rate_field')), findsNothing);
+        expect(isAddDisabled(tester), isFalse);
+        await tester.pump(kToastDismissDuration);
+      });
+
+      testWidgets('a tap on the number opens the pad in place of the form '
+          'button, and its keys fill the quantity and the card', (
+        tester,
+      ) async {
+        await openSheet(tester, initialRateEntry: drywall);
+
+        await tester.tap(quantity);
+        await tester.pumpAndSettle();
+        expect(numberPad, findsOneWidget);
+        expect(find.byKey(AddToEstimateFooter.buttonKey), findsNothing);
+        expect(find.text('Clear'), findsOneWidget);
+
+        await tapKey(tester, 'two');
+        await tapKey(tester, 'five');
+
+        expect(find.text('sheets'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(AddToEstimateFooter.panelKey),
+            matching: find.text(r'$368.75'),
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('the pad opened again names the kept number, and its '
+          'put-back key restores it', (tester) async {
+        await openSheet(tester, initialRateEntry: drywall);
+        await tester.tap(quantity);
+        await tester.pumpAndSettle();
+        await tapKey(tester, 'two');
+        await tapKey(tester, 'five');
+        await closePad(tester);
+        expect(numberPad, findsNothing);
+
+        await tester.tap(quantity);
+        await tester.pumpAndSettle();
+        expect(find.text('Back to 25'), findsOneWidget);
+        await tapKey(tester, 'nine');
+        await tester.tap(find.byKey(CoreNumberKeypad.clearButtonKey));
+        await tester.pumpAndSettle();
+
+        expect(numberPad, findsNothing);
+        expect(find.text('25'), findsOneWidget);
+      });
+
+      testWidgets('the back arrow with the pad up closes only the pad', (
+        tester,
+      ) async {
+        await openSheet(tester, initialRateEntry: drywall);
+        await tester.tap(quantity);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(SheetHeader.backButtonKey));
+        await tester.pumpAndSettle();
+
+        expect(numberPad, findsNothing);
+        expect(find.byType(CostItemFormScreen), findsOneWidget);
+      });
+
+      testWidgets('untouched, the back arrow closes the sheet without asking', (
+        tester,
+      ) async {
+        await openSheet(tester, initialRateEntry: drywall);
+
+        await tester.tap(find.byKey(SheetHeader.backButtonKey));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Discard this line?'), findsNothing);
+        expect(find.byType(CostItemFormScreen), findsNothing);
+      });
+
+      testWidgets('with a typed quantity, the back arrow asks before '
+          'discarding', (tester) async {
+        await openSheet(tester, initialRateEntry: drywall);
+        await tester.tap(quantity);
+        await tester.pumpAndSettle();
+        await tapKey(tester, 'three');
+        await closePad(tester);
+
+        await tester.tap(find.byKey(SheetHeader.backButtonKey));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Discard this line?'), findsOneWidget);
+      });
     });
 
     testWidgets('a saved rate with no unit keeps the New material cost title', (

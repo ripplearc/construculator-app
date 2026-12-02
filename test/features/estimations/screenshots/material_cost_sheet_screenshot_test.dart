@@ -55,6 +55,7 @@ void main() {
     WidgetTester tester,
     ThemeData theme, {
     Size size = size,
+    YourRateEntry? initialRateEntry,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -86,6 +87,7 @@ void main() {
                       yourRatesBlocFactory: () => Modular.get<YourRatesBloc>(),
                       clock: FakeClockImpl(),
                       presentAsSheet: true,
+                      initialRateEntry: initialRateEntry,
                       estimate: CostEstimate.defaultEstimate(
                         estimateName: 'Bedroom 2',
                         totalCost: 1238.02,
@@ -314,6 +316,60 @@ void main() {
         'form', (tester) async {
       await padUpOnQuantity(tester, const Size(375, 667));
       await expectPadGolden(tester, 'pad_up_short_phone');
+    });
+
+    final drywall = YourRateEntry(
+      id: 'drywall-rate',
+      companyId: 'company-1',
+      itemName: '5/8" Type-X drywall',
+      category: CostItemType.material,
+      rate: const Money(amount: 14.75),
+      unit: Unit.sheets,
+      savedAt: DateTime.utc(2026, 1, 10),
+    );
+
+    testWidgets('quantity-only, a saved material before its quantity', (
+      tester,
+    ) async {
+      await openSheet(tester, theme, initialRateEntry: drywall);
+      await expectSheetGolden(tester, 'quantity_only_empty', suffix);
+    });
+
+    testWidgets('quantity-only, 25 sheets ready to add, as in the storyboard', (
+      tester,
+    ) async {
+      await openSheet(tester, theme, initialRateEntry: drywall);
+      await enter(tester, 'material_quantity_field', '25');
+      await expectSheetGolden(tester, 'quantity_only_ready', suffix);
+    });
+
+    testWidgets('quantity-only with the number pad up, as in the storyboard', (
+      tester,
+    ) async {
+      await openSheet(tester, theme, initialRateEntry: drywall);
+      await tester.tap(find.byKey(const Key('material_quantity_field')));
+      await tester.pumpAndSettle();
+      for (final key in ['two', 'five']) {
+        await tester.tap(find.byKey(Key('calc_key_$key')));
+        await tester.pump();
+      }
+      await expectPadGolden(tester, 'quantity_only_pad_up');
+    });
+
+    testWidgets('quantity-only at 2.0 text scale on a 320 dp phone', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openSheet(
+        tester,
+        theme,
+        size: const Size(320, 640),
+        initialRateEntry: drywall,
+      );
+      await enter(tester, 'material_quantity_field', '25');
+      expect(tester.takeException(), isNull);
+      await expectSheetGolden(tester, 'quantity_only_320_text_2x', suffix);
     });
   });
 }

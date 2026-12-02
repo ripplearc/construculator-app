@@ -3240,6 +3240,12 @@ abstract class AppLocalizations {
   /// **'{amount} {unit} · your default'**
   String equipmentRecalledRateSubtitle(String amount, String unit);
 
+  /// Label over the quantity on the quantity-only screen opened from a saved rate (storyboard CUJ 4 Sub-flow B, screen 3 Quantity, "How many sheets?"); unit is the plural lowercase unit name, or a symbol such as m² for a measured unit
+  ///
+  /// In en, this message translates to:
+  /// **'How many {unit}?'**
+  String materialQuantityQuestion(String unit);
+
   /// Subtitle under the material name on the quantity-only screen opened from a saved rate (storyboard CUJ 4 Sub-flow B, screen 3 Quantity); amount is the pre-formatted saved rate and unit is the unit for one, a lowercase name such as sheet or a symbol such as gal, with a space on each side of the slash
   ///
   /// In en, this message translates to:
