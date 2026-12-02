@@ -9,7 +9,7 @@ class FakePowerSyncManager implements PowerSyncManager {
   /// How many times [connect] was called.
   int connectCallCount = 0;
 
-  /// How many times [disconnectAndClear] was called.
+  /// How many times [disconnectAndClearOrThrow] was called.
   int clearCallCount = 0;
 
   /// When true, [connect] throws.
@@ -59,8 +59,5 @@ class FakePowerSyncManager implements PowerSyncManager {
   }
 
   @override
-  Future<void> disconnectAndClear() async => clearCallCount++;
-
-  @override
-  Future<void> disconnectAndClearOrThrow() async {}
+  Future<void> disconnectAndClearOrThrow() async => clearCallCount++;
 }

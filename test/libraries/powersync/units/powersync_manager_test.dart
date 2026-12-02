@@ -85,11 +85,11 @@ void main() {
       expect(fakeDatabase.connectCallCount, 1);
     });
 
-    test('disconnectAndClear keeps local-only tables', () async {
+    test('a clear keeps local-only tables', () async {
       final manager = startManager();
       await manager.connect();
 
-      await manager.disconnectAndClear();
+      await manager.disconnectAndClearOrThrow();
 
       expect(fakeDatabase.disconnectAndClearCallCount, 1);
       expect(fakeDatabase.lastClearLocal, isFalse);
@@ -99,7 +99,7 @@ void main() {
       final manager = startManager();
       await manager.connect();
 
-      await manager.disconnectAndClear();
+      await manager.disconnectAndClearOrThrow();
       await manager.connect();
 
       expect(fakeDatabase.connectCallCount, 2);
@@ -155,7 +155,7 @@ void main() {
         final manager = startManager();
         await manager.connect();
         fakeDatabase.disconnectAndClearError = Exception('disk error');
-        await manager.disconnectAndClear();
+        await expectLater(manager.disconnectAndClearOrThrow(), throwsException);
         fakeDatabase.disconnectAndClearError = null;
 
         await manager.connectKeepingData();
@@ -185,30 +185,6 @@ void main() {
       fakeDatabase.connectError = null;
       await manager.connect();
       expect(fakeDatabase.connectCallCount, 2);
-    });
-
-    test(
-      'disconnectAndClear failure keeps the manager connected for a retry',
-      () async {
-        final manager = startManager();
-        await manager.connect();
-        fakeDatabase.disconnectAndClearError = Exception('disk error');
-
-        await manager.disconnectAndClear();
-        expect(fakeDatabase.disconnectAndClearCallCount, 1);
-
-        fakeDatabase.disconnectAndClearError = null;
-        await manager.disconnectAndClear();
-        expect(fakeDatabase.disconnectAndClearCallCount, 2);
-      },
-    );
-
-    test('disconnectAndClear is a no-op when not connected', () async {
-      final manager = startManager();
-
-      await manager.disconnectAndClear();
-
-      expect(fakeDatabase.disconnectAndClearCallCount, 0);
     });
 
     group('disconnectAndClearOrThrow', () {
@@ -258,7 +234,7 @@ void main() {
       expect(fakeDatabase.connectCallCount, 1);
 
       fakeDatabase.disconnectAndClearError = Exception('disk error');
-      await manager.disconnectAndClear();
+      await expectLater(manager.disconnectAndClearOrThrow(), throwsException);
       expect(fakeDatabase.disconnectAndClearCallCount, 1);
 
       fakeDatabase.disconnectAndClearError = null;
@@ -279,7 +255,7 @@ void main() {
         await manager.connect();
 
         fakeDatabase.disconnectAndClearError = Exception('disk error');
-        await manager.disconnectAndClear();
+        await expectLater(manager.disconnectAndClearOrThrow(), throwsException);
 
         await expectLater(manager.connect(), throwsStateError);
 
@@ -300,7 +276,7 @@ void main() {
         fakeDatabase.connectGate = gate.future;
 
         final connecting = manager.connect();
-        final clearing = manager.disconnectAndClear();
+        final clearing = manager.disconnectAndClearOrThrow();
 
         gate.complete();
         fakeDatabase.connectGate = null;
