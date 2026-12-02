@@ -346,7 +346,7 @@
     </rules>
 
     <commands>
-        <command group="your_rates_repo" expected-return="0" timeout="120">fvm flutter test --no-pub test/features/estimations/units/data/repositories/your_rates_repository_impl_test.dart</command>
+        <command group="your_rates_repo" expected-return="0" timeout="120">fvm flutter test --no-pub --timeout 2s test/features/estimations/units/data/repositories/your_rates_repository_impl_test.dart</command>
     </commands>
 
     <threshold failure="70"/>
