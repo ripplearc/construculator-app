@@ -1,3 +1,4 @@
+// coverage:ignore-file
 /// Marks an exception for a temporary failure that is expected in normal
 /// operation, such as a locked keychain or a storage read that failed once.
 ///
