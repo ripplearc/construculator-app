@@ -1,5 +1,6 @@
 import 'package:construculator/libraries/auth/check/interfaces/sign_in_screen_navigator.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
+import 'package:construculator/libraries/auth/check/sign_out_intent.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/storage/interfaces/owner_record_storage_service.dart';
@@ -22,6 +23,12 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 /// deletes the kept data first, so it never uploads under the wrong session.
 /// An event that names no reason and finds no owner record, such as the first
 /// event of a start with nobody signed in, changes nothing.
+///
+/// A sign-out that the app started itself carries a [SignOutIntent], and the
+/// handler follows it instead of the reason: delete runs the delete routine,
+/// keep keeps the data, and handled does nothing because the item that started
+/// the sign-out did the work. A delete flag still means delete, and with no
+/// owner record there is nothing to keep, so the data is deleted.
 class SignOutHandler {
   final SignInCheck _signInCheck;
   final OwnerRecordStorageService _ownerRecords;
@@ -44,19 +51,25 @@ class SignOutHandler {
   });
 
   /// Handles a sign-out whose cause Supabase reports as [reason], or null when
-  /// it reports none. Throws [OwnerRecordUnreadableException] when the owner
-  /// record cannot be read. Syncing is already stopped by then, and nothing is
-  /// deleted or saved. A router that fails to show the sign-in screen is logged
-  /// and does not stop the rest.
-  Future<void> run(QueueRun run, supabase.SignOutReason? reason) async {
+  /// it reports none, and that the app started with [intent], or null when it
+  /// did not. Throws [OwnerRecordUnreadableException] when the owner record
+  /// cannot be read. Syncing is already stopped by then, and nothing is deleted
+  /// or saved. A router that fails to show the sign-in screen is logged and does
+  /// not stop the rest.
+  Future<void> run(
+    QueueRun run,
+    supabase.SignOutReason? reason, {
+    SignOutIntent? intent,
+  }) async {
+    if (intent == SignOutIntent.handled) return;
     await run.step(_signInCheck.stopSyncing);
     final record = await _readOwnerRecord(run);
-    if (record == null && reason == null) return;
+    if (record == null && reason == null && intent == null) return;
     if (_signInCheck.isSessionActive) {
       await _showSignInScreen();
       _signInCheck.endSession();
     }
-    if (record == null || _shouldDelete(reason, record)) {
+    if (record == null || _shouldDelete(reason, intent, record)) {
       await run.step(_deleteService.deleteLocalData);
       return;
     }
@@ -89,7 +102,13 @@ class SignOutHandler {
         OwnerRecordUnknown() => throw const OwnerRecordUnreadableException(),
       };
 
-  bool _shouldDelete(supabase.SignOutReason? reason, OwnerRecord record) =>
-      reason == supabase.SignOutReason.userInitiated ||
-      record.pendingDelete != null;
+  bool _shouldDelete(
+    supabase.SignOutReason? reason,
+    SignOutIntent? intent,
+    OwnerRecord record,
+  ) =>
+      record.pendingDelete != null ||
+      (intent == null
+          ? reason == supabase.SignOutReason.userInitiated
+          : intent == SignOutIntent.delete);
 }

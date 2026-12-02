@@ -16,21 +16,6 @@
         <regex pattern="reason == supabase\.SignOutReason\.userInitiated" id="delete.logout_negated">
             <mutation text="reason != supabase.SignOutReason.userInitiated"/>
         </regex>
-        <regex pattern="reason == supabase\.SignOutReason\.userInitiated \|\|" id="delete.logout_ignored">
-            <mutation text="false ||"/>
-        </regex>
-        <regex pattern="record\.pendingDelete != null;" id="delete.flag_negated">
-            <mutation text="record.pendingDelete == null;"/>
-        </regex>
-        <regex pattern="record\.pendingDelete != null;" id="delete.flag_ignored">
-            <mutation text="false;"/>
-        </regex>
-        <regex pattern="record == null \|\| _shouldDelete\(reason, record\)" id="delete.no_owner_negated">
-            <mutation text="record != null || _shouldDelete(reason, record)"/>
-        </regex>
-        <regex pattern="record == null \|\| _shouldDelete\(reason, record\)" id="delete.no_owner_ignored">
-            <mutation text="_shouldDelete(reason, record!)"/>
-        </regex>
         <regex pattern="await run\.step\(_deleteService\.deleteLocalData\);\s*return;" id="delete.falls_through_to_keep">
             <mutation text="await run.step(_deleteService.deleteLocalData);"/>
         </regex>
@@ -82,14 +67,47 @@
         <regex pattern="\.timeout\(_routerTimeout\)" id="screen.no_timeout">
             <mutation text=""/>
         </regex>
-        <regex pattern="if \(record == null &amp;&amp; reason == null\) return;" id="read.absent_without_reason_deletes">
-            <mutation text=""/>
-        </regex>
-        <regex pattern="if \(record == null &amp;&amp; reason == null\) return;" id="read.absent_with_reason_ignored">
-            <mutation text="if (record == null || reason == null) return;"/>
-        </regex>
         <regex pattern="await run\.step\(_signInCheck\.stopSyncing\);\s*final record" id="stop.after_read_skipped">
             <mutation text="final record"/>
+        </regex>
+        <regex pattern="if \(intent == SignOutIntent\.handled\) return;" id="intent.handled_ignored">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(intent == SignOutIntent\.handled\) return;" id="intent.handled_negated">
+            <mutation text="if (intent != SignOutIntent.handled) return;"/>
+        </regex>
+        <regex pattern="record == null &amp;&amp; reason == null &amp;&amp; intent == null" id="intent.no_reason_check_dropped">
+            <mutation text="record == null &amp;&amp; reason == null"/>
+        </regex>
+        <regex pattern="\(intent == null\s*\? reason" dotAll="true" id="intent.null_negated">
+            <mutation text="(intent != null ? reason"/>
+        </regex>
+        <regex pattern=": intent == SignOutIntent\.delete\);" id="intent.delete_negated">
+            <mutation text=": intent != SignOutIntent.delete);"/>
+        </regex>
+        <regex pattern=": intent == SignOutIntent\.delete\);" id="intent.always_delete">
+            <mutation text=": true);"/>
+        </regex>
+        <regex pattern="\? reason == supabase\.SignOutReason\.userInitiated" id="delete.logout_ignored">
+            <mutation text="? false"/>
+        </regex>
+        <regex pattern="record\.pendingDelete != null \|\|" id="delete.flag_negated">
+            <mutation text="record.pendingDelete == null ||"/>
+        </regex>
+        <regex pattern="record\.pendingDelete != null \|\|" id="delete.flag_ignored">
+            <mutation text="false ||"/>
+        </regex>
+        <regex pattern="if \(record == null &amp;&amp; reason == null &amp;&amp; intent == null\) return;" id="read.absent_without_reason_changes_nothing_removed">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(record == null &amp;&amp; reason == null &amp;&amp; intent == null\) return;" id="read.no_reason_returns_even_with_record">
+            <mutation text="if (record == null || reason == null &amp;&amp; intent == null) return;"/>
+        </regex>
+        <regex pattern="record == null \|\| _shouldDelete\(reason, intent, record\)" id="delete.no_owner_ignored">
+            <mutation text="_shouldDelete(reason, intent, record!)"/>
+        </regex>
+        <regex pattern="record == null \|\| _shouldDelete\(reason, intent, record\)" id="delete.decision_negated">
+            <mutation text="record == null || !_shouldDelete(reason, intent, record)"/>
         </regex>
     </rules>
 

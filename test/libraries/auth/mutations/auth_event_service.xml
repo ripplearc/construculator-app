@@ -116,15 +116,6 @@
         <regex pattern="if \(userId == null\) \{" id="handle.null_negated">
             <mutation text="if (userId != null) {"/>
         </regex>
-        <regex pattern="await _signOutHandler\.run\(run, event\.signOutReason\);" id="handle.sign_out_skipped">
-            <mutation text=""/>
-        </regex>
-        <regex pattern="event\.signOutReason\)" id="handle.reason_dropped">
-            <mutation text="null)"/>
-        </regex>
-        <regex pattern="await _signOutHandler\.run\(run, event\.signOutReason\);\s*return;" id="handle.no_return_after_sign_out">
-            <mutation text="await _signOutHandler.run(run, event.signOutReason);"/>
-        </regex>
         <regex pattern="await _signInCheck\.run\(" id="handle.check_skipped">
             <mutation text="if (false) await _signInCheck.run(" />
         </regex>
@@ -202,6 +193,24 @@
         </regex>
         <regex pattern="if \(_wrapper\.currentSession != null\) return;" id="handle.newer_session_negated">
             <mutation text="if (_wrapper.currentSession == null) return;"/>
+        </regex>
+        <regex pattern="final intent = session == null \? _signOutIntent\.take\(\) : null;" id="intent.not_taken">
+            <mutation text="final intent = null;"/>
+        </regex>
+        <regex pattern="final intent = session == null \? _signOutIntent\.take\(\) : null;" id="intent.taken_for_sessions">
+            <mutation text="final intent = _signOutIntent.take();"/>
+        </regex>
+        <regex pattern="intent: intent\);" id="intent.not_passed">
+            <mutation text="intent: null);"/>
+        </regex>
+        <regex pattern="await _signOutHandler\.run\(run, event\.signOutReason, intent: intent\);" id="handle.sign_out_skipped">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="event\.signOutReason, intent: intent\)" id="handle.reason_dropped">
+            <mutation text="null, intent: intent)"/>
+        </regex>
+        <regex pattern="await _signOutHandler\.run\(run, event\.signOutReason, intent: intent\);\s*return;" id="handle.no_return_after_sign_out">
+            <mutation text="await _signOutHandler.run(run, event.signOutReason, intent: intent);"/>
         </regex>
     </rules>
 

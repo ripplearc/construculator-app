@@ -345,7 +345,10 @@ Supabase auth event:
    ended the session, except a first
    event (`initialSession`) whose saved value cannot be read as a session: start-up
    recovery removes that value, saves the sign-out date when an owner record exists, and
-   clears nothing. A
+   clears nothing. A sign-out the app starts itself carries an intent that the handler
+   follows instead of the reason: `delete`, `keep`, or `handled`. Today only start-up
+   recovery's own sign-out sets one, `handled`, and its delete runs through the handler in
+   the same item, so it runs once. A
    saved value that reads fine, or a read that fails, removes nothing and ends in the
    blocked state. Start-up recovery is the first item on the queue; it finishes a delete
    that a crash stopped before any event item runs. An event for a different user than

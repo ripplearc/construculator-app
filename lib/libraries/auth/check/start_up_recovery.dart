@@ -1,3 +1,5 @@
+import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
+import 'package:construculator/libraries/auth/check/sign_out_intent.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
 import 'package:construculator/libraries/errors/expected_exception.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
@@ -7,6 +9,7 @@ import 'package:construculator/libraries/storage/models/owner_record.dart';
 import 'package:construculator/libraries/supabase/data/saved_session_read.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 /// Thrown when the saved session cannot be read, so recovery neither deletes
 /// nor saves a sign-out date.
@@ -42,6 +45,8 @@ class StartUpRecovery {
   final OwnerRecordStorageService _ownerRecords;
   final LocalDataDeleteService _deleteService;
   final SupabaseWrapper _wrapper;
+  final SignOutHandler _signOutHandler;
+  final PendingSignOutIntent _signOutIntent;
   final Clock _clock;
   final Duration _removalPollInterval;
   final _logger = AppLogger().tag('StartUpRecovery');
@@ -56,6 +61,8 @@ class StartUpRecovery {
     required this._ownerRecords,
     required this._deleteService,
     required this._wrapper,
+    required this._signOutHandler,
+    required this._signOutIntent,
     required this._clock,
     this._removalPollInterval = const Duration(milliseconds: 50),
   });
@@ -117,16 +124,13 @@ class StartUpRecovery {
         throw const SavedSessionNotLoadedException();
       case SavedSessionFound():
         if (_wrapper.currentSession != null) return false;
-        // TODO: [CA-1462] Replace this direct removal with a sign-out tagged
-        // "keep" once the sign-out handler exists.
-        // https://ripplearc.youtrack.cloud/issue/CA-1462
         await run.step(_wrapper.removeSavedSession);
         final record = await _readOwnerRecord(run);
-        if (record != null) {
-          await _saveMissingSignOutDate(
+        if (record != null && record.pendingDelete == null) {
+          await _signOutHandler.run(
             run,
-            record,
-            const SavedSessionAbsent(),
+            supabase.SignOutReason.sessionMissing,
+            intent: SignOutIntent.keep,
           );
         }
         return true;
@@ -174,20 +178,26 @@ class StartUpRecovery {
   }) async {
     final currentToken = _wrapper.currentSession?.accessToken;
     final isLeftoverOfOwnSignOut = _didSignOut && currentToken == null;
-    if (isFirstAttempt && currentToken != null) {
-      // TODO: [CA-1496] Skip the sign-out once a link attempt has started,
-      // because a sign-out deletes the code verifier the link needs.
-      // https://ripplearc.youtrack.cloud/issue/CA-1496
-      if (currentToken != saved.accessToken) return;
-      await _signOut(run);
-    } else if (!isLeftoverOfOwnSignOut) {
-      return;
+    try {
+      if (isFirstAttempt && currentToken != null) {
+        // TODO: [CA-1496] Skip the sign-out once a link attempt has started,
+        // because a sign-out deletes the code verifier the link needs.
+        // https://ripplearc.youtrack.cloud/issue/CA-1496
+        if (currentToken != saved.accessToken) return;
+        _signOutIntent.set(SignOutIntent.handled);
+        await _signOut(run);
+      } else if (!isLeftoverOfOwnSignOut) {
+        return;
+      }
+      await run.step(() => _untilSavedSessionRemoved(run));
+    } finally {
+      _signOutIntent.clear();
     }
-    await run.step(() => _untilSavedSessionRemoved(run));
-    // TODO: [CA-1462] Let the sign-out handler run this delete inside the same
-    // queue item, so the delete runs once and the counts are added once.
-    // https://ripplearc.youtrack.cloud/issue/CA-1462
-    await run.step(_deleteService.deleteLocalData);
+    await _signOutHandler.run(
+      run,
+      supabase.SignOutReason.userInitiated,
+      intent: SignOutIntent.delete,
+    );
   }
 
   Future<void> _signOut(QueueRun run) async {
@@ -212,7 +222,7 @@ class StartUpRecovery {
         throw const SavedSessionUnreadableException();
       }
       if (saved is SavedSessionAbsent) return;
-      await Future<void>.delayed(_removalPollInterval);
+      await Future.delayed(_removalPollInterval);
     }
   }
 

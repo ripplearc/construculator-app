@@ -7,6 +7,7 @@ import 'package:construculator/libraries/auth/check/interfaces/check_finished_st
 import 'package:construculator/libraries/auth/check/router_sign_in_screen_navigator.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
+import 'package:construculator/libraries/auth/check/sign_out_intent.dart';
 import 'package:construculator/libraries/auth/check/start_up_recovery.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
 import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
@@ -74,6 +75,17 @@ class AuthCheckModule extends Module {
           wrapper: i<SupabaseWrapper>(),
         ).switchToSignedInUser,
       );
+      final signOutIntent = PendingSignOutIntent();
+      final signOutHandler = SignOutHandler(
+        signInCheck: signInCheck,
+        ownerRecords: ownerRecords,
+        deleteService: deleteService,
+        signInScreen: RouterSignInScreenNavigator(
+          router: Modular.get<AppRouter>,
+        ),
+        clock: i<Clock>(),
+        routerTimeout: _routerTimeout,
+      );
       return AuthEventService(
         wrapper: i<SupabaseWrapper>(),
         queue: AuthEventQueue(
@@ -82,20 +94,14 @@ class AuthCheckModule extends Module {
         ),
         state: i<CheckFinishedState>(),
         signInCheck: signInCheck,
-        signOutHandler: SignOutHandler(
-          signInCheck: signInCheck,
-          ownerRecords: ownerRecords,
-          deleteService: deleteService,
-          signInScreen: RouterSignInScreenNavigator(
-            router: Modular.get<AppRouter>,
-          ),
-          clock: i<Clock>(),
-          routerTimeout: _routerTimeout,
-        ),
+        signOutHandler: signOutHandler,
+        signOutIntent: signOutIntent,
         recovery: StartUpRecovery(
           ownerRecords: ownerRecords,
           deleteService: deleteService,
           wrapper: i<SupabaseWrapper>(),
+          signOutHandler: signOutHandler,
+          signOutIntent: signOutIntent,
           clock: i<Clock>(),
         ),
       );

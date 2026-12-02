@@ -4,6 +4,7 @@ import 'package:construculator/libraries/auth/check/check_state.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
+import 'package:construculator/libraries/auth/check/sign_out_intent.dart';
 import 'package:construculator/libraries/auth/check/start_up_recovery.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
@@ -32,13 +33,15 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 /// including a fresh sign-in. That retry never signs anyone out.
 ///
 /// An event with no session goes to the [SignOutHandler], which deletes or keeps
-/// the local data by what ended the session.
+/// the local data by what ended the session, or by the intent that the app
+/// recorded when it started the sign-out itself.
 class AuthEventService implements Disposable {
   final SupabaseWrapper _wrapper;
   final AuthEventQueue _queue;
   final CheckFinishedState _state;
   final SignInCheck _signInCheck;
   final SignOutHandler _signOutHandler;
+  final PendingSignOutIntent _signOutIntent;
   final StartUpRecovery _recovery;
   final _logger = AppLogger().tag('AuthEventService');
 
@@ -61,6 +64,7 @@ class AuthEventService implements Disposable {
     required this._state,
     required this._signInCheck,
     required this._signOutHandler,
+    required this._signOutIntent,
     required this._recovery,
   }) {
     _subscription = _wrapper.onAuthStateChange.listen(
@@ -105,6 +109,7 @@ class AuthEventService implements Disposable {
     final key = (event.event, userId, session?.accessToken);
     if (key == _lastEvent) return;
 
+    final intent = session == null ? _signOutIntent.take() : null;
     _stopSyncingForOtherUser(userId);
     _state.sessionEventArrived(
       userId: userId,
@@ -115,7 +120,7 @@ class AuthEventService implements Disposable {
     final number = _queue.numberNextEvent();
     _lastItem = _queue.enqueue(
       eventNumber: number,
-      item: (run) => _handle(run, event),
+      item: (run) => _handle(run, event, intent),
       settle: (outcome) => _settle(number, outcome),
     );
     unawaited(_lastItem);
@@ -135,7 +140,11 @@ class AuthEventService implements Disposable {
     );
   }
 
-  Future<void> _handle(QueueRun run, supabase.AuthState event) async {
+  Future<void> _handle(
+    QueueRun run,
+    supabase.AuthState event,
+    SignOutIntent? intent,
+  ) async {
     if (_isRecoveryPending) {
       try {
         await _recover(run);
@@ -152,7 +161,7 @@ class AuthEventService implements Disposable {
         return;
       }
       if (_wrapper.currentSession != null) return;
-      await _signOutHandler.run(run, event.signOutReason);
+      await _signOutHandler.run(run, event.signOutReason, intent: intent);
       return;
     }
     await _signInCheck.run(
