@@ -219,8 +219,10 @@ void main() {
 
       await expectLater(runRecovery(), throwsException);
 
+      final record = ownerRecords.record;
+      expect(record, isNotNull);
       expect(
-        ownerRecords.record?.pendingDelete,
+        record!.pendingDelete,
         const PendingDelete.logoutOrNoOwnerRecord(),
       );
     });
