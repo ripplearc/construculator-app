@@ -4,6 +4,7 @@ import 'package:construculator/libraries/auth/auth_library_module.dart';
 import 'package:construculator/libraries/auth/check/auth_event_service.dart';
 import 'package:construculator/libraries/auth/check/identity_switcher.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
+import 'package:construculator/libraries/auth/check/kept_data_limit_service.dart';
 import 'package:construculator/libraries/auth/check/router_sign_in_screen_navigator.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
@@ -16,6 +17,7 @@ import 'package:construculator/libraries/powersync/powersync_module.dart';
 import 'package:construculator/libraries/powersync/powersync_synced_data_service.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
 import 'package:construculator/libraries/router/router_module.dart';
+import 'package:construculator/libraries/storage/interfaces/device_space_storage_service.dart';
 import 'package:construculator/libraries/storage/interfaces/owner_record_storage_service.dart';
 import 'package:construculator/libraries/storage/interfaces/storage_service.dart';
 import 'package:construculator/libraries/storage/local_data_delete_service.dart';
@@ -103,6 +105,11 @@ class AuthCheckModule extends Module {
           signOutHandler: signOutHandler,
           signOutIntent: signOutIntent,
           clock: i<Clock>(),
+          keptDataLimit: KeptDataLimitService(
+            deviceSpace: i<DeviceSpaceStorageService>(),
+            clock: i<Clock>(),
+            days: appBootstrap.config.keptDataDays,
+          ),
         ),
       );
     });

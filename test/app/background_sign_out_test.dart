@@ -7,6 +7,7 @@ import 'package:construculator/features/project/project_module.dart';
 import 'package:construculator/libraries/auth/auth_library_module.dart';
 import 'package:construculator/libraries/auth/check/auth_event_service.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
+import 'package:construculator/libraries/auth/check/kept_data_limit_service.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
 import 'package:construculator/libraries/auth/check/sign_out_intent.dart';
@@ -24,6 +25,7 @@ import 'package:construculator/libraries/project/domain/repositories/project_rep
 import 'package:construculator/libraries/session/interfaces/session_service.dart';
 import 'package:construculator/libraries/session/session_service_impl.dart';
 import 'package:construculator/libraries/storage/local_data_delete_service.dart';
+import 'package:construculator/libraries/storage/testing/fake_device_space_storage_service.dart';
 import 'package:construculator/libraries/storage/testing/fake_owner_record_storage_service.dart';
 import 'package:construculator/libraries/storage/testing/fake_storage_service.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dart';
@@ -133,6 +135,12 @@ void main() {
       signOutHandler: signOutHandler,
       signOutIntent: signOutIntent,
       clock: FakeClockImpl(),
+      // ignore: no_direct_instantiation, reason: the kept-data limit runs on the fake device space
+      keptDataLimit: KeptDataLimitService(
+        deviceSpace: FakeDeviceSpaceStorageService(),
+        clock: FakeClockImpl(),
+        days: 30,
+      ),
     );
     // ignore: no_direct_instantiation, reason: the service under test is built from its fakes and the real session
     authEventService = AuthEventService(

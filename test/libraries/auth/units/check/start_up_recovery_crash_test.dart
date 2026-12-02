@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:construculator/libraries/auth/check/kept_data_limit_service.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
 import 'package:construculator/libraries/auth/check/sign_out_intent.dart';
@@ -13,6 +14,7 @@ import 'package:construculator/libraries/powersync/testing/fake_synced_data_serv
 import 'package:construculator/libraries/session/testing/fake_session_service.dart';
 import 'package:construculator/libraries/storage/local_data_delete_service.dart';
 import 'package:construculator/libraries/storage/models/owner_record.dart';
+import 'package:construculator/libraries/storage/testing/fake_device_space_storage_service.dart';
 import 'package:construculator/libraries/storage/testing/fake_owner_record_storage_service.dart';
 import 'package:construculator/libraries/storage/testing/fake_storage_service.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dart';
@@ -98,6 +100,12 @@ void main() {
       signOutIntent: PendingSignOutIntent(),
       wrapper: wrapper,
       clock: FakeClockImpl(DateTime.utc(2026, 11, 25, 9)),
+      // ignore: no_direct_instantiation, reason: the kept-data limit runs on the fake device space
+      keptDataLimit: KeptDataLimitService(
+        deviceSpace: FakeDeviceSpaceStorageService(),
+        clock: FakeClockImpl(DateTime.utc(2026, 11, 25, 9)),
+        days: 30,
+      ),
       removalPollInterval: const Duration(milliseconds: 1),
     );
     Object? error;

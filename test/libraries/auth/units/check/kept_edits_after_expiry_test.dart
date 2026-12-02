@@ -3,6 +3,7 @@ import 'package:construculator/libraries/auth/check/auth_event_service.dart';
 import 'package:construculator/libraries/auth/check/check_finished_state_impl.dart';
 import 'package:construculator/libraries/auth/check/check_state.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
+import 'package:construculator/libraries/auth/check/kept_data_limit_service.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
 import 'package:construculator/libraries/auth/check/sign_out_intent.dart';
@@ -17,6 +18,7 @@ import 'package:construculator/libraries/powersync/testing/fake_powersync_databa
 import 'package:construculator/libraries/session/testing/fake_session_service.dart';
 import 'package:construculator/libraries/storage/local_data_delete_service.dart';
 import 'package:construculator/libraries/storage/models/owner_record.dart';
+import 'package:construculator/libraries/storage/testing/fake_device_space_storage_service.dart';
 import 'package:construculator/libraries/storage/testing/fake_owner_record_storage_service.dart';
 import 'package:construculator/libraries/storage/testing/fake_storage_service.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dart';
@@ -134,6 +136,12 @@ void main() {
         signOutHandler: signOutHandler,
         signOutIntent: signOutIntent,
         clock: clock,
+        // ignore: no_direct_instantiation, reason: the kept-data limit runs on the fake device space
+        keptDataLimit: KeptDataLimitService(
+          deviceSpace: FakeDeviceSpaceStorageService(),
+          clock: clock,
+          days: 30,
+        ),
       ),
     );
     unsentEdit = FakeCrudTransaction([
