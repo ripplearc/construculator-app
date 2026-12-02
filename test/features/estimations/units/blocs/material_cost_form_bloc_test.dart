@@ -988,6 +988,17 @@ void main() {
       );
 
       blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'leaves the quantity-only form when a later recalled rate has no unit',
+        build: () => bloc,
+        act: (b) => b
+          ..add(MaterialSavedRateRecalled(savedRate))
+          ..add(
+            MaterialSavedRateRecalled(savedRate.copyWith(unit: clearField)),
+          ),
+        verify: (b) => expect(_dataOf(b.state).quantityOnlyRate, isNull),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
         'keeps the quantity-only form while the quantity is typed and cleared',
         build: () => bloc,
         act: (b) => b

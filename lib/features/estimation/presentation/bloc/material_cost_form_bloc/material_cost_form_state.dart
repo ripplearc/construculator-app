@@ -304,7 +304,7 @@ class MaterialCostFormData extends Equatable {
     bool? isFromSampleFile,
     Object? typedSearchName = _unset,
     bool? isRateSaveRunning,
-    YourRateEntry? quantityOnlyRate,
+    Object? quantityOnlyRate = _unset,
   }) {
     return MaterialCostFormData(
       itemName: itemName ?? this.itemName,
@@ -333,7 +333,9 @@ class MaterialCostFormData extends Equatable {
           ? this.typedSearchName
           : typedSearchName as String?,
       isRateSaveRunning: isRateSaveRunning ?? this.isRateSaveRunning,
-      quantityOnlyRate: quantityOnlyRate ?? this.quantityOnlyRate,
+      quantityOnlyRate: quantityOnlyRate == _unset
+          ? this.quantityOnlyRate
+          : quantityOnlyRate as YourRateEntry?,
     );
   }
 
