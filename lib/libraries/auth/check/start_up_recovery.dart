@@ -69,7 +69,8 @@ class StartUpRecovery {
 
   bool _isLogoutWithSavedSession(PendingDelete flag, SavedSessionRead saved) =>
       flag.kind == PendingDeleteKind.logoutOrNoOwnerRecord &&
-      saved is SavedSessionFound;
+      saved is SavedSessionFound &&
+      saved.isReadableSession;
 
   String? _arrivingUserWithSavedSession(
     PendingDelete flag,

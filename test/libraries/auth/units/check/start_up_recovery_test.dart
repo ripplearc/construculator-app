@@ -115,6 +115,18 @@ void main() {
         expect(ownerRecords.record, isNull);
       });
 
+      test(
+        'with a saved value that is not a session it deletes and removes the record',
+        () async {
+          wrapper.seedSavedSession('{broken');
+
+          await runRecovery();
+
+          expect(syncedData.deleteCallCount, 1);
+          expect(ownerRecords.record, isNull);
+        },
+      );
+
       test('with a saved session it deletes nothing', () async {
         wrapper.seedSavedSession(_savedSessionOf('user-a'));
 
