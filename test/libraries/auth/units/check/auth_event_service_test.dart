@@ -97,6 +97,7 @@ void main() {
       signInCheck: check,
       ownerRecords: ownerRecords,
       deleteService: deleteService,
+      clearIdentity: () async {},
       signInScreen: signInScreen,
       clock: handlerClock,
       routerTimeout: const Duration(seconds: 1),

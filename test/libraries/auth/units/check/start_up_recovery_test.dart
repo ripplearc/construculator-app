@@ -106,6 +106,7 @@ void main() {
       ),
       ownerRecords: ownerRecords,
       deleteService: deleteService,
+      clearIdentity: () async {},
       signInScreen: FakeSignInScreenNavigator(),
       clock: clock,
       routerTimeout: const Duration(seconds: 1),

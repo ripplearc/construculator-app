@@ -410,17 +410,10 @@ class AuthManagerImpl implements AuthManager {
     _logger.info('Logging out user');
     try {
       final companyResolver = _currentCompanyResolver();
-      await _wrapper.signOut();
-
-      // TODO: [CA-1498] Move the Sentry and analytics reset below into the
-      // sign-out handler, add clearBreadcrumbs() there, and run it on every
-      // sign-out reason.
-      // https://ripplearc.youtrack.cloud/issue/CA-1498
-      await _sentryWrapper.setUser(null);
       await _analyticsRepository.track(
         const AnalyticsEvent(name: 'user_logged_out'),
       );
-      await _analyticsRepository.reset();
+      await _wrapper.signOut();
       await _clearCompanyData(companyResolver);
 
       _logger.info('Logout successful');
