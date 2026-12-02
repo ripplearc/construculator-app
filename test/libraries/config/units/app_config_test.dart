@@ -295,6 +295,55 @@ void main() {
         );
       });
     });
+
+    group('Kept Data Days', () {
+      Future<int> keptDataDaysFor(String? value) async {
+        if (value != null) {
+          fakeDotEnvLoader.setEnvVar(keptDataDaysKey, value);
+        }
+        await appConfig.initialize(Environment.dev);
+        return appConfig.keptDataDays;
+      }
+
+      test('uses 30 days when the key is not set', () async {
+        expect(await keptDataDaysFor(null), 30);
+      });
+
+      test('uses the value of the key', () async {
+        expect(await keptDataDaysFor('45'), 45);
+      });
+
+      test('accepts spaces around the value', () async {
+        expect(await keptDataDaysFor(' 7 '), 7);
+      });
+
+      test('accepts the smallest and the largest value', () async {
+        expect(await keptDataDaysFor('1'), 1);
+        expect(await keptDataDaysFor('3650'), 3650);
+      });
+
+      test('uses 30 days when the value is empty', () async {
+        expect(await keptDataDaysFor(''), 30);
+      });
+
+      test('uses 30 days for a hexadecimal value', () async {
+        expect(await keptDataDaysFor('0x10'), 30);
+      });
+
+      test('uses 30 days for a value that is not a whole number', () async {
+        expect(await keptDataDaysFor('abc'), 30);
+        expect(await keptDataDaysFor('2.5'), 30);
+      });
+
+      test('uses 30 days for a value below the range', () async {
+        expect(await keptDataDaysFor('0'), 30);
+        expect(await keptDataDaysFor('-5'), 30);
+      });
+
+      test('uses 30 days for a value above the range', () async {
+        expect(await keptDataDaysFor('3651'), 30);
+      });
+    });
   });
 }
 

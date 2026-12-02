@@ -23,6 +23,13 @@ void main() {
       expect(fakeConfig.appName, 'Construculator');
       expect(fakeConfig.baseAppName, 'Construculator');
       expect(fakeConfig.debugFeaturesEnabled, true);
+      expect(fakeConfig.keptDataDays, 30);
+    });
+
+    test('should update the kept data days', () {
+      fakeConfig.setKeptDataDays(7);
+
+      expect(fakeConfig.keptDataDays, 7);
     });
 
     test('should update environment and debug features in prod', () {
