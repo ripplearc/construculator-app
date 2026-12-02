@@ -119,6 +119,7 @@ void main() {
       signInCheck: signInCheck,
       ownerRecords: ownerRecords,
       deleteService: deleteService,
+      clearIdentity: () async {},
       signInScreen: signInScreen,
       clock: FakeClockImpl(),
       routerTimeout: const Duration(seconds: 1),

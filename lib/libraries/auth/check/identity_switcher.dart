@@ -26,8 +26,7 @@ class IdentitySwitcher {
 
   /// Clears the old identity, then identifies the signed-in user, if any.
   Future<void> switchToSignedInUser() async {
-    await _sentryWrapper.setUser(null);
-    await _analyticsRepository.reset();
+    await clearIdentity();
     final userId = _wrapper.currentUser?.id;
     if (userId == null) return;
     await _sentryWrapper.setUser(userId);
@@ -38,5 +37,13 @@ class IdentitySwitcher {
       userId: userId,
       properties: const AnalyticsUserProperties(),
     );
+  }
+
+  /// Deletes the Sentry breadcrumbs and clears the Sentry and analytics
+  /// identity, for a sign-out.
+  Future<void> clearIdentity() async {
+    await _sentryWrapper.clearBreadcrumbs();
+    await _sentryWrapper.setUser(null);
+    await _analyticsRepository.reset();
   }
 }
