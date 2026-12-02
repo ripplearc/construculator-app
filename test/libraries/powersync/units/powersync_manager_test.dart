@@ -137,6 +137,42 @@ void main() {
         expect(fakeDatabase.lastClearLocal, isFalse);
         expect(fakeDatabase.connectCallCount, 2);
       });
+
+      test('connecting again with the kept data keeps the rows and the unsent '
+          'edits', () async {
+        final manager = startManager();
+        await manager.connect();
+        await manager.disconnectKeepingData();
+
+        await manager.connectKeepingData();
+
+        expect(fakeDatabase.disconnectAndClearCallCount, 0);
+        expect(fakeDatabase.connectCallCount, 2);
+      });
+
+      test('connecting with the kept data still clears first after a clear '
+          'that failed', () async {
+        final manager = startManager();
+        await manager.connect();
+        fakeDatabase.disconnectAndClearError = Exception('disk error');
+        await manager.disconnectAndClear();
+        fakeDatabase.disconnectAndClearError = null;
+
+        await manager.connectKeepingData();
+
+        expect(fakeDatabase.disconnectAndClearCallCount, 2);
+        expect(fakeDatabase.connectCallCount, 2);
+      });
+
+      test('connecting with the kept data does nothing more when already '
+          'connected', () async {
+        final manager = startManager();
+        await manager.connect();
+
+        await manager.connectKeepingData();
+
+        expect(fakeDatabase.connectCallCount, 1);
+      });
     });
 
     test('a connect that fails throws and allows a later retry', () async {

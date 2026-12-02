@@ -25,8 +25,14 @@ abstract class PowerSyncManager {
   /// establishing duplicate connections. Throws when it did not connect.
   Future<void> connect();
 
-  /// Stops syncing and keeps the synced rows. Does nothing when not connected.
-  /// The next [connect] clears the kept rows first.
+  /// Starts syncing like [connect], but keeps the rows and unsent edits that
+  /// [disconnectKeepingData] left, because they belong to the user who signs
+  /// back in. A clear that failed earlier still runs first.
+  Future<void> connectKeepingData();
+
+  /// Stops syncing and keeps the synced rows and the unsent edits. Does nothing
+  /// when not connected. The next [connect] clears them first; only
+  /// [connectKeepingData] keeps them.
   Future<void> disconnectKeepingData();
 
   /// Stops syncing and clears all synced data from the local database.
