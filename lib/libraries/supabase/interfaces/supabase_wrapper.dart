@@ -93,6 +93,33 @@ abstract class SupabaseWrapper {
     String? accessToken,
   });
 
+  /// Opens the browser to sign in with a third-party provider.
+  ///
+  /// Returns whether the browser opened. The session arrives later, through
+  /// the sign-in link that brings the user back to the app, once the app is
+  /// registered for sign-in links. This call sets no fresh sign-in mark: the
+  /// code exchange of that link sets it.
+  ///
+  /// [provider] The provider to sign in with
+  /// [redirectTo] The link that brings the user back to the app
+  Future<bool> signInWithOAuth(
+    supabase.OAuthProvider provider, {
+    String? redirectTo,
+  });
+
+  /// Signs in with an ID token issued by a third-party provider.
+  ///
+  /// [provider] The provider that issued the token
+  /// [idToken] The ID token
+  /// [accessToken] The access token the provider issued with it, if any
+  /// [nonce] The nonce the token was made with, if any
+  Future<supabase.AuthResponse> signInWithIdToken({
+    required supabase.OAuthProvider provider,
+    required String idToken,
+    String? accessToken,
+    String? nonce,
+  });
+
   /// Returns the claim on the fresh sign-in mark that [event] belongs to, or
   /// null when the sign-in was not made on this phone just now, as for a
   /// session restored at app start.

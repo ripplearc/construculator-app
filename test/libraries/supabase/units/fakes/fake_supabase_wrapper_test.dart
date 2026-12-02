@@ -422,6 +422,14 @@ void main() {
                 makeThrow: () => fakeWrapper.shouldThrowOnSetSession = true,
                 canReturnNoUser: false,
               ),
+              'signInWithIdToken': (
+                run: () => fakeWrapper.signInWithIdToken(
+                  provider: supabase.OAuthProvider.google,
+                  idToken: 'id-token',
+                ),
+                makeThrow: () => fakeWrapper.shouldThrowOnIdToken = true,
+                canReturnNoUser: false,
+              ),
             };
 
         for (final signIn in signIns.entries) {
@@ -470,6 +478,22 @@ void main() {
           },
         );
 
+        test('signInWithOAuth sets no mark', () async {
+          await fakeWrapper.signInWithOAuth(supabase.OAuthProvider.google);
+          fakeWrapper.setCurrentUser(_restoredUser());
+
+          expect(await fakeWrapper.claimFreshSignIn(events.last), isNull);
+        });
+
+        test('signInWithOAuth that throws reports the failure', () async {
+          fakeWrapper.shouldThrowOnOAuth = true;
+
+          await expectLater(
+            fakeWrapper.signInWithOAuth(supabase.OAuthProvider.google),
+            throwsA(isA<supabase.AuthException>()),
+          );
+        });
+
         test('exchangeCodeForSession for a recovery link is fresh', () async {
           fakeWrapper.signInEvent = supabase.AuthChangeEvent.passwordRecovery;
 
@@ -482,15 +506,18 @@ void main() {
           expect(await fakeWrapper.claimFreshSignIn(events.single), isNotNull);
         });
 
-        test('setSession with only a refresh token is not a sign-in and keeps no mark', () async {
-          await fakeWrapper.setSession('refresh-token');
-          final renewal = events.single;
-          fakeWrapper.setCurrentUser(fakeWrapper.currentUser as FakeUser);
+        test(
+          'setSession with only a refresh token is not a sign-in and keeps no mark',
+          () async {
+            await fakeWrapper.setSession('refresh-token');
+            final renewal = events.single;
+            fakeWrapper.setCurrentUser(fakeWrapper.currentUser as FakeUser);
 
-          expect(renewal.event, supabase.AuthChangeEvent.tokenRefreshed);
-          expect(await fakeWrapper.claimFreshSignIn(renewal), isNull);
-          expect(await fakeWrapper.claimFreshSignIn(events.last), isNull);
-        });
+            expect(renewal.event, supabase.AuthChangeEvent.tokenRefreshed);
+            expect(await fakeWrapper.claimFreshSignIn(renewal), isNull);
+            expect(await fakeWrapper.claimFreshSignIn(events.last), isNull);
+          },
+        );
 
         test('setCurrentUser sets no mark', () async {
           fakeWrapper.setCurrentUser(_restoredUser());
