@@ -1,5 +1,7 @@
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/domain/entities/cost_estimate_entity.dart';
+import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
+import 'package:construculator/libraries/estimation/domain/entities/markup_configuration_entity.dart';
 import 'package:construculator/libraries/estimation/domain/enums/estimation_sort_option.dart';
 import 'package:construculator/libraries/estimation/testing/never_estimation_repository.dart';
 import 'package:flutter_modular/flutter_modular.dart';
@@ -34,6 +36,35 @@ void main() {
       );
 
       await expectLater(stream, emitsDone);
+    });
+
+    test('every save returns an unexpected failure', () async {
+      const markup = MarkupConfiguration(
+        overallType: MarkupType.overall,
+        overallValue: MarkupValue(type: MarkupValueType.percentage, value: 10),
+      );
+
+      final results = [
+        await repository.updateMarkupConfiguration(
+          estimationId: 'e1',
+          markupConfiguration: markup,
+          projectId: 'p1',
+        ),
+        await repository.updateDetailLevel(
+          estimationId: 'e1',
+          detailLevel: EstimateDetailLevel.detailed,
+          projectId: 'p1',
+        ),
+        await repository.updateShowMarkup(
+          estimationId: 'e1',
+          showMarkup: true,
+          projectId: 'p1',
+        ),
+      ];
+
+      for (final result in results) {
+        expect(result.getLeftOrNull(), UnexpectedFailure());
+      }
     });
 
     test('fetchInitialEstimations returns an empty list', () async {

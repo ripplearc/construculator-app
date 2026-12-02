@@ -1,6 +1,8 @@
 import 'package:construculator/libraries/either/interfaces/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/domain/entities/cost_estimate_entity.dart';
+import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
+import 'package:construculator/libraries/estimation/domain/entities/markup_configuration_entity.dart';
 import 'package:construculator/libraries/estimation/domain/enums/estimation_sort_option.dart';
 import 'package:construculator/libraries/estimation/domain/repositories/cost_estimation_repository.dart';
 
@@ -38,6 +40,46 @@ class FakeCostEstimationRepository implements CostEstimationRepository {
 
   /// The last ID passed to [getEstimation].
   String? lastGetEstimationId;
+
+  /// What the three save methods return.
+  Either<Failure, CostEstimate>? saveResult;
+
+  /// The markups passed to [updateMarkupConfiguration], in call order.
+  final List<MarkupConfiguration> savedMarkups = [];
+  /// The levels passed to [updateDetailLevel], in call order.
+  final List<EstimateDetailLevel> savedDetailLevels = [];
+  /// The switch values passed to [updateShowMarkup], in call order.
+  final List<bool> savedShowMarkups = [];
+
+  @override
+  Future<Either<Failure, CostEstimate>> updateMarkupConfiguration({
+    required String estimationId,
+    required MarkupConfiguration markupConfiguration,
+    required String projectId,
+  }) async {
+    savedMarkups.add(markupConfiguration);
+    return saveResult ?? (throw UnimplementedError());
+  }
+
+  @override
+  Future<Either<Failure, CostEstimate>> updateDetailLevel({
+    required String estimationId,
+    required EstimateDetailLevel detailLevel,
+    required String projectId,
+  }) async {
+    savedDetailLevels.add(detailLevel);
+    return saveResult ?? (throw UnimplementedError());
+  }
+
+  @override
+  Future<Either<Failure, CostEstimate>> updateShowMarkup({
+    required String estimationId,
+    required bool showMarkup,
+    required String projectId,
+  }) async {
+    savedShowMarkups.add(showMarkup);
+    return saveResult ?? (throw UnimplementedError());
+  }
 
   @override
   Future<Either<Failure, CostEstimate>> getEstimation(

@@ -8,6 +8,8 @@ import 'package:construculator/libraries/estimation/data/data_source/interfaces/
 import 'package:construculator/libraries/estimation/data/models/cost_estimate_dto.dart';
 import 'package:construculator/libraries/estimation/data/models/pagination_state.dart';
 import 'package:construculator/libraries/estimation/domain/entities/cost_estimate_entity.dart';
+import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
+import 'package:construculator/libraries/estimation/domain/entities/markup_configuration_entity.dart';
 import 'package:construculator/libraries/estimation/domain/enums/estimation_sort_option.dart'
     show EstimationSortOption;
 import 'package:construculator/libraries/estimation/domain/estimation_error_type.dart';
@@ -545,6 +547,92 @@ class CostEstimationRepositoryImpl implements CostEstimationRepository {
         _handleError(
           e,
           'renaming estimation',
+          estimationId: estimationId,
+          projectId: projectId,
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<Either<Failure, CostEstimate>> updateMarkupConfiguration({
+    required String estimationId,
+    required MarkupConfiguration markupConfiguration,
+    required String projectId,
+  }) => _saveSetting(
+    'saving markup',
+    estimationId,
+    projectId,
+    () => _localDataSource.updateEstimationMarkupById(
+      id: estimationId,
+      markup: markupConfiguration,
+    ),
+    refuseWhenLocked: true,
+  );
+
+  @override
+  Future<Either<Failure, CostEstimate>> updateDetailLevel({
+    required String estimationId,
+    required EstimateDetailLevel detailLevel,
+    required String projectId,
+  }) => _saveSetting(
+    'saving detail level',
+    estimationId,
+    projectId,
+    () => _localDataSource.updateEstimationDetailLevelById(
+      id: estimationId,
+      detailLevel: detailLevel,
+    ),
+  );
+
+  @override
+  Future<Either<Failure, CostEstimate>> updateShowMarkup({
+    required String estimationId,
+    required bool showMarkup,
+    required String projectId,
+  }) => _saveSetting(
+    'saving show markup',
+    estimationId,
+    projectId,
+    () => _localDataSource.updateEstimationShowMarkupById(
+      id: estimationId,
+      showMarkup: showMarkup,
+    ),
+  );
+
+  Future<Either<Failure, CostEstimate>> _saveSetting(
+    String action,
+    String estimationId,
+    String projectId,
+    Future<CostEstimateDto?> Function() write, {
+    bool refuseWhenLocked = false,
+  }) async {
+    try {
+      final savedDto = await write();
+      if (savedDto == null) {
+        _logger.warning(
+          'Cannot do $action, estimation not on the phone: $estimationId',
+        );
+        return Left(
+          EstimationFailure(errorType: EstimationErrorType.notFoundError),
+        );
+      }
+
+      if (refuseWhenLocked && savedDto.isLocked) {
+        _logger.warning(
+          'Cannot do $action, estimation is locked: $estimationId',
+        );
+        return Left(
+          EstimationFailure(errorType: EstimationErrorType.permissionDenied),
+        );
+      }
+
+      return Right(savedDto.toDomain());
+    } catch (e) {
+      return Left(
+        _handleError(
+          e,
+          action,
           estimationId: estimationId,
           projectId: projectId,
         ),
