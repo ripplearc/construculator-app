@@ -18,8 +18,8 @@ import 'package:construculator/libraries/powersync/testing/fake_powersync_databa
 /// A write the data source makes through [execute] changes the stored rows the
 /// way SQLite would and sends the new rows to every open watch, as the real
 /// database does for a local write. It understands the `INSERT`, the
-/// single-column `UPDATE ... WHERE id = ?` and the `DELETE ... WHERE id = ?`
-/// that the estimate data source writes, and answers the data source's read of
+/// `UPDATE ... SET column = ?, ... WHERE id = ?` and the
+/// `DELETE ... WHERE id = ?` that the estimate data source writes, and answers the data source's read of
 /// one row by id.
 class FakeCostEstimatesDatabase extends FakePowerSyncDatabaseWrapper {
   final List<Map<String, dynamic>> _rows = [];
@@ -28,7 +28,8 @@ class FakeCostEstimatesDatabase extends FakePowerSyncDatabaseWrapper {
   static final _orderBy = RegExp(r'ORDER BY (\w+) (ASC|DESC)');
   static final _insert = RegExp(r'^INSERT INTO cost_estimates \((.+)\) VALUES');
   static final _update = RegExp(
-    r'^UPDATE cost_estimates SET (\w+) = \? WHERE id = \?$',
+    r'^UPDATE cost_estimates SET (\w+ = \?(?:, \w+ = \?)*) '
+    r'WHERE id = \?( AND is_locked = 0)?$',
   );
   static final _delete = RegExp(r'^DELETE FROM cost_estimates WHERE id = \?$');
   static const _selectById =
@@ -90,8 +91,17 @@ class FakeCostEstimatesDatabase extends FakePowerSyncDatabaseWrapper {
         for (var i = 0; i < columns.length; i++) columns[i]: parameters[i],
       });
     } else if (update != null) {
-      final row = _rows.firstWhere((stored) => stored['id'] == parameters[1]);
-      row[update[1] as String] = parameters[0];
+      final columns = (update[1] as String)
+          .split(', ')
+          .map((assignment) => assignment.split(' = ').first)
+          .toList();
+      final unlockedOnly = update[2] != null;
+      for (final row in _rows.where((r) => r['id'] == parameters.last)) {
+        if (unlockedOnly && row['is_locked'] != 0) continue;
+        for (var i = 0; i < columns.length; i++) {
+          row[columns[i]] = parameters[i];
+        }
+      }
     } else if (_delete.hasMatch(sql)) {
       _rows.removeWhere((stored) => stored['id'] == parameters.single);
     } else {
