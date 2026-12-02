@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- ERASE ALL DATA MUTATION TESTING -->
+    <files>
+        <file>lib/libraries/auth/check/erase_all_data.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="_logger\.(debug|info|warning|error)\s*\(" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="if \(_state\.value is! Blocked\) return Future&lt;void&gt;\.value\(\);" id="erase.skip_blocked_guard">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(_state\.value is! Blocked\) return Future&lt;void&gt;\.value\(\);" id="erase.blocked_guard_inverted">
+            <mutation text="if (_state.value is Blocked) return Future&lt;void&gt;.value();"/>
+        </regex>
+        <regex pattern="var didErase = false;" id="erase.did_erase_starts_true">
+            <mutation text="var didErase = true;"/>
+        </regex>
+        <regex pattern="if \(blocked is! Blocked\) return;" id="erase.skip_item_guard">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(blocked is! Blocked\) return;" id="erase.item_guard_inverted">
+            <mutation text="if (blocked is Blocked) return;"/>
+        </regex>
+        <regex pattern="didErase = true;" id="erase.skip_did_erase">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="await _eraseAll\(run, blocked\.userId\);" id="erase.skip_erase_all">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="blocked\.userId\)" id="erase.arriving_user_dropped">
+            <mutation text="null)"/>
+        </regex>
+        <regex pattern="if \(didErase\) _state\.requireRestart\(\);" id="erase.skip_require_restart">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(didErase\) _state\.requireRestart\(\);" id="erase.restart_negated">
+            <mutation text="if (!didErase) _state.requireRestart();"/>
+        </regex>
+        <regex pattern="if \(didErase\) _state\.requireRestart\(\);" id="erase.restart_always">
+            <mutation text="_state.requireRestart();"/>
+        </regex>
+        <regex pattern="_powerSync\.disconnectAndClose," id="erase.skip_close_database">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_appFiles\.eraseAppFiles," id="erase.skip_app_files">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_userSpace\.clearAll," id="erase.skip_user_space">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="await run\.step\(step\);" id="erase.step_outside_run">
+            <mutation text="await step();"/>
+        </regex>
+        <regex pattern="await run\.step\(step\);" id="erase.skip_step">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="\} on Object catch \(error, stackTrace\) \{" id="erase.catch_narrowed">
+            <mutation text="} on ArgumentError catch (error, stackTrace) {"/>
+        </regex>
+        <regex pattern="firstFailure \?\?= error;" id="erase.skip_capture_failure">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="firstFailure \?\?= error;" id="erase.keep_last_failure">
+            <mutation text="firstFailure = error;"/>
+        </regex>
+        <regex pattern="firstStackTrace \?\?= stackTrace;" id="erase.skip_capture_stack">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="firstStackTrace \?\?= stackTrace;" id="erase.keep_last_stack">
+            <mutation text="firstStackTrace = stackTrace;"/>
+        </regex>
+        <regex pattern="firstFailure != null &amp;&amp; firstStackTrace != null" id="erase.rethrow_needs_both_or">
+            <mutation text="firstFailure != null || firstStackTrace != null"/>
+        </regex>
+        <regex pattern="firstFailure != null &amp;&amp; firstStackTrace != null" id="erase.rethrow_never">
+            <mutation text="false"/>
+        </regex>
+        <regex pattern="firstFailure != null &amp;&amp; firstStackTrace != null" id="erase.rethrow_when_no_failure">
+            <mutation text="firstFailure == null &amp;&amp; firstStackTrace == null"/>
+        </regex>
+        <regex pattern="if \(firstFailure != null &amp;&amp; firstStackTrace != null\) \{.*?\n    \}" dotAll="true" id="erase.skip_rethrow_block">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="Error\.throwWithStackTrace\(firstFailure, firstStackTrace\);" id="erase.rethrow_loses_stack">
+            <mutation text="throw firstFailure;"/>
+        </regex>
+        <regex pattern="Error\.throwWithStackTrace\(firstFailure, firstStackTrace\);" id="erase.skip_rethrow">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="await run\.step\(\s*\(\) =&gt;.*?\n    \);" dotAll="true" id="erase.skip_owner_record">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="arrivingUserId == null\s*\?" id="erase.owner_always_removed">
+            <mutation text="true ?"/>
+        </regex>
+        <regex pattern="arrivingUserId == null\s*\?" id="erase.owner_never_removed">
+            <mutation text="false ?"/>
+        </regex>
+        <regex pattern="\? _ownerRecords\.remove\(\)" id="erase.owner_remove_becomes_write">
+            <mutation text="? _ownerRecords.write(OwnerRecord(userId: 'other-user'))"/>
+        </regex>
+        <regex pattern=": _ownerRecords\.write\(OwnerRecord\(userId: arrivingUserId\)\)" id="erase.owner_write_becomes_remove">
+            <mutation text=": _ownerRecords.remove()"/>
+        </regex>
+        <regex pattern="OwnerRecord\(userId: arrivingUserId\)" id="erase.owner_write_wrong_user">
+            <mutation text="OwnerRecord(userId: 'other-user')"/>
+        </regex>
+        <regex pattern="await run\.step\(_attempts\.forgetHungRuns\);" id="erase.skip_forget_hung_runs">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="await run\.step\(_attempts\.forgetHungRuns\);" id="erase.forget_outside_step">
+            <mutation text="await _attempts.forgetHungRuns();"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="erase_all_data" expected-return="0">flutter test test/libraries/auth/units/check/erase_all_data_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
