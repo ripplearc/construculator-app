@@ -48,8 +48,12 @@ Supabase Postgres  →  PowerSync Service  →  Flutter SDK (PowerSyncDatabase) 
   currently silent to the user (see [Open Findings](#open-findings-and-gaps)).
 - **Conflict resolution:** server-authoritative. RLS denials (Postgres `42501`) are treated
   as permanent — the connector completes the transaction to unblock the queue rather than
-  retrying — while every other upload error is treated as transient and rethrown so
-  PowerSync retries automatically.
+  retrying — but only while the user of the batch is still the active user and Supabase
+  holds a session for that user. Without one, a denial may only mean the session ended, so
+  the edits stay on the phone and the upload is retried later. Every other upload error is treated as
+  transient and rethrown so PowerSync retries automatically, except the ones the
+  connector reconciles, records as a refusal, or skips as a duplicate default whose live
+  row is gone.
 
 ---
 
@@ -449,7 +453,8 @@ review threads and direct code reading — not from re-running the app:
   connector sends every `cost_items` column on a PUT (null where the line has no value), and a
   resend can clear a field. It also decodes `calculation` from JSON text to an object. A
   `cost_items` line the server refuses with `42501` (an estimate that was deleted, or access that
-  was removed) is kept. The connector saves the phone's row as JSON in the local-only
+  was removed) is kept while a valid session of the batch's user exists. Without one,
+  the edit stays queued and the upload is retried later. The connector saves the phone's row as JSON in the local-only
   `cost_item_refusals` table (with the time and the reason), skips the change so the queue
   moves on, and the estimate total still counts the line. A `calculation` text that is not JSON
   is handled the same way. The red card with move and discard is `TODO: [CA-1291]`.
