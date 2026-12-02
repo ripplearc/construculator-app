@@ -1,6 +1,8 @@
 import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/domain/entities/cost_estimate_entity.dart';
+import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
+import 'package:construculator/libraries/estimation/domain/entities/markup_configuration_entity.dart';
 import 'package:construculator/libraries/estimation/domain/enums/estimation_sort_option.dart';
 import 'package:construculator/libraries/estimation/domain/repositories/cost_estimation_repository.dart';
 
@@ -71,6 +73,27 @@ class NeverEstimationRepository implements CostEstimationRepository {
   Future<Either<Failure, CostEstimate>> renameEstimation({
     required String estimationId,
     required String newName,
+    required String projectId,
+  }) async => Left(UnexpectedFailure());
+
+  @override
+  Future<Either<Failure, CostEstimate>> updateMarkupConfiguration({
+    required String estimationId,
+    required MarkupConfiguration markupConfiguration,
+    required String projectId,
+  }) async => Left(UnexpectedFailure());
+
+  @override
+  Future<Either<Failure, CostEstimate>> updateDetailLevel({
+    required String estimationId,
+    required EstimateDetailLevel detailLevel,
+    required String projectId,
+  }) async => Left(UnexpectedFailure());
+
+  @override
+  Future<Either<Failure, CostEstimate>> updateShowMarkup({
+    required String estimationId,
+    required bool showMarkup,
     required String projectId,
   }) async => Left(UnexpectedFailure());
 

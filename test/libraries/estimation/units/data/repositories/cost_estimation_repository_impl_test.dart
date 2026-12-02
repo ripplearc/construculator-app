@@ -7,6 +7,8 @@ import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/data/models/cost_estimate_dto.dart';
 import 'package:construculator/libraries/estimation/data/repositories/cost_estimation_repository_impl.dart';
 import 'package:construculator/libraries/estimation/domain/entities/cost_estimate_entity.dart';
+import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
+import 'package:construculator/libraries/estimation/domain/entities/markup_configuration_entity.dart';
 import 'package:construculator/libraries/estimation/domain/enums/estimation_sort_option.dart';
 import 'package:construculator/libraries/estimation/domain/estimation_error_type.dart';
 import 'package:construculator/libraries/estimation/domain/repositories/cost_estimation_repository.dart';
@@ -1980,6 +1982,279 @@ void main() {
           )).getRightOrNull()!;
           expect(shown, [expected]);
           await queue.cancel();
+        },
+      );
+    });
+
+    group('saving the markup, the detail level and the switch', () {
+      const granularMarkup = MarkupConfiguration(
+        overallType: MarkupType.granular,
+        overallValue: MarkupValue(type: MarkupValueType.percentage, value: 10),
+        materialValue: MarkupValue(type: MarkupValueType.percentage, value: 20),
+        laborValue: MarkupValue(type: MarkupValueType.amount, value: 200),
+        equipmentValue: MarkupValue(
+          type: MarkupValueType.percentage,
+          value: 10,
+        ),
+      );
+      const flatMarkup = MarkupConfiguration(
+        overallType: MarkupType.overall,
+        overallValue: MarkupValue(type: MarkupValueType.amount, value: 500),
+      );
+
+      CostEstimate seedOneEstimate() {
+        fakePhoneDatabase.seedRows([
+          buildEstimationMap(
+            id: estimateIdDefault,
+            projectId: testProjectId,
+            createdAt: timestamp2,
+            updatedAt: timestamp2,
+          ),
+        ]);
+        return CostEstimateDto.fromRow(
+          fakePhoneDatabase.storedRowFor(estimateIdDefault),
+        ).toDomain();
+      }
+
+      test('the markup is returned and shown in the watched list', () async {
+        final original = seedOneEstimate();
+        // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async
+        final queue = StreamQueue(repository.watchEstimations(testProjectId));
+        await queue.next;
+
+        final result = await repository.updateMarkupConfiguration(
+          estimationId: estimateIdDefault,
+          markupConfiguration: granularMarkup,
+          projectId: testProjectId,
+        );
+
+        final expected = original.copyWith(markupConfiguration: granularMarkup);
+        expectResult(result, (saved) => expect(saved, equals(expected)));
+        await expectLater(
+          queue.next,
+          completion(rightEstimations(equals([expected]))),
+        );
+        await queue.cancel();
+      });
+
+      test(
+        'the markup write leaves everything else and the server alone',
+        () async {
+          final original = seedOneEstimate();
+
+          final result = await repository.updateMarkupConfiguration(
+            estimationId: estimateIdDefault,
+            markupConfiguration: flatMarkup,
+            projectId: testProjectId,
+          );
+
+          expectResult(result, (saved) {
+            expect(saved.estimateName, original.estimateName);
+            expect(saved.lockStatus, original.lockStatus);
+            expect(saved.updatedAt, original.updatedAt);
+            expect(saved.detailLevel, original.detailLevel);
+            expect(saved.showMarkup, original.showMarkup);
+          });
+          expect(fakePhoneDatabase.executeCalls, hasLength(1));
+          expect(fakeSupabaseWrapper.getMethodCallsFor('update'), isEmpty);
+        },
+      );
+
+      test(
+        'the detail level is returned and shown in the watched list',
+        () async {
+          final original = seedOneEstimate();
+          // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async
+          final queue = StreamQueue(repository.watchEstimations(testProjectId));
+          await queue.next;
+
+          final result = await repository.updateDetailLevel(
+            estimationId: estimateIdDefault,
+            detailLevel: EstimateDetailLevel.quantities,
+            projectId: testProjectId,
+          );
+
+          final expected = original.copyWith(
+            detailLevel: EstimateDetailLevel.quantities,
+          );
+          expectResult(result, (saved) => expect(saved, equals(expected)));
+          await expectLater(
+            queue.next,
+            completion(rightEstimations(equals([expected]))),
+          );
+          await queue.cancel();
+        },
+      );
+
+      test('the switch is returned and shown in the watched list', () async {
+        final original = seedOneEstimate();
+        // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async
+        final queue = StreamQueue(repository.watchEstimations(testProjectId));
+        await queue.next;
+
+        final result = await repository.updateShowMarkup(
+          estimationId: estimateIdDefault,
+          showMarkup: true,
+          projectId: testProjectId,
+        );
+
+        final expected = original.copyWith(showMarkup: true);
+        expectResult(result, (saved) => expect(saved, equals(expected)));
+        await expectLater(
+          queue.next,
+          completion(rightEstimations(equals([expected]))),
+        );
+        await queue.cancel();
+      });
+
+      test(
+        'the last of several quick taps is the markup that is saved',
+        () async {
+          seedOneEstimate();
+
+          final first = repository.updateMarkupConfiguration(
+            estimationId: estimateIdDefault,
+            markupConfiguration: granularMarkup,
+            projectId: testProjectId,
+          );
+          final second = repository.updateMarkupConfiguration(
+            estimationId: estimateIdDefault,
+            markupConfiguration: flatMarkup,
+            projectId: testProjectId,
+          );
+          await Future.wait([first, second]);
+
+          final shown = (await repository.fetchInitialEstimations(
+            testProjectId,
+          )).getRightOrNull()!;
+          expect(shown.single.markupConfiguration, flatMarkup);
+          expect(
+            fakePhoneDatabase.executeCalls.map((call) => call.parameters.first),
+            ['granular', 'overall'],
+          );
+        },
+      );
+
+      void lockTheEstimate() => fakePhoneDatabase.replaceRow(
+        buildEstimationMap(
+          id: estimateIdDefault,
+          projectId: testProjectId,
+          isLocked: true,
+          lockedByUserId: userIdDefault,
+          lockedAt: timestamp2,
+          createdAt: timestamp2,
+          updatedAt: timestamp2,
+        ),
+      );
+
+      test('a locked estimate keeps its markup and refuses the save', () async {
+        final original = seedOneEstimate();
+        lockTheEstimate();
+
+        final result = await repository.updateMarkupConfiguration(
+          estimationId: estimateIdDefault,
+          markupConfiguration: flatMarkup,
+          projectId: testProjectId,
+        );
+
+        expectFailure(
+          result,
+          (failure) => expect(
+            failure,
+            EstimationFailure(errorType: EstimationErrorType.permissionDenied),
+          ),
+        );
+        final shown = (await repository.fetchInitialEstimations(
+          testProjectId,
+        )).getRightOrNull()!;
+        expect(shown.single.markupConfiguration, original.markupConfiguration);
+      });
+
+      test('a locked estimate still saves its level and switch', () async {
+        seedOneEstimate();
+        lockTheEstimate();
+
+        final level = await repository.updateDetailLevel(
+          estimationId: estimateIdDefault,
+          detailLevel: EstimateDetailLevel.detailed,
+          projectId: testProjectId,
+        );
+        final shown = await repository.updateShowMarkup(
+          estimationId: estimateIdDefault,
+          showMarkup: true,
+          projectId: testProjectId,
+        );
+
+        expect(
+          level.getRightOrNull()!.detailLevel,
+          EstimateDetailLevel.detailed,
+        );
+        expect(shown.getRightOrNull()!.showMarkup, isTrue);
+      });
+
+      test(
+        'every save returns notFoundError when the phone has no such estimation',
+        () async {
+          final results = [
+            await repository.updateMarkupConfiguration(
+              estimationId: estimateIdDefault,
+              markupConfiguration: flatMarkup,
+              projectId: testProjectId,
+            ),
+            await repository.updateDetailLevel(
+              estimationId: estimateIdDefault,
+              detailLevel: EstimateDetailLevel.summary,
+              projectId: testProjectId,
+            ),
+            await repository.updateShowMarkup(
+              estimationId: estimateIdDefault,
+              showMarkup: true,
+              projectId: testProjectId,
+            ),
+          ];
+
+          for (final result in results) {
+            expectFailure(
+              result,
+              (failure) => expect(
+                failure,
+                EstimationFailure(errorType: EstimationErrorType.notFoundError),
+              ),
+            );
+          }
+        },
+      );
+
+      test(
+        'every save returns an unexpected failure when the phone write fails',
+        () async {
+          seedOneEstimate();
+          fakePhoneDatabase.executeError = Exception('disk full');
+
+          final results = [
+            await repository.updateMarkupConfiguration(
+              estimationId: estimateIdDefault,
+              markupConfiguration: flatMarkup,
+              projectId: testProjectId,
+            ),
+            await repository.updateDetailLevel(
+              estimationId: estimateIdDefault,
+              detailLevel: EstimateDetailLevel.summary,
+              projectId: testProjectId,
+            ),
+            await repository.updateShowMarkup(
+              estimationId: estimateIdDefault,
+              showMarkup: true,
+              projectId: testProjectId,
+            ),
+          ];
+
+          for (final result in results) {
+            expectFailure(
+              result,
+              (failure) => expect(failure, UnexpectedFailure()),
+            );
+          }
         },
       );
     });
