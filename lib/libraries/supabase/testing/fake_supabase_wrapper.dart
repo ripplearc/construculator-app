@@ -56,6 +56,12 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
   /// Controls whether [verifyOTP] throws an exception
   bool shouldThrowOnVerifyOtp = false;
 
+  /// Controls whether [exchangeCodeForSession] throws an exception
+  bool shouldThrowOnExchangeCode = false;
+
+  /// Controls whether [setSession] throws an exception
+  bool shouldThrowOnSetSession = false;
+
   /// Controls whether [resetPasswordForEmail] throws an exception
   bool shouldThrowOnResetPassword = false;
 
@@ -98,6 +104,16 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
   /// Error message for sign in.
   /// Used to specify the error message thrown when [signInWithPassword] is attempted
   String? signInErrorMessage;
+
+  /// Error message thrown when [exchangeCodeForSession] is attempted
+  String? exchangeCodeErrorMessage;
+
+  /// Thrown by [exchangeCodeForSession] instead of an auth error when set,
+  /// to simulate a failure that is not an [supabase.AuthException]
+  Object? exchangeCodeFailure;
+
+  /// Error message thrown when [setSession] is attempted
+  String? setSessionErrorMessage;
 
   /// Error message for sign up.
   /// Used to specify the error message thrown when [signUp] is attempted
@@ -449,6 +465,94 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
         resetPasswordErrorMessage ?? 'Password reset failed',
       );
     }
+  }
+
+  @override
+  Future<supabase.AuthSessionUrlResponse> exchangeCodeForSession(
+    String authCode,
+  ) async {
+    final attempt = _freshSignInMarks.begin();
+    _methodCalls.add({
+      'method': 'exchangeCodeForSession',
+      'authCode': authCode,
+    });
+
+    if (shouldDelayOperations) {
+      await completer?.future;
+    }
+
+    final failure = exchangeCodeFailure;
+    if (failure != null) {
+      attempt.discard();
+      throw failure;
+    }
+
+    if (shouldThrowOnExchangeCode) {
+      attempt.discard();
+      _throwConfiguredException(
+        SupabaseExceptionType.auth,
+        exchangeCodeErrorMessage ?? 'Code exchange failed',
+      );
+    }
+
+    final user = _createFakeUser('$authCode@example.com');
+    _currentUser = user;
+
+    final session = FakeSession(
+      user: user,
+      accessToken: 'fake-access-token-${_eventCount++}',
+    );
+    _authStateController.add(
+      _createAuthState(signInEvent, user, session: session),
+    );
+
+    attempt.finish(userId: user.id);
+    return supabase.AuthSessionUrlResponse(
+      session: session,
+      redirectType: signInEvent.name,
+    );
+  }
+
+  /// Treats any access token as valid, where Supabase renews the session when
+  /// the token has expired.
+  @override
+  Future<supabase.AuthResponse> setSession(
+    String refreshToken, {
+    String? accessToken,
+  }) async {
+    final attempt = _freshSignInMarks.begin();
+    _methodCalls.add({
+      'method': 'setSession',
+      'refreshToken': refreshToken,
+      'accessToken': accessToken,
+    });
+
+    if (shouldThrowOnSetSession) {
+      attempt.discard();
+      _throwConfiguredException(
+        SupabaseExceptionType.auth,
+        setSessionErrorMessage ?? 'Set session failed',
+      );
+    }
+
+    final user = _createFakeUser('$refreshToken@example.com');
+    _currentUser = user;
+
+    _authStateController.add(
+      _createAuthState(
+        accessToken == null
+            ? supabase.AuthChangeEvent.tokenRefreshed
+            : supabase.AuthChangeEvent.signedIn,
+        user,
+      ),
+    );
+
+    if (accessToken == null) {
+      attempt.discard();
+    } else {
+      attempt.finish(userId: user.id);
+    }
+    return _createAuthResponse(user);
   }
 
   @override
@@ -1093,16 +1197,17 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
 
   supabase.AuthState _createAuthState(
     supabase.AuthChangeEvent event,
-    supabase.User? user,
-  ) {
-    supabase.Session? session;
-    if (user != null) {
-      session = FakeSession(
+    supabase.User? user, {
+    supabase.Session? session,
+  }) {
+    var eventSession = session;
+    if (eventSession == null && user != null) {
+      eventSession = FakeSession(
         user: user,
         accessToken: 'fake-access-token-${_eventCount++}',
       );
     }
-    return FakeAuthState(event: event, session: session);
+    return FakeAuthState(event: event, session: eventSession);
   }
 
   void _throwConfiguredException(
@@ -1258,6 +1363,8 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     shouldThrowOnSignUp = false;
     shouldThrowOnOtp = false;
     shouldThrowOnVerifyOtp = false;
+    shouldThrowOnExchangeCode = false;
+    shouldThrowOnSetSession = false;
     shouldThrowOnResetPassword = false;
     shouldThrowOnSignOut = false;
     shouldThrowOnSelect = false;
@@ -1273,6 +1380,9 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     shouldThrowOnRefreshSession = false;
 
     signInErrorMessage = null;
+    exchangeCodeErrorMessage = null;
+    exchangeCodeFailure = null;
+    setSessionErrorMessage = null;
     signUpErrorMessage = null;
     otpErrorMessage = null;
     verifyOtpErrorMessage = null;

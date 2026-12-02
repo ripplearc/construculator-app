@@ -39,6 +39,22 @@ http.Response jsonResponse(int status, [Object? body]) =>
       headers: {'content-type': 'application/json'},
     );
 
+String _accessTokenExpiringAt(int expiresAt) {
+  String part(Map<String, Object?> json) =>
+      base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
+  return [
+    part({'alg': 'HS256', 'typ': 'JWT'}),
+    part({'sub': testUserId, 'exp': expiresAt, 'iat': 1767225600}),
+    part({'signature': 'unchecked'}),
+  ].join('.');
+}
+
+/// An access token that has not expired, with the claims Supabase reads.
+String validAccessToken() => _accessTokenExpiringAt(4102444800);
+
+/// An access token whose expiry is long past.
+String expiredAccessToken() => _accessTokenExpiringAt(1000);
+
 /// A fake auth server that signs every request in as [testUserId], unless
 /// [respond] answers the request itself.
 MockClient authServer({

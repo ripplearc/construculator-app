@@ -72,6 +72,27 @@ abstract class SupabaseWrapper {
   /// this is currently not used in the app
   Future<void> resetPasswordForEmail(String email, {String? redirectTo});
 
+  /// Finishes a sign-in link made with PKCE: swaps [authCode] for a session
+  /// with the code verifier kept on this phone.
+  ///
+  /// throws [supabase.AuthException] when this phone kept no code verifier,
+  /// as for a link requested on another device, or when the server refuses
+  /// the code.
+  Future<supabase.AuthSessionUrlResponse> exchangeCodeForSession(
+    String authCode,
+  );
+
+  /// Signs in with the tokens of an existing session.
+  ///
+  /// [refreshToken] The refresh token of the session
+  /// [accessToken] The access token of the session. Without it, or when it
+  /// has expired, Supabase renews the session and sends `tokenRefreshed`,
+  /// which is not a sign-in, so that call keeps no fresh sign-in mark.
+  Future<supabase.AuthResponse> setSession(
+    String refreshToken, {
+    String? accessToken,
+  });
+
   /// Returns the claim on the fresh sign-in mark that [event] belongs to, or
   /// null when the sign-in was not made on this phone just now, as for a
   /// session restored at app start.
