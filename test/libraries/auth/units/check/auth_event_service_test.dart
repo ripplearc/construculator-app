@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:construculator/libraries/analytics/domain/entities/analytics_user_properties.dart';
+import 'package:construculator/libraries/analytics/testing/fake_analytics_repository.dart';
 import 'package:construculator/libraries/auth/check/auth_event_service.dart';
 import 'package:construculator/libraries/auth/check/check_finished_state_impl.dart';
 import 'package:construculator/libraries/auth/check/check_state.dart';
+import 'package:construculator/libraries/auth/check/identity_switcher.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
 import 'package:construculator/libraries/auth/check/sign_out_intent.dart';
@@ -13,6 +16,8 @@ import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_database_wrapper.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_manager.dart';
 import 'package:construculator/libraries/powersync/testing/fake_synced_data_service.dart';
+import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
+import 'package:construculator/libraries/sentry/interfaces/sentry_wrapper.dart';
 import 'package:construculator/libraries/session/testing/fake_session_service.dart';
 import 'package:construculator/libraries/storage/local_data_delete_service.dart';
 import 'package:construculator/libraries/storage/models/owner_record.dart';
@@ -47,6 +52,8 @@ void main() {
   late PendingSignOutIntent signOutIntent;
   late AuthEventService Function() buildService;
   late int identityResets;
+  late FakeSentryWrapper sentry;
+  late FakeAnalyticsRepository analytics;
   late int unstoppedRuns;
 
   FakeUser user(String id) => FakeUser(id: id, createdAt: '2026-01-01');
@@ -63,6 +70,8 @@ void main() {
     powerSync = FakePowerSyncManager();
     wrapper = FakeSupabaseWrapper(clock: FakeClockImpl());
     identityResets = 0;
+    sentry = FakeSentryWrapper();
+    analytics = FakeAnalyticsRepository();
     unstoppedRuns = 0;
     // ignore: no_direct_instantiation, reason: the fake records what the handler shows
     signInScreen = FakeSignInScreenNavigator();
@@ -97,7 +106,12 @@ void main() {
       signInCheck: check,
       ownerRecords: ownerRecords,
       deleteService: deleteService,
-      clearIdentity: () async {},
+      // ignore: no_direct_instantiation, reason: the real switcher clears the fake services
+      clearIdentity: IdentitySwitcher(
+        sentryWrapper: sentry,
+        analyticsRepository: analytics,
+        wrapper: wrapper,
+      ).clearIdentity,
       signInScreen: signInScreen,
       clock: handlerClock,
       routerTimeout: const Duration(seconds: 1),
@@ -132,6 +146,42 @@ void main() {
   });
 
   group('AuthEventService', () {
+    for (final reason in supabase.SignOutReason.values) {
+      test('a sign-out by ${reason.name} leaves no user on Sentry and '
+          'analytics', () async {
+        final signedIn = expectLater(
+          state.changes,
+          emitsThrough(const FinishedFor('user-a')),
+        );
+        signIn('user-a');
+        await signedIn;
+        await sentry.setUser('user-a');
+        await sentry.addBreadcrumb(
+          message: 'tapped a button',
+          level: SentryEventLevel.info,
+        );
+        await analytics.identify(
+          userId: 'user-a',
+          properties: const AnalyticsUserProperties(),
+        );
+        analytics.callSequence.clear();
+        final signedOut = expectLater(
+          state.changes,
+          emitsThrough(const FinishedNobodySignedIn()),
+        );
+
+        wrapper.endSessionBecause(reason);
+        await signedOut;
+
+        expect(sentry.userId, isNull);
+        expect(analytics.callSequence, ['reset']);
+        expect(
+          sentry.breadcrumbs.where((b) => b.message == 'tapped a button'),
+          isEmpty,
+        );
+      });
+    }
+
     test('a fresh sign-in finishes for that user with the module added and '
         'PowerSync connected', () async {
       final finished = expectLater(
