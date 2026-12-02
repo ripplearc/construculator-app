@@ -29,6 +29,13 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 /// Supabase's first event settles. A failed
 /// recovery runs again at the start of the next item, whatever the item is,
 /// including a fresh sign-in. That retry never signs anyone out.
+///
+/// The [Blocked] rule for an unreadable owner record applies only when no auth
+/// event is waiting. In the app an event is always waiting, because Supabase's
+/// stream sends its last event again to a new listener before recovery ends.
+/// So with no session the user sees the login screen first, and the retry that
+/// runs after sign-in reads the owner record again. The state is [Blocked]
+/// only if the owner is still unknown then.
 class AuthEventService implements Disposable {
   final SupabaseWrapper _wrapper;
   final AuthEventQueue _queue;

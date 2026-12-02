@@ -702,6 +702,49 @@ void main() {
       });
 
       test(
+        'finishes with nobody signed in when the owner record cannot be read '
+        'and the first event is already waiting',
+        () async {
+          service.dispose();
+          ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+          ownerRecords.shouldReadUnknown = true;
+          final finished = expectLater(
+            state.changes,
+            emitsThrough(const FinishedNobodySignedIn()),
+          );
+          service = buildService();
+
+          wrapper.setCurrentUser(null);
+          await finished;
+
+          expect(state.value, const FinishedNobodySignedIn());
+        },
+      );
+
+      test('blocks the state when a sign-in finds the owner record still '
+          'unreadable after the login screen showed', () async {
+        service.dispose();
+        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+        ownerRecords.shouldReadUnknown = true;
+        final nobody = expectLater(
+          state.changes,
+          emitsThrough(const FinishedNobodySignedIn()),
+        );
+        service = buildService();
+        wrapper.setCurrentUser(null);
+        await nobody;
+        final blocked = expectLater(
+          state.changes,
+          emitsThrough(const Blocked('user-b')),
+        );
+
+        signIn('user-b');
+        await blocked;
+
+        expect(state.value, const Blocked('user-b'));
+      });
+
+      test(
         'runs again at the start of the next item after it failed',
         () async {
           await restartWith(() {
