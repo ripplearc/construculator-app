@@ -221,16 +221,29 @@ class YourRatesBloc extends Bloc<YourRatesEvent, YourRatesState> {
       within: saveTimeLimit - _clock.now().difference(startedAt),
       replacesRateId: event.replacesRateId,
     );
-    result.fold((failure) {
+    await result.fold((failure) async {
       final errorType = failure is EstimationFailure ? failure.errorType : null;
       switch (errorType) {
         case EstimationErrorType.duplicateEntry:
           emit(YourRatesSaveCollision(entry));
         case EstimationErrorType.duplicateLabel:
-          emit(YourRatesSaveLabelTaken(entry));
+          emit(
+            YourRatesSaveLabelTaken(entry, takenBy: await _rowWithLabel(entry)),
+          );
         default:
           emit(YourRatesSaveFailed(failure));
       }
-    }, (saved) => emit(YourRatesSaveSucceeded(saved)));
+    }, (saved) async => emit(YourRatesSaveSucceeded(saved)));
+  }
+
+  Future<YourRateEntry?> _rowWithLabel(YourRateEntry entry) async {
+    final result = await _repository.getByItemNameAndLabel(
+      entry.itemName,
+      entry.category,
+      method: entry.equipmentMethod,
+      label: entry.entryLabel ?? '',
+      companyId: entry.companyId,
+    );
+    return result.getRightOrNull();
   }
 }
