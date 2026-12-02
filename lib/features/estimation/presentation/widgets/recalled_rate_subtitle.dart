@@ -1,4 +1,5 @@
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
+import 'package:construculator/features/estimation/presentation/helpers/unit_display_name.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:construculator/libraries/formatting/display_formatter.dart';
 import 'package:flutter/widgets.dart';
@@ -19,3 +20,15 @@ String recalledRateSubtitle(
         : l10n.yourRatesJobSuffix,
   );
 }
+
+/// The line under the material name on the quantity-only screen, such as
+/// `$14.75 / sheet · your default`. Built from the saved [rate] and the [unit]
+/// it is priced per.
+String materialRecalledRateSubtitle(
+  BuildContext context, {
+  required double rate,
+  required Unit unit,
+}) => context.l10n.materialRecalledRateSubtitle(
+  DisplayFormatter.currency.format(rate),
+  unit.countName(context.l10n, 1),
+);

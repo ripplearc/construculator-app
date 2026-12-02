@@ -1744,6 +1744,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String materialRecalledRateSubtitle(String amount, String unit) {
+    return '$amount / $unit · your default';
+  }
+
+  @override
   String get equipmentRecalledRateDayUnit => '/ day';
 
   @override

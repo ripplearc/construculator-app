@@ -115,6 +115,7 @@ class MaterialCostFormData extends Equatable {
     this.isFromSampleFile = false,
     this.isRateSaveRunning = false,
     this.typedSearchName,
+    this.quantityOnlyRate,
   });
 
   /// The material name entered by the user.
@@ -222,6 +223,15 @@ class MaterialCostFormData extends Equatable {
   /// none was typed. Editing the name or picking a saved rate clears it.
   final String? typedSearchName;
 
+  /// The saved rate the form opened on when that rate has a unit, so name,
+  /// unit and rate are known and only the quantity is asked. Set when the form
+  /// opens and never changed after, so the screen does not switch while the
+  /// user types, and the header keeps showing the saved price.
+  final YourRateEntry? quantityOnlyRate;
+
+  /// Whether the form shows only the quantity ([quantityOnlyRate] is set).
+  bool get opensQuantityOnly => quantityOnlyRate != null;
+
   /// The name a later search finds the saved rate by: the name typed before
   /// the sample product was appended, or else the whole material name.
   String get nameToFindRateBy => (typedSearchName ?? itemName).trim();
@@ -294,6 +304,7 @@ class MaterialCostFormData extends Equatable {
     bool? isFromSampleFile,
     Object? typedSearchName = _unset,
     bool? isRateSaveRunning,
+    Object? quantityOnlyRate = _unset,
   }) {
     return MaterialCostFormData(
       itemName: itemName ?? this.itemName,
@@ -322,6 +333,9 @@ class MaterialCostFormData extends Equatable {
           ? this.typedSearchName
           : typedSearchName as String?,
       isRateSaveRunning: isRateSaveRunning ?? this.isRateSaveRunning,
+      quantityOnlyRate: quantityOnlyRate == _unset
+          ? this.quantityOnlyRate
+          : quantityOnlyRate as YourRateEntry?,
     );
   }
 
@@ -343,6 +357,7 @@ class MaterialCostFormData extends Equatable {
     isFromSampleFile,
     typedSearchName,
     isRateSaveRunning,
+    quantityOnlyRate,
   ];
 }
 

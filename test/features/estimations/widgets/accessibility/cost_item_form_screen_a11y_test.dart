@@ -5,6 +5,7 @@ import 'package:construculator/features/estimation/presentation/bloc/material_co
 import 'package:construculator/features/estimation/presentation/bloc/your_rates_bloc/your_rates_bloc.dart';
 import 'package:construculator/features/estimation/presentation/pages/cost_item_form_screen.dart';
 import 'package:construculator/features/estimation/presentation/widgets/guarded_quick_sheet.dart';
+import 'package:construculator/features/estimation/presentation/widgets/sheet_header.dart';
 import 'package:construculator/features/project/project_module.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/auth/auth_library_module.dart';
@@ -115,6 +116,44 @@ void main() {
   }
 
   group('CostItemFormScreen – accessibility', () {
+    Widget makeSheetApp(ThemeData theme, {YourRateEntry? initialRateEntry}) {
+      return MaterialApp(
+        key: ValueKey(theme.brightness),
+        theme: theme,
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              key: const Key('open_sheet'),
+              onPressed: () => GuardedQuickSheet.show<void>(
+                context: context,
+                backgroundColor: theme.coreColors.pageBackground,
+                child: BlocProvider<MaterialCostFormBloc>(
+                  create: (_) => Modular.get<MaterialCostFormBloc>(),
+                  child: CostItemFormScreen(
+                    type: CostItemType.material,
+                    estimationId: testEstimationId,
+                    router: FakeAppRouter(),
+                    yourRatesBlocFactory: () => Modular.get<YourRatesBloc>(),
+                    clock: clock,
+                    presentAsSheet: true,
+                    initialRateEntry: initialRateEntry,
+                    estimate: CostEstimate.defaultEstimate(
+                      estimateName: 'Bedroom 2',
+                      totalCost: 2093.02,
+                    ),
+                  ),
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+    }
+
     testWidgets('a11y: back button has label and tap target in both themes', (
       tester,
     ) async {
@@ -179,43 +218,6 @@ void main() {
       await setupA11yTest(tester);
       await pumpAppAtRoute(tester, makeApp(), labourRoute);
 
-      Widget makeSheetApp(ThemeData theme) {
-        return MaterialApp(
-          key: ValueKey(theme.brightness),
-          theme: theme,
-          locale: const Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Builder(
-            builder: (context) => Scaffold(
-              body: TextButton(
-                key: const Key('open_sheet'),
-                onPressed: () => GuardedQuickSheet.show<void>(
-                  context: context,
-                  backgroundColor: theme.coreColors.pageBackground,
-                  child: BlocProvider<MaterialCostFormBloc>(
-                    create: (_) => Modular.get<MaterialCostFormBloc>(),
-                    child: CostItemFormScreen(
-                      type: CostItemType.material,
-                      estimationId: testEstimationId,
-                      router: FakeAppRouter(),
-                      yourRatesBlocFactory: () => Modular.get<YourRatesBloc>(),
-                      clock: clock,
-                      presentAsSheet: true,
-                      estimate: CostEstimate.defaultEstimate(
-                        estimateName: 'Bedroom 2',
-                        totalCost: 2093.02,
-                      ),
-                    ),
-                  ),
-                ),
-                child: const Text('open'),
-              ),
-            ),
-          ),
-        );
-      }
-
       await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
         tester,
         makeSheetApp,
@@ -225,6 +227,35 @@ void main() {
           await t.pumpAndSettle();
           await t.tap(find.byKey(const Key('material_quantity_field')));
           await t.pumpAndSettle();
+        },
+      );
+    });
+
+    final drywall = YourRateEntry(
+      id: 'drywall-rate',
+      companyId: 'company-1',
+      itemName: '5/8" Type-X drywall',
+      category: CostItemType.material,
+      rate: const Money(amount: 14.75),
+      unit: Unit.sheets,
+      savedAt: DateTime.utc(2026, 1, 10),
+    );
+
+    testWidgets('a11y: the sheet of a saved material, titled with its name '
+        'and saved price, meets tap target, label and contrast guidelines in '
+        'both themes', (tester) async {
+      setUpAuthenticatedUser();
+      await setupA11yTest(tester);
+      await pumpAppAtRoute(tester, makeApp(), labourRoute);
+
+      await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+        tester,
+        (theme) => makeSheetApp(theme, initialRateEntry: drywall),
+        find.byKey(SheetHeader.backButtonKey),
+        setupAfterPump: (t) async {
+          await t.tap(find.byKey(const Key('open_sheet')));
+          await t.pumpAndSettle();
+          expect(find.text(r'$14.75 / sheet · your default'), findsOneWidget);
         },
       );
     });

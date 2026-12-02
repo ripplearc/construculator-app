@@ -971,6 +971,54 @@ void main() {
       });
 
       blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'opens the quantity-only form for a saved rate with a unit',
+        build: () => bloc,
+        act: (b) => b.add(MaterialSavedRateRecalled(savedRate)),
+        verify: (b) => expect(_dataOf(b.state).opensQuantityOnly, isTrue),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'opens the full form for a saved rate with no unit, which cannot be '
+        'added without one',
+        build: () => bloc,
+        act: (b) => b.add(
+          MaterialSavedRateRecalled(savedRate.copyWith(unit: clearField)),
+        ),
+        verify: (b) => expect(_dataOf(b.state).opensQuantityOnly, isFalse),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'leaves the quantity-only form when a later recalled rate has no unit',
+        build: () => bloc,
+        act: (b) => b
+          ..add(MaterialSavedRateRecalled(savedRate))
+          ..add(
+            MaterialSavedRateRecalled(savedRate.copyWith(unit: clearField)),
+          ),
+        verify: (b) => expect(_dataOf(b.state).quantityOnlyRate, isNull),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'keeps the quantity-only form while the quantity is typed and cleared',
+        build: () => bloc,
+        act: (b) => b
+          ..add(MaterialSavedRateRecalled(savedRate))
+          ..add(const MaterialQuantityUpdated('3'))
+          ..add(const MaterialQuantityUpdated('')),
+        verify: (b) => expect(_dataOf(b.state).opensQuantityOnly, isTrue),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'a form opened blank or on a looked-up rate is never quantity-only',
+        build: () => bloc,
+        act: (b) => b
+          ..add(_started)
+          ..add(const MaterialCostItemTypeChanged('Interior paint'))
+          ..add(MaterialRateLookedUp(savedRate)),
+        verify: (b) => expect(_dataOf(b.state).opensQuantityOnly, isFalse),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
         'fills the name, rate and unit as the saved, confirmed rate',
         build: () => bloc,
         act: (b) => b.add(MaterialSavedRateRecalled(savedRate)),

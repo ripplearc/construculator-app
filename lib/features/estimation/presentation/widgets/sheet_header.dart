@@ -18,8 +18,9 @@ class SheetHeader extends StatelessWidget {
   /// The main line, in semibold. A long title is cut off with an ellipsis.
   final String title;
 
-  /// An optional second line under [title], in regular weight. When null, no
-  /// second line is drawn.
+  /// An optional line under [title], in regular weight. It wraps rather than
+  /// being cut, so the whole price still reads at large text sizes. When null,
+  /// no line is drawn.
   final String? subtitle;
 
   const SheetHeader({super.key, required this.title, this.subtitle});
@@ -66,7 +67,6 @@ class SheetHeader extends StatelessWidget {
                     style: textTheme.bodyMediumRegular.copyWith(
                       color: colorTheme.textBody,
                     ),
-                    overflow: TextOverflow.ellipsis,
                   ),
               ],
             ),

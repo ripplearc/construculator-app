@@ -272,6 +272,12 @@
         <regex pattern="wastePercent == newMaterialWastePercent;" dotAll="false" id="state.waste.suggested_value">
             <mutation text="wastePercent != null;"/>
         </regex>
+        <regex pattern=": quantityOnlyRate as YourRateEntry\?," dotAll="false" id="state.quantity_only.clear">
+            <mutation text=": (quantityOnlyRate as YourRateEntry?) ?? this.quantityOnlyRate,"/>
+        </regex>
+        <regex pattern="quantityOnlyRate: entry\.unit == null \? null : entry," dotAll="false" id="bloc.quantity_only.needs_unit">
+            <mutation text="quantityOnlyRate: entry,"/>
+        </regex>
     </rules>
 
     <commands>

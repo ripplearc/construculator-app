@@ -284,11 +284,26 @@ class _CostItemFormScreenState extends State<CostItemFormScreen> {
         builder: (context, isScrolled, _) => Stack(
           children: [
             BlocBuilder<MaterialCostFormBloc, MaterialCostFormState>(
-              builder: (context, state) => SheetHeader(
-                title: state.data.isEditingExistingLine
-                    ? state.data.lineName
-                    : title,
-              ),
+              builder: (context, state) => switch (state.data) {
+                MaterialCostFormData(
+                  quantityOnlyRate: YourRateEntry(
+                    :final itemName,
+                    :final rate,
+                    :final unit?,
+                  ),
+                ) =>
+                  SheetHeader(
+                    title: itemName,
+                    subtitle: materialRecalledRateSubtitle(
+                      context,
+                      rate: rate.amount,
+                      unit: unit,
+                    ),
+                  ),
+                final data => SheetHeader(
+                  title: data.isEditingExistingLine ? data.lineName : title,
+                ),
+              },
             ),
             if (isScrolled)
               Positioned(

@@ -2734,6 +2734,21 @@
       }
     }
   },
+  "materialRecalledRateSubtitle": "{amount} / {unit} · your default",
+  "@materialRecalledRateSubtitle": {
+    "description": "Subtitle under the material name on the quantity-only screen opened from a saved rate (storyboard CUJ 4 Sub-flow B, screen 3 Quantity); amount is the pre-formatted saved rate and unit is the unit for one, a lowercase name such as sheet or a symbol such as gal, with a space on each side of the slash",
+    "context": "CUJ 4, Sub-flow B screen 3 Quantity: https://github.com/ripplearc/construculator-design-artifacts/blob/fa48f86e1/construculator-calc-to-estimate-storyboard.html",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "$14.75"
+      },
+      "unit": {
+        "type": "String",
+        "example": "sheet"
+      }
+    }
+  },
   "equipmentRecalledRateDayUnit": "/ day",
   "@equipmentRecalledRateDayUnit": {
     "description": "Day unit in the saved-rate header subtitle, with a space on each side of the slash as in the storyboard (CUJ 6, B 2); the Your recents rows keep yourRatesDaySuffix"
