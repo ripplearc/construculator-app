@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- FRESH SIGN-IN MARKS MUTATION TESTING -->
+    <!-- Targets: which events may use a mark and how an event is matched to its mark -->
+
+    <files>
+        <file>lib/libraries/supabase/fresh_sign_in/fresh_sign_in_marks.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="^import\s" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <!-- RULE 1: Let tokenRefreshed use a mark -->
+        <regex pattern="event == supabase\.AuthChangeEvent\.signedIn \|\|" dotAll="true" id="marks.event.accept_token_refreshed">
+            <mutation text="event == supabase.AuthChangeEvent.tokenRefreshed || event == supabase.AuthChangeEvent.signedIn ||"/>
+        </regex>
+
+        <!-- RULE 2: Let initialSession use a mark -->
+        <regex pattern="event == supabase\.AuthChangeEvent\.signedIn \|\|" dotAll="true" id="marks.event.accept_initial_session">
+            <mutation text="event == supabase.AuthChangeEvent.initialSession || event == supabase.AuthChangeEvent.signedIn ||"/>
+        </regex>
+
+        <!-- RULE 3: Stop signedIn from using a mark -->
+        <regex pattern="event == supabase\.AuthChangeEvent\.signedIn \|\|" dotAll="true" id="marks.event.reject_signed_in">
+            <mutation text="false ||"/>
+        </regex>
+
+        <!-- RULE 4: Stop passwordRecovery from using a mark -->
+        <regex pattern="event == supabase\.AuthChangeEvent\.passwordRecovery;" dotAll="true" id="marks.event.reject_password_recovery">
+            <mutation text="false;"/>
+        </regex>
+
+        <!-- RULE 5: Skip the check that the event has a session -->
+        <regex pattern="if \(session == null\) return null;" dotAll="true" id="marks.event.skip_no_session_guard">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 6: Skip the check that the event can use a mark -->
+        <regex pattern="if \(!_canUseMark\(event\.event\)\) return null;" dotAll="true" id="marks.event.skip_event_guard">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 7: Do not wait for running attempts -->
+        <regex pattern="await Future\.wait\(running\.map\(\(attempt\) =&gt; attempt\._ended\.future\)\);" dotAll="true" id="marks.wait.skip_wait">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 8: Wait for finished attempts instead of running ones -->
+        <regex pattern="\.where\(\(attempt\) =&gt; !attempt\._isFinished\)" dotAll="true" id="marks.wait.wait_for_finished_only">
+            <mutation text=".where((attempt) =&gt; attempt._isFinished)"/>
+        </regex>
+
+        <!-- RULE 9: Match any user, not only the same user -->
+        <regex pattern="candidate\._userId == userId" dotAll="true" id="marks.match.match_any_user">
+            <mutation text="true"/>
+        </regex>
+
+        <!-- RULE 11: Let two events share one mark -->
+        <regex pattern="candidate\._claimedEvent == null &amp;&amp;" dotAll="true" id="marks.match.share_claimed_mark">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 12: Forget which event holds the claim -->
+        <regex pattern="attempt\._claimedEvent = key;" dotAll="true" id="marks.claim.skip_record_event">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 13: Never return the claim already held for the same event -->
+        <regex pattern="\(attempt\) =&gt; attempt\._claimedEvent == key\)" dotAll="true" id="marks.claim.skip_repeat_claim">
+            <mutation text="(attempt) =&gt; false)"/>
+        </regex>
+
+        <!-- RULE 14: Treat a handled event as fresh again -->
+        <regex pattern="if \(_handledEvents\.contains\(key\)\) return null;" dotAll="true" id="marks.claim.skip_handled_check">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 15: Identify an event without its access token -->
+        <regex pattern="session\.accessToken\)" dotAll="true" id="marks.key.ignore_token">
+            <mutation text="'')"/>
+        </regex>
+
+        <!-- RULE 16: Identify an event without its type -->
+        <regex pattern="\(event\.event, userId," dotAll="true" id="marks.key.ignore_event_type">
+            <mutation text="(supabase.AuthChangeEvent.signedIn, userId,"/>
+        </regex>
+
+        <!-- RULE 17: Forget that an event was handled -->
+        <regex pattern="if \(event != null\) _attempt\._marks\._handledEvents\.add\(event\);" dotAll="true" id="marks.handled.skip_remember">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 18: Keep the mark after its event is handled -->
+        <regex pattern="_attempt\.discard\(\);\s*\}\s*\}\s*$" dotAll="true" id="marks.handled.keep_mark">
+            <mutation text="}}"/>
+        </regex>
+
+        <!-- RULE 19: Keep the mark of a failed attempt -->
+        <regex pattern="_marks\._attempts\.remove\(this\);" dotAll="true" id="marks.discard.keep_mark">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 20: Leave waiting events stuck when an attempt is discarded -->
+        <regex pattern="if \(!_ended\.isCompleted\) _ended\.complete\(\);" dotAll="true" id="marks.discard.skip_release_waiters">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 21: finish forgets the user -->
+        <regex pattern="_userId = userId;" dotAll="true" id="marks.finish.forget_user">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 20: finish throws when the attempt has already ended -->
+        <regex pattern="if \(_ended\.isCompleted\) return;" dotAll="true" id="marks.finish.throw_after_end">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="marks" expected-return="0">flutter test test/libraries/supabase/units/fresh_sign_in_marks_test.dart</command>
+    </commands>
+
+    <threshold failure="85"/>
+</mutations>
