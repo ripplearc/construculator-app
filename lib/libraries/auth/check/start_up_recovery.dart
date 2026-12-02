@@ -1,4 +1,5 @@
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
+import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/storage/interfaces/owner_record_storage_service.dart';
 import 'package:construculator/libraries/storage/local_data_delete_service.dart';
 import 'package:construculator/libraries/storage/models/owner_record.dart';
@@ -28,23 +29,57 @@ class StartUpRecovery {
   final OwnerRecordStorageService _ownerRecords;
   final LocalDataDeleteService _deleteService;
   final SupabaseWrapper _wrapper;
+  final Duration _removalPollInterval;
+  final _logger = AppLogger().tag('StartUpRecovery');
+  bool _didSignOut = false;
 
   /// Recovery that reads [wrapper] and finishes deletes with [deleteService].
+  ///
+  /// It asks [wrapper] at a fixed interval (50 ms by default) whether a
+  /// refreshed token has reached the saved session before its own sign-out,
+  /// and whether Supabase has removed the saved session after it.
   StartUpRecovery({
     required this._ownerRecords,
     required this._deleteService,
     required this._wrapper,
+    this._removalPollInterval = const Duration(milliseconds: 50),
   });
 
   /// Runs recovery during [run].
   ///
+  /// A logout flag with a saved session that is the current session is signed
+  /// out only when [isFirstAttempt] is true. A retry never signs out, because
+  /// the saved session may belong to someone who signed in since: it only
+  /// finishes the delete, and finishes it after this object's own sign-out
+  /// when that sign-out left the saved session behind. A saved value that is
+  /// not a session counts as no session for the flag.
+  ///
+  /// Supabase refreshes an old token at start-up and saves the new one in a
+  /// listener nobody awaits, so the saved token of the current user can be
+  /// older than the current token for a moment. Before it compares the two
+  /// tokens, recovery reads the saved session again until that user's saved
+  /// token matches the current one. A saved session of another user is not
+  /// waited for.
+  ///
+  /// Supabase ends the session in memory before its sign-out call reaches the
+  /// server. So a sign-out error with no session left is an offline sign-out
+  /// that still ended the session: recovery logs a warning and finishes the
+  /// delete, and rethrows any error while a session is still current.
+  ///
   /// Throws when the owner record or the saved session cannot be read, or when
   /// a step fails or times out; the flag then stays set for the next attempt.
-  Future<void> run(QueueRun run) async {
+  Future<void> run(QueueRun run, {required bool isFirstAttempt}) async {
     final pendingDelete = (await _readOwnerRecord(run))?.pendingDelete;
     if (pendingDelete == null) return;
     final saved = await _readSavedSession(run);
-    if (_isLogoutWithSavedSession(pendingDelete, saved)) return;
+    if (_isLogoutWithSavedSession(pendingDelete, saved)) {
+      await _signOutThenDelete(
+        run,
+        saved as SavedSessionFound,
+        isFirstAttempt: isFirstAttempt,
+      );
+      return;
+    }
     await run.step(
       () => _deleteService.deleteLocalData(
         arrivingUserId: _arrivingUserWithSavedSession(pendingDelete, saved),
@@ -65,6 +100,95 @@ class StartUpRecovery {
       throw const SavedSessionUnreadableException();
     }
     return saved;
+  }
+
+  Future<void> _signOutThenDelete(
+    QueueRun run,
+    SavedSessionFound saved, {
+    required bool isFirstAttempt,
+  }) async {
+    final currentSession = _wrapper.currentSession;
+    final isLeftoverOfOwnSignOut = _didSignOut && currentSession == null;
+    if (isFirstAttempt && currentSession != null) {
+      // TODO: [CA-1496] Skip the sign-out once a link attempt has started,
+      // because a sign-out deletes the code verifier the link needs.
+      // https://ripplearc.youtrack.cloud/issue/CA-1496
+      final savedToken = await run.step(
+        () => _untilSavedTokenSettles(
+          run,
+          saved,
+          currentUserId: currentSession.user.id,
+          currentToken: currentSession.accessToken,
+        ),
+      );
+      if (currentSession.accessToken != savedToken) {
+        _logger.warning('Not signing out: the saved session is not current');
+        return;
+      }
+      await _signOut(run);
+    } else if (!isLeftoverOfOwnSignOut) {
+      _logger.warning(
+        isFirstAttempt
+            ? 'Not signing out: there is no current session'
+            : 'Not signing out: this is a retry',
+      );
+      return;
+    }
+    await run.step(() => _untilSavedSessionRemoved(run));
+    // TODO: [CA-1462] Let the sign-out handler run this delete inside the same
+    // queue item, so the delete runs once and the counts are added once.
+    // https://ripplearc.youtrack.cloud/issue/CA-1462
+    await run.step(_deleteService.deleteLocalData);
+  }
+
+  Future<void> _signOut(QueueRun run) async {
+    _didSignOut = true;
+    try {
+      await run.step(_wrapper.signOut);
+    } on QueueTimeoutException {
+      rethrow;
+    } on Object catch (error) {
+      if (_wrapper.currentSession != null) rethrow;
+      _logger.warning(
+        'Sign-out call failed after the session ended',
+        error.runtimeType,
+      );
+    }
+  }
+
+  Future<String?> _untilSavedTokenSettles(
+    QueueRun run,
+    SavedSessionFound saved, {
+    required String currentUserId,
+    required String currentToken,
+  }) async {
+    var latest = saved;
+    while (run.isCurrent &&
+        latest.userId == currentUserId &&
+        latest.accessToken != currentToken) {
+      await _pause();
+      final read = await _wrapper.readSavedSession();
+      if (read is SavedSessionUnknown) {
+        throw const SavedSessionUnreadableException();
+      }
+      if (read is! SavedSessionFound) return null;
+      latest = read;
+    }
+    return latest.accessToken;
+  }
+
+  Future<void> _pause() =>
+      Future.delayed(_removalPollInterval); // ignore: no_direct_instantiation
+
+  Future<void> _untilSavedSessionRemoved(QueueRun run) async {
+    while (run.isCurrent) {
+      final saved = await _wrapper.readSavedSession();
+      if (saved is SavedSessionUnknown) {
+        throw const SavedSessionUnreadableException();
+      }
+      if (saved is SavedSessionAbsent) return;
+      await _pause();
+    }
   }
 
   bool _isLogoutWithSavedSession(PendingDelete flag, SavedSessionRead saved) =>
