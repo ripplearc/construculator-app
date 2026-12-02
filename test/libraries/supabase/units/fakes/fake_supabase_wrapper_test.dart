@@ -13,6 +13,9 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
+FakeUser _restoredUser() =>
+    FakeUser(id: 'restored-user', createdAt: '2026-01-01T00:00:00Z');
+
 void main() {
   late FakeSupabaseWrapper fakeWrapper;
 
@@ -362,6 +365,122 @@ void main() {
             );
           },
         );
+      });
+
+      group('fresh sign-in mark', () {
+        late List<supabase.AuthState> events;
+
+        setUp(() {
+          events = [];
+          fakeWrapper.onAuthStateChange.listen(events.add);
+        });
+
+        final signIns =
+            <
+              String,
+              ({Future<Object?> Function() run, void Function() makeThrow})
+            >{
+              'signInWithPassword': (
+                run: () => fakeWrapper.signInWithPassword(
+                  email: 'test@example.com',
+                  password: 'password123',
+                ),
+                makeThrow: () => fakeWrapper.shouldThrowOnSignIn = true,
+              ),
+              'signUp': (
+                run: () => fakeWrapper.signUp(
+                  email: 'test@example.com',
+                  password: 'password123',
+                ),
+                makeThrow: () => fakeWrapper.shouldThrowOnSignUp = true,
+              ),
+              'verifyOTP': (
+                run: () => fakeWrapper.verifyOTP(
+                  email: 'test@example.com',
+                  token: '123456',
+                  type: supabase.OtpType.email,
+                ),
+                makeThrow: () => fakeWrapper.shouldThrowOnVerifyOtp = true,
+              ),
+            };
+
+        for (final signIn in signIns.entries) {
+          test('${signIn.key} makes its sign-in event fresh', () async {
+            await signIn.value.run();
+
+            expect(
+              await fakeWrapper.claimFreshSignIn(events.single),
+              isNotNull,
+            );
+          });
+
+          test('${signIn.key} that throws leaves no mark', () async {
+            signIn.value.makeThrow();
+            await expectLater(
+              signIn.value.run(),
+              throwsA(isA<supabase.AuthException>()),
+            );
+            fakeWrapper.setCurrentUser(_restoredUser());
+
+            expect(await fakeWrapper.claimFreshSignIn(events.last), isNull);
+          });
+
+          test('${signIn.key} that returns no user leaves no mark', () async {
+            fakeWrapper.shouldReturnNullUser = true;
+            await signIn.value.run();
+            fakeWrapper.setCurrentUser(_restoredUser());
+
+            expect(await fakeWrapper.claimFreshSignIn(events.last), isNull);
+          });
+        }
+
+        test('setCurrentUser sets no mark', () async {
+          fakeWrapper.setCurrentUser(_restoredUser());
+
+          expect(await fakeWrapper.claimFreshSignIn(events.single), isNull);
+        });
+
+        test('reset removes marks that were not handled', () async {
+          await fakeWrapper.signInWithPassword(
+            email: 'test@example.com',
+            password: 'password123',
+          );
+
+          fakeWrapper.reset();
+
+          expect(await fakeWrapper.claimFreshSignIn(events.single), isNull);
+        });
+
+        test(
+          'a second sign-in of the same user is fresh after the first was handled',
+          () async {
+            await fakeWrapper.signInWithPassword(
+              email: 'test@example.com',
+              password: 'password123',
+            );
+            final first = await fakeWrapper.claimFreshSignIn(events.last);
+            first!.markHandled();
+
+            await fakeWrapper.signInWithPassword(
+              email: 'test@example.com',
+              password: 'password123',
+            );
+
+            expect(await fakeWrapper.claimFreshSignIn(events.last), isNotNull);
+          },
+        );
+
+        test('a handled sign-in is no longer fresh', () async {
+          await fakeWrapper.signInWithPassword(
+            email: 'test@example.com',
+            password: 'password123',
+          );
+          final claim = await fakeWrapper.claimFreshSignIn(events.single);
+
+          claim!.markHandled();
+
+          expect(await fakeWrapper.claimFreshSignIn(events.single), isNull);
+        });
       });
 
       group('signOut', () {
