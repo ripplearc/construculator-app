@@ -60,16 +60,36 @@ void main() {
     );
 
     blocTest<CheckGateBloc, CheckGateState>(
-      'holds while blocked and keeps holding after a restart is required',
+      'holds while blocked',
       setUp: () => checkState.emit(const FinishedFor('user-a')),
       build: buildBloc,
       act: (bloc) async {
         bloc.add(const CheckGateStarted());
         await bloc.stream.first;
         checkState.emit(const Blocked('user-a'));
-        checkState.emit(const RestartRequired());
       },
       expect: () => [const CheckGateReleased(), const CheckGateHolding()],
     );
+
+    blocTest<CheckGateBloc, CheckGateState>(
+      'asks for a restart when one is required, from a blocked state too',
+      setUp: () => checkState.emit(const Blocked('user-a')),
+      build: buildBloc,
+      act: (bloc) async {
+        bloc.add(const CheckGateStarted());
+        await bloc.stream.first;
+        checkState.emit(const RestartRequired());
+      },
+      expect: () => [
+        const CheckGateHolding(),
+        const CheckGateRestartRequired(),
+      ],
+    );
+
+    test('starts on the restart screen when a restart is already required', () {
+      checkState.emit(const RestartRequired());
+
+      expect(buildBloc().state, const CheckGateRestartRequired());
+    });
   });
 }

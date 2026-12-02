@@ -1,12 +1,13 @@
 import 'package:construculator/app/check_gate/check_gate.dart';
 import 'package:construculator/app/check_gate/check_gate_bloc.dart';
+import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/auth/check/check_state.dart';
 import 'package:construculator/libraries/auth/check/testing/fake_check_finished_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../utils/screenshot/font_loader.dart';
+import '../../../utils/screenshot/font_loader.dart';
 
 void main() {
   late FakeCheckFinishedState checkState;
@@ -23,6 +24,8 @@ void main() {
       CheckGateBloc(checkFinishedState: checkState);
 
   Widget buildGate({ThemeData? theme}) => MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     theme: theme ?? createTestTheme(),
     home: BlocProvider<CheckGateBloc>(
       create: (_) => buildBloc()..add(const CheckGateStarted()),
@@ -141,6 +144,48 @@ void main() {
         find.byKey(const Key('check_gate_loading_screen')),
         findsOneWidget,
       );
+    });
+
+    group('when a restart is required', () {
+      setUp(() => checkState.emit(const RestartRequired()));
+
+      testWidgets('shows the restart screen and no loading screen', (
+        tester,
+      ) async {
+        await tester.pumpWidget(buildGate());
+
+        expect(
+          find.byKey(const Key('check_gate_restart_screen')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('check_gate_loading_screen')),
+          findsNothing,
+        );
+      });
+
+      testWidgets('tells the user to close and reopen the app', (tester) async {
+        await tester.pumpWidget(buildGate());
+        final l10n = AppLocalizations.of(
+          tester.element(find.byKey(const Key('check_gate_restart_screen'))),
+        )!;
+
+        expect(find.text(l10n.restartRequiredTitle), findsOneWidget);
+        expect(find.text(l10n.restartRequiredBody), findsOneWidget);
+      });
+
+      testWidgets('takes the taps meant for the covered screen', (
+        tester,
+      ) async {
+        await tester.pumpWidget(buildGate());
+
+        await tester.tap(
+          find.byKey(const Key('app_screen')),
+          warnIfMissed: false,
+        );
+
+        expect(taps, 0);
+      });
     });
   });
 }
