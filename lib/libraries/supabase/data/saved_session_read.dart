@@ -19,19 +19,23 @@ final class SavedSessionFound extends SavedSessionRead with Equatable {
   @override
   List<Object?> get props => [value];
 
-  /// Whether Supabase can load [value] as a session.
+  @override
+  bool? get stringify => false;
+
+  /// Whether Supabase can load [value] as a session. Any error while parsing
+  /// counts as "not a session", because Supabase treats a value that throws
+  /// anything while loading as no session.
   ///
   /// This is Supabase's own test: the text is JSON and holds an access token.
-  /// A value that fails it gives a first auth event with no session, and
-  /// Supabase leaves the value saved.
+  /// A value that fails it gives a first auth event with no session. Supabase
+  /// leaves the value saved, except when it is JSON with no access token:
+  /// then Supabase signs out locally and removes the value itself.
   bool get isReadableSession {
     try {
       final decoded = json.decode(value);
       if (decoded is! Map<String, dynamic>) return false;
       return supabase.Session.fromJson(decoded) != null;
-    } on FormatException {
-      return false;
-    } on TypeError {
+    } on Object {
       return false;
     }
   }

@@ -48,12 +48,30 @@ void main() {
       );
     });
 
+    test('is false for a user whose factors are not a list', () {
+      expect(
+        SavedSessionFound(
+          _session(user: const {'id': 'u1', 'factors': 5}),
+        ).isReadableSession,
+        isFalse,
+      );
+    });
+
     test('is false for a session with no token type', () {
       expect(
         const SavedSessionFound(
           '{"access_token":"a1","user":{"id":"u1"}}',
         ).isReadableSession,
         isFalse,
+      );
+    });
+  });
+
+  group('SavedSessionFound.toString', () {
+    test('does not print the saved tokens', () {
+      expect(
+        const SavedSessionFound('{"access_token":"SECRET"}').toString(),
+        isNot(contains('SECRET')),
       );
     });
   });
