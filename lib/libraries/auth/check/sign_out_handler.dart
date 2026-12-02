@@ -21,8 +21,10 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 /// unreadable one, keeps every row and unsent edit on the phone and saves the
 /// sign-out date, unless one is saved already. A later sign-in of another user
 /// deletes the kept data first, so it never uploads under the wrong session.
-/// An event that names no reason and finds no owner record, such as the first
-/// event of a start with nobody signed in, changes nothing.
+/// Every one of these ends by clearing the Sentry breadcrumbs and the Sentry
+/// and analytics identity, before the handler adds its own breadcrumb. An event
+/// that names no reason and finds no owner record, such as the first event of a
+/// start with nobody signed in, changes nothing.
 ///
 /// A sign-out that the app started itself carries a [SignOutIntent], and the
 /// handler follows it instead of the reason: delete runs the delete routine,
@@ -33,6 +35,7 @@ class SignOutHandler {
   final SignInCheck _signInCheck;
   final OwnerRecordStorageService _ownerRecords;
   final LocalDataDeleteService _deleteService;
+  final Future<void> Function() _clearIdentity;
   final SignInScreenNavigator _signInScreen;
   final Clock _clock;
   final Duration _routerTimeout;
@@ -40,11 +43,13 @@ class SignOutHandler {
 
   /// A handler that stops syncing and ends the session through [signInCheck]
   /// and shows the sign-in screen through [signInScreen], waiting at most
-  /// [routerTimeout] for it.
+  /// [routerTimeout] for it. [clearIdentity] clears the Sentry breadcrumbs and
+  /// the Sentry and analytics identity.
   SignOutHandler({
     required this._signInCheck,
     required this._ownerRecords,
     required this._deleteService,
+    required this._clearIdentity,
     required this._signInScreen,
     required this._clock,
     required this._routerTimeout,
@@ -65,6 +70,7 @@ class SignOutHandler {
     await run.step(_signInCheck.stopSyncing);
     final record = await _readOwnerRecord(run);
     if (record == null && reason == null && intent == null) return;
+    await run.step(_clearIdentity);
     if (_signInCheck.isSessionActive) {
       await _showSignInScreen();
       _signInCheck.endSession();

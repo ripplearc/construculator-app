@@ -27,6 +27,8 @@ void main() {
   late FakeSignInScreenNavigator signInScreen;
   late AuthEventQueue queue;
   late SignOutHandler handler;
+  late int clearIdentityCallCount;
+  late int deletesBeforeClearIdentity;
 
   Future<void> handle(
     supabase.SignOutReason? reason, {
@@ -49,6 +51,8 @@ void main() {
   }
 
   setUp(() {
+    clearIdentityCallCount = 0;
+    deletesBeforeClearIdentity = -1;
     ownerRecords = FakeOwnerRecordStorageService();
     syncedData = FakeSyncedDataService();
     powerSync = FakePowerSyncManager();
@@ -82,6 +86,10 @@ void main() {
       signInCheck: check,
       ownerRecords: ownerRecords,
       deleteService: deleteService,
+      clearIdentity: () async {
+        clearIdentityCallCount++;
+        deletesBeforeClearIdentity = syncedData.deleteCallCount;
+      },
       signInScreen: signInScreen,
       clock: clock,
       routerTimeout: const Duration(milliseconds: 20),
@@ -89,6 +97,67 @@ void main() {
   });
 
   group('SignOutHandler', () {
+    group('the Sentry and analytics identity', () {
+      for (final reason in supabase.SignOutReason.values) {
+        test('is cleared once after a sign-out by ${reason.name}', () async {
+          ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+
+          await handle(reason);
+
+          expect(clearIdentityCallCount, 1);
+        });
+      }
+
+      test('is cleared before the local data is deleted', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+
+        await handle(supabase.SignOutReason.userInitiated);
+
+        expect(deletesBeforeClearIdentity, 0);
+        expect(syncedData.deleteCallCount, 1);
+      });
+
+      test('is cleared when no owner record is saved', () async {
+        await handle(supabase.SignOutReason.sessionExpired);
+
+        expect(clearIdentityCallCount, 1);
+      });
+
+      test(
+        'is cleared for a sign-out the app started to keep the data',
+        () async {
+          ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+
+          await handle(null, intent: SignOutIntent.keep);
+
+          expect(clearIdentityCallCount, 1);
+        },
+      );
+
+      test(
+        'is left alone when the item that started the sign-out did the work',
+        () async {
+          ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+
+          await handle(
+            supabase.SignOutReason.userInitiated,
+            intent: SignOutIntent.handled,
+          );
+
+          expect(clearIdentityCallCount, 0);
+        },
+      );
+
+      test(
+        'is left alone by an event with no reason and no owner record',
+        () async {
+          await handle(null);
+
+          expect(clearIdentityCallCount, 0);
+        },
+      );
+    });
+
     group('a logout', () {
       test('deletes the local data and the owner record', () async {
         ownerRecords.seed(OwnerRecord(userId: 'user-a'));
