@@ -787,7 +787,8 @@ void main() {
           await finished;
 
           expect(wrapper.getMethodCallsFor('signOut'), isEmpty);
-          expect(wrapper.currentSession?.user.id, 'user-b');
+          expect(wrapper.currentUser, isNotNull);
+          expect(wrapper.currentUser!.id, 'user-b');
           expect(ownerRecords.record, OwnerRecord(userId: 'user-b'));
         },
       );
