@@ -55,6 +55,8 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
   final SupabaseWrapper _supabaseWrapper;
   final EnvLoader _envLoader;
   final Clock _clock;
+  final String? Function() _activeUserId;
+  String? _batchUserId;
   static final _logger = AppLogger().tag('SupabasePowerSyncConnector');
 
   static const _calculationNotJsonReason = 'calculation is not JSON';
@@ -65,10 +67,14 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
   };
 
   /// Creates a connector for syncing PowerSync with Supabase.
+  ///
+  /// [activeUserId] answers who the upload is for: the user whose sign-in check
+  /// finished, or null while a check runs and when nobody is signed in.
   SupabasePowerSyncConnector({
     required this._supabaseWrapper,
     required this._envLoader,
     required this._clock,
+    required this._activeUserId,
   });
 
   /// Fetches the current PowerSync credentials from Supabase.
@@ -108,16 +114,25 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
     );
   }
 
-  /// Uploads queued local mutations to Supabase.
+  /// Uploads queued local mutations to Supabase for the active user.
+  ///
+  /// The user is fixed when the batch is read. It is checked again before each
+  /// request that changes a row and before the batch is completed. When it
+  /// changed, or nobody is active, the upload stops and throws so PowerSync
+  /// retries, and the batch is not completed, so the edits stay on the phone for
+  /// their own user.
   @override
   Future<void> uploadData(PowerSyncDatabase database) async {
-    // TODO: [CA-1462] Fix one user id when the batch is read, check it again
-    // before each request, and never complete() for another user.
-    // https://ripplearc.youtrack.cloud/issue/CA-1462
     final transaction = await database.getNextCrudTransaction();
     if (transaction == null) {
       return;
     }
+    final userId = _activeUserId();
+    if (userId == null) {
+      _logger.warning('No active user, keeping the queued edits');
+      throw const _UploadUserChanged();
+    }
+    _batchUserId = userId;
 
     _logger.debug(
       'Processing CRUD transaction with ${transaction.crud.length} operations',
@@ -128,11 +143,21 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
         await _processOperationUnlessRefused(database, operation);
       }
 
+      _ensureBatchUserIsActive();
       await transaction.complete();
       _logger.debug('Transaction completed successfully');
+    } on _UploadUserChanged {
+      _logger.warning('The active user changed, keeping the queued edits');
+      rethrow;
     } catch (error) {
       await _handleUploadError(error, transaction);
+    } finally {
+      _batchUserId = null;
     }
+  }
+
+  void _ensureBatchUserIsActive() {
+    if (_activeUserId() != _batchUserId) throw const _UploadUserChanged();
   }
 
   Future<void> _processOperationUnlessRefused(
@@ -293,10 +318,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
     }
     if (operation.table != DatabaseConstants.yourRatesTable) return;
     if (_refusedRateAmount(operation) == null) return;
-    // TODO: [CA-1462] Read the user through ActiveUserProvider, fixed once per
-    // upload batch.
-    // https://ripplearc.youtrack.cloud/issue/CA-1462
-    final userId = _supabaseWrapper.currentUser?.id;
+    final userId = _batchUserId;
     final item = await _phoneRateOf(database, operation);
     if (userId == null || item == null) return;
     await database.execute(
@@ -334,10 +356,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
   ) async {
     final refusedAmount = _refusedRateAmount(operation);
     if (refusedAmount == null) return;
-    // TODO: [CA-1462] Read the user through ActiveUserProvider, fixed once per
-    // upload batch.
-    // https://ripplearc.youtrack.cloud/issue/CA-1462
-    final userId = _supabaseWrapper.currentUser?.id;
+    final userId = _batchUserId;
     final item = await _phoneRateOf(database, operation);
     if (userId == null || item == null) return;
 
@@ -411,6 +430,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
       return false;
     }
 
+    _ensureBatchUserIsActive();
     final saved = await _supabaseWrapper.selectMatch(
       table: operation.table,
       filters: {
@@ -429,6 +449,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
       'Another phone saved this your_rates entry first; '
       'this change overwrites it, so the last change received wins',
     );
+    _ensureBatchUserIsActive();
     await _supabaseWrapper.update(
       table: operation.table,
       data: rate,
@@ -472,6 +493,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
     final seed = _seedOf(row);
     if (userId == null || kind == null || seed == null) return false;
 
+    _ensureBatchUserIsActive();
     final saved = await _supabaseWrapper.selectMatch(
       table: operation.table,
       filters: {
@@ -492,6 +514,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
       'Another phone changed this default first; '
       'this change overwrites it, so the last change received wins',
     );
+    _ensureBatchUserIsActive();
     await _supabaseWrapper.update(
       table: operation.table,
       data: row,
@@ -523,6 +546,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
   // mapping the PowerSync UpdateType to an upsert, update, or delete. Throws a
   // StateError if opData is missing for a put or patch.
   Future<void> _processOperation(CrudEntry operation) async {
+    _ensureBatchUserIsActive();
     _logger.debug(
       'Processing ${operation.op} operation on table ${operation.table}',
     );
@@ -619,4 +643,8 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
     );
     throw error;
   }
+}
+
+class _UploadUserChanged implements Exception {
+  const _UploadUserChanged();
 }
