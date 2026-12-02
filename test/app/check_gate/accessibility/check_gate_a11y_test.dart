@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:construculator/app/check_gate/check_gate.dart';
 import 'package:construculator/app/check_gate/check_gate_bloc.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
@@ -111,6 +113,131 @@ void main() {
           expect(find.bySemanticsLabel('app screen'), findsNothing);
         },
       );
+    });
+
+    testWidgets('the retry screen labels its buttons and meets the tap target '
+        'and contrast guidelines in both themes', (tester) async {
+      await setupA11yTest(tester);
+      checkState.emit(const Blocked('user-a'));
+      recovery.offersErase = true;
+
+      await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+        tester,
+        buildGate,
+        find.byKey(const Key('check_gate_retry_screen')),
+        setupAfterPump: (tester) async {
+          await tester.pump();
+          final l10n = AppLocalizations.of(
+            tester.element(find.byKey(const Key('check_gate_retry_screen'))),
+          )!;
+          for (final label in [
+            l10n.retryScreenRetryButton,
+            l10n.retryScreenSignOutButton,
+            l10n.retryScreenEraseButton,
+          ]) {
+            expect(find.bySemanticsLabel(label), findsOneWidget);
+          }
+          expect(find.bySemanticsLabel('app screen'), findsNothing);
+        },
+      );
+    });
+
+    group('on the retry screen, in each theme', () {
+      Future<AppLocalizations> pumpBlockedGate(
+        WidgetTester tester,
+        ThemeData theme,
+      ) async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(buildGate(theme));
+        await tester.pump();
+        await tester.pump();
+        return AppLocalizations.of(
+          tester.element(find.byKey(const Key('check_gate_retry_screen'))),
+        )!;
+      }
+
+      setUp(() {
+        checkState.emit(const Blocked('user-a'));
+        recovery.offersErase = true;
+      });
+
+      testWidgets('the erase confirmation labels its buttons and meets the '
+          'tap target and contrast guidelines', (tester) async {
+        await setupA11yTest(tester);
+        for (final theme in kA11yTestThemes) {
+          final l10n = await pumpBlockedGate(tester, theme);
+          await tester.tap(find.byKey(const Key('erase_button')));
+          await tester.pump();
+
+          expect(
+            find.bySemanticsLabel(l10n.eraseConfirmButton),
+            findsOneWidget,
+          );
+          expect(find.bySemanticsLabel(l10n.eraseCancelButton), findsOneWidget);
+          await expectMeetsTapTargetAndLabelGuidelines(
+            tester,
+            find.byKey(const Key('check_gate_retry_screen')),
+          );
+        }
+      });
+
+      testWidgets('the busy view reads its title and meets the contrast '
+          'guideline', (tester) async {
+        await setupA11yTest(tester);
+        recovery.retryGate = Completer<void>();
+        for (final theme in kA11yTestThemes) {
+          final l10n = await pumpBlockedGate(tester, theme);
+          await tester.tap(find.byKey(const Key('retry_button')));
+          await tester.pump();
+
+          expect(
+            find.bySemanticsLabel(l10n.retryScreenBusyTitle),
+            findsOneWidget,
+          );
+          expect(
+            tester
+                .getSemantics(find.text(l10n.retryScreenBusyTitle))
+                .getSemanticsData()
+                .flagsCollection
+                .isLiveRegion,
+            isTrue,
+          );
+          await expectMeetsTapTargetAndLabelGuidelines(
+            tester,
+            find.byKey(const Key('check_gate_retry_screen')),
+            checkTapTargetSize: false,
+            checkLabeledTapTarget: false,
+          );
+          recovery.retryGate!.complete();
+          await tester.pump();
+          recovery.retryGate = Completer<void>();
+        }
+        recovery.retryGate!.complete();
+      });
+
+      testWidgets('the sign-out error is announced as a live region and meets '
+          'the contrast guideline', (tester) async {
+        await setupA11yTest(tester);
+        recovery.signOutSucceeds = false;
+        for (final theme in kA11yTestThemes) {
+          final l10n = await pumpBlockedGate(tester, theme);
+          await tester.tap(find.byKey(const Key('sign_out_button')));
+          await tester.pump();
+          await tester.pump();
+
+          final semantics = tester.getSemantics(
+            find.text(l10n.retryScreenSignOutError),
+          );
+          expect(
+            semantics.getSemanticsData().flagsCollection.isLiveRegion,
+            isTrue,
+          );
+          await expectMeetsTapTargetAndLabelGuidelines(
+            tester,
+            find.byKey(const Key('check_gate_retry_screen')),
+          );
+        }
+      });
     });
   });
 }

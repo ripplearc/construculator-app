@@ -20,7 +20,7 @@ final class Checking extends CheckState {
 }
 
 /// A delete or a check failed or timed out. Readers stay held back, and the
-/// loading screen stays until a retry screen exists.
+/// retry screen covers the app.
 final class Blocked extends CheckState {
   /// The user whose check failed, or null when nobody was signed in.
   final String? userId;
