@@ -35,8 +35,9 @@ class StartUpRecovery {
 
   /// Recovery that reads [wrapper] and finishes deletes with [deleteService].
   ///
-  /// After its own sign-out it asks [wrapper] at a fixed interval (50 ms by
-  /// default) whether Supabase has removed the saved session yet.
+  /// It asks [wrapper] at a fixed interval (50 ms by default) whether a
+  /// refreshed token has reached the saved session before its own sign-out,
+  /// and whether Supabase has removed the saved session after it.
   StartUpRecovery({
     required this._ownerRecords,
     required this._deleteService,
@@ -60,7 +61,7 @@ class StartUpRecovery {
   ///
   /// Throws when the owner record or the saved session cannot be read, or when
   /// a step fails or times out; the flag then stays set for the next attempt.
-  Future<void> run(QueueRun run, {bool isFirstAttempt = true}) async {
+  Future<void> run(QueueRun run, {required bool isFirstAttempt}) async {
     final pendingDelete = (await _readOwnerRecord(run))?.pendingDelete;
     if (pendingDelete == null) return;
     final saved = await _readSavedSession(run);
@@ -99,15 +100,31 @@ class StartUpRecovery {
     SavedSessionFound saved, {
     required bool isFirstAttempt,
   }) async {
-    final currentToken = _wrapper.currentSession?.accessToken;
-    final isLeftoverOfOwnSignOut = _didSignOut && currentToken == null;
-    if (isFirstAttempt && currentToken != null) {
+    final currentSession = _wrapper.currentSession;
+    final isLeftoverOfOwnSignOut = _didSignOut && currentSession == null;
+    if (isFirstAttempt && currentSession != null) {
       // TODO: [CA-1496] Skip the sign-out once a link attempt has started,
       // because a sign-out deletes the code verifier the link needs.
       // https://ripplearc.youtrack.cloud/issue/CA-1496
-      if (currentToken != saved.accessToken) return;
+      final savedToken = await run.step(
+        () => _untilSavedTokenSettles(
+          run,
+          saved,
+          currentUserId: currentSession.user.id,
+          currentToken: currentSession.accessToken,
+        ),
+      );
+      if (currentSession.accessToken != savedToken) {
+        _logger.warning('Not signing out: the saved session is not current');
+        return;
+      }
       await _signOut(run);
     } else if (!isLeftoverOfOwnSignOut) {
+      _logger.warning(
+        isFirstAttempt
+            ? 'Not signing out: there is no current session'
+            : 'Not signing out: this is a retry',
+      );
       return;
     }
     await run.step(() => _untilSavedSessionRemoved(run));
@@ -130,6 +147,32 @@ class StartUpRecovery {
         error.runtimeType,
       );
     }
+  }
+
+  /// Supabase refreshes an old token at start-up and saves the new one in a
+  /// listener nobody awaits, so the saved token of the current user can be
+  /// older than the current token for a moment. Reads again until the saved
+  /// token of that user matches, and returns the last saved token read, or
+  /// null when no session is saved any more.
+  Future<String?> _untilSavedTokenSettles(
+    QueueRun run,
+    SavedSessionFound saved, {
+    required String currentUserId,
+    required String currentToken,
+  }) async {
+    var latest = saved;
+    while (run.isCurrent &&
+        latest.userId == currentUserId &&
+        latest.accessToken != currentToken) {
+      await Future<void>.delayed(_removalPollInterval);
+      final read = await _wrapper.readSavedSession();
+      if (read is SavedSessionUnknown) {
+        throw const SavedSessionUnreadableException();
+      }
+      if (read is! SavedSessionFound) return null;
+      latest = read;
+    }
+    return latest.accessToken;
   }
 
   Future<void> _untilSavedSessionRemoved(QueueRun run) async {

@@ -15,8 +15,8 @@ import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-String _savedSessionOf(String userId) => json.encode({
-  'access_token': 'fake-access-token-$userId',
+String _savedSessionOf(String userId, {String? accessToken}) => json.encode({
+  'access_token': accessToken ?? 'fake-access-token-$userId',
   'token_type': 'bearer',
   'refresh_token': 'r-$userId',
   'user': {'id': userId},
@@ -140,6 +140,23 @@ void main() {
 
         expect(wrapper.getMethodCallsFor('signOut'), hasLength(1));
         expect(wrapper.currentSession, isNull);
+        expect(syncedData.deleteCallCount, 1);
+        expect(ownerRecords.record, isNull);
+      });
+
+      test('with a token refreshed at start-up that is saved a moment later it '
+          'signs out, then deletes and removes the record', () async {
+        wrapper.seedSavedSession(
+          _savedSessionOf('user-a', accessToken: 'token-before-refresh'),
+        );
+        wrapper.afterReadSavedSession = () {
+          wrapper.afterReadSavedSession = null;
+          wrapper.seedSavedSession(_savedSessionOf('user-a'));
+        };
+
+        await runRecovery();
+
+        expect(wrapper.getMethodCallsFor('signOut'), hasLength(1));
         expect(syncedData.deleteCallCount, 1);
         expect(ownerRecords.record, isNull);
       });
