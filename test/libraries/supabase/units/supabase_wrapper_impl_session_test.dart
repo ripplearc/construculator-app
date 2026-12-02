@@ -259,6 +259,18 @@ void main() {
     );
 
     group('reading the saved session', () {
+      test(
+        'says nothing is saved when a reinstall could not empty the Keychain',
+        () async {
+          secure.seed(_sessionKey, jsonEncode(_sessionJson()));
+          secure.shouldThrowOnDelete = true;
+          final wrapper = buildWrapper(secure, _authServer());
+          await wrapper.initialize();
+
+          expect(await wrapper.readSavedSession(), isA<SavedSessionAbsent>());
+        },
+      );
+
       test('returns the session saved by a sign-in', () async {
         final wrapper = buildWrapper(secure, _authServer());
         await wrapper.initialize();
