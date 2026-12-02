@@ -1,6 +1,7 @@
 import 'package:construculator/libraries/analytics/testing/fake_analytics_repository.dart';
 import 'package:construculator/libraries/auth/check/identity_switcher.dart';
 import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
+import 'package:construculator/libraries/sentry/interfaces/sentry_wrapper.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
@@ -45,6 +46,24 @@ void main() {
 
         expect(sentry.userId, isNull);
         expect(analytics.callSequence, ['reset']);
+        expect(analytics.identifyCalls, isEmpty);
+      },
+    );
+
+    test(
+      'clearIdentity deletes the breadcrumbs and clears both identities',
+      () async {
+        await sentry.addBreadcrumb(
+          message: 'before sign-out',
+          level: SentryEventLevel.info,
+        );
+        await sentry.setUser('user-a');
+
+        await switcher.clearIdentity();
+
+        expect(sentry.breadcrumbs, isEmpty);
+        expect(sentry.userId, isNull);
+        expect(analytics.resetCallCount, 1);
         expect(analytics.identifyCalls, isEmpty);
       },
     );

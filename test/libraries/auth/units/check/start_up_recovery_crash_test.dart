@@ -85,6 +85,7 @@ void main() {
       ),
       ownerRecords: ownerRecords,
       deleteService: deleteService,
+      clearIdentity: () async {},
       signInScreen: FakeSignInScreenNavigator(),
       clock: FakeClockImpl(DateTime.utc(2026, 11, 25, 9)),
       routerTimeout: const Duration(seconds: 1),

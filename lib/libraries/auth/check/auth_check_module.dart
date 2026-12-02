@@ -63,23 +63,25 @@ class AuthCheckModule extends Module {
         syncedData: PowerSyncSyncedDataService(manager: i<PowerSyncManager>()),
         userSpace: i<StorageService>(),
       );
+      final identitySwitcher = IdentitySwitcher(
+        sentryWrapper: appBootstrap.sentryWrapper,
+        analyticsRepository: appBootstrap.analyticsRepository,
+        wrapper: i<SupabaseWrapper>(),
+      );
       final signInCheck = SignInCheck(
         ownerRecords: ownerRecords,
         deleteService: deleteService,
         sessionService: appBootstrap.sessionService,
         powerSync: i<PowerSyncManager>(),
         wrapper: i<SupabaseWrapper>(),
-        resetIdentity: IdentitySwitcher(
-          sentryWrapper: appBootstrap.sentryWrapper,
-          analyticsRepository: appBootstrap.analyticsRepository,
-          wrapper: i<SupabaseWrapper>(),
-        ).switchToSignedInUser,
+        resetIdentity: identitySwitcher.switchToSignedInUser,
       );
       final signOutIntent = PendingSignOutIntent();
       final signOutHandler = SignOutHandler(
         signInCheck: signInCheck,
         ownerRecords: ownerRecords,
         deleteService: deleteService,
+        clearIdentity: identitySwitcher.clearIdentity,
         signInScreen: RouterSignInScreenNavigator(
           router: Modular.get<AppRouter>,
         ),

@@ -9,6 +9,9 @@ import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.da
 /// The login already identified the arriving user before the sign-in check
 /// runs its take-over, so clearing the old identity also clears the new one.
 /// This identifies the signed-in user again after the clear.
+///
+/// Clearing the analytics identity first asks the SDK to send the events
+/// already queued, and they keep the previous user's id.
 class IdentitySwitcher {
   final SentryWrapper _sentryWrapper;
   final AnalyticsRepository _analyticsRepository;
@@ -23,8 +26,7 @@ class IdentitySwitcher {
 
   /// Clears the old identity, then identifies the signed-in user, if any.
   Future<void> switchToSignedInUser() async {
-    await _sentryWrapper.setUser(null);
-    await _analyticsRepository.reset();
+    await clearIdentity();
     final userId = _wrapper.currentUser?.id;
     if (userId == null) return;
     await _sentryWrapper.setUser(userId);
@@ -35,5 +37,13 @@ class IdentitySwitcher {
       userId: userId,
       properties: const AnalyticsUserProperties(),
     );
+  }
+
+  /// Deletes the Sentry breadcrumbs and clears the Sentry and analytics
+  /// identity, for a sign-out.
+  Future<void> clearIdentity() async {
+    await _sentryWrapper.clearBreadcrumbs();
+    await _sentryWrapper.setUser(null);
+    await _analyticsRepository.reset();
   }
 }
