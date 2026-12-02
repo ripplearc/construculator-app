@@ -1,13 +1,19 @@
 import 'dart:async';
 
+import 'package:construculator/libraries/analytics/domain/entities/analytics_user_properties.dart';
+import 'package:construculator/libraries/analytics/testing/fake_analytics_repository.dart';
+import 'package:construculator/libraries/auth/check/identity_switcher.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
 import 'package:construculator/libraries/auth/check/sign_out_intent.dart';
 import 'package:construculator/libraries/auth/check/testing/fake_sign_in_screen_navigator.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
+import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_database_wrapper.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_manager.dart';
 import 'package:construculator/libraries/powersync/testing/fake_synced_data_service.dart';
+import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
+import 'package:construculator/libraries/sentry/interfaces/sentry_wrapper.dart';
 import 'package:construculator/libraries/session/testing/fake_session_service.dart';
 import 'package:construculator/libraries/storage/local_data_delete_service.dart';
 import 'package:construculator/libraries/storage/models/owner_record.dart';
@@ -27,8 +33,13 @@ void main() {
   late FakeSignInScreenNavigator signInScreen;
   late AuthEventQueue queue;
   late SignOutHandler handler;
+  late FakeSentryWrapper sentry;
+  late FakeAnalyticsRepository analytics;
   late int clearIdentityCallCount;
   late int deletesBeforeClearIdentity;
+  late int syncStopsBeforeClearIdentity;
+  Object? clearIdentityError;
+  Completer<void>? clearIdentityGate;
 
   Future<void> handle(
     supabase.SignOutReason? reason, {
@@ -53,6 +64,18 @@ void main() {
   setUp(() {
     clearIdentityCallCount = 0;
     deletesBeforeClearIdentity = -1;
+    syncStopsBeforeClearIdentity = -1;
+    clearIdentityError = null;
+    clearIdentityGate = null;
+    sentry = FakeSentryWrapper();
+    analytics = FakeAnalyticsRepository();
+    AppLogger.setSentryWrapper(sentry);
+    // ignore: no_direct_instantiation, reason: the real switcher clears the fake services
+    final switcher = IdentitySwitcher(
+      sentryWrapper: sentry,
+      analyticsRepository: analytics,
+      wrapper: FakeSupabaseWrapper(clock: FakeClockImpl()),
+    );
     ownerRecords = FakeOwnerRecordStorageService();
     syncedData = FakeSyncedDataService();
     powerSync = FakePowerSyncManager();
@@ -89,6 +112,10 @@ void main() {
       clearIdentity: () async {
         clearIdentityCallCount++;
         deletesBeforeClearIdentity = syncedData.deleteCallCount;
+        syncStopsBeforeClearIdentity = powerSync.disconnectKeepingDataCallCount;
+        if (clearIdentityError != null) throw clearIdentityError!;
+        await clearIdentityGate?.future;
+        await switcher.clearIdentity();
       },
       signInScreen: signInScreen,
       clock: clock,
@@ -96,57 +123,127 @@ void main() {
     );
   });
 
+  tearDown(() => AppLogger.setSentryWrapper(null));
+
   group('SignOutHandler', () {
     group('the Sentry and analytics identity', () {
+      setUp(() async {
+        await sentry.setUser('user-a');
+        await sentry.addBreadcrumb(
+          message: 'tapped a button of user-a',
+          level: SentryEventLevel.info,
+        );
+        await analytics.identify(
+          userId: 'user-a',
+          properties: const AnalyticsUserProperties(),
+        );
+        analytics.callSequence.clear();
+      });
+
       for (final reason in supabase.SignOutReason.values) {
-        test('is cleared once after a sign-out by ${reason.name}', () async {
+        test('leaves no user on either service after ${reason.name}', () async {
           ownerRecords.seed(OwnerRecord(userId: 'user-a'));
 
           await handle(reason);
 
           expect(clearIdentityCallCount, 1);
+          expect(sentry.userId, isNull);
+          expect(analytics.callSequence, ['reset']);
+          expect(
+            sentry.breadcrumbs.where(
+              (breadcrumb) => breadcrumb.message.contains('user-a'),
+            ),
+            isEmpty,
+          );
         });
       }
 
-      test('is cleared before the local data is deleted', () async {
-        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+      for (final intent in SignOutIntent.values) {
+        test('leaves no user on either service after an app-started '
+            'sign-out with the ${intent.name} intent', () async {
+          ownerRecords.seed(OwnerRecord(userId: 'user-a'));
 
-        await handle(supabase.SignOutReason.userInitiated);
+          await handle(null, intent: intent);
 
-        expect(deletesBeforeClearIdentity, 0);
-        expect(syncedData.deleteCallCount, 1);
-      });
+          expect(clearIdentityCallCount, 1);
+          expect(sentry.userId, isNull);
+          expect(analytics.callSequence, ['reset']);
+        });
+      }
+
+      test(
+        'is cleared before syncing stops and before the data is deleted',
+        () async {
+          ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+
+          await handle(supabase.SignOutReason.userInitiated);
+
+          expect(syncStopsBeforeClearIdentity, 0);
+          expect(deletesBeforeClearIdentity, 0);
+          expect(syncedData.deleteCallCount, 1);
+        },
+      );
 
       test('is cleared when no owner record is saved', () async {
         await handle(supabase.SignOutReason.sessionExpired);
 
         expect(clearIdentityCallCount, 1);
+        expect(sentry.userId, isNull);
+      });
+
+      test('is cleared even when the owner record cannot be read', () async {
+        ownerRecords.shouldReadUnknown = true;
+
+        await expectLater(
+          handle(supabase.SignOutReason.sessionExpired),
+          throwsA(isA<OwnerRecordUnreadableException>()),
+        );
+
+        expect(sentry.userId, isNull);
+        expect(analytics.callSequence, ['reset']);
       });
 
       test(
-        'is cleared for a sign-out the app started to keep the data',
+        'is cleared when a delete flag stays and the session expired',
         () async {
-          ownerRecords.seed(OwnerRecord(userId: 'user-a'));
-
-          await handle(null, intent: SignOutIntent.keep);
-
-          expect(clearIdentityCallCount, 1);
-        },
-      );
-
-      test(
-        'is left alone when the item that started the sign-out did the work',
-        () async {
-          ownerRecords.seed(OwnerRecord(userId: 'user-a'));
-
-          await handle(
-            supabase.SignOutReason.userInitiated,
-            intent: SignOutIntent.handled,
+          ownerRecords.seed(
+            OwnerRecord(
+              userId: 'user-a',
+              pendingDelete: const PendingDelete.arrivalOf('user-b'),
+            ),
           );
 
-          expect(clearIdentityCallCount, 0);
+          await handle(supabase.SignOutReason.sessionExpired);
+
+          expect(sentry.userId, isNull);
+          expect(syncedData.deleteCallCount, 1);
         },
       );
+
+      test('a failed clear is logged and the data is still deleted', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+        clearIdentityError = StateError('no Sentry');
+
+        await handle(supabase.SignOutReason.userInitiated);
+
+        expect(syncedData.deleteCallCount, 1);
+        final warning = sentry.breadcrumbs.singleWhere(
+          (breadcrumb) => breadcrumb.level == SentryEventLevel.warning,
+        );
+        expect(warning.data, {'error': 'StateError'});
+      });
+
+      test('a clear that runs past the timeout stops the sign-out', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+        clearIdentityGate = Completer<void>();
+
+        await expectLater(
+          handle(supabase.SignOutReason.userInitiated),
+          throwsA(isA<QueueTimeoutException>()),
+        );
+
+        expect(syncedData.deleteCallCount, 0);
+      });
 
       test(
         'is left alone by an event with no reason and no owner record',
@@ -154,8 +251,101 @@ void main() {
           await handle(null);
 
           expect(clearIdentityCallCount, 0);
+          expect(sentry.userId, 'user-a');
         },
       );
+
+      test(
+        'is cleared by an event with no reason when an owner record is saved',
+        () async {
+          ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+
+          await handle(null);
+
+          expect(clearIdentityCallCount, 1);
+          expect(sentry.userId, isNull);
+        },
+      );
+    });
+
+    group('the breadcrumb for a session that ended', () {
+      for (final reason in [
+        supabase.SignOutReason.sessionExpired,
+        supabase.SignOutReason.sessionMissing,
+      ]) {
+        test('${reason.name} adds one that holds no user data, after the '
+            'breadcrumbs were deleted', () async {
+          ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+          await sentry.addBreadcrumb(
+            message: 'before the sign-out',
+            level: SentryEventLevel.info,
+          );
+
+          await handle(reason);
+
+          final breadcrumb = sentry.breadcrumbs.singleWhere(
+            (breadcrumb) => breadcrumb.message.contains('The session ended'),
+          );
+          expect(
+            breadcrumb.message,
+            '[SignOutHandler] The session ended (${reason.name})',
+          );
+          expect(breadcrumb.level, SentryEventLevel.info);
+          expect(breadcrumb.data, isNull);
+          expect(
+            sentry.breadcrumbs.any(
+              (breadcrumb) => breadcrumb.message == 'before the sign-out',
+            ),
+            isFalse,
+          );
+          expect(sentry.exceptions, isEmpty);
+          expect(sentry.messages, isEmpty);
+        });
+
+        test('${reason.name} adds it when the data is deleted too', () async {
+          ownerRecords.seed(
+            OwnerRecord(
+              userId: 'user-a',
+              pendingDelete: const PendingDelete.arrivalOf('user-b'),
+            ),
+          );
+
+          await handle(reason);
+
+          expect(
+            sentry.breadcrumbs.where(
+              (breadcrumb) => breadcrumb.message.contains('The session ended'),
+            ),
+            hasLength(1),
+          );
+        });
+      }
+
+      test('a logout adds none', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+
+        await handle(supabase.SignOutReason.userInitiated);
+
+        expect(
+          sentry.breadcrumbs.where(
+            (breadcrumb) => breadcrumb.message.contains('The session ended'),
+          ),
+          isEmpty,
+        );
+      });
+
+      test('a sign-out the app started adds none', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+
+        await handle(null, intent: SignOutIntent.keep);
+
+        expect(
+          sentry.breadcrumbs.where(
+            (breadcrumb) => breadcrumb.message.contains('The session ended'),
+          ),
+          isEmpty,
+        );
+      });
     });
 
     group('a logout', () {
