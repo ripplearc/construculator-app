@@ -54,6 +54,13 @@ class StartUpRecovery {
   /// when that sign-out left the saved session behind. A saved value that is
   /// not a session counts as no session for the flag.
   ///
+  /// Supabase refreshes an old token at start-up and saves the new one in a
+  /// listener nobody awaits, so the saved token of the current user can be
+  /// older than the current token for a moment. Before it compares the two
+  /// tokens, recovery reads the saved session again until that user's saved
+  /// token matches the current one. A saved session of another user is not
+  /// waited for.
+  ///
   /// Supabase ends the session in memory before its sign-out call reaches the
   /// server. So a sign-out error with no session left is an offline sign-out
   /// that still ended the session: recovery logs a warning and finishes the
@@ -149,11 +156,6 @@ class StartUpRecovery {
     }
   }
 
-  /// Supabase refreshes an old token at start-up and saves the new one in a
-  /// listener nobody awaits, so the saved token of the current user can be
-  /// older than the current token for a moment. Reads again until the saved
-  /// token of that user matches, and returns the last saved token read, or
-  /// null when no session is saved any more.
   Future<String?> _untilSavedTokenSettles(
     QueueRun run,
     SavedSessionFound saved, {
@@ -164,6 +166,7 @@ class StartUpRecovery {
     while (run.isCurrent &&
         latest.userId == currentUserId &&
         latest.accessToken != currentToken) {
+      // ignore: no_direct_instantiation, reason: the poll interval is injected
       await Future<void>.delayed(_removalPollInterval);
       final read = await _wrapper.readSavedSession();
       if (read is SavedSessionUnknown) {
@@ -182,6 +185,7 @@ class StartUpRecovery {
         throw const SavedSessionUnreadableException();
       }
       if (saved is SavedSessionAbsent) return;
+      // ignore: no_direct_instantiation, reason: the poll interval is injected
       await Future<void>.delayed(_removalPollInterval);
     }
   }

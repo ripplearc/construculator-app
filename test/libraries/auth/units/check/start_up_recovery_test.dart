@@ -22,6 +22,11 @@ String _savedSessionOf(String userId, {String? accessToken}) => json.encode({
   'user': {'id': userId},
 });
 
+PendingDelete? _pendingDeleteOf(FakeOwnerRecordStorageService ownerRecords) =>
+    ownerRecords.record?.pendingDelete;
+
+void _complete(Completer<void>? gate) => gate?.complete();
+
 void main() {
   late FakeOwnerRecordStorageService ownerRecords;
   late FakeSyncedDataService syncedData;
@@ -233,7 +238,7 @@ void main() {
         expect(wrapper.getMethodCallsFor('signOut'), isEmpty);
         expect(syncedData.deleteCallCount, 0);
         expect(
-          ownerRecords.record?.pendingDelete,
+          _pendingDeleteOf(ownerRecords),
           const PendingDelete.logoutOrNoOwnerRecord(),
         );
       });
@@ -258,7 +263,7 @@ void main() {
         await expectLater(runRecovery(), throwsA(isA<QueueTimeoutException>()));
 
         expect(syncedData.deleteCallCount, 0);
-        wrapper.signOutGate?.complete();
+        _complete(wrapper.signOutGate);
       });
 
       test(
@@ -311,7 +316,7 @@ void main() {
 
           expect(syncedData.deleteCallCount, 0);
           expect(
-            ownerRecords.record?.pendingDelete,
+            _pendingDeleteOf(ownerRecords),
             const PendingDelete.logoutOrNoOwnerRecord(),
           );
         },
