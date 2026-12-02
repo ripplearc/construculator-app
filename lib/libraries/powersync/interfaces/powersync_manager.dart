@@ -42,4 +42,10 @@ abstract class PowerSyncManager {
   /// throws when the delete fails. A later [connect] retries a failed delete
   /// first.
   Future<void> disconnectAndClearOrThrow();
+
+  /// Stops syncing and closes the database, keeping every row on disk.
+  ///
+  /// The database cannot be used afterwards: the app must restart before
+  /// anything reads it. A failure to close is thrown.
+  Future<void> disconnectAndClose();
 }

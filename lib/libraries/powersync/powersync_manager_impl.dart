@@ -65,6 +65,15 @@ class PowerSyncManagerImpl implements PowerSyncManager {
   @override
   Future<void> disconnectAndClearOrThrow() => _serialize(_clearOrThrow);
 
+  @override
+  Future<void> disconnectAndClose() => _serialize(_disconnectAndClose);
+
+  Future<void> _disconnectAndClose() async {
+    _logger.info('Disconnecting PowerSync and closing the database');
+    await _database.close();
+    _state = _SyncState.disconnected;
+  }
+
   Future<void> _connect({required bool keepRows}) async {
     final mustClear =
         _state == _SyncState.clearPending ||
