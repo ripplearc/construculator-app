@@ -340,7 +340,8 @@ Supabase auth event:
 3. `AuthEventService` puts the event on the queue. An event with a session runs
    `SignInCheck`, which compares the session's user with the owner record, then adds the
    session module and calls `connect()`. An event with no session runs
-   `SignOutHandler`, which stops syncing and then deletes or keeps the local data by what
+   `SignOutHandler`, which stops syncing, shows the sign-in screen and ends the session
+   module when a session is active, and then deletes or keeps the local data by what
    ended the session, except a first
    event (`initialSession`) whose saved value cannot be read as a session: start-up
    recovery removes that value, saves the sign-out date when an owner record exists, and

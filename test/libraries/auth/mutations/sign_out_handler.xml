@@ -64,6 +64,24 @@
         </regex>
 
         <!-- ending the session -->
+        <regex pattern="if \(_signInCheck\.isSessionActive\) \{" id="session.active_negated">
+            <mutation text="if (!_signInCheck.isSessionActive) {"/>
+        </regex>
+        <regex pattern="if \(_signInCheck\.isSessionActive\) \{" id="session.always">
+            <mutation text="if (true) {"/>
+        </regex>
+        <regex pattern="await _showSignInScreen\(\);" id="screen.skipped">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_signInCheck\.endSession\(\);" id="session.end_skipped">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="await _showSignInScreen\(\);\s*_signInCheck\.endSession\(\);" id="session.ended_before_screen">
+            <mutation text="_signInCheck.endSession();\n      await _showSignInScreen();"/>
+        </regex>
+        <regex pattern="\.timeout\(_routerTimeout\)" id="screen.no_timeout">
+            <mutation text=""/>
+        </regex>
         <regex pattern="if \(record == null &amp;&amp; reason == null\) return;" id="read.absent_without_reason_deletes">
             <mutation text=""/>
         </regex>
