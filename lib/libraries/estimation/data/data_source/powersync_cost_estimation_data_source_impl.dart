@@ -201,6 +201,7 @@ class PowerSyncCostEstimationDataSourceImpl
       DatabaseConstants.idColumn: id,
       ...estimation.toJson(),
       DatabaseConstants.isLockedColumn: estimation.isLocked ? 1 : 0,
+      DatabaseConstants.showMarkupColumn: estimation.showMarkup ? 1 : 0,
     };
     final columns = row.keys.join(', ');
     final placeholders = List.filled(row.length, '?').join(', ');

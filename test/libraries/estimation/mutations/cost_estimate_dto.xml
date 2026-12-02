@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- COST ESTIMATE DTO: DETAIL LEVEL AND SHOW MARKUP MUTATION TESTING (CA-1503) -->
+    <!-- Targets: the level and switch encoding between the server, the phone and the domain -->
+
+    <files>
+        <file>lib/libraries/estimation/data/models/cost_estimate_dto.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="\(\(row\['show_markup'\] as int\?\) \?\? 0\) != 0" dotAll="true" id="dto.row.show_markup_negated">
+            <mutation text="((row['show_markup'] as int?) ?? 0) == 0"/>
+        </regex>
+        <regex pattern="\(row\['show_markup'\] as int\?\) \?\? 0" dotAll="true" id="dto.row.missing_show_markup_reads_on">
+            <mutation text="(row['show_markup'] as int?) ?? 1"/>
+        </regex>
+        <regex pattern="json\['show_markup'\] \?\? false" dotAll="true" id="dto.json.missing_show_markup_reads_on">
+            <mutation text="json['show_markup'] ?? true"/>
+        </regex>
+        <regex pattern="'show_markup': showMarkup," dotAll="true" id="dto.json.show_markup_not_written">
+            <mutation text="'show_markup': false,"/>
+        </regex>
+        <regex pattern="'detail_level': detailLevel," dotAll="true" id="dto.json.detail_level_not_written">
+            <mutation text="'detail_level': null,"/>
+        </regex>
+        <regex pattern="detailLevel: savedLevel == null \? null : _mapDetailLevel\(savedLevel\)," dotAll="true" id="dto.domain.no_saved_level_becomes_a_level">
+            <mutation text="detailLevel: _mapDetailLevel(savedLevel ?? _kDetailLevelSummary),"/>
+        </regex>
+        <regex pattern="showMarkup: showMarkup,\n      lockStatus" dotAll="true" id="dto.domain.show_markup_negated">
+            <mutation text="showMarkup: !showMarkup,
+      lockStatus"/>
+        </regex>
+        <regex pattern="case _kDetailLevelDetailed:\n        return EstimateDetailLevel\.detailed;" dotAll="true" id="dto.domain.detailed_reads_as_summary">
+            <mutation text="case _kDetailLevelDetailed:
+        return EstimateDetailLevel.summary;"/>
+        </regex>
+        <regex pattern="case _kDetailLevelSummary:\n        return EstimateDetailLevel\.summary;" dotAll="true" id="dto.domain.summary_reads_as_quantities">
+            <mutation text="case _kDetailLevelSummary:
+        return EstimateDetailLevel.quantities;"/>
+        </regex>
+        <regex pattern="case _kDetailLevelQuantities:\n        return EstimateDetailLevel\.quantities;" dotAll="true" id="dto.domain.quantities_reads_as_detailed">
+            <mutation text="case _kDetailLevelQuantities:
+        return EstimateDetailLevel.detailed;"/>
+        </regex>
+        <regex pattern="return null;\s*\}\s*\}\s*MarkupValueType _mapMarkupValueType" dotAll="true" id="dto.domain.unknown_level_becomes_summary">
+            <mutation text="return EstimateDetailLevel.summary;\n    }\n  }\n\n  MarkupValueType _mapMarkupValueType"/>
+        </regex>
+        <regex pattern="showMarkup: estimate\.showMarkup," dotAll="true" id="dto.from_domain.show_markup_negated">
+            <mutation text="showMarkup: !estimate.showMarkup,"/>
+        </regex>
+        <regex pattern="case EstimateDetailLevel\.detailed:\n        return _kDetailLevelDetailed;" dotAll="true" id="dto.from_domain.detailed_written_as_summary">
+            <mutation text="case EstimateDetailLevel.detailed:
+        return _kDetailLevelSummary;"/>
+        </regex>
+        <regex pattern="case EstimateDetailLevel\.summary:\n        return _kDetailLevelSummary;" dotAll="true" id="dto.from_domain.summary_written_as_quantities">
+            <mutation text="case EstimateDetailLevel.summary:
+        return _kDetailLevelQuantities;"/>
+        </regex>
+        <regex pattern="case EstimateDetailLevel\.quantities:\n        return _kDetailLevelQuantities;" dotAll="true" id="dto.from_domain.quantities_written_as_detailed">
+            <mutation text="case EstimateDetailLevel.quantities:
+        return _kDetailLevelDetailed;"/>
+        </regex>
+        <regex pattern="detailLevel == null \? null : detailLevelName\(detailLevel\)" dotAll="true" id="dto.from_domain.no_level_written_as_summary">
+            <mutation text="detailLevelName(detailLevel ?? EstimateDetailLevel.summary)"/>
+        </regex>
+        <regex pattern="_kDetailLevelSummary = 'summary'" dotAll="true" id="dto.constants.summary_spelled_wrong">
+            <mutation text="_kDetailLevelSummary = 'brief'"/>
+        </regex>
+        <regex pattern="_kDetailLevelQuantities = 'quantities'" dotAll="true" id="dto.constants.quantities_spelled_wrong">
+            <mutation text="_kDetailLevelQuantities = 'qty'"/>
+        </regex>
+        <regex pattern="_kDetailLevelDetailed = 'detailed'" dotAll="true" id="dto.constants.detailed_spelled_wrong">
+            <mutation text="_kDetailLevelDetailed = 'full'"/>
+        </regex>
+        <regex pattern="    totalCost,\n    detailLevel,\n    showMarkup,\n    isLocked," dotAll="true" id="dto.props.level_ignored_in_equality">
+            <mutation text="    totalCost,
+    showMarkup,
+    isLocked,"/>
+        </regex>
+        <regex pattern="    detailLevel,\n    showMarkup,\n    isLocked," dotAll="true" id="dto.props.switch_ignored_in_equality">
+            <mutation text="    detailLevel,
+    isLocked,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="cost_estimate_dto" expected-return="0">flutter test test/libraries/estimation/units/data/models/cost_estimate_dto_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

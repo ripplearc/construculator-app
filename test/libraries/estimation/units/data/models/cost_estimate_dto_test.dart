@@ -312,8 +312,10 @@ void main() {
     group('fromRow (SQLite encoding)', () {
       Map<String, dynamic> sqliteRow({int isLocked = 0}) {
         return Map<String, dynamic>.from(
-          EstimationTestDataMapFactory.createFakeEstimationData(),
-        )..['is_locked'] = isLocked;
+            EstimationTestDataMapFactory.createFakeEstimationData(),
+          )
+          ..['is_locked'] = isLocked
+          ..['show_markup'] = 0;
       }
 
       test('decodes is_locked integer 1 to a true bool', () {
@@ -339,9 +341,124 @@ void main() {
       test('maps the remaining columns identically to fromJson', () {
         final row = sqliteRow(isLocked: 1);
 
-        final expected = CostEstimateDto.fromJson({...row, 'is_locked': true});
+        final expected = CostEstimateDto.fromJson({
+          ...row,
+          'is_locked': true,
+          'show_markup': false,
+        });
 
         expect(CostEstimateDto.fromRow(row), equals(expected));
+      });
+
+      test('decodes show_markup integer 1 to a true bool', () {
+        final row = sqliteRow()..['show_markup'] = 1;
+
+        expect(CostEstimateDto.fromRow(row).showMarkup, isTrue);
+      });
+
+      test('decodes show_markup integer 0 to a false bool', () {
+        final row = sqliteRow()..['show_markup'] = 0;
+
+        expect(CostEstimateDto.fromRow(row).showMarkup, isFalse);
+      });
+
+      test('reads a row with no show_markup yet as off', () {
+        final row = sqliteRow()..['show_markup'] = null;
+
+        expect(CostEstimateDto.fromRow(row).showMarkup, isFalse);
+      });
+    });
+
+    group('detail level and show markup', () {
+      CostEstimateDto dtoWith({String? detailLevel, bool showMarkup = false}) =>
+          CostEstimateDto.fromJson(
+            EstimationTestDataMapFactory.createFakeEstimationData(
+              detailLevel: detailLevel,
+              showMarkup: showMarkup,
+            ),
+          );
+
+      test('fromJson reads the level and the switch', () {
+        final dto = dtoWith(detailLevel: 'quantities', showMarkup: true);
+
+        expect(dto.detailLevel, 'quantities');
+        expect(dto.showMarkup, isTrue);
+      });
+
+      test('fromJson reads a missing level as no saved level', () {
+        final dto = CostEstimateDto.fromJson(jsonWithNulls);
+
+        expect(dto.detailLevel, isNull);
+        expect(dto.showMarkup, isFalse);
+      });
+
+      test('toJson writes the level and the switch', () {
+        final json = dtoWith(detailLevel: 'summary', showMarkup: true).toJson();
+
+        expect(json['detail_level'], 'summary');
+        expect(json['show_markup'], isTrue);
+      });
+
+      test('toDomain maps every detail level', () {
+        expect(
+          dtoWith(detailLevel: 'detailed').toDomain().detailLevel,
+          EstimateDetailLevel.detailed,
+        );
+        expect(
+          dtoWith(detailLevel: 'summary').toDomain().detailLevel,
+          EstimateDetailLevel.summary,
+        );
+        expect(
+          dtoWith(detailLevel: 'quantities').toDomain().detailLevel,
+          EstimateDetailLevel.quantities,
+        );
+      });
+
+      test('toDomain keeps no saved level as null', () {
+        expect(dtoWith().toDomain().detailLevel, isNull);
+      });
+
+      test('toDomain maps the switch', () {
+        expect(dtoWith(showMarkup: true).toDomain().showMarkup, isTrue);
+        expect(dtoWith(showMarkup: false).toDomain().showMarkup, isFalse);
+      });
+
+      test('toDomain reads an unknown detail level as no saved level', () {
+        expect(
+          dtoWith(detailLevel: 'everything').toDomain().detailLevel,
+          isNull,
+        );
+      });
+
+      test('fromDomain keeps every detail level and the switch', () {
+        for (final level in EstimateDetailLevel.values) {
+          final estimate = CostEstimate.defaultEstimate(
+            detailLevel: level,
+            showMarkup: true,
+          );
+
+          final dto = CostEstimateDto.fromDomain(estimate);
+
+          expect(dto.toDomain().detailLevel, level);
+          expect(dto.showMarkup, isTrue);
+        }
+      });
+
+      test('fromDomain writes the level as the server spells it', () {
+        String? spelled(EstimateDetailLevel? level) =>
+            CostEstimateDto.fromDomain(
+              CostEstimate.defaultEstimate(detailLevel: level),
+            ).detailLevel;
+
+        expect(spelled(EstimateDetailLevel.detailed), 'detailed');
+        expect(spelled(EstimateDetailLevel.summary), 'summary');
+        expect(spelled(EstimateDetailLevel.quantities), 'quantities');
+        expect(spelled(null), isNull);
+      });
+
+      test('dtos that differ only in level or switch are not equal', () {
+        expect(dtoWith(detailLevel: 'summary'), isNot(dtoWith()));
+        expect(dtoWith(showMarkup: true), isNot(dtoWith()));
       });
     });
   });
