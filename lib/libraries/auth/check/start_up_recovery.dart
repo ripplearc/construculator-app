@@ -166,8 +166,7 @@ class StartUpRecovery {
     while (run.isCurrent &&
         latest.userId == currentUserId &&
         latest.accessToken != currentToken) {
-      // ignore: no_direct_instantiation, reason: the poll interval is injected
-      await Future<void>.delayed(_removalPollInterval);
+      await _pause();
       final read = await _wrapper.readSavedSession();
       if (read is SavedSessionUnknown) {
         throw const SavedSessionUnreadableException();
@@ -178,6 +177,9 @@ class StartUpRecovery {
     return latest.accessToken;
   }
 
+  Future<void> _pause() =>
+      Future.delayed(_removalPollInterval); // ignore: no_direct_instantiation
+
   Future<void> _untilSavedSessionRemoved(QueueRun run) async {
     while (run.isCurrent) {
       final saved = await _wrapper.readSavedSession();
@@ -185,8 +187,7 @@ class StartUpRecovery {
         throw const SavedSessionUnreadableException();
       }
       if (saved is SavedSessionAbsent) return;
-      // ignore: no_direct_instantiation, reason: the poll interval is injected
-      await Future<void>.delayed(_removalPollInterval);
+      await _pause();
     }
   }
 
