@@ -45,6 +45,14 @@ class CostEstimate extends Equatable {
   /// May be null if the estimate hasn't been calculated yet.
   final double? totalCost;
 
+  /// Detail level the estimate's document reopens at.
+  /// Null when no level was saved; the phone then uses the last level it used.
+  final EstimateDetailLevel? detailLevel;
+
+  /// Whether the markup shows as its own line. False keeps the markup inside
+  /// the prices.
+  final bool showMarkup;
+
   /// Current locking status of the estimate.
   /// Prevents concurrent editing and maintains data integrity.
   final LockStatus lockStatus;
@@ -60,9 +68,11 @@ class CostEstimate extends Equatable {
   /// [id], [projectId], [estimateName], [creatorUserId], [markupConfiguration],
   /// [lockStatus], [createdAt], and [updatedAt] are required parameters.
   ///
-  /// [estimateDescription] and [totalCost] are optional:
+  /// [estimateDescription], [totalCost] and [detailLevel] are optional, and
+  /// [showMarkup] starts off:
   /// - [estimateDescription] can be null if no additional context is needed
   /// - [totalCost] can be null if the estimate hasn't been calculated yet
+  /// - [detailLevel] is null until a level is saved
   const CostEstimate({
     required this.id,
     required this.projectId,
@@ -71,6 +81,8 @@ class CostEstimate extends Equatable {
     required this.creatorUserId,
     required this.markupConfiguration,
     this.totalCost,
+    this.detailLevel,
+    this.showMarkup = false,
     required this.lockStatus,
     required this.createdAt,
     required this.updatedAt,
@@ -89,6 +101,8 @@ class CostEstimate extends Equatable {
     String creatorUserId = 'user-id',
     MarkupConfiguration? markupConfiguration,
     double? totalCost = 15000.50,
+    EstimateDetailLevel? detailLevel,
+    bool showMarkup = false,
     LockStatus? lockStatus,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -111,6 +125,8 @@ class CostEstimate extends Equatable {
             ),
           ),
       totalCost: totalCost,
+      detailLevel: detailLevel,
+      showMarkup: showMarkup,
       lockStatus: lockStatus ?? const UnlockedStatus(),
       createdAt: now,
       updatedAt: updatedAt ?? now,
@@ -118,6 +134,9 @@ class CostEstimate extends Equatable {
   }
 
   /// Creates a copy of this [CostEstimate] with the given fields replaced by the new values.
+  ///
+  /// A null argument keeps the current value, so a saved [detailLevel] cannot be
+  /// cleared with it.
   CostEstimate copyWith({
     String? id,
     String? projectId,
@@ -126,6 +145,8 @@ class CostEstimate extends Equatable {
     String? creatorUserId,
     MarkupConfiguration? markupConfiguration,
     double? totalCost,
+    EstimateDetailLevel? detailLevel,
+    bool? showMarkup,
     LockStatus? lockStatus,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -138,6 +159,8 @@ class CostEstimate extends Equatable {
       creatorUserId: creatorUserId ?? this.creatorUserId,
       markupConfiguration: markupConfiguration ?? this.markupConfiguration,
       totalCost: totalCost ?? this.totalCost,
+      detailLevel: detailLevel ?? this.detailLevel,
+      showMarkup: showMarkup ?? this.showMarkup,
       lockStatus: lockStatus ?? this.lockStatus,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -153,6 +176,8 @@ class CostEstimate extends Equatable {
     creatorUserId,
     markupConfiguration,
     totalCost,
+    detailLevel,
+    showMarkup,
     lockStatus,
     createdAt,
     updatedAt,

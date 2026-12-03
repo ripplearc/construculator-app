@@ -64,6 +64,7 @@ void main() {
         lockedAt: locked ? timestampDefault : null,
       );
       row['is_locked'] = locked ? 1 : 0;
+      row['show_markup'] = 0;
       return row;
     }
 
@@ -493,6 +494,7 @@ void main() {
             'id': newRowId,
             ...estimate.toJson(),
             'is_locked': 1,
+            'show_markup': 0,
           });
         });
 
@@ -527,6 +529,28 @@ void main() {
                 .indexOf('is_locked');
             expect(fakeWrapper.executeCalls[0].parameters[lockedIndex], 1);
             expect(fakeWrapper.executeCalls[1].parameters[lockedIndex], 0);
+          },
+        );
+
+        test(
+          'stores show_markup as 1 when the markup shows as its own line',
+          () async {
+            final shown = CostEstimateDto.fromJson(
+              EstimationTestDataMapFactory.createFakeEstimationData(
+                id: '',
+                showMarkup: true,
+                detailLevel: 'summary',
+              ),
+            );
+
+            await dataSource.insertEstimationRow(shown);
+
+            final call = fakeWrapper.executeCalls.single;
+            final columns = call.sql
+                .replaceFirst(RegExp(r'\) VALUES.*'), '')
+                .split(', ');
+            expect(call.parameters[columns.indexOf('show_markup')], 1);
+            expect(call.parameters[columns.indexOf('detail_level')], 'summary');
           },
         );
 
