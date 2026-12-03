@@ -1,5 +1,7 @@
 import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/estimation/domain/entities/cost_estimate_entity.dart';
+import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
+import 'package:construculator/libraries/estimation/domain/entities/markup_configuration_entity.dart';
 import 'package:construculator/libraries/estimation/domain/enums/estimation_sort_option.dart';
 import 'package:construculator/libraries/estimation/testing/fake_cost_estimation_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -79,6 +81,60 @@ void main() {
     test('deleteEstimation throws UnimplementedError', () {
       expect(
         () => repository.deleteEstimation('1', 'p1'),
+        throwsUnimplementedError,
+      );
+    });
+
+    test(
+      'the save methods return saveResult and record what was saved',
+      () async {
+        final saved = CostEstimate.defaultEstimate();
+        repository.saveResult = Right(saved);
+        const markup = MarkupConfiguration(
+          overallType: MarkupType.overall,
+          overallValue: MarkupValue(type: MarkupValueType.amount, value: 500),
+        );
+
+        final markupResult = await repository.updateMarkupConfiguration(
+          estimationId: 'e1',
+          markupConfiguration: markup,
+          projectId: 'p1',
+        );
+        final levelResult = await repository.updateDetailLevel(
+          estimationId: 'e1',
+          detailLevel: EstimateDetailLevel.quantities,
+          projectId: 'p1',
+        );
+        final switchResult = await repository.updateShowMarkup(
+          estimationId: 'e1',
+          showMarkup: true,
+          projectId: 'p1',
+        );
+
+        expect(markupResult.getRightOrNull(), saved);
+        expect(levelResult.getRightOrNull(), saved);
+        expect(switchResult.getRightOrNull(), saved);
+        expect(repository.savedMarkups, [markup]);
+        expect(repository.savedDetailLevels, [EstimateDetailLevel.quantities]);
+        expect(repository.savedShowMarkups, [true]);
+      },
+    );
+
+    test('the save methods throw UnimplementedError when no result is set', () {
+      expect(
+        () => repository.updateDetailLevel(
+          estimationId: 'e1',
+          detailLevel: EstimateDetailLevel.summary,
+          projectId: 'p1',
+        ),
+        throwsUnimplementedError,
+      );
+      expect(
+        () => repository.updateShowMarkup(
+          estimationId: 'e1',
+          showMarkup: false,
+          projectId: 'p1',
+        ),
         throwsUnimplementedError,
       );
     });

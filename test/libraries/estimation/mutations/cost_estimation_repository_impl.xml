@@ -140,6 +140,49 @@
         <regex pattern="await _localDataSource\.deleteEstimationRowById\(estimationId\);" dotAll="true" id="repo.delete.skip_write">
             <mutation text=""/>
         </regex>
+
+        <!-- CA-1503: the markup, level and switch saves -->
+        <regex pattern="if \(savedDto == null\) \{" dotAll="true" id="repo.save.missing_row_accepted">
+            <mutation text="if (savedDto != null) {"/>
+        </regex>
+        <regex pattern="return Right\(savedDto\.toDomain\(\)\);" dotAll="true" id="repo.save.returns_not_the_saved_row">
+            <mutation text="return Right(CostEstimate.defaultEstimate());"/>
+        </regex>
+        <regex pattern="detailLevel: detailLevel,\s*\),\s*\);\s*@override\s*Future&lt;Either&lt;Failure, CostEstimate&gt;&gt; updateShowMarkup" dotAll="true" id="repo.save.level_always_summary">
+            <mutation text="detailLevel: EstimateDetailLevel.summary,
+    ),
+  );
+
+  @override
+  Future&lt;Either&lt;Failure, CostEstimate&gt;&gt; updateShowMarkup"/>
+        </regex>
+        <regex pattern="showMarkup: showMarkup,\s*\),\s*\);\s*Future&lt;Either&lt;Failure, CostEstimate&gt;&gt; _saveSetting" dotAll="true" id="repo.save.switch_inverted">
+            <mutation text="showMarkup: !showMarkup,
+    ),
+  );
+
+  Future&lt;Either&lt;Failure, CostEstimate&gt;&gt; _saveSetting"/>
+        </regex>
+        <regex pattern="markup: markupConfiguration," dotAll="true" id="repo.save.markup_ignored">
+            <mutation text="markup: const MarkupConfiguration(
+        overallType: MarkupType.overall,
+        overallValue: MarkupValue(type: MarkupValueType.percentage, value: 0),
+      ),"/>
+        </regex>
+
+        <!-- CA-1503: a locked estimate keeps its markup -->
+        <regex pattern="if \(refuseWhenLocked &amp;&amp; savedDto\.isLocked\) \{" dotAll="true" id="repo.save.locked_never_refused">
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="if \(refuseWhenLocked &amp;&amp; savedDto\.isLocked\) \{" dotAll="true" id="repo.save.locked_refusal_for_every_save">
+            <mutation text="if (savedDto.isLocked) {"/>
+        </regex>
+        <regex pattern="refuseWhenLocked: true," dotAll="true" id="repo.save.markup_save_not_lock_checked">
+            <mutation text="refuseWhenLocked: false,"/>
+        </regex>
+        <regex pattern="errorType: EstimationErrorType\.permissionDenied" dotAll="true" id="repo.save.locked_refusal_wrong_failure">
+            <mutation text="errorType: EstimationErrorType.notFoundError"/>
+        </regex>
     </rules>
 
     <commands>
