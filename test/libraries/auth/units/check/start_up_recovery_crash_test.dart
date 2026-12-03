@@ -38,6 +38,9 @@ class _Scenario {
   );
 }
 
+PendingDelete? _pendingDeleteOf(FakeOwnerRecordStorageService ownerRecords) =>
+    ownerRecords.record?.pendingDelete;
+
 void main() {
   late FakeOwnerRecordStorageService ownerRecords;
   late FakeSyncedDataService syncedData;
@@ -77,7 +80,7 @@ void main() {
     await queue.enqueueWithoutEvent(
       item: (run) async {
         try {
-          await recovery.run(run);
+          await recovery.run(run, isFirstAttempt: true);
         } catch (e) {
           error = e;
           rethrow;
@@ -99,8 +102,9 @@ void main() {
   }
 
   final crashes = <String, void Function()>{
-    'before the flag is written': () => ownerRecords.shouldThrowOnWrite = true,
-    'right after the flag is written': () =>
+    'while recovery writes the flag again': () =>
+        ownerRecords.shouldThrowOnWrite = true,
+    'right after recovery writes the flag again': () =>
         ownerRecords.afterWrite = (_) => throw Exception('crash'),
     'while the local-only tables are cleared': () =>
         database.executeError = Exception('crash'),
@@ -177,7 +181,7 @@ void main() {
           await expectLater(startApp(), throwsA(anything));
 
           expect(
-            ownerRecords.record?.pendingDelete,
+            _pendingDeleteOf(ownerRecords),
             scenario.record.pendingDelete,
             reason: 'a crashed delete leaves the flag it started with',
           );
@@ -254,7 +258,8 @@ void main() {
       await startApp();
 
       expect(wrapper.getMethodCallsFor('signOut'), isEmpty);
-      expect(wrapper.currentSession?.user.id, 'user-b');
+      expect(wrapper.currentUser, isNotNull);
+      expect(wrapper.currentUser!.id, 'user-b');
       expect(await userSpace.getData<String>(_historyKey), isNotNull);
       expect(ownerRecords.record, loggedOut);
     });
