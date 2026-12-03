@@ -117,8 +117,10 @@ void main() {
       });
 
       test('two overlapping attempts have two marks', () async {
-        marks.begin().finish(userId: 'user-1');
-        marks.begin().finish(userId: 'user-1');
+        final firstAttempt = marks.begin();
+        final secondAttempt = marks.begin();
+        firstAttempt.finish(userId: 'user-1');
+        secondAttempt.finish(userId: 'user-1');
 
         final first = await marks.claim(
           _event(supabase.AuthChangeEvent.signedIn),

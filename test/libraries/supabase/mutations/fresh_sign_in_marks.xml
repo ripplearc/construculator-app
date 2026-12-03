@@ -48,8 +48,8 @@
         </regex>
 
         <!-- RULE 8: Wait for finished attempts instead of running ones -->
-        <regex pattern="\.where\(\(attempt\) =&gt; !attempt\._isFinished\)" dotAll="true" id="marks.wait.wait_for_finished_only">
-            <mutation text=".where((attempt) =&gt; attempt._isFinished)"/>
+        <regex pattern="\.where\(\(attempt\) =&gt; !attempt\._ended\.isCompleted\)" dotAll="true" id="marks.wait.wait_for_finished_only">
+            <mutation text=".where((attempt) =&gt; attempt._ended.isCompleted)"/>
         </regex>
 
         <!-- RULE 9: Match any user, not only the same user -->
@@ -119,7 +119,7 @@
     </rules>
 
     <commands>
-        <command group="marks" expected-return="0">flutter test test/libraries/supabase/units/fresh_sign_in_marks_test.dart</command>
+        <command group="marks" expected-return="0" timeout="90">flutter test --no-pub --timeout 2s test/libraries/supabase/units/fresh_sign_in_marks_test.dart</command>
     </commands>
 
     <threshold failure="85"/>

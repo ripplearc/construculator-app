@@ -50,7 +50,9 @@ class FreshSignInMarks {
     final userId = session.user.id;
     final key = (event.event, userId, session.accessToken);
 
-    final running = _attempts.where((attempt) => !attempt._isFinished).toList();
+    final running = _attempts
+        .where((attempt) => !attempt._ended.isCompleted)
+        .toList();
     await Future.wait(running.map((attempt) => attempt._ended.future));
 
     if (_handledEvents.contains(key)) return null;
@@ -82,7 +84,6 @@ class FreshSignInAttempt {
   final FreshSignInMarks _marks;
   final _ended = Completer<void>();
   String? _userId;
-  bool _isFinished = false;
   _EventKey? _claimedEvent;
 
   FreshSignInAttempt._(this._marks);
@@ -92,7 +93,6 @@ class FreshSignInAttempt {
   void finish({required String userId}) {
     if (_ended.isCompleted) return;
     _userId = userId;
-    _isFinished = true;
     _ended.complete();
   }
 
