@@ -29,6 +29,9 @@ String _savedSessionOf(String userId) => json.encode({
   'user': {'id': userId},
 });
 
+DateTime? _signOutDateOf(FakeOwnerRecordStorageService ownerRecords) =>
+    ownerRecords.record?.signOutDate;
+
 void main() {
   late FakeOwnerRecordStorageService ownerRecords;
   late FakeSyncedDataService syncedData;
@@ -824,7 +827,7 @@ void main() {
           await finished;
 
           expect(await wrapper.readSavedSession(), isA<SavedSessionAbsent>());
-          expect(ownerRecords.record?.signOutDate, isNotNull);
+          expect(_signOutDateOf(ownerRecords), isNotNull);
           expect(powerSync.clearCallCount, 0);
           expect(syncedData.deleteCallCount, 0);
         },
@@ -848,6 +851,21 @@ void main() {
           expect(ownerRecords.writes, isEmpty);
         },
       );
+
+      test('a failed read in the recovery retry on a later event without a '
+          'session finishes with nobody', () async {
+        service.dispose();
+        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+        wrapper.shouldFailReadSavedSession = true;
+        service = buildService();
+        final finished = expectLater(
+          state.changes,
+          emitsThrough(const FinishedNobodySignedIn()),
+        );
+
+        wrapper.setCurrentUser(null);
+        await finished;
+      });
 
       test('a failed read blocks the state', () async {
         wrapper.seedSavedSession('{broken');

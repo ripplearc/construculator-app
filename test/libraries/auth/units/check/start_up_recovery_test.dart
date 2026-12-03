@@ -26,6 +26,9 @@ String _savedSessionOf(String userId, {String? accessToken}) => json.encode({
 PendingDelete? _pendingDeleteOf(FakeOwnerRecordStorageService ownerRecords) =>
     ownerRecords.record?.pendingDelete;
 
+DateTime? _signOutDateOf(FakeOwnerRecordStorageService ownerRecords) =>
+    ownerRecords.record?.signOutDate;
+
 void _complete(Completer<void>? gate) => gate?.complete();
 
 void main() {
@@ -546,7 +549,7 @@ void main() {
 
         await runRemoval();
 
-        expect(ownerRecords.record?.signOutDate, earlier);
+        expect(_signOutDateOf(ownerRecords), earlier);
       });
 
       test('keeps a pending-delete flag and saves no date', () async {
@@ -563,7 +566,7 @@ void main() {
         expect(removed, isTrue);
         expect(ownerRecords.writes, isEmpty);
         expect(
-          ownerRecords.record?.pendingDelete,
+          _pendingDeleteOf(ownerRecords),
           const PendingDelete.logoutOrNoOwnerRecord(),
         );
       });
