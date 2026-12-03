@@ -388,6 +388,21 @@ class CostEstimateDto extends Equatable {
     );
   }
 
+  /// The markup columns of a row, keyed by column name, as [markup] sets them.
+  static Map<String, Object?> markupColumns(MarkupConfiguration markup) => {
+    'markup_type': _mapMarkupTypeToString(markup.overallType),
+    'overall_markup_value_type': _mapMarkupValueTypeToString(
+      markup.overallValue.type,
+    ),
+    'overall_markup_value': markup.overallValue.value,
+    'material_markup_value_type': _getMarkupTypeString(markup.materialValue),
+    'material_markup_value': markup.materialValue?.value,
+    'labor_markup_value_type': _getMarkupTypeString(markup.laborValue),
+    'labor_markup_value': markup.laborValue?.value,
+    'equipment_markup_value_type': _getMarkupTypeString(markup.equipmentValue),
+    'equipment_markup_value': markup.equipmentValue?.value,
+  };
+
   static String _mapMarkupTypeToString(MarkupType type) {
     switch (type) {
       case MarkupType.overall:

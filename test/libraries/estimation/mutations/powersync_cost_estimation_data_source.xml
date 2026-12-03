@@ -156,10 +156,61 @@
         <regex pattern="return rows\.isEmpty \? null : CostEstimateDto\.fromRow\(rows\.first\);" dotAll="true" id="ds.load.invert_empty_check">
             <mutation text="return rows.isNotEmpty ? null : CostEstimateDto.fromRow(rows.first);"/>
         </regex>
+
+        <!-- CA-1503: the markup, level and switch writes -->
+        <regex pattern="map\(\(column\) =&gt; '\$column = \?'\)" dotAll="true" id="ds.settings.assignments_not_set_clauses">
+            <mutation text="map((column) =&gt; '$column')"/>
+        </regex>
+        <regex pattern="\.join\(', '\);\s*await _wrapper\.writeTransaction\(\s*\(tx\) =&gt; tx\.execute\(\s*'UPDATE \$_table SET \$assignments '" dotAll="true" id="ds.settings.assignments_joined_with_and">
+            <mutation text=".join(' AND ');
+    await _wrapper.writeTransaction((tx) =&gt; tx.execute('UPDATE $_table SET $assignments '"/>
+        </regex>
+        <regex pattern="\[\.\.\.columns\.values, id\]" dotAll="true" id="ds.settings.id_bound_before_values">
+            <mutation text="[id, ...columns.values]"/>
+        </regex>
+        <regex pattern="_writeColumnsById\(id, CostEstimateDto\.markupColumns\(markup\)\)" dotAll="true" id="ds.settings.markup_columns_dropped">
+            <mutation text="_writeColumnsById(id, {})"/>
+        </regex>
+        <regex pattern="CostEstimateDto\.detailLevelName\(\s*detailLevel,\s*\)" dotAll="true" id="ds.settings.level_always_summary">
+            <mutation text="'summary'"/>
+        </regex>
+        <regex pattern="DatabaseConstants\.showMarkupColumn: showMarkup \? 1 : 0" dotAll="true" id="ds.settings.switch_inverted">
+            <mutation text="DatabaseConstants.showMarkupColumn: showMarkup ? 0 : 1"/>
+        </regex>
+        <regex pattern="DatabaseConstants\.showMarkupColumn: showMarkup \? 1 : 0" dotAll="true" id="ds.settings.switch_always_on">
+            <mutation text="DatabaseConstants.showMarkupColumn: 1"/>
+        </regex>
+        <regex pattern="DatabaseConstants\.showMarkupColumn: estimation\.showMarkup \? 1 : 0" dotAll="true" id="ds.insert.switch_inverted">
+            <mutation text="DatabaseConstants.showMarkupColumn: estimation.showMarkup ? 0 : 1"/>
+        </regex>
+        <regex pattern="\[\.\.\.columns\.values, id\],\s*\),\s*\);\s*final rows = await _wrapper\.getAll\(_buildSelectByIdSql\(\), \[id\]\);\s*return rows\.isEmpty \? null : CostEstimateDto\.fromRow\(rows\.first\);" dotAll="true" id="ds.settings.missing_row_read_as_present">
+            <mutation text="[...columns.values, id],
+      ),
+    );
+    final rows = await _wrapper.getAll(_buildSelectByIdSql(), [id]);
+    return CostEstimateDto.fromRow(rows.first);"/>
+        </regex>
+        <regex pattern="\[\.\.\.columns\.values, id\],\s*\),\s*\);\s*final rows = await _wrapper\.getAll\(_buildSelectByIdSql\(\), \[id\]\);" dotAll="true" id="ds.settings.returns_the_row_as_before_the_write">
+            <mutation text="[...columns.values, id],
+      ),
+    );
+    final rows = &lt;Map&lt;String, dynamic&gt;&gt;[];"/>
+        </regex>
+
+        <!-- CA-1503: a locked row keeps its markup -->
+        <regex pattern="onlyWhenUnlocked: true," dotAll="true" id="ds.settings.markup_write_ignores_lock">
+            <mutation text="onlyWhenUnlocked: false,"/>
+        </regex>
+        <regex pattern="bool onlyWhenUnlocked = false," dotAll="true" id="ds.settings.every_write_checks_lock">
+            <mutation text="bool onlyWhenUnlocked = true,"/>
+        </regex>
+        <regex pattern="' AND \$\{DatabaseConstants\.isLockedColumn\} = 0'" dotAll="true" id="ds.settings.writes_only_locked_rows">
+            <mutation text="' AND ${DatabaseConstants.isLockedColumn} = 1'"/>
+        </regex>
     </rules>
 
     <commands>
-        <command group="powersync_cost_estimation_data_source" expected-return="0">flutter test test/libraries/estimation/units/data/data_source/powersync_cost_estimation_data_source_test.dart</command>
+        <command group="powersync_cost_estimation_data_source" expected-return="0">flutter test test/libraries/estimation/units/data/data_source/powersync_cost_estimation_data_source_test.dart test/libraries/estimation/units/data/data_source/powersync_cost_estimation_data_source_settings_test.dart</command>
     </commands>
 
     <threshold failure="85">
