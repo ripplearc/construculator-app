@@ -144,6 +144,6 @@
     </rules>
 
     <commands>
-        <command group="start_up_recovery" expected-return="0">flutter test test/libraries/auth/units/check/start_up_recovery_test.dart test/libraries/auth/units/check/start_up_recovery_crash_test.dart test/libraries/auth/units/check/auth_event_service_test.dart</command>
+        <command group="start_up_recovery" expected-return="0" timeout="90">flutter test --no-pub --timeout 2s test/libraries/auth/units/check/start_up_recovery_test.dart test/libraries/auth/units/check/start_up_recovery_crash_test.dart test/libraries/auth/units/check/auth_event_service_test.dart</command>
     </commands>
 </mutations>

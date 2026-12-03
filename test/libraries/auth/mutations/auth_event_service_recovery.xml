@@ -64,6 +64,6 @@
     </rules>
 
     <commands>
-        <command group="auth_event_service" expected-return="0">flutter test test/libraries/auth/units/check/auth_event_service_test.dart</command>
+        <command group="auth_event_service" expected-return="0" timeout="90">flutter test --no-pub --timeout 2s test/libraries/auth/units/check/auth_event_service_test.dart</command>
     </commands>
 </mutations>

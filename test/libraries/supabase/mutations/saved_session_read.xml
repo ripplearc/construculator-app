@@ -31,6 +31,6 @@
     </rules>
 
     <commands>
-        <command group="saved_session_read" expected-return="0">flutter test test/libraries/supabase/units/saved_session_read_test.dart test/libraries/supabase/units/secure_session_local_storage_test.dart</command>
+        <command group="saved_session_read" expected-return="0" timeout="90">flutter test --no-pub --timeout 2s test/libraries/supabase/units/saved_session_read_test.dart test/libraries/supabase/units/secure_session_local_storage_test.dart</command>
     </commands>
 </mutations>
