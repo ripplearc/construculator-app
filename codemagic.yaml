@@ -445,6 +445,9 @@ workflows:
     name: Ios Debug Build
     instance_type: mac_mini_m2
     environment:
+      # Xcode 27 rejects an iOS deployment target below 15, and the
+      # app and its pods still target 11 to 13.
+      xcode: 16.4
       groups:
         - notification_emails
         - ripple_arc
