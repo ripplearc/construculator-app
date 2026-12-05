@@ -20,6 +20,7 @@ import 'package:construculator/features/estimation/domain/repositories/last_used
 import 'package:construculator/features/estimation/domain/repositories/unfinished_cost_line_repository.dart';
 import 'package:construculator/features/estimation/domain/repositories/your_rates_repository.dart';
 import 'package:construculator/features/estimation/domain/usecases/add_cost_estimation_usecase.dart';
+import 'package:construculator/features/estimation/domain/usecases/get_estimate_to_reopen_usecase.dart';
 import 'package:construculator/features/estimation/presentation/bloc/add_cost_estimation_bloc/add_cost_estimation_bloc.dart';
 import 'package:construculator/features/estimation/presentation/bloc/change_lock_status_bloc/change_lock_status_bloc.dart';
 import 'package:construculator/features/estimation/presentation/bloc/cost_estimation_list_bloc/cost_estimation_list_bloc.dart';
@@ -100,6 +101,16 @@ class EstimationModule extends Module {
     StorageModule(),
     PowerSyncModule(appBootstrap),
   ];
+
+  @override
+  void exportedBinds(Injector i) {
+    i.add<GetEstimateToReopenUseCase>(
+      () => GetEstimateToReopenUseCase(
+        unfinishedLines: i.get(),
+        estimations: i.get(),
+      ),
+    );
+  }
 
   @override
   void binds(Injector i) {

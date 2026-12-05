@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- REOPEN THE ESTIMATE AT START MUTATION TESTING (CA-1288) -->
+    <!-- Targets: which failures drop the unfinished line, which keep it, and that the shell looks only once -->
+
+    <files>
+        <file>lib/features/estimation/domain/usecases/get_estimate_to_reopen_usecase.dart</file>
+        <file>lib/app/shell/reopen_estimate_cubit/reopen_estimate_cubit.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="@override" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="(if \(line == null\) return null;)" dotAll="true" id="reopen.usecase.no_line_reads_estimate">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="(if \(failure == null\) return line\.estimateId;)" dotAll="true" id="reopen.usecase.found_returns_nothing">
+            <mutation text="if (failure == null) return null;"/>
+        </regex>
+
+        <regex pattern="(if \(_cannotBeOpened\(failure\)\) await _unfinishedLines\.remove\(\);)" dotAll="true" id="reopen.usecase.never_removes">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="(if \(_cannotBeOpened\(failure\)\) )" dotAll="true" id="reopen.usecase.removes_on_any_failure">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="(failure\.errorType == EstimationErrorType\.notFoundError \|\|)" dotAll="true" id="reopen.usecase.not_found_kept">
+            <mutation text="false ||"/>
+        </regex>
+
+        <regex pattern="(failure\.errorType == EstimationErrorType\.permissionDenied\))" dotAll="true" id="reopen.usecase.no_access_kept">
+            <mutation text="false)"/>
+        </regex>
+
+        <regex pattern="(failure is EstimationFailure &amp;&amp;)" dotAll="true" id="reopen.usecase.any_failure_type">
+            <mutation text="true ||"/>
+        </regex>
+
+        <regex pattern="(if \(_hasLooked\) return;)" dotAll="true" id="reopen.cubit.looks_every_time">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="(if \(isClosed \|\| estimateId == null\) return;)" dotAll="true" id="reopen.cubit.emits_null_or_after_close">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="get_estimate_to_reopen" expected-return="0">fvm flutter test --no-pub test/features/estimations/units/domain/usecases/get_estimate_to_reopen_usecase_test.dart test/app/shell/units/reopen_estimate_cubit_test.dart test/app/shell/widgets/reopen_estimate_listener_test.dart</command>
+    </commands>
+
+    <threshold failure="80">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
