@@ -174,6 +174,21 @@ class MaterialCostEditOpened extends MaterialCostFormEvent {
   final MaterialCostItem item;
 }
 
+/// Opens the form on the unfinished [line] the phone closed the app on,
+/// filled in as it was left. What was typed counts as changed, so closing the
+/// form asks before discarding it.
+///
+/// Dispatched once, when the sheet for that line opens.
+class MaterialCostFormResumed extends MaterialCostFormEvent {
+  const MaterialCostFormResumed(this.line, {this.savedItem});
+
+  /// The unfinished line.
+  final UnfinishedCostLine line;
+
+  /// The saved line [line] changes, or null for a line not added yet.
+  final MaterialCostItem? savedItem;
+}
+
 /// Deletes the line this form edits from the estimate.
 ///
 /// Ignored when the form adds a new line, and while a save or delete is

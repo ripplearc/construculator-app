@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
 import 'package:construculator/features/estimation/domain/entities/sample_rate_row.dart';
+import 'package:construculator/features/estimation/domain/entities/unfinished_cost_line_entity.dart';
 import 'package:construculator/features/estimation/presentation/bloc/material_cost_form_bloc/material_cost_form_bloc.dart';
 import 'package:construculator/features/estimation/presentation/bloc/your_rates_bloc/your_rates_bloc.dart';
 import 'package:construculator/features/estimation/presentation/helpers/number_pad_put_back_label.dart';
@@ -80,6 +81,11 @@ class MaterialCostFormFields extends StatefulWidget {
   /// fields from, or `null` when the form adds a new line.
   final MaterialCostItem? editedItem;
 
+  /// The unfinished line the form opens on, filled in as it was left, or
+  /// `null` otherwise. For a change to a saved line, [editedItem] is that
+  /// line.
+  final UnfinishedCostLine? unfinishedLine;
+
   /// A rate picked on the Your recents sheet before the form opened. Fills the
   /// name, rate and unit.
   final YourRateEntry? initialRateEntry;
@@ -104,6 +110,7 @@ class MaterialCostFormFields extends StatefulWidget {
     this.numberPad,
     this.trailing,
     this.editedItem,
+    this.unfinishedLine,
     this.initialRateEntry,
     this.initialName,
     required this.yourRatesBlocFactory,
@@ -175,7 +182,9 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
     _noteFocus.addListener(() {
       if (!_noteFocus.hasFocus) _foldEmptiedWaste();
     });
-    if (widget.editedItem case final item?) {
+    if (widget.unfinishedLine case final line?) {
+      _fillFromUnfinishedLine(line);
+    } else if (widget.editedItem case final item?) {
       _fillFromEditedItem(item);
     } else if (widget.initialRateEntry case final entry?) {
       _nameController.text = entry.itemName;
@@ -749,6 +758,19 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
     _noteController.text = item.description ?? '';
     _wasteExpanded = item.description != null;
   }
+
+  void _fillFromUnfinishedLine(UnfinishedCostLine line) {
+    _bloc.add(MaterialCostFormResumed(line, savedItem: widget.editedItem));
+    _nameController.text = line.itemName;
+    _quantityController.text = _typedNumber(line.quantity);
+    _rateController.text = _typedNumber(line.rate);
+    _wasteController.text = _typedNumber(line.wastePercent);
+    _noteController.text = line.note ?? '';
+    _wasteExpanded = line.note != null;
+  }
+
+  String _typedNumber(double? value) =>
+      value == null ? '' : formatTrimmedNumber(value);
 
   bool _isRateMissing(MaterialCostFormState state) =>
       state.data.rateStatus == RateStatus.missing;

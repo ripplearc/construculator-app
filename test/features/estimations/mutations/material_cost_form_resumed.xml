@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- FINISH AN UNFINISHED LINE MUTATION TESTING (CA-1288) -->
+    <!-- Targets: the form opens as it was left, counts as changed, keeps its unit, finds the saved line, and opens once -->
+
+    <files>
+        <file>lib/features/estimation/presentation/bloc/material_cost_form_bloc/material_cost_form_bloc.dart</file>
+        <file>lib/features/estimation/presentation/bloc/cost_items_bloc/cost_items_state.dart</file>
+        <file>lib/features/estimation/presentation/widgets/material_cost_form_fields.dart</file>
+        <file>lib/features/estimation/presentation/pages/cost_estimation_details_page.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="@override" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="(_formValuesAtOpening = _validated\(opened\);)" dotAll="true" id="resumed.bloc.opening_is_what_was_typed">
+            <mutation text="_formValuesAtOpening = resumed;"/>
+        </regex>
+
+        <regex pattern="(_openingValuesKnown = true;\s*_hasSavedUnfinishedLine = true;\s*_unitPicked)" dotAll="true" id="resumed.bloc.opening_saves_again">
+            <mutation text="_openingValuesKnown = true; _hasSavedUnfinishedLine = false; _unitPicked"/>
+        </regex>
+
+        <regex pattern="(_unitPicked = line\.unit != null;)" dotAll="true" id="resumed.bloc.unit_not_picked">
+            <mutation text="_unitPicked = false;"/>
+        </regex>
+
+        <regex pattern="(resumed\.copyWith\(hasUnsavedChanges: _differsFromOpened\(resumed\)\))" dotAll="true" id="resumed.bloc.always_changed">
+            <mutation text="resumed.copyWith(hasUnsavedChanges: true)"/>
+        </regex>
+
+        <regex pattern="(resumed\.copyWith\(hasUnsavedChanges: _differsFromOpened\(resumed\)\))" dotAll="true" id="resumed.bloc.never_changed">
+            <mutation text="resumed.copyWith(hasUnsavedChanges: false)"/>
+        </regex>
+
+        <regex pattern="(if \(_current\(\)\.isEditingExistingLine \|\| _openingValuesKnown\) return;)" dotAll="true" id="resumed.bloc.last_unit_overrides_line">
+            <mutation text="if (_current().isEditingExistingLine) return;"/>
+        </regex>
+
+        <regex pattern="(\.where\(\(item\) => item\.id == id\))" dotAll="true" id="resumed.state.any_material_line">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="(_rateController\.text = _typedNumber\(line\.rate\);)" dotAll="true" id="resumed.fields.rate_empty">
+            <mutation text="_rateController.text = '';"/>
+        </regex>
+
+        <regex pattern="(_quantityController\.text = _typedNumber\(line\.quantity\);)" dotAll="true" id="resumed.fields.quantity_empty">
+            <mutation text="_quantityController.text = '';"/>
+        </regex>
+
+        <regex pattern="(_noteController\.text = line\.note \?\? '';)" dotAll="true" id="resumed.fields.note_empty">
+            <mutation text="_noteController.text = '';"/>
+        </regex>
+
+        <regex pattern="(_wasteExpanded = line\.note != null;)" dotAll="true" id="resumed.fields.waste_folded">
+            <mutation text="_wasteExpanded = false;"/>
+        </regex>
+
+        <regex pattern="(_addedLineHighlight\.clear\(\);\s*if \(_isLineSheetOpen\) return;\s*unawaited\(\s*_editLine\(\s*\(\) => _openMaterialSheet\(\s*null,\s*editedItem: costs)" dotAll="true" id="resumed.page.opens_twice">
+            <mutation text="_addedLineHighlight.clear(); unawaited(_editLine(() => _openMaterialSheet(null, editedItem: costs"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="material_cost_form_resumed" expected-return="0">fvm flutter test --no-pub test/features/estimations/units/blocs/material_cost_form_bloc_test.dart test/features/estimations/widgets/pages/material_resumed_line_sheet_test.dart test/features/estimations/widgets/pages/cost_estimation_details_page_test.dart</command>
+    </commands>
+
+    <threshold failure="80">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

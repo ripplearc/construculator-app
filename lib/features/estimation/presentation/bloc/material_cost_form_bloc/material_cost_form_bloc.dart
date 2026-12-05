@@ -146,6 +146,7 @@ class MaterialCostFormBloc
     });
     on<MaterialCostFormSubmitted>(_onSubmitted);
     on<MaterialCostEditOpened>(_onEditOpened);
+    on<MaterialCostFormResumed>(_onResumed);
     on<MaterialCostDeleteRequested>(_onDeleteRequested);
     on<MaterialCostFormDiscarded>((_, _) => _removeUnfinishedLine());
   }
@@ -154,22 +155,59 @@ class MaterialCostFormBloc
     MaterialCostEditOpened event,
     Emitter<MaterialCostFormState> emit,
   ) {
-    final item = event.item;
-    final opened = _validated(
-      MaterialCostFormData(
-        itemName: item.itemName,
-        quantity: item.quantity.value,
-        unit: item.quantity.unit,
-        rate: item.unitPrice.amount,
-        rateStatus: item.rateStatus,
-        wastePercent: item.wastePercent,
-        note: item.description,
-        editedItem: item,
-      ),
-    );
+    final opened = _validated(_valuesOf(event.item));
     _formValuesAtOpening = opened;
     _openingValuesKnown = true;
     emit(MaterialCostFormEditing(opened));
+  }
+
+  MaterialCostFormData _valuesOf(MaterialCostItem item) => MaterialCostFormData(
+    itemName: item.itemName,
+    quantity: item.quantity.value,
+    unit: item.quantity.unit,
+    rate: item.unitPrice.amount,
+    rateStatus: item.rateStatus,
+    wastePercent: item.wastePercent,
+    note: item.description,
+    editedItem: item,
+  );
+
+  void _onResumed(
+    MaterialCostFormResumed event,
+    Emitter<MaterialCostFormState> emit,
+  ) {
+    final line = event.line;
+    final saved = event.savedItem;
+    final opened = saved == null
+        ? const MaterialCostFormData()
+        : _valuesOf(saved);
+    final buyUnit = line.attachedBuyUnit;
+    final resumed = _validated(
+      opened.copyWith(
+        itemName: line.itemName,
+        quantity: line.quantity,
+        unit: line.unit,
+        rate: line.rate,
+        rateStatus: line.rateStatus,
+        attachedPrice: buyUnit == null
+            ? null
+            : AttachedPrice(
+                buyUnit: buyUnit,
+                measureUnit: line.attachedMeasureUnit,
+              ),
+        wastePercent: line.wastePercent,
+        note: line.note,
+      ),
+    );
+    _formValuesAtOpening = _validated(opened);
+    _openingValuesKnown = true;
+    _hasSavedUnfinishedLine = true;
+    _unitPicked = line.unit != null;
+    emit(
+      MaterialCostFormEditing(
+        resumed.copyWith(hasUnsavedChanges: _differsFromOpened(resumed)),
+      ),
+    );
   }
 
   Future<void> _onDeleteRequested(
@@ -206,7 +244,7 @@ class MaterialCostFormBloc
     _rememberedUnits = await _lastUsedUnitRepository.getLastUnits(
       CostItemType.material,
     );
-    if (_current().isEditingExistingLine) return;
+    if (_current().isEditingExistingLine || _openingValuesKnown) return;
     // A recalled rate brings its own unit, or none so the user picks one.
     if (_formValuesAtOpening.recalledRateId != null) return;
     final current = _current();

@@ -41,6 +41,8 @@ const _started = MaterialCostFormStarted(estimateId: 'estimate-1');
 MaterialCostFormData _dataOf(MaterialCostFormState state) =>
     (state as MaterialCostFormEditing).data;
 
+DateTime _nowUnless(DateTime? time) => time ?? Modular.get<Clock>().now();
+
 void main() {
   group('MaterialCostFormBloc', () {
     late MaterialCostFormBloc bloc;
@@ -2490,6 +2492,229 @@ void main() {
           ..add(_started)
           ..add(const MaterialCostFormDiscarded()),
         verify: (_) async => expect(await unfinishedLines.read(), earlierLine),
+      );
+    });
+
+    group('opened on an unfinished line', () {
+      final savedLine = MaterialCostItem(
+        id: 'line-7',
+        estimateId: 'estimate-1',
+        itemName: 'Interior paint',
+        calculation: const {},
+        itemTotalCost: 624,
+        createdAt: DateTime.utc(2026, 11, 1),
+        updatedAt: DateTime.utc(2026, 11, 1),
+        currency: 'USD',
+        unitPrice: const Money(amount: 52),
+        quantity: const Quantity(value: 12, unit: Unit.gallons),
+        rateStatus: RateStatus.ownRateConfirmed,
+        quantityProvenance: QuantityProvenance.manual,
+      );
+      late DateTime twoDaysAgo;
+
+      UnfinishedCostLine typedLine({
+        String? costItemId,
+        double quantity = 3,
+        DateTime? updatedAt,
+      }) => UnfinishedCostLine(
+        category: CostItemType.material,
+        estimateId: 'estimate-1',
+        costItemId: costItemId,
+        itemName: 'Interior paint',
+        quantity: quantity,
+        unit: Unit.gallons,
+        rate: 52,
+        rateStatus: RateStatus.sampleRateUnverified,
+        attachedBuyUnit: Unit.gallons,
+        wastePercent: 15,
+        note: 'Two coats',
+        updatedAt: _nowUnless(updatedAt),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'fills the form as it was left and counts it as changed',
+        build: () => bloc,
+        act: (b) => b
+          ..add(_started)
+          ..add(MaterialCostFormResumed(typedLine())),
+        verify: (b) {
+          final data = b.state.data;
+          expect(data.itemName, 'Interior paint');
+          expect(data.quantity, 3);
+          expect(data.unit, Unit.gallons);
+          expect(data.rate, 52);
+          expect(data.rateStatus, RateStatus.sampleRateUnverified);
+          expect(
+            data.attachedPrice,
+            const AttachedPrice(buyUnit: Unit.gallons),
+          );
+          expect(data.wastePercent, 15);
+          expect(data.note, 'Two coats');
+          expect(data.editedItem, isNull);
+          expect(data.hasUnsavedChanges, isTrue);
+        },
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'stays changed when the form finishes opening after the line is '
+        'filled in, so typing the same value back keeps the line',
+        build: () => bloc,
+        act: (b) async {
+          b
+            ..add(MaterialCostFormResumed(typedLine()))
+            ..add(_started);
+          await b.stream.firstWhere((s) => s.data.hasUnsavedChanges);
+          await pumpEventQueue();
+          b
+            ..add(const MaterialCostItemTypeChanged('Primer'))
+            ..add(const MaterialCostItemTypeChanged('Interior paint'));
+        },
+        verify: (b) async {
+          expect(b.state.data.hasUnsavedChanges, isTrue);
+          expect(
+            await unfinishedLines.read(),
+            isA<UnfinishedCostLine>().having(
+              (l) => l.itemName,
+              'itemName',
+              'Interior paint',
+            ),
+          );
+        },
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'does not save the line again on opening, so its 7 days still run '
+        'from the last change',
+        setUp: () {
+          twoDaysAgo = Modular.get<Clock>().now().subtract(
+            const Duration(days: 2),
+          );
+          return unfinishedLines.save(typedLine(updatedAt: twoDaysAgo));
+        },
+        build: () => bloc,
+        act: (b) async {
+          final line = await unfinishedLines.read();
+          b
+            ..add(_started)
+            ..add(MaterialCostFormResumed(line!));
+        },
+        verify: (_) async => expect(
+          await unfinishedLines.read(),
+          isA<UnfinishedCostLine>().having(
+            (line) => line.updatedAt,
+            'updatedAt',
+            twoDaysAgo,
+          ),
+        ),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'removes the line when it is discarded with nothing typed since',
+        setUp: () => unfinishedLines.save(typedLine()),
+        build: () => bloc,
+        act: (b) => b
+          ..add(_started)
+          ..add(MaterialCostFormResumed(typedLine()))
+          ..add(const MaterialCostFormDiscarded()),
+        verify: (_) async => expect(await unfinishedLines.read(), isNull),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'removes the line once it is added to the estimate',
+        setUp: () => unfinishedLines.save(typedLine()),
+        build: () => bloc,
+        act: (b) => b
+          ..add(_started)
+          ..add(MaterialCostFormResumed(typedLine()))
+          ..add(const MaterialCostFormSubmitted(estimateId: 'estimate-1')),
+        verify: (b) async {
+          expect(b.state, isA<MaterialCostFormSuccess>());
+          expect(await unfinishedLines.read(), isNull);
+        },
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'opens a change to a saved line as an edit of that line',
+        build: () => bloc,
+        act: (b) => b
+          ..add(_started)
+          ..add(
+            MaterialCostFormResumed(
+              typedLine(costItemId: 'line-7'),
+              savedItem: savedLine,
+            ),
+          ),
+        verify: (b) {
+          expect(b.state.data.editedItem, savedLine);
+          expect(b.state.data.quantity, 3);
+          expect(b.state.data.hasUnsavedChanges, isTrue);
+        },
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'removes a change once it is typed back to the saved line',
+        setUp: () => unfinishedLines.save(typedLine(costItemId: 'line-7')),
+        build: () => bloc,
+        act: (b) => b
+          ..add(_started)
+          ..add(
+            MaterialCostFormResumed(
+              typedLine(costItemId: 'line-7', quantity: 12),
+              savedItem: savedLine,
+            ),
+          )
+          ..add(const MaterialRateUpdated('52'))
+          ..add(const MaterialWasteUpdated(''))
+          ..add(const MaterialNoteUpdated('')),
+        verify: (b) async {
+          expect(b.state.data.hasUnsavedChanges, isFalse);
+          expect(await unfinishedLines.read(), isNull);
+        },
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'opens a change that matches its saved line as not changed',
+        build: () => bloc,
+        act: (b) => b
+          ..add(_started)
+          ..add(
+            MaterialCostFormResumed(
+              UnfinishedCostLine(
+                category: CostItemType.material,
+                estimateId: 'estimate-1',
+                costItemId: 'line-7',
+                itemName: 'Interior paint',
+                quantity: 12,
+                unit: Unit.gallons,
+                rate: 52,
+                rateStatus: RateStatus.ownRateConfirmed,
+                updatedAt: Modular.get<Clock>().now(),
+              ),
+              savedItem: savedLine,
+            ),
+          ),
+        verify: (b) => expect(b.state.data.hasUnsavedChanges, isFalse),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'keeps the unit of the line when the name changes before a number '
+        'is typed',
+        build: () => bloc,
+        act: (b) => b
+          ..add(_started)
+          ..add(
+            MaterialCostFormResumed(
+              UnfinishedCostLine(
+                category: CostItemType.material,
+                estimateId: 'estimate-1',
+                itemName: 'Interior paint',
+                unit: Unit.gallons,
+                updatedAt: Modular.get<Clock>().now(),
+              ),
+            ),
+          )
+          ..add(const MaterialCostItemTypeChanged('Exterior paint')),
+        verify: (b) => expect(b.state.data.unit, Unit.gallons),
       );
     });
 
