@@ -14,6 +14,7 @@ import 'package:construculator/features/estimation/presentation/widgets/add_cost
 import 'package:construculator/features/estimation/presentation/widgets/add_cost_category_sheet.dart';
 import 'package:construculator/features/estimation/presentation/widgets/add_to_estimate_footer.dart';
 import 'package:construculator/features/estimation/presentation/widgets/confirmation_dialog.dart';
+import 'package:construculator/features/estimation/presentation/widgets/cost_line_card_frame.dart';
 import 'package:construculator/features/estimation/presentation/widgets/cost_line_row.dart';
 import 'package:construculator/features/estimation/presentation/widgets/cost_sections_list.dart';
 import 'package:construculator/features/estimation/presentation/widgets/guarded_quick_sheet.dart';
@@ -2629,18 +2630,21 @@ void main() {
     group('Unfinished line', () {
       tearDown(() => setUserSpaceTestValues({}));
 
-      UnfinishedCostLine paintLine({String estimateId = testEstimationId}) =>
-          UnfinishedCostLine(
-            category: CostItemType.material,
-            estimateId: estimateId,
-            itemName: 'Interior paint',
-            quantity: 3,
-            unit: Unit.gallons,
-            rate: 52,
-            // The estimation module reads the phone's real clock, so the
-            // line must be younger than 7 days by that clock.
-            updatedAt: DateTime.now(),
-          );
+      UnfinishedCostLine paintLine({
+        String estimateId = testEstimationId,
+        String? costItemId,
+      }) => UnfinishedCostLine(
+        category: CostItemType.material,
+        estimateId: estimateId,
+        costItemId: costItemId,
+        itemName: 'Interior paint',
+        quantity: 3,
+        unit: Unit.gallons,
+        rate: 52,
+        // The estimation module reads the phone's real clock, so the
+        // line must be younger than 7 days by that clock.
+        updatedAt: DateTime.now(),
+      );
 
       Future<void> openWith(
         WidgetTester tester,
@@ -2723,6 +2727,92 @@ void main() {
         expect(
           find.byKey(CostSectionsList.addFirstCostButtonKey),
           findsNothing,
+        );
+      });
+
+      testWidgets('a tap opens the sheet filled in, and Discard removes the '
+          'row', (tester) async {
+        await openWith(tester, paintLine());
+
+        await tester.tap(unfinishedRow());
+        await tester.pumpAndSettle();
+        expect(find.byType(CostItemFormScreen), findsOneWidget);
+        expect(find.text(l10n.addToEstimateButton), findsOneWidget);
+
+        await tester.tap(find.byKey(SheetHeader.backButtonKey));
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.discardLineDialogTitle), findsOneWidget);
+        await tester.tap(find.byKey(ConfirmationDialog.secondaryButtonKey));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CostItemFormScreen), findsNothing);
+        expect(unfinishedRow(), findsNothing);
+      });
+
+      testWidgets('a quick second tap on the row opens one sheet', (
+        tester,
+      ) async {
+        await openWith(tester, paintLine());
+
+        final tapRow = tester.widget<CostLineCardFrame>(unfinishedRow()).onTap!;
+        tapRow();
+        tapRow();
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CostItemFormScreen), findsOneWidget);
+      });
+
+      testWidgets('a change to a saved line deleted since opens as a new '
+          'line', (tester) async {
+        await openWith(tester, paintLine(costItemId: 'deleted-line'));
+
+        await tester.tap(unfinishedRow());
+        await tester.pumpAndSettle();
+
+        expect(find.text(l10n.newMaterialCostSheetTitle), findsOneWidget);
+        expect(find.text(l10n.addToEstimateButton), findsOneWidget);
+      });
+
+      testWidgets('Keep editing keeps the row once the sheet is closed later', (
+        tester,
+      ) async {
+        await openWith(tester, paintLine());
+        await tester.tap(unfinishedRow());
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(SheetHeader.backButtonKey));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(ConfirmationDialog.primaryButtonKey));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CostItemFormScreen), findsOneWidget);
+        expect(unfinishedRow(), findsOneWidget);
+      });
+
+      testWidgets('Add to estimate adds the line and removes the row', (
+        tester,
+      ) async {
+        Modular.replaceInstance<IdGenerator>(FakeIdGeneratorImpl());
+        await openWith(tester, paintLine());
+        await tester.tap(unfinishedRow());
+        await tester.pumpAndSettle();
+        fakeSupabase.addTableData(DatabaseConstants.costItemsTable, [
+          CostItemTestDataMapFactory.createMaterialItemData(
+            id: FakeIdGeneratorImpl.idAt(1),
+            estimateId: testEstimationId,
+            itemName: 'Interior paint',
+            itemTotalCost: 171.6,
+          ),
+        ]);
+
+        await tester.tap(find.byKey(AddToEstimateFooter.buttonKey));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CostItemFormScreen), findsNothing);
+        expect(unfinishedRow(), findsNothing);
+        expect(
+          find.byKey(Key('cost_line_${FakeIdGeneratorImpl.idAt(1)}')),
+          findsOneWidget,
         );
       });
     });

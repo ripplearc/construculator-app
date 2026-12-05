@@ -1,4 +1,5 @@
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
+import 'package:construculator/features/estimation/domain/entities/unfinished_cost_line_entity.dart';
 import 'package:construculator/features/estimation/estimation_module.dart';
 import 'package:construculator/features/estimation/presentation/bloc/material_cost_form_bloc/material_cost_form_bloc.dart';
 import 'package:construculator/features/estimation/presentation/bloc/your_rates_bloc/your_rates_bloc.dart';
@@ -39,6 +40,7 @@ void main() {
     ThemeData theme, {
     ValueNotifier<NumberPadSession?>? numberPad,
     MaterialCostItem? editedItem,
+    UnfinishedCostLine? unfinishedLine,
   }) => MaterialApp(
     theme: theme,
     locale: const Locale('en'),
@@ -55,6 +57,7 @@ void main() {
                 clock: FakeClockImpl(),
                 numberPad: numberPad,
                 editedItem: editedItem,
+                unfinishedLine: unfinishedLine,
               ),
             ),
             const MaterialAddToEstimateFooter(
@@ -193,6 +196,99 @@ void main() {
         );
         handle.dispose();
       });
+    });
+
+    group('a resumed unfinished line', () {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      final cases = [
+        (
+          name: 'a new line',
+          line: unfinishedLine(),
+          editedItem: null,
+          quantity: '3',
+          button: l10n.addToEstimateButton,
+        ),
+        (
+          name: 'a change to a saved line',
+          line: unfinishedLine(costItemId: 'm1', quantity: 20),
+          editedItem: materialLine(
+            id: 'm1',
+            name: 'Interior paint',
+            quantity: 12,
+          ),
+          quantity: '20',
+          button: l10n.saveThisLineButton,
+        ),
+      ];
+
+      String fieldText(WidgetTester tester, String key) => tester
+          .widget<EditableText>(
+            find.descendant(
+              of: find.byKey(Key(key)),
+              matching: find.byType(EditableText),
+            ),
+          )
+          .controller
+          .text;
+
+      for (final resumed in cases) {
+        Widget makeResumedWidget(ThemeData theme) => makeWidget(
+          theme,
+          editedItem: resumed.editedItem,
+          unfinishedLine: resumed.line,
+        );
+
+        for (final (field, label, typed) in [
+          ('material_name_field', l10n.materialNameLabel, 'Interior paint'),
+          (
+            'material_quantity_field',
+            l10n.materialQuantityLabel,
+            resumed.quantity,
+          ),
+          ('material_rate_field', l10n.materialRateLabel, '52'),
+        ]) {
+          testWidgets('a11y: for ${resumed.name}, the filled $field meets tap '
+              'target and label guidelines in both themes and reads its '
+              'label', (tester) async {
+            await setupA11yTest(tester);
+
+            await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+              tester,
+              makeResumedWidget,
+              find.byKey(Key(field)),
+            );
+            expect(fieldText(tester, field), typed);
+            // The guideline counts a filled field's value as its label, so
+            // this checks the label itself.
+            final handle = tester.ensureSemantics();
+            final semantics = tester.getSemantics(
+              find.descendant(
+                of: find.byKey(Key(field)),
+                matching: find.byType(EditableText),
+              ),
+            );
+            expect(semantics.label, label);
+            handle.dispose();
+          });
+        }
+
+        testWidgets('a11y: for ${resumed.name}, the ${resumed.button} button '
+            'meets tap target and label guidelines in both themes', (
+          tester,
+        ) async {
+          await setupA11yTest(tester);
+          final button = find.byKey(AddToEstimateFooter.buttonKey);
+
+          await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+            tester,
+            makeResumedWidget,
+            button,
+          );
+          final coreButton = tester.widget<CoreButton>(button);
+          expect(coreButton.label, resumed.button);
+          expect(coreButton.isDisabled, isFalse);
+        });
+      }
     });
 
     testWidgets('a11y: the unit button meets tap target and label guidelines '
