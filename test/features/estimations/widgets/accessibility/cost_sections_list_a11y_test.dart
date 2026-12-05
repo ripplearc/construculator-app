@@ -1,5 +1,7 @@
+import 'package:construculator/features/estimation/domain/entities/unfinished_cost_line_entity.dart';
 import 'package:construculator/features/estimation/presentation/bloc/cost_items_bloc/cost_items_bloc.dart';
 import 'package:construculator/features/estimation/presentation/widgets/cost_sections_list.dart';
+import 'package:construculator/features/estimation/presentation/widgets/unfinished_cost_line_row.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +10,10 @@ import '../../../../utils/a11y/a11y_guidelines.dart';
 import '../../helpers/cost_line_test_items.dart';
 
 void main() {
-  Widget Function(ThemeData) makeWidget(CostItemsLoaded costs) =>
+  Widget Function(ThemeData) makeWidget(
+    CostItemsLoaded costs, {
+    UnfinishedCostLine? unfinishedLine,
+  }) =>
       (theme) => MaterialApp(
         theme: theme,
         locale: const Locale('en'),
@@ -16,9 +21,10 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: CostSectionsList(
-            costs: costs,
+            costs: costs.withUnfinishedLine(unfinishedLine),
             highlightedItemId: null,
             onLineTap: (_) {},
+            onUnfinishedLineTap: (_) {},
             onAddFirstCost: () {},
           ),
         ),
@@ -40,6 +46,25 @@ void main() {
           ),
         ),
         find.byKey(const Key('cost_line_q1')),
+      );
+    });
+
+    testWidgets('a11y: the unfinished line meets tap target and label '
+        'guidelines in both themes', (tester) async {
+      await setupA11yTest(tester);
+
+      await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+        tester,
+        makeWidget(
+          CostItemsLoaded(
+            items: [materialLine()],
+            materialsSubtotal: 211.34,
+            laborSubtotal: 0,
+            equipmentSubtotal: 0,
+          ),
+          unfinishedLine: unfinishedLine(),
+        ),
+        find.byKey(UnfinishedCostLineRow.rowKey),
       );
     });
 

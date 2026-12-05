@@ -211,7 +211,10 @@ class EstimationModule extends Module {
         costItemRepository: i.get(),
       ),
     );
-    i.add<CostItemsBloc>(() => CostItemsBloc(repository: i.get()));
+    i.add<CostItemsBloc>(
+      () =>
+          CostItemsBloc(repository: i.get(), unfinishedLineRepository: i.get()),
+    );
     i.add<MaterialCostFormBloc>(
       () => MaterialCostFormBloc(
         repository: i.get(),

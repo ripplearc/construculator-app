@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:construculator/app/app_bootstrap.dart';
 import 'package:construculator/features/estimation/data/repositories/last_used_unit_repository_impl.dart';
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
+import 'package:construculator/features/estimation/domain/entities/unfinished_cost_line_entity.dart';
 import 'package:construculator/features/estimation/domain/repositories/last_used_unit_repository.dart';
+import 'package:construculator/features/estimation/domain/repositories/unfinished_cost_line_repository.dart';
 import 'package:construculator/features/estimation/estimation_routes_module.dart';
 import 'package:construculator/features/estimation/presentation/bloc/added_line_highlight_cubit/added_line_highlight_cubit.dart';
 import 'package:construculator/features/estimation/presentation/pages/cost_item_form_screen.dart';
@@ -16,6 +19,7 @@ import 'package:construculator/features/estimation/presentation/widgets/cost_sec
 import 'package:construculator/features/estimation/presentation/widgets/guarded_quick_sheet.dart';
 import 'package:construculator/features/estimation/presentation/widgets/sheet_header.dart';
 import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
+import 'package:construculator/features/estimation/presentation/widgets/unfinished_cost_line_row.dart';
 import 'package:construculator/features/estimation/presentation/widgets/your_rates_recents_sheet.dart';
 import 'package:construculator/features/project/project_module.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
@@ -31,6 +35,7 @@ import 'package:construculator/libraries/router/routes/estimation_routes.dart';
 import 'package:construculator/libraries/router/testing/fake_router.dart';
 import 'package:construculator/libraries/router/testing/router_test_module.dart';
 import 'package:construculator/libraries/storage/testing/fake_storage_service.dart';
+import 'package:construculator/libraries/storage/testing/user_space_test_values.dart';
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
 import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dart';
@@ -106,6 +111,12 @@ void main() {
     fakeSupabase.reset();
     database.reset();
     Modular.dispose<AuthManager>();
+    // The page waits on the unfinished-line store before it shows the lines.
+    // The store is one instance for the whole file and chains each read on the
+    // last one, so drop it to start this test from a fresh chain, and give it
+    // an empty space, since the real phone storage never answers in a test.
+    Modular.dispose<UnfinishedCostLineRepository>();
+    setUserSpaceTestValues({});
     await Modular.get<CurrentCompanyResolver>().clearCache();
     fakeSupabase.setRpcResponse(
       DatabaseConstants.getMyCompanyIdRpcFunction,
@@ -2612,6 +2623,107 @@ void main() {
         expect(find.byType(CostItemFormScreen), findsNothing);
         expect(fakeSupabase.getMethodCallsFor('update'), isEmpty);
         expect(lineRow('q1'), findsOneWidget);
+      });
+    });
+
+    group('Unfinished line', () {
+      tearDown(() => setUserSpaceTestValues({}));
+
+      UnfinishedCostLine paintLine({String estimateId = testEstimationId}) =>
+          UnfinishedCostLine(
+            category: CostItemType.material,
+            estimateId: estimateId,
+            itemName: 'Interior paint',
+            quantity: 3,
+            unit: Unit.gallons,
+            rate: 52,
+            // The estimation module reads the phone's real clock, so the
+            // line must be younger than 7 days by that clock.
+            updatedAt: DateTime.now(),
+          );
+
+      Future<void> openWith(
+        WidgetTester tester,
+        UnfinishedCostLine line, {
+        bool withSavedLines = true,
+      }) async {
+        setUpAuthenticatedUser(
+          credentialId: 'test-credential-id',
+          email: 'test@example.com',
+        );
+        if (withSavedLines) {
+          seedEstimate();
+        } else {
+          fakeSupabase.addTableData(DatabaseConstants.costEstimatesTable, [
+            EstimationTestDataMapFactory.createFakeEstimationData(
+              id: testEstimationId,
+            ),
+          ]);
+        }
+        await pumpAppAtRoute(
+          tester,
+          testEstimationRoute,
+          beforePump: () => setUserSpaceTestValues({
+            'unfinished_cost_line.test-credential-id': jsonEncode(
+              line.toJson(),
+            ),
+          }),
+        );
+      }
+
+      Finder unfinishedRow() => find.byKey(UnfinishedCostLineRow.rowKey);
+
+      String materialsSubtotal(WidgetTester tester) => tester
+          .widget<Text>(find.byKey(const Key('cost_section_subtotal_material')))
+          .data!;
+
+      testWidgets('shows the line first in Materials and leaves it out of the '
+          'subtotal', (tester) async {
+        await openWith(tester, paintLine());
+
+        expect(unfinishedRow(), findsOneWidget);
+        expect(
+          tester.getTopLeft(unfinishedRow()).dy,
+          lessThan(
+            tester.getTopLeft(find.byKey(const Key('cost_line_seed-1'))).dy,
+          ),
+        );
+        expect(materialsSubtotal(tester), r'$2,993.62');
+      });
+
+      testWidgets('does not show a line typed for another estimate', (
+        tester,
+      ) async {
+        await openWith(tester, paintLine(estimateId: 'other-estimate'));
+
+        expect(unfinishedRow(), findsNothing);
+      });
+
+      testWidgets('reads the line again when a sheet closes with no '
+          'change', (tester) async {
+        await openWith(tester, paintLine(estimateId: 'other-estimate'));
+        expect(unfinishedRow(), findsNothing);
+        await tester.tap(find.byKey(const Key('cost_line_seed-1')));
+        await tester.pumpAndSettle();
+
+        await Modular.get<UnfinishedCostLineRepository>().save(paintLine());
+        await tester.tap(find.byKey(SheetHeader.backButtonKey));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CostItemFormScreen), findsNothing);
+        expect(unfinishedRow(), findsOneWidget);
+      });
+
+      testWidgets('keeps + Add cost in the bar when the only line is '
+          'unfinished', (tester) async {
+        await openWith(tester, paintLine(), withSavedLines: false);
+
+        expect(unfinishedRow(), findsOneWidget);
+        expect(find.byKey(AddCostBottomBar.addCostButtonKey), findsOneWidget);
+        expect(
+          find.byKey(CostSectionsList.addFirstCostButtonKey),
+          findsNothing,
+        );
       });
     });
   });

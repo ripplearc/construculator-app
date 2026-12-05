@@ -4223,6 +4223,69 @@
       }
     }
   },
+  "unfinishedLineTitle": "1 unfinished line",
+  "@unfinishedLineTitle": {
+    "description": "Title of the dashed row on the estimate for a new line the phone closed the app on before it was added",
+    "context": "CUJ 4 comparison \"Leaving a form with something typed in it\", frame cuj4-opus-8-unfinished: https://github.com/ripplearc/construculator-design-artifacts/blob/455f8e2c/construculator-calc-to-estimate-storyboard.html"
+  },
+  "unfinishedChangeTitle": "1 unfinished change",
+  "@unfinishedChangeTitle": {
+    "description": "Title of the dashed row on the estimate for a change to a saved line the phone closed the app on before it was saved",
+    "context": "CUJ 4 comparison \"Leaving a form with something typed in it\", frame cuj4-opus-8-unfinished: https://github.com/ripplearc/construculator-design-artifacts/blob/455f8e2c/construculator-calc-to-estimate-storyboard.html"
+  },
+  "unfinishedLineNotAdded": "Not added",
+  "@unfinishedLineNotAdded": {
+    "description": "Grey note at the right of an unfinished new line, where a saved line shows its amount",
+    "context": "CUJ 4 comparison \"Leaving a form with something typed in it\", frame cuj4-opus-8-unfinished: https://github.com/ripplearc/construculator-design-artifacts/blob/455f8e2c/construculator-calc-to-estimate-storyboard.html"
+  },
+  "unfinishedChangeNotSaved": "Not saved",
+  "@unfinishedChangeNotSaved": {
+    "description": "Grey note at the right of an unfinished change to a saved line, where a saved line shows its amount",
+    "context": "CUJ 4 comparison \"Leaving a form with something typed in it\", frame cuj4-opus-8-unfinished: https://github.com/ripplearc/construculator-design-artifacts/blob/455f8e2c/construculator-calc-to-estimate-storyboard.html"
+  },
+  "unfinishedLineNewMaterial": "New material",
+  "@unfinishedLineNewMaterial": {
+    "description": "Bold name of an unfinished material line when no name was typed",
+    "context": "CUJ 4 comparison \"Leaving a form with something typed in it\", frame cuj4-opus-8-unfinished: https://github.com/ripplearc/construculator-design-artifacts/blob/455f8e2c/construculator-calc-to-estimate-storyboard.html"
+  },
+  "unfinishedLineQuantity": " · {quantity} {unit}",
+  "@unfinishedLineQuantity": {
+    "description": "Typed quantity and unit after the name of an unfinished line, for example · 3 gal",
+    "context": "CUJ 4 comparison \"Leaving a form with something typed in it\", frame cuj4-opus-8-unfinished: https://github.com/ripplearc/construculator-design-artifacts/blob/455f8e2c/construculator-calc-to-estimate-storyboard.html",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "unfinishedLineValue": " · {value}",
+  "@unfinishedLineValue": {
+    "description": "A typed value after the name of an unfinished line when it has no unit, for example · 3 or · $52.00",
+    "context": "CUJ 4 comparison \"Leaving a form with something typed in it\", frame cuj4-opus-8-unfinished: https://github.com/ripplearc/construculator-design-artifacts/blob/455f8e2c/construculator-calc-to-estimate-storyboard.html",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "unfinishedLineWaste": " · {percent} waste",
+  "@unfinishedLineWaste": {
+    "description": "Typed waste after the name of an unfinished line, for example · 10% waste",
+    "context": "CUJ 4 comparison \"Leaving a form with something typed in it\", frame cuj4-opus-8-unfinished: https://github.com/ripplearc/construculator-design-artifacts/blob/455f8e2c/construculator-calc-to-estimate-storyboard.html",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "unfinishedLineTapToFinish": ". Tap to finish it.",
+  "@unfinishedLineTapToFinish": {
+    "description": "Ends the text of an unfinished line on the estimate; the leading full stop closes the typed values before it",
+    "context": "CUJ 4 comparison \"Leaving a form with something typed in it\", frame cuj4-opus-8-unfinished: https://github.com/ripplearc/construculator-design-artifacts/blob/455f8e2c/construculator-calc-to-estimate-storyboard.html"
+  },
   "replaceSavedRateDialogTitle": "Replace your saved rate?",
   "@replaceSavedRateDialogTitle": {
     "description": "Title of the question asked when 'Save as my default' on a recalled price would overwrite the saved price",

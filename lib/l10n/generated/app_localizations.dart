@@ -4836,6 +4836,60 @@ abstract class AppLocalizations {
   /// **' + {fee} delivery'**
   String costLineDeliveryFee(String fee);
 
+  /// Title of the dashed row on the estimate for a new line the phone closed the app on before it was added
+  ///
+  /// In en, this message translates to:
+  /// **'1 unfinished line'**
+  String get unfinishedLineTitle;
+
+  /// Title of the dashed row on the estimate for a change to a saved line the phone closed the app on before it was saved
+  ///
+  /// In en, this message translates to:
+  /// **'1 unfinished change'**
+  String get unfinishedChangeTitle;
+
+  /// Grey note at the right of an unfinished new line, where a saved line shows its amount
+  ///
+  /// In en, this message translates to:
+  /// **'Not added'**
+  String get unfinishedLineNotAdded;
+
+  /// Grey note at the right of an unfinished change to a saved line, where a saved line shows its amount
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved'**
+  String get unfinishedChangeNotSaved;
+
+  /// Bold name of an unfinished material line when no name was typed
+  ///
+  /// In en, this message translates to:
+  /// **'New material'**
+  String get unfinishedLineNewMaterial;
+
+  /// Typed quantity and unit after the name of an unfinished line, for example · 3 gal
+  ///
+  /// In en, this message translates to:
+  /// **' · {quantity} {unit}'**
+  String unfinishedLineQuantity(String quantity, String unit);
+
+  /// A typed value after the name of an unfinished line when it has no unit, for example · 3 or · $52.00
+  ///
+  /// In en, this message translates to:
+  /// **' · {value}'**
+  String unfinishedLineValue(String value);
+
+  /// Typed waste after the name of an unfinished line, for example · 10% waste
+  ///
+  /// In en, this message translates to:
+  /// **' · {percent} waste'**
+  String unfinishedLineWaste(String percent);
+
+  /// Ends the text of an unfinished line on the estimate; the leading full stop closes the typed values before it
+  ///
+  /// In en, this message translates to:
+  /// **'. Tap to finish it.'**
+  String get unfinishedLineTapToFinish;
+
   /// Title of the question asked when 'Save as my default' on a recalled price would overwrite the saved price
   ///
   /// In en, this message translates to:

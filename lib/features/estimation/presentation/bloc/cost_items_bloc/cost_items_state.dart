@@ -28,6 +28,7 @@ class CostItemsLoaded extends CostItemsState {
     required this.materialsSubtotal,
     required this.laborSubtotal,
     required this.equipmentSubtotal,
+    this.unfinishedLine,
   });
 
   /// Every cost line of the estimate, oldest first.
@@ -42,6 +43,24 @@ class CostItemsLoaded extends CostItemsState {
   /// The sum of the Equipment lines, in dollars.
   final double equipmentSubtotal;
 
+  /// The line the phone closed the app on before it was added or saved, or
+  /// null when this estimate has none. It is in no subtotal.
+  final UnfinishedCostLine? unfinishedLine;
+
+  /// Whether the estimate has nothing to show: no saved line and no
+  /// [unfinishedLine]. Only then does the list offer its first-cost button and
+  /// the bottom bar leave out `+ Add cost`.
+  bool get holdsNoCost => items.isEmpty && unfinishedLine == null;
+
+  /// The [unfinishedLine] when it was typed in the [type] form, else null.
+  UnfinishedCostLine? unfinishedLineIn(CostItemType type) =>
+      unfinishedLine?.category == type ? unfinishedLine : null;
+
+  /// Whether the [type] section holds neither a saved line nor the
+  /// [unfinishedLine].
+  bool holdsNoLineIn(CostItemType type) =>
+      _linesOf(type).isEmpty && unfinishedLineIn(type) == null;
+
   /// The Materials lines, in the order of [items].
   List<CostItem> get materialLines => _linesOf(CostItemType.material);
 
@@ -54,12 +73,23 @@ class CostItemsLoaded extends CostItemsState {
   List<CostItem> _linesOf(CostItemType type) =>
       items.where((item) => item.itemType == type).toList();
 
+  /// This state with [unfinishedLine] in place of the one it holds.
+  CostItemsLoaded withUnfinishedLine(UnfinishedCostLine? unfinishedLine) =>
+      CostItemsLoaded(
+        items: items,
+        materialsSubtotal: materialsSubtotal,
+        laborSubtotal: laborSubtotal,
+        equipmentSubtotal: equipmentSubtotal,
+        unfinishedLine: unfinishedLine,
+      );
+
   @override
   List<Object?> get props => [
     items,
     materialsSubtotal,
     laborSubtotal,
     equipmentSubtotal,
+    unfinishedLine,
   ];
 }
 
