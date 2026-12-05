@@ -2860,6 +2860,39 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get unfinishedLineTitle => '1 unfinished line';
+
+  @override
+  String get unfinishedChangeTitle => '1 unfinished change';
+
+  @override
+  String get unfinishedLineNotAdded => 'Not added';
+
+  @override
+  String get unfinishedChangeNotSaved => 'Not saved';
+
+  @override
+  String get unfinishedLineNewMaterial => 'New material';
+
+  @override
+  String unfinishedLineQuantity(String quantity, String unit) {
+    return ' · $quantity $unit';
+  }
+
+  @override
+  String unfinishedLineValue(String value) {
+    return ' · $value';
+  }
+
+  @override
+  String unfinishedLineWaste(String percent) {
+    return ' · $percent waste';
+  }
+
+  @override
+  String get unfinishedLineTapToFinish => '. Tap to finish it.';
+
+  @override
   String get replaceSavedRateDialogTitle => 'Replace your saved rate?';
 
   @override

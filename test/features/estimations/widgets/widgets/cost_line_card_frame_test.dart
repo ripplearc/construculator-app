@@ -12,6 +12,7 @@ void main() {
   Future<void> pumpFrame(
     WidgetTester tester, {
     required bool isHighlighted,
+    bool isDashed = false,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -23,6 +24,7 @@ void main() {
           body: CostLineCardFrame(
             key: const Key('line_frame'),
             isHighlighted: isHighlighted,
+            isDashed: isDashed,
             onTap: () => taps++,
             child: const Text('Interior paint · ProClassic'),
           ),
@@ -31,15 +33,17 @@ void main() {
     );
   }
 
-  BoxDecoration decoration(WidgetTester tester) {
-    final box = tester.widget<DecoratedBox>(
-      find.descendant(
-        of: find.byKey(const Key('line_frame')),
-        matching: find.byType(DecoratedBox),
-      ),
-    );
-    return box.decoration as BoxDecoration;
-  }
+  Iterable<Decoration> decorations(WidgetTester tester) => tester
+      .widgetList<DecoratedBox>(
+        find.descendant(
+          of: find.byKey(const Key('line_frame')),
+          matching: find.byType(DecoratedBox),
+        ),
+      )
+      .map((box) => box.decoration);
+
+  BoxDecoration decoration(WidgetTester tester) =>
+      decorations(tester).whereType<BoxDecoration>().single;
 
   testWidgets('draws a blue border and blue fill when highlighted', (
     tester,
@@ -108,5 +112,51 @@ void main() {
     await tester.tap(find.text('Interior paint · ProClassic'));
 
     expect(taps, 1);
+  });
+
+  testWidgets('draws a dashed mid grey border and no solid one when dashed', (
+    tester,
+  ) async {
+    await pumpFrame(tester, isHighlighted: false, isDashed: true);
+    final colors = AppColorsExtension.of(
+      tester.element(find.byKey(const Key('line_frame'))),
+    );
+
+    expect(decoration(tester).border, isNull);
+    expect(
+      decorations(tester).whereType<CoreDashedBorderDecoration>().single,
+      CoreDashedBorderDecoration(
+        color: colors.lineMid,
+        strokeWidth: 1,
+        radius: 14,
+        dashLength: 3,
+        gapLength: 2,
+      ),
+    );
+  });
+
+  testWidgets('draws no dashes when not dashed', (tester) async {
+    await pumpFrame(tester, isHighlighted: false);
+
+    expect(
+      decorations(tester).whereType<CoreDashedBorderDecoration>(),
+      isEmpty,
+    );
+  });
+
+  testWidgets('keeps the same size, fill and shadow when dashed', (
+    tester,
+  ) async {
+    await pumpFrame(tester, isHighlighted: false);
+    final plain = decoration(tester);
+    final plainSize = tester.getSize(find.byKey(const Key('line_frame')));
+
+    await pumpFrame(tester, isHighlighted: false, isDashed: true);
+
+    final dashed = decoration(tester);
+    expect(dashed.color, plain.color);
+    expect(dashed.boxShadow, plain.boxShadow);
+    expect(dashed.borderRadius, plain.borderRadius);
+    expect(tester.getSize(find.byKey(const Key('line_frame'))), plainSize);
   });
 }

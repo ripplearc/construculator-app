@@ -1,7 +1,9 @@
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
+import 'package:construculator/features/estimation/domain/entities/unfinished_cost_line_entity.dart';
 import 'package:construculator/features/estimation/presentation/bloc/cost_items_bloc/cost_items_bloc.dart';
 import 'package:construculator/features/estimation/presentation/widgets/cost_line_row.dart';
 import 'package:construculator/features/estimation/presentation/widgets/cost_section_header.dart';
+import 'package:construculator/features/estimation/presentation/widgets/unfinished_cost_line_row.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -14,6 +16,8 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// button that adds the first cost. Headers scroll with the list and are never
 /// pinned.
 /// When [highlightedItemId] names a line, the list scrolls it into view once.
+/// The unfinished line in [costs] sits first in its section; a section or an
+/// estimate that holds only it is not empty.
 ///
 /// Every line is built at once, because scrolling to a line needs it built.
 /// That suits an estimate of a few hundred lines.
@@ -44,6 +48,10 @@ class CostSectionsList extends StatefulWidget {
   /// Called when the user taps a line.
   final ValueChanged<CostItem> onLineTap;
 
+  /// Called when the user taps the unfinished line, or null while it cannot
+  /// be opened.
+  final ValueChanged<UnfinishedCostLine>? onUnfinishedLineTap;
+
   /// Called when the user taps the button that adds the first cost.
   final VoidCallback onAddFirstCost;
 
@@ -52,6 +60,7 @@ class CostSectionsList extends StatefulWidget {
     required this.costs,
     required this.highlightedItemId,
     required this.onLineTap,
+    this.onUnfinishedLineTap,
     required this.onAddFirstCost,
   });
 
@@ -111,7 +120,7 @@ class _CostSectionsListState extends State<CostSectionsList> {
   @override
   Widget build(BuildContext context) {
     final costs = widget.costs;
-    final isEmpty = costs.items.isEmpty;
+    final isEmpty = costs.holdsNoCost;
     return CustomScrollView(
       key: const Key('cost_sections_list'),
       slivers: [
@@ -163,7 +172,7 @@ class _CostSectionsListState extends State<CostSectionsList> {
       CostSectionHeader(type: type, subtotal: subtotal),
       if (isEstimateEmpty)
         _examples(context, type)
-      else if (lines.isEmpty)
+      else if (widget.costs.holdsNoLineIn(type))
         _emptySection(context, type)
       else
         Padding(
@@ -176,6 +185,15 @@ class _CostSectionsListState extends State<CostSectionsList> {
           child: Column(
             spacing: CoreSpacing.space3,
             children: [
+              if (widget.costs.unfinishedLineIn(type)
+                  case final unfinishedLine?)
+                UnfinishedCostLineRow(
+                  line: unfinishedLine,
+                  onTap: switch (widget.onUnfinishedLineTap) {
+                    final onTap? => () => onTap(unfinishedLine),
+                    null => null,
+                  },
+                ),
               for (final line in lines)
                 KeyedSubtree(
                   key: _lineKeys.putIfAbsent(line.id, GlobalKey.new),
