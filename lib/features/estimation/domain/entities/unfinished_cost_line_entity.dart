@@ -4,9 +4,11 @@ import 'package:equatable/equatable.dart';
 /// The fields of a cost form that was left open when the phone closed the app,
 /// kept so the line can be finished later.
 ///
-/// It holds the Material form's fields. Labor and Equipment fields are not
-/// kept yet (CA-1558). A field the line has no value for stays null, and
-/// [isFromSampleFile] stays false.
+/// It serves the Material and Equipment forms. An Equipment line keeps its
+/// name in [itemName], its days in [quantity], its day rate in [rate] and its
+/// note in [note]. Labor's crew size and burden are not kept yet (CA-1558).
+/// A field the line has no value for stays null, and [isFromSampleFile]
+/// stays false.
 class UnfinishedCostLine extends Equatable {
   const UnfinishedCostLine({
     required this.category,
@@ -23,6 +25,9 @@ class UnfinishedCostLine extends Equatable {
     this.note,
     this.isFromSampleFile = false,
     this.typedSearchName,
+    this.equipmentMethod,
+    this.jobAmount,
+    this.deliveryFee,
     required this.updatedAt,
   });
 
@@ -73,6 +78,17 @@ class UnfinishedCostLine extends Equatable {
   /// which a later search finds the saved rate by, or null when none was
   /// typed.
   final String? typedSearchName;
+  /// How an Equipment line is priced, by the day or by the job, or null on
+  /// any other line.
+  final EquipmentPricingMethod? equipmentMethod;
+
+  /// The job amount typed so far on an Equipment line, or null when none is
+  /// readable.
+  final double? jobAmount;
+
+  /// The delivery fee typed so far on an Equipment line, or null when none is
+  /// readable.
+  final double? deliveryFee;
 
   /// When the line was last changed, in local time once read back.
   final DateTime updatedAt;
@@ -107,6 +123,9 @@ class UnfinishedCostLine extends Equatable {
       note: _stringOrNull(json['note']),
       isFromSampleFile: json['isFromSampleFile'] == true,
       typedSearchName: _nonBlankOrNull(json['typedSearchName']),
+      equipmentMethod: _equipmentMethodOrNull(json['equipmentMethod']),
+      jobAmount: _doubleOrNull(json['jobAmount']),
+      deliveryFee: _doubleOrNull(json['deliveryFee']),
       updatedAt: updatedAt.toLocal(),
     );
   }
@@ -127,6 +146,9 @@ class UnfinishedCostLine extends Equatable {
     'note': note,
     'isFromSampleFile': isFromSampleFile,
     'typedSearchName': typedSearchName,
+    'equipmentMethod': equipmentMethod?.toJson(),
+    'jobAmount': jobAmount,
+    'deliveryFee': deliveryFee,
     'updatedAt': updatedAt.toUtc().toIso8601String(),
   };
 
@@ -144,6 +166,11 @@ class UnfinishedCostLine extends Equatable {
   static RateStatus? _rateStatusOrNull(Object? value) =>
       value is String ? RateStatus.fromJson(value) : null;
 
+  static EquipmentPricingMethod? _equipmentMethodOrNull(Object? value) =>
+      EquipmentPricingMethod.values
+          .where((method) => method.name == value)
+          .firstOrNull;
+
   @override
   List<Object?> get props => [
     category,
@@ -160,6 +187,9 @@ class UnfinishedCostLine extends Equatable {
     note,
     isFromSampleFile,
     typedSearchName,
+    equipmentMethod,
+    jobAmount,
+    deliveryFee,
     updatedAt,
   ];
 }
