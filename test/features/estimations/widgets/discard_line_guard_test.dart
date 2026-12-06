@@ -1,3 +1,4 @@
+import 'package:construculator/features/estimation/presentation/widgets/confirmation_dialog.dart';
 import 'package:construculator/features/estimation/presentation/widgets/discard_line_guard.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +27,9 @@ void main() {
     required bool hasUnsavedChanges,
     bool isSaving = false,
     bool padFollowsFocus = false,
+    String itemName = 'Interior paint',
+    double? savedLineTotal,
+    double? Function(_Form state)? keptDefaultOf,
   }) async {
     field = FocusNode();
     addTearDown(field.dispose);
@@ -58,7 +62,11 @@ void main() {
                         DiscardLineGuard<_FakeFormCubit, _Form>(
                           hasUnsavedChanges: (state) => state.hasUnsavedChanges,
                           isSaveRunning: (state) => state.isSaving,
-                          itemNameOf: (_) => 'Interior paint',
+                          itemNameOf: (_) => itemName,
+                          savedLineTotalOf: savedLineTotal == null
+                              ? null
+                              : (_) => savedLineTotal,
+                          keptDefaultOf: keptDefaultOf,
                           isOwnKeyboardUp: isUp,
                           child: Material(
                             key: sheetKey,
@@ -199,5 +207,74 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Discard this line?'), findsOneWidget);
+  });
+
+  group('the kept default', () {
+    String bodyText(WidgetTester tester) => tester
+        .widget<RichText>(
+          find.descendant(
+            of: find.byKey(ConfirmationDialog.bodyKey),
+            matching: find.byType(RichText),
+          ),
+        )
+        .text
+        .toPlainText();
+
+    Future<String> askWith(
+      WidgetTester tester, {
+      String itemName = 'Interior paint',
+      double? savedLineTotal,
+      double? keptDefault,
+    }) async {
+      await openGuardedSheet(
+        tester,
+        isOwnKeyboardUp: false,
+        hasUnsavedChanges: true,
+        itemName: itemName,
+        savedLineTotal: savedLineTotal,
+        keptDefaultOf: (_) => keptDefault,
+      );
+      await tryToClose(tester);
+      return bodyText(tester);
+    }
+
+    testWidgets('a new line names the default saved on the form', (
+      tester,
+    ) async {
+      expect(
+        await askWith(tester, keptDefault: 450),
+        'Interior paint has not been added to the estimate. '
+        'Your default is now \$450.00.',
+      );
+    });
+
+    testWidgets('an unnamed line names the default saved on the form', (
+      tester,
+    ) async {
+      expect(
+        await askWith(tester, itemName: '', keptDefault: 450),
+        'This line has not been added to the estimate. '
+        'Your default is now \$450.00.',
+      );
+    });
+
+    testWidgets('an edited line names the default saved on the form', (
+      tester,
+    ) async {
+      expect(
+        await askWith(tester, savedLineTotal: 171.6, keptDefault: 450),
+        'Your changes to Interior paint will be lost. '
+        'The line stays at \$171.60. Your default is now \$450.00.',
+      );
+    });
+
+    testWidgets('with no default saved, the body keeps one sentence', (
+      tester,
+    ) async {
+      expect(
+        await askWith(tester),
+        'Interior paint has not been added to the estimate.',
+      );
+    });
   });
 }

@@ -2427,6 +2427,55 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('while Add to estimate saves the line, the link reads as '
+        'disabled and a tap saves nothing', (tester) async {
+      final handle = tester.ensureSemantics();
+      await openVerify(tester);
+      await tester.enterText(quantityField, '3');
+      final lineSave = Completer<void>();
+      database.costItems.writeGate = lineSave;
+      addTearDown(() {
+        if (!lineSave.isCompleted) lineSave.complete();
+      });
+
+      bloc.add(const MaterialCostFormSubmitted(estimateId: 'estimate-1'));
+      await tester.pump();
+      expect(bloc.state, isA<MaterialCostFormSubmitting>());
+      expect(
+        tester.getSemantics(link),
+        isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
+      );
+      await tester.tap(link);
+      await tester.pump();
+
+      lineSave.complete();
+      await tester.pumpAndSettle();
+      expect(database.insertedRows, isEmpty);
+      handle.dispose();
+    });
+
+    testWidgets('after Add to estimate fails, the link is enabled again', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await openVerify(tester);
+      await tester.enterText(quantityField, '3');
+      final lineSave = Completer<void>();
+      database.costItems.writeGate = lineSave;
+
+      bloc.add(const MaterialCostFormSubmitted(estimateId: 'estimate-1'));
+      await tester.pump();
+      lineSave.completeError(StateError('disk full'));
+      await tester.pumpAndSettle();
+
+      expect(bloc.state, isA<MaterialCostFormFailure>());
+      expect(
+        tester.getSemantics(link),
+        isSemantics(isButton: true, hasEnabledState: true, isEnabled: true),
+      );
+      handle.dispose();
+    });
+
     testWidgets('the saved line goes once the name is changed', (tester) async {
       await openVerify(tester);
       await tester.tap(link);

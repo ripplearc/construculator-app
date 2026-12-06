@@ -130,6 +130,7 @@ class _CostItemFormScreenState extends State<CostItemFormScreen> {
                 isSaveRunning: (state) => state.data.isRateSaveRunning,
                 savedLineTotalOf: (state) =>
                     state.data.editedItem?.itemTotalCost,
+                keptDefaultOf: (state) => state.data.savedDefaultRate,
                 isOwnKeyboardUp: numberPad != null,
                 onDiscarded: () => context.read<MaterialCostFormBloc>().add(
                   const MaterialCostFormDiscarded(),
