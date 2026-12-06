@@ -8,11 +8,13 @@ import 'package:construculator/features/estimation/presentation/bloc/your_rates_
 import 'package:construculator/features/estimation/presentation/helpers/number_pad_put_back_label.dart';
 import 'package:construculator/features/estimation/presentation/helpers/trimmed_number_format.dart';
 import 'package:construculator/features/estimation/presentation/helpers/unit_display_name.dart';
+import 'package:construculator/features/estimation/presentation/widgets/confirmation_dialog.dart';
 import 'package:construculator/features/estimation/presentation/widgets/entry_label_dialog.dart';
 import 'package:construculator/features/estimation/presentation/widgets/material_rate_lookup_sheet.dart';
 import 'package:construculator/features/estimation/presentation/widgets/number_pad_session.dart';
 import 'package:construculator/features/estimation/presentation/widgets/sheet_field_row.dart';
 import 'package:construculator/features/estimation/presentation/widgets/unit_pill.dart';
+import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:construculator/libraries/formatting/currency_display_controller.dart';
 import 'package:construculator/libraries/formatting/display_formatter.dart';
@@ -134,6 +136,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
   late final CurrencyDisplayController _rateController;
   late final YourRatesBloc _saveBloc;
   _DefaultSave _defaultSave = _DefaultSave.idle;
+  final _sampleRateTagLink = LayerLink();
   double? _rateBeingSaved;
   String? _savedItemName;
   bool _isAskingForLabel = false;
@@ -280,6 +283,16 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
     }
   }
 
+  Future<void> _explainSampleRate(MaterialCostFormData data) {
+    final l10n = context.l10n;
+    return ConfirmationDialog.show(
+      context,
+      title: l10n.materialSampleRateBadge,
+      body: TextSpan(text: _saveAsDefaultHelperText(l10n, data)),
+      primaryLabel: l10n.closeButton,
+    );
+  }
+
   Future<void> _askForLabel(YourRateEntry entry) async {
     _isAskingForLabel = true;
     await showDialog<void>(
@@ -418,89 +431,110 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SheetFieldRow(
-                      key: const Key('material_rate_row'),
-                      label: l10n.materialRateLabel,
-                      labelTrailing:
-                          state.data.rateStatus ==
-                              RateStatus.sampleRateUnverified
-                          ? CoreStatusBadge(
-                              key: const Key('rate_status_badge'),
-                              label: l10n.materialSampleRateBadge,
-                              size: CoreStatusBadgeSize.compact,
-                            )
-                          : null,
-                      valueGap: 0,
-                      bottomPadding: 0,
-                      trailingInset: CoreSpacing.space5,
-                      onTap: _rateFocus.requestFocus,
-                      child: SizedBox(
-                        height: _lookupButtonTapSize,
-                        child: Row(
-                          spacing: CoreSpacing.space1,
-                          children: [
-                            Expanded(
-                              child: Row(
-                                spacing: CoreSpacing.space1,
-                                children: [
-                                  Flexible(
-                                    child: _SheetTextField(
-                                      key: const Key('material_rate_field'),
-                                      fitsText: true,
-                                      readOnly: _isSaving(state),
-                                      controller: _rateController,
-                                      focusNode: _rateFocus,
-                                      label: l10n.materialRateLabel,
-                                      hintText: l10n.materialRatePlaceholder,
-                                      keyboardType: _numberKeyboard,
-                                      onTap: _selectAll(_rateController),
-                                      inputFormatters: [_rateFormatter],
-                                      onChanged: (value) =>
-                                          bloc.add(MaterialRateUpdated(value)),
+                    Stack(
+                      children: [
+                        SheetFieldRow(
+                          key: const Key('material_rate_row'),
+                          label: l10n.materialRateLabel,
+                          labelTrailing:
+                              state.data.rateStatus ==
+                                  RateStatus.sampleRateUnverified
+                              ? CompositedTransformTarget(
+                                  link: _sampleRateTagLink,
+                                  child: CoreStatusBadge(
+                                    key: const Key('rate_status_badge'),
+                                    label: l10n.materialSampleRateBadge,
+                                    showInfoIcon: true,
+                                  ),
+                                )
+                              : null,
+                          valueGap: 0,
+                          bottomPadding: 0,
+                          trailingInset: CoreSpacing.space5,
+                          onTap: _rateFocus.requestFocus,
+                          child: SizedBox(
+                            height: _lookupButtonTapSize,
+                            child: Row(
+                              spacing: CoreSpacing.space1,
+                              children: [
+                                Expanded(
+                                  child: Row(
+                                    spacing: CoreSpacing.space1,
+                                    children: [
+                                      Flexible(
+                                        child: _SheetTextField(
+                                          key: const Key('material_rate_field'),
+                                          fitsText: true,
+                                          readOnly: _isSaving(state),
+                                          controller: _rateController,
+                                          focusNode: _rateFocus,
+                                          label: l10n.materialRateLabel,
+                                          hintText:
+                                              l10n.materialRatePlaceholder,
+                                          keyboardType: _numberKeyboard,
+                                          onTap: _selectAll(_rateController),
+                                          inputFormatters: [_rateFormatter],
+                                          onChanged: (value) => bloc.add(
+                                            MaterialRateUpdated(value),
+                                          ),
+                                        ),
+                                      ),
+                                      if (state.data.unit case final unit?)
+                                        Flexible(
+                                          child: Text(
+                                            l10n.materialRatePerUnitSuffix(
+                                              unit.symbol(l10n),
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: context
+                                                .textTheme
+                                                .bodyMediumRegular
+                                                .copyWith(
+                                                  color: context
+                                                      .colorTheme
+                                                      .textBody,
+                                                ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                if (state.data.offersSaveAsDefault)
+                                  _SaveAsDefaultLink(
+                                    // Storyboard CUJ 4 "pressing a save button":
+                                    // while either save runs, both stay off.
+                                    isSaving:
+                                        _defaultSave == _DefaultSave.saving ||
+                                        _isSaving(state),
+                                    onTap: () => _saveAsDefault(state.data),
+                                  ),
+                                if (_isRateMissing(state))
+                                  SizedBox.square(
+                                    dimension: _lookupButtonTapSize,
+                                    child: CoreOutlinedIconButton(
+                                      key: const Key('lookup_rate_button'),
+                                      icon: CoreIcons.search,
+                                      semanticLabel: l10n.yourRatesLookupButton,
+                                      onTap: () => unawaited(_openRateLookup()),
                                     ),
                                   ),
-                                  if (state.data.unit case final unit?)
-                                    Flexible(
-                                      child: Text(
-                                        l10n.materialRatePerUnitSuffix(
-                                          unit.symbol(l10n),
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: context
-                                            .textTheme
-                                            .bodyMediumRegular
-                                            .copyWith(
-                                              color:
-                                                  context.colorTheme.textBody,
-                                            ),
-                                      ),
-                                    ),
-                                ],
-                              ),
+                              ],
                             ),
-                            if (state.data.offersSaveAsDefault)
-                              _SaveAsDefaultLink(
-                                // Storyboard CUJ 4 "pressing a save button":
-                                // while either save runs, both stay off.
-                                isSaving:
-                                    _defaultSave == _DefaultSave.saving ||
-                                    _isSaving(state),
-                                onTap: () => _saveAsDefault(state.data),
-                              ),
-                            if (_isRateMissing(state))
-                              SizedBox.square(
-                                dimension: _lookupButtonTapSize,
-                                child: CoreOutlinedIconButton(
-                                  key: const Key('lookup_rate_button'),
-                                  icon: CoreIcons.search,
-                                  semanticLabel: l10n.yourRatesLookupButton,
-                                  onTap: () => unawaited(_openRateLookup()),
-                                ),
-                              ),
-                          ],
+                          ),
                         ),
-                      ),
+                        if (state.data.rateStatus ==
+                            RateStatus.sampleRateUnverified)
+                          CompositedTransformFollower(
+                            link: _sampleRateTagLink,
+                            targetAnchor: Alignment.centerRight,
+                            followerAnchor: Alignment.centerRight,
+                            child: _SampleRateInfoButton(
+                              onTap: () =>
+                                  unawaited(_explainSampleRate(state.data)),
+                            ),
+                          ),
+                      ],
                     ),
                     if (_isRateMissing(state))
                       _FieldHint(
@@ -790,20 +824,52 @@ class _SaveAsDefaultHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final amount = DisplayFormatter.currency.format(data.rate);
-    final price = switch (data.unit) {
-      final unit? =>
-        '$amount ${l10n.materialRatePerUnitSuffix(unit.symbol(l10n))}',
-      null => amount,
-    };
     return _FieldHint(
       key: const Key('save_as_default_helper_text'),
-      text: l10n.materialSaveAsDefaultHelperText(
-        price,
-        l10n.yourRatesName,
-        data.nameToFindRateBy.toLowerCase(),
-      ),
+      text: _saveAsDefaultHelperText(l10n, data),
       emphasis: l10n.yourRatesName,
+    );
+  }
+}
+
+String _saveAsDefaultHelperText(
+  AppLocalizations l10n,
+  MaterialCostFormData data,
+) {
+  final amount = DisplayFormatter.currency.format(data.rate);
+  final price = switch (data.unit) {
+    final unit? =>
+      '$amount ${l10n.materialRatePerUnitSuffix(unit.symbol(l10n))}',
+    null => amount,
+  };
+  return l10n.materialSaveAsDefaultHelperText(
+    price,
+    l10n.yourRatesName,
+    data.nameToFindRateBy.toLowerCase(),
+  );
+}
+
+class _SampleRateInfoButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _SampleRateInfoButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    // coreui's badge gives its info icon only 29 by 22 dp, so this 48 dp
+    // square follows the tag's right end and takes the tap instead. It lies
+    // over the Rate row, 12 dp above and below the tag, and moves nothing.
+    return Semantics(
+      button: true,
+      label: context.l10n.materialSampleRateInfoLabel,
+      onTap: onTap,
+      child: GestureDetector(
+        key: const Key('sample_rate_info_button'),
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: onTap,
+        child: const SizedBox.square(dimension: kMinInteractiveDimension),
+      ),
     );
   }
 }

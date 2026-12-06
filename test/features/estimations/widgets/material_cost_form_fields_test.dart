@@ -6,6 +6,7 @@ import 'package:construculator/features/estimation/domain/repositories/last_used
 import 'package:construculator/features/estimation/domain/repositories/your_rates_repository.dart';
 import 'package:construculator/features/estimation/estimation_module.dart';
 import 'package:construculator/features/estimation/presentation/bloc/material_cost_form_bloc/material_cost_form_bloc.dart';
+import 'package:construculator/features/estimation/presentation/widgets/confirmation_dialog.dart';
 import 'package:construculator/features/estimation/presentation/widgets/material_cost_form_fields.dart';
 import 'package:construculator/features/estimation/presentation/widgets/number_pad_session.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
@@ -2474,6 +2475,120 @@ void main() {
         isSemantics(isButton: true, hasEnabledState: true, isEnabled: true),
       );
       handle.dispose();
+    });
+
+    testWidgets('the info icon on the Sample rate tag shows the hint under '
+        'the Rate field, and Close shuts it', (tester) async {
+      await openVerify(tester);
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+
+      await tester.tap(find.bySemanticsLabel(l10n.materialSampleRateInfoLabel));
+      await tester.pumpAndSettle();
+
+      final explanation = tester
+          .widget<RichText>(
+            find.descendant(
+              of: find.byKey(ConfirmationDialog.bodyKey),
+              matching: find.byType(RichText),
+            ),
+          )
+          .text
+          .toPlainText();
+      expect(explanation, startsWith(r'Saves $52.00 /l to Your rates'));
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('save_as_default_helper_text')),
+          matching: find.text(explanation, findRichText: true),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<Text>(find.byKey(ConfirmationDialog.titleKey)).data,
+        l10n.materialSampleRateBadge,
+      );
+
+      await tester.tap(find.byKey(ConfirmationDialog.primaryButtonKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(ConfirmationDialog.bodyKey), findsNothing);
+    });
+
+    testWidgets('a tap 10 dp above the tag\'s right end still opens the '
+        'explanation', (tester) async {
+      await openVerify(tester);
+
+      await tester.tapAt(
+        tester.getRect(badge).centerRight + const Offset(-8, -10),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(ConfirmationDialog.bodyKey), findsOneWidget);
+    });
+
+    final infoButton = find.byKey(const Key('sample_rate_info_button'));
+    final explanation = find.byKey(ConfirmationDialog.bodyKey);
+
+    testWidgets('the explanation opens while Save as my default runs, and '
+        'the save still ends', (tester) async {
+      await openVerify(tester);
+      final gate = Completer<void>();
+      database.insertGate = gate;
+      addTearDown(() {
+        if (!gate.isCompleted) gate.complete();
+      });
+      await tester.tap(link);
+      await tester.pump();
+
+      await tester.tap(infoButton);
+      await tester.pumpAndSettle();
+      expect(explanation, findsOneWidget);
+      await tester.tap(find.byKey(ConfirmationDialog.primaryButtonKey));
+      await tester.pumpAndSettle();
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(dataOf().isRateSaveRunning, isFalse);
+      expect(await savedMaterials(), hasLength(1));
+    });
+
+    testWidgets('the explanation still opens after a failed save', (
+      tester,
+    ) async {
+      await openVerify(tester);
+      database.executeError = StateError('disk full');
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+
+      await tester.tap(infoButton);
+      await tester.pumpAndSettle();
+
+      expect(explanation, findsOneWidget);
+    });
+
+    testWidgets('the explanation opens a second time, and a tap outside '
+        'closes it', (tester) async {
+      await openVerify(tester);
+      await tester.tap(infoButton);
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pumpAndSettle();
+      expect(explanation, findsNothing);
+
+      await tester.tap(infoButton);
+      await tester.pumpAndSettle();
+
+      expect(explanation, findsOneWidget);
+    });
+
+    testWidgets('the info icon goes with the tag once the rate is saved', (
+      tester,
+    ) async {
+      await openVerify(tester);
+      expect(infoButton, findsOneWidget);
+
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+
+      expect(infoButton, findsNothing);
     });
 
     testWidgets('the saved line goes once the name is changed', (tester) async {

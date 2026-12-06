@@ -5,6 +5,7 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 /// A two-answer question over a sheet: a title, one line of body text, a
 /// filled primary answer on top and an outlined secondary answer below it.
+/// Without a secondary label it is a note with one answer that closes it.
 ///
 /// The answers always stack, each as wide as the dialog, so a long label or a
 /// large text size wraps instead of being cut off. Each answer is drawn at
@@ -38,8 +39,9 @@ class ConfirmationDialog extends StatelessWidget {
   final InlineSpan body;
 
   /// Label of the outlined secondary button: the destructive answer, or the
-  /// one that backs out without changing anything.
-  final String secondaryLabel;
+  /// one that backs out without changing anything. Null leaves the button
+  /// out, for a note that only needs to be closed.
+  final String? secondaryLabel;
 
   /// Label of the filled primary button.
   final String primaryLabel;
@@ -52,7 +54,7 @@ class ConfirmationDialog extends StatelessWidget {
     super.key,
     required this.title,
     required this.body,
-    required this.secondaryLabel,
+    this.secondaryLabel,
     required this.primaryLabel,
     this.isSecondaryDestructive = false,
   });
@@ -64,7 +66,7 @@ class ConfirmationDialog extends StatelessWidget {
     BuildContext context, {
     required String title,
     required InlineSpan body,
-    required String secondaryLabel,
+    String? secondaryLabel,
     required String primaryLabel,
     bool isSecondaryDestructive = false,
   }) => showDialog<bool>(
@@ -135,13 +137,14 @@ class ConfirmationDialog extends StatelessWidget {
                       isPrimary: true,
                       onTap: () => Navigator.of(context).pop(true),
                     ),
-                    _AnswerButton(
-                      key: secondaryButtonKey,
-                      label: secondaryLabel,
-                      isPrimary: false,
-                      isDestructive: isSecondaryDestructive,
-                      onTap: () => Navigator.of(context).pop(false),
-                    ),
+                    if (secondaryLabel case final label?)
+                      _AnswerButton(
+                        key: secondaryButtonKey,
+                        label: label,
+                        isPrimary: false,
+                        isDestructive: isSecondaryDestructive,
+                        onTap: () => Navigator.of(context).pop(false),
+                      ),
                   ],
                 ),
               ],
