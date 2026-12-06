@@ -116,6 +116,7 @@ class MaterialCostFormData extends Equatable {
     this.isRateSaveRunning = false,
     this.typedSearchName,
     this.quantityOnlyRate,
+    this.savedDefaultRate,
   });
 
   /// The material name entered by the user.
@@ -230,6 +231,11 @@ class MaterialCostFormData extends Equatable {
   /// user types, and the header keeps showing the saved price.
   final YourRateEntry? quantityOnlyRate;
 
+  /// The rate last saved as the user's default on this form, or null when no
+  /// default was saved here. Typing a new rate afterwards does not clear it:
+  /// Your rates keeps the saved one, and the discard question names it.
+  final double? savedDefaultRate;
+
   /// Whether the form shows only the quantity ([quantityOnlyRate] is set).
   bool get opensQuantityOnly => quantityOnlyRate != null;
 
@@ -306,6 +312,7 @@ class MaterialCostFormData extends Equatable {
     Object? typedSearchName = _unset,
     bool? isRateSaveRunning,
     Object? quantityOnlyRate = _unset,
+    double? savedDefaultRate,
   }) {
     return MaterialCostFormData(
       itemName: itemName ?? this.itemName,
@@ -337,6 +344,7 @@ class MaterialCostFormData extends Equatable {
       quantityOnlyRate: quantityOnlyRate == _unset
           ? this.quantityOnlyRate
           : quantityOnlyRate as YourRateEntry?,
+      savedDefaultRate: savedDefaultRate ?? this.savedDefaultRate,
     );
   }
 
@@ -359,6 +367,7 @@ class MaterialCostFormData extends Equatable {
     typedSearchName,
     isRateSaveRunning,
     quantityOnlyRate,
+    savedDefaultRate,
   ];
 }
 

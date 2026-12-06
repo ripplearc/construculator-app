@@ -105,6 +105,7 @@ class MaterialCostFormBloc
                 rateStatus: RateStatus.ownRateConfirmed,
                 isFromSampleFile: false,
                 recalledRateId: e.savedRateId,
+                savedDefaultRate: e.rate,
               )
             : d,
       ),

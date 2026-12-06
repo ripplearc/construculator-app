@@ -4542,6 +4542,12 @@ abstract class AppLocalizations {
   /// **'This line has not been added to the estimate.'**
   String get discardLineDialogBodyUnnamed;
 
+  /// Second sentence of the discard question, added only after the user saved a new default on the form; amount is the pre-formatted saved default
+  ///
+  /// In en, this message translates to:
+  /// **'Your default is now {amount}.'**
+  String discardLineKeptDefaultSentence(String amount);
+
   /// Title of the question asked when a cost line already on the estimate is closed with a field changed
   ///
   /// In en, this message translates to:
