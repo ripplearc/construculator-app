@@ -2539,6 +2539,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get materialSampleRateBadge => 'Sample rate';
 
   @override
+  String get materialSampleRateInfoLabel => 'About sample rates';
+
+  @override
   String materialSaveAsDefaultHelperText(
     String price,
     String yourRates,
