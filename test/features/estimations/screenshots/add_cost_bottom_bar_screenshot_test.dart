@@ -83,5 +83,64 @@ void main() {
         ),
       );
     });
+
+    testWidgets('at text size 2.0 the check sign-in line wraps under the '
+        'total', (tester) async {
+      await pumpApp(
+        tester,
+        theme,
+        MediaQuery.withClampedTextScaling(
+          minScaleFactor: 2,
+          maxScaleFactor: 2,
+          child: _page(
+            AddCostBottomBar(
+              total: 497311.09,
+              isEstimateEmpty: false,
+              onAddCost: () {},
+              onPreview: () {},
+              notSyncedCount: 2,
+              isSyncOverdue: true,
+            ),
+          ),
+        ),
+      );
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile(
+          'goldens/add_cost_bottom_bar/not_synced_check_sign_in_2x$suffix.png',
+        ),
+      );
+    });
+
+    for (final (name, count, overdue) in [
+      ('one_not_synced', 1, false),
+      ('two_not_synced', 2, false),
+      ('not_synced_check_sign_in', 1, true),
+    ]) {
+      testWidgets('the bar says $count not synced, overdue: $overdue', (
+        tester,
+      ) async {
+        await pumpApp(
+          tester,
+          theme,
+          _page(
+            AddCostBottomBar(
+              total: 497311.09,
+              isEstimateEmpty: false,
+              onAddCost: () {},
+              onPreview: () {},
+              notSyncedCount: count,
+              isSyncOverdue: overdue,
+            ),
+          ),
+        );
+
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('goldens/add_cost_bottom_bar/$name$suffix.png'),
+        );
+      });
+    }
   });
 }

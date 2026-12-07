@@ -6,7 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../../utils/a11y/a11y_guidelines.dart';
 
 void main() {
-  Widget makeWidget(ThemeData theme) => MaterialApp(
+  Widget makeWidget(
+    ThemeData theme, {
+    int notSyncedCount = 0,
+    bool isSyncOverdue = false,
+  }) => MaterialApp(
     theme: theme,
     locale: const Locale('en'),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -17,6 +21,8 @@ void main() {
         total: 2097.02,
         onAddCost: () {},
         onPreview: () {},
+        notSyncedCount: notSyncedCount,
+        isSyncOverdue: isSyncOverdue,
       ),
     ),
   );
@@ -34,6 +40,20 @@ void main() {
           tester,
           makeWidget,
           find.byKey(entry.value),
+        );
+      });
+    }
+
+    for (final overdue in [false, true]) {
+      testWidgets('a11y: the sync line (overdue: $overdue) meets text contrast '
+          'in both themes', (tester) async {
+        await setupA11yTest(tester);
+
+        await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+          tester,
+          (theme) =>
+              makeWidget(theme, notSyncedCount: 2, isSyncOverdue: overdue),
+          find.byKey(AddCostBottomBar.syncNoteKey),
         );
       });
     }

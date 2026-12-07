@@ -4328,6 +4328,24 @@ abstract class AppLocalizations {
   /// **'Added to {estimateName}'**
   String addedToEstimateToast(String estimateName);
 
+  /// Grey line at the bottom of a cost line card while the server has not received the line; a plain line, not a tag, so it never looks like the tappable Sample rate tag
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced'**
+  String get costLineNotSynced;
+
+  /// Line under the estimate total while some lines on this phone have not reached the server; count is the number of those lines, worked out from the lines and never stored
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 line not synced yet. You can send once it syncs.} other{{count} lines not synced yet. You can send once they sync.}}'**
+  String estimateLinesNotSyncedYet(int count);
+
+  /// Line under the estimate total once a line has stayed not synced for 24 hours while the phone has signal; count is the number of lines not synced
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 line not synced. Check that you are signed in.} other{{count} lines not synced. Check that you are signed in.}}'**
+  String estimateLinesNotSyncedCheckSignIn(int count);
+
   /// Message shown when saving a cost line fails: a line above the Add button, or a red alert with no timer if the sheet was closed during the save. Storyboard frames: CUJ 4, The phone could not save the line; CUJ 6, Line not added.
   ///
   /// In en, this message translates to:
