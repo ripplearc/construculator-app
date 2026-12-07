@@ -47,10 +47,15 @@
         <!-- RULE 6: an unreadable row ends the watch, or any error shows
              the default -->
         <regex pattern="if \(error is FormatException\) \{" dotAll="true" id="group_order_repository.watch.unreadable_row">
-            <mutation text="if (false) {"/>
+            <mutation text="if (error is FormatException &amp;&amp; false) {"/>
             <mutation text="if (true) {"/>
         </regex>
 
+        <!-- R1: an error the watch raises that is not an unreadable row is
+             logged as a warning only, so Sentry never hears of it -->
+        <regex pattern="_logger\.error\('Error watching the group order', error, stackTrace\);" dotAll="true" id="group_order_repository.watch.error_not_reported">
+            <mutation text="_logger.warning('Error watching the group order', error, stackTrace);"/>
+        </regex>
         <!-- RULE 7: a save the store refuses is reported as a success -->
         <regex pattern="await _dataSource\.replaceGroupOrder\(order, _clock\.now\(\)\);\s*return const Right\(null\);" dotAll="true" id="group_order_repository.save.failure_hidden">
             <mutation text="try { await _dataSource.replaceGroupOrder(order, _clock.now()); } catch (_) {} return const Right(null);"/>

@@ -194,8 +194,6 @@ class CalculatorHistoryViewPressed extends CalculatorEvent {
   const CalculatorHistoryViewPressed();
 }
 
-/// A group was dragged to a new place in the "View all" sheet (Section 1.5:
-/// "The ⠿ handle drags a group into a new order").
 /// The order of the function-key groups this phone keeps arrived from the
 /// store, at the start and after every change (L3).
 class CalculatorGroupOrderArrived extends CalculatorEvent {
@@ -208,6 +206,8 @@ class CalculatorGroupOrderArrived extends CalculatorEvent {
   List<Object?> get props => [order];
 }
 
+/// A group was dragged to a new place in the "View all" sheet (Section 1.5:
+/// "The ⠿ handle drags a group into a new order").
 class CalculatorGroupsReordered extends CalculatorEvent {
   /// Where the group was in the order the keyboard showed.
   final int oldIndex;

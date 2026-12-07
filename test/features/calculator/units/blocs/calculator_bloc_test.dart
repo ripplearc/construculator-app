@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:auto_injector/auto_injector.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:construculator/features/calculator/calculator_module.dart';
+import 'package:construculator/features/calculator/data/data_source/powersync_local_group_order_data_source.dart';
 import 'package:construculator/features/calculator/data/models/calculator_preferences_dto.dart';
 import 'package:construculator/features/calculator/data/models/trade_store_seeds.dart';
+import 'package:construculator/features/calculator/data/repositories/group_order_repository_impl.dart';
 import 'package:construculator/features/calculator/data/repositories/trade_stores_repository_impl.dart';
 import 'package:construculator/features/calculator/domain/entities/history_entry.dart';
 import 'package:construculator/features/calculator/domain/entities/trade_store_entities.dart';
@@ -4906,6 +4908,110 @@ void main() {
           expect(bloc.state.toast, isNull);
         },
       );
+
+      group('over the real repository and a fake database (R1)', () {
+        late FakeTradeStoresDatabase database;
+        late GroupOrderRepositoryImpl repository;
+        final first = [
+          CalculatorGroupId.unit,
+          CalculatorGroupId.basicGeometry,
+          CalculatorGroupId.shapes,
+          CalculatorGroupId.materials,
+          CalculatorGroupId.trigonometry,
+        ];
+        final second = [
+          CalculatorGroupId.trigonometry,
+          CalculatorGroupId.unit,
+          CalculatorGroupId.basicGeometry,
+          CalculatorGroupId.shapes,
+          CalculatorGroupId.materials,
+        ];
+
+        Matcher showing(List<String> order, int index) => isA<CalculatorState>()
+            .having((state) => state.groupOrder, 'groupOrder', order)
+            .having(
+              (state) => state.currentGroupIndex,
+              'currentGroupIndex',
+              index,
+            );
+
+        CalculatorBloc blocOverTheStore() {
+          Modular.replaceInstance<GroupOrderRepository>(repository);
+          return Modular.get<CalculatorBloc>();
+        }
+
+        setUp(() {
+          database = FakeTradeStoresDatabase();
+          repository = GroupOrderRepositoryImpl(
+            dataSource: PowerSyncLocalGroupOrderDataSource(database: database),
+            clock: FakeClockImpl(DateTime.utc(2026, 12, 7, 9)),
+            defaultOrder: CalculatorGroupId.defaultOrder,
+          );
+        });
+
+        tearDown(() async {
+          repository.dispose();
+          await database.closeChanges();
+        });
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'a watch the store cannot read is no bloc error: the keyboard keeps '
+          'the order it shows, and the next order stored still arrives',
+          setUp: () => database.readError = StateError('disk I/O error'),
+          build: blocOverTheStore,
+          act: (bloc) async {
+            database.readError = null;
+            await repository.saveGroupOrder(first);
+            await bloc.stream.firstWhere(
+              (state) => listEquals(state.groupOrder, first),
+            );
+          },
+          expect: () => [showing(first, 1)],
+          errors: () => isEmpty,
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'two drags in a row show the first order, then the second, and '
+          'never the first again: the store\'s echo of the first save, '
+          'arriving after the second drag, is passed over',
+          build: blocOverTheStore,
+          act: (bloc) async {
+            final echoed = repository.watchGroupOrder().firstWhere(
+              (order) => listEquals(order, second),
+            );
+            bloc
+              ..add(const CalculatorGroupsReordered(oldIndex: 3, newIndex: 0))
+              ..add(const CalculatorGroupsReordered(oldIndex: 4, newIndex: 0));
+            await echoed;
+          },
+          expect: () => [showing(first, 1), showing(second, 2)],
+          verify: (_) async =>
+              expect(await repository.watchGroupOrder().first, second),
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'a drag the store refuses to save keeps its order on the keyboard, '
+          'and the next order stored still arrives',
+          build: blocOverTheStore,
+          act: (bloc) async {
+            database.writeError = StateError('disk full');
+            bloc.add(const CalculatorGroupsReordered(oldIndex: 3, newIndex: 0));
+            await bloc.stream.first;
+            // Writes take turns: this one runs once the drag's save has
+            // been refused, and lets the next save through.
+            unawaited(
+              database.writeTransaction(
+                (_) async => database.writeError = null,
+              ),
+            );
+            await repository.saveGroupOrder(second);
+            await bloc.stream.firstWhere(
+              (state) => listEquals(state.groupOrder, second),
+            );
+          },
+          expect: () => [showing(first, 1), showing(second, 2)],
+        );
+      });
 
       test('an order arriving from the phone after the bloc is closed does '
           'not throw and changes nothing (L3, CA-1307)', () async {
