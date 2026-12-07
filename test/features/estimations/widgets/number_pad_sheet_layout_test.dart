@@ -204,4 +204,40 @@ void main() {
     expect(rectOf(tester, controlsKey).bottom, 50 + 69 + 130 + 400);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('keeps the panel pinned under a loose height when the whole '
+      'form is shorter than one field row', (tester) async {
+    await pumpLayout(tester, 900, formHeight: 40, loose: true);
+
+    expect(panelInScroll(), findsNothing);
+    expect(rectOf(tester, scrollKey).height, 40);
+    expect(rectOf(tester, controlsKey).bottom, 50 + 40 + 130 + 400);
+  });
+
+  testWidgets('reports the same size from a dry layout as from layout', (
+    tester,
+  ) async {
+    await pumpLayout(tester, 900, formHeight: 100, loose: true);
+    final sheet = tester.renderObject<RenderBox>(
+      find.byType(NumberPadSheetLayout),
+    );
+
+    expect(
+      sheet.getDryLayout(const BoxConstraints(maxWidth: 400, maxHeight: 900)),
+      sheet.size,
+    );
+    expect(
+      sheet.getDryLayout(const BoxConstraints(maxWidth: 400, maxHeight: 600)),
+      const Size(400, 600),
+    );
+  });
+
+  testWidgets('under a fixed height, a short form fills the space left, so '
+      'the panel stays on top of the pad', (tester) async {
+    await pumpLayout(tester, 900, formHeight: 100);
+
+    expect(rectOf(tester, scrollKey).height, 900 - 50 - 130 - 400);
+    expect(rectOf(tester, panelKey).bottom, rectOf(tester, controlsKey).top);
+    expect(rectOf(tester, controlsKey).bottom, 900);
+  });
 }

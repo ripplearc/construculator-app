@@ -73,9 +73,9 @@ class MaterialCostFormFields extends StatefulWidget {
   final ValueNotifier<NumberPadSession?>? numberPad;
 
   /// Drawn after the last row, inside the scrolling area, in place of the
-  /// 16 dp gap above the summary card. With the pad up the card is pinned
-  /// with its own gap, so this is empty, or the card itself on a phone too
-  /// short to pin it.
+  /// 16 dp gap above the summary card. With the pad up the pinned card has
+  /// its own gap, so this is empty; on a phone too short to pin the card it
+  /// is the card and the gap under it.
   final Widget? trailing;
 
   /// The line already on the estimate that this form edits and fills its
