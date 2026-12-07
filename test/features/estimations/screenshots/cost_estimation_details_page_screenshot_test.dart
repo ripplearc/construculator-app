@@ -5,6 +5,9 @@ import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/auth/auth_library_module.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_manager.dart';
 import 'package:construculator/libraries/company/domain/current_company_resolver.dart';
+import 'package:construculator/libraries/network_status/interfaces/network_status_service.dart';
+import 'package:construculator/libraries/network_status/network_status_module.dart';
+import 'package:construculator/libraries/network_status/testing/fake_network_status_service.dart';
 import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
 import 'package:construculator/libraries/router/routes/estimation_routes.dart';
 import 'package:construculator/libraries/router/testing/router_test_module.dart';
@@ -36,6 +39,7 @@ class _EstimateScreenTestModule extends Module {
     ClockTestModule(),
     ProjectModule(appBootstrap),
     AuthLibraryModule(appBootstrap),
+    NetworkStatusModule(appBootstrap),
   ];
 
   @override
@@ -63,6 +67,7 @@ void main() {
       supabaseWrapper: fakeSupabase,
     );
     Modular.init(_EstimateScreenTestModule(appBootstrap));
+    Modular.replaceInstance<NetworkStatusService>(FakeNetworkStatusService());
     Modular.replaceInstance<PowerSyncDatabaseWrapper>(database);
     Modular.setInitialRoute(route);
   });

@@ -28,6 +28,8 @@ class CostItemsLoaded extends CostItemsState {
     required this.materialsSubtotal,
     required this.laborSubtotal,
     required this.equipmentSubtotal,
+    this.notSyncedIds = const {},
+    this.isSyncOverdue = false,
   });
 
   /// Every cost line of the estimate, oldest first.
@@ -41,6 +43,16 @@ class CostItemsLoaded extends CostItemsState {
 
   /// The sum of the Equipment lines, in dollars.
   final double equipmentSubtotal;
+
+  /// The ids of the lines in [items] that the server has not received yet.
+  final Set<String> notSyncedIds;
+
+  /// Whether a line in [notSyncedIds] has waited for the server for
+  /// [CostItemsBloc.syncOverdueAfter] or longer while the phone is online.
+  final bool isSyncOverdue;
+
+  /// How many lines in [items] the server has not received yet.
+  int get notSyncedCount => notSyncedIds.length;
 
   /// The Materials lines, in the order of [items].
   List<CostItem> get materialLines => _linesOf(CostItemType.material);
@@ -60,6 +72,8 @@ class CostItemsLoaded extends CostItemsState {
     materialsSubtotal,
     laborSubtotal,
     equipmentSubtotal,
+    notSyncedIds,
+    isSyncOverdue,
   ];
 }
 

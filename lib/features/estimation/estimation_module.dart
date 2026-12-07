@@ -42,6 +42,7 @@ import 'package:construculator/libraries/estimation/domain/estimation_tile_provi
 import 'package:construculator/libraries/estimation/domain/repositories/cost_estimation_repository.dart';
 import 'package:construculator/libraries/estimation/estimation_library_module.dart';
 import 'package:construculator/libraries/identifiers/identifiers_module.dart';
+import 'package:construculator/libraries/network_status/network_status_module.dart';
 import 'package:construculator/libraries/powersync/powersync_module.dart';
 import 'package:construculator/libraries/project/domain/repositories/project_repository.dart';
 import 'package:construculator/libraries/project/interfaces/current_project_notifier.dart';
@@ -99,6 +100,7 @@ class EstimationModule extends Module {
     IdentifiersModule(),
     StorageModule(),
     PowerSyncModule(appBootstrap),
+    NetworkStatusModule(appBootstrap),
   ];
 
   @override
@@ -211,7 +213,13 @@ class EstimationModule extends Module {
         costItemRepository: i.get(),
       ),
     );
-    i.add<CostItemsBloc>(() => CostItemsBloc(repository: i.get()));
+    i.add<CostItemsBloc>(
+      () => CostItemsBloc(
+        repository: i.get(),
+        networkStatus: i.get(),
+        clock: i.get(),
+      ),
+    );
     i.add<MaterialCostFormBloc>(
       () => MaterialCostFormBloc(
         repository: i.get(),
