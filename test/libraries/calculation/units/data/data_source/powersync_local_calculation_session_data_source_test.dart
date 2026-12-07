@@ -56,7 +56,7 @@ void main() {
   group('PowerSyncLocalCalculationSessionDataSource', () {
     test('a user with nothing banked has no sessions and no session', () async {
       expect(await dataSource.watchSessions('user-1').first, isEmpty);
-      expect(await dataSource.fetchSessionById('session-1'), isNull);
+      expect(await dataSource.fetchSessionById('user-1', 'session-1'), isNull);
       expect(await dataSource.fetchTapeBySessionId('session-1'), isNull);
     });
 
@@ -72,7 +72,10 @@ void main() {
       expect(await dataSource.watchSessions('user-2').first, [
         session(3, user: 'user-2'),
       ]);
-      expect(await dataSource.fetchSessionById('session-1'), session(1));
+      expect(
+        await dataSource.fetchSessionById('user-1', 'session-1'),
+        session(1),
+      );
       expect(await dataSource.fetchTapeBySessionId('session-2'), tape(2));
     });
 
@@ -85,6 +88,7 @@ void main() {
       expect(await events.next, [session(1)]);
       expect(await dataSource.fetchTapeBySessionId('session-1'), tape(1));
       await dataSource.renameSession(
+        'user-1',
         'session-1',
         'Hall',
         start.add(const Duration(hours: 1)),
@@ -93,7 +97,7 @@ void main() {
       expect(renamed.single.title, 'Hall');
       expect(renamed.single.updatedAt, start.add(const Duration(hours: 1)));
       expect(renamed.single.lastCalculationAt, session(1).lastCalculationAt);
-      await dataSource.deleteSession('session-1');
+      await dataSource.deleteSession('user-1', 'session-1');
       expect(await events.next, isEmpty);
       expect(await dataSource.fetchTapeBySessionId('session-1'), isNull);
       await events.cancel();
@@ -101,24 +105,44 @@ void main() {
 
     test('renaming or deleting a session nobody has answers false and '
         'writes nothing', () async {
-      expect(await dataSource.renameSession('ghost', 'Hall', start), isFalse);
-      expect(await dataSource.deleteSession('ghost'), isFalse);
+      expect(
+        await dataSource.renameSession('user-1', 'ghost', 'Hall', start),
+        isFalse,
+      );
+      expect(await dataSource.deleteSession('user-1', 'ghost'), isFalse);
       expect(
         database.executed.where((sql) => !sql.startsWith('SELECT')),
         isEmpty,
       );
     });
 
+    test('another user\'s session is not read, renamed or deleted by id: '
+        'the read answers null, the rename and the delete false, and the '
+        'row stays as banked', () async {
+      await bank(1);
+      expect(await dataSource.fetchSessionById('user-2', 'session-1'), isNull);
+      expect(
+        await dataSource.renameSession('user-2', 'session-1', 'Hall', start),
+        isFalse,
+      );
+      expect(await dataSource.deleteSession('user-2', 'session-1'), isFalse);
+      expect(
+        await dataSource.fetchSessionById('user-1', 'session-1'),
+        session(1),
+      );
+      expect(await dataSource.fetchTapeBySessionId('session-1'), tape(1));
+    });
+
     test('a session deleted once is gone: deleting it again or renaming it '
         'answers false', () async {
       await bank(1);
-      expect(await dataSource.deleteSession('session-1'), isTrue);
-      expect(await dataSource.deleteSession('session-1'), isFalse);
+      expect(await dataSource.deleteSession('user-1', 'session-1'), isTrue);
+      expect(await dataSource.deleteSession('user-1', 'session-1'), isFalse);
       expect(
-        await dataSource.renameSession('session-1', 'Hall', start),
+        await dataSource.renameSession('user-1', 'session-1', 'Hall', start),
         isFalse,
       );
-      expect(await dataSource.fetchSessionById('session-1'), isNull);
+      expect(await dataSource.fetchSessionById('user-1', 'session-1'), isNull);
       expect(await dataSource.fetchTapeBySessionId('session-1'), isNull);
     });
 
@@ -140,7 +164,10 @@ void main() {
       expect(kept.last, session(7));
       expect(database.tables['calculator_tapes'], hasLength(50));
       for (var number = 1; number <= 6; number++) {
-        expect(await dataSource.fetchSessionById('session-$number'), isNull);
+        expect(
+          await dataSource.fetchSessionById('user-1', 'session-$number'),
+          isNull,
+        );
         expect(
           await dataSource.fetchTapeBySessionId('session-$number'),
           isNull,
@@ -164,7 +191,7 @@ void main() {
       expect(kept.length, 50);
       expect(kept.first, session(51));
       expect(kept.last, session(2));
-      expect(await dataSource.fetchSessionById('session-1'), isNull);
+      expect(await dataSource.fetchSessionById('user-1', 'session-1'), isNull);
       expect(await dataSource.fetchTapeBySessionId('session-1'), isNull);
       expect(await dataSource.fetchTapeBySessionId('session-2'), tape(2));
       expect(
@@ -258,7 +285,10 @@ void main() {
         database.tables['calculator_tapes']!.removeWhere(
           (row) => row['session_id'] == 'session-1',
         );
-        expect(await dataSource.fetchSessionById('session-1'), session(1));
+        expect(
+          await dataSource.fetchSessionById('user-1', 'session-1'),
+          session(1),
+        );
         expect(await dataSource.fetchTapeBySessionId('session-1'), isNull);
         expect(await dataSource.watchSessions('user-1').first, [session(1)]);
       },
@@ -295,7 +325,7 @@ void main() {
       database.insertErrors['calculator_tapes'] = StateError('full');
       await expectLater(bank(2), throwsStateError);
       database.insertErrors.clear();
-      expect(await dataSource.fetchSessionById('session-2'), isNull);
+      expect(await dataSource.fetchSessionById('user-1', 'session-2'), isNull);
       expect(await dataSource.fetchTapeBySessionId('session-2'), isNull);
       expect(database.tables['calculator_sessions'], hasLength(1));
       expect(database.tables['calculator_tapes'], hasLength(1));
@@ -310,7 +340,7 @@ void main() {
       database.readError = StateError('locked');
       await expectLater(bank(2), throwsStateError);
       database.readError = null;
-      expect(await dataSource.fetchSessionById('session-2'), isNull);
+      expect(await dataSource.fetchSessionById('user-1', 'session-2'), isNull);
       expect(await dataSource.fetchTapeBySessionId('session-2'), isNull);
       expect(await dataSource.watchSessions('user-1').first, [session(1)]);
     });
@@ -321,7 +351,10 @@ void main() {
         await bank(number);
       }
       await bank(0);
-      expect(await dataSource.fetchSessionById('session-0'), session(0));
+      expect(
+        await dataSource.fetchSessionById('user-1', 'session-0'),
+        session(0),
+      );
       expect(await dataSource.fetchTapeBySessionId('session-0'), tape(0));
       final kept = await dataSource.watchSessions('user-1').first;
       expect(
@@ -330,9 +363,12 @@ void main() {
       );
       expect(kept.first, session(50));
       expect(kept.last, session(0));
-      expect(await dataSource.fetchSessionById('session-1'), isNull);
+      expect(await dataSource.fetchSessionById('user-1', 'session-1'), isNull);
       expect(await dataSource.fetchTapeBySessionId('session-1'), isNull);
-      expect(await dataSource.fetchSessionById('session-2'), session(2));
+      expect(
+        await dataSource.fetchSessionById('user-1', 'session-2'),
+        session(2),
+      );
     });
 
     test('a session id, or a tape id, the store already holds is refused '
@@ -363,7 +399,7 @@ void main() {
         throwsA(isA<SqliteException>()),
       );
       expect(await dataSource.watchSessions('user-1').first, [session(1)]);
-      expect(await dataSource.fetchSessionById('session-2'), isNull);
+      expect(await dataSource.fetchSessionById('user-1', 'session-2'), isNull);
       expect(await dataSource.fetchTapeBySessionId('session-1'), tape(1));
       expect(database.tables['calculator_tapes'], hasLength(1));
     });
@@ -374,7 +410,10 @@ void main() {
       await dataSource.dispose();
       await dataSource.dispose();
       await bank(1);
-      expect(await dataSource.fetchSessionById('session-1'), session(1));
+      expect(
+        await dataSource.fetchSessionById('user-1', 'session-1'),
+        session(1),
+      );
     });
 
     test(
@@ -382,7 +421,7 @@ void main() {
       () async {
         database.readError = StateError('locked');
         await expectLater(
-          dataSource.fetchSessionById('session-1'),
+          dataSource.fetchSessionById('user-1', 'session-1'),
           throwsStateError,
         );
         await expectLater(

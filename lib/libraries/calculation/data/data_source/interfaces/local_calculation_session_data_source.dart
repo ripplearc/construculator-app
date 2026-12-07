@@ -11,8 +11,12 @@ abstract class LocalCalculationSessionDataSource {
   /// every change.
   Stream<List<CalculationSessionDto>> watchSessions(String creatorUserId);
 
-  /// The session called [id], or `null` when there is none.
-  Future<CalculationSessionDto?> fetchSessionById(String id);
+  /// The session called [id] that [creatorUserId] banked, or `null` when
+  /// there is none or another user banked it.
+  Future<CalculationSessionDto?> fetchSessionById(
+    String creatorUserId,
+    String id,
+  );
 
   /// The tape of the session called [sessionId], or `null` when there is
   /// none.
@@ -27,13 +31,20 @@ abstract class LocalCalculationSessionDataSource {
     CalculationTapeDto tape,
   );
 
-  /// Gives the session called [id] the [title], stamped [updatedAt];
-  /// `false` when there is no such session.
-  Future<bool> renameSession(String id, String title, DateTime updatedAt);
+  /// Gives the session called [id] that [creatorUserId] banked the
+  /// [title], stamped [updatedAt]; `false` when there is no such session
+  /// or another user banked it.
+  Future<bool> renameSession(
+    String creatorUserId,
+    String id,
+    String title,
+    DateTime updatedAt,
+  );
 
-  /// Removes the session called [id] and its tape; `false` when there is
-  /// no such session.
-  Future<bool> deleteSession(String id);
+  /// Removes the session called [id] that [creatorUserId] banked, and its
+  /// tape; `false` when there is no such session or another user banked
+  /// it.
+  Future<bool> deleteSession(String creatorUserId, String id);
 
   /// The sessions of [creatorUserId] whose title or result text contains
   /// [query], newest first, at most [limit] (twenty when not given).

@@ -44,6 +44,9 @@ class FakeCalculationSessionsDatabase extends FakePowerSyncDatabase {
   /// Ends the change stream, so every watch closes.
   Future<void> closeChanges() => _changes.close();
 
+  /// Whether any watch is still listening for changes.
+  bool get isWatched => _changes.hasListener;
+
   /// Tells every watch on [table] that it changed, as a commit by another
   /// writer would, so each one reads again.
   void notifyChanged(String table) => _changes.add(table);

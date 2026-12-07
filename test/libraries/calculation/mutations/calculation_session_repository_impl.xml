@@ -12,8 +12,35 @@
 
     <rules>
         <!-- RULE 1: the watch lists sessions while nobody is signed in -->
-        <regex pattern="if \(userId == null\) return Stream\.value\(const \[\]\);" dotAll="true" id="session_repository.watch.nobody_signed_in">
-            <mutation text="if (userId == null) return _dataSource.watchSessions('').map((rows) =&gt; [for (final row in rows) row.toEntity()]);"/>
+        <regex pattern="userId == null\s*\? Stream\.value\(const \[\]\)" dotAll="true" id="session_repository.watch.nobody_signed_in">
+            <mutation text="userId == null ? _dataSource.watchSessions('').map((rows) =&gt; [for (final row in rows) row.toEntity()])"/>
+        </regex>
+
+        <!-- RULE 1b: the watch keeps the user it started with, re-lists on
+             an auth event for the same user, ends on an auth error, hands
+             the store's own error to the caller, or outlives dispose -->
+        <regex pattern="_supabaseWrapper\.onAuthStateChange\s*\.handleError\(_keepTheUserThroughAnAuthError\)\s*\.map\(\(_\) =&gt; _supabaseWrapper\.getInternalUserId\(\)\)\s*\.startWith\(_supabaseWrapper\.getInternalUserId\(\)\)" dotAll="true" id="session_repository.watch.user_fixed">
+            <mutation text="Stream.value(_supabaseWrapper.getInternalUserId())"/>
+        </regex>
+        <regex pattern="\.distinct\(\)\s*\.switchMap\(_sessionsOf\)" dotAll="true" id="session_repository.watch.same_user_relisted">
+            <mutation text=".switchMap(_sessionsOf)"/>
+        </regex>
+        <regex pattern="\.handleError\(_keepTheUserThroughAnAuthError\)" dotAll="true" id="session_repository.watch.auth_error_passed_on">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="sink\.addError\(\s*const CalculatorFailure\(\s*errorType: CalculatorErrorType\.storageError,\s*\),\s*stackTrace,\s*\);" dotAll="true" id="session_repository.watch.raw_store_error">
+            <mutation text="sink.addError(error, stackTrace);"/>
+        </regex>
+        <regex pattern="\.takeUntil\(_disposed\.future\.asStream\(\)\)," dotAll="true" id="session_repository.watch.outlives_dispose">
+            <mutation text=","/>
+        </regex>
+        <regex pattern="if \(!_disposed\.isCompleted\) _disposed\.complete\(\);" dotAll="true" id="session_repository.dispose.twice_throws">
+            <mutation text="_disposed.complete();"/>
+        </regex>
+
+        <!-- RULE 1c: a session is stamped in local time -->
+        <regex pattern="final now = _clock\.now\(\)\.toUtc\(\);" dotAll="true" id="session_repository.bank.local_stamp">
+            <mutation text="final now = _clock.now();"/>
         </regex>
 
         <!-- RULE 2: a tape that does not end on a result keeps one anyway,
@@ -40,8 +67,8 @@
 
         <!-- RULE 5: a session that is gone is a storage error, not
              notFound; a tape that is gone is read anyway -->
-        <regex pattern="final session = await _dataSource\.fetchSessionById\(id\);\s*if \(session == null\) throw const _NotFound\(\);" dotAll="true" id="session_repository.get.not_found">
-            <mutation text="final session = await _dataSource.fetchSessionById(id); if (session == null) throw StateError('gone');"/>
+        <regex pattern="\?\?\s*\(throw const _NotFound\(\)\);" dotAll="true" id="session_repository.get.not_found">
+            <mutation text="?? (throw StateError('gone'));"/>
         </regex>
         <regex pattern="if \(tape == null\) throw const _NotFound\(\);" dotAll="true" id="session_repository.restore.not_found">
             <mutation text="if (tape == null) throw StateError('gone');"/>
@@ -59,11 +86,26 @@
 
         <!-- RULE 8: a rename or a delete of a session nobody has is a
              success -->
-        <regex pattern="if \(!await _dataSource\.renameSession\(id, title, _clock\.now\(\)\)\) \{\s*throw const _NotFound\(\);\s*\}" dotAll="true" id="session_repository.rename.not_found">
-            <mutation text="await _dataSource.renameSession(id, title, _clock.now());"/>
+        <regex pattern="if \(!renamed\) throw const _NotFound\(\);" dotAll="true" id="session_repository.rename.not_found">
+            <mutation text="if (false) throw const _NotFound();"/>
         </regex>
-        <regex pattern="if \(!await _dataSource\.deleteSession\(id\)\) throw const _NotFound\(\);" dotAll="true" id="session_repository.delete.not_found">
-            <mutation text="await _dataSource.deleteSession(id);"/>
+        <regex pattern="if \(!await _dataSource\.deleteSession\(_signedInUserId\(\), id\)\) \{\s*throw const _NotFound\(\);\s*\}" dotAll="true" id="session_repository.delete.not_found">
+            <mutation text="await _dataSource.deleteSession(_signedInUserId(), id);"/>
+        </regex>
+
+        <!-- RULE 8b: a read, a rename, a restore or a delete by id goes on
+             with nobody signed in, or reaches another user's session -->
+        <regex pattern="await _dataSource\.fetchSessionById\(_signedInUserId\(\), id\)" dotAll="true" id="session_repository.by_id.read_signed_out">
+            <mutation text="await _dataSource.fetchSessionById(_supabaseWrapper.getInternalUserId() ?? '', id)"/>
+        </regex>
+        <regex pattern="renameSession\(\s*_signedInUserId\(\),\s*id,\s*title," dotAll="true" id="session_repository.by_id.rename_signed_out">
+            <mutation text="renameSession(_supabaseWrapper.getInternalUserId() ?? '', id, title,"/>
+        </regex>
+        <regex pattern="if \(!await _dataSource\.deleteSession\(_signedInUserId\(\), id\)\)" dotAll="true" id="session_repository.by_id.delete_signed_out">
+            <mutation text="if (!await _dataSource.deleteSession(_supabaseWrapper.getInternalUserId() ?? '', id))"/>
+        </regex>
+        <regex pattern="await _ownedSession\(id\);\s*final tape" dotAll="true" id="session_repository.by_id.restore_any_user">
+            <mutation text="final tape"/>
         </regex>
 
         <!-- RULE 9: a search reads every user's sessions -->
