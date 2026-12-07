@@ -20,7 +20,7 @@
         <regex pattern="_batchUserId = userId;" id="user.batch_user_not_fixed">
             <mutation text=""/>
         </regex>
-        <regex pattern="if \(_activeUserId\(\) != _batchUserId\) throw const _UploadUserChanged\(\);" id="user.change_ignored">
+        <regex pattern="if \(_activeUserId\(\) != _batchUserId\) throw const _BatchUserNotActive\(\);" id="user.change_ignored">
             <mutation text=""/>
         </regex>
         <regex pattern="if \(_activeUserId\(\) != _batchUserId\) throw" id="user.change_negated">

@@ -30,7 +30,7 @@ class PowerSyncModule extends Module {
         supabaseWrapper: appBootstrap.supabaseWrapper,
         envLoader: appBootstrap.envLoader,
         clock: i(),
-        activeUserId: () => Modular.tryGet<ActiveUserProvider>()?.activeUserId,
+        activeUserId: () => Modular.get<ActiveUserProvider>().activeUserId,
       ),
     );
 
