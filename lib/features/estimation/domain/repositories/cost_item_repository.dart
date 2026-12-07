@@ -16,10 +16,14 @@ abstract class CostItemRepository {
   /// total is already rounded to the cent.
   Future<Either<Failure, double>> getEstimateItemsTotal(String estimateId);
 
-  /// Every cost item of an estimate, oldest first.
+  /// Every cost item of an estimate: the server's lines oldest first, then the
+  /// lines saved only on this phone, oldest first.
   ///
-  /// Returns an empty list for an estimate with no items. This reads from the
-  /// network, so it fails while the device is offline.
+  /// Lists each line once by id. When the server and this phone both have a
+  /// line, the phone's copy is listed in the server's place. Returns an empty
+  /// list for an estimate with no items. When the server cannot be read (a
+  /// weak signal or no signal) this returns the failure, never a list of the
+  /// phone's lines alone, the same as [getEstimateItemsTotal].
   Future<Either<Failure, List<CostItem>>> getCostItemsForEstimate(
     String estimateId,
   );
