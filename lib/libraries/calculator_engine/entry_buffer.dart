@@ -58,7 +58,10 @@ enum EntryRefusal {
   /// as minutes ([Pitch] 30.059 then .): the key just refused is the one
   /// that would open the seconds, so the Alert names ⌫ instead ("Press ⌫
   /// to remove a digit"; rule 4.12, the body names the key to press next).
-  /// Three decimals of 60 or more are [partOfSixtyOrMore].
+  /// A leading 0 counts as a minute digit (rule 4.10), so three or more
+  /// decimals that start with 0 are this refusal whatever they read
+  /// ([Pitch] 30.060 then . is 06 and a third digit); three decimals of 60
+  /// or more that start with another digit are [partOfSixtyOrMore].
   minutesHaveAThirdDigit,
 
   /// A third digit typed into the seconds (30.5.12 then 3; "Seconds have
@@ -482,10 +485,10 @@ class EntryBuffer extends Equatable {
     bool isClosing = false,
   }) {
     final isSixtyOrMore = (int.tryParse(part) ?? 0) >= Token.minutesPerDegree;
-    if (isClosing && isSixtyOrMore) return EntryRefusal.partOfSixtyOrMore;
-    if (isClosing && part.length > _partDigits) {
+    if (isClosing && part.length > _partDigits && part.startsWith('0')) {
       return EntryRefusal.minutesHaveAThirdDigit;
     }
+    if (isClosing && isSixtyOrMore) return EntryRefusal.partOfSixtyOrMore;
     if (part.length > _partDigits) {
       return isSeconds
           ? EntryRefusal.secondsHaveTwoDigits

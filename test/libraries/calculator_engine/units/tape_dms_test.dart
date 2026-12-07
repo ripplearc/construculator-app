@@ -160,6 +160,31 @@ void main() {
         );
       });
 
+      test('R3: a leading 0 counts as a minute digit (rule 4.10), so the '
+          'point or the D:M:S key after three decimals that start with 0 '
+          'says a third digit is typed, under Pitch and SIN alike, whatever '
+          'they read; three decimals of 60 or more after another digit are '
+          'still minutes of 60 or more', () {
+        const thirdDigit = TapeEntryRefused(
+          EntryRefusal.minutesHaveAThirdDigit,
+        );
+        final pitch = press(const Tape(), '[Pitch] 3 0 . 0 6 0');
+        expect(pitch.typeDigit('.'), thirdDigit);
+        expect(pitch.pressDmsKey(), thirdDigit);
+        expect(activeText(pitch), '30.060');
+        expect(
+          press(const Tape(), '[Pitch] 3 0 . 0 5 9 0').typeDigit('.'),
+          thirdDigit,
+        );
+        final sine = press(const Tape(), 'SIN 3 8 . 0 6 0');
+        expect(sine.typeDigit('.'), thirdDigit);
+        expect(sine.pressDmsKey(), thirdDigit);
+        expect(
+          press(const Tape(), '[Pitch] 3 0 . 6 0 0').typeDigit('.'),
+          const TapeEntryRefused(EntryRefusal.partOfSixtyOrMore),
+        );
+      });
+
       test('rule 4.10 (CA-1372): the digit that makes a part 60 or more, or '
           'a third digit, is refused and the chip stays (decision tree rows '
           '172 to 174, 177, 370)', () {
