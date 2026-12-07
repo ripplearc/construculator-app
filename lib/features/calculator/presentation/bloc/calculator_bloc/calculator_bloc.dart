@@ -426,7 +426,13 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   ) {
     final banked = state.bankedTape;
     if (banked == null) return;
-    emit(state.copyWith(tape: banked, bankedTape: () => null));
+    emit(
+      state.copyWith(
+        tape: banked,
+        bankedTape: () => null,
+        bankedCarriedForward: false,
+      ),
+    );
   }
 
   void _onHistoryViewPressed(
@@ -436,6 +442,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     state.copyWith(
       historyStage: DisplayAreaStage.fullScreen,
       bankedTape: () => null,
+      bankedCarriedForward: false,
     ),
   );
 
@@ -503,6 +510,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
             toastClosed: false,
             sizeNotAdded: false,
             bankedTape: () => null,
+            bankedCarriedForward: false,
             groupEditsNoticed: notice == TapeNotice.editingThisGroup
                 ? state.groupEditsNoticed + 1
                 : null,
@@ -520,6 +528,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
             toastClosed: false,
             sizeNotAdded: false,
             bankedTape: () => null,
+            bankedCarriedForward: false,
           ),
         );
     }

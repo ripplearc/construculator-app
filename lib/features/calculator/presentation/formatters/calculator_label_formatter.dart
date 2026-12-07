@@ -611,7 +611,6 @@ class CalculatorLabelFormatter {
       l10n.calculatorToastCannotDivideByZeroTitle,
   };
 
-  /// The body of [toast], in the words of UX Design Doc Section 5.
   /// The result named beside a card's message — "Calc 60ft²", or "Calc
   /// 60ft² carried forward" (rule 4.9) — or `null` when the toast names
   /// none.
@@ -629,6 +628,7 @@ class CalculatorLabelFormatter {
     CalculatorToast() => null,
   };
 
+  /// The body of [toast], in the words of UX Design Doc Section 5.
   String toastBody(CalculatorToast toast) => switch (toast) {
     CalculatorFinishValueToast(value: '') => l10n.calculatorToastValueEmptyBody,
     CalculatorFinishValueToast(:final value) =>

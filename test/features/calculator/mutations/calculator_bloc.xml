@@ -99,8 +99,8 @@
         </regex>
 
         <!-- RULE 9: the chips are inert while no bracket is open -->
-        <regex pattern="final openIndex = tape\.openBracketIndex;" dotAll="true" id="calculator_state.chips.inert_without_open_bracket">
-            <mutation text="final openIndex = tape.openBracketIndex ?? -1;"/>
+        <regex pattern="final openIndex = tape\.openBracketIndex;\s*final editedIndex = tape\.editing\?\.index;" dotAll="true" id="calculator_state.chips.inert_without_open_bracket">
+            <mutation text="final openIndex = tape.openBracketIndex ?? -1; final editedIndex = tape.editing?.index;"/>
         </regex>
 
         <!-- RULE 10: the open and the closed faces are swapped -->
@@ -198,16 +198,18 @@
 
         <!-- S2b 2/2 (CA-1091): Undo leaves the tape as it is, View leaves
              the display where it is, or the next key keeps the card -->
-        <regex pattern="emit\(state\.copyWith\(tape: banked, bankedTape: \(\) =&gt; null\)\);" dotAll="true" id="calculator_bloc.undo.tape_left">
-            <mutation text="emit(state.copyWith(bankedTape: () =&gt; null));"/>
-            <mutation text="emit(state.copyWith(tape: banked));"/>
+        <regex pattern="state\.copyWith\(\s*tape: banked,\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false,\s*\)," dotAll="true" id="calculator_bloc.undo.tape_left">
+            <mutation text="state.copyWith(bankedTape: () =&gt; null, bankedCarriedForward: false),"/>
+            <mutation text="state.copyWith(tape: banked, bankedCarriedForward: false),"/>
+            <mutation text="state.copyWith(tape: banked, bankedTape: () =&gt; null),"/>
         </regex>
         <regex pattern="historyStage: DisplayAreaStage\.fullScreen,\s*bankedTape: \(\) =&gt; null," dotAll="true" id="calculator_bloc.view.display_left">
             <mutation text="bankedTape: () =&gt; null,"/>
             <mutation text="historyStage: DisplayAreaStage.fullScreen,"/>
         </regex>
-        <regex pattern="toastClosed: false,\s*sizeNotAdded: false,\s*bankedTape: \(\) =&gt; null,\s*groupEditsNoticed:" dotAll="true" id="calculator_bloc.key.card_kept">
-            <mutation text="toastClosed: false, sizeNotAdded: false, groupEditsNoticed:"/>
+        <regex pattern="toastClosed: false,\s*sizeNotAdded: false,\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false,\s*groupEditsNoticed:" dotAll="true" id="calculator_bloc.key.card_kept">
+            <mutation text="toastClosed: false, sizeNotAdded: false, bankedCarriedForward: false, groupEditsNoticed:"/>
+            <mutation text="toastClosed: false, sizeNotAdded: false, bankedTape: () =&gt; null, groupEditsNoticed:"/>
         </regex>
         <regex pattern="refusedUnit: \(\) =&gt; unit,\s*toastClosed: false,\s*sizeNotAdded: false,\s*bankedTape: \(\) =&gt; null," dotAll="true" id="calculator_bloc.refused_key.card_kept">
             <mutation text="refusedUnit: () =&gt; unit, toastClosed: false, sizeNotAdded: false,"/>
@@ -219,8 +221,8 @@
         </regex>
 
         <!-- RULE 21: the order is left out of the state's equality -->
-        <regex pattern="currentGroupIndex,\s*groupOrder,\s*notice," dotAll="true" id="calculator_state.props.drop_group_order">
-            <mutation text="currentGroupIndex, notice,"/>
+        <regex pattern="currentGroupIndex,\s*groupOrder,\s*historyStage," dotAll="true" id="calculator_state.props.drop_group_order">
+            <mutation text="currentGroupIndex, historyStage,"/>
         </regex>
 
         <!-- RULE 23 (S1c 3/5, CA-1089): a tapped chip never reaches the tape -->
@@ -259,8 +261,8 @@
 
         <!-- RULE 28a: C forgets how many toasts were raised, so the page
              would show the toast C's state still holds -->
-        <regex pattern="groupOrder: state\.groupOrder,\s*toastsRaised: state\.toastsRaised," dotAll="true" id="calculator_bloc.cleared.toast_count_forgotten">
-            <mutation text="groupOrder: state.groupOrder,"/>
+        <regex pattern="isKeypadFolded: state\.isKeypadFolded,\s*toastsRaised: state\.toastsRaised," dotAll="true" id="calculator_bloc.cleared.toast_count_forgotten">
+            <mutation text="isKeypadFolded: state.isKeypadFolded,"/>
         </regex>
 
         <!-- RULE 29: every state is counted as a toast, so the page shows
@@ -458,6 +460,13 @@
         </regex>
         <regex pattern="await _addMaterialSize\(\s*trade: Trade\.drywall," dotAll="true" id="calculator_bloc.size_added.to_masonry">
             <mutation text="await _addMaterialSize(trade: Trade.masonry,"/>
+        </regex>
+
+        <!-- CA-1091 R1: "carried forward" outlives the card it was for, after
+             View (after Undo and the next key: the last mutants of
+             undo.tape_left and key.card_kept) -->
+        <regex pattern="historyStage: DisplayAreaStage\.fullScreen,\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false," dotAll="true" id="calculator_bloc.saved_card.view_keeps_carried">
+            <mutation text="historyStage: DisplayAreaStage.fullScreen, bankedTape: () =&gt; null,"/>
         </regex>
     </rules>
 

@@ -2715,12 +2715,44 @@ void main() {
             toastsRaised: 2,
           ),
           const CalculatorState(
-            bankedCarriedForward: true,
             toastsRaised: 2,
             historyStage: DisplayAreaStage.fullScreen,
           ),
         ],
-        verify: (bloc) => expect(bloc.state.toast, isNull),
+        verify: (bloc) {
+          expect(bloc.state.toast, isNull);
+          expect(bloc.state.bankedCarriedForward, isFalse);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'Undo and the next key each close a carried-forward card with its '
+        '"carried forward" mark, so a later card never inherits it',
+        build: () => bloc,
+        act: (bloc) => bloc
+          ..add(
+            CalculatorSessionBanked(pressed('2 + 3 ='), carriedForward: true),
+          )
+          ..add(const CalculatorDigitPressed('9'))
+          ..add(
+            CalculatorSessionBanked(pressed('4 × 5 ='), carriedForward: true),
+          )
+          ..add(const CalculatorUndoPressed()),
+        expect: () => [
+          CalculatorState(
+            bankedTape: pressed('2 + 3 ='),
+            bankedCarriedForward: true,
+            toastsRaised: 1,
+          ),
+          tapeState(pressed('9')).copyWith(toastsRaised: 1),
+          tapeState(pressed('9')).copyWith(
+            bankedTape: () => pressed('4 × 5 ='),
+            bankedCarriedForward: true,
+            toastsRaised: 2,
+          ),
+          tapeState(pressed('4 × 5 =')).copyWith(toastsRaised: 2),
+        ],
+        verify: (bloc) => expect(bloc.state.bankedCarriedForward, isFalse),
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
@@ -2757,6 +2789,44 @@ void main() {
           );
         },
       );
+
+      test('the card names the last chip of the banked tape, the answer the '
+          'tape ended on, not the Calc before it: 1 ÷ 2 = [ASIN] reads '
+          'Arcsine 30°', () {
+        expect(
+          CalculatorState(bankedTape: pressed('1 ÷ 2 = [ASIN]')).toast,
+          const CalculatorSavedToHistoryToast(
+            resultKey: 'Arcsine',
+            resultText: '30°',
+            carriedForward: false,
+          ),
+        );
+      });
+
+      test('the card reads a length, an angle and a number above '
+          '19,999,999.99 as the tape\'s own chip does', () {
+        for (final (keys, key, text) in const [
+          ('5 ft + 7 ft =', 'Calc', '12ft 0in'),
+          ('1 ÷ 2 = [ASIN]', 'Arcsine', '30°'),
+          ('1 9 9 9 9 9 9 9 + 1 =', 'Calc', '20,000,000'),
+        ]) {
+          final banked = pressed(keys);
+          expect(
+            CalculatorState(bankedTape: banked).toast,
+            CalculatorSavedToHistoryToast(
+              resultKey: key,
+              resultText: text,
+              carriedForward: false,
+            ),
+            reason: keys,
+          );
+          expect(
+            CalculatorState(tape: banked).chipsList.last.value,
+            text,
+            reason: keys,
+          );
+        }
+      });
 
       test('the card renders a result with its unit as the tape did', () {
         expect(

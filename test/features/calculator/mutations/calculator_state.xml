@@ -235,6 +235,13 @@
         <regex pattern="const SizeEntryParser\(\)\.read\(text, tape\.preferences\.system\)" dotAll="true" id="calculator_state.size_entry.always_imperial">
             <mutation text="const SizeEntryParser().read(text, MeasurementSystem.imperial)"/>
         </regex>
+
+        <!-- CA-1091 R1: the card names the first result of the banked tape,
+             or its first result chip, not the chip the tape ended on -->
+        <regex pattern="final result = switch \(banked\.chips\.lastOrNull\) \{" dotAll="true" id="calculator_state.saved_card.reads_last_chip">
+            <mutation text="final result = switch (banked.chips.whereType&lt;ResultChip&gt;().firstOrNull) {"/>
+            <mutation text="final result = switch (banked.chips.firstOrNull) {"/>
+        </regex>
     </rules>
 
     <commands>
