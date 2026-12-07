@@ -74,7 +74,7 @@ class PowerSyncManagerImpl implements PowerSyncManager {
         _state == _SyncState.clearPending ||
         (_state == _SyncState.keptRows && !keepRows);
     if (mustClear) {
-      await _disconnectAndClear();
+      await _clearBeforeConnect();
       if (_state != _SyncState.disconnected) {
         throw StateError('PowerSync did not connect: a clear is still pending');
       }
@@ -109,10 +109,7 @@ class PowerSyncManagerImpl implements PowerSyncManager {
     _state = _SyncState.clearPending;
   }
 
-  Future<void> _disconnectAndClear() async {
-    if (_state == _SyncState.disconnected) {
-      return;
-    }
+  Future<void> _clearBeforeConnect() async {
     try {
       await _clearOrThrow();
     } catch (_) {
