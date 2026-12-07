@@ -4120,11 +4120,33 @@ abstract class AppLocalizations {
   /// **'{number} has no unit yet. Press a unit key.'**
   String calculatorSizeEditorNoUnitError(String number);
 
-  /// Error under a field of the calculator's size editor when a unit key is pressed a second time (4 Feet 4 Feet): the face of the key, and the smaller unit to type next (UX Design Doc term 2.16)
+  /// Error under a field of the calculator's size editor when a unit key is pressed a second time after a number (4 Feet 4 Feet): the field's name, the face of the key, the key that finishes the number and what the value then reads (UX Design Doc term 2.16)
   ///
   /// In en, this message translates to:
-  /// **'{unit, select, inch{{face} is already used. Press ⌫ to remove it.} millimetre{{face} is already used. Press ⌫ to remove it.} yard{{face} is already used. Type feet next.} metre{{face} is already used. Type cm next.} centimetre{{face} is already used. Type mm next.} other{{face} is already used. Type inches next.}}'**
-  String calculatorSizeEditorUnitUsedTwiceError(String unit, String face);
+  /// **'{field} has {face} twice. Press ⌫ to remove the second {face}. Then press {next} for {finished}.'**
+  String calculatorSizeEditorUnitTwiceThenError(
+    String field,
+    String face,
+    String next,
+    String finished,
+  );
+
+  /// Error under a field of the calculator's size editor when a unit key is pressed more than once with no number to finish between (1 M M, 1 M M M): the field's name, the face of the key, how many times the field holds it and how many of them are extra (UX Design Doc term 2.16)
+  ///
+  /// In en, this message translates to:
+  /// **'{field} has {face} {times, plural, =2{twice} other{{times} times}}. A length takes one {face}. Press ⌫ {extra, plural, =1{to remove the second {face}} =2{twice to remove the extra {face}} other{{extra} times to remove the extra {face}}}.'**
+  String calculatorSizeEditorUnitRepeatedError(
+    String field,
+    String face,
+    int times,
+    int extra,
+  );
+
+  /// Error under a field of the calculator's size editor when a fraction after a unit has no unit key of its own (4 Feet 1/2), the words = gives on the tape (UX Design Doc Section 6)
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the fraction. Press a unit key: 1 [/] 2 [Inch] → 1/2in.'**
+  String get calculatorSizeEditorFinishFractionError;
 
   /// Error under a field of the calculator's size editor when a unit of the other system follows the first (4 Feet 20 CM; UX Design Doc term 2.16)
   ///

@@ -298,18 +298,25 @@ class _CalculatorPageState extends State<CalculatorPage> {
     CalculatorLabelFormatter labels,
     CalculatorState state,
   ) async {
+    final fields = [
+      labels.l10n.calculatorSizeEditorLengthField,
+      labels.l10n.calculatorSizeEditorWidthField,
+    ];
+    // CoreValueEditorSheet does not tell its validator which field it
+    // reads; on Add it runs over every field in order, so the count names it.
+    var validatedFields = 0;
     final entry = await CoreValueEditorSheet.show(
       context: context,
-      titles: [
-        labels.l10n.calculatorSizeEditorLengthField,
-        labels.l10n.calculatorSizeEditorWidthField,
-      ],
+      titles: fields,
       addSizeTitle: labels.l10n.calculatorSheetTableAddButton,
       editSizeTitle: labels.l10n.calculatorSheetTableAddButton,
       resultLabel: labels.l10n.calculatorSizeEditorAddButton,
       keyboardSemantics: labels.keyboardSemantics,
       keyboardLabels: labels.keyboardLabels,
-      validator: (text) => labels.sizeEntryError(state.sizeEntry(text)),
+      validator: (text) => labels.sizeEntryError(
+        state.sizeEntry(text),
+        field: fields[validatedFields++ % fields.length],
+      ),
     );
     _bloc.add(CalculatorSizeEditorClosed(entry?.values ?? const []));
   }

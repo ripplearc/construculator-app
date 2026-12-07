@@ -56,23 +56,24 @@ void main() {
     test('a unit that cannot continue the value is refused by its own '
         'mistake, never added up: the same unit again, a unit of the other '
         'system, a larger unit after a smaller one (B1, B4; term 2.16)', () {
-      for (final text in ['4Feet4Feet', '4FeetFeet']) {
-        expect(
-          parser.read(text, imperial),
-          const SizeEntryRefused(
-            SizeEntryRefusal.unitUsedTwice,
-            unit: Unit.foot,
-            unitFace: 'Feet',
-          ),
-          reason: text,
-        );
-      }
+      expect(
+        parser.read('4FeetFeet', imperial),
+        const SizeEntryRefused(
+          SizeEntryRefusal.unitUsedTwice,
+          unit: Unit.foot,
+          unitFace: 'Feet',
+          timesPressed: 2,
+        ),
+      );
       expect(
         parser.read('1M1M', metric),
         const SizeEntryRefused(
           SizeEntryRefusal.unitUsedTwice,
           unit: Unit.metre,
           unitFace: 'M',
+          timesPressed: 2,
+          nextFace: 'CM',
+          finishedAs: '1m 1cm',
         ),
       );
       for (final text in ['4Feet20CM', '1M4Inch']) {
@@ -100,14 +101,132 @@ void main() {
           after: Unit.centimetre,
         ),
       );
-      expect(
-        parser.read('4FeetInch', imperial),
-        refused(SizeEntryRefusal.unfinished),
-        reason: 'a smaller unit with no number before it names no mistake',
-      );
       for (final text in ['4Feet4Feet', '4Feet20CM', '6Inch4Feet']) {
         expect(parser.lengthOf(text, imperial), isNull, reason: text);
       }
+    });
+
+    test('a unit key on a finished value converts it in place, as on the '
+        'tape: 4 [Feet] [Inch] is 48in and 1 [M] [CM] is 100cm (B5; rule '
+        '4.3; Section 6, "22ft then Inch reads 264in")', () {
+      expect(
+        parser.read('4FeetInch', imperial),
+        parser.read('48Inch', imperial),
+      );
+      expect(inchesOf('4FeetInch'), const Rational(48));
+      expect(unitOf('4FeetInch'), Unit.inch);
+      expect(parser.read('1MCM', metric), parser.read('100CM', metric));
+      expect(unitOf('1MCM', metric), Unit.centimetre);
+    });
+
+    test('a space ends a key, so 1 [M] [M] written "1 M M" is M pressed '
+        'twice and is refused, while "1MM" with no space is one millimetre '
+        '(B6; term 2.16)', () {
+      expect(
+        parser.read('1 M M ', metric),
+        const SizeEntryRefused(
+          SizeEntryRefusal.unitUsedTwice,
+          unit: Unit.metre,
+          unitFace: 'M',
+          timesPressed: 2,
+        ),
+      );
+      expect(parser.lengthOf('1 M M ', metric), isNull);
+      expect(inchesOf('1MM', metric), const Rational(5, 127));
+      expect(unitOf('1MM', metric), Unit.millimetre);
+    });
+
+    test('unit letters that can be split more than one way are read as the '
+        'shortest faces and refused, never stored: "1MMM" may be 1 [MM] [M] '
+        'or 1 [M] [M] [M] (B6)', () {
+      for (final (text, times) in [('1MMM', 3), ('1MMMM', 4)]) {
+        expect(
+          parser.read(text, metric),
+          SizeEntryRefused(
+            SizeEntryRefusal.unitUsedTwice,
+            unit: Unit.metre,
+            unitFace: 'M',
+            timesPressed: times,
+          ),
+          reason: text,
+        );
+        expect(parser.lengthOf(text, metric), isNull, reason: text);
+      }
+      expect(
+        parser.read('1MMCM', metric),
+        const SizeEntryRefused(
+          SizeEntryRefusal.unitUsedTwice,
+          unit: Unit.metre,
+          unitFace: 'M',
+          timesPressed: 2,
+        ),
+      );
+      expect(unitOf('1MM', metric), Unit.millimetre);
+      expect(unitOf('1MCM', metric), Unit.centimetre);
+      expect(inchesOf('4FeetInch'), const Rational(48));
+    });
+
+    test('a unit pressed 3 times is counted, and a unit pressed again after '
+        'a number names the key that finishes that number (B6; term 2.16)', () {
+      expect(
+        parser.read('1 M M M ', metric),
+        const SizeEntryRefused(
+          SizeEntryRefusal.unitUsedTwice,
+          unit: Unit.metre,
+          unitFace: 'M',
+          timesPressed: 3,
+        ),
+      );
+      for (final text in ['4Feet4Feet', '4 Feet 4 Feet ']) {
+        expect(
+          parser.read(text, imperial),
+          const SizeEntryRefused(
+            SizeEntryRefusal.unitUsedTwice,
+            unit: Unit.foot,
+            unitFace: 'Feet',
+            timesPressed: 2,
+            nextFace: 'Inch',
+            finishedAs: '4ft 4in',
+          ),
+          reason: text,
+        );
+      }
+      expect(
+        parser.read('4Feet4Feet4Feet', imperial),
+        const SizeEntryRefused(
+          SizeEntryRefusal.unitUsedTwice,
+          unit: Unit.foot,
+          unitFace: 'Feet',
+          timesPressed: 3,
+        ),
+        reason: 'three presses name no number to finish',
+      );
+      expect(
+        parser.read('4Inch4Inch', imperial),
+        const SizeEntryRefused(
+          SizeEntryRefusal.unitUsedTwice,
+          unit: Unit.inch,
+          unitFace: 'Inch',
+          timesPressed: 2,
+        ),
+        reason: 'no smaller unit follows inches',
+      );
+    });
+
+    test('a fraction after feet is not closed as inches: Add refuses it as = '
+        'does on the tape, while a whole number after feet and a fraction '
+        'after whole inches still close (B7; Section 6, "Still refused: 5 '
+        '[Feet] 3/4 then +")', () {
+      for (final text in ['4Feet1/2', '5Feet3/4']) {
+        expect(
+          parser.read(text, imperial),
+          refused(SizeEntryRefusal.unitlessFraction),
+          reason: text,
+        );
+        expect(parser.lengthOf(text, imperial), isNull, reason: text);
+      }
+      expect(inchesOf('4Feet6'), const Rational(54));
+      expect(inchesOf('4Feet6Inch1/2'), const Rational(109, 2));
     });
 
     test('a decimal reads exactly', () {

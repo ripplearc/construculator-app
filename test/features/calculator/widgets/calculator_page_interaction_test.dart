@@ -1895,6 +1895,44 @@ void main() {
       expect(bloc.state.sizeTable!.rows, hasLength(3));
     });
 
+    testWidgets('a unit pressed twice is named under its own field: Length '
+        'says Length and Width says Width (B6; term 2.16)', (tester) async {
+      await pumpPage(tester);
+      final l10n = l10nOf(tester);
+      await foldOn180SquareFeet(tester);
+      final bloc = blocOf(tester);
+      const feetTwice = [
+        'calc_key_four',
+        'calc_key_feet',
+        'calc_key_four',
+        'calc_key_feet',
+      ];
+
+      await openAddSize(tester);
+      await typeInEditor(tester, feetTwice);
+      await tester.tap(
+        inEditor(find.text('${l10n.calculatorSizeEditorWidthField}*')),
+      );
+      await tester.pump();
+      await typeInEditor(tester, feetTwice);
+      await tester.tap(inEditor(find.byKey(CoreResultButton.testKey)));
+      await tester.pumpAndSettle();
+
+      for (final field in ['Length', 'Width']) {
+        expect(
+          inEditor(
+            find.text(
+              '$field has Feet twice. Press ⌫ to remove the second Feet. '
+              'Then press Inch for 4ft 4in.',
+            ),
+          ),
+          findsOneWidget,
+          reason: field,
+        );
+      }
+      expect(bloc.state.sizeTable!.rows, hasLength(3));
+    });
+
     testWidgets('closing the editor without Add adds nothing', (tester) async {
       await pumpPage(tester);
       await foldOn180SquareFeet(tester);

@@ -2332,17 +2332,41 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String calculatorSizeEditorUnitUsedTwiceError(String unit, String face) {
-    String _temp0 = intl.Intl.selectLogic(unit, {
-      'inch': '$face is already used. Press ⌫ to remove it.',
-      'millimetre': '$face is already used. Press ⌫ to remove it.',
-      'yard': '$face is already used. Type feet next.',
-      'metre': '$face is already used. Type cm next.',
-      'centimetre': '$face is already used. Type mm next.',
-      'other': '$face is already used. Type inches next.',
-    });
-    return '$_temp0';
+  String calculatorSizeEditorUnitTwiceThenError(
+    String field,
+    String face,
+    String next,
+    String finished,
+  ) {
+    return '$field has $face twice. Press ⌫ to remove the second $face. Then press $next for $finished.';
   }
+
+  @override
+  String calculatorSizeEditorUnitRepeatedError(
+    String field,
+    String face,
+    int times,
+    int extra,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      times,
+      locale: localeName,
+      other: '$times times',
+      two: 'twice',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      extra,
+      locale: localeName,
+      other: '$extra times to remove the extra $face',
+      two: 'twice to remove the extra $face',
+      one: 'to remove the second $face',
+    );
+    return '$field has $face $_temp0. A length takes one $face. Press ⌫ $_temp1.';
+  }
+
+  @override
+  String get calculatorSizeEditorFinishFractionError =>
+      'Finish the fraction. Press a unit key: 1 [/] 2 [Inch] → 1/2in.';
 
   @override
   String get calculatorSizeEditorOtherSystemError =>
