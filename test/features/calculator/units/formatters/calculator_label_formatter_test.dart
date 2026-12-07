@@ -267,22 +267,28 @@ void main() {
           const SizeEntryLength(
             Length(48 * Length.ticksPerInch, unit: Unit.inch),
           ),
+          field: 'Length',
         ),
         isNull,
       );
       expect(
-        labels.sizeEntryError(const SizeEntryRefused(SizeEntryRefusal.zero)),
+        labels.sizeEntryError(
+          const SizeEntryRefused(SizeEntryRefusal.zero),
+          field: 'Length',
+        ),
         'Size must be more than zero.',
       );
       expect(
         labels.sizeEntryError(
           const SizeEntryRefused(SizeEntryRefusal.unfinished),
+          field: 'Length',
         ),
         'Finish this value first',
       );
       expect(
         labels.sizeEntryError(
           const SizeEntryRefused(SizeEntryRefusal.unitUsedTwice),
+          field: 'Length',
         ),
         'Finish this value first',
         reason: 'a refusal that names no unit has no words of its own',
@@ -292,10 +298,11 @@ void main() {
     test('each refusal of a size field says what to do next, in the words '
         'of term 2.16 (B3, B4)', () {
       const parser = SizeEntryParser();
-      String? error(String field) =>
-          labels.sizeEntryError(parser.read(field, MeasurementSystem.imperial));
+      String? error(String field) => labels.sizeEntryError(
+        parser.read(field, MeasurementSystem.imperial),
+        field: 'Length',
+      );
 
-      expect(error('4Feet4Feet'), 'Feet is already used. Type inches next.');
       expect(error('4Feet20CM'), 'Use feet and inches, or m and cm.');
       expect(error('6Inch4Feet'), 'Type feet first, then inches.');
       expect(
@@ -313,20 +320,123 @@ void main() {
 
     test('the same mistakes in the other units are named for those units', () {
       const parser = SizeEntryParser();
-      String? error(String field) =>
-          labels.sizeEntryError(parser.read(field, MeasurementSystem.metric));
+      String? error(String field) => labels.sizeEntryError(
+        parser.read(field, MeasurementSystem.metric),
+        field: 'Length',
+      );
 
-      expect(error('1M1M'), 'M is already used. Type cm next.');
-      expect(error('5CM5CM'), 'CM is already used. Type mm next.');
-      expect(error('2Yards2Yards'), 'Yards is already used. Type feet next.');
+      expect(
+        error('1M1M'),
+        'Length has M twice. Press ⌫ to remove the second M. Then press CM '
+        'for 1m 1cm.',
+      );
+      expect(
+        error('5CM5CM'),
+        'Length has CM twice. Press ⌫ to remove the second CM. Then press '
+        'MM for 5cm 5mm.',
+      );
+      expect(
+        error('2Yards2Yards'),
+        'Length has Yards twice. Press ⌫ to remove the second Yards. Then '
+        'press Feet for 2yd 2ft.',
+      );
       expect(
         error('4Inch4Inch'),
-        'Inch is already used. Press ⌫ to remove it.',
+        'Length has Inch twice. A length takes one Inch. Press ⌫ to remove '
+        'the second Inch.',
       );
-      expect(error('4MM4MM'), 'MM is already used. Press ⌫ to remove it.');
+      expect(
+        error('4MM4MM'),
+        'Length has MM twice. A length takes one MM. Press ⌫ to remove the '
+        'second MM.',
+      );
       expect(error('20CM1M'), 'Type m first, then cm.');
       expect(error('4Feet4Yards'), 'Type yards first, then feet.');
       expect(error('0.4MM'), '0.4mm rounds to 0mm. Type a bigger size.');
+    });
+
+    group('a unit pressed again names the field, the key and how many times '
+        'it was pressed (B6; term 2.16, owner\'s words of 2 December)', () {
+      const parser = SizeEntryParser();
+
+      test('4 [Feet] 4 [Feet] in Length', () {
+        expect(
+          labels.sizeEntryError(
+            parser.read('4 Feet 4 Feet ', MeasurementSystem.imperial),
+            field: 'Length',
+          ),
+          'Length has Feet twice. Press ⌫ to remove the second Feet. Then '
+          'press Inch for 4ft 4in.',
+        );
+      });
+
+      test('1 [M] [M] in Length', () {
+        expect(
+          labels.sizeEntryError(
+            parser.read('1 M M ', MeasurementSystem.metric),
+            field: 'Length',
+          ),
+          'Length has M twice. A length takes one M. Press ⌫ to remove the '
+          'second M.',
+        );
+      });
+
+      test('1 [M] [M] [M] in Length', () {
+        expect(
+          labels.sizeEntryError(
+            parser.read('1 M M M ', MeasurementSystem.metric),
+            field: 'Length',
+          ),
+          'Length has M 3 times. A length takes one M. Press ⌫ twice to '
+          'remove the extra M.',
+        );
+      });
+
+      test('1 [M] [M] [M] as CoreUI 0.106 writes it, "1MMM", and four Ms '
+          'with no spaces', () {
+        String? error(String field) => labels.sizeEntryError(
+          parser.read(field, MeasurementSystem.metric),
+          field: 'Length',
+        );
+
+        expect(
+          error('1MMM'),
+          'Length has M 3 times. A length takes one M. Press ⌫ twice to '
+          'remove the extra M.',
+        );
+        expect(
+          error('1MMMM'),
+          'Length has M 4 times. A length takes one M. Press ⌫ 3 times to '
+          'remove the extra M.',
+        );
+      });
+
+      test('the Width field is named Width, and 4 presses ask for ⌫ 3 '
+          'times', () {
+        expect(
+          labels.sizeEntryError(
+            parser.read('1 M M M M ', MeasurementSystem.metric),
+            field: 'Width',
+          ),
+          'Width has M 4 times. A length takes one M. Press ⌫ 3 times to '
+          'remove the extra M.',
+        );
+      });
+    });
+
+    test('a fraction after feet says "Finish the fraction", as = does on the '
+        'tape (B7; Section 6)', () {
+      const parser = SizeEntryParser();
+      for (final text in ['4Feet1/2', '5Feet3/4']) {
+        expect(
+          labels.sizeEntryError(
+            parser.read(text, MeasurementSystem.imperial),
+            field: 'Length',
+          ),
+          'Finish the fraction. Press a unit key: 1 [/] 2 [Inch] → 1/2in.',
+          reason: text,
+        );
+      }
     });
 
     test('"Size not added" tells the user the store refused the size (N2)', () {

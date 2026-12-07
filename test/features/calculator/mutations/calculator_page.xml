@@ -163,9 +163,10 @@
         <regex pattern="onAdd: \(\) =&gt; _addSize\(labels, state\)," dotAll="true" id="calculator_page.add_size.opens_nothing">
             <mutation text="onAdd: () {},"/>
         </regex>
-        <regex pattern="validator: \(text\) =&gt; labels\.sizeEntryError\(state\.sizeEntry\(text\)\)," dotAll="true" id="calculator_page.add_size.refuses_the_good_size">
+        <regex pattern="validator: \(text\) =&gt; labels\.sizeEntryError\(\s*state\.sizeEntry\(text\),\s*field: fields\[validatedFields\+\+ % fields\.length\],\s*\)," dotAll="true" id="calculator_page.add_size.refuses_the_good_size">
             <mutation text="validator: (text) =&gt; labels.l10n.calculatorSizeEditorSizeError,"/>
             <mutation text="validator: (text) =&gt; null,"/>
+            <mutation text="validator: (text) =&gt; labels.sizeEntryError(state.sizeEntry(text), field: fields[validatedFields % fields.length]),"/>
         </regex>
         <regex pattern="CalculatorSizeEditorClosed\(entry\?\.values \?\? const \[\]\)" dotAll="true" id="calculator_page.add_size.fields_dropped">
             <mutation text="CalculatorSizeEditorClosed(const [])"/>

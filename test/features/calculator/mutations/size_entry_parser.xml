@@ -8,12 +8,12 @@
 
     <rules>
         <!-- RULE 1: what is left of a field after its key faces is ignored -->
-        <regex pattern="if \(faces\.join\(\) != typed\) \{" dotAll="true" id="size_entry_parser.whole_field.leftovers_ignored">
+        <regex pattern="if \(faces\.join\(\) != text\.replaceAll\(' ', ''\)\) \{" dotAll="true" id="size_entry_parser.whole_field.leftovers_ignored">
             <mutation text="if (false) {"/>
         </regex>
         <!-- RULE 2 (R1, B1): a unit that cannot continue the value is not
              named, or an empty field is not a size of zero -->
-        <regex pattern="return unit == null\s*\? const SizeEntryRefused\(SizeEntryRefusal\.unfinished\)\s*: _refusedUnit\(buffer, unit, face\);" dotAll="true" id="size_entry_parser.refusal.unit_not_named">
+        <regex pattern="return unit == null\s*\? const SizeEntryRefused\(SizeEntryRefusal\.unfinished\)\s*: _refusedUnit\(\s*buffer,\s*unit,\s*face,\s*faces\.where\(\(each\) =&gt; each == face\),\s*\);" dotAll="true" id="size_entry_parser.refusal.unit_not_named">
             <mutation text="return const SizeEntryRefused(SizeEntryRefusal.unfinished);"/>
         </regex>
         <regex pattern="if \(buffer\.isEmpty\) return const SizeEntryRefused\(SizeEntryRefusal\.zero\);" dotAll="true" id="size_entry_parser.empty.not_zero">
@@ -59,6 +59,42 @@
         <regex pattern="if \(system\.indexOf\(unit\) &lt; system\.indexOf\(before\)\) \{" dotAll="true" id="size_entry_parser.unit.larger_after_smaller_reversed">
             <mutation text="if (system.indexOf(unit) &gt; system.indexOf(before)) {"/>
         </regex>
+        <!-- RULE 3d (R3, B5): a unit key on a finished value is refused, not
+             converted as on the tape -->
+        <regex pattern="UnitKeyConverted\(:final tokens\) =&gt; EntryBuffer\(tokens\)," dotAll="true" id="size_entry_parser.unit.finished_value_not_converted">
+            <mutation text="UnitKeyConverted() =&gt; null,"/>
+        </regex>
+        <!-- RULE 3e (R3, B6): a space does not end a key, the presses of a
+             unit are not counted, or the key that finishes the number
+             between them is not named, or named after three presses -->
+        <regex pattern="for \(final key in text\.split\(' '\)\)" dotAll="true" id="size_entry_parser.space.not_a_key_boundary">
+            <mutation text="for (final key in [text.replaceAll(' ', '')])"/>
+        </regex>
+        <regex pattern="timesPressed: presses\.length," dotAll="true" id="size_entry_parser.used_twice.presses_not_counted">
+            <mutation text="timesPressed: 2,"/>
+        </regex>
+        <regex pattern="final finished = presses\.length == 2" dotAll="true" id="size_entry_parser.used_twice.next_key_after_three">
+            <mutation text="final finished = presses.length &gt;= 2"/>
+        </regex>
+        <regex pattern="final smaller = system\.indexOf\(unit\) \+ 1;" dotAll="true" id="size_entry_parser.used_twice.next_key_not_the_smaller">
+            <mutation text="final smaller = system.indexOf(unit) + 2;"/>
+        </regex>
+        <regex pattern="if \(smaller == system\.length\) return null;" dotAll="true" id="size_entry_parser.used_twice.no_smaller_unit">
+            <mutation text="if (false) return null;"/>
+        </regex>
+        <!-- RULE 3g (R3, B6): unit letters that run on past one face are
+             read longest face first (1MMM stored as 1mm), or a run that is
+             exactly one face is split (1MM refused) -->
+        <regex pattern="\.\.sort\(\(a, b\) =&gt; a\.length\.compareTo\(b\.length\)\);" dotAll="true" id="size_entry_parser.face.run_read_longest_first">
+            <mutation text="..sort((a, b) =&gt; b.length.compareTo(a.length));"/>
+        </regex>
+        <regex pattern="'\(\?&lt;!\[A-Za-z\]\)\$\{RegExp\.escape\(face\)\}\(\?!\[A-Za-z\]\)'," dotAll="true" id="size_entry_parser.face.whole_run_face_split">
+            <mutation text="'(?!)',"/>
+        </regex>
+        <!-- RULE 3f (R3, B7): a fraction after feet is closed as inches -->
+        <regex pattern="if \(finished\.endsWithUnitlessFraction\) \{" dotAll="true" id="size_entry_parser.equals.fraction_after_feet_closed">
+            <mutation text="if (false) {"/>
+        </regex>
         <!-- RULE 4 (R1, B2): a number above the limit is a size, by what was
              typed or by what the row would show; the limit moves; or the
              limit itself is refused -->
@@ -75,7 +111,7 @@
             <mutation text="(length.inches.toDouble())"/>
         </regex>
         <!-- RULE 5 (R1, B2): a size that shows as zero is a size -->
-        <regex pattern="if \(writer\.formatStoredLength\(length\) ==\s*writer\.formatStoredLength\(Length\(0, unit: length\.unit\)\)\) \{" dotAll="true" id="size_entry_parser.zero.shown_zero_is_a_size">
+        <regex pattern="if \(writer\.formatStoredLength\(length\) == shownAsZero\) \{" dotAll="true" id="size_entry_parser.zero.shown_zero_is_a_size">
             <mutation text="if (length.inches.isZero) {"/>
             <mutation text="if (false) {"/>
         </regex>

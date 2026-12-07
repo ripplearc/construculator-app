@@ -3210,19 +3210,53 @@
       }
     }
   },
-  "calculatorSizeEditorUnitUsedTwiceError": "{unit, select, inch{{face} is already used. Press ⌫ to remove it.} millimetre{{face} is already used. Press ⌫ to remove it.} yard{{face} is already used. Type feet next.} metre{{face} is already used. Type cm next.} centimetre{{face} is already used. Type mm next.} other{{face} is already used. Type inches next.}}",
-  "@calculatorSizeEditorUnitUsedTwiceError": {
-    "description": "Error under a field of the calculator's size editor when a unit key is pressed a second time (4 Feet 4 Feet): the face of the key, and the smaller unit to type next (UX Design Doc term 2.16)",
+  "calculatorSizeEditorUnitTwiceThenError": "{field} has {face} twice. Press ⌫ to remove the second {face}. Then press {next} for {finished}.",
+  "@calculatorSizeEditorUnitTwiceThenError": {
+    "description": "Error under a field of the calculator's size editor when a unit key is pressed a second time after a number (4 Feet 4 Feet): the field's name, the face of the key, the key that finishes the number and what the value then reads (UX Design Doc term 2.16)",
     "placeholders": {
-      "unit": {
+      "field": {
         "type": "String",
-        "example": "foot"
+        "example": "Length"
       },
       "face": {
         "type": "String",
         "example": "Feet"
+      },
+      "next": {
+        "type": "String",
+        "example": "Inch"
+      },
+      "finished": {
+        "type": "String",
+        "example": "4ft 4in"
       }
     }
+  },
+  "calculatorSizeEditorUnitRepeatedError": "{field} has {face} {times, plural, =2{twice} other{{times} times}}. A length takes one {face}. Press ⌫ {extra, plural, =1{to remove the second {face}} =2{twice to remove the extra {face}} other{{extra} times to remove the extra {face}}}.",
+  "@calculatorSizeEditorUnitRepeatedError": {
+    "description": "Error under a field of the calculator's size editor when a unit key is pressed more than once with no number to finish between (1 M M, 1 M M M): the field's name, the face of the key, how many times the field holds it and how many of them are extra (UX Design Doc term 2.16)",
+    "placeholders": {
+      "field": {
+        "type": "String",
+        "example": "Length"
+      },
+      "face": {
+        "type": "String",
+        "example": "M"
+      },
+      "times": {
+        "type": "int",
+        "example": "3"
+      },
+      "extra": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "calculatorSizeEditorFinishFractionError": "Finish the fraction. Press a unit key: 1 [/] 2 [Inch] → 1/2in.",
+  "@calculatorSizeEditorFinishFractionError": {
+    "description": "Error under a field of the calculator's size editor when a fraction after a unit has no unit key of its own (4 Feet 1/2), the words = gives on the tape (UX Design Doc Section 6)"
   },
   "calculatorSizeEditorOtherSystemError": "Use feet and inches, or m and cm.",
   "@calculatorSizeEditorOtherSystemError": {
