@@ -131,8 +131,21 @@ void main() {
         const volume = Volume(2106);
         expect(
           volume.spelledIn(Unit.boardFoot),
-          const Volume(2106, unit: Unit.boardFoot),
+          const Volume(2106, unit: Unit.boardFoot, firstMadeIn: Unit.foot),
         );
+      });
+
+      test('is first made in its own unit, and a unit tap keeps that unit: '
+          'written back, it is the first answer again (rule 4.15)', () {
+        const madeInYards = Volume(54, unit: Unit.yard);
+        expect(madeInYards.firstMadeIn, Unit.yard);
+        final tapped = madeInYards
+            .spelledIn(Unit.foot)
+            .spelledIn(Unit.boardFoot);
+        expect(tapped.unit, Unit.boardFoot);
+        expect(tapped.firstMadeIn, Unit.yard);
+        expect(tapped, isNot(const Volume(54, unit: Unit.boardFoot)));
+        expect(tapped.spelledIn(Unit.yard), madeInYards);
       });
 
       test('refuses a unit that is neither a length nor board feet', () {
