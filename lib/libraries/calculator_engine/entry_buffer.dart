@@ -54,6 +54,13 @@ enum EntryRefusal {
   /// decision tree row 173).
   minutesHaveTwoDigits,
 
+  /// The point, or the D:M:S key, that would close three decimals under 60
+  /// as minutes ([Pitch] 30.059 then .): the key just refused is the one
+  /// that would open the seconds, so the Alert names ⌫ instead ("Press ⌫
+  /// to remove a digit"; rule 4.12, the body names the key to press next).
+  /// Three decimals of 60 or more are [partOfSixtyOrMore].
+  minutesHaveAThirdDigit,
+
   /// A third digit typed into the seconds (30.5.12 then 3; "Seconds have
   /// two digits" / "Press = or an operator to finish the angle."; rule
   /// 4.10, decision tree row 174).
@@ -303,20 +310,15 @@ class EntryBuffer extends Equatable {
   /// and an angle whose fields have all closed, is returned as it is, so
   /// sealing twice changes nothing and a chip keeps the exact value behind
   /// a spelling it already had.
-  /// A chip ⌫ makes active again loses the padding the seal gave its last
-  /// field ([reopened]).
+  /// Only the seconds are padded in the token: the minutes keep what was
+  /// typed, none included, and [text] pads them, so ⌫ that reopens them
+  /// finds exactly the typed digits. A chip ⌫ makes active again loses the
+  /// padding the seal gave its seconds ([reopened]).
   EntryBuffer get sealed {
     if (!isDegreesMinutesSeconds) return this;
     final angle = tokens.single;
-    final closed = _withFieldsClosed(
-      angle.digits,
-      angle.minutes ?? '',
-      angle.seconds ?? '',
-    );
     final token = angle.copyWith(
-      digits: closed.degrees,
-      minutes: () => closed.minutes,
-      seconds: () => closed.seconds,
+      seconds: () => _twoDigits(angle.seconds ?? ''),
     );
     return token == angle ? this : EntryBuffer(List.unmodifiable([token]));
   }
@@ -336,18 +338,6 @@ class EntryBuffer extends Equatable {
     if (typed == null || typed == angle.seconds) return this;
     return EntryBuffer(
       List.unmodifiable([angle.copyWith(seconds: () => typed)]),
-    );
-  }
-
-  static ({String degrees, String minutes, String seconds}) _withFieldsClosed(
-    String degrees,
-    String minutes,
-    String seconds,
-  ) {
-    return (
-      degrees: degrees,
-      minutes: minutes.isEmpty ? '0' : minutes,
-      seconds: _twoDigits(seconds),
     );
   }
 
@@ -421,7 +411,8 @@ class EntryBuffer extends Equatable {
   /// third (rule 4.10; decision tree row 176); the refusal keeps the key
   /// from being silent (rule 4.12). Minutes that would close at 60 or
   /// more, or with a third digit, are refused instead (38.75 then the
-  /// point: "Minutes must be under 60"). A fraction cannot be an angle.
+  /// point: "Minutes must be under 60"; 30.059 then the point:
+  /// [EntryRefusal.minutesHaveAThirdDigit]). A fraction cannot be an angle.
   EntryOutcome closeDegreesMinutesSeconds() {
     final last = tokens.isEmpty ? null : tokens.last;
     if (last == null || last.unit != null) {
@@ -492,6 +483,9 @@ class EntryBuffer extends Equatable {
   }) {
     final isSixtyOrMore = (int.tryParse(part) ?? 0) >= Token.minutesPerDegree;
     if (isClosing && isSixtyOrMore) return EntryRefusal.partOfSixtyOrMore;
+    if (isClosing && part.length > _partDigits) {
+      return EntryRefusal.minutesHaveAThirdDigit;
+    }
     if (part.length > _partDigits) {
       return isSeconds
           ? EntryRefusal.secondsHaveTwoDigits
@@ -633,10 +627,10 @@ class EntryBuffer extends Equatable {
   /// digit typed does; reopening a segment keeps the digits, so it keeps
   /// the way back. (A seconds digit was typed, which already cleared it;
   /// the padding the seal wrote is gone by the time ⌫ steps into the
-  /// field, [reopened].) The minutes the seconds reopen lose the padding
-  /// too, so 38 [D:M:S] + ⌫ ⌫ leaves the minutes empty and 4 5 reads
-  /// 38°45′, never 38°04′ with the 5 refused; a zero typed ahead of a
-  /// digit goes with it, worth the same.
+  /// field, [reopened].) The minutes the seconds reopen come back exactly
+  /// as typed, since the seal never writes into them ([sealed]): 38
+  /// [D:M:S] + ⌫ ⌫ leaves them empty, so 4 5 reads 38°45′, and 38 [D:M:S]
+  /// 0 5 . ⌫ keeps 05, so a third digit is refused (Section 6; rule 4.10).
   EntryOutcome backspace() {
     final last = tokens.isEmpty ? null : tokens.last;
     if (last == null) return const EntryRefused(EntryRefusal.nothingToDelete);
@@ -648,12 +642,7 @@ class EntryBuffer extends Equatable {
     }
     if (last.seconds case final seconds?) {
       if (seconds.isEmpty) {
-        return _replaceLast(
-          last.copyWith(
-            seconds: () => null,
-            minutes: () => last.minutes?.replaceFirst(_leadingZeros, ''),
-          ),
-        );
+        return _replaceLast(last.copyWith(seconds: () => null));
       }
       return _replaceLast(
         last.copyWith(seconds: () => seconds.substring(0, seconds.length - 1)),

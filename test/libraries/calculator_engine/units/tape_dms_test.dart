@@ -137,10 +137,26 @@ void main() {
           decimal.pressDmsKey(),
           const TapeEntryRefused(EntryRefusal.partOfSixtyOrMore),
         );
+      });
+
+      test('R2 (review of 3 Dec, F6): the point or the D:M:S key that would '
+          'close three decimals under 60 as minutes has its own reason, '
+          'whose Alert names ⌫, not the key just refused: [Pitch] 30.059 '
+          'then . or D:M:S', () {
+        final decimal = press(const Tape(), '[Pitch] 3 0 . 0 5 9');
         expect(
-          press(const Tape(), '[Pitch] 3 0 . 0 5 9').typeDigit('.'),
+          decimal.typeDigit('.'),
+          const TapeEntryRefused(EntryRefusal.minutesHaveAThirdDigit),
+        );
+        expect(
+          decimal.pressDmsKey(),
+          const TapeEntryRefused(EntryRefusal.minutesHaveAThirdDigit),
+        );
+        expect(activeText(decimal), '30.059');
+        expect(
+          press(const Tape(), 'SIN 3 8 DMS 5 9').typeDigit('0'),
           const TapeEntryRefused(EntryRefusal.minutesHaveTwoDigits),
-          reason: 'three decimals under 60 are still a third minutes digit',
+          reason: 'a third digit typed into open minutes keeps its words',
         );
       });
 
@@ -421,19 +437,43 @@ void main() {
       });
 
       test('R1 (review of 19 Nov, F1): 38 [D:M:S] + ⌫ ⌫ reopens the minutes '
-          'without the seal\'s 0, so 4 5 types 38°45\'00"; a zero typed '
-          'ahead of a digit goes with the padding, worth the same', () {
-        final reopened = press(const Tape(), '3 8 DMS + ⌫ ⌫');
+          'without the seal\'s 0, so 4 5 types 38°45\'00"; R2 (review of 3 '
+          'Dec, F5): a 0 the user typed comes back, so 0 5 + ⌫ ⌫ then 3 is '
+          'refused', () {
+        final sealed = press(const Tape(), '3 8 DMS +');
+        expect(firstText(sealed), '38°00\'00"');
+        final reopened = press(sealed, '⌫ ⌫');
         expect(activeOf(reopened).entry.tokens.single.minutes, '');
         expect(activeText(press(reopened, '4 5')), '38°45\'00"');
+        final typedZero = press(const Tape(), '3 8 DMS 0 5 + ⌫ ⌫');
+        expect(activeText(typedZero), '38°05\'00"');
         expect(
-          activeText(press(const Tape(), '3 8 DMS 0 5 + ⌫ ⌫ 3')),
-          '38°53\'00"',
+          typedZero.typeDigit('3'),
+          const TapeEntryRefused(EntryRefusal.minutesHaveTwoDigits),
         );
         expect(
           activeText(press(const Tape(), '3 8 DMS 4 5 + ⌫ ⌫')),
           '38°45\'00"',
           reason: 'typed minutes come back as typed',
+        );
+      });
+
+      test('R2 (review of 3 Dec, F5): ⌫ after the point that closed the '
+          'minutes keeps every digit typed in them, a 0 included, so a third '
+          'digit is still refused (Section 6; rule 4.10)', () {
+        final typed = press(const Tape(), '3 8 DMS 0 5 . ⌫');
+        expect(activeText(typed), '38°05\'00"');
+        expect(activeOf(typed).entry.tokens.single.seconds, isNull);
+        expect(
+          typed.typeDigit('3'),
+          const TapeEntryRefused(EntryRefusal.minutesHaveTwoDigits),
+        );
+        final zeros = press(const Tape(), '3 8 DMS 0 0 . ⌫');
+        expect(activeText(zeros), '38°00\'00"');
+        expect(activeOf(zeros).entry.tokens.single.minutes, '00');
+        expect(
+          zeros.typeDigit('3'),
+          const TapeEntryRefused(EntryRefusal.minutesHaveTwoDigits),
         );
       });
 
