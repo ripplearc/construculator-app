@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:construculator/libraries/either/interfaces/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/domain/entities/cost_estimate_entity.dart';
@@ -39,11 +41,16 @@ class FakeCostEstimationRepository implements CostEstimationRepository {
   /// The last ID passed to [getEstimation].
   String? lastGetEstimationId;
 
+  /// When set, [getEstimation] waits for this to complete before answering,
+  /// so a test can act while the estimate is still being read.
+  Completer<void>? getEstimationGate;
+
   @override
   Future<Either<Failure, CostEstimate>> getEstimation(
     String estimationId,
   ) async {
     lastGetEstimationId = estimationId;
+    if (getEstimationGate case final gate?) await gate.future;
     return getEstimationResult ?? (throw UnimplementedError());
   }
 
