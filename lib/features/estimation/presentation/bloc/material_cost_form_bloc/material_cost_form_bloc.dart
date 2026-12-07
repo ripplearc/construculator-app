@@ -66,6 +66,7 @@ class MaterialCostFormBloc
           itemName: d.isItemNameValid ? d.itemName : e.entry.itemName,
           rate: e.entry.rate.amount,
           unit: e.entry.unit ?? d.unit,
+          attachedPrice: _attach(e.entry.unit),
           rateStatus: RateStatus.ownRateConfirmed,
           recalledRateId: e.entry.id,
           wastePercent: d.isWasteSuggested ? null : d.wastePercent,
@@ -81,6 +82,7 @@ class MaterialCostFormBloc
           itemName: e.itemName,
           rate: e.rate,
           unit: e.unit ?? d.unit,
+          attachedPrice: _attach(e.unit, e.measureUnit),
           rateStatus: RateStatus.sampleRateUnverified,
           recalledRateId: null,
           isFromSampleFile: true,
@@ -132,18 +134,6 @@ class MaterialCostFormBloc
         (d) => d.copyWith(note: e.value.trim().isEmpty ? null : e.value),
       ),
     );
-    on<MaterialPriceAttached>((e, emit) {
-      _unitPicked = true;
-      _emit(
-        emit,
-        (d) => d.copyWith(
-          rate: e.rate,
-          rateStatus: e.rateStatus,
-          attachedPrice: e.price,
-          unit: e.price.buyUnit,
-        ),
-      );
-    });
     on<MaterialCostFormSubmitted>(_onSubmitted);
     on<MaterialCostEditOpened>(_onEditOpened);
     on<MaterialCostDeleteRequested>(_onDeleteRequested);
@@ -238,6 +228,14 @@ class MaterialCostFormBloc
     );
   }
 
+  AttachedPrice? _attach(Unit? buyUnit, [Unit? measureUnit]) {
+    // A rate without a unit fits any unit, so no unit change clears it.
+    if (buyUnit == null) return null;
+    // As if picked from the list: a name change keeps it once the rate is gone.
+    _unitPicked = true;
+    return AttachedPrice(buyUnit: buyUnit, measureUnit: measureUnit);
+  }
+
   void _onSavedRateRecalled(
     MaterialSavedRateRecalled event,
     Emitter<MaterialCostFormState> emit,
@@ -248,6 +246,7 @@ class MaterialCostFormBloc
         itemName: entry.itemName,
         rate: entry.rate.amount,
         unit: entry.unit,
+        attachedPrice: _attach(entry.unit),
         rateStatus: RateStatus.ownRateConfirmed,
         recalledRateId: entry.id,
         wastePercent: null,
