@@ -7,11 +7,20 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// The shared preferences key where Supabase stores the test session.
 const testSessionKey = 'sb-testproject-auth-token';
+
+/// The access token of the session that [sessionJson] builds by default.
 const testAccessToken = 'access-token-1';
+
+/// The refresh token of the session that [sessionJson] builds by default.
 const testRefreshToken = 'refresh-token-1';
+
+/// The id of the user in the session that [sessionJson] builds.
 const testUserId = 'user-1';
 
+/// The JSON of a saved Supabase session for [testUserId], with the given
+/// tokens.
 Map<String, dynamic> sessionJson({
   String accessToken = testAccessToken,
   String refreshToken = testRefreshToken,
@@ -31,6 +40,7 @@ Map<String, dynamic> sessionJson({
   },
 };
 
+/// A JSON reply with [status] and [body], as the fake auth server sends it.
 http.Response jsonResponse(int status, [Object? body]) =>
     // ignore: no_direct_instantiation, reason: http.Response is the fake auth server's reply type
     http.Response(
@@ -57,6 +67,8 @@ MockClient authServer({
 void seedPreferences([Map<String, Object> values = const {}]) =>
     SharedPreferences.setMockInitialValues(values);
 
+/// A [SupabaseWrapperImpl] for the test project, saving its session in
+/// [secure] and sending its requests through [httpClient].
 SupabaseWrapperImpl buildWrapper(
   FakeSecureStorageWrapper secure,
   http.Client httpClient,
