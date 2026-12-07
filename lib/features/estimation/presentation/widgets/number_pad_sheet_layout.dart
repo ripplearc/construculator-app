@@ -207,11 +207,16 @@ class _RenderPinnedSheet extends RenderBox
     markNeedsLayout();
   }
 
-  RenderBox get _header => firstChild!;
-  RenderBox get _form => childAfter(_header)!;
-  RenderBox? get _pinnedPanel =>
-      scrolledPanel == null ? childAfter(_form) : null;
-  RenderBox get _controls => lastChild!;
+  ({RenderBox header, RenderBox form, RenderBox? panel, RenderBox controls})
+  get _slots {
+    final children = getChildrenAsList();
+    return (
+      header: children.first,
+      form: children[1],
+      panel: scrolledPanel == null ? children[2] : null,
+      controls: children.last,
+    );
+  }
 
   @override
   void setupParentData(RenderBox child) {
@@ -221,15 +226,16 @@ class _RenderPinnedSheet extends RenderBox
   Size _sizeFor(BoxConstraints constraints, ChildLayouter layoutChild) {
     final width = constraints.maxWidth;
     final rows = BoxConstraints.tightFor(width: width);
-    final panel = _pinnedPanel;
+    final slots = _slots;
+    final panel = slots.panel;
     final pinned =
-        layoutChild(_header, rows).height +
+        layoutChild(slots.header, rows).height +
         (panel == null ? 0.0 : layoutChild(panel, rows).height) +
-        layoutChild(_controls, rows).height;
+        layoutChild(slots.controls, rows).height;
     // The form is as tall as its content, so the sheet is too (storyboard
     // CUJ 4 screen 4). A taller form fills what is left and scrolls.
     final form = layoutChild(
-      _form,
+      slots.form,
       BoxConstraints(
         minWidth: width,
         maxWidth: width,
@@ -247,26 +253,27 @@ class _RenderPinnedSheet extends RenderBox
   @override
   void performLayout() {
     size = _sizeFor(constraints, ChildLayoutHelper.layoutChild);
-    final header = _header.size.height;
-    final controls = _controls.size.height;
-    final pinnedPanel = _pinnedPanel;
+    final slots = _slots;
+    final header = slots.header.size.height;
+    final controls = slots.controls.size.height;
+    final pinnedPanel = slots.panel;
     final scrolled = scrolledPanel;
     // The card is inside the form while it scrolls: laying the form out
     // measured it, so the fit test uses its height from this same layout.
-    final panel = scrolled?.value ?? pinnedPanel!.size.height;
+    final panel = scrolled?.value ?? pinnedPanel?.size.height ?? 0;
     final fits =
         constraints.maxHeight - header - panel - controls >= _minFormHeight;
     if (fits == (scrolled != null)) onPanelScrollsChanged(!fits);
-    _place(_header, 0);
-    _place(_form, header);
+    _place(slots.header, 0);
+    _place(slots.form, header);
     if (pinnedPanel != null) {
-      _place(pinnedPanel, header + _form.size.height);
+      _place(pinnedPanel, header + slots.form.size.height);
     }
-    _place(_controls, size.height - controls);
+    _place(slots.controls, size.height - controls);
   }
 
   void _place(RenderBox child, double top) =>
-      (child.parentData! as _SheetSlot).offset = Offset(0, top);
+      (child.parentData as _SheetSlot).offset = Offset(0, top);
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
