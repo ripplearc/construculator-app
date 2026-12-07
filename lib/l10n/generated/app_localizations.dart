@@ -4496,7 +4496,7 @@ abstract class AppLocalizations {
   /// **'Sample rate'**
   String get materialSampleRateBadge;
 
-  /// Screen reader label of the info icon on the material form's Sample rate tag; the icon opens the same explanation as the hint under the Rate field
+  /// Screen reader label of the info icon on the Sample rate tag of a material cost line in the estimate; the icon opens the same explanation as the hint under the material form's Rate field
   ///
   /// In en, this message translates to:
   /// **'About sample rates'**

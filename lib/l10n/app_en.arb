@@ -3811,7 +3811,7 @@
   },
   "materialSampleRateInfoLabel": "About sample rates",
   "@materialSampleRateInfoLabel": {
-    "description": "Screen reader label of the info icon on the material form's Sample rate tag; the icon opens the same explanation as the hint under the Rate field",
+    "description": "Screen reader label of the info icon on the Sample rate tag of a material cost line in the estimate; the icon opens the same explanation as the hint under the material form's Rate field",
     "context": "https://github.com/ripplearc/construculator-design-artifacts/blob/main/construculator-calc-to-estimate-storyboard.html (CUJ 4, Build: highlighting the cost just added, Independent badge)"
   },
   "materialSaveAsDefaultHelperText": "Saves {price} to {yourRates} — it auto-fills next time you add {itemName}.",

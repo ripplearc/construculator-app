@@ -83,6 +83,72 @@ void main() {
       },
     );
 
+    for (final (scale, name) in [
+      (1.0, 'sample_rate'),
+      (2.0, 'sample_rate_200'),
+    ]) {
+      testWidgets('the Sample rate tag sits under the meta row, with its info '
+          'icon only on a named line, at text size $scale', (tester) async {
+        tester.view.physicalSize = const Size(412, 760);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        MaterialCostItem sampleLine(String id, String name) => materialLine(
+          id: id,
+          name: name,
+          quantity: 3,
+          unit: Unit.gallons,
+          unitPrice: 52,
+          total: 171.6,
+          rateStatus: RateStatus.sampleRateUnverified,
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: theme,
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: MediaQuery.withClampedTextScaling(
+              minScaleFactor: scale,
+              maxScaleFactor: scale,
+              child: Builder(
+                builder: (context) => Scaffold(
+                  backgroundColor: sheetSurface(context),
+                  body: Padding(
+                    padding: const EdgeInsets.all(CoreSpacing.space4),
+                    child: Column(
+                      spacing: CoreSpacing.space3,
+                      children: [
+                        CostLineRow(
+                          item: sampleLine('s1', 'Interior paint · ProClassic'),
+                          isHighlighted: true,
+                        ),
+                        CostLineRow(
+                          item: sampleLine('s2', 'Interior paint · ProClassic'),
+                          isHighlighted: false,
+                        ),
+                        CostLineRow(
+                          item: sampleLine('s3', ''),
+                          isHighlighted: false,
+                        ),
+                        CostLineRow(item: materialLine(), isHighlighted: false),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('goldens/cost_line_row/$name$suffix.png'),
+        );
+      });
+    }
+
     testWidgets('a 120 character name stays on one line ending in "…" at '
         'text size 2.0', (tester) async {
       tester.view.physicalSize = size;
