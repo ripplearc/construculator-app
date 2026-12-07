@@ -2464,6 +2464,21 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('while the save runs, a tap 20 dp under the link centre saves '
+        'nothing more', (tester) async {
+      await openVerify(tester);
+      database.insertGate = Completer<void>();
+
+      await tester.tap(link);
+      await tester.pump();
+      await tester.tapAt(tester.getCenter(link) + const Offset(0, 20));
+      await tester.pump();
+      database.insertGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(database.insertedRows, hasLength(1));
+    });
+
     testWidgets('the saved line goes once the name is changed', (tester) async {
       await openVerify(tester);
       await tester.tap(link);

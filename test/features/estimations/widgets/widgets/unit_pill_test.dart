@@ -1,4 +1,5 @@
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
+import 'package:construculator/features/estimation/presentation/widgets/tap_zone.dart';
 import 'package:construculator/features/estimation/presentation/widgets/unit_pill.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -35,12 +36,14 @@ void main() {
           child: child!,
         ),
         home: Scaffold(
-          body: Center(
-            child: UnitPill(
-              key: const Key('unit_pill'),
-              unit: unit,
-              onUnitSelected: (value) => picked = value,
-              isEnabled: isEnabled,
+          body: TapZoneScope(
+            child: Center(
+              child: UnitPill(
+                key: const Key('unit_pill'),
+                unit: unit,
+                onUnitSelected: (value) => picked = value,
+                isEnabled: isEnabled,
+              ),
             ),
           ),
         ),
@@ -116,6 +119,28 @@ void main() {
 
     expect(find.text('Select unit'), findsNothing);
     expect(picked, isNull);
+  });
+
+  testWidgets('in a tap zone scope, opens the list from a tap 20 dp below '
+      'its centre', (tester) async {
+    await pumpPill(tester);
+    final centre = tester.getCenter(find.byKey(const Key('unit_pill')));
+
+    await tester.tapAt(centre + const Offset(0, 20));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Select unit'), findsOneWidget);
+  });
+
+  testWidgets('in a tap zone scope, still opens no list from a tap 20 dp '
+      'below its centre while disabled', (tester) async {
+    await pumpPill(tester, isEnabled: false);
+    final centre = tester.getCenter(find.byKey(const Key('unit_pill')));
+
+    await tester.tapAt(centre + const Offset(0, 20));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Select unit'), findsNothing);
   });
 
   testWidgets('is drawn 32 dp tall and reports a 48 dp tap area', (
