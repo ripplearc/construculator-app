@@ -92,10 +92,9 @@ class _GatedHistory extends FakeCalculationSessionRepository {
   }
 }
 
-/// The fake trade stores with a gate on their size watches: a watch opened
-/// while [gate] is set answers only once it completes, so a test can press
-/// keys before the store has answered.
 class _GatedStores extends FakeTradeStoresRepository {
+  /// While set, a size watch opened now answers only once this completes,
+  /// so a test can press keys before the store has answered.
   Completer<void>? gate;
 
   @override
