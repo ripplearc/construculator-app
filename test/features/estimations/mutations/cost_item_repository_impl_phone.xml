@@ -52,6 +52,18 @@
         <regex pattern="\.\.\.refused,\s*for \(final line in lines\) line\.id: line\.itemTotalCost," dotAll="false" id="repo.total.refused_beats_phone_row">
             <mutation text="for (final line in lines) line.id: line.itemTotalCost, ...refused,"/>
         </regex>
+        <regex pattern="for \(final dto in onServer\) dto\.id: dto,\s*for \(final dto in onThisPhone\) dto\.id: dto," id="repo.list.server_beats_phone">
+            <mutation text="for (final dto in onThisPhone) dto.id: dto, for (final dto in onServer) dto.id: dto,"/>
+        </regex>
+        <regex pattern="for \(final dto in onThisPhone\) dto\.id: dto," id="repo.list.ignores_phone">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="onThisPhone = await localDataSource\.loadCostItemsByEstimateId\(estimateId\);\s*\} catch \(_\) \{\s*return const Left\(_phoneStorageFailure\);" id="repo.list.phone_read_failure_ignored">
+            <mutation text="onThisPhone = await localDataSource.loadCostItemsByEstimateId(estimateId); } catch (_) { onThisPhone = const [];"/>
+        </regex>
+        <regex pattern="return _handleError\(e, 'fetching cost items'\);" dotAll="false" id="repo.list.falls_back_to_phone">
+            <mutation text="return Right(onThisPhone.map((dto) =&gt; dto.toEntity()).toList());"/>
+        </regex>
     </rules>
 
     <commands>
