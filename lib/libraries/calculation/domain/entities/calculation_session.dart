@@ -19,8 +19,8 @@ class CalculationSession extends Equatable {
   /// The account signed in when the tape was banked.
   final String creatorUserId;
 
-  /// The name shown on the card: the one the user gave, or the one the
-  /// bank made from the result.
+  /// The name the user gave the session, at the bank or by a rename, or
+  /// `null` when none was given.
   final String? title;
 
   /// The last result as it read when the tape was banked ("410.67ft²"),
@@ -33,7 +33,7 @@ class CalculationSession extends Equatable {
   /// When the session row was written.
   final DateTime createdAt;
 
-  /// When the session row last changed (a rename, a restore).
+  /// When the session row last changed: the bank, or a rename.
   final DateTime updatedAt;
 
   /// When the tape was last banked into this session; what history sorts
