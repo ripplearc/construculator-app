@@ -233,11 +233,11 @@ void main() {
           ),
         );
 
-        expect(_amountOf(charge, 'hangAndFinish'), 83200 + 10687);
-        expect(_amountOf(charge, 'closetShelving'), 72500 + 9313);
-        expect(_categoryMarkups(charge), [28732, 20000, 6650]);
-        expect(charge.chargeCents, 421244);
-        expect(charge.markupCents, 55382);
+        expect(_amountOf(charge, 'hangAndFinish'), 93888);
+        expect(_amountOf(charge, 'closetShelving'), 81810);
+        expect(_categoryMarkups(charge), [28732, 19998, 6650]);
+        expect(charge.chargeCents, 421242);
+        expect(charge.markupCents, 55380);
       });
 
       test('gives the leftover cent to the larger remainder', () {
@@ -247,7 +247,7 @@ void main() {
         ], _granular(material: _dollars(0.01)));
 
         expect(_amountOf(charge, 'seamTape'), 2700);
-        expect(_amountOf(charge, 'flooring'), 102669);
+        expect(_amountOf(charge, 'flooring'), 102668);
       });
 
       test('gives the leftover cent to the line entered first on a tie', () {
@@ -273,14 +273,17 @@ void main() {
         expect(_amountOf(charge, 'second'), 1000);
       });
 
-      test('shares always add up to the amount typed', () {
-        final charge = _charge(
-          _estimate,
-          _granular(material: _dollars(333.33)),
-        );
+      test(
+        'a flat amount on one category can differ a little from the amount typed',
+        () {
+          final charge = _charge(
+            _estimate,
+            _granular(material: _dollars(333.33)),
+          );
 
-        expect(_category(charge, MarkupCategory.material).markupCents, 33333);
-      });
+          expect(_category(charge, MarkupCategory.material).markupCents, 33325);
+        },
+      );
 
       test('is not applied to a category that has no lines', () {
         final charge = _charge([
@@ -290,7 +293,7 @@ void main() {
         expect(charge.markupCents, 0);
       });
 
-      test('splits equally when every line costs nothing', () {
+      test('a category where every line costs nothing gets no flat amount', () {
         const freeA = MarkupLine(
           id: 'freeA',
           category: MarkupCategory.material,
@@ -309,8 +312,8 @@ void main() {
           freeB,
         ], _granular(material: _dollars(0.03)));
 
-        expect(_amountOf(charge, 'freeA'), 2);
-        expect(_amountOf(charge, 'freeB'), 1);
+        expect(_amountOf(charge, 'freeA'), 0);
+        expect(_amountOf(charge, 'freeB'), 0);
       });
     });
 
@@ -569,7 +572,7 @@ void main() {
           ),
         );
 
-        expect(_categoryMarkups(charge), [1000, 2000, 3000]);
+        expect(_categoryMarkups(charge), [1104, 2002, 2999]);
       });
 
       test(

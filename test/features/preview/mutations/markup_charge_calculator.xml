@@ -137,6 +137,18 @@
         <regex pattern=": weights;" dotAll="false" id="calculator.split.zero_weight_part_gets_a_share">
             <mutation text=": [for (final weight in weights) weight == 0 ? 1 : weight];"/>
         </regex>
+        <regex pattern="_scaledQuantity\(lines\[i\]\) == 0" dotAll="false" id="calculator.unit_price.zero_quantity_check_negated">
+            <mutation text="_scaledQuantity(lines[i]) != 0"/>
+        </regex>
+        <regex pattern="\? costs\[i\]$" dotAll="false" id="calculator.unit_price.zero_quantity_line_gets_share">
+            <mutation text="? costs[i] + shares[i]"/>
+        </regex>
+        <regex pattern="_addSharesThroughUnitPrice\(lines, costs, cents\)" dotAll="false" id="calculator.unit_price.category_amount_skips_unit_price">
+            <mutation text="_addShares(costs, cents)"/>
+        </regex>
+        <regex pattern=": _CategoryAmountMarkup\(_toCents\(value\.value\)\)" dotAll="false" id="calculator.unit_price.category_amount_uses_exact_split">
+            <mutation text=": _AmountMarkup(_toCents(value.value))"/>
+        </regex>
     </rules>
 
     <commands>

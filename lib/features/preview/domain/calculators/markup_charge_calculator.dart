@@ -20,13 +20,22 @@ final class _AmountMarkup extends _Markup {
   const _AmountMarkup(this.cents);
 }
 
+final class _CategoryAmountMarkup extends _Markup {
+  final int cents;
+
+  const _CategoryAmountMarkup(this.cents);
+}
+
 /// Works out the charge for an estimate from its cost lines and a markup.
 ///
 /// Every number is whole cents, so one calculation gives every total. A
 /// percentage rounds each unit price to the cent first, then multiplies by the
 /// quantity. A flat amount is split by cost share, and the leftover cents go
 /// to the largest remainders, the first line in the list or the first category
-/// in [MarkupCategory] order winning a tie.
+/// in [MarkupCategory] order winning a tie. A flat amount on one category then
+/// goes through each line's unit price, rounded to the cent, so its markup can
+/// differ a little from the amount typed. A line with quantity 0 keeps its
+/// cost.
 ///
 /// Amounts must be finite and zero or more, the caller checks them. A rate is
 /// kept to 0.01%, a quantity to six decimals and an amount to the cent. Only
@@ -97,7 +106,7 @@ class MarkupChargeCalculator {
     if (value == null) return null;
     return value.type == MarkupValueType.percentage
         ? _PercentMarkup((value.value * _basisPointsPerPercent).round())
-        : _AmountMarkup(_toCents(value.value));
+        : _CategoryAmountMarkup(_toCents(value.value));
   }
 
   List<MarkupLineAmount> _applyMarkup(List<MarkupLine> lines, _Markup? markup) {
@@ -108,6 +117,11 @@ class MarkupChargeCalculator {
         for (final line in lines) _lineAmount(line, basisPoints),
       ],
       _AmountMarkup(:final cents) => _addShares(costs, cents),
+      _CategoryAmountMarkup(:final cents) => _addSharesThroughUnitPrice(
+        lines,
+        costs,
+        cents,
+      ),
     };
     return [
       for (var i = 0; i < lines.length; i++)
@@ -122,6 +136,30 @@ class MarkupChargeCalculator {
   List<int> _addShares(List<int> costs, int amountCents) {
     final shares = _splitByWeight(amountCents, costs);
     return [for (var i = 0; i < costs.length; i++) costs[i] + shares[i]];
+  }
+
+  List<int> _addSharesThroughUnitPrice(
+    List<MarkupLine> lines,
+    List<int> costs,
+    int amountCents,
+  ) {
+    final shares = _splitByWeight(amountCents, costs);
+    return [
+      for (var i = 0; i < lines.length; i++)
+        _scaledQuantity(lines[i]) == 0
+            ? costs[i]
+            : _roundHalfUp(
+                BigInt.from(_scaledQuantity(lines[i])) *
+                    BigInt.from(
+                      _roundHalfUp(
+                        BigInt.from(costs[i] + shares[i]) *
+                            BigInt.from(_quantityScale),
+                        _scaledQuantity(lines[i]),
+                      ),
+                    ),
+                _quantityScale,
+              ),
+    ];
   }
 
   List<MarkupLine> _linesIn(MarkupCategory category, List<MarkupLine> lines) =>
