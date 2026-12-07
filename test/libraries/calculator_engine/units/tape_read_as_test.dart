@@ -98,7 +98,7 @@ void main() {
         final filled = press(asRise, fourteenMore);
         expect(filled.active!.entry.text, '0.5${'1' * 14}');
         expect(filled.typeDigit('1'), tooMany);
-        final asDegrees = press(const Tape(), '[Pitch] . 5 pill pill pill');
+        final asDegrees = press(const Tape(), '[Pitch] . 5 pill pill');
         expect(asDegrees.active!.entry.text, '0.5');
         expect(press(asDegrees, fourteenMore).typeDigit('1'), tooMany);
         expect(
