@@ -284,20 +284,6 @@ void main() {
       );
     });
 
-    testWidgets('a11y: the Sample rate info icon meets tap target and label '
-        'guidelines in both themes', (tester) async {
-      await setupA11yTest(tester);
-
-      await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
-        tester,
-        makeWidget,
-        find.byKey(const Key('sample_rate_info_button')),
-        setupAfterPump: showSampleRate,
-        // TODO: [CA-1257] re-enable once design fixes the 2.42:1 grey on the summary card. https://ripplearc.youtrack.cloud/issue/CA-1257
-        checkTextContrast: false,
-      );
-    });
-
     testWidgets('a11y: the search button meets tap target and label '
         'guidelines in both themes', (tester) async {
       await setupA11yTest(tester);

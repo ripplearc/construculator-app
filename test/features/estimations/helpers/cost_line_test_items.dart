@@ -9,6 +9,7 @@ MaterialCostItem materialLine({
   double quantity = 13.25,
   Unit unit = Unit.sheets,
   double unitPrice = 14.5,
+  RateStatus rateStatus = RateStatus.ownRateConfirmed,
 }) => MaterialCostItem(
   id: id,
   estimateId: 'e1',
@@ -20,7 +21,7 @@ MaterialCostItem materialLine({
   currency: 'USD',
   unitPrice: Money(amount: unitPrice),
   quantity: Quantity(value: quantity, unit: unit),
-  rateStatus: RateStatus.ownRateConfirmed,
+  rateStatus: rateStatus,
   quantityProvenance: QuantityProvenance.manual,
 );
 
