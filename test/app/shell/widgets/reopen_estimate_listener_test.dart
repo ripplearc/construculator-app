@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:construculator/app/shell/reopen_estimate_cubit/reopen_estimate_cubit.dart';
@@ -103,6 +104,65 @@ void main() {
     await pumpShell(tester);
 
     expect(pushedRoutes(), isEmpty);
+  });
+
+  group('when the estimate is found late', () {
+    final navigator = GlobalKey<NavigatorState>();
+
+    Future<void> pumpShellInApp(WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigator,
+          home: ReopenEstimateListener(
+            cubit: Modular.get<ReopenEstimateCubit>(),
+            router: router,
+            child: const Text('Home'),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('opens the estimate while the shell is still on top', (
+      tester,
+    ) async {
+      await keepLineFor('e1');
+      final gate = Completer<void>();
+      estimations
+        ..getEstimationResult = Right(fakeEstimate(id: 'e1'))
+        ..getEstimationGate = gate;
+      await pumpShellInApp(tester);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(pushedRoutes(), ['$fullEstimationDetailsRoute/e1']);
+    });
+
+    testWidgets('opens nothing once another screen is over the shell, and '
+        'keeps the line', (tester) async {
+      await keepLineFor('e1');
+      final gate = Completer<void>();
+      estimations
+        ..getEstimationResult = Right(fakeEstimate(id: 'e1'))
+        ..getEstimationGate = gate;
+      await pumpShellInApp(tester);
+      unawaited(
+        navigator.currentState!.push(
+          MaterialPageRoute<void>(builder: (_) => const Text('Estimate B')),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(pushedRoutes(), isEmpty);
+      expect(
+        await storage.getData<String>('unfinished_cost_line.account-1'),
+        isNotNull,
+      );
+    });
   });
 
   testWidgets('opens the estimate once, not again when the shell is built '
