@@ -182,6 +182,7 @@ class _CostSectionsListState extends State<CostSectionsList> {
                   child: CostLineRow(
                     item: line,
                     isHighlighted: line.id == widget.highlightedItemId,
+                    isNotSynced: widget.costs.notSyncedIds.contains(line.id),
                     onTap: () => widget.onLineTap(line),
                   ),
                 ),

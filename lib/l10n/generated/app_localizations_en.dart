@@ -2438,6 +2438,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get costLineNotSynced => 'Not synced';
+
+  @override
+  String estimateLinesNotSyncedYet(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines not synced yet. You can send once they sync.',
+      one: '1 line not synced yet. You can send once it syncs.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String estimateLinesNotSyncedCheckSignIn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines not synced. Check that you are signed in.',
+      one: '1 line not synced. Check that you are signed in.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get addToEstimateFailedError => 'This cost was not added. Try again.';
 
   @override

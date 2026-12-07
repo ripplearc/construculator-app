@@ -25,6 +25,9 @@ import 'package:construculator/libraries/auth/interfaces/auth_repository.dart';
 import 'package:construculator/libraries/company/domain/current_company_resolver.dart';
 import 'package:construculator/libraries/identifiers/interfaces/id_generator.dart';
 import 'package:construculator/libraries/identifiers/testing/fake_id_generator_impl.dart';
+import 'package:construculator/libraries/network_status/interfaces/network_status_service.dart';
+import 'package:construculator/libraries/network_status/network_status_module.dart';
+import 'package:construculator/libraries/network_status/testing/fake_network_status_service.dart';
 import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
 import 'package:construculator/libraries/router/routes/estimation_routes.dart';
@@ -61,6 +64,7 @@ class _CostEstimationDetailsPageTestModule extends Module {
     ClockTestModule(),
     ProjectModule(appBootstrap),
     AuthLibraryModule(appBootstrap),
+    NetworkStatusModule(appBootstrap),
   ];
 
   @override
@@ -93,6 +97,7 @@ void main() {
     Modular.init(_CostEstimationDetailsPageTestModule(appBootstrap));
     startTestSession();
     Modular.replaceInstance<PowerSyncDatabaseWrapper>(database);
+    Modular.replaceInstance<NetworkStatusService>(FakeNetworkStatusService());
     Modular.setInitialRoute(testEstimationRoute);
   });
 
@@ -2107,6 +2112,29 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(highlightedLine(tester), isNotNull);
+      });
+
+      testWidgets('marks a line added on this phone Not synced, with the sync '
+          'line under the total, until the server has it', (tester) async {
+        await openMaterialSheet(tester);
+        await fillValidMaterialForm(tester);
+
+        await tester.tap(addButton());
+        await tester.pumpAndSettle();
+
+        final line = database.costItems.rows.single['id']! as String;
+        expect(find.byKey(Key('cost_line_not_synced_$line')), findsOneWidget);
+        expect(
+          find.text('1 line not synced yet. You can send once it syncs.'),
+          findsOneWidget,
+        );
+
+        database.costItems.finishUpload(line);
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(Key('cost_line_not_synced_$line')), findsNothing);
+        expect(find.byKey(AddCostBottomBar.syncNoteKey), findsNothing);
+        expect(find.byKey(Key('cost_line_$line')), findsOneWidget);
       });
 
       testWidgets('shows the new line in the Materials section and moves its '

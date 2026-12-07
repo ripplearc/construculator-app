@@ -8,7 +8,10 @@ import '../../../../utils/a11y/a11y_guidelines.dart';
 import '../../helpers/cost_line_test_items.dart';
 
 void main() {
-  Widget Function(ThemeData) makeWidget(CostItemsLoaded costs) =>
+  Widget Function(ThemeData) makeWidget(
+    CostItemsLoaded costs, {
+    String? highlightedItemId,
+  }) =>
       (theme) => MaterialApp(
         theme: theme,
         locale: const Locale('en'),
@@ -17,7 +20,7 @@ void main() {
         home: Scaffold(
           body: CostSectionsList(
             costs: costs,
-            highlightedItemId: null,
+            highlightedItemId: highlightedItemId,
             onLineTap: (_) {},
             onAddFirstCost: () {},
           ),
@@ -58,6 +61,26 @@ void main() {
           ),
         ),
         find.byKey(CostSectionsList.addFirstCostButtonKey),
+      );
+    });
+
+    testWidgets('a11y: the Not synced line of a highlighted line meets text '
+        'contrast in both themes', (tester) async {
+      await setupA11yTest(tester);
+
+      await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+        tester,
+        makeWidget(
+          CostItemsLoaded(
+            items: [materialLine(), laborLine()],
+            materialsSubtotal: 211.34,
+            laborSubtotal: 480,
+            equipmentSubtotal: 0,
+            notSyncedIds: const {'m1', 'l1'},
+          ),
+          highlightedItemId: 'm1',
+        ),
+        find.byKey(const Key('cost_line_not_synced_m1')),
       );
     });
   });
