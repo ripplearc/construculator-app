@@ -251,6 +251,36 @@ class _RenderPinnedSheet extends RenderBox
       _sizeFor(constraints, ChildLayoutHelper.dryLayoutChild);
 
   @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) => null;
+
+  double _stackedHeight(double Function(RenderBox child) height) =>
+      getChildrenAsList().fold(0.0, (total, child) => total + height(child));
+
+  double _widestWidth(double Function(RenderBox child) width) =>
+      getChildrenAsList().fold(0.0, (widest, child) {
+        return math.max(widest, width(child));
+      });
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _stackedHeight((child) => child.getMinIntrinsicHeight(width));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _stackedHeight((child) => child.getMaxIntrinsicHeight(width));
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      _widestWidth((child) => child.getMinIntrinsicWidth(double.infinity));
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _widestWidth((child) => child.getMaxIntrinsicWidth(double.infinity));
+
+  @override
   void performLayout() {
     size = _sizeFor(constraints, ChildLayoutHelper.layoutChild);
     final slots = _slots;

@@ -11,8 +11,10 @@ void main() {
 
   Widget box(Key key, double height) => SizedBox(key: key, height: height);
 
-  // Header 50, panel 130, pad 400, one field row 70. The header, like the
-  // sheet's title row, holds a Column that fills any bounded height.
+  // Header 50 (its title 250 wide), panel 130, pad 400 (200 wide), one
+  // field row 70.
+  // The header, like the sheet's title row, holds a Column that fills any
+  // bounded height.
   Future<void> pumpLayout(
     WidgetTester tester,
     double sheetHeight, {
@@ -41,7 +43,9 @@ void main() {
             child: NumberPadSheetLayout(
               header: Column(
                 key: headerKey,
-                children: [box(const Key('title'), 50)],
+                children: [
+                  SizedBox(key: const Key('title'), width: 250, height: 50),
+                ],
               ),
               form: (scrollingPanel) => SingleChildScrollView(
                 key: scrollKey,
@@ -50,7 +54,11 @@ void main() {
                 ),
               ),
               panel: box(panelKey, panelHeight),
-              controls: box(controlsKey, controlsHeight),
+              controls: SizedBox(
+                key: controlsKey,
+                width: 200,
+                height: controlsHeight,
+              ),
               minFormHeight: minFormHeight,
             ),
           ),
@@ -239,5 +247,20 @@ void main() {
     expect(rectOf(tester, scrollKey).height, 900 - 50 - 130 - 400);
     expect(rectOf(tester, panelKey).bottom, rectOf(tester, controlsKey).top);
     expect(rectOf(tester, controlsKey).bottom, 900);
+  });
+
+  testWidgets('reports its content height as its intrinsic height, as '
+      'layout does', (tester) async {
+    await pumpLayout(tester, 900, formHeight: 100, loose: true);
+    final sheet = tester.renderObject<RenderBox>(
+      find.byType(NumberPadSheetLayout),
+    );
+    const contentHeight = 50.0 + 100 + 130 + 400;
+
+    expect(sheet.size.height, contentHeight);
+    expect(sheet.getMinIntrinsicHeight(400), contentHeight);
+    expect(sheet.getMaxIntrinsicHeight(400), contentHeight);
+    expect(sheet.getMinIntrinsicWidth(double.infinity), 250);
+    expect(sheet.getMaxIntrinsicWidth(double.infinity), 250);
   });
 }
