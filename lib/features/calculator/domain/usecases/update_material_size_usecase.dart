@@ -12,10 +12,12 @@ import 'package:construculator/libraries/errors/failures.dart';
 /// keeps its place in the store, so the strip and the table keep their
 /// order, and the next count uses the new size.
 ///
-/// The row rewritten is the one the size is named by ([PieceSize.id]). A
-/// size no longer in the store, deleted from the table while its count
-/// stayed on the tape, is added back as a new row after the last one
-/// (decision tree row 409).
+/// The row rewritten is the one the size is named by ([PieceSize.id]). When
+/// that row was deleted from the table while its count stayed on the tape,
+/// a stored row of the same width and height is rewritten in its stead, so
+/// no second row of one size is left (decision tree row 527); only a size
+/// the store no longer holds at all is added back as a new row after the
+/// last one (decision tree row 409).
 class UpdateMaterialSizeUseCase {
   final TradeStoresRepository _repository;
 
@@ -33,12 +35,16 @@ class UpdateMaterialSizeUseCase {
     required MeasurementSystem system,
   }) async {
     final sizes = await _repository.watchSizes(trade.sizeStore, system).first;
-    for (final stored in sizes) {
-      if (stored.isTheRowOf(size)) {
-        return _repository.updateSize(
-          stored.copyWith(width: width, height: height),
-        );
-      }
+    final row =
+        sizes.where((stored) => stored.isTheRowOf(size)).firstOrNull ??
+        sizes
+            .where(
+              (stored) =>
+                  stored.width == size.width && stored.height == size.height,
+            )
+            .firstOrNull;
+    if (row != null) {
+      return _repository.updateSize(row.copyWith(width: width, height: height));
     }
     return _repository.addSize(
       StoredSize(
