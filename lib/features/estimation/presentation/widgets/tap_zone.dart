@@ -9,10 +9,11 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// square around the control's centre, without changing the layout.
 ///
 /// Flutter sends a tap to a widget only when the tap lands inside the box of
-/// every widget above it. A control drawn 32 dp tall in a row with 8 dp under
-/// it, such as the unit pill, misses taps a few dp above or below it, even
-/// when its own box is 48 dp tall. Wrap the row in a scope, so the scope's box
-/// holds the whole area, and the control in a [TapZone].
+/// every widget above it. The unit pill is drawn 32 dp tall in a 32 dp box,
+/// so a tap more than 16 dp above or below its centre misses it, even though
+/// the pill reports a 48 dp tap area to screen readers. Wrap the form in a
+/// scope, so the scope's box holds the whole area, and the control in a
+/// [TapZone].
 ///
 /// A tap that already lands on a [TapZone] goes there as usual. A tap that
 /// lands on no zone, but inside a zone's area, goes to the nearest such zone
@@ -36,7 +37,8 @@ class TapZoneScope extends SingleChildRenderObjectWidget {
 /// its centre, when an ancestor [TapZoneScope] holds that area. Outside a
 /// scope it behaves like its child.
 class TapZone extends SingleChildRenderObjectWidget {
-  /// The smallest tap area, the Material and iOS minimum.
+  /// The smallest tap area: the Android minimum, which also meets the iOS
+  /// minimum of 44 dp.
   static const double minSize = CoreSpacing.space12;
 
   const TapZone({super.key, required super.child});
