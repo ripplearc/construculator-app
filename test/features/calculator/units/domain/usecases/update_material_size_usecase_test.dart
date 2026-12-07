@@ -166,6 +166,60 @@ void main() {
       expect(updated.getRightOrNull()!.id, isNotNull);
     });
 
+    test('a deleted row whose size is still stored once rewrites that equal '
+        'row: no new row (row 527)', () async {
+      await repository.addSize(
+        StoredSize(
+          store: SizeStore.sheet,
+          width: inch(48),
+          height: inch(96),
+          position: 0,
+        ),
+      );
+      final added = (await stored(SizeStore.sheet)).last;
+      await repository.deleteSize(added);
+
+      await useCase(
+        trade: Trade.drywall,
+        size: inches(48, 96, id: added.id),
+        width: inch(48),
+        height: inch(100),
+        system: MeasurementSystem.imperial,
+      );
+
+      expect(await shown(SizeStore.sheet), [
+        '48in x 100in',
+        '48in x 108in',
+        '48in x 120in',
+      ]);
+      expect((await stored(SizeStore.sheet)).first.seed, 'sheet_48x96in');
+    });
+
+    test('a default rewritten once is rewritten again by its default name, '
+        'in the same row', () async {
+      final first = await useCase(
+        trade: Trade.drywall,
+        size: inches(48, 96, id: 'sheet_48x96in'),
+        width: inch(48),
+        height: inch(100),
+        system: MeasurementSystem.imperial,
+      );
+      final second = await useCase(
+        trade: Trade.drywall,
+        size: inches(48, 96, id: 'sheet_48x96in'),
+        width: inch(48),
+        height: inch(110),
+        system: MeasurementSystem.imperial,
+      );
+
+      expect(await shown(SizeStore.sheet), [
+        '48in x 110in',
+        '48in x 108in',
+        '48in x 120in',
+      ]);
+      expect(second.getRightOrNull()!.id, first.getRightOrNull()!.id);
+    });
+
     test('a masonry piece is rewritten in the masonry store, and one added '
         'back goes there too', () async {
       await useCase(
