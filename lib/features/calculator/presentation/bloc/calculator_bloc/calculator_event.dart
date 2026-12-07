@@ -131,8 +131,6 @@ class CalculatorGroupSelected extends CalculatorEvent {
   List<Object?> get props => [groupIndex];
 }
 
-/// A group was dragged to a new place in the "View all" sheet (Section 1.5:
-/// "The ⠿ handle drags a group into a new order").
 /// The display was pulled down or pushed back to [stage] (Section 1.6).
 class CalculatorHistoryStageChanged extends CalculatorEvent {
   /// The stage the display settled on.
@@ -184,6 +182,8 @@ class CalculatorHistoryViewPressed extends CalculatorEvent {
   const CalculatorHistoryViewPressed();
 }
 
+/// A group was dragged to a new place in the "View all" sheet (Section 1.5:
+/// "The ⠿ handle drags a group into a new order").
 class CalculatorGroupsReordered extends CalculatorEvent {
   /// Where the group was in the order the keyboard showed.
   final int oldIndex;
