@@ -63,7 +63,8 @@ class PowerSyncLocalCalculationSessionDataSource
   static const _sessionSql =
       'SELECT $_sessionColumns '
       'FROM ${DatabaseConstants.calculatorSessionsTable} '
-      'WHERE ${DatabaseConstants.idColumn} = ?';
+      'WHERE ${DatabaseConstants.idColumn} = ? '
+      'AND ${DatabaseConstants.creatorUserIdColumn} = ?';
 
   static const _searchSql =
       'SELECT $_sessionColumns '
@@ -129,8 +130,12 @@ class PowerSyncLocalCalculationSessionDataSource
       );
 
   @override
-  Future<CalculationSessionDto?> fetchSessionById(String id) async =>
-      _sessions(await _database.getAll(_sessionSql, [id])).firstOrNull;
+  Future<CalculationSessionDto?> fetchSessionById(
+    String creatorUserId,
+    String id,
+  ) async => _sessions(
+    await _database.getAll(_sessionSql, [id, creatorUserId]),
+  ).firstOrNull;
 
   @override
   Future<CalculationTapeDto?> fetchTapeBySessionId(String sessionId) async {
@@ -161,21 +166,25 @@ class PowerSyncLocalCalculationSessionDataSource
   });
 
   @override
-  Future<bool> renameSession(String id, String title, DateTime updatedAt) =>
-      _database.writeTransaction((transaction) async {
-        if (!await _exists(transaction, id)) return false;
-        await transaction.execute(_renameSql, [
-          title,
-          updatedAt.toUtc().toIso8601String(),
-          id,
-        ]);
-        return true;
-      });
+  Future<bool> renameSession(
+    String creatorUserId,
+    String id,
+    String title,
+    DateTime updatedAt,
+  ) => _database.writeTransaction((transaction) async {
+    if (!await _exists(transaction, creatorUserId, id)) return false;
+    await transaction.execute(_renameSql, [
+      title,
+      updatedAt.toUtc().toIso8601String(),
+      id,
+    ]);
+    return true;
+  });
 
   @override
-  Future<bool> deleteSession(String id) =>
+  Future<bool> deleteSession(String creatorUserId, String id) =>
       _database.writeTransaction((transaction) async {
-        if (!await _exists(transaction, id)) return false;
+        if (!await _exists(transaction, creatorUserId, id)) return false;
         await _delete(transaction, id);
         return true;
       });
@@ -233,8 +242,12 @@ class PowerSyncLocalCalculationSessionDataSource
     (match) => '\\${match.group(0)}',
   );
 
-  Future<bool> _exists(SqliteWriteContext transaction, String id) async =>
-      (await transaction.getAll(_sessionSql, [id])).isNotEmpty;
+  Future<bool> _exists(
+    SqliteWriteContext transaction,
+    String creatorUserId,
+    String id,
+  ) async =>
+      (await transaction.getAll(_sessionSql, [id, creatorUserId])).isNotEmpty;
 
   Future<void> _delete(SqliteWriteContext transaction, String id) async {
     await transaction.execute(_deleteTapeSql, [id]);

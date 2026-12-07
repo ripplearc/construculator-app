@@ -9,6 +9,7 @@ import 'package:construculator/libraries/calculator_engine/calculator_engine.dar
 import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/calculator_error_type.dart';
 import 'package:construculator/libraries/errors/failures.dart';
+import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -338,6 +339,137 @@ void main() {
         ),
         storageError,
       );
+    });
+
+    test(
+      'a session banked under a local-time clock is stamped in UTC, so '
+      'it equals the session read back and the one the watch lists',
+      () async {
+        final localClock = FakeClockImpl(DateTime(2026, 11, 25, 9, 30));
+        final local = CalculationSessionRepositoryImpl(
+          dataSource: dataSource,
+          supabaseWrapper: supabase,
+          clock: localClock,
+        );
+        final session = right(await local.bankSession(pressed('2 + 3 =')));
+        expect(session.createdAt.isUtc, isTrue);
+        expect(session.createdAt, localClock.now().toUtc());
+        expect(await local.getSession(session.id), isRight(session));
+        expect(await local.watchSessions().first, [session]);
+        localClock.advance(const Duration(minutes: 1));
+        expect(await local.renameSession(session.id, 'Hall'), isRight(null));
+        expect(
+          right(await local.getSession(session.id)).updatedAt,
+          localClock.now().toUtc(),
+        );
+      },
+    );
+
+    test('nobody signed in: reading, renaming, restoring or deleting a '
+        'session by id is notSignedIn, and the session stays', () async {
+      final session = right(
+        await repository.bankSession(pressed('2 + 3 ='), title: 'Hall'),
+      );
+      supabase.setInternalUserId(null);
+      expect(await repository.getSession(session.id), notSignedIn);
+      expect(await repository.renameSession(session.id, 'Garage'), notSignedIn);
+      expect(
+        await repository.restoreTape(
+          session.id,
+          preferences: CalculatorPreferences.defaults,
+        ),
+        notSignedIn,
+      );
+      expect(await repository.deleteSession(session.id), notSignedIn);
+      supabase.setInternalUserId('user-1');
+      expect(await repository.getSession(session.id), isRight(session));
+      expect(database.tables['calculator_tapes'], hasLength(1));
+    });
+
+    test('another user\'s session is notFound to a read, a rename, a '
+        'restore or a delete by id, and stays as banked', () async {
+      final session = right(
+        await repository.bankSession(pressed('2 + 3 ='), title: 'Hall'),
+      );
+      supabase.setInternalUserId('user-2');
+      expect(await repository.getSession(session.id), notFound);
+      expect(await repository.renameSession(session.id, 'Garage'), notFound);
+      expect(
+        await repository.restoreTape(
+          session.id,
+          preferences: CalculatorPreferences.defaults,
+        ),
+        notFound,
+      );
+      expect(await repository.deleteSession(session.id), notFound);
+      supabase.setInternalUserId('user-1');
+      expect(await repository.getSession(session.id), isRight(session));
+      expect(database.tables['calculator_tapes'], hasLength(1));
+    });
+
+    test('an open watch follows the sign-in: empty after a sign-out, the new '
+        'user\'s sessions after a sign-in as another user, and no store '
+        'watch is left once it is cancelled', () async {
+      supabase.setInternalUserId('user-2');
+      final theirs = right(await repository.bankSession(pressed('4 × 5 =')));
+      supabase.setInternalUserId('user-1');
+      final mine = right(await repository.bankSession(pressed('2 + 3 =')));
+      // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async
+      final events = StreamQueue(repository.watchSessions());
+      expect(await events.next, [mine]);
+      supabase
+        ..setInternalUserId(null)
+        ..setCurrentUser(null);
+      expect(await events.next, isEmpty);
+      expect(database.isWatched, isFalse);
+      supabase
+        ..setInternalUserId('user-2')
+        ..setCurrentUser(FakeUser(id: 'user-2', createdAt: '2026-11-25'));
+      expect(await events.next, [theirs]);
+      await events.cancel();
+      expect(database.isWatched, isFalse);
+    });
+
+    test('an auth event for the user already signed in, or an error on the '
+        'auth stream, leaves the watch on that user\'s list', () async {
+      final first = right(await repository.bankSession(pressed('2 + 3 =')));
+      // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async
+      final events = StreamQueue(repository.watchSessions());
+      expect(await events.next, [first]);
+      supabase
+        ..setCurrentUser(FakeUser(id: 'user-1', createdAt: '2026-11-25'))
+        ..setAuthStreamError('refresh failed');
+      clock.advance(const Duration(minutes: 1));
+      final second = right(await repository.bankSession(pressed('4 × 5 =')));
+      expect(await events.next, [second, first]);
+      await events.cancel();
+    });
+
+    test('a store that refuses a read while a watch is open hands the watch '
+        'a storageError failure, not the store\'s error', () async {
+      final session = right(await repository.bankSession(pressed('2 + 3 =')));
+      final sessions = repository.watchSessions();
+      final watched = expectLater(
+        sessions,
+        emitsInOrder([
+          [session],
+          emitsError(
+            const CalculatorFailure(
+              errorType: CalculatorErrorType.storageError,
+            ),
+          ),
+        ]),
+      );
+      await expectLater(sessions, emits([session]));
+      database.readError = StateError('locked');
+      database.notifyChanged('calculator_sessions');
+      await watched;
+      database.readError = null;
+    });
+
+    test('dispose twice does not throw', () async {
+      repository.dispose();
+      expect(repository.dispose, returnsNormally);
     });
 
     test('dispose ends the watches handed out', () async {

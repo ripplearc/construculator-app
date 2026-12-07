@@ -38,12 +38,18 @@
 
         <!-- RULE 3: a rename or a delete of a session nobody has reports
              true, or writes anyway -->
-        <regex pattern="if \(!await _exists\(transaction, id\)\) return false;\s*await transaction\.execute\(_renameSql," dotAll="true" id="session_data_source.rename.unstored_row_done">
+        <regex pattern="if \(!await _exists\(transaction, creatorUserId, id\)\) return false;\s*await transaction\.execute\(_renameSql," dotAll="true" id="session_data_source.rename.unstored_row_done">
             <mutation text="await transaction.execute(_renameSql,"/>
         </regex>
-        <regex pattern="if \(!await _exists\(transaction, id\)\) return false;\s*await _delete\(transaction, id\);" dotAll="true" id="session_data_source.delete.unstored_row_done">
+        <regex pattern="if \(!await _exists\(transaction, creatorUserId, id\)\) return false;\s*await _delete\(transaction, id\);" dotAll="true" id="session_data_source.delete.unstored_row_done">
             <mutation text="await _delete(transaction, id);"/>
-            <mutation text="if (!await _exists(transaction, id)) return true; await _delete(transaction, id);"/>
+            <mutation text="if (!await _exists(transaction, creatorUserId, id)) return true; await _delete(transaction, id);"/>
+        </regex>
+
+        <!-- RULE 3b: a session is read, renamed or deleted by id whoever
+             banked it -->
+        <regex pattern="'WHERE \$\{DatabaseConstants\.idColumn\} = \? '\s*'AND \$\{DatabaseConstants\.creatorUserIdColumn\} = \?';" dotAll="true" id="session_data_source.by_id.any_user">
+            <mutation text="'WHERE ${DatabaseConstants.idColumn} = ?';"/>
         </regex>
 
         <!-- RULE 4: a deleted session leaves its tape behind -->

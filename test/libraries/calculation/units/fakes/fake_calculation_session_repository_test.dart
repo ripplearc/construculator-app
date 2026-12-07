@@ -189,6 +189,116 @@ void main() {
       );
     });
 
+    test('a user keeps fifty sessions, the one just banked among them '
+        'whatever its stamp; the oldest of the others goes with its tape, '
+        'and another user\'s sessions stay', () async {
+      repository.creatorUserId = 'user-2';
+      final theirs = right(await repository.bankSession(sum()));
+      repository.creatorUserId = 'user-1';
+      for (var minute = 1; minute <= 50; minute++) {
+        repository.now = DateTime.utc(2026, 1, 1, 9, minute);
+        right(await repository.bankSession(sum()));
+      }
+      expect(await repository.watchSessions().first, hasLength(50));
+      repository.now = DateTime.utc(2026, 1, 1, 9);
+      final older = right(await repository.bankSession(sum()));
+      final kept = await repository.watchSessions().first;
+      expect(kept, hasLength(FakeCalculationSessionRepository.keptSessions));
+      expect(kept.last, older);
+      expect(kept.map((s) => s.id), isNot(contains('session-2')));
+      expect(repository.tapes.keys, isNot(contains('session-2')));
+      expect(repository.sessions, contains(theirs));
+    });
+
+    test('a search answers the twenty newest matches, and an empty query '
+        'matches every session', () async {
+      for (var minute = 1; minute <= 25; minute++) {
+        repository.now = DateTime.utc(2026, 1, 1, 9, minute);
+        right(await repository.bankSession(sum()));
+      }
+      final found = right(await repository.search(''));
+      expect(found, hasLength(FakeCalculationSessionRepository.searchLimit));
+      expect(found.first.id, 'session-25');
+      expect(found.last.id, 'session-6');
+    });
+
+    test('sessions are listed by their last bank, newest first, and a bank '
+        'stamped like another comes before it', () async {
+      repository.now = DateTime.utc(2026, 2);
+      final february = right(await repository.bankSession(sum()));
+      repository.now = DateTime.utc(2026, 1);
+      final january = right(await repository.bankSession(sum()));
+      final alsoJanuary = right(await repository.bankSession(sum()));
+      expect(await repository.watchSessions().first, [
+        february,
+        alsoJanuary,
+        january,
+      ]);
+      expect(right(await repository.search('5')), [
+        february,
+        alsoJanuary,
+        january,
+      ]);
+    });
+
+    test('an open watch lists the signed-in user\'s sessions and follows a '
+        'sign-out and a sign-in as another user', () async {
+      final mine = right(await repository.bankSession(sum()));
+      // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async
+      final events = StreamQueue(repository.watchSessions());
+      expect(await events.next, [mine]);
+      repository.signedIn = false;
+      expect(await events.next, isEmpty);
+      repository
+        ..creatorUserId = 'user-2'
+        ..signedIn = true;
+      expect(await events.next, isEmpty);
+      expect(await events.next, isEmpty);
+      final theirs = right(await repository.bankSession(sum()));
+      expect(await events.next, [theirs]);
+      await events.cancel();
+    });
+
+    test('another user\'s session is notFound by id and not searched, and '
+        'nobody signed in is notSignedIn to a read, a restore, a rename or '
+        'a delete', () async {
+      final mine = right(await repository.bankSession(sum(), title: 'Hall'));
+      repository.creatorUserId = 'user-2';
+      for (final result in [
+        await repository.getSession(mine.id),
+        await repository.restoreTape(
+          mine.id,
+          preferences: CalculatorPreferences.defaults,
+        ),
+        await repository.renameSession(mine.id, 'x'),
+        await repository.deleteSession(mine.id),
+      ]) {
+        expect(result, isLeft(CalculatorErrorType.notFound));
+      }
+      expect(right(await repository.search('hall')), isEmpty);
+      repository
+        ..creatorUserId = 'user-1'
+        ..signedIn = false;
+      for (final result in [
+        await repository.getSession(mine.id),
+        await repository.restoreTape(
+          mine.id,
+          preferences: CalculatorPreferences.defaults,
+        ),
+        await repository.renameSession(mine.id, 'x'),
+        await repository.deleteSession(mine.id),
+      ]) {
+        expect(result, isLeft(CalculatorErrorType.notSignedIn));
+      }
+      expect(repository.sessions, [mine]);
+    });
+
+    test('signing in or out after dispose does not throw', () {
+      repository.dispose();
+      expect(() => repository.signedIn = false, returnsNormally);
+      expect(() => repository.creatorUserId = 'user-2', returnsNormally);
+    });
+
     test('dispose twice does not throw, and ends the watch', () async {
       final sessions = repository.watchSessions();
       final ended = expectLater(

@@ -1,6 +1,8 @@
 import 'package:construculator/app/app_bootstrap.dart';
 import 'package:construculator/libraries/calculation/calculation_library_module.dart';
 import 'package:construculator/libraries/calculation/data/data_source/interfaces/local_calculation_session_data_source.dart';
+import 'package:construculator/libraries/calculation/data/models/calculation_session_dto.dart';
+import 'package:construculator/libraries/calculation/domain/entities/calculation_session.dart';
 import 'package:construculator/libraries/calculation/domain/repositories/calculation_session_repository.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
 import 'package:construculator/libraries/errors/calculator_error_type.dart';
@@ -64,6 +66,30 @@ void main() {
         database.tables['calculator_sessions']!.single['creator_user_id'],
         'user-1',
       );
+    });
+
+    test('disposing the bound data source ends a watch from it', () async {
+      final sessions = Modular.get<LocalCalculationSessionDataSource>()
+          .watchSessions('user-1');
+      final ended = expectLater(
+        sessions,
+        emitsInOrder([<CalculationSessionDto>[], emitsDone]),
+      );
+      await expectLater(sessions, emits(<CalculationSessionDto>[]));
+      Modular.dispose<LocalCalculationSessionDataSource>();
+      await ended;
+    });
+
+    test('disposing the bound repository ends a watch from it', () async {
+      final sessions = Modular.get<CalculationSessionRepository>()
+          .watchSessions();
+      final ended = expectLater(
+        sessions,
+        emitsInOrder([<CalculationSession>[], emitsDone]),
+      );
+      await expectLater(sessions, emits(<CalculationSession>[]));
+      Modular.dispose<CalculationSessionRepository>();
+      await ended;
     });
 
     test('with nobody signed in the module\'s repository refuses a bank as '
