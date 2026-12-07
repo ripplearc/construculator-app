@@ -87,7 +87,8 @@ class ChainArithmetic extends Equatable {
   static const int maxTicks = Length.maxTicks;
 
   /// The System of units setting, which decides the unit of a length or
-  /// area sum whose operands mix imperial and metric.
+  /// area sum, a product or a quotient whose operands mix imperial and
+  /// metric.
   final MeasurementSystem system;
 
   const ChainArithmetic({this.system = MeasurementSystem.imperial});

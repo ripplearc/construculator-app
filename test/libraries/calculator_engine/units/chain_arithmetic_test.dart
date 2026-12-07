@@ -964,6 +964,31 @@ void main() {
             expect(formatter.format(squareFeetAnswer), '0.03ft²');
           });
 
+          test('a metric area divided by an imperial length: 1m² ÷ 1ft '
+              'reads 10ft 9-3/16in or 3.28m', () {
+            expect(
+              text(arithmetic.combine(squareMetre, Operator.divide, feet(1))),
+              '10ft 9-3/16in',
+            );
+            expect(
+              text(metric.combine(squareMetre, Operator.divide, feet(1))),
+              '3.28m',
+            );
+          });
+
+          test('an imperial volume divided by a metric length: 12ft³ ÷ 1m '
+              'reads 3.66ft² or 0.34m²', () {
+            final twelveCubicFeet = Volume(12, unit: Unit.foot);
+            expect(
+              text(arithmetic.combine(twelveCubicFeet, Operator.divide, metre)),
+              '3.66ft²',
+            );
+            expect(
+              text(metric.combine(twelveCubicFeet, Operator.divide, metre)),
+              '0.34m²',
+            );
+          });
+
           test('an all-imperial volume under Metric stays in cubic feet: '
               '12ft² × 2ft', () {
             expect(
