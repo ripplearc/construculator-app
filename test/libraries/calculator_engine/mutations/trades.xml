@@ -10,6 +10,7 @@
     <files>
         <file>lib/libraries/calculator_engine/trades.dart</file>
         <file>lib/libraries/calculator_engine/quantity_formatter.dart</file>
+        <file>lib/libraries/calculator_engine/models/quantity.dart</file>
     </files>
 
     <rules>
@@ -236,12 +237,20 @@
         </regex>
 
         <!-- E2 (CA-1068) -->
-        <!-- RULE 19: the volume is weighed exactly instead of as shown, is
-             not read back from its unit, or is taken in cubic feet -->
-        <regex pattern="final weighed = shown == 0 \? stored : shown;\s*return weighed / _unitsPerCubicFoot\(volume\.unit\) / _cubicFeetPerCubicYard;" dotAll="true" id="trades.weight.shown_cubic_yards">
+        <!-- RULE 19: the volume is weighed exactly instead of as first
+             shown, is not read back from its unit, is taken in cubic feet,
+             or is read back from the unit on screen -->
+        <regex pattern="final weighed = shown == 0 \? stored : shown;\s*return weighed /\s*_unitsPerCubicFoot\(asFirstMade\.unit\) /\s*_cubicFeetPerCubicYard;" dotAll="true" id="trades.weight.cubic_yards_as_first_made">
             <mutation text="return volume.cubicFeet / _cubicFeetPerCubicYard;"/>
             <mutation text="final weighed = shown == 0 ? stored : shown; return weighed / _cubicFeetPerCubicYard;"/>
-            <mutation text="final weighed = shown == 0 ? stored : shown; return weighed / _unitsPerCubicFoot(volume.unit);"/>
+            <mutation text="final weighed = shown == 0 ? stored : shown; return weighed / _unitsPerCubicFoot(asFirstMade.unit);"/>
+            <mutation text="final weighed = shown == 0 ? stored : shown; return weighed / _unitsPerCubicFoot(volume.unit) / _cubicFeetPerCubicYard;"/>
+        </regex>
+
+        <!-- RULE 19a (CA-1517): the volume is weighed as the unit tap wrote
+             it, not as it was first made -->
+        <regex pattern="Volume get _asFirstMade =&gt; volume\.spelledIn\(volume\.firstMadeIn\);" dotAll="true" id="trades.weight.weighs_the_answer_as_first_made">
+            <mutation text="Volume get _asFirstMade =&gt; volume;"/>
         </regex>
 
         <!-- RULE 19b: a volume that shows as 0.00 weighs exactly 0 (the
@@ -260,14 +269,14 @@
             <mutation text="Weight get weight =&gt; Weight(_hundredthsOfPound, unit: Unit.metricTon,"/>
         </regex>
 
-        <!-- RULE 20a (R3, red team of 26 Nov): a volume that shows as a
+        <!-- RULE 20c (R3, red team of 26 Nov): a volume that shows as a
              number is weighed through the floating-point cubic yards, so
              2.01yd³ of gravel falls to 602,999.99... hundredths and reads
              3.01 ton; the shown hundredths are truncated; the branch for a
              volume shown in words is turned round; or a volume too large
              for the exact fraction weighs nothing -->
         <regex pattern="return cubicYards\.numerator \*\s*poundsPerCubicYard \*\s*_hundredthsPerPound /\s*cubicYards\.denominator;" dotAll="true" id="trades.weight.exact_fraction">
-            <mutation text="return shownCubicYards * poundsPerCubicYard * _hundredthsPerPound;"/>
+            <mutation text="return cubicYardsAsFirstMade * poundsPerCubicYard * _hundredthsPerPound;"/>
             <mutation text="return cubicYards.toDouble() * poundsPerCubicYard * _hundredthsPerPound;"/>
         </regex>
         <regex pattern="\(shown \* _hundredthsPerResult\)\.round\(\)" dotAll="true" id="trades.weight.shown_hundredths">
@@ -277,11 +286,11 @@
             <mutation text="if (shown != 0) {"/>
             <mutation text="if (false) {"/>
         </regex>
-        <regex pattern="\} on RationalOverflow \{\s*return shownCubicYards \* poundsPerCubicYard \* _hundredthsPerPound;\s*\}\s*\}\s*/// The same volume" dotAll="true" id="trades.weight.too_large_for_the_fraction">
+        <regex pattern="\} on RationalOverflow \{\s*return cubicYardsAsFirstMade \* poundsPerCubicYard \* _hundredthsPerPound;\s*\}\s*\}\s*/// The same volume" dotAll="true" id="trades.weight.too_large_for_the_fraction">
             <mutation text="} on RationalOverflow { return 0; } } /// The same volume"/>
         </regex>
 
-        <!-- RULE 20b (R3): board feet are a cubic foot each, a unit is
+        <!-- RULE 20d (R3): board feet are a cubic foot each, a unit is
              measured in feet instead of yards, or the cube is a square -->
         <regex pattern="Volume\.boardFeetPerCubicFoot \* _cubicFeetPerCubicYard\)" dotAll="true" id="trades.weight.board_foot_in_yards">
             <mutation text="Volume.boardFeetPerCubicFoot)"/>
@@ -289,6 +298,19 @@
         <regex pattern="final yardsPerUnit = unit\.inchesPer / Unit\.yard\.inchesPer;\s*return yardsPerUnit \* yardsPerUnit \* yardsPerUnit;" dotAll="true" id="trades.weight.cubic_yards_per_unit">
             <mutation text="final yardsPerUnit = unit.inchesPer / Unit.foot.inchesPer; return yardsPerUnit * yardsPerUnit * yardsPerUnit;"/>
             <mutation text="final yardsPerUnit = unit.inchesPer / Unit.yard.inchesPer; return yardsPerUnit * yardsPerUnit;"/>
+        </regex>
+
+        <!-- RULE 20a (CA-1517): a unit tap forgets the unit the volume was
+             first made in, a volume made in a unit is taken as made in feet,
+             or two answers that weigh differently are equal -->
+        <regex pattern="Volume\(cubicFeet, unit: unit, firstMadeIn: firstMadeIn\)" dotAll="true" id="quantity.volume.tap_keeps_first_made_in">
+            <mutation text="Volume(cubicFeet, unit: unit)"/>
+        </regex>
+        <regex pattern=": firstMadeIn = firstMadeIn \?\? unit," dotAll="true" id="quantity.volume.first_made_in_its_unit">
+            <mutation text=": firstMadeIn = firstMadeIn ?? Unit.foot,"/>
+        </regex>
+        <regex pattern="List&lt;Object\?&gt; get props =&gt; \[cubicFeet, unit, firstMadeIn\];" dotAll="true" id="quantity.volume.props">
+            <mutation text="List&lt;Object?&gt; get props =&gt; [cubicFeet, unit];"/>
         </regex>
 
         <!-- RULE 21: a weight recount takes a density that weighs nothing,

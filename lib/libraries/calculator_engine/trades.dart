@@ -328,13 +328,15 @@ final class NamedDensity extends Equatable {
 /// Density pill. A recount after the pill is edited goes through
 /// [recount], which keeps the volume the weight was made from.
 ///
-/// The volume is weighed as the display shows it, at two decimals in its
-/// own unit (Section 6, "Rounding at display": weight uses the quantity
-/// shown on screen): 22ft of footing shows 0.72yd³ and weighs 1.46 ton of
-/// concrete, not the 1.47 ton its exact 0.7243yd³ would come to (S50). A
-/// volume too small to show as a number is weighed at its stored value
-/// (same section: "a result shown in words uses the stored value"), so
-/// 0.004yd³ of concrete weighs 16.2lbs and never exactly 0.
+/// The volume is weighed as the answer was first made, before any unit
+/// tap, at two decimals in the unit it was made in (rule 4.15: weight uses
+/// the quantity shown on screen, and a unit tap does not change it): 22ft
+/// of footing shows 0.72yd³ and weighs 1.46 ton of concrete, not the 1.47
+/// ton its exact 0.7243yd³ would come to (S50), and 2ft³ weighs 0.15 ton,
+/// also once the Yards key writes it as 0.07yd³ and the Feet key writes it
+/// as 2ft³ again (CA-1517). A volume too small to show as a number is weighed at
+/// its stored value (same rule: "a result shown in words uses the stored
+/// value"), so 0.004yd³ of concrete weighs 16.2lbs and never exactly 0.
 final class MaterialWeight extends Equatable {
   /// The key the strip labels the offer and the accepted weight by.
   static const String key = 'Weight';
@@ -356,16 +358,20 @@ final class MaterialWeight extends Equatable {
     required this.system,
   });
 
-  /// The cubic yards the display shows for [volume]: its amount in its
-  /// own unit — board feet, or the cube of a length unit — rounded as a
-  /// result is, half up to two decimals, and read back. An amount that
+  /// The cubic yards the display showed for [volume] when it was first
+  /// made: its amount in [Volume.firstMadeIn] — board feet, or the cube of
+  /// a length unit — rounded as a result is, half up to two decimals, and
+  /// read back, whatever unit a later tap writes it in. An amount that
   /// rounds to 0.00 is shown in words, not as a number, so it is read
   /// back as stored.
-  double get shownCubicYards {
-    final stored = _amountInItsUnit(volume);
+  double get cubicYardsAsFirstMade {
+    final asFirstMade = _asFirstMade;
+    final stored = _amountInItsUnit(asFirstMade);
     final shown = _roundedAsAResult(stored);
     final weighed = shown == 0 ? stored : shown;
-    return weighed / _unitsPerCubicFoot(volume.unit) / _cubicFeetPerCubicYard;
+    return weighed /
+        _unitsPerCubicFoot(asFirstMade.unit) /
+        _cubicFeetPerCubicYard;
   }
 
   /// The weight, kept exact in hundredths of a pound and rounded at
@@ -375,7 +381,7 @@ final class MaterialWeight extends Equatable {
   /// weight is: 2.01yd³ of gravel at 3,000 lb/yd³ is 6,030lbs and reads
   /// 3.02 ton, never 3.01 from a floating-point error just below the
   /// half-way value. A volume too large for the exact fraction is weighed
-  /// through [shownCubicYards].
+  /// through [cubicYardsAsFirstMade].
   Weight get weight => Weight(
     _hundredthsOfPound,
     unit: switch (system) {
@@ -384,11 +390,14 @@ final class MaterialWeight extends Equatable {
     },
   );
 
+  Volume get _asFirstMade => volume.spelledIn(volume.firstMadeIn);
+
   double get _hundredthsOfPound {
-    final shown = _roundedAsAResult(_amountInItsUnit(volume));
+    final asFirstMade = _asFirstMade;
+    final shown = _roundedAsAResult(_amountInItsUnit(asFirstMade));
     final poundsPerCubicYard = density.poundsPerCubicYard;
     if (shown == 0) {
-      return shownCubicYards * poundsPerCubicYard * _hundredthsPerPound;
+      return cubicYardsAsFirstMade * poundsPerCubicYard * _hundredthsPerPound;
     }
     try {
       final cubicYards =
@@ -396,13 +405,13 @@ final class MaterialWeight extends Equatable {
             (shown * _hundredthsPerResult).round(),
             _hundredthsPerResult,
           ) *
-          _cubicYardsPerUnit(volume.unit);
+          _cubicYardsPerUnit(asFirstMade.unit);
       return cubicYards.numerator *
           poundsPerCubicYard *
           _hundredthsPerPound /
           cubicYards.denominator;
     } on RationalOverflow {
-      return shownCubicYards * poundsPerCubicYard * _hundredthsPerPound;
+      return cubicYardsAsFirstMade * poundsPerCubicYard * _hundredthsPerPound;
     }
   }
 

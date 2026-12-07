@@ -226,8 +226,16 @@ final class Volume extends Quantity {
   /// [Unit.boardFoot].
   final Unit unit;
 
-  const Volume(this.cubicFeet, {this.unit = Unit.foot})
-    : assert(
+  /// The unit the answer was first made in, before any unit tap. A unit tap
+  /// ([spelledIn]) changes [unit] only and keeps this one, so the weight of
+  /// the answer stays as it was first made (UX Design Doc rule 4.15).
+  final Unit firstMadeIn;
+
+  /// [cubicFeet] written in [unit], first made in [firstMadeIn], which is
+  /// [unit] unless a unit tap wrote the answer in another unit.
+  const Volume(this.cubicFeet, {this.unit = Unit.foot, Unit? firstMadeIn})
+    : firstMadeIn = firstMadeIn ?? unit,
+      assert(
         unit == Unit.inch ||
             unit == Unit.foot ||
             unit == Unit.yard ||
@@ -244,11 +252,13 @@ final class Volume extends Quantity {
   /// The volume in board feet.
   double get boardFeet => cubicFeet * boardFeetPerCubicFoot;
 
-  /// The same volume written in another unit.
-  Volume spelledIn(Unit unit) => Volume(cubicFeet, unit: unit);
+  /// The same volume written in another unit, still first made in
+  /// [firstMadeIn].
+  Volume spelledIn(Unit unit) =>
+      Volume(cubicFeet, unit: unit, firstMadeIn: firstMadeIn);
 
   @override
-  List<Object?> get props => [cubicFeet, unit];
+  List<Object?> get props => [cubicFeet, unit, firstMadeIn];
 }
 
 /// A mass, kept in hundredths of a pound whatever unit it is written in.
