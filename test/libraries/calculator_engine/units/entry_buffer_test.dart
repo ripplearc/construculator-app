@@ -527,6 +527,21 @@ void main() {
           const EntryRefused(EntryRefusal.minutesHaveAThirdDigit),
         );
         expect(
+          typeAngle('30.060').typeDigit('.', readsAngles: true),
+          const EntryRefused(EntryRefusal.minutesHaveAThirdDigit),
+          reason:
+              'R3: a leading 0 is a minute digit, so 060 is 06 and a '
+              'third digit (rule 4.10)',
+        );
+        expect(
+          typeAngle('30.0590').closeDegreesMinutesSeconds(),
+          const EntryRefused(EntryRefusal.minutesHaveAThirdDigit),
+        );
+        expect(
+          typeAngle('30.600').typeDigit('.', readsAngles: true),
+          const EntryRefused(EntryRefusal.partOfSixtyOrMore),
+        );
+        expect(
           typeAngle('30.59.').tokens.single,
           const Token(
             digits: '30',
