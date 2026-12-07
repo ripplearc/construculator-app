@@ -5,6 +5,9 @@ import 'package:construculator/features/project_settings/presentation/pages/proj
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/auth/data/models/auth_user.dart';
 import 'package:construculator/libraries/auth/domain/types/auth_types.dart';
+import 'package:construculator/libraries/network_status/interfaces/network_status_service.dart';
+import 'package:construculator/libraries/network_status/testing/fake_network_status_service.dart';
+import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
 import 'package:construculator/libraries/project/interfaces/current_project_notifier.dart';
 import 'package:construculator/libraries/project/presentation/project_ui_provider.dart';
 import 'package:construculator/libraries/project/testing/fake_current_project_notifier.dart';
@@ -21,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../../utils/fake_app_bootstrap_factory.dart';
+import '../../utils/fake_your_rates_database.dart';
 import '../../utils/start_test_session.dart';
 
 /// Regression tests for CA-900: pushes to the estimation, project-settings,
@@ -70,6 +74,8 @@ void main() {
     // no manual module pre-binding is needed, and the AuthGuard's redirect
     // target (the /auth login route) exists for the signed-out tests below.
     Modular.init(AppModule(appBootstrap));
+    Modular.replaceInstance<NetworkStatusService>(FakeNetworkStatusService());
+    Modular.replaceInstance<PowerSyncDatabaseWrapper>(FakeYourRatesDatabase());
     startTestSession();
 
     Modular.replaceInstance<CurrentProjectNotifier>(

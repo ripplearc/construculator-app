@@ -41,3 +41,10 @@ class CostItemsUnfinishedLineRefreshed extends CostItemsEvent {
   @override
   List<Object?> get props => [];
 }
+
+class _CostItemsSyncChanged extends CostItemsEvent {
+  const _CostItemsSyncChanged();
+
+  @override
+  List<Object?> get props => [];
+}
