@@ -19,8 +19,8 @@
         </regex>
 
         <!-- RULE 2: length × length loses the second length's system vote -->
-        <regex pattern="unit: _systemUnit\(\[a\.unit, b\.unit\]\),\s*\),\s*\(final Area area, final Length length\) =&gt; _volumeOf" dotAll="true" id="chain_arithmetic.multiply.area_unit_first_only">
-            <mutation text="unit: _systemUnit([a.unit]), ), (final Area area, final Length length) =&gt; _volumeOf"/>
+        <regex pattern="unit: _systemUnit\(\[a\.unit, b\.unit\]\),\s*exactSquareInches: _exactProduct\(a\.inches, b\.inches\)," dotAll="true" id="chain_arithmetic.multiply.area_unit_first_only">
+            <mutation text="unit: _systemUnit([a.unit]), exactSquareInches: _exactProduct(a.inches, b.inches),"/>
         </regex>
 
         <!-- RULE 3: area ÷ length is no longer a length -->
@@ -249,6 +249,58 @@
         <regex pattern="final exact = dividend\.inches / divisor\.inches;\s*return Scalar\(exact\.toDouble\(\), exact: exact\);" dotAll="true" id="chain_arithmetic.ratio_of_lengths.in_doubles">
             <mutation text="return Scalar(_magnitude(dividend) / _magnitude(divisor));"/>
             <mutation text="final exact = divisor.inches / dividend.inches; return Scalar(exact.toDouble(), exact: exact);"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R11): a typed area, volume or weight loses its
+             exact value through a sum, a product, a scaling or a ratio, so
+             the float-noise band swallows a real 0.00000001m² after a
+             19,999,999m² total, or (100m² − 99.9m²) ÷ 0.1m² − 1 is not 0 -->
+        <regex pattern="if \(_exactSumOf\(left, right, sign\) case final sum\?\) return sum;" dotAll="true" id="chain_arithmetic.exact.sum_skipped">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="return sign &gt; 0 \? left \+ right : left - right;\s*\} on RationalOverflow \{\s*return null;\s*\}" dotAll="true" id="chain_arithmetic.exact.sum_sign_or_overflow">
+            <mutation text="return left + right; } on RationalOverflow { return null; }"/>
+            <mutation text="return left - right; } on RationalOverflow { return null; }"/>
+            <mutation text="return sign &gt; 0 ? left + right : left - right; } on FormatException { return null; }"/>
+        </regex>
+        <regex pattern="exact\.toDouble\(\) \* Area\.squareTicksPerSquareInch,\s*unit: _areaSumUnit\(a\.unit, b\.unit\)," dotAll="true" id="chain_arithmetic.exact.area_sum_view">
+            <mutation text="exact.toDouble(), unit: _areaSumUnit(a.unit, b.unit),"/>
+            <mutation text="exact.toDouble() * Area.squareTicksPerSquareInch, unit: a.unit,"/>
+        </regex>
+        <regex pattern="final exact\? =&gt; Volume\(\s*exact\.toDouble\(\),\s*unit: a\.unit," dotAll="true" id="chain_arithmetic.exact.volume_sum_unit">
+            <mutation text="final exact? =&gt; Volume(exact.toDouble(), unit: b.unit,"/>
+        </regex>
+        <regex pattern="final exact\? =&gt; Weight\(\s*exact\.toDouble\(\),\s*unit: a\.unit," dotAll="true" id="chain_arithmetic.exact.weight_sum_unit">
+            <mutation text="final exact? =&gt; Weight(exact.toDouble(), unit: b.unit,"/>
+        </regex>
+        <regex pattern="exactSquareInches: _exactProduct\(a\.inches, b\.inches\)," dotAll="true" id="chain_arithmetic.exact.length_product_dropped">
+            <mutation text="exactSquareInches: null,"/>
+        </regex>
+        <regex pattern="exactCubicFeet: _exactProduct\(\s*area\.exactSquareInches,\s*_exactQuotient\(length\.inches, const Rational\(_cubicInchesPerCubicFoot\)\),\s*\)," dotAll="true" id="chain_arithmetic.exact.volume_of_dropped">
+            <mutation text="exactCubicFeet: null,"/>
+            <mutation text="exactCubicFeet: _exactProduct(area.exactSquareInches, length.inches),"/>
+        </regex>
+        <regex pattern="\(exact\) =&gt; _exactProduct\(exact, factor\.exact\)," dotAll="true" id="chain_arithmetic.exact.times_number">
+            <mutation text="(exact) =&gt; exact,"/>
+            <mutation text="(exact) =&gt; null,"/>
+        </regex>
+        <regex pattern="\(exact\) =&gt; _exactQuotient\(exact, divisor\.exact\)," dotAll="true" id="chain_arithmetic.exact.over_number">
+            <mutation text="(exact) =&gt; _exactProduct(exact, divisor.exact),"/>
+        </regex>
+        <regex pattern="exactSquareInches: scaleExact\(quantity\.exactSquareInches\)," dotAll="true" id="chain_arithmetic.exact.scaled_area">
+            <mutation text="exactSquareInches: quantity.exactSquareInches,"/>
+        </regex>
+        <regex pattern="exactCubicFeet: scaleExact\(quantity\.exactCubicFeet\)," dotAll="true" id="chain_arithmetic.exact.scaled_volume">
+            <mutation text="exactCubicFeet: quantity.exactCubicFeet,"/>
+        </regex>
+        <regex pattern="exactHundredthsOfPound: scaleExact\(quantity\.exactHundredthsOfPound\)," dotAll="true" id="chain_arithmetic.exact.scaled_weight">
+            <mutation text="exactHundredthsOfPound: quantity.exactHundredthsOfPound,"/>
+        </regex>
+        <regex pattern="final exact\? =&gt; Scalar\(exact\.toDouble\(\), exact: exact\),\s*null =&gt; Scalar\(_magnitude\(left\) / _magnitude\(right\)\)," dotAll="true" id="chain_arithmetic.exact.ratio_dropped">
+            <mutation text="final exact? =&gt; Scalar(exact.toDouble()), null =&gt; Scalar(_magnitude(left) / _magnitude(right)),"/>
+        </regex>
+        <regex pattern="Weight\(\) =&gt; quantity\.exactHundredthsOfPound,\s*Length\(\) \|\| Angle\(\) \|\| Scalar\(\) =&gt; null," dotAll="true" id="chain_arithmetic.exact.weight_ratio_dropped">
+            <mutation text="Weight() || Length() || Angle() || Scalar() =&gt; null,"/>
         </regex>
     </rules>
 

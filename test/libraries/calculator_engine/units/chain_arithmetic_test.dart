@@ -1073,6 +1073,292 @@ void main() {
       expect(formatter.format(sum), '100ft 0in');
     });
 
+    group('typed areas, volumes and weights stay exact (CA-1236)', () {
+      const squareMetre = Rational(25000000, 16129);
+      Area squareMetres(Rational amount) => Area(
+        amount.toDouble() * squareMetre.toDouble() * 4096,
+        unit: Unit.metre,
+        exactSquareInches: amount * squareMetre,
+      );
+      Weight kilograms(Rational amount) => Weight(
+        amount.toDouble() * 220.462262,
+        unit: Unit.kilogram,
+        exactHundredthsOfPound: amount * const Rational(110231131, 500000),
+      );
+      Volume cubicFeet(Rational amount) =>
+          Volume(amount.toDouble(), unit: Unit.foot, exactCubicFeet: amount);
+
+      test('a sum of exact values is exact, so a real 1e-8 after a total '
+          'near the limit is never taken for float noise', () {
+        final huge = squareMetres(const Rational(19999999));
+        final tiny = squareMetres(const Rational(1, 100000000));
+        final cancelled = value(
+          arithmetic.combine(huge, Operator.subtract, huge),
+        );
+        final area =
+            value(
+                  arithmetic.combine(
+                    cancelled,
+                    Operator.add,
+                    tiny,
+                    earlier: [huge],
+                  ),
+                )
+                as Area;
+        expect(area.exactSquareInches, const Rational(1, 64516));
+        expect(area.squareTicks, greaterThan(0));
+        final below =
+            value(
+                  arithmetic.combine(
+                    cancelled,
+                    Operator.subtract,
+                    tiny,
+                    earlier: [huge],
+                  ),
+                )
+                as Area;
+        expect(below.squareTicks, lessThan(0));
+        final heavy = kilograms(const Rational(19999999));
+        final weight =
+            value(
+                  arithmetic.combine(
+                    value(arithmetic.combine(heavy, Operator.subtract, heavy)),
+                    Operator.add,
+                    kilograms(const Rational(1, 100000000)),
+                    earlier: [heavy],
+                  ),
+                )
+                as Weight;
+        expect(weight.hundredthsOfPound, greaterThan(0));
+        final volume =
+            value(
+                  arithmetic.combine(
+                    cubicFeet(const Rational(10)),
+                    Operator.subtract,
+                    cubicFeet(const Rational(99, 10)),
+                  ),
+                )
+                as Volume;
+        expect(volume.exactCubicFeet, const Rational(1, 10));
+        expect(volume.cubicFeet, 0.1);
+      });
+
+      test('100m² − 99.9m² − 0.1m² is exactly 0, without the band', () {
+        final step = value(
+          arithmetic.combine(
+            squareMetres(const Rational(100)),
+            Operator.subtract,
+            squareMetres(const Rational(999, 10)),
+          ),
+        );
+        final area =
+            value(
+                  arithmetic.combine(
+                    step,
+                    Operator.subtract,
+                    squareMetres(const Rational(1, 10)),
+                  ),
+                )
+                as Area;
+        expect(area.exactSquareInches, Rational.zero);
+        expect(area.squareTicks, 0);
+      });
+
+      test('an exact sum keeps the sum\'s unit: 1ft² + 1m² under Metric is '
+          'm², and a volume or weight keeps its first unit', () {
+        const metric = ChainArithmetic(system: MeasurementSystem.metric);
+        final squareFoot = Area(
+          Length.ticksPerFoot * Length.ticksPerFoot * 1.0,
+          exactSquareInches: const Rational(144),
+        );
+        final area =
+            value(
+                  metric.combine(
+                    squareFoot,
+                    Operator.add,
+                    squareMetres(const Rational(1)),
+                  ),
+                )
+                as Area;
+        expect(area.unit, Unit.metre);
+        expect(area.exactSquareInches, squareMetre + const Rational(144));
+        expect(
+          area.squareTicks,
+          (squareMetre + const Rational(144)).toDouble() * 4096,
+        );
+        final pounds = Weight(100, exactHundredthsOfPound: const Rational(100));
+        final weight =
+            value(
+                  arithmetic.combine(
+                    kilograms(const Rational(1)),
+                    Operator.add,
+                    pounds,
+                  ),
+                )
+                as Weight;
+        expect(weight.unit, Unit.kilogram);
+        final volume =
+            value(
+                  arithmetic.combine(
+                    Volume(
+                      1,
+                      unit: Unit.yard,
+                      exactCubicFeet: const Rational(1),
+                    ),
+                    Operator.add,
+                    cubicFeet(const Rational(1)),
+                  ),
+                )
+                as Volume;
+        expect(volume.unit, Unit.yard);
+      });
+
+      test('a sum with an operand kept as a double still takes the band', () {
+        final exact = squareMetres(const Rational(100));
+        final noisy = Area(exact.squareTicks * (1 + 1e-16), unit: Unit.metre);
+        final area =
+            value(arithmetic.combine(exact, Operator.subtract, noisy)) as Area;
+        expect(area.squareTicks, 0);
+        expect(area.exactSquareInches, isNull);
+      });
+
+      test('a ratio of two exact areas or weights is an exact number: '
+          '(100m² − 99.9m²) ÷ 0.1m² is exactly 1', () {
+        final difference = value(
+          arithmetic.combine(
+            squareMetres(const Rational(100)),
+            Operator.subtract,
+            squareMetres(const Rational(999, 10)),
+          ),
+        );
+        final ratio =
+            value(
+                  arithmetic.combine(
+                    difference,
+                    Operator.divide,
+                    squareMetres(const Rational(1, 10)),
+                  ),
+                )
+                as Scalar;
+        expect(ratio.exact, const Rational(1));
+        expect(ratio.value, 1);
+        final weights =
+            value(
+                  arithmetic.combine(
+                    kilograms(const Rational(3)),
+                    Operator.divide,
+                    kilograms(const Rational(2)),
+                  ),
+                )
+                as Scalar;
+        expect(weights.exact, const Rational(3, 2));
+        final inexact =
+            value(
+                  arithmetic.combine(
+                    Area(3, unit: Unit.metre),
+                    Operator.divide,
+                    squareMetres(const Rational(1)),
+                  ),
+                )
+                as Scalar;
+        expect(inexact.exact, isNull);
+      });
+
+      test('a product of exact lengths is an exact area, and an exact area '
+          'times an exact length an exact volume: 3m × 4m × 1ft', () {
+        final area =
+            value(
+                  arithmetic.combine(
+                    const Length.exact(Rational(15000, 127), unit: Unit.metre),
+                    Operator.multiply,
+                    const Length.exact(Rational(20000, 127), unit: Unit.metre),
+                  ),
+                )
+                as Area;
+        expect(area.exactSquareInches, squareMetre * const Rational(12));
+        for (final (left, right) in [(area, feet(1)), (feet(1), area)]) {
+          final volume =
+              value(arithmetic.combine(left, Operator.multiply, right))
+                  as Volume;
+          expect(
+            volume.exactCubicFeet,
+            squareMetre * const Rational(12) / const Rational(144),
+          );
+        }
+      });
+
+      test('an exact value scaled by an exact number stays exact, and by a '
+          'number that came through double math does not', () {
+        final area = squareMetres(const Rational(3));
+        final times =
+            value(
+                  arithmetic.combine(
+                    area,
+                    Operator.multiply,
+                    const Scalar(2, exact: Rational(2)),
+                  ),
+                )
+                as Area;
+        expect(times.exactSquareInches, squareMetre * const Rational(6));
+        final over =
+            value(
+                  arithmetic.combine(
+                    area,
+                    Operator.divide,
+                    const Scalar(2, exact: Rational(2)),
+                  ),
+                )
+                as Area;
+        expect(over.exactSquareInches, squareMetre * const Rational(3, 2));
+        final volume =
+            value(
+                  arithmetic.combine(
+                    cubicFeet(const Rational(3)),
+                    Operator.multiply,
+                    const Scalar(2, exact: Rational(2)),
+                  ),
+                )
+                as Volume;
+        expect(volume.exactCubicFeet, const Rational(6));
+        final weight =
+            value(
+                  arithmetic.combine(
+                    kilograms(const Rational(3)),
+                    Operator.divide,
+                    const Scalar(2, exact: Rational(2)),
+                  ),
+                )
+                as Weight;
+        expect(
+          weight.exactHundredthsOfPound,
+          const Rational(330693393, 1000000),
+        );
+        final sine =
+            value(
+                  arithmetic.combine(
+                    area,
+                    Operator.multiply,
+                    const Scalar(0.5),
+                  ),
+                )
+                as Area;
+        expect(sine.exactSquareInches, isNull);
+      });
+
+      test('an exact sum that outgrows a Rational falls back to doubles and '
+          'the band', () {
+        final big = squareMetres(const Rational(19999999));
+        final odd = Area(
+          3,
+          unit: Unit.metre,
+          exactSquareInches: const Rational(1, 9007199254740991),
+        );
+        final area = value(arithmetic.combine(big, Operator.add, odd)) as Area;
+        expect(area.exactSquareInches, isNull);
+        expect(area.squareTicks, big.squareTicks + 3);
+      });
+    });
+
     group('a mixed sum follows the System of units setting (CA-1233)', () {
       const formatter = QuantityFormatter();
       const metric = ChainArithmetic(system: MeasurementSystem.metric);

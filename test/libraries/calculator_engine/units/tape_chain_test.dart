@@ -865,6 +865,139 @@ void main() {
       },
     );
 
+    test('a real difference after a total near the limit reads in words: '
+        'typed areas and weights are exact, so no float-noise band swallows '
+        'it (rows 340, 353)', () {
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '1 9 9 9 9 9 9 9 m m − 1 9 9 9 9 9 9 9 m m '
+            '+ 0 . 0 0 0 0 0 0 0 1 m m =',
+          ),
+        ),
+        'Under 0.01m²',
+      );
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '1 9 9 9 9 9 9 9 m m − 1 9 9 9 9 9 9 9 m m '
+            '− 0 . 0 0 0 0 0 0 0 1 m m =',
+          ),
+        ),
+        'Below zero',
+      );
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '1 9 9 9 9 9 9 9 kg − 1 9 9 9 9 9 9 9 kg '
+            '+ 0 . 0 0 0 0 0 0 0 1 kg =',
+          ),
+        ),
+        'Under 0.01kg',
+      );
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '1 9 9 9 9 9 9 9 kg − 1 9 9 9 9 9 9 9 kg '
+            '− 0 . 0 0 0 0 0 0 0 1 kg =',
+          ),
+        ),
+        'Below zero',
+      );
+    });
+
+    test(
+      'a ratio of two typed areas is exact, so a true zero after it reads 0, '
+      'never a number in scientific form (rows 124, 367)',
+      () {
+        expect(
+          landed(
+            press(const Tape(), '1 0 0 m m − 9 9 . 9 m m ÷ 0 . 1 m m − 1 ='),
+          ),
+          '0',
+        );
+        expect(
+          landed(
+            press(
+              const Tape(),
+              '1 0 0 m m − 9 9 . 9 m m ÷ 0 . 1 m m − 1 = × 1 0 0 0 =',
+            ),
+          ),
+          '0',
+        );
+        expect(
+          landed(press(const Tape(), '1 0 0 kg − 9 9 . 9 kg ÷ 0 . 1 kg − 1 =')),
+          '0',
+        );
+      },
+    );
+
+    test('B14: a weight too long to keep exactly is a double, and its residue '
+        'still reads 0 against the totals the chain, a bracket or the chain '
+        'before = reached', () {
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '9 9 9 9 9 9 9 kg − 9 9 9 9 9 9 8 . 9 kg − 0 . 1 kg =',
+          ),
+        ),
+        '0kg',
+      );
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '0 . 1 kg − ( 9 9 9 9 9 9 9 kg − 9 9 9 9 9 9 8 . 9 kg ( =',
+          ),
+        ),
+        '0kg',
+      );
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '( 9 9 9 9 9 9 9 kg − 9 9 9 9 9 9 8 . 9 kg ( − 0 . 1 kg =',
+          ),
+        ),
+        '0kg',
+      );
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '9 9 9 9 9 9 9 kg − 9 9 9 9 9 9 8 . 9 kg = − 0 . 1 kg =',
+          ),
+        ),
+        '0kg',
+      );
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '0 kg + 9 9 9 9 9 9 9 kg − 9 9 9 9 9 9 8 . 9 kg − 0 . 1 kg =',
+          ),
+        ),
+        '0kg',
+        reason: 'a total a step reached counts at the steps after it',
+      );
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '0 . 2 kg − ( 9 9 9 9 9 9 9 kg − 9 9 9 9 9 9 8 . 9 kg ( '
+            '− 0 . 1 kg =',
+          ),
+        ),
+        '0kg',
+        reason: 'the bracket\'s totals still count a step later',
+      );
+    });
+
     test('an area under the rounding reads in words', () {
       expect(
         landed(press(const Tape(), '1 / 8 in × 1 / 8 in =')),

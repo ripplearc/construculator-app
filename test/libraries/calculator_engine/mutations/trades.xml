@@ -305,8 +305,8 @@
         <!-- RULE 20a (CA-1517): a unit tap forgets the unit the volume was
              first made in, a volume made in a unit is taken as made in feet,
              or two answers that weigh differently are equal -->
-        <regex pattern="Volume\(cubicFeet, unit: unit, firstMadeIn: firstMadeIn\)" dotAll="true" id="quantity.volume.tap_keeps_first_made_in">
-            <mutation text="Volume(cubicFeet, unit: unit)"/>
+        <regex pattern="Volume\(\s*cubicFeet,\s*unit: unit,\s*firstMadeIn: firstMadeIn," dotAll="true" id="quantity.volume.tap_keeps_first_made_in">
+            <mutation text="Volume(cubicFeet, unit: unit,"/>
         </regex>
         <regex pattern=": firstMadeIn = firstMadeIn \?\? unit," dotAll="true" id="quantity.volume.first_made_in_its_unit">
             <mutation text=": firstMadeIn = firstMadeIn ?? Unit.foot,"/>

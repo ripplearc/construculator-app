@@ -409,8 +409,6 @@ class ChainEvaluator extends Equatable {
   List<Object?> get props => [parser, arithmetic, formatter];
 }
 
-/// The chain being folded: its total so far, the operators applied to reach
-/// it, and the step that failed, which stays until a new chain starts.
 typedef _Reading = ({Quantity value, int steps, List<Quantity> inside});
 
 typedef _RunningChain = ({

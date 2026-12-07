@@ -193,7 +193,15 @@ final class Area extends Quantity {
   /// [Unit.acre].
   final Unit unit;
 
-  const Area(this.squareTicks, {this.unit = Unit.foot})
+  /// The area exactly, in square inches, as it was typed or as exact
+  /// arithmetic on typed values left it (UX Design Doc Section 6,
+  /// "Precision and storage"): 99.9m² is 2,497,500,000/16,129in², and 3m ×
+  /// 4m is the product of the two lengths' exact inches. `null` for an area
+  /// that came through double math — a rule's π, a step whose exact result
+  /// outgrew a [Rational]. Two areas compare by [squareTicks].
+  final Rational? exactSquareInches;
+
+  const Area(this.squareTicks, {this.unit = Unit.foot, this.exactSquareInches})
     : assert(
         unit == Unit.inch ||
             unit == Unit.foot ||
@@ -213,7 +221,8 @@ final class Area extends Quantity {
       squareTicks / squareTicksPerSquareInch / squareInchesPerSquareFoot;
 
   /// The same area written in another unit.
-  Area spelledIn(Unit unit) => Area(squareTicks, unit: unit);
+  Area spelledIn(Unit unit) =>
+      Area(squareTicks, unit: unit, exactSquareInches: exactSquareInches);
 
   @override
   List<Object?> get props => [squareTicks, unit];
@@ -237,20 +246,29 @@ final class Volume extends Quantity {
   /// the answer stays as it was first made (UX Design Doc rule 4.15).
   final Unit firstMadeIn;
 
+  /// The volume exactly, in cubic feet, as it was typed or as exact
+  /// arithmetic on typed values left it; `null` for a volume that came
+  /// through double math. Two volumes compare by [cubicFeet].
+  final Rational? exactCubicFeet;
+
   /// [cubicFeet] written in [unit], first made in [firstMadeIn], which is
   /// [unit] unless a unit tap wrote the answer in another unit.
-  const Volume(this.cubicFeet, {this.unit = Unit.foot, Unit? firstMadeIn})
-    : firstMadeIn = firstMadeIn ?? unit,
-      assert(
-        unit == Unit.inch ||
-            unit == Unit.foot ||
-            unit == Unit.yard ||
-            unit == Unit.metre ||
-            unit == Unit.centimetre ||
-            unit == Unit.millimetre ||
-            unit == Unit.boardFoot,
-        'a volume is written in a cubed length unit or in board feet',
-      );
+  const Volume(
+    this.cubicFeet, {
+    this.unit = Unit.foot,
+    Unit? firstMadeIn,
+    this.exactCubicFeet,
+  }) : firstMadeIn = firstMadeIn ?? unit,
+       assert(
+         unit == Unit.inch ||
+             unit == Unit.foot ||
+             unit == Unit.yard ||
+             unit == Unit.metre ||
+             unit == Unit.centimetre ||
+             unit == Unit.millimetre ||
+             unit == Unit.boardFoot,
+         'a volume is written in a cubed length unit or in board feet',
+       );
 
   @override
   Dimension get dimension => Dimension.volume;
@@ -260,8 +278,12 @@ final class Volume extends Quantity {
 
   /// The same volume written in another unit, still first made in
   /// [firstMadeIn].
-  Volume spelledIn(Unit unit) =>
-      Volume(cubicFeet, unit: unit, firstMadeIn: firstMadeIn);
+  Volume spelledIn(Unit unit) => Volume(
+    cubicFeet,
+    unit: unit,
+    firstMadeIn: firstMadeIn,
+    exactCubicFeet: exactCubicFeet,
+  );
 
   @override
   List<Object?> get props => [cubicFeet, unit, firstMadeIn];
@@ -275,20 +297,32 @@ final class Weight extends Quantity {
   /// The weight unit the value is written in.
   final Unit unit;
 
-  const Weight(this.hundredthsOfPound, {this.unit = Unit.pound})
-    : assert(
-        unit == Unit.pound ||
-            unit == Unit.kilogram ||
-            unit == Unit.ton ||
-            unit == Unit.metricTon,
-        'a weight needs a weight unit',
-      );
+  /// The weight exactly, in hundredths of a pound, as it was typed or as
+  /// exact arithmetic on typed values left it; `null` for a weight that came
+  /// through double math. Two weights compare by [hundredthsOfPound].
+  final Rational? exactHundredthsOfPound;
+
+  const Weight(
+    this.hundredthsOfPound, {
+    this.unit = Unit.pound,
+    this.exactHundredthsOfPound,
+  }) : assert(
+         unit == Unit.pound ||
+             unit == Unit.kilogram ||
+             unit == Unit.ton ||
+             unit == Unit.metricTon,
+         'a weight needs a weight unit',
+       );
 
   @override
   Dimension get dimension => Dimension.weight;
 
   /// The same weight written in another weight unit.
-  Weight spelledIn(Unit unit) => Weight(hundredthsOfPound, unit: unit);
+  Weight spelledIn(Unit unit) => Weight(
+    hundredthsOfPound,
+    unit: unit,
+    exactHundredthsOfPound: exactHundredthsOfPound,
+  );
 
   @override
   List<Object?> get props => [hundredthsOfPound, unit];
