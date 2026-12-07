@@ -544,6 +544,27 @@ void main() {
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
+        'R3 (review of 3 Dec): Slope takes a % grade, so a weight or board '
+        'feet under it is refused and the 6 stays: Slope 6 [Lbs], a second '
+        '[Lbs] and [Bd Ft] never read 6lbs or 6bf',
+        build: () => bloc,
+        act: (bloc) => bloc
+          ..add(const CalculatorKeySelected('Slope'))
+          ..add(const CalculatorDigitPressed('6'))
+          ..add(const CalculatorKeySelected('lbs'))
+          ..add(const CalculatorKeySelected('lbs'))
+          ..add(const CalculatorKeySelected('bf')),
+        verify: (bloc) {
+          expect(bloc.state.tape, pressed('[Slope] 6'));
+          expect(
+            bloc.state.refusal,
+            const TapeRefused(TapeRefusal.slopeTakesAGrade),
+          );
+          expect(bloc.state.valueText, '6');
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
         'R2 (review of 18 Nov, F1): Sides takes a count, so every unit under '
         'it is refused and the 6 stays: Sides 6 [Feet], a second [Feet] and '
         '[Lbs] never read 6ft, 6ft² or 6lbs',
