@@ -168,19 +168,23 @@ void main() {
         );
       });
 
-      test('Slope refuses a length unit (Section 5.4)', () {
+      test('R3 of #820: Slope takes a % grade, so every unit under it is '
+          'refused, a weight and board feet included, and the number stays '
+          'typed (rule 4.10; Section 5.4)', () {
         final slope = press(const Tape(), '[Slope] 6');
-        for (final unit in [Unit.foot, Unit.inch, Unit.metre]) {
+        for (final unit in [
+          Unit.foot,
+          Unit.inch,
+          Unit.metre,
+          Unit.pound,
+          Unit.boardFoot,
+        ]) {
           expect(
             slope.pressUnit(unit, takesAGrade: true),
             const TapeRefused(TapeRefusal.slopeTakesAGrade),
             reason: unit.name,
           );
         }
-        expect(
-          slope.pressUnit(Unit.pound, takesAGrade: true),
-          isNot(const TapeRefused(TapeRefusal.slopeTakesAGrade)),
-        );
         expect(texts(changed(slope.pressUnit(Unit.foot))), ['Slope6ft']);
       });
 
