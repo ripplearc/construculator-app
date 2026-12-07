@@ -61,8 +61,21 @@
         </regex>
         <!-- RULE 3d (R3, B5): a unit key on a finished value is refused, not
              converted as on the tape -->
-        <regex pattern="UnitKeyConverted\(:final tokens\) =&gt; EntryBuffer\(tokens\)," dotAll="true" id="size_entry_parser.unit.finished_value_not_converted">
+        <regex pattern="UnitKeyConverted\(:final value, :final tokens\) =&gt; \(\s*value: value,\s*spelled: EntryBuffer\(tokens\),\s*\)," dotAll="true" id="size_entry_parser.unit.finished_value_not_converted">
             <mutation text="UnitKeyConverted() =&gt; null,"/>
+        </regex>
+        <!-- RULE 3f (R4): the size stored is read again from the rounded
+             spelling of a conversion (4 [Feet] [Yards] stored as 47.99in),
+             a second conversion starts from that spelling, or the exact
+             value outlives a key typed after the conversion -->
+        <regex pattern="final length = _valueOf\(closed, converted\);" dotAll="true" id="size_entry_parser.exact.stored_rounded">
+            <mutation text="final length = const QuantityParser().parse(closed.tokens);"/>
+        </regex>
+        <regex pattern="final value = _valueOf\(buffer, before\);" dotAll="true" id="size_entry_parser.exact.second_conversion_rounded">
+            <mutation text="final value = const QuantityParser().parse(buffer.tokens);"/>
+        </regex>
+        <regex pattern="converted != null &amp;&amp; converted\.spelled == buffer" dotAll="true" id="size_entry_parser.exact.outlives_a_key">
+            <mutation text="converted != null"/>
         </regex>
         <!-- RULE 3e (R3, B6): a space does not end a key, the presses of a
              unit are not counted, or the key that finishes the number
