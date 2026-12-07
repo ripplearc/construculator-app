@@ -18,9 +18,8 @@ import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 /// (Section 6, "Precision and storage"): 1200 mm is 6000/127 in, never
 /// the 3024 whole ticks that counted 172.8 m² of 1200 × 2400 mm sheets as
 /// 59.99 instead of 60 (CA-1466), and each is spelled in the unit the seed
-/// was quoted in. A seed's
-/// key is its store and its value ("sheet_48x96in"), so it stays the same
-/// across builds and phones.
+/// was quoted in. A seed's key is its store and its value
+/// ("sheet_48x96in"), so it stays the same across builds and phones.
 abstract final class TradeStoreSeeds {
   /// The seed sizes of one store under one unit system.
   static List<StoredSize> sizes(SizeStore store, MeasurementSystem system) =>
