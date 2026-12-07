@@ -71,6 +71,7 @@ class MaterialCostFormBloc
           wastePercent: d.isWasteSuggested ? null : d.wastePercent,
           isFromSampleFile: false,
           typedSearchName: null,
+          savedDefaultRate: null,
         ),
       ),
     );
@@ -85,6 +86,7 @@ class MaterialCostFormBloc
           recalledRateId: null,
           isFromSampleFile: true,
           typedSearchName: e.typedName.trim().isEmpty ? null : e.typedName,
+          savedDefaultRate: null,
         ),
       ),
     );
@@ -113,6 +115,7 @@ class MaterialCostFormBloc
             itemName: e.value,
             recalledRateId: null,
             typedSearchName: null,
+            savedDefaultRate: null,
           ),
         ),
       ),
@@ -253,6 +256,7 @@ class MaterialCostFormBloc
         recalledRateId: entry.id,
         wastePercent: null,
         quantityOnlyRate: entry.unit == null ? null : entry,
+        savedDefaultRate: null,
       );
       _formValuesAtOpening = recalled;
       return recalled;

@@ -1611,6 +1611,53 @@ void main() {
           expect(data.isRateSaveRunning, isFalse);
         },
       );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'forgets the saved default when the name changes, so the Discard '
+        'dialog never names the default of another material',
+        build: () => bloc,
+        act: (b) => b
+          ..add(picked)
+          ..add(const MaterialRateSavedAsDefault(52, savedRateId: 'saved-rate'))
+          ..add(const MaterialCostItemTypeChanged('Primer')),
+        verify: (b) => expect(_dataOf(b.state).savedDefaultRate, isNull),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'forgets the saved default when another sample rate is picked',
+        build: () => bloc,
+        act: (b) => b
+          ..add(picked)
+          ..add(const MaterialRateSavedAsDefault(52, savedRateId: 'saved-rate'))
+          ..add(
+            const MaterialSampleRatePicked(
+              itemName: 'Primer · Zinsser',
+              rate: 30,
+              unit: Unit.liters,
+            ),
+          ),
+        verify: (b) => expect(_dataOf(b.state).savedDefaultRate, isNull),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'forgets the saved default when one of Your rates is looked up',
+        build: () => bloc,
+        act: (b) => b
+          ..add(picked)
+          ..add(const MaterialRateSavedAsDefault(52, savedRateId: 'saved-rate'))
+          ..add(MaterialRateLookedUp(_lookedUpRate)),
+        verify: (b) => expect(_dataOf(b.state).savedDefaultRate, isNull),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'forgets the saved default when one of Your rates is recalled',
+        build: () => bloc,
+        act: (b) => b
+          ..add(picked)
+          ..add(const MaterialRateSavedAsDefault(52, savedRateId: 'saved-rate'))
+          ..add(MaterialSavedRateRecalled(_lookedUpRate)),
+        verify: (b) => expect(_dataOf(b.state).savedDefaultRate, isNull),
+      );
     });
 
     group('line total', () {
