@@ -134,7 +134,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
     final userId = _activeUserId();
     if (userId == null) {
       _logger.warning('No active user, keeping the queued edits');
-      throw const _UploadUserChanged();
+      throw const _BatchUserNotActive();
     }
     _batchUserId = userId;
 
@@ -150,7 +150,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
       _ensureBatchUserIsActive();
       await transaction.complete();
       _logger.debug('Transaction completed successfully');
-    } on _UploadUserChanged {
+    } on _BatchUserNotActive {
       _logger.warning('The active user changed, keeping the queued edits');
       rethrow;
     } catch (error) {
@@ -161,7 +161,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
   }
 
   void _ensureBatchUserIsActive() {
-    if (_activeUserId() != _batchUserId) throw const _UploadUserChanged();
+    if (_activeUserId() != _batchUserId) throw const _BatchUserNotActive();
   }
 
   Future<void> _processOperationUnlessRefused(
@@ -647,6 +647,6 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
   }
 }
 
-class _UploadUserChanged implements Exception {
-  const _UploadUserChanged();
+class _BatchUserNotActive implements Exception {
+  const _BatchUserNotActive();
 }
