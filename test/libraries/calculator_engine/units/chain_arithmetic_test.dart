@@ -574,6 +574,72 @@ void main() {
         );
       });
 
+      test('B14: the band is measured against the largest value of the same '
+          'kind the chain reached before the step too, so the residue of an '
+          'earlier step is zero and a real small difference is kept', () {
+        const residue = 1e-9;
+        expect(
+          arithmetic.combine(
+            const Area(0.1 + residue),
+            Operator.subtract,
+            const Area(0.1),
+            earlier: const [Area(1e6), Area(0.1 + residue)],
+          ),
+          const ArithmeticValue(Area(0)),
+        );
+        expect(
+          arithmetic.combine(
+            const Volume(0.1 + residue),
+            Operator.subtract,
+            const Volume(0.1),
+            earlier: const [Volume(-1e6)],
+          ),
+          const ArithmeticValue(Volume(0)),
+          reason: 'the size of a negative value counts',
+        );
+        expect(
+          arithmetic.combine(
+            const Weight(0.1 + residue),
+            Operator.subtract,
+            const Weight(0.1),
+            earlier: const [Weight(1e6)],
+          ),
+          const ArithmeticValue(Weight(0)),
+        );
+        expect(
+          value(
+            arithmetic.combine(
+              const Weight(0.1 + residue),
+              Operator.subtract,
+              const Weight(0.1),
+              earlier: const [Area(1e6), Volume(1e6)],
+            ),
+          ),
+          isA<Weight>().having(
+            (w) => w.hundredthsOfPound,
+            'hundredthsOfPound',
+            isNot(0),
+          ),
+          reason: 'a value of another kind does not widen the band',
+        );
+        expect(
+          value(
+            arithmetic.combine(
+              const Weight(0.1 + 1e-6),
+              Operator.subtract,
+              const Weight(0.1),
+              earlier: const [Weight(1e6)],
+            ),
+          ),
+          isA<Weight>().having(
+            (w) => w.hundredthsOfPound,
+            'hundredthsOfPound',
+            closeTo(1e-6, 1e-12),
+          ),
+          reason: 'one part in 10¹² of the largest value is a real difference',
+        );
+      });
+
       test('B4: two exact bare numbers add and subtract exactly, so a typed '
           'difference is kept whatever digit it sits in', () {
         Scalar typed(String digits) =>

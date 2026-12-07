@@ -193,6 +193,19 @@
             <mutation text="value.abs() &lt;= of * 1e-14 ? 0 : value;"/>
             <mutation text="value.abs() &lt;= of * 2e-16 ? 0 : value;"/>
         </regex>
+        <!-- RULE CA-1236 (R10, B14): the float-noise band forgets the
+             largest value the chain reached before the step, counts a value
+             of another kind, or loses the size of a negative one -->
+        <regex pattern="of:\s*math\.max\(\s*_magnitude\(left\)\.abs\(\) \+ _magnitude\(right\)\.abs\(\),\s*_largestOfKind\(earlier, left\.dimension\),\s*\)," dotAll="true" id="chain_arithmetic.add.band_from_earlier_values">
+            <mutation text="of: _magnitude(left).abs() + _magnitude(right).abs(),"/>
+            <mutation text="of: math.min(_magnitude(left).abs() + _magnitude(right).abs(), _largestOfKind(earlier, left.dimension)),"/>
+        </regex>
+        <regex pattern="values\s*\.where\(\(value\) =&gt; value\.dimension == dimension\)\s*\.map\(\(value\) =&gt; _magnitude\(value\)\.abs\(\)\)\s*\.fold\(0, math\.max\);" dotAll="true" id="chain_arithmetic.largest_of_kind">
+            <mutation text="values.map((value) =&gt; _magnitude(value).abs()).fold(0, math.max);"/>
+            <mutation text="values.where((value) =&gt; value.dimension != dimension).map((value) =&gt; _magnitude(value).abs()).fold(0, math.max);"/>
+            <mutation text="values.where((value) =&gt; value.dimension == dimension).map((value) =&gt; _magnitude(value)).fold(0, math.max);"/>
+            <mutation text="values.where((value) =&gt; value.dimension == dimension).map((value) =&gt; _magnitude(value).abs()).fold(0, math.min);"/>
+        </regex>
 
         <!-- RULE CA-1236 (R5, B4): two exact bare numbers are summed in
              doubles after all, a difference adds, or the fallback for a

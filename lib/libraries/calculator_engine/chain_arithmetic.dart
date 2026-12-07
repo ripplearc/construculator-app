@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
+import 'package:construculator/libraries/calculator_engine/models/dimension.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
@@ -106,7 +109,11 @@ final class ArithmeticFailed extends ArithmeticOutcome {
 /// (Section 6, "A true zero still reads 0"). The band is two parts in 10¹⁵
 /// of the operands' size, about seven times the residue a product and a
 /// difference leave (under 3 × 10⁻¹⁶ across metric and imperial areas and
-/// volumes). Lengths are exact and need no such rounding.
+/// volumes), or of the largest value of the same kind the chain held
+/// before the step when that is larger, since the residue of an earlier
+/// step is carried into this one: 100m² − 99.9m² − 0.1m² is 0m², where the
+/// last two operands alone would keep the residue of 100 − 99.9 (rule
+/// 4.15). Lengths are exact and need no such rounding.
 class ChainArithmetic extends Equatable {
   /// The largest tick count a length answer may reach: 2⁵³, the last whole
   /// number a double still holds exactly, so every kept length was rounded
@@ -121,7 +128,17 @@ class ChainArithmetic extends Equatable {
   const ChainArithmetic({this.system = MeasurementSystem.imperial});
 
   /// [left] `operator` [right], or why it cannot be computed.
-  ArithmeticOutcome combine(Quantity left, Operator operator, Quantity right) {
+  ///
+  /// [earlier] holds the values the chain reached before this step; a sum
+  /// or difference kept as doubles measures its float-noise band against
+  /// the largest of them of [left]'s kind too, so the residue an earlier
+  /// step left reads as the true zero it is.
+  ArithmeticOutcome combine(
+    Quantity left,
+    Operator operator,
+    Quantity right, {
+    Iterable<Quantity> earlier = const [],
+  }) {
     final Quantity? value;
     try {
       value = switch (operator) {
@@ -131,6 +148,7 @@ class ChainArithmetic extends Equatable {
           left,
           right,
           sign: operator == Operator.add ? 1 : -1,
+          earlier: earlier,
         ),
       };
     } on _TicksOutOfRange {
@@ -210,7 +228,12 @@ class ChainArithmetic extends Equatable {
     }
   }
 
-  Quantity? _addOrSubtract(Quantity left, Quantity right, {required int sign}) {
+  Quantity? _addOrSubtract(
+    Quantity left,
+    Quantity right, {
+    required int sign,
+    required Iterable<Quantity> earlier,
+  }) {
     if (left.dimension != right.dimension) {
       return switch ((left, right)) {
         (final Angle angle, final Scalar degrees) => Angle(
@@ -224,7 +247,10 @@ class ChainArithmetic extends Equatable {
     }
     final magnitude = _zeroWithinFloatNoise(
       _magnitude(left) + sign * _magnitude(right),
-      of: _magnitude(left).abs() + _magnitude(right).abs(),
+      of: math.max(
+        _magnitude(left).abs() + _magnitude(right).abs(),
+        _largestOfKind(earlier, left.dimension),
+      ),
     );
     return switch (left) {
       Length() => _exactLength(
@@ -260,6 +286,12 @@ class ChainArithmetic extends Equatable {
       value.abs() <= of * _floatNoise ? 0 : value;
 
   static const double _floatNoise = 2e-15;
+
+  double _largestOfKind(Iterable<Quantity> values, Dimension dimension) =>
+      values
+          .where((value) => value.dimension == dimension)
+          .map((value) => _magnitude(value).abs())
+          .fold(0, math.max);
 
   Scalar? _exactScalar(
     Scalar left,

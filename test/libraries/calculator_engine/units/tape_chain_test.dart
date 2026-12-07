@@ -30,6 +30,7 @@ void main() {
         '+' => current.pressOperator(Operator.add),
         '−' => current.pressOperator(Operator.subtract),
         '=' => current.pressEquals(),
+        '(' => current.pressBracket(),
         '⌫' => current.backspace(),
         _ when key.startsWith('[') => current.pressFunctionKey(
           key.substring(1, key.length - 1),
@@ -731,6 +732,135 @@ void main() {
           ),
           'Under 0.01m²',
           reason: 'a real tiny difference still reads in words',
+        );
+      },
+    );
+
+    test(
+      'B14: a true zero reads 0 when the rounding error came from an earlier '
+      'step of the chain, and a real small difference still reads in words',
+      () {
+        expect(
+          landed(press(const Tape(), '3 m × 4 m − 1 1 . 9 m m − 0 . 1 m m =')),
+          '0m²',
+        );
+        expect(
+          landed(press(const Tape(), '1 0 0 m m − 9 9 . 9 m m − 0 . 1 m m =')),
+          '0m²',
+        );
+        expect(
+          landed(
+            press(const Tape(), '1 0 yd yd − 9 . 9 yd yd − 0 . 1 yd yd ='),
+          ),
+          '0yd²',
+        );
+        expect(
+          landed(
+            press(
+              const Tape(),
+              '1 0 yd yd yd − 9 . 9 yd yd yd − 0 . 1 yd yd yd =',
+            ),
+          ),
+          '0yd³',
+        );
+        expect(
+          landed(press(const Tape(), '1 0 0 0 kg − 9 9 9 . 9 kg − 0 . 1 kg =')),
+          '0kg',
+        );
+        expect(
+          landed(press(const Tape(), '0 . 0 2 m × 0 . 0 2 m =')),
+          'Under 0.01m²',
+        );
+        expect(
+          landed(press(const Tape(), '1 0 0 0 kg − 9 9 9 . 9 9 9 kg =')),
+          'Under 0.01kg',
+        );
+        expect(
+          landed(
+            press(const Tape(), '1 0 0 0 kg − 9 9 9 . 9 kg − 0 . 0 5 kg ='),
+          ),
+          '0.05kg',
+        );
+        expect(
+          landed(
+            press(
+              const Tape(),
+              '1 0 0 0 kg − 9 9 9 . 9 kg − 0 . 0 9 9 9 9 kg =',
+            ),
+          ),
+          'Under 0.01kg',
+          reason: '0.00001kg after a 1,000kg step is far above the noise',
+        );
+        expect(
+          landed(press(const Tape(), '1 0 0 0 ft − 9 9 9 . 9 ft − 0 . 1 ft =')),
+          '0ft 0in',
+        );
+        expect(
+          landed(press(const Tape(), '1 0 0 0 − 9 9 9 . 9 − 0 . 1 =')),
+          '0',
+        );
+      },
+    );
+
+    test(
+      'B14: the totals inside a bracket and those of the chain a result '
+      'ended count as values the chain has seen, so their residue reads 0',
+      () {
+        expect(
+          landed(
+            press(const Tape(), '0 . 1 m m − ( 1 0 0 m m − 9 9 . 9 m m ( ='),
+          ),
+          '0m²',
+        );
+        expect(
+          landed(
+            press(const Tape(), '( 1 0 0 m m − 9 9 . 9 m m ( − 0 . 1 m m ='),
+          ),
+          '0m²',
+        );
+        expect(
+          landed(
+            press(
+              const Tape(),
+              '0 . 2 m m − ( 1 0 0 m m − 9 9 . 9 m m ( − 0 . 1 m m =',
+            ),
+          ),
+          '0m²',
+          reason: 'the bracket\'s totals still count a step later',
+        );
+        expect(
+          landed(
+            press(const Tape(), '0 . 1 kg − ( 1 0 0 0 kg − 9 9 9 . 9 kg ( ='),
+          ),
+          '0kg',
+        );
+        expect(
+          landed(
+            press(const Tape(), '1 0 0 m m − 9 9 . 9 m m = − 0 . 1 m m ='),
+          ),
+          '0m²',
+        );
+        expect(
+          landed(
+            press(const Tape(), '1 0 0 0 kg − 9 9 9 . 9 kg = − 0 . 1 kg ='),
+          ),
+          '0kg',
+        );
+        expect(
+          landed(press(const Tape(), '( 0 . 0 2 m × 0 . 0 2 m ( =')),
+          'Under 0.01m²',
+        );
+        expect(
+          landed(
+            press(const Tape(), '1 0 0 0 kg − ( 9 9 9 . 9 kg + 0 . 0 5 kg ( ='),
+          ),
+          '0.05kg',
+        );
+        expect(
+          landed(
+            press(const Tape(), '1 0 0 0 kg − 9 9 9 . 9 kg = − 0 . 0 5 kg ='),
+          ),
+          '0.05kg',
         );
       },
     );
