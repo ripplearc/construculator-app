@@ -4,6 +4,7 @@ import 'package:construculator/libraries/calculation/data/models/calculation_ses
 import 'package:construculator/libraries/calculation/data/models/calculation_tape_dto.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sqlite3/common.dart';
 
 import '../../../helpers/fake_calculation_sessions_database.dart';
 
@@ -280,9 +281,91 @@ void main() {
         dataSource.fetchTapeBySessionId('session-1'),
         throwsStateError,
       );
-      await expectLater(bank(2), throwsStateError);
+      database.notifyChanged('calculator_sessions');
       await watched;
       database.readError = null;
+    });
+
+    test('a bank whose tape insert fails writes neither the session nor the '
+        'tape, and a watch sees no change until the next bank', () async {
+      await bank(1);
+      // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async
+      final events = StreamQueue(dataSource.watchSessions('user-1'));
+      expect(await events.next, [session(1)]);
+      database.insertErrors['calculator_tapes'] = StateError('full');
+      await expectLater(bank(2), throwsStateError);
+      database.insertErrors.clear();
+      expect(await dataSource.fetchSessionById('session-2'), isNull);
+      expect(await dataSource.fetchTapeBySessionId('session-2'), isNull);
+      expect(database.tables['calculator_sessions'], hasLength(1));
+      expect(database.tables['calculator_tapes'], hasLength(1));
+      await bank(3);
+      expect(await events.next, [session(3), session(1)]);
+      await events.cancel();
+    });
+
+    test('a bank whose prune read fails writes neither the session nor the '
+        'tape', () async {
+      await bank(1);
+      database.readError = StateError('locked');
+      await expectLater(bank(2), throwsStateError);
+      database.readError = null;
+      expect(await dataSource.fetchSessionById('session-2'), isNull);
+      expect(await dataSource.fetchTapeBySessionId('session-2'), isNull);
+      expect(await dataSource.watchSessions('user-1').first, [session(1)]);
+    });
+
+    test('a session banked with a stamp older than the fifty kept is kept, '
+        'and the oldest of the others is pruned instead', () async {
+      for (var number = 1; number <= 50; number++) {
+        await bank(number);
+      }
+      await bank(0);
+      expect(await dataSource.fetchSessionById('session-0'), session(0));
+      expect(await dataSource.fetchTapeBySessionId('session-0'), tape(0));
+      final kept = await dataSource.watchSessions('user-1').first;
+      expect(
+        kept.length,
+        PowerSyncLocalCalculationSessionDataSource.keptSessions,
+      );
+      expect(kept.first, session(50));
+      expect(kept.last, session(0));
+      expect(await dataSource.fetchSessionById('session-1'), isNull);
+      expect(await dataSource.fetchTapeBySessionId('session-1'), isNull);
+      expect(await dataSource.fetchSessionById('session-2'), session(2));
+    });
+
+    test('a session id, or a tape id, the store already holds is refused '
+        'with the primary key\'s error, the bank writes nothing, and the '
+        'session is listed once', () async {
+      await bank(1);
+      await expectLater(
+        dataSource.insertSession(session(1, title: 'Again'), tape(1)),
+        throwsA(
+          isA<SqliteException>().having(
+            (e) => e.extendedResultCode,
+            'extendedResultCode',
+            1555,
+          ),
+        ),
+      );
+      await expectLater(
+        dataSource.insertSession(
+          session(2),
+          CalculationTapeDto(
+            id: 'tape-1',
+            sessionId: 'session-2',
+            computation: '{"schema_version":1,"chips":[]}',
+            schemaVersion: 1,
+            createdAt: start,
+          ),
+        ),
+        throwsA(isA<SqliteException>()),
+      );
+      expect(await dataSource.watchSessions('user-1').first, [session(1)]);
+      expect(await dataSource.fetchSessionById('session-2'), isNull);
+      expect(await dataSource.fetchTapeBySessionId('session-1'), tape(1));
+      expect(database.tables['calculator_tapes'], hasLength(1));
     });
 
     test('dispose twice does not throw', () async {

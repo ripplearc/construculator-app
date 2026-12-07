@@ -14,15 +14,26 @@
     <rules>
         <!-- RULE 1: the oldest sessions are never pruned, or one too many
              is kept, or the newest is pruned -->
-        <regex pattern="for \(final row in ids\.skip\(keptSessions\)\) \{" dotAll="true" id="session_data_source.insert.never_pruned">
-            <mutation text="for (final row in ids.skip(ids.length)) {"/>
-            <mutation text="for (final row in ids.skip(keptSessions + 1)) {"/>
-            <mutation text="for (final row in ids.take(ids.length - keptSessions)) {"/>
+        <regex pattern="for \(final row in others\.skip\(keptSessions - 1\)\) \{" dotAll="true" id="session_data_source.insert.never_pruned">
+            <mutation text="for (final row in others.skip(others.length)) {"/>
+            <mutation text="for (final row in others.skip(keptSessions)) {"/>
+            <mutation text="for (final row in others.take(others.length - keptSessions)) {"/>
         </regex>
 
-        <!-- RULE 2: the prune reads every user's sessions -->
-        <regex pattern="final ids = await transaction\.getAll\(_sessionIdsSql, \[\s*session\.creatorUserId,\s*\]\);" dotAll="true" id="session_data_source.insert.prunes_every_user">
-            <mutation text="final ids = await transaction.getAll(_sessionIdsSql, [tape.sessionId]);"/>
+        <!-- RULE 2: the prune reads every user's sessions, or counts the
+             session just written among the ones it may prune -->
+        <regex pattern="final others = await transaction\.getAll\(_otherSessionIdsSql, \[\s*session\.creatorUserId,\s*session\.id,\s*\]\);" dotAll="true" id="session_data_source.insert.prunes_every_user">
+            <mutation text="final others = await transaction.getAll(_otherSessionIdsSql, [tape.sessionId, session.id]);"/>
+            <mutation text="final others = await transaction.getAll(_otherSessionIdsSql, [session.creatorUserId, tape.id]);"/>
+        </regex>
+        <regex pattern="'AND \$\{DatabaseConstants\.idColumn\} != \? \$_newestFirst';" dotAll="true" id="session_data_source.insert.prunes_the_new_session">
+            <mutation text="'$_newestFirst';"/>
+        </regex>
+
+        <!-- RULE 2b: the bank's steps are not one transaction, so a step
+             that fails leaves the rows before it -->
+        <regex pattern="\) =&gt; _database\.writeTransaction\(\(transaction\) async \{\s*await transaction\.execute\(\s*_insertSessionSql," dotAll="true" id="session_data_source.insert.not_one_transaction">
+            <mutation text=") =&gt; ((Future&lt;void&gt; Function(PowerSyncDatabase) body) =&gt; body(_database))((transaction) async { await transaction.execute(_insertSessionSql,"/>
         </regex>
 
         <!-- RULE 3: a rename or a delete of a session nobody has reports

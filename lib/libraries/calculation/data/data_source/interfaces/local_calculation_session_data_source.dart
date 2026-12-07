@@ -18,8 +18,10 @@ abstract class LocalCalculationSessionDataSource {
   /// none.
   Future<CalculationTapeDto?> fetchTapeBySessionId(String sessionId);
 
-  /// Writes [session] and its [tape] in one transaction, then prunes the
-  /// user's oldest sessions past the number kept.
+  /// Writes [session] and its [tape] in one transaction, then keeps
+  /// [session] and prunes the oldest of the user's other sessions, so the
+  /// number kept is left in all. Nothing is written when a step fails, and
+  /// an id already stored is refused.
   Future<void> insertSession(
     CalculationSessionDto session,
     CalculationTapeDto tape,
