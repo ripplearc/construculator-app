@@ -595,7 +595,10 @@ class CalculatorLabelFormatter {
       CalculatorRangeWarning.slopeAboveZero =>
         l10n.calculatorToastSlopeAboveZeroTitle,
     },
-    CalculatorPercentNeedsANumberToast() || CalculatorTypeANumberFirstToast() =>
+    CalculatorPercentNeedsANumberToast() ||
+    CalculatorTypeANumberFirstToast() ||
+    CalculatorEqualsNeedsANumberToast() ||
+    CalculatorBracketNeedsANumberToast() =>
       l10n.calculatorToastTypeANumberFirstTitle,
     CalculatorFinishTheEditToast() => l10n.calculatorToastFinishTheEditTitle,
     CalculatorPercentNeedsAnOperatorToast() =>
@@ -656,6 +659,10 @@ class CalculatorLabelFormatter {
       l10n.calculatorToastPercentAfterOperatorBody(operator),
     CalculatorTypeANumberFirstToast(:final operator) =>
       l10n.calculatorToastTypeANumberOrBackspaceBody(operator),
+    CalculatorEqualsNeedsANumberToast(:final operator) =>
+      l10n.calculatorToastTypeANumberThenEqualsBody(operator),
+    CalculatorBracketNeedsANumberToast(:final operator) =>
+      l10n.calculatorToastTypeANumberThenBracketBody(operator),
     CalculatorFinishTheEditToast() => l10n.calculatorToastFinishTheEditBody,
     CalculatorPercentNeedsAnOperatorToast(insideABracket: true) =>
       l10n.calculatorToastPercentNeedsAnOperatorInBracketBody,

@@ -659,6 +659,36 @@ void main() {
         labels.toastBody(const CalculatorTypeANumberFirstToast(operator: '−')),
         'Type the number after −, or press ⌫.',
       );
+      for (final toast in const [
+        CalculatorEqualsNeedsANumberToast(operator: '×'),
+        CalculatorBracketNeedsANumberToast(operator: '×'),
+      ]) {
+        expect(labels.toastTitle(toast), 'Type a number first');
+      }
+      expect(
+        labels.toastBody(
+          const CalculatorEqualsNeedsANumberToast(operator: '×'),
+        ),
+        'Type the number after ×, then press =.',
+      );
+      expect(
+        labels.toastBody(
+          const CalculatorEqualsNeedsANumberToast(operator: '+'),
+        ),
+        'Type the number after +, then press =.',
+      );
+      expect(
+        labels.toastBody(
+          const CalculatorBracketNeedsANumberToast(operator: '×'),
+        ),
+        'Type the number after ×, then press ( ).',
+      );
+      expect(
+        labels.toastBody(
+          const CalculatorBracketNeedsANumberToast(operator: '+'),
+        ),
+        'Type the number after +, then press ( ).',
+      );
     });
 
     test('CA-1376: each percent Alert reads in the words of rule 4.12', () {

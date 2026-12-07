@@ -243,6 +243,34 @@ final class CalculatorTypeANumberFirstToast extends CalculatorToast {
   List<Object?> get props => [operator];
 }
 
+/// "Type a number first" / "Type the number after ×, then press =.": = on
+/// an operator still waiting for its number, also when = would close a
+/// bracket on it (( 12 × =); the operator stays (decision tree rows 108
+/// and 115).
+final class CalculatorEqualsNeedsANumberToast extends CalculatorToast {
+  /// The operator waiting for its number, as the key shows it: "×".
+  final String operator;
+
+  const CalculatorEqualsNeedsANumberToast({required this.operator});
+
+  @override
+  List<Object?> get props => [operator];
+}
+
+/// "Type a number first" / "Type the number after ×, then press ( ).": the
+/// bracket key closing a bracket on an operator still waiting for its
+/// number; the operator stays and the bracket stays open (decision tree
+/// row 154; Section 7).
+final class CalculatorBracketNeedsANumberToast extends CalculatorToast {
+  /// The operator waiting for its number, as the key shows it: "×".
+  final String operator;
+
+  const CalculatorBracketNeedsANumberToast({required this.operator});
+
+  @override
+  List<Object?> get props => [operator];
+}
+
 /// "Finish the edit first" / "Tap the chip again to finish the edit, then
 /// press ( ).": the bracket key inside a chip edit, also when the value is
 /// complete; the edit stays open (Section 5.5, row "Edit cannot be

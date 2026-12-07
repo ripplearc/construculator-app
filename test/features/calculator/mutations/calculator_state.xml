@@ -193,6 +193,19 @@
         </regex>
         <!-- CA-1515 (Section 5.1): a strip chip on a waiting operator raises
              no Alert, names no operator, or raises the percent one -->
+        <!-- R1: = or the bracket key on a waiting operator raises no
+             Alert, the other key's Alert, or names no operator (rows 108,
+             115, 154) -->
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.operatorNeedsANumber\), _, _\) =&gt;\s*CalculatorEqualsNeedsANumberToast\(\s*operator: _lead\(tape\.beingTyped\?\.operator\),\s*\)," dotAll="true" id="calculator_state.toast.equals_needs_a_number">
+            <mutation text="(TapeRefused(reason: TapeRefusal.operatorNeedsANumber), _, _) =&gt; null,"/>
+            <mutation text="(TapeRefused(reason: TapeRefusal.operatorNeedsANumber), _, _) =&gt; CalculatorBracketNeedsANumberToast(operator: _lead(tape.beingTyped?.operator)),"/>
+            <mutation text="(TapeRefused(reason: TapeRefusal.operatorNeedsANumber), _, _) =&gt; const CalculatorEqualsNeedsANumberToast(operator: ''),"/>
+        </regex>
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.bracketNeedsANumber\), _, _\) =&gt;\s*CalculatorBracketNeedsANumberToast\(\s*operator: _lead\(tape\.beingTyped\?\.operator\),\s*\)," dotAll="true" id="calculator_state.toast.bracket_needs_a_number">
+            <mutation text="(TapeRefused(reason: TapeRefusal.bracketNeedsANumber), _, _) =&gt; null,"/>
+            <mutation text="(TapeRefused(reason: TapeRefusal.bracketNeedsANumber), _, _) =&gt; CalculatorEqualsNeedsANumberToast(operator: _lead(tape.beingTyped?.operator)),"/>
+            <mutation text="(TapeRefused(reason: TapeRefusal.bracketNeedsANumber), _, _) =&gt; const CalculatorBracketNeedsANumberToast(operator: ''),"/>
+        </regex>
         <regex pattern="\(TapeRefused\(reason: TapeRefusal\.answerNeedsANumber\), _, _\) =&gt;\s*CalculatorTypeANumberFirstToast\(\s*operator: _lead\(tape\.beingTyped\?\.operator\),\s*\)," dotAll="true" id="calculator_state.toast.answer_needs_a_number">
             <mutation text="(TapeRefused(reason: TapeRefusal.answerNeedsANumber), _, _) =&gt; null,"/>
             <mutation text="(TapeRefused(reason: TapeRefusal.answerNeedsANumber), _, _) =&gt; const CalculatorTypeANumberFirstToast(operator: ''),"/>

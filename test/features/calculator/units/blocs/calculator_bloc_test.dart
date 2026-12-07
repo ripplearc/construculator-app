@@ -1013,6 +1013,7 @@ void main() {
           tapeState(pressed('5 +')).copyWith(closesCalculator: true),
           tapeState(pressed('5 +')).copyWith(
             refusal: () => const TapeRefused(TapeRefusal.operatorNeedsANumber),
+            toastsRaised: 1,
           ),
         ],
       );
@@ -1325,6 +1326,36 @@ void main() {
           expect(
             [for (final chip in bloc.state.chipsList) chip.value],
             ['2', '+3', '×4', '20'],
+          );
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        '⌫ right after "Finish the edit first" edits the chip, closes the '
+        'Alert, and the edit stays open (CA-1514)',
+        build: () => bloc,
+        seed: () => tapeState(pressed('2 + 3 × 4 =')),
+        act: (bloc) => bloc
+          ..add(const CalculatorChipTapped(1))
+          ..add(const CalculatorControlActioned(ControlAction.paren))
+          ..add(const CalculatorControlActioned(ControlAction.delete)),
+        expect: () => [
+          tapeState(pressed('2 + 3 × 4 = tap:1')),
+          tapeState(pressed('2 + 3 × 4 = tap:1')).copyWith(
+            refusal: () => const TapeRefused(TapeRefusal.noBracketInsideAnEdit),
+            toastsRaised: 1,
+          ),
+          tapeState(pressed('2 + 3 × 4 = tap:1 ⌫')).copyWith(toastsRaised: 1),
+        ],
+        verify: (bloc) {
+          expect(bloc.state.toast, isNull);
+          expect(
+            bloc.state.tape.editing,
+            isA<({int index, ValueChip chip})>().having(
+              (editing) => editing.index,
+              'index',
+              1,
+            ),
           );
         },
       );
@@ -3479,8 +3510,10 @@ void main() {
 
       for (final operator in const ['+', '×']) {
         blocTest<CalculatorBloc, CalculatorState>(
-          '= after a trailing $operator is refused and keeps the operator, '
-          'in place of landing the leading suggestion over it (rule 4.12)',
+          '= after a trailing $operator is refused with "Type a number '
+          'first" / "Type the number after $operator, then press =." and '
+          'keeps the operator, in place of landing the leading suggestion '
+          'over it (rule 4.12; decision tree rows 108 and 115)',
           build: () => bloc,
           act: (bloc) =>
               type(bloc, '[Length] 2 0 ft [Width] 1 0 ft $operator ='),
@@ -3491,9 +3524,14 @@ void main() {
             ).copyWith(
               refusal: () =>
                   const TapeRefused(TapeRefusal.operatorNeedsANumber),
+              toastsRaised: 1,
             ),
           ],
           verify: (bloc) {
+            expect(
+              bloc.state.toast,
+              CalculatorEqualsNeedsANumberToast(operator: operator),
+            );
             expect(bloc.state.tape.endsWithOperator, isTrue);
             expect(
               bloc.state.suggestions.first.key,
@@ -3680,6 +3718,108 @@ void main() {
             [for (final chip in bloc.state.chipsList) chip.value],
             ['12ft', '10ft', '×'],
           );
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        '⌫ right after "Type a number first" removes the waiting × and '
+        'closes the Alert (CA-1515)',
+        build: () => bloc,
+        seed: () => tapeState(pressed('[Length] 1 2 ft [Width] 1 0 ft ×')),
+        act: (bloc) => bloc
+          ..add(
+            CalculatorSuggestionAccepted(
+              stateOf('[Length] 1 2 ft [Width] 1 0 ft').suggestions.first,
+            ),
+          )
+          ..add(const CalculatorControlActioned(ControlAction.delete)),
+        expect: () => [
+          tapeState(pressed('[Length] 1 2 ft [Width] 1 0 ft ×')).copyWith(
+            refusal: () => const TapeRefused(TapeRefusal.answerNeedsANumber),
+            toastsRaised: 1,
+          ),
+          tapeState(
+            pressed('[Length] 1 2 ft [Width] 1 0 ft × ⌫'),
+          ).copyWith(toastsRaised: 1),
+        ],
+        verify: (bloc) {
+          expect(bloc.state.toast, isNull);
+          expect(
+            [for (final chip in bloc.state.chipsList) chip.value],
+            ['12ft', '10ft'],
+          );
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a strip chip tapped while a reopened chip is emptied says "Finish '
+        'this value first", not "Type a number first": the edit is refused '
+        'before the waiting operator is (Section 5.5; CA-1515)',
+        build: () => bloc,
+        seed: () =>
+            tapeState(pressed('[Length] 1 2 ft [Width] 1 0 ft × 2 = tap:2 ⌫')),
+        act: (bloc) => bloc.add(
+          CalculatorSuggestionAccepted(
+            stateOf('[Length] 1 2 ft [Width] 1 0 ft × 2 = tap:2 ⌫').suggestions
+                .firstWhere((chip) => chip.key == DeterministicRules.areaKey),
+          ),
+        ),
+        expect: () => [
+          tapeState(
+            pressed('[Length] 1 2 ft [Width] 1 0 ft × 2 = tap:2 ⌫'),
+          ).copyWith(
+            refusal: () => const TapeRefused(TapeRefusal.finishThisValueFirst),
+            toastsRaised: 1,
+          ),
+        ],
+        verify: (bloc) {
+          expect(bloc.state.toast, isA<CalculatorFinishValueToast>());
+          expect(bloc.state.tape.editing, isNotNull);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        '= inside a bracket on a waiting × is refused with "Type a number '
+        'first" / "Type the number after ×, then press =.", and the bracket '
+        'and the × stay ( ( 12 × =; decision tree row 108)',
+        build: () => bloc,
+        seed: () => tapeState(pressed('( 1 2 ×')),
+        act: (bloc) => bloc.add(const CalculatorEqualsPressed()),
+        expect: () => [
+          tapeState(pressed('( 1 2 ×')).copyWith(
+            refusal: () => const TapeRefused(TapeRefusal.operatorNeedsANumber),
+            toastsRaised: 1,
+          ),
+        ],
+        verify: (bloc) {
+          expect(
+            bloc.state.toast,
+            const CalculatorEqualsNeedsANumberToast(operator: '×'),
+          );
+          expect(bloc.state.tape.openBracket, isNotNull);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the bracket key on a waiting × is refused with "Type a number '
+        'first" / "Type the number after ×, then press ( ).", and the '
+        'bracket stays open (decision tree row 154; Section 7)',
+        build: () => bloc,
+        seed: () => tapeState(pressed('2 + ( 3 ×')),
+        act: (bloc) =>
+            bloc.add(const CalculatorControlActioned(ControlAction.paren)),
+        expect: () => [
+          tapeState(pressed('2 + ( 3 ×')).copyWith(
+            refusal: () => const TapeRefused(TapeRefusal.bracketNeedsANumber),
+            toastsRaised: 1,
+          ),
+        ],
+        verify: (bloc) {
+          expect(
+            bloc.state.toast,
+            const CalculatorBracketNeedsANumberToast(operator: '×'),
+          );
+          expect(bloc.state.tape.openBracket, isNotNull);
         },
       );
 

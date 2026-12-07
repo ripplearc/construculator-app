@@ -137,15 +137,27 @@
         <regex pattern="\(false, true\) =&gt; l10n\.calculatorNotePercentTakesOffOfTheBracket\(" dotAll="true" id="calculator_label_formatter.tip.takes_off_bracket">
             <mutation text="(false, true) =&gt; l10n.calculatorNotePercentTakesOffOfTheTotal("/>
         </regex>
-        <regex pattern="CalculatorPercentNeedsANumberToast\(\) \|\|\s*CalculatorTypeANumberFirstToast\(\) =&gt;\s*l10n\.calculatorToastTypeANumberFirstTitle,\s*CalculatorFinishTheEditToast\(\) =&gt; l10n\.calculatorToastFinishTheEditTitle," dotAll="true" id="calculator_label_formatter.toast.percent_number_title">
-            <mutation text="CalculatorPercentNeedsANumberToast() =&gt; l10n.calculatorToastPercentNeedsAnOperatorTitle, CalculatorTypeANumberFirstToast() =&gt; l10n.calculatorToastTypeANumberFirstTitle, CalculatorFinishTheEditToast() =&gt; l10n.calculatorToastFinishTheEditTitle,"/>
-            <mutation text="CalculatorPercentNeedsANumberToast() =&gt; l10n.calculatorToastTypeANumberFirstTitle, CalculatorTypeANumberFirstToast() =&gt; l10n.calculatorToastFinishTheEditTitle, CalculatorFinishTheEditToast() =&gt; l10n.calculatorToastFinishTheEditTitle,"/>
-            <mutation text="CalculatorPercentNeedsANumberToast() || CalculatorTypeANumberFirstToast() =&gt; l10n.calculatorToastTypeANumberFirstTitle, CalculatorFinishTheEditToast() =&gt; l10n.calculatorToastFinishValueTitle,"/>
+        <regex pattern="CalculatorPercentNeedsANumberToast\(\) \|\|\s*CalculatorTypeANumberFirstToast\(\) \|\|\s*CalculatorEqualsNeedsANumberToast\(\) \|\|\s*CalculatorBracketNeedsANumberToast\(\) =&gt;\s*l10n\.calculatorToastTypeANumberFirstTitle,\s*CalculatorFinishTheEditToast\(\) =&gt; l10n\.calculatorToastFinishTheEditTitle," dotAll="true" id="calculator_label_formatter.toast.percent_number_title">
+            <mutation text="CalculatorPercentNeedsANumberToast() =&gt; l10n.calculatorToastPercentNeedsAnOperatorTitle, CalculatorTypeANumberFirstToast() || CalculatorEqualsNeedsANumberToast() || CalculatorBracketNeedsANumberToast() =&gt; l10n.calculatorToastTypeANumberFirstTitle, CalculatorFinishTheEditToast() =&gt; l10n.calculatorToastFinishTheEditTitle,"/>
+            <mutation text="CalculatorPercentNeedsANumberToast() || CalculatorEqualsNeedsANumberToast() || CalculatorBracketNeedsANumberToast() =&gt; l10n.calculatorToastTypeANumberFirstTitle, CalculatorTypeANumberFirstToast() =&gt; l10n.calculatorToastFinishTheEditTitle, CalculatorFinishTheEditToast() =&gt; l10n.calculatorToastFinishTheEditTitle,"/>
+            <mutation text="CalculatorPercentNeedsANumberToast() || CalculatorTypeANumberFirstToast() || CalculatorEqualsNeedsANumberToast() || CalculatorBracketNeedsANumberToast() =&gt; l10n.calculatorToastTypeANumberFirstTitle, CalculatorFinishTheEditToast() =&gt; l10n.calculatorToastFinishValueTitle,"/>
+            <mutation text="CalculatorPercentNeedsANumberToast() || CalculatorTypeANumberFirstToast() || CalculatorBracketNeedsANumberToast() =&gt; l10n.calculatorToastTypeANumberFirstTitle, CalculatorEqualsNeedsANumberToast() =&gt; l10n.calculatorToastFinishTheEditTitle, CalculatorFinishTheEditToast() =&gt; l10n.calculatorToastFinishTheEditTitle,"/>
+            <mutation text="CalculatorPercentNeedsANumberToast() || CalculatorTypeANumberFirstToast() || CalculatorEqualsNeedsANumberToast() =&gt; l10n.calculatorToastTypeANumberFirstTitle, CalculatorBracketNeedsANumberToast() =&gt; l10n.calculatorToastFinishTheEditTitle, CalculatorFinishTheEditToast() =&gt; l10n.calculatorToastFinishTheEditTitle,"/>
         </regex>
         <!-- CA-1514, CA-1515: the two Alert bodies swapped for another body -->
         <regex pattern="CalculatorTypeANumberFirstToast\(:final operator\) =&gt;\s*l10n\.calculatorToastTypeANumberOrBackspaceBody\(operator\)," dotAll="true" id="calculator_label_formatter.toast.type_a_number_or_backspace_body">
             <mutation text="CalculatorTypeANumberFirstToast(:final operator) =&gt; l10n.calculatorToastPercentAfterOperatorBody(operator),"/>
             <mutation text="CalculatorTypeANumberFirstToast() =&gt; l10n.calculatorToastTypeANumberOrBackspaceBody('×'),"/>
+        </regex>
+        <!-- R1: = or the bracket key on a waiting operator says the other
+             key's words, or names no operator (rows 108, 115, 154) -->
+        <regex pattern="CalculatorEqualsNeedsANumberToast\(:final operator\) =&gt;\s*l10n\.calculatorToastTypeANumberThenEqualsBody\(operator\)," dotAll="true" id="calculator_label_formatter.toast.equals_needs_a_number_body">
+            <mutation text="CalculatorEqualsNeedsANumberToast(:final operator) =&gt; l10n.calculatorToastTypeANumberThenBracketBody(operator),"/>
+            <mutation text="CalculatorEqualsNeedsANumberToast() =&gt; l10n.calculatorToastTypeANumberThenEqualsBody('+'),"/>
+        </regex>
+        <regex pattern="CalculatorBracketNeedsANumberToast\(:final operator\) =&gt;\s*l10n\.calculatorToastTypeANumberThenBracketBody\(operator\)," dotAll="true" id="calculator_label_formatter.toast.bracket_needs_a_number_body">
+            <mutation text="CalculatorBracketNeedsANumberToast(:final operator) =&gt; l10n.calculatorToastTypeANumberThenEqualsBody(operator),"/>
+            <mutation text="CalculatorBracketNeedsANumberToast() =&gt; l10n.calculatorToastTypeANumberThenBracketBody('+'),"/>
         </regex>
         <regex pattern="CalculatorFinishTheEditToast\(\) =&gt; l10n\.calculatorToastFinishTheEditBody," dotAll="true" id="calculator_label_formatter.toast.finish_the_edit_body">
             <mutation text="CalculatorFinishTheEditToast() =&gt; l10n.calculatorToastValueEmptyBody,"/>
