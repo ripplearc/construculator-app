@@ -55,12 +55,13 @@
             <mutation text="if (true) {"/>
         </regex>
 
-        <!-- RULE 4b: Slope takes a length unit, refuses every unit, or
-             refuses a length without the caller naming Slope -->
-        <regex pattern="if \(takesAGrade &amp;&amp; unit\.dimension == Dimension\.length\) \{" dotAll="true" id="tape.press_unit.slope_takes_a_length">
-            <mutation text="if (false) {"/>
-            <mutation text="if (takesAGrade) {"/>
-            <mutation text="if (unit.dimension == Dimension.length) {"/>
+        <!-- RULE 4b (R3 of #820, review of 3 Dec): Slope takes a unit, takes
+             a weight or board feet again (only a length refused), or refuses
+             a unit without the caller naming Slope (rule 4.10) -->
+        <regex pattern="if\s*\(takesAGrade\)\s*return\s+const\s+TapeRefused\(\s*TapeRefusal\.slopeTakesAGrade,?\s*\);" dotAll="true" id="tape.press_unit.slope_takes_a_length">
+            <mutation text=""/>
+            <mutation text="if (takesAGrade &amp;&amp; unit.dimension.name == 'length') return const TapeRefused(TapeRefusal.slopeTakesAGrade);"/>
+            <mutation text="if (true) return const TapeRefused(TapeRefusal.slopeTakesAGrade);"/>
         </regex>
 
         <!-- RULE 5: an edited converted value still reads as its stale exact

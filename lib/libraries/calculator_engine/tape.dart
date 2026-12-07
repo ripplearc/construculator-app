@@ -5,7 +5,6 @@ import 'package:construculator/libraries/calculator_engine/deterministic_rules.d
 import 'package:construculator/libraries/calculator_engine/entry_buffer.dart';
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
-import 'package:construculator/libraries/calculator_engine/models/dimension.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/read_as_offer.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
@@ -84,9 +83,10 @@ enum TapeRefusal {
   /// An operator with no value before it ("Type a value first").
   typeAValueFirst,
 
-  /// A length unit on a number under Slope (Section 5.4, "A slope is a %
-  /// grade, not a length": "[Slope] takes a bare number — 7 means a 7%
-  /// grade").
+  /// Any unit on a number under Slope, which takes a % grade (rule 4.10;
+  /// Section 5.4, "A slope is a % grade, not a length": "[Slope] takes a
+  /// bare number — 7 means a 7% grade"): Slope 6 [Feet] or [Lbs] would
+  /// read 6ft or 6lbs, so the unit is refused and the 6 stays typed.
   slopeTakesAGrade,
 
   /// Any unit on a number under Sides, which takes a count (Section 3,
@@ -1398,9 +1398,9 @@ class Tape extends Equatable {
   /// converts the result in place, and keeps its dimension: Calc 10ft then
   /// [Feet] is refused rather than raised. [holdsLengthOnly] is true under
   /// a key that can only hold a length. [takesAGrade] is true under
-  /// Slope, whose bare number is a % grade: a length unit there is refused
-  /// (Section 5.4, "A slope is a % grade, not a length"), so [Slope] 6
-  /// [Feet] cannot become a length the solver never reads. [takesACount] is
+  /// Slope, whose bare number is a % grade (rule 4.10), so every unit is
+  /// refused there (Section 5.4, "A slope is a % grade, not a length") and
+  /// [Slope] 6 [Feet] or [Lbs] never reads 6ft or 6lbs. [takesACount] is
   /// true under Sides, which takes a count, so every unit is refused there
   /// and Sides 6 [Feet] [Feet] never reads 6ft². Pitch takes a
   /// length as inches of rise per 12in of run (rule 4.10). An angle typed
@@ -1449,9 +1449,7 @@ class Tape extends Equatable {
     if (chip.trigFunction != null) {
       return const TapeRefused(TapeRefusal.trigTakesAnAngle);
     }
-    if (takesAGrade && unit.dimension == Dimension.length) {
-      return const TapeRefused(TapeRefusal.slopeTakesAGrade);
-    }
+    if (takesAGrade) return const TapeRefused(TapeRefusal.slopeTakesAGrade);
     if (takesACount) return const TapeRefused(TapeRefusal.sidesTakesACount);
     if (chip.entry.isOpen) {
       return _entry(
