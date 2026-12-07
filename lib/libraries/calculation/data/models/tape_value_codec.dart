@@ -16,7 +16,11 @@ import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 /// with its spelling, a bare number with the decimals it shows. An entry
 /// is its tokens, field for field. A JSON a value cannot be read from is a
 /// [FormatException] that names where, so a tape written by a later build
-/// or a damaged row is refused whole.
+/// or a damaged row is refused whole. So is a number the engine cannot
+/// hold: a length fraction whose numerator or denominator passes
+/// [Rational.maxMagnitude], a magnitude that is not finite, a bare
+/// number's decimals outside 0 to 20 (the most a decimal is written to),
+/// and a token's power outside 1 to 3 (the unit ladder stops at cubic).
 ///
 /// The readers at the end are shared with `TapeChipCodec`, which reads the
 /// chip objects around these values.
@@ -43,6 +47,8 @@ abstract final class TapeValueCodec {
   static const String _minutesKey = 'm';
   static const String _secondsKey = 's';
   static const String _typedAsKey = 't';
+  static const int _mostDecimals = 20;
+  static const int _highestPower = 3;
 
   /// The JSON object of [value].
   static Map<String, Object?> quantity(Quantity value) => switch (value) {
@@ -95,7 +101,7 @@ abstract final class TapeValueCodec {
       ),
       'scalar' => Scalar(
         _real(map, where),
-        decimals: optionalInteger(map, _decimalsKey, where),
+        decimals: _decimals(map, where),
         padsDecimals: flag(map, _padsDecimalsKey, where),
       ),
       _ => throw FormatException('Unreadable tape: $where.$dimensionKey'),
@@ -126,7 +132,7 @@ abstract final class TapeValueCodec {
     digits: text(json, _digitsKey, where),
     denominator: optionalText(json, _denominatorKey, where),
     unit: optionalUnit(json, where),
-    power: optionalInteger(json, _powerKey, where) ?? 1,
+    power: _power(json, where),
     minutes: optionalText(json, _minutesKey, where),
     seconds: optionalText(json, _secondsKey, where),
     typedAs: optionalText(json, _typedAsKey, where),
@@ -142,7 +148,12 @@ abstract final class TapeValueCodec {
     ]) {
       final top = int.tryParse(numerator);
       final bottom = int.tryParse(denominator);
-      if (top != null && bottom != null && bottom > 0) {
+      if (top != null &&
+          bottom != null &&
+          bottom > 0 &&
+          top >= -Rational.maxMagnitude &&
+          top <= Rational.maxMagnitude &&
+          bottom <= Rational.maxMagnitude) {
         return Rational(top, bottom);
       }
     }
@@ -151,8 +162,23 @@ abstract final class TapeValueCodec {
 
   static double _real(Map<String, Object?> json, String where) =>
       switch (json[valueKey]) {
-        final num value => value.toDouble(),
+        final num value when value.isFinite => value.toDouble(),
         _ => throw FormatException('Unreadable tape: $where.$valueKey'),
+      };
+
+  static int? _decimals(Map<String, Object?> json, String where) =>
+      switch (optionalInteger(json, _decimalsKey, where)) {
+        null => null,
+        final decimals when decimals >= 0 && decimals <= _mostDecimals =>
+          decimals,
+        _ => throw FormatException('Unreadable tape: $where.$_decimalsKey'),
+      };
+
+  static int _power(Map<String, Object?> json, String where) =>
+      switch (optionalInteger(json, _powerKey, where)) {
+        null => 1,
+        final power when power >= 1 && power <= _highestPower => power,
+        _ => throw FormatException('Unreadable tape: $where.$_powerKey'),
       };
 
   /// The unit named under [unitKey], which must be there.

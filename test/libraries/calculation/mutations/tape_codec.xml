@@ -20,9 +20,9 @@
 
         <!-- RULE 2: a fraction with a zero denominator, or a bare number, is
              read as a length -->
-        <regex pattern="if \(top != null &amp;&amp; bottom != null &amp;&amp; bottom &gt; 0\) \{" dotAll="true" id="tape_value_codec.inches.bad_fraction_read">
-            <mutation text="if (top != null &amp;&amp; bottom != null) {"/>
-            <mutation text="if (top != null &amp;&amp; bottom != null &amp;&amp; bottom &gt;= 0) {"/>
+        <regex pattern="if \(top != null &amp;&amp;\s*bottom != null &amp;&amp;\s*bottom &gt; 0 &amp;&amp;" dotAll="true" id="tape_value_codec.inches.bad_fraction_read">
+            <mutation text="if (top != null &amp;&amp; bottom != null &amp;&amp;"/>
+            <mutation text="if (top != null &amp;&amp; bottom != null &amp;&amp; bottom &gt;= 0 &amp;&amp;"/>
         </regex>
 
         <!-- RULE 3: a dimension is read as another -->
@@ -37,7 +37,7 @@
         <regex pattern="spelling:\s*AngleSpelling\.values\.asNameMap\(\)\[map\[_spellingKey\]\] \?\?" dotAll="true" id="tape_value_codec.angle.spelling_dropped">
             <mutation text="spelling: AngleSpelling.degrees ??"/>
         </regex>
-        <regex pattern="decimals: optionalInteger\(map, _decimalsKey, where\)," dotAll="true" id="tape_value_codec.scalar.decimals_dropped">
+        <regex pattern="decimals: _decimals\(map, where\)," dotAll="true" id="tape_value_codec.scalar.decimals_dropped">
             <mutation text="decimals: null,"/>
         </regex>
         <regex pattern="padsDecimals: flag\(map, _padsDecimalsKey, where\)," dotAll="true" id="tape_value_codec.scalar.pads_dropped">
@@ -48,7 +48,7 @@
         <regex pattern="denominator: optionalText\(json, _denominatorKey, where\)," dotAll="true" id="tape_value_codec.token.denominator_dropped">
             <mutation text="denominator: null,"/>
         </regex>
-        <regex pattern="power: optionalInteger\(json, _powerKey, where\) \?\? 1," dotAll="true" id="tape_value_codec.token.power_dropped">
+        <regex pattern="power: _power\(json, where\)," dotAll="true" id="tape_value_codec.token.power_dropped">
             <mutation text="power: 1,"/>
         </regex>
         <regex pattern="seconds: optionalText\(json, _secondsKey, where\)," dotAll="true" id="tape_value_codec.token.seconds_dropped">
@@ -59,14 +59,54 @@
         </regex>
 
         <!-- RULE 6: a value of the wrong type is read anyway -->
-        <regex pattern="final num value =&gt; value\.toDouble\(\),\s*_ =&gt; throw FormatException\('Unreadable tape: \$where\.\$valueKey'\)," dotAll="true" id="tape_value_codec.real.any_type">
-            <mutation text="final num value =&gt; value.toDouble(), _ =&gt; 0.0,"/>
+        <regex pattern="final num value when value\.isFinite =&gt; value\.toDouble\(\),\s*_ =&gt; throw FormatException\('Unreadable tape: \$where\.\$valueKey'\)," dotAll="true" id="tape_value_codec.real.any_type">
+            <mutation text="final num value when value.isFinite =&gt; value.toDouble(), _ =&gt; 0.0,"/>
         </regex>
         <regex pattern="final bool flag =&gt; flag,\s*_ =&gt; throw FormatException\('Unreadable tape: \$where\.\$key'\)," dotAll="true" id="tape_value_codec.flag.any_type">
             <mutation text="final bool flag =&gt; flag, _ =&gt; false,"/>
         </regex>
         <regex pattern="final int value =&gt; value,\s*_ =&gt; throw FormatException\('Unreadable tape: \$where\.\$key'\)," dotAll="true" id="tape_value_codec.integer.any_type">
             <mutation text="final int value =&gt; value, _ =&gt; null,"/>
+        </regex>
+
+        <!-- RULE 13: a number the engine cannot hold is read: a length
+             fraction past 2^53, a magnitude that is not finite, decimals
+             outside 0 to 20, a power outside 1 to 3, or a ton of another
+             size; or a number at the limit is refused -->
+        <regex pattern="top &gt;= -Rational\.maxMagnitude &amp;&amp;\s*top &lt;= Rational\.maxMagnitude &amp;&amp;\s*bottom &lt;= Rational\.maxMagnitude\) \{" dotAll="true" id="tape_value_codec.inches.past_engine_limit">
+            <mutation text="true) {"/>
+            <mutation text="top &gt;= -Rational.maxMagnitude &amp;&amp; top &lt;= Rational.maxMagnitude) {"/>
+            <mutation text="top &gt;= -Rational.maxMagnitude - 1 &amp;&amp; top &lt;= Rational.maxMagnitude + 1 &amp;&amp; bottom &lt;= Rational.maxMagnitude + 1) {"/>
+            <mutation text="top &gt; -Rational.maxMagnitude &amp;&amp; top &lt; Rational.maxMagnitude &amp;&amp; bottom &lt; Rational.maxMagnitude) {"/>
+        </regex>
+        <regex pattern="final num value when value\.isFinite =&gt;" dotAll="true" id="tape_value_codec.real.not_finite">
+            <mutation text="final num value =&gt;"/>
+        </regex>
+        <regex pattern="final decimals when decimals &gt;= 0 &amp;&amp; decimals &lt;= _mostDecimals =&gt;" dotAll="true" id="tape_value_codec.scalar.decimals_out_of_range">
+            <mutation text="final decimals =&gt;"/>
+            <mutation text="final decimals when decimals &gt; 0 &amp;&amp; decimals &lt; _mostDecimals =&gt;"/>
+        </regex>
+        <regex pattern="final power when power &gt;= 1 &amp;&amp; power &lt;= _highestPower =&gt; power," dotAll="true" id="tape_value_codec.token.power_out_of_range">
+            <mutation text="final power =&gt; power,"/>
+            <mutation text="final power when power &gt; 1 &amp;&amp; power &lt; _highestPower =&gt; power,"/>
+        </regex>
+        <regex pattern="null =&gt; 1,\s*final power" dotAll="true" id="tape_value_codec.token.power_default">
+            <mutation text="null =&gt; 2, final power"/>
+        </regex>
+        <regex pattern="when TonDefinition\.values\.any\(\s*\(ton\) =&gt; ton\.poundsPerTon == pounds,\s*\) =&gt;" dotAll="true" id="tape_chip_codec.value.ton_of_any_size">
+            <mutation text="when true =&gt;"/>
+            <mutation text="when pounds &gt; 0 =&gt;"/>
+        </regex>
+
+        <!-- RULE 14: a bracket inside a bracket is read -->
+        <regex pattern="'bracket' when insideBracket =&gt; throw FormatException\(" dotAll="true" id="tape_chip_codec.bracket.nested_read">
+            <mutation text="'bracket' when false =&gt; throw FormatException("/>
+        </regex>
+        <regex pattern="inner: _chips\(json\[_innerKey\], '\$where\.\$_innerKey', insideBracket: true\)," dotAll="true" id="tape_chip_codec.bracket.nested_inner_read">
+            <mutation text="inner: _chips(json[_innerKey], '$where.$_innerKey'),"/>
+        </regex>
+        <regex pattern="'\$where\.\$_originalKey',\s*insideBracket: true," dotAll="true" id="tape_chip_codec.bracket.nested_original_read">
+            <mutation text="'$where.$_originalKey',"/>
         </regex>
 
         <!-- RULE 7: a tape of another version is read anyway, or this one

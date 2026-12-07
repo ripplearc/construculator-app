@@ -120,6 +120,8 @@ void main() {
         {'dim': 'angle', 'value': 1, 'spelling': 'radians'},
         {'dim': 'scalar', 'value': 1, 'decimals': 'two', 'pads': false},
         {'dim': 'scalar', 'value': 1, 'pads': 'no'},
+        {'dim': 'length', 'inches': '9007199254740993/1', 'unit': 'foot'},
+        {'dim': 'length', 'inches': '9223372036854775807/1', 'unit': 'foot'},
       ];
       for (final json in bad) {
         expect(
@@ -132,6 +134,127 @@ void main() {
             ),
           ),
           reason: '$json',
+        );
+      }
+    });
+  });
+
+  group('TapeValueCodec numbers the engine cannot hold', () {
+    Matcher unreadable(String where) => throwsA(
+      isA<FormatException>().having(
+        (e) => e.message,
+        'message',
+        'Unreadable tape: $where',
+      ),
+    );
+
+    test('a length fraction whose numerator or denominator passes the '
+        'engine\'s limit of 2^53 is unreadable, and one at the limit '
+        'reads', () {
+      for (final inches in [
+        '9007199254740993/1',
+        '-9007199254740993/1',
+        '9223372036854775807/1',
+        '-9223372036854775808/1',
+        '1/9007199254740993',
+        '1/9223372036854775807',
+      ]) {
+        expect(
+          () => TapeValueCodec.quantityFrom({
+            'dim': 'length',
+            'inches': inches,
+            'unit': 'foot',
+          }, 'value'),
+          unreadable('value.inches'),
+          reason: inches,
+        );
+      }
+      for (final (inches, read) in [
+        ('9007199254740992/1', const Rational(Rational.maxMagnitude)),
+        ('-9007199254740992/1', const Rational(-Rational.maxMagnitude)),
+        ('1/9007199254740992', const Rational(1, Rational.maxMagnitude)),
+      ]) {
+        expect(
+          (TapeValueCodec.quantityFrom({
+                    'dim': 'length',
+                    'inches': inches,
+                    'unit': 'foot',
+                  }, 'value')
+                  as Length)
+              .inches,
+          read,
+          reason: inches,
+        );
+      }
+    });
+
+    test('a magnitude that is not finite is unreadable, whatever its '
+        'dimension', () {
+      for (final dimension in ['area', 'volume', 'weight', 'angle', 'scalar']) {
+        for (final value in [
+          double.infinity,
+          double.negativeInfinity,
+          double.nan,
+        ]) {
+          expect(
+            () => TapeValueCodec.quantityFrom({
+              'dim': dimension,
+              'value': value,
+              'unit': dimension == 'weight' ? 'pound' : 'foot',
+              'spelling': 'degrees',
+              'pads': false,
+            }, 'value'),
+            unreadable('value.value'),
+            reason: '$dimension $value',
+          );
+        }
+      }
+    });
+
+    test('a bare number\'s decimals outside 0 to 20 are unreadable, and '
+        'both ends read', () {
+      for (final decimals in [-1, 21, 9223372036854775807]) {
+        expect(
+          () => TapeValueCodec.quantityFrom({
+            'dim': 'scalar',
+            'value': 1,
+            'decimals': decimals,
+            'pads': false,
+          }, 'value'),
+          unreadable('value.decimals'),
+          reason: '$decimals',
+        );
+      }
+      for (final decimals in [0, 20]) {
+        expect(
+          TapeValueCodec.quantityFrom({
+            'dim': 'scalar',
+            'value': 1,
+            'decimals': decimals,
+            'pads': false,
+          }, 'value'),
+          Scalar(1, decimals: decimals),
+        );
+      }
+    });
+
+    test('a token\'s power outside 1 to 3 is unreadable, and every power '
+        'of the ladder reads', () {
+      for (final power in [0, -1, 4]) {
+        expect(
+          () => TapeValueCodec.entryFrom([
+            {'n': '3', 'unit': 'foot', 'p': power},
+          ], 'tokens'),
+          unreadable('tokens[0].p'),
+          reason: '$power',
+        );
+      }
+      for (final power in [1, 2, 3]) {
+        expect(
+          TapeValueCodec.entryFrom([
+            {'n': '3', 'unit': 'foot', 'p': power},
+          ], 'tokens').tokens.single.power,
+          power,
         );
       }
     });
