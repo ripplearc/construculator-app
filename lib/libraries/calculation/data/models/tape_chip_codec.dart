@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:construculator/libraries/calculation/data/models/tape_value_codec.dart';
+import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
 
 /// Writes a tape's chip list as the `computation` JSON of a
@@ -22,7 +23,11 @@ import 'package:construculator/libraries/calculator_engine/models/chip.dart';
 /// the tape without re-running the formatter; [decode] does not read it.
 /// A JSON whose `schema_version` is not [schemaVersion], or whose shape a
 /// chip cannot be read from, is a [FormatException]: a tape written by a
-/// later build is refused whole, never half-read.
+/// later build is refused whole, never half-read. A bracket is one level
+/// (Design Appendices D: no `bracket` among its chips), so a bracket
+/// inside a bracket's chips, or inside the list it restores to, is
+/// refused the same way, and so is a ton of another size than a
+/// [TonDefinition]'s.
 abstract final class TapeChipCodec {
   /// The version of the format this build writes and reads.
   static const int schemaVersion = 1;
@@ -114,18 +119,24 @@ abstract final class TapeChipCodec {
     if (text != null) _textKey: text(chip),
   };
 
-  static List<TapeChip> _chips(Object? json, String where) => [
+  static List<TapeChip> _chips(
+    Object? json,
+    String where, {
+    bool insideBracket = false,
+  }) => [
     for (final (index, chip) in TapeValueCodec.list(json, where).indexed)
       _chipFrom(
         TapeValueCodec.object(chip, '$where[$index]'),
         '$where[$index]',
+        insideBracket: insideBracket,
       ),
   ];
 
   static TapeChip _chipFrom(
     Map<String, Object?> json,
-    String where,
-  ) => switch (json[_typeKey]) {
+    String where, {
+    required bool insideBracket,
+  }) => switch (json[_typeKey]) {
     'fn_key' || 'common' => ValueChip(
       key: TapeValueCodec.optionalText(json, _keyKey, where),
       operator: _operator(json, where),
@@ -137,11 +148,7 @@ abstract final class TapeChipCodec {
           '$where.$_exactKey',
         ),
       },
-      poundsPerTon: TapeValueCodec.optionalInteger(
-        json,
-        _poundsPerTonKey,
-        where,
-      ),
+      poundsPerTon: _poundsPerTon(json, where),
       keyWantsUnit: TapeValueCodec.flag(json, _keyWantsUnitKey, where),
       readsDegrees: TapeValueCodec.flag(json, _readsDegreesKey, where),
       isActive: TapeValueCodec.flag(json, _isActiveKey, where),
@@ -151,13 +158,20 @@ abstract final class TapeChipCodec {
       operator: _operator(json, where),
       value: TapeValueCodec.quantityFrom(json[_valueKey], '$where.$_valueKey'),
     ),
+    'bracket' when insideBracket => throw FormatException(
+      'Unreadable tape: $where.$_typeKey',
+    ),
     'bracket' => BracketChip(
       operator: _operator(json, where),
-      inner: _chips(json[_innerKey], '$where.$_innerKey'),
+      inner: _chips(json[_innerKey], '$where.$_innerKey', insideBracket: true),
       isOpen: TapeValueCodec.flag(json, _isOpenKey, where),
       original: switch (json[_originalKey]) {
         null => null,
-        final original => _chips(original, '$where.$_originalKey'),
+        final original => _chips(
+          original,
+          '$where.$_originalKey',
+          insideBracket: true,
+        ),
       },
     ),
     'error' => ErrorChip(
@@ -171,6 +185,17 @@ abstract final class TapeChipCodec {
     value: TapeValueCodec.quantityFrom(json[_valueKey], '$where.$_valueKey'),
     spelled: TapeValueCodec.entryFrom(json[_tokensKey], '$where.$_tokensKey'),
   );
+
+  static int? _poundsPerTon(Map<String, Object?> json, String where) =>
+      switch (TapeValueCodec.optionalInteger(json, _poundsPerTonKey, where)) {
+        null => null,
+        final pounds
+            when TonDefinition.values.any(
+              (ton) => ton.poundsPerTon == pounds,
+            ) =>
+          pounds,
+        _ => throw FormatException('Unreadable tape: $where.$_poundsPerTonKey'),
+      };
 
   static Operator? _operator(Map<String, Object?> json, String where) =>
       switch (json[_operatorKey]) {
