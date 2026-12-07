@@ -89,10 +89,11 @@ class StoredSize extends Equatable {
   /// Whether this is the stored row [size] was made from: the row or the
   /// default the size is named by ([PieceSize.id]), so that of two rows
   /// with one size the right one is found, or, for a size with no name,
-  /// a row with its width and height.
+  /// a row with its width and height. A default the user changed is still
+  /// found by its default name, as a count made before the change names it.
   bool isTheRowOf(PieceSize size) => size.id == null
       ? width == size.width && height == size.height
-      : (id ?? seed) == size.id;
+      : size.id == id || size.id == seed;
 
   @override
   List<Object?> get props => [id, store, width, height, position, seed];

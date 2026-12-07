@@ -156,6 +156,29 @@ void main() {
       expect(await shown(SizeStore.sheet), ['48in x 108in', '48in x 120in']);
     });
 
+    test('a default the user changed is removed by its default name', () async {
+      final first =
+          (await repository
+                  .watchSizes(SizeStore.sheet, MeasurementSystem.imperial)
+                  .first)
+              .first;
+      await repository.updateSize(
+        first.copyWith(height: inches(48, 100).height),
+      );
+
+      await useCase(
+        trade: Trade.drywall,
+        size: PieceSize(
+          width: first.width,
+          height: first.height,
+          id: first.seed,
+        ),
+        system: MeasurementSystem.imperial,
+      );
+
+      expect(await shown(SizeStore.sheet), ['48in x 108in', '48in x 120in']);
+    });
+
     test('masonry removes from the piece sizes, not the sheets', () async {
       await useCase(
         trade: Trade.masonry,
