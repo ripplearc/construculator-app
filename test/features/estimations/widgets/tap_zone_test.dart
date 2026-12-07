@@ -82,23 +82,90 @@ void main() {
       expect(taps, ['row', 'row']);
     });
 
-    testWidgets('a tap between two zones goes to the nearer one', (
+    testWidgets('a tap inside the areas of two zones goes to the nearer one', (
       tester,
     ) async {
       await pumpRow(
         tester,
         controls: [
-          TapZone(child: control('left')),
-          TapZone(child: control('right')),
+          TapZone(child: control('left', width: 16)),
+          TapZone(child: control('right', width: 16)),
         ],
       );
       final left = tester.getRect(find.byKey(const Key('left')));
       final right = tester.getRect(find.byKey(const Key('right')));
 
+      // Both 48 dp areas hold these points; each is nearer one centre.
       await tester.tapAt(Offset(left.right + 1, left.top - 10));
-      await tester.tapAt(Offset(right.left + 1, right.top - 10));
+      await tester.tapAt(Offset(right.left - 1, right.top - 10));
 
       expect(taps, ['left', 'right']);
+    });
+
+    testWidgets('a tap on a wide zone stays with it even when a small zone '
+        'next to it has the nearer centre', (tester) async {
+      await pumpRow(
+        tester,
+        controls: [
+          TapZone(child: control('wide', width: 200)),
+          TapZone(child: control('small', width: 16)),
+        ],
+      );
+      final wide = tester.getRect(find.byKey(const Key('wide')));
+
+      await tester.tapAt(Offset(wide.right - 1, wide.center.dy));
+
+      expect(taps, ['wide']);
+    });
+
+    testWidgets('a tap on an empty part of the scope goes through to what is '
+        'behind it', (tester) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Stack(
+            children: [
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => taps.add('behind'),
+              ),
+              TapZoneScope(
+                child: SizedBox(
+                  height: 200,
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: TapZone(child: control('button')),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      await tester.tapAt(const Offset(300, 150));
+
+      expect(taps, ['behind']);
+    });
+
+    testWidgets('a scope only takes taps inside its own box', (tester) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => taps.add('outside'),
+            child: Center(
+              child: TapZoneScope(child: TapZone(child: control('button'))),
+            ),
+          ),
+        ),
+      );
+      final centre = tester.getCenter(find.byKey(const Key('button')));
+
+      await tester.tapAt(centre - const Offset(0, 20));
+
+      expect(taps, ['outside']);
     });
 
     testWidgets('a tap on another control outside every zone stays with it', (

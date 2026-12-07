@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- TAP ZONE MUTATION TESTING (CA-1530) -->
+    <!-- Targets: how TapZoneScope picks the zone a missed tap goes to -->
+
+    <files>
+        <file>lib/features/estimation/presentation/widgets/tap_zone.dart</file>
+    </files>
+
+    <rules>
+        <!-- Scope bounds: a tap outside the scope must not be taken -->
+        <regex pattern="if \(!size\.contains\(position\)\) return false;" id="tap_zone.scope.skip_bounds">
+            <mutation text=""/>
+        </regex>
+
+        <!-- Redirect: never send a missed tap to a zone -->
+        <regex pattern="final zone = _zoneAroundMiss\(position\);" id="tap_zone.scope.never_redirect">
+            <mutation text="const _RenderTapZone? zone = null;"/>
+        </regex>
+
+        <!-- Result: report a hit even when nothing was hit -->
+        <regex pattern="\|\| zone != null;" id="tap_zone.scope.always_hit">
+            <mutation text="|| true;"/>
+        </regex>
+
+        <!-- Probe: steal taps that already land on a zone -->
+        <regex pattern="if \(probe\.path\.any\(\(entry\) => entry\.target is _RenderTapZone\)\) return null;" id="tap_zone.scope.skip_direct_hit_check">
+            <mutation text=""/>
+        </regex>
+
+        <!-- Area: take taps outside the 48 dp area -->
+        <regex pattern="if \(!area\.contains\(position\)\) continue;" id="tap_zone.scope.skip_area_check">
+            <mutation text=""/>
+        </regex>
+
+        <!-- Nearest: pick the farthest zone instead -->
+        <regex pattern="if \(distance &lt; nearestDistance\) \{" id="tap_zone.scope.farthest">
+            <mutation text="if (distance &gt; nearestDistance || nearest == null) {"/>
+        </regex>
+
+        <!-- Registration: a zone never joins its scope -->
+        <regex pattern="_scope\?\._zones\.add\(this\);" id="tap_zone.zone.skip_register">
+            <mutation text=""/>
+        </regex>
+
+        <!-- Removal: a zone stays in its scope after it leaves the tree -->
+        <regex pattern="_scope\?\._zones\.remove\(this\);" id="tap_zone.zone.skip_unregister">
+            <mutation text=""/>
+        </regex>
+
+        <!-- Minimum size: the area stays as small as the control -->
+        <regex pattern="width: math\.max\(drawn\.width, TapZone\.minSize\)," id="tap_zone.zone.no_min_width">
+            <mutation text="width: drawn.width,"/>
+        </regex>
+        <regex pattern="height: math\.max\(drawn\.height, TapZone\.minSize\)," id="tap_zone.zone.no_min_height">
+            <mutation text="height: drawn.height,"/>
+        </regex>
+
+        <!-- Clamp: send the tap at its real position, outside the control -->
+        <regex pattern="hitTest\(result, position: zone\._nearestInside\(local\)\)" id="tap_zone.scope.no_clamp">
+            <mutation text="hitTest(result, position: local)"/>
+        </regex>
+
+        <!-- Minimum size value -->
+        <regex pattern="static const double minSize = CoreSpacing\.space12;" id="tap_zone.zone.min_size_40">
+            <mutation text="static const double minSize = CoreSpacing.space10;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tap_zone" expected-return="0">fvm flutter test test/features/estimations/widgets/tap_zone_test.dart</command>
+    </commands>
+</mutations>
