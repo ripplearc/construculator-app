@@ -446,9 +446,10 @@ workflows:
     instance_type: mac_mini_m2
     environment:
       # Xcode 27 rejects an iOS deployment target below 15, and the
-      # app and its pods still target 11 to 13.
+      # app and its pods still target 11 to 13. Xcode 16.4 is too old
+      # for connectivity_plus 7.3.2, which needs the iOS 26 SDK.
       # TODO: [CA-1583] Raise the iOS minimum to 15.0, then remove this pin. https://ripplearc.youtrack.cloud/issue/CA-1583
-      xcode: 16.4
+      xcode: 26.4
       groups:
         - notification_emails
         - ripple_arc
