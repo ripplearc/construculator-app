@@ -168,6 +168,17 @@ final class CalculatorMinutesTwoDigitsToast extends CalculatorToast {
   List<Object?> get props => const [];
 }
 
+/// "Minutes have two digits" / "Press ⌫ to remove a digit.": the point, or
+/// the D:M:S key, that would close three decimals under 60 as minutes
+/// ([Pitch] 30.059 then .). The body names ⌫, not the key just refused
+/// (rules 4.10 and 4.12).
+final class CalculatorMinutesThirdDigitToast extends CalculatorToast {
+  const CalculatorMinutesThirdDigitToast();
+
+  @override
+  List<Object?> get props => const [];
+}
+
 /// "Seconds have two digits" / "Press = or an operator to finish the
 /// angle.": a third digit typed into the seconds (rule 4.10; row 174).
 final class CalculatorSecondsTwoDigitsToast extends CalculatorToast {
