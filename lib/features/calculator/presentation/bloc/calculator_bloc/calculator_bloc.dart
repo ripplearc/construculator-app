@@ -51,6 +51,11 @@ part 'calculator_toast.dart';
 /// the first, and each change to a store after it — arrives as
 /// [CalculatorTradeStoresArrived] and is kept in the state for the ladder.
 /// The watch ends when the area leaves the display, and with the bloc.
+/// Apart from it, the bloc watches the stores under the unit system in
+/// force from the start, so that a trade key knows at once whether its
+/// store is empty and acts in the order the keys were pressed: a store that
+/// has not answered yet, or cannot be read, is not called empty (Section
+/// 1.4, "A store may be empty").
 /// Which area is counted and what the strip offers for it is the engine's
 /// [Arbiter], which the state asks.
 ///
@@ -97,6 +102,12 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
 
   MeasurementSystem? _watchedSystem;
 
+  StreamSubscription<TradeStores>? _emptyStoresSubscription;
+
+  MeasurementSystem? _emptyStoresSystem;
+
+  Set<Trade>? _emptyStores;
+
   /// Creates the bloc over the use cases that read the trade stores, add a
   /// size to a store, rewrite one or remove one, and bank a tape to history
   /// or take it out again.
@@ -134,19 +145,37 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     on<CalculatorUnitSystemChanged>(_onUnitSystemChanged);
     on<CalculatorResetRequested>(_onResetRequested);
     on<CalculatorToastClosed>(_onToastClosed);
+    _watchEmptyStores(state.tape.preferences.system);
   }
 
   @override
   void onChange(Change<CalculatorState> change) {
     super.onChange(change);
     _followTheAreaOnScreen(change.nextState);
+    _watchEmptyStores(change.nextState.tape.preferences.system);
   }
 
   @override
   Future<void> close() async {
     if (!isClosed && state.holdsWorkToBank) await _bankSession(state.tape);
     await _storesSubscription?.cancel();
+    await _emptyStoresSubscription?.cancel();
     return super.close();
+  }
+
+  void _watchEmptyStores(MeasurementSystem system) {
+    if (system == _emptyStoresSystem) return;
+    unawaited(_emptyStoresSubscription?.cancel());
+    _emptyStoresSystem = system;
+    _emptyStores = null;
+    _emptyStoresSubscription = _tradeStores(system: system).listen(
+      (stores) => _emptyStores = {
+        for (final trade in Trade.values)
+          if (stores.sizesFor(trade).isEmpty) trade,
+      },
+      onError: (Object error, StackTrace stackTrace) =>
+          _logger.warning('The empty stores watch failed', error, stackTrace),
+    );
   }
 
   void _followTheAreaOnScreen(CalculatorState next) {
@@ -339,22 +368,16 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     'Weight',
   };
 
-  Future<void> _onKeySelected(
+  void _onKeySelected(
     CalculatorKeySelected event,
     Emitter<CalculatorState> emit,
-  ) async {
+  ) {
     final id = event.id;
     if (_unitKeys[id] case final unit?) {
       return _press(emit, (tape) => _pressUnit(tape, unit), unit: unit);
     }
     final trade = _tradeKeys[id];
-    // The store is read only when the key has an area to name, so every
-    // other key, and the trade key with nothing to name, reaches the tape
-    // in this turn.
-    final storeIsEmpty =
-        trade != null && state.tape.pressTradeKey(trade) != null
-        ? await _readStoreIsEmpty(trade)
-        : false;
+    final storeIsEmpty = _emptyStores?.contains(trade) ?? false;
     _press(emit, (tape) {
       if (_trigKeys[id] case final function?) {
         return tape.pressTrigKey(function);
@@ -371,23 +394,6 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
       );
     }, goesOnWithTheTape: _materialsKeys.contains(id));
   }
-
-  // One read of the store a trade counts by: the watch on the stores runs
-  // only while a counted area is on the display, and the key is pressed on
-  // two sides or a Calc area before that too. A store that cannot be read
-  // is not called empty.
-  Future<bool> _readStoreIsEmpty(Trade trade) =>
-      _tradeStores(system: state.tape.preferences.system)
-          .map((stores) => stores.sizesFor(trade).isEmpty)
-          .first
-          .catchError((Object error, StackTrace stackTrace) {
-            _logger.warning(
-              'The trade stores could not be read',
-              error,
-              stackTrace,
-            );
-            return false;
-          });
 
   void _onDigitPressed(
     CalculatorDigitPressed event,

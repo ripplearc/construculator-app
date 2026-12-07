@@ -86,8 +86,8 @@
         </regex>
 
         <!-- RULE 9: the chips are inert while no bracket is open -->
-        <regex pattern="final openIndex = tape\.openBracketIndex;\s*final editedIndex = tape\.editing\?\.index;" dotAll="true" id="calculator_state.chips.inert_without_open_bracket">
-            <mutation text="final openIndex = tape.openBracketIndex ?? -1; final editedIndex = tape.editing?.index;"/>
+        <regex pattern="List&lt;CoreCalculatorChip&gt; get chipsList \{\s*final openIndex = tape\.openBracketIndex;" dotAll="true" id="calculator_state.chips.inert_without_open_bracket">
+            <mutation text="List&lt;CoreCalculatorChip&gt; get chipsList { final openIndex = tape.openBracketIndex ?? -1;"/>
         </regex>
 
         <!-- RULE 10: the open and the closed faces are swapped -->
@@ -563,8 +563,8 @@
         <regex pattern="if \(failure case CalculatorFailure\(\s*errorType: CalculatorErrorType\.notSignedIn,\s*\)\) \{\s*return;\s*\}" dotAll="true" id="calculator_bloc.size_added.signed_out_alerted">
             <mutation text=""/>
         </regex>
-        <regex pattern="state\.copyWith\(sizeNotAdded: true, toastClosed: false\),\s*\),\s*\(_\) \{\}," dotAll="true" id="calculator_bloc.size_added.refusal_silent">
-            <mutation text="state.copyWith(toastClosed: false),), (_) {},"/>
+        <regex pattern="added\.fold\(\s*\(failure\) =&gt;\s*_tellUnlessSignedOut\(\s*emit,\s*failure,\s*state\.copyWith\(sizeNotAdded: true, toastClosed: false\)," dotAll="true" id="calculator_bloc.size_added.refusal_silent">
+            <mutation text="added.fold((failure) =&gt; _tellUnlessSignedOut(emit, failure, state.copyWith(toastClosed: false),"/>
         </regex>
         <regex pattern="refusedUnit: \(\) =&gt; null,\s*toastClosed: false,\s*sizeNotAdded: false," dotAll="true" id="calculator_bloc.size_added.alert_outlives_the_next_key">
             <mutation text="refusedUnit: () =&gt; null, toastClosed: false,"/>
@@ -628,23 +628,33 @@
         <regex pattern="if \(answered != null\) return answered;" dotAll="true" id="calculator_bloc.trade_key.names_nothing">
             <mutation text=""/>
         </regex>
-        <!-- RULES (CA-1478; Section 1.4): the store is read once for a key
-             that has an area to name, and an empty store is told; the read
-             is of the key's own trade; Drywal is the drywall trade -->
-        <!-- No mutant for the "has an area to name" guard of the read: a
-             read made for a key with nothing to name changes no answer,
-             it only costs a turn, so the mutant is equivalent. -->
-        <regex pattern="trade != null &amp;&amp; state\.tape\.pressTradeKey\(trade\) != null\s*\? await _readStoreIsEmpty\(trade\)\s*: false;" dotAll="true" id="calculator_bloc.trade_key.empty_store">
-            <mutation text="false;"/>
+        <!-- RULES (CA-1478, R1; Section 1.4): the trade key reads the last
+             answer of a lasting watch on the stores, so it acts in the
+             order the keys were pressed; a store that has not answered is
+             not called empty, and an empty one is told; the answer is of
+             the key's own trade; the watch follows the unit system, and
+             an answer under one system does not stand for the other; a
+             store error leaves the last answer -->
+        <regex pattern="_emptyStores\?\.contains\(trade\)\s*\?\?\s*false" dotAll="true" id="calculator_bloc.trade_key.empty_store">
+            <mutation text="false"/>
+            <mutation text="_emptyStores?.contains(trade) ?? true"/>
         </regex>
-        <regex pattern="\.map\(\(stores\) =&gt; stores\.sizesFor\(trade\)\.isEmpty\)" dotAll="true" id="calculator_bloc.trade_key.store_read_for_the_other_trade">
-            <mutation text=".map((stores) =&gt; stores.sizesFor(Trade.masonry).isEmpty)"/>
-            <mutation text=".map((stores) =&gt; false)"/>
+        <regex pattern="if\s*\(stores\.sizesFor\(trade\)\.isEmpty\)\s*trade" dotAll="true" id="calculator_bloc.trade_key.store_read_for_the_other_trade">
+            <mutation text="if (stores.sizesFor(Trade.masonry).isEmpty) trade"/>
+            <mutation text="if (stores.sizesFor(trade).isNotEmpty) trade"/>
         </regex>
-        <!-- No rule for the catchError of the one-off read: the fake store
-             answers its first read before it can fail, so no test reaches
-             it; it keeps a store that cannot be read from being called
-             empty, as the watch's onError keeps the strip. -->
+        <regex pattern="_watchEmptyStores\(change\.nextState\.tape\.preferences\.system\);" dotAll="true" id="calculator_bloc.trade_key.empty_stores_not_watched_again">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if\s*\(system == _emptyStoresSystem\)\s*return;" dotAll="true" id="calculator_bloc.trade_key.empty_stores_watched_on_every_change">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_emptyStores\s*=\s*null;" dotAll="true" id="calculator_bloc.trade_key.empty_stores_kept_across_systems">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="onError:\s*\(Object error, StackTrace stackTrace\)\s*=&gt;\s*_logger\.warning\('The empty stores watch failed', error, stackTrace\)," dotAll="true" id="calculator_bloc.trade_key.empty_stores_error_uncaught">
+            <mutation text=""/>
+        </regex>
         <regex pattern="_tradeKeys = \{'Drywal': Trade\.drywall\};" dotAll="true" id="calculator_bloc.trade_key.wrong_trade">
             <mutation text="_tradeKeys = {'Drywal': Trade.masonry};"/>
         </regex>

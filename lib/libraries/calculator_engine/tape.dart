@@ -718,8 +718,6 @@ class Tape extends Equatable {
     };
   }
 
-  // The area a trade key would name: any area result the tape ends on, a
-  // typed area no operator leads, or the one Area the named values make.
   Area? get _areaATradeKeyNames {
     final shown = beingTyped ?? chips.lastOrNull;
     if (shown case ResultChip(value: final Area area)) return area;
