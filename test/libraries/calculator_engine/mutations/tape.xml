@@ -206,8 +206,8 @@
 
         <!-- RULE 25: two chips typed under different ton definitions
              compare equal -->
-        <regex pattern="exact,\s*poundsPerTon,\s*isActive,\s*\];" dotAll="true" id="chip.props.ignores_typed_ton">
-            <mutation text="exact, isActive, ];"/>
+        <regex pattern="exact,\s*poundsPerTon,\s*keyWantsUnit," dotAll="true" id="chip.props.ignores_typed_ton">
+            <mutation text="exact, keyWantsUnit,"/>
         </regex>
 
         <!-- RULE 20: a key press forgets the settings -->
@@ -254,6 +254,25 @@
         <regex pattern="\[ValueChip\(key: null, operator: null\)\] =&gt; true," dotAll="true" id="tape.equals.lone_unnamed_value">
             <mutation text="[ValueChip(operator: null)] =&gt; true,"/>
             <mutation text="[..., ValueChip(key: null, operator: null)] =&gt; true,"/>
+        </regex>
+
+        <!-- RULE R4 nit 1 (rule 4.9; Section 7): a lone closed bracket or
+             compound is alone in the chain after the last result, so
+             5 + 3 = ( 12 ) = lands Calc 12 -->
+        <regex pattern="chips\.sublist\(\s*chips\.lastIndexWhere\(\s*\(chip\)\s*=&gt;\s*chip is ResultChip\s*\)\s*\+\s*1\s*\)" dotAll="true" id="tape.equals.alone_after_last_result">
+            <mutation text="chips"/>
+            <mutation text="chips.sublist(chips.lastIndexWhere((chip) =&gt; chip is ResultChip))"/>
+        </regex>
+
+        <!-- RULE R4 nit 2 (Section 7): a lone closed bracket lands a length
+             in feet and inches, ( 18 in ) = is Calc 1ft 6in, while a metric
+             length stays metric -->
+        <regex pattern="ResultChip\(\s*key:\s*calcKey,\s*value:\s*_spelledAsAnAnswer\(value\)\s*\)" dotAll="true" id="tape.equals.lone_answer_in_feet_and_inches">
+            <mutation text="ResultChip(key: calcKey, value: value)"/>
+        </regex>
+        <regex pattern="Length\(:final unit\)\s*when\s*!unit\.isMetric\s*=&gt;\s*value\.spelledIn\(Unit\.footInch\)," dotAll="true" id="tape.equals.lone_metric_answer_kept">
+            <mutation text="Length() =&gt; value.spelledIn(Unit.footInch),"/>
+            <mutation text="Length(:final unit) when unit.isMetric =&gt; value.spelledIn(Unit.footInch),"/>
         </regex>
 
         <!-- RULE R28 (R3, B5: rule 4.5): inside a bracket a digit after a

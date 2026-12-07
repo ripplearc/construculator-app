@@ -1483,7 +1483,7 @@ class Tape extends Equatable {
   /// (row 77), and inside an open bracket = stays refused until Inch closes
   /// the part (row 28). [Width] 10 [Feet] 8 = closes the 8 as inches and
   /// then acts as on the closed tape, "Nothing to compute yet" with named
-  /// values. Only a closed bracket that is the whole tape lands this way:
+  /// values. Only a closed bracket that is the whole chain lands this way:
   /// 12ft × 2 ( 3 ) = keeps "Nothing to compute yet" (rows 66, 107). With
   /// no operator applied, or an operator still waiting for its
   /// number, it says what it needs, and = closing a bracket on such an
@@ -1497,6 +1497,12 @@ class Tape extends Equatable {
   /// leaving key closes it: 38 [D:M:S] 75 = reads 39°15'00" and then says
   /// there is nothing to compute ([TapeNotice.entryClosedNothingToCompute];
   /// rule 4.10).
+  ///
+  /// A lone bracket or compound is alone in the chain after the last
+  /// result, since a value or a bracket after a result starts a new session
+  /// (rule 4.9): 5 + 3 = ( 12 ) = lands Calc 12. Its Calc reads a length in
+  /// feet and inches, as every length answer does: ( 18 [Inch] ) = is Calc
+  /// 1ft 6in, the same as ( 18 [Inch] + 0 [Inch] ) =.
   ///
   /// ÷ 0 as the last step lands its error chip and reopens the divisor
   /// empty after it, keeping its operator (Section 5, "Division by zero";
@@ -1552,7 +1558,11 @@ class Tape extends Equatable {
       ChainValue(:final value)
           when tape._isALoneClosedBracket ||
               closedInchPart && tape._isALoneUnnamedValue =>
-        TapeChanged(tape.append(ResultChip(key: calcKey, value: value))),
+        TapeChanged(
+          tape.append(
+            ResultChip(key: calcKey, value: _spelledAsAnAnswer(value)),
+          ),
+        ),
       ChainFailed(error: CalculationError.divisionByZero)
           when tape._endsOnTheFailedDivisor =>
         TapeChanged(tape._withDivisorReopened()),
@@ -1566,14 +1576,22 @@ class Tape extends Equatable {
     };
   }
 
-  bool get _isALoneClosedBracket => switch (chips) {
+  List<TapeChip> get _chipsSinceLastResult =>
+      chips.sublist(chips.lastIndexWhere((chip) => chip is ResultChip) + 1);
+
+  bool get _isALoneClosedBracket => switch (_chipsSinceLastResult) {
     [BracketChip()] => true,
     _ => false,
   };
 
-  bool get _isALoneUnnamedValue => switch (chips) {
+  bool get _isALoneUnnamedValue => switch (_chipsSinceLastResult) {
     [ValueChip(key: null, operator: null)] => true,
     _ => false,
+  };
+
+  static Quantity _spelledAsAnAnswer(Quantity value) => switch (value) {
+    Length(:final unit) when !unit.isMetric => value.spelledIn(Unit.footInch),
+    _ => value,
   };
 
   bool get _endsOnTheFailedDivisor {

@@ -138,7 +138,11 @@ void main() {
           'Calc (Section 7; decision tree rows 66 and 107)', () {
         expect(lastResult(press(const Tape(), '( 1 2 ( =')), 'Calc 12');
         expect(lastResult(press(const Tape(), '( 1 2 =')), 'Calc 12');
-        expect(lastResult(press(const Tape(), '( 1 / 2 in ( =')), 'Calc 1/2in');
+        expect(
+          lastResult(press(const Tape(), '( 1 / 2 in ( =')),
+          lastResult(press(const Tape(), '( 1 / 2 in + 0 in ( =')),
+          reason: 'R4: a lone bracket reads as every length answer does',
+        );
         expect(lastResult(press(const Tape(), '( 1 / 3 cm =')), 'Calc 0.33cm');
         expect(
           lastResult(press(const Tape(), '( 1 / 3 cm ( =')),

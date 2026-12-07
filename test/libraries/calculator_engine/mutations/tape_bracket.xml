@@ -164,7 +164,7 @@
 
         <!-- RULE R66 (decision tree rows 66, 107): a closed bracket on its own
              is not a calculation -->
-        <regex pattern="ChainValue\(:final value\)\s*when tape\._endsWithClosedBracket \|\|\s*closedInchPart &amp;&amp; tape\._isALoneUnnamedValue =&gt;" dotAll="true" id="tape.equals.lone_group_not_landed">
+        <regex pattern="ChainValue\(:final value\)\s*when\s*tape\._isALoneClosedBracket\s*\|\|\s*closedInchPart\s*&amp;&amp;\s*tape\._isALoneUnnamedValue\s*=&gt;" dotAll="true" id="tape.equals.lone_group_not_landed">
             <mutation text="ChainValue(:final value) when closedInchPart &amp;&amp; tape._isALoneUnnamedValue =&gt;"/>
         </regex>
 
