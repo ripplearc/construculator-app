@@ -43,11 +43,14 @@
         <regex pattern="TapeChanged\(:final tape, notice: null\) when tape\._hasAStepToLand =&gt;" dotAll="true" id="tape_bracket_edit.equals.answered_chain_landed_again">
             <mutation text="TapeChanged(:final tape, notice: null) =&gt;"/>
         </regex>
-        <regex pattern="if \(endsWithResult\) return false;\s*for \(final \(index, chip\) in chips\.indexed\) \{\s*if \(chip is ErrorChip &amp;&amp; !_isDivisionByZeroBeforeItsDivisor\(index\)\) \{" dotAll="true" id="tape_bracket_edit.equals.step_to_land">
-            <mutation text="for (final (index, chip) in chips.indexed) { if (chip is ErrorChip &amp;&amp; !_isDivisionByZeroBeforeItsDivisor(index)) {"/>
-            <mutation text="if (endsWithResult) return false; for (final (index, chip) in chips.indexed) { if (index == chips.length - 1 &amp;&amp; chip is ErrorChip) {"/>
-            <mutation text="if (endsWithResult) return false; for (final (index, chip) in chips.indexed) { if (chip is ErrorChip &amp;&amp; index &lt; 0) {"/>
-            <mutation text="if (endsWithResult) return false; for (final (index, chip) in chips.indexed) { if (chip is ErrorChip &amp;&amp; index &gt;= 0) {"/>
+        <!-- RULE (R5): = on a reopened bracket lands nothing when an error
+             chip of an older chain stands anywhere on the tape -->
+        <regex pattern="if \(endsWithResult\) return false;\s*for \(final index in _chainOf\(chips\.length\)\) \{\s*if \(chips\[index\] is ErrorChip &amp;&amp;\s*!_isDivisionByZeroBeforeItsDivisor\(index\)\) \{" dotAll="true" id="tape_bracket_edit.equals.step_to_land">
+            <mutation text="for (final index in _chainOf(chips.length)) { if (chips[index] is ErrorChip &amp;&amp; !_isDivisionByZeroBeforeItsDivisor(index)) {"/>
+            <mutation text="if (endsWithResult) return false; for (final index in _chainOf(chips.length)) { if (index == chips.length - 1 &amp;&amp; chips[index] is ErrorChip) {"/>
+            <mutation text="if (endsWithResult) return false; for (final index in _chainOf(chips.length)) { if (chips[index] is ErrorChip &amp;&amp; index &lt; 0) {"/>
+            <mutation text="if (endsWithResult) return false; for (final index in _chainOf(chips.length)) { if (chips[index] is ErrorChip &amp;&amp; index &gt;= 0) {"/>
+            <mutation text="if (endsWithResult) return false; for (final (index, chip) in chips.indexed) { if (chip is ErrorChip &amp;&amp; !_isDivisionByZeroBeforeItsDivisor(index)) {"/>
         </regex>
 
         <!-- RULE R3 (blocker of 18 November): a bracket is not seen as the
@@ -95,20 +98,14 @@
             <mutation text="TapeChanged(:final tape, notice: TapeNotice.bracketEditCancelled) when tape._hasAStepToLand =&gt; TapeChanged(tape, notice: TapeNotice.bracketEditCancelled),"/>
         </regex>
 
-        <!-- RULE (R2 nit): = on a reopened bracket in the middle lands no Calc
-             when the close removed an old answer -->
-        <regex pattern="TapeChanged\(\s*:final tape,\s*notice: TapeNotice\.resultRemoved,\s*:final removed,\s*\)\s*when tape\._hasAStepToLand =&gt;" dotAll="true" id="tape_bracket_edit.equals.removed_answer_lands_nothing">
-            <mutation text="TapeChanged(:final tape, notice: TapeNotice.resultRemoved, :final removed) when false =&gt;"/>
-        </regex>
-
-        <!-- RULE (R4): a Calc behind a closed bracket that is the whole tape
-             and holds one value is removed at the close, or one behind a
-             bracket beside another value is kept -->
+        <!-- RULE (R4, R5): a Calc behind a closed bracket that is the whole
+             chain of the Calc and holds one value is removed at the close
+             when a value or an answer stands before the bracket -->
         <regex pattern="when isCalculation \|\| _lastChainIsALoneClosedBracket =&gt;" dotAll="true" id="tape_bracket_edit.close.lone_bracket_is_no_calculation">
             <mutation text="when isCalculation =&gt;"/>
         </regex>
-        <regex pattern="\[BracketChip\(isOpen: false\)\] =&gt; true," dotAll="true" id="tape_bracket_edit.close.any_last_bracket_is_a_calculation">
-            <mutation text="[..., BracketChip(isOpen: false)] =&gt; true,"/>
+        <regex pattern="switch \(\[\s*for \(final index in _chainOf\(chips\.length\)\) chips\[index\],?\s*\]\) \{\s*\[BracketChip\(isOpen: false\)\] =&gt; true," dotAll="true" id="tape_bracket_edit.close.any_last_bracket_is_a_calculation">
+            <mutation text="switch (chips) { [BracketChip(isOpen: false)] =&gt; true,"/>
         </regex>
     </rules>
 
