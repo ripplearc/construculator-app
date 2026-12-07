@@ -447,6 +447,7 @@ workflows:
     environment:
       # Xcode 27 rejects an iOS deployment target below 15, and the
       # app and its pods still target 11 to 13.
+      # TODO: [CA-1583] Raise the iOS minimum to 15.0, then remove this pin. https://ripplearc.youtrack.cloud/issue/CA-1583
       xcode: 16.4
       groups:
         - notification_emails
