@@ -13,24 +13,26 @@ import 'package:powersync/sqlite_async.dart';
 /// Both tables are `Table.localOnly`, so a write lands in SQLite and stays
 /// there: no upload queue is touched and no sync ever clears it. A session
 /// and its tape are written in one write transaction, so a watcher sees
-/// the session arrive whole, and the same transaction prunes the user's
-/// oldest sessions past [keptSessions] (Full Design Doc, "On the device":
-/// the last fifty are kept). Every stream handed out is tracked so
-/// [dispose] can end it, as `PowerSyncLocalRecentsDataSource` does; a
-/// stream handed out after [dispose] answers once and ends.
+/// the session arrive whole, and a step that fails leaves neither row. The
+/// same transaction keeps the session it wrote, whatever its stamp, and
+/// prunes the oldest of the user's other sessions so that [keptSessions]
+/// are left in all (Full Design Doc, "On the device": the last fifty are
+/// kept). An id the table already holds is refused by its primary key.
+/// Every stream handed out is tracked, keyed by the controller feeding the
+/// caller, so [dispose] can end it and its query, as
+/// `PowerSyncLocalRecentsDataSource` does; a stream handed out after
+/// [dispose] answers once and ends.
 ///
 /// A search is a local `LIKE` over the title and the result text, with
-/// `%` and `_` in the query escaped so they match themselves.
+/// `%`, `_` and `\` in the query escaped so they match themselves.
 class PowerSyncLocalCalculationSessionDataSource
     implements LocalCalculationSessionDataSource {
-  /// How many of a user's sessions the phone keeps; the oldest past this
-  /// number are removed when a new one is banked.
+  /// How many of a user's sessions the phone keeps, the one just banked
+  /// among them; the oldest of the others past this number are removed
+  /// when a new one is banked.
   static const int keptSessions = 50;
 
   final PowerSyncDatabase _database;
-
-  /// Live watches, keyed by the controller feeding the caller and valued by
-  /// the query subscription feeding it, so [dispose] can end both ends.
   final Map<MultiStreamController<Object?>, StreamSubscription<Object?>>
   _watchers = {};
   var _disposed = false;
@@ -71,10 +73,11 @@ class PowerSyncLocalCalculationSessionDataSource
       "OR ${DatabaseConstants.resultTextColumn} LIKE ? ESCAPE '\\') "
       '$_newestFirst LIMIT ?';
 
-  static const _sessionIdsSql =
+  static const _otherSessionIdsSql =
       'SELECT ${DatabaseConstants.idColumn} '
       'FROM ${DatabaseConstants.calculatorSessionsTable} '
-      'WHERE ${DatabaseConstants.creatorUserIdColumn} = ? $_newestFirst';
+      'WHERE ${DatabaseConstants.creatorUserIdColumn} = ? '
+      'AND ${DatabaseConstants.idColumn} != ? $_newestFirst';
 
   static const _tapeSql =
       'SELECT ${DatabaseConstants.idColumn}, '
@@ -148,10 +151,11 @@ class PowerSyncLocalCalculationSessionDataSource
       _insertTapeSql,
       _values(tape.toRow(), _tapeColumns),
     );
-    final ids = await transaction.getAll(_sessionIdsSql, [
+    final others = await transaction.getAll(_otherSessionIdsSql, [
       session.creatorUserId,
+      session.id,
     ]);
-    for (final row in ids.skip(keptSessions)) {
+    for (final row in others.skip(keptSessions - 1)) {
       await _delete(transaction, row[DatabaseConstants.idColumn] as String);
     }
   });
