@@ -20,8 +20,14 @@ enum SizeEntryRefusal {
   /// with no number under its line, a number after metres with no unit.
   unfinished,
 
-  /// The unit the value already holds, pressed again ("Feet is already
-  /// used. Type inches next.").
+  /// A fraction after a unit with no unit key of its own (4ft 1/2), which
+  /// Add, the = key, does not close ("Finish the fraction. Press a unit
+  /// key: 1 [/] 2 [Inch] → 1/2in."; Section 6).
+  unitlessFraction,
+
+  /// The unit the value already holds, pressed again ("Length has Feet
+  /// twice. Press ⌫ to remove the second Feet. Then press Inch for 4ft
+  /// 4in."; term 2.16).
   unitUsedTwice,
 
   /// A unit of the other system after the first ("Use feet and inches, or
@@ -77,6 +83,20 @@ final class SizeEntryRefused extends SizeEntry {
   /// How a size of [SizeEntryRefusal.roundsToZero] shows ("0in").
   final String shownAs;
 
+  /// How many times the field holds [unitFace], for
+  /// [SizeEntryRefusal.unitUsedTwice] (1 [M] [M] [M] holds it 3 times).
+  final int timesPressed;
+
+  /// The face of the key that finishes the number typed between the two
+  /// presses of [unitFace] ("Inch" after 4 [Feet] 4 [Feet]), for
+  /// [SizeEntryRefusal.unitUsedTwice]; empty when no number sits between
+  /// them or no smaller unit follows [unit].
+  final String nextFace;
+
+  /// What the value reads once [nextFace] is pressed in place of the
+  /// second [unitFace] ("4ft 4in"); empty with [nextFace].
+  final String finishedAs;
+
   const SizeEntryRefused(
     this.reason, {
     this.unit,
@@ -84,10 +104,23 @@ final class SizeEntryRefused extends SizeEntry {
     this.after,
     this.typed = '',
     this.shownAs = '',
+    this.timesPressed = 0,
+    this.nextFace = '',
+    this.finishedAs = '',
   });
 
   @override
-  List<Object?> get props => [reason, unit, unitFace, after, typed, shownAs];
+  List<Object?> get props => [
+    reason,
+    unit,
+    unitFace,
+    after,
+    typed,
+    shownAs,
+    timesPressed,
+    nextFace,
+    finishedAs,
+  ];
 }
 
 /// Reads a field of the value editor back as a length (UX Design Doc term
@@ -100,7 +133,13 @@ final class SizeEntryRefused extends SizeEntry {
 /// what the tape refuses, a second Feet or centimetres after feet (Section
 /// 5.2). A number with no unit is refused too, since nothing says whether
 /// 8 is inches or feet (term 2.16), and each refusal says which mistake it
-/// is, so that the field can say what to type next.
+/// is, so that the field can say what to type next. A unit key on a
+/// finished value converts it, as on the tape (rule 4.3: 4 [Feet] [Inch] is
+/// 48in). A space in the field ends a key, so "1 M M" is [M] pressed twice
+/// while "1MM" is one millimetre. Unit letters that run on past one face are
+/// read as the shortest faces, so "1MMM", which could be 1 [MM] [M], is [M]
+/// pressed 3 times and refused, never stored as a size the user may not
+/// have typed.
 class SizeEntryParser {
   /// Creates a parser.
   const SizeEntryParser();
@@ -124,11 +163,14 @@ class SizeEntryParser {
     [Unit.metre, Unit.centimetre, Unit.millimetre],
   ];
 
+  static final List<String> _facesShortestFirst = _unitsByKeyFace.keys.toList()
+    ..sort((a, b) => a.length.compareTo(b.length));
+
   static final RegExp _keyFace = RegExp(
     [
-      ...(_unitsByKeyFace.keys.toList()
-            ..sort((a, b) => b.length.compareTo(a.length)))
-          .map(RegExp.escape),
+      for (final face in _facesShortestFirst)
+        '(?<![A-Za-z])${RegExp.escape(face)}(?![A-Za-z])',
+      ..._facesShortestFirst.map(RegExp.escape),
       r'\d',
       r'\.',
       RegExp.escape(_fractionKeyFace),
@@ -145,28 +187,38 @@ class SizeEntryParser {
 
   /// What [text] spells under [system]: the length, or why it is none.
   SizeEntry read(String text, MeasurementSystem system) {
-    final typed = text.replaceAll(' ', '');
-    final faces = [for (final match in _keyFace.allMatches(typed)) match[0]];
-    if (faces.join() != typed) {
+    final faces = [
+      for (final key in text.split(' '))
+        ..._keyFace.allMatches(key).map((match) => match[0]).nonNulls,
+    ];
+    if (faces.join() != text.replaceAll(' ', '')) {
       return const SizeEntryRefused(SizeEntryRefusal.unfinished);
     }
     var buffer = const EntryBuffer();
-    for (final face in faces.nonNulls) {
+    for (final face in faces) {
       final unit = _unitsByKeyFace[face];
       final outcome = switch (face) {
         _fractionKeyFace => buffer.typeFraction(),
         _ when unit != null => buffer.closeWith(unit, holdsLengthOnly: true),
         _ => buffer.typeDigit(face),
       };
-      switch (outcome) {
-        case EntryChanged(buffer: final next) ||
-            EntryCarried(buffer: final next):
-          buffer = next;
-        case EntrySplit() || EntryRefused():
-          return unit == null
-              ? const SizeEntryRefused(SizeEntryRefusal.unfinished)
-              : _refusedUnit(buffer, unit, face);
+      final next = switch (outcome) {
+        EntryChanged(buffer: final next) ||
+        EntryCarried(buffer: final next) => next,
+        EntrySplit() || EntryRefused() =>
+          unit == null ? null : _convertedAsTheTapeWould(buffer, unit),
+      };
+      if (next == null) {
+        return unit == null
+            ? const SizeEntryRefused(SizeEntryRefusal.unfinished)
+            : _refusedUnit(
+                buffer,
+                unit,
+                face,
+                faces.where((each) => each == face),
+              );
       }
+      buffer = next;
     }
     if (buffer.isEmpty) return const SizeEntryRefused(SizeEntryRefusal.zero);
     final finished = buffer.withFractionClosedAsInches;
@@ -177,6 +229,9 @@ class SizeEntryParser {
       return number.value == 0
           ? const SizeEntryRefused(SizeEntryRefusal.zero)
           : SizeEntryRefused(SizeEntryRefusal.noUnit, typed: finished.text);
+    }
+    if (finished.endsWithUnitlessFraction) {
+      return const SizeEntryRefused(SizeEntryRefusal.unitlessFraction);
     }
     final closed = _closedAsEqualsWould(finished);
     if (closed == null || !closed.isComplete) {
@@ -206,22 +261,47 @@ class SizeEntryParser {
     return SizeEntryLength(length);
   }
 
-  SizeEntryRefused _refusedUnit(EntryBuffer buffer, Unit unit, String face) {
+  EntryBuffer? _convertedAsTheTapeWould(EntryBuffer buffer, Unit unit) {
+    final value = const QuantityParser().parse(buffer.tokens);
+    if (value == null) return null;
+    return switch (const UnitLadder().press(
+      tokens: buffer.tokens,
+      value: value,
+      key: unit,
+      holdsLengthOnly: true,
+    )) {
+      UnitKeyConverted(:final tokens) => EntryBuffer(tokens),
+      UnitKeyRaised() || UnitKeyRefused() => null,
+    };
+  }
+
+  SizeEntryRefused _refusedUnit(
+    EntryBuffer buffer,
+    Unit unit,
+    String face,
+    Iterable<String> presses,
+  ) {
     final before = buffer.tokens.map((token) => token.unit).nonNulls.lastOrNull;
     if (before == null) {
       return const SizeEntryRefused(SizeEntryRefusal.unfinished);
-    }
-    if (before == unit) {
-      return SizeEntryRefused(
-        SizeEntryRefusal.unitUsedTwice,
-        unit: unit,
-        unitFace: face,
-      );
     }
     final system = _largestFirst.firstWhere(
       (units) => units.contains(before),
       orElse: () => const [],
     );
+    if (before == unit) {
+      final finished = presses.length == 2
+          ? _finishedWithTheUnitAfter(unit, system, buffer)
+          : null;
+      return SizeEntryRefused(
+        SizeEntryRefusal.unitUsedTwice,
+        unit: unit,
+        unitFace: face,
+        timesPressed: presses.length,
+        nextFace: finished?.face ?? '',
+        finishedAs: finished?.text ?? '',
+      );
+    }
     if (!system.contains(unit)) {
       return const SizeEntryRefused(SizeEntryRefusal.otherSystem);
     }
@@ -234,6 +314,25 @@ class SizeEntryParser {
       );
     }
     return const SizeEntryRefused(SizeEntryRefusal.unfinished);
+  }
+
+  ({String face, String text})? _finishedWithTheUnitAfter(
+    Unit unit,
+    List<Unit> system,
+    EntryBuffer buffer,
+  ) {
+    final smaller = system.indexOf(unit) + 1;
+    if (smaller == system.length) return null;
+    return switch (buffer.closeWith(system[smaller], holdsLengthOnly: true)) {
+      EntryChanged(buffer: final closed) ||
+      EntryCarried(buffer: final closed) => (
+        face: _unitsByKeyFace.entries
+            .firstWhere((entry) => entry.value == system[smaller])
+            .key,
+        text: closed.text,
+      ),
+      EntrySplit() || EntryRefused() => null,
+    };
   }
 
   EntryBuffer? _closedAsEqualsWould(EntryBuffer finished) {
