@@ -198,15 +198,16 @@ void main() {
 
     group('what a bracket refuses (12.9)', () {
       test('an operator left without its number at the end of a bracket is '
-          'never dropped: [( )] and = are refused and the × stays (Section 7; '
-          'decision tree rows 108, 154, 158)', () {
+          'never dropped: [( )] and = are refused, each with its own reason, '
+          'and the × stays (Section 7; decision tree rows 108, 154, 158)', () {
         const refused = TapeRefused(TapeRefusal.operatorNeedsANumber);
+        const bracketRefused = TapeRefused(TapeRefusal.bracketNeedsANumber);
         final alone = press(const Tape(), '( 1 2 ×');
-        expect(alone.pressBracket(), refused);
+        expect(alone.pressBracket(), bracketRefused);
         expect(alone.pressEquals(), refused);
         expect(bracketText(alone), '(12×');
         final chained = press(const Tape(), '2 + ( 3 ×');
-        expect(chained.pressBracket(), refused);
+        expect(chained.pressBracket(), bracketRefused);
         expect(chained.pressEquals(), refused);
         expect(bracketText(chained), '+(3×');
         expect(lastResult(press(chained, '4 ( =')), 'Calc 14');
