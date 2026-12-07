@@ -10,6 +10,7 @@ import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/identifiers/interfaces/id_generator.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 part 'material_cost_form_event.dart';
@@ -46,6 +47,12 @@ class MaterialCostFormBloc
   String _estimateId = '';
   bool _openingValuesKnown = false;
   bool _hasSavedUnfinishedLine = false;
+  final Completer<void> _startFinished = Completer<void>();
+
+  /// Completes when [MaterialCostFormStarted] has been handled, on every
+  /// path out of the handler.
+  @visibleForTesting
+  Future<void> get startFinished => _startFinished.future;
 
   MaterialCostFormBloc({
     required this._repository,
@@ -237,6 +244,17 @@ class MaterialCostFormBloc
   }
 
   Future<void> _onStarted(
+    MaterialCostFormStarted event,
+    Emitter<MaterialCostFormState> emit,
+  ) async {
+    try {
+      await _start(event, emit);
+    } finally {
+      if (!_startFinished.isCompleted) _startFinished.complete();
+    }
+  }
+
+  Future<void> _start(
     MaterialCostFormStarted event,
     Emitter<MaterialCostFormState> emit,
   ) async {

@@ -2564,7 +2564,7 @@ void main() {
             ..add(MaterialCostFormResumed(typedLine()))
             ..add(_started);
           await b.stream.firstWhere((s) => s.data.hasUnsavedChanges);
-          await pumpEventQueue();
+          await b.startFinished;
           b
             ..add(const MaterialCostItemTypeChanged('Primer'))
             ..add(const MaterialCostItemTypeChanged('Interior paint'));
