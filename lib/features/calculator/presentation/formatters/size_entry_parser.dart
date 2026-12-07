@@ -135,7 +135,9 @@ final class SizeEntryRefused extends SizeEntry {
 /// 8 is inches or feet (term 2.16), and each refusal says which mistake it
 /// is, so that the field can say what to type next. A unit key on a
 /// finished value converts it, as on the tape (rule 4.3: 4 [Feet] [Inch] is
-/// 48in). A space in the field ends a key, so "1 M M" is [M] pressed twice
+/// 48in), and the size stored is the exact value the conversion kept, never
+/// its rounded spelling, while no key follows it (4 [Feet] [Yards] is 48in,
+/// not 1.33yd; rule 4.14). A space in the field ends a key, so "1 M M" is [M] pressed twice
 /// while "1MM" is one millimetre. Unit letters that run on past one face are
 /// read as the shortest faces, so "1MMM", which could be 1 [MM] [M], is [M]
 /// pressed 3 times and refused, never stored as a size the user may not
@@ -195,6 +197,7 @@ class SizeEntryParser {
       return const SizeEntryRefused(SizeEntryRefusal.unfinished);
     }
     var buffer = const EntryBuffer();
+    ({Quantity value, EntryBuffer spelled})? converted;
     for (final face in faces) {
       final unit = _unitsByKeyFace[face];
       final outcome = switch (face) {
@@ -202,13 +205,16 @@ class SizeEntryParser {
         _ when unit != null => buffer.closeWith(unit, holdsLengthOnly: true),
         _ => buffer.typeDigit(face),
       };
-      final next = switch (outcome) {
-        EntryChanged(buffer: final next) ||
-        EntryCarried(buffer: final next) => next,
-        EntrySplit() || EntryRefused() =>
-          unit == null ? null : _convertedAsTheTapeWould(buffer, unit),
-      };
-      if (next == null) {
+      if (outcome
+          case EntryChanged(buffer: final next) ||
+              EntryCarried(buffer: final next)) {
+        buffer = next;
+        continue;
+      }
+      final conversion = unit == null
+          ? null
+          : _convertedAsTheTapeWould(buffer, unit, converted);
+      if (conversion == null) {
         return unit == null
             ? const SizeEntryRefused(SizeEntryRefusal.unfinished)
             : _refusedUnit(
@@ -218,7 +224,8 @@ class SizeEntryParser {
                 faces.where((each) => each == face),
               );
       }
-      buffer = next;
+      converted = conversion;
+      buffer = conversion.spelled;
     }
     if (buffer.isEmpty) return const SizeEntryRefused(SizeEntryRefusal.zero);
     final finished = buffer.withFractionClosedAsInches;
@@ -237,7 +244,7 @@ class SizeEntryParser {
     if (closed == null || !closed.isComplete) {
       return const SizeEntryRefused(SizeEntryRefusal.unfinished);
     }
-    final length = const QuantityParser().parse(closed.tokens);
+    final length = _valueOf(closed, converted);
     if (length is! Length) {
       return const SizeEntryRefused(SizeEntryRefusal.unfinished);
     }
@@ -261,8 +268,12 @@ class SizeEntryParser {
     return SizeEntryLength(length);
   }
 
-  EntryBuffer? _convertedAsTheTapeWould(EntryBuffer buffer, Unit unit) {
-    final value = const QuantityParser().parse(buffer.tokens);
+  ({Quantity value, EntryBuffer spelled})? _convertedAsTheTapeWould(
+    EntryBuffer buffer,
+    Unit unit,
+    ({Quantity value, EntryBuffer spelled})? before,
+  ) {
+    final value = _valueOf(buffer, before);
     if (value == null) return null;
     return switch (const UnitLadder().press(
       tokens: buffer.tokens,
@@ -270,10 +281,20 @@ class SizeEntryParser {
       key: unit,
       holdsLengthOnly: true,
     )) {
-      UnitKeyConverted(:final tokens) => EntryBuffer(tokens),
+      UnitKeyConverted(:final value, :final tokens) => (
+        value: value,
+        spelled: EntryBuffer(tokens),
+      ),
       UnitKeyRaised() || UnitKeyRefused() => null,
     };
   }
+
+  Quantity? _valueOf(
+    EntryBuffer buffer,
+    ({Quantity value, EntryBuffer spelled})? converted,
+  ) => converted != null && converted.spelled == buffer
+      ? converted.value
+      : const QuantityParser().parse(buffer.tokens);
 
   SizeEntryRefused _refusedUnit(
     EntryBuffer buffer,

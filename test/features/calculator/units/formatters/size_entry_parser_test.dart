@@ -119,6 +119,29 @@ void main() {
       expect(unitOf('1MCM', metric), Unit.centimetre);
     });
 
+    test('a converted size is stored exact, never as its rounded spelling, '
+        'while no key follows the conversion: 4 [Feet] [Yards] and 4 [Feet] '
+        '[M] are 48in, 1/2 [Inch] [Feet] is 1/2in and 1 [M] [Feet] is 1m '
+        '(rule 4.14: nothing is rounded until it is displayed)', () {
+      expect(inchesOf('4FeetYards'), const Rational(48));
+      expect(unitOf('4FeetYards'), Unit.yard);
+      expect(inchesOf('4FeetM'), const Rational(48));
+      expect(unitOf('4FeetM'), Unit.metre);
+      expect(inchesOf('1/2InchFeet'), const Rational(1, 2));
+      expect(unitOf('1/2InchFeet'), Unit.foot);
+      expect(inchesOf('1MFeet', metric), const Rational(5000, 127));
+      expect(unitOf('1MFeet', metric), Unit.footInch);
+    });
+
+    test('a second conversion starts from the exact value of the first, as on '
+        'the tape: 4 [Feet] [Yards] [Inch] is 48in; a key typed after a '
+        'conversion is read with what the field shows: 4 [Feet] [Inch] 1/2 '
+        'is 48-1/2in', () {
+      expect(inchesOf('4FeetYardsInch'), const Rational(48));
+      expect(unitOf('4FeetYardsInch'), Unit.inch);
+      expect(inchesOf('4FeetInch1/2'), const Rational(97, 2));
+    });
+
     test('a space ends a key, so 1 [M] [M] written "1 M M" is M pressed '
         'twice and is refused, while "1MM" with no space is one millimetre '
         '(B6; term 2.16)', () {
