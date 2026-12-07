@@ -98,12 +98,20 @@
             <mutation text="if (part.length &gt; _partDigits + 1) { return isSeconds ? EntryRefusal.secondsHaveTwoDigits : EntryRefusal.minutesHaveTwoDigits; }"/>
             <mutation text="if (part.length &gt; _partDigits) { return isSeconds ? EntryRefusal.minutesHaveTwoDigits : EntryRefusal.secondsHaveTwoDigits; }"/>
         </regex>
+        <!-- R2 (review of 3 Dec, F6): the point or the D:M:S key that would
+             close three decimals under 60 as minutes says a third digit is
+             typed, whose Alert names the point just refused; or a third
+             digit typed into open minutes or seconds says the closing words -->
+        <regex pattern="if \(isClosing &amp;&amp; part\.length &gt; _partDigits\) \{\s*return EntryRefusal\.minutesHaveAThirdDigit;\s*\}" dotAll="true" id="entry_buffer.part.third_digit_on_closing">
+            <mutation text=""/>
+            <mutation text="if (part.length &gt; _partDigits) { return EntryRefusal.minutesHaveAThirdDigit; }"/>
+        </regex>
         <regex pattern="if \(_partRefusal\(minutes, isSeconds: false, isClosing: true\)\s*case final refusal\?\) \{\s*return EntryRefused\(refusal\);\s*\}" dotAll="true" id="entry_buffer.minutes_close.unchecked">
             <mutation text=""/>
             <mutation text="if (_partRefusal(minutes, isSeconds: false) case final refusal?) { return EntryRefused(refusal); }"/>
         </regex>
-        <regex pattern="seconds: _twoDigits\(seconds\),\s*\);\s*\}" dotAll="true" id="entry_buffer.seal.seconds_unpadded">
-            <mutation text="seconds: seconds, ); }"/>
+        <regex pattern="seconds: \(\) =&gt; _twoDigits\(angle\.seconds \?\? ''\)," dotAll="true" id="entry_buffer.seal.seconds_unpadded">
+            <mutation text="seconds: () =&gt; angle.seconds ?? '',"/>
         </regex>
 
         <!-- RULE 9 (CA-1070 2/2): the three fields — whole degrees alone
@@ -124,8 +132,13 @@
 
         <!-- RULE 9b (CA-1070 2/2; CA-1372): the seal — a plain buffer is
              sealed as an angle; the seconds are left unpadded (RULE 8) -->
-        <regex pattern="if \(!isDegreesMinutesSeconds\) return this;\s*final angle = tokens\.single;\s*final closed = _withFieldsClosed\(" dotAll="true" id="entry_buffer.seal.plain_buffer">
-            <mutation text="final angle = tokens.single; final closed = _withFieldsClosed("/>
+        <regex pattern="if \(!isDegreesMinutesSeconds\) return this;\s*final angle = tokens\.single;\s*final token = angle\.copyWith\(" dotAll="true" id="entry_buffer.seal.plain_buffer">
+            <mutation text="final angle = tokens.single; final token = angle.copyWith("/>
+        </regex>
+        <!-- R2 (review of 3 Dec, F5): the seal writes a 0 into empty
+             minutes, so ⌫ ⌫ after it cannot tell its 0 from a typed one -->
+        <regex pattern="final token = angle\.copyWith\(\s*seconds: \(\) =&gt;" dotAll="true" id="entry_buffer.seal.minutes_padded">
+            <mutation text="final token = angle.copyWith(minutes: () =&gt; (angle.minutes ?? '').isEmpty ? '0' : angle.minutes, seconds: () =&gt;"/>
         </regex>
 
         <!-- RULE 9c (CA-1070 2/2): the tape seals the chip without closing
@@ -165,11 +178,12 @@
         </regex>
 
         <!-- RULE 11: backspace skips a segment step -->
-        <!-- R1 (review of 19 Nov, F1): the minutes the seconds reopen keep
-             the seal's 0, so 38 [D:M:S] + ⌫ ⌫ 4 5 refuses the 5 -->
-        <regex pattern="if \(seconds\.isEmpty\) \{\s*return _replaceLast\(\s*last\.copyWith\(\s*seconds: \(\) =&gt; null,\s*minutes: \(\) =&gt; last\.minutes\?\.replaceFirst\(_leadingZeros, ''\),\s*\),\s*\);\s*\}" dotAll="true" id="entry_buffer.backspace.seconds_stay_open">
+        <!-- R2 (review of 3 Dec, F5): ⌫ out of the empty seconds cuts the
+             zeros the user typed in the minutes, so 38 [D:M:S] 0 5 . ⌫ 3
+             reads 38°53' -->
+        <regex pattern="if \(seconds\.isEmpty\) \{\s*return _replaceLast\(last\.copyWith\(seconds: \(\) =&gt; null\)\);\s*\}" dotAll="true" id="entry_buffer.backspace.seconds_stay_open">
             <mutation text="if (seconds.isEmpty) { return _replaceLast(last); }"/>
-            <mutation text="if (seconds.isEmpty) { return _replaceLast(last.copyWith(seconds: () =&gt; null)); }"/>
+            <mutation text="if (seconds.isEmpty) { return _replaceLast(last.copyWith(seconds: () =&gt; null, minutes: () =&gt; last.minutes?.replaceFirst(_leadingZeros, ''))); }"/>
         </regex>
         <regex pattern="if \(minutes\.isEmpty\) return _replaceLast\(Token\(digits: last\.digits\)\);" dotAll="true" id="entry_buffer.backspace.minutes_stay_open">
             <mutation text="if (minutes.isEmpty) return _replaceLast(last);"/>

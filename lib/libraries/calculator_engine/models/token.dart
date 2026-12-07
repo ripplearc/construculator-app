@@ -40,9 +40,10 @@ class Token extends Equatable {
   final int power;
 
   /// The minutes of an angle typed as degrees, minutes and seconds: `null`
-  /// while the number is a plain one, empty while the segment is open with
-  /// nothing typed in it yet. A segment is never left above 59: closing it
-  /// carries the excess into the degrees (30°89' closes as 31°29'00").
+  /// while the number is a plain one, otherwise exactly the digits typed,
+  /// empty when none were, open or closed (the text pads a closed field,
+  /// [EntryBuffer.sealed]). A segment is never 60 or more: the digit that
+  /// would make it is refused (rule 4.10).
   final String? minutes;
 
   /// The seconds of such an angle: `null` until the minutes have closed,
