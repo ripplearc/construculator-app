@@ -22,6 +22,9 @@ void main() {
   Length inch(int inches) =>
       Length(inches * Length.ticksPerInch, unit: Unit.inch);
 
+  Length feet(int feet) =>
+      Length(feet * 12 * Length.ticksPerInch, unit: Unit.foot);
+
   PieceSize inches(int width, int height, {String? id}) =>
       PieceSize(width: inch(width), height: inch(height), id: id);
 
@@ -193,6 +196,67 @@ void main() {
         '48in x 120in',
       ]);
       expect((await stored(SizeStore.sheet)).first.seed, 'sheet_48x96in');
+    });
+
+    test(
+      'a deleted row whose size is stored once in other units, 4ft x '
+      '8ft for 48in x 96in, rewrites that row: no new row (row 527)',
+      () async {
+        await repository.addSize(
+          StoredSize(
+            store: SizeStore.sheet,
+            width: feet(4),
+            height: feet(8),
+            position: 0,
+          ),
+        );
+        final defaultRow = (await stored(SizeStore.sheet)).first;
+        await repository.deleteSize(defaultRow);
+
+        await useCase(
+          trade: Trade.drywall,
+          size: inches(48, 96, id: defaultRow.seed),
+          width: inch(48),
+          height: inch(100),
+          system: MeasurementSystem.imperial,
+        );
+
+        expect(await shown(SizeStore.sheet), [
+          '48in x 108in',
+          '48in x 120in',
+          '48in x 100in',
+        ]);
+      },
+    );
+
+    test('a deleted row is not stood in for by a stored row of the same '
+        'height and another width: 54in x 96in stays and 48in x 100in is '
+        'added back (rows 527, 409)', () async {
+      await repository.addSize(
+        StoredSize(
+          store: SizeStore.sheet,
+          width: inch(54),
+          height: inch(96),
+          position: 0,
+        ),
+      );
+      final defaultRow = (await stored(SizeStore.sheet)).first;
+      await repository.deleteSize(defaultRow);
+
+      await useCase(
+        trade: Trade.drywall,
+        size: inches(48, 96, id: defaultRow.seed),
+        width: inch(48),
+        height: inch(100),
+        system: MeasurementSystem.imperial,
+      );
+
+      expect(await shown(SizeStore.sheet), [
+        '48in x 108in',
+        '48in x 120in',
+        '54in x 96in',
+        '48in x 100in',
+      ]);
     });
 
     test('a default rewritten once is rewritten again by its default name, '

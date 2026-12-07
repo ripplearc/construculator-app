@@ -37,10 +37,15 @@
              the same size is rewritten and a second row of one size is
              added (row 527); or any row, or a row of the same width
              only, is rewritten in place of a new row (row 409) -->
-        <regex pattern="stored\.width\s*==\s*size\.width\s*&amp;&amp;\s*stored\.height\s*==\s*size\.height" dotAll="true" id="update_material_size.equal_row.not_rewritten">
+        <!-- R2: the equal row is compared by unit as well as by size (4ft
+             x 8ft is not 48in x 96in), or by the height alone, so 54in x
+             96in is rewritten for 48in x 96in -->
+        <regex pattern="stored\.width\.preciseTicks == size\.width\.preciseTicks &amp;&amp;\s*stored\.height\.preciseTicks == size\.height\.preciseTicks" dotAll="true" id="update_material_size.equal_row.not_rewritten">
             <mutation text="false"/>
             <mutation text="true"/>
-            <mutation text="stored.width == size.width"/>
+            <mutation text="stored.width.preciseTicks == size.width.preciseTicks"/>
+            <mutation text="stored.height.preciseTicks == size.height.preciseTicks"/>
+            <mutation text="stored.width == size.width &amp;&amp; stored.height == size.height"/>
         </regex>
 
         <!-- R1 RULE 6: the row found is never rewritten -->

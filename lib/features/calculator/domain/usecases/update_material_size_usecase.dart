@@ -14,7 +14,8 @@ import 'package:construculator/libraries/errors/failures.dart';
 ///
 /// The row rewritten is the one the size is named by ([PieceSize.id]). When
 /// that row was deleted from the table while its count stayed on the tape,
-/// a stored row of the same width and height is rewritten in its stead, so
+/// a stored row of the same width and height, whatever unit each was
+/// typed in (4ft x 8ft is 48in x 96in), is rewritten in its stead, so
 /// no second row of one size is left (decision tree row 527); only a size
 /// the store no longer holds at all is added back as a new row after the
 /// last one (decision tree row 409).
@@ -40,7 +41,8 @@ class UpdateMaterialSizeUseCase {
         sizes
             .where(
               (stored) =>
-                  stored.width == size.width && stored.height == size.height,
+                  stored.width.preciseTicks == size.width.preciseTicks &&
+                  stored.height.preciseTicks == size.height.preciseTicks,
             )
             .firstOrNull;
     if (row != null) {
