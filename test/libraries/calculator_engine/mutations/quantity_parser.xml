@@ -61,7 +61,7 @@
         </regex>
 
         <!-- RULE 6: the ton setting is ignored -->
-        <regex pattern="tokenUnit\.hundredthsOfPoundPer\(poundsPerTon: poundsPerTon\);" dotAll="true" id="quantity_parser.parse.ignore_ton_setting">
+        <regex pattern="tokenUnit\.hundredthsOfPoundPer\(\s*poundsPerTon: poundsPerTon,\s*\);" dotAll="true" id="quantity_parser.parse.ignore_ton_setting">
             <mutation text="tokenUnit.hundredthsOfPoundPer(poundsPerTon: defaultPoundsPerTon);"/>
         </regex>
 
@@ -103,8 +103,8 @@
         </regex>
 
         <!-- RULE 14: a weight is always answered in pounds -->
-        <regex pattern="return Weight\(hundredthsOfPound, unit: unit\);" dotAll="true" id="quantity_parser.parse.weight_in_pounds">
-            <mutation text="return Weight(hundredthsOfPound, unit: Unit.pound);"/>
+        <regex pattern="return Weight\(\s*hundredthsOfPound,\s*unit: unit," dotAll="true" id="quantity_parser.parse.weight_in_pounds">
+            <mutation text="return Weight(hundredthsOfPound, unit: Unit.pound,"/>
         </regex>
 
         <!-- RULE 15: a length is always answered in inches -->
@@ -114,13 +114,34 @@
 
         <!-- RULE 17: a number whose inches outgrow a Rational throws out of
              parse instead of answering null -->
-        <regex pattern="\} on RationalOverflow \{\s*return null;\s*\}" dotAll="true" id="quantity_parser.parse.overflow_escapes">
-            <mutation text="} on RationalOverflow { rethrow; }"/>
+        <regex pattern="\} on RationalOverflow \{\s*return null;\s*\}\s*if \(unit\.dimension == Dimension\.weight\) \{" dotAll="true" id="quantity_parser.parse.overflow_escapes">
+            <mutation text="} on RationalOverflow { rethrow; } if (unit.dimension == Dimension.weight) {"/>
         </regex>
 
         <!-- RULE 16: tokens of two dimensions are read as a zero -->
         <regex pattern="unit\.dimension != Dimension\.weight\) \{\s*return null;" dotAll="true" id="quantity_parser.parse.other_dimension_zero">
             <mutation text="unit.dimension != Dimension.weight) { return const Scalar(0);"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R11): a typed area, volume or weight is kept as a
+             double only, or with the wrong exact value -->
+        <regex pattern="exactSquareInches: _exactProduct\(\s*exactValueOf\(token\),\s*inchesPer \* inchesPer,\s*\)," dotAll="true" id="quantity_parser.exact.area">
+            <mutation text="exactSquareInches: null,"/>
+            <mutation text="exactSquareInches: _exactProduct(exactValueOf(token), inchesPer),"/>
+        </regex>
+        <regex pattern="exactCubicFeet: _exactProduct\(\s*exactValueOf\(token\),\s*exactFeetPerUnit \* exactFeetPerUnit \* exactFeetPerUnit,\s*\)," dotAll="true" id="quantity_parser.exact.volume">
+            <mutation text="exactCubicFeet: null,"/>
+            <mutation text="exactCubicFeet: _exactProduct(exactValueOf(token), exactFeetPerUnit * exactFeetPerUnit),"/>
+        </regex>
+        <regex pattern="exactCubicFeet: _exactProduct\(\s*exactValueOf\(first\),\s*const Rational\(1, Volume\.boardFeetPerCubicFoot\),\s*\)," dotAll="true" id="quantity_parser.exact.board_feet">
+            <mutation text="exactCubicFeet: exactValueOf(first),"/>
+        </regex>
+        <regex pattern="exactHundredthsOfPound = _exactSum\(\s*exactHundredthsOfPound,\s*_exactProduct\(exactValueOf\(token\), Rational\.tryParse\('\$perUnit'\)\),\s*\);" dotAll="true" id="quantity_parser.exact.weight">
+            <mutation text="exactHundredthsOfPound = _exactProduct(exactValueOf(token), Rational.tryParse('$perUnit'));"/>
+            <mutation text="exactHundredthsOfPound = _exactSum(exactHundredthsOfPound, exactValueOf(token));"/>
+        </regex>
+        <regex pattern="return value \* factor;\s*\} on RationalOverflow \{\s*return null;\s*\}" dotAll="true" id="quantity_parser.exact.overflow_kept">
+            <mutation text="return value * factor; } on FormatException { return null; }"/>
         </regex>
     </rules>
 
