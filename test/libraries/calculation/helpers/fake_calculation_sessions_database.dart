@@ -6,11 +6,16 @@ import 'package:sqlite3/common.dart';
 
 /// A [FakePowerSyncDatabase] that keeps the two session tables in memory
 /// and answers the statements `PowerSyncLocalCalculationSessionDataSource`
-/// makes: a `SELECT` with equality conditions, a `LIKE` pair in brackets,
-/// `ORDER BY … DESC` and `LIMIT`; an `INSERT`; the rename `UPDATE`; and a
-/// `DELETE` by one column. Writes inside a transaction report their table
-/// changes when the transaction ends, so a watch sees a session and its
-/// tape arrive together, as SQLite's watch does.
+/// makes: a `SELECT` with `=` and `!=` conditions, a `LIKE` pair in
+/// brackets, `ORDER BY … DESC` and `LIMIT`; an `INSERT`; the rename
+/// `UPDATE`; and a `DELETE` by one column. Writes inside a transaction
+/// report their table changes when the transaction commits, so a watch
+/// sees a session and its tape arrive together, as SQLite's watch does; a
+/// transaction whose body throws is rolled back, its tables restored and
+/// its changes never reported. An `INSERT` of an `id` the table already
+/// holds throws the [SqliteException] SQLite throws for a primary key
+/// (extended code 1555, `UNIQUE constraint failed`), naming the table that
+/// PowerSync keeps a local-only table's rows in.
 class FakeCalculationSessionsDatabase extends FakePowerSyncDatabase {
   /// The rows of each table, as inserted.
   final Map<String, List<Map<String, Object?>>> tables = {};
@@ -20,6 +25,9 @@ class FakeCalculationSessionsDatabase extends FakePowerSyncDatabase {
 
   /// Thrown by every write when set.
   Object? writeError;
+
+  /// Thrown by an `INSERT` into the table it is keyed by, when set.
+  final Map<String, Object> insertErrors = {};
 
   /// Thrown when a watch is cancelled, when set.
   Object? cancelError;
@@ -36,6 +44,10 @@ class FakeCalculationSessionsDatabase extends FakePowerSyncDatabase {
   /// Ends the change stream, so every watch closes.
   Future<void> closeChanges() => _changes.close();
 
+  /// Tells every watch on [table] that it changed, as a commit by another
+  /// writer would, so each one reads again.
+  void notifyChanged(String table) => _changes.add(table);
+
   @override
   Future<T> writeTransaction<T>(
     Future<T> Function(SqliteWriteContext tx) callback, {
@@ -46,11 +58,21 @@ class FakeCalculationSessionsDatabase extends FakePowerSyncDatabase {
     _writeLock = completer.future;
     return previous.then((_) async {
       final pending = _pending = {};
+      final snapshot = {
+        for (final MapEntry(key: table, value: rows) in tables.entries)
+          table: [for (final row in rows) Map.of(row)],
+      };
       try {
-        return await callback(_FakeWriteContext(this));
+        final result = await callback(_FakeWriteContext(this));
+        pending.forEach(_changes.add);
+        return result;
+      } catch (_) {
+        tables
+          ..clear()
+          ..addAll(snapshot);
+        rethrow;
       } finally {
         _pending = null;
-        pending.forEach(_changes.add);
         completer.complete();
       }
     });
@@ -74,11 +96,24 @@ class FakeCalculationSessionsDatabase extends FakePowerSyncDatabase {
       r'^INSERT INTO (\w+) \((.+)\) VALUES',
     ).firstMatch(sql);
     if (insert != null) {
+      final table = insert.group(1)!;
+      if (insertErrors[table] case final error?) throw error;
       final columns = insert.group(2)!.split(', ');
-      _rows(insert.group(1)!).add({
+      final row = {
         for (var i = 0; i < columns.length; i++) columns[i]: parameters[i],
-      });
-      _changed(insert.group(1)!);
+      };
+      if (_rows(table).any((stored) => stored['id'] == row['id'])) {
+        throw SqliteException(
+          1555,
+          'UNIQUE constraint failed: ps_data_local__$table.id',
+          null,
+          sql,
+          parameters,
+          'executing',
+        );
+      }
+      _rows(table).add(row);
+      _changed(table);
       return _empty();
     }
     final update = RegExp(
@@ -162,10 +197,13 @@ class FakeCalculationSessionsDatabase extends FakePowerSyncDatabase {
     final where = select.group(3);
     if (where != null) {
       for (final condition in where.split(' AND ')) {
-        final equality = RegExp(r'^(\w+) = \?$').firstMatch(condition);
+        final equality = RegExp(r'^(\w+) (!?=) \?$').firstMatch(condition);
         if (equality != null) {
           final value = parameters[next++];
-          rows = rows.where((r) => r[equality.group(1)!] == value).toList();
+          final equal = equality.group(2) == '=';
+          rows = rows
+              .where((r) => (r[equality.group(1)!] == value) == equal)
+              .toList();
           continue;
         }
         final like = RegExp(
