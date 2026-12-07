@@ -410,15 +410,10 @@ class AuthManagerImpl implements AuthManager {
     _logger.info('Logging out user');
     try {
       final companyResolver = _currentCompanyResolver();
-      await _wrapper.signOut();
-
-      await _sentryWrapper.setUser(null);
-      unawaited(
-        _analyticsRepository.track(
-          const AnalyticsEvent(name: 'user_logged_out'),
-        ),
+      await _analyticsRepository.track(
+        const AnalyticsEvent(name: 'user_logged_out'),
       );
-      await _analyticsRepository.reset();
+      await _wrapper.signOut();
       await _clearCompanyData(companyResolver);
 
       _logger.info('Logout successful');

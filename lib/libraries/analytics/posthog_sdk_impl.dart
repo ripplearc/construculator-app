@@ -41,6 +41,11 @@ class PosthogSdkImpl implements PosthogSdk {
   }
 
   @override
+  Future<void> flush() {
+    return Posthog().flush();
+  }
+
+  @override
   Future<void> setPersonProperties({
     Map<String, dynamic>? userPropertiesToSet,
   }) {

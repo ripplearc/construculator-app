@@ -134,6 +134,13 @@ class SentryWrapperImpl implements SentryWrapper {
     });
   }
 
+  @override
+  Future<void> clearBreadcrumbs() async {
+    if (!_isInitialized) return;
+
+    await _sentrySdk.configureScope((scope) => scope.clearBreadcrumbs());
+  }
+
   SentryLevel _getSentryLevel(SentryEventLevel level) {
     return switch (level) {
       SentryEventLevel.debug => SentryLevel.debug,

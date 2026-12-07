@@ -21,8 +21,13 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 /// unreadable one, keeps every row and unsent edit on the phone and saves the
 /// sign-out date, unless one is saved already. A later sign-in of another user
 /// deletes the kept data first, so it never uploads under the wrong session.
-/// An event that names no reason and finds no owner record, such as the first
-/// event of a start with nobody signed in, changes nothing.
+/// Before anything else, a sign-out that names a reason or an intent clears the
+/// Sentry breadcrumbs and the Sentry and analytics identity, including one the
+/// app started with the handled intent. A failed clear is logged and does not
+/// stop the rest. A session that ended by any reason other than a logout then
+/// adds one breadcrumb that names the reason and holds no user data. An event
+/// that names no reason and finds no owner record, such as the first event of a
+/// start with nobody signed in, changes nothing.
 ///
 /// A sign-out that the app started itself carries a [SignOutIntent], and the
 /// handler follows it instead of the reason: delete runs the delete routine,
@@ -33,6 +38,7 @@ class SignOutHandler {
   final SignInCheck _signInCheck;
   final OwnerRecordStorageService _ownerRecords;
   final LocalDataDeleteService _deleteService;
+  final Future<void> Function() _clearIdentity;
   final SignInScreenNavigator _signInScreen;
   final Clock _clock;
   final Duration _routerTimeout;
@@ -40,11 +46,13 @@ class SignOutHandler {
 
   /// A handler that stops syncing and ends the session through [signInCheck]
   /// and shows the sign-in screen through [signInScreen], waiting at most
-  /// [routerTimeout] for it.
+  /// [routerTimeout] for it. [clearIdentity] clears the Sentry breadcrumbs and
+  /// the Sentry and analytics identity.
   SignOutHandler({
     required this._signInCheck,
     required this._ownerRecords,
     required this._deleteService,
+    required this._clearIdentity,
     required this._signInScreen,
     required this._clock,
     required this._routerTimeout,
@@ -53,18 +61,24 @@ class SignOutHandler {
   /// Handles a sign-out whose cause Supabase reports as [reason], or null when
   /// it reports none, and that the app started with [intent], or null when it
   /// did not. Throws [OwnerRecordUnreadableException] when the owner record
-  /// cannot be read. Syncing is already stopped by then, and nothing is deleted
-  /// or saved. A router that fails to show the sign-in screen is logged and does
+  /// cannot be read. The identity is already cleared and syncing is already
+  /// stopped by then, and nothing is deleted or saved. A router that fails to show the sign-in screen is logged and does
   /// not stop the rest.
   Future<void> run(
     QueueRun run,
     supabase.SignOutReason? reason, {
     SignOutIntent? intent,
   }) async {
+    final namesSignOut = reason != null || intent != null;
+    if (namesSignOut) await _clearIdentityOrWarn(run);
     if (intent == SignOutIntent.handled) return;
     await run.step(_signInCheck.stopSyncing);
     final record = await _readOwnerRecord(run);
-    if (record == null && reason == null && intent == null) return;
+    if (record == null && !namesSignOut) return;
+    if (!namesSignOut) await _clearIdentityOrWarn(run);
+    if (intent == null && reason != supabase.SignOutReason.userInitiated) {
+      _logger.info('The session ended (${reason?.name ?? 'no reason'})');
+    }
     if (_signInCheck.isSessionActive) {
       await _showSignInScreen();
       _signInCheck.endSession();
@@ -73,15 +87,25 @@ class SignOutHandler {
       await run.step(_deleteService.deleteLocalData);
       return;
     }
-    _logger.info(
-      'The session ended (${reason?.name ?? 'no reason'}), keeping the local data',
-    );
     if (record.signOutDate != null) return;
     await run.step(
       () => _ownerRecords.write(
         OwnerRecord(userId: record.userId, signOutDate: _clock.now()),
       ),
     );
+  }
+
+  Future<void> _clearIdentityOrWarn(QueueRun run) async {
+    try {
+      await run.step(_clearIdentity);
+    } on QueueTimeoutException {
+      rethrow;
+    } on Object catch (error) {
+      _logger.warning(
+        'The Sentry and analytics identity was not cleared',
+        error.runtimeType,
+      );
+    }
   }
 
   Future<void> _showSignInScreen() async {

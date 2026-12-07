@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:construculator/libraries/analytics/domain/entities/analytics_event.dart';
 import 'package:construculator/libraries/analytics/domain/entities/analytics_user_properties.dart';
 import 'package:construculator/libraries/analytics/domain/repositories/analytics_repository.dart';
@@ -1300,29 +1302,19 @@ void main() {
         expect(sentryWrapper.userId, isNull);
       });
 
-      test('logout should call setUser with null', () async {
-        await authManager.loginWithEmail(testEmail, testPassword);
-        expect(sentryWrapper.userId, isNotNull);
+      test(
+        'logout leaves the Sentry identity to the sign-out handler',
+        () async {
+          await authManager.loginWithEmail(testEmail, testPassword);
+          final userId = sentryWrapper.userId;
+          expect(userId, isNotNull);
 
-        final result = await authManager.logout();
+          final result = await authManager.logout();
 
-        expect(result.isSuccess, true);
-        expect(sentryWrapper.userId, isNull);
-      });
-
-      test('logout should not call setUser(null) on failure', () async {
-        await authManager.loginWithEmail(testEmail, testPassword);
-        final userId = sentryWrapper.userId;
-        expect(userId, isNotNull);
-
-        supabaseWrapper.shouldThrowOnSignOut = true;
-        supabaseWrapper.signOutErrorMessage = 'Logout failed';
-
-        final result = await authManager.logout();
-
-        expect(result.isSuccess, false);
-        expect(sentryWrapper.userId, userId);
-      });
+          expect(result.isSuccess, true);
+          expect(sentryWrapper.userId, userId);
+        },
+      );
     });
 
     group('Sentry breadcrumbs', () {
@@ -1575,32 +1567,37 @@ void main() {
         expect(analyticsRepository.identifyCalls, isEmpty);
       });
 
-      test('logout should call reset on success', () async {
+      test('logout tracks the logout event and leaves the reset to the '
+          'sign-out handler', () async {
         await authManager.loginWithEmail(testEmail, testPassword);
-        expect(analyticsRepository.identifyCalls, isNotEmpty);
         analyticsRepository.callSequence.clear();
 
         final result = await authManager.logout();
 
         expect(result.isSuccess, true);
-        expect(analyticsRepository.resetCallCount, 1);
         expect(
           analyticsRepository.trackedEvents,
           contains(const AnalyticsEvent(name: 'user_logged_out')),
         );
-        expect(analyticsRepository.callSequence, ['track', 'reset']);
+        expect(analyticsRepository.resetCallCount, 0);
       });
 
-      test('logout should not call reset on failure', () async {
+      test('logout signs out only after the logout event is tracked', () async {
         await authManager.loginWithEmail(testEmail, testPassword);
+        final trackGate = Completer<void>();
+        final trackStarted = Completer<void>();
+        analyticsRepository.trackGate = trackGate;
+        analyticsRepository.trackStarted = trackStarted;
 
-        supabaseWrapper.shouldThrowOnSignOut = true;
-        supabaseWrapper.signOutErrorMessage = 'Logout failed';
+        final logout = authManager.logout();
+        await trackStarted.future;
 
-        final result = await authManager.logout();
+        expect(supabaseWrapper.isAuthenticated, true);
 
-        expect(result.isSuccess, false);
-        expect(analyticsRepository.resetCallCount, 0);
+        trackGate.complete();
+        await logout;
+
+        expect(supabaseWrapper.isAuthenticated, false);
       });
 
       test('logout clears the current-company cache so the next user is '

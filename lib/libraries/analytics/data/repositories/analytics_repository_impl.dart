@@ -135,10 +135,19 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
   @override
   Future<Either<Failure, void>> reset() async {
     try {
+      await _flushQueuedEvents();
       await _posthogWrapper.reset();
       return const Right(null);
     } catch (e) {
       return Left(_handleError(e, 'resetting analytics identity'));
+    }
+  }
+
+  Future<void> _flushQueuedEvents() async {
+    try {
+      await _posthogWrapper.flush();
+    } catch (e) {
+      _logger.warning('Flushing queued events failed: ${e.runtimeType}');
     }
   }
 

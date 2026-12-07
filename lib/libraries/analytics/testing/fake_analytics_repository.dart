@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:construculator/libraries/analytics/domain/entities/analytics_event.dart';
 import 'package:construculator/libraries/analytics/domain/entities/analytics_user_properties.dart';
 import 'package:construculator/libraries/analytics/domain/repositories/analytics_repository.dart';
@@ -30,10 +32,21 @@ class FakeAnalyticsRepository implements AnalyticsRepository {
   /// assert ordering between methods, not just that each was called.
   final List<String> callSequence = [];
 
+  /// When set, [track] stays pending until this completes, so a test can
+  /// check what the caller does while the event is still being tracked.
+  Completer<void>? trackGate;
+
+  /// When set, completed the first time [track] is called, so a test can wait
+  /// for the call without a timer.
+  Completer<void>? trackStarted;
+
   @override
   Future<Either<Failure, void>> track(AnalyticsEvent event) async {
     callSequence.add('track');
     trackedEvents.add(event);
+    final started = trackStarted;
+    if (started != null && !started.isCompleted) started.complete();
+    await trackGate?.future;
     return const Right(null);
   }
 
@@ -88,6 +101,8 @@ class FakeAnalyticsRepository implements AnalyticsRepository {
     setUserPropertiesCalls.clear();
     groupCalls.clear();
     callSequence.clear();
+    trackGate = null;
+    trackStarted = null;
   }
 }
 
