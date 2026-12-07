@@ -143,20 +143,38 @@
         <regex pattern="onCentreInchesKey: _fraction\(fence\.onCentre\)," dotAll="true" id="trade_store_row_mapper.fence.no_fraction_written">
             <mutation text=""/>
         </regex>
-        <regex pattern="if \(fraction == null\) return Length\(_integer\(values, ticksKey\), unit: unit\);" dotAll="true" id="trade_store_row_mapper.length.fraction_ignored">
-            <mutation text="return Length(_integer(values, ticksKey), unit: unit);"/>
-            <mutation text="if (fraction == null) throw FormatException('Unreadable trade store values: $inchesKey');"/>
-        </regex>
-        <regex pattern="if \(top != null &amp;&amp; bottom != null &amp;&amp; top &gt; 0 &amp;&amp; bottom &gt; 0\) \{" dotAll="true" id="trade_store_row_mapper.length.bad_fraction_read">
-            <mutation text="if (top != null &amp;&amp; bottom != null &amp;&amp; top &gt; 0) {"/>
-            <mutation text="if (bottom != null &amp;&amp; top &gt; 0 &amp;&amp; bottom &gt; 0) {"/>
+        <regex pattern="if \(fraction == null\) \{" dotAll="true" id="trade_store_row_mapper.length.fraction_ignored">
+            <mutation text="if (true) {"/>
+            <mutation text="if (false) {"/>
         </regex>
 
-        <!-- CA-1466: a zero or negative size, which no store holds, is read
-             as a good row instead of a format error -->
-        <regex pattern="if \(top != null &amp;&amp; bottom != null &amp;&amp; top &gt; 0 &amp;&amp; bottom &gt; 0\) \{" dotAll="true" id="trade_store_row_mapper.length.non_positive_fraction_read">
-            <mutation text="if (top != null &amp;&amp; bottom != null &amp;&amp; bottom &gt; 0) {"/>
-            <mutation text="if (top != null &amp;&amp; bottom != null &amp;&amp; top &gt;= 0 &amp;&amp; bottom &gt; 0) {"/>
+        <!-- CA-1466 (R1): a fraction past what the engine keeps, or not
+             written in plain digits, is read as a good row instead of a
+             format error: 9223372036854775807/1 wrapped to -64 ticks, and
+             0x10/1, +6000/127 and " 6000/127 " read as sizes -->
+        <regex pattern="when _digits\.hasMatch\(numerator\) &amp;&amp; _digits\.hasMatch\(denominator\)\)" dotAll="true" id="trade_store_row_mapper.length.fraction_not_plain_digits">
+            <mutation text="when _digits.hasMatch(denominator))"/>
+            <mutation text="when _digits.hasMatch(numerator))"/>
+        </regex>
+        <regex pattern="static final RegExp _digits = RegExp\(r'\^\\d\+\$'\);" dotAll="true" id="trade_store_row_mapper.length.digits_unanchored">
+            <mutation text="static final RegExp _digits = RegExp(r'\d+');"/>
+        </regex>
+        <regex pattern="bottom &gt; 0 &amp;&amp;\s*top &lt;= Rational\.maxMagnitude &amp;&amp;\s*bottom &lt;= Rational\.maxMagnitude\) \{" dotAll="true" id="trade_store_row_mapper.length.fraction_past_rational_read">
+            <mutation text="top &lt;= Rational.maxMagnitude &amp;&amp; bottom &lt;= Rational.maxMagnitude) {"/>
+            <mutation text="bottom &gt; 0 &amp;&amp; bottom &lt;= Rational.maxMagnitude) {"/>
+            <mutation text="bottom &gt; 0 &amp;&amp; top &lt;= Rational.maxMagnitude) {"/>
+            <mutation text="bottom &gt; 0 &amp;&amp; top &lt; Rational.maxMagnitude &amp;&amp; bottom &lt;= Rational.maxMagnitude) {"/>
+            <mutation text="bottom &gt; 0 &amp;&amp; top &lt;= Rational.maxMagnitude &amp;&amp; bottom &lt; Rational.maxMagnitude) {"/>
+        </regex>
+
+        <!-- CA-1466: a zero or negative size, which no store holds, or one
+             past the tick limit (R1) is read as a good row instead of a
+             format error -->
+        <regex pattern="if \(ticks &gt; 0 &amp;&amp; ticks &lt;= Length\.maxTicks\) return length;" dotAll="true" id="trade_store_row_mapper.length.non_positive_fraction_read">
+            <mutation text="if (ticks &gt;= 0 &amp;&amp; ticks &lt;= Length.maxTicks) return length;"/>
+            <mutation text="if (ticks &lt;= Length.maxTicks) return length;"/>
+            <mutation text="if (ticks &gt; 0) return length;"/>
+            <mutation text="if (ticks &gt; 0 &amp;&amp; ticks &lt; Length.maxTicks) return length;"/>
         </regex>
         <regex pattern="if \(ticks &gt; 0\) return Length\(ticks, unit: unit\);" dotAll="true" id="trade_store_row_mapper.length.non_positive_ticks_read">
             <mutation text="return Length(ticks, unit: unit);"/>

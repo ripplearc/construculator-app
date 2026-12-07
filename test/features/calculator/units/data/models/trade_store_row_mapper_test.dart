@@ -177,13 +177,24 @@ void main() {
       'a/127',
       '1/2/3',
       '99999999999999999999/1',
+      '9223372036854775807/1',
+      '9223372036854775807/9223372036854775806',
+      '9007199254740993/9007199254740992',
+      '1/9007199254740993',
+      '9007199254740992/1',
+      '0x10/1',
+      '+6000/127',
+      ' 6000/127 ',
+      '6000/0x7F',
       6000,
       '',
     ];
 
-    test('a fraction that is not a positive whole number over a positive '
-        'denominator is a format error: no stored size is zero, negative, '
-        'three-part, or wider than an int (CA-1466)', () {
+    test('a fraction that is not plain digits over plain digits, each at '
+        'most 2⁵³, naming a length above zero and within the tick limit is '
+        'a format error: no stored size is zero, negative, three-part, '
+        'signed, hex or padded, past the engine\'s limit, or wider than an '
+        'int (CA-1466)', () {
       final row = TradeStoreRowMapper.sizeToRow(
         const StoredSize(
           store: SizeStore.sheet,
@@ -211,6 +222,30 @@ void main() {
           reason: '$bad',
         );
       }
+    });
+
+    test('the largest fraction the engine keeps still reads: a numerator '
+        'and denominator of 2⁵³, and a length of exactly the tick limit '
+        '(CA-1466)', () {
+      const sheet = StoredSize(
+        store: SizeStore.sheet,
+        width: Length(48 * inch, unit: Unit.inch),
+        height: Length(96 * inch, unit: Unit.inch),
+        position: 0,
+      );
+      final row = TradeStoreRowMapper.sizeToRow(sheet, userId: user, now: now);
+      StoredSize readWidth(String fraction) => TradeStoreRowMapper.sizeFromRow(
+        row.copyWith(values: {...row.values, 'width_inches': fraction}),
+      );
+
+      expect(
+        readWidth('9007199254740992/9007199254740992').width,
+        const Length(inch, unit: Unit.inch),
+      );
+      expect(
+        readWidth('140737488355328/1').width.preciseTicks,
+        Length.maxTicks.toDouble(),
+      );
     });
 
     test('a spacing row and the fence row refuse a bad fraction the same way '

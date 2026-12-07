@@ -15,15 +15,18 @@ import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 /// enum, and nothing else. A row is read from its fraction, so a stored
 /// size counts exactly (172.8 m² of 1200 × 2400 mm sheets is 60, not the
 /// 59.99 the rounded ticks gave; CA-1466), and from its ticks when it was
-/// written before the fraction was. A fraction is a positive whole number
-/// over a positive whole number, since no stored size, spacing or post
-/// spacing is zero or negative. The keys are this class's, not the database's (the server checks
-/// only that `values` is an object). A changed default carries the default's
-/// key under [CalculatorStoreRowDto.seedKey]; an entry the user added has
-/// no such key. A row's unit system is that of the unit the entry was typed
-/// in. A value that cannot be read is a [FormatException], because only
-/// this class writes these objects and a bad one means the row is not what
-/// the mapper says.
+/// written before the fraction was. A fraction is a whole number over a
+/// whole number, each written in plain decimal digits and at most
+/// [Rational.maxMagnitude], and the length it names is above zero and
+/// within [Length.maxTicks], since no stored size, spacing or post spacing
+/// is zero or negative and the engine keeps no longer length. The keys are
+/// this class's, not the database's (the server checks only that `values`
+/// is an object). A changed default carries the default's key under
+/// [CalculatorStoreRowDto.seedKey]; an entry the user added has no such
+/// key. A row's unit system is that of the unit the entry was typed in. A
+/// value that cannot be read is a [FormatException], because only this
+/// class writes these objects and a bad one means the row is not what the
+/// mapper says.
 abstract final class TradeStoreRowMapper {
   /// A size's width in whole ticks of 1/64 inch, the view older rows carry
   /// alone.
@@ -316,16 +319,27 @@ abstract final class TradeStoreRowMapper {
       throw FormatException('Unreadable trade store values: $ticksKey');
     }
     if (fraction case final String text) {
-      if (text.split('/') case [final numerator, final denominator]) {
+      if (text.split('/') case [
+        final numerator,
+        final denominator,
+      ] when _digits.hasMatch(numerator) && _digits.hasMatch(denominator)) {
         final top = int.tryParse(numerator);
         final bottom = int.tryParse(denominator);
-        if (top != null && bottom != null && top > 0 && bottom > 0) {
-          return Length.exact(Rational(top, bottom), unit: unit);
+        if (top != null &&
+            bottom != null &&
+            bottom > 0 &&
+            top <= Rational.maxMagnitude &&
+            bottom <= Rational.maxMagnitude) {
+          final length = Length.exact(Rational(top, bottom), unit: unit);
+          final ticks = length.preciseTicks;
+          if (ticks > 0 && ticks <= Length.maxTicks) return length;
         }
       }
     }
     throw FormatException('Unreadable trade store values: $inchesKey');
   }
+
+  static final RegExp _digits = RegExp(r'^\d+$');
 
   static int _integer(Map<String, Object?> values, String key) {
     if (values[key] case final int value) return value;
