@@ -19,6 +19,8 @@ void main() {
     double controlsHeight = 400,
     double panelHeight = 130,
     double minFormHeight = 70,
+    double formHeight = 300,
+    bool loose = false,
     bool settle = true,
   }) async {
     tester.view.physicalSize = const Size(400, 1000);
@@ -29,9 +31,13 @@ void main() {
         textDirection: TextDirection.ltr,
         child: Align(
           alignment: Alignment.topLeft,
-          child: SizedBox(
-            width: 400,
-            height: sheetHeight,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: 400,
+              maxWidth: 400,
+              minHeight: loose ? 0 : sheetHeight,
+              maxHeight: sheetHeight,
+            ),
             child: NumberPadSheetLayout(
               header: Column(
                 key: headerKey,
@@ -39,7 +45,9 @@ void main() {
               ),
               form: (scrollingPanel) => SingleChildScrollView(
                 key: scrollKey,
-                child: Column(children: [box(formKey, 300), ?scrollingPanel]),
+                child: Column(
+                  children: [box(formKey, formHeight), ?scrollingPanel],
+                ),
               ),
               panel: box(panelKey, panelHeight),
               controls: box(controlsKey, controlsHeight),
@@ -163,6 +171,37 @@ void main() {
 
     expect(rectOf(tester, scrollKey).height, 0);
     expect(rectOf(tester, controlsKey).bottom, 420);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('is only as tall as its content when the content fits, with '
+      'the panel right under the form', (tester) async {
+    await pumpLayout(tester, 900, formHeight: 100, loose: true);
+
+    final scroll = rectOf(tester, scrollKey);
+    expect(scroll.height, 100);
+    expect(rectOf(tester, panelKey).top, scroll.bottom);
+    expect(rectOf(tester, panelKey).bottom, rectOf(tester, controlsKey).top);
+    expect(rectOf(tester, controlsKey).bottom, 50 + 100 + 130 + 400);
+  });
+
+  testWidgets('fills the height it is given once the content is taller, '
+      'with the panel pinned and the form scrolling', (tester) async {
+    await pumpLayout(tester, 700, loose: true);
+
+    expect(rectOf(tester, scrollKey).height, 700 - 50 - 130 - 400);
+    expect(rectOf(tester, panelKey).bottom, rectOf(tester, controlsKey).top);
+    expect(rectOf(tester, controlsKey).bottom, 700);
+    expect(panelInScroll(), findsNothing);
+  });
+
+  testWidgets('scrolls the panel with the form under a loose height when '
+      'less than one field row would show', (tester) async {
+    await pumpLayout(tester, 50 + 69 + 130 + 400, loose: true);
+
+    expect(panelInScroll(), findsOneWidget);
+    expect(rectOf(tester, scrollKey).bottom, rectOf(tester, controlsKey).top);
+    expect(rectOf(tester, controlsKey).bottom, 50 + 69 + 130 + 400);
     expect(tester.takeException(), isNull);
   });
 }
