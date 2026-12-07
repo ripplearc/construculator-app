@@ -795,6 +795,8 @@ class CalculatorState extends Equatable {
         const CalculatorPartUnderSixtyToast(),
       (TapeEntryRefused(reason: EntryRefusal.minutesHaveTwoDigits), _, _) =>
         const CalculatorMinutesTwoDigitsToast(),
+      (TapeEntryRefused(reason: EntryRefusal.minutesHaveAThirdDigit), _, _) =>
+        const CalculatorMinutesThirdDigitToast(),
       (TapeEntryRefused(reason: EntryRefusal.secondsHaveTwoDigits), _, _) =>
         const CalculatorSecondsTwoDigitsToast(),
       (TapeEntryRefused(reason: EntryRefusal.angleHasThreeParts), _, _) =>

@@ -2660,6 +2660,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Press . to type the seconds, or = to finish the angle.';
 
   @override
+  String get calculatorToastRemoveADigitBody => 'Press ⌫ to remove a digit.';
+
+  @override
   String get calculatorToastSecondsTwoDigitsTitle => 'Seconds have two digits';
 
   @override

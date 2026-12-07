@@ -374,6 +374,13 @@
             <mutation text=""/>
             <mutation text="(TapeEntryRefused(reason: EntryRefusal.minutesHaveTwoDigits), _, _) =&gt; const CalculatorSecondsTwoDigitsToast(),"/>
         </regex>
+        <!-- RULE (CA-1372 2/2, for R2 of #982 F6; rule 4.12): the point or
+             the D:M:S key refused on a third minutes digit falls silent, or
+             reads the words that name the key just refused -->
+        <regex pattern="\(TapeEntryRefused\(reason: EntryRefusal\.minutesHaveAThirdDigit\), _, _\) =&gt;\s*const CalculatorMinutesThirdDigitToast\(\)," dotAll="true" id="calculator_state.toast.minutes_third_digit_silent">
+            <mutation text=""/>
+            <mutation text="(TapeEntryRefused(reason: EntryRefusal.minutesHaveAThirdDigit), _, _) =&gt; const CalculatorMinutesTwoDigitsToast(),"/>
+        </regex>
         <regex pattern="\(TapeEntryRefused\(reason: EntryRefusal\.secondsHaveTwoDigits\), _, _\) =&gt;\s*const CalculatorSecondsTwoDigitsToast\(\)," dotAll="true" id="calculator_state.toast.seconds_two_digits_silent">
             <mutation text=""/>
         </regex>

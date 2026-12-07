@@ -80,6 +80,13 @@
             <mutation text="l10n.calculatorToastResultsRemovedMore(displayLabel(first), more.length + 1),"/>
         </regex>
 
+        <!-- RULE 9 (CA-1372 2/2, for R2 of #982 F6; rule 4.12): the Alert of
+             a third minutes digit refused on the point or D:M:S names the
+             key just refused instead of ⌫ -->
+        <regex pattern="CalculatorMinutesThirdDigitToast\(\) =&gt;\s*l10n\.calculatorToastRemoveADigitBody," dotAll="true" id="calculator_label_formatter.toast.third_digit_names_refused_key">
+            <mutation text="CalculatorMinutesThirdDigitToast() =&gt; l10n.calculatorToastMinutesTwoDigitsBody,"/>
+        </regex>
+
 
         <!-- RULE 6a: a bracket chip takes no tap -->
         <regex pattern="CoreCalculatorChipType\.editable \|\|\s*CoreCalculatorChipType\.active \|\|\s*CoreCalculatorChipType\.bracketClosed \|\|\s*CoreCalculatorChipType\.bracketOpen when onChipTap != null =&gt;\s*\(\) =&gt; onChipTap\(index\)," dotAll="true" id="calculator_label_formatter.chips.bracket_takes_no_tap">
