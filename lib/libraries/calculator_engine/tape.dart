@@ -1860,9 +1860,8 @@ class Tape extends Equatable {
             when tape._hasAStepToLand =>
           _landedAfterClose(tape, notice: TapeNotice.bracketEditCancelled),
         // the close took an old answer with it, so the step left pending
-        // at the end is landed as well: 7 ( 2 + 3 ) = × 4, the bracket
-        // reopened and retyped as (5), reads 7 | (5) | ×4 | Calc 20
-        // (Section 7: "= closes the bracket first and then lands the Calc")
+        // at the end is landed as well (Section 7: "= closes the bracket
+        // first and then lands the Calc")
         TapeChanged(
           :final tape,
           notice: TapeNotice.resultRemoved,
@@ -2028,8 +2027,9 @@ class Tape extends Equatable {
 
   bool get _hasAStepToLand {
     if (endsWithResult) return false;
-    for (final (index, chip) in chips.indexed) {
-      if (chip is ErrorChip && !_isDivisionByZeroBeforeItsDivisor(index)) {
+    for (final index in _chainOf(chips.length)) {
+      if (chips[index] is ErrorChip &&
+          !_isDivisionByZeroBeforeItsDivisor(index)) {
         return false;
       }
     }
@@ -2508,10 +2508,11 @@ class Tape extends Equatable {
     _ => null,
   };
 
-  bool get _lastChainIsALoneClosedBracket => switch (chips) {
-    [BracketChip(isOpen: false)] => true,
-    _ => false,
-  };
+  bool get _lastChainIsALoneClosedBracket =>
+      switch ([for (final index in _chainOf(chips.length)) chips[index]]) {
+        [BracketChip(isOpen: false)] => true,
+        _ => false,
+      };
 
   TapeChip? _rebuilt(ResultChip result, {required bool failsAsError}) {
     if (TrigFunction.values.any((function) => _isAnswerOf(result, function))) {

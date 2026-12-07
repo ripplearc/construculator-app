@@ -113,23 +113,51 @@ void main() {
       expect(closed.notice, isNull);
     });
 
-    test('= on a reopened bracket in the middle lands the step left pending '
-        'at the end even when the close removed the old answer, and still '
-        'names the answer that went (R2 nit; Section 7)', () {
+    test('= on a reopened bracket in the middle keeps the old answer, '
+        'recomputed, and lands the step left pending at the end (R2 nit, '
+        'R5; Section 7)', () {
       final tape = press(const Tape(), '7 ( 2 + 3 ( = × 4');
       expect(texts(tape), ['7', '(2+3)', 'Calc5', '×4']);
       final outcome = press(tape, 'tap:1 ⌫ ⌫ ⌫ 5').pressEquals();
-      final TapeChanged(tape: landed, :notice, :removed) =
-          outcome as TapeChanged;
+      final TapeChanged(tape: landed, :removed) = outcome as TapeChanged;
       expect(
         texts(landed),
-        ['7', '(5)', '×4', 'Calc20'],
+        ['7', '(5)', 'Calc5', '×4', 'Calc20'],
         reason:
-            'beside the 7 the bracket is not the whole tape, so with one '
-            'value in it it is no calculation and its Calc goes',
+            'the bracket is the whole chain of its Calc, so the Calc stays '
+            'beside the 7',
       );
-      expect(notice, TapeNotice.resultRemoved);
-      expect(removed, ['Calc']);
+      expect(removed, isEmpty);
+    });
+
+    test('closing a reopened bracket retyped to one value keeps its Calc '
+        'when a value or an answer stands before the bracket (R5; Section '
+        '7: "Closing the bracket recomputes every answer after it")', () {
+      final afterAValue = press(const Tape(), '7 ( 2 + 3 ( = × 4 =');
+      expect(texts(afterAValue), ['7', '(2+3)', 'Calc5', '×4', 'Calc20']);
+      final reclosed = pressOnce(press(afterAValue, 'tap:1 ⌫ ⌫ ⌫ 5'), '(');
+      expect(
+        reclosed,
+        isA<TapeChanged>()
+            .having((c) => texts(c.tape), 'tape', [
+              '7',
+              '(5)',
+              'Calc5',
+              '×4',
+              'Calc20',
+            ])
+            .having((c) => c.removed, 'removed', isEmpty),
+      );
+
+      final afterAnAnswer = press(const Tape(), '2 + 3 = ( 2 + 3 ( =');
+      expect(texts(afterAnAnswer), ['2', '+3', 'Calc5', '(2+3)', 'Calc5']);
+      expect(texts(press(afterAnAnswer, 'tap:3 ⌫ ⌫ ⌫ 5 (')), [
+        '2',
+        '+3',
+        'Calc5',
+        '(5)',
+        'Calc5',
+      ]);
     });
 
     test('a reopened bracket retyped to one value and closed keeps the Calc '
@@ -491,6 +519,22 @@ void main() {
         'dimensionError',
         '×2',
       ]);
+    });
+
+    test('= that closes a reopened bracket lands the pending step when the '
+        'only error chip belongs to an older chain (R5; rule 4.12)', () {
+      final tape = press(const Tape(), '78 lbs ÷ 12 ft = 3 ft × ( 2 + 2 ( × 2');
+      expect(texts(tape), [
+        '78lbs',
+        '÷12ft',
+        'dimensionError',
+        '3ft',
+        '×(2+2)',
+        '×2',
+      ]);
+      final landed = press(tape, 'tap:4 ⌫ 3 =');
+      expect(landed.chips.last, isA<ResultChip>());
+      expect(texts(landed).last, 'Calc30ft 0in');
     });
 
     test('an error chip after a reopened bracket is rebuilt when the bracket '
