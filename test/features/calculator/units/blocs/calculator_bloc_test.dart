@@ -1946,6 +1946,30 @@ void main() {
             expect(bloc.state.toast, const CalculatorAngleThreePartsToast()),
       );
 
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the point or the D:M:S key that would close three decimals as '
+        'minutes reads "Minutes have two digits" / "Press ⌫ to remove a '
+        'digit.", never naming the key just refused, and 30.059 stays a '
+        'decimal ([Pitch] 30.059 then . and D:M:S; rule 4.12)',
+        build: () => bloc,
+        act: (bloc) => type(bloc, '[Pitch] 3 0 . 0 5 9 . DMS'),
+        skip: 7,
+        expect: () => [
+          tapeState(pressed('[Pitch] 3 0 . 0 5 9')).copyWith(
+            refusal: () =>
+                const TapeEntryRefused(EntryRefusal.minutesHaveAThirdDigit),
+            toastsRaised: 1,
+          ),
+          tapeState(pressed('[Pitch] 3 0 . 0 5 9')).copyWith(
+            refusal: () =>
+                const TapeEntryRefused(EntryRefusal.minutesHaveAThirdDigit),
+            toastsRaised: 2,
+          ),
+        ],
+        verify: (bloc) =>
+            expect(bloc.state.toast, const CalculatorMinutesThirdDigitToast()),
+      );
+
       test('each Alert reads in the words of rule 4.10', () {
         final labels = CalculatorLabelFormatter(AppLocalizationsEn());
         final toasts = {
@@ -1958,6 +1982,11 @@ void main() {
             EntryRefusal.minutesHaveTwoDigits,
             'Minutes have two digits',
             'Press . to type the seconds, or = to finish the angle.',
+          ),
+          const CalculatorMinutesThirdDigitToast(): (
+            EntryRefusal.minutesHaveAThirdDigit,
+            'Minutes have two digits',
+            'Press ⌫ to remove a digit.',
           ),
           const CalculatorSecondsTwoDigitsToast(): (
             EntryRefusal.secondsHaveTwoDigits,

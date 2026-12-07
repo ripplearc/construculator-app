@@ -5058,6 +5058,12 @@ abstract class AppLocalizations {
   /// **'Press . to type the seconds, or = to finish the angle.'**
   String get calculatorToastMinutesTwoDigitsBody;
 
+  /// Body of the 'Minutes have two digits' Alert when the point or the D:M:S key would close three decimals under 60 as minutes ([Pitch] 30.059 then .): it names ⌫, not the key just refused (UX Design Doc rules 4.10 and 4.12; review of PR #982, F6)
+  ///
+  /// In en, this message translates to:
+  /// **'Press ⌫ to remove a digit.'**
+  String get calculatorToastRemoveADigitBody;
+
   /// Title of the red Alert when a third digit is typed into the seconds of an angle (UX Design Doc rule 4.10)
   ///
   /// In en, this message translates to:

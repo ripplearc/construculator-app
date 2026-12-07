@@ -255,6 +255,18 @@ void main() {
       expect(labels.toastBody(toast), contains('would make this 4in²'));
     });
 
+    test('the point or the D:M:S key refused on a third minutes digit is '
+        'titled "Minutes have two digits" and its body names ⌫, not the key '
+        'just refused (rules 4.10, 4.12)', () {
+      const toast = CalculatorMinutesThirdDigitToast();
+      expect(labels.toastTitle(toast), 'Minutes have two digits');
+      expect(labels.toastBody(toast), 'Press ⌫ to remove a digit.');
+      expect(
+        labels.toastBody(toast),
+        isNot(labels.toastBody(const CalculatorMinutesTwoDigitsToast())),
+      );
+    });
+
     test('"Editing this group" is one sentence saying how to close it', () {
       const toast = CalculatorEditingGroupToast();
       expect(labels.toastTitle(toast), isNull);

@@ -428,7 +428,7 @@ class CalculatorLabelFormatter {
     CalculatorKeepsLengthToast(:final key, :final value) =>
       l10n.calculatorToastKeepsLengthTitle(displayLabel(key), value),
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyTitle,
-    CalculatorMinutesTwoDigitsToast() =>
+    CalculatorMinutesTwoDigitsToast() || CalculatorMinutesThirdDigitToast() =>
       l10n.calculatorToastMinutesTwoDigitsTitle,
     CalculatorSecondsTwoDigitsToast() =>
       l10n.calculatorToastSecondsTwoDigitsTitle,
@@ -469,6 +469,7 @@ class CalculatorLabelFormatter {
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyBody,
     CalculatorMinutesTwoDigitsToast() =>
       l10n.calculatorToastMinutesTwoDigitsBody,
+    CalculatorMinutesThirdDigitToast() => l10n.calculatorToastRemoveADigitBody,
     CalculatorSecondsTwoDigitsToast() ||
     CalculatorAngleThreePartsToast() => l10n.calculatorToastFinishTheAngleBody,
   };
