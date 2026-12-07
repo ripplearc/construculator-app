@@ -118,6 +118,7 @@ assert_true "sends the workflow id" body_field_is 2 .workflowId comprehensive-ch
 assert_true "sends the app id" body_field_is 1 .appId test-app
 assert_true "disables FORCE_FAIL" body_field_is 3 .environment.variables.FORCE_FAIL false
 assert_true "does not force the iOS build without the comment word" body_field_is 3 .environment.variables.FORCE_IOS_BUILD false
+assert_true "leaves the iOS build to the Pre-check when it is on" body_field_is 3 .environment.variables.IOS_BUILD_IN_COMPREHENSIVE false
 assert_true "records each started build in the job summary" summary_contains "Started \`comprehensive-check\` on \`feature/x\`: build \`build-2\`"
 assert_true "sends the token header" args_contain 1 "x-auth-token: test-token"
 assert_true "posts to /builds" args_contain 1 "https://api.codemagic.io/builds"
@@ -198,8 +199,18 @@ assert_true "#RunCheck does not start the iOS build itself, the Pre-check does" 
 assert_true "the nightly build still starts the iOS build, which then always builds" \
   grep -Fq "trigger_codemagic_builds.sh main ios-debug-build" "$REPO_ROOT/.github/workflows/nightly_ios_build.yml"
 
+SKIP_PRECHECK=true run_target ok feature/x pre-check comprehensive-check
+assert_true "tells the builds the Comprehensive Check does iOS when the Pre-check is off" body_field_is 2 .environment.variables.IOS_BUILD_IN_COMPREHENSIVE true
+
+SKIP_PRECHECK=false run_target ok feature/x pre-check comprehensive-check
+assert_true "leaves iOS to the Pre-check when SKIP_PRECHECK is false" body_field_is 2 .environment.variables.IOS_BUILD_IN_COMPREHENSIVE false
+
+SKIP_PRECHECK=yes run_target ok feature/x pre-check comprehensive-check
+assert_true "reads only the word true as the Pre-check being off" body_field_is 2 .environment.variables.IOS_BUILD_IN_COMPREHENSIVE false
+
 if [ "$FAILURES" -gt 0 ]; then
   echo "❌ ${FAILURES} case(s) failed"
   exit 1
 fi
 echo "✅ All cases passed"
+

@@ -253,6 +253,26 @@ assert_true "fails loudly when the token is missing" output_contains "CODEMAGIC_
 CODEMAGIC_APP_ID="" run_target feature/x
 assert_true "fails loudly when the app id is missing" output_contains "CODEMAGIC_APP_ID is not set"
 
+statuses_are building
+WAIT_FOR_IOS_BUILD=false run_target feature/x
+assert_true "passes at once when told not to wait" exit_code_is 0
+assert_true "still starts ios-debug-build when told not to wait" start_body_is .workflowId ios-debug-build
+assert_true "does not poll when told not to wait" polls_made 0
+assert_true "does not cancel the build it started when told not to wait" cancelled_nothing
+assert_true "says it did not wait" output_contains "Not waiting for build mac1"
+
+statuses_are building
+WAIT_FOR_IOS_BUILD=true MAX_POLLS=2 run_target feature/x
+assert_true "waits when WAIT_FOR_IOS_BUILD is true" polls_made 2
+
+statuses_are building
+WAIT_FOR_IOS_BUILD=no MAX_POLLS=2 run_target feature/x
+assert_true "waits for any value other than false" polls_made 2
+
+statuses_are building
+WAIT_FOR_IOS_BUILD=false FAKE_START_MODE=reject run_target feature/x
+assert_true "still fails when Codemagic rejects the start and it is told not to wait" exit_code_is 1
+
 if [ "$FAILURES" -gt 0 ]; then
   echo "❌ ${FAILURES} case(s) failed"
   exit 1

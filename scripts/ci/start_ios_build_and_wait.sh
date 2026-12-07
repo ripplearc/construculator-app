@@ -17,6 +17,11 @@ set -uo pipefail
 #   POLL_INTERVAL_SECONDS                  seconds between polls, defaults to 30
 #   MAX_POLLS                              polls before giving up, defaults to 90
 #                                          (45 minutes at the default interval)
+#   WAIT_FOR_IOS_BUILD                     "false" starts the Mac build and exits 0
+#                                          at once, without waiting or cancelling it.
+#                                          The Mac build posts its own "Ios Debug Build"
+#                                          check, so the caller need not wait for it.
+#                                          Any other value waits.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -69,6 +74,12 @@ case "$BUILD_ID" in
 esac
 BUILD_MAY_BE_RUNNING=true
 echo "Started $WORKFLOW_ID on $BRANCH: build $BUILD_ID"
+
+if [ "${WAIT_FOR_IOS_BUILD:-true}" = "false" ]; then
+  BUILD_MAY_BE_RUNNING=false
+  echo "Not waiting for build $BUILD_ID: it posts its own Ios Debug Build check"
+  exit 0
+fi
 
 for ((POLL = 1; POLL <= MAX_POLLS; POLL++)); do
   RESPONSE=$(curl -sS --fail-with-body --max-time 30 \

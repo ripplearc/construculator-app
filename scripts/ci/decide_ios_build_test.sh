@@ -168,8 +168,18 @@ assert_true "the Pre-check passes the real branch to the last step" \
   bash -c "$(declare -f workflow_block); CODEMAGIC_YAML='$CODEMAGIC_YAML'; workflow_block pre-check | grep -F 'build_ios_when_needed.sh' | grep -Fq '\"\${CM_BRANCH:-}\"'"
 assert_true "the Pre-check takes the API token from its own group" \
   bash -c "$(declare -f workflow_block); CODEMAGIC_YAML='$CODEMAGIC_YAML'; workflow_block pre-check | grep -Fq -- '- codemagic_api'"
-assert_true "only the Pre-check uses that group" \
-  bash -c "[ \"\$(grep -c -- '- codemagic_api' '$CODEMAGIC_YAML')\" = 1 ]"
+assert_true "the Comprehensive Check takes the API token from the same group" \
+  bash -c "$(declare -f workflow_block); CODEMAGIC_YAML='$CODEMAGIC_YAML'; workflow_block comprehensive-check | grep -Fq -- '- codemagic_api'"
+assert_true "only the Pre-check and the Comprehensive Check use that group" \
+  bash -c "[ \"\$(grep -c -- '- codemagic_api' '$CODEMAGIC_YAML')\" = 2 ]"
+assert_true "the Comprehensive Check decides with the rules on main only when told it must" \
+  bash -c "$(declare -f workflow_block); CODEMAGIC_YAML='$CODEMAGIC_YAML'; workflow_block comprehensive-check | grep -F 'IOS_BUILD_IN_COMPREHENSIVE' | grep -Fq '\"true\"' && workflow_block comprehensive-check | grep -F 'scripts/ci/decide_ios_build.sh' | grep -Fq 'ios_build_decision.txt'"
+assert_true "the Comprehensive Check skips when it is not told to decide" \
+  bash -c "$(declare -f workflow_block); CODEMAGIC_YAML='$CODEMAGIC_YAML'; workflow_block comprehensive-check | grep -Fq 'echo \"skip: the Pre-check decides\"'"
+assert_true "the Comprehensive Check starts the Mac build without waiting, reading the same file" \
+  bash -c "$(declare -f workflow_block); CODEMAGIC_YAML='$CODEMAGIC_YAML'; workflow_block comprehensive-check | grep -F 'build_ios_when_needed.sh' | grep -F 'WAIT_FOR_IOS_BUILD=false' | grep -F 'ios_build_decision.txt' | grep -Fq '\"\${CM_BRANCH:-}\"'"
+assert_true "the Comprehensive Check starts the Mac build before the long steps" \
+  bash -c "$(declare -f workflow_block); CODEMAGIC_YAML='$CODEMAGIC_YAML'; workflow_block comprehensive-check | grep -F -- '- name:' | sed -n 5p | grep -Fq 'Start the iOS build when needed'"
 assert_true "the iOS workflow does not decide for itself" \
   bash -c "$(declare -f workflow_block); CODEMAGIC_YAML='$CODEMAGIC_YAML'; ! workflow_block ios-debug-build | grep -Eq 'ios_build_needed|IOS_BUILD_DECISION'"
 
