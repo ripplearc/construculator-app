@@ -152,6 +152,13 @@
             <mutation text="return next is ErrorChip || index == 0 || !hasOperator;"/>
         </regex>
 
+        <!-- RULE 12d (R6): ⌫ removes the emptied first value of a chain that
+             starts after an error chip, as if the error chip were a Calc to
+             chain off -->
+        <regex pattern="!hasOperator &amp;&amp; chips\[index - 1\] is! ResultChip;" dotAll="true" id="tape_edit.backspace.error_chip_is_not_a_calc">
+            <mutation text="!hasOperator &amp;&amp; chips[index - 1] is! ResultChip &amp;&amp; chips[index - 1] is! ErrorChip;"/>
+        </regex>
+
         <!-- RULE 12a (R4): ⌫ removes the emptied first chip in front of the
              error chip of a ÷ 0, so the tape starts with an error -->
         <regex pattern="ValueChip\(operator: _\?\) \|\| BracketChip\(operator: _\?\) \|\| ErrorChip\(\) =&gt; true," dotAll="true" id="tape_edit.backspace.first_chip_before_an_error">

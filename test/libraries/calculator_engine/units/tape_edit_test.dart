@@ -329,6 +329,20 @@ void main() {
       expect(named.backspace(), refused);
     });
 
+    test('⌫ on the emptied first value of a chain that starts after an error '
+        'chip is refused when the next chip carries an operator, as an error '
+        'chip is not a Calc to chain off (rule 4.8 "Deleting the first value '
+        'of a chain")', () {
+      final tape = press(const Tape(), '7 8 lbs ÷ 1 2 ft = 4 + 2 tap:3 ✕');
+      expect(texts(tape), ['78lbs', '÷12ft', 'dimensionError', '', '+2']);
+
+      expect(
+        tape.backspace(),
+        const TapeRefused(TapeRefusal.typeANewFirstValue),
+      );
+      expect(texts(press(tape, '6')).sublist(3), ['6', '+2']);
+    });
+
     test('⌫ still deletes an emptied chip right after a Calc, since the step '
         'after it chains off the Calc (Section 7), and an emptied chip that '
         'carries an operator', () {
@@ -370,6 +384,18 @@ void main() {
       expect(texts(updated), ['5', '+4', 'Calc8', '×2']);
       expect(updated.editing, isNull);
       expect(updated.active, isNull);
+    });
+
+    test('= during an edit in a later chain lands nothing new while an older '
+        'chain\'s Calc is on the tape, as the tape has a result (rule 4.8: '
+        '"a press finishes the edit and lands nothing new"; decision tree row '
+        '551)', () {
+      final tape = press(const Tape(), '5 + 3 = × 2 tap:3 5');
+      expect(tape.editing, isNotNull);
+
+      final updated = changed(tape.pressEquals());
+      expect(texts(updated), ['5', '+3', 'Calc8', '×25']);
+      expect(updated.editing, isNull);
     });
 
     test('a unit key on an emptied edit says type a number first, not units '
