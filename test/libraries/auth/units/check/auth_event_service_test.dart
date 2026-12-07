@@ -283,7 +283,7 @@ void main() {
       );
 
       signIn('user-a');
-      signIn('user-a');
+      wrapper.replayLastAuthEvent();
       await finished;
 
       expect(queue.newestEventNumber, 1);

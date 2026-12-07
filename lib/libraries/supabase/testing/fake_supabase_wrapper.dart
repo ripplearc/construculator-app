@@ -275,6 +275,8 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
 
   var _eventCount = 0;
 
+  supabase.AuthState? _lastAuthState;
+
   // ignore: no_direct_instantiation, reason: in-memory state owned by this wrapper, not a service
   var _freshSignInMarks = FreshSignInMarks();
 
@@ -292,6 +294,13 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
         _createAuthState(supabase.AuthChangeEvent.signedOut, null),
       );
     }
+  }
+
+  /// Sends the last auth event again, with the same session token, as Supabase
+  /// does when it replays an event.
+  void replayLastAuthEvent() {
+    final lastAuthState = _lastAuthState;
+    if (lastAuthState != null) _authStateController.add(lastAuthState);
   }
 
   /// Emits Supabase's first event when it found no session to load.
@@ -1174,7 +1183,9 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
         accessToken: 'fake-access-token-${_eventCount++}',
       );
     }
-    return FakeAuthState(event: event, session: session);
+    final authState = FakeAuthState(event: event, session: session);
+    _lastAuthState = authState;
+    return authState;
   }
 
   void _throwConfiguredException(
