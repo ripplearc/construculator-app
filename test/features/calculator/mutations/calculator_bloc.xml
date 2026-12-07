@@ -184,8 +184,21 @@
         </regex>
 
         <!-- L3 (CA-1307): a drag is not written to the phone -->
-        <regex pattern="unawaited\(_groupOrder\.saveGroupOrder\(order\)\);" dotAll="true" id="calculator_bloc.reorder.not_saved">
+        <regex pattern="final saved = await _groupOrder\.saveGroupOrder\(order\);" dotAll="true" id="calculator_bloc.reorder.not_saved">
+            <mutation text="const Either&lt;Failure, void&gt; saved = Right(null);"/>
+        </regex>
+
+        <!-- L3 R1: the store's echo of an earlier save, arriving after the
+             next drag, shows the earlier order again; or no order is
+             waited for; or a refused save leaves the bloc waiting for good -->
+        <regex pattern="if \(_orderBeingSaved case final saving\?\) \{\s*if \(!listEquals\(event\.order, saving\)\) return;\s*_orderBeingSaved = null;\s*\}" dotAll="true" id="calculator_bloc.order_arrived.echo_shown">
             <mutation text=""/>
+        </regex>
+        <regex pattern="_orderBeingSaved = saving;" dotAll="true" id="calculator_bloc.reorder.save_not_awaited">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(saved\.isLeft\(\) &amp;&amp; identical\(_orderBeingSaved, order\)\) \{" dotAll="true" id="calculator_bloc.reorder.refused_save_keeps_waiting">
+            <mutation text="if (false) {"/>
         </regex>
 
         <!-- L3 (CA-1307): the group on the keyboard loses its place when the

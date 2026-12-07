@@ -16,8 +16,10 @@ import 'package:construculator/libraries/time/interfaces/clock.dart';
 /// each once: an order written by a build with other groups, or a row this
 /// build cannot read, falls back to the default so the keyboard always
 /// shows every group, and is logged as a warning (it is expected after an
-/// update). The watches are the data source's own streams; [dispose]
-/// delegates to it, as the recents repository does.
+/// update). Any other error the watch raises is logged here as an error,
+/// the one place it is logged, and passed on. The watches are the data
+/// source's own streams; [dispose] delegates to it, as the recents
+/// repository does.
 class GroupOrderRepositoryImpl implements GroupOrderRepository {
   static final _logger = AppLogger().tag('GroupOrderRepositoryImpl');
 
@@ -41,17 +43,8 @@ class GroupOrderRepositoryImpl implements GroupOrderRepository {
       Stream<List<String>>.multi((controller) {
         final subscription = _dataSource.watchGroupOrder().listen(
           (stored) => controller.add(_shown(stored)),
-          onError: (Object error, StackTrace stackTrace) {
-            if (error is FormatException) {
-              _logger.warning(
-                'The stored group order cannot be read; showing the default: '
-                '${error.message}',
-              );
-              controller.add(defaultOrder);
-            } else {
-              controller.addError(error, stackTrace);
-            }
-          },
+          onError: (Object error, StackTrace stackTrace) =>
+              _passOn(controller, error, stackTrace),
           onDone: controller.close,
         );
         controller.onCancel = subscription.cancel;
@@ -80,6 +73,23 @@ class GroupOrderRepositoryImpl implements GroupOrderRepository {
       );
     }),
   );
+
+  void _passOn(
+    MultiStreamController<List<String>> controller,
+    Object error,
+    StackTrace stackTrace,
+  ) {
+    if (error is FormatException) {
+      _logger.warning(
+        'The stored group order cannot be read; showing the default: '
+        '${error.message}',
+      );
+      controller.add(defaultOrder);
+    } else {
+      _logger.error('Error watching the group order', error, stackTrace);
+      controller.addError(error, stackTrace);
+    }
+  }
 
   List<String> _shown(List<String>? stored) {
     if (stored == null) return defaultOrder;

@@ -19,8 +19,6 @@ import 'package:powersync/powersync.dart';
 class PowerSyncLocalGroupOrderDataSource implements LocalGroupOrderDataSource {
   final PowerSyncDatabase _database;
 
-  /// Live watches, keyed by the controller feeding the caller and valued by
-  /// the query subscription feeding it, so [dispose] can end both ends.
   final Map<MultiStreamController<Object?>, StreamSubscription<Object?>>
   _watchers = {};
   var _disposed = false;

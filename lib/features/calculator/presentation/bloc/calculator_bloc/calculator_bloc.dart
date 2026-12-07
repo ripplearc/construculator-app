@@ -76,6 +76,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
 
   final GroupOrderRepository _groupOrder;
   late final StreamSubscription<List<String>> _groupOrderSubscription;
+  List<String>? _orderBeingSaved;
 
   Area? _watchedArea;
   MeasurementSystem? _watchedSystem;
@@ -83,7 +84,11 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   /// Creates the bloc over the use cases that count the stored sheet sizes
   /// for an area, and add a size to the store or remove one, and over the
   /// order of the function-key groups this phone keeps (L3): the bloc starts
-  /// from that order and writes every drag in View all back to it.
+  /// from that order and writes every drag in View all back to it. While a
+  /// drag's order is being saved, an order the store sends that is not that
+  /// one is the echo of an earlier save and is passed over, so two drags in
+  /// a row never show the first order again; a save the store refuses
+  /// stops the wait. A watch the store cannot read keeps the order shown.
   CalculatorBloc({
     required this._materialCounts,
     required this._deleteMaterialSize,
@@ -113,8 +118,8 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     on<CalculatorToastClosed>(_onToastClosed);
     _groupOrderSubscription = _groupOrder.watchGroupOrder().listen(
       (order) => add(CalculatorGroupOrderArrived(order)),
-      // The keyboard keeps the order it shows. Warning level: the
-      // error-level log belongs to the store's own boundary, not to a bloc.
+      // The keyboard keeps the order it shows. The repository logs the
+      // error at the store's boundary; here it is a warning only.
       onError: (Object error, StackTrace stackTrace) =>
           _logger.warning('The group order watch failed', error, stackTrace),
     );
@@ -168,6 +173,10 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     CalculatorGroupOrderArrived event,
     Emitter<CalculatorState> emit,
   ) {
+    if (_orderBeingSaved case final saving?) {
+      if (!listEquals(event.order, saving)) return;
+      _orderBeingSaved = null;
+    }
     if (listEquals(event.order, state.groupOrder)) return;
     final shown = state.groupOrder.elementAtOrNull(state.currentGroupIndex);
     final index = shown == null ? -1 : event.order.indexOf(shown);
@@ -444,7 +453,16 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     );
     // The repository reports a refused save; the keyboard keeps the order
     // it shows either way.
-    unawaited(_groupOrder.saveGroupOrder(order));
+    final saving = List<String>.unmodifiable(order);
+    _orderBeingSaved = saving;
+    unawaited(_save(saving));
+  }
+
+  Future<void> _save(List<String> order) async {
+    final saved = await _groupOrder.saveGroupOrder(order);
+    if (saved.isLeft() && identical(_orderBeingSaved, order)) {
+      _orderBeingSaved = null;
+    }
   }
 
   void _onUnitSystemChanged(

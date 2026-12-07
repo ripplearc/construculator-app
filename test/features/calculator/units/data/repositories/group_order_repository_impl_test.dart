@@ -4,6 +4,8 @@ import 'package:construculator/features/calculator/data/repositories/group_order
 import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/calculator_error_type.dart';
 import 'package:construculator/libraries/errors/failures.dart';
+import 'package:construculator/libraries/logging/app_logger.dart';
+import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -111,6 +113,38 @@ void main() {
       await saw;
       database.readError = null;
     });
+
+    test(
+      'an error the watch raises that is not an unreadable row is '
+      'reported once, as an error; an unreadable row is not reported',
+      () async {
+        final sentry = FakeSentryWrapper();
+        AppLogger.setSentryWrapper(sentry);
+        addTearDown(() => AppLogger.setSentryWrapper(null));
+        final order = repository.watchGroupOrder();
+        final saw = expectLater(
+          order,
+          emitsInOrder([defaults, emitsError(isA<StateError>()), defaults]),
+        );
+        await expectLater(order, emits(defaults));
+        final error = StateError('locked');
+        database.readError = error;
+        await database.execute(
+          'INSERT INTO calculator_group_order (id, group_order, updated_at) '
+          'VALUES (?, ?, ?)',
+          ['group_order', '["Unit"]', '2026-11-25T09:00:00.000Z'],
+        );
+        database.readError = null;
+        await database.execute(
+          'UPDATE calculator_group_order SET group_order = ?, updated_at = ? '
+          'WHERE id = ?',
+          ['not json', '2026-11-25T09:01:00.000Z', 'group_order'],
+        );
+        await saw;
+
+        expect(sentry.exceptions.map((call) => call.exception), [error]);
+      },
+    );
 
     test('the same order saved twice is shown once; the watch\'s next order '
         'is the next different one', () async {
