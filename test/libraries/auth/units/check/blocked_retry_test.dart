@@ -190,6 +190,26 @@ void main() {
       expect(deviceSpace.valueOf(DeviceSetting.hungRunCount), 1);
     });
 
+    test('a settle step that ends late leaves a newer state alone', () async {
+      blockDuringSignIn();
+      powerSync.shouldThrowOnConnect = true;
+      powerSync.onConnect = () => ownerRecords.readGate = Completer<void>();
+      await blockedRetry.retry();
+      final newer = queue.enqueueWithoutEvent(
+        item: (_) async {},
+        settle: (_) async => state.settle(
+          result: const FinishedNobodySignedIn(),
+          isNewestEvent: true,
+        ),
+      );
+      await newer;
+
+      ownerRecords.readGate!.complete();
+      await pumpEventQueue();
+
+      expect(state.value, const FinishedNobodySignedIn());
+    });
+
     test(
       'finishes the delete and the check, then finishes for the user',
       () async {

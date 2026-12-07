@@ -114,18 +114,18 @@ class BlockedRetry {
     final isDone =
         outcome == QueueOutcome.completed &&
         (userId == null || _signInCheck.activeModuleUserId == userId);
-    if (!isDone) {
-      if (outcome == QueueOutcome.timedOut) await _attempts.recordHungRun();
-      await _attempts.recordFailure(userId: userId, flag: await _currentFlag());
-      _state.settle(result: Blocked(userId), isNewestEvent: true);
+    if (isDone) {
+      _state.settle(
+        result: userId == null
+            ? const FinishedNobodySignedIn()
+            : FinishedFor(userId),
+        isNewestEvent: true,
+      );
+      await _attempts.forgetHungRuns();
       return;
     }
-    await _attempts.forgetHungRuns();
-    _state.settle(
-      result: userId == null
-          ? const FinishedNobodySignedIn()
-          : FinishedFor(userId),
-      isNewestEvent: true,
-    );
+    _state.settle(result: Blocked(userId), isNewestEvent: true);
+    if (outcome == QueueOutcome.timedOut) await _attempts.recordHungRun();
+    await _attempts.recordFailure(userId: userId, flag: await _currentFlag());
   }
 }
