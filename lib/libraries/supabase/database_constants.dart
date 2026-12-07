@@ -268,8 +268,8 @@ class DatabaseConstants {
   /// per session, the chip list as JSON.
   static const String calculatorTapesTable = 'calculator_tapes';
 
-  /// A session's name on its history card; `null` until the user or the
-  /// bank gives it one.
+  /// A session's name on its history card: the title the user gave at the
+  /// bank or by a rename, `null` when none was given.
   static const String titleColumn = 'title';
 
   /// A session's last result as it read when banked; `null` for a tape
