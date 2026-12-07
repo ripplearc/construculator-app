@@ -502,7 +502,8 @@ void main() {
 
       test('rule 4.10 (CA-1372): the point that would close minutes of 60 or '
           'more is refused, and nothing carries into the degrees; a third '
-          'decimal is refused as a third minutes digit', () {
+          'decimal under 60 is refused as minutes with a third digit (R2, '
+          'F6)', () {
         final decimal = typeAngle('30.89');
         expect(
           decimal.typeDigit('.', readsAngles: true),
@@ -519,7 +520,11 @@ void main() {
         );
         expect(
           typeAngle('30.059').typeDigit('.', readsAngles: true),
-          const EntryRefused(EntryRefusal.minutesHaveTwoDigits),
+          const EntryRefused(EntryRefusal.minutesHaveAThirdDigit),
+        );
+        expect(
+          typeAngle('30.059').closeDegreesMinutesSeconds(),
+          const EntryRefused(EntryRefusal.minutesHaveAThirdDigit),
         );
         expect(
           typeAngle('30.59.').tokens.single,
@@ -667,6 +672,20 @@ void main() {
           expect(sealed.tokens.single.value, 38);
         });
 
+        test('R2 (review of 3 Dec, F5): the seal pads only the seconds in the '
+            'token; the minutes keep what was typed, none included, and the '
+            'text pads them', () {
+          expect(
+            typeAngle('38:').sealed.tokens.single,
+            const Token(digits: '38', minutes: '', seconds: '00'),
+          );
+          expect(
+            typeAngle('38:5').sealed.tokens.single,
+            const Token(digits: '38', minutes: '5', seconds: '00'),
+          );
+          expect(typeAngle('38:5').sealed.text, '38°05\'00"');
+        });
+
         test('the value and the way back are what they were', () {
           final sealed = typeAngle('45.2.').sealed;
           expect(sealed.tokens.single.value, 45 + 2 / 60);
@@ -698,6 +717,30 @@ void main() {
             typeAngle('150119987579015:4:7').sealed.text,
             '150119987579015°04\'07"',
           );
+        });
+
+        test('R2 (review of 3 Dec, F5): ⌫ out of empty seconds leaves the '
+            'minutes as typed, a 0 included, and a third digit is refused', () {
+          final reopened = changed(typeAngle('38:05.').backspace());
+          expect(
+            reopened.tokens.single,
+            const Token(digits: '38', minutes: '05'),
+          );
+          expect(reopened.text, '38°05\'00"');
+          expect(
+            reopened.typeDigit('3'),
+            const EntryRefused(EntryRefusal.minutesHaveTwoDigits),
+          );
+          expect(
+            changed(typeAngle('38:00.').backspace()).tokens.single.minutes,
+            '00',
+          );
+          final sealedEmpty = typeAngle('38:').sealed;
+          final emptied = changed(
+            changed(changed(sealedEmpty.backspace()).backspace()).backspace(),
+          );
+          expect(emptied.tokens.single, const Token(digits: '38', minutes: ''));
+          expect(typeAngle('45', emptied).text, '38°45\'00"');
         });
 
         test('⌫ on a sealed angle steps through the closed field', () {
