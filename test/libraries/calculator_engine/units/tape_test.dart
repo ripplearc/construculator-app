@@ -545,6 +545,68 @@ void main() {
         });
       });
 
+      group('R4 (review of 3 Dec)', () {
+        const formatter = QuantityFormatter();
+        Tape bracket(Tape tape) => changed(tape.pressBracket());
+        String calc(Tape tape) =>
+            'Calc ${formatter.format((tape.chips.last as ResultChip).value)}';
+        Tape closed(Tape before, String inside) =>
+            bracket(press(bracket(before), inside));
+
+        test('after a result a lone closed bracket or compound starts a new '
+            'chain, so = lands its Calc (rule 4.9; Section 7)', () {
+          final eight = press(const Tape(), '5 + 3 =');
+          final twelve = press(closed(eight, '1 2'), '=');
+          expect(texts(twelve), ['5', '3', 'Calc', '(12)', 'Calc']);
+          expect(calc(twelve), 'Calc 12');
+          final compound = press(eight, '1 2 ft 5').pressEquals();
+          expect(
+            compound,
+            isA<TapeChanged>().having(
+              (outcome) => outcome.notice,
+              'notice',
+              isNull,
+            ),
+          );
+          final landed = (compound as TapeChanged).tape;
+          expect(texts(landed), ['5', '3', 'Calc', '12ft 5in', 'Calc']);
+          expect(calc(landed), 'Calc 12ft 5in');
+          expect(
+            closed(closed(eight, '2'), '3').pressEquals(),
+            const TapeRefused(TapeRefusal.nothingToCompute),
+            reason: '( 2 ) ( 3 ) after a result is still two values',
+          );
+          expect(
+            closed(press(eight, '1 2 ft × 2'), '3').pressEquals(),
+            const TapeRefused(TapeRefusal.nothingToCompute),
+            reason: '12ft × 2 ( 3 ) after a result keeps rows 66, 107',
+          );
+        });
+
+        test('a lone closed bracket lands a length in feet and inches, as '
+            'every length answer does (Section 7)', () {
+          expect(
+            calc(press(closed(const Tape(), '1 8 in'), '=')),
+            'Calc 1ft 6in',
+          );
+          expect(
+            calc(press(closed(const Tape(), '1 8 in + 0 in'), '=')),
+            'Calc 1ft 6in',
+            reason: 'the same as ( 18 in + 0 in ) =',
+          );
+          expect(
+            calc(press(closed(const Tape(), '1 2 ft'), '=')),
+            'Calc 12ft 0in',
+          );
+          expect(
+            calc(press(closed(const Tape(), '2 cm'), '=')),
+            'Calc 2cm',
+            reason: 'a metric length stays metric, as 2cm + 0cm = does',
+          );
+          expect(calc(press(closed(const Tape(), '2'), '=')), 'Calc 2');
+        });
+      });
+
       test('= closes the inch part of a compound still being typed and lands '
           'it as Calc: 12 [Feet] 5 = is Calc 12ft 5in (Section 6; decision '
           'tree row 79)', () {
