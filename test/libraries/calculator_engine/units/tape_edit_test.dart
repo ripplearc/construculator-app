@@ -260,6 +260,65 @@ void main() {
       expect(texts(press(emptied, '8')).first, '8');
     });
 
+    test('⌫ on an emptied first value in front of an error chip is refused '
+        'at any place, after a Calc or after an error chip, and a value '
+        'typed into it fills it (rule 4.8 "Deleting the first value of a '
+        'chain")', () {
+      const refused = TapeRefused(TapeRefusal.typeANewFirstValue);
+      final afterCalc = press(const Tape(), '5 + 3 = 9 ÷ 0 = 4 = tap:3 ⌫');
+      expect(texts(afterCalc), [
+        '5',
+        '+3',
+        'Calc8',
+        '',
+        'divisionByZero',
+        '÷4',
+        'Calc2.25',
+      ]);
+      expect(afterCalc.backspace(), refused);
+      expect(texts(press(afterCalc, '6'))[3], '6');
+
+      final afterError = press(
+        const Tape(),
+        '7 8 lbs ÷ 1 2 ft = 9 ÷ 0 = 4 = tap:3 ⌫',
+      );
+      expect(texts(afterError).sublist(2, 5), [
+        'dimensionError',
+        '',
+        'divisionByZero',
+      ]);
+      expect(afterError.backspace(), refused);
+    });
+
+    test('⌫ on the emptied first value of a later chain is refused when the '
+        'chip before it is not a Calc, so the next step never joins the '
+        'chain before it (rule 4.8 "Deleting the first value of a chain")', () {
+      const refused = TapeRefused(TapeRefusal.typeANewFirstValue);
+      final plain = press(const Tape(), '5 + 3 tap:1 tap:1 4 + 2 tap:2 ⌫');
+      expect(texts(plain), ['5', '+3', '', '+2']);
+      expect(plain.backspace(), refused);
+      expect(texts(press(plain, '6')), ['5', '+3', '6', '+2']);
+
+      final named = press(
+        const Tape(),
+        '[Length] 2 2 ft [Width] 5 ft + 3 ft tap:1 ⌫ ⌫',
+      );
+      expect(texts(named), ['Length22ft', 'Width', '+3ft']);
+      expect(named.backspace(), refused);
+    });
+
+    test('⌫ still deletes an emptied chip right after a Calc, since the step '
+        'after it chains off the Calc (Section 7), and an emptied chip that '
+        'carries an operator', () {
+      expect(texts(press(const Tape(), '5 + 3 = 4 + 2 tap:3 ⌫ ⌫')), [
+        '5',
+        '+3',
+        'Calc8',
+        '+2',
+      ]);
+      expect(texts(press(const Tape(), '5 + 3 × 2 tap:1 ⌫ ⌫')), ['5', '×2']);
+    });
+
     test('= during an edit finishes the edit and lands the Calc when the '
         'tape has no result yet (N3; rule 4.8)', () {
       final tape = press(const Tape(), '1 8 ft × 4 ft tap:0');
@@ -278,6 +337,17 @@ void main() {
         isNull,
         reason: 'nothing to compute, so = only seals',
       );
+    });
+
+    test('= during an edit over a result finishes the edit and lands nothing '
+        'new (rule 4.8: "the equals key reads Update")', () {
+      final tape = press(const Tape(), '5 + 3 = × 2 tap:1 ⌫ 4');
+      expect(tape.editing, isNotNull);
+
+      final updated = changed(tape.pressEquals());
+      expect(texts(updated), ['5', '+4', 'Calc8', '×2']);
+      expect(updated.editing, isNull);
+      expect(updated.active, isNull);
     });
 
     test('a unit key on an emptied edit says type a number first, not units '
