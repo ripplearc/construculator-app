@@ -1,0 +1,131 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+import 'package:ripplearc_coreui/ripplearc_coreui.dart';
+
+/// Gives each [TapZone] inside it a tap area at least [TapZone.minSize]
+/// square around the control's centre, without changing the layout.
+///
+/// Flutter sends a tap to a widget only when the tap lands inside the box of
+/// every widget above it. A control drawn 32 dp tall in a row with 8 dp under
+/// it, such as the unit pill, misses taps a few dp above or below it, even
+/// when its own box is 48 dp tall. Wrap the row in a scope, so the scope's box
+/// holds the whole area, and the control in a [TapZone].
+///
+/// A tap that already lands on a [TapZone] goes there as usual. A tap that
+/// lands on no zone, but inside a zone's area, goes to the nearest such zone
+/// first and then to whatever is under it, so the zone's own tap wins over a
+/// tap handler on the row. Example:
+///
+/// ```dart
+/// TapZoneScope(
+///   child: Row(children: [quantityField, TapZone(child: unitPill)]),
+/// )
+/// ```
+class TapZoneScope extends SingleChildRenderObjectWidget {
+  const TapZoneScope({super.key, required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderTapZoneScope();
+}
+
+/// A control that takes taps across at least [minSize] x [minSize] dp around
+/// its centre, when an ancestor [TapZoneScope] holds that area. Outside a
+/// scope it behaves like its child.
+class TapZone extends SingleChildRenderObjectWidget {
+  /// The smallest tap area, the Material and iOS minimum.
+  static const double minSize = CoreSpacing.space12;
+
+  const TapZone({super.key, required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderTapZone();
+}
+
+class _RenderTapZoneScope extends RenderProxyBox {
+  final Set<_RenderTapZone> _zones = {};
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (!size.contains(position)) return false;
+    final zone = _zoneAroundMiss(position);
+    if (zone != null) {
+      result.addWithPaintTransform(
+        transform: zone.getTransformTo(this),
+        position: position,
+        hitTest: (result, local) =>
+            zone.hitTest(result, position: zone._nearestInside(local)),
+      );
+    }
+    final isHit = hitTestChildren(result, position: position) || zone != null;
+    if (isHit) result.add(BoxHitTestEntry(this, position));
+    return isHit;
+  }
+
+  _RenderTapZone? _zoneAroundMiss(Offset position) {
+    if (_zones.isEmpty) return null;
+    final probe = BoxHitTestResult();
+    hitTestChildren(probe, position: position);
+    // A tap on a zone, or inside one, needs no help.
+    if (probe.path.any((entry) => entry.target is _RenderTapZone)) return null;
+    _RenderTapZone? nearest;
+    var nearestDistance = double.infinity;
+    for (final zone in _zones) {
+      final area = zone._areaIn(this);
+      if (!area.contains(position)) continue;
+      final distance = (area.center - position).distanceSquared;
+      if (distance < nearestDistance) {
+        nearest = zone;
+        nearestDistance = distance;
+      }
+    }
+    return nearest;
+  }
+}
+
+class _RenderTapZone extends RenderProxyBox {
+  _RenderTapZoneScope? _scope;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    var node = parent;
+    while (node != null && node is! _RenderTapZoneScope) {
+      node = node.parent;
+    }
+    _scope = node as _RenderTapZoneScope?;
+    _scope?._zones.add(this);
+  }
+
+  @override
+  void detach() {
+    _scope?._zones.remove(this);
+    _scope = null;
+    super.detach();
+  }
+
+  Rect _areaIn(RenderBox scope) {
+    final drawn = MatrixUtils.transformRect(
+      getTransformTo(scope),
+      Offset.zero & size,
+    );
+    return Rect.fromCenter(
+      center: drawn.center,
+      width: math.max(drawn.width, TapZone.minSize),
+      height: math.max(drawn.height, TapZone.minSize),
+    );
+  }
+
+  Offset _nearestInside(Offset local) {
+    // Box.contains excludes the right and bottom edges, so stay just inside.
+    final insideRight = math.max(0.0, size.width - precisionErrorTolerance);
+    final insideBottom = math.max(0.0, size.height - precisionErrorTolerance);
+    return Offset(
+      local.dx.clamp(0.0, insideRight),
+      local.dy.clamp(0.0, insideBottom),
+    );
+  }
+}

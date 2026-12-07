@@ -291,6 +291,31 @@ void main() {
       expect(find.text('Select unit'), findsOneWidget);
     });
 
+    for (final dy in const [-20.0, 20.0]) {
+      final side = dy < 0 ? 'above' : 'below';
+
+      testWidgets('a tap 20 dp $side the unit button centre opens its list, '
+          'not the quantity', (tester) async {
+        await pumpFields(tester);
+
+        await tester.tapAt(tester.getCenter(unitPill) + Offset(0, dy));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Select unit'), findsOneWidget);
+      });
+
+      testWidgets('a tap 20 dp $side the rate search button centre opens '
+          'Look up a rate', (tester) async {
+        await pumpFields(tester);
+        final button = find.byKey(const Key('lookup_rate_button'));
+
+        await tester.tapAt(tester.getCenter(button) + Offset(0, dy));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Look up a rate'), findsOneWidget);
+      });
+    }
+
     testWidgets('the unit button is laid out 32 dp tall and reports a 48 dp '
         'tap area', (tester) async {
       final handle = tester.ensureSemantics();
@@ -2321,6 +2346,18 @@ void main() {
       expect(saved.unit, Unit.liters);
       expect(saved.entryLabel, 'liters');
     });
+
+    for (final dy in const [-20.0, 20.0]) {
+      testWidgets('a tap 20 dp ${dy < 0 ? 'above' : 'below'} the link centre '
+          'saves the rate', (tester) async {
+        await openVerify(tester);
+
+        await tester.tapAt(tester.getCenter(link) + Offset(0, dy));
+        await tester.pumpAndSettle();
+
+        expect((await savedMaterials()).single.rate.amount, 52);
+      });
+    }
 
     testWidgets('while the save runs, Add to estimate adds nothing; once it '
         'ends the line is added with no tag', (tester) async {
