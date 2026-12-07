@@ -81,13 +81,13 @@ enum TapeRefusal {
   /// ⌫ on an empty tape.
   nothingToDelete,
 
-  /// ⌫ on the first chip of a chain after it was emptied, while a chip an
-  /// operator leads, or the error chip of a ÷ 0, follows it (rule 4.8,
-  /// "Deleting the first value of a chain"): the empty chip "…" stays,
-  /// since a tape never starts with an operator or with an error, and the
-  /// red Alert says "Type a new first value, or press C to start again."
-  /// A named value that follows with no operator (Length then Width) lets
-  /// ⌫ remove the emptied chip as anywhere else.
+  /// ⌫ on an emptied chip that an error chip follows, or on the emptied
+  /// first value of a chain that a chip an operator leads follows (rule
+  /// 4.8, "Deleting the first value of a chain"): the empty chip "…" stays
+  /// and the red Alert says "Type a new first value, or press C to start
+  /// again." A chain starts at the first chip, or at a chip with no
+  /// operator that no Calc comes before; a named value that follows with
+  /// no operator (Length then Width) lets ⌫ remove the emptied chip.
   typeANewFirstValue,
 
   /// A chip tapped while ÷ still waits for its divisor (5 ÷ 0 =, then a tap
@@ -1729,11 +1729,14 @@ class Tape extends Equatable {
   /// 12) 53.13° (walkthrough 23.3; [trigAnswer]). One that continues a
   /// chain lands the chain, with the ratio sealed into its angle (rule
   /// 4.6): 5 + [ATAN] 16 ÷ 12 = is Calc 58.13°.
+  ///
+  /// During an edit = finishes the edit, and lands the Calc only when the
+  /// tape has no result yet; over a result it lands nothing new (rule 4.8).
   TapeOutcome pressEquals() {
     if (editing != null) {
       return _leavingEdit(
         (sealed) => switch (sealed.pressEquals()) {
-          final TapeChanged landed => landed,
+          final TapeChanged landed when !_hasResult => landed,
           TapeOutcome() => TapeChanged(sealed),
         },
       );
@@ -1900,9 +1903,9 @@ class Tape extends Equatable {
     }
     if (editing case (
       :final index,
-      chip: ValueChip(entry: EntryBuffer(isEmpty: true)),
+      chip: ValueChip(:final operator, entry: EntryBuffer(isEmpty: true)),
     )) {
-      if (index == 0 && chips.length > 1 && _needsAValueBefore(chips[1])) {
+      if (_nextStepNeedsTheChipAt(index, hasOperator: operator != null)) {
         return const TapeRefused(TapeRefusal.typeANewFirstValue);
       }
       return _withChipRemoved(index);
@@ -2097,6 +2100,15 @@ class Tape extends Equatable {
     ValueChip(operator: _?) || BracketChip(operator: _?) || ErrorChip() => true,
     _ => false,
   };
+
+  bool _nextStepNeedsTheChipAt(int index, {required bool hasOperator}) {
+    if (index == chips.length - 1) return false;
+    final next = chips[index + 1];
+    if (!_needsAValueBefore(next)) return false;
+    return next is ErrorChip ||
+        index == 0 ||
+        !hasOperator && chips[index - 1] is! ResultChip;
+  }
 
   TapeOutcome _leavingEdit(TapeOutcome Function(Tape sealed) key) {
     final closed = _withFractionClosedAsInches();
