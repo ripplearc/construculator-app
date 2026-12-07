@@ -1033,6 +1033,14 @@ class CalculatorState extends Equatable {
         CalculatorPercentNeedsANumberToast(
           operator: _lead(tape.beingTyped?.operator),
         ),
+      (TapeRefused(reason: TapeRefusal.operatorNeedsANumber), _, _) =>
+        CalculatorEqualsNeedsANumberToast(
+          operator: _lead(tape.beingTyped?.operator),
+        ),
+      (TapeRefused(reason: TapeRefusal.bracketNeedsANumber), _, _) =>
+        CalculatorBracketNeedsANumberToast(
+          operator: _lead(tape.beingTyped?.operator),
+        ),
       (TapeRefused(reason: TapeRefusal.answerNeedsANumber), _, _) =>
         CalculatorTypeANumberFirstToast(
           operator: _lead(tape.beingTyped?.operator),

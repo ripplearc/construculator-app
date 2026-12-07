@@ -3317,6 +3317,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String calculatorToastTypeANumberThenEqualsBody(String operator) {
+    return 'Type the number after $operator, then press =.';
+  }
+
+  @override
+  String calculatorToastTypeANumberThenBracketBody(String operator) {
+    return 'Type the number after $operator, then press ( ).';
+  }
+
+  @override
   String get calculatorToastFinishTheEditTitle => 'Finish the edit first';
 
   @override
