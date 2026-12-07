@@ -2196,6 +2196,20 @@ void main() {
       expect(find.byKey(const Key('lookup_rate_button')), findsOneWidget);
     });
 
+    for (final dy in const [-20.0, 20.0]) {
+      testWidgets('a tap 20 dp ${dy < 0 ? 'above' : 'below'} the search '
+          'button centre opens Look up a rate', (tester) async {
+        await tester.pumpWidget(makeWidget());
+        await tester.pumpAndSettle();
+        final button = find.byKey(const Key('lookup_rate_button'));
+
+        await tester.tapAt(tester.getCenter(button) + Offset(0, dy));
+        await tester.pumpAndSettle();
+
+        expect(find.text(l10n.yourRatesLookupTitle), findsOneWidget);
+      });
+    }
+
     testWidgets('hides the search button once a rate is typed', (tester) async {
       await tester.pumpWidget(makeWidget());
       await tester.pumpAndSettle();
@@ -3486,6 +3500,26 @@ void main() {
         matching: find.byType(Text),
       );
       return tester.widget<Text>(hint).textSpan!.toPlainText();
+    }
+
+    for (final dy in const [-20.0, 20.0]) {
+      testWidgets('a tap 20 dp ${dy < 0 ? 'above' : 'below'} the link centre '
+          'saves the rate', (tester) async {
+        await tester.pumpWidget(makeWidget());
+        await tester.pumpAndSettle();
+        await typeSavableRate(tester);
+        final link = find.byKey(const Key('save_as_my_rate_link'));
+
+        await tester.tapAt(tester.getCenter(link) + Offset(0, dy));
+        await tester.pumpAndSettle();
+
+        final saved = await Modular.get<YourRatesRepository>().search(
+          'Backhoe',
+          category: CostItemType.equipment,
+          companyId: 'company-1',
+        );
+        expect(saved.fold((_) => null, (e) => e.single.rate.amount), 150);
+      });
     }
 
     testWidgets('saving a new rate succeeds without a label prompt', (
