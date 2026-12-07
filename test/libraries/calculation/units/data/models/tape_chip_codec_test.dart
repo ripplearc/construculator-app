@@ -91,13 +91,6 @@ void main() {
         const ErrorChip(CalculationError.divisionByZero),
         const ErrorChip(CalculationError.outOfRange),
         const ValueChip(key: 'Height', entry: EntryBuffer([])),
-        const BracketChip(
-          inner: [
-            two,
-            BracketChip(operator: Operator.add, inner: [three], isOpen: false),
-          ],
-          isOpen: false,
-        ),
         const BracketChip(inner: [two], isOpen: false),
         length,
       ];
@@ -113,13 +106,119 @@ void main() {
       expect(readPitch.isActive, isTrue);
       expect((read[3] as ValueChip).exact, converted.exact);
       expect((read[4] as ValueChip).poundsPerTon, 2240);
-      final nested = read[14] as BracketChip;
-      expect(nested.inner.last, isA<BracketChip>());
-      expect((nested.inner.last as BracketChip).inner, [three]);
-      expect(read.sublist(15), [
+      expect(read.sublist(14), [
         const BracketChip(inner: [two], isOpen: false),
         length,
       ]);
+    });
+
+    test('a bracket inside a bracket\'s chips, or inside the list it '
+        'restores to, is refused as an unreadable tape (Design Appendices '
+        'D: a bracket is one level)', () {
+      const nested = BracketChip(
+        operator: Operator.add,
+        inner: [three],
+        isOpen: false,
+      );
+      for (final (chips, where) in [
+        (
+          const [
+            BracketChip(inner: [two, nested], isOpen: false),
+          ],
+          'chips[0].inner[1].type',
+        ),
+        (
+          const [
+            two,
+            BracketChip(
+              operator: Operator.multiply,
+              inner: [two],
+              original: [nested],
+            ),
+          ],
+          'chips[1].original[0].type',
+        ),
+      ]) {
+        expect(
+          () => TapeChipCodec.decode(TapeChipCodec.encode(chips)),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'message',
+              'Unreadable tape: $where',
+            ),
+          ),
+          reason: where,
+        );
+      }
+      expect(
+        TapeChipCodec.decode(
+          TapeChipCodec.encode(const [
+            BracketChip(inner: [two], original: [two, three]),
+            nested,
+          ]),
+        ),
+        const [
+          BracketChip(inner: [two], original: [two, three]),
+          nested,
+        ],
+      );
+    });
+
+    test('a ton of another size than the short or the long ton is refused '
+        'as an unreadable tape', () {
+      String tonChip(Object pounds) => jsonEncode({
+        'schema_version': 1,
+        'chips': [
+          {
+            'type': 'common',
+            'tokens': [
+              {'n': '2', 'unit': 'ton'},
+            ],
+            'lbs_per_ton': pounds,
+            'wants_unit': true,
+            'degrees': false,
+            'active': false,
+          },
+        ],
+      });
+      for (final pounds in [0, -2000, 1000, 2204]) {
+        expect(
+          () => TapeChipCodec.decode(tonChip(pounds)),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'message',
+              'Unreadable tape: chips[0].lbs_per_ton',
+            ),
+          ),
+          reason: '$pounds',
+        );
+      }
+      for (final ton in TonDefinition.values) {
+        expect(
+          (TapeChipCodec.decode(tonChip(ton.poundsPerTon)).single as ValueChip)
+              .poundsPerTon,
+          ton.poundsPerTon,
+        );
+      }
+    });
+
+    test('a magnitude too large for a double reads as no number, and is '
+        'refused as an unreadable tape', () {
+      expect(
+        () => TapeChipCodec.decode(
+          '{"schema_version":1,"chips":[{"type":"result","key":"Calc",'
+          '"value":{"dim":"scalar","value":1e400,"pads":false}}]}',
+        ),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            'Unreadable tape: chips[0].value.value',
+          ),
+        ),
+      );
     });
 
     test('an empty tape round-trips as an empty chip list', () {
