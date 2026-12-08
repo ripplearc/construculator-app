@@ -181,7 +181,10 @@ void main() {
 
         await repository.getOwners();
 
-        expectNoTextReachedSentry(sentry, leakedEmail);
+        expectNoTextReachedSentry(
+            sentry,
+            textThatMustNotReachSentry(failure.type),
+          );
       });
     }
 

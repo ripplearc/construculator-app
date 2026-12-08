@@ -45,7 +45,7 @@ class OwnerRepositoryImpl implements OwnerRepository {
 
     if (error is TypeError) {
       _logger.error(
-        'Parsing error $operation: ${error.toString()}',
+        'Parsing error $operation: ${error.runtimeType}',
         'returning parsing failure',
       );
       return SearchFailure(errorType: SearchErrorType.parsingError);

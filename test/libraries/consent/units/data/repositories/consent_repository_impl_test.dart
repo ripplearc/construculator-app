@@ -603,6 +603,18 @@ void main() {
       expectNoTextReachedSentry(sentry, leakedEmail);
     });
 
+    test('a failed cached read names the error type, not its text', () async {
+      final sentry = captureSentryForThisTest();
+      local.publishedVersionReadError = quotingEmail;
+
+      await repository.getCachedConsentStatus(ConsentType.analytics);
+
+      expect(sentry.breadcrumbs.map((crumb) => crumb.message), [
+        '$tag Local consent read failed for analytics: FormatException',
+      ]);
+      expectNoTextReachedSentry(sentry, leakedEmail);
+    });
+
     test('a watch stream error names the error type, not its text', () async {
       final sentry = captureSentryForThisTest();
       local.watchError = quotingEmail;

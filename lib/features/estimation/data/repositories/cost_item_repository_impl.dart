@@ -216,7 +216,7 @@ class CostItemRepositoryImpl implements CostItemRepository {
         EstimationFailure(errorType: EstimationErrorType.parsingError),
       );
     } else if (error is TypeError) {
-      _logger.error('Parsing error $operation: ${error.toString()}');
+      _logger.error('Parsing error $operation: ${error.runtimeType}');
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.parsingError),
       );

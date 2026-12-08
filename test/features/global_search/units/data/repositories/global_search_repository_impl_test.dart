@@ -403,7 +403,10 @@ void main() {
 
             await repository.search(const SearchParams(query: 'test'));
 
-            expectNoTextReachedSentry(sentry, leakedEmail);
+            expectNoTextReachedSentry(
+            sentry,
+            textThatMustNotReachSentry(failure.type),
+          );
           },
         );
       }

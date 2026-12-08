@@ -28,7 +28,16 @@ const List<FailureCase> failureCasesThatAreLogged = [
   ),
   (type: SupabaseExceptionType.postgrest, code: PostgresErrorCode.unknownError),
   (type: SupabaseExceptionType.unknown, code: null),
+  (type: SupabaseExceptionType.type, code: null),
 ];
+
+/// The text an error of [type] carries, which must not reach Sentry: the
+/// quoted email, or for a [SupabaseExceptionType.type] error, which the fake
+/// throws with no message, the text a `TypeError` prints.
+String textThatMustNotReachSentry(SupabaseExceptionType type) =>
+    type == SupabaseExceptionType.type
+    ? "Instance of 'TypeError'"
+    : leakedEmail;
 
 /// Points every [AppLogger] at a new [FakeSentryWrapper] for the rest of the
 /// current test, then clears it.

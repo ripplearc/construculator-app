@@ -211,6 +211,7 @@ void main() {
 
       for (final exceptionType in [
         SupabaseExceptionType.format,
+        SupabaseExceptionType.type,
         SupabaseExceptionType.unknown,
       ]) {
         test(
@@ -223,7 +224,10 @@ void main() {
 
             await repository.fetchInitialLogs(testEstimateId);
 
-            expectNoTextReachedSentry(sentry, leakedEmail);
+            expectNoTextReachedSentry(
+            sentry,
+            textThatMustNotReachSentry(exceptionType),
+          );
           },
         );
       }

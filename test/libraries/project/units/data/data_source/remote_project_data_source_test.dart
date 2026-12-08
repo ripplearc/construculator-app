@@ -265,14 +265,14 @@ void main() {
       test('watchProjectChanges keeps the text of a stream error out of '
           'Sentry', () async {
         final sentry = captureSentryForThisTest();
-        final source = RemoteProjectDataSource(
-          // ignore: no_direct_instantiation, reason: a test-local wrapper whose table watches fail, which the shared fake can only do by emitting after a subscription
-          supabaseWrapper: _FailingWatchSupabaseWrapper(clock: clock),
-        );
+        supabaseWrapper
+          ..shouldThrowOnWatch = true
+          ..watchExceptionType = SupabaseExceptionType.postgrest
+          ..watchErrorMessage = textQuotingEmail;
 
         await expectLater(
-          source.watchProjectChanges('user-1'),
-          emitsError(isA<StateError>()),
+          dataSource.watchProjectChanges('user-1'),
+          emitsError(isA<supabase.PostgrestException>()),
         );
 
         expectNoTextReachedSentry(sentry, leakedEmail);
@@ -344,16 +344,4 @@ Map<String, dynamic> _projectRow({
     DatabaseConstants.updatedAtColumn: DateTime(2025, 1, 2).toIso8601String(),
     DatabaseConstants.statusColumn: 'active',
   };
-}
-
-class _FailingWatchSupabaseWrapper extends FakeSupabaseWrapper {
-  _FailingWatchSupabaseWrapper({required super.clock});
-
-  @override
-  Stream<List<Map<String, dynamic>>> watchTableFiltered({
-    required String table,
-    required List<String> primaryKey,
-    required String filterColumn,
-    required dynamic filterValue,
-  }) => Stream.error(StateError(textQuotingEmail));
 }

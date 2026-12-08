@@ -170,7 +170,10 @@ void main() {
 
         await repository.getTags();
 
-        expectNoTextReachedSentry(sentry, leakedEmail);
+        expectNoTextReachedSentry(
+            sentry,
+            textThatMustNotReachSentry(failure.type),
+          );
       });
     }
 

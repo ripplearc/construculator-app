@@ -40,7 +40,8 @@ class RemoteGlobalSearchDataSource implements GlobalSearchDataSource {
     } catch (error, stackTrace) {
       _logger.error(
         'Error while performing global search for query: ${params.query}, error: ${error.runtimeType}',
-        stackTrace.toString(),
+        error.runtimeType,
+        stackTrace,
       );
       rethrow;
     }
@@ -76,7 +77,8 @@ class RemoteGlobalSearchDataSource implements GlobalSearchDataSource {
     } catch (error, stackTrace) {
       _logger.error(
         'Error while getting recent searches for scope: ${scope.name}, error: ${error.runtimeType}',
-        stackTrace.toString(),
+        error.runtimeType,
+        stackTrace,
       );
       rethrow;
     }
@@ -121,7 +123,8 @@ class RemoteGlobalSearchDataSource implements GlobalSearchDataSource {
     } catch (error, stackTrace) {
       _logger.error(
         'Error while saving recent search: $searchTerm, error: ${error.runtimeType}',
-        stackTrace.toString(),
+        error.runtimeType,
+        stackTrace,
       );
       rethrow;
     }
@@ -157,7 +160,8 @@ class RemoteGlobalSearchDataSource implements GlobalSearchDataSource {
     } catch (error, stackTrace) {
       _logger.error(
         'Error while deleting recent search: $searchTerm, error: ${error.runtimeType}',
-        stackTrace.toString(),
+        error.runtimeType,
+        stackTrace,
       );
       rethrow;
     }
@@ -180,7 +184,8 @@ class RemoteGlobalSearchDataSource implements GlobalSearchDataSource {
     } catch (error, stackTrace) {
       _logger.error(
         'Error fetching search suggestions, error: ${error.runtimeType}',
-        stackTrace.toString(),
+        error.runtimeType,
+        stackTrace,
       );
       rethrow;
     }
