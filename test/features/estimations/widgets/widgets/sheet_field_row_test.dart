@@ -201,9 +201,8 @@ void main() {
     );
   });
 
-  Color? dividerColor(WidgetTester tester) => tester
-      .widget<CoreDivider>(find.byKey(SheetFieldRow.dividerKey))
-      .color;
+  Color? dividerColor(WidgetTester tester) =>
+      tester.widget<CoreDivider>(find.byKey(SheetFieldRow.dividerKey)).color;
 
   for (final (name, theme) in [
     ('light', CoreTheme.light()),
