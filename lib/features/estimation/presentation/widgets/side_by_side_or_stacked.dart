@@ -9,7 +9,9 @@ import 'package:flutter/widgets.dart';
 /// A button label that does not fit is cut off with "…", so at a large text
 /// size, such as 2.0, the pair is stacked and both labels stay whole. Each
 /// child is measured by its max intrinsic width, so a child must be able to
-/// report one, which a `LayoutBuilder` cannot.
+/// report one, which a `LayoutBuilder` cannot. It reports its own intrinsic
+/// sizes and dry layout too, so a parent that measures first, such as
+/// `IntrinsicHeight`, gets the size it lays out at.
 class SideBySideOrStacked extends MultiChildRenderObjectWidget {
   /// The space between the two children, across or down.
   final double spacing;
@@ -59,6 +61,53 @@ class _RenderSideBySideOrStacked extends RenderBox
     return getChildrenAsList().every(
       (child) => child.getMaxIntrinsicWidth(double.infinity) <= half,
     );
+  }
+
+  double _heightAt(
+    double width,
+    double Function(RenderBox child, double width) heightOf,
+  ) {
+    final children = getChildrenAsList();
+    if (_fitsSideBySide(width)) {
+      final half = (width - _spacing) / 2;
+      return children.map((child) => heightOf(child, half)).reduce(math.max);
+    }
+    return children
+            .map((child) => heightOf(child, width))
+            .reduce((sum, height) => sum + height) +
+        _spacing * (children.length - 1);
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => getChildrenAsList()
+      .map((child) => child.getMinIntrinsicWidth(height))
+      .reduce(math.max);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      getChildrenAsList()
+              .map((child) => child.getMaxIntrinsicWidth(height))
+              .reduce(math.max) *
+          2 +
+      _spacing;
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _heightAt(width, (child, width) => child.getMinIntrinsicHeight(width));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _heightAt(width, (child, width) => child.getMaxIntrinsicHeight(width));
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final width = constraints.maxWidth;
+    final height = _heightAt(
+      width,
+      (child, width) =>
+          child.getDryLayout(BoxConstraints.tightFor(width: width)).height,
+    );
+    return constraints.constrain(Size(width, height));
   }
 
   @override

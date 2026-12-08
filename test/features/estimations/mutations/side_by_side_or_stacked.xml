@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mutations version="1.0">
     <!-- SIDE BY SIDE OR STACKED MUTATION TESTING -->
-    <!-- Targets: the half-width rule, the gap in both layouts, the spacing update -->
+    <!-- Targets: the half-width rule, the gap in both layouts, the spacing update, the sizes it reports before layout -->
 
     <files>
         <file>lib/features/estimation/presentation/widgets/side_by_side_or_stacked.dart</file>
@@ -30,6 +30,26 @@
 
         <regex pattern="(\(renderObject as _RenderSideBySideOrStacked\)\.spacing = spacing;)" id="side_by_side.spacing_not_updated">
             <mutation text=""/>
+        </regex>
+
+        <regex pattern="(return children\.map\(\(child\) =&gt; heightOf\(child, half\)\)\.reduce\(math\.max\);)" id="side_by_side.reported_height_adds_across">
+            <mutation text="return children.map((child) =&gt; heightOf(child, half)).reduce((sum, height) =&gt; sum + height);"/>
+        </regex>
+
+        <regex pattern="(\+\s*_spacing \* \(children\.length - 1\);)" id="side_by_side.reported_height_no_gap_down">
+            <mutation text=";"/>
+        </regex>
+
+        <regex pattern="(\.reduce\(math\.max\) \*\s*2 \+\s*_spacing;)" id="side_by_side.max_width_one_child">
+            <mutation text=".reduce(math.max) + _spacing;"/>
+        </regex>
+
+        <regex pattern="(child\.getMinIntrinsicWidth\(height\)\)\s*\.reduce\(math\.max\);)" id="side_by_side.min_width_narrower_child">
+            <mutation text="child.getMinIntrinsicWidth(height)).reduce(math.min);"/>
+        </regex>
+
+        <regex pattern="(\(child, width\) =&gt; child\.getMaxIntrinsicHeight\(width\))" id="side_by_side.max_height_from_min">
+            <mutation text="(child, width) =&gt; child.getMinIntrinsicHeight(width)"/>
         </regex>
     </rules>
 

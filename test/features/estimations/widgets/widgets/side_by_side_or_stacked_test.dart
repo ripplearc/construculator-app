@@ -102,6 +102,90 @@ void main() {
     });
   }
 
+  for (final (layout, firstWidth, height) in [
+    ('side by side', 120.0, 48.0),
+    ('stacked', half + 1, 48 + gap + 48),
+  ]) {
+    testWidgets('reports its $layout height before layout', (tester) async {
+      await pump(tester, firstWidth: firstWidth);
+      final pair = tester.renderObject<RenderBox>(
+        find.byType(SideBySideOrStacked),
+      );
+
+      expect(pair.size, Size(width, height));
+      expect(
+        pair.getDryLayout(const BoxConstraints(maxWidth: width)),
+        pair.size,
+      );
+      expect(pair.getMinIntrinsicHeight(width), height);
+      expect(pair.getMaxIntrinsicHeight(width), height);
+    });
+
+    testWidgets('keeps its $layout height inside IntrinsicHeight', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: width,
+              child: IntrinsicHeight(
+                child: SideBySideOrStacked(
+                  spacing: gap,
+                  first: SizedBox(key: firstKey, width: firstWidth, height: 48),
+                  second: const SizedBox(key: secondKey, width: 50, height: 48),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.getSize(find.byType(SideBySideOrStacked)).height, height);
+      expect(tester.getSize(find.byKey(secondKey)).height, 48);
+    });
+  }
+
+  testWidgets('needs twice the wider child plus the gap to sit side by side, '
+      'and the wider child alone to stack', (tester) async {
+    await pump(tester, firstWidth: 120);
+    final pair = tester.renderObject<RenderBox>(
+      find.byType(SideBySideOrStacked),
+    );
+
+    expect(pair.getMaxIntrinsicWidth(double.infinity), 120 * 2 + gap);
+    expect(pair.getMinIntrinsicWidth(double.infinity), 120);
+  });
+
+  testWidgets('reports the least and the most height its children need', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: width,
+            child: SideBySideOrStacked(
+              spacing: gap,
+              first: const _MinMaxHeightBox(),
+              second: const SizedBox(width: 50, height: 10),
+            ),
+          ),
+        ),
+      ),
+    );
+    final pair = tester.renderObject<RenderBox>(
+      find.byType(SideBySideOrStacked),
+    );
+
+    expect(pair.getMinIntrinsicHeight(width), 40);
+    expect(pair.getMaxIntrinsicHeight(width), 60);
+  });
+
   testWidgets('moves the children apart when the spacing changes', (
     tester,
   ) async {
@@ -155,4 +239,33 @@ void main() {
       contains('does not support returning intrinsic dimensions'),
     );
   });
+}
+
+class _MinMaxHeightBox extends LeafRenderObjectWidget {
+  const _MinMaxHeightBox();
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMinMaxHeightBox();
+}
+
+class _RenderMinMaxHeightBox extends RenderBox {
+  @override
+  double computeMinIntrinsicWidth(double height) => 50;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => 50;
+
+  @override
+  double computeMinIntrinsicHeight(double width) => 40;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => 60;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      constraints.constrain(const Size(50, 60));
+
+  @override
+  void performLayout() => size = computeDryLayout(constraints);
 }
