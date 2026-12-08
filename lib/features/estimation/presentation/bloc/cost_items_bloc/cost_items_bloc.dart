@@ -42,6 +42,8 @@ class CostItemsBloc extends Bloc<CostItemsEvent, CostItemsState> {
   /// before the screen asks the user to check that they are signed in.
   static const syncOverdueAfter = Duration(hours: 24);
 
+  /// Creates the bloc. The network status and the clock decide when the lines
+  /// that wait for the server are overdue.
   CostItemsBloc({
     required this._repository,
     required this._networkStatus,
