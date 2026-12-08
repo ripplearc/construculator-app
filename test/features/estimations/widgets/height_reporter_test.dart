@@ -67,7 +67,6 @@ void main() {
       ),
     );
 
-    expect(reports.last, 40);
-    expect(reports, contains(null));
+    expect(reports, [40, null, 40]);
   });
 }
