@@ -175,6 +175,17 @@ void main() {
       });
     });
 
+    test('stops reading the waiting lines once it answers', () {
+      fakeAsync((async) {
+        unawaited(repository.addCostItemOnPhone(materialLine()));
+        async.flushMicrotasks();
+        network.setStatus(NetworkStatus.offline);
+
+        expect(answerNow(async), isFalse);
+        expect(database.hasOpenWatches, isFalse);
+      });
+    });
+
     test('ignores another line that finishes its upload', () {
       fakeAsync((async) {
         unawaited(repository.addCostItemOnPhone(materialLine()));

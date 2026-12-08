@@ -75,6 +75,9 @@ class FakeCostItemsDatabase extends FakePowerSyncDatabaseWrapper {
   /// database would.
   void failWatches(Object error) => _watchFailures.add(error);
 
+  /// Whether a watch of the waiting lines is still open.
+  bool get hasOpenWatches => _changes.hasListener;
+
   /// Takes the row with [id] out of the upload queue, as the server taking
   /// the line does.
   void finishUpload(String id) {
