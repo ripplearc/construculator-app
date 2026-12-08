@@ -467,6 +467,47 @@ void main() {
       final state = await next;
       expect(state.notSyncedIds, isEmpty);
       expect(state.isSyncOverdue, isFalse);
+      await bloc.close();
+    });
+
+    test('stops listening to the first estimate once a second is requested, '
+        'and to both once the screen closes', () async {
+      await addOnPhone('m1');
+      final bloc = Modular.get<CostItemsBloc>()
+        ..add(const CostItemsRequested(estimateId));
+      await loaded(bloc);
+      final secondEstimate = loaded(bloc);
+      bloc.add(const CostItemsRequested('e2'));
+      final second = await secondEstimate;
+
+      await bloc.close();
+      database.finishUpload('m1');
+      network.setStatus(NetworkStatus.offline);
+
+      expect(second.items, isEmpty);
+      expect(bloc.isClosed, isTrue);
+    });
+
+    test('stops the 24 hour check once the screen closes', () {
+      fakeAsync((async) {
+        unawaited(addOnPhone('m1'));
+        unawaited(addOnPhone('m2'));
+        clock.set(createdAt.add(const Duration(hours: 23)));
+        final bloc = Modular.get<CostItemsBloc>()
+          ..add(const CostItemsRequested(estimateId));
+        async.flushMicrotasks();
+        database.finishUpload('m2');
+        async.flushMicrotasks();
+
+        unawaited(bloc.close());
+        async.flushMicrotasks();
+        clock.advance(const Duration(hours: 2));
+        async.elapse(const Duration(hours: 2));
+
+        final state = bloc.state as CostItemsLoaded;
+        expect(state.notSyncedIds, {'m1'});
+        expect(state.isSyncOverdue, isFalse);
+      });
     });
 
     test('becomes overdue at the 24 hour mark with no reload', () {
