@@ -31,6 +31,10 @@
         <regex pattern="(static const defaultServerWait = Duration\(seconds: 2\);)" id="wait_for_server.wait_too_long">
             <mutation text="static const defaultServerWait = Duration(seconds: 3);"/>
         </regex>
+
+        <regex pattern="(unawaited\(readings\.cancel\(\)\);)" id="wait_for_server.keeps_reading_after_answer">
+            <mutation text=""/>
+        </regex>
     </rules>
 
     <commands>
