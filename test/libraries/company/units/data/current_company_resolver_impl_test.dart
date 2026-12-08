@@ -888,7 +888,10 @@ void main() {
 
           await scriptedResolver.resolveAfterSignIn();
 
-          expect(sentry.messages.map((m) => m.level), [SentryEventLevel.error]);
+          expect(
+            sentry.exceptions.map((call) => call.exception.toString()),
+            ['PostgrestException'],
+          );
         });
 
         test('with no signal it goes straight to the kept id without a '

@@ -166,6 +166,20 @@ void main() {
       expect(everythingSentryReceived(fakeSentry), isNot(contains(_email)));
     });
 
+    test('reports the error\'s own stack trace when none is passed', () {
+      late final StateError error;
+      try {
+        throw StateError('boom');
+      } on StateError catch (caught) {
+        error = caught;
+      }
+
+      logger.error('Error occurred', error);
+
+      expect(fakeSentry.exceptions.single.stackTrace, error.stackTrace);
+      expect(fakeSentry.exceptions.single.stackTrace, isNotNull);
+    });
+
     test('captures message when no error object provided', () {
       logger.tag('ErrorTag').error('Error message only');
 

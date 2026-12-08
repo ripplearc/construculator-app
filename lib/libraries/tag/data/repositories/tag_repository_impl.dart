@@ -57,6 +57,7 @@ class TagRepositoryImpl implements TagRepository {
         _logger.error(
           'PostgreSQL connection error $operation: '
           'code=${error.code}',
+          error,
         );
         return SearchFailure(errorType: SearchErrorType.connectionError);
       }
@@ -64,11 +65,12 @@ class TagRepositoryImpl implements TagRepository {
       _logger.error(
         'Unexpected PostgreSQL error $operation: '
         'code=${error.code}',
+        error,
       );
       return SearchFailure(errorType: SearchErrorType.unexpectedDatabaseError);
     }
 
-    _logger.error('Unexpected error $operation: ${error.runtimeType}');
+    _logger.error('Unexpected error $operation: ${error.runtimeType}', error);
     return UnexpectedFailure();
   }
 

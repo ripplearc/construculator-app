@@ -105,6 +105,9 @@ class AppLogger {
     return '$prefix $message';
   }
 
+  StackTrace? _stackTraceOf(dynamic error) =>
+      error is Error ? error.stackTrace : null;
+
   /// Return a new instance with the default tag and emoji prefix,
   /// and sharing the same internal logger
   AppLogger fresh() {
@@ -185,7 +188,7 @@ class AppLogger {
     if (error != null) {
       _sentryWrapper?.captureException(
         LoggedErrorType.of(error),
-        stackTrace: stackTrace,
+        stackTrace: stackTrace ?? _stackTraceOf(error),
         tags: {'logger_tag': _tag},
         contexts: {
           'log': {'message': _formatMessage(message)},
@@ -222,7 +225,7 @@ class AppLogger {
 
     _sentryWrapper?.captureException(
       error == null ? Exception(message) : LoggedErrorType.of(error),
-      stackTrace: stackTrace,
+      stackTrace: stackTrace ?? _stackTraceOf(error),
       tags: {'logger_tag': _tag, 'severity': 'fatal'},
       contexts: {
         'log': {'message': _formatMessage(message)},

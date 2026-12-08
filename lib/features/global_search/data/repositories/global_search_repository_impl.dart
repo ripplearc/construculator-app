@@ -88,6 +88,7 @@ class GlobalSearchRepositoryImpl implements GlobalSearchRepository {
         _logger.warning(
           'No data found $operation: '
           'code=${error.code}',
+          error,
         );
         return SearchFailure(errorType: SearchErrorType.notFoundError);
       }
@@ -96,6 +97,7 @@ class GlobalSearchRepositoryImpl implements GlobalSearchRepository {
         _logger.warning(
           'Unique constraint violation $operation: '
           'code=${error.code}',
+          error,
         );
         return SearchFailure(errorType: SearchErrorType.duplicateEntryError);
       }
@@ -106,6 +108,7 @@ class GlobalSearchRepositoryImpl implements GlobalSearchRepository {
         _logger.error(
           'PostgreSQL connection error $operation: '
           'code=${error.code}',
+          error,
         );
         return SearchFailure(errorType: SearchErrorType.connectionError);
       }
@@ -113,11 +116,12 @@ class GlobalSearchRepositoryImpl implements GlobalSearchRepository {
       _logger.error(
         'Unexpected PostgreSQL error $operation: '
         'code=${error.code}',
+        error,
       );
       return SearchFailure(errorType: SearchErrorType.unexpectedDatabaseError);
     }
 
-    _logger.error('Unexpected error $operation: ${error.runtimeType}');
+    _logger.error('Unexpected error $operation: ${error.runtimeType}', error);
     return UnexpectedFailure();
   }
 

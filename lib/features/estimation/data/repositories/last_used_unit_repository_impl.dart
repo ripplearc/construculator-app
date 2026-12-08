@@ -33,7 +33,10 @@ class LastUsedUnitRepositoryImpl implements LastUsedUnitRepository {
     try {
       return _decodeUnits(await _storage.getData<String>(key));
     } catch (e) {
-      _logger.warning('Could not read the last used units: ${e.runtimeType}');
+      _logger.warning(
+        'Could not read the last used units: ${e.runtimeType}',
+        e,
+      );
       return RememberedUnits.none;
     }
   }
@@ -52,6 +55,7 @@ class LastUsedUnitRepositoryImpl implements LastUsedUnitRepository {
     } catch (e) {
       _logger.warning(
         'Could not read the last used units, so none saved: ${e.runtimeType}',
+        e,
       );
       return;
     }
@@ -68,7 +72,7 @@ class LastUsedUnitRepositoryImpl implements LastUsedUnitRepository {
       // material is never read again.
       await _storage.removeData(_retiredPerCategoryKeyFor(key));
     } catch (e) {
-      _logger.warning('Could not save the last used unit: ${e.runtimeType}');
+      _logger.warning('Could not save the last used unit: ${e.runtimeType}', e);
     }
   }
 
@@ -83,7 +87,7 @@ class LastUsedUnitRepositoryImpl implements LastUsedUnitRepository {
     } catch (e) {
       // Damaged units start over, so one bad entry does not block every
       // later save.
-      _logger.warning('The last used units are damaged: ${e.runtimeType}');
+      _logger.warning('The last used units are damaged: ${e.runtimeType}', e);
       return RememberedUnits.none;
     }
   }

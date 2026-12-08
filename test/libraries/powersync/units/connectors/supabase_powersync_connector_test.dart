@@ -826,9 +826,14 @@ void main() {
               throwsA(isA<supabase.PostgrestException>()),
             );
 
-            expect(sentry.messages.map((call) => call.message), [
+            expect(
+              sentry.exceptions.map((call) => call.exception.toString()),
+              ['PostgrestException'],
+            );
+            expect(
+              sentry.exceptions.single.contexts!['log']['message'],
               contains('Transient error during upload: PostgrestException.'),
-            ]);
+            );
             expectNoTextReachedSentry(sentry, leakedEmail);
           });
         });

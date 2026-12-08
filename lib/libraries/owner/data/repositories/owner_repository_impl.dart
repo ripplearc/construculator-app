@@ -63,6 +63,7 @@ class OwnerRepositoryImpl implements OwnerRepository {
         _logger.warning(
           'PostgreSQL connection error $operation: '
           'code=${error.code}',
+          error,
         );
         return SearchFailure(errorType: SearchErrorType.connectionError);
       }
@@ -70,13 +71,14 @@ class OwnerRepositoryImpl implements OwnerRepository {
       _logger.error(
         'Unexpected PostgreSQL error $operation: '
         'code=${error.code}',
+        error,
       );
       return SearchFailure(
         errorType: SearchErrorType.unexpectedDatabaseError,
       );
     }
 
-    _logger.error('Unexpected error $operation: ${error.runtimeType}');
+    _logger.error('Unexpected error $operation: ${error.runtimeType}', error);
     return UnexpectedFailure();
   }
 

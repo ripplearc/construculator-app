@@ -72,6 +72,7 @@ class ConsentRepositoryImpl implements ConsentRepository {
           : error;
       _logger.warning(
         'Local consent read failed for ${type.toJson()}: ${detail.runtimeType}',
+        detail,
       );
 
       // A failed read establishes nothing, which is the same position as a
@@ -101,6 +102,7 @@ class ConsentRepositoryImpl implements ConsentRepository {
             _logger.warning(
               'Consent watch read failed for ${type.toJson()}: '
               '${error.runtimeType}',
+              error,
             );
 
             // Unlike a genuine "nothing published" read, the accepted
@@ -123,6 +125,7 @@ class ConsentRepositoryImpl implements ConsentRepository {
             handleError: (error, stackTrace, sink) {
               _logger.warning(
                 'Consent watch failed for ${type.toJson()}: ${error.runtimeType}',
+                error,
               );
               sink.add(ConsentIndeterminate(type));
             },
@@ -166,6 +169,7 @@ class ConsentRepositoryImpl implements ConsentRepository {
       _logger.warning(
         'Local consent read failed during verification for '
         '${type.toJson()}: ${error.runtimeType}',
+        error,
       );
       return ConsentIndeterminate(type);
     }
@@ -207,6 +211,7 @@ class ConsentRepositoryImpl implements ConsentRepository {
         _logger.warning(
           'Could not read the version being withdrawn for '
           '${consentType.toJson()}: ${error.runtimeType}',
+          error,
         );
       }
     }
@@ -226,6 +231,7 @@ class ConsentRepositoryImpl implements ConsentRepository {
     _localDataSource.dispose().catchError((Object error, StackTrace stackTrace) {
       _logger.warning(
         'Failed to dispose the local consent data source: ${error.runtimeType}',
+        error,
       );
     }),
   );
