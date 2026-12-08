@@ -756,7 +756,10 @@ void main() {
       group(
         'a mixed product or quotient follows the setting too (CA-1516)',
         () {
-          const twoMetres = Length(5040, unit: Unit.metre);
+          final twoMetres = Length.exact(
+            Unit.metre.inchesPer * Rational(2),
+            unit: Unit.metre,
+          );
           final cubicMetre = Volume(
             Unit.metre.ticksPerUnit *
                 Unit.metre.ticksPerUnit *
@@ -799,13 +802,17 @@ void main() {
           });
 
           test('an area times a length, in either order', () {
+            final exactMetre = Length.exact(
+              Unit.metre.inchesPer,
+              unit: Unit.metre,
+            );
             for (final (left, right) in [
-              (squareFeet(12), metre),
-              (metre, squareFeet(12)),
+              (squareFeet(12), exactMetre),
+              (exactMetre, squareFeet(12)),
             ]) {
               expect(
                 text(arithmetic.combine(left, Operator.multiply, right)),
-                '39.38ft³',
+                '39.37ft³',
               );
               expect(
                 text(metric.combine(left, Operator.multiply, right)),
