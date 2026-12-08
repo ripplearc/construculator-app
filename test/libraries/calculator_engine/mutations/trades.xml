@@ -254,10 +254,41 @@
 
         <!-- RULE 20: the weight is in pounds, not hundredths; or always in
              tons, or always in metric tons -->
-        <regex pattern="shownCubicYards \* density\.poundsPerCubicYard \* _hundredthsPerPound,\s*unit: switch \(system\) \{\s*MeasurementSystem\.imperial =&gt; Unit\.ton,\s*MeasurementSystem\.metric =&gt; Unit\.metricTon,\s*\}," dotAll="true" id="trades.weight.weight">
-            <mutation text="shownCubicYards * density.poundsPerCubicYard, unit: switch (system) { MeasurementSystem.imperial =&gt; Unit.ton, MeasurementSystem.metric =&gt; Unit.metricTon, },"/>
-            <mutation text="shownCubicYards * density.poundsPerCubicYard * _hundredthsPerPound, unit: Unit.ton,"/>
-            <mutation text="shownCubicYards * density.poundsPerCubicYard * _hundredthsPerPound, unit: Unit.metricTon,"/>
+        <regex pattern="Weight get weight =&gt; Weight\(\s*_hundredthsOfPound,\s*unit: switch \(system\) \{\s*MeasurementSystem\.imperial =&gt; Unit\.ton,\s*MeasurementSystem\.metric =&gt; Unit\.metricTon,\s*\}," dotAll="true" id="trades.weight.weight">
+            <mutation text="Weight get weight =&gt; Weight(_hundredthsOfPound / _hundredthsPerPound, unit: switch (system) { MeasurementSystem.imperial =&gt; Unit.ton, MeasurementSystem.metric =&gt; Unit.metricTon, },"/>
+            <mutation text="Weight get weight =&gt; Weight(_hundredthsOfPound, unit: Unit.ton,"/>
+            <mutation text="Weight get weight =&gt; Weight(_hundredthsOfPound, unit: Unit.metricTon,"/>
+        </regex>
+
+        <!-- RULE 20a (R3, red team of 26 Nov): a volume that shows as a
+             number is weighed through the floating-point cubic yards, so
+             2.01yd³ of gravel falls to 602,999.99... hundredths and reads
+             3.01 ton; the shown hundredths are truncated; the branch for a
+             volume shown in words is turned round; or a volume too large
+             for the exact fraction weighs nothing -->
+        <regex pattern="return cubicYards\.numerator \*\s*poundsPerCubicYard \*\s*_hundredthsPerPound /\s*cubicYards\.denominator;" dotAll="true" id="trades.weight.exact_fraction">
+            <mutation text="return shownCubicYards * poundsPerCubicYard * _hundredthsPerPound;"/>
+            <mutation text="return cubicYards.toDouble() * poundsPerCubicYard * _hundredthsPerPound;"/>
+        </regex>
+        <regex pattern="\(shown \* _hundredthsPerResult\)\.round\(\)" dotAll="true" id="trades.weight.shown_hundredths">
+            <mutation text="(shown * _hundredthsPerResult).floor()"/>
+        </regex>
+        <regex pattern="if \(shown == 0\) \{" dotAll="true" id="trades.weight.in_words_branch">
+            <mutation text="if (shown != 0) {"/>
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="\} on RationalOverflow \{\s*return shownCubicYards \* poundsPerCubicYard \* _hundredthsPerPound;\s*\}\s*\}\s*/// The same volume" dotAll="true" id="trades.weight.too_large_for_the_fraction">
+            <mutation text="} on RationalOverflow { return 0; } } /// The same volume"/>
+        </regex>
+
+        <!-- RULE 20b (R3): board feet are a cubic foot each, a unit is
+             measured in feet instead of yards, or the cube is a square -->
+        <regex pattern="Volume\.boardFeetPerCubicFoot \* _cubicFeetPerCubicYard\)" dotAll="true" id="trades.weight.board_foot_in_yards">
+            <mutation text="Volume.boardFeetPerCubicFoot)"/>
+        </regex>
+        <regex pattern="final yardsPerUnit = unit\.inchesPer / Unit\.yard\.inchesPer;\s*return yardsPerUnit \* yardsPerUnit \* yardsPerUnit;" dotAll="true" id="trades.weight.cubic_yards_per_unit">
+            <mutation text="final yardsPerUnit = unit.inchesPer / Unit.foot.inchesPer; return yardsPerUnit * yardsPerUnit * yardsPerUnit;"/>
+            <mutation text="final yardsPerUnit = unit.inchesPer / Unit.yard.inchesPer; return yardsPerUnit * yardsPerUnit;"/>
         </regex>
 
         <!-- RULE 21: a weight recount takes a density that weighs nothing,
@@ -303,10 +334,10 @@
 
         <!-- RULE 25: the display rounding is rounded down, to one decimal,
              or half down -->
-        <regex pattern="return \(amount \* scale \+ 0\.5\)\.floorToDouble\(\) / scale;" dotAll="true" id="trades.weight.rounded_as_a_result">
-            <mutation text="return (amount * scale).floorToDouble() / scale;"/>
-            <mutation text="return (amount * scale / 10 + 0.5).floorToDouble() / scale * 10;"/>
-            <mutation text="return (amount * scale + 0.5).ceilToDouble() / scale;"/>
+        <regex pattern="return \(amount \* _hundredthsPerResult \+ 0\.5\)\.floorToDouble\(\) /\s*_hundredthsPerResult;" dotAll="true" id="trades.weight.rounded_as_a_result">
+            <mutation text="return (amount * _hundredthsPerResult).floorToDouble() / _hundredthsPerResult;"/>
+            <mutation text="return (amount * _hundredthsPerResult / 10 + 0.5).floorToDouble() / _hundredthsPerResult * 10;"/>
+            <mutation text="return (amount * _hundredthsPerResult + 0.5).ceilToDouble() / _hundredthsPerResult;"/>
         </regex>
     </rules>
 

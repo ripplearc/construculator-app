@@ -369,14 +369,42 @@ final class MaterialWeight extends Equatable {
   }
 
   /// The weight, kept exact in hundredths of a pound and rounded at
-  /// display.
+  /// display. The shown volume is carried as a fraction of a cubic yard
+  /// up to the one division at the end, so a weight that lands on a
+  /// half-way value stays on it and is rounded at display as a typed
+  /// weight is: 2.01yd³ of gravel at 3,000 lb/yd³ is 6,030lbs and reads
+  /// 3.02 ton, never 3.01 from a floating-point error just below the
+  /// half-way value. A volume too large for the exact fraction is weighed
+  /// through [shownCubicYards].
   Weight get weight => Weight(
-    shownCubicYards * density.poundsPerCubicYard * _hundredthsPerPound,
+    _hundredthsOfPound,
     unit: switch (system) {
       MeasurementSystem.imperial => Unit.ton,
       MeasurementSystem.metric => Unit.metricTon,
     },
   );
+
+  double get _hundredthsOfPound {
+    final shown = _roundedAsAResult(_amountInItsUnit(volume));
+    final poundsPerCubicYard = density.poundsPerCubicYard;
+    if (shown == 0) {
+      return shownCubicYards * poundsPerCubicYard * _hundredthsPerPound;
+    }
+    try {
+      final cubicYards =
+          Rational(
+            (shown * _hundredthsPerResult).round(),
+            _hundredthsPerResult,
+          ) *
+          _cubicYardsPerUnit(volume.unit);
+      return cubicYards.numerator *
+          poundsPerCubicYard *
+          _hundredthsPerPound /
+          cubicYards.denominator;
+    } on RationalOverflow {
+      return shownCubicYards * poundsPerCubicYard * _hundredthsPerPound;
+    }
+  }
 
   /// The same volume of another material, as the pill recomputes it, or
   /// `null` for a density that can weigh nothing ([NamedDensity.isUsable]),
@@ -422,10 +450,20 @@ double _amountInItsUnit(Volume volume) {
   return volume.cubicFeet * feetPerUnit * feetPerUnit * feetPerUnit;
 }
 
+const int _hundredthsPerResult = 100;
+
 double _roundedAsAResult(double amount) {
-  const scale = 100;
   assert(QuantityFormatter.resultDecimals == 2, 'the scale is 10^decimals');
-  return (amount * scale + 0.5).floorToDouble() / scale;
+  return (amount * _hundredthsPerResult + 0.5).floorToDouble() /
+      _hundredthsPerResult;
+}
+
+Rational _cubicYardsPerUnit(Unit unit) {
+  if (unit == Unit.boardFoot) {
+    return Rational(1, Volume.boardFeetPerCubicFoot * _cubicFeetPerCubicYard);
+  }
+  final yardsPerUnit = unit.inchesPer / Unit.yard.inchesPer;
+  return yardsPerUnit * yardsPerUnit * yardsPerUnit;
 }
 
 /// The material rules of UX Design Doc Section 9: an area on the tape

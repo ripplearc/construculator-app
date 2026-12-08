@@ -1279,6 +1279,84 @@ void main() {
         expect(weight.weight.hundredthsOfPound, closeTo(4050, 1e-6));
       });
 
+      test('a weight on a half-way value is weighed exactly — 2.01yd³ '
+          'of gravel is 6,030lbs and reads 3.02 ton, as a typed 6,030lbs '
+          'in tons does', () {
+        const twoPointOhOne = Volume(2.01 * 27, unit: Unit.yard);
+        final gravelWeight = imperial(twoPointOhOne)[1].weight;
+        expect(gravelWeight.hundredthsOfPound, 603000);
+        expect(formatter.format(gravelWeight), '3.02 ton');
+        expect(
+          formatter.format(const Weight(603000, unit: Unit.ton)),
+          '3.02 ton',
+        );
+      });
+
+      test('the other half-way weights read the step above — 3.4ft³ of '
+          'concrete 0.26 ton, 0.29yd³ of gravel 0.44 ton, 2.4bf of concrete '
+          '0.02 ton, and 2.8yd³ of sand 3.38 ton at 2,240 lb to the ton', () {
+        expect(texts(imperial(const Volume(3.4))).first, '0.26 ton (concrete)');
+        expect(
+          imperial(const Volume(3.4)).first.weight.hundredthsOfPound,
+          51000,
+        );
+        expect(
+          texts(imperial(const Volume(0.29 * 27, unit: Unit.yard)))[1],
+          '0.44 ton (gravel)',
+        );
+        expect(
+          texts(imperial(const Volume(2.4 / 12, unit: Unit.boardFoot))).first,
+          '0.02 ton (concrete)',
+        );
+        final sandWeight = imperial(
+          const Volume(2.8 * 27, unit: Unit.yard),
+        ).last.weight;
+        expect(sandWeight.hundredthsOfPound, 756000);
+        const longTons = QuantityFormatter(
+          preferences: CalculatorPreferences(
+            tonDefinition: TonDefinition.longTon,
+          ),
+        );
+        expect(longTons.format(sandWeight), '3.38 ton');
+      });
+
+      test('a shown volume in in³ and m³ is weighed through its exact '
+          'fraction of a cubic yard — 1in³ is 1/46,656yd³, 46,656in³ is '
+          '1yd³ and 1m³ is 1.30795yd³', () {
+        expect(
+          imperial(
+            const Volume(1 / 1728, unit: Unit.inch),
+          ).first.weight.hundredthsOfPound,
+          closeTo(4050 * 100 / 46656, 1e-9),
+        );
+        expect(
+          imperial(
+            const Volume(46656 / 1728, unit: Unit.inch),
+          ).first.weight.hundredthsOfPound,
+          405000,
+        );
+        expect(
+          imperial(
+            const Volume(35.31466672148859, unit: Unit.metre),
+          ).first.weight.hundredthsOfPound,
+          closeTo(405000 / (0.9144 * 0.9144 * 0.9144), 1e-6),
+        );
+      });
+
+      test('a shown volume too large for the exact fraction is weighed '
+          'as it shows — 19,999,999.99m³ of concrete weighs its shown '
+          'cubic yards times the density', () {
+        final largest = imperial(
+          const Volume(35.31466672148859 * 19999999.99, unit: Unit.metre),
+        ).first;
+        final asShown = largest.shownCubicYards * 4050 * 100;
+        expect(largest.weight.hundredthsOfPound, asShown);
+        expect(
+          asShown,
+          closeTo(19999999.99 / (0.9144 * 0.9144 * 0.9144) * 405000, 1e3),
+        );
+      });
+
       test('the shown volume is the number the formatter writes, in every '
           'unit and at the half-way values 0.725yd³ and 1.005yd³', () {
         const volumes = [
