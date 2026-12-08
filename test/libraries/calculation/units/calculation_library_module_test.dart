@@ -1,7 +1,6 @@
 import 'package:construculator/app/app_bootstrap.dart';
 import 'package:construculator/libraries/calculation/calculation_library_module.dart';
 import 'package:construculator/libraries/calculation/data/data_source/interfaces/local_calculation_session_data_source.dart';
-import 'package:construculator/libraries/calculation/data/models/calculation_session_dto.dart';
 import 'package:construculator/libraries/calculation/domain/entities/calculation_session.dart';
 import 'package:construculator/libraries/calculation/domain/repositories/calculation_session_repository.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
@@ -47,13 +46,8 @@ void main() {
       supabase.dispose();
     });
 
-    test('exports the data source and the repository over the app\'s '
-        'PowerSync database, and a bank through the real chain lands in the '
-        'two tables', () async {
-      expect(
-        Modular.get<LocalCalculationSessionDataSource>(),
-        same(Modular.get<LocalCalculationSessionDataSource>()),
-      );
+    test('exports the repository over the app\'s PowerSync database, and a '
+        'bank through the real chain lands in the two tables', () async {
       final repository = Modular.get<CalculationSessionRepository>();
       expect(repository, same(Modular.get<CalculationSessionRepository>()));
 
@@ -68,16 +62,12 @@ void main() {
       );
     });
 
-    test('disposing the bound data source ends a watch from it', () async {
-      final sessions = Modular.get<LocalCalculationSessionDataSource>()
-          .watchSessions('user-1');
-      final ended = expectLater(
-        sessions,
-        emitsInOrder([<CalculationSessionDto>[], emitsDone]),
+    test('does not export the data source, so the repository is its one '
+        'owner', () {
+      expect(
+        () => Modular.get<LocalCalculationSessionDataSource>(),
+        throwsA(anything),
       );
-      await expectLater(sessions, emits(<CalculationSessionDto>[]));
-      Modular.dispose<LocalCalculationSessionDataSource>();
-      await ended;
     });
 
     test('disposing the bound repository ends a watch from it', () async {
