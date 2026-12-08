@@ -34,8 +34,16 @@
         </regex>
 
         <!-- Nearest: pick the farthest zone instead -->
-        <regex pattern="if \(distance &lt; nearestDistance\) \{" id="tap_zone.scope.farthest">
-            <mutation text="if (distance &gt; nearestDistance || nearest == null) {"/>
+        <regex pattern="if \(distance &lt; nearestDistance &amp;&amp; _isShownNear\(zone, position\)\) \{" id="tap_zone.scope.farthest">
+            <mutation text="if ((distance &gt; nearestDistance || nearest == null) &amp;&amp; _isShownNear(zone, position)) {"/>
+        </regex>
+
+        <!-- Shown: send a missed tap to a zone scrolled out of view -->
+        <regex pattern=" &amp;&amp; _isShownNear\(zone, position\)\) \{" id="tap_zone.scope.skip_shown_check">
+            <mutation text=") {"/>
+        </regex>
+        <regex pattern="return probe\.path\.any\(\(entry\) => entry\.target == zone\);" id="tap_zone.scope.always_shown">
+            <mutation text="return true;"/>
         </regex>
 
         <!-- Registration: a zone never joins its scope -->
