@@ -90,7 +90,7 @@ class CostEstimationRepositoryImpl implements CostEstimationRepository {
     if (error is TypeError) {
       _logger.error(
         'Parsing error $operation$context: ${error.runtimeType}',
-        'returning parsing failure',
+        error,
       );
       return EstimationFailure(errorType: EstimationErrorType.parsingError);
     }

@@ -761,7 +761,12 @@ void main() {
 
         test('stops failing table watches once reset', () async {
           fakeWrapper.shouldThrowOnWatch = true;
+          fakeWrapper.watchExceptionType = SupabaseExceptionType.format;
+          fakeWrapper.watchErrorMessage = 'Cannot watch';
           fakeWrapper.reset();
+
+          expect(fakeWrapper.watchExceptionType, isNull);
+          expect(fakeWrapper.watchErrorMessage, isNull);
 
           await expectLater(
             fakeWrapper.watchTable(table: 'users', primaryKey: ['id']),

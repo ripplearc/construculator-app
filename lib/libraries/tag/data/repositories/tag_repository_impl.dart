@@ -44,10 +44,7 @@ class TagRepositoryImpl implements TagRepository {
     }
 
     if (error is TypeError) {
-      _logger.error(
-        'Parsing error $operation: ${error.runtimeType}',
-        error,
-      );
+      _logger.error('Parsing error $operation: ${error.runtimeType}', error);
       return SearchFailure(errorType: SearchErrorType.parsingError);
     }
 
@@ -68,9 +65,7 @@ class TagRepositoryImpl implements TagRepository {
         'Unexpected PostgreSQL error $operation: '
         'code=${error.code}',
       );
-      return SearchFailure(
-        errorType: SearchErrorType.unexpectedDatabaseError,
-      );
+      return SearchFailure(errorType: SearchErrorType.unexpectedDatabaseError);
     }
 
     _logger.error('Unexpected error $operation: ${error.runtimeType}');

@@ -67,14 +67,14 @@ class RemoteProjectSearchDataSource implements ProjectSearchDataSource {
     } on supabase.PostgrestException catch (error, stackTrace) {
       _logger.warning(
         'Supabase error while searching projects for query: $query, error: ${error.runtimeType}',
-        error.runtimeType,
+        error,
         stackTrace,
       );
       rethrow;
     } catch (error, stackTrace) {
       _logger.error(
         'Unexpected error while searching projects for query: $query, error: ${error.runtimeType}',
-        error.runtimeType,
+        error,
         stackTrace,
       );
       rethrow;
@@ -115,14 +115,14 @@ class RemoteProjectSearchDataSource implements ProjectSearchDataSource {
     } on supabase.PostgrestException catch (error, stackTrace) {
       _logger.warning(
         'Supabase error while saving recent project search: $normalized, error: ${error.runtimeType}',
-        error.runtimeType,
+        error,
         stackTrace,
       );
       rethrow;
     } catch (error, stackTrace) {
       _logger.warning(
         'Unexpected error while saving recent project search: $normalized, error: ${error.runtimeType}',
-        error.runtimeType,
+        error,
         stackTrace,
       );
       rethrow;
@@ -158,14 +158,14 @@ class RemoteProjectSearchDataSource implements ProjectSearchDataSource {
     } on supabase.PostgrestException catch (error, stackTrace) {
       _logger.warning(
         'Supabase error while fetching recent project searches for userId: $userId, error: ${error.runtimeType}',
-        error.runtimeType,
+        error,
         stackTrace,
       );
       rethrow;
     } catch (error, stackTrace) {
       _logger.warning(
         'Unexpected error while fetching recent project searches for userId: $userId, error: ${error.runtimeType}',
-        error.runtimeType,
+        error,
         stackTrace,
       );
       rethrow;
@@ -198,14 +198,14 @@ class RemoteProjectSearchDataSource implements ProjectSearchDataSource {
     } on supabase.PostgrestException catch (error, stackTrace) {
       _logger.warning(
         'Supabase error while deleting recent project search: $normalized, error: ${error.runtimeType}',
-        error.runtimeType,
+        error,
         stackTrace,
       );
       rethrow;
     } catch (error, stackTrace) {
       _logger.warning(
         'Unexpected error while deleting recent project search: $normalized, error: ${error.runtimeType}',
-        error.runtimeType,
+        error,
         stackTrace,
       );
       rethrow;
@@ -235,14 +235,14 @@ class RemoteProjectSearchDataSource implements ProjectSearchDataSource {
     } on supabase.PostgrestException catch (error, stackTrace) {
       _logger.warning(
         'Supabase error while fetching project search suggestions for userId: $userId, error: ${error.runtimeType}',
-        error.runtimeType,
+        error,
         stackTrace,
       );
       rethrow;
     } catch (error, stackTrace) {
       _logger.warning(
         'Unexpected error while fetching project search suggestions for userId: $userId, error: ${error.runtimeType}',
-        error.runtimeType,
+        error,
         stackTrace,
       );
       rethrow;

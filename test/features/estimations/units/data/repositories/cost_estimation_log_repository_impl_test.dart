@@ -225,9 +225,9 @@ void main() {
             await repository.fetchInitialLogs(testEstimateId);
 
             expectNoTextReachedSentry(
-            sentry,
-            textThatMustNotReachSentry(exceptionType),
-          );
+              sentry,
+              textThatMustNotReachSentry(exceptionType),
+            );
           },
         );
       }
