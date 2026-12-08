@@ -122,6 +122,13 @@ void main() {
         {'dim': 'scalar', 'value': 1, 'pads': 'no'},
         {'dim': 'length', 'inches': '9007199254740993/1', 'unit': 'foot'},
         {'dim': 'length', 'inches': '9223372036854775807/1', 'unit': 'foot'},
+        {'dim': 'length', 'inches': '12/1', 'unit': 'pound'},
+        {'dim': 'weight', 'value': 1, 'unit': 'foot'},
+        {'dim': 'area', 'value': 1, 'unit': 'kilogram'},
+        {'dim': 'area', 'value': 1, 'unit': 'footInch'},
+        {'dim': 'volume', 'value': 1, 'unit': 'footInch'},
+        {'dim': 'volume', 'value': 1, 'unit': 'acre'},
+        {'dim': 'length', 'inches': '12/1', 'unit': 'boardFoot'},
       ];
       for (final json in bad) {
         expect(
