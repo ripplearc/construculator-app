@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
 import 'package:construculator/features/estimation/domain/entities/unfinished_cost_line_entity.dart';
+import 'package:construculator/features/estimation/domain/usecases/wait_for_cost_line_on_server_usecase.dart';
 import 'package:construculator/features/estimation/presentation/bloc/added_line_highlight_cubit/added_line_highlight_cubit.dart';
 import 'package:construculator/features/estimation/presentation/bloc/cost_items_bloc/cost_items_bloc.dart';
 import 'package:construculator/features/estimation/presentation/bloc/equipment_cost_form_bloc/equipment_cost_form_bloc.dart';
@@ -64,6 +65,10 @@ class CostEstimationDetailsPage extends StatefulWidget {
   /// reasoning as [equipmentCostFormBlocFactory].
   final Clock clock;
 
+  /// Tells whether the server has a line just added, so the toast after
+  /// `Add to estimate` can say where the line went.
+  final WaitForCostLineOnServerUseCase waitForCostLineOnServer;
+
   const CostEstimationDetailsPage({
     super.key,
     required this.estimationId,
@@ -74,6 +79,7 @@ class CostEstimationDetailsPage extends StatefulWidget {
     required this.yourRatesBlocFactory,
     required this.costItemsBlocFactory,
     required this.clock,
+    required this.waitForCostLineOnServer,
   });
 
   @override
@@ -287,13 +293,19 @@ class _CostEstimationDetailsPageState extends State<CostEstimationDetailsPage> {
           final addedItemId = addedItemIdOf?.call(formBloc.state);
           if (addedItemId != null) _addedLineHighlight.highlight(addedItemId);
           if (summary is EstimateSummaryLoaded) {
-            // TODO: [CA-1290] word the toast by signal: no signal, weak signal, signal. https://ripplearc.youtrack.cloud/issue/CA-1290
+            final isOnServer =
+                addedItemId == null ||
+                await widget.waitForCostLineOnServer(
+                  estimateId: widget.estimationId,
+                  lineId: addedItemId,
+                );
+            if (!mounted) return;
             CoreToast.showCustomToast(
               context,
               (_) => AddedToEstimateToast(
-                message: l10n.addedToEstimateToast(
-                  summary.estimate.estimateName,
-                ),
+                message: isOnServer
+                    ? l10n.addedToEstimateToast(summary.estimate.estimateName)
+                    : l10n.addedOnThisPhoneToast,
               ),
               duration: const Duration(seconds: 4),
             );

@@ -4346,6 +4346,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 line not synced. Check that you are signed in.} other{{count} lines not synced. Check that you are signed in.}}'**
   String estimateLinesNotSyncedCheckSignIn(int count);
 
+  /// Toast after Add to estimate when the server has not received the line: with no signal at once, with a weak signal after waiting up to 2 seconds for the server
+  ///
+  /// In en, this message translates to:
+  /// **'Added on this phone. Syncs with signal.'**
+  String get addedOnThisPhoneToast;
+
   /// Message shown when saving a cost line fails: a line above the Add button, or a red alert with no timer if the sheet was closed during the save. Storyboard frames: CUJ 4, The phone could not save the line; CUJ 6, Line not added.
   ///
   /// In en, this message translates to:
