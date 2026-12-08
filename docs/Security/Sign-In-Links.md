@@ -72,3 +72,5 @@ The mark lives in memory and has no screen, so the cases below check that every 
 - Nothing in the app reads the mark yet. A mark whose event is never handled stays in memory until the app closes, so the reader (CA-1494) must call `markHandled()` once its check has finished, and not while the check is blocked and may be retried.
 - CA-1567 must set `flutter_deeplinking_enabled` to false in `AndroidManifest.xml` and `FlutterDeepLinkingEnabled` to `NO` in `Info.plist`. Otherwise Flutter's own deep linking also receives the link and the handler is no longer the only listener.
 - Supabase starts renewing a saved session without waiting at app start. A link that arrives at the same moment can race with that renewal. Start-up recovery (2b) is the place to settle it.
+- The app does not yet send the callback link as the redirect URL for password reset, sign-up and one-time-code mail, so emailed links do not open the app through it (CA-1592).
+- Prod, dogfood and fishfood share the one scheme, so with two installed the wrong one may open the link and cannot finish the sign-in (CA-1593).

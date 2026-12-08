@@ -267,6 +267,8 @@ class AuthManagerImpl implements AuthManager {
     }
 
     try {
+      // TODO: [CA-1592] Send the sign-in callback link as the redirect URL.
+      // https://ripplearc.youtrack.cloud/issue/CA-1592
       final response = await _wrapper.signUp(email: email, password: password);
       final user = response.user;
       if (user == null) {
@@ -302,6 +304,8 @@ class AuthManagerImpl implements AuthManager {
     }
 
     try {
+      // TODO: [CA-1592] Send the sign-in callback link as the redirect URL.
+      // https://ripplearc.youtrack.cloud/issue/CA-1592
       await _wrapper.signInWithOtp(
         email: receiver == OtpReceiver.email ? address : null,
         phone: receiver == OtpReceiver.phone ? address : null,
@@ -377,6 +381,8 @@ class AuthManagerImpl implements AuthManager {
     }
 
     try {
+      // TODO: [CA-1592] Send the sign-in callback link as the redirect URL.
+      // https://ripplearc.youtrack.cloud/issue/CA-1592
       await _wrapper.resetPasswordForEmail(email, redirectTo: null);
 
       _logger.info('Password reset email sent successfully');

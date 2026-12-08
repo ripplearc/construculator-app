@@ -31,14 +31,23 @@ final class NotASignInLink extends SignInLinkReading {
 
 /// Decides whether a link may sign the phone in.
 ///
-/// Only a link with a PKCE code is accepted. Whether the code belongs to a
-/// request this phone started is settled when the code is swapped, because the
-/// code verifier is kept by Supabase. A link that carries an `access_token` is
-/// always refused: Supabase would accept its tokens and sign the phone in to
+/// Only a link with a PKCE code that arrives on the sign-in callback
+/// (`construculator://login-callback`) is accepted. Whether the code belongs to
+/// a request this phone started is settled when the code is swapped, because
+/// the code verifier is kept by Supabase. A link that carries an `access_token`
+/// is always refused: Supabase would accept its tokens and sign the phone in to
 /// whoever the link was made for.
 class SignInLinkParser {
   /// Creates a parser.
   const SignInLinkParser();
+
+  /// The scheme the app registers on Android and iOS for sign-in links.
+  // TODO: [CA-1593] Give each flavor its own scheme.
+  // https://ripplearc.youtrack.cloud/issue/CA-1593
+  static const callbackScheme = 'construculator';
+
+  /// The host of the sign-in callback link.
+  static const callbackHost = 'login-callback';
 
   static const _signInParameters = {
     'code',
@@ -71,8 +80,16 @@ class SignInLinkParser {
     if (code.isEmpty) {
       return const SignInLinkRefused('the link carries no code');
     }
+    if (!_isCallback(link)) {
+      return const SignInLinkRefused('the link is not the sign-in callback');
+    }
     return SignInLinkCode(code);
   }
+
+  bool _isCallback(Uri link) =>
+      link.scheme == callbackScheme &&
+      link.authority == callbackHost &&
+      (link.path.isEmpty || link.path == '/');
 
   Map<String, String>? _tryRead(Map<String, String> Function() read) {
     try {

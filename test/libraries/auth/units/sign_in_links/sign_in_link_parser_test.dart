@@ -37,22 +37,73 @@ void main() {
 
         expect((reading as SignInLinkCode).code, 'a/b-c_d');
       });
+
+      test('is accepted with a trailing slash on the callback', () {
+        final reading = read('construculator://login-callback/?code=abc123');
+
+        expect((reading as SignInLinkCode).code, 'abc123');
+      });
+
+      test('is accepted whatever the case of the scheme and host', () {
+        final reading = read('Construculator://Login-Callback?code=abc123');
+
+        expect((reading as SignInLinkCode).code, 'abc123');
+      });
+
+      test('is accepted with empty user info, which Uri drops', () {
+        final reading = read('construculator://@login-callback?code=abc123');
+
+        expect((reading as SignInLinkCode).code, 'abc123');
+      });
+
+      test('is accepted with an empty port, which Uri drops', () {
+        final reading = read('construculator://login-callback:?code=abc123');
+
+        expect((reading as SignInLinkCode).code, 'abc123');
+      });
+    });
+
+    group('a link with a code that is not the sign-in callback', () {
+      for (final link in {
+        'another scheme': 'otherapp://login-callback?code=abc123',
+        'a web link': 'https://login-callback?code=abc123',
+        'another host': 'construculator://cb?code=abc123',
+        'a host that only starts like it':
+            'construculator://login-callback.evil.com?code=abc123',
+        'the callback name as the user info of another host':
+            'construculator://login-callback@evil.com?code=abc123',
+        'user info on the callback host':
+            'construculator://evil@login-callback?code=abc123',
+        'a host with a port':
+            'construculator://login-callback:8080?code=abc123',
+        'a path on the callback':
+            'construculator://login-callback/x?code=abc123',
+        'a path on the callback with the code in the fragment':
+            'construculator://login-callback/x#code=abc123',
+      }.entries) {
+        test('${link.key} is refused', () {
+          expect(
+            read(link.value),
+            _refusedBecause('the link is not the sign-in callback'),
+          );
+        });
+      }
     });
 
     group('a link with an access token', () {
       for (final link in {
         'a magic link':
-            'construculator://cb#access_token=t&refresh_token=r&expires_in=3600&token_type=bearer&type=magiclink',
+            'construculator://login-callback#access_token=t&refresh_token=r&expires_in=3600&token_type=bearer&type=magiclink',
         'a sign-up confirmation link':
-            'construculator://cb#access_token=t&refresh_token=r&expires_in=3600&token_type=bearer&type=signup',
+            'construculator://login-callback#access_token=t&refresh_token=r&expires_in=3600&token_type=bearer&type=signup',
         'a password recovery link':
-            'construculator://cb#access_token=t&refresh_token=r&expires_in=3600&token_type=bearer&type=recovery',
+            'construculator://login-callback#access_token=t&refresh_token=r&expires_in=3600&token_type=bearer&type=recovery',
         'an invite link':
-            'construculator://cb#access_token=t&refresh_token=r&expires_in=3600&token_type=bearer&type=invite',
+            'construculator://login-callback#access_token=t&refresh_token=r&expires_in=3600&token_type=bearer&type=invite',
         'an email change link':
-            'construculator://cb#access_token=t&refresh_token=r&expires_in=3600&token_type=bearer&type=email_change',
+            'construculator://login-callback#access_token=t&refresh_token=r&expires_in=3600&token_type=bearer&type=email_change',
         'a link with the token in the query':
-            'construculator://cb?access_token=t&refresh_token=r',
+            'construculator://login-callback?access_token=t&refresh_token=r',
       }.entries) {
         test('${link.key} is refused', () {
           expect(
@@ -64,7 +115,7 @@ void main() {
 
       test('is refused even when it also has a code', () {
         expect(
-          read('construculator://cb?code=abc123#access_token=t'),
+          read('construculator://login-callback?code=abc123#access_token=t'),
           _refusedBecause('the link carries an access token'),
         );
       });
@@ -74,7 +125,7 @@ void main() {
       for (final parameter in ['error', 'error_code', 'error_description']) {
         test('with $parameter is refused', () {
           expect(
-            read('construculator://cb?$parameter=x'),
+            read('construculator://login-callback?$parameter=x'),
             _refusedBecause('the link reports an error'),
           );
         });
@@ -82,7 +133,9 @@ void main() {
 
       test('is refused even when it also has a code', () {
         expect(
-          read('construculator://cb?code=abc123&error=access_denied'),
+          read(
+            'construculator://login-callback?code=abc123&error=access_denied',
+          ),
           _refusedBecause('the link reports an error'),
         );
       });
@@ -90,7 +143,7 @@ void main() {
 
     test('a link with an empty code is refused', () {
       expect(
-        read('construculator://cb?code='),
+        read('construculator://login-callback?code='),
         _refusedBecause('the link carries no code'),
       );
     });
@@ -99,7 +152,7 @@ void main() {
       'a link with a code and a fragment that cannot be read is refused',
       () {
         expect(
-          read('construculator://cb?code=abc123#%E0%A4%A'),
+          read('construculator://login-callback?code=abc123#%E0%A4%A'),
           _refusedBecause('the link could not be read'),
         );
       },
@@ -107,7 +160,7 @@ void main() {
 
     test('a link with a code and a query that cannot be read is refused', () {
       expect(
-        read('construculator://cb?x=%E0%A4%A#code=abc123'),
+        read('construculator://login-callback?x=%E0%A4%A#code=abc123'),
         _refusedBecause('the link could not be read'),
       );
     });
@@ -116,7 +169,7 @@ void main() {
       'a link whose only query cannot be read is not read as a sign-in link',
       () {
         expect(
-          read('construculator://cb?code=%E0%A4%A'),
+          read('construculator://login-callback?code=%E0%A4%A'),
           isA<NotASignInLink>(),
         );
       },
@@ -126,7 +179,7 @@ void main() {
       for (final link in [
         'construculator://projects/42',
         'https://example.com/path?utm_source=mail',
-        'construculator://cb',
+        'construculator://login-callback',
         'construculator://projects/1#%E0%A4%A',
       ]) {
         test('$link is not a sign-in link', () {

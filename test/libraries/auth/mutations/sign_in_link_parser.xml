@@ -76,6 +76,71 @@
         <regex pattern="fragment == null \|\| query == null" dotAll="true" id="parser.unreadable.accept_unreadable_query">
             <mutation text="fragment == null"/>
         </regex>
+
+        <!-- RULE 15: Accept a code on any link -->
+        <regex pattern="if \(!_isCallback\(link\)\)" dotAll="true" id="parser.callback.accept_any_link">
+            <mutation text="if (false)"/>
+        </regex>
+
+        <!-- RULE 16: Refuse every code, even on the callback -->
+        <regex pattern="if \(!_isCallback\(link\)\)" dotAll="true" id="parser.callback.refuse_every_link">
+            <mutation text="if (true)"/>
+        </regex>
+
+        <!-- RULE 17: Accept a code on any scheme -->
+        <regex pattern="link\.scheme == callbackScheme &amp;&amp;" dotAll="true" id="parser.callback.accept_any_scheme">
+            <mutation text="true &amp;&amp;"/>
+        </regex>
+
+        <!-- RULE 18: Accept a code on any host, user info and port -->
+        <regex pattern="link\.authority == callbackHost &amp;&amp;" dotAll="true" id="parser.callback.accept_any_host">
+            <mutation text="true &amp;&amp;"/>
+        </regex>
+
+        <!-- RULE 19: Compare only the host name, so user info and a port pass -->
+        <regex pattern="link\.authority == callbackHost" dotAll="true" id="parser.callback.compare_host_only">
+            <mutation text="link.host == callbackHost"/>
+        </regex>
+
+        <!-- RULE 20: Accept a code on any path -->
+        <regex pattern="\(link\.path\.isEmpty \|\| link\.path == '/'\)" dotAll="true" id="parser.callback.accept_any_path">
+            <mutation text="true"/>
+        </regex>
+
+        <!-- RULE 21: Refuse the callback with a trailing slash -->
+        <regex pattern="\(link\.path\.isEmpty \|\| link\.path == '/'\)" dotAll="true" id="parser.callback.refuse_trailing_slash">
+            <mutation text="link.path.isEmpty"/>
+        </regex>
+
+        <!-- RULE 22: Refuse the callback with no path -->
+        <regex pattern="\(link\.path\.isEmpty \|\| link\.path == '/'\)" dotAll="true" id="parser.callback.refuse_empty_path">
+            <mutation text="link.path == '/'"/>
+        </regex>
+
+        <!-- RULE 23: Refuse the callback scheme and accept every other -->
+        <regex pattern="link\.scheme == callbackScheme" dotAll="true" id="parser.callback.negate_scheme">
+            <mutation text="link.scheme != callbackScheme"/>
+        </regex>
+
+        <!-- RULE 24: Refuse the callback host and accept every other -->
+        <regex pattern="link\.authority == callbackHost" dotAll="true" id="parser.callback.negate_host">
+            <mutation text="link.authority != callbackHost"/>
+        </regex>
+
+        <!-- RULE 25: Accept a link with the right scheme or the right host alone -->
+        <regex pattern="callbackScheme &amp;&amp;" dotAll="true" id="parser.callback.scheme_or_host">
+            <mutation text="callbackScheme ||"/>
+        </regex>
+
+        <!-- RULE 26: Accept a link with the right host or the right path alone -->
+        <regex pattern="callbackHost &amp;&amp;" dotAll="true" id="parser.callback.host_or_path">
+            <mutation text="callbackHost ||"/>
+        </regex>
+
+        <!-- RULE 27: Refuse the trailing slash path and accept every other -->
+        <regex pattern="link\.path == '/'" dotAll="true" id="parser.callback.negate_slash_path">
+            <mutation text="link.path != '/'"/>
+        </regex>
     </rules>
 
     <commands>
