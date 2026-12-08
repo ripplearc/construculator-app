@@ -140,8 +140,21 @@ void main() {
         expect(lastResult(press(const Tape(), '( 1 2 =')), 'Calc 12');
         expect(
           lastResult(press(const Tape(), '( 1 / 2 in ( =')),
+          'Calc 0ft 0-1/2in',
+          reason:
+              'a result keeps its whole inches, even when they are 0 '
+              '(rule 4.15: "2ft 0-3/4in", never "2ft 3/4in"; walkthrough 18: '
+              '"0ft 0-7/16in")',
+        );
+        expect(
           lastResult(press(const Tape(), '( 1 / 2 in + 0 in ( =')),
-          reason: 'R4: a lone bracket reads as every length answer does',
+          'Calc 0ft 0-1/2in',
+          reason: 'a lone bracket reads as every length answer does',
+        );
+        expect(
+          lastResult(press(const Tape(), '2 ft + 3 / 4 in =')),
+          'Calc 2ft 0-3/4in',
+          reason: 'rule 4.15\'s own example',
         );
         expect(lastResult(press(const Tape(), '( 1 / 3 cm =')), 'Calc 0.33cm');
         expect(
