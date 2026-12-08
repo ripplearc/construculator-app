@@ -169,6 +169,20 @@ void main() {
         }
       });
     }
+
+    testWidgets('moving from the name field to the quantity field moves the '
+        'line with it', (tester) async {
+      await pumpFields(tester);
+      final colors = CoreTheme.light().coreColors;
+      await tester.tap(find.byKey(const Key('material_name_field')));
+      await tester.pump();
+
+      await tester.tap(find.byKey(const Key('material_quantity_field')));
+      await tester.pumpAndSettle();
+
+      expect(lineColor(tester, 'name'), colors.lineDarkOutline);
+      expect(lineColor(tester, 'quantity'), colors.outlineHover);
+    });
   });
 
   group('a field stays inside its row', () {

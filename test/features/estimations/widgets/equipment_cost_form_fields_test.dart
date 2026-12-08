@@ -464,6 +464,22 @@ void main() {
       }
     }
 
+    testWidgets('a press on Job dragged off the chip before lifting keeps '
+        'Day selected', (tester) async {
+      await tester.pumpWidget(makeWidget());
+      await tester.pumpAndSettle();
+      final job = find.byKey(const Key('job_method_chip'));
+
+      final gesture = await tester.startGesture(tester.getCenter(job));
+      await tester.pump(const Duration(milliseconds: 100));
+      await gesture.moveBy(const Offset(0, 200));
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('duration_field')), findsOneWidget);
+      expect(find.byKey(const Key('amount_field')), findsNothing);
+    });
+
     testWidgets('tapping Job swaps duration+rate for a single amount field', (
       tester,
     ) async {
