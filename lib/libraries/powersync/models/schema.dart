@@ -304,7 +304,9 @@ const Schema schema = Schema([
   // card shows, with the last result laid flat as a recent is — and one
   // tape row, the chip list as JSON with the version of its format. Both
   // are local-only and never synced: a session belongs to the phone it was
-  // banked on, has no project and no privacy flag, and survives sign-out.
+  // banked on and has no project and no privacy flag. An expired session
+  // keeps both tables. Log out, or a different user signing in, deletes them
+  // (the Log out call is CA-1297).
   // `creator_user_id` names the account signed in when it was banked.
   Table.localOnly(
     'calculator_sessions',
