@@ -1362,6 +1362,17 @@ void main() {
         );
       });
 
+      test('a volume too large for the exact fraction keeps the answer as '
+          'first made after a tap: 19,999,999.994m³ written in yards weighs '
+          'the 19,999,999.99m³ it first showed', () {
+        const made = Volume(35.31466672148859 * 19999999.994, unit: Unit.metre);
+        final tapped = imperial(made.spelledIn(Unit.yard)).first;
+        expect(
+          tapped.weight.hundredthsOfPound,
+          imperial(made).first.cubicYardsAsFirstMade * 4050 * 100,
+        );
+      });
+
       test('rule 4.15 (CA-1517): 2ft³ of concrete offers 0.15 ton, and a '
           'unit tap does not change it — [Yards] shows 0.07yd³ and still '
           'offers 0.15 ton, and [Feet] shows 2ft³ again at 0.15 ton', () {
