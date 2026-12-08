@@ -11,6 +11,7 @@ import 'package:construculator/features/estimation/presentation/helpers/sample_r
 import 'package:construculator/features/estimation/presentation/helpers/trimmed_number_format.dart';
 import 'package:construculator/features/estimation/presentation/helpers/unit_display_name.dart';
 import 'package:construculator/features/estimation/presentation/widgets/entry_label_dialog.dart';
+import 'package:construculator/features/estimation/presentation/widgets/height_reporter.dart';
 import 'package:construculator/features/estimation/presentation/widgets/material_rate_lookup_sheet.dart';
 import 'package:construculator/features/estimation/presentation/widgets/number_pad_session.dart';
 import 'package:construculator/features/estimation/presentation/widgets/sheet_field_row.dart';
@@ -80,6 +81,13 @@ class MaterialCostFormFields extends StatefulWidget {
   /// is the card, which ends the form right above the pad's own 16 dp gap.
   final Widget? trailing;
 
+  /// Set to the height of the tallest field row after each layout that
+  /// changes it: Name, Quantity and Rate, or the quantity question on the
+  /// quantity screen. The screen pins the summary card over the number pad
+  /// only while the form has room for this row plus 12 (storyboard CUJ 4,
+  /// "When a keyboard comes up").
+  final ValueNotifier<double>? tallestFieldRow;
+
   /// The line already on the estimate that this form edits and fills its
   /// fields from, or `null` when the form adds a new line.
   final MaterialCostItem? editedItem;
@@ -112,6 +120,7 @@ class MaterialCostFormFields extends StatefulWidget {
     super.key,
     this.numberPad,
     this.trailing,
+    this.tallestFieldRow,
     this.editedItem,
     this.unfinishedLine,
     this.initialRateEntry,
@@ -146,6 +155,8 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
   _DefaultSave _defaultSave = _DefaultSave.idle;
   double? _rateBeingSaved;
   String? _savedItemName;
+  final _fieldRowHeights = <_FieldRow, double>{};
+  bool _isTallestFieldRowScheduled = false;
   bool _isAskingForLabel = false;
 
   @override
@@ -376,6 +387,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                 key: const Key('material_name_row'),
                 focusNode: _nameFocus,
                 label: l10n.materialNameLabel,
+                onHeightChanged: _reportsFieldRow(_FieldRow.name),
                 bottomPadding: _nameBottomPadding,
                 onTap: _nameFocus.requestFocus,
                 child: _SheetTextField(
@@ -397,6 +409,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                 key: const Key('material_quantity_row'),
                 focusNode: _quantityFocus,
                 label: l10n.materialQuantityLabel,
+                onHeightChanged: _reportsFieldRow(_FieldRow.quantity),
                 valueGap: _quantityValueGap,
                 bottomPadding: _quantityBottomPadding,
                 onTap: _quantityFocus.requestFocus,
@@ -437,6 +450,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                       key: const Key('material_rate_row'),
                       focusNode: _rateFocus,
                       label: l10n.materialRateLabel,
+                      onHeightChanged: _reportsFieldRow(_FieldRow.rate),
                       labelTrailing:
                           state.data.rateStatus ==
                               RateStatus.sampleRateUnverified
@@ -661,30 +675,33 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              CoreSpacing.space5,
-              CoreSpacing.space3,
-              CoreSpacing.space5,
-              0,
-            ),
-            child: CoreUnderlineTextField(
-              key: const Key('material_quantity_field'),
-              size: CoreUnderlineTextFieldSize.large,
-              label: l10n.materialQuantityQuestion(
-                unit.countName(l10n, _pluralUnitCount),
+          HeightReporter(
+            onHeightChanged: _reportsFieldRow(_FieldRow.quantityQuestion),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                CoreSpacing.space5,
+                CoreSpacing.space3,
+                CoreSpacing.space5,
+                0,
               ),
-              hintText: l10n.materialQuantityPlaceholder,
-              controller: _quantityController,
-              focusNode: _quantityFocus,
-              readOnly: _isSaving(state),
-              keyboardType: _numberKeyboard,
-              onTap: _selectAll(_quantityController),
-              inputFormatters: [_quantityFormatter],
-              unitText: quantity == null
-                  ? null
-                  : unit.countName(l10n, quantity),
-              onChanged: (value) => _bloc.add(MaterialQuantityUpdated(value)),
+              child: CoreUnderlineTextField(
+                key: const Key('material_quantity_field'),
+                size: CoreUnderlineTextFieldSize.large,
+                label: l10n.materialQuantityQuestion(
+                  unit.countName(l10n, _pluralUnitCount),
+                ),
+                hintText: l10n.materialQuantityPlaceholder,
+                controller: _quantityController,
+                focusNode: _quantityFocus,
+                readOnly: _isSaving(state),
+                keyboardType: _numberKeyboard,
+                onTap: _selectAll(_quantityController),
+                inputFormatters: [_quantityFormatter],
+                unitText: quantity == null
+                    ? null
+                    : unit.countName(l10n, quantity),
+                onChanged: (value) => _bloc.add(MaterialQuantityUpdated(value)),
+              ),
             ),
           ),
           Padding(
@@ -714,6 +731,29 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
   }
 
   MaterialCostFormBloc get _bloc => context.read<MaterialCostFormBloc>();
+
+  ValueChanged<double?> _reportsFieldRow(_FieldRow row) => (height) {
+    switch (height) {
+      case null:
+        _fieldRowHeights.remove(row);
+      case final height:
+        _fieldRowHeights[row] = height;
+    }
+    _publishTallestFieldRowAfterLayout();
+  };
+
+  void _publishTallestFieldRowAfterLayout() {
+    if (_isTallestFieldRowScheduled || widget.tallestFieldRow == null) return;
+    _isTallestFieldRowScheduled = true;
+    SchedulerBinding.instance
+      ..addPostFrameCallback((_) {
+        _isTallestFieldRowScheduled = false;
+        final tallestFieldRow = widget.tallestFieldRow;
+        if (!mounted || tallestFieldRow == null) return;
+        tallestFieldRow.value = _fieldRowHeights.values.fold(0, math.max);
+      })
+      ..ensureVisualUpdate();
+  }
 
   TextInputType get _numberKeyboard {
     // TextInputType.none, not readOnly, keeps the caret and Paste while the
@@ -1105,6 +1145,7 @@ class _RevealedFieldRow extends SheetFieldRow {
     super.bottomPadding,
     super.onTap,
     super.focusNode,
+    super.onHeightChanged,
   });
 
   @override
@@ -1142,3 +1183,5 @@ class _RenderRevealedWithGap extends RenderProxyBox {
       ..ensureVisualUpdate();
   }
 }
+
+enum _FieldRow { name, quantity, rate, quantityQuestion }
