@@ -444,7 +444,7 @@ void main() {
           expect(ink, isNot(paints..clipPath()));
 
           final gesture = await tester.startGesture(tester.getCenter(chip));
-          await tester.pump(const Duration(milliseconds: 100));
+          await tester.pump();
 
           expect(
             tester.getCenter(chip),
@@ -471,7 +471,7 @@ void main() {
       final job = find.byKey(const Key('job_method_chip'));
 
       final gesture = await tester.startGesture(tester.getCenter(job));
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump();
       await gesture.moveBy(const Offset(0, 200));
       await gesture.up();
       await tester.pumpAndSettle();
