@@ -1,17 +1,15 @@
 import 'package:construculator/features/calculator/calculator_module.dart';
-import 'package:construculator/features/calculator/data/data_source/powersync_local_trade_stores_data_source.dart';
 import 'package:construculator/features/calculator/data/models/trade_store_seeds.dart';
 import 'package:construculator/features/calculator/data/repositories/trade_stores_repository_impl.dart';
 import 'package:construculator/features/calculator/domain/entities/trade_store_entities.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_footing_volumes_usecase.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
-import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
-import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../helpers/fake_trade_stores_database.dart';
+import '../../../helpers/trade_stores_repository_factory.dart';
 
 void main() {
   late FakeTradeStoresDatabase database;
@@ -19,6 +17,7 @@ void main() {
   late WatchFootingVolumesUseCase useCase;
   const formatter = QuantityFormatter();
   const twentyTwoFeet = Length(22 * Length.ticksPerFoot, unit: Unit.foot);
+  const sevenMetres = Length.exact(Rational(70000, 254), unit: Unit.metre);
 
   StoredSize crossSection(int width, int height) => StoredSize(
     store: SizeStore.footing,
@@ -34,6 +33,16 @@ void main() {
           '${formatter.formatStoredLength(volume.crossSection.height)})',
   ];
 
+  Future<List<String>> volumesOf(
+    Length length,
+    MeasurementSystem system,
+  ) async => [
+    for (final volume in await useCase(length: length, system: system).first)
+      QuantityFormatter(
+        preferences: CalculatorPreferences(system: system),
+      ).format(volume.volume),
+  ];
+
   const appendixBFootings = [
     'Footing: 0.72yd³ (16in x 8in)',
     'Footing: 2.44yd³ (24in x 18in)',
@@ -41,16 +50,9 @@ void main() {
 
   setUp(() {
     database = FakeTradeStoresDatabase();
-    final clock = FakeClockImpl(DateTime.utc(2026, 11, 16, 10));
-    // The real chain under test; only the database, the JWT and the clock
-    // are faked.
-    // ignore: no_direct_instantiation
-    repository = TradeStoresRepositoryImpl(
-      // ignore: no_direct_instantiation
-      dataSource: PowerSyncLocalTradeStoresDataSource(database: database),
-      supabaseWrapper: FakeSupabaseWrapper(clock: clock)
-        ..setInternalUserId('user-1'),
-      clock: clock,
+    repository = TradeStoresRepositoryFactory.create(
+      database,
+      now: DateTime.utc(2026, 11, 16, 10),
     );
     // ignore: no_direct_instantiation
     useCase = WatchFootingVolumesUseCase(repository: repository);
@@ -70,31 +72,22 @@ void main() {
       expect(texts(volumes), appendixBFootings);
     });
 
-    test('the footing store has the same cross-sections under Metric, and '
-        'the volume follows the System of units setting whatever unit the '
-        'length was typed in (R1, D1): 7m reads in m³ under Metric, 22ft '
-        'too, and 7m in yd³ under Imperial', () async {
-      const sevenMetres = Length.exact(Rational(70000, 254), unit: Unit.metre);
-      Future<List<String>> volumesOf(
-        Length length,
-        MeasurementSystem system,
-      ) async => [
-        for (final volume in await useCase(
-          length: length,
-          system: system,
-        ).first)
-          QuantityFormatter(
-            preferences: CalculatorPreferences(system: system),
-          ).format(volume.volume),
-      ];
+    test('7m reads in m³ under Metric, over the same cross-sections', () async {
       expect(await volumesOf(sevenMetres, MeasurementSystem.metric), [
         '0.58m³',
         '1.95m³',
       ]);
+    });
+
+    test('22ft reads in m³ under Metric, whatever unit the length was typed '
+        'in', () async {
       expect(await volumesOf(twentyTwoFeet, MeasurementSystem.metric), [
         '0.55m³',
         '1.87m³',
       ]);
+    });
+
+    test('7m reads in yd³ under Imperial', () async {
       expect(await volumesOf(sevenMetres, MeasurementSystem.imperial), [
         '0.76yd³',
         '2.55yd³',
