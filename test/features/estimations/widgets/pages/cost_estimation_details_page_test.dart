@@ -2164,6 +2164,20 @@ void main() {
         expect(find.text(l10n.addedOnThisPhoneToast), findsNothing);
       });
 
+      testWidgets('shows no toast when the screen is left while waiting for '
+          'the server', (tester) async {
+        await openMaterialSheet(tester);
+        await fillValidMaterialForm(tester);
+        await tester.tap(addButton());
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(WaitForCostLineOnServerUseCase.defaultServerWait);
+
+        expect(tester.takeException(), isNull);
+        expect(find.text(l10n.addedOnThisPhoneToast), findsNothing);
+      });
+
       testWidgets('says Added on this phone at once with no signal', (
         tester,
       ) async {

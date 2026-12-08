@@ -21,8 +21,7 @@ class CostLineRow extends StatelessWidget {
   final bool isHighlighted;
 
   /// Whether the server has not received this line yet. When true the card
-  /// ends with a grey `Not synced` line. It is a plain line, not a tag, so it
-  /// never looks like the tappable `Sample rate` tag.
+  /// ends with a grey `Not synced` line, in plain text rather than a tag.
   final bool isNotSynced;
 
   /// Called when the user taps the line.
