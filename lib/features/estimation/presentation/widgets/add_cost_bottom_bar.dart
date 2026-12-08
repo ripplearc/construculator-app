@@ -1,4 +1,5 @@
 import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
+import 'package:construculator/features/estimation/presentation/widgets/side_by_side_or_stacked.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:construculator/libraries/formatting/display_formatter.dart';
 import 'package:flutter/material.dart';
@@ -117,23 +118,19 @@ class AddCostBottomBar extends StatelessWidget {
                   spacing: CoreSpacing.space3,
                   children: [
                     totalBlock,
-                    Row(
+                    SideBySideOrStacked(
                       spacing: CoreSpacing.space3,
-                      children: [
-                        Expanded(
-                          child: CoreButton(
-                            key: addCostButtonKey,
-                            label: l10n.addCostButton,
-                            variant: CoreButtonVariant.secondary,
-                            icon: CoreIconWidget(
-                              icon: CoreIcons.add,
-                              color: colorTheme.buttonSurface,
-                            ),
-                            onPressed: onAddCost,
-                          ),
+                      first: CoreButton(
+                        key: addCostButtonKey,
+                        label: l10n.addCostButton,
+                        variant: CoreButtonVariant.secondary,
+                        icon: CoreIconWidget(
+                          icon: CoreIcons.add,
+                          color: colorTheme.buttonSurface,
                         ),
-                        Expanded(child: preview),
-                      ],
+                        onPressed: onAddCost,
+                      ),
+                      second: preview,
                     ),
                   ],
                 )
