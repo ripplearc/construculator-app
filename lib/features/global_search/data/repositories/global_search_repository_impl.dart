@@ -76,7 +76,7 @@ class GlobalSearchRepositoryImpl implements GlobalSearchRepository {
     if (error is TypeError) {
       _logger.error(
         'Parsing error $operation: ${error.runtimeType}',
-        'returning parsing failure',
+        error,
       );
       return SearchFailure(errorType: SearchErrorType.parsingError);
     }

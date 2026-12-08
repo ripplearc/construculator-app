@@ -137,9 +137,9 @@ void main() {
             await repository.createCostItem(testItem);
 
             expectNoTextReachedSentry(
-            sentry,
-            textThatMustNotReachSentry(exceptionType),
-          );
+              sentry,
+              textThatMustNotReachSentry(exceptionType),
+            );
           },
         );
       }

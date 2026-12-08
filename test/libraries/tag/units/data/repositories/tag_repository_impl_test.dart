@@ -171,9 +171,9 @@ void main() {
         await repository.getTags();
 
         expectNoTextReachedSentry(
-            sentry,
-            textThatMustNotReachSentry(failure.type),
-          );
+          sentry,
+          textThatMustNotReachSentry(failure.type),
+        );
       });
     }
 

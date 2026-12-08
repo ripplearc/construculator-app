@@ -182,9 +182,9 @@ void main() {
         await repository.getOwners();
 
         expectNoTextReachedSentry(
-            sentry,
-            textThatMustNotReachSentry(failure.type),
-          );
+          sentry,
+          textThatMustNotReachSentry(failure.type),
+        );
       });
     }
 

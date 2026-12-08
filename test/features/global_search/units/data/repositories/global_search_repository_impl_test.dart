@@ -404,9 +404,9 @@ void main() {
             await repository.search(const SearchParams(query: 'test'));
 
             expectNoTextReachedSentry(
-            sentry,
-            textThatMustNotReachSentry(failure.type),
-          );
+              sentry,
+              textThatMustNotReachSentry(failure.type),
+            );
           },
         );
       }

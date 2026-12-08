@@ -234,8 +234,7 @@ void main() {
       final operations =
           <String, Future<Object?> Function(RemoteProjectDataSource)>{
             'getOwnedProjects': (source) => source.getOwnedProjects('user-1'),
-            'getSharedProjects': (source) =>
-                source.getSharedProjects('user-1'),
+            'getSharedProjects': (source) => source.getSharedProjects('user-1'),
             'getProject': (source) => source.getProject('project-1'),
           };
 
@@ -302,17 +301,14 @@ void main() {
         );
       });
 
-      test(
-        'throws NotFoundException when selectSingle returns null',
-        () async {
-          supabaseWrapper.shouldReturnNullOnSelect = true;
+      test('throws NotFoundException when selectSingle returns null', () async {
+        supabaseWrapper.shouldReturnNullOnSelect = true;
 
-          await expectLater(
-            dataSource.getProject('project-1'),
-            throwsA(isA<NotFoundException>()),
-          );
-        },
-      );
+        await expectLater(
+          dataSource.getProject('project-1'),
+          throwsA(isA<NotFoundException>()),
+        );
+      });
 
       test('rethrows PostgrestException from supabaseWrapper', () async {
         supabaseWrapper.shouldThrowOnSelect = true;

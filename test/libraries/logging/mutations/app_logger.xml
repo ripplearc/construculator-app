@@ -14,7 +14,7 @@
     <rules>
         <!-- RULE 1: Keep a String error as given -> send the string's type name -->
         <regex pattern="error is String\s*\? error" dotAll="true" id="logger.string.not_kept">
-            <mutation text="error is! String ? error"/>
+            <mutation text="error is String ? ''"/>
         </regex>
 
         <!-- RULE 2: Keep a Type as its own name -> send _Type -->
