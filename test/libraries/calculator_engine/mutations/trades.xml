@@ -274,7 +274,8 @@
              2.01yd³ of gravel falls to 602,999.99... hundredths and reads
              3.01 ton; the shown hundredths are truncated; the branch for a
              volume shown in words is turned round; or a volume too large
-             for the exact fraction weighs nothing -->
+             for the exact fraction weighs nothing, or weighs the unit on
+             screen instead of the answer as first made -->
         <regex pattern="return cubicYards\.numerator \*\s*poundsPerCubicYard \*\s*_hundredthsPerPound /\s*cubicYards\.denominator;" dotAll="true" id="trades.weight.exact_fraction">
             <mutation text="return cubicYardsAsFirstMade * poundsPerCubicYard * _hundredthsPerPound;"/>
             <mutation text="return cubicYards.toDouble() * poundsPerCubicYard * _hundredthsPerPound;"/>
@@ -288,6 +289,7 @@
         </regex>
         <regex pattern="\} on RationalOverflow \{\s*return cubicYardsAsFirstMade \* poundsPerCubicYard \* _hundredthsPerPound;\s*\}\s*\}\s*/// The same volume" dotAll="true" id="trades.weight.too_large_for_the_fraction">
             <mutation text="} on RationalOverflow { return 0; } } /// The same volume"/>
+            <mutation text="} on RationalOverflow { return _roundedAsAResult(_amountInItsUnit(volume)) / _unitsPerCubicFoot(volume.unit) / _cubicFeetPerCubicYard * poundsPerCubicYard * _hundredthsPerPound; } } /// The same volume"/>
         </regex>
 
         <!-- RULE 20d (R3): board feet are a cubic foot each, a unit is
