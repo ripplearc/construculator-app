@@ -26,11 +26,29 @@
         </regex>
 
         <!-- RULE 3: a dimension is read as another -->
-        <regex pattern="'area' =&gt; Area\(_real\(map, where\), unit: unit\(map, where\)\)," dotAll="true" id="tape_value_codec.quantity.area_as_volume">
-            <mutation text="'area' =&gt; Volume(_real(map, where), unit: unit(map, where)),"/>
+        <regex pattern="'area' =&gt; Area\(\s*_real\(map, where\),\s*unit: _unitOf\(map, where, Dimension\.area\),\s*\)," dotAll="true" id="tape_value_codec.quantity.area_as_volume">
+            <mutation text="'area' =&gt; Volume(_real(map, where), unit: _unitOf(map, where, Dimension.area)),"/>
         </regex>
-        <regex pattern="'weight' =&gt; Weight\(_real\(map, where\), unit: unit\(map, where\)\)," dotAll="true" id="tape_value_codec.quantity.weight_as_volume">
-            <mutation text="'weight' =&gt; Volume(_real(map, where), unit: unit(map, where)),"/>
+        <regex pattern="'weight' =&gt; Weight\(\s*_real\(map, where\),\s*unit: _unitOf\(map, where, Dimension\.weight\),\s*\)," dotAll="true" id="tape_value_codec.quantity.weight_as_volume">
+            <mutation text="'weight' =&gt; Volume(_real(map, where), unit: _unitOf(map, where, Dimension.weight)),"/>
+        </regex>
+
+        <!-- RULE 3a (R2, review of 8 Dec): a unit of another dimension is
+             read (a length in pounds), a cubed or squared feet-inches unit
+             is read, or a quantity checks its unit against the wrong
+             dimension -->
+        <regex pattern="if \(read\.dimension == dimension \|\| isSquaredOrCubedLength\) return read;" dotAll="true" id="tape_value_codec.unit.any_dimension">
+            <mutation text="return read;"/>
+            <mutation text="if (read.dimension == dimension) return read;"/>
+        </regex>
+        <regex pattern="read\.dimension == Dimension\.length &amp;&amp;\s*read != Unit\.footInch;" dotAll="true" id="tape_value_codec.unit.feet_inches_squared">
+            <mutation text="read.dimension == Dimension.length;"/>
+        </regex>
+        <regex pattern="\(dimension == Dimension\.area \|\| dimension == Dimension\.volume\) &amp;&amp;" dotAll="true" id="tape_value_codec.unit.squared_for_any_dimension">
+            <mutation text="true &amp;&amp;"/>
+        </regex>
+        <regex pattern="unit: _unitOf\(map, where, Dimension\.length\)," dotAll="true" id="tape_value_codec.unit.length_checked_as_weight">
+            <mutation text="unit: _unitOf(map, where, Dimension.weight),"/>
         </regex>
 
         <!-- RULE 4: an angle loses its spelling, a bare number its decimals -->

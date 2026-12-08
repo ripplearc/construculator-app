@@ -1,4 +1,5 @@
 import 'package:construculator/libraries/calculator_engine/entry_buffer.dart';
+import 'package:construculator/libraries/calculator_engine/models/dimension.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
@@ -89,10 +90,22 @@ abstract final class TapeValueCodec {
   static Quantity quantityFrom(Object? json, String where) {
     final map = object(json, where);
     return switch (map[dimensionKey]) {
-      'length' => Length.exact(_inches(map, where), unit: unit(map, where)),
-      'area' => Area(_real(map, where), unit: unit(map, where)),
-      'volume' => Volume(_real(map, where), unit: unit(map, where)),
-      'weight' => Weight(_real(map, where), unit: unit(map, where)),
+      'length' => Length.exact(
+        _inches(map, where),
+        unit: _unitOf(map, where, Dimension.length),
+      ),
+      'area' => Area(
+        _real(map, where),
+        unit: _unitOf(map, where, Dimension.area),
+      ),
+      'volume' => Volume(
+        _real(map, where),
+        unit: _unitOf(map, where, Dimension.volume),
+      ),
+      'weight' => Weight(
+        _real(map, where),
+        unit: _unitOf(map, where, Dimension.weight),
+      ),
       'angle' => Angle(
         _real(map, where),
         spelling:
@@ -180,6 +193,20 @@ abstract final class TapeValueCodec {
         final power when power >= 1 && power <= _highestPower => power,
         _ => throw FormatException('Unreadable tape: $where.$_powerKey'),
       };
+
+  static Unit _unitOf(
+    Map<String, Object?> json,
+    String where,
+    Dimension dimension,
+  ) {
+    final read = unit(json, where);
+    final isSquaredOrCubedLength =
+        (dimension == Dimension.area || dimension == Dimension.volume) &&
+        read.dimension == Dimension.length &&
+        read != Unit.footInch;
+    if (read.dimension == dimension || isSquaredOrCubedLength) return read;
+    throw FormatException('Unreadable tape: $where.$unitKey');
+  }
 
   /// The unit named under [unitKey], which must be there.
   static Unit unit(Map<String, Object?> json, String where) =>
