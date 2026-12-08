@@ -7,7 +7,6 @@ import 'package:construculator/features/estimation/domain/entities/cost_item_ent
 import 'package:construculator/features/estimation/domain/entities/unfinished_cost_line_entity.dart';
 import 'package:construculator/features/estimation/domain/repositories/last_used_unit_repository.dart';
 import 'package:construculator/features/estimation/domain/repositories/unfinished_cost_line_repository.dart';
-import 'package:construculator/features/estimation/domain/usecases/wait_for_cost_line_on_server_usecase.dart';
 import 'package:construculator/features/estimation/estimation_routes_module.dart';
 import 'package:construculator/features/estimation/presentation/bloc/added_line_highlight_cubit/added_line_highlight_cubit.dart';
 import 'package:construculator/features/estimation/presentation/pages/cost_item_form_screen.dart';
@@ -1785,10 +1784,16 @@ void main() {
 
       Finder addButton() => find.byKey(AddToEstimateFooter.buttonKey);
 
+      void serverReceivesEveryLine() {
+        for (final row in database.costItems.rows) {
+          database.costItems.finishUpload(row['id']! as String);
+        }
+      }
+
       Future<void> addLine(WidgetTester tester) async {
         await tester.tap(addButton());
         await tester.pumpAndSettle();
-        await tester.pump(WaitForCostLineOnServerUseCase.defaultServerWait);
+        serverReceivesEveryLine();
         await tester.pumpAndSettle();
       }
 
@@ -1896,7 +1901,8 @@ void main() {
         await tester.pump();
         await tester.tap(find.byKey(CoreNumberKeypad.confirmButtonKey));
         await tester.pumpAndSettle();
-        await tester.pump(WaitForCostLineOnServerUseCase.defaultServerWait);
+        serverReceivesEveryLine();
+        await tester.pump();
         await tester.pumpAndSettle();
 
         expect(find.byType(CostItemFormScreen), findsNothing);
@@ -2026,10 +2032,7 @@ void main() {
         await addLine(tester);
 
         expect(find.byType(CostItemFormScreen), findsNothing);
-        expect(
-          find.text('Added on this phone. Syncs with signal.'),
-          findsOneWidget,
-        );
+        expect(find.text('Added to Bedroom 2'), findsOneWidget);
         final saved = database.costItems.rows.single;
         expect(saved['estimate_id'], testEstimationId);
         expect(saved['item_name'], 'Interior paint');
@@ -2048,20 +2051,15 @@ void main() {
         await tester.tapAt(const Offset(200, 20));
         await tester.pumpAndSettle();
         expect(find.byType(CostItemFormScreen), findsNothing);
-        expect(
-          find.text('Added on this phone. Syncs with signal.'),
-          findsNothing,
-        );
+        expect(find.text('Added to Bedroom 2'), findsNothing);
 
         database.costItems.writeGate!.complete();
         await tester.pumpAndSettle();
-        await tester.pump(WaitForCostLineOnServerUseCase.defaultServerWait);
+        serverReceivesEveryLine();
+        await tester.pump();
         await tester.pumpAndSettle();
 
-        expect(
-          find.text('Added on this phone. Syncs with signal.'),
-          findsOneWidget,
-        );
+        expect(find.text('Added to Bedroom 2'), findsOneWidget);
       });
 
       testWidgets('a save that fails after the sheet was dismissed shows a red '
@@ -2079,14 +2077,12 @@ void main() {
         await tester.pumpAndSettle();
         database.costItems.writeGate!.complete();
         await tester.pumpAndSettle();
-        await tester.pump(WaitForCostLineOnServerUseCase.defaultServerWait);
+        serverReceivesEveryLine();
+        await tester.pump();
         await tester.pumpAndSettle();
 
         expect(find.text(l10n.addToEstimateFailedError), findsOneWidget);
-        expect(
-          find.text('Added on this phone. Syncs with signal.'),
-          findsNothing,
-        );
+        expect(find.text('Added to Bedroom 2'), findsNothing);
         await tester.pump(kToastDismissDuration);
         expect(find.text(l10n.addToEstimateFailedError), findsOneWidget);
 
@@ -2171,19 +2167,13 @@ void main() {
         expect(find.byType(CostItemFormScreen), findsOneWidget);
         expect(find.text('Interior paint'), findsOneWidget);
         expect(find.text(l10n.addToEstimateFailedError), findsOneWidget);
-        expect(
-          find.text('Added on this phone. Syncs with signal.'),
-          findsNothing,
-        );
+        expect(find.text('Added to Bedroom 2'), findsNothing);
 
         database.costItems.executeError = null;
         await addLine(tester);
 
         expect(find.byType(CostItemFormScreen), findsNothing);
-        expect(
-          find.text('Added on this phone. Syncs with signal.'),
-          findsOneWidget,
-        );
+        expect(find.text('Added to Bedroom 2'), findsOneWidget);
       });
 
       void serverWillHaveTheAddedLine() {
@@ -2242,7 +2232,8 @@ void main() {
         await tester.pumpAndSettle();
 
         await tester.pumpWidget(const SizedBox());
-        await tester.pump(WaitForCostLineOnServerUseCase.defaultServerWait);
+        serverReceivesEveryLine();
+        await tester.pump();
 
         expect(tester.takeException(), isNull);
         expect(find.text(l10n.addedOnThisPhoneToast), findsNothing);
@@ -2268,7 +2259,8 @@ void main() {
         await openMaterialSheet(tester);
         await fillValidMaterialForm(tester);
 
-        await addLine(tester);
+        await tester.tap(addButton());
+        await tester.pumpAndSettle();
 
         final line = database.costItems.rows.single['id']! as String;
         expect(find.byKey(Key('cost_line_not_synced_$line')), findsOneWidget);
@@ -2416,7 +2408,8 @@ void main() {
         await tester.pump();
         database.costItems.writeGate!.complete();
         await tester.pumpAndSettle();
-        await tester.pump(WaitForCostLineOnServerUseCase.defaultServerWait);
+        serverReceivesEveryLine();
+        await tester.pump();
         await tester.pumpAndSettle();
 
         expect(database.costItems.executeCalls, hasLength(1));
@@ -2966,6 +2959,10 @@ void main() {
 
         await tester.tap(find.byKey(AddToEstimateFooter.buttonKey));
         await tester.pumpAndSettle();
+        for (final row in database.costItems.rows) {
+          database.costItems.finishUpload(row['id']! as String);
+        }
+        await tester.pump();
 
         expect(find.byType(CostItemFormScreen), findsNothing);
         expect(unfinishedRow(), findsNothing);

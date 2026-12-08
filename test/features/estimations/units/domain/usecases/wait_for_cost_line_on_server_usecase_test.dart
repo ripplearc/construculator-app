@@ -66,13 +66,25 @@ void main() {
       return answer;
     }
 
+    bool? answerNow(FakeAsync async) {
+      bool? answer;
+      unawaited(
+        waitForServer(
+          estimateId: estimateId,
+          lineId: 'm1',
+        ).then((value) => answer = value),
+      );
+      async.flushMicrotasks();
+      return answer;
+    }
+
     test('waits 2 seconds by default', () {
       expect(wait, const Duration(seconds: 2));
     });
 
     test('answers true at once for a line that is not waiting to upload', () {
       fakeAsync((async) {
-        expect(answerAfter(async, Duration.zero), isTrue);
+        expect(answerNow(async), isTrue);
       });
     });
 
@@ -82,7 +94,7 @@ void main() {
         async.flushMicrotasks();
         network.setStatus(NetworkStatus.offline);
 
-        expect(answerAfter(async, Duration.zero), isFalse);
+        expect(answerNow(async), isFalse);
       });
     });
 
