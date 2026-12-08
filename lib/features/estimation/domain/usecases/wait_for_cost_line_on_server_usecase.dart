@@ -7,8 +7,8 @@ import 'package:construculator/libraries/network_status/interfaces/network_statu
 /// Tells whether the server has a cost line just added, waiting for it for at
 /// most [serverWait].
 ///
-/// The toast after `Add to estimate` uses it to pick its wording. The form
-/// closes at once, so this runs after the line is saved on the phone.
+/// The toast after `Add to estimate` uses it to pick its wording. It runs
+/// after the form has closed and the line is saved.
 ///
 /// Returns `true` as soon as the line is not waiting to upload, which is at
 /// once for a line the server already has. Returns `false` as soon as a

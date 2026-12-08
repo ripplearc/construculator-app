@@ -4328,13 +4328,13 @@ abstract class AppLocalizations {
   /// **'Added to {estimateName}'**
   String addedToEstimateToast(String estimateName);
 
-  /// Grey line at the bottom of a cost line card while the server has not received the line; a plain line, not a tag, so it never looks like the tappable Sample rate tag
+  /// Grey line at the bottom of a cost line card while the server has not received the line; plain grey text, not a tag like Sample rate
   ///
   /// In en, this message translates to:
   /// **'Not synced'**
   String get costLineNotSynced;
 
-  /// Line under the estimate total while some lines on this phone have not reached the server; count is the number of those lines, worked out from the lines and never stored
+  /// Line under the estimate total while some lines on this phone have not reached the server; count is the number of those lines, worked out from the lines on this phone
   ///
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 line not synced yet. You can send once it syncs.} other{{count} lines not synced yet. You can send once they sync.}}'**
