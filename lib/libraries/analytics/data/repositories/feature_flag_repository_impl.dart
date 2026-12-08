@@ -27,7 +27,7 @@ class FeatureFlagRepositoryImpl implements FeatureFlagRepository {
         'Connection error $operation: message=${error.message}',
       );
     } else {
-      _logger.error('Unexpected error $operation: ${error.runtimeType}');
+      _logger.error('Unexpected error $operation: ${error.runtimeType}', error);
     }
   }
 

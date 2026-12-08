@@ -55,6 +55,7 @@ class ProjectSearchRepositoryImpl implements ProjectSearchRepository {
         _logger.warning(
           'No data found $operation: '
           'code=${error.code}',
+          error,
         );
         return SearchFailure(errorType: SearchErrorType.notFoundError);
       }
@@ -65,6 +66,7 @@ class ProjectSearchRepositoryImpl implements ProjectSearchRepository {
         _logger.error(
           'PostgreSQL connection error $operation: '
           'code=${error.code}',
+          error,
         );
         return SearchFailure(errorType: SearchErrorType.connectionError);
       }
@@ -72,11 +74,12 @@ class ProjectSearchRepositoryImpl implements ProjectSearchRepository {
       _logger.error(
         'Unexpected PostgreSQL error $operation: '
         'code=${error.code}',
+        error,
       );
       return SearchFailure(errorType: SearchErrorType.unexpectedDatabaseError);
     }
 
-    _logger.error('Unexpected error $operation: ${error.runtimeType}');
+    _logger.error('Unexpected error $operation: ${error.runtimeType}', error);
     return UnexpectedFailure();
   }
 

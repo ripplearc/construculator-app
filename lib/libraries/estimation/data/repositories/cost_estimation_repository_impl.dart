@@ -101,6 +101,7 @@ class CostEstimationRepositoryImpl implements CostEstimationRepository {
       _logger.error(
         'PostgreSQL error $operation$context: '
         'code=${error.code}',
+        error,
       );
       final postgresErrorCode = PostgresErrorCode.fromCode(error.code);
       if (postgresErrorCode == PostgresErrorCode.noDataFound) {
@@ -118,7 +119,10 @@ class CostEstimationRepositoryImpl implements CostEstimationRepository {
       }
     }
 
-    _logger.error('Unexpected error $operation$context: ${error.runtimeType}');
+    _logger.error(
+      'Unexpected error $operation$context: ${error.runtimeType}',
+      error,
+    );
     return UnexpectedFailure();
   }
 

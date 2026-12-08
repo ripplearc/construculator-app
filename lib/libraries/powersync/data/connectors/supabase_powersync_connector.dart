@@ -118,7 +118,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
       await _withinTimeout(_supabaseWrapper.refreshSession());
       _logger.debug('Session refreshed successfully');
     } catch (error) {
-      _logger.warning('Failed to refresh session: ${error.runtimeType}');
+      _logger.warning('Failed to refresh session: ${error.runtimeType}', error);
       return null;
     }
 
@@ -213,6 +213,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
           'The server refused a cost_items change (code ${error.code}). '
           'Keeping the line on this phone and skipping the change so the '
           'queue is not blocked.',
+          error,
         );
         await _recordCostLineRefusalWithoutBlocking(
           database,
@@ -227,6 +228,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
           'The server refused a user_calculator_stores change as a duplicate '
           '(code ${error.code}) and the live row to overwrite was not found. '
           'Skipping it so the queue is not blocked.',
+          error,
         );
         return;
       }
@@ -238,6 +240,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
       _logger.warning(
         'The server refused a your_rates change (code ${error.code}). '
         'Skipping it so the queue is not blocked.',
+        error,
       );
       await _recordRefusalWithoutBlocking(database, operation);
     } on FormatException catch (error, stackTrace) {
@@ -456,6 +459,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
     } catch (error) {
       _logger.warning(
         'Could not read the last accepted price: ${error.runtimeType}',
+        error,
       );
       return null;
     }
@@ -703,6 +707,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
     _logger.error(
       'Transient error during upload: ${error.runtimeType}. '
       'PowerSync will retry automatically.',
+      error,
     );
     throw error;
   }

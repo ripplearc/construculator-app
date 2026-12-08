@@ -38,7 +38,7 @@
         </regex>
 
         <!-- RULE 6: error() captures the error itself -->
-        <regex pattern="LoggedErrorType\.of\(error\),\s*stackTrace: stackTrace,\s*tags: \{'logger_tag': _tag\}," dotAll="true" id="logger.error.sends_exception">
+        <regex pattern="LoggedErrorType\.of\(error\),\s*stackTrace: stackTrace \?\? _stackTraceOf\(error\),\s*tags: \{'logger_tag': _tag\}," dotAll="true" id="logger.error.sends_exception">
             <mutation text="error, stackTrace: stackTrace, tags: {'logger_tag': _tag},"/>
         </regex>
 
@@ -60,6 +60,11 @@
         <!-- RULE 10: The reported type name is dropped -->
         <regex pattern="String toString\(\) => type;" dotAll="true" id="logger.report.empty_text">
             <mutation text="String toString() =&gt; '';"/>
+        </regex>
+
+        <!-- RULE 11: An Error's own stack trace is not used when none is passed -->
+        <regex pattern="error is Error \? error\.stackTrace : null" dotAll="true" id="logger.stack.fallback_dropped">
+            <mutation text="null"/>
         </regex>
     </rules>
 

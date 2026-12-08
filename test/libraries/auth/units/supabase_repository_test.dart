@@ -602,9 +602,14 @@ void main() {
 
             await expectLater(run(), throwsA(isA<PostgrestException>()));
 
-            expect(sentryWrapper.messages.map((call) => call.message), [
+            expect(
+              sentryWrapper.exceptions.map((call) => call.exception.toString()),
+              ['PostgrestException'],
+            );
+            expect(
+              sentryWrapper.exceptions.single.contexts!['log']['message'],
               '$logTag $message: PostgrestException',
-            ]);
+            );
             expectNoTextReachedSentry(sentryWrapper, leakedEmail);
           });
         }

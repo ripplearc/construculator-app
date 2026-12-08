@@ -211,17 +211,17 @@ class CostItemRepositoryImpl implements CostItemRepository {
         EstimationFailure(errorType: EstimationErrorType.connectionError),
       );
     } else if (error is FormatException) {
-      _logger.error('Parsing error $operation: ${error.runtimeType}');
+      _logger.error('Parsing error $operation: ${error.runtimeType}', error);
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.parsingError),
       );
     } else if (error is TypeError) {
-      _logger.error('Parsing error $operation: ${error.runtimeType}');
+      _logger.error('Parsing error $operation: ${error.runtimeType}', error);
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.parsingError),
       );
     } else {
-      _logger.error('Unexpected error $operation: ${error.runtimeType}');
+      _logger.error('Unexpected error $operation: ${error.runtimeType}', error);
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.unexpectedError),
       );
