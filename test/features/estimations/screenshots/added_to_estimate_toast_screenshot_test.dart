@@ -42,6 +42,36 @@ void main() {
       );
     });
 
+    testWidgets('renders the on this phone wording', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Material(
+            child: AddedToEstimateToast(
+              message: lookupAppLocalizations(
+                const Locale('en'),
+              ).addedOnThisPhoneToast,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      await expectLater(
+        find.byType(AddedToEstimateToast),
+        matchesGoldenFile(
+          'goldens/added_to_estimate_toast/added_on_this_phone$suffix.png',
+        ),
+      );
+    });
+
     testWidgets('wraps a long estimate name without overflowing', (
       tester,
     ) async {
