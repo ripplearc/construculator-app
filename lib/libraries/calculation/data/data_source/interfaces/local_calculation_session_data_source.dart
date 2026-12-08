@@ -36,11 +36,11 @@ abstract class LocalCalculationSessionDataSource {
   Future<bool> deleteSession(String id);
 
   /// The sessions of [creatorUserId] whose title or result text contains
-  /// [query], newest first, at most [limit].
+  /// [query], newest first, at most [limit] (twenty when not given).
   Future<List<CalculationSessionDto>> searchSessions(
     String creatorUserId,
     String query, {
-    int limit,
+    int limit = 20,
   });
 
   /// Ends every watch handed out.
