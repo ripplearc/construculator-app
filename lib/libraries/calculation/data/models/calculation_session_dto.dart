@@ -1,15 +1,15 @@
 import 'package:construculator/libraries/calculation/domain/entities/calculation_session.dart';
-import 'package:construculator/libraries/calculator_engine/models/dimension.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
-import 'package:construculator/libraries/calculator_engine/models/unit.dart';
+import 'package:construculator/libraries/calculator_engine/models/quantity_row_fields.dart';
 import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:equatable/equatable.dart';
 
 /// One row of the local-only `calculator_sessions` table (`schema.dart`,
 /// Design Appendices E), column for column.
 ///
-/// The result is laid flat the way a remembered value is: its dimension's
-/// name, its canonical magnitude and the unit it was spelled in. A row a
+/// The result is laid flat the way a remembered value is, through
+/// [QuantityRowFields]: its dimension's name, its canonical magnitude and
+/// the unit it was spelled in. A row a
 /// column of which cannot be read — a dimension or unit name this build
 /// does not know included — is a [FormatException], because a session is
 /// only ever written by this class and a bad one means the table is not
@@ -70,7 +70,13 @@ class CalculationSessionDto extends Equatable {
         creatorUserId: _text(row, DatabaseConstants.creatorUserIdColumn),
         title: _optionalText(row, DatabaseConstants.titleColumn),
         resultText: _optionalText(row, DatabaseConstants.resultTextColumn),
-        result: _result(row),
+        result: QuantityRowFields.quantity(
+          row,
+          valueColumn: DatabaseConstants.resultValueColumn,
+          dimensionColumn: DatabaseConstants.resultDimensionColumn,
+          unitColumn: DatabaseConstants.resultUnitColumn,
+          rowName: _rowName,
+        ),
         createdAt: _time(row, DatabaseConstants.createdAtColumn),
         updatedAt: _time(row, DatabaseConstants.updatedAtColumn),
         lastCalculationAt: _time(
@@ -98,17 +104,11 @@ class CalculationSessionDto extends Equatable {
     DatabaseConstants.titleColumn: title,
     DatabaseConstants.resultTextColumn: resultText,
     DatabaseConstants.resultValueColumn: switch (result) {
-      final Quantity value => _magnitude(value),
+      final Quantity value => QuantityRowFields.magnitude(value),
       null => null,
     },
     DatabaseConstants.resultDimensionColumn: result?.dimension.name,
-    DatabaseConstants.resultUnitColumn: switch (result) {
-      Length(:final unit) ||
-      Area(:final unit) ||
-      Volume(:final unit) ||
-      Weight(:final unit) => unit.name,
-      Angle() || Scalar() || null => null,
-    },
+    DatabaseConstants.resultUnitColumn: QuantityRowFields.unitName(result),
     DatabaseConstants.createdAtColumn: createdAt.toUtc().toIso8601String(),
     DatabaseConstants.updatedAtColumn: updatedAt.toUtc().toIso8601String(),
     DatabaseConstants.lastCalculationAtColumn: lastCalculationAt
@@ -116,61 +116,22 @@ class CalculationSessionDto extends Equatable {
         .toIso8601String(),
   };
 
-  static double _magnitude(Quantity value) => switch (value) {
-    Length() => value.preciseTicks,
-    Area() => value.squareTicks,
-    Volume() => value.cubicFeet,
-    Weight() => value.hundredthsOfPound,
-    Angle() => value.degrees,
-    Scalar() => value.value,
-  };
-
-  static Quantity? _result(Map<String, Object?> row) {
-    final dimension = _optionalText(
-      row,
-      DatabaseConstants.resultDimensionColumn,
-    );
-    if (dimension == null) return null;
-    final magnitude = row[DatabaseConstants.resultValueColumn];
-    if (magnitude is! num) {
-      throw const FormatException(
-        'Unreadable session row: ${DatabaseConstants.resultValueColumn}',
-      );
-    }
-    final value = magnitude.toDouble();
-    return switch (Dimension.values.asNameMap()[dimension]) {
-      Dimension.length => Length.computed(value, unit: _unit(row)),
-      Dimension.area => Area(value, unit: _unit(row)),
-      Dimension.volume => Volume(value, unit: _unit(row)),
-      Dimension.weight => Weight(value, unit: _unit(row)),
-      Dimension.angle => Angle(value),
-      Dimension.scalar => Scalar(value),
-      null => throw FormatException(
-        'Unreadable session row: ${DatabaseConstants.resultDimensionColumn}',
-      ),
-    };
-  }
-
-  static Unit _unit(Map<String, Object?> row) =>
-      Unit.values.asNameMap()[_text(row, DatabaseConstants.resultUnitColumn)] ??
-      (throw const FormatException(
-        'Unreadable session row: ${DatabaseConstants.resultUnitColumn}',
-      ));
+  static const String _rowName = 'session';
 
   static String _text(Map<String, Object?> row, String column) =>
       _optionalText(row, column) ??
-      (throw FormatException('Unreadable session row: $column'));
+      (throw FormatException('Unreadable $_rowName row: $column'));
 
   static String? _optionalText(Map<String, Object?> row, String column) =>
       switch (row[column]) {
         final String text => text,
         null => null,
-        _ => throw FormatException('Unreadable session row: $column'),
+        _ => throw FormatException('Unreadable $_rowName row: $column'),
       };
 
   static DateTime _time(Map<String, Object?> row, String column) =>
       DateTime.tryParse(_text(row, column)) ??
-      (throw FormatException('Unreadable session row: $column'));
+      (throw FormatException('Unreadable $_rowName row: $column'));
 
   @override
   List<Object?> get props => [
