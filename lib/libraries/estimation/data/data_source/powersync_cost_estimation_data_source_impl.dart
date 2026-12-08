@@ -234,8 +234,6 @@ class PowerSyncCostEstimationDataSourceImpl
     ),
   );
 
-  // TODO: [CA-1451] Let the upload skip an update the server no longer finds, so one refused write does not block the queue.
-  // https://ripplearc.youtrack.cloud/issue/CA-1451
   Future<CostEstimateDto?> _updateColumnById(
     String id,
     String column,

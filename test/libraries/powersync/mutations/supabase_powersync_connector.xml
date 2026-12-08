@@ -120,6 +120,20 @@
         <regex pattern="\{for \(final column in columns\) column\.name: null, \.\.\.row\}" dotAll="false" id="connector.nulls.not_added">
             <mutation text="{...row}"/>
         </regex>
+
+        <!-- RULE 12: Only an update of a missing cost_estimates row is skipped -->
+        <regex pattern="operation\.table == DatabaseConstants\.costEstimatesTable &amp;&amp;" dotAll="true" id="connector.estimate.table_check_removed">
+            <mutation text="true &amp;&amp;"/>
+        </regex>
+        <regex pattern="operation\.op == UpdateType\.patch &amp;&amp;\s*PostgresErrorCode\.fromCode" dotAll="true" id="connector.estimate.patch_guard_removed">
+            <mutation text="true &amp;&amp; PostgresErrorCode.fromCode"/>
+        </regex>
+        <regex pattern="PostgresErrorCode\.fromCode\(error\.code\) == PostgresErrorCode\.noDataFound;" dotAll="true" id="connector.estimate.code_check_removed">
+            <mutation text="true;"/>
+        </regex>
+        <regex pattern="if \(_isUpdateOfMissingEstimate\(error, operation\)\) \{" dotAll="true" id="connector.estimate.skip_removed">
+            <mutation text="if (false) {"/>
+        </regex>
     </rules>
 
     <commands>
