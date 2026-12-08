@@ -46,15 +46,18 @@ Supabase Postgres  →  PowerSync Service  →  Flutter SDK (PowerSyncDatabase) 
   to Supabase. A write's `Future<Either<Failure, void>>` return means "persisted locally +
   queued," **not** "accepted by the server" — server rejection (RLS denial) is async and
   currently silent to the user (see [Open Findings](#open-findings-and-gaps)).
-- **Conflict resolution:** server-authoritative. RLS denials (Postgres `42501`) are treated
-  as permanent — the connector completes the transaction to unblock the queue rather than
-  retrying — but only while the user of the batch is still the active user and Supabase
-  holds a session for that user. Without one, a denial may only mean the session ended, so
-  the edits stay on the phone and the upload is retried later. Every other upload error is treated as
-  transient and rethrown so PowerSync retries automatically, except the ones the
-  connector reconciles, records as a refusal, or skips as a duplicate default whose live
-  row is gone. A request that gets
-  no answer within 15 seconds fails and is retried the same way.
+- **Conflict resolution:** server-authoritative. The connector completes the transaction to
+  unblock the queue, rather than retrying, for RLS denials (Postgres `42501`), but only
+  while the user of the batch is still the active user and Supabase holds a session for that
+  user (without one, a denial may only mean the session ended, so the edits stay on the
+  phone and the upload is retried later); for a `your_rates` or `cost_items` change the
+  server refuses (and a `cost_items` change whose `calculation` is not JSON); for a
+  `user_calculator_stores` change refused as a duplicate (the live row is overwritten when
+  it can be, and the change is skipped when it is gone); and for a `cost_estimates` update
+  the server answers with no row (`PGRST116`: the estimate is gone or this user may not
+  edit it; no refusal is recorded for the user). Every other upload error is treated as
+  transient and rethrown so PowerSync retries automatically. A request that gets no answer
+  within 15 seconds fails and is retried the same way.
 
 ---
 
