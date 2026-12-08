@@ -171,6 +171,32 @@ void main() {
     }
   });
 
+  group('a field stays inside its row', () {
+    for (final field in ['name', 'quantity']) {
+      testWidgets('the $field field has a 48 dp tap area that ends at its '
+          "row's line", (tester) async {
+        await pumpFields(tester);
+
+        final tapArea = tester.getRect(
+          find.descendant(
+            of: find.byKey(Key('material_${field}_field')),
+            matching: find.byType(TextField),
+          ),
+        );
+        final row = tester.getRect(find.byKey(Key('material_${field}_row')));
+        final line = tester.getRect(
+          find.descendant(
+            of: find.byKey(Key('material_${field}_row')),
+            matching: find.byKey(SheetFieldRow.dividerKey),
+          ),
+        );
+        expect(tapArea.height, 48);
+        expect(tapArea.bottom, lessThanOrEqualTo(line.top));
+        expect(tapArea.top, greaterThanOrEqualTo(row.top));
+      });
+    }
+  });
+
   group('layout from Figma', () {
     Size rowSize(WidgetTester tester, String field) =>
         tester.getSize(find.byKey(Key('material_${field}_row')));
