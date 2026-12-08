@@ -60,8 +60,7 @@ class GuardedQuickSheet extends StatelessWidget {
       View.of(context),
     ).viewPadding.top;
     final maxHeight =
-        MediaQuery.sizeOf(context).height -
-        math.max(_topGap, statusBarHeight);
+        MediaQuery.sizeOf(context).height - math.max(_topGap, statusBarHeight);
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: DecoratedBox(
