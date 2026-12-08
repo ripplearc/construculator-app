@@ -245,6 +245,17 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
   /// Controlls when a delayed future is completed
   Completer? completer;
 
+  /// Makes [watchTable] and [watchTableFiltered] fail as soon as they are
+  /// listened to, with an error of [watchExceptionType] worded
+  /// [watchErrorMessage].
+  bool shouldThrowOnWatch = false;
+
+  /// The kind of error thrown when [shouldThrowOnWatch] is true.
+  SupabaseExceptionType? watchExceptionType;
+
+  /// The message of the error thrown when [shouldThrowOnWatch] is true.
+  String? watchErrorMessage;
+
   /// Controls whether stream errors should be emitted
   bool shouldEmitStreamErrors = false;
 
@@ -731,6 +742,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
       'primaryKey': List<String>.from(primaryKey),
     });
 
+    _throwOnWatchIfConfigured();
     final controller = _getOrCreateTableController(table);
     yield _cloneRows(_tables[table] ?? const []);
     yield* controller.stream;
@@ -751,6 +763,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
       'filterValue': filterValue,
     });
 
+    _throwOnWatchIfConfigured();
     final controller = _getOrCreateTableController(table);
     List<Map<String, dynamic>> applyFilter(List<Map<String, dynamic>> rows) {
       return rows
@@ -1150,6 +1163,14 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     return FakeAuthState(event: event, session: session);
   }
 
+  void _throwOnWatchIfConfigured() {
+    if (!shouldThrowOnWatch) return;
+    _throwConfiguredException(
+      watchExceptionType,
+      watchErrorMessage ?? 'Watch failed',
+    );
+  }
+
   void _throwConfiguredException(
     SupabaseExceptionType? exceptionType,
     String message,
@@ -1363,6 +1384,9 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
 
     shouldDelayOperations = false;
     completer = null;
+    shouldThrowOnWatch = false;
+    watchExceptionType = null;
+    watchErrorMessage = null;
     shouldEmitStreamErrors = false;
     streamExceptionType = null;
     shouldCloseStreamOnError = false;

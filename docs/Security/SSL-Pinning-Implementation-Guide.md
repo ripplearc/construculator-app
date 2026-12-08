@@ -253,7 +253,7 @@ String? _extractPublicKeyHash(Uint8List certificateDer) {
 
   } catch (e, stackTrace) {
     AppLogger().tag('SslPinning').error(
-      'SPKI extraction failed: $e',
+      'SPKI extraction failed: ${e.runtimeType}',
       e,
       stackTrace,
     );

@@ -123,6 +123,7 @@ void main() {
 
       for (final exceptionType in [
         SupabaseExceptionType.format,
+        SupabaseExceptionType.type,
         SupabaseExceptionType.unknown,
       ]) {
         test(
@@ -135,7 +136,10 @@ void main() {
 
             await repository.createCostItem(testItem);
 
-            expectNoTextReachedSentry(sentry, leakedEmail);
+            expectNoTextReachedSentry(
+            sentry,
+            textThatMustNotReachSentry(exceptionType),
+          );
           },
         );
       }

@@ -71,7 +71,7 @@ class ConsentRepositoryImpl implements ConsentRepository {
           ? (error.errors.$1?.error ?? error.errors.$2?.error)
           : error;
       _logger.warning(
-        'Local consent read failed for ${type.toJson()}: $detail',
+        'Local consent read failed for ${type.toJson()}: ${detail.runtimeType}',
       );
 
       // A failed read establishes nothing, which is the same position as a

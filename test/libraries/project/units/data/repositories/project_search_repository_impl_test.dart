@@ -446,7 +446,10 @@ void main() {
 
           await repository.searchProjects(userId: testUserId, query: 'wall');
 
-          expectNoTextReachedSentry(sentry, leakedEmail);
+          expectNoTextReachedSentry(
+            sentry,
+            textThatMustNotReachSentry(failure.type),
+          );
         });
       }
 

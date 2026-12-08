@@ -206,9 +206,9 @@ class ProjectRepositoryImpl implements ProjectRepository {
   ) {
     final message = 'Error while $operation: ${failure.errorType.name}';
     if (_unexpectedErrorTypes.contains(failure.errorType)) {
-      _logger.error(message, stackTrace.toString());
+      _logger.error(message, failure.errorType.name, stackTrace);
     } else {
-      _logger.warning(message, stackTrace.toString());
+      _logger.warning(message, failure.errorType.name, stackTrace);
     }
   }
 
@@ -226,7 +226,8 @@ class ProjectRepositoryImpl implements ProjectRepository {
     } catch (error, stackTrace) {
       _logger.warning(
         'Could not resolve current project for user $userId: ${error.runtimeType}',
-        stackTrace.toString(),
+        error.runtimeType,
+        stackTrace,
       );
       return null;
     }

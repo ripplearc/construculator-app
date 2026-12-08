@@ -731,6 +731,45 @@ void main() {
         });
 
         test(
+          'fails a table watch with the configured error when it is listened to',
+          () async {
+            fakeWrapper.shouldThrowOnWatch = true;
+            fakeWrapper.watchExceptionType = SupabaseExceptionType.format;
+            fakeWrapper.watchErrorMessage = 'Cannot watch';
+
+            await expectLater(
+              fakeWrapper.watchTable(table: 'users', primaryKey: ['id']),
+              emitsError(
+                isA<FormatException>().having(
+                  (e) => e.message,
+                  'message',
+                  'Cannot watch',
+                ),
+              ),
+            );
+            await expectLater(
+              fakeWrapper.watchTableFiltered(
+                table: 'users',
+                primaryKey: ['id'],
+                filterColumn: 'id',
+                filterValue: '1',
+              ),
+              emitsError(isA<FormatException>()),
+            );
+          },
+        );
+
+        test('stops failing table watches once reset', () async {
+          fakeWrapper.shouldThrowOnWatch = true;
+          fakeWrapper.reset();
+
+          await expectLater(
+            fakeWrapper.watchTable(table: 'users', primaryKey: ['id']),
+            emits(isEmpty),
+          );
+        });
+
+        test(
           'throws a FormatException when configured with the format type',
           () async {
             fakeWrapper.shouldThrowOnSelect = true;

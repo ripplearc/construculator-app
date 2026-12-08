@@ -172,7 +172,7 @@ class CostEstimationLogRepositoryImpl implements CostEstimationLogRepository {
     } else if (error is TypeError) {
       _logger.error(
         'Parsing error $operation for estimate: $estimateId, '
-        'error: ${error.toString()}',
+        'error: ${error.runtimeType}',
       );
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.parsingError),

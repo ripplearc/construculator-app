@@ -34,6 +34,7 @@ import 'package:construculator/libraries/time/testing/clock_test_module.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
+import '../../../utils/sentry_text_expectations.dart';
 
 void main() {
   late FakeAuthNotifier authNotifier;
@@ -1492,6 +1493,58 @@ void main() {
                 '$logTag Email registration check failed with expected error',
           );
           expect(failure.data, {'error': 'uniqueViolation'});
+        },
+      );
+
+      test(
+        'an unexpected auth error that quotes the email reaches Sentry as its type only',
+        () async {
+          supabaseWrapper.shouldThrowOnSignIn = true;
+          supabaseWrapper.signInErrorMessage = 'Invalid login for $testEmail';
+          supabaseWrapper.authErrorCode = SupabaseAuthErrorCode.unknown;
+
+          await authManager.loginWithEmail(testEmail, testPassword);
+
+          expect(
+            sentryWrapper.exceptions.map((call) => call.exception.toString()),
+            ['AuthException'],
+          );
+          expectNoTextReachedSentry(sentryWrapper, testEmail);
+        },
+      );
+
+      test(
+        'an unexpected database error that quotes the email reaches Sentry as its type only',
+        () async {
+          supabaseWrapper.shouldThrowOnRpc = true;
+          supabaseWrapper.rpcExceptionType = SupabaseExceptionType.postgrest;
+          supabaseWrapper.postgrestErrorCode = PostgresErrorCode.checkViolation;
+          supabaseWrapper.rpcErrorMessage = 'Key (email)=($testEmail) is bad';
+
+          await authManager.isEmailRegistered(testEmail);
+
+          expect(
+            sentryWrapper.exceptions.map((call) => call.exception.toString()),
+            ['PostgrestException'],
+          );
+          expectNoTextReachedSentry(sentryWrapper, testEmail);
+        },
+      );
+
+      test(
+        'an error of no known kind that quotes the email reaches Sentry as its type only',
+        () async {
+          supabaseWrapper.shouldThrowOnRpc = true;
+          supabaseWrapper.rpcExceptionType = SupabaseExceptionType.unknown;
+          supabaseWrapper.rpcErrorMessage = 'Lookup failed for $testEmail';
+
+          await authManager.isEmailRegistered(testEmail);
+
+          expect(
+            sentryWrapper.exceptions.map((call) => call.exception.toString()),
+            ['ServerException'],
+          );
+          expectNoTextReachedSentry(sentryWrapper, testEmail);
         },
       );
     });

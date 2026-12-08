@@ -1400,7 +1400,10 @@ void main() {
 
           await repository.getEstimation(estimateIdDefault);
 
-          expectNoTextReachedSentry(sentry, leakedEmail);
+          expectNoTextReachedSentry(
+            sentry,
+            textThatMustNotReachSentry(failure.type),
+          );
         });
       }
     });

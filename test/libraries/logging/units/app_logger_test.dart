@@ -6,6 +6,10 @@ import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
 import 'package:construculator/libraries/sentry/interfaces/sentry_wrapper.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logger/logger.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthException, PostgrestException;
+
+import '../../../utils/sentry_text_expectations.dart';
 
 const _email = 'x@y.com';
 const _quotedEmail = 'Key (email)=($_email) already exists';
@@ -141,9 +145,25 @@ void main() {
       logger.error('Error occurred', Exception(_quotedEmail));
 
       final call = fakeSentry.exceptions.single;
+      expect(call.exception, isA<LoggedErrorType>());
+      expect((call.exception as LoggedErrorType).type, '_Exception');
       expect(call.exception.toString(), isNot(contains(_email)));
       expect(call.contexts.toString(), isNot(contains(_email)));
       expect(call.tags.toString(), isNot(contains(_email)));
+    });
+
+    test('reports a Postgres error and an Auth error by type only', () {
+      logger.error(
+        'Error occurred',
+        PostgrestException(message: _quotedEmail, code: '23505'),
+      );
+      logger.error('Error occurred', AuthException(_quotedEmail));
+
+      expect(fakeSentry.exceptions.map((call) => call.exception.toString()), [
+        'PostgrestException',
+        'AuthException',
+      ]);
+      expect(everythingSentryReceived(fakeSentry), isNot(contains(_email)));
     });
 
     test('captures message when no error object provided', () {
@@ -176,9 +196,10 @@ void main() {
       logger.omg('Fatal occurred', Exception(_quotedEmail));
 
       expect(
-        fakeSentry.exceptions.single.exception.toString(),
-        isNot(contains(_email)),
+        fakeSentry.exceptions.single.exception,
+        isA<LoggedErrorType>().having((e) => e.type, 'type', '_Exception'),
       );
+      expect(everythingSentryReceived(fakeSentry), isNot(contains(_email)));
     });
 
     test('creates exception from message when no error provided', () {
