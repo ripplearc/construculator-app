@@ -19,6 +19,7 @@ void main() {
   const formatter = QuantityFormatter();
   const seventyFiveFeet = Length(75 * Length.ticksPerFoot, unit: Unit.foot);
   const tenFeet = Length(10 * Length.ticksPerFoot, unit: Unit.foot);
+  const defaults = CalculatorPreferences.defaults;
 
   String text(FenceCount? fence) {
     if (fence == null) return 'nothing';
@@ -53,7 +54,10 @@ void main() {
   group('WatchFenceCountUseCase', () {
     test('S44: 75ft of fence at the Appendix B fence, 8ft on centre with '
         '3 rails per section', () async {
-      final fence = await useCase(length: seventyFiveFeet).first;
+      final fence = await useCase(
+        length: seventyFiveFeet,
+        preferences: defaults,
+      ).first;
       expect(
         text(fence),
         'Fence posts 11 (O.C.: 8ft, Rails/section: 3); Rails: 30',
@@ -63,7 +67,7 @@ void main() {
     test('re-emits when the O.C. or the rails per section are written '
         'back from a pill', () async {
       final expectation = expectLater(
-        useCase(length: seventyFiveFeet).map(text),
+        useCase(length: seventyFiveFeet, preferences: defaults).map(text),
         emitsInOrder([
           'Fence posts 11 (O.C.: 8ft, Rails/section: 3); Rails: 30',
           'Fence posts 9 (O.C.: 10ft, Rails/section: 3); Rails: 24',
@@ -78,9 +82,37 @@ void main() {
       await expectation;
     });
 
+    test('R2 (decision C6): the fence counts the length as the screen '
+        'writes it under the settings in force — 80ft 0-1/64in reads 80ft 0in '
+        'at 1/16 and is 11 posts, and 80ft 0-1/64in at 1/64 is 12', () async {
+      const pastATick = Length.exact(
+        Rational(80 * 12 * 64 + 1, 64),
+        unit: Unit.footInch,
+      );
+      final atSixteenths = await useCase(
+        length: pastATick,
+        preferences: defaults,
+      ).first;
+      expect(
+        text(atSixteenths),
+        'Fence posts 11 (O.C.: 8ft, Rails/section: 3); Rails: 30',
+      );
+      final atSixtyFourths = await useCase(
+        length: pastATick,
+        preferences: const CalculatorPreferences(
+          fractionResolution: FractionResolution.sixtyFourth,
+        ),
+      ).first;
+      expect(
+        text(atSixtyFourths),
+        'Fence posts 12 (O.C.: 8ft, Rails/section: 3); Rails: 33',
+      );
+    });
+
     test('a length the rules refuse is no fence', () async {
       final fence = await useCase(
         length: const Length(0, unit: Unit.foot),
+        preferences: defaults,
       ).first;
       expect(fence, isNull);
     });

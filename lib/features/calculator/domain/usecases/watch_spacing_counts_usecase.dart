@@ -1,4 +1,5 @@
 import 'package:construculator/features/calculator/domain/repositories/trade_stores_repository.dart';
+import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/trades.dart';
 
@@ -22,12 +23,15 @@ class WatchSpacingCountsUseCase {
     this._trades = const Trades(),
   });
 
-  /// The members along [span] at each stored spacing, as the store is now
-  /// and after every change.
-  Stream<List<SpacingCount>> call({required Length span}) =>
-      _repository.watchSpacings().map(
-        (spacings) => _trades.spacingCountsFor(span, [
-          for (final stored in spacings) stored.spacing,
-        ]),
-      );
+  /// The members along [span] at each stored spacing, counted on [span]
+  /// as the screen writes it under [preferences] (decision C6), as the
+  /// store is now and after every change.
+  Stream<List<SpacingCount>> call({
+    required Length span,
+    required CalculatorPreferences preferences,
+  }) => _repository.watchSpacings().map(
+    (spacings) => _trades.spacingCountsFor(span, [
+      for (final stored in spacings) stored.spacing,
+    ], preferences: preferences),
+  );
 }
