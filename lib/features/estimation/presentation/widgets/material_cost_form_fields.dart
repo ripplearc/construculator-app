@@ -940,9 +940,11 @@ class _SheetTextField extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) =>
-        _buildField(context, constraints.maxWidth),
+  Widget build(BuildContext context) => TapZone(
+    child: LayoutBuilder(
+      builder: (context, constraints) =>
+          _buildField(context, constraints.maxWidth),
+    ),
   );
 
   Widget _buildField(BuildContext context, double maxWidth) {

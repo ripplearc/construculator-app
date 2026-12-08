@@ -277,6 +277,18 @@ void main() {
 
         expect(hasFocus(tester, entry.value), isTrue);
       });
+
+      for (final dy in const [-20.0, 20.0]) {
+        testWidgets('a tap 20 dp ${dy < 0 ? 'above' : 'below'} the '
+            '${entry.key} text centre focuses its field', (tester) async {
+          await pumpFields(tester);
+
+          await tester.tapAt(tester.getCenter(entry.value) + Offset(0, dy));
+          await tester.pump();
+
+          expect(hasFocus(tester, entry.value), isTrue);
+        });
+      }
     }
 
     testWidgets('the unit button opens its list from its own area', (
