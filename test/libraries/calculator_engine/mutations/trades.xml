@@ -139,9 +139,10 @@
             <mutation text="if (rails &lt; 0) return null;"/>
             <mutation text="if (!_isAboveZero(spacing) || rails &lt;= 0) return null;"/>
         </regex>
-        <regex pattern="return FenceCount\(\s*length: length,\s*onCentre: spacing,\s*railsPerSection: rails,\s*\);" dotAll="true" id="trades.fence.recount">
-            <mutation text="return FenceCount(length: length, onCentre: spacing, railsPerSection: this.railsPerSection);"/>
-            <mutation text="return FenceCount(length: length, onCentre: this.onCentre, railsPerSection: rails);"/>
+        <regex pattern="return FenceCount\(\s*length: length,\s*onCentre: spacing,\s*railsPerSection: rails,\s*\)\._withRailsCounted\(\);" dotAll="true" id="trades.fence.recount">
+            <mutation text="return FenceCount(length: length, onCentre: spacing, railsPerSection: this.railsPerSection)._withRailsCounted();"/>
+            <mutation text="return FenceCount(length: length, onCentre: this.onCentre, railsPerSection: rails)._withRailsCounted();"/>
+            <mutation text="return FenceCount(length: length, onCentre: spacing, railsPerSection: rails);"/>
         </regex>
 
         <!-- RULE 14: the members forget the closing one, or are rounded
@@ -167,34 +168,50 @@
             <mutation text="bool _isAboveZero(Length length) =&gt; length.ticks &gt; 0;"/>
         </regex>
 
-        <!-- RULE 17 (R1 and R2, reviews of 19 and 26 Nov, blocker 1): the
-             count of spacings in a length rounds a whole number up too,
-             takes a length of one part of a tick as no section, counts a
-             Calc length only when it is exact or within one part of a tick,
-             takes half a tick past as whole, or puts the bound at a whole
-             tick -->
-        <regex pattern="if \(whole &gt; 0 &amp;&amp; over\.compareTo\(_halfATick\) &lt; 0\) return whole;" dotAll="true" id="trades.spacings.half_a_tick">
-            <mutation text=""/>
-            <mutation text="if (over.compareTo(_halfATick) &lt; 0) return whole;"/>
-            <mutation text="if (whole &gt; 0 &amp;&amp; over.isZero) return whole;"/>
-            <mutation text="if (whole &gt; 0 &amp;&amp; over.compareTo(_halfATick) &lt;= 0) return whole;"/>
-            <mutation text="if (whole &gt; 0 &amp;&amp; over.compareTo(_halfATick * const Rational(2)) &lt; 0) return whole;"/>
+        <!-- RULE 17 (R3, review of 3 Dec, decision C6): the count of
+             spacings in a length rounds a whole number up too, rounds down,
+             or lets a length that reads 0 have no section -->
+        <regex pattern="return max\(1, ratio\.isWhole \? ratio\.floor\(\) : ratio\.floor\(\) \+ 1\);" dotAll="true" id="trades.spacings.exact_ceiling">
+            <mutation text="return max(1, ratio.floor() + 1);"/>
+            <mutation text="return max(1, ratio.floor());"/>
+            <mutation text="return ratio.isWhole ? ratio.floor() : ratio.floor() + 1;"/>
         </regex>
-        <regex pattern="const Rational _halfATick = Rational\(1, Length\.ticksPerInch \* 2\);" dotAll="true" id="trades.spacings.bound_is_one_part">
-            <mutation text="const Rational _halfATick = Rational(1, Length.ticksPerInch * Length.partsPerTick);"/>
+
+        <!-- RULE 17a (R3, decision C6): the fence and the members count the
+             length as typed or computed instead of as the screen writes it,
+             or as the default settings write it whatever the user chose -->
+        <regex pattern="length: QuantityFormatter\(\s*preferences: preferences,\s*\)\.lengthAsWritten\(length\)," dotAll="true" id="trades.fence.counts_the_written_length">
+            <mutation text="length: length,"/>
+            <mutation text="length: const QuantityFormatter().lengthAsWritten(length),"/>
         </regex>
-        <regex pattern="return whole \+ 1;" dotAll="true" id="trades.spacings.rounds_up">
-            <mutation text="return whole;"/>
+        <regex pattern="final written = QuantityFormatter\(\s*preferences: preferences,\s*\)\.lengthAsWritten\(span\);" dotAll="true" id="trades.spacing.counts_the_written_length">
+            <mutation text="final written = span;"/>
+            <mutation text="final written = const QuantityFormatter().lengthAsWritten(span);"/>
         </regex>
 
         <!-- RULE 17b (R1, nit 1): a length and a spacing too long for exact
              sums throw instead of being counted in ticks, or are rounded
              down there -->
-        <regex pattern="\} on RationalOverflow \{\s*final ticksOver" dotAll="true" id="trades.spacings.overflow_caught">
-            <mutation text="} on FormatException { final ticksOver"/>
+        <regex pattern="\} on RationalOverflow \{\s*return max\(1, \(length\.preciseTicks / spacing\.preciseTicks\)\.ceil\(\)\);" dotAll="true" id="trades.spacings.overflow">
+            <mutation text="} on FormatException { return max(1, (length.preciseTicks / spacing.preciseTicks).ceil());"/>
+            <mutation text="} on RationalOverflow { return max(1, (length.preciseTicks / spacing.preciseTicks).floor());"/>
         </regex>
-        <regex pattern="return max\(1, \(ticksOver / spacing\.preciseTicks\)\.ceil\(\)\);" dotAll="true" id="trades.spacings.overflow_rounds_up">
-            <mutation text="return max(1, (ticksOver / spacing.preciseTicks).floor());"/>
+
+        <!-- RULE 17c (R3, nit 4): rails per section whose count passes 2⁵³
+             are counted (and can wrap round to a negative number), the
+             bound refuses 2⁵³ itself, forgets the sections, or sits at the
+             wrong power of two; a fence or a recount skips the check -->
+        <regex pattern="railsPerSection &gt; _largestWholeNumberADoubleHolds ~/ sections" dotAll="true" id="trades.fence.rails_limit">
+            <mutation text="railsPerSection &gt;= _largestWholeNumberADoubleHolds ~/ sections"/>
+            <mutation text="railsPerSection &gt; _largestWholeNumberADoubleHolds"/>
+            <mutation text="false"/>
+        </regex>
+        <regex pattern="const int _largestWholeNumberADoubleHolds = 1 &lt;&lt; 53;" dotAll="true" id="trades.fence.rails_limit_value">
+            <mutation text="const int _largestWholeNumberADoubleHolds = 1 &lt;&lt; 52;"/>
+            <mutation text="const int _largestWholeNumberADoubleHolds = 1 &lt;&lt; 54;"/>
+        </regex>
+        <regex pattern="railsPerSection: railsPerSection,\s*\)\._withRailsCounted\(\);" dotAll="true" id="trades.fence.rails_limit_on_fence">
+            <mutation text="railsPerSection: railsPerSection, );"/>
         </regex>
 
         <!-- RULE 18: the footing, fence and spacing rules take a length of
@@ -211,9 +228,11 @@
             <mutation text="if (!_isAboveZero(length) || !_isAboveZero(onCentre)) { return null; }"/>
             <mutation text="if (!_isAboveZero(length) || !_isAboveZero(onCentre) || railsPerSection &lt;= 0) { return null; }"/>
         </regex>
-        <regex pattern="if \(!_isAboveZero\(span\)\) return const \[\];\s*return \[\s*for \(final spacing in spacings\)\s*if \(_isAboveZero\(spacing\)\)" dotAll="true" id="trades.spacing.guards">
-            <mutation text="return [ for (final spacing in spacings) if (_isAboveZero(spacing))"/>
-            <mutation text="if (!_isAboveZero(span)) return const []; return [ for (final spacing in spacings)"/>
+        <regex pattern="if \(!_isAboveZero\(span\)\) return const \[\];" dotAll="true" id="trades.spacing.guards">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(_isAboveZero\(spacing\)\)\s*SpacingCount\(span: written, spacing: spacing\)," dotAll="true" id="trades.spacing.spacing_guard">
+            <mutation text="SpacingCount(span: written, spacing: spacing),"/>
         </regex>
     </rules>
 

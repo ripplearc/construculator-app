@@ -274,6 +274,138 @@ void main() {
       });
     });
 
+    group('R3 (decision C6): the length as written', () {
+      Length inchesOf(int numerator, int denominator) =>
+          Length.exact(Rational(numerator, denominator), unit: Unit.inch);
+      Length metresOf(int tenThousandths) =>
+          Length.exact(Rational(tenThousandths, 254), unit: Unit.metre);
+
+      test('inches and feet and inches round to the fractional resolution, '
+          'a half step up and away from zero, as format writes them', () {
+        expect(
+          formatter.lengthAsWritten(inchesOf(48 * 64 + 1, 64)),
+          inchesOf(48, 1),
+        );
+        expect(
+          formatter.lengthAsWritten(inchesOf(48 * 32 + 1, 32)),
+          inchesOf(48 * 16 + 1, 16),
+        );
+        expect(
+          formatter.lengthAsWritten(inchesOf(-(3 * 32 + 1), 32)),
+          inchesOf(-(3 * 16 + 1), 16),
+        );
+        expect(formatter.format(inchesOf(-(3 * 32 + 1), 32)), '-3-1/16in');
+        const halves = QuantityFormatter(
+          preferences: CalculatorPreferences(
+            fractionResolution: FractionResolution.half,
+          ),
+        );
+        expect(
+          halves.lengthAsWritten(inchesOf(3 * 4 + 1, 4)),
+          inchesOf(3 * 2 + 1, 2),
+        );
+        expect(
+          halves.lengthAsWritten(inchesOf(3 * 16 + 3, 16)),
+          inchesOf(3, 1),
+        );
+        final pastATick = Length.exact(
+          const Rational(80 * 12 * 64 + 1, 64),
+          unit: Unit.footInch,
+        );
+        expect(
+          formatter.lengthAsWritten(pastATick),
+          const Length.exact(Rational(80 * 12), unit: Unit.footInch),
+        );
+        const sixtyFourths = QuantityFormatter(
+          preferences: CalculatorPreferences(
+            fractionResolution: FractionResolution.sixtyFourth,
+          ),
+        );
+        expect(sixtyFourths.lengthAsWritten(pastATick), pastATick);
+      });
+
+      test('metres keep the decimals of the setting, millimetres none, and '
+          'feet, yards and centimetres two', () {
+        expect(formatter.lengthAsWritten(metresOf(240049)), metresOf(240000));
+        expect(formatter.lengthAsWritten(metresOf(240050)), metresOf(240100));
+        const oneDecimal = QuantityFormatter(
+          preferences: CalculatorPreferences(
+            metreDisplay: MetreDisplay.oneDecimal,
+          ),
+        );
+        expect(oneDecimal.lengthAsWritten(metresOf(240500)), metresOf(241000));
+        const threeDecimals = QuantityFormatter(
+          preferences: CalculatorPreferences(
+            metreDisplay: MetreDisplay.threeDecimals,
+          ),
+        );
+        expect(
+          threeDecimals.lengthAsWritten(metresOf(240049)),
+          metresOf(240050),
+        );
+        expect(
+          formatter.lengthAsWritten(
+            Length.exact(const Rational(4805, 254), unit: Unit.millimetre),
+          ),
+          Length.exact(const Rational(481 * 5, 127), unit: Unit.millimetre),
+        );
+        expect(
+          formatter.lengthAsWritten(
+            Length.exact(const Rational(4804, 254), unit: Unit.millimetre),
+          ),
+          Length.exact(const Rational(480 * 5, 127), unit: Unit.millimetre),
+        );
+        expect(
+          formatter.lengthAsWritten(
+            Length.exact(const Rational(80005 * 12, 1000), unit: Unit.foot),
+          ),
+          Length.exact(const Rational(8001 * 12, 100), unit: Unit.foot),
+        );
+        expect(
+          formatter.lengthAsWritten(
+            Length.exact(const Rational(30004 * 36, 1000), unit: Unit.yard),
+          ),
+          Length.exact(const Rational(30 * 36), unit: Unit.yard),
+        );
+        expect(
+          formatter.lengthAsWritten(
+            Length.exact(
+              const Rational(480004 * 50, 1000 * 127),
+              unit: Unit.centimetre,
+            ),
+          ),
+          Length.exact(const Rational(480 * 50, 127), unit: Unit.centimetre),
+        );
+      });
+
+      test('the written length keeps its unit and writes the same text', () {
+        for (final length in [
+          inchesOf(48 * 64 + 1, 64),
+          metresOf(240049),
+          metresOf(240050),
+          Length.exact(const Rational(80005 * 12, 1000), unit: Unit.foot),
+          Length.exact(
+            const Rational(80 * 12 * 64 + 1, 64),
+            unit: Unit.footInch,
+          ),
+        ]) {
+          final written = formatter.lengthAsWritten(length);
+          expect(written.unit, length.unit);
+          expect(formatter.format(written), formatter.format(length));
+        }
+      });
+
+      test('a length kept too finely to divide into steps is returned as it '
+          'is', () {
+        final fine = inchesOf((1 << 53) - 1, (1 << 53) - 3);
+        expect(
+          () => fine.inches / const Rational(1, 16),
+          throwsA(isA<RationalOverflow>()),
+        );
+        expect(formatter.lengthAsWritten(fine), same(fine));
+      });
+    });
+
     group('areas', () {
       const lot = Area(16000.0 * squareTicksPerSquareFoot);
 

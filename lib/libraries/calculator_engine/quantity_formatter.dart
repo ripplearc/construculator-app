@@ -104,6 +104,40 @@ class QuantityFormatter extends Equatable {
         Scalar() => _scalar(value.value, groupThousands),
       };
 
+  /// The length [format] writes, as a length: [value] rounded to the last
+  /// step the screen shows in its own unit — the fractional resolution in
+  /// inches and in feet and inches, the metre decimals of the setting,
+  /// whole millimetres, and two decimals in feet, yards and centimetres.
+  /// At 1/16, 80ft 0-1/64in is 80ft 0in; at 0.00, 24.0001m is 24m. A rule
+  /// that counts over a length counts this one, so the count follows what
+  /// the user reads (Section 9, "Fence": counts use the length on screen).
+  /// A length kept too finely to divide into steps exactly is returned as
+  /// it is.
+  Length lengthAsWritten(Length value) {
+    final unit = value.unit;
+    final step = switch (unit) {
+      Unit.inch ||
+      Unit.footInch => Rational(1, preferences.fractionResolution.denominator),
+      Unit.metre => _decimalStep(unit, preferences.metreDisplay.decimals),
+      Unit.millimetre => unit.inchesPer,
+      _ => _decimalStep(unit, resultDecimals),
+    };
+    try {
+      final steps = value.inches / step;
+      final negative = steps.numerator < 0;
+      final nearest = (negative ? -steps : steps).round();
+      return Length.exact(
+        step * Rational(negative ? -nearest : nearest),
+        unit: unit,
+      );
+    } on RationalOverflow {
+      return value;
+    }
+  }
+
+  Rational _decimalStep(Unit unit, int decimals) =>
+      unit.inchesPer / Rational(math.pow(10, decimals).toInt());
+
   /// A stored size (a sheet, a masonry piece, a footing cross-section) the
   /// way the trade quotes it: inches under Imperial (48 × 96), whole
   /// millimetres under Metric (1200 × 2400), never grouped, and pre-rounded
