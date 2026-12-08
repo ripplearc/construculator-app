@@ -1,6 +1,7 @@
 import 'package:construculator/features/estimation/presentation/widgets/add_cost_bottom_bar.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
@@ -183,5 +184,47 @@ void main() {
       findsOneWidget,
     );
     expect(find.text(l10n.estimateLinesNotSyncedYet(1)), findsNothing);
+  });
+  testWidgets('stacks + Add cost over Preview at text size 2.0 so no label '
+      'is cut off', (tester) async {
+    tester.view.physicalSize = const Size(412, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CoreTheme.light(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: MediaQuery.withClampedTextScaling(
+          minScaleFactor: 2,
+          maxScaleFactor: 2,
+          child: Scaffold(
+            bottomNavigationBar: AddCostBottomBar(
+              total: 2097.02,
+              isEstimateEmpty: false,
+              onAddCost: () => addTaps++,
+              onPreview: () => previewTaps++,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    for (final label in [l10n.addCostButton, l10n.previewButton]) {
+      expect(
+        tester
+            .renderObject<RenderParagraph>(find.text(label))
+            .didExceedMaxLines,
+        isFalse,
+      );
+    }
+    final add = tester.getRect(find.byKey(AddCostBottomBar.addCostButtonKey));
+    final preview = tester.getRect(
+      find.byKey(AddCostBottomBar.previewButtonKey),
+    );
+    expect(preview.top - add.bottom, CoreSpacing.space3);
+    expect(preview.width, add.width);
+    await tester.tap(find.byKey(AddCostBottomBar.previewButtonKey));
+    expect(previewTaps, 1);
   });
 }
