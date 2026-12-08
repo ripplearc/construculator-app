@@ -1784,6 +1784,24 @@ void main() {
       expect(bloc.state.data.rateStatus, RateStatus.missing);
     });
 
+    testWidgets('closing the unit list without a pick keeps the picked rate, '
+        'and a unit change after it still clears the rate', (tester) async {
+      await pumpFields(tester);
+      await pickFromLookup(tester);
+      await tester.tap(unitPill);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('unit_option_pounds')), findsOneWidget);
+
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('unit_option_pounds')), findsNothing);
+      expect(textOf(tester, rateField), '52');
+      expect(dataOf().attachedPrice, const AttachedPrice(buyUnit: Unit.liters));
+      await pickUnit(tester, Unit.pounds);
+      expect(placeholderIn(rateField), findsOneWidget);
+    });
+
     testWidgets('a picked rate stays when its own unit is picked again', (
       tester,
     ) async {
