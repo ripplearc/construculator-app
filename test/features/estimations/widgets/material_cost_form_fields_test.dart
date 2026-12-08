@@ -99,6 +99,7 @@ void main() {
     List<SampleRateRow> sampleRows = const [],
     MaterialCostItem? editedItem,
     double textScale = 1,
+    ValueNotifier<double>? tallestFieldRow,
   }) async {
     bloc = Modular.get<MaterialCostFormBloc>();
     addTearDown(bloc.close);
@@ -117,6 +118,7 @@ void main() {
               child: MaterialCostFormFields(
                 numberPad: numberPad,
                 trailing: trailing,
+                tallestFieldRow: tallestFieldRow,
                 initialRateEntry: initialRateEntry,
                 initialName: initialName,
                 editedItem: editedItem,
@@ -1597,6 +1599,77 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  group('tallest field row', () {
+    final nameRow = find.byKey(const Key('material_name_row'));
+    final quantityRow = find.byKey(const Key('material_quantity_row'));
+    final rateRow = find.byKey(const Key('material_rate_row'));
+
+    ValueNotifier<double> tallestRow() {
+      final tallest = ValueNotifier<double>(0);
+      addTearDown(tallest.dispose);
+      return tallest;
+    }
+
+    testWidgets('is the rate row, the tallest of name, quantity and rate', (
+      tester,
+    ) async {
+      final tallest = tallestRow();
+      await pumpFields(tester, tallestFieldRow: tallest);
+      await tester.pumpAndSettle();
+
+      final rateHeight = tester.getSize(rateRow).height;
+      expect(tallest.value, rateHeight);
+      expect(tester.getSize(nameRow).height, lessThan(rateHeight));
+      expect(tester.getSize(quantityRow).height, lessThan(rateHeight));
+    });
+
+    testWidgets('at 2.0 text is the quantity row, which grows past the rate '
+        'row', (tester) async {
+      final tallest = tallestRow();
+      await pumpFields(tester, tallestFieldRow: tallest, textScale: 2);
+      await tester.pumpAndSettle();
+
+      final quantityHeight = tester.getSize(quantityRow).height;
+      expect(tallest.value, quantityHeight);
+      expect(tester.getSize(rateRow).height, lessThan(quantityHeight));
+      expect(tester.getSize(nameRow).height, lessThan(quantityHeight));
+    });
+
+    testWidgets('on the quantity screen is the quantity question', (
+      tester,
+    ) async {
+      final tallest = tallestRow();
+      await pumpFields(
+        tester,
+        tallestFieldRow: tallest,
+        initialRateEntry: YourRateEntry(
+          id: 'drywall-rate',
+          companyId: 'company-1',
+          itemName: 'Drywall',
+          category: CostItemType.material,
+          rate: const Money(amount: 14.75),
+          unit: Unit.sheets,
+          savedAt: DateTime.utc(2026, 1, 10),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // The question block ends 16 above the Waste row.
+      final form = Scrollable.of(tester.element(quantityField)).context;
+      final formTop = tester.getRect(find.byWidget(form.widget)).top;
+      final wasteRow = find.byKey(const Key('material_waste_row'));
+      expect(rateRow, findsNothing);
+      expect(
+        tallest.value,
+        tester.getRect(wasteRow).top - CoreSpacing.space4 - formTop,
+      );
+      expect(
+        tester.getRect(quantityField).bottom - formTop,
+        lessThanOrEqualTo(tallest.value),
+      );
+    });
   });
 
   group('opened from Your recents', () {

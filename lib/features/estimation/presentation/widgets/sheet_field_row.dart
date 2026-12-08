@@ -1,3 +1,4 @@
+import 'package:construculator/features/estimation/presentation/widgets/height_reporter.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -36,6 +37,10 @@ class SheetFieldRow extends StatelessWidget {
   /// ends where the divider ends.
   final double trailingInset;
 
+  /// Told the row's height after each layout that changes it, and null once
+  /// the row leaves the screen. See [HeightReporter].
+  final ValueChanged<double?>? onHeightChanged;
+
   static const _contentInset = CoreSpacing.space5 + 2;
 
   const SheetFieldRow({
@@ -47,13 +52,14 @@ class SheetFieldRow extends StatelessWidget {
     this.bottomPadding = CoreSpacing.space3,
     this.onTap,
     this.trailingInset = _contentInset,
+    this.onHeightChanged,
   });
 
   @override
   Widget build(BuildContext context) {
     final colorTheme = context.colorTheme;
     final textTheme = context.textTheme;
-    return Column(
+    final row = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -100,5 +106,9 @@ class SheetFieldRow extends StatelessWidget {
         ),
       ],
     );
+    return switch (onHeightChanged) {
+      null => row,
+      final report => HeightReporter(onHeightChanged: report, child: row),
+    };
   }
 }

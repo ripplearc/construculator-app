@@ -104,12 +104,13 @@ class _CostItemFormScreenState extends State<CostItemFormScreen> {
 
   final _isFormScrolled = ValueNotifier(false);
 
-  static const double _tallestFieldRow = 77;
+  final _tallestFieldRow = ValueNotifier<double>(0);
 
   @override
   void dispose() {
     _numberPad.dispose();
     _isFormScrolled.dispose();
+    _tallestFieldRow.dispose();
     super.dispose();
   }
 
@@ -192,19 +193,20 @@ class _CostItemFormScreenState extends State<CostItemFormScreen> {
                   footer(AddToEstimateFooterPart.all),
                 ],
               )
-            : NumberPadSheetLayout(
-                header: closesPad(_buildSheetHeader(context)),
-                form: (scrollingPanel) => closesPad(
-                  _buildBody(
-                    context,
-                    trailing: scrollingPanel ?? const SizedBox.shrink(),
+            : ValueListenableBuilder(
+                valueListenable: _tallestFieldRow,
+                builder: (context, tallestFieldRow, _) => NumberPadSheetLayout(
+                  header: closesPad(_buildSheetHeader(context)),
+                  form: (scrollingPanel) => closesPad(
+                    _buildBody(
+                      context,
+                      trailing: scrollingPanel ?? const SizedBox.shrink(),
+                    ),
                   ),
+                  panel: closesPad(footer(AddToEstimateFooterPart.panel)),
+                  controls: footer(AddToEstimateFooterPart.controls),
+                  minFormHeight: tallestFieldRow + CoreSpacing.space3,
                 ),
-                panel: closesPad(footer(AddToEstimateFooterPart.panel)),
-                controls: footer(AddToEstimateFooterPart.controls),
-                minFormHeight: MediaQuery.textScalerOf(
-                  context,
-                ).scale(_tallestFieldRow + CoreSpacing.space3),
               ),
       ),
     );
@@ -433,6 +435,7 @@ class _CostItemFormScreenState extends State<CostItemFormScreen> {
           yourRatesBlocFactory: widget.yourRatesBlocFactory,
           clock: widget.clock,
           numberPad: widget.presentAsSheet ? _numberPad : null,
+          tallestFieldRow: _tallestFieldRow,
           trailing: trailing,
         ),
       ),
