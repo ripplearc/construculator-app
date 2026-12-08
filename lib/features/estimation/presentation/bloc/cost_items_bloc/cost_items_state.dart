@@ -32,7 +32,8 @@ class CostItemsLoaded extends CostItemsState {
     this.isSyncOverdue = false,
   });
 
-  /// Every cost line of the estimate, oldest first.
+  /// Every cost line of the estimate, in the order
+  /// [CostItemRepository.getCostItemsForEstimate] gives them.
   final List<CostItem> items;
 
   /// The sum of the Materials lines, in dollars.
@@ -47,8 +48,8 @@ class CostItemsLoaded extends CostItemsState {
   /// The ids of the lines in [items] that the server has not received yet.
   final Set<String> notSyncedIds;
 
-  /// Whether a line in [notSyncedIds] has waited for the server for
-  /// [CostItemsBloc.syncOverdueAfter] or longer while the phone is online.
+  /// Whether the phone is online now and a line in [notSyncedIds] was created
+  /// [CostItemsBloc.syncOverdueAfter] ago or longer.
   final bool isSyncOverdue;
 
   /// How many lines in [items] the server has not received yet.

@@ -381,6 +381,20 @@ void main() {
       });
     });
 
+    test('stops listening once the screen closes', () async {
+      await addOnPhone('m1');
+      final bloc = Modular.get<CostItemsBloc>()
+        ..add(const CostItemsRequested(estimateId));
+      await loaded(bloc);
+
+      await bloc.close();
+      database.finishUpload('m1');
+      network.setStatus(NetworkStatus.offline);
+
+      expect(bloc.isClosed, isTrue);
+      expect((bloc.state as CostItemsLoaded).notSyncedIds, {'m1'});
+    });
+
     test('is not overdue a minute before the 24 hour mark', () async {
       await addOnPhone('m1');
       clock.set(createdAt.add(const Duration(hours: 23, minutes: 59)));

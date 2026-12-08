@@ -24,8 +24,9 @@ part 'cost_items_state.dart';
 ///
 /// It also watches which loaded lines the server has not received yet, and
 /// updates [CostItemsLoaded.notSyncedIds] and [CostItemsLoaded.isSyncOverdue]
-/// as soon as that changes, with no reload. A line counts as overdue once it
-/// was created [syncOverdueAfter] ago or longer while the phone is online.
+/// as soon as that changes, with no reload. The lines are overdue while the
+/// phone is online and the oldest of them was created [syncOverdueAfter] ago
+/// or longer. A timer checks again when that time comes.
 class CostItemsBloc extends Bloc<CostItemsEvent, CostItemsState> {
   final CostItemRepository _repository;
   final NetworkStatusService _networkStatus;
