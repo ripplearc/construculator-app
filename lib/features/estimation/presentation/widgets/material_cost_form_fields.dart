@@ -373,6 +373,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
             children: [
               _RevealedFieldRow(
                 key: const Key('material_name_row'),
+                focusNode: _nameFocus,
                 label: l10n.materialNameLabel,
                 bottomPadding: _nameBottomPadding,
                 onTap: _nameFocus.requestFocus,
@@ -393,6 +394,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
               ),
               _RevealedFieldRow(
                 key: const Key('material_quantity_row'),
+                focusNode: _quantityFocus,
                 label: l10n.materialQuantityLabel,
                 valueGap: _quantityValueGap,
                 bottomPadding: _quantityBottomPadding,
@@ -432,6 +434,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                   children: [
                     SheetFieldRow(
                       key: const Key('material_rate_row'),
+                      focusNode: _rateFocus,
                       label: l10n.materialRateLabel,
                       labelTrailing:
                           state.data.rateStatus ==
@@ -1091,6 +1094,7 @@ class _RevealedFieldRow extends SheetFieldRow {
     super.valueGap,
     super.bottomPadding,
     super.onTap,
+    super.focusNode,
   });
 
   @override

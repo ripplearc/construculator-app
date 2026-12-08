@@ -5,6 +5,7 @@ import 'package:construculator/features/estimation/presentation/bloc/labour_cost
 import 'package:construculator/features/estimation/presentation/bloc/material_cost_form_bloc/material_cost_form_bloc.dart';
 import 'package:construculator/features/estimation/presentation/bloc/your_rates_bloc/your_rates_bloc.dart';
 import 'package:construculator/features/estimation/presentation/pages/cost_item_form_screen.dart';
+import 'package:construculator/features/estimation/presentation/widgets/guarded_quick_sheet.dart';
 import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/estimation/domain/entities/cost_estimate_entity.dart';
@@ -16,7 +17,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../utils/fake_your_rates_database.dart';
@@ -141,7 +141,7 @@ void main() {
               body: Center(
                 child: TextButton(
                   key: const Key('open_sheet'),
-                  onPressed: () => CoreQuickSheet.show(
+                  onPressed: () => GuardedQuickSheet.show<void>(
                     context: context,
                     backgroundColor: sheetSurface(context),
                     child: BlocProvider<EquipmentCostFormBloc>(

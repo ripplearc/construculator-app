@@ -10,6 +10,7 @@ import 'package:construculator/features/estimation/presentation/bloc/your_rates_
 import 'package:construculator/features/estimation/presentation/widgets/choice_chip_toggle.dart';
 import 'package:construculator/features/estimation/presentation/widgets/confirmation_dialog.dart';
 import 'package:construculator/features/estimation/presentation/widgets/equipment_cost_form_fields.dart';
+import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/company/domain/current_company_resolver.dart';
 import 'package:construculator/libraries/formatting/display_formatter.dart';
@@ -77,9 +78,10 @@ void main() {
     String? estimateId,
     YourRateEntry? initialRateEntry,
     String? initialEquipmentName,
+    ThemeData? theme,
   }) {
     return MaterialApp(
-      theme: CoreTheme.light(),
+      theme: theme ?? CoreTheme.light(),
       locale: const Locale('en'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -416,6 +418,52 @@ void main() {
   });
 
   group('EquipmentCostFormFields — Day/Job toggle', () {
+    for (final (themeName, theme) in [
+      ('light', CoreTheme.light()),
+      ('dark', CoreTheme.dark()),
+    ]) {
+      for (final (chipName, chipKey) in [
+        ('Day', const Key('day_method_chip')),
+        ('Job', const Key('job_method_chip')),
+      ]) {
+        testWidgets('in $themeName theme, holding a finger on $chipName draws '
+            'the tap splash over the chip fill, clipped to the pill', (
+          tester,
+        ) async {
+          await tester.pumpWidget(makeWidget(theme: theme));
+          await tester.pumpAndSettle();
+          final chip = find.byKey(chipKey);
+          final label = find.descendant(of: chip, matching: find.byType(Text));
+          final fill = chipName == 'Day'
+              ? theme.coreColors.backgroundBlueLight
+              : sheetSurface(tester.element(label));
+          final border = chipName == 'Day'
+              ? theme.coreColors.textLink
+              : theme.coreColors.lineMid;
+          final ink = Material.of(tester.element(label)) as RenderBox;
+          expect(ink, isNot(paints..clipPath()));
+
+          final gesture = await tester.startGesture(tester.getCenter(chip));
+          await tester.pump(const Duration(milliseconds: 100));
+
+          expect(
+            tester.getCenter(chip),
+            ink.localToGlobal(ink.size.center(Offset.zero)),
+          );
+          expect(
+            ink,
+            paints
+              ..rrect(color: fill)
+              ..drrect(color: border)
+              ..clipPath()
+              ..rect(rect: Offset.zero & ink.size),
+          );
+          await gesture.up();
+          await tester.pumpAndSettle();
+        });
+      }
+    }
+
     testWidgets('tapping Job swaps duration+rate for a single amount field', (
       tester,
     ) async {

@@ -101,12 +101,13 @@ class _ChoiceChipToggleState extends State<ChoiceChipToggle> {
                 padding: const EdgeInsets.symmetric(
                   vertical: _tapTargetPadding,
                 ),
-                child: Container(
+                // Ink, not Container: Ink paints the fill on the Material
+                // under the splash, so the splash shows on top of it.
+                child: Ink(
                   height: _pillHeight,
                   padding: const EdgeInsets.symmetric(
                     horizontal: _pillHorizontalPadding,
                   ),
-                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: isSelected
                         ? colorTheme.backgroundBlueLight
@@ -118,16 +119,19 @@ class _ChoiceChipToggleState extends State<ChoiceChipToggle> {
                     ),
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: ExcludeSemantics(
-                    child: Text(
-                      widget.label,
-                      style: isSelected
-                          ? textTheme.bodyMediumSemiBold.copyWith(
-                              color: colorTheme.textLink,
-                            )
-                          : textTheme.bodyMediumRegular.copyWith(
-                              color: colorTheme.textDark,
-                            ),
+                  child: Center(
+                    widthFactor: 1,
+                    child: ExcludeSemantics(
+                      child: Text(
+                        widget.label,
+                        style: isSelected
+                            ? textTheme.bodyMediumSemiBold.copyWith(
+                                color: colorTheme.textLink,
+                              )
+                            : textTheme.bodyMediumRegular.copyWith(
+                                color: colorTheme.textDark,
+                              ),
+                      ),
                     ),
                   ),
                 ),
