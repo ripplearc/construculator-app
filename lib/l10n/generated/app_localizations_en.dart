@@ -2463,6 +2463,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get addedOnThisPhoneToast => 'Added on this phone. Syncs with signal.';
+
+  @override
   String get addToEstimateFailedError => 'This cost was not added. Try again.';
 
   @override
