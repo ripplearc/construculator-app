@@ -1,17 +1,15 @@
 import 'package:construculator/features/calculator/calculator_module.dart';
-import 'package:construculator/features/calculator/data/data_source/powersync_local_trade_stores_data_source.dart';
 import 'package:construculator/features/calculator/data/models/trade_store_seeds.dart';
 import 'package:construculator/features/calculator/data/repositories/trade_stores_repository_impl.dart';
 import 'package:construculator/features/calculator/domain/entities/trade_store_entities.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_spacing_counts_usecase.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
-import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
-import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../helpers/fake_trade_stores_database.dart';
+import '../../../helpers/trade_stores_repository_factory.dart';
 
 void main() {
   late FakeTradeStoresDatabase database;
@@ -38,16 +36,9 @@ void main() {
 
   setUp(() {
     database = FakeTradeStoresDatabase();
-    final clock = FakeClockImpl(DateTime.utc(2026, 11, 16, 10));
-    // The real chain under test; only the database, the JWT and the clock
-    // are faked.
-    // ignore: no_direct_instantiation
-    repository = TradeStoresRepositoryImpl(
-      // ignore: no_direct_instantiation
-      dataSource: PowerSyncLocalTradeStoresDataSource(database: database),
-      supabaseWrapper: FakeSupabaseWrapper(clock: clock)
-        ..setInternalUserId('user-1'),
-      clock: clock,
+    repository = TradeStoresRepositoryFactory.create(
+      database,
+      now: DateTime.utc(2026, 11, 16, 10),
     );
     // ignore: no_direct_instantiation
     useCase = WatchSpacingCountsUseCase(repository: repository);
@@ -83,7 +74,7 @@ void main() {
       await expectation;
     });
 
-    test('R2 (decision C6): the members count the span as the screen writes '
+    test('decision C6: the members count the span as the screen writes '
         'it under the settings in force — 16ft 0-1/64in reads 16ft 0in at '
         '1/16 and is 13 and 9 members, at 1/64 it is 14 and 10', () async {
       const pastATick = Length.exact(
