@@ -547,23 +547,85 @@ void main() {
           }
         });
 
-        test('a length less than half a tick past a whole number of '
-            'spacings is that many, and half a tick past is one more', () {
-          final twentyFour = metres(24);
-          Length plusParts(int parts) => Length.exact(
-            twentyFour.inches +
-                Rational(parts, Length.ticksPerInch * Length.partsPerTick),
-            unit: Unit.metre,
+        test('R3 (review of 3 Dec, decision C6): a length counts as the '
+            'screen writes it — 24.0049m reads 24m and is 10 sections at '
+            '2.4m, 24.005m reads 24.01m and is 11, at 0.000 both are 11', () {
+          Length typedMetres(int tenThousandths) =>
+              Length.exact(Rational(tenThousandths, 254), unit: Unit.metre);
+          int sectionsOf(
+            Length length, {
+            CalculatorPreferences shownAt = CalculatorPreferences.defaults,
+          }) => trades
+              .fenceFor(
+                length,
+                onCentre: metres(2.4),
+                railsPerSection: 1,
+                preferences: shownAt,
+              )!
+              .sections;
+          const threeDecimals = CalculatorPreferences(
+            metreDisplay: MetreDisplay.threeDecimals,
           );
-          FenceCount fenceOn(Length length) => trades.fenceFor(
-            length,
-            onCentre: metres(2.4),
-            railsPerSection: 1,
+          final under = typedMetres(240049);
+          final half = typedMetres(240050);
+          expect(formatter.format(under), '24m');
+          expect(formatter.format(half), '24.01m');
+          expect(sectionsOf(typedMetres(240001)), 10, reason: '24.0001m');
+          expect(sectionsOf(under), 10);
+          expect(sectionsOf(half), 11);
+          expect(sectionsOf(under, shownAt: threeDecimals), 11);
+          expect(
+            trades.spacingCountsFor(under, [metres(2.4)]).single.members,
+            11,
+          );
+          expect(
+            trades
+                .spacingCountsFor(under, [
+                  metres(2.4),
+                ], preferences: threeDecimals)
+                .single
+                .members,
+            12,
+          );
+        });
+
+        test('R3 (decision C6): a typed 80ft 0-1/64in reads 80ft 0in at 1/16 '
+            'and is 10 sections and 11 posts at 8ft, as a typed 80ft is; at '
+            '1/64 it reads 80ft 0-1/64in and is 11 and 12', () {
+          Length eightyFeetAnd(Rational inches) => Length.exact(
+            const Rational(80 * 12) + inches,
+            unit: Unit.footInch,
+          );
+          const sixtyFourths = CalculatorPreferences(
+            fractionResolution: FractionResolution.sixtyFourth,
+          );
+          final pastByATick = eightyFeetAnd(const Rational(1, 64));
+          expect(formatter.format(pastByATick), '80ft 0in');
+          final fence = trades.fenceFor(
+            pastByATick,
+            onCentre: eightFeet,
+            railsPerSection: 3,
           )!;
-          const halfATick = Length.partsPerTick ~/ 2;
-          expect(fenceOn(plusParts(1)).sections, 10);
-          expect(fenceOn(plusParts(halfATick - 1)).sections, 10);
-          expect(fenceOn(plusParts(halfATick)).sections, 11);
+          expect([fence.sections, fence.posts, fence.rails], [10, 11, 30]);
+          expect(fence.length, eightyFeetAnd(Rational.zero));
+          final fine = trades.fenceFor(
+            pastByATick,
+            onCentre: eightFeet,
+            railsPerSection: 3,
+            preferences: sixtyFourths,
+          )!;
+          expect([fine.sections, fine.posts], [11, 12]);
+          expect(
+            trades
+                .fenceFor(
+                  eightyFeetAnd(const Rational(1, 32)),
+                  onCentre: eightFeet,
+                  railsPerSection: 1,
+                )!
+                .posts,
+            12,
+            reason: 'half a sixteenth reads 80ft 0-1/16in',
+          );
           expect(
             trades
                 .fenceFor(
@@ -575,8 +637,69 @@ void main() {
                   railsPerSection: 1,
                 )!
                 .posts,
-            14,
-            reason: 'a typed 96ft 0-1/64in is past twelve spacings of 8ft',
+            13,
+            reason: 'a typed 96ft 0-1/64in reads 96ft 0in',
+          );
+        });
+
+        test('R3 (decision C6): inches, millimetres, feet, yards and '
+            'centimetres count at the step they are written to', () {
+          int postsOf(Length length, Length spacing) => trades
+              .fenceFor(length, onCentre: spacing, railsPerSection: 1)!
+              .posts;
+          expect(
+            postsOf(
+              Length.exact(
+                const Rational(96 * 16 + 1, 16 * 2),
+                unit: Unit.inch,
+              ).spelledIn(Unit.inch),
+              inchesLong(16),
+            ),
+            5,
+            reason: '48-1/32in reads 48-1/16in, past three spacings of 16in',
+          );
+          expect(
+            postsOf(
+              Length.exact(const Rational(96 * 32 + 1, 64), unit: Unit.inch),
+              inchesLong(16),
+            ),
+            4,
+            reason: '48-1/64in reads 48in',
+          );
+          expect(
+            postsOf(
+              Length.exact(const Rational(24004, 1270), unit: Unit.millimetre),
+              Length.exact(const Rational(60, 127), unit: Unit.millimetre),
+            ),
+            41,
+            reason: '480.08mm reads 480mm, 40 spacings of 12mm',
+          );
+          expect(
+            postsOf(
+              Length.exact(const Rational(80 * 1200 + 4, 100), unit: Unit.foot),
+              feet(8),
+            ),
+            11,
+            reason: '80.0033ft reads 80ft',
+          );
+          expect(
+            postsOf(
+              Length.exact(
+                const Rational(30 * 3600 + 17, 100),
+                unit: Unit.yard,
+              ),
+              feet(9),
+            ),
+            11,
+            reason: '30.0047yd reads 30yd, ten spacings of 9ft',
+          );
+          expect(
+            postsOf(
+              Length.exact(const Rational(240002, 1270), unit: Unit.centimetre),
+              Length.exact(const Rational(1200, 127), unit: Unit.centimetre),
+            ),
+            21,
+            reason: '480.004cm reads 480cm, twenty spacings of 24cm',
           );
         });
 
@@ -638,30 +761,79 @@ void main() {
           );
         });
 
+        test('R3 (review of 3 Dec, nit 2): Calc 240m from 1m² ÷ 11m × 2640 '
+            'at 2m is 120 sections, 121 posts and 360 rails, and Qty@OC 121 '
+            'members, as a typed 240m is', () {
+          final calc240 =
+              combined(
+                    combined(
+                      combined(metres(1), Operator.multiply, metres(1)),
+                      Operator.divide,
+                      metres(11),
+                    ),
+                    Operator.multiply,
+                    const Scalar(2640),
+                  )
+                  as Length;
+          expect(formatter.format(calc240), '240m');
+          expect(calc240.inches, isNot(metres(240).inches));
+          final fence = trades.fenceFor(
+            calc240,
+            onCentre: metres(2),
+            railsPerSection: 3,
+          )!;
+          expect([fence.sections, fence.posts, fence.rails], [120, 121, 360]);
+          expect(
+            trades.spacingCountsFor(calc240, [metres(2)]).single.members,
+            121,
+          );
+        });
+
         test('nit 1: a length and a spacing too long for exact sums are '
-            'counted in ticks, never thrown: 123.456789012m at '
-            '0.4123456789m is 300 sections and 301 posts', () {
-          final long = Length.exact(
-            const Rational(1234567890120, 254000000).reduced,
+            'counted in ticks, never thrown: 19,999,999.99m at '
+            '0.4123456789123m is 48,502,994 sections, and 123.456789012m '
+            'at 0.4123456789m is 300 sections and 301 posts', () {
+          final longest = Length.exact(
+            const Rational(199999999900, 254),
             unit: Unit.metre,
           );
           final spacing = Length.exact(
-            const Rational(4123456789, 254000000).reduced,
+            const Rational(4123456789123, 254000000000),
             unit: Unit.metre,
           );
           expect(
-            () => long.inches / spacing.inches,
+            () => formatter.lengthAsWritten(longest).inches / spacing.inches,
             throwsA(isA<RationalOverflow>()),
             reason: 'the exact ratio does not fit a Rational',
           );
           final fence = trades.fenceFor(
-            long,
+            longest,
             onCentre: spacing,
             railsPerSection: 1,
           )!;
-          expect(fence.sections, 300);
-          expect(fence.posts, 301);
-          expect(trades.spacingCountsFor(long, [spacing]).single.members, 301);
+          expect(fence.sections, 48502994);
+          expect(
+            trades.spacingCountsFor(longest, [spacing]).single.members,
+            48502995,
+          );
+          final long = Length.exact(
+            const Rational(1234567890120, 254000000).reduced,
+            unit: Unit.metre,
+          );
+          final shortSpacing = Length.exact(
+            const Rational(4123456789, 254000000).reduced,
+            unit: Unit.metre,
+          );
+          final shortFence = trades.fenceFor(
+            long,
+            onCentre: shortSpacing,
+            railsPerSection: 1,
+          )!;
+          expect([shortFence.sections, shortFence.posts], [300, 301]);
+          expect(
+            trades.spacingCountsFor(long, [shortSpacing]).single.members,
+            301,
+          );
         });
       });
 
@@ -733,6 +905,51 @@ void main() {
         )!;
         expect(formatter.format(fence.postsValue), '2,500,001');
         expect(formatter.format(fence.railsValue), '7,500,000');
+      });
+
+      test('R3 (review of 3 Dec, nit 4): rails per section whose rails count '
+          'would pass 2⁵³ are refused, so a count never wraps round to a '
+          'negative number; 2⁵³ rails in all is still counted', () {
+        const largest = 1 << 53;
+        final oneSection = trades.fenceFor(
+          inchesLong(1),
+          onCentre: eightFeet,
+          railsPerSection: largest,
+        )!;
+        expect(oneSection.rails, largest);
+        expect(
+          trades.fenceFor(
+            inchesLong(1),
+            onCentre: eightFeet,
+            railsPerSection: largest + 1,
+          ),
+          isNull,
+        );
+        final tenSections = trades.fenceFor(
+          seventyFiveFeet,
+          onCentre: eightFeet,
+          railsPerSection: largest ~/ 10,
+        )!;
+        expect(tenSections.rails, largest ~/ 10 * 10);
+        expect(
+          trades.fenceFor(
+            seventyFiveFeet,
+            onCentre: eightFeet,
+            railsPerSection: largest ~/ 10 + 1,
+          ),
+          isNull,
+        );
+        expect(tenSections.recount(railsPerSection: largest ~/ 10 + 1), isNull);
+        expect(tenSections.recount(onCentre: feet(80))!.sections, 1);
+        expect(
+          trades.fenceFor(
+            feet(19999999),
+            onCentre: const Length(1, unit: Unit.inch),
+            railsPerSection: 1 << 40,
+          ),
+          isNull,
+          reason: 'the review\'s run, -8,719,813,303,519,412,224 rails before',
+        );
       });
 
       test('S46, row 242: 22ft 8-3/4in at 16in on centre is 19 members, and '

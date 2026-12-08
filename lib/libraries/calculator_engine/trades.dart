@@ -4,6 +4,7 @@ import 'package:construculator/libraries/calculator_engine/models/calculator_pre
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
+import 'package:construculator/libraries/calculator_engine/quantity_formatter.dart';
 import 'package:equatable/equatable.dart';
 
 /// The two trades that count pieces over an area (UX Design Doc Section 9,
@@ -178,7 +179,9 @@ final class FootingVolume extends Equatable {
 /// section). The Posts result carries the O.C. and Rails/section pills,
 /// and the rails are offered as a suggestion beside it (requirement R8). A
 /// recount after a pill is edited goes through [recount], which keeps the
-/// length the fence was counted for.
+/// length the fence was counted for. Counts use the length on screen
+/// (decision C6), so [Trades.fenceFor] keeps the length as the screen
+/// writes it.
 final class FenceCount extends Equatable {
   /// The key the accepted posts are labelled by.
   static const String postsKey = 'Fence posts';
@@ -189,7 +192,7 @@ final class FenceCount extends Equatable {
   /// The key the accepted rails are labelled by.
   static const String railsKey = 'Fence rails';
 
-  /// The run of fence.
+  /// The run of fence, as the screen writes it.
   final Length length;
 
   /// The post spacing, on centre.
@@ -209,13 +212,12 @@ final class FenceCount extends Equatable {
 
   /// Sections of fence: the length over the spacing, rounded up, computed
   /// exactly over the inches so that 24m at 2.4m is ten sections and not
-  /// eleven. A length less than half a tick ([Length.ticksPerInch]) past a
-  /// whole number of spacings is that many: the screen writes no length
-  /// finer than a tick, and a computed length carries the rounding of every
-  /// step that made it, so Calc 24m from 57.6m² ÷ 2.4m is ten sections and
-  /// so is Calc 20m from 10m² ÷ 2m × 4 at 2m, as the screen reads them. A
-  /// length above zero always has at least one, and lengths too long for
-  /// exact sums are counted in ticks.
+  /// eleven. The length is the one on screen, so a typed 80ft 0-1/64in,
+  /// which reads 80ft 0in at 1/16, is ten sections at 8ft, and so are
+  /// Calc 24m from 57.6m² ÷ 2.4m at 2.4m and Calc 240m from
+  /// 1m² ÷ 11m × 2640 at 2m, whatever rounding their steps carried. A
+  /// fence always has at least one, and lengths too long for exact sums
+  /// are counted in ticks.
   int get sections => _spacingsIn(length, onCentre);
 
   /// One post more than there are sections.
@@ -232,8 +234,8 @@ final class FenceCount extends Equatable {
 
   /// The same length of fence at another spacing or with other rails per
   /// section, as the pills recompute it, or `null` for a spacing of zero
-  /// or less or rails below zero, which are refused so that the caller
-  /// keeps the last good pill.
+  /// or less, rails below zero, or so many rails that their count passes
+  /// 2⁵³, which are refused so that the caller keeps the last good pill.
   FenceCount? recount({Length? onCentre, int? railsPerSection}) {
     final spacing = onCentre ?? this.onCentre;
     final rails = railsPerSection ?? this.railsPerSection;
@@ -242,8 +244,13 @@ final class FenceCount extends Equatable {
       length: length,
       onCentre: spacing,
       railsPerSection: rails,
-    );
+    )._withRailsCounted();
   }
+
+  FenceCount? _withRailsCounted() =>
+      railsPerSection > _largestWholeNumberADoubleHolds ~/ sections
+      ? null
+      : this;
 
   @override
   List<Object?> get props => [length, onCentre, railsPerSection];
@@ -262,7 +269,7 @@ final class SpacingCount extends Equatable {
   /// The key the accepted count is labelled by.
   static const String resultKey = 'Quantity';
 
-  /// The span the members are laid along.
+  /// The span the members are laid along, as the screen writes it.
   final Length span;
 
   /// The spacing, on centre.
@@ -297,17 +304,14 @@ const int _squareTicksPerSquareFoot =
 
 bool _isAboveZero(Length length) => length.preciseTicks > 0;
 
-const Rational _halfATick = Rational(1, Length.ticksPerInch * 2);
+const int _largestWholeNumberADoubleHolds = 1 << 53;
 
 int _spacingsIn(Length length, Length spacing) {
   try {
-    final whole = (length.inches / spacing.inches).floor();
-    final over = length.inches - spacing.inches * Rational(whole);
-    if (whole > 0 && over.compareTo(_halfATick) < 0) return whole;
-    return whole + 1;
+    final ratio = length.inches / spacing.inches;
+    return max(1, ratio.isWhole ? ratio.floor() : ratio.floor() + 1);
   } on RationalOverflow {
-    final ticksOver = length.preciseTicks - 1 / Length.partsPerTick;
-    return max(1, (ticksOver / spacing.preciseTicks).ceil());
+    return max(1, (length.preciseTicks / spacing.preciseTicks).ceil());
   }
 }
 
@@ -365,13 +369,17 @@ class Trades extends Equatable {
   }
 
   /// The fence along [length] with posts [onCentre] and [railsPerSection]
-  /// rails between them; `null` for a length of zero or less, a spacing of
-  /// zero or less, or rails below zero, none of which the screen lets
-  /// through.
+  /// rails between them, counted on [length] as the screen writes it under
+  /// [preferences] (decision C6); `null` for a length of zero or less, a
+  /// spacing of zero or less, rails below zero, none of which the screen
+  /// lets through, or so many rails per section that the rails count
+  /// passes 2⁵³, the last whole number a count holds exactly, so that a
+  /// count never wraps round to a negative number.
   FenceCount? fenceFor(
     Length length, {
     required Length onCentre,
     required int railsPerSection,
+    CalculatorPreferences preferences = CalculatorPreferences.defaults,
   }) {
     if (!_isAboveZero(length) ||
         !_isAboveZero(onCentre) ||
@@ -379,20 +387,31 @@ class Trades extends Equatable {
       return null;
     }
     return FenceCount(
-      length: length,
+      length: QuantityFormatter(
+        preferences: preferences,
+      ).lengthAsWritten(length),
       onCentre: onCentre,
       railsPerSection: railsPerSection,
-    );
+    )._withRailsCounted();
   }
 
-  /// The members along [span] at each of [spacings], in their order. A span
-  /// of zero or less has no members at all; a spacing of zero or less is
-  /// left out.
-  List<SpacingCount> spacingCountsFor(Length span, List<Length> spacings) {
+  /// The members along [span] at each of [spacings], in their order,
+  /// counted on [span] as the screen writes it under [preferences]
+  /// (decision C6). A span of zero or less has no members at all; a
+  /// spacing of zero or less is left out.
+  List<SpacingCount> spacingCountsFor(
+    Length span,
+    List<Length> spacings, {
+    CalculatorPreferences preferences = CalculatorPreferences.defaults,
+  }) {
     if (!_isAboveZero(span)) return const [];
+    final written = QuantityFormatter(
+      preferences: preferences,
+    ).lengthAsWritten(span);
     return [
       for (final spacing in spacings)
-        if (_isAboveZero(spacing)) SpacingCount(span: span, spacing: spacing),
+        if (_isAboveZero(spacing))
+          SpacingCount(span: written, spacing: spacing),
     ];
   }
 

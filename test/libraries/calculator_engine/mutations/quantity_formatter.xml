@@ -211,6 +211,37 @@
         <regex pattern="if \(decimals == 0\) return _twoDigits\(whole\);" dotAll="true" id="quantity_formatter.dms.whole_seconds_with_point">
             <mutation text=""/>
         </regex>
+
+        <!-- R3 (CA-1066 review of 3 Dec, decision C6): the length as
+             written rounds inches at a fixed step instead of the setting,
+             metres at the result decimals, millimetres or feet at the wrong
+             step, a negative half toward zero, drops the sign, or throws on
+             a length kept too finely -->
+        <regex pattern="Unit\.inch \|\|\s*Unit\.footInch =&gt; Rational\(1, preferences\.fractionResolution\.denominator\)," dotAll="true" id="formatter.written.fraction_step">
+            <mutation text="Unit.inch || Unit.footInch =&gt; const Rational(1, 16),"/>
+            <mutation text="Unit.inch || Unit.footInch =&gt; const Rational(1, 64),"/>
+        </regex>
+        <regex pattern="Unit\.metre =&gt; _decimalStep\(unit, preferences\.metreDisplay\.decimals\)," dotAll="true" id="formatter.written.metre_step">
+            <mutation text="Unit.metre =&gt; _decimalStep(unit, resultDecimals),"/>
+        </regex>
+        <regex pattern="Unit\.millimetre =&gt; unit\.inchesPer,\s*_ =&gt; _decimalStep\(unit, resultDecimals\)," dotAll="true" id="formatter.written.other_steps">
+            <mutation text="Unit.millimetre =&gt; _decimalStep(unit, resultDecimals), _ =&gt; _decimalStep(unit, resultDecimals),"/>
+            <mutation text="Unit.millimetre =&gt; unit.inchesPer, _ =&gt; _decimalStep(unit, 0),"/>
+        </regex>
+        <regex pattern="unit\.inchesPer / Rational\(math\.pow\(10, decimals\)\.toInt\(\)\);" dotAll="true" id="formatter.written.decimal_step">
+            <mutation text="unit.inchesPer / Rational(math.pow(10, decimals + 1).toInt());"/>
+            <mutation text="unit.inchesPer * Rational(math.pow(10, decimals).toInt());"/>
+        </regex>
+        <regex pattern="final nearest = \(negative \? -steps : steps\)\.round\(\);" dotAll="true" id="formatter.written.half_away_from_zero">
+            <mutation text="final nearest = steps.round();"/>
+            <mutation text="final nearest = (negative ? -steps : steps).floor();"/>
+        </regex>
+        <regex pattern="step \* Rational\(negative \? -nearest : nearest\)," dotAll="true" id="formatter.written.sign">
+            <mutation text="step * Rational(nearest),"/>
+        </regex>
+        <regex pattern="\} on RationalOverflow \{\s*return value;" dotAll="true" id="formatter.written.too_fine">
+            <mutation text="} on FormatException { return value;"/>
+        </regex>
     </rules>
 
     <commands>
