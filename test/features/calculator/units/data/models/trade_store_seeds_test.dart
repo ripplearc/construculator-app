@@ -78,9 +78,8 @@ void main() {
       },
     );
 
-    test('a metric seed is exact, so 172.8 m² of 1200 × 2400 mm sheets counts '
-        '60 and 1 m² of 100 × 100 mm tiles counts 100, never 59.99 or 99.98 '
-        '(CA-1466; Sections 6 and 9)', () {
+    test('a metric sheet seed is exact, so 172.8 m² of 1200 × 2400 mm sheets '
+        'counts 60, never 59.99 (CA-1466; Sections 6 and 9)', () {
       final sheet = TradeStoreSeeds.sizes(
         SizeStore.sheet,
         MeasurementSystem.metric,
@@ -94,6 +93,12 @@ void main() {
         height: sheet.height,
       ).squareTicks;
       expect(172.8 * squareTicksPerSquareMetre / sheetFace, closeTo(60, 1e-9));
+    });
+
+    test('a typed metric tile size is exact, so 1 m² of 100 × 100 mm tiles '
+        'counts 100, never 99.98 (CA-1466; Sections 6 and 9)', () {
+      final squareTicksPerSquareMetre =
+          Unit.metre.ticksPerUnit * Unit.metre.ticksPerUnit;
       final tile = PieceSize(
         width: const Length.exact(Rational(500, 127), unit: Unit.millimetre),
         height: const Length.exact(Rational(500, 127), unit: Unit.millimetre),
