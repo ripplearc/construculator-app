@@ -13,6 +13,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../../utils/fake_app_bootstrap_factory.dart';
+import '../../../../../utils/sentry_text_expectations.dart';
 
 class _TagRepositoryTestModule extends Module {
   final AppBootstrap appBootstrap;
@@ -155,6 +156,21 @@ void main() {
             SearchErrorType.connectionError,
           );
         });
+      });
+    }
+
+    for (final failure in failureCasesThatAreLogged) {
+      test('getTags keeps the text of a $failure error out of Sentry',
+          () async {
+        final sentry = captureSentryForThisTest();
+        fakeSupabaseWrapper.shouldThrowOnSelectMatch = true;
+        fakeSupabaseWrapper.selectMatchExceptionType = failure.type;
+        fakeSupabaseWrapper.postgrestErrorCode = failure.code;
+        fakeSupabaseWrapper.selectMatchErrorMessage = textQuotingEmail;
+
+        await repository.getTags();
+
+        expectNoTextReachedSentry(sentry, leakedEmail);
       });
     }
 

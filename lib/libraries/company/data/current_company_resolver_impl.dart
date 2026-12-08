@@ -148,7 +148,7 @@ class CurrentCompanyResolverImpl implements CurrentCompanyResolver {
       );
       return;
     }
-    _logger.error('Could not ensure the company exists: $error');
+    _logger.error('Could not ensure the company exists: ${error.runtimeType}');
   }
 
   void _startSessionForCurrentUser() {
@@ -231,14 +231,16 @@ class CurrentCompanyResolverImpl implements CurrentCompanyResolver {
     if (error is supabase.PostgrestException) {
       _logger.error(
         'PostgreSQL error resolving current company id: '
-        'code=${error.code}, message=${error.message}',
+        'code=${error.code}',
       );
       return const CompanyFailure(
         errorType: CompanyErrorType.unexpectedDatabaseError,
       );
     }
 
-    _logger.error('Unexpected error resolving current company id: $error');
+    _logger.error(
+      'Unexpected error resolving current company id: ${error.runtimeType}',
+    );
     return const CompanyFailure(errorType: CompanyErrorType.unexpectedError);
   }
 }

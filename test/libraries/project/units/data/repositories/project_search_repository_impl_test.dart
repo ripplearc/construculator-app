@@ -13,6 +13,8 @@ import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../../../utils/sentry_text_expectations.dart';
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -433,6 +435,20 @@ void main() {
           );
         },
       );
+
+      for (final failure in failureCasesThatAreLogged) {
+        test('keeps the text of a $failure error out of Sentry', () async {
+          final sentry = captureSentryForThisTest();
+          fakeSupabaseWrapper.shouldThrowOnRpc = true;
+          fakeSupabaseWrapper.rpcExceptionType = failure.type;
+          fakeSupabaseWrapper.postgrestErrorCode = failure.code;
+          fakeSupabaseWrapper.rpcErrorMessage = textQuotingEmail;
+
+          await repository.searchProjects(userId: testUserId, query: 'wall');
+
+          expectNoTextReachedSentry(sentry, leakedEmail);
+        });
+      }
 
       test(
         'returns UnexpectedFailure when data source throws unknown error',

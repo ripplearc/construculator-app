@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../../../utils/fake_cost_items_database.dart';
+import '../../../../../utils/sentry_text_expectations.dart';
 import '../../../helpers/cost_item_test_data_map_factory.dart';
 
 void main() {
@@ -119,6 +120,25 @@ void main() {
           ),
         );
       });
+
+      for (final exceptionType in [
+        SupabaseExceptionType.format,
+        SupabaseExceptionType.unknown,
+      ]) {
+        test(
+          'keeps the text of a $exceptionType error out of Sentry',
+          () async {
+            final sentry = captureSentryForThisTest();
+            fakeSupabaseWrapper.shouldThrowOnInsert = true;
+            fakeSupabaseWrapper.insertExceptionType = exceptionType;
+            fakeSupabaseWrapper.insertErrorMessage = textQuotingEmail;
+
+            await repository.createCostItem(testItem);
+
+            expectNoTextReachedSentry(sentry, leakedEmail);
+          },
+        );
+      }
 
       test('maps unexpected exception to unexpectedError failure', () async {
         fakeSupabaseWrapper.shouldThrowOnInsert = true;

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- APP LOGGER MUTATION TESTING -->
+    <!-- Targets: what AppLogger sends to Sentry in place of an error's text -->
+
+    <files>
+        <file>lib/libraries/logging/app_logger.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="^import\s" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <!-- RULE 1: Keep a String error as given -> send the string's type name -->
+        <regex pattern="error is String\s*\? error" dotAll="true" id="logger.string.not_kept">
+            <mutation text="error is! String ? error"/>
+        </regex>
+
+        <!-- RULE 2: Keep a Type as its own name -> send _Type -->
+        <regex pattern="\(error is Type \? error : error\.runtimeType\)" dotAll="true" id="logger.type.not_kept">
+            <mutation text="(error is! Type ? error : error.runtimeType)"/>
+        </regex>
+
+        <!-- RULE 3: Send the error's text instead of its type -->
+        <regex pattern="\(error is Type \? error : error\.runtimeType\)\.toString\(\)" dotAll="true" id="logger.other.sends_text">
+            <mutation text="error.toString()"/>
+        </regex>
+
+        <!-- RULE 4: Breadcrumb carries the error's text -->
+        <regex pattern="\{'error': LoggedErrorType\.of\(error\)\.type\}" dotAll="true" id="logger.warning.sends_text">
+            <mutation text="{'error': error.toString()}"/>
+        </regex>
+
+        <!-- RULE 5: Breadcrumb data only when there is no error -->
+        <regex pattern="data: error != null \?" dotAll="true" id="logger.warning.data_inverted">
+            <mutation text="data: error == null ?"/>
+        </regex>
+
+        <!-- RULE 6: error() captures the error itself -->
+        <regex pattern="LoggedErrorType\.of\(error\),\s*stackTrace: stackTrace,\s*tags: \{'logger_tag': _tag\}," dotAll="true" id="logger.error.sends_exception">
+            <mutation text="error, stackTrace: stackTrace, tags: {'logger_tag': _tag},"/>
+        </regex>
+
+        <!-- RULE 7: error() takes the message path when an error is given -->
+        <regex pattern="if \(error != null\) \{" dotAll="true" id="logger.error.branch_inverted">
+            <mutation text="if (error == null) {"/>
+        </regex>
+
+        <!-- RULE 8: omg() captures the error itself -->
+        <regex pattern="error == null \? Exception\(message\) : LoggedErrorType\.of\(error\)" dotAll="true" id="logger.omg.sends_exception">
+            <mutation text="error ?? Exception(message)"/>
+        </regex>
+
+        <!-- RULE 9: omg() builds an exception from the message when an error is given -->
+        <regex pattern="error == null \? Exception\(message\)" dotAll="true" id="logger.omg.branch_inverted">
+            <mutation text="error != null ? Exception(message)"/>
+        </regex>
+
+        <!-- RULE 10: The reported type name is dropped -->
+        <regex pattern="String toString\(\) => type;" dotAll="true" id="logger.report.empty_text">
+            <mutation text="String toString() =&gt; '';"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="app_logger" expected-return="0">flutter test test/libraries/logging/units/app_logger_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

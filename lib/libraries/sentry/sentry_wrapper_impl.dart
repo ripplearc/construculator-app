@@ -47,6 +47,7 @@ class SentryWrapperImpl implements SentryWrapper {
         options.attachScreenshot = false;
         options.enableAutoSessionTracking = true;
         options.captureFailedRequests = true;
+        options.enablePrintBreadcrumbs = false;
       },
       appRunner: () async {
         _isInitialized = true;

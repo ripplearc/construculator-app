@@ -22,6 +22,8 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
+import '../../../../utils/sentry_text_expectations.dart';
+
 var checkIsRunning = false;
 
 String? signedInUserIdOf(FakeSupabaseWrapper wrapper) =>
@@ -415,6 +417,25 @@ void main() {
         );
       },
     );
+
+    for (final exceptionType in [
+      SupabaseExceptionType.postgrest,
+      SupabaseExceptionType.unknown,
+    ]) {
+      test(
+        'resolve keeps the text of a $exceptionType error out of Sentry',
+        () async {
+          sentry.reset();
+          supabaseWrapper.shouldThrowOnRpc = true;
+          supabaseWrapper.rpcExceptionType = exceptionType;
+          supabaseWrapper.rpcErrorMessage = textQuotingEmail;
+
+          await resolver.resolve();
+
+          expectNoTextReachedSentry(sentry, leakedEmail);
+        },
+      );
+    }
 
     test('resolve maps a timeout to CompanyErrorType.timeoutError', () async {
       supabaseWrapper.shouldThrowOnRpc = true;
@@ -819,6 +840,18 @@ void main() {
             DatabaseConstants.ensureMyCompanyRpcFunction,
             DatabaseConstants.getMyCompanyIdRpcFunction,
           ]);
+        });
+
+        test('the text of a failed ensure call stays out of Sentry', () async {
+          sentry.reset();
+          scripted.answers[DatabaseConstants.ensureMyCompanyRpcFunction] =
+              Exception(textQuotingEmail);
+          scripted.answers[DatabaseConstants.getMyCompanyIdRpcFunction] =
+              'existing-company';
+
+          await scriptedResolver.resolveAfterSignIn();
+
+          expectNoTextReachedSentry(sentry, leakedEmail);
         });
 
         test('a server without ensure_my_company (PGRST202) is a warning, not '

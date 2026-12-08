@@ -82,6 +82,17 @@ void main() {
         expect(options.captureFailedRequests, isTrue);
       });
 
+      test('does not copy printed console output into breadcrumbs', () async {
+        fakeEnvLoader.setEnvVar(sentryDsnKey, testDsn);
+
+        await sentryWrapper.initialize(() {});
+
+        expect(
+          fakeSentrySdk.lastConfiguredOptions!.enablePrintBreadcrumbs,
+          isFalse,
+        );
+      });
+
       test('reports an exception captured while the app runner is running',
           () async {
         fakeEnvLoader.setEnvVar(sentryDsnKey, testDsn);

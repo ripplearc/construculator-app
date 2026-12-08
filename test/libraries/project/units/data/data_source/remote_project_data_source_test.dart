@@ -8,6 +8,8 @@ import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
+import '../../../../../utils/sentry_text_expectations.dart';
+
 void main() {
   group('RemoteProjectDataSource', () {
     late FakeClockImpl clock;
@@ -228,6 +230,55 @@ void main() {
       },
     );
 
+    group('Sentry', () {
+      final operations =
+          <String, Future<Object?> Function(RemoteProjectDataSource)>{
+            'getOwnedProjects': (source) => source.getOwnedProjects('user-1'),
+            'getSharedProjects': (source) =>
+                source.getSharedProjects('user-1'),
+            'getProject': (source) => source.getProject('project-1'),
+          };
+
+      for (final exceptionType in [
+        SupabaseExceptionType.postgrest,
+        SupabaseExceptionType.unknown,
+      ]) {
+        for (final operation in operations.entries) {
+          test('${operation.key} keeps the text of a $exceptionType error out '
+              'of Sentry', () async {
+            final sentry = captureSentryForThisTest();
+            supabaseWrapper
+              ..shouldThrowOnSelect = true
+              ..selectExceptionType = exceptionType
+              ..selectErrorMessage = textQuotingEmail
+              ..shouldThrowOnSelectMultiple = true
+              ..selectMultipleExceptionType = exceptionType
+              ..selectMultipleErrorMessage = textQuotingEmail;
+
+            await expectLater(operation.value(dataSource), throwsA(anything));
+
+            expectNoTextReachedSentry(sentry, leakedEmail);
+          });
+        }
+      }
+
+      test('watchProjectChanges keeps the text of a stream error out of '
+          'Sentry', () async {
+        final sentry = captureSentryForThisTest();
+        final source = RemoteProjectDataSource(
+          // ignore: no_direct_instantiation, reason: a test-local wrapper whose table watches fail, which the shared fake can only do by emitting after a subscription
+          supabaseWrapper: _FailingWatchSupabaseWrapper(clock: clock),
+        );
+
+        await expectLater(
+          source.watchProjectChanges('user-1'),
+          emitsError(isA<StateError>()),
+        );
+
+        expectNoTextReachedSentry(sentry, leakedEmail);
+      });
+    });
+
     group('getProject', () {
       test('returns ProjectDto when project exists', () async {
         supabaseWrapper.addTableData(DatabaseConstants.projectsTable, [
@@ -293,4 +344,16 @@ Map<String, dynamic> _projectRow({
     DatabaseConstants.updatedAtColumn: DateTime(2025, 1, 2).toIso8601String(),
     DatabaseConstants.statusColumn: 'active',
   };
+}
+
+class _FailingWatchSupabaseWrapper extends FakeSupabaseWrapper {
+  _FailingWatchSupabaseWrapper({required super.clock});
+
+  @override
+  Stream<List<Map<String, dynamic>>> watchTableFiltered({
+    required String table,
+    required List<String> primaryKey,
+    required String filterColumn,
+    required dynamic filterValue,
+  }) => Stream.error(StateError(textQuotingEmail));
 }

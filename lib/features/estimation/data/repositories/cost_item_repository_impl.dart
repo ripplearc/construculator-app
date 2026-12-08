@@ -211,7 +211,7 @@ class CostItemRepositoryImpl implements CostItemRepository {
         EstimationFailure(errorType: EstimationErrorType.connectionError),
       );
     } else if (error is FormatException) {
-      _logger.error('Parsing error $operation: message=${error.message}');
+      _logger.error('Parsing error $operation: ${error.runtimeType}');
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.parsingError),
       );
@@ -221,7 +221,7 @@ class CostItemRepositoryImpl implements CostItemRepository {
         EstimationFailure(errorType: EstimationErrorType.parsingError),
       );
     } else {
-      _logger.error('Unexpected error $operation: $error');
+      _logger.error('Unexpected error $operation: ${error.runtimeType}');
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.unexpectedError),
       );

@@ -12,6 +12,9 @@ import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.
 import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
+
+import '../../../utils/sentry_text_expectations.dart';
 
 void main() {
   late FakeSupabaseWrapper fakeSupabaseWrapper;
@@ -545,6 +548,67 @@ void main() {
           expect(message, isNot(contains('Rodriguez')));
         }
       }
+
+      group('when the database fails with text that quotes the email', () {
+        setUp(() {
+          fakeSupabaseWrapper
+            ..shouldThrowOnSelect = true
+            ..selectExceptionType = SupabaseExceptionType.postgrest
+            ..selectErrorMessage = textQuotingEmail
+            ..shouldThrowOnInsert = true
+            ..insertExceptionType = SupabaseExceptionType.postgrest
+            ..insertErrorMessage = textQuotingEmail
+            ..shouldThrowOnUpdate = true
+            ..updateExceptionType = SupabaseExceptionType.postgrest
+            ..updateErrorMessage = textQuotingEmail;
+          fakeSupabaseWrapper.setCurrentUser(
+            FakeUser(
+              id: 'user-1',
+              email: 'old@example.com',
+              appMetadata: {},
+              userMetadata: {},
+              createdAt: clock.now().toIso8601String(),
+            ),
+          );
+        });
+
+        final operations = <String, (String, Future<Object?> Function())>{
+          'getUserProfile': (
+            'Error getting user profile',
+            () => authRepository.getUserProfile('cred-1'),
+          ),
+          'createUserProfile': (
+            'Error creating user profile',
+            () => authRepository.createUserProfile(profileFor(personalEmail)),
+          ),
+          'updateUserProfile': (
+            'Error updating user profile',
+            () => authRepository.updateUserProfile(profileFor(personalEmail)),
+          ),
+          'updateUserEmail': (
+            'Error updating user email',
+            () => authRepository.updateUserEmail(personalEmail),
+          ),
+          'updateUserPassword': (
+            'Error updating user password',
+            () => authRepository.updateUserPassword('newpass123'),
+          ),
+        };
+
+        for (final operation in operations.entries) {
+          test('${operation.key} reports the error type, not its text',
+              () async {
+            final (message, run) = operation.value;
+
+            await expectLater(run(), throwsA(isA<PostgrestException>()));
+
+            expect(sentryWrapper.messages.map((call) => call.message), [
+              '$logTag $message: PostgrestException',
+            ]);
+            expectNoTextReachedSentry(sentryWrapper, leakedEmail);
+          });
+        }
+      });
 
       test('createUserProfile names the operation and outcome only', () async {
         await authRepository.createUserProfile(profileFor(personalEmail));

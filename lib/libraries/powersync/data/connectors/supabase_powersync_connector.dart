@@ -118,7 +118,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
       await _withinTimeout(_supabaseWrapper.refreshSession());
       _logger.debug('Session refreshed successfully');
     } catch (error) {
-      _logger.warning('Failed to refresh session: $error');
+      _logger.warning('Failed to refresh session: ${error.runtimeType}');
       return null;
     }
 
@@ -210,9 +210,9 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
       if (error.code == '42501') _ensureValidSessionBehindDenial();
       if (_isRefusedCostLine(error, operation)) {
         _logger.warning(
-          'The server refused a cost_items change (code ${error.code}): '
-          '${error.message}. Keeping the line on this phone and skipping the '
-          'change so the queue is not blocked.',
+          'The server refused a cost_items change (code ${error.code}). '
+          'Keeping the line on this phone and skipping the change so the '
+          'queue is not blocked.',
         );
         await _recordCostLineRefusalWithoutBlocking(
           database,
@@ -225,8 +225,8 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
         if (await _overwroteDefaultWithSameSeed(operation)) return;
         _logger.warning(
           'The server refused a user_calculator_stores change as a duplicate '
-          '(code ${error.code}) and the live row to overwrite was not found: '
-          '${error.message}. Skipping it so the queue is not blocked.',
+          '(code ${error.code}) and the live row to overwrite was not found. '
+          'Skipping it so the queue is not blocked.',
         );
         return;
       }
@@ -236,8 +236,8 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
         return;
       }
       _logger.warning(
-        'The server refused a your_rates change (code ${error.code}): '
-        '${error.message}. Skipping it so the queue is not blocked.',
+        'The server refused a your_rates change (code ${error.code}). '
+        'Skipping it so the queue is not blocked.',
       );
       await _recordRefusalWithoutBlocking(database, operation);
     } on FormatException catch (error, stackTrace) {
@@ -454,7 +454,9 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
       return (accepted?[DatabaseConstants.rateAmountColumn] as num?)
           ?.toDouble();
     } catch (error) {
-      _logger.warning('Could not read the last accepted price: $error');
+      _logger.warning(
+        'Could not read the last accepted price: ${error.runtimeType}',
+      );
       return null;
     }
   }
@@ -678,7 +680,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
     if (error is supabase.PostgrestException && error.code == '42501') {
       _ensureValidSessionBehindDenial();
       _logger.warning(
-        'RLS denial detected (code 42501): ${error.message}. '
+        'RLS denial detected (code 42501). '
         'Marking transaction as complete to unblock upload queue.',
       );
 
@@ -699,7 +701,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
     }
 
     _logger.error(
-      'Transient error during upload: $error. '
+      'Transient error during upload: ${error.runtimeType}. '
       'PowerSync will retry automatically.',
     );
     throw error;

@@ -8,6 +8,8 @@ import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
+import '../../../../utils/sentry_text_expectations.dart';
+
 void main() {
   group('ConsentRecorder', () {
     late FakeLocalConsentDataSource dataSource;
@@ -124,6 +126,23 @@ void main() {
         result.getLeftOrNull(),
         const ConsentFailure(errorType: ConsentErrorType.authenticationError),
       );
+    });
+
+    test('reports the error type, not its text, when a write fails', () async {
+      final sentry = captureSentryForThisTest();
+      dataSource.writeError = FormatException(textQuotingEmail);
+
+      await recorder.record(
+        userId: 'user-1',
+        consentType: ConsentType.termsAndPrivacy,
+        version: 4,
+        action: ConsentAction.accepted,
+      );
+
+      expect(sentry.exceptions.map((call) => call.exception.toString()), [
+        'FormatException',
+      ]);
+      expectNoTextReachedSentry(sentry, leakedEmail);
     });
 
     test('maps anything unrecognised to unexpectedError', () async {

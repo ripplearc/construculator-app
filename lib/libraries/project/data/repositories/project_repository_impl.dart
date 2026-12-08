@@ -225,7 +225,7 @@ class ProjectRepositoryImpl implements ProjectRepository {
       return null;
     } catch (error, stackTrace) {
       _logger.warning(
-        'Could not resolve current project for user $userId: $error',
+        'Could not resolve current project for user $userId: ${error.runtimeType}',
         stackTrace.toString(),
       );
       return null;
