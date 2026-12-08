@@ -222,7 +222,7 @@ class AppLogger {
 - `info()` and `warning()` create breadcrumbs (appear in error reports, don't consume quota)
 - `error()` and `omg()` create actual Sentry events (consume quota)
 - `debug()` stays local only
-- Sentry receives the type of the error passed to `warning()`, `error()` and `omg()`, never its text; the console keeps the full error. Events are typed `LoggedErrorType`, with the error's type name as the value; grouping follows the stack trace.
+- Sentry receives the type of the error passed to `warning()`, `error()` and `omg()`, never its text; the console keeps the full error. Events are typed `LoggedErrorType`, with the error's type name as the value; grouping should follow the stack trace (not yet seen in Sentry).
 - A `String` or a `Type` passed in place of the error is sent as it is, so pass only a name, such as `error.runtimeType` or `failure.errorType.name`. Never pass `e.toString()`, and pass the real `StackTrace` as the third argument, not `stackTrace.toString()` as the error.
 - `SentryWrapperImpl` sets `enablePrintBreadcrumbs = false`. The SDK's default copies every printed line into a breadcrumb, and the console output of `AppLogger` holds the full error.
 - Uncaught exceptions caught by the SDK's own handlers, and failed HTTP request events, are not sent through `AppLogger` and are not changed by this.
