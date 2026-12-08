@@ -231,8 +231,6 @@ class MaterialCostFormBloc
   AttachedPrice? _attach(Unit? buyUnit, [Unit? measureUnit]) {
     // A rate without a unit fits any unit, so no unit change clears it.
     if (buyUnit == null) return null;
-    // As if picked from the list: a name change keeps it once the rate is gone.
-    _unitPicked = true;
     return AttachedPrice(buyUnit: buyUnit, measureUnit: measureUnit);
   }
 

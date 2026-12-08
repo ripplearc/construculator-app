@@ -377,8 +377,8 @@ void main() {
         });
       });
 
-      test('keeps the unit of a picked rate after the rate is typed over '
-          'and cleared', () {
+      test('a name change takes the remembered unit once the rate of a picked '
+          'rate is typed over and cleared', () {
         inFakeTime((b, settle) {
           rememberNow(settle, 'Drywall', Unit.sheets);
           b.add(_started);
@@ -392,7 +392,7 @@ void main() {
           settle();
 
           expect(_dataOf(b.state).rate, isNull);
-          expect(_dataOf(b.state).unit, Unit.gallons);
+          expect(_dataOf(b.state).unit, Unit.sheets);
         });
       });
     });
