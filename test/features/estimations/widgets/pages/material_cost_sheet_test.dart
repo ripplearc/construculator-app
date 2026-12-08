@@ -1107,7 +1107,7 @@ void main() {
 
     testWidgets('on a short phone, where the card scrolls with the form, the '
         'field and its hint still sit 12 above the pad', (tester) async {
-      await openSheet(tester, size: const Size(393, 780));
+      await openSheet(tester, size: const Size(393, 726));
 
       await focus(tester, rate);
 
@@ -1120,7 +1120,7 @@ void main() {
       );
     });
 
-    for (final size in const [Size(393, 802), Size(393, 804), Size(375, 812)]) {
+    for (final size in const [Size(393, 748), Size(393, 750), Size(375, 758)]) {
       testWidgets('on a ${size.width.toInt()} x ${size.height.toInt()} phone, '
           'too short for the rate row and 12 above the pinned card, the card '
           'scrolls and the rate row sits at least 12 above the pad', (
@@ -1175,7 +1175,7 @@ void main() {
     testWidgets('the line goes when the form is scrolled back to the top', (
       tester,
     ) async {
-      await openSheet(tester, size: const Size(393, 780));
+      await openSheet(tester, size: const Size(393, 726));
       await focus(tester, rate);
       expect(scrolledLine, findsOneWidget);
 
@@ -1188,7 +1188,7 @@ void main() {
     testWidgets('the phone keyboard on the name: no pad, the form button is '
         'back between the card and the keyboard, and the name stays clear '
         'of the card', (tester) async {
-      await openSheet(tester, size: const Size(393, 780));
+      await openSheet(tester, size: const Size(393, 726));
       await focus(tester, quantity);
 
       await focus(tester, name);

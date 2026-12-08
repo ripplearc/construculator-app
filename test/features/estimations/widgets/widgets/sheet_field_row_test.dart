@@ -15,10 +15,12 @@ void main() {
     double? bottomPadding,
     bool tappable = true,
     Widget? value,
+    FocusNode? focusNode,
+    ThemeData? theme,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: CoreTheme.light(),
+        theme: theme ?? CoreTheme.light(),
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -29,6 +31,7 @@ void main() {
             valueGap: valueGap ?? CoreSpacing.space1,
             bottomPadding: bottomPadding ?? CoreSpacing.space3,
             onTap: tappable ? () => taps++ : null,
+            focusNode: focusNode,
             child:
                 value ??
                 const SizedBox(
@@ -196,5 +199,63 @@ void main() {
       labelRect.right,
       lessThanOrEqualTo(tester.getRect(find.byKey(const Key('tag'))).left),
     );
+  });
+
+  Color? dividerColor(WidgetTester tester) => tester
+      .widget<CoreDivider>(find.byKey(SheetFieldRow.dividerKey))
+      .color;
+
+  for (final (name, theme) in [
+    ('light', CoreTheme.light()),
+    ('dark', CoreTheme.dark()),
+  ]) {
+    testWidgets('in $name theme the divider turns outlineHover while the '
+        'field has focus and back to lineDarkOutline when it loses it', (
+      tester,
+    ) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await pumpRow(
+        tester,
+        focusNode: focusNode,
+        theme: theme,
+        value: Focus(
+          focusNode: focusNode,
+          child: const SizedBox(height: 24, width: 40),
+        ),
+      );
+      final colors = theme.coreColors;
+      expect(colors.outlineHover, isNot(colors.lineDarkOutline));
+      expect(dividerColor(tester), colors.lineDarkOutline);
+
+      focusNode.requestFocus();
+      await tester.pump();
+      expect(dividerColor(tester), colors.outlineHover);
+
+      focusNode.unfocus();
+      await tester.pumpAndSettle();
+      expect(dividerColor(tester), colors.lineDarkOutline);
+    });
+  }
+
+  testWidgets('keeps the divider 1 dp and the row the same height while '
+      'focused', (tester) async {
+    final focusNode = FocusNode();
+    addTearDown(focusNode.dispose);
+    await pumpRow(
+      tester,
+      focusNode: focusNode,
+      value: Focus(
+        focusNode: focusNode,
+        child: const SizedBox(height: 24, width: 40),
+      ),
+    );
+    final idleHeight = tester.getSize(find.byKey(const Key('row'))).height;
+
+    focusNode.requestFocus();
+    await tester.pump();
+
+    expect(tester.getSize(find.byKey(const Key('row'))).height, idleHeight);
+    expect(tester.getSize(find.byKey(SheetFieldRow.dividerKey)).height, 1);
   });
 }

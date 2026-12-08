@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -7,13 +9,18 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// sheet can ask before it closes. [CoreQuickSheet] either closes on that swipe
 /// without asking or ignores it.
 ///
+/// It follows the storyboard's sheet, not [CoreQuickSheet]'s: the handle has
+/// 8 dp above and below it (`.sheet .handle`), and a tall sheet stops 44 dp
+/// below the top of the screen (`.sheet.scrolls`), or below the status bar
+/// when that is taller.
+///
 // TODO: [CA-1317] replace with CoreQuickSheet once it can send a swipe on its handle through maybePop. https://ripplearc.youtrack.cloud/issue/CA-1317
 class GuardedQuickSheet extends StatelessWidget {
   /// Key of the grey handle area.
   static const handleKey = Key('guarded_quick_sheet_handle');
 
   static const double _swipeDownVelocity = 700;
-  static const double _maxHeightRatio = 0.9;
+  static const double _topGap = CoreSpacing.space10 + CoreSpacing.space1;
   static const double _cornerRadius = 28;
   static const double _handleWidth = CoreSpacing.space8;
   static const double _handleHeight = CoreSpacing.space1;
@@ -47,7 +54,14 @@ class GuardedQuickSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final maxHeight = MediaQuery.sizeOf(context).height * _maxHeightRatio;
+    // showModalBottomSheet removes the top padding from the sheet's
+    // MediaQuery, so the status bar height is read from the view.
+    final statusBarHeight = MediaQueryData.fromView(
+      View.of(context),
+    ).viewPadding.top;
+    final maxHeight =
+        MediaQuery.sizeOf(context).height -
+        math.max(_topGap, statusBarHeight);
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: DecoratedBox(
@@ -72,7 +86,7 @@ class GuardedQuickSheet extends StatelessWidget {
                 width: double.infinity,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    vertical: CoreSpacing.space4,
+                    vertical: CoreSpacing.space2,
                   ),
                   child: Center(
                     child: DecoratedBox(
