@@ -337,6 +337,10 @@ This captures:
 - Request URL, method, status code
 - Request/response headers (sanitized)
 
+The option applies to HTTP clients wrapped by Sentry. The app does not wrap
+one today. If one is added, the URL scrubbing in section 9.2.1 removes query
+strings from the captured request.
+
 ### 6.4 User Feedback
 
 Collect user feedback when errors occur:
@@ -488,14 +492,49 @@ _logger.error('Login failed for userId: $userId');
 
 ### 9.2 Include Context
 
+Name the operation and the outcome, and add an identifier or an error code.
+Do not add exception text: `message`, `details` and `hint` of a Postgres error
+can echo the row or the value that failed, and the text of an HTTP exception
+contains the request URL with its query string.
+
 ```dart
-// ✅ Good - includes operation, params, error details
+// ✅ Good - operation, identifier and error code
 _logger.error(
   'PostgreSQL error during $operation [projectId=$projectId]: '
-  'code=${error.code}, message=${error.message}',
-  error,
+  'code=${error.code}',
 );
+
+// ✅ Good - exception type for an unexpected error
+_logger.error('Unexpected error $operation: ${error.runtimeType}');
+
+// ❌ Bad - the exception text can carry what the user typed
+_logger.error('PostgreSQL error during $operation: ${error.message}');
 ```
+
+Search text and URLs never go into an info, warning or error message, in any
+layer. `debug` messages never reach Sentry and may still carry them. This is
+what CA-1449 removed from the project and global search data sources and
+repositories, the project search bloc and the URL launcher.
+
+### 9.2.1 URL Scrubbing
+
+`SentryWrapperImpl` installs `scrubBreadcrumbUrls` as `beforeBreadcrumb` and
+`scrubEventUrls` as `beforeSend` (`lib/libraries/sentry/sentry_url_scrubber.dart`).
+They remove the query string and fragment from http(s) and ws(s) URLs in
+breadcrumb messages and data, event messages, exception values, tags, the
+transaction name and custom contexts such as the `log` context that
+`AppLogger.error` fills. They drop the SDK's `http.query` and `http.fragment`
+breadcrumb entries and reduce the event request to its method and URL.
+
+This is a safety net for a client that is later wrapped by Sentry, not a
+replacement for keeping text out of messages. A URL ends at whitespace, so text
+after an unencoded space in a query is kept. The scrubber does not recognise
+relative paths or URLs without a scheme. It does not scrub `extra`, `user`,
+exception mechanism data, breadcrumbs already attached to an event,
+transaction spans, or objects other than strings,
+maps and lists inside breadcrumb data, and it cannot know search text that is
+not part of a URL. If scrubbing fails, the breadcrumb or event is dropped
+instead of being sent unscrubbed.
 
 ### 9.3 Use Breadcrumbs Liberally
 

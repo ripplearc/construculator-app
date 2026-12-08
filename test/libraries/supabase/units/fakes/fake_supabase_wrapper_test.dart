@@ -1225,6 +1225,34 @@ void main() {
       });
 
       group('deleteMatch', () {
+        test('throws what deleteMatchErrorBuilder returns for the call', () async {
+          fakeWrapper.deleteMatchErrorBuilder = (table, filters) =>
+              StateError('$table ${filters['id']}');
+
+          await expectLater(
+            () => fakeWrapper.deleteMatch(table: 'items', filters: {'id': '1'}),
+            throwsA(
+              isA<StateError>().having(
+                (error) => error.message,
+                'message',
+                'items 1',
+              ),
+            ),
+          );
+        });
+
+        test('reset clears deleteMatchErrorBuilder', () async {
+          fakeWrapper.deleteMatchErrorBuilder = (table, filters) =>
+              StateError('failed');
+
+          fakeWrapper.reset();
+
+          await expectLater(
+            fakeWrapper.deleteMatch(table: 'items', filters: {'id': '1'}),
+            completes,
+          );
+        });
+
         test('removes rows matching all filter criteria', () async {
           fakeWrapper.addTableData('items', [
             {'id': '1', 'project_id': 'p1', 'status': 'active'},

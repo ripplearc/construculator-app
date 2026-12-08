@@ -1,10 +1,12 @@
 import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/global_search/domain/search_error_type.dart';
+import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/project/data/data_source/interfaces/project_search_data_source.dart';
 import 'package:construculator/libraries/project/data/data_source/remote_project_search_data_source.dart';
 import 'package:construculator/libraries/project/data/repositories/project_search_repository_impl.dart';
 import 'package:construculator/libraries/project/domain/repositories/project_search_repository.dart';
+import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
 import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
@@ -12,6 +14,10 @@ import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
+
+import '../../../../../utils/sentry_log_expectations.dart';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -900,6 +906,78 @@ void main() {
         action: () =>
             repository.getProjectSearchSuggestions(userId: testUserId),
       );
+    });
+
+    group('Sentry messages', () {
+      const searchText = 'Jane.Doe@Example.com';
+      late FakeSentryWrapper sentry;
+
+      setUp(() {
+        sentry = FakeSentryWrapper();
+        AppLogger.setSentryWrapper(sentry);
+      });
+
+      tearDown(() => AppLogger.setSentryWrapper(null));
+
+      test('a Postgres error that echoes the query logs only its code', () async {
+        fakeSupabaseWrapper.shouldThrowOnRpc = true;
+        fakeSupabaseWrapper.rpcExceptionType = SupabaseExceptionType.postgrest;
+        fakeSupabaseWrapper.rpcErrorMessage = 'invalid input syntax: "$searchText"';
+
+        final result = await repository.searchProjects(
+          userId: 'user-1',
+          query: searchText,
+        );
+
+        expect(result.isLeft(), isTrue);
+        expectNoLoggedText(sentry, searchText);
+      });
+
+      for (final code in ['PGRST116', '08006', '23514']) {
+        test('a Postgres $code error on delete logs only its code', () async {
+          fakeSupabaseWrapper.deleteMatchErrorBuilder = (table, filters) {
+            final term = filters[DatabaseConstants.searchTermColumn];
+            return supabase.PostgrestException(
+              message: 'row for "$term" violates a constraint',
+              code: code,
+              details: 'Key (search_term)=($term) conflicts',
+              hint: 'Retry with $term',
+            );
+          };
+
+          final result = await repository.deleteRecentProjectSearch(
+            userId: 'user-1',
+            searchTerm: searchText,
+          );
+
+          expect(result.isLeft(), isTrue);
+          expect(loggedTexts(sentry), contains(contains('code=$code')));
+          expectNoLoggedText(sentry, searchText);
+        });
+      }
+
+      test('a network failure on delete does not log the request URL', () async {
+        fakeSupabaseWrapper.deleteMatchErrorBuilder = (table, filters) =>
+            http.ClientException(
+              'Connection reset',
+              Uri.https('project.supabase.co', '/rest/v1/$table', {
+                for (final filter in filters.entries)
+                  filter.key: 'eq.${filter.value}',
+              }),
+            );
+
+        final result = await repository.deleteRecentProjectSearch(
+          userId: 'user-1',
+          searchTerm: searchText,
+        );
+
+        expect(result.isLeft(), isTrue);
+        expect(
+          sentry.messages.single.message,
+          '[ProjectSearchRepositoryImpl] Unexpected error deleting recent project search: ClientException',
+        );
+        expectNoLoggedText(sentry, searchText);
+      });
     });
   });
 }
