@@ -3,7 +3,35 @@ import 'package:construculator/libraries/sentry/interfaces/sentry_wrapper.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
 import 'package:logger/logger.dart';
 
+/// Stands in for a caught error when [AppLogger] reports to Sentry.
+///
+/// Exception text from Supabase, Postgres and the network can quote what the
+/// user sent, so Sentry gets only the error's type name, [type].
+class LoggedErrorType implements Exception {
+  /// Type name of the error that was caught, such as `PostgrestException`.
+  final String type;
+
+  /// Creates a report for an error of type [type].
+  const LoggedErrorType(this.type);
+
+  /// Names the type of [error].
+  ///
+  /// A [String] or a [Type] passed in place of an error is the name the caller
+  /// already chose, and is kept as it is.
+  factory LoggedErrorType.of(Object error) => LoggedErrorType(
+    error is String
+        ? error
+        : (error is Type ? error : error.runtimeType).toString(),
+  );
+
+  @override
+  String toString() => type;
+}
+
 /// Global Logger For The App
+///
+/// Sentry receives the type of an error and never its text. The console
+/// receives the full error.
 class AppLogger {
   final String _tag;
   final String _emojiPrefix;
@@ -127,7 +155,8 @@ class AppLogger {
   }
 
   /// Logs a warning message.
-  /// Writes to console and adds a Sentry breadcrumb with optional error data.
+  /// Writes to console and adds a Sentry breadcrumb that names the type of the
+  /// optional error.
   void warning(String message, [dynamic error, StackTrace? stackTrace]) {
     _internalLogger.w(
       _formatMessage(message),
@@ -139,12 +168,13 @@ class AppLogger {
       message: _formatMessage(message),
       level: SentryEventLevel.warning,
       category: _tag,
-      data: error != null ? {'error': error.toString()} : null,
+      data: error != null ? {'error': LoggedErrorType.of(error).type} : null,
     );
   }
 
   /// Logs an error message.
-  /// Writes to console and captures either an exception or message to Sentry.
+  /// Writes to console and captures to Sentry either the type of the error or
+  /// the message.
   void error(String message, [dynamic error, StackTrace? stackTrace]) {
     _internalLogger.e(
       _formatMessage(message),
@@ -154,7 +184,7 @@ class AppLogger {
 
     if (error != null) {
       _sentryWrapper?.captureException(
-        error,
+        LoggedErrorType.of(error),
         stackTrace: stackTrace,
         tags: {'logger_tag': _tag},
         contexts: {
@@ -181,7 +211,8 @@ class AppLogger {
   }
 
   /// Logs a fatal error message.
-  /// Writes to console and always captures an exception to Sentry with 'fatal' severity.
+  /// Writes to console and always captures to Sentry with 'fatal' severity,
+  /// reporting the type of the error, or the message when there is no error.
   void omg(String message, [dynamic error, StackTrace? stackTrace]) {
     _internalLogger.f(
       _formatMessage(message),
@@ -190,7 +221,7 @@ class AppLogger {
     );
 
     _sentryWrapper?.captureException(
-      error ?? Exception(message),
+      error == null ? Exception(message) : LoggedErrorType.of(error),
       stackTrace: stackTrace,
       tags: {'logger_tag': _tag, 'severity': 'fatal'},
       contexts: {

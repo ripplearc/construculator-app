@@ -222,6 +222,7 @@ class AppLogger {
 - `info()` and `warning()` create breadcrumbs (appear in error reports, don't consume quota)
 - `error()` and `omg()` create actual Sentry events (consume quota)
 - `debug()` stays local only
+- Sentry receives the type of the error passed to `warning()`, `error()` and `omg()`, never its text; the console keeps the full error. A `String` or a `Type` passed in place of the error is sent as the name it already is.
 - All Sentry calls are no-ops if DSN is empty
 
 ---
@@ -489,13 +490,15 @@ _logger.error('Login failed for userId: $userId');
 ### 9.2 Include Context
 
 ```dart
-// ✅ Good - includes operation, params, error details
+// ✅ Good - includes operation, params, error code
 _logger.error(
   'PostgreSQL error during $operation [projectId=$projectId]: '
-  'code=${error.code}, message=${error.message}',
+  'code=${error.code}',
   error,
 );
 ```
+
+Do not write an exception or its `message`, `details` or `hint` into the log message. Postgres and network errors can quote what the user sent, such as `Key (email)=(x@y.com) already exists`. Write `${error.runtimeType}` or the error `code` instead.
 
 ### 9.3 Use Breadcrumbs Liberally
 

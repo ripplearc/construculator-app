@@ -164,7 +164,7 @@ class CostEstimationLogRepositoryImpl implements CostEstimationLogRepository {
     } else if (error is FormatException) {
       _logger.error(
         'Parsing error $operation for estimate: $estimateId, '
-        'message=${error.message}, source=${error.source}',
+        'error: ${error.runtimeType}',
       );
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.parsingError),
@@ -179,7 +179,7 @@ class CostEstimationLogRepositoryImpl implements CostEstimationLogRepository {
       );
     } else {
       _logger.error(
-        'Unexpected error $operation for estimate: $estimateId, error: $error',
+        'Unexpected error $operation for estimate: $estimateId, error: ${error.runtimeType}',
       );
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.unexpectedError),

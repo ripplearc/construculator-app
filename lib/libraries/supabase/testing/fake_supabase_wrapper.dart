@@ -1170,6 +1170,8 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
         throw TimeoutException(message);
       case SupabaseExceptionType.type:
         throw TypeError();
+      case SupabaseExceptionType.format:
+        throw FormatException(message);
       default:
         throw ServerException(Trace.current(), Exception(message));
     }

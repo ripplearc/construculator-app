@@ -16,6 +16,7 @@ import 'package:powersync/powersync.dart';
 import '../../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../../utils/fake_phone_backed_power_sync_database.dart';
 import '../../../../utils/fake_your_rates_database.dart';
+import '../../../../utils/sentry_text_expectations.dart';
 
 void main() {
   group('a Your rates price saved with no signal', () {
@@ -311,6 +312,33 @@ void main() {
           expect(transaction.isCompleted, isTrue);
         },
       );
+
+      test('reports the refusal and the failed read of the last accepted price '
+          'by error type, never by the server\'s text', () async {
+        final sentry = captureSentryForThisTest();
+        server.updateErrorMessage = textQuotingEmail;
+        server.shouldThrowOnSelectMatch = true;
+        server.selectMatchExceptionType = SupabaseExceptionType.postgrest;
+        server.selectMatchErrorMessage = textQuotingEmail;
+
+        await uploadRefusedAmountChange(code: PostgresErrorCode.checkViolation);
+
+        expect(
+          sentry.breadcrumbs
+              .map((crumb) => crumb.message)
+              .where(
+                (message) =>
+                    message.contains('last accepted price') ||
+                    message.contains('refused a your_rates change'),
+              ),
+          [
+            contains('The server refused a your_rates change'),
+            '[SupabasePowerSyncConnector] Could not read the last accepted '
+                'price: PostgrestException',
+          ],
+        );
+        expectNoTextReachedSentry(sentry, leakedEmail);
+      });
 
       test('keeps the label of the refused row', () async {
         final saved = await dataSource.insertRate(

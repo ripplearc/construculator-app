@@ -98,8 +98,7 @@ class CostEstimationRepositoryImpl implements CostEstimationRepository {
     if (error is supabase.PostgrestException) {
       _logger.error(
         'PostgreSQL error $operation$context: '
-        'code=${error.code}, message=${error.message}, '
-        'details=${error.details}, hint=${error.hint}',
+        'code=${error.code}',
       );
       final postgresErrorCode = PostgresErrorCode.fromCode(error.code);
       if (postgresErrorCode == PostgresErrorCode.noDataFound) {
@@ -117,7 +116,7 @@ class CostEstimationRepositoryImpl implements CostEstimationRepository {
       }
     }
 
-    _logger.error('Unexpected error $operation$context: $error');
+    _logger.error('Unexpected error $operation$context: ${error.runtimeType}');
     return UnexpectedFailure();
   }
 

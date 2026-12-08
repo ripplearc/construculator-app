@@ -99,7 +99,7 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
       );
     }
 
-    _logger.error('Unexpected error $operation: $error');
+    _logger.error('Unexpected error $operation: ${error.runtimeType}');
     return UnexpectedFailure();
   }
 

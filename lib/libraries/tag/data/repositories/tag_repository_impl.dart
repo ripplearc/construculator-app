@@ -59,23 +59,21 @@ class TagRepositoryImpl implements TagRepository {
           postgresErrorCode == PostgresErrorCode.connectionDoesNotExist) {
         _logger.error(
           'PostgreSQL connection error $operation: '
-          'code=${error.code}, message=${error.message}, '
-          'details=${error.details}, hint=${error.hint}',
+          'code=${error.code}',
         );
         return SearchFailure(errorType: SearchErrorType.connectionError);
       }
 
       _logger.error(
         'Unexpected PostgreSQL error $operation: '
-        'code=${error.code}, message=${error.message}, '
-        'details=${error.details}, hint=${error.hint}',
+        'code=${error.code}',
       );
       return SearchFailure(
         errorType: SearchErrorType.unexpectedDatabaseError,
       );
     }
 
-    _logger.error('Unexpected error $operation: $error');
+    _logger.error('Unexpected error $operation: ${error.runtimeType}');
     return UnexpectedFailure();
   }
 

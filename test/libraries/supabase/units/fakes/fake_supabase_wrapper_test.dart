@@ -731,6 +731,30 @@ void main() {
         });
 
         test(
+          'throws a FormatException when configured with the format type',
+          () async {
+            fakeWrapper.shouldThrowOnSelect = true;
+            fakeWrapper.selectExceptionType = SupabaseExceptionType.format;
+            fakeWrapper.selectErrorMessage = 'Unexpected character';
+
+            expect(
+              () async => await fakeWrapper.selectSingle(
+                table: 'users',
+                filterColumn: 'id',
+                filterValue: '1',
+              ),
+              throwsA(
+                isA<FormatException>().having(
+                  (e) => e.message,
+                  'message',
+                  'Unexpected character',
+                ),
+              ),
+            );
+          },
+        );
+
+        test(
           'throws exception when configured to fail select operations',
           () async {
             fakeWrapper.shouldThrowOnSelect = true;

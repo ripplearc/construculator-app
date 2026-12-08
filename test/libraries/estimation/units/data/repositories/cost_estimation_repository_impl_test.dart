@@ -22,6 +22,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../../utils/fake_app_bootstrap_factory.dart';
+import '../../../../../utils/sentry_text_expectations.dart';
 import '../../../helpers/estimation_test_data_map_factory.dart';
 
 void main() {
@@ -1387,6 +1388,21 @@ void main() {
           );
         },
       );
+
+      for (final failure in failureCasesThatAreLogged) {
+        test('should keep the text of a $failure error out of Sentry',
+            () async {
+          final sentry = captureSentryForThisTest();
+          fakeSupabaseWrapper.shouldThrowOnSelect = true;
+          fakeSupabaseWrapper.selectExceptionType = failure.type;
+          fakeSupabaseWrapper.postgrestErrorCode = failure.code;
+          fakeSupabaseWrapper.selectErrorMessage = textQuotingEmail;
+
+          await repository.getEstimation(estimateIdDefault);
+
+          expectNoTextReachedSentry(sentry, leakedEmail);
+        });
+      }
     });
 
     group('watchEstimation', () {
