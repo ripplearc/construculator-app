@@ -80,6 +80,34 @@
             <mutation text="_failedLoads = 1;"/>
         </regex>
 
+        <regex pattern="(if \(ids == null\) return;)" id="cost_items.sync.failed_read_clears">
+            <mutation text="if (ids == null) { _notSyncedOnPhone = const {}; add(const _CostItemsSyncChanged()); return; }"/>
+        </regex>
+
+        <regex pattern="(_networkStatus\.current == NetworkStatus\.online)" id="cost_items.sync.overdue_offline_too">
+            <mutation text="true"/>
+        </regex>
+
+        <regex pattern="(time\.isBefore\(oldest\))" id="cost_items.sync.newest_decides">
+            <mutation text="time.isAfter(oldest)"/>
+        </regex>
+
+        <regex pattern="(\(_\) =&gt; add\(const _CostItemsSyncChanged\(\)\),)" id="cost_items.sync.ignores_network">
+            <mutation text="(_) {},"/>
+        </regex>
+
+        <regex pattern="(if \(current is CostItemsLoaded\) emit\(_withSyncState\(current\)\);)" id="cost_items.sync.change_ignored">
+            <mutation text="return;"/>
+        </regex>
+
+        <regex pattern="(_withSyncState\(\s*CostItemsLoaded\()" id="cost_items.sync.load_skips_sync_state">
+            <mutation text="(CostItemsLoaded("/>
+        </regex>
+
+        <regex pattern="(await _notSyncedSubscription\?\.cancel\(\);)" id="cost_items.sync.close_keeps_watch">
+            <mutation text=""/>
+        </regex>
+
     </rules>
 
     <commands>
