@@ -1121,7 +1121,7 @@ void main() {
     });
 
     testWidgets('on a short phone, the card scrolled with the form to its end '
-        'keeps a 16 gap under it', (tester) async {
+        'sits 16 above the pad, as the pinned card does', (tester) async {
       await openSheet(tester, size: const Size(393, 780));
       await focus(tester, rate);
       final form = Scrollable.of(tester.element(rate));
@@ -1129,8 +1129,8 @@ void main() {
       form.position.jumpTo(form.position.maxScrollExtent);
       await tester.pumpAndSettle();
 
-      final visibleEnd = tester.getRect(find.byWidget(form.widget)).bottom;
-      expect(visibleEnd - tester.getRect(panel).bottom, CoreSpacing.space4);
+      final padTop = tester.getRect(find.byType(CoreNumberKeypad)).top;
+      expect(padTop - tester.getRect(panel).bottom, CoreSpacing.space4);
     });
 
     for (final size in const [Size(393, 802), Size(393, 804), Size(375, 812)]) {

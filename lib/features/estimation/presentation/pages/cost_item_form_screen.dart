@@ -197,15 +197,7 @@ class _CostItemFormScreenState extends State<CostItemFormScreen> {
                 form: (scrollingPanel) => closesPad(
                   _buildBody(
                     context,
-                    trailing: scrollingPanel == null
-                        ? const SizedBox.shrink()
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              scrollingPanel,
-                              const SizedBox(height: CoreSpacing.space4),
-                            ],
-                          ),
+                    trailing: scrollingPanel ?? const SizedBox.shrink(),
                   ),
                 ),
                 panel: closesPad(footer(AddToEstimateFooterPart.panel)),

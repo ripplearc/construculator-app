@@ -75,7 +75,7 @@ class MaterialCostFormFields extends StatefulWidget {
   /// Drawn after the last row, inside the scrolling area, in place of the
   /// 16 dp gap above the summary card. With the pad up the pinned card has
   /// its own gap, so this is empty; on a phone too short to pin the card it
-  /// is the card and the gap under it.
+  /// is the card, which ends the form right above the pad's own 16 dp gap.
   final Widget? trailing;
 
   /// The line already on the estimate that this form edits and fills its
