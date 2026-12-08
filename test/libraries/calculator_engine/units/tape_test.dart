@@ -23,6 +23,7 @@ void main() {
         'ton' => current.pressUnit(Unit.ton),
         '+' => current.pressOperator(Operator.add),
         '×' => current.pressOperator(Operator.multiply),
+        '÷' => current.pressOperator(Operator.divide),
         '=' => current.pressEquals(),
         '/' => current.typeFraction(),
         '⌫' => current.backspace(),
@@ -580,6 +581,31 @@ void main() {
             closed(press(eight, '1 2 ft × 2'), '3').pressEquals(),
             const TapeRefused(TapeRefusal.nothingToCompute),
             reason: '12ft × 2 ( 3 ) after a result keeps rows 66, 107',
+          );
+        });
+
+        test('after an error chip a lone closed bracket or compound starts '
+            'a new chain, so = lands its Calc, and after ÷ 0 the bracket is '
+            'the divisor the error reopened (rule 4.9; Section 7)', () {
+          final failed = press(const Tape(), '7 lbs ÷ 1 2 ft =');
+          expect(failed.chips.last, isA<ErrorChip>());
+          final twelve = press(closed(failed, '1 2'), '=');
+          expect(calc(twelve), 'Calc 12');
+          final compound = press(failed, '1 2 ft 5').pressEquals();
+          expect(
+            compound,
+            isA<TapeChanged>().having(
+              (outcome) => outcome.notice,
+              'notice',
+              isNull,
+            ),
+          );
+          expect(calc((compound as TapeChanged).tape), 'Calc 12ft 5in');
+          final byZero = press(const Tape(), '5 ÷ 0 =');
+          expect(
+            calc(press(closed(byZero, '1 2'), '=')),
+            'Calc 0.42',
+            reason: '5 ÷ ( 12 ): the bracket fills the reopened divisor',
           );
         });
 

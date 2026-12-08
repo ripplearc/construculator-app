@@ -258,10 +258,13 @@
 
         <!-- RULE R4 nit 1 (rule 4.9; Section 7): a lone closed bracket or
              compound is alone in the chain after the last result, so
-             5 + 3 = ( 12 ) = lands Calc 12 -->
-        <regex pattern="chips\.sublist\(\s*chips\.lastIndexWhere\(\s*\(chip\)\s*=&gt;\s*chip is ResultChip\s*\)\s*\+\s*1\s*\)" dotAll="true" id="tape.equals.alone_after_last_result">
+             5 + 3 = ( 12 ) = lands Calc 12; R5 (review of 8 Dec): an error
+             chip ends the chain too, so 7 lbs ÷ 12 ft = ( 12 ) = lands
+             Calc 12 -->
+        <regex pattern="chips\.sublist\(\s*chips\.lastIndexWhere\(\(chip\) =&gt; chip is ResultChip \|\| chip is ErrorChip\) \+\s*1,\s*\)" dotAll="true" id="tape.equals.alone_after_last_result">
             <mutation text="chips"/>
-            <mutation text="chips.sublist(chips.lastIndexWhere((chip) =&gt; chip is ResultChip))"/>
+            <mutation text="chips.sublist(chips.lastIndexWhere((chip) =&gt; chip is ResultChip || chip is ErrorChip))"/>
+            <mutation text="chips.sublist(chips.lastIndexWhere((chip) =&gt; chip is ResultChip) + 1)"/>
         </regex>
 
         <!-- RULE R4 nit 2 (Section 7): a lone closed bracket lands a length

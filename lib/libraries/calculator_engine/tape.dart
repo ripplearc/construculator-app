@@ -1576,8 +1576,9 @@ class Tape extends Equatable {
     };
   }
 
-  List<TapeChip> get _chipsSinceLastResult =>
-      chips.sublist(chips.lastIndexWhere((chip) => chip is ResultChip) + 1);
+  List<TapeChip> get _chipsSinceLastResult => chips.sublist(
+    chips.lastIndexWhere((chip) => chip is ResultChip || chip is ErrorChip) + 1,
+  );
 
   bool get _isALoneClosedBracket => switch (_chipsSinceLastResult) {
     [BracketChip()] => true,
