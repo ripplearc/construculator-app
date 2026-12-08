@@ -1,4 +1,5 @@
 import 'package:construculator/features/calculator/domain/repositories/trade_stores_repository.dart';
+import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/trades.dart';
 
@@ -22,15 +23,20 @@ class WatchFenceCountUseCase {
     this._trades = const Trades(),
   });
 
-  /// The fence along [length] at the stored configuration, as it is now
-  /// and after every change; `null` while the rules refuse the length (a
-  /// length of zero or less), which the screen never lets through.
-  Stream<FenceCount?> call({required Length length}) =>
-      _repository.watchFence().map(
-        (fence) => _trades.fenceFor(
-          length,
-          onCentre: fence.onCentre,
-          railsPerSection: fence.railsPerSection,
-        ),
-      );
+  /// The fence along [length] at the stored configuration, counted on
+  /// [length] as the screen writes it under [preferences] (decision C6),
+  /// as it is now and after every change; `null` while the rules refuse
+  /// the length (a length of zero or less), which the screen never lets
+  /// through.
+  Stream<FenceCount?> call({
+    required Length length,
+    required CalculatorPreferences preferences,
+  }) => _repository.watchFence().map(
+    (fence) => _trades.fenceFor(
+      length,
+      onCentre: fence.onCentre,
+      railsPerSection: fence.railsPerSection,
+      preferences: preferences,
+    ),
+  );
 }

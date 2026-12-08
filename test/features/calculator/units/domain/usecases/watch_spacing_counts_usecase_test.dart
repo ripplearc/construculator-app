@@ -34,6 +34,7 @@ void main() {
   ];
 
   const appendixBSpacings = ['Qty @16in: 19', 'Qty @24in: 13'];
+  const defaults = CalculatorPreferences.defaults;
 
   setUp(() {
     database = FakeTradeStoresDatabase();
@@ -59,13 +60,13 @@ void main() {
 
   group('WatchSpacingCountsUseCase', () {
     test('S46: 22ft 8-3/4in over the Appendix B spacings', () async {
-      final counts = await useCase(span: span).first;
+      final counts = await useCase(span: span, preferences: defaults).first;
       expect(texts(counts), appendixBSpacings);
     });
 
     test('re-emits when a spacing is added or edited in the store', () async {
       final expectation = expectLater(
-        useCase(span: span).map(texts),
+        useCase(span: span, preferences: defaults).map(texts),
         emitsInOrder([
           appendixBSpacings,
           [...appendixBSpacings, 'Qty @19.5in: 15'],
@@ -82,9 +83,31 @@ void main() {
       await expectation;
     });
 
+    test('R2 (decision C6): the members count the span as the screen writes '
+        'it under the settings in force — 16ft 0-1/64in reads 16ft 0in at '
+        '1/16 and is 13 and 9 members, at 1/64 it is 14 and 10', () async {
+      const pastATick = Length.exact(
+        Rational(16 * 12 * 64 + 1, 64),
+        unit: Unit.footInch,
+      );
+      final atSixteenths = await useCase(
+        span: pastATick,
+        preferences: defaults,
+      ).first;
+      expect(texts(atSixteenths), ['Qty @16in: 13', 'Qty @24in: 9']);
+      final atSixtyFourths = await useCase(
+        span: pastATick,
+        preferences: const CalculatorPreferences(
+          fractionResolution: FractionResolution.sixtyFourth,
+        ),
+      ).first;
+      expect(texts(atSixtyFourths), ['Qty @16in: 14', 'Qty @24in: 10']);
+    });
+
     test('a span the rules refuse has no members at any spacing', () async {
       final counts = await useCase(
         span: const Length(0, unit: Unit.foot),
+        preferences: defaults,
       ).first;
       expect(counts, isEmpty);
     });
@@ -93,7 +116,7 @@ void main() {
       for (final seed in TradeStoreSeeds.spacings) {
         await repository.deleteSpacing(seed);
       }
-      final counts = await useCase(span: span).first;
+      final counts = await useCase(span: span, preferences: defaults).first;
       expect(counts, isEmpty);
     });
 
