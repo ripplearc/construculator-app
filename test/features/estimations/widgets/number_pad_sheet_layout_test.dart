@@ -240,6 +240,16 @@ void main() {
     );
   });
 
+  testWidgets('answers a dry baseline query with no baseline', (tester) async {
+    await pumpLayout(tester, 900, formHeight: 100, loose: true);
+    final sheet = tester.renderObject<RenderBox>(
+      find.byType(NumberPadSheetLayout),
+    );
+    const constraints = BoxConstraints(maxWidth: 400, maxHeight: 900);
+
+    expect(sheet.getDryBaseline(constraints, TextBaseline.alphabetic), isNull);
+  });
+
   testWidgets('under a fixed height, a short form fills the space left, so '
       'the panel stays on top of the pad', (tester) async {
     await pumpLayout(tester, 900, formHeight: 100);
