@@ -316,6 +316,30 @@ void main() {
       });
     }
 
+    testWidgets('a unit button scrolled just out of view opens no list from '
+        'a tap at the top edge', (tester) async {
+      tester.view.physicalSize = const Size(390, 120);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpFields(tester);
+      final form = find.descendant(
+        of: find.byType(MaterialCostFormFields),
+        matching: find.byType(Scrollable),
+      );
+      final position = tester.state<ScrollableState>(form.first).position;
+      final top = tester.getRect(form.first).top;
+      position.jumpTo(
+        position.pixels + tester.getRect(unitPill).bottom - top + 2,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getRect(unitPill).bottom, top - 2);
+
+      await tester.tapAt(Offset(tester.getCenter(unitPill).dx, top + 3));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Select unit'), findsNothing);
+    });
+
     testWidgets('the unit button is laid out 32 dp tall and reports a 48 dp '
         'tap area', (tester) async {
       final handle = tester.ensureSemantics();

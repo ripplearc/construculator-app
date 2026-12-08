@@ -18,7 +18,8 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// A tap that already lands on a [TapZone] goes there as usual. A tap that
 /// lands on no zone, but inside a zone's area, goes to the nearest such zone
 /// first and then to whatever is under it, so the zone's own tap wins over a
-/// tap handler on the row. Example:
+/// tap handler on the row. A zone scrolled or clipped out of view at the
+/// point nearest the tap takes no tap. Example:
 ///
 /// ```dart
 /// TapZoneScope(
@@ -79,12 +80,27 @@ class _RenderTapZoneScope extends RenderProxyBox {
       final area = zone._areaIn(this);
       if (!area.contains(position)) continue;
       final distance = (area.center - position).distanceSquared;
-      if (distance < nearestDistance) {
+      if (distance < nearestDistance && _isShownNear(zone, position)) {
         nearest = zone;
         nearestDistance = distance;
       }
     }
     return nearest;
+  }
+
+  bool _isShownNear(_RenderTapZone zone, Offset position) {
+    final toScope = zone.getTransformTo(this);
+    final toZone = Matrix4.tryInvert(toScope);
+    if (toZone == null) return false;
+    final inZone = zone._nearestInside(
+      MatrixUtils.transformPoint(toZone, position),
+    );
+    final probe = BoxHitTestResult();
+    hitTestChildren(
+      probe,
+      position: MatrixUtils.transformPoint(toScope, inZone),
+    );
+    return probe.path.any((entry) => entry.target == zone);
   }
 }
 

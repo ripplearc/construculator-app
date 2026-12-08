@@ -194,6 +194,50 @@ void main() {
       expect(taps, ['row']);
     });
 
+    testWidgets('a zone scrolled out of view takes no tap at the visible '
+        'edge, and takes it again once scrolled back', (tester) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: TapZoneScope(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => taps.add('row'),
+                child: SizedBox(
+                  height: 100,
+                  child: SingleChildScrollView(
+                    controller: scroll,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 40),
+                        TapZone(child: control('button')),
+                        const SizedBox(height: 200),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final x = tester.getCenter(find.byKey(const Key('button'))).dx;
+
+      scroll.jumpTo(66);
+      await tester.pump();
+      await tester.tapAt(Offset(x, 3));
+      scroll.jumpTo(30);
+      await tester.pump();
+      await tester.tapAt(Offset(x, 3));
+
+      expect(taps, ['row', 'button']);
+    });
+
     testWidgets('a zone that leaves the tree no longer takes taps', (
       tester,
     ) async {
