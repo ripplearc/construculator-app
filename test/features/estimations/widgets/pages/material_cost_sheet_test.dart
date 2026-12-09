@@ -1133,7 +1133,14 @@ void main() {
       expect(padTop - tester.getRect(panel).bottom, CoreSpacing.space4);
     });
 
-    for (final size in const [Size(393, 802), Size(393, 804), Size(375, 812)]) {
+    for (final size in const [
+      Size(393, 802),
+      Size(393, 804),
+      Size(375, 812),
+      Size(393, 820),
+      Size(393, 822),
+      Size(393, 824),
+    ]) {
       testWidgets('on a ${size.width.toInt()} x ${size.height.toInt()} phone, '
           'too short for the rate row and 12 above the pinned card, the card '
           'scrolls and the rate row sits at least 12 above the pad', (
@@ -1155,6 +1162,46 @@ void main() {
         );
       });
     }
+
+    testWidgets('on a 393 x 825 phone, just tall enough for the rate row and '
+        '12, the card stays pinned and the rate row sits 12.5 above it', (
+      tester,
+    ) async {
+      await openSheet(tester, size: const Size(393, 825));
+
+      await focus(tester, rate);
+
+      final form = Scrollable.of(tester.element(rate)).context;
+      final visibleEnd = tester.getRect(find.byWidget(form.widget)).bottom;
+      expect(visibleEnd - tester.getRect(rateRow).bottom, 12.5);
+      expect(
+        find.descendant(of: find.byWidget(form.widget), matching: panel),
+        findsNothing,
+      );
+      expect(tester.getRect(panel).top, visibleEnd + CoreSpacing.space4);
+    });
+
+    testWidgets('at 2.0 text on a 412 x 1060 phone, with room for the '
+        'tallest row and 12, the card stays pinned and the quantity row sits '
+        'at least 12 above it', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final quantityRow = find.byKey(const Key('material_quantity_row'));
+      await openSheet(tester, size: const Size(412, 1060));
+
+      await focus(tester, quantity);
+
+      final form = Scrollable.of(tester.element(quantity)).context;
+      final visibleEnd = tester.getRect(find.byWidget(form.widget)).bottom;
+      expect(
+        visibleEnd - tester.getRect(quantityRow).bottom,
+        greaterThanOrEqualTo(12),
+      );
+      expect(
+        find.descendant(of: find.byWidget(form.widget), matching: panel),
+        findsNothing,
+      );
+    });
 
     testWidgets('on a phone tall enough for the whole form, the card sits 16 '
         'under the Waste row with the pad up', (tester) async {
