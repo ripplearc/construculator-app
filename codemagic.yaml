@@ -108,7 +108,7 @@ workflows:
       - name: Start the iOS build when needed
         script: |
           command -v jq >/dev/null || sudo apt-get install -y jq
-          WAIT_FOR_IOS_BUILD=false bash scripts/ci/build_ios_when_needed.sh "${CM_BRANCH:-}" "$HOME/ios_build_decision.txt"
+          WAIT_FOR_IOS_BUILD=false bash scripts/ci/build_ios_when_needed.sh "${CM_BRANCH:-}" "$HOME/ios_build_decision.txt" "${CM_COMMIT:-}"
       - name: Install FVM
         script: dart pub global activate fvm
       - name: Install Flutter version via FVM

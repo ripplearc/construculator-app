@@ -2,7 +2,7 @@
 set -uo pipefail
 
 # Start the ios-debug-build workflow through the Codemagic API and wait for it to end.
-# Usage: ./scripts/ci/start_ios_build_and_wait.sh <branch>
+# Usage: ./scripts/ci/start_ios_build_and_wait.sh <branch> [commit]
 #
 # Exits 0 only when the Mac build finished successfully. Every other end fails the
 # calling build: a failed, canceled or timed out Mac build, an unknown status, a
@@ -21,13 +21,16 @@ set -uo pipefail
 #                                          at once, without waiting or cancelling it.
 #                                          The Mac build posts its own "Ios Debug Build"
 #                                          check, so the caller need not wait for it.
-#                                          Any other value waits.
+#                                          Any other value waits. When [commit] is
+#                                          given too, it does not start a second Mac
+#                                          build while one for that commit is unfinished.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 BRANCH="${1:-}"
-if [ -z "$BRANCH" ] || [ "$#" -ne 1 ]; then
-  echo "Usage: $0 <branch>" >&2
+COMMIT="${2:-}"
+if [ -z "$BRANCH" ] || [ "$#" -gt 2 ]; then
+  echo "Usage: $0 <branch> [commit]" >&2
   exit 2
 fi
 
@@ -54,6 +57,23 @@ fail() {
   echo "❌ $1"
   exit 1
 }
+
+# A start-only caller can finish before the Mac build does, and #RunCheck force then
+# calls this script again on the same commit.
+ios_build_already_running_for() {
+  local builds
+  builds=$(bash "$SCRIPT_DIR/list_codemagic_builds.sh" "$BRANCH" 2> /dev/null) ||
+    fail "Could not list the builds of $BRANCH to look for a running $WORKFLOW_ID"
+  jq -e --arg workflow "$WORKFLOW_ID" --arg commit "$1" \
+    'any(.[]; .workflow == $workflow and .commit == $commit and
+      (.status | IN("queued", "preparing", "fetching", "testing", "building", "publishing", "finishing")))' \
+    <<< "$builds" > /dev/null
+}
+
+if [ "${WAIT_FOR_IOS_BUILD:-true}" = "false" ] && [ -n "$COMMIT" ] && ios_build_already_running_for "$COMMIT"; then
+  echo "An $WORKFLOW_ID build for $COMMIT is already running. Not starting another."
+  exit 0
+fi
 
 BODY=$(jq -nc \
   --arg appId "$CODEMAGIC_APP_ID" \

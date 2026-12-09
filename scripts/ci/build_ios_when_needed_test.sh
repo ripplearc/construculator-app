@@ -26,7 +26,7 @@ mkdir -p "${WORK_DIR}/scripts"
 cp "${SCRIPT_DIR}/build_ios_when_needed.sh" "${WORK_DIR}/scripts/build_ios_when_needed.sh"
 cat >"${WORK_DIR}/scripts/start_ios_build_and_wait.sh" <<'EOF2'
 #!/bin/bash
-echo "$1 app=$CODEMAGIC_APP_ID" >"$(dirname "$0")/started"
+echo "$1 commit=${2:-} app=$CODEMAGIC_APP_ID" >"$(dirname "$0")/started"
 if [ -n "${FAKE_WAIT_HANG:-}" ]; then
   trap 'echo cancelled >"$(dirname "$0")/cancelled"' EXIT
   for _ in $(seq 100); do sleep 0.1; done
@@ -43,7 +43,7 @@ run_target() {
   shift 2
   rm -f "$STARTED" "${WORK_DIR}/decision.txt"
   [ "$decision" = "-" ] || printf '%s\n' "$decision" >"${WORK_DIR}/decision.txt"
-  OUTPUT="$(env CODEMAGIC_APP_ID="" CM_PROJECT_ID="" "$@" "$TARGET" "$branch" "${WORK_DIR}/decision.txt" 2>&1)"
+  OUTPUT="$(env CODEMAGIC_APP_ID="" CM_PROJECT_ID="" "$@" "$TARGET" "$branch" "${WORK_DIR}/decision.txt" ${COMMIT_ARG:+"$COMMIT_ARG"} 2>&1)"
   EXIT_CODE=$?
 }
 
@@ -70,34 +70,37 @@ assert_true "passes when it skips" exit_code_is 0
 assert_true "says it skipped" output_contains "Skipped: skip: no iOS-related files changed"
 
 run_target "run: ios/Podfile matches ios/" feature/x
-assert_true "builds when the decision is run" started_with "feature/x app="
+assert_true "builds when the decision is run" started_with "feature/x commit= app="
 
 run_target "" feature/x
-assert_true "builds when the decision is empty" started_with "feature/x app="
+assert_true "builds when the decision is empty" started_with "feature/x commit= app="
 
 run_target - feature/x
-assert_true "builds when there is no decision file" started_with "feature/x app="
+assert_true "builds when there is no decision file" started_with "feature/x commit= app="
 
 run_target "maybe" feature/x
-assert_true "builds when the decision is neither run nor skip" started_with "feature/x app="
+assert_true "builds when the decision is neither run nor skip" started_with "feature/x commit= app="
 
 run_target "SKIP: shouting" feature/x
-assert_true "reads only a lower-case skip: as a skip" started_with "feature/x app="
+assert_true "reads only a lower-case skip: as a skip" started_with "feature/x commit= app="
 
 run_target "skipped: x" feature/x
-assert_true "reads only skip: as a skip, not a word that starts with skip" started_with "feature/x app="
+assert_true "reads only skip: as a skip, not a word that starts with skip" started_with "feature/x commit= app="
 
 run_target "run: skip: tricky reason" feature/x
-assert_true "reads a skip word inside a run reason as a run" started_with "feature/x app="
+assert_true "reads a skip word inside a run reason as a run" started_with "feature/x commit= app="
 
 run_target "run: x" feature/x FAKE_WAIT_EXIT=1
 assert_true "fails when the Mac build does not finish" exit_code_is 1
 
 run_target "run: x" feature/x CM_PROJECT_ID=cm-app
-assert_true "uses CM_PROJECT_ID as the app id when CODEMAGIC_APP_ID is empty" started_with "feature/x app=cm-app"
+assert_true "uses CM_PROJECT_ID as the app id when CODEMAGIC_APP_ID is empty" started_with "feature/x commit= app=cm-app"
 
 run_target "run: x" feature/x CM_PROJECT_ID=cm-app CODEMAGIC_APP_ID=own-app
-assert_true "prefers CODEMAGIC_APP_ID when it is set" started_with "feature/x app=own-app"
+assert_true "prefers CODEMAGIC_APP_ID when it is set" started_with "feature/x commit= app=own-app"
+
+COMMIT_ARG=abc123 run_target "run: x" feature/x
+assert_true "passes the commit on to the start script" started_with "feature/x commit=abc123 app="
 
 run_target "skip: x" ""
 assert_true "a skip needs no branch" exit_code_is 0
