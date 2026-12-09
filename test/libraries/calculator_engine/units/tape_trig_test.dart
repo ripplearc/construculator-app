@@ -19,6 +19,9 @@ void main() {
     'ATAN' => tape.pressTrigKey(TrigFunction.arctangent),
     'ft' => tape.pressUnit(Unit.foot),
     'in' => tape.pressUnit(Unit.inch),
+    'm' => tape.pressUnit(Unit.metre),
+    'mm' => tape.pressUnit(Unit.millimetre),
+    'kg' => tape.pressUnit(Unit.kilogram),
     '×' => tape.pressOperator(Operator.multiply),
     '−' => tape.pressOperator(Operator.subtract),
     '+' => tape.pressOperator(Operator.add),
@@ -232,6 +235,77 @@ void main() {
         expect(
           press(const Tape(), '7 / 1 6').pressTrigKey(TrigFunction.sine),
           const TapeEntryRefused(EntryRefusal.fractionNeedsUnit),
+        );
+      });
+
+      test(
+        'rule 4.15: a length times or divided by a trig answer keeps the '
+        'float-noise band, so a true zero reads 0 in its unit (Section 6)',
+        () {
+          expect(
+            lastResult(press(const Tape(), '3 0 SIN × 1 0 m − 5 m =')),
+            'Calc 0m',
+          );
+          expect(
+            lastResult(press(const Tape(), '6 0 COS × 1 0 m − 5 m =')),
+            'Calc 0m',
+          );
+          expect(
+            lastResult(press(const Tape(), '4 5 TAN × 7 m − 7 m =')),
+            'Calc 0m',
+          );
+          expect(
+            lastResult(
+              press(const Tape(), '3 0 SIN × 1 0 . 3 in − 5 . 1 5 in ='),
+            ),
+            'Calc 0ft 0in',
+          );
+          expect(
+            lastResult(press(const Tape(), '1 0 m × SIN 3 0 − 5 m =')),
+            'Calc 0m',
+          );
+          expect(
+            lastResult(press(const Tape(), '5 m ÷ SIN 3 0 − 1 0 m =')),
+            'Calc 0m',
+          );
+          expect(
+            lastResult(press(const Tape(), '3 0 SIN × 1 0 m ÷ 5 m − 1 =')),
+            'Calc 0',
+          );
+          expect(
+            lastResult(press(const Tape(), '3 0 SIN × 1 0 kg − 5 kg =')),
+            'Calc 0kg',
+          );
+          expect(
+            lastResult(
+              press(const Tape(), '3 0 SIN × 1 0 m − 4 . 9 9 9 9 m ='),
+            ),
+            'Calc Under 0.01m',
+            reason: 'a real 0.1mm left over still reads in words',
+          );
+          expect(
+            lastResult(press(const Tape(), '2 m × SIN 4 5 × SIN 4 5 − 1 m =')),
+            'Calc 0m',
+            reason: 'sin 45° has no short decimal, so the band covers it',
+          );
+          expect(
+            lastResult(
+              press(const Tape(), '2 m × SIN 4 5 × SIN 4 5 − 0 . 9 9 9 9 m ='),
+            ),
+            'Calc Under 0.01m',
+          );
+        },
+      );
+
+      test('a length times a trig answer is scaled from its exact value, not '
+          'from its whole 1/64in ticks', () {
+        expect(
+          lastResult(press(const Tape(), '8 9 TAN × 1 0 0 0 mm =')),
+          'Calc 57,290mm',
+        );
+        expect(
+          lastResult(press(const Tape(), '8 9 TAN × 1 0 . 3 in =')),
+          'Calc 49ft 2-1/16in',
         );
       });
     });
