@@ -29,6 +29,8 @@ const List<FailureCase> failureCasesThatAreLogged = [
   (type: SupabaseExceptionType.postgrest, code: PostgresErrorCode.unknownError),
   (type: SupabaseExceptionType.unknown, code: null),
   (type: SupabaseExceptionType.type, code: null),
+  (type: SupabaseExceptionType.timeout, code: null),
+  (type: SupabaseExceptionType.socket, code: null),
 ];
 
 /// The text an error of [type] carries, which must not reach Sentry: the

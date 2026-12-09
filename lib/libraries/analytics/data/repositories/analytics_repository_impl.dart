@@ -91,9 +91,7 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
     }
 
     if (error is SocketException) {
-      _logger.warning(
-        'Connection error $operation: ${error.runtimeType}',
-      );
+      _logger.warning('Connection error $operation: ${error.runtimeType}');
       return const AnalyticsFailure(
         errorType: AnalyticsErrorType.connectionError,
       );

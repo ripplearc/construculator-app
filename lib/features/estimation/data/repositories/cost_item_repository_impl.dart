@@ -199,9 +199,7 @@ class CostItemRepositoryImpl implements CostItemRepository {
 
   Left<Failure, T> _handleError<T>(Object error, String operation) {
     if (error is TimeoutException) {
-      _logger.error(
-        'Timeout error $operation: duration=${error.duration}',
-      );
+      _logger.error('Timeout error $operation: duration=${error.duration}');
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.timeoutError),
       );
