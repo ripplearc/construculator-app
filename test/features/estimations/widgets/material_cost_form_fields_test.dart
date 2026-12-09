@@ -8,6 +8,7 @@ import 'package:construculator/features/estimation/estimation_module.dart';
 import 'package:construculator/features/estimation/presentation/bloc/material_cost_form_bloc/material_cost_form_bloc.dart';
 import 'package:construculator/features/estimation/presentation/widgets/material_cost_form_fields.dart';
 import 'package:construculator/features/estimation/presentation/widgets/number_pad_session.dart';
+import 'package:construculator/features/estimation/presentation/widgets/sheet_field_row.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/auth/data/models/auth_credential.dart';
@@ -139,6 +140,76 @@ void main() {
       .text;
 
   MaterialCostFormData dataOf() => bloc.state.data;
+
+  group('focus line', () {
+    Color? lineColor(WidgetTester tester, String field) => tester
+        .widget<CoreDivider>(
+          find.descendant(
+            of: find.byKey(Key('material_${field}_row')),
+            matching: find.byKey(SheetFieldRow.dividerKey),
+          ),
+        )
+        .color;
+
+    for (final field in ['name', 'quantity', 'rate']) {
+      testWidgets('tapping the $field field turns only its line '
+          'outlineHover', (tester) async {
+        await pumpFields(tester);
+        final colors = CoreTheme.light().coreColors;
+
+        await tester.tap(find.byKey(Key('material_${field}_field')));
+        await tester.pump();
+
+        for (final other in ['name', 'quantity', 'rate']) {
+          expect(
+            lineColor(tester, other),
+            other == field ? colors.outlineHover : colors.lineDarkOutline,
+            reason: other,
+          );
+        }
+      });
+    }
+
+    testWidgets('moving from the name field to the quantity field moves the '
+        'line with it', (tester) async {
+      await pumpFields(tester);
+      final colors = CoreTheme.light().coreColors;
+      await tester.tap(find.byKey(const Key('material_name_field')));
+      await tester.pump();
+
+      await tester.tap(find.byKey(const Key('material_quantity_field')));
+      await tester.pumpAndSettle();
+
+      expect(lineColor(tester, 'name'), colors.lineDarkOutline);
+      expect(lineColor(tester, 'quantity'), colors.outlineHover);
+    });
+  });
+
+  group('a field stays inside its row', () {
+    for (final field in ['name', 'quantity']) {
+      testWidgets('the $field field has a 48 dp tap area that ends at its '
+          "row's line", (tester) async {
+        await pumpFields(tester);
+
+        final tapArea = tester.getRect(
+          find.descendant(
+            of: find.byKey(Key('material_${field}_field')),
+            matching: find.byType(TextField),
+          ),
+        );
+        final row = tester.getRect(find.byKey(Key('material_${field}_row')));
+        final line = tester.getRect(
+          find.descendant(
+            of: find.byKey(Key('material_${field}_row')),
+            matching: find.byKey(SheetFieldRow.dividerKey),
+          ),
+        );
+        expect(tapArea.height, 48);
+        expect(tapArea.bottom, lessThanOrEqualTo(line.top));
+        expect(tapArea.top, greaterThanOrEqualTo(row.top));
+      });
+    }
+  });
 
   group('layout from Figma', () {
     Size rowSize(WidgetTester tester, String field) =>

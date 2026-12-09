@@ -1003,16 +1003,10 @@ void main() {
         expect(find.text('New equipment cost'), findsOneWidget);
         final surface = sheetSurface(tester.element(find.byType(BottomSheet)));
         expect(
-          find.descendant(
-            of: find.byType(BottomSheet),
-            matching: find.byWidgetPredicate(
-              (w) =>
-                  w is Container &&
-                  w.decoration is BoxDecoration &&
-                  (w.decoration! as BoxDecoration).color == surface,
-            ),
-          ),
-          findsWidgets,
+          tester
+              .widget<GuardedQuickSheet>(find.byType(GuardedQuickSheet))
+              .backgroundColor,
+          surface,
         );
         expect(find.byKey(const Key('how_to_calculate_label')), findsNothing);
         expect(find.byKey(const Key('from_cost_file_pill')), findsNothing);

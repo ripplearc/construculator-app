@@ -361,6 +361,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
             children: [
               _RevealedFieldRow(
                 key: const Key('material_name_row'),
+                focusNode: _nameFocus,
                 label: l10n.materialNameLabel,
                 bottomPadding: _nameBottomPadding,
                 onTap: _nameFocus.requestFocus,
@@ -381,6 +382,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
               ),
               _RevealedFieldRow(
                 key: const Key('material_quantity_row'),
+                focusNode: _quantityFocus,
                 label: l10n.materialQuantityLabel,
                 valueGap: _quantityValueGap,
                 bottomPadding: _quantityBottomPadding,
@@ -420,6 +422,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                   children: [
                     SheetFieldRow(
                       key: const Key('material_rate_row'),
+                      focusNode: _rateFocus,
                       label: l10n.materialRateLabel,
                       labelTrailing:
                           state.data.rateStatus ==
@@ -965,8 +968,11 @@ class _SheetTextField extends StatelessWidget {
         return SizedBox(
           height: drawnHeight,
           width: width,
+          // The tap area grows up from the text's bottom edge, over the
+          // label, so it ends where the row ends and never reaches the row
+          // below. A tap under the text still lands on this field's row.
           child: OverflowBox(
-            alignment: Alignment.centerLeft,
+            alignment: Alignment.bottomLeft,
             minHeight: tapHeight,
             maxHeight: tapHeight,
             minWidth: width == null ? null : math.max(width, _tapWidth),
@@ -1001,8 +1007,8 @@ class _SheetTextField extends StatelessWidget {
                       decoration: InputDecoration(
                         border: InputBorder.none,
                         isDense: true,
-                        contentPadding: EdgeInsets.symmetric(
-                          vertical: (tapHeight - drawnHeight) / 2,
+                        contentPadding: EdgeInsets.only(
+                          top: tapHeight - drawnHeight,
                         ),
                         hintText: hintText,
                         hintStyle: textTheme.bodyLargeRegular.copyWith(
@@ -1015,7 +1021,7 @@ class _SheetTextField extends StatelessWidget {
                         child: IgnorePointer(
                           child: ExcludeSemantics(
                             child: Align(
-                              alignment: Alignment.centerLeft,
+                              alignment: Alignment.bottomLeft,
                               child: Text(
                                 controller.text,
                                 key: const Key('sheet_field_cut_text'),
@@ -1069,6 +1075,7 @@ class _RevealedFieldRow extends SheetFieldRow {
     super.valueGap,
     super.bottomPadding,
     super.onTap,
+    super.focusNode,
   });
 
   @override
