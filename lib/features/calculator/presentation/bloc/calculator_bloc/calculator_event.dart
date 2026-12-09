@@ -95,6 +95,19 @@ class CalculatorReadAsAccepted extends CalculatorEvent {
   const CalculatorReadAsAccepted();
 }
 
+/// A chip of the tape was tapped (Section 1.1: "Tap an input chip to edit
+/// it"; rule 4.8): a finished value reopens in place, the chip being edited
+/// seals, and a result says it is read, not edited.
+class CalculatorChipTapped extends CalculatorEvent {
+  /// Index of the chip on the tape, as the display lists it.
+  final int index;
+
+  const CalculatorChipTapped(this.index);
+
+  @override
+  List<Object?> get props => [index];
+}
+
 /// The display's ✕ was tapped: it closes the calculator and returns to
 /// Home, whatever is on the tape (Section 1.1). It never clears a value;
 /// ⌫ does that.
