@@ -131,6 +131,61 @@ class CalculatorGroupSelected extends CalculatorEvent {
   List<Object?> get props => [groupIndex];
 }
 
+/// The display was pulled down or pushed back to [stage] (Section 1.6).
+class CalculatorHistoryStageChanged extends CalculatorEvent {
+  /// The stage the display settled on.
+  final DisplayAreaStage stage;
+
+  const CalculatorHistoryStageChanged(this.stage);
+
+  @override
+  List<Object?> get props => [stage];
+}
+
+/// The keypad was folded away under its handle, or brought back
+/// (Section 1.4).
+class CalculatorKeypadFoldChanged extends CalculatorEvent {
+  /// Whether the keypad is folded away.
+  final bool isFolded;
+
+  const CalculatorKeypadFoldChanged(this.isFolded);
+
+  @override
+  List<Object?> get props => [isFolded];
+}
+
+/// A tape was banked to history and a clean tape started (rule 4.9); the
+/// card shows with Undo and View until the next key press.
+///
+/// Send it after the key event that banked the tape: every key closes the
+/// card, so a bank sent before its own key is closed by that key and the
+/// card never shows (decision tree rows 5, 56 and 317).
+class CalculatorSessionBanked extends CalculatorEvent {
+  /// The tape that went to history, as it was.
+  final Tape tape;
+
+  /// Whether its result opened the new tape as a Calc chip (an operator
+  /// after a result), so the card reads "carried forward".
+  final bool carriedForward;
+
+  const CalculatorSessionBanked(this.tape, {this.carriedForward = false});
+
+  @override
+  List<Object?> get props => [tape, carriedForward];
+}
+
+/// Undo on the "Saved to history" card: the banked tape comes back exactly
+/// and the card closes (Section 1.7).
+class CalculatorUndoPressed extends CalculatorEvent {
+  const CalculatorUndoPressed();
+}
+
+/// View on the "Saved to history" card: the card closes and the display
+/// stays on the stage it is on (Section 1.7).
+class CalculatorHistoryViewPressed extends CalculatorEvent {
+  const CalculatorHistoryViewPressed();
+}
+
 /// A group was dragged to a new place in the "View all" sheet (Section 1.5:
 /// "The ⠿ handle drags a group into a new order").
 class CalculatorGroupsReordered extends CalculatorEvent {

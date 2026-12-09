@@ -1009,6 +1009,119 @@ void main() {
     expect(faceOf(2), CoreCalculatorChipType.result);
   });
 
+  testWidgets('a banked tape shows the "Saved to history" card with its '
+      'result, Undo and View, with no timer; Undo brings the tape back and '
+      'View closes the card (Section 1.7, term 2.19; CA-1091)', (tester) async {
+    await pumpPage(tester);
+    final bloc = blocOf(tester);
+    final l10n = l10nOf(tester);
+    for (final key in const [
+      'calc_key_two',
+      'calc_key_add',
+      'calc_key_three',
+    ]) {
+      await press(tester, key);
+    }
+    await tester.tap(find.byKey(CoreResultButton.testKey));
+    await tester.pump();
+    final finished = bloc.state.tape;
+
+    bloc.add(CalculatorSessionBanked(finished));
+    await settle(tester);
+    expect(
+      find.textContaining(
+        l10n.calculatorToastSavedToHistory,
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Calc 5', findRichText: true), findsOneWidget);
+    expect(
+      find.text(l10n.calculatorUndoButton, findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.text(l10n.calculatorViewHistoryButton, findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      tester.widget<Toast>(find.byType(Toast)).duration,
+      isNull,
+      reason:
+          'the card has no timer: it stays until it is answered or the '
+          'next key (Section 1.7)',
+    );
+
+    await tester.tap(find.text(l10n.calculatorUndoButton, findRichText: true));
+    await settle(tester);
+    expect(bloc.state.tape, finished);
+    expect(
+      find.textContaining(
+        l10n.calculatorToastSavedToHistory,
+        findRichText: true,
+      ),
+      findsNothing,
+    );
+
+    bloc.add(CalculatorSessionBanked(finished));
+    await settle(tester);
+    await tester.tap(
+      find.text(l10n.calculatorViewHistoryButton, findRichText: true),
+    );
+    await settle(tester);
+    expect(
+      find.textContaining(
+        l10n.calculatorToastSavedToHistory,
+        findRichText: true,
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('after View the keys stay on screen and still type, and a '
+      'swipe on the display leaves them there: the keypad and the display '
+      'are on the same stage (Section 1.7, rule 4.13; CA-1091)', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    final bloc = blocOf(tester);
+    final l10n = l10nOf(tester);
+    for (final key in const [
+      'calc_key_two',
+      'calc_key_add',
+      'calc_key_three',
+    ]) {
+      await press(tester, key);
+    }
+    await tester.tap(find.byKey(CoreResultButton.testKey));
+    await tester.pump();
+    final finished = bloc.state.tape;
+    bloc.add(CalculatorSessionBanked(finished));
+    await settle(tester);
+
+    await tester.tap(
+      find.text(l10n.calculatorViewHistoryButton, findRichText: true),
+    );
+    await settle(tester);
+
+    const nine = ValueKey('calc_key_nine');
+    expect(find.byKey(nine).hitTestable(), findsOneWidget);
+    expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
+
+    await tester.flingFrom(
+      tester.getTopLeft(find.byType(CoreDisplayArea)) +
+          const Offset(CoreSpacing.space10, CoreSpacing.space10),
+      const Offset(0, -CoreSpacing.space10 * 5),
+      1000,
+    );
+    await settle(tester);
+    expect(find.byKey(nine).hitTestable(), findsOneWidget);
+
+    await tester.tap(find.byKey(nine));
+    await tester.pump();
+    expect(bloc.state.tape, (finished.typeDigit('9') as TapeChanged).tape);
+  });
+
   testWidgets('a key that would leave the chip being typed or edited '
       'incomplete shows the "Finish this value first" Alert with the number '
       '(Section 5.5)', (tester) async {
@@ -1442,6 +1555,38 @@ void main() {
       expect(find.byKey(firstDigit).hitTestable(), findsNothing);
     });
 
+    testWidgets('the display settling on a stage reaches the bloc through '
+        'the page callback: pulled down it takes the panel\'s room back, '
+        'pushed back it gives it up again (Sections 1.4 and 1.6; CA-1091)', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      final bloc = blocOf(tester);
+      await acceptAreaOf20ftBy9ft(tester);
+      await tester.tap(handle());
+      await settle(tester);
+      expect(find.byKey(panel), findsOneWidget);
+
+      void settleOn(DisplayAreaStage stage) {
+        final onStageChanged = tester
+            .widget<CoreDisplayArea>(find.byType(CoreDisplayArea))
+            .onStageChanged;
+        expect(onStageChanged, isNotNull);
+        onStageChanged!(stage);
+      }
+
+      settleOn(DisplayAreaStage.expandedCurrent);
+      await settle(tester);
+      expect(bloc.state.historyStage, DisplayAreaStage.expandedCurrent);
+      expect(bloc.state.isKeypadFolded, isTrue);
+      expect(find.byKey(panel), findsNothing);
+
+      settleOn(DisplayAreaStage.collapsed);
+      await settle(tester);
+      expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
+      expect(find.byKey(panel), findsOneWidget);
+    });
+
     testWidgets('under the fold the strip sits right below the display and '
         'the panel right below the strip', (tester) async {
       await pumpPage(tester);
@@ -1472,7 +1617,8 @@ void main() {
 
       await tester.tap(handle());
       await settle(tester);
-      expect(bloc.state, equals(accepted));
+      expect(bloc.state.isKeypadFolded, isTrue);
+      expect(bloc.state.copyWith(isKeypadFolded: false), equals(accepted));
       expect(find.text(l10n.calculatorAnswerArea), findsWidgets);
       expect(find.text('180ft²'), findsWidgets);
 
@@ -1517,7 +1663,8 @@ void main() {
       await tester.tap(handle());
       await settle(tester);
 
-      expect(bloc.state, equals(typed));
+      expect(bloc.state.isKeypadFolded, isTrue);
+      expect(bloc.state.copyWith(isKeypadFolded: false), equals(typed));
       expect(bloc.state.labelKeyId, 'Radius');
       expect(bloc.state.valueText, '6ft');
       expect(inPanel(l10n.calculatorKeyDiameter), findsOneWidget);

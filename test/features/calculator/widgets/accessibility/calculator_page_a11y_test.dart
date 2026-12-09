@@ -62,6 +62,93 @@ void main() {
 
   group('CalculatorPage – accessibility', () {
     testWidgets(
+      'the "Saved to history" card\'s Undo and View meet the label and text '
+      'contrast guidelines in both themes (S2b, CA-1091)',
+      (tester) async {
+        await setupA11yTest(tester);
+        for (final theme in [createTestTheme(), createTestThemeDark()]) {
+          await tester.pumpWidget(makeTestableWidget(theme: theme));
+          await tester.pumpAndSettle();
+          final bloc = BlocProvider.of<CalculatorBloc>(
+            tester.element(find.byType(CoreKeyboard)),
+          );
+          bloc.add(
+            CalculatorSessionBanked(
+              (const Tape().typeDigit('2') as TapeChanged).tape,
+            ),
+          );
+          await tester.pumpAndSettle();
+          for (final label in [
+            AppLocalizationsEn().calculatorUndoButton,
+            AppLocalizationsEn().calculatorViewHistoryButton,
+          ]) {
+            // the display area's own close button is 40 dp (CoreUI), as the
+            // close-button test above notes; the card's buttons are checked
+            // for their labels and their contrast
+            await expectMeetsTapTargetAndLabelGuidelines(
+              tester,
+              find.bySemanticsLabel(label),
+              checkTapTargetSize: false,
+              checkTextContrast: theme.brightness == Brightness.dark,
+            );
+            await _expectLightThemeContrastOf(
+              tester,
+              theme,
+              find.bySemanticsLabel(label),
+            );
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'the "Saved to history" card is read once, by its own live region, '
+      'with the result it names (Section 1.7; CA-1091)',
+      (tester) async {
+        await setupA11yTest(tester);
+        await tester.pumpWidget(makeTestableWidget());
+        await tester.pumpAndSettle();
+        final bloc = BlocProvider.of<CalculatorBloc>(
+          tester.element(find.byType(CoreKeyboard)),
+        );
+        final l10n = AppLocalizationsEn();
+        var finished = const Tape();
+        for (final step in <TapeOutcome Function(Tape)>[
+          (tape) => tape.typeDigit('2'),
+          (tape) => tape.pressOperator(Operator.add),
+          (tape) => tape.typeDigit('3'),
+          (tape) => tape.pressEquals(),
+        ]) {
+          finished = (step(finished) as TapeChanged).tape;
+        }
+        tester.takeAnnouncements();
+
+        bloc.add(CalculatorSessionBanked(finished));
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.takeAnnouncements().map(
+            (announcement) => announcement.message,
+          ),
+          isNot(contains(l10n.calculatorToastSavedToHistory)),
+          reason:
+              'the card is a live region of its own; a second reading from '
+              'the page would say it twice, the second time without Calc 5',
+        );
+        expect(
+          tester.getSemantics(
+            find.bySemanticsLabel(
+              RegExp(
+                '^${RegExp.escape(l10n.calculatorToastSavedToHistory)}.*Calc 5',
+              ),
+            ),
+          ),
+          isSemantics(isLiveRegion: true),
+        );
+      },
+    );
+
+    testWidgets(
       'close button meets label guidelines in both themes, and text contrast in dark',
       (tester) async {
         await setupA11yTest(tester);

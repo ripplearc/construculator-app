@@ -629,6 +629,81 @@ void main() {
       );
     });
 
+    test('S2b (CA-1091): the "Saved to history" card has no title, names '
+        'the result beside its message, and says carried forward (Section '
+        '1.7, term 2.19, rule 4.9)', () {
+      const banked = CalculatorSavedToHistoryToast(
+        resultKey: 'Calc',
+        resultText: '60ft²',
+        carriedForward: false,
+      );
+      expect(labels.toastTitle(banked), isNull);
+      expect(labels.toastBody(banked), 'Saved to history');
+      expect(labels.toastHighlight(banked), 'Calc 60ft²');
+      expect(
+        labels.toastHighlight(
+          const CalculatorSavedToHistoryToast(
+            resultKey: 'Calc',
+            resultText: '60ft²',
+            carriedForward: true,
+          ),
+        ),
+        'Calc 60ft² carried forward',
+      );
+      expect(
+        labels.toastHighlight(
+          const CalculatorSavedToHistoryToast(
+            resultKey: null,
+            resultText: null,
+            carriedForward: false,
+          ),
+        ),
+        isNull,
+      );
+      expect(
+        labels.toastHighlight(const CalculatorEditingGroupToast()),
+        isNull,
+      );
+    });
+
+    test('CA-1091: the card of a tape that ended in an error names its keys '
+        'and the error\'s own words, as the error chip reads them (decision '
+        'tree rows 35 and 153)', () {
+      expect(
+        labels.toastHighlight(
+          const CalculatorSavedToHistoryToast(
+            resultKey: null,
+            resultText: '9999999ft × 9999999',
+            error: CalculationError.outOfRange,
+            carriedForward: false,
+          ),
+        ),
+        '9999999ft × 9999999 = Too large',
+      );
+      expect(
+        labels.toastHighlight(
+          const CalculatorSavedToHistoryToast(
+            resultKey: 'Calc',
+            resultText: '5ft 0in × 9999999',
+            error: CalculationError.outOfRange,
+            carriedForward: true,
+          ),
+        ),
+        'Calc 5ft 0in × 9999999 = Too large carried forward',
+      );
+      expect(
+        labels.toastHighlight(
+          const CalculatorSavedToHistoryToast(
+            resultKey: null,
+            resultText: '7lbs ÷ 12ft',
+            error: CalculationError.dimensionError,
+            carriedForward: false,
+          ),
+        ),
+        '7lbs ÷ 12ft = Dimension Error',
+      );
+    });
+
     test('CA-1376: each percent Alert reads in the words of rule 4.12', () {
       final words = {
         const CalculatorPercentNeedsANumberToast(operator: '−'): (

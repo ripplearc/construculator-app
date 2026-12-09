@@ -100,6 +100,11 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     on<CalculatorChipTapped>(_onChipTapped);
     on<CalculatorGroupSelected>(_onGroupSelected);
     on<CalculatorGroupsReordered>(_onGroupsReordered);
+    on<CalculatorHistoryStageChanged>(_onHistoryStageChanged);
+    on<CalculatorKeypadFoldChanged>(_onKeypadFoldChanged);
+    on<CalculatorSessionBanked>(_onSessionBanked);
+    on<CalculatorUndoPressed>(_onUndoPressed);
+    on<CalculatorHistoryViewPressed>(_onHistoryViewPressed);
     on<CalculatorUnitSystemChanged>(_onUnitSystemChanged);
     on<CalculatorResetRequested>(_onResetRequested);
     on<CalculatorToastClosed>(_onToastClosed);
@@ -393,6 +398,60 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     Emitter<CalculatorState> emit,
   ) => emit(state.copyWith(currentGroupIndex: event.groupIndex));
 
+  void _onHistoryStageChanged(
+    CalculatorHistoryStageChanged event,
+    Emitter<CalculatorState> emit,
+  ) => emit(state.copyWith(historyStage: event.stage));
+
+  void _onKeypadFoldChanged(
+    CalculatorKeypadFoldChanged event,
+    Emitter<CalculatorState> emit,
+  ) => emit(state.copyWith(isKeypadFolded: event.isFolded));
+
+  void _onSessionBanked(
+    CalculatorSessionBanked event,
+    Emitter<CalculatorState> emit,
+  ) {
+    final banked = state.copyWith(
+      bankedTape: () => event.tape,
+      bankedCarriedForward: event.carriedForward,
+      toastClosed: false,
+    );
+    // a bank behind a stronger message leaves that message on screen, and
+    // counting it would have the page say that message again (rule 4.12)
+    emit(
+      banked.toast is CalculatorSavedToHistoryToast
+          ? banked.copyWith(toastsRaised: banked.toastsRaised + 1)
+          : banked,
+    );
+  }
+
+  void _onUndoPressed(
+    CalculatorUndoPressed event,
+    Emitter<CalculatorState> emit,
+  ) {
+    final banked = state.bankedTape;
+    if (banked == null) return;
+    emit(
+      state.copyWith(
+        tape: banked,
+        bankedTape: () => null,
+        bankedCarriedForward: false,
+      ),
+    );
+  }
+
+  void _onHistoryViewPressed(
+    CalculatorHistoryViewPressed event,
+    Emitter<CalculatorState> emit,
+  ) {
+    // TODO: [CA-1594] Open history full screen once CoreDisplayArea takes
+    // its stage from the bloc: today it keeps the stage to itself, so a
+    // stage set here would hide the keypad under a display that stays
+    // collapsed. https://ripplearc.youtrack.cloud/issue/CA-1594
+    emit(state.copyWith(bankedTape: () => null, bankedCarriedForward: false));
+  }
+
   void _onGroupsReordered(
     CalculatorGroupsReordered event,
     Emitter<CalculatorState> emit,
@@ -456,6 +515,8 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
             refusedUnit: () => null,
             toastClosed: false,
             sizeNotAdded: false,
+            bankedTape: () => null,
+            bankedCarriedForward: false,
             groupEditsNoticed: notice == TapeNotice.editingThisGroup
                 ? state.groupEditsNoticed + 1
                 : null,
@@ -472,6 +533,8 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
             refusedUnit: () => unit,
             toastClosed: false,
             sizeNotAdded: false,
+            bankedTape: () => null,
+            bankedCarriedForward: false,
           ),
         );
     }
@@ -497,6 +560,8 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     tape: Tape(preferences: state.tape.preferences),
     currentGroupIndex: state.currentGroupIndex,
     groupOrder: state.groupOrder,
+    historyStage: state.historyStage,
+    isKeypadFolded: state.isKeypadFolded,
     toastsRaised: state.toastsRaised,
     groupEditsNoticed: state.groupEditsNoticed,
   );
