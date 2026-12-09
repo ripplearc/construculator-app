@@ -173,5 +173,6 @@ class FakeCostEstimatesDatabase extends FakePowerSyncDatabaseWrapper {
   Map<String, dynamic> _asStoredRow(Map<String, dynamic> row) => {
     ...row,
     'is_locked': (row['is_locked'] as bool? ?? false) ? 1 : 0,
+    'show_markup': (row['show_markup'] as bool? ?? false) ? 1 : 0,
   };
 }
