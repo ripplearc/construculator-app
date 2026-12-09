@@ -1,4 +1,5 @@
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
+import 'package:construculator/features/calculator/presentation/formatters/size_entry_parser.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
 import 'package:flutter/foundation.dart';
@@ -493,6 +494,74 @@ class CalculatorLabelFormatter {
     reorderHandle: l10n.calculatorReorderGroupSemantics,
   );
 
+  /// The words under the size editor's [field] (its name, "Length" or
+  /// "Width") when it spells no size, or `null` when it does, each saying
+  /// what to do next (term 2.16): "Size must be more than zero." for an
+  /// empty field or a size of zero, "0.0001in rounds to 0in. Type a bigger
+  /// size.", "48 has no unit yet. Press a unit key.", "Length has Feet
+  /// twice. Press ⌫ to remove the second Feet. Then press Inch for 4ft
+  /// 4in.", "Length has M 3 times. A length takes one M. Press ⌫ twice to
+  /// remove the extra M.", "Use feet and inches, or m and cm.", "Type feet
+  /// first, then inches.", "Finish the fraction. Press a unit key: 1 [/] 2
+  /// [Inch] → 1/2in." (Section 6) and "Over 19,999,999.99. Type a smaller
+  /// size."; "Finish this value first" for any other value the calculator
+  /// would not take as finished.
+  String? sizeEntryError(SizeEntry entry, {required String field}) =>
+      switch (entry) {
+        SizeEntryLength() => null,
+        SizeEntryRefused(reason: SizeEntryRefusal.zero) =>
+          l10n.calculatorSizeEditorSizeError,
+        SizeEntryRefused(
+          reason: SizeEntryRefusal.roundsToZero,
+          :final typed,
+          :final shownAs,
+        ) =>
+          l10n.calculatorSizeEditorRoundsToZeroError(typed, shownAs),
+        SizeEntryRefused(reason: SizeEntryRefusal.noUnit, :final typed) =>
+          l10n.calculatorSizeEditorNoUnitError(typed),
+        SizeEntryRefused(
+          reason: SizeEntryRefusal.unitUsedTwice,
+          :final unitFace,
+          :final nextFace,
+          :final finishedAs,
+        )
+            when finishedAs.isNotEmpty =>
+          l10n.calculatorSizeEditorUnitTwiceThenError(
+            field,
+            unitFace,
+            nextFace,
+            finishedAs,
+          ),
+        SizeEntryRefused(
+          reason: SizeEntryRefusal.unitUsedTwice,
+          unit: _?,
+          :final unitFace,
+          :final timesPressed,
+        ) =>
+          l10n.calculatorSizeEditorUnitRepeatedError(
+            field,
+            unitFace,
+            timesPressed,
+            timesPressed - 1,
+          ),
+        SizeEntryRefused(reason: SizeEntryRefusal.unitlessFraction) =>
+          l10n.calculatorSizeEditorFinishFractionError,
+        SizeEntryRefused(reason: SizeEntryRefusal.otherSystem) =>
+          l10n.calculatorSizeEditorOtherSystemError,
+        SizeEntryRefused(
+          reason: SizeEntryRefusal.largerUnitAfterSmaller,
+          :final unit?,
+          :final after?,
+        ) =>
+          l10n.calculatorSizeEditorLargerUnitFirstError(
+            l10n.calculatorSizeEditorUnitWord(unit.name),
+            l10n.calculatorSizeEditorUnitWord(after.name),
+          ),
+        SizeEntryRefused(reason: SizeEntryRefusal.tooLarge) =>
+          l10n.calculatorSizeEditorTooLargeError,
+        SizeEntryRefused() => l10n.calculatorToastFinishValueTitle,
+      };
+
   /// The title of [toast], or `null` for a toast that is one sentence.
   String? toastTitle(CalculatorToast toast) => switch (toast) {
     CalculatorFinishValueToast() => l10n.calculatorToastFinishValueTitle,
@@ -508,6 +577,7 @@ class CalculatorLabelFormatter {
     ),
     CalculatorKeepsLengthToast(:final key, :final value) =>
       l10n.calculatorToastKeepsLengthTitle(displayLabel(key), value),
+    CalculatorSizeNotAddedToast() => l10n.calculatorToastSizeNotAddedTitle,
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyTitle,
     CalculatorMinutesTwoDigitsToast() || CalculatorMinutesThirdDigitToast() =>
       l10n.calculatorToastMinutesTwoDigitsTitle,
@@ -569,6 +639,7 @@ class CalculatorLabelFormatter {
         value,
         displayLabel(key),
       ),
+    CalculatorSizeNotAddedToast() => l10n.calculatorToastSizeNotAddedBody,
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyBody,
     CalculatorMinutesTwoDigitsToast() =>
       l10n.calculatorToastMinutesTwoDigitsBody,

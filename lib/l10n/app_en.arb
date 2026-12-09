@@ -3442,6 +3442,138 @@
       }
     }
   },
+  "calculatorSheetTableAddButton": "Add size",
+  "@calculatorSheetTableAddButton": {
+    "description": "Action of the calculator detail panel's sheet table that opens the size editor to add a sheet size, and the title of that editor"
+  },
+  "calculatorSizeEditorLengthField": "Length",
+  "@calculatorSizeEditorLengthField": {
+    "description": "First field of the calculator's size editor: the width of the sheet size being added"
+  },
+  "calculatorSizeEditorWidthField": "Width",
+  "@calculatorSizeEditorWidthField": {
+    "description": "Second field of the calculator's size editor: the height of the sheet size being added"
+  },
+  "calculatorSizeEditorAddButton": "Add",
+  "@calculatorSizeEditorAddButton": {
+    "description": "Equals key of the calculator's size editor that adds the typed size to the stored sheet sizes"
+  },
+  "calculatorToastSizeNotAddedTitle": "Size not added",
+  "@calculatorToastSizeNotAddedTitle": {
+    "description": "Title of the red Alert when the store refuses a size sent from the calculator's size editor (CA-1095)"
+  },
+  "calculatorToastSizeNotAddedBody": "This size was not added. Try again.",
+  "@calculatorToastSizeNotAddedBody": {
+    "description": "Body of the 'Size not added' Alert of the calculator (CA-1095)"
+  },
+  "calculatorSizeEditorSizeError": "Size must be more than zero.",
+  "@calculatorSizeEditorSizeError": {
+    "description": "Error under a field of the calculator's size editor when the field holds no size, or a size of zero"
+  },
+  "calculatorSizeEditorNoUnitError": "{number} has no unit yet. Press a unit key.",
+  "@calculatorSizeEditorNoUnitError": {
+    "description": "Error under a field of the calculator's size editor when the field holds a number with no unit (UX Design Doc term 2.16)",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "48"
+      }
+    }
+  },
+  "calculatorSizeEditorUnitTwiceThenError": "{field} has {face} twice. Press ⌫ to remove the second {face}. Then press {next} for {finished}.",
+  "@calculatorSizeEditorUnitTwiceThenError": {
+    "description": "Error under a field of the calculator's size editor when a unit key is pressed a second time after a number (4 Feet 4 Feet): the field's name, the face of the key, the key that finishes the number and what the value then reads (UX Design Doc term 2.16)",
+    "placeholders": {
+      "field": {
+        "type": "String",
+        "example": "Length"
+      },
+      "face": {
+        "type": "String",
+        "example": "Feet"
+      },
+      "next": {
+        "type": "String",
+        "example": "Inch"
+      },
+      "finished": {
+        "type": "String",
+        "example": "4ft 4in"
+      }
+    }
+  },
+  "calculatorSizeEditorUnitRepeatedError": "{field} has {face} {times, plural, =2{twice} other{{times} times}}. A length takes one {face}. Press ⌫ {extra, plural, =1{to remove the second {face}} =2{twice to remove the extra {face}} other{{extra} times to remove the extra {face}}}.",
+  "@calculatorSizeEditorUnitRepeatedError": {
+    "description": "Error under a field of the calculator's size editor when a unit key is pressed more than once with no number to finish between (1 M M, 1 M M M): the field's name, the face of the key, how many times the field holds it and how many of them are extra (UX Design Doc term 2.16)",
+    "placeholders": {
+      "field": {
+        "type": "String",
+        "example": "Length"
+      },
+      "face": {
+        "type": "String",
+        "example": "M"
+      },
+      "times": {
+        "type": "int",
+        "example": "3"
+      },
+      "extra": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "calculatorSizeEditorFinishFractionError": "Finish the fraction. Press a unit key: 1 [/] 2 [Inch] → 1/2in.",
+  "@calculatorSizeEditorFinishFractionError": {
+    "description": "Error under a field of the calculator's size editor when a fraction after a unit has no unit key of its own (4 Feet 1/2), the words = gives on the tape (UX Design Doc Section 6)"
+  },
+  "calculatorSizeEditorOtherSystemError": "Use feet and inches, or m and cm.",
+  "@calculatorSizeEditorOtherSystemError": {
+    "description": "Error under a field of the calculator's size editor when a unit of the other system follows the first (4 Feet 20 CM; UX Design Doc term 2.16)"
+  },
+  "calculatorSizeEditorLargerUnitFirstError": "Type {larger} first, then {smaller}.",
+  "@calculatorSizeEditorLargerUnitFirstError": {
+    "description": "Error under a field of the calculator's size editor when a larger unit follows a smaller one (6 Inch 4 Feet; UX Design Doc term 2.16)",
+    "placeholders": {
+      "larger": {
+        "type": "String",
+        "example": "feet"
+      },
+      "smaller": {
+        "type": "String",
+        "example": "inches"
+      }
+    }
+  },
+  "calculatorSizeEditorUnitWord": "{unit, select, foot{feet} inch{inches} yard{yards} metre{m} centimetre{cm} millimetre{mm} other{{unit}}}",
+  "@calculatorSizeEditorUnitWord": {
+    "description": "A length unit as a size editor error names it: feet and inches spelled out, the metric units by their signs (UX Design Doc term 2.16)",
+    "placeholders": {
+      "unit": {
+        "type": "String",
+        "example": "foot"
+      }
+    }
+  },
+  "calculatorSizeEditorRoundsToZeroError": "{typed} rounds to {shown}. Type a bigger size.",
+  "@calculatorSizeEditorRoundsToZeroError": {
+    "description": "Error under a field of the calculator's size editor when the size is above zero and shows as zero (UX Design Doc term 2.16)",
+    "placeholders": {
+      "typed": {
+        "type": "String",
+        "example": "0.0001in"
+      },
+      "shown": {
+        "type": "String",
+        "example": "0in"
+      }
+    }
+  },
+  "calculatorSizeEditorTooLargeError": "Over 19,999,999.99. Type a smaller size.",
+  "@calculatorSizeEditorTooLargeError": {
+    "description": "Error under a field of the calculator's size editor when the size is above the largest number the calculator writes (UX Design Doc term 2.16)"
+  },
   "calculatorLabelValue": "Value",
   "@calculatorLabelValue": {
     "description": "Head of the calculator label row for a value typed under no function key"

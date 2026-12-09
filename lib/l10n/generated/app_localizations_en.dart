@@ -2305,6 +2305,105 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get calculatorSheetTableAddButton => 'Add size';
+
+  @override
+  String get calculatorSizeEditorLengthField => 'Length';
+
+  @override
+  String get calculatorSizeEditorWidthField => 'Width';
+
+  @override
+  String get calculatorSizeEditorAddButton => 'Add';
+
+  @override
+  String get calculatorToastSizeNotAddedTitle => 'Size not added';
+
+  @override
+  String get calculatorToastSizeNotAddedBody =>
+      'This size was not added. Try again.';
+
+  @override
+  String get calculatorSizeEditorSizeError => 'Size must be more than zero.';
+
+  @override
+  String calculatorSizeEditorNoUnitError(String number) {
+    return '$number has no unit yet. Press a unit key.';
+  }
+
+  @override
+  String calculatorSizeEditorUnitTwiceThenError(
+    String field,
+    String face,
+    String next,
+    String finished,
+  ) {
+    return '$field has $face twice. Press ⌫ to remove the second $face. Then press $next for $finished.';
+  }
+
+  @override
+  String calculatorSizeEditorUnitRepeatedError(
+    String field,
+    String face,
+    int times,
+    int extra,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      times,
+      locale: localeName,
+      other: '$times times',
+      two: 'twice',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      extra,
+      locale: localeName,
+      other: '$extra times to remove the extra $face',
+      two: 'twice to remove the extra $face',
+      one: 'to remove the second $face',
+    );
+    return '$field has $face $_temp0. A length takes one $face. Press ⌫ $_temp1.';
+  }
+
+  @override
+  String get calculatorSizeEditorFinishFractionError =>
+      'Finish the fraction. Press a unit key: 1 [/] 2 [Inch] → 1/2in.';
+
+  @override
+  String get calculatorSizeEditorOtherSystemError =>
+      'Use feet and inches, or m and cm.';
+
+  @override
+  String calculatorSizeEditorLargerUnitFirstError(
+    String larger,
+    String smaller,
+  ) {
+    return 'Type $larger first, then $smaller.';
+  }
+
+  @override
+  String calculatorSizeEditorUnitWord(String unit) {
+    String _temp0 = intl.Intl.selectLogic(unit, {
+      'foot': 'feet',
+      'inch': 'inches',
+      'yard': 'yards',
+      'metre': 'm',
+      'centimetre': 'cm',
+      'millimetre': 'mm',
+      'other': '$unit',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String calculatorSizeEditorRoundsToZeroError(String typed, String shown) {
+    return '$typed rounds to $shown. Type a bigger size.';
+  }
+
+  @override
+  String get calculatorSizeEditorTooLargeError =>
+      'Over 19,999,999.99. Type a smaller size.';
+
+  @override
   String get calculatorLabelValue => 'Value';
 
   @override
