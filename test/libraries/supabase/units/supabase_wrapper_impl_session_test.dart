@@ -1,7 +1,9 @@
 import 'dart:convert';
 
 import 'package:construculator/libraries/secure_storage/testing/fake_secure_storage_wrapper.dart';
+import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
 import 'package:construculator/libraries/supabase/data/saved_session_read.dart';
+import 'package:construculator/libraries/supabase/supabase_wrapper_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
@@ -259,6 +261,113 @@ void main() {
           expect(await wrapper.readSavedSession(), isA<SavedSessionUnknown>());
         },
       );
+    });
+
+    group('reporting an unreadable saved session', () {
+      late FakeSentryWrapper sentry;
+
+      Future<SupabaseWrapperImpl> startWith(String? savedValue) async {
+        if (savedValue != null) secure.seed(testSessionKey, savedValue);
+        final wrapper = buildWrapper(secure, authServer(), sentry);
+        await wrapper.initialize();
+        return wrapper;
+      }
+
+      setUp(() {
+        sentry = FakeSentryWrapper();
+        SharedPreferences.setMockInitialValues({'has_launched_before': true});
+      });
+
+      test('sends one event for text that is not JSON', () async {
+        await startWith('{"access_token": "secret-token');
+
+        expect(sentry.isolatedErrorMessages.map((call) => call.contexts), [
+          {
+            'saved_session': {
+              'key_names': <String>[],
+              'where': 'app start',
+              'error_type': 'FormatException',
+            },
+          },
+        ]);
+      });
+
+      test('sends one event for a session that has no access token, which '
+          'Supabase removes while it starts', () async {
+        final wrapper = await startWith(
+          jsonEncode({
+            'refresh_token': testRefreshToken,
+            'user': {'email': 'user@example.com'},
+          }),
+        );
+
+        expect(sentry.isolatedErrorMessages.single.contexts, {
+          'saved_session': {
+            'key_names': ['refresh_token', 'user'],
+            'where': 'app start',
+            'error_type': 'none',
+          },
+        });
+        await secure.untilRemoved(testSessionKey);
+
+        expect(wrapper.currentSession, isNull);
+        expect(await wrapper.readSavedSession(), isA<SavedSessionAbsent>());
+      });
+
+      test('sends no token, email or error text', () async {
+        await startWith(
+          jsonEncode({
+            'access_token': testAccessToken,
+            'user': 'user@example.com',
+          }),
+        );
+
+        final sent = sentry.isolatedErrorMessages
+            .map((call) => '${call.message} ${call.contexts}')
+            .join();
+        expect(sent, isNot(contains(testAccessToken)));
+        expect(sent, isNot(contains('user@example.com')));
+        expect(sent, isNot(contains('Expected user')));
+      });
+
+      test('sends no breadcrumb, exception or plain message', () async {
+        await startWith('{broken');
+
+        expect(sentry.breadcrumbs, isEmpty);
+        expect(sentry.exceptions, isEmpty);
+        expect(sentry.messages, isEmpty);
+      });
+
+      test('sends nothing for a readable session', () async {
+        final wrapper = await startWith(jsonEncode(sessionJson()));
+
+        expect(sentry.isolatedErrorMessages, isEmpty);
+        expect(wrapper.currentUser, isNotNull);
+      });
+
+      test('sends nothing when no session is saved', () async {
+        await startWith(null);
+
+        expect(sentry.isolatedErrorMessages, isEmpty);
+      });
+
+      test('sends nothing when the secure store cannot be read', () async {
+        secure.shouldThrowOnRead = true;
+
+        await startWith('{broken');
+
+        expect(sentry.isolatedErrorMessages, isEmpty);
+      });
+
+      test('sends nothing for the previous user\'s value after a reinstall '
+          'that could not empty the Keychain', () async {
+        SharedPreferences.setMockInitialValues({});
+        secure.shouldThrowOnDelete = true;
+
+        await startWith('{broken');
+
+        expect(sentry.isolatedErrorMessages, isEmpty);
+      });
     });
 
     group('removing the saved session', () {

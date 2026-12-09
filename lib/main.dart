@@ -75,6 +75,7 @@ Future<AppBootstrap> _initializeApp({
   final wrapper = SupabaseWrapperImpl(
     envLoader: envLoader,
     secureStorage: SecureStorageWrapperImpl(),
+    sentryWrapper: sentryWrapper,
   );
   await wrapper.initialize();
   final powerSyncDatabase = await openPowerSyncDatabase();

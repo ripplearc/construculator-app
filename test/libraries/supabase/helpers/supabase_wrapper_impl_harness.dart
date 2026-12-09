@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:construculator/libraries/config/testing/fake_env_loader.dart';
 import 'package:construculator/libraries/secure_storage/testing/fake_secure_storage_wrapper.dart';
+import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
+import 'package:construculator/libraries/storage/testing/fake_device_space_storage_service.dart';
 import 'package:construculator/libraries/supabase/supabase_wrapper_impl.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -84,11 +86,13 @@ void seedPreferences([Map<String, Object> values = const {}]) =>
     SharedPreferences.setMockInitialValues(values);
 
 /// A [SupabaseWrapperImpl] for the test project, saving its session in
-/// [secure] and sending its requests through [httpClient].
+/// [secure], sending its requests through [httpClient] and reporting to
+/// [sentry].
 SupabaseWrapperImpl buildWrapper(
   FakeSecureStorageWrapper secure,
-  http.Client httpClient,
-) {
+  http.Client httpClient, [
+  FakeSentryWrapper? sentry,
+]) {
   final env = FakeEnvLoader()
     ..setEnvVar('SUPABASE_URL', 'https://testproject.supabase.co')
     ..setEnvVar('SUPABASE_ANON_KEY', 'publishable-key');
@@ -96,6 +100,8 @@ SupabaseWrapperImpl buildWrapper(
   return SupabaseWrapperImpl(
     envLoader: env,
     secureStorage: secure,
+    sentryWrapper: sentry ?? FakeSentryWrapper(),
+    deviceSpaceStorage: FakeDeviceSpaceStorageService(),
     httpClient: httpClient,
   );
 }

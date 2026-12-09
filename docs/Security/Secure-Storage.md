@@ -14,6 +14,14 @@ What it does:
 - **Sign-out:** the session is removed from secure storage, and from `shared_preferences` if an old copy is still there.
   Supabase does not surface a failed removal. It logs a warning and carries on, so the session stays in secure storage and the user is signed in again at the next launch. When the device is online, sign-out also asks the server to end the session, which stops the stored copy from working. Offline, the stored copy keeps working until it is removed.
 - **Unreadable session:** the app starts signed out. Supabase calls the read during start-up without catching errors, so a thrown error would stop the app from starting. On iOS the read throws, and `SecureStorageWrapperImpl` logs it once. Sentry starts before Supabase, so when a Sentry DSN is configured that log reaches Sentry as well as the console. On Android the plugin deletes a value it cannot decrypt, and also all values if the Keystore key is lost, and the read returns null. Nothing is logged.
+- **Saved value that is not a session:** while it starts, `SupabaseWrapperImpl.initialize()` reads the saved value (`readSavedSession()`) before it calls `Supabase.initialize`, and sends one Sentry error event when the value is found but cannot be read as a session (`UnreadableSessionReporter`). It reads first because Supabase removes a value that has no access token while it starts, before the app listens. The event is sent without the user and without the breadcrumbs. It carries the top-level key names of the saved value, `where` (`app start`) and the error type name (`none` when Supabase hits no error, as for a value with no access token). It never carries the error text, key values, tokens or the email. An expired session is not reported here.
+
+What the report misses:
+- A read that fails (iOS Keychain locked): there is no value to describe, so nothing is sent. The failed read is only logged, as above.
+- Android: the plugin deletes a value it cannot decrypt and returns null, so the value looks like no session.
+- A fresh install whose Keychain could not be emptied: the stored value is ignored for that launch, so it is not read.
+- A session saved by an earlier app version in `shared_preferences`: it is copied to secure storage after the report reads, so it is read from the next launch on.
+- No Sentry DSN in the environment: `SentryWrapperImpl` sends nothing.
 
 Not covered:
 - Supabase also keeps the PKCE code verifier in `shared_preferences` (`SharedPreferencesGotrueAsyncStorage`). It is a short-lived value used while a sign-in link is being completed, not a session token, and it is not moved.
