@@ -131,6 +131,18 @@ class CalculatorGroupSelected extends CalculatorEvent {
   List<Object?> get props => [groupIndex];
 }
 
+/// The order of the function-key groups this phone keeps arrived from the
+/// store, at the start and after every change (L3).
+class CalculatorGroupOrderArrived extends CalculatorEvent {
+  /// The five group ids in the order to show.
+  final List<String> order;
+
+  const CalculatorGroupOrderArrived(this.order);
+
+  @override
+  List<Object?> get props => [order];
+}
+
 /// A group was dragged to a new place in the "View all" sheet (Section 1.5:
 /// "The ⠿ handle drags a group into a new order").
 class CalculatorGroupsReordered extends CalculatorEvent {

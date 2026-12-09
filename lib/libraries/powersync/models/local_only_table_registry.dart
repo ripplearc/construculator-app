@@ -74,5 +74,9 @@ abstract final class LocalOnlyTableRegistry {
       tableName: DatabaseConstants.calculatorTapesTable,
       policy: LocalOnlyTablePolicy.clearWhenUserChanges,
     ),
+    LocalOnlyTableRegistration(
+      tableName: DatabaseConstants.calculatorGroupOrderTable,
+      policy: LocalOnlyTablePolicy.clearWhenUserChanges,
+    ),
   ];
 }
