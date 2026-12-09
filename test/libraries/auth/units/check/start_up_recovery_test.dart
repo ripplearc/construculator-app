@@ -24,6 +24,7 @@ import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dar
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../../../utils/sign_out_counts_test_helpers.dart';
 
 String _savedSessionOf(String userId, {String? accessToken}) => json.encode({
   'access_token': accessToken ?? 'fake-access-token-$userId',
@@ -109,6 +110,7 @@ void main() {
       database: FakePowerSyncDatabaseWrapper(),
       syncedData: syncedData,
       userSpace: FakeStorageService(),
+      counts: buildSignOutCountsService(),
       registrations: const [],
     );
     // ignore: no_direct_instantiation, reason: the handler runs on fakes with the real delete routine
@@ -830,6 +832,7 @@ void main() {
             database: FakePowerSyncDatabaseWrapper(),
             syncedData: syncedData,
             userSpace: FakeStorageService(),
+            counts: buildSignOutCountsService(),
             registrations: const [],
           ),
           signOutHandler: signOutHandler,
@@ -988,6 +991,7 @@ void main() {
             database: FakePowerSyncDatabaseWrapper(),
             syncedData: syncedData,
             userSpace: FakeStorageService(),
+            counts: buildSignOutCountsService(),
             registrations: const [],
           ),
           signOutHandler: signOutHandler,

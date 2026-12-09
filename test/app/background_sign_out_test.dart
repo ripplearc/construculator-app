@@ -36,6 +36,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase_flutter;
 
 import '../utils/fake_app_bootstrap_factory.dart';
+import '../utils/sign_out_counts_test_helpers.dart';
 
 class _TestModule extends Module {
   final AppBootstrap bootstrap;
@@ -105,6 +106,7 @@ void main() {
       database: FakePowerSyncDatabaseWrapper(),
       syncedData: FakeSyncedDataService(),
       userSpace: FakeStorageService(),
+      counts: buildSignOutCountsService(),
       registrations: const [],
     );
     // ignore: no_direct_instantiation, reason: the check under test runs on fakes and the real session

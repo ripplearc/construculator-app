@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- COUNT RANGE MUTATION TESTING -->
+
+    <files>
+        <file>lib/libraries/storage/models/count_range.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="^import\s" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="count &lt;= 0" dotAll="true" id="range.zero_boundary">
+            <mutation text="count &lt; 0"/>
+        </regex>
+        <regex pattern="count &lt;= 5" dotAll="true" id="range.five_boundary">
+            <mutation text="count &lt; 5"/>
+        </regex>
+        <regex pattern="count &lt;= 20" dotAll="true" id="range.twenty_boundary">
+            <mutation text="count &lt; 20"/>
+        </regex>
+        <regex pattern="if \(count &lt;= 0\) return none;" dotAll="true" id="range.skip_none">
+            <mutation text="if (false) return none;"/>
+        </regex>
+        <regex pattern="return veryManyTimes;" dotAll="true" id="range.last_is_many">
+            <mutation text="return manyTimes;"/>
+        </regex>
+        <regex pattern="fewTimes\('2-5'\)|fewTimes\('2-5'\)" dotAll="true" id="range.label">
+            <mutation text="fewTimes('2-6')"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="count_range" expected-return="0">flutter test --timeout 2s test/libraries/storage/units/count_range_test.dart</command>
+    </commands>
+
+    <threshold failure="85"/>
+</mutations>

@@ -25,6 +25,7 @@ import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../../../utils/sign_out_counts_test_helpers.dart';
 
 class _HangingLogoutAuthManager extends FakeAuthManager {
   _HangingLogoutAuthManager({
@@ -71,6 +72,7 @@ void main() {
       database: FakePowerSyncDatabaseWrapper(),
       syncedData: syncedData,
       userSpace: FakeStorageService(),
+      counts: buildSignOutCountsService(),
       registrations: const [],
     );
     // ignore: no_direct_instantiation, reason: the handler uses the real check to stop syncing

@@ -30,6 +30,7 @@ import 'package:powersync/powersync.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import '../../../../utils/fake_app_bootstrap_factory.dart';
+import '../../../../utils/sign_out_counts_test_helpers.dart';
 
 /// The real sign-in check, sign-out handler, delete routine, PowerSync manager
 /// and upload connector. Only the edges are faked: Supabase, the PowerSync
@@ -94,6 +95,7 @@ void main() {
       // ignore: no_direct_instantiation, reason: the real service over the real manager is under test
       syncedData: PowerSyncSyncedDataService(manager: manager),
       userSpace: FakeStorageService(),
+      counts: buildSignOutCountsService(),
       registrations: const [],
     );
     // ignore: no_direct_instantiation, reason: the real check runs on fakes

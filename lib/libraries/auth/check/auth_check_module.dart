@@ -32,6 +32,7 @@ import 'package:construculator/libraries/storage/interfaces/device_space_storage
 import 'package:construculator/libraries/storage/interfaces/owner_record_storage_service.dart';
 import 'package:construculator/libraries/storage/interfaces/storage_service.dart';
 import 'package:construculator/libraries/storage/local_data_delete_service.dart';
+import 'package:construculator/libraries/storage/sign_out_counts_service.dart';
 import 'package:construculator/libraries/storage/storage_module.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
 import 'package:construculator/libraries/supabase/supabase_module.dart';
@@ -96,12 +97,19 @@ class AuthCheckModule extends Module {
         onUnstoppedRun: () => unawaited(i<UnstoppedRunHandler>().handle()),
       ),
     );
+    i.addLazySingleton<SignOutCountsService>(
+      () => SignOutCountsService(
+        deviceSpace:
+            appBootstrap.deviceSpaceStorage ?? i<DeviceSpaceStorageService>(),
+      ),
+    );
     i.addSingleton<LocalDataDeleteService>(
       () => LocalDataDeleteService(
         ownerRecords: ownerRecords(),
         database: i<PowerSyncDatabaseWrapper>(),
         syncedData: PowerSyncSyncedDataService(manager: i<PowerSyncManager>()),
         userSpace: i<StorageService>(),
+        counts: i<SignOutCountsService>(),
       ),
     );
     i.addSingleton<IdentitySwitcher>(
