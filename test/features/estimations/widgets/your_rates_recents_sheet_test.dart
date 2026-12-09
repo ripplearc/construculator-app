@@ -925,6 +925,75 @@ void main() {
       );
     });
 
+    Future<void> typeMaterialName(WidgetTester tester, String name) async {
+      seedMaterials(0);
+      database.seedRows([
+        materialRow('interior-paint', 'Interior paint', rate: 52, daysAgo: 3),
+      ]);
+      await openSheet(
+        tester,
+        category: CostItemType.material,
+        searchAtOnce: true,
+      );
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const Key('your_rates_search_field')),
+          matching: find.byType(EditableText),
+        ),
+        name,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Create on a saved material name typed in other capitals and '
+        'with extra spaces opens its saved price', (tester) async {
+      await typeMaterialName(tester, 'interior  PAINT');
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      expect(
+        find.text(l10n.yourRatesCreateMaterialAction('interior  PAINT')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('create_typed_name_row')));
+      await tester.pumpAndSettle();
+
+      expect(
+        result,
+        isA<YourRatesRecentsPicked>().having(
+          (r) => r.entry.id,
+          'entry id',
+          'interior-paint',
+        ),
+      );
+    });
+
+    testWidgets('Create on a misspelt material name opens a blank form with '
+        'that name, though the saved price is listed', (tester) async {
+      await typeMaterialName(tester, 'interor paint');
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      expect(find.text('YOUR RATES'), findsOneWidget);
+      expect(
+        find.byKey(const Key('your_rate_row_interior-paint')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(l10n.yourRatesCreateMaterialAction('interor paint')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('create_typed_name_row')));
+      await tester.pumpAndSettle();
+
+      expect(
+        result,
+        isA<YourRatesRecentsNewCost>().having(
+          (r) => r.name,
+          'name',
+          'interor paint',
+        ),
+      );
+    });
+
     testWidgets('the load error says a new material cost can still be added', (
       tester,
     ) async {

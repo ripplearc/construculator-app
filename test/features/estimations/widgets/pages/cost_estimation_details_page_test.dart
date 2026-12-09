@@ -1900,6 +1900,70 @@ void main() {
         expect(fieldText(tester, 'material_rate_field'), isEmpty);
       });
 
+      Future<void> createTypedMaterial(WidgetTester tester, String name) async {
+        database.seedRows([
+          {
+            'id': 'interior-paint',
+            'company_id': 'company-1',
+            'category': 'material',
+            'item_name': 'Interior paint',
+            'rate_amount': 52,
+            'rate_currency': 'USD',
+            'unit': 'gallons',
+            'saved_at': clock.now().toIso8601String(),
+          },
+        ]);
+        await openMaterialRecents(tester);
+        await tester.enterText(
+          find.descendant(
+            of: find.byKey(const Key('your_rates_search_field')),
+            matching: find.byType(EditableText),
+          ),
+          name,
+        );
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('create_typed_name_row')));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('Create on a saved material name typed in other capitals '
+          'and with extra spaces asks only for the quantity, at the saved '
+          'price, with no Sample rate tag', (tester) async {
+        await createTypedMaterial(tester, 'interior  PAINT');
+
+        expect(find.byType(CostItemFormScreen), findsOneWidget);
+        expect(find.text('Interior paint'), findsOneWidget);
+        expect(find.text(r'$52.00 / gal · your default'), findsOneWidget);
+        expect(find.text('How many gal?'), findsOneWidget);
+        expect(find.byKey(const Key('material_name_field')), findsNothing);
+        expect(find.byKey(const Key('material_rate_field')), findsNothing);
+        expect(find.byKey(const Key('rate_status_badge')), findsNothing);
+        expect(find.text(l10n.materialSampleRateBadge), findsNothing);
+      });
+
+      testWidgets('Create on a misspelt material name opens a blank form with '
+          'that name, and its look-up lists the saved price under YOUR '
+          'RATES', (tester) async {
+        await createTypedMaterial(tester, 'interor paint');
+
+        expect(find.byType(CostItemFormScreen), findsOneWidget);
+        expect(fieldText(tester, 'material_name_field'), 'interor paint');
+        expect(fieldText(tester, 'material_rate_field'), isEmpty);
+
+        await tester.ensureVisible(find.byKey(const Key('lookup_rate_button')));
+        await tester.tap(find.byKey(const Key('lookup_rate_button')));
+        await tester.pumpAndSettle();
+
+        final heading = find.text('YOUR RATES');
+        final savedRow = find.byKey(const Key('your_rate_row_interior-paint'));
+        expect(heading, findsOneWidget);
+        expect(savedRow, findsOneWidget);
+        expect(
+          tester.getTopLeft(heading).dy,
+          lessThan(tester.getTopLeft(savedRow).dy),
+        );
+      });
+
       testWidgets('opens the sheet even when the estimate cannot be loaded', (
         tester,
       ) async {
