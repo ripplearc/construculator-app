@@ -54,8 +54,9 @@ import 'package:equatable/equatable.dart';
 /// 1/8in "Under 0.01ft²". The step is the smallest one the value's unit and
 /// setting show, so lengths, areas, volumes and weights (owner decision of
 /// 27 October 2026: 5lbs − 4.999lbs reads "Under 0.01lbs", in tons "Under
-/// 0.01 ton") in every unit read alike; a true zero still reads 0ft 0in or
-/// 0lbs, and the exact value stays stored.
+/// 0.01 tons", row 590) in every unit read alike, and so does a pitch
+/// ("Under 1/16in/12in", "Under 0.1%"); a true zero still reads 0ft 0in,
+/// 0lbs or 0in/12in, and the exact value stays stored.
 ///
 /// The formatter is a value over its preferences: a bloc keeps one per
 /// preference state and two formatters with equal preferences render every
@@ -298,11 +299,12 @@ class QuantityFormatter extends Equatable {
     String number,
     double amount,
     int decimals,
-    String suffix,
-  ) {
+    String suffix, {
+    String? stepSuffix,
+  }) {
     if (number != '0' || amount == 0) return '$number$suffix';
     final step = decimals == 0 ? '1' : '0.${'0' * (decimals - 1)}1';
-    return _under('$step$suffix', negative: amount < 0);
+    return _under('$step${stepSuffix ?? suffix}', negative: amount < 0);
   }
 
   ({String text, int carry}) _fractionOfInch(Rational remainderInches) {
@@ -378,6 +380,7 @@ class QuantityFormatter extends Equatable {
         Unit.ton => ' ${Unit.ton.suffix}',
         _ => value.unit.suffix,
       },
+      stepSuffix: value.unit == Unit.ton ? ' ${Unit.ton.suffix}s' : null,
     );
   }
 
@@ -388,11 +391,32 @@ class QuantityFormatter extends Equatable {
       value.degrees,
       group,
     ),
-    AngleSpelling.risePerFoot =>
-      '${_riseInInches(_rise(value) * Angle.inchesPerFootOfRun, group)}in/12in',
-    AngleSpelling.grade =>
-      '${_jsRoundedNumber(_rise(value) * percent, pitchDecimals, group)}%',
+    AngleSpelling.risePerFoot => _risePerFoot(
+      _rise(value) * Angle.inchesPerFootOfRun,
+      group,
+    ),
+    AngleSpelling.grade => _grade(_rise(value) * percent, group),
   };
+
+  String _risePerFoot(double inches, bool group) {
+    final rise = _riseInInches(inches, group);
+    if (!_roundsToZero.hasMatch(rise) || inches == 0) {
+      return '${rise}in/$_perFootOfRun';
+    }
+    final words = _underOneStep(negative: inches < 0);
+    return inches < 0 ? words : '$words/$_perFootOfRun';
+  }
+
+  static const String _perFootOfRun = '12in';
+
+  static final RegExp _roundsToZero = RegExp(r'^-?0$');
+
+  String _grade(double grade, bool group) => _numberOrUnder(
+    _jsRoundedNumber(grade, pitchDecimals, group),
+    grade,
+    pitchDecimals,
+    '%',
+  );
 
   double _rise(Angle value) => math.tan(value.degrees * math.pi / 180);
 

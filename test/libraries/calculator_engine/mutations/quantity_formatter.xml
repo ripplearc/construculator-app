@@ -173,11 +173,29 @@
 
         <!-- RULE 23: a pitch's rise is quoted per inch of run, or its grade
              per inch, or the rise is the sine and not the tangent -->
-        <regex pattern="'\$\{_riseInInches\(_rise\(value\) \* Angle\.inchesPerFootOfRun, group\)\}in/12in'," dotAll="true" id="quantity_formatter.pitch.rise_per_inch">
-            <mutation text="'${_riseInInches(_rise(value), group)}in/12in',"/>
+        <regex pattern="_rise\(value\) \* Angle\.inchesPerFootOfRun,\s*group,\s*\)," dotAll="true" id="quantity_formatter.pitch.rise_per_inch">
+            <mutation text="_rise(value), group, ),"/>
         </regex>
-        <regex pattern="'\$\{_jsRoundedNumber\(_rise\(value\) \* percent, pitchDecimals, group\)\}%'" dotAll="true" id="quantity_formatter.pitch.grade_per_foot">
-            <mutation text="'${_jsRoundedNumber(_rise(value) * Angle.inchesPerFootOfRun, pitchDecimals, group)}%'"/>
+        <regex pattern="_grade\(_rise\(value\) \* percent, group\)" dotAll="true" id="quantity_formatter.pitch.grade_per_foot">
+            <mutation text="_grade(_rise(value) * Angle.inchesPerFootOfRun, group)"/>
+        </regex>
+
+        <!-- RULE CA-1236 (rule 4.15): a tiny pitch reads 0in/12in or 0%, a
+             flat pitch reads in words, or a tiny negative one keeps /12in -->
+        <regex pattern="if \(!_roundsToZero\.hasMatch\(rise\) \|\| inches == 0\) \{" dotAll="true" id="quantity_formatter.pitch.tiny_rise">
+            <mutation text="if (true) {"/>
+            <mutation text="if (!_roundsToZero.hasMatch(rise)) {"/>
+            <mutation text="if (rise != '0' || inches == 0) {"/>
+        </regex>
+        <regex pattern="return inches &lt; 0 \? words : '\$words/\$_perFootOfRun';" dotAll="true" id="quantity_formatter.pitch.tiny_rise_words">
+            <mutation text="return '$words/$_perFootOfRun';"/>
+            <mutation text="return words;"/>
+        </regex>
+        <regex pattern="final words = _underOneStep\(negative: inches &lt; 0\);" dotAll="true" id="quantity_formatter.pitch.tiny_rise_sign">
+            <mutation text="final words = _underOneStep(negative: false);"/>
+        </regex>
+        <regex pattern="_jsRoundedNumber\(grade, pitchDecimals, group\),\s*grade," dotAll="true" id="quantity_formatter.pitch.tiny_grade">
+            <mutation text="_jsRoundedNumber(grade, pitchDecimals, group), 0,"/>
         </regex>
         <regex pattern="double _rise\(Angle value\) =&gt; math\.tan\(value\.degrees \* math\.pi / 180\);" dotAll="true" id="quantity_formatter.pitch.sine_not_tangent">
             <mutation text="double _rise(Angle value) =&gt; math.sin(value.degrees * math.pi / 180);"/>
@@ -251,8 +269,13 @@
             <mutation text="final step = decimals == 0 ? '1' : '0.${'0' * decimals}1';"/>
             <mutation text="final step = '0.01';"/>
         </regex>
-        <regex pattern="return _under\('\$step\$suffix', negative: amount &lt; 0\);" dotAll="true" id="quantity_formatter.under.sign">
-            <mutation text="return _under('$step$suffix', negative: amount &gt; 0);"/>
+        <regex pattern="return _under\('\$step\$\{stepSuffix \?\? suffix\}', negative: amount &lt; 0\);" dotAll="true" id="quantity_formatter.under.sign">
+            <mutation text="return _under('$step${stepSuffix ?? suffix}', negative: amount &gt; 0);"/>
+            <mutation text="return _under('$step$suffix', negative: amount &lt; 0);"/>
+        </regex>
+        <regex pattern="stepSuffix: value\.unit == Unit\.ton \? ' \$\{Unit\.ton\.suffix\}s' : null," dotAll="true" id="quantity_formatter.under.ton_singular">
+            <mutation text="stepSuffix: null,"/>
+            <mutation text="stepSuffix: ' ${Unit.ton.suffix}s',"/>
         </regex>
         <regex pattern="negative \? belowZero : '\$under \$step';" dotAll="true" id="quantity_formatter.under.words_swapped">
             <mutation text="negative ? '$under $step' : belowZero;"/>

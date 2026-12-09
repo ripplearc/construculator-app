@@ -936,6 +936,32 @@ void main() {
       },
     );
 
+    test('B15: an area ÷ a length, a volume ÷ an area and a volume ÷ a length '
+        'keep the exact value, so a metric true zero reads 0 in its unit', () {
+      expect(landed(press(const Tape(), '3 m × 4 m ÷ 4 m − 3 m =')), '0m');
+      expect(landed(press(const Tape(), '1 2 m m ÷ 4 m − 3 m =')), '0m');
+      expect(landed(press(const Tape(), '2 . 5 m m ÷ 0 . 5 m − 5 m =')), '0m');
+      expect(landed(press(const Tape(), '1 m m m ÷ 1 m m − 1 m =')), '0m');
+      expect(
+        landed(press(const Tape(), '1 0 0 cm cm ÷ 1 0 cm − 1 0 cm =')),
+        '0cm',
+      );
+      expect(
+        landed(press(const Tape(), '1 0 0 cm × 3 cm ÷ 3 cm − 1 0 0 cm =')),
+        '0cm',
+      );
+      expect(landed(press(const Tape(), '1 2 m m m ÷ 4 m − 3 m m =')), '0m²');
+      expect(
+        landed(press(const Tape(), '3 m × 4 m ÷ 4 m − 2 . 9 9 9 9 m =')),
+        'Under 0.01m',
+        reason: 'a real 0.1mm left over still reads in words',
+      );
+      expect(
+        landed(press(const Tape(), '3 m × 4 m ÷ 4 m − 3 . 0 0 0 1 m =')),
+        'Below zero',
+      );
+    });
+
     test('B14: a weight too long to keep exactly is a double, and its residue '
         'still reads 0 against the totals the chain, a bracket or the chain '
         'before = reached', () {
@@ -1120,8 +1146,9 @@ void main() {
       expect(last(press(const Tape(), '1 0 ft ÷ 3 ft =')), exactly(10 / 3));
     });
 
-    test('B5: a weight under the rounding reads in words, a true zero does '
-        'not, and the band leaves the real difference alone', () {
+    test('B5: a weight under the rounding reads in words, in tons "Under '
+        '0.01 tons" (row 590), a true zero does not, and the band leaves the '
+        'real difference alone', () {
       expect(
         landed(press(const Tape(), '5 lbs − 4 . 9 9 9 lbs =')),
         'Under 0.01lbs',
@@ -1133,7 +1160,7 @@ void main() {
       expect(landed(press(const Tape(), '5 lbs − 5 lbs =')), '0lbs');
       expect(
         landed(press(const Tape(), '5 ton − 4 . 9 9 9 ton =')),
-        'Under 0.01 ton',
+        'Under 0.01 tons',
       );
       expect(
         landed(press(const Tape(), '5 kg − 4 . 9 9 9 kg =')),

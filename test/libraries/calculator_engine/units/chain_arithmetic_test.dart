@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -955,15 +957,114 @@ void main() {
       },
     );
 
-    test('a factor too long to keep exactly rounds its length half up', () {
-      final tooLong = double.parse('0.30000000000000004');
+    test(
+      'a factor that came through double math is read to the fifteen '
+      'digits a double holds, so its float noise does not move the length',
+      () {
+        final noisy = double.parse('0.30000000000000004');
+        expect(
+          arithmetic.combine(
+            const Length(5, unit: Unit.inch),
+            Operator.multiply,
+            Scalar(noisy),
+          ),
+          const ArithmeticValue(
+            Length.exact(Rational(3, 128), unit: Unit.footInch),
+          ),
+        );
+        expect(
+          arithmetic.combine(
+            const Length(5, unit: Unit.inch),
+            Operator.divide,
+            Scalar(noisy),
+          ),
+          const ArithmeticValue(
+            Length.exact(Rational(25, 96), unit: Unit.footInch),
+          ),
+        );
+        expect(
+          arithmetic.combine(
+            Length.exact(
+              Unit.metre.inchesPer * const Rational(10),
+              unit: Unit.metre,
+            ),
+            Operator.multiply,
+            Scalar(math.sin(math.pi / 6)),
+          ),
+          ArithmeticValue(
+            Length.exact(
+              Unit.metre.inchesPer * const Rational(5),
+              unit: Unit.metre,
+            ),
+          ),
+          reason: 'sin 30° is 0.49999999999999994 as a double',
+        );
+        expect(
+          arithmetic.combine(
+            Length.exact(Unit.metre.inchesPer, unit: Unit.metre),
+            Operator.multiply,
+            const Scalar(0.05),
+          ),
+          ArithmeticValue(
+            Length.exact(
+              Unit.metre.inchesPer * const Rational(1, 20),
+              unit: Unit.metre,
+            ),
+          ),
+          reason: 'a factor below 0.1 is read without its trailing zeros',
+        );
+        expect(
+          arithmetic.combine(
+            const Length(1, unit: Unit.inch),
+            Operator.multiply,
+            const Scalar(1e14),
+          ),
+          const ArithmeticValue(Length(100000000000000, unit: Unit.footInch)),
+          reason: 'a whole number keeps the zeros it ends in',
+        );
+        expect(
+          arithmetic.combine(
+            const Length(Length.ticksPerInch, unit: Unit.inch),
+            Operator.multiply,
+            const Scalar(0.123456789012345),
+          ),
+          const ArithmeticValue(
+            Length.exact(
+              Rational(24691357802469, 200000000000000),
+              unit: Unit.footInch,
+            ),
+          ),
+          reason: 'all fifteen digits are kept',
+        );
+      },
+    );
+
+    test('a factor whose fifteen digits outgrow a Rational with the length '
+        'scales the length kept to 1/512 of a tick, never from its whole '
+        'ticks', () {
+      final metre = Length.exact(Unit.metre.inchesPer, unit: Unit.metre);
+      final tangent = math.tan(89 * math.pi / 180);
+      final scaled =
+          value(arithmetic.combine(metre, Operator.multiply, Scalar(tangent)))
+              as Length;
+      expect(scaled.preciseTicks, closeTo(metre.preciseTicks * tangent, 1e-3));
+      expect(scaled.unit, Unit.metre);
+      final divided =
+          value(arithmetic.combine(metre, Operator.divide, Scalar(1 / tangent)))
+              as Length;
+      expect(divided.preciseTicks, closeTo(metre.preciseTicks * tangent, 1e-3));
       expect(
         arithmetic.combine(
-          const Length(5, unit: Unit.inch),
+          const Length(Length.maxTicks, unit: Unit.inch),
           Operator.multiply,
-          Scalar(tooLong),
+          Scalar(tangent),
         ),
-        const ArithmeticValue(Length(2, unit: Unit.footInch)),
+        const ArithmeticFailed(CalculationError.outOfRange),
+      );
+      expect(
+        arithmetic.combine(metre, Operator.multiply, const Scalar(1e-20)),
+        ArithmeticValue(Length.computed(0, unit: Unit.metre)),
+        reason: 'a factor with no plain fifteen-digit spelling is kept too',
       );
     });
 
@@ -1356,6 +1457,245 @@ void main() {
         final area = value(arithmetic.combine(big, Operator.add, odd)) as Area;
         expect(area.exactSquareInches, isNull);
         expect(area.squareTicks, big.squareTicks + 3);
+      });
+
+      test('B15: an exact area ÷ a length, an exact volume ÷ an area and an '
+          'exact volume ÷ a length divide the exact values', () {
+        final metre = Length.exact(Unit.metre.inchesPer, unit: Unit.metre);
+        final threeMetres = Length.exact(
+          Unit.metre.inchesPer * const Rational(3),
+          unit: Unit.metre,
+        );
+        expect(
+          arithmetic.combine(
+            squareMetres(const Rational(3)),
+            Operator.divide,
+            metre,
+          ),
+          ArithmeticValue(threeMetres),
+        );
+        final cubicMetres = Volume(
+          3 * 35.31466672148859,
+          unit: Unit.metre,
+          exactCubicFeet:
+              squareMetre * Unit.metre.inchesPer * const Rational(3, 1728),
+        );
+        expect(
+          arithmetic.combine(
+            cubicMetres,
+            Operator.divide,
+            squareMetres(const Rational(1)),
+          ),
+          ArithmeticValue(threeMetres),
+        );
+        final area =
+            value(arithmetic.combine(cubicMetres, Operator.divide, metre))
+                as Area;
+        expect(area.exactSquareInches, squareMetre * const Rational(3));
+        expect(
+          area.squareTicks,
+          (squareMetre * const Rational(3)).toDouble() * 4096,
+        );
+        expect(area.unit, Unit.metre);
+      });
+
+      test('B15: a quotient whose exact value outgrows a Rational, or an '
+          'operand with no exact value, divides the doubles', () {
+        final odd = Length.exact(
+          const Rational(9007199254740991, 9007199254740990),
+          unit: Unit.inch,
+        );
+        final quotient =
+            value(
+                  arithmetic.combine(
+                    squareMetres(const Rational(3)),
+                    Operator.divide,
+                    odd,
+                  ),
+                )
+                as Length;
+        expect(
+          quotient.preciseTicks,
+          closeTo(
+            squareMetres(const Rational(3)).squareTicks / odd.preciseTicks,
+            1e-3,
+          ),
+        );
+        final volume = Volume(2, exactCubicFeet: const Rational(2));
+        final area =
+            value(arithmetic.combine(volume, Operator.divide, odd)) as Area;
+        expect(area.exactSquareInches, isNull);
+        expect(
+          area.squareTicks,
+          closeTo(2 * 768 * 768 * 768 / odd.preciseTicks, 1e-3),
+        );
+        final kept =
+            value(
+                  arithmetic.combine(
+                    const Volume(2),
+                    Operator.divide,
+                    squareMetres(const Rational(1)),
+                  ),
+                )
+                as Length;
+        final metre = Length.exact(Unit.metre.inchesPer, unit: Unit.metre);
+        final doubleArea = Area(
+          squareMetres(const Rational(1)).squareTicks,
+          unit: Unit.metre,
+        );
+        final side =
+            value(arithmetic.combine(doubleArea, Operator.divide, metre))
+                as Length;
+        expect(
+          side.preciseTicks,
+          closeTo(doubleArea.squareTicks / metre.preciseTicks, 1e-2),
+          reason:
+              'a double area is divided by the exact length, not its whole '
+              'ticks',
+        );
+        const doubleVolume = Volume(35.31466672148859, unit: Unit.metre);
+        final face =
+            value(arithmetic.combine(doubleVolume, Operator.divide, metre))
+                as Area;
+        expect(
+          face.squareTicks,
+          closeTo(
+            doubleVolume.cubicFeet * 768 * 768 * 768 / metre.preciseTicks,
+            1,
+          ),
+          reason:
+              'a double volume is divided by the exact length, not its whole '
+              'ticks',
+        );
+        expect(
+          arithmetic.combine(
+            const Area(double.nan, unit: Unit.metre),
+            Operator.divide,
+            metre,
+          ),
+          const ArithmeticFailed(CalculationError.outOfRange),
+          reason: 'a quotient that is not a number is refused, not kept',
+        );
+        expect(
+          kept.preciseTicks,
+          closeTo(
+            2 * 768 * 768 * 768 / squareMetres(const Rational(1)).squareTicks,
+            1e-3,
+          ),
+        );
+      });
+    });
+
+    group('a length scaled by a number that came through double math', () {
+      final metre = Length.exact(Unit.metre.inchesPer, unit: Unit.metre);
+      final sine45 = Scalar(math.sin(math.pi / 4));
+
+      test('keeps the float-noise band of one kept 1/512 of a tick in a sum '
+          'or difference, so its true zero reads 0', () {
+        final scaled =
+            value(arithmetic.combine(metre, Operator.multiply, sine45))
+                as Length;
+        expect(scaled.cameThroughDoubleMath, isTrue);
+        final squared =
+            value(arithmetic.combine(scaled, Operator.multiply, sine45))
+                as Length;
+        final twice =
+            value(
+                  arithmetic.combine(
+                    squared,
+                    Operator.multiply,
+                    const Scalar(2, exact: Rational(2)),
+                  ),
+                )
+                as Length;
+        expect(twice.cameThroughDoubleMath, isTrue);
+        expect(twice.inches, isNot(metre.inches));
+        for (final (left, right) in [(twice, metre), (metre, twice)]) {
+          final difference =
+              value(arithmetic.combine(left, Operator.subtract, right))
+                  as Length;
+          expect(difference.inches, const Rational(0));
+          expect(difference.cameThroughDoubleMath, isTrue);
+        }
+        final stepAway = Length.exact(
+          twice.inches + const Rational(1, 64 * 512),
+          unit: Unit.metre,
+        );
+        expect(
+          (value(arithmetic.combine(twice, Operator.subtract, stepAway))
+                  as Length)
+              .inches,
+          const Rational(0),
+          reason: 'one kept part of a tick is still the noise',
+        );
+        final twoStepsAway = Length.exact(
+          twice.inches + const Rational(2, 64 * 512),
+          unit: Unit.metre,
+        );
+        expect(
+          (value(arithmetic.combine(twice, Operator.add, twoStepsAway))
+                  as Length)
+              .inches,
+          twice.inches * const Rational(2) + const Rational(2, 64 * 512),
+        );
+        expect(
+          (value(arithmetic.combine(twice, Operator.subtract, twoStepsAway))
+                  as Length)
+              .inches,
+          const Rational(-2, 64 * 512),
+          reason: 'two kept parts of a tick are a real difference',
+        );
+      });
+
+      test('a typed length keeps every part of a tick, without the band', () {
+        final stepAway = Length.exact(
+          metre.inches + const Rational(1, 64 * 512),
+          unit: Unit.metre,
+        );
+        final difference =
+            value(arithmetic.combine(stepAway, Operator.subtract, metre))
+                as Length;
+        expect(difference.inches, const Rational(1, 64 * 512));
+        expect(difference.cameThroughDoubleMath, isFalse);
+        expect(
+          (value(
+                    arithmetic.combine(
+                      metre,
+                      Operator.multiply,
+                      const Scalar(2, exact: Rational(2)),
+                    ),
+                  )
+                  as Length)
+              .cameThroughDoubleMath,
+          isFalse,
+        );
+      });
+
+      test('keeps the mark through an exact scaling and a respelling', () {
+        final scaled =
+            value(arithmetic.combine(metre, Operator.divide, sine45)) as Length;
+        expect(scaled.cameThroughDoubleMath, isTrue);
+        expect(
+          (value(
+                    arithmetic.combine(
+                      scaled,
+                      Operator.divide,
+                      const Scalar(2, exact: Rational(2)),
+                    ),
+                  )
+                  as Length)
+              .cameThroughDoubleMath,
+          isTrue,
+        );
+        expect(scaled.spelledIn(Unit.foot).cameThroughDoubleMath, isTrue);
+        expect(
+          Length.computed(
+            1,
+            unit: Unit.inch,
+            cameThroughDoubleMath: true,
+          ).cameThroughDoubleMath,
+          isTrue,
+        );
       });
     });
 

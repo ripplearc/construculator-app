@@ -347,8 +347,10 @@ void main() {
         expect(formatter.format(const Weight(0, unit: Unit.pound)), '0lbs');
         expect(
           formatter.format(const Weight(200, unit: Unit.ton)),
-          'Under 0.01 ton',
-          reason: 'two pounds is a thousandth of a ton; the space stays',
+          'Under 0.01 tons',
+          reason:
+              'two pounds is a thousandth of a ton; the words say tons, as '
+              'every number but exactly 1 does (row 590), and the space stays',
         );
         expect(formatter.format(const Weight(0, unit: Unit.ton)), '0 ton');
         expect(
@@ -863,6 +865,45 @@ void main() {
             const Angle(26.56505117707799, spelling: AngleSpelling.grade),
           ),
           '50%',
+        );
+      });
+
+      test('rule 4.15: a tiny pitch reads in words, never 0in/12in or 0%, and '
+          'a flat pitch still reads 0', () {
+        expect(
+          formatter.format(
+            const Angle(0.1, spelling: AngleSpelling.risePerFoot),
+          ),
+          'Under 1/16in/12in',
+        );
+        expect(
+          formatter.format(
+            const Angle(-0.1, spelling: AngleSpelling.risePerFoot),
+          ),
+          'Below zero',
+        );
+        expect(
+          formatter.format(const Angle(0, spelling: AngleSpelling.risePerFoot)),
+          '0in/12in',
+        );
+        expect(
+          formatter.format(
+            const Angle(0.3, spelling: AngleSpelling.risePerFoot),
+          ),
+          '1/16in/12in',
+          reason: 'a rise that rounds to a step reads the step',
+        );
+        expect(
+          formatter.format(const Angle(0.01, spelling: AngleSpelling.grade)),
+          'Under 0.1%',
+        );
+        expect(
+          formatter.format(const Angle(-0.01, spelling: AngleSpelling.grade)),
+          'Below zero',
+        );
+        expect(
+          formatter.format(const Angle(0, spelling: AngleSpelling.grade)),
+          '0%',
         );
       });
 
