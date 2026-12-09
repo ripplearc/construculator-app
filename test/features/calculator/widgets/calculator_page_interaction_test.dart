@@ -1011,9 +1011,7 @@ void main() {
 
   testWidgets('a banked tape shows the "Saved to history" card with its '
       'result, Undo and View, with no timer; Undo brings the tape back and '
-      'View opens history full screen (Section 1.7, term 2.19; CA-1091)', (
-    tester,
-  ) async {
+      'View closes the card (Section 1.7, term 2.19; CA-1091)', (tester) async {
     await pumpPage(tester);
     final bloc = blocOf(tester);
     final l10n = l10nOf(tester);
@@ -1071,7 +1069,6 @@ void main() {
       find.text(l10n.calculatorViewHistoryButton, findRichText: true),
     );
     await settle(tester);
-    expect(bloc.state.historyStage, DisplayAreaStage.fullScreen);
     expect(
       find.textContaining(
         l10n.calculatorToastSavedToHistory,
@@ -1079,6 +1076,50 @@ void main() {
       ),
       findsNothing,
     );
+  });
+
+  testWidgets('after View the keys stay on screen and still type, and a '
+      'swipe on the display leaves them there: the keypad and the display '
+      'are on the same stage (Section 1.7, rule 4.13; CA-1091)', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    final bloc = blocOf(tester);
+    final l10n = l10nOf(tester);
+    for (final key in const [
+      'calc_key_two',
+      'calc_key_add',
+      'calc_key_three',
+    ]) {
+      await press(tester, key);
+    }
+    await tester.tap(find.byKey(CoreResultButton.testKey));
+    await tester.pump();
+    final finished = bloc.state.tape;
+    bloc.add(CalculatorSessionBanked(finished));
+    await settle(tester);
+
+    await tester.tap(
+      find.text(l10n.calculatorViewHistoryButton, findRichText: true),
+    );
+    await settle(tester);
+
+    const nine = ValueKey('calc_key_nine');
+    expect(find.byKey(nine).hitTestable(), findsOneWidget);
+    expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
+
+    await tester.flingFrom(
+      tester.getTopLeft(find.byType(CoreDisplayArea)) +
+          const Offset(CoreSpacing.space10, CoreSpacing.space10),
+      const Offset(0, -CoreSpacing.space10 * 5),
+      1000,
+    );
+    await settle(tester);
+    expect(find.byKey(nine).hitTestable(), findsOneWidget);
+
+    await tester.tap(find.byKey(nine));
+    await tester.pump();
+    expect(bloc.state.tape, (finished.typeDigit('9') as TapeChanged).tape);
   });
 
   testWidgets('a key that would leave the chip being typed or edited '

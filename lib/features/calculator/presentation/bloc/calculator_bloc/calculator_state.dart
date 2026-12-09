@@ -68,10 +68,9 @@ class CalculatorState extends Equatable {
   final bool isKeypadFolded;
 
   /// The tape the last bank took to history, kept in memory for Undo until
-  /// the next key press or View (Section 1.7, term 2.19); `null` until a
-  /// bank and after either. The card's own ✕ hides the card ([toastClosed])
-  /// and leaves the tape here: Undo is reachable from the card alone, so
-  /// the pending Undo of a hidden card is never pressed.
+  /// the next key press, Undo or View (Section 1.7, term 2.19); `null` until
+  /// a bank and after any of them. The card has no ✕: it closes only after
+  /// its Undo or View, and both clear the tape first.
   final Tape? bankedTape;
 
   /// Whether the last bank carried its result forward into the new tape
@@ -833,6 +832,52 @@ class CalculatorState extends Equatable {
     ];
   }
 
+  CalculatorSavedToHistoryToast _savedToHistoryToast(Tape banked) {
+    final chips = banked.chips;
+    switch (chips.lastOrNull) {
+      case ResultChip(:final key, :final value):
+        return CalculatorSavedToHistoryToast(
+          resultKey: key,
+          resultText: banked.formatter.format(value),
+          carriedForward: bankedCarriedForward,
+        );
+      case ErrorChip(:final error):
+        // the card names the keys of the chain that failed and the error
+        // (decision tree rows 35 and 153), led by the result the chain went
+        // on from, never the raw number
+        final start = chips.lastIndexWhere((chip) => chip is ResultChip);
+        final from = start < 0 ? null : chips[start] as ResultChip;
+        return CalculatorSavedToHistoryToast(
+          resultKey: from?.key,
+          resultText: [
+            if (from != null) banked.formatter.format(from.value),
+            for (final chip in chips.sublist(start + 1, chips.length - 1))
+              _typedStepOf(chip),
+          ].join(' '),
+          error: error,
+          carriedForward: bankedCarriedForward,
+        );
+      default:
+        return CalculatorSavedToHistoryToast(
+          resultKey: null,
+          resultText: null,
+          carriedForward: bankedCarriedForward,
+        );
+    }
+  }
+
+  static String _typedStepOf(TapeChip chip) {
+    final (operator, body) = switch (chip) {
+      ValueChip(:final operator, :final text) => (operator, text),
+      final BracketChip bracket => (
+        bracket.operator,
+        bracket.copyWith(operator: () => null).expression,
+      ),
+      ResultChip() || ErrorChip() => (null, ''),
+    };
+    return operator == null ? body : '${operator.symbol} $body';
+  }
+
   // What a result after a reopened bracket reads while the bracket is open
   // (Section 7: "shows a dash, 'Calc —', so that no out-of-date number can
   // be read").
@@ -900,7 +945,11 @@ class CalculatorState extends Equatable {
   bool get showsDetailPanel =>
       isKeypadFolded && historyStage == DisplayAreaStage.collapsed;
 
-  /// What the last key left to say in a red Alert (Section 5), or `null`:
+  /// The message the page shows above the key sheet, or `null`: what the
+  /// last key left to say in a red Alert (Section 5), the "Editing this
+  /// group" note, or the "Saved to history" card that a bank raises and no
+  /// key does (Section 1.7), which gives way to the results an edit
+  /// removed, the size not added and that note. The red Alerts are
   /// the results an edit removed; the editing guard, with the incomplete
   /// number as the value row shows it, which is nothing for an empty chip;
   /// ⌫ again on the emptied first chip of a chain (rule 4.8);
@@ -929,20 +978,7 @@ class CalculatorState extends Equatable {
         groupEditsNoticed <= groupEditToastsShown) {
       return const CalculatorEditingGroupToast();
     }
-    if (bankedTape case final banked?) {
-      final result = switch (banked.chips.lastOrNull) {
-        ResultChip(:final key, :final value) => (
-          key: key,
-          text: banked.formatter.format(value),
-        ),
-        _ => null,
-      };
-      return CalculatorSavedToHistoryToast(
-        resultKey: result?.key,
-        resultText: result?.text,
-        carriedForward: bankedCarriedForward,
-      );
-    }
+    if (bankedTape case final banked?) return _savedToHistoryToast(banked);
     final typed = tape.beingTyped;
     final key = typed?.key;
     return switch ((refusal, refusedUnit, key)) {

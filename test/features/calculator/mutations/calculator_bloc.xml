@@ -203,9 +203,20 @@
             <mutation text="state.copyWith(tape: banked, bankedCarriedForward: false),"/>
             <mutation text="state.copyWith(tape: banked, bankedTape: () =&gt; null),"/>
         </regex>
-        <regex pattern="historyStage: DisplayAreaStage\.fullScreen,\s*bankedTape: \(\) =&gt; null," dotAll="true" id="calculator_bloc.view.display_left">
-            <mutation text="bankedTape: () =&gt; null,"/>
-            <mutation text="historyStage: DisplayAreaStage.fullScreen,"/>
+        <!-- CA-1091 R2: View sets a stage the display area does not take,
+             hiding the keypad under a collapsed display; or View leaves the
+             card, or its "carried forward" mark -->
+        <regex pattern="CalculatorHistoryViewPressed event,\s*Emitter&lt;CalculatorState&gt; emit,\s*\) \{.*?emit\(state\.copyWith\(bankedTape: \(\) =&gt; null, bankedCarriedForward: false\)\);" dotAll="true" id="calculator_bloc.view.display_left">
+            <mutation text="CalculatorHistoryViewPressed event, Emitter&lt;CalculatorState&gt; emit, ) { emit(state.copyWith(historyStage: DisplayAreaStage.fullScreen, bankedTape: () =&gt; null, bankedCarriedForward: false));"/>
+            <mutation text="CalculatorHistoryViewPressed event, Emitter&lt;CalculatorState&gt; emit, ) { emit(state.copyWith(bankedCarriedForward: false));"/>
+            <mutation text="CalculatorHistoryViewPressed event, Emitter&lt;CalculatorState&gt; emit, ) { emit(state.copyWith(bankedTape: () =&gt; null));"/>
+        </regex>
+        <!-- CA-1091 R2: a bank behind a stronger message counts as a new
+             message, so the page says that message again; or the card is
+             never counted -->
+        <regex pattern="banked\.toast is CalculatorSavedToHistoryToast\s*\? banked\.copyWith\(toastsRaised: banked\.toastsRaised \+ 1\)\s*: banked," dotAll="true" id="calculator_bloc.bank.alert_said_again">
+            <mutation text="banked.copyWith(toastsRaised: banked.toastsRaised + 1),"/>
+            <mutation text="banked,"/>
         </regex>
         <regex pattern="toastClosed: false,\s*sizeNotAdded: false,\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false,\s*groupEditsNoticed:" dotAll="true" id="calculator_bloc.key.card_kept">
             <mutation text="toastClosed: false, sizeNotAdded: false, bankedCarriedForward: false, groupEditsNoticed:"/>
@@ -462,12 +473,6 @@
             <mutation text="await _addMaterialSize(trade: Trade.masonry,"/>
         </regex>
 
-        <!-- CA-1091 R1: "carried forward" outlives the card it was for, after
-             View (after Undo and the next key: the last mutants of
-             undo.tape_left and key.card_kept) -->
-        <regex pattern="historyStage: DisplayAreaStage\.fullScreen,\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false," dotAll="true" id="calculator_bloc.saved_card.view_keeps_carried">
-            <mutation text="historyStage: DisplayAreaStage.fullScreen, bankedTape: () =&gt; null,"/>
-        </regex>
     </rules>
 
     <commands>

@@ -612,19 +612,26 @@ class CalculatorLabelFormatter {
   };
 
   /// The result named beside a card's message — "Calc 60ft²", or "Calc
-  /// 60ft² carried forward" (rule 4.9) — or `null` when the toast names
-  /// none.
+  /// 60ft² carried forward" (rule 4.9) — or the keys and the error of a
+  /// tape that ended in one, in the error chip's own words ("9999999ft ×
+  /// 9999999 = Too large", decision tree rows 35 and 153); `null` when the
+  /// toast names none.
   String? toastHighlight(CalculatorToast toast) => switch (toast) {
     CalculatorSavedToHistoryToast(
-      resultKey: final key?,
       resultText: final text?,
+      :final resultKey,
+      :final error,
       :final carriedForward,
     ) =>
-      carriedForward
-          ? l10n.calculatorToastSavedToHistoryCarriedForward(
-              '${displayLabel(key)} $text',
-            )
-          : '${displayLabel(key)} $text',
+      switch ([
+        if (resultKey != null) displayLabel(resultKey),
+        text,
+        if (error != null) ...[equalsSign, errorTitle(error)],
+      ].join(' ')) {
+        final named when carriedForward =>
+          l10n.calculatorToastSavedToHistoryCarriedForward(named),
+        final named => named,
+      },
     CalculatorToast() => null,
   };
 

@@ -56,8 +56,17 @@
 
         <!-- RULE 5 (S1c bracket 2/2 R1): "Editing this group" closes by a
              timer, or is drawn as the red Alert -->
-        <regex pattern="onClose: \(\) =>\s*bloc\.add\(const CalculatorToastClosed\(\)\),\s*duration: null," dotAll="true" id="calculator_page.group_toast.timed">
-            <mutation text="onClose: () => bloc.add(const CalculatorToastClosed()), duration: const Duration(seconds: 5),"/>
+        <regex pattern="actionLabel: l10n\.closeButton,\s*onAction: \(\) =>\s*bloc\.add\(const CalculatorToastClosed\(\)\),\s*onClose: \(\) =>\s*bloc\.add\(const CalculatorToastClosed\(\)\),\s*duration: null," dotAll="true" id="calculator_page.group_toast.timed">
+            <mutation text="actionLabel: l10n.closeButton, onAction: () => bloc.add(const CalculatorToastClosed()), onClose: () => bloc.add(const CalculatorToastClosed()), duration: const Duration(seconds: 5),"/>
+        </regex>
+        <!-- CA-1091 R2: the "Saved to history" card closes by a timer, or a
+             screen reader hears it twice, the second time from the page
+             without its result -->
+        <regex pattern="const CalculatorHistoryViewPressed\(\),\s*\),\s*onClose: \(\) =>\s*bloc\.add\(const CalculatorToastClosed\(\)\),\s*duration: null," dotAll="true" id="calculator_page.saved_card.timed">
+            <mutation text="const CalculatorHistoryViewPressed(), ), onClose: () => bloc.add(const CalculatorToastClosed()), duration: const Duration(seconds: 5),"/>
+        </regex>
+        <regex pattern="toast is! CalculatorEditingGroupToast &amp;&amp;\s*toast is! CalculatorSavedToHistoryToast\)" dotAll="true" id="calculator_page.saved_card.said_twice">
+            <mutation text="toast is! CalculatorEditingGroupToast)"/>
         </regex>
         <regex pattern="CalculatorEditingGroupToast\(\) => Toast\.receipt\(" dotAll="true" id="calculator_page.group_toast.red">
             <mutation text="CalculatorEditingGroupToast() when false => Toast.receipt("/>
@@ -162,6 +171,7 @@
     <commands>
         <command group="calculator_page" expected-return="0">flutter test test/features/calculator/widgets/calculator_page_interaction_test.dart</command>
         <command group="calculator_page" expected-return="0">flutter test test/features/calculator/widgets/calculator_page_test.dart</command>
+        <command group="calculator_page" expected-return="0">flutter test test/features/calculator/widgets/accessibility/calculator_page_a11y_test.dart</command>
     </commands>
 
     <threshold failure="85">

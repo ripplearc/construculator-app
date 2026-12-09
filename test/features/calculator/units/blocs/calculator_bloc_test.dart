@@ -2698,8 +2698,8 @@ void main() {
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
-        'View opens history full screen and closes the card; a new bank '
-        'replaces the card',
+        'View closes the card and leaves the display on the stage it is on; '
+        'a new bank replaces the card',
         build: () => bloc,
         act: (bloc) => bloc
           ..add(CalculatorSessionBanked(pressed('2 + 3 =')))
@@ -2714,10 +2714,7 @@ void main() {
             bankedCarriedForward: true,
             toastsRaised: 2,
           ),
-          const CalculatorState(
-            toastsRaised: 2,
-            historyStage: DisplayAreaStage.fullScreen,
-          ),
+          const CalculatorState(toastsRaised: 2),
         ],
         verify: (bloc) {
           expect(bloc.state.toast, isNull);
@@ -2773,21 +2770,97 @@ void main() {
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
-        'a tape that ended in an error banks with the card naming no result',
+        'a tape that ended in an error banks with the card naming the keys '
+        'and the error: 9999999 ft × 9999999 = (decision tree rows 35 and '
+        '153)',
         build: () => bloc,
-        act: (bloc) => bloc.add(CalculatorSessionBanked(pressed('5 ÷ 0 ='))),
+        act: (bloc) => bloc.add(
+          CalculatorSessionBanked(
+            pressed('9 9 9 9 9 9 9 ft × 9 9 9 9 9 9 9 ='),
+          ),
+        ),
         verify: (bloc) {
-          expect(bloc.state.bankedTape, isNotNull);
-          expect(bloc.state.bankedTape!.chips.last, isNot(isA<ResultChip>()));
+          expect(bloc.state.bankedTape!.chips.last, isA<ErrorChip>());
           expect(
             bloc.state.toast,
             const CalculatorSavedToHistoryToast(
               resultKey: null,
-              resultText: null,
+              resultText: '9999999ft × 9999999',
+              error: CalculationError.outOfRange,
               carriedForward: false,
             ),
           );
         },
+      );
+
+      test('an error tape that went on from a result names that result and '
+          'the steps after it, not the steps before it', () {
+        expect(
+          CalculatorState(
+            bankedTape: pressed(
+              '2 ft + 3 ft = × 2 = × 9 9 9 9 9 9 9 × 9 9 9 9 9 9 9 =',
+            ),
+          ).toast,
+          const CalculatorSavedToHistoryToast(
+            resultKey: 'Calc',
+            resultText: '10ft 0in × 9999999 × 9999999',
+            error: CalculationError.outOfRange,
+            carriedForward: false,
+          ),
+        );
+      });
+
+      test('a tape that ended in a dimension error names its keys with '
+          'their units', () {
+        expect(
+          CalculatorState(bankedTape: pressed('7 lbs ÷ 1 2 ft =')).toast,
+          const CalculatorSavedToHistoryToast(
+            resultKey: null,
+            resultText: '7lbs ÷ 12ft',
+            error: CalculationError.dimensionError,
+            carriedForward: false,
+          ),
+        );
+      });
+
+      test('an error tape names a bracket in its chain as the tape spells '
+          'it, with its operator once', () {
+        expect(
+          CalculatorState(
+            bankedTape: pressed('9 9 9 9 9 9 9 ft × ( 9 9 9 9 9 9 9 ( ='),
+          ).toast,
+          const CalculatorSavedToHistoryToast(
+            resultKey: null,
+            resultText: '9999999ft × (9999999)',
+            error: CalculationError.outOfRange,
+            carriedForward: false,
+          ),
+        );
+      });
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the bank goes after the key that banked: that key leaves the card '
+        'showing and the next key closes it, while a bank sent before its key '
+        'is closed by that same key',
+        build: () => bloc,
+        seed: () => tapeState(pressed('2 + 3 =')),
+        act: (bloc) => bloc
+          ..add(const CalculatorDigitPressed('9'))
+          ..add(CalculatorSessionBanked(pressed('2 + 3 =')))
+          ..add(const CalculatorDigitPressed('8'))
+          ..add(CalculatorSessionBanked(pressed('2 + 3 = 9 8')))
+          ..add(const CalculatorDigitPressed('7')),
+        skip: 1,
+        expect: () => [
+          tapeState(
+            pressed('2 + 3 = 9'),
+          ).copyWith(bankedTape: () => pressed('2 + 3 ='), toastsRaised: 1),
+          tapeState(pressed('2 + 3 = 9 8')).copyWith(toastsRaised: 1),
+          tapeState(
+            pressed('2 + 3 = 9 8'),
+          ).copyWith(bankedTape: () => pressed('2 + 3 = 9 8'), toastsRaised: 2),
+          tapeState(pressed('2 + 3 = 9 8 7')).copyWith(toastsRaised: 2),
+        ],
       );
 
       test('the card names the last chip of the banked tape, the answer the '
@@ -2861,7 +2934,7 @@ void main() {
 
       blocTest<CalculatorBloc, CalculatorState>(
         'View twice is one state: the next key is the next state, typed into '
-        'the full-screen display',
+        'the display on the stage it was on',
         build: () => bloc,
         act: (bloc) => bloc
           ..add(CalculatorSessionBanked(pressed('2 + 3 =')))
@@ -2870,14 +2943,8 @@ void main() {
           ..add(const CalculatorDigitPressed('9')),
         expect: () => [
           CalculatorState(bankedTape: pressed('2 + 3 ='), toastsRaised: 1),
-          const CalculatorState(
-            toastsRaised: 1,
-            historyStage: DisplayAreaStage.fullScreen,
-          ),
-          tapeState(pressed('9')).copyWith(
-            toastsRaised: 1,
-            historyStage: DisplayAreaStage.fullScreen,
-          ),
+          const CalculatorState(toastsRaised: 1),
+          tapeState(pressed('9')).copyWith(toastsRaised: 1),
         ],
       );
 
@@ -2902,8 +2969,8 @@ void main() {
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
-        'the card\'s ✕ hides the card and leaves the banked tape, as Undo is '
-        'reachable from the card alone',
+        'the close the card sends after its Undo or View hides the card and '
+        'leaves the banked tape as it is',
         build: () => bloc,
         act: (bloc) => bloc
           ..add(CalculatorSessionBanked(pressed('2 + 3 =')))
@@ -2935,10 +3002,17 @@ void main() {
 
       blocTest<CalculatorBloc, CalculatorState>(
         'a bank arriving while the removed-result Alert shows keeps that '
-        'Alert and holds the tape for Undo behind it',
+        'Alert, holds the tape for Undo behind it, and raises no new message, '
+        'so the Alert is not said again',
         build: () => bloc,
         seed: () => const CalculatorState(removedResults: ['Arcsine']),
         act: (bloc) => bloc.add(CalculatorSessionBanked(pressed('2 + 3 ='))),
+        expect: () => [
+          CalculatorState(
+            removedResults: const ['Arcsine'],
+            bankedTape: pressed('2 + 3 ='),
+          ),
+        ],
         verify: (bloc) {
           expect(bloc.state.bankedTape, pressed('2 + 3 ='));
           expect(

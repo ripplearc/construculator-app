@@ -372,10 +372,12 @@ class _CalculatorPageState extends State<CalculatorPage> {
               }
               // The red Alert is drawn in the page (below), where no key is
               // under it; coreui's error toast is no live region, so a
-              // screen reader hears it from here. The receipt-look message
-              // is a live region of its own.
+              // screen reader hears it from here. The receipt-look messages,
+              // "Editing this group" and the "Saved to history" card, are
+              // live regions of their own and are read once, by themselves.
               if (state.toast case final toast?
-                  when toast is! CalculatorEditingGroupToast) {
+                  when toast is! CalculatorEditingGroupToast &&
+                      toast is! CalculatorSavedToHistoryToast) {
                 SemanticsService.sendAnnouncement(
                   View.of(context),
                   labels.toastBody(toast),

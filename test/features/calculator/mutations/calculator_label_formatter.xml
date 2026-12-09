@@ -235,9 +235,21 @@
         </regex>
         <!-- S2b 2/2 (CA-1091): the card's result loses its key, or always
              says carried forward -->
-        <regex pattern="carriedForward\s*\? l10n\.calculatorToastSavedToHistoryCarriedForward\(\s*'\$\{displayLabel\(key\)\} \$text',\s*\)\s*: '\$\{displayLabel\(key\)\} \$text'," dotAll="true" id="calculator_label_formatter.card.highlight">
-            <mutation text="l10n.calculatorToastSavedToHistoryCarriedForward('${displayLabel(key)} $text'),"/>
-            <mutation text="carriedForward ? l10n.calculatorToastSavedToHistoryCarriedForward(text) : text,"/>
+        <regex pattern="final named when carriedForward =&gt;" dotAll="true" id="calculator_label_formatter.card.highlight">
+            <mutation text="final named when true =&gt;"/>
+            <mutation text="final named when false =&gt;"/>
+        </regex>
+        <regex pattern="if \(resultKey != null\) displayLabel\(resultKey\)," dotAll="true" id="calculator_label_formatter.card.key_dropped">
+            <mutation text=""/>
+        </regex>
+        <!-- CA-1091 R2: an error tape's card loses its error words, or its
+             spaces (decision tree rows 35 and 153) -->
+        <regex pattern="if \(error != null\) \.\.\.\[equalsSign, errorTitle\(error\)\]," dotAll="true" id="calculator_label_formatter.card.error_dropped">
+            <mutation text=""/>
+            <mutation text="if (error != null) errorTitle(error),"/>
+        </regex>
+        <regex pattern="\]\.join\(' '\)\) \{" dotAll="true" id="calculator_label_formatter.card.unspaced">
+            <mutation text="].join()) {"/>
         </regex>
     </rules>
 

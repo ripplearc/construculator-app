@@ -411,14 +411,20 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   void _onSessionBanked(
     CalculatorSessionBanked event,
     Emitter<CalculatorState> emit,
-  ) => _emitCountingToast(
-    emit,
-    state.copyWith(
+  ) {
+    final banked = state.copyWith(
       bankedTape: () => event.tape,
       bankedCarriedForward: event.carriedForward,
       toastClosed: false,
-    ),
-  );
+    );
+    // a bank behind a stronger message leaves that message on screen, and
+    // counting it would have the page say that message again (rule 4.12)
+    emit(
+      banked.toast is CalculatorSavedToHistoryToast
+          ? banked.copyWith(toastsRaised: banked.toastsRaised + 1)
+          : banked,
+    );
+  }
 
   void _onUndoPressed(
     CalculatorUndoPressed event,
@@ -438,13 +444,13 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   void _onHistoryViewPressed(
     CalculatorHistoryViewPressed event,
     Emitter<CalculatorState> emit,
-  ) => emit(
-    state.copyWith(
-      historyStage: DisplayAreaStage.fullScreen,
-      bankedTape: () => null,
-      bankedCarriedForward: false,
-    ),
-  );
+  ) {
+    // TODO: [CA-1594] Open history full screen once CoreDisplayArea takes
+    // its stage from the bloc: today it keeps the stage to itself, so a
+    // stage set here would hide the keypad under a display that stays
+    // collapsed. https://ripplearc.youtrack.cloud/issue/CA-1594
+    emit(state.copyWith(bankedTape: () => null, bankedCarriedForward: false));
+  }
 
   void _onGroupsReordered(
     CalculatorGroupsReordered event,

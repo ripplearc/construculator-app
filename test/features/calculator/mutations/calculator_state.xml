@@ -199,11 +199,40 @@
         </regex>
         <!-- S2b 2/2 (CA-1091): the card forgets its result, or says carried
              forward for every bank -->
-        <regex pattern="ResultChip\(:final key, :final value\) =&gt; \(\s*key: key,\s*text: banked\.formatter\.format\(value\),\s*\)," dotAll="true" id="calculator_state.card.result_forgotten">
-            <mutation text="ResultChip(:final key, :final value) =&gt; null,"/>
+        <regex pattern="resultKey: key,\s*resultText: banked\.formatter\.format\(value\),\s*carriedForward: bankedCarriedForward," dotAll="true" id="calculator_state.card.result_forgotten">
+            <mutation text="resultKey: null, resultText: null, carriedForward: bankedCarriedForward,"/>
+            <mutation text="resultKey: key, resultText: banked.formatter.format(value), carriedForward: true,"/>
         </regex>
-        <regex pattern="carriedForward: bankedCarriedForward," dotAll="true" id="calculator_state.card.always_carried">
-            <mutation text="carriedForward: true,"/>
+        <regex pattern="error: error,\s*carriedForward: bankedCarriedForward," dotAll="true" id="calculator_state.card.always_carried">
+            <mutation text="error: error, carriedForward: true,"/>
+            <mutation text="error: null, carriedForward: bankedCarriedForward,"/>
+        </regex>
+        <regex pattern="resultText: null,\s*carriedForward: bankedCarriedForward," dotAll="true" id="calculator_state.card.unnamed_always_carried">
+            <mutation text="resultText: null, carriedForward: true,"/>
+        </regex>
+        <!-- CA-1091 R2: an error tape's card names no keys, the steps before
+             the result its chain went on from, the error chip, or loses the
+             result, the spaces or a step's operator (decision tree rows 35
+             and 153) -->
+        <regex pattern="final start = chips\.lastIndexWhere\(\(chip\) =&gt; chip is ResultChip\);" dotAll="true" id="calculator_state.error_card.first_result">
+            <mutation text="final start = chips.indexWhere((chip) =&gt; chip is ResultChip);"/>
+            <mutation text="final start = -1;"/>
+        </regex>
+        <regex pattern="if \(from != null\) banked\.formatter\.format\(from\.value\)," dotAll="true" id="calculator_state.error_card.result_dropped">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="chips\.sublist\(start \+ 1, chips\.length - 1\)" dotAll="true" id="calculator_state.error_card.steps_range">
+            <mutation text="chips.sublist(start + 1)"/>
+            <mutation text="chips.sublist(start + 1, chips.length - 2)"/>
+        </regex>
+        <regex pattern="\]\.join\(' '\),\s*error: error," dotAll="true" id="calculator_state.error_card.unspaced">
+            <mutation text="].join(), error: error,"/>
+        </regex>
+        <regex pattern="bracket\.copyWith\(operator: \(\) =&gt; null\)\.expression," dotAll="true" id="calculator_state.error_card.bracket_operator_twice">
+            <mutation text="bracket.expression,"/>
+        </regex>
+        <regex pattern="return operator == null \? body : '\$\{operator\.symbol\} \$body';" dotAll="true" id="calculator_state.error_card.operator_dropped">
+            <mutation text="return body;"/>
         </regex>
         <!-- T2a 2/3 (CA-1095): the sheet table of the detail panel -->
         <regex pattern="if \(area == null\) return null;\s*final seenSizes" dotAll="true" id="calculator_state.size_table.without_an_area">
@@ -238,9 +267,9 @@
 
         <!-- CA-1091 R1: the card names the first result of the banked tape,
              or its first result chip, not the chip the tape ended on -->
-        <regex pattern="final result = switch \(banked\.chips\.lastOrNull\) \{" dotAll="true" id="calculator_state.saved_card.reads_last_chip">
-            <mutation text="final result = switch (banked.chips.whereType&lt;ResultChip&gt;().firstOrNull) {"/>
-            <mutation text="final result = switch (banked.chips.firstOrNull) {"/>
+        <regex pattern="switch \(chips\.lastOrNull\) \{" dotAll="true" id="calculator_state.saved_card.reads_last_chip">
+            <mutation text="switch (chips.whereType&lt;ResultChip&gt;().firstOrNull) {"/>
+            <mutation text="switch (chips.firstOrNull) {"/>
         </regex>
     </rules>
 
