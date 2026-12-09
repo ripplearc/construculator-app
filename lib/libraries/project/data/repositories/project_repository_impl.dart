@@ -56,7 +56,7 @@ class ProjectRepositoryImpl implements ProjectRepository {
       );
     } catch (error, stackTrace) {
       final failure = ProjectErrorMapper.toFailure(error);
-      _logFailure('getting project by id: $id', failure, stackTrace);
+      _logFailure('getting project by id: $id', error, failure, stackTrace);
       throw failure;
     }
   }
@@ -86,7 +86,7 @@ class ProjectRepositoryImpl implements ProjectRepository {
       return projects;
     } catch (error, stackTrace) {
       final failure = ProjectErrorMapper.toFailure(error);
-      _logFailure('getting accessible projects', failure, stackTrace);
+      _logFailure('getting accessible projects', error, failure, stackTrace);
       throw failure;
     }
   }
@@ -131,6 +131,7 @@ class ProjectRepositoryImpl implements ProjectRepository {
             _logFailure(
               'watching project changes (realtime unavailable; list degrades '
               'to fetch-once)',
+              error,
               failure,
               stackTrace,
             );
@@ -170,7 +171,12 @@ class ProjectRepositoryImpl implements ProjectRepository {
           final failure = error is ProjectFailure
               ? error
               : ProjectErrorMapper.toFailure(error);
-          _logFailure('refreshing accessible projects', failure, stackTrace);
+          _logFailure(
+            'refreshing accessible projects',
+            error,
+            failure,
+            stackTrace,
+          );
           _projectsController?.addError(failure, stackTrace);
           break;
         }
@@ -201,14 +207,15 @@ class ProjectRepositoryImpl implements ProjectRepository {
 
   void _logFailure(
     String operation,
+    Object error,
     ProjectFailure failure,
     StackTrace stackTrace,
   ) {
     final message = 'Error while $operation: ${failure.errorType.name}';
     if (_unexpectedErrorTypes.contains(failure.errorType)) {
-      _logger.error(message, failure.errorType.name, stackTrace);
+      _logger.error(message, error, stackTrace);
     } else {
-      _logger.warning(message, failure.errorType.name, stackTrace);
+      _logger.warning(message, error, stackTrace);
     }
   }
 

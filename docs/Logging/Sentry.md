@@ -171,7 +171,7 @@ class AppLogger {
     if (error != null) {
       Sentry.captureException(
         LoggedErrorType.of(error),
-        stackTrace: stackTrace,
+        stackTrace: stackTrace ?? _stackTraceOf(error),
         withScope: (scope) {
           scope.setTag('logger_tag', _tag);
           scope.setContexts('log', {'message': _formatMessage(message)});
@@ -197,7 +197,7 @@ class AppLogger {
     // Send fatal error to Sentry
     Sentry.captureException(
       error == null ? Exception(message) : LoggedErrorType.of(error),
-      stackTrace: stackTrace,
+      stackTrace: stackTrace ?? _stackTraceOf(error),
       withScope: (scope) {
         scope.setTag('logger_tag', _tag);
         scope.setTag('severity', 'fatal');

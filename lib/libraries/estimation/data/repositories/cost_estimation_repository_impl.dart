@@ -73,7 +73,7 @@ class CostEstimationRepositoryImpl implements CostEstimationRepository {
     if (error is TimeoutException) {
       _logger.error(
         'Timeout error $operation$context: '
-        'message=${error.message}, duration=${error.duration}',
+        'duration=${error.duration}',
       );
       return EstimationFailure(errorType: EstimationErrorType.timeoutError);
     }
@@ -81,8 +81,7 @@ class CostEstimationRepositoryImpl implements CostEstimationRepository {
     if (error is SocketException) {
       _logger.error(
         'Connection error $operation$context: '
-        'message=${error.message}, address=${error.address}, '
-        'port=${error.port}, osError=${error.osError}',
+        '${error.runtimeType}',
       );
       return EstimationFailure(errorType: EstimationErrorType.connectionError);
     }
