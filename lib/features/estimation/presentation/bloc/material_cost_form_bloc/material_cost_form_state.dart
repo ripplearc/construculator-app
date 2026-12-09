@@ -52,7 +52,7 @@ class MaterialFormBlocker extends Equatable {
   List<Object?> get props => [field, kind];
 }
 
-/// The units a saved price attached to the line can be counted in.
+/// The units a rate picked for the line can be counted in.
 class AttachedPrice extends Equatable {
   const AttachedPrice({required this.buyUnit, this.measureUnit});
 
@@ -140,8 +140,9 @@ class MaterialCostFormData extends Equatable {
   /// Confidence level of [rate].
   final RateStatus rateStatus;
 
-  /// The saved price [rate] came from, or null when the rate was typed or is
-  /// empty.
+  /// The units the picked [rate] can be counted in, or null when the rate was
+  /// typed, came from a line already on the estimate, came without a unit, or
+  /// is empty.
   final AttachedPrice? attachedPrice;
 
   /// The largest waste percentage the form accepts.

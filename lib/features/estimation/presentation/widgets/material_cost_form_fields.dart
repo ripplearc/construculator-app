@@ -218,6 +218,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
             itemName: _nameController.text,
             rate: row.rate.amount,
             unit: row.unit,
+            measureUnit: row.coverageUnit,
             typedName: typedName,
           ),
         );

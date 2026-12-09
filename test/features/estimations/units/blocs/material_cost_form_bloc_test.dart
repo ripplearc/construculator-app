@@ -359,7 +359,7 @@ void main() {
         });
       });
 
-      test('an attached price sets its unit over a remembered one, and a name '
+      test('a picked rate sets its unit over a remembered one, and a name '
           'change keeps it', () {
         inFakeTime((b, settle) {
           rememberNow(settle, 'Interior paint', Unit.gallons);
@@ -368,11 +368,7 @@ void main() {
           b
             ..add(const MaterialCostItemTypeChanged('Interior paint'))
             ..add(
-              const MaterialPriceAttached(
-                rate: 9.5,
-                rateStatus: RateStatus.ownRateConfirmed,
-                price: AttachedPrice(buyUnit: Unit.pieces),
-              ),
+              MaterialRateLookedUp(_lookedUpRate.copyWith(unit: Unit.pieces)),
             )
             ..add(const MaterialCostItemTypeChanged('Drywall'));
           settle();
@@ -381,39 +377,53 @@ void main() {
         });
       });
 
-      test('keeps the unit of an attached price after its rate is typed over '
-          'and cleared', () {
+      test('a name change takes the remembered unit once the rate of a picked '
+          'rate is typed over and cleared', () {
         inFakeTime((b, settle) {
           rememberNow(settle, 'Drywall', Unit.sheets);
           b.add(_started);
           settle();
           b
             ..add(
-              const MaterialPriceAttached(
-                rate: 9.5,
-                rateStatus: RateStatus.ownRateConfirmed,
-                price: AttachedPrice(buyUnit: Unit.gallons),
-              ),
+              MaterialRateLookedUp(_lookedUpRate.copyWith(unit: Unit.gallons)),
             )
             ..add(const MaterialRateUpdated(''))
             ..add(const MaterialCostItemTypeChanged('Drywall'));
           settle();
 
           expect(_dataOf(b.state).rate, isNull);
-          expect(_dataOf(b.state).unit, Unit.gallons);
+          expect(_dataOf(b.state).unit, Unit.sheets);
         });
       });
     });
 
     group('changing the unit', () {
-      const sheetPrice = MaterialPriceAttached(
-        rate: 14,
-        rateStatus: RateStatus.ownRateConfirmed,
-        price: AttachedPrice(
-          buyUnit: Unit.sheets,
-          measureUnit: Unit.squareFeet,
+      final sheetRate = _lookedUpRate.copyWith(unit: Unit.sheets);
+      final picks = <(String, MaterialCostFormEvent, AttachedPrice)>[
+        (
+          'a recalled saved rate',
+          MaterialSavedRateRecalled(sheetRate),
+          const AttachedPrice(buyUnit: Unit.sheets),
         ),
-      );
+        (
+          'a looked-up saved rate',
+          MaterialRateLookedUp(sheetRate),
+          const AttachedPrice(buyUnit: Unit.sheets),
+        ),
+        (
+          'a sample rate',
+          const MaterialSampleRatePicked(
+            itemName: 'Plywood',
+            rate: 40,
+            unit: Unit.sheets,
+            measureUnit: Unit.squareFeet,
+          ),
+          const AttachedPrice(
+            buyUnit: Unit.sheets,
+            measureUnit: Unit.squareFeet,
+          ),
+        ),
+      ];
 
       blocTest<MaterialCostFormBloc, MaterialCostFormState>(
         'never converts the typed quantity',
@@ -428,48 +438,128 @@ void main() {
         },
       );
 
-      for (final unit in [Unit.sheets, Unit.squareFeet]) {
+      for (final (source, pick, price) in picks) {
+        for (final unit in [price.buyUnit, ?price.measureUnit]) {
+          blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+            'keeps $source when switching to ${unit.name}',
+            build: () => bloc,
+            act: (b) => b
+              ..add(pick)
+              ..add(MaterialUnitSelected(unit)),
+            verify: (b) {
+              final data = _dataOf(b.state);
+              expect(data.rate, 40);
+              expect(data.attachedPrice, price);
+              expect(data.unit, unit);
+            },
+          );
+        }
+
         blocTest<MaterialCostFormBloc, MaterialCostFormState>(
-          'keeps the attached price when switching to ${unit.name}',
+          'clears $source for a unit it is not counted in',
           build: () => bloc,
           act: (b) => b
-            ..add(sheetPrice)
-            ..add(MaterialUnitSelected(unit)),
+            ..add(const MaterialQuantityUpdated('30'))
+            ..add(pick)
+            ..add(const MaterialUnitSelected(Unit.pieces)),
           verify: (b) {
             final data = _dataOf(b.state);
-            expect(data.rate, 14);
-            expect(data.attachedPrice, sheetPrice.price);
-            expect(data.rateStatus, RateStatus.ownRateConfirmed);
+            expect(data.rate, isNull);
+            expect(data.attachedPrice, isNull);
+            expect(data.rateStatus, RateStatus.missing);
+            expect(data.quantity, 30);
+            expect(data.unit, Unit.pieces);
+          },
+        );
+
+        blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+          'keeps a rate typed over $source whatever unit is picked',
+          build: () => bloc,
+          act: (b) => b
+            ..add(pick)
+            ..add(const MaterialRateUpdated('15'))
+            ..add(const MaterialUnitSelected(Unit.pieces)),
+          verify: (b) {
+            expect(_dataOf(b.state).rate, 15);
+            expect(_dataOf(b.state).attachedPrice, isNull);
+          },
+        );
+      }
+
+      final noUnitPicks = <(String, MaterialCostFormEvent)>[
+        ('a recalled saved rate', MaterialSavedRateRecalled(_lookedUpRate)),
+        ('a looked-up saved rate', MaterialRateLookedUp(_lookedUpRate)),
+        (
+          'a sample rate',
+          const MaterialSampleRatePicked(
+            itemName: 'Plywood',
+            rate: 40,
+            measureUnit: Unit.squareFeet,
+          ),
+        ),
+      ];
+      for (final (source, pick) in noUnitPicks) {
+        blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+          'keeps $source without a unit whatever unit is picked',
+          build: () => bloc,
+          act: (b) => b
+            ..add(pick)
+            ..add(const MaterialUnitSelected(Unit.pieces)),
+          verify: (b) {
+            expect(_dataOf(b.state).rate, 40);
+            expect(_dataOf(b.state).attachedPrice, isNull);
           },
         );
       }
 
       blocTest<MaterialCostFormBloc, MaterialCostFormState>(
-        'clears the attached price for a unit it is not counted in',
+        'keeps a sample rate cleared by a unit change while its Save as my '
+        'default ran',
         build: () => bloc,
         act: (b) => b
-          ..add(const MaterialQuantityUpdated('30'))
-          ..add(sheetPrice)
-          ..add(const MaterialUnitSelected(Unit.pieces)),
+          ..add(picks.last.$2)
+          ..add(const MaterialRateSaveRunningChanged(isRunning: true))
+          ..add(const MaterialUnitSelected(Unit.pieces))
+          ..add(const MaterialRateSavedAsDefault(40, savedRateId: 'saved'))
+          ..add(const MaterialRateSaveRunningChanged(isRunning: false)),
         verify: (b) {
           final data = _dataOf(b.state);
           expect(data.rate, isNull);
-          expect(data.attachedPrice, isNull);
           expect(data.rateStatus, RateStatus.missing);
-          expect(data.quantity, 30);
-          expect(data.unit, Unit.pieces);
+          expect(data.recalledRateId, isNull);
         },
       );
 
       blocTest<MaterialCostFormBloc, MaterialCostFormState>(
-        'keeps a typed rate whatever unit is picked',
+        'clears a picked rate on a unit change after a failed add, and keeps '
+        'the failure',
+        setUp: () => database.executeError = StateError('disk full'),
+        build: () => bloc,
+        act: (b) async {
+          b
+            ..add(MaterialRateLookedUp(sheetRate))
+            ..add(const MaterialQuantityUpdated('3'))
+            ..add(const MaterialCostFormSubmitted(estimateId: 'estimate-1'));
+          await b.stream.firstWhere((s) => s is MaterialCostFormFailure);
+          b.add(const MaterialUnitSelected(Unit.pieces));
+        },
+        verify: (b) {
+          expect(b.state, isA<MaterialCostFormFailure>());
+          expect(b.state.data.rate, isNull);
+          expect(b.state.data.attachedPrice, isNull);
+        },
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'drops the units of an earlier pick when a rate without a unit is '
+        'picked',
         build: () => bloc,
         act: (b) => b
-          ..add(sheetPrice)
-          ..add(const MaterialRateUpdated('15'))
+          ..add(MaterialRateLookedUp(sheetRate))
+          ..add(MaterialRateLookedUp(_lookedUpRate))
           ..add(const MaterialUnitSelected(Unit.pieces)),
         verify: (b) {
-          expect(_dataOf(b.state).rate, 15);
+          expect(_dataOf(b.state).rate, 40);
           expect(_dataOf(b.state).attachedPrice, isNull);
         },
       );
@@ -2306,13 +2396,11 @@ void main() {
           ..add(_started)
           ..add(const MaterialCostItemTypeChanged('Plywood 3/4 in'))
           ..add(
-            const MaterialPriceAttached(
+            const MaterialSampleRatePicked(
+              itemName: 'Plywood 3/4 in',
               rate: 42.5,
-              rateStatus: RateStatus.sampleRateUnverified,
-              price: AttachedPrice(
-                buyUnit: Unit.sheets,
-                measureUnit: Unit.squareFeet,
-              ),
+              unit: Unit.sheets,
+              measureUnit: Unit.squareFeet,
             ),
           ),
         verify: (_) async {
