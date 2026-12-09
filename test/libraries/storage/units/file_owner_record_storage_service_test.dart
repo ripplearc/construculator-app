@@ -194,7 +194,7 @@ void main() {
 
         await service.read();
 
-        expect(sentry.exceptions.map((call) => call.exception), [
+        expect(sentry.exceptions.map((call) => call.exception.toString()), [
           'FormatException',
         ]);
       });
@@ -204,7 +204,7 @@ void main() {
 
         await service.read();
 
-        expect(sentry.exceptions.map((call) => call.exception), [
+        expect(sentry.exceptions.map((call) => call.exception.toString()), [
           'FormatException',
         ]);
       });

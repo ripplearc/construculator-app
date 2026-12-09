@@ -29,7 +29,7 @@ class TagRepositoryImpl implements TagRepository {
     if (error is TimeoutException) {
       _logger.warning(
         'Timeout error $operation: '
-        'message=${error.message}, duration=${error.duration}',
+        'duration=${error.duration}',
       );
       return SearchFailure(errorType: SearchErrorType.timeoutError);
     }
@@ -37,17 +37,13 @@ class TagRepositoryImpl implements TagRepository {
     if (error is SocketException) {
       _logger.warning(
         'Connection error $operation: '
-        'message=${error.message}, address=${error.address}, '
-        'port=${error.port}, osError=${error.osError}',
+        '${error.runtimeType}',
       );
       return SearchFailure(errorType: SearchErrorType.connectionError);
     }
 
     if (error is TypeError) {
-      _logger.error(
-        'Parsing error $operation: ${error.toString()}',
-        error,
-      );
+      _logger.error('Parsing error $operation: ${error.runtimeType}', error);
       return SearchFailure(errorType: SearchErrorType.parsingError);
     }
 
@@ -59,23 +55,21 @@ class TagRepositoryImpl implements TagRepository {
           postgresErrorCode == PostgresErrorCode.connectionDoesNotExist) {
         _logger.error(
           'PostgreSQL connection error $operation: '
-          'code=${error.code}, message=${error.message}, '
-          'details=${error.details}, hint=${error.hint}',
+          'code=${error.code}',
+          error,
         );
         return SearchFailure(errorType: SearchErrorType.connectionError);
       }
 
       _logger.error(
         'Unexpected PostgreSQL error $operation: '
-        'code=${error.code}, message=${error.message}, '
-        'details=${error.details}, hint=${error.hint}',
+        'code=${error.code}',
+        error,
       );
-      return SearchFailure(
-        errorType: SearchErrorType.unexpectedDatabaseError,
-      );
+      return SearchFailure(errorType: SearchErrorType.unexpectedDatabaseError);
     }
 
-    _logger.error('Unexpected error $operation: $error');
+    _logger.error('Unexpected error $operation: ${error.runtimeType}', error);
     return UnexpectedFailure();
   }
 

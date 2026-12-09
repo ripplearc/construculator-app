@@ -731,6 +731,74 @@ void main() {
         });
 
         test(
+          'fails a table watch with the configured error when it is listened to',
+          () async {
+            fakeWrapper.shouldThrowOnWatch = true;
+            fakeWrapper.watchExceptionType = SupabaseExceptionType.format;
+            fakeWrapper.watchErrorMessage = 'Cannot watch';
+
+            await expectLater(
+              fakeWrapper.watchTable(table: 'users', primaryKey: ['id']),
+              emitsError(
+                isA<FormatException>().having(
+                  (e) => e.message,
+                  'message',
+                  'Cannot watch',
+                ),
+              ),
+            );
+            await expectLater(
+              fakeWrapper.watchTableFiltered(
+                table: 'users',
+                primaryKey: ['id'],
+                filterColumn: 'id',
+                filterValue: '1',
+              ),
+              emitsError(isA<FormatException>()),
+            );
+          },
+        );
+
+        test('stops failing table watches once reset', () async {
+          fakeWrapper.shouldThrowOnWatch = true;
+          fakeWrapper.watchExceptionType = SupabaseExceptionType.format;
+          fakeWrapper.watchErrorMessage = 'Cannot watch';
+          fakeWrapper.reset();
+
+          expect(fakeWrapper.watchExceptionType, isNull);
+          expect(fakeWrapper.watchErrorMessage, isNull);
+
+          await expectLater(
+            fakeWrapper.watchTable(table: 'users', primaryKey: ['id']),
+            emits(isEmpty),
+          );
+        });
+
+        test(
+          'throws a FormatException when configured with the format type',
+          () async {
+            fakeWrapper.shouldThrowOnSelect = true;
+            fakeWrapper.selectExceptionType = SupabaseExceptionType.format;
+            fakeWrapper.selectErrorMessage = 'Unexpected character';
+
+            expect(
+              () async => await fakeWrapper.selectSingle(
+                table: 'users',
+                filterColumn: 'id',
+                filterValue: '1',
+              ),
+              throwsA(
+                isA<FormatException>().having(
+                  (e) => e.message,
+                  'message',
+                  'Unexpected character',
+                ),
+              ),
+            );
+          },
+        );
+
+        test(
           'throws exception when configured to fail select operations',
           () async {
             fakeWrapper.shouldThrowOnSelect = true;

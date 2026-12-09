@@ -33,7 +33,7 @@ class JwtParser {
       final decoded = utf8.decode(base64Url.decode(normalized));
       return json.decode(decoded) as Map<String, dynamic>;
     } catch (e) {
-      _logger.warning('Failed to parse JWT: $e');
+      _logger.warning('Failed to parse JWT: ${e.runtimeType}', e);
       return null;
     }
   }

@@ -199,29 +199,27 @@ class CostItemRepositoryImpl implements CostItemRepository {
 
   Left<Failure, T> _handleError<T>(Object error, String operation) {
     if (error is TimeoutException) {
-      _logger.error(
-        'Timeout error $operation: message=${error.message}, duration=${error.duration}',
-      );
+      _logger.error('Timeout error $operation: duration=${error.duration}');
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.timeoutError),
       );
     } else if (error is SocketException) {
-      _logger.warning('Connection error $operation: message=${error.message}');
+      _logger.warning('Connection error $operation: ${error.runtimeType}');
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.connectionError),
       );
     } else if (error is FormatException) {
-      _logger.error('Parsing error $operation: message=${error.message}');
+      _logger.error('Parsing error $operation: ${error.runtimeType}', error);
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.parsingError),
       );
     } else if (error is TypeError) {
-      _logger.error('Parsing error $operation: ${error.toString()}');
+      _logger.error('Parsing error $operation: ${error.runtimeType}', error);
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.parsingError),
       );
     } else {
-      _logger.error('Unexpected error $operation: $error');
+      _logger.error('Unexpected error $operation: ${error.runtimeType}', error);
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.unexpectedError),
       );

@@ -6,6 +6,13 @@ import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
 import 'package:construculator/libraries/sentry/interfaces/sentry_wrapper.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logger/logger.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthException, PostgrestException;
+
+import '../../../utils/sentry_text_expectations.dart';
+
+const _email = 'x@y.com';
+const _quotedEmail = 'Key (email)=($_email) already exists';
 
 void main() {
   late AppLogger logger;
@@ -77,16 +84,35 @@ void main() {
   });
 
   group('warning()', () {
-    test('adds breadcrumb with error data when provided', () {
-      final error = Exception('Test error');
-      logger.warning('Warning message', error);
+    test('adds breadcrumb naming the error type when an error is provided', () {
+      logger.warning('Warning message', StateError('Test error'));
 
       expect(fakeSentry.breadcrumbs.length, 1);
       expect(fakeSentry.breadcrumbs.first.level, SentryEventLevel.warning);
+      expect(fakeSentry.breadcrumbs.first.data, {'error': 'StateError'});
+    });
+
+    test('keeps the error text out of the breadcrumb', () {
+      logger.warning('Warning message', Exception(_quotedEmail));
+
       expect(
-        fakeSentry.breadcrumbs.first.data!['error'],
-        contains('Test error'),
+        fakeSentry.breadcrumbs.single.data.toString(),
+        isNot(contains(_email)),
       );
+    });
+
+    test('keeps a Type passed as the error as its name', () {
+      logger.warning('Warning message', StateError);
+
+      expect(fakeSentry.breadcrumbs.single.data, {'error': 'StateError'});
+    });
+
+    test('keeps a name passed as the error as it is', () {
+      logger.warning('Warning message', 'invalidCredentials');
+
+      expect(fakeSentry.breadcrumbs.single.data, {
+        'error': 'invalidCredentials',
+      });
     });
 
     test('adds breadcrumb without error data when not provided', () {
@@ -99,17 +125,73 @@ void main() {
   });
 
   group('error()', () {
-    test('captures exception when error object provided', () {
-      final error = Exception('Test error');
-      logger.tag('ErrorTag').error('Error occurred', error);
+    test('captures the error type when an error object is provided', () {
+      final stackTrace = StackTrace.current;
+      logger
+          .tag('ErrorTag')
+          .error('Error occurred', StateError('Test error'), stackTrace);
 
       expect(fakeSentry.exceptions.length, 1);
-      expect(fakeSentry.exceptions.first.exception, error);
+      expect(fakeSentry.exceptions.first.exception.toString(), 'StateError');
+      expect(fakeSentry.exceptions.first.stackTrace, stackTrace);
       expect(fakeSentry.exceptions.first.tags!['logger_tag'], 'ErrorTag');
       expect(
         fakeSentry.exceptions.first.contexts!['log']['message'],
         contains('Error occurred'),
       );
+    });
+
+    test('keeps the error text out of the event', () {
+      logger.error('Error occurred', Exception(_quotedEmail));
+
+      final call = fakeSentry.exceptions.single;
+      expect(call.exception, isA<LoggedErrorType>());
+      expect((call.exception as LoggedErrorType).type, '_Exception');
+      expect(call.exception.toString(), isNot(contains(_email)));
+      expect(call.contexts.toString(), isNot(contains(_email)));
+      expect(call.tags.toString(), isNot(contains(_email)));
+    });
+
+    test('reports a Postgres error and an Auth error by type only', () {
+      logger.error(
+        'Error occurred',
+        PostgrestException(message: _quotedEmail, code: '23505'),
+      );
+      logger.error('Error occurred', AuthException(_quotedEmail));
+
+      expect(fakeSentry.exceptions.map((call) => call.exception.toString()), [
+        'PostgrestException',
+        'AuthException',
+      ]);
+      expect(everythingSentryReceived(fakeSentry), isNot(contains(_email)));
+    });
+
+    test('reports the error\'s own stack trace when none is passed', () {
+      late final StateError error;
+      try {
+        throw StateError('boom');
+      } on StateError catch (caught) {
+        error = caught;
+      }
+
+      logger.error('Error occurred', error);
+
+      expect(fakeSentry.exceptions.single.stackTrace, error.stackTrace);
+      expect(fakeSentry.exceptions.single.stackTrace, isNotNull);
+    });
+
+    test('omg reports the error\'s own stack trace when none is passed', () {
+      late final StateError error;
+      try {
+        throw StateError('boom');
+      } on StateError catch (caught) {
+        error = caught;
+      }
+
+      logger.omg('Fatal occurred', error);
+
+      expect(fakeSentry.exceptions.single.stackTrace, error.stackTrace);
+      expect(fakeSentry.exceptions.single.stackTrace, isNotNull);
     });
 
     test('captures message when no error object provided', () {
@@ -129,14 +211,23 @@ void main() {
   });
 
   group('omg()', () {
-    test('captures exception with fatal severity tag', () {
-      final error = Exception('Fatal error');
-      logger.tag('FatalTag').omg('Fatal occurred', error);
+    test('captures the error type with fatal severity tag', () {
+      logger.tag('FatalTag').omg('Fatal occurred', StateError('Fatal error'));
 
       expect(fakeSentry.exceptions.length, 1);
-      expect(fakeSentry.exceptions.first.exception, error);
+      expect(fakeSentry.exceptions.first.exception.toString(), 'StateError');
       expect(fakeSentry.exceptions.first.tags!['logger_tag'], 'FatalTag');
       expect(fakeSentry.exceptions.first.tags!['severity'], 'fatal');
+    });
+
+    test('keeps the error text out of the event', () {
+      logger.omg('Fatal occurred', Exception(_quotedEmail));
+
+      expect(
+        fakeSentry.exceptions.single.exception,
+        isA<LoggedErrorType>().having((e) => e.type, 'type', '_Exception'),
+      );
+      expect(everythingSentryReceived(fakeSentry), isNot(contains(_email)));
     });
 
     test('creates exception from message when no error provided', () {

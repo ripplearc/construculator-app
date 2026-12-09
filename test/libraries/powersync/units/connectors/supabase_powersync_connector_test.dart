@@ -17,6 +17,7 @@ import 'package:powersync/powersync.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import '../../../../utils/fake_app_bootstrap_factory.dart';
+import '../../../../utils/sentry_text_expectations.dart';
 
 void main() {
   final bootstrap = FakeAppBootstrapFactory.create();
@@ -72,6 +73,27 @@ void main() {
 
         expect(await connector.fetchCredentials(), isNull);
       });
+
+      test(
+        'reports a failed session refresh by error type, not its text',
+        () async {
+          final sentry = captureSentryForThisTest();
+          fakeEnvLoader.setEnvVar('POWERSYNC_URL', 'https://ps.example.com');
+          signIn();
+          fakeSupabase.shouldThrowOnRefreshSession = true;
+          fakeSupabase.refreshSessionExceptionType =
+              SupabaseExceptionType.postgrest;
+          fakeSupabase.refreshSessionErrorMessage = textQuotingEmail;
+
+          await connector.fetchCredentials();
+
+          expect(sentry.breadcrumbs.map((crumb) => crumb.message), [
+            '[SupabasePowerSyncConnector] Failed to refresh session: '
+                'PostgrestException',
+          ]);
+          expectNoTextReachedSentry(sentry, leakedEmail);
+        },
+      );
 
       test(
         'returns credentials with correct endpoint and access token',
@@ -345,6 +367,21 @@ void main() {
 
         CrudEntry deleteOtherRow() =>
             CrudEntry(2, UpdateType.delete, 'projects', 'proj-1', null, null);
+
+        test('a cost line the server refuses is reported without the server\'s '
+            'text', () async {
+          final sentry = captureSentryForThisTest();
+          refuseWithRlsDenial(onUpdate: false);
+          fakeSupabase.upsertErrorMessage = textQuotingEmail;
+          phone.setNextTransaction(FakeCrudTransaction([putLine()]));
+
+          await clockedConnector.uploadData(phone);
+
+          expect(sentry.breadcrumbs.map((crumb) => crumb.message), [
+            contains('The server refused a cost_items change (code 42501)'),
+          ]);
+          expectNoTextReachedSentry(sentry, leakedEmail);
+        });
 
         test('refused with 42501 on a PUT is recorded with the line, the time '
             'and the reason, and the queue moves on', () async {
@@ -710,6 +747,95 @@ void main() {
             },
           );
         }
+
+        group('the server\'s text stays out of Sentry', () {
+          Future<void> uploadFailingWith({
+            required PostgresErrorCode code,
+            required String table,
+            UpdateType type = UpdateType.put,
+          }) async {
+            fakeSupabase.shouldThrowOnUpsert = true;
+            fakeSupabase.upsertExceptionType = SupabaseExceptionType.postgrest;
+            fakeSupabase.upsertErrorMessage = textQuotingEmail;
+            fakeSupabase.shouldThrowOnUpdate = true;
+            fakeSupabase.updateExceptionType = SupabaseExceptionType.postgrest;
+            fakeSupabase.updateErrorMessage = textQuotingEmail;
+            fakeSupabase.postgrestErrorCode = code;
+            fakeDatabase.setNextTransaction(
+              FakeCrudTransaction([
+                CrudEntry(1, type, table, 'row-1', null, {'id': 'row-1'}),
+              ]),
+            );
+            await connector.uploadData(fakeDatabase);
+          }
+
+          test('an RLS denial', () async {
+            final sentry = captureSentryForThisTest();
+
+            await uploadFailingWith(
+              code: PostgresErrorCode.rlsViolation,
+              table: 'projects',
+            );
+
+            expect(sentry.breadcrumbs.map((crumb) => crumb.message), [
+              contains('RLS denial detected (code 42501)'),
+            ]);
+            expectNoTextReachedSentry(sentry, leakedEmail);
+          });
+
+          test('a your_rates change the server refuses', () async {
+            final sentry = captureSentryForThisTest();
+
+            await uploadFailingWith(
+              code: PostgresErrorCode.checkViolation,
+              table: 'your_rates',
+            );
+
+            expect(sentry.breadcrumbs.map((crumb) => crumb.message), [
+              contains('The server refused a your_rates change'),
+            ]);
+            expectNoTextReachedSentry(sentry, leakedEmail);
+          });
+
+          test(
+            'a duplicate trade store default with no live row to overwrite',
+            () async {
+              final sentry = captureSentryForThisTest();
+
+              await uploadFailingWith(
+                code: PostgresErrorCode.uniqueViolation,
+                table: 'user_calculator_stores',
+                type: UpdateType.patch,
+              );
+
+              expect(sentry.breadcrumbs.map((crumb) => crumb.message), [
+                contains('the live row to overwrite was not found'),
+              ]);
+              expectNoTextReachedSentry(sentry, leakedEmail);
+            },
+          );
+
+          test('an error that is retried', () async {
+            final sentry = captureSentryForThisTest();
+
+            await expectLater(
+              uploadFailingWith(
+                code: PostgresErrorCode.connectionFailure,
+                table: 'projects',
+              ),
+              throwsA(isA<supabase.PostgrestException>()),
+            );
+
+            expect(sentry.exceptions.map((call) => call.exception.toString()), [
+              'PostgrestException',
+            ]);
+            expect(
+              sentry.exceptions.single.contexts!['log']['message'],
+              contains('Transient error during upload: PostgrestException.'),
+            );
+            expectNoTextReachedSentry(sentry, leakedEmail);
+          });
+        });
 
         test('a your_rates upsert the server answers with no row is still '
             'retried', () async {

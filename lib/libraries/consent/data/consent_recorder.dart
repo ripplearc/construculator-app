@@ -68,7 +68,7 @@ class ConsentRecorder {
     } catch (error, stackTrace) {
       _logger.error(
         'Failed to record ${action.toJson()} consent for '
-        '${consentType.toJson()}: $error',
+        '${consentType.toJson()}: ${error.runtimeType}',
         error,
         stackTrace,
       );

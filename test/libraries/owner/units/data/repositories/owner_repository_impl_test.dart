@@ -13,6 +13,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../../utils/fake_app_bootstrap_factory.dart';
+import '../../../../../utils/sentry_text_expectations.dart';
 
 class _OwnerRepositoryTestModule extends Module {
   final AppBootstrap appBootstrap;
@@ -168,6 +169,26 @@ void main() {
         );
       });
     });
+
+    for (final failure in failureCasesThatAreLogged) {
+      test(
+        'getOwners keeps the text of a $failure error out of Sentry',
+        () async {
+          final sentry = captureSentryForThisTest();
+          fakeSupabaseWrapper.shouldThrowOnRpc = true;
+          fakeSupabaseWrapper.rpcExceptionType = failure.type;
+          fakeSupabaseWrapper.postgrestErrorCode = failure.code;
+          fakeSupabaseWrapper.rpcErrorMessage = textQuotingEmail;
+
+          await repository.getOwners();
+
+          expectNoTextReachedSentry(
+            sentry,
+            textThatMustNotReachSentry(failure.type),
+          );
+        },
+      );
+    }
 
     test('getOwners maps unrecognized errors to UnexpectedFailure', () async {
       fakeSupabaseWrapper.shouldThrowOnRpc = true;

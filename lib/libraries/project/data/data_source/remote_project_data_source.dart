@@ -27,7 +27,7 @@ class RemoteProjectDataSource implements ProjectDataSource {
       return response.map(ProjectDto.fromJson).toList();
     } catch (error, stackTrace) {
       _logger.error(
-        'Error while getting owned projects for userId: $userId, error: $error',
+        'Error while getting owned projects for userId: $userId, error: ${error.runtimeType}',
         error,
         stackTrace,
       );
@@ -65,7 +65,7 @@ class RemoteProjectDataSource implements ProjectDataSource {
       return projectRows.map(ProjectDto.fromJson).toList();
     } catch (error, stackTrace) {
       _logger.error(
-        'Error while getting shared projects for userId: $userId, error: $error',
+        'Error while getting shared projects for userId: $userId, error: ${error.runtimeType}',
         error,
         stackTrace,
       );
@@ -97,7 +97,7 @@ class RemoteProjectDataSource implements ProjectDataSource {
       rethrow;
     } catch (error, stackTrace) {
       _logger.error(
-        'Error while getting project for projectId: $projectId, error: $error',
+        'Error while getting project for projectId: $projectId, error: ${error.runtimeType}',
         error,
         stackTrace,
       );
@@ -130,7 +130,7 @@ class RemoteProjectDataSource implements ProjectDataSource {
       sharedMembershipsStream,
     ]).doOnError((Object error, StackTrace stackTrace) {
       _logger.error(
-        'Error while watching project changes for userId: $userId, error: $error',
+        'Error while watching project changes for userId: $userId, error: ${error.runtimeType}',
         error,
         stackTrace,
       );

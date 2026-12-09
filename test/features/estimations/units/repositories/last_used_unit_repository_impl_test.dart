@@ -12,6 +12,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../utils/fake_app_bootstrap_factory.dart';
+import '../../../../utils/sentry_text_expectations.dart';
 
 UserCredential _credential(String id) => UserCredential(
   id: id,
@@ -162,6 +163,60 @@ void main() {
       );
 
       expect(await lastUnit(CostItemType.material, 'Paint'), isNull);
+    });
+
+    group('Sentry breadcrumbs', () {
+      const tag = '[LastUsedUnitRepositoryImpl]';
+
+      test('name the error type when the saved units cannot be read', () async {
+        final sentry = captureSentryForThisTest();
+        storage.shouldThrowOnRead = true;
+
+        await lastUnit(CostItemType.material, 'Paint');
+
+        expect(sentry.breadcrumbs.map((crumb) => crumb.message), [
+          '$tag Could not read the last used units: StateError',
+        ]);
+      });
+
+      test('name the error type when the saved units cannot be read during a '
+          'save', () async {
+        final sentry = captureSentryForThisTest();
+        storage.shouldThrowOnRead = true;
+
+        await save(CostItemType.material, 'Paint', Unit.liters);
+
+        expect(sentry.breadcrumbs.map((crumb) => crumb.message), [
+          '$tag Could not read the last used units, so none saved: StateError',
+        ]);
+      });
+
+      test('name the error type when a save fails', () async {
+        final sentry = captureSentryForThisTest();
+        storage.shouldThrowOnWrite = true;
+
+        await save(CostItemType.material, 'Paint', Unit.liters);
+
+        expect(sentry.breadcrumbs.map((crumb) => crumb.message), [
+          '$tag Could not save the last used unit: StateError',
+        ]);
+      });
+
+      test('name the error type, not the saved text, when the saved units are '
+          'damaged', () async {
+        final sentry = captureSentryForThisTest();
+        await storage.saveData<String>(
+          'last_used_units.account-1.material',
+          '{"Paint": $textQuotingEmail',
+        );
+
+        await lastUnit(CostItemType.material, 'Paint');
+
+        expect(sentry.breadcrumbs.map((crumb) => crumb.message), [
+          '$tag The last used units are damaged: FormatException',
+        ]);
+        expectNoTextReachedSentry(sentry, leakedEmail);
+      });
     });
 
     test('keeps the previous unit when a save fails', () async {
