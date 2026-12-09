@@ -50,6 +50,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     on<CalculatorSuggestionAccepted>(_onSuggestionAccepted);
     on<CalculatorReadAsAccepted>(_onReadAsAccepted);
     on<CalculatorControlActioned>(_onControlActioned);
+    on<CalculatorCloseRequested>(_onCloseRequested);
     on<CalculatorGroupSelected>(_onGroupSelected);
     on<CalculatorUnitSystemChanged>(_onUnitSystemChanged);
     on<CalculatorResetRequested>(_onResetRequested);
@@ -127,6 +128,19 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     CalculatorReadAsAccepted event,
     Emitter<CalculatorState> emit,
   ) => _press(emit, (tape) => tape.reInput());
+
+  void _onCloseRequested(
+    CalculatorCloseRequested event,
+    Emitter<CalculatorState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        notice: () => null,
+        refusal: () => null,
+        closesCalculator: true,
+      ),
+    );
+  }
 
   void _onOperatorPressed(
     CalculatorOperatorPressed event,
@@ -224,14 +238,27 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   void _press(
     Emitter<CalculatorState> emit,
     TapeOutcome Function(Tape tape) press,
-  ) {
-    switch (press(state.tape)) {
+  ) => _fold(emit, press(state.tape));
+
+  void _fold(Emitter<CalculatorState> emit, TapeOutcome outcome) {
+    switch (outcome) {
       case TapeChanged(:final tape, :final notice):
         emit(
-          state.copyWith(tape: tape, notice: () => notice, refusal: () => null),
+          state.copyWith(
+            tape: tape,
+            notice: () => notice,
+            refusal: () => null,
+            closesCalculator: false,
+          ),
         );
       case final TapeOutcome refusal:
-        emit(state.copyWith(notice: () => null, refusal: () => refusal));
+        emit(
+          state.copyWith(
+            notice: () => null,
+            refusal: () => refusal,
+            closesCalculator: false,
+          ),
+        );
     }
   }
 

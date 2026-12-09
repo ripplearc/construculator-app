@@ -1379,9 +1379,6 @@ class Tape extends Equatable {
     AngleSpelling.grade => angle.spelledAs(AngleSpelling.degreesMinutesSeconds),
   };
 
-  static bool _holdsNothingTyped(TapeChip chip) =>
-      chip is ValueChip && chip.entry.isEmpty && chip.operator == null;
-
   /// [/] goes into the active chip. A recalled angle is a finished value
   /// (rule 4.16), so the key is refused on it as the unit keys are: 45
   /// recalled under Pitch never becomes the typed start of 45/2in.
@@ -1770,6 +1767,9 @@ class Tape extends Equatable {
         TapeChanged(:final tape) => TapeChanged(tape, notice: notice),
         final TapeOutcome refused => refused,
       };
+
+  static bool _holdsNothingTyped(TapeChip chip) =>
+      chip is ValueChip && chip.entry.isEmpty && chip.operator == null;
 
   /// ⌫ removes one token step from the active chip; with nothing left to
   /// remove it drops the last chip — a result or an error included — and
