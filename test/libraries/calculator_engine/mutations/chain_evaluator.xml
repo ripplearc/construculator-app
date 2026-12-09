@@ -122,15 +122,15 @@
 
         <!-- RULE: ⌫ and an operator change on the reopened divisor keep the
              error chip, or a bare chip typed after an error repairs it -->
-        <regex pattern="if \(chips\.length &lt; 2 \|\| active\?\.operator != Operator\.divide\) return null;" dotAll="true" id="tape.divisor_repaired.never">
+        <regex pattern="if \(index &lt; 1 \|\| active\?\.operator != Operator\.divide\) return null;" dotAll="true" id="tape.divisor_repaired.never">
             <mutation text="if (true) return null;"/>
-            <mutation text="if (chips.length &lt; 2 || active == null) return null;"/>
-            <mutation text="if (chips.length &lt; 2 || active?.operator == null) return null;"/>
+            <mutation text="if (index &lt; 1 || active == null) return null;"/>
+            <mutation text="if (index &lt; 1 || active?.operator == null) return null;"/>
         </regex>
         <!-- RULE: any error chip, not only ÷ 0, lets ⌫ or an operator repair
              the chip after it -->
-        <regex pattern="if \(chips\[chips\.length - 2\] !=\s*const ErrorChip\(CalculationError\.divisionByZero\)\) \{\s*return null;\s*\}" dotAll="true" id="tape.divisor_repaired.any_error">
-            <mutation text="if (chips[chips.length - 2] is! ErrorChip) { return null; }"/>
+        <regex pattern="if \(chips\[index - 1\] != const ErrorChip\(CalculationError\.divisionByZero\)\) \{\s*return null;\s*\}" dotAll="true" id="tape.divisor_repaired.any_error">
+            <mutation text="if (chips[index - 1] is! ErrorChip) { return null; }"/>
         </regex>
         <regex pattern="return \(_withDivisorRepaired \?\? this\)\._replaceLast\(\s*chip\.copyWith\(operator: \(\) =&gt; operator\)," dotAll="true" id="tape.press_operator.keeps_error_chip">
             <mutation text="return _replaceLast(chip.copyWith(operator: () =&gt; operator),"/>

@@ -93,7 +93,7 @@
         </regex>
 
         <!-- RULE 9: an undefined trig chip's digits are used in its place -->
-        <regex pattern="if \(chip != null &amp;&amp; chip\.asksAnUndefinedTrig &amp;&amp; !chip\.isEditing\) \{" dotAll="true" id="trig.undefined.left">
+        <regex pattern="if \(chip != null &amp;&amp; chip\.asksAnUndefinedTrig &amp;&amp; !_stepsFollowTheEdit\) \{" dotAll="true" id="trig.undefined.left">
             <mutation text="if (false) {"/>
         </regex>
         <regex pattern="\(final function\?, final operand\?\) =&gt; function\.answerTo\(operand\) == null," dotAll="true" id="trig.undefined.never">
