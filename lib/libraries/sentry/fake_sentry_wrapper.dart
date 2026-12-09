@@ -17,6 +17,9 @@ class FakeSentryWrapper implements SentryWrapper {
   /// Recorded calls to [captureMessage].
   final List<MessageCall> messages = [];
 
+  /// Recorded calls to [captureIsolatedErrorMessage].
+  final List<IsolatedErrorMessageCall> isolatedErrorMessages = [];
+
   /// Current user ID set via [setUser].
   String? userId;
 
@@ -72,6 +75,17 @@ class FakeSentryWrapper implements SentryWrapper {
     messages.add(MessageCall(message: message, level: level, tags: tags));
   }
 
+  /// Stores the isolated error message so tests can assert on it.
+  @override
+  Future<void> captureIsolatedErrorMessage(
+    String message, {
+    Map<String, dynamic>? contexts,
+  }) async {
+    isolatedErrorMessages.add(
+      IsolatedErrorMessageCall(message: message, contexts: contexts),
+    );
+  }
+
   /// Sets the user context for Sentry events.
   @override
   Future<void> setUser(String? userId) async {
@@ -83,6 +97,7 @@ class FakeSentryWrapper implements SentryWrapper {
     breadcrumbs.clear();
     exceptions.clear();
     messages.clear();
+    isolatedErrorMessages.clear();
     userId = null;
   }
 }
@@ -158,4 +173,20 @@ class MessageCall extends Equatable {
   @override
   /// Values used for equality checks.
   List<Object?> get props => [message, level, tags];
+}
+
+/// Represents a call to captureIsolatedErrorMessage
+class IsolatedErrorMessageCall extends Equatable {
+  /// Captured message text.
+  final String message;
+
+  /// Optional contexts included with the event.
+  final Map<String, dynamic>? contexts;
+
+  /// Creates a recorded isolated error message call.
+  const IsolatedErrorMessageCall({required this.message, this.contexts});
+
+  @override
+  /// Values used for equality checks.
+  List<Object?> get props => [message, contexts];
 }

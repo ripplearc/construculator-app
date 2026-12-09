@@ -72,6 +72,19 @@ abstract class SentryWrapper {
     Map<String, String>? tags,
   });
 
+  /// Capture an error-level message as an event of its own.
+  ///
+  /// The event carries no user, no breadcrumbs and none of the tags or extras
+  /// the current scope holds, only [contexts]. Use it for a report that must
+  /// not carry anything about the person using the app.
+  ///
+  /// [message] The message to capture
+  /// [contexts] Optional context data attached to the event
+  Future<void> captureIsolatedErrorMessage(
+    String message, {
+    Map<String, dynamic>? contexts,
+  });
+
   /// Configure the Sentry user context
   ///
   /// [userId] The user ID to associate with events. If null, clears the user context.

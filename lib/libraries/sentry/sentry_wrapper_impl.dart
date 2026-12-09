@@ -116,6 +116,25 @@ class SentryWrapperImpl implements SentryWrapper {
     );
   }
 
+  @override
+  Future<void> captureIsolatedErrorMessage(
+    String message, {
+    Map<String, dynamic>? contexts,
+  }) async {
+    if (!_isInitialized) return;
+
+    await _sentrySdk.captureMessage(
+      message,
+      level: SentryLevel.error,
+      withScope: (scope) async {
+        await scope.clear();
+        for (final context in (contexts ?? const {}).entries) {
+          await scope.setContexts(context.key, context.value);
+        }
+      },
+    );
+  }
+
   /// Sets the Sentry user context for all subsequent events.
   ///
   /// Configures the active Sentry scope with [userId]. Passing `null`
