@@ -1191,6 +1191,76 @@ void main() {
         expect(authNotifier.userProfileChangedEvents[0]!.email, testEmail);
       });
 
+      test('mergeUserPreference should merge and notify on success', () async {
+        final testUser = createTestUser();
+        authRepository.setCurrentCredentials(
+          UserCredential(
+            id: testUser.credentialId!,
+            email: testEmail,
+            metadata: {},
+            createdAt: clock.now(),
+          ),
+        );
+        authRepository.setUserProfile(
+          testUser.copyWith(userPreferences: {'theme': 'dark'}),
+        );
+        final announced = expectLater(
+          authNotifier.onUserProfileChanged,
+          emits(
+            predicate<User?>(
+              (user) =>
+                  user!.userPreferences['theme'] == 'dark' &&
+                  user.userPreferences['calculator'] != null,
+            ),
+          ),
+        );
+
+        final result = await authManager.mergeUserPreference('calculator', {
+          'system': 'metric',
+        });
+
+        expect(result.isSuccess, true);
+        expect(result.data!.userPreferences, {
+          'theme': 'dark',
+          'calculator': {'system': 'metric'},
+        });
+        await announced;
+        expect(authRepository.updateProfileCalls, isEmpty);
+      });
+
+      test('mergeUserPreference announces nothing when the user has no '
+          'profile, because a null profile reads as no account', () async {
+        authRepository.setCurrentCredentials(
+          UserCredential(
+            id: 'test-cred-id',
+            email: testEmail,
+            metadata: {},
+            createdAt: clock.now(),
+          ),
+        );
+
+        final result = await authManager.mergeUserPreference('calculator', {
+          'system': 'metric',
+        });
+
+        expect(result.isSuccess, true);
+        expect(result.data, isNull);
+        expect(authNotifier.userProfileChangedEvents, isEmpty);
+      });
+
+      test('mergeUserPreference should handle merge failure', () async {
+        authRepository.setAuthResponse(
+          succeed: false,
+          errorMessage: 'Failed to merge',
+        );
+
+        final result = await authManager.mergeUserPreference('calculator', {});
+
+        expect(result.isSuccess, false);
+        expect(result.errorType, AuthErrorType.serverError);
+        expect(authNotifier.userProfileChangedEvents, isEmpty);
+      });
+
       test('updateUserProfile should handle update failure', () async {
         authRepository.setAuthResponse(
           succeed: false,

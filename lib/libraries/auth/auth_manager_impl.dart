@@ -500,6 +500,20 @@ class AuthManagerImpl implements AuthManager {
   }
 
   @override
+  Future<AuthResult<User?>> mergeUserPreference(
+    String key,
+    Map<String, dynamic> value,
+  ) async {
+    try {
+      final result = await _authRepository.mergeUserPreference(key, value);
+      if (result != null) _authNotifier.emitUserProfileChanged(result);
+      return AuthResult.success(result);
+    } catch (e) {
+      return _handleException(e, 'Merge user preference');
+    }
+  }
+
+  @override
   Future<AuthResult<UserCredential?>> updateUserPassword(
     String password,
   ) async {

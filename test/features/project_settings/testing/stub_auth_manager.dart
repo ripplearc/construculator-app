@@ -75,6 +75,12 @@ class StubAuthManager implements AuthManager {
       throw UnimplementedError();
 
   @override
+  Future<AuthResult<User?>> mergeUserPreference(
+    String key,
+    Map<String, dynamic> value,
+  ) => throw UnimplementedError();
+
+  @override
   Future<AuthResult<UserCredential?>> updateUserPassword(String password) =>
       throw UnimplementedError();
 
