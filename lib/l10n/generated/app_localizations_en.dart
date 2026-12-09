@@ -2571,6 +2571,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'This line has not been added to the estimate.';
 
   @override
+  String discardLineKeptDefaultSentence(String amount) {
+    return 'Your default is now $amount.';
+  }
+
+  @override
   String get discardChangesDialogTitle => 'Discard changes?';
 
   @override

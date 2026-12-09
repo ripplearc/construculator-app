@@ -97,51 +97,55 @@ class ConfirmationDialog extends StatelessWidget {
       // spec (node 65354:146175) and don't land on a named CoreSpacing step.
       child: SizedBox(
         width: 340,
-        child: Padding(
-          // 4 dp less at the bottom: the last answer's tap area already
-          // reaches 4 dp below its drawn edge.
-          padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                key: titleKey,
-                style: textTheme.titleMediumSemiBold.copyWith(
-                  color: colorTheme.textHeadline,
-                ),
-              ),
-              const SizedBox(height: CoreSpacing.space3),
-              Text.rich(
-                body,
-                key: bodyKey,
-                style: textTheme.bodyLargeRegular.copyWith(
-                  color: colorTheme.textBody,
-                ),
-              ),
-              // 8 dp, because each answer's tap area adds 4 dp above its
-              // drawn edge.
-              const SizedBox(height: CoreSpacing.space2),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _AnswerButton(
-                    key: primaryButtonKey,
-                    label: primaryLabel,
-                    isPrimary: true,
-                    onTap: () => Navigator.of(context).pop(true),
+        // A long body at a large text size can be taller than a small phone,
+        // so the dialog scrolls rather than push an answer off the screen.
+        child: SingleChildScrollView(
+          child: Padding(
+            // 4 dp less at the bottom: the last answer's tap area already
+            // reaches 4 dp below its drawn edge.
+            padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  key: titleKey,
+                  style: textTheme.titleMediumSemiBold.copyWith(
+                    color: colorTheme.textHeadline,
                   ),
-                  _AnswerButton(
-                    key: secondaryButtonKey,
-                    label: secondaryLabel,
-                    isPrimary: false,
-                    isDestructive: isSecondaryDestructive,
-                    onTap: () => Navigator.of(context).pop(false),
+                ),
+                const SizedBox(height: CoreSpacing.space3),
+                Text.rich(
+                  body,
+                  key: bodyKey,
+                  style: textTheme.bodyLargeRegular.copyWith(
+                    color: colorTheme.textBody,
                   ),
-                ],
-              ),
-            ],
+                ),
+                // 8 dp, because each answer's tap area adds 4 dp above its
+                // drawn edge.
+                const SizedBox(height: CoreSpacing.space2),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _AnswerButton(
+                      key: primaryButtonKey,
+                      label: primaryLabel,
+                      isPrimary: true,
+                      onTap: () => Navigator.of(context).pop(true),
+                    ),
+                    _AnswerButton(
+                      key: secondaryButtonKey,
+                      label: secondaryLabel,
+                      isPrimary: false,
+                      isDestructive: isSecondaryDestructive,
+                      onTap: () => Navigator.of(context).pop(false),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

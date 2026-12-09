@@ -1567,7 +1567,96 @@ void main() {
           final data = _dataOf(b.state);
           expect(data.rateStatus, RateStatus.ownRateUnconfirmed);
           expect(data.offersSaveAsDefault, isTrue);
+          expect(data.savedDefaultRate, isNull);
         },
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'remembers the saved default, even after a new rate is typed',
+        build: () => bloc,
+        act: (b) => b
+          ..add(picked)
+          ..add(const MaterialRateSavedAsDefault(52, savedRateId: 'saved-rate'))
+          ..add(const MaterialRateUpdated('60')),
+        verify: (b) => expect(_dataOf(b.state).savedDefaultRate, 52),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'a second default saved on the form replaces the first',
+        build: () => bloc,
+        act: (b) => b
+          ..add(picked)
+          ..add(const MaterialRateSavedAsDefault(52, savedRateId: 'saved-rate'))
+          ..add(
+            const MaterialSampleRatePicked(
+              itemName: 'Interior paint · Duration',
+              rate: 60,
+              unit: Unit.liters,
+            ),
+          )
+          ..add(const MaterialRateSavedAsDefault(60, savedRateId: 'second')),
+        verify: (b) => expect(_dataOf(b.state).savedDefaultRate, 60),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'remembers no default when the save ends without saving',
+        build: () => bloc,
+        act: (b) => b
+          ..add(picked)
+          ..add(const MaterialRateSaveRunningChanged(isRunning: true))
+          ..add(const MaterialRateSaveRunningChanged(isRunning: false)),
+        verify: (b) {
+          final data = _dataOf(b.state);
+          expect(data.savedDefaultRate, isNull);
+          expect(data.isRateSaveRunning, isFalse);
+        },
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'forgets the saved default when the name changes, so the Discard '
+        'dialog never names the default of another material',
+        build: () => bloc,
+        act: (b) => b
+          ..add(picked)
+          ..add(const MaterialRateSavedAsDefault(52, savedRateId: 'saved-rate'))
+          ..add(const MaterialCostItemTypeChanged('Primer')),
+        verify: (b) => expect(_dataOf(b.state).savedDefaultRate, isNull),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'forgets the saved default when another sample rate is picked',
+        build: () => bloc,
+        act: (b) => b
+          ..add(picked)
+          ..add(const MaterialRateSavedAsDefault(52, savedRateId: 'saved-rate'))
+          ..add(
+            const MaterialSampleRatePicked(
+              itemName: 'Primer · Zinsser',
+              rate: 30,
+              unit: Unit.liters,
+            ),
+          ),
+        verify: (b) => expect(_dataOf(b.state).savedDefaultRate, isNull),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'forgets the saved default when one of Your rates is looked up',
+        build: () => bloc,
+        act: (b) => b
+          ..add(picked)
+          ..add(const MaterialRateSavedAsDefault(52, savedRateId: 'saved-rate'))
+          ..add(MaterialRateLookedUp(_lookedUpRate)),
+        verify: (b) => expect(_dataOf(b.state).savedDefaultRate, isNull),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'forgets the saved default when one of Your rates is recalled',
+        build: () => bloc,
+        act: (b) => b
+          ..add(picked)
+          ..add(const MaterialRateSavedAsDefault(52, savedRateId: 'saved-rate'))
+          ..add(MaterialSavedRateRecalled(_lookedUpRate)),
+        verify: (b) => expect(_dataOf(b.state).savedDefaultRate, isNull),
       );
     });
 

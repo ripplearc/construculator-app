@@ -262,6 +262,49 @@ void main() {
       await expectSheetGolden(tester, 'discard_question', suffix);
     });
 
+    Future<void> askAfterSavingDefault(WidgetTester tester) async {
+      await enter(tester, 'material_name_field', 'Interior paint');
+      await enter(tester, 'material_rate_field', '450');
+      BlocProvider.of<MaterialCostFormBloc>(
+        tester.element(find.byType(CostItemFormScreen)),
+      ).add(const MaterialRateSavedAsDefault(450, savedRateId: 'rate-1'));
+      await tester.pumpAndSettle();
+      FocusScope.of(tester.element(find.byType(CostItemFormScreen))).unfocus();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(SheetHeader.backButtonKey));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('discard question naming the default saved on the form', (
+      tester,
+    ) async {
+      await openSheet(tester, theme);
+      await askAfterSavingDefault(tester);
+      expect(
+        find.text(
+          r'Interior paint has not been added to the estimate. '
+          r'Your default is now $450.00.',
+          findRichText: true,
+        ),
+        findsOneWidget,
+      );
+      await expectSheetGolden(tester, 'discard_question_kept_default', suffix);
+    });
+
+    testWidgets('discard question naming the saved default at 2.0 text '
+        'scale on a 320 dp phone', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openSheet(tester, theme, size: const Size(320, 640));
+      await askAfterSavingDefault(tester);
+      expect(tester.takeException(), isNull);
+      await expectSheetGolden(
+        tester,
+        'discard_question_kept_default_320_text_2x',
+        suffix,
+      );
+    });
+
     // Keeps focus, so the pad stays up, with a caret that does not blink.
     Future<void> expectPadGolden(WidgetTester tester, String name) async {
       EditableText.debugDeterministicCursor = true;

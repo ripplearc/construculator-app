@@ -226,7 +226,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
 
   void _saveAsDefault(MaterialCostFormData data) {
     final rate = data.rate;
-    if (rate == null) return;
+    if (rate == null || _isSaving(_bloc.state)) return;
     _rateBeingSaved = rate;
     _savedItemName = data.itemName.trim();
     _saveBloc.add(
@@ -481,7 +481,11 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                             ),
                             if (state.data.offersSaveAsDefault)
                               _SaveAsDefaultLink(
-                                isSaving: _defaultSave == _DefaultSave.saving,
+                                // Storyboard CUJ 4 "pressing a save button":
+                                // while either save runs, both stay off.
+                                isSaving:
+                                    _defaultSave == _DefaultSave.saving ||
+                                    _isSaving(state),
                                 onTap: () => _saveAsDefault(state.data),
                               ),
                             if (_isRateMissing(state))
