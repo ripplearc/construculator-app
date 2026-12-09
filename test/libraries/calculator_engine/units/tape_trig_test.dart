@@ -246,13 +246,11 @@ void main() {
         expect(tape.chips.length, 2);
         expect((tape.chips.first as ValueChip).isActive, isFalse);
         expect(activeOf(tape).key, 'Cosine');
-        final named = press(const Tape(), '[Sides] 6 SIN');
         expect(
-          named.chips.first,
-          isA<ValueChip>().having((chip) => chip.key, 'key', 'Sides'),
+          pressKey(press(const Tape(), '[Sides] 6'), 'SIN'),
+          const TapeRefused(TapeRefusal.sidesIsNotAnAngle),
+          reason: 'a Sides count is not an angle (Section 5.4)',
         );
-        expect(activeOf(named).key, 'Sine');
-        expect((named.chips.first as ValueChip).value(parser), const Scalar(6));
         final chained = press(const Tape(), '5 × 3 SIN');
         expect(
           chained.chips.sublist(0, 2).whereType<ValueChip>(),
@@ -429,7 +427,11 @@ void main() {
           const ValueChip(key: 'Arctangent', keyWantsUnit: false),
         );
         expect(tape.chips.whereType<ResultChip>(), isEmpty);
-        expect(activeOf(press(const Tape(), '[Sides] 6 ASIN')).key, 'Arcsine');
+        expect(
+          pressKey(press(const Tape(), '[Sides] 6'), 'ASIN'),
+          const TapeRefused(TapeRefusal.sidesIsNotAnAngle),
+          reason: 'a Sides count is not an angle (Section 5.4)',
+        );
         final arcsine = press(const Tape(), 'ASIN 0 . 5 ACOS');
         expect(arcsine.chips.length, 2);
         expect(activeOf(arcsine).key, 'Arccosine');

@@ -74,7 +74,7 @@ enum TapeRefusal {
   /// value first"). A single bare number seals as a scalar instead.
   finishThisValueFirst,
 
-  /// [/] or ✕ with no chip being typed.
+  /// [/] with no chip being typed.
   nothingBeingTyped,
 
   /// ⌫ on an empty tape.
@@ -93,6 +93,11 @@ enum TapeRefusal {
   /// "Takes: A count"): Sides 6 [Feet] would read 6ft, and a second press
   /// 6ft², so the unit is refused and the 6 stays typed.
   sidesTakesACount,
+
+  /// A trig key or the D:M:S key on a count typed under Sides: "Sides is a
+  /// count, not an angle." (Section 5.4). Sides 12 [SIN], [ASIN] or [D:M:S]
+  /// opens no trig chip and the 12 stays typed.
+  sidesIsNotAnAngle,
 
   /// A trig key on a value with a unit (38ft [SIN], 12ft ÷ 2 [ATAN]): "Sine
   /// needs a plain angle, not a length", "Arctangent needs a ratio, not a
@@ -179,11 +184,6 @@ enum TapeRefusal {
 
   /// [( )] to close with nothing open.
   noBracketToClose,
-
-  /// ✕ in an open bracket with nothing typed in it ("Nothing typed in this
-  /// group yet"; Section 12.9, key path 2 [+] [( )] ✕). With a chip typed
-  /// inside, ✕ clears it as it would outside.
-  nothingTypedInGroup,
 
   /// The D:M:S key on a pitch answer, in any of its three spellings
   /// (Pitch-rise per 12in run 6in/12in, Pitch-degrees 26.57°, Pitch-grade
@@ -600,7 +600,10 @@ class Tape extends Equatable {
   /// answer as [trigAnswer], an operator seals it into the chain at its
   /// answer (Sine 89° × 56 = 55.99, scenarios S97 and S101), and a unit key
   /// on its number is refused ([TapeRefusal.trigTakesAnAngle]). Inside a
-  /// bracket the key is refused, as a function key is.
+  /// bracket the key is refused, as a function key is, and so is every trig
+  /// key on a count typed under Sides, which is not an angle
+  /// ([TapeRefusal.sidesIsNotAnAngle]): Sides 12 [SIN] or [ASIN] keeps
+  /// Sides 12.
   ///
   /// ASIN, ACOS and ATAN take a ratio and answer an angle. After a bare
   /// number they answer at once, and the number becomes the trig chip the
@@ -644,6 +647,9 @@ class Tape extends Equatable {
   TapeOutcome pressTrigKey(TrigFunction function) {
     if (openBracket != null) {
       return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic);
+    }
+    if (_isTypingASidesCount) {
+      return const TapeRefused(TapeRefusal.sidesIsNotAnAngle);
     }
     if (_endsWithClosedBracket) return _answeredOnClosedBracket(function);
     final chip = active;
@@ -971,7 +977,9 @@ class Tape extends Equatable {
   /// whichever of its three spellings is on the display, is left as it is
   /// and the key says why ([TapeRefusal.pitchHasNoDms]): D:M:S is not a
   /// pitch reading, and the Pitch key cycles the three that are (Section
-  /// 8). Inside a bracket the key is refused, as a function key is.
+  /// 8). Inside a bracket the key is refused, as a function key is, and on
+  /// a count typed under Sides it is refused as a trig key is there
+  /// ([TapeRefusal.sidesIsNotAnAngle]).
   TapeOutcome pressDmsKey() {
     if (openBracket != null) {
       return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic);
@@ -1009,11 +1017,19 @@ class Tape extends Equatable {
     if (chip.entry.tokens.any((token) => token.unit != null)) {
       return const TapeRefused(TapeRefusal.dmsNeedsAPlainAngle);
     }
+    if (_isTypingASidesCount) {
+      return const TapeRefused(TapeRefusal.sidesIsNotAnAngle);
+    }
     if (!chip.takesAnAngle) {
       return const TapeEntryRefused(EntryRefusal.secondDecimalPoint);
     }
     return _entry(chip, chip.entry.closeDegreesMinutesSeconds());
   }
+
+  bool get _isTypingASidesCount => switch (active) {
+    final chip? => chip.key == PlainNumberKeys.sides && !chip.entry.isEmpty,
+    null => false,
+  };
 
   /// A remembered angle tapped on the strip (rule 4.16; S118): typed into
   /// the empty chip the key opened, spelling intact, so [Pitch] after
@@ -1341,40 +1357,6 @@ class Tape extends Equatable {
     AngleSpelling.grade => angle.spelledAs(AngleSpelling.degreesMinutesSeconds),
   };
 
-  /// ✕ on the display empties the value being typed and keeps its chip
-  /// open under its key and the operator that leads into it (Section 1.1,
-  /// "✕ button"; Section 5, "The value is empty — type a new value, or
-  /// backspace to delete the chip"; walkthrough 21.2, step 12: ✕ on Length
-  /// 7 leaves "Length…"), so 22ft + 18 ✕ 20 [Feet] = is 42ft, Width 5 [Lbs]
-  /// (refused) ✕ 5 [Feet] is Width 5ft, and 2 + (3 × 4 ✕ 5) = is 17; inside
-  /// an open bracket it empties the chip being typed there, and on a bracket
-  /// with nothing typed in it yet, or nothing left after ✕ emptied its
-  /// chip, it is refused ([TapeRefusal.nothingTypedInGroup]). With nothing being typed — the
-  /// empty chip an operator just opened, the divisor ÷ 0 reopened, or a
-  /// finished tape — it is refused ([TapeRefusal.nothingBeingTyped]): ✕
-  /// "clears the value in progress when something is typed" (Section 5,
-  /// "Closes the calculator"), so 2 + (3 + ✕ 4) = is 9 and 5 ÷ 0 = ✕ 2 = is
-  /// 2.5, and on a finished tape the caller closes the calculator instead.
-  TapeOutcome clearActive() {
-    if (openBracket case final bracket?) {
-      if (bracket.inner.every(_holdsNothingTyped)) {
-        return const TapeRefused(TapeRefusal.nothingTypedInGroup);
-      }
-      return _inside(bracket, (inner) => inner.clearActive());
-    }
-    final chip = active;
-    if (chip == null || chip.entry.isEmpty) {
-      return const TapeRefused(TapeRefusal.nothingBeingTyped);
-    }
-    return _replaceLast(
-      chip.copyWith(
-        entry: const EntryBuffer(),
-        exact: () => null,
-        poundsPerTon: () => null,
-      ),
-    );
-  }
-
   static bool _holdsNothingTyped(TapeChip chip) =>
       chip is ValueChip && chip.entry.isEmpty && chip.operator == null;
 
@@ -1696,13 +1678,12 @@ class Tape extends Equatable {
   ///
   /// Straight after ) it reopens the bracket in place, with the keypad
   /// typing into its last value again (Section 7, "Editing a bracket").
-  /// Inside a bracket a chip has no name, so once ⌫ or ✕ has emptied every
-  /// chip in it there is nothing left to show and the next ⌫ removes the
+  /// Inside a bracket a chip has no name, so once ⌫ has emptied every chip
+  /// in it there is nothing left to show and the next ⌫ removes the
   /// bracket itself ("on an empty bracket it removes the bracket"), one
-  /// that ⌫ reopened included: 2 + ( 3 ⌫ ⌫ and 2 + ( 3 ✕ ⌫ both remove
-  /// the bracket and the + waits again, as the first ⌫ on 2 + ( does. An
-  /// emptied operator chip beside a value stays, since it still holds the
-  /// operator.
+  /// that ⌫ reopened included: 2 + ( 3 ⌫ ⌫ removes the bracket and the +
+  /// waits again, as the first ⌫ on 2 + ( does. An emptied operator chip
+  /// beside a value stays, since it still holds the operator.
   ///
   /// A value recalled from the drawer is removed whole, exact value and
   /// all, so the chip is empty under its key again and the drawer can be

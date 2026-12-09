@@ -33,7 +33,6 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     on<CalculatorOperatorPressed>(_onOperatorPressed);
     on<CalculatorEqualsPressed>(_onEqualsPressed);
     on<CalculatorControlActioned>(_onControlActioned);
-    on<CalculatorActiveValueCleared>(_onActiveValueCleared);
     on<CalculatorGroupSelected>(_onGroupSelected);
     on<CalculatorUnitSystemChanged>(_onUnitSystemChanged);
     on<CalculatorResetRequested>(_onResetRequested);
@@ -101,11 +100,6 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
       takesACount: key == PlainNumberKeys.sides,
     );
   }
-
-  void _onActiveValueCleared(
-    CalculatorActiveValueCleared event,
-    Emitter<CalculatorState> emit,
-  ) => _press(emit, (tape) => tape.clearActive());
 
   void _onOperatorPressed(
     CalculatorOperatorPressed event,
