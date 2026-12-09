@@ -1,6 +1,8 @@
 import 'package:construculator/libraries/either/interfaces/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/domain/entities/cost_estimate_entity.dart';
+import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
+import 'package:construculator/libraries/estimation/domain/entities/markup_configuration_entity.dart';
 import 'package:construculator/libraries/estimation/domain/enums/estimation_sort_option.dart';
 
 /// Abstract repository interface for cost estimation data operations.
@@ -172,6 +174,45 @@ abstract class CostEstimationRepository {
   Future<Either<Failure, CostEstimate>> renameEstimation({
     required String estimationId,
     required String newName,
+    required String projectId,
+  });
+
+  /// Saves the markup of an estimation.
+  ///
+  /// [markupConfiguration] is the whole markup: it replaces what the estimation
+  /// had, and a granular part it leaves out is cleared. [projectId] is used for
+  /// error context.
+  ///
+  /// Writes to the phone, which uploads later, so the call does not wait for
+  /// the server. Calls reach the phone in the order they were made, so when
+  /// taps come quickly the last one is the markup that stays. Nothing else on
+  /// the estimation changes.
+  ///
+  /// Returns a [Future] that completes with an [Either] containing either
+  /// a [Failure] (not found when the phone has no such estimation, permission
+  /// denied when it is locked, because a locked estimate keeps its markup) or
+  /// the updated [CostEstimate].
+  Future<Either<Failure, CostEstimate>> updateMarkupConfiguration({
+    required String estimationId,
+    required MarkupConfiguration markupConfiguration,
+    required String projectId,
+  });
+
+  /// Saves the detail level an estimation's document reopens at.
+  ///
+  /// Same rules as [updateMarkupConfiguration].
+  Future<Either<Failure, CostEstimate>> updateDetailLevel({
+    required String estimationId,
+    required EstimateDetailLevel detailLevel,
+    required String projectId,
+  });
+
+  /// Saves whether an estimation shows its markup as its own line.
+  ///
+  /// Same rules as [updateMarkupConfiguration].
+  Future<Either<Failure, CostEstimate>> updateShowMarkup({
+    required String estimationId,
+    required bool showMarkup,
     required String projectId,
   });
 
