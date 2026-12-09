@@ -1,5 +1,7 @@
 // coverage:ignore-file
 import 'package:construculator/libraries/estimation/data/models/cost_estimate_dto.dart';
+import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
+import 'package:construculator/libraries/estimation/domain/entities/markup_configuration_entity.dart';
 import 'package:construculator/libraries/estimation/domain/enums/estimation_sort_option.dart';
 
 /// Reactive, PowerSync-backed read data source for cost estimations.
@@ -97,6 +99,41 @@ abstract class PowerSyncCostEstimationDataSource {
   Future<CostEstimateDto?> updateEstimationLockById({
     required String id,
     required bool isLocked,
+  });
+
+  /// Sets the markup columns of the row with [id] from [markup], all in one
+  /// write; a part [markup] leaves out (a null granular value) is cleared.
+  ///
+  /// Like [updateEstimationDetailLevelById] and
+  /// [updateEstimationShowMarkupById], it does not read the row first, so
+  /// calls reach the phone's write queue in the order they were made and the
+  /// last call is the value that stays, even when taps come quickly. A value
+  /// the row already has is written again. The server sets `updated_at` to its
+  /// own time for a markup change, so the phone leaves it as it is.
+  ///
+  /// A locked row keeps its markup, because the server refuses a markup change
+  /// on a locked estimate. Check the returned row's `isLocked` to tell.
+  ///
+  /// Returns the row as it now is on the phone, or null, writing nothing, when
+  /// the phone has no row with [id].
+  Future<CostEstimateDto?> updateEstimationMarkupById({
+    required String id,
+    required MarkupConfiguration markup,
+  });
+
+  /// Sets only `detail_level` of the row with [id]. Same ordering and return
+  /// rules as [updateEstimationMarkupById], and a locked row takes it. The
+  /// server keeps `updated_at` for this write.
+  Future<CostEstimateDto?> updateEstimationDetailLevelById({
+    required String id,
+    required EstimateDetailLevel detailLevel,
+  });
+
+  /// Sets only `show_markup` of the row with [id]. Same rules as
+  /// [updateEstimationDetailLevelById].
+  Future<CostEstimateDto?> updateEstimationShowMarkupById({
+    required String id,
+    required bool showMarkup,
   });
 
   /// Deletes the row with [id] from the phone and queues the delete for upload.
