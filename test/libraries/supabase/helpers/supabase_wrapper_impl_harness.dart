@@ -87,11 +87,12 @@ void seedPreferences([Map<String, Object> values = const {}]) =>
 
 /// A [SupabaseWrapperImpl] for the test project, saving its session in
 /// [secure], sending its requests through [httpClient] and reporting to
-/// [sentry].
+/// [sentry]. The note of the last report is kept in [deviceSpace].
 SupabaseWrapperImpl buildWrapper(
   FakeSecureStorageWrapper secure,
   http.Client httpClient, [
   FakeSentryWrapper? sentry,
+  FakeDeviceSpaceStorageService? deviceSpace,
 ]) {
   final env = FakeEnvLoader()
     ..setEnvVar('SUPABASE_URL', 'https://testproject.supabase.co')
@@ -101,7 +102,7 @@ SupabaseWrapperImpl buildWrapper(
     envLoader: env,
     secureStorage: secure,
     sentryWrapper: sentry ?? FakeSentryWrapper(),
-    deviceSpaceStorage: FakeDeviceSpaceStorageService(),
+    deviceSpaceStorage: deviceSpace ?? FakeDeviceSpaceStorageService(),
     httpClient: httpClient,
   );
 }
