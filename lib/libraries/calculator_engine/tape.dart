@@ -189,15 +189,28 @@ enum TapeRefusal {
   /// 4.12): [Tape.endsWithError] tells the caller when to.
   nothingToCompute,
 
-  /// = on an operator still waiting for its number: "Type a number first",
-  /// "Type the number after +, then press =" (team decision of 1 November
-  /// 2026; rule 4.12, a key is never silently dead), on the tape (20ft + =)
-  /// and when [( )] or = closes a bracket on one (( 12 × then =, 2 + (3 ×
-  /// then [( )]; Section 5.1, Section 7; decision tree row 108). The
-  /// operator stays, an open bracket stays open with it, and no Calc or
-  /// strip answer lands over it. The caller names the operator from the
-  /// tape.
+  /// = on an operator still waiting for its number (20ft + =), also when
+  /// [( )] or = would close a bracket on it (( 12 × =, 2 + (3 × then
+  /// [( )]): "Type a number first", "Type the number after ×, then press
+  /// =." (Section 7; decision tree rows 108 and 115; rule 4.12, a key is
+  /// never silently dead). The operator stays, an open bracket stays open
+  /// with it, and no Calc or strip answer lands over it. The caller names
+  /// the operator from the tape.
   operatorNeedsANumber,
+
+  /// [( )] closing a bracket on an operator still waiting for its number
+  /// (2 + (3 × then [( )]): "Type a number first", "Type the number after
+  /// ×, then press ( )." (decision tree row 154; Section 7). The operator
+  /// stays and the bracket stays open. The caller names the operator from
+  /// the tape.
+  bracketNeedsANumber,
+
+  /// A strip chip tapped while an operator waits for its number (12ft ×
+  /// 10ft ×, then a tap on Area): "Type a number first" / "Type the number
+  /// after ×, or press ⌫." (Section 5.1, row "Type a number first"; rule
+  /// 4.12). The operator stays, and the chip stays in the strip. The
+  /// caller names the operator from the tape.
+  answerNeedsANumber,
 
   /// % on an operator still waiting for its number (12 + then %): "Type a
   /// number first", "Type the number after +, then press %." (rule 4.12).
@@ -2081,7 +2094,7 @@ class Tape extends Equatable {
   /// fraction; a trig chip its function cannot answer). Inside a bracket
   /// nothing is offered, so the key is refused as a function key is. While
   /// an operator waits for its number the tap is refused as = is
-  /// ([TapeRefusal.operatorNeedsANumber], walkthrough 21.3; product
+  /// ([TapeRefusal.answerNeedsANumber], walkthrough 21.3; product
   /// decision of 13 November 2026), and the operator stays: Length 12ft
   /// Width 10ft × then a tap on Area keeps the × rather than landing Area
   /// over it. On a pitch answer a tap on another pitch reading rewrites
@@ -2106,7 +2119,7 @@ class Tape extends Equatable {
     final tape = _withFractionClosedAsInches()._withFieldClosed();
     final answer = ResultChip(key: key, value: value);
     if (tape.endsWithOperator) {
-      return const TapeRefused(TapeRefusal.operatorNeedsANumber);
+      return const TapeRefused(TapeRefusal.answerNeedsANumber);
     }
     if (tape.active case final chip? when chip.entry.isEmpty) {
       return TapeChanged(
@@ -2281,9 +2294,17 @@ class Tape extends Equatable {
   }
 
   /// [( )]: one key opens a bracket and, pressed again, closes it, so the
-  /// keypad can never nest one.
-  TapeOutcome pressBracket() =>
-      openBracket == null ? openNewBracket() : closeBracket();
+  /// keypad can never nest one. A close refused on an operator waiting for
+  /// its number says so for this key ([TapeRefusal.bracketNeedsANumber]),
+  /// where = says [TapeRefusal.operatorNeedsANumber].
+  TapeOutcome pressBracket() {
+    if (openBracket == null) return openNewBracket();
+    return switch (closeBracket()) {
+      TapeRefused(reason: TapeRefusal.operatorNeedsANumber) =>
+        const TapeRefused(TapeRefusal.bracketNeedsANumber),
+      final outcome => outcome,
+    };
+  }
 
   /// Opens a bracket. An operator waiting for its number takes the bracket
   /// as its value ("+("); a finished value is sealed and the bracket starts
