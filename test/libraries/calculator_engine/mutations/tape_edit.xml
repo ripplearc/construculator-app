@@ -33,8 +33,25 @@
         <!-- RULE 1c: the seal of an edit is refused when the trig chip
              cannot answer the new value, so "Arcsine removed" never runs
              (R1, B2) -->
-        <regex pattern="if \(chip != null &amp;&amp; chip\.asksAnUndefinedTrig &amp;&amp; !chip\.isEditing\) \{" dotAll="true" id="tape_edit.unfinished.trig_refuses_edit">
+        <regex pattern="if \(chip != null &amp;&amp; chip\.asksAnUndefinedTrig &amp;&amp; !_stepsFollowTheEdit\) \{" dotAll="true" id="tape_edit.unfinished.trig_refuses_edit">
             <mutation text="if (chip != null &amp;&amp; chip.asksAnUndefinedTrig) {"/>
+        </regex>
+
+        <!-- RULE 1d (R7): an undefined trig value typed fresh, or a last
+             chip edited to one, leaves through a tap or = with no message,
+             or an edit no step follows counts as one a step follows -->
+        <regex pattern="\(:final index, chip: _\) =&gt; index &lt; chips\.length - 1," dotAll="true" id="tape_edit.unfinished.trig_last_chip_let_out">
+            <mutation text="(:final index, chip: _) =&gt; true,"/>
+            <mutation text="(:final index, chip: _) =&gt; false,"/>
+            <mutation text="(:final index, chip: _) =&gt; index &lt;= chips.length - 1,"/>
+        </regex>
+
+        <!-- RULE 1e (R7): a key that would leave the emptied first value of
+             a chain says "Finish this value first", whose body offers the ⌫
+             that is refused there -->
+        <regex pattern="\) when _nextStepNeedsTheChipAt\(index, hasOperator: operator != null\)\) \{\s*return const TapeRefused\(TapeRefusal\.typeANewFirstValue\);\s*\}" dotAll="true" id="tape_edit.unfinished.empty_first_value_words">
+            <mutation text=") when false) { return const TapeRefused(TapeRefusal.typeANewFirstValue); }"/>
+            <mutation text=") when _nextStepNeedsTheChipAt(index, hasOperator: true)) { return const TapeRefused(TapeRefusal.typeANewFirstValue); }"/>
         </regex>
 
         <!-- RULE 2: a tap on a result or an error chip reopens it -->
@@ -133,23 +150,25 @@
             <mutation text="if (index == chips.length - 1) return false; final next = chips[index + 1];"/>
         </regex>
 
-        <!-- RULE 12c (R5): ⌫ removes the emptied first value of a chain in
-             front of an error chip after a Calc, the first chip of the tape
-             only, or the first value of a later chain; or keeps the first
-             value after a Calc, or an emptied operator chip -->
-        <regex pattern="return next is ErrorChip \|\|\s*index == 0 \|\|\s*!hasOperator &amp;&amp; chips\[index - 1\] is! ResultChip;" dotAll="true" id="tape_edit.backspace.first_value_of_a_later_chain">
-            <mutation text="return index == 0 || !hasOperator &amp;&amp; chips[index - 1] is! ResultChip;"/>
+        <!-- RULE 12c (R5, R7): ⌫ removes an emptied chip with an operator in
+             front of an error chip, the first value of a later chain, or
+             the first value right after a Calc or an error chip, so the next
+             step joins the chain before it -->
+        <regex pattern="return next is ErrorChip \|\| !hasOperator;" dotAll="true" id="tape_edit.backspace.first_value_of_a_later_chain">
+            <mutation text="return !hasOperator;"/>
+            <mutation text="return next is ErrorChip;"/>
             <mutation text="return next is ErrorChip || !hasOperator &amp;&amp; chips[index - 1] is! ResultChip;"/>
-            <mutation text="return next is ErrorChip || index == 0;"/>
-            <mutation text="return next is ErrorChip || index == 0 || chips[index - 1] is! ResultChip;"/>
-            <mutation text="return next is ErrorChip || index == 0 || !hasOperator;"/>
+            <mutation text="return next is ErrorChip || !hasOperator &amp;&amp; chips[index - 1] is! ResultChip &amp;&amp; chips[index - 1] is! ErrorChip;"/>
         </regex>
 
-        <!-- RULE 12d (R6): ⌫ removes the emptied first value of a chain that
-             starts after an error chip, as if the error chip were a Calc to
-             chain off -->
-        <regex pattern="!hasOperator &amp;&amp; chips\[index - 1\] is! ResultChip;" dotAll="true" id="tape_edit.backspace.error_chip_is_not_a_calc">
-            <mutation text="!hasOperator &amp;&amp; chips[index - 1] is! ResultChip &amp;&amp; chips[index - 1] is! ErrorChip;"/>
+        <!-- RULE 12d (R7): ⌫ on the emptied divisor of a ÷ 0 a tap reopened
+             removes the ÷ and keeps the error chip, or drops the steps after
+             the ÷ with the error chip -->
+        <regex pattern="if \(_withDivisorRepaired case final repaired\?\) \{\s*return TapeChanged\(repaired\);\s*\}" dotAll="true" id="tape_edit.backspace.edited_divisor_keeps_error">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="return _with\(\[\.\.\.chips\.sublist\(0, index - 1\), \.\.\.chips\.sublist\(index\)\]\);" dotAll="true" id="tape_edit.divisor_repaired.drops_the_steps_after">
+            <mutation text="return _with([...chips.sublist(0, index - 1), chips[index]]);"/>
         </regex>
 
         <!-- RULE 12a (R4): ⌫ removes the emptied first chip in front of the
