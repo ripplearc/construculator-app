@@ -43,19 +43,18 @@ void main() {
     }
 
     group('initialize', () {
-      test(
-        'skips SDK init and still runs the app when DSN is missing',
-        () async {
-          var appRunnerCalled = false;
+      test('skips SDK init and still runs the app when DSN is missing',
+          () async {
+        var appRunnerCalled = false;
 
-          await sentryWrapper.initialize(() => appRunnerCalled = true);
+        await sentryWrapper.initialize(() => appRunnerCalled = true);
 
-          expect(appRunnerCalled, isTrue);
-          expect(fakeSentrySdk.initCallCount, 0);
-        },
-      );
+        expect(appRunnerCalled, isTrue);
+        expect(fakeSentrySdk.initCallCount, 0);
+      });
 
-      test('skips SDK init and still runs the app when DSN is empty', () async {
+      test('skips SDK init and still runs the app when DSN is empty',
+          () async {
         fakeEnvLoader.setEnvVar(sentryDsnKey, '');
         var appRunnerCalled = false;
 
@@ -65,7 +64,8 @@ void main() {
         expect(fakeSentrySdk.initCallCount, 0);
       });
 
-      test('initializes the SDK with the configured DSN and options', () async {
+      test('initializes the SDK with the configured DSN and options',
+          () async {
         fakeEnvLoader.setEnvVar(sentryDsnKey, testDsn);
         var appRunnerCalled = false;
 
@@ -95,17 +95,16 @@ void main() {
 
       test(
         'reports an exception captured while the app runner is running',
-        () async {
-          fakeEnvLoader.setEnvVar(sentryDsnKey, testDsn);
-          final startupFailure = StateError('supabase start-up failed');
+          () async {
+        fakeEnvLoader.setEnvVar(sentryDsnKey, testDsn);
+        final startupFailure = StateError('supabase start-up failed');
 
-          await sentryWrapper.initialize(() async {
-            await sentryWrapper.captureException(startupFailure);
-          });
+        await sentryWrapper.initialize(() async {
+          await sentryWrapper.captureException(startupFailure);
+        });
 
-          expect(fakeSentrySdk.capturedExceptions, [startupFailure]);
-        },
-      );
+        expect(fakeSentrySdk.capturedExceptions, [startupFailure]);
+      });
 
       test('does not finish until the async app runner finishes', () {
         fakeEnvLoader.setEnvVar(sentryDsnKey, testDsn);
@@ -143,19 +142,18 @@ void main() {
         });
       });
 
-      test(
-        'passes on a failure thrown by the app runner when DSN is missing',
-        () async {
-          await expectLater(
-            sentryWrapper.initialize(() async {
-              throw StateError('supabase start-up failed');
-            }),
-            throwsA(isA<StateError>()),
-          );
-        },
-      );
+      test('passes on a failure thrown by the app runner when DSN is missing',
+          () async {
+        await expectLater(
+          sentryWrapper.initialize(() async {
+            throw StateError('supabase start-up failed');
+          }),
+          throwsA(isA<StateError>()),
+        );
+      });
 
-      test('passes on a failure thrown by the app runner and keeps reporting '
+      test(
+          'passes on a failure thrown by the app runner and keeps reporting '
           'when DSN is set', () async {
         fakeEnvLoader.setEnvVar(sentryDsnKey, testDsn);
         final startupFailure = StateError('supabase start-up failed');
@@ -222,8 +220,11 @@ void main() {
       test(
         'captureIsolatedErrorMessage is a no-op before initialization',
         () async {
-          await sentryWrapper.captureIsolatedErrorMessage('test');
+          final wasSent = await sentryWrapper.captureIsolatedErrorMessage(
+            'test',
+          );
 
+          expect(wasSent, isFalse);
           expect(fakeSentrySdk.capturedMessages, isEmpty);
         },
       );
@@ -247,26 +248,24 @@ void main() {
     });
 
     group('addBreadcrumb', () {
-      test(
-        'forwards message, category, and data after initialization',
-        () async {
-          await initializeWithDsn();
+      test('forwards message, category, and data after initialization',
+          () async {
+        await initializeWithDsn();
 
-          await sentryWrapper.addBreadcrumb(
-            message: 'tapped button',
-            level: SentryEventLevel.info,
-            category: 'ui',
-            data: {'key': 'value'},
-          );
+        await sentryWrapper.addBreadcrumb(
+          message: 'tapped button',
+          level: SentryEventLevel.info,
+          category: 'ui',
+          data: {'key': 'value'},
+        );
 
-          expect(fakeSentrySdk.addedBreadcrumbs, hasLength(1));
-          final breadcrumb = fakeSentrySdk.addedBreadcrumbs.single;
-          expect(breadcrumb.message, 'tapped button');
-          expect(breadcrumb.category, 'ui');
-          expect(breadcrumb.data, {'key': 'value'});
-          expect(breadcrumb.level, SentryLevel.info);
-        },
-      );
+        expect(fakeSentrySdk.addedBreadcrumbs, hasLength(1));
+        final breadcrumb = fakeSentrySdk.addedBreadcrumbs.single;
+        expect(breadcrumb.message, 'tapped button');
+        expect(breadcrumb.category, 'ui');
+        expect(breadcrumb.data, {'key': 'value'});
+        expect(breadcrumb.level, SentryLevel.info);
+      });
     });
 
     group('severity level mapping', () {
@@ -279,30 +278,29 @@ void main() {
       };
 
       for (final entry in expectedLevels.entries) {
-        test(
-          'maps SentryEventLevel.${entry.key.name} for captureMessage',
-          () async {
-            await initializeWithDsn();
+        test('maps SentryEventLevel.${entry.key.name} for captureMessage',
+            () async {
+          await initializeWithDsn();
 
-            await sentryWrapper.captureMessage('test', level: entry.key);
+          await sentryWrapper.captureMessage('test', level: entry.key);
 
-            expect(fakeSentrySdk.capturedMessageLevels.single, entry.value);
-          },
-        );
+          expect(fakeSentrySdk.capturedMessageLevels.single, entry.value);
+        });
 
-        test(
-          'maps SentryEventLevel.${entry.key.name} for addBreadcrumb',
-          () async {
-            await initializeWithDsn();
+        test('maps SentryEventLevel.${entry.key.name} for addBreadcrumb',
+            () async {
+          await initializeWithDsn();
 
-            await sentryWrapper.addBreadcrumb(
-              message: 'test',
-              level: entry.key,
-            );
+          await sentryWrapper.addBreadcrumb(
+            message: 'test',
+            level: entry.key,
+          );
 
-            expect(fakeSentrySdk.addedBreadcrumbs.single.level, entry.value);
-          },
-        );
+          expect(
+            fakeSentrySdk.addedBreadcrumbs.single.level,
+            entry.value,
+          );
+        });
       }
     });
 
@@ -343,23 +341,21 @@ void main() {
     });
 
     group('captureMessage', () {
-      test(
-        'forwards the message and applies tags to the event scope',
-        () async {
-          await initializeWithDsn();
+      test('forwards the message and applies tags to the event scope',
+          () async {
+        await initializeWithDsn();
 
-          await sentryWrapper.captureMessage(
-            'something happened',
-            level: SentryEventLevel.warning,
-            tags: {'feature': 'search'},
-          );
+        await sentryWrapper.captureMessage(
+          'something happened',
+          level: SentryEventLevel.warning,
+          tags: {'feature': 'search'},
+        );
 
-          expect(fakeSentrySdk.capturedMessages.single, 'something happened');
-          final scope = Scope(SentryFlutterOptions());
-          await fakeSentrySdk.capturedMessageScopeCallbacks.single!(scope);
-          expect(scope.tags, {'feature': 'search'});
-        },
-      );
+        expect(fakeSentrySdk.capturedMessages.single, 'something happened');
+        final scope = Scope(SentryFlutterOptions());
+        await fakeSentrySdk.capturedMessageScopeCallbacks.single!(scope);
+        expect(scope.tags, {'feature': 'search'});
+      });
 
       test('leaves the event scope untouched when tags are omitted', () async {
         await initializeWithDsn();
@@ -379,8 +375,11 @@ void main() {
       test('sends the message at error level', () async {
         await initializeWithDsn();
 
-        await sentryWrapper.captureIsolatedErrorMessage('unreadable');
+        final wasSent = await sentryWrapper.captureIsolatedErrorMessage(
+          'unreadable',
+        );
 
+        expect(wasSent, isTrue);
         expect(fakeSentrySdk.capturedMessages.single, 'unreadable');
         expect(fakeSentrySdk.capturedMessageLevels.single, SentryLevel.error);
       });
@@ -393,6 +392,7 @@ void main() {
         await scope.setUser(SentryUser(id: 'user-1'));
         await scope.addBreadcrumb(Breadcrumb(message: 'earlier step'));
         await scope.setTag('feature', 'search');
+        // ignore: deprecated_member_use
         await scope.setExtra('note', 'earlier');
 
         await fakeSentrySdk.capturedMessageScopeCallbacks.single!(scope);
@@ -401,6 +401,34 @@ void main() {
         expect(scope.breadcrumbs, isEmpty);
         expect(scope.tags, isEmpty);
         expect(scope.extra, isEmpty);
+      });
+
+      test('leaves contexts of the scope off the event', () async {
+        await initializeWithDsn();
+        await sentryWrapper.captureIsolatedErrorMessage(
+          'unreadable',
+          contexts: {
+            'saved_session': {'where': 'app start'},
+          },
+        );
+        final scope = Scope(SentryFlutterOptions());
+        await scope.setContexts('request', {'id': 'r-1'});
+
+        await fakeSentrySdk.capturedMessageScopeCallbacks.single!(scope);
+
+        expect(scope.contexts['request'], isNull);
+        expect(scope.contexts['saved_session'], {'where': 'app start'});
+      });
+
+      test('returns false when the SDK drops the event', () async {
+        await initializeWithDsn();
+        fakeSentrySdk.dropsMessages = true;
+
+        final wasSent = await sentryWrapper.captureIsolatedErrorMessage(
+          'unreadable',
+        );
+
+        expect(wasSent, isFalse);
       });
 
       test('attaches the given contexts to the event scope', () async {

@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:construculator/libraries/config/testing/fake_env_loader.dart';
 import 'package:construculator/libraries/secure_storage/testing/fake_secure_storage_wrapper.dart';
 import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
+import 'package:construculator/libraries/storage/testing/fake_device_space_storage_service.dart';
 import 'package:construculator/libraries/supabase/data/saved_session_read.dart';
 import 'package:construculator/libraries/supabase/supabase_wrapper_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,6 +55,7 @@ SupabaseWrapperImpl buildWrapper(
   FakeSecureStorageWrapper secure,
   http.Client httpClient, [
   FakeSentryWrapper? sentry,
+  FakeDeviceSpaceStorageService? deviceSpace,
 ]) {
   final env = FakeEnvLoader()
     ..setEnvVar('SUPABASE_URL', 'https://testproject.supabase.co')
@@ -62,6 +65,7 @@ SupabaseWrapperImpl buildWrapper(
     envLoader: env,
     secureStorage: secure,
     sentryWrapper: sentry ?? FakeSentryWrapper(),
+    deviceSpaceStorage: deviceSpace,
     httpClient: httpClient,
   );
 }
@@ -318,16 +322,27 @@ void main() {
 
     group('reporting an unreadable saved session', () {
       late FakeSentryWrapper sentry;
+      late FakeDeviceSpaceStorageService deviceSpace;
 
-      Future<SupabaseWrapperImpl> startWith(String? savedValue) async {
+      Future<SupabaseWrapperImpl> startWith(
+        String? savedValue, {
+        bool waitForReport = true,
+      }) async {
         if (savedValue != null) secure.seed(_sessionKey, savedValue);
-        final wrapper = buildWrapper(secure, _authServer(), sentry);
+        final wrapper = buildWrapper(
+          secure,
+          _authServer(),
+          sentry,
+          deviceSpace,
+        );
         await wrapper.initialize();
+        if (waitForReport) await wrapper.reportSettled;
         return wrapper;
       }
 
       setUp(() {
         sentry = FakeSentryWrapper();
+        deviceSpace = FakeDeviceSpaceStorageService();
         SharedPreferences.setMockInitialValues({'has_launched_before': true});
       });
 
@@ -365,6 +380,51 @@ void main() {
 
         expect(wrapper.currentSession, isNull);
         expect(await wrapper.readSavedSession(), isA<SavedSessionAbsent>());
+      });
+
+      test('finishes starting while the report is still being sent', () async {
+        final sending = Completer<void>();
+        sentry.isolatedErrorMessageGate = sending;
+
+        final wrapper = await startWith(
+          '{"access_token": "secret-token',
+          waitForReport: false,
+        );
+        final stillSending = !sending.isCompleted;
+        sending.complete();
+        await wrapper.reportSettled;
+
+        expect(stillSending, isTrue);
+        expect(wrapper.currentSession, isNull);
+        expect(sentry.isolatedErrorMessages, hasLength(1));
+      });
+
+      test('reports the same unreadable value once across launches', () async {
+        await startWith('{"access_token": "secret-token');
+        final secondLaunch = await startWith(null);
+
+        expect(await secondLaunch.readSavedSession(), isA<SavedSessionFound>());
+        expect(sentry.isolatedErrorMessages, hasLength(1));
+      });
+
+      test('reports again after the saved value was replaced by a readable '
+          'session and went bad again', () async {
+        await startWith('{"access_token": "secret-token');
+        secure.seed(_sessionKey, jsonEncode(_sessionJson()));
+        await startWith(null);
+        secure.seed(_sessionKey, '{"access_token": "secret-token');
+        await startWith(null);
+
+        expect(sentry.isolatedErrorMessages, hasLength(2));
+      });
+
+      test('still starts when Sentry fails to send the report', () async {
+        sentry.isolatedErrorMessageFailure = StateError('Sentry is down');
+
+        final wrapper = await startWith('{"access_token": "secret-token');
+
+        expect(sentry.isolatedErrorMessages, isEmpty);
+        expect(wrapper.currentSession, isNull);
       });
 
       test('sends no token, email or error text', () async {

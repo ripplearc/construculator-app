@@ -20,6 +20,19 @@ class FakeSentryWrapper implements SentryWrapper {
   /// Recorded calls to [captureIsolatedErrorMessage].
   final List<IsolatedErrorMessageCall> isolatedErrorMessages = [];
 
+  /// Whether Sentry counts as taking events. When false,
+  /// [captureIsolatedErrorMessage] records nothing and returns false, like the
+  /// real wrapper without a DSN or when the SDK drops the event.
+  bool isRunning = true;
+
+  /// Error thrown by [captureIsolatedErrorMessage] when set, to simulate a
+  /// send that fails.
+  Object? isolatedErrorMessageFailure;
+
+  /// When set, [captureIsolatedErrorMessage] records its call and then waits
+  /// for this to complete, to simulate a send that is still in flight.
+  Completer<void>? isolatedErrorMessageGate;
+
   /// Current user ID set via [setUser].
   String? userId;
 
@@ -76,14 +89,21 @@ class FakeSentryWrapper implements SentryWrapper {
   }
 
   /// Stores the isolated error message so tests can assert on it.
+  ///
+  /// Throws [isolatedErrorMessageFailure] instead, when it is set.
   @override
-  Future<void> captureIsolatedErrorMessage(
+  Future<bool> captureIsolatedErrorMessage(
     String message, {
     Map<String, dynamic>? contexts,
   }) async {
+    if (!isRunning) return false;
+    final failure = isolatedErrorMessageFailure;
+    if (failure != null) throw failure;
     isolatedErrorMessages.add(
       IsolatedErrorMessageCall(message: message, contexts: contexts),
     );
+    await isolatedErrorMessageGate?.future;
+    return true;
   }
 
   /// Sets the user context for Sentry events.
@@ -98,6 +118,9 @@ class FakeSentryWrapper implements SentryWrapper {
     exceptions.clear();
     messages.clear();
     isolatedErrorMessages.clear();
+    isolatedErrorMessageFailure = null;
+    isolatedErrorMessageGate = null;
+    isRunning = true;
     userId = null;
   }
 }

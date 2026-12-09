@@ -26,4 +26,9 @@ enum DeviceSetting {
   /// How many runs of the sign-in check hung, so the erase option survives a
   /// restart.
   hungRunCount,
+
+  /// The key names and error type of the last unreadable saved login session
+  /// reported to Sentry, never any value, so the same shape is not reported on
+  /// every start.
+  reportedUnreadableSessionShape,
 }

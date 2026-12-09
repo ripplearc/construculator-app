@@ -158,7 +158,7 @@ void main() {
     });
 
     test('names the cast error for JSON that is not an object', () {
-      expect(const SavedSessionFound('[1,2]').readErrorTypeName, isNotNull);
+      expect(const SavedSessionFound('[1,2]').readErrorTypeName, '_TypeError');
     });
 
     test('is null when no error is thrown but there is no access token', () {

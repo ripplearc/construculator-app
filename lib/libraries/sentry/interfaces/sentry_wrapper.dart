@@ -74,13 +74,17 @@ abstract class SentryWrapper {
 
   /// Capture an error-level message as an event of its own.
   ///
-  /// The event carries no user, no breadcrumbs and none of the tags or extras
-  /// the current scope holds, only [contexts]. Use it for a report that must
-  /// not carry anything about the person using the app.
+  /// The event takes no user, breadcrumbs, tags, extras or contexts from the
+  /// Dart scope, only [contexts]. The SDK still adds its own device and app
+  /// details, and the native iOS and Android layers may add their own user and
+  /// breadcrumbs (not yet checked on a device, CA-1596).
   ///
   /// [message] The message to capture
   /// [contexts] Optional context data attached to the event
-  Future<void> captureIsolatedErrorMessage(
+  ///
+  /// Returns true when Sentry took the event, and false when Sentry is not
+  /// running (for example when no DSN is configured) or dropped the event.
+  Future<bool> captureIsolatedErrorMessage(
     String message, {
     Map<String, dynamic>? contexts,
   });
