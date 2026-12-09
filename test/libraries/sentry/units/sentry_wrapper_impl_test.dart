@@ -82,7 +82,19 @@ void main() {
         expect(options.captureFailedRequests, isTrue);
       });
 
-      test('reports an exception captured while the app runner is running',
+      test('reports an isolated message captured while the app runner is '
+          'running', () async {
+        fakeEnvLoader.setEnvVar(sentryDsnKey, testDsn);
+
+        await sentryWrapper.initialize(() async {
+          await sentryWrapper.captureIsolatedErrorMessage('start-up report');
+        });
+
+        expect(fakeSentrySdk.capturedMessages, ['start-up report']);
+      });
+
+      test(
+        'reports an exception captured while the app runner is running',
           () async {
         fakeEnvLoader.setEnvVar(sentryDsnKey, testDsn);
         final startupFailure = StateError('supabase start-up failed');
@@ -204,6 +216,18 @@ void main() {
 
         expect(fakeSentrySdk.capturedMessages, isEmpty);
       });
+
+      test(
+        'captureIsolatedErrorMessage is a no-op before initialization',
+        () async {
+          final wasSent = await sentryWrapper.captureIsolatedErrorMessage(
+            'test',
+          );
+
+          expect(wasSent, isFalse);
+          expect(fakeSentrySdk.capturedMessages, isEmpty);
+        },
+      );
 
       test('setUser is a no-op before initialization', () async {
         await sentryWrapper.setUser('user-1');
@@ -344,6 +368,92 @@ void main() {
         final scope = Scope(SentryFlutterOptions());
         await fakeSentrySdk.capturedMessageScopeCallbacks.single!(scope);
         expect(scope.tags, isEmpty);
+      });
+    });
+
+    group('captureIsolatedErrorMessage', () {
+      test('sends the message at error level', () async {
+        await initializeWithDsn();
+
+        final wasSent = await sentryWrapper.captureIsolatedErrorMessage(
+          'unreadable',
+        );
+
+        expect(wasSent, isTrue);
+        expect(fakeSentrySdk.capturedMessages.single, 'unreadable');
+        expect(fakeSentrySdk.capturedMessageLevels.single, SentryLevel.error);
+      });
+
+      test('leaves the user, breadcrumbs, tags and extras of the scope off '
+          'the event', () async {
+        await initializeWithDsn();
+        await sentryWrapper.captureIsolatedErrorMessage('unreadable');
+        final scope = Scope(SentryFlutterOptions());
+        await scope.setUser(SentryUser(id: 'user-1'));
+        await scope.addBreadcrumb(Breadcrumb(message: 'earlier step'));
+        await scope.setTag('feature', 'search');
+        // ignore: deprecated_member_use
+        await scope.setExtra('note', 'earlier');
+
+        await fakeSentrySdk.capturedMessageScopeCallbacks.single!(scope);
+
+        expect(scope.user, isNull);
+        expect(scope.breadcrumbs, isEmpty);
+        expect(scope.tags, isEmpty);
+        expect(scope.extra, isEmpty);
+      });
+
+      test('leaves contexts of the scope off the event', () async {
+        await initializeWithDsn();
+        await sentryWrapper.captureIsolatedErrorMessage(
+          'unreadable',
+          contexts: {
+            'saved_session': {'where': 'app start'},
+          },
+        );
+        final scope = Scope(SentryFlutterOptions());
+        await scope.setContexts('request', {'id': 'r-1'});
+
+        await fakeSentrySdk.capturedMessageScopeCallbacks.single!(scope);
+
+        expect(scope.contexts['request'], isNull);
+        expect(scope.contexts['saved_session'], {'where': 'app start'});
+      });
+
+      test('returns false when the SDK drops the event', () async {
+        await initializeWithDsn();
+        fakeSentrySdk.dropsMessages = true;
+
+        final wasSent = await sentryWrapper.captureIsolatedErrorMessage(
+          'unreadable',
+        );
+
+        expect(wasSent, isFalse);
+      });
+
+      test('attaches the given contexts to the event scope', () async {
+        await initializeWithDsn();
+
+        await sentryWrapper.captureIsolatedErrorMessage(
+          'unreadable',
+          contexts: {
+            'saved_session': {'where': 'app start'},
+          },
+        );
+
+        final scope = Scope(SentryFlutterOptions());
+        await fakeSentrySdk.capturedMessageScopeCallbacks.single!(scope);
+        expect(scope.contexts['saved_session'], {'where': 'app start'});
+      });
+
+      test('attaches no context when none is given', () async {
+        await initializeWithDsn();
+
+        await sentryWrapper.captureIsolatedErrorMessage('unreadable');
+
+        final scope = Scope(SentryFlutterOptions());
+        await fakeSentrySdk.capturedMessageScopeCallbacks.single!(scope);
+        expect(scope.contexts['saved_session'], isNull);
       });
     });
 

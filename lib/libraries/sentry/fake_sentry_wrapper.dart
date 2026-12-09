@@ -17,6 +17,22 @@ class FakeSentryWrapper implements SentryWrapper {
   /// Recorded calls to [captureMessage].
   final List<MessageCall> messages = [];
 
+  /// Recorded calls to [captureIsolatedErrorMessage].
+  final List<IsolatedErrorMessageCall> isolatedErrorMessages = [];
+
+  /// Whether Sentry counts as taking events. When false,
+  /// [captureIsolatedErrorMessage] records nothing and returns false, like the
+  /// real wrapper without a DSN or when the SDK drops the event.
+  bool isRunning = true;
+
+  /// Error thrown by [captureIsolatedErrorMessage] when set, to simulate a
+  /// send that fails.
+  Object? isolatedErrorMessageFailure;
+
+  /// When set, [captureIsolatedErrorMessage] records its call and then waits
+  /// for this to complete, to simulate a send that is still in flight.
+  Completer<void>? isolatedErrorMessageGate;
+
   /// Current user ID set via [setUser].
   String? userId;
 
@@ -72,6 +88,24 @@ class FakeSentryWrapper implements SentryWrapper {
     messages.add(MessageCall(message: message, level: level, tags: tags));
   }
 
+  /// Stores the isolated error message so tests can assert on it.
+  ///
+  /// Throws [isolatedErrorMessageFailure] instead, when it is set.
+  @override
+  Future<bool> captureIsolatedErrorMessage(
+    String message, {
+    Map<String, dynamic>? contexts,
+  }) async {
+    if (!isRunning) return false;
+    final failure = isolatedErrorMessageFailure;
+    if (failure != null) throw failure;
+    isolatedErrorMessages.add(
+      IsolatedErrorMessageCall(message: message, contexts: contexts),
+    );
+    await isolatedErrorMessageGate?.future;
+    return true;
+  }
+
   /// Sets the user context for Sentry events.
   @override
   Future<void> setUser(String? userId) async {
@@ -83,6 +117,10 @@ class FakeSentryWrapper implements SentryWrapper {
     breadcrumbs.clear();
     exceptions.clear();
     messages.clear();
+    isolatedErrorMessages.clear();
+    isolatedErrorMessageFailure = null;
+    isolatedErrorMessageGate = null;
+    isRunning = true;
     userId = null;
   }
 }
@@ -158,4 +196,20 @@ class MessageCall extends Equatable {
   @override
   /// Values used for equality checks.
   List<Object?> get props => [message, level, tags];
+}
+
+/// Represents a call to captureIsolatedErrorMessage
+class IsolatedErrorMessageCall extends Equatable {
+  /// Captured message text.
+  final String message;
+
+  /// Optional contexts included with the event.
+  final Map<String, dynamic>? contexts;
+
+  /// Creates a recorded isolated error message call.
+  const IsolatedErrorMessageCall({required this.message, this.contexts});
+
+  @override
+  /// Values used for equality checks.
+  List<Object?> get props => [message, contexts];
 }

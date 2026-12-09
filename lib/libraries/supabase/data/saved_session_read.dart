@@ -41,11 +41,34 @@ final class SavedSessionFound extends SavedSessionRead with Equatable {
   /// is false.
   String? get accessToken => _session?.accessToken;
 
-  supabase.Session? get _session {
+  /// The names of the top-level keys of [value] when it is a JSON object,
+  /// sorted; empty for any other text. Never the values behind the keys.
+  List<String> get topLevelKeyNames {
     try {
-      return supabase.Session.fromJson(json.decode(value));
-    } on Object {
-      return null;
+      final decoded = json.decode(value);
+      return decoded is Map
+          ? (decoded.keys.cast<String>().toList()..sort())
+          : [];
+    } on FormatException {
+      return [];
+    }
+  }
+
+  /// The type name of the error thrown while reading [value] as a session, or
+  /// null when nothing was thrown. Never the error text, which can quote part
+  /// of [value].
+  String? get readErrorTypeName => _read().error?.runtimeType.toString();
+
+  supabase.Session? get _session => _read().session;
+
+  ({supabase.Session? session, Object? error}) _read() {
+    try {
+      return (
+        session: supabase.Session.fromJson(json.decode(value)),
+        error: null,
+      );
+    } on Object catch (error) {
+      return (session: null, error: error);
     }
   }
 }

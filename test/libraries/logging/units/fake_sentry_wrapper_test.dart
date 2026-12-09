@@ -116,6 +116,54 @@ void main() {
       });
     });
 
+    group('captureIsolatedErrorMessage', () {
+      test('records the message and contexts', () async {
+        await sentry.captureIsolatedErrorMessage(
+          'unreadable',
+          contexts: {
+            'saved_session': {'where': 'app start'},
+          },
+        );
+
+        expect(sentry.isolatedErrorMessages, [
+          const IsolatedErrorMessageCall(
+            message: 'unreadable',
+            contexts: {
+              'saved_session': {'where': 'app start'},
+            },
+          ),
+        ]);
+      });
+
+      test('returns true after recording', () async {
+        expect(await sentry.captureIsolatedErrorMessage('unreadable'), isTrue);
+      });
+
+      test('records nothing and returns false when not running', () async {
+        sentry.isRunning = false;
+
+        expect(await sentry.captureIsolatedErrorMessage('unreadable'), isFalse);
+        expect(sentry.isolatedErrorMessages, isEmpty);
+      });
+
+      test('throws the configured failure and records nothing', () async {
+        sentry.isolatedErrorMessageFailure = StateError('down');
+
+        await expectLater(
+          sentry.captureIsolatedErrorMessage('unreadable'),
+          throwsStateError,
+        );
+        expect(sentry.isolatedErrorMessages, isEmpty);
+      });
+
+      test('calls with different contexts are not equal', () {
+        const a = IsolatedErrorMessageCall(message: 'm', contexts: {'a': 1});
+        const b = IsolatedErrorMessageCall(message: 'm', contexts: {'a': 2});
+
+        expect(a, isNot(b));
+      });
+    });
+
     group('setUser', () {
       test('sets the userId', () async {
         await sentry.setUser('user-123');
@@ -134,9 +182,16 @@ void main() {
         await sentry.addBreadcrumb(message: 'b', level: SentryEventLevel.info);
         await sentry.captureException(Exception('e'));
         await sentry.captureMessage('m', level: SentryEventLevel.error);
+        await sentry.captureIsolatedErrorMessage('i');
+        sentry.isolatedErrorMessageFailure = StateError('down');
+        sentry.isolatedErrorMessageGate = Completer<void>();
         await sentry.setUser('user-1');
 
         sentry.reset();
+
+        expect(sentry.isolatedErrorMessages, isEmpty);
+        expect(sentry.isolatedErrorMessageFailure, isNull);
+        expect(sentry.isolatedErrorMessageGate, isNull);
 
         expect(sentry.breadcrumbs, isEmpty);
         expect(sentry.exceptions, isEmpty);

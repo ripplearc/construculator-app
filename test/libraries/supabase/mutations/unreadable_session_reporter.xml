@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- UNREADABLE SESSION REPORTER MUTATION TESTING (what is sent and when it is not sent again) -->
+
+    <files>
+        <file>lib/libraries/supabase/unreadable_session_reporter.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="^\s*///.*$" dotAll="false"/>
+        <regex pattern="^\s*//.*$" dotAll="false"/>
+        <regex pattern="^import\s" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="static const maxKeyNames = 20;" dotAll="true" id="max_key_names.constant">
+            <mutation text="static const maxKeyNames = 21;"/>
+        </regex>
+        <regex pattern="static const maxKeyNameLength = 64;" dotAll="true" id="max_key_name_length.constant">
+            <mutation text="static const maxKeyNameLength = 65;"/>
+        </regex>
+        <regex pattern="if \(saved is SavedSessionUnknown\) return;" dotAll="true" id="unknown.not_skipped">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="saved is! SavedSessionFound \|\| saved\.isReadableSession" dotAll="true" id="skip.readable_negated">
+            <mutation text="saved is! SavedSessionFound || !saved.isReadableSession"/>
+        </regex>
+        <regex pattern="await _deviceSpaceStorage\.removeSetting\(_shapeSetting\);" dotAll="true" id="note.not_cleared">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="\.take\(maxKeyNames\)" dotAll="true" id="key_names.take_removed">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="keyName\.substring\(0, maxKeyNameLength\)" dotAll="true" id="key_name.cut_length">
+            <mutation text="keyName.substring(0, maxKeyNameLength - 1)"/>
+        </regex>
+        <regex pattern="\?\? 'none'" dotAll="true" id="error_type.default_text">
+            <mutation text="?? 'unknown'"/>
+        </regex>
+        <regex pattern="jsonEncode\(\[keyNames, errorType\]\)" dotAll="true" id="shape.drops_error_type">
+            <mutation text="jsonEncode([keyNames])"/>
+        </regex>
+        <regex pattern="==\s*shape\) \{" dotAll="true" id="same_shape.inverted">
+            <mutation text="!= shape) {"/>
+        </regex>
+        <regex pattern="'where': where," dotAll="true" id="where.constant">
+            <mutation text="'where': 'elsewhere',"/>
+        </regex>
+        <regex pattern="if \(wasSent\) \{\s*await _deviceSpaceStorage\.saveSetting&lt;String&gt;\(_shapeSetting, shape\);\s*\}" dotAll="true" id="note.written_when_not_sent">
+            <mutation text="await _deviceSpaceStorage.saveSetting&lt;String&gt;(_shapeSetting, shape);"/>
+        </regex>
+        <regex pattern="if \(wasSent\) \{\s*await _deviceSpaceStorage\.saveSetting&lt;String&gt;\(_shapeSetting, shape\);\s*\}" dotAll="true" id="note.never_written">
+            <mutation text="if (wasSent) {}"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="unreadable_session_reporter" expected-return="0" timeout="300">flutter test --no-pub --timeout 30s test/libraries/supabase/units/unreadable_session_reporter_test.dart</command>
+    </commands>
+</mutations>

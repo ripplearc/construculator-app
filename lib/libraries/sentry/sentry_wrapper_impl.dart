@@ -116,6 +116,31 @@ class SentryWrapperImpl implements SentryWrapper {
     );
   }
 
+  @override
+  Future<bool> captureIsolatedErrorMessage(
+    String message, {
+    Map<String, dynamic>? contexts,
+  }) async {
+    if (!_isInitialized) return false;
+
+    // TODO: [CA-1596] Check on a device that the native layers add no user or
+    // breadcrumbs to this event. https://ripplearc.youtrack.cloud/issue/CA-1596
+    final eventId = await _sentrySdk.captureMessage(
+      message,
+      level: SentryLevel.error,
+      withScope: (scope) async {
+        await scope.clear();
+        for (final key in scope.contexts.keys.toList()) {
+          await scope.removeContexts(key);
+        }
+        for (final context in (contexts ?? const {}).entries) {
+          await scope.setContexts(context.key, context.value);
+        }
+      },
+    );
+    return eventId != SentryId.empty();
+  }
+
   /// Sets the Sentry user context for all subsequent events.
   ///
   /// Configures the active Sentry scope with [userId]. Passing `null`

@@ -5,10 +5,16 @@ import 'package:construculator/libraries/errors/exceptions.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/secure_storage/interfaces/secure_storage_wrapper.dart';
 import 'package:construculator/libraries/secure_storage/stale_secure_storage_service.dart';
+import 'package:construculator/libraries/sentry/interfaces/sentry_wrapper.dart';
+import 'package:construculator/libraries/storage/interfaces/device_space_storage_service.dart';
+import 'package:construculator/libraries/storage/prefixed_preferences.dart';
+import 'package:construculator/libraries/storage/shared_pref_device_space_service.dart';
 import 'package:construculator/libraries/supabase/data/saved_session_read.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
 import 'package:construculator/libraries/supabase/secure_session_local_storage.dart';
+import 'package:construculator/libraries/supabase/unreadable_session_reporter.dart';
 import 'package:construculator/libraries/supabase/utils/jwt_parser.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:stack_trace/stack_trace.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
@@ -18,17 +24,43 @@ class SupabaseWrapperImpl implements SupabaseWrapper {
   late SecureSessionLocalStorage _sessionStorage;
   final EnvLoader _envLoader;
   final SecureStorageWrapper _secureStorage;
+  final SentryWrapper _sentryWrapper;
+  final DeviceSpaceStorageService _deviceSpaceStorage;
   final http.Client? _httpClient;
   static final _logger = AppLogger().tag('SupabaseWrapperImpl');
 
-  /// The login session is kept in [secureStorage]. [httpClient] stands in for
-  /// the network in tests; production omits it.
+  /// The login session is kept in [secureStorage]. An unreadable saved session
+  /// is reported through [sentryWrapper] while the wrapper starts, and the note
+  /// of the last report is kept in [deviceSpaceStorage] (the device space of
+  /// the storage library when omitted). [httpClient] stands in for the network
+  /// in tests; production omits it.
   SupabaseWrapperImpl({
     required this._envLoader,
     required this._secureStorage,
+    required this._sentryWrapper,
+    DeviceSpaceStorageService? deviceSpaceStorage,
     this._httpClient,
-  });
+  }) : _deviceSpaceStorage =
+           deviceSpaceStorage ??
+           SharedPrefDeviceSpaceService(
+             preferences: PrefixedPreferences(
+               prefix: SharedPrefDeviceSpaceService.keyPrefix,
+             ),
+           );
 
+  Future<void> _reportSettled = Future.value();
+
+  /// Completes when the report of an unreadable saved session, started by
+  /// [initialize], has finished. [initialize] does not wait for it.
+  @visibleForTesting
+  Future<void> get reportSettled => _reportSettled;
+
+  /// Starts Supabase with the secure session storage.
+  ///
+  /// The saved session is read before Supabase starts, because Supabase
+  /// removes a saved session that has no access token while it starts, before
+  /// the app listens. The report of an unreadable session is not awaited, so
+  /// a slow or failing Sentry cannot hold up start-up.
   @override
   Future<void> initialize() async {
     final supabaseUrl = _envLoader.get('SUPABASE_URL');
@@ -45,6 +77,14 @@ class SupabaseWrapperImpl implements SupabaseWrapper {
         persistSessionKey: persistSessionKey,
         ignoreStoredSession: !secureStorageIsClean,
       );
+      _reportSettled =
+          UnreadableSessionReporter(
+            sentryWrapper: _sentryWrapper,
+            deviceSpaceStorage: _deviceSpaceStorage,
+          ).reportIfUnreadable(
+            await _sessionStorage.readSavedSession(),
+            where: 'app start',
+          );
       await supabase.Supabase.initialize(
         url: supabaseUrl,
         publishableKey: supabaseAnonKey,

@@ -103,4 +103,69 @@ void main() {
       expect(const SavedSessionFound('{broken').userId, isNull);
     });
   });
+
+  group('SavedSessionFound.topLevelKeyNames', () {
+    test('lists the top-level keys of a JSON object, sorted', () {
+      expect(SavedSessionFound(_session()).topLevelKeyNames, [
+        'access_token',
+        'refresh_token',
+        'token_type',
+        'user',
+      ]);
+    });
+
+    test('lists nothing for an empty JSON object', () {
+      expect(const SavedSessionFound('{}').topLevelKeyNames, isEmpty);
+    });
+
+    test('lists nothing for JSON that is not an object', () {
+      expect(const SavedSessionFound('[1,2]').topLevelKeyNames, isEmpty);
+    });
+
+    test('lists nothing for text that is not JSON', () {
+      expect(const SavedSessionFound('{broken').topLevelKeyNames, isEmpty);
+    });
+
+    test('does not list the keys nested inside a value', () {
+      expect(
+        SavedSessionFound(
+          json.encode({
+            'user': {'email': 'user@example.com'},
+          }),
+        ).topLevelKeyNames,
+        ['user'],
+      );
+    });
+  });
+
+  group('SavedSessionFound.readErrorTypeName', () {
+    test('is null for a value Supabase can load as a session', () {
+      expect(SavedSessionFound(_session()).readErrorTypeName, isNull);
+    });
+
+    test('is FormatException for text that is not JSON', () {
+      expect(
+        const SavedSessionFound('{broken').readErrorTypeName,
+        'FormatException',
+      );
+    });
+
+    test('is the type of the error Supabase hits on a bad user', () {
+      expect(
+        SavedSessionFound(_session(user: 'u1')).readErrorTypeName,
+        'FormatException',
+      );
+    });
+
+    test('names the cast error for JSON that is not an object', () {
+      expect(const SavedSessionFound('[1,2]').readErrorTypeName, '_TypeError');
+    });
+
+    test('is null when no error is thrown but there is no access token', () {
+      expect(
+        SavedSessionFound(_session(accessToken: null)).readErrorTypeName,
+        isNull,
+      );
+    });
+  });
 }
