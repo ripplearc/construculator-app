@@ -86,13 +86,13 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
 
   Failure _handleError(Object error, String operation) {
     if (error is TimeoutException) {
-      _logger.warning('Timeout error $operation: message=${error.message}');
+      _logger.warning('Timeout error $operation: ${error.runtimeType}');
       return const AnalyticsFailure(errorType: AnalyticsErrorType.timeoutError);
     }
 
     if (error is SocketException) {
       _logger.warning(
-        'Connection error $operation: message=${error.message}',
+        'Connection error $operation: ${error.runtimeType}',
       );
       return const AnalyticsFailure(
         errorType: AnalyticsErrorType.connectionError,

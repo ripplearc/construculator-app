@@ -29,7 +29,7 @@ class OwnerRepositoryImpl implements OwnerRepository {
     if (error is TimeoutException) {
       _logger.warning(
         'Timeout error $operation: '
-        'message=${error.message}, duration=${error.duration}',
+        'duration=${error.duration}',
       );
       return SearchFailure(errorType: SearchErrorType.timeoutError);
     }
@@ -37,8 +37,7 @@ class OwnerRepositoryImpl implements OwnerRepository {
     if (error is SocketException) {
       _logger.warning(
         'Connection error $operation: '
-        'message=${error.message}, address=${error.address}, '
-        'port=${error.port}, osError=${error.osError}',
+        '${error.runtimeType}',
       );
       return SearchFailure(errorType: SearchErrorType.connectionError);
     }

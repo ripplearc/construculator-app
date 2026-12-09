@@ -200,13 +200,13 @@ class CostItemRepositoryImpl implements CostItemRepository {
   Left<Failure, T> _handleError<T>(Object error, String operation) {
     if (error is TimeoutException) {
       _logger.error(
-        'Timeout error $operation: message=${error.message}, duration=${error.duration}',
+        'Timeout error $operation: duration=${error.duration}',
       );
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.timeoutError),
       );
     } else if (error is SocketException) {
-      _logger.warning('Connection error $operation: message=${error.message}');
+      _logger.warning('Connection error $operation: ${error.runtimeType}');
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.connectionError),
       );

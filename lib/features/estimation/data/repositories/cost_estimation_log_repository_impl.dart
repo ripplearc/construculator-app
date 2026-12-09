@@ -148,7 +148,7 @@ class CostEstimationLogRepositoryImpl implements CostEstimationLogRepository {
     if (error is TimeoutException) {
       _logger.warning(
         'Timeout error $operation for estimate: $estimateId, '
-        'message=${error.message}, duration=${error.duration}',
+        'duration=${error.duration}',
       );
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.timeoutError),
@@ -156,7 +156,7 @@ class CostEstimationLogRepositoryImpl implements CostEstimationLogRepository {
     } else if (error is SocketException) {
       _logger.warning(
         'Connection error $operation for estimate: $estimateId, '
-        'message=${error.message}, address=${error.address}, port=${error.port}, osError=${error.osError}',
+        '${error.runtimeType}',
       );
       return const Left(
         EstimationFailure(errorType: EstimationErrorType.connectionError),

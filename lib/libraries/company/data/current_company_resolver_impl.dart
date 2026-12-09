@@ -218,7 +218,7 @@ class CurrentCompanyResolverImpl implements CurrentCompanyResolver {
     if (error is TimeoutException) {
       _logger.warning(
         'Timeout error resolving current company id: '
-        'message=${error.message}, duration=${error.duration}',
+        'duration=${error.duration}',
       );
       return const CompanyFailure(errorType: CompanyErrorType.timeoutError);
     }
@@ -226,7 +226,7 @@ class CurrentCompanyResolverImpl implements CurrentCompanyResolver {
     if (error is SocketException) {
       _logger.warning(
         'Connection error resolving current company id: '
-        'message=${error.message}',
+        '${error.runtimeType}',
       );
       return const CompanyFailure(errorType: CompanyErrorType.connectionError);
     }

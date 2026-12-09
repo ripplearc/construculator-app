@@ -21,10 +21,10 @@ class FeatureFlagRepositoryImpl implements FeatureFlagRepository {
 
   void _logMappedError(Object error, String operation) {
     if (error is TimeoutException) {
-      _logger.warning('Timeout error $operation: message=${error.message}');
+      _logger.warning('Timeout error $operation: ${error.runtimeType}');
     } else if (error is SocketException) {
       _logger.warning(
-        'Connection error $operation: message=${error.message}',
+        'Connection error $operation: ${error.runtimeType}',
       );
     } else {
       _logger.error('Unexpected error $operation: ${error.runtimeType}', error);
