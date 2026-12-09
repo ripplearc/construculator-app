@@ -49,7 +49,6 @@ void main() {
         '⌫' => current.backspace(),
         '(' => current.pressBracket(),
         '[DMS]' => current.pressDmsKey(),
-        '✕' => current.clearActive(),
         '[SIN]' => current.pressTrigKey(TrigFunction.sine),
         '[COS]' => current.pressTrigKey(TrigFunction.cosine),
         '[TAN]' => current.pressTrigKey(TrigFunction.tangent),
@@ -544,7 +543,7 @@ void main() {
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
-        'R3 (review of 3 Dec): Slope takes a % grade, so a weight or board '
+        'Slope takes a % grade, so a weight or board '
         'feet under it is refused and the 6 stays: Slope 6 [Lbs], a second '
         '[Lbs] and [Bd Ft] never read 6lbs or 6bf',
         build: () => bloc,
@@ -565,7 +564,7 @@ void main() {
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
-        'R2 (review of 18 Nov, F1): Sides takes a count, so every unit under '
+        'Sides takes a count, so every unit under '
         'it is refused and the 6 stays: Sides 6 [Feet], a second [Feet] and '
         '[Lbs] never read 6ft, 6ft² or 6lbs',
         build: () => bloc,
@@ -618,30 +617,68 @@ void main() {
         verify: (bloc) => expect(bloc.state.tape.active!.entry.text, '6'),
       );
 
+      for (final id in const ['SIN', 'COS', 'TAN', 'ASIN', 'ACOS', 'ATAN']) {
+        blocTest<CalculatorBloc, CalculatorState>(
+          'a trig key after a Sides count is refused with the Sides message '
+          'and the tape stays Sides 12: [Sides] 12 [$id]',
+          build: () => bloc,
+          act: (bloc) => bloc
+            ..add(const CalculatorKeySelected('Sides'))
+            ..add(const CalculatorDigitPressed('1'))
+            ..add(const CalculatorDigitPressed('2'))
+            ..add(CalculatorKeySelected(id)),
+          skip: 3,
+          expect: () => [
+            tapeState(pressed('[Sides] 1 2')).copyWith(
+              refusal: () => const TapeRefused(TapeRefusal.sidesIsNotAnAngle),
+            ),
+          ],
+          verify: (bloc) {
+            expect(bloc.state.labelKeyId, PlainNumberKeys.sides);
+            expect(bloc.state.valueText, '12');
+          },
+        );
+      }
+
       blocTest<CalculatorBloc, CalculatorState>(
-        '✕ in a bracket with nothing typed in it yet is refused with its own '
-        'reason, and inside it clears the chip being typed there',
+        '⌫ after the operator makes the Sides count the chip being typed '
+        'again, so a trig key is still refused: [Sides] 6 + ⌫ [SIN]',
         build: () => bloc,
         act: (bloc) => bloc
-          ..add(const CalculatorDigitPressed('2'))
+          ..add(const CalculatorKeySelected('Sides'))
+          ..add(const CalculatorDigitPressed('6'))
           ..add(const CalculatorOperatorPressed(Operator.add))
-          ..add(const CalculatorControlActioned(ControlAction.paren))
-          ..add(const CalculatorActiveValueCleared())
-          ..add(const CalculatorDigitPressed('3'))
-          ..add(const CalculatorActiveValueCleared()),
+          ..add(const CalculatorControlActioned(ControlAction.delete))
+          ..add(const CalculatorKeySelected('SIN')),
+        skip: 4,
+        expect: () => [
+          tapeState(pressed('[Sides] 6 + ⌫')).copyWith(
+            refusal: () => const TapeRefused(TapeRefusal.sidesIsNotAnAngle),
+          ),
+        ],
+        verify: (bloc) => expect(bloc.state.valueText, '6'),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the D:M:S key after a Sides count is refused with the same Sides '
+        'message as a trig key: [Sides] 12 [DMS]',
+        build: () => bloc,
+        act: (bloc) => bloc
+          ..add(const CalculatorKeySelected('Sides'))
+          ..add(const CalculatorDigitPressed('1'))
+          ..add(const CalculatorDigitPressed('2'))
+          ..add(const CalculatorKeySelected('DMS')),
         skip: 3,
         expect: () => [
-          tapeState(pressed('2 + (')).copyWith(
-            refusal: () => const TapeRefused(TapeRefusal.nothingTypedInGroup),
+          tapeState(pressed('[Sides] 1 2')).copyWith(
+            refusal: () => const TapeRefused(TapeRefusal.sidesIsNotAnAngle),
           ),
-          tapeState(pressed('2 + ( 3')),
-          tapeState(pressed('2 + ( 3 ✕')),
         ],
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
-        '✕ clears the value being typed and leaves the tape before it; with '
-        'nothing being typed it is refused',
+        '⌫ steps back through 8, ft, 8 and 1, the + waits again and the new '
+        'value lands: 2 ft + 18 ft 8 ⌫ ⌫ ⌫ ⌫ 5 ft = is 7ft 0in',
         build: () => bloc,
         act: (bloc) => bloc
           ..add(const CalculatorDigitPressed('2'))
@@ -649,18 +686,77 @@ void main() {
           ..add(const CalculatorOperatorPressed(Operator.add))
           ..add(const CalculatorDigitPressed('1'))
           ..add(const CalculatorDigitPressed('8'))
-          ..add(const CalculatorActiveValueCleared())
-          ..add(const CalculatorEqualsPressed())
-          ..add(const CalculatorActiveValueCleared()),
-        skip: 5,
+          ..add(const CalculatorUnitSelected(Unit.foot))
+          ..add(const CalculatorDigitPressed('8'))
+          ..add(const CalculatorControlActioned(ControlAction.delete))
+          ..add(const CalculatorControlActioned(ControlAction.delete))
+          ..add(const CalculatorControlActioned(ControlAction.delete))
+          ..add(const CalculatorControlActioned(ControlAction.delete))
+          ..add(const CalculatorDigitPressed('5'))
+          ..add(const CalculatorUnitSelected(Unit.foot))
+          ..add(const CalculatorEqualsPressed()),
+        skip: 10,
         expect: () => [
-          tapeState(pressed('2 ft + 1 8 ✕')),
-          tapeState(pressed('2 ft + 1 8 ✕')).copyWith(
-            refusal: () => const TapeRefused(TapeRefusal.nothingToCompute),
+          tapeState(pressed('2 ft +')),
+          tapeState(pressed('2 ft + 5')),
+          tapeState(pressed('2 ft + 5 ft')),
+          tapeState(pressed('2 ft + 5 ft =')),
+        ],
+        verify: (bloc) => expect(
+          const QuantityFormatter().format(
+            (bloc.state.tape.chips.last as ResultChip).value,
           ),
-          tapeState(pressed('2 ft + 1 8 ✕')).copyWith(
-            refusal: () => const TapeRefused(TapeRefusal.nothingBeingTyped),
+          '7ft 0in',
+        ),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        '⌫ empties a named chip and keeps it under its key: [Width] 18 ft 8 '
+        '⌫ ⌫ ⌫ ⌫ leaves an empty Width, and 5 ft reads Width 5ft',
+        build: () => bloc,
+        act: (bloc) => bloc
+          ..add(const CalculatorKeySelected('Width'))
+          ..add(const CalculatorDigitPressed('1'))
+          ..add(const CalculatorDigitPressed('8'))
+          ..add(const CalculatorUnitSelected(Unit.foot))
+          ..add(const CalculatorDigitPressed('8'))
+          ..add(const CalculatorControlActioned(ControlAction.delete))
+          ..add(const CalculatorControlActioned(ControlAction.delete))
+          ..add(const CalculatorControlActioned(ControlAction.delete))
+          ..add(const CalculatorControlActioned(ControlAction.delete))
+          ..add(const CalculatorDigitPressed('5'))
+          ..add(const CalculatorUnitSelected(Unit.foot)),
+        skip: 8,
+        expect: () => [
+          tapeState(pressed('[Width]')),
+          tapeState(pressed('[Width] 5')),
+          tapeState(pressed('[Width] 5 ft')),
+        ],
+        verify: (bloc) {
+          expect(bloc.state.labelKeyId, 'Width');
+          expect(bloc.state.valueText, '5ft');
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'after a weight under Width is refused, ⌫ takes the 5 back and 5 ft '
+        'reads Width 5ft: [Width] 5 [Lbs] ⌫ 5 ft',
+        build: () => bloc,
+        act: (bloc) => bloc
+          ..add(const CalculatorKeySelected('Width'))
+          ..add(const CalculatorDigitPressed('5'))
+          ..add(const CalculatorKeySelected('lbs'))
+          ..add(const CalculatorControlActioned(ControlAction.delete))
+          ..add(const CalculatorDigitPressed('5'))
+          ..add(const CalculatorUnitSelected(Unit.foot)),
+        skip: 2,
+        expect: () => [
+          tapeState(pressed('[Width] 5')).copyWith(
+            refusal: () => const TapeEntryRefused(EntryRefusal.needsLength),
           ),
+          tapeState(pressed('[Width]')),
+          tapeState(pressed('[Width] 5')),
+          tapeState(pressed('[Width] 5 ft')),
         ],
       );
     });
