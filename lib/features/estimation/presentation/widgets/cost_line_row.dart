@@ -7,7 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 /// One cost line on the estimate screen: its name and total on the top row
-/// and a meta row under the name, inside a [CostLineCardFrame].
+/// and a meta row under the name, inside a [CostLineCardFrame]. A line the
+/// server has not received yet ends with a grey `Not synced` line.
 ///
 /// The whole card is tappable, not a small control inside it. Material, Labor
 /// and Equipment lines share this row; only the meta row differs, see
@@ -19,6 +20,10 @@ class CostLineRow extends StatelessWidget {
   /// Whether this is the line that was just added.
   final bool isHighlighted;
 
+  /// Whether the server has not received this line yet. When true the card
+  /// ends with a grey `Not synced` line, in plain text rather than a tag.
+  final bool isNotSynced;
+
   /// Called when the user taps the line.
   final VoidCallback? onTap;
 
@@ -26,6 +31,7 @@ class CostLineRow extends StatelessWidget {
     super.key,
     required this.item,
     required this.isHighlighted,
+    this.isNotSynced = false,
     this.onTap,
   });
 
@@ -92,6 +98,17 @@ class CostLineRow extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+              ),
+            ),
+          if (isNotSynced)
+            Padding(
+              padding: const EdgeInsets.only(top: CoreSpacing.space3),
+              child: Text(
+                context.l10n.costLineNotSynced,
+                key: Key('cost_line_not_synced_${item.id}'),
+                style: textTheme.bodySmallRegular.copyWith(
+                  color: colorTheme.textBody,
                 ),
               ),
             ),

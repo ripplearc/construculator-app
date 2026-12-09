@@ -25,6 +25,10 @@ import 'package:construculator/libraries/auth/interfaces/auth_repository.dart';
 import 'package:construculator/libraries/company/domain/current_company_resolver.dart';
 import 'package:construculator/libraries/identifiers/interfaces/id_generator.dart';
 import 'package:construculator/libraries/identifiers/testing/fake_id_generator_impl.dart';
+import 'package:construculator/libraries/network_status/interfaces/network_status.dart';
+import 'package:construculator/libraries/network_status/interfaces/network_status_service.dart';
+import 'package:construculator/libraries/network_status/network_status_module.dart';
+import 'package:construculator/libraries/network_status/testing/fake_network_status_service.dart';
 import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
 import 'package:construculator/libraries/router/routes/estimation_routes.dart';
@@ -61,6 +65,7 @@ class _CostEstimationDetailsPageTestModule extends Module {
     ClockTestModule(),
     ProjectModule(appBootstrap),
     AuthLibraryModule(appBootstrap),
+    NetworkStatusModule(appBootstrap),
   ];
 
   @override
@@ -72,6 +77,7 @@ class _CostEstimationDetailsPageTestModule extends Module {
 void main() {
   late FakeSupabaseWrapper fakeSupabase;
   late FakeYourRatesDatabase database;
+  late FakeNetworkStatusService network;
   late FakeStorageService storage;
   late Clock clock;
   late AppBootstrap appBootstrap;
@@ -84,6 +90,7 @@ void main() {
 
     clock = FakeClockImpl();
     database = FakeYourRatesDatabase();
+    network = FakeNetworkStatusService();
     storage = FakeStorageService();
     fakeSupabase = FakeSupabaseWrapper(clock: clock);
 
@@ -93,6 +100,7 @@ void main() {
     Modular.init(_CostEstimationDetailsPageTestModule(appBootstrap));
     startTestSession();
     Modular.replaceInstance<PowerSyncDatabaseWrapper>(database);
+    Modular.replaceInstance<NetworkStatusService>(network);
     Modular.setInitialRoute(testEstimationRoute);
   });
 
@@ -105,6 +113,7 @@ void main() {
     storage.reset();
     fakeSupabase.reset();
     database.reset();
+    network.reset();
     Modular.dispose<AuthManager>();
     await Modular.get<CurrentCompanyResolver>().clearCache();
     fakeSupabase.setRpcResponse(
@@ -1769,6 +1778,19 @@ void main() {
 
       Finder addButton() => find.byKey(AddToEstimateFooter.buttonKey);
 
+      void serverReceivesEveryLine() {
+        for (final row in database.costItems.rows) {
+          database.costItems.finishUpload(row['id']! as String);
+        }
+      }
+
+      Future<void> addLine(WidgetTester tester) async {
+        await tester.tap(addButton());
+        await tester.pumpAndSettle();
+        serverReceivesEveryLine();
+        await tester.pumpAndSettle();
+      }
+
       testWidgets('tapping Add material cost opens the sheet over the page', (
         tester,
       ) async {
@@ -1873,6 +1895,9 @@ void main() {
         await tester.pump();
         await tester.tap(find.byKey(CoreNumberKeypad.confirmButtonKey));
         await tester.pumpAndSettle();
+        serverReceivesEveryLine();
+        await tester.pump();
+        await tester.pumpAndSettle();
 
         expect(find.byType(CostItemFormScreen), findsNothing);
         final saved = database.costItems.rows.single;
@@ -1934,8 +1959,7 @@ void main() {
         await openMaterialSheet(tester);
         await fillValidMaterialForm(tester);
 
-        await tester.tap(addButton());
-        await tester.pumpAndSettle();
+        await addLine(tester);
 
         expect(find.byType(CostItemFormScreen), findsNothing);
         expect(find.text('Added to Bedroom 2'), findsOneWidget);
@@ -1961,6 +1985,9 @@ void main() {
 
         database.costItems.writeGate!.complete();
         await tester.pumpAndSettle();
+        serverReceivesEveryLine();
+        await tester.pump();
+        await tester.pumpAndSettle();
 
         expect(find.text('Added to Bedroom 2'), findsOneWidget);
       });
@@ -1979,6 +2006,9 @@ void main() {
         await tester.tapAt(const Offset(200, 20));
         await tester.pumpAndSettle();
         database.costItems.writeGate!.complete();
+        await tester.pumpAndSettle();
+        serverReceivesEveryLine();
+        await tester.pump();
         await tester.pumpAndSettle();
 
         expect(find.text(l10n.addToEstimateFailedError), findsOneWidget);
@@ -2062,8 +2092,7 @@ void main() {
         await fillValidMaterialForm(tester);
         database.costItems.executeError = StateError('disk full');
 
-        await tester.tap(addButton());
-        await tester.pumpAndSettle();
+        await addLine(tester);
 
         expect(find.byType(CostItemFormScreen), findsOneWidget);
         expect(find.text('Interior paint'), findsOneWidget);
@@ -2071,8 +2100,7 @@ void main() {
         expect(find.text('Added to Bedroom 2'), findsNothing);
 
         database.costItems.executeError = null;
-        await tester.tap(addButton());
-        await tester.pumpAndSettle();
+        await addLine(tester);
 
         expect(find.byType(CostItemFormScreen), findsNothing);
         expect(find.text('Added to Bedroom 2'), findsOneWidget);
@@ -2103,10 +2131,80 @@ void main() {
         expect(highlightedLine(tester), isNull);
         await fillValidMaterialForm(tester);
 
+        await addLine(tester);
+
+        expect(highlightedLine(tester), isNotNull);
+      });
+
+      testWidgets('says Added to the estimate when the server has the line '
+          'within 2 seconds', (tester) async {
+        await openMaterialSheet(tester);
+        await fillValidMaterialForm(tester);
+
+        await tester.tap(addButton());
+        await tester.pumpAndSettle();
+        expect(find.byType(CostItemFormScreen), findsNothing);
+        expect(find.text('Added to Bedroom 2'), findsNothing);
+        database.costItems.finishUpload(
+          database.costItems.rows.single['id']! as String,
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Added to Bedroom 2'), findsOneWidget);
+        expect(find.text(l10n.addedOnThisPhoneToast), findsNothing);
+      });
+
+      testWidgets('shows no toast when the screen is left while waiting for '
+          'the server', (tester) async {
+        await openMaterialSheet(tester);
+        await fillValidMaterialForm(tester);
         await tester.tap(addButton());
         await tester.pumpAndSettle();
 
-        expect(highlightedLine(tester), isNotNull);
+        await tester.pumpWidget(const SizedBox());
+        serverReceivesEveryLine();
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text(l10n.addedOnThisPhoneToast), findsNothing);
+      });
+
+      testWidgets('says Added on this phone at once with no signal', (
+        tester,
+      ) async {
+        await openMaterialSheet(tester);
+        await fillValidMaterialForm(tester);
+        network.setStatus(NetworkStatus.offline);
+
+        await tester.tap(addButton());
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CostItemFormScreen), findsNothing);
+        expect(find.text(l10n.addedOnThisPhoneToast), findsOneWidget);
+        expect(find.text('Added to Bedroom 2'), findsNothing);
+      });
+
+      testWidgets('marks a line added on this phone Not synced, with the sync '
+          'line under the total, until the server has it', (tester) async {
+        await openMaterialSheet(tester);
+        await fillValidMaterialForm(tester);
+
+        await tester.tap(addButton());
+        await tester.pumpAndSettle();
+
+        final line = database.costItems.rows.single['id']! as String;
+        expect(find.byKey(Key('cost_line_not_synced_$line')), findsOneWidget);
+        expect(
+          find.text('1 line not synced yet. You can send once it syncs.'),
+          findsOneWidget,
+        );
+
+        database.costItems.finishUpload(line);
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(Key('cost_line_not_synced_$line')), findsNothing);
+        expect(find.byKey(AddCostBottomBar.syncNoteKey), findsNothing);
+        expect(find.byKey(Key('cost_line_$line')), findsOneWidget);
       });
 
       testWidgets('shows the new line in the Materials section and moves its '
@@ -2121,8 +2219,7 @@ void main() {
             .data;
         serverHasTheAddedLine();
 
-        await tester.tap(addButton());
-        await tester.pumpAndSettle();
+        await addLine(tester);
 
         final line = highlightedLine(tester)!;
         expect(find.byKey(Key('cost_line_$line')), findsOneWidget);
@@ -2146,8 +2243,7 @@ void main() {
         await openMaterialSheet(tester);
         await fillValidMaterialForm(tester);
         serverHasTheAddedLine();
-        await tester.tap(addButton());
-        await tester.pumpAndSettle();
+        await addLine(tester);
         final line = highlightedLine(tester)!;
 
         await tester.tap(find.byKey(Key('cost_line_$line')));
@@ -2160,8 +2256,7 @@ void main() {
           'material', (tester) async {
         await openMaterialSheet(tester);
         await fillValidMaterialForm(tester);
-        await tester.tap(addButton());
-        await tester.pumpAndSettle();
+        await addLine(tester);
         final first = highlightedLine(tester);
 
         await tapAddCost(tester, CostItemType.material);
@@ -2169,8 +2264,7 @@ void main() {
         await tester.tap(find.byKey(const Key('new_cost_row')));
         await tester.pumpAndSettle();
         await fillValidMaterialForm(tester);
-        await tester.tap(addButton());
-        await tester.pumpAndSettle();
+        await addLine(tester);
 
         expect(highlightedLine(tester), isNotNull);
         expect(highlightedLine(tester), isNot(first));
@@ -2182,8 +2276,7 @@ void main() {
         await openMaterialSheet(tester);
         await fillValidMaterialForm(tester);
         database.costItems.executeError = StateError('disk full');
-        await tester.tap(addButton());
-        await tester.pumpAndSettle();
+        await addLine(tester);
         expect(highlightedLine(tester), isNull);
 
         database.costItems.executeError = null;
@@ -2200,8 +2293,7 @@ void main() {
       ) async {
         await openMaterialSheet(tester);
         await fillValidMaterialForm(tester);
-        await tester.tap(addButton());
-        await tester.pumpAndSettle();
+        await addLine(tester);
         expect(highlightedLine(tester), isNotNull);
 
         await tester.pumpWidget(const SizedBox());
@@ -2215,8 +2307,7 @@ void main() {
         await openMaterialSheet(tester);
         await fillValidMaterialForm(tester);
         database.costItems.executeError = StateError('disk full');
-        await tester.tap(addButton());
-        await tester.pumpAndSettle();
+        await addLine(tester);
         expect(
           find.descendant(
             of: find.byKey(AddToEstimateFooter.errorKey),
@@ -2246,6 +2337,9 @@ void main() {
         await tester.tap(addButton(), warnIfMissed: false);
         await tester.pump();
         database.costItems.writeGate!.complete();
+        await tester.pumpAndSettle();
+        serverReceivesEveryLine();
+        await tester.pump();
         await tester.pumpAndSettle();
 
         expect(database.costItems.executeCalls, hasLength(1));

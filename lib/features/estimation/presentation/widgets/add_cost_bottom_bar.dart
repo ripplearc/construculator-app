@@ -1,4 +1,5 @@
 import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
+import 'package:construculator/features/estimation/presentation/widgets/side_by_side_or_stacked.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:construculator/libraries/formatting/display_formatter.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +14,10 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// and a greyed-out Preview, because `Add the first cost` in the list is the
 /// one way in. Preview stays visible and is greyed out while [onPreview] is
 /// null.
+///
+/// While [notSyncedCount] is above zero, a line under the total says how many
+/// lines the server has not received yet, and asks the user to check that
+/// they are signed in once [isSyncOverdue].
 class AddCostBottomBar extends StatelessWidget {
   /// Key of the `+ Add cost` button.
   static const addCostButtonKey = Key('add_cost_button');
@@ -22,6 +27,9 @@ class AddCostBottomBar extends StatelessWidget {
 
   /// Key of the estimate total amount.
   static const totalKey = Key('estimate_total_amount');
+
+  /// Key of the line saying how many lines are not synced.
+  static const syncNoteKey = Key('estimate_sync_note');
 
   static const double _emptyPreviewWidth = 100;
 
@@ -39,12 +47,21 @@ class AddCostBottomBar extends StatelessWidget {
   /// Called when the user taps Preview. Null greys the button out.
   final VoidCallback? onPreview;
 
+  /// How many lines of the estimate the server has not received yet.
+  final int notSyncedCount;
+
+  /// Whether a not synced line has waited long enough that the user should
+  /// check that they are signed in.
+  final bool isSyncOverdue;
+
   const AddCostBottomBar({
     super.key,
     required this.total,
     required this.isEstimateEmpty,
     required this.onAddCost,
     this.onPreview,
+    this.notSyncedCount = 0,
+    this.isSyncOverdue = false,
   });
 
   @override
@@ -69,6 +86,16 @@ class AddCostBottomBar extends StatelessWidget {
             color: colorTheme.textHeadline,
           ),
         ),
+        if (notSyncedCount > 0)
+          Text(
+            isSyncOverdue
+                ? l10n.estimateLinesNotSyncedCheckSignIn(notSyncedCount)
+                : l10n.estimateLinesNotSyncedYet(notSyncedCount),
+            key: syncNoteKey,
+            style: textTheme.bodySmallRegular.copyWith(
+              color: colorTheme.textBody,
+            ),
+          ),
       ],
     );
     final preview = CoreButton(
@@ -91,23 +118,19 @@ class AddCostBottomBar extends StatelessWidget {
                   spacing: CoreSpacing.space3,
                   children: [
                     totalBlock,
-                    Row(
+                    SideBySideOrStacked(
                       spacing: CoreSpacing.space3,
-                      children: [
-                        Expanded(
-                          child: CoreButton(
-                            key: addCostButtonKey,
-                            label: l10n.addCostButton,
-                            variant: CoreButtonVariant.secondary,
-                            icon: CoreIconWidget(
-                              icon: CoreIcons.add,
-                              color: colorTheme.buttonSurface,
-                            ),
-                            onPressed: onAddCost,
-                          ),
+                      first: CoreButton(
+                        key: addCostButtonKey,
+                        label: l10n.addCostButton,
+                        variant: CoreButtonVariant.secondary,
+                        icon: CoreIconWidget(
+                          icon: CoreIcons.add,
+                          color: colorTheme.buttonSurface,
                         ),
-                        Expanded(child: preview),
-                      ],
+                        onPressed: onAddCost,
+                      ),
+                      second: preview,
                     ),
                   ],
                 )

@@ -3632,6 +3632,38 @@
       }
     }
   },
+  "costLineNotSynced": "Not synced",
+  "@costLineNotSynced": {
+    "description": "Grey line at the bottom of a cost line card while the server has not received the line; plain grey text, not a tag like Sample rate",
+    "context": "CUJ 4, comparison Adding a cost with weak or no signal, frame 1: https://github.com/ripplearc/construculator-design-artifacts/blob/fa48f86e1/construculator-calc-to-estimate-storyboard.html; Figma Cards 57406:11011, Type=Estimate Line, Show not synced"
+  },
+  "estimateLinesNotSyncedYet": "{count, plural, =1{1 line not synced yet. You can send once it syncs.} other{{count} lines not synced yet. You can send once they sync.}}",
+  "@estimateLinesNotSyncedYet": {
+    "description": "Line under the estimate total while some lines on this phone have not reached the server; count is the number of those lines, worked out from the lines on this phone",
+    "context": "CUJ 4, comparison Adding a cost with weak or no signal, frame 1, Sync line: https://github.com/ripplearc/construculator-design-artifacts/blob/fa48f86e1/construculator-calc-to-estimate-storyboard.html",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "estimateLinesNotSyncedCheckSignIn": "{count, plural, =1{1 line not synced. Check that you are signed in.} other{{count} lines not synced. Check that you are signed in.}}",
+  "@estimateLinesNotSyncedCheckSignIn": {
+    "description": "Line under the estimate total once a line has stayed not synced for 24 hours while the phone has signal; count is the number of lines not synced",
+    "context": "CUJ 4, comparison Adding a cost with weak or no signal, frame 2, A line that never syncs: https://github.com/ripplearc/construculator-design-artifacts/blob/fa48f86e1/construculator-calc-to-estimate-storyboard.html",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "addedOnThisPhoneToast": "Added on this phone. Syncs with signal.",
+  "@addedOnThisPhoneToast": {
+    "description": "Toast after Add to estimate when the server has not received the line: with no signal at once, with a weak signal after waiting up to 2 seconds for the server",
+    "context": "CUJ 4, comparison Adding a cost with weak or no signal, frame 1, Toast: https://github.com/ripplearc/construculator-design-artifacts/blob/fa48f86e1/construculator-calc-to-estimate-storyboard.html"
+  },
   "addToEstimateFailedError": "This cost was not added. Try again.",
   "@addToEstimateFailedError": {
     "description": "Message shown when saving a cost line fails: a line above the Add button, or a red alert with no timer if the sheet was closed during the save. Storyboard frames: CUJ 4, The phone could not save the line; CUJ 6, Line not added.",

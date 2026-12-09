@@ -401,4 +401,46 @@ void main() {
       expect(isOnScreen(tester, 'cost_line_q29'), isFalse);
     });
   });
+  testWidgets('ends only a line the server has not received with Not synced', (
+    tester,
+  ) async {
+    final costs = CostItemsLoaded(
+      items: [
+        materialLine(id: 'synced'),
+        materialLine(id: 'waiting'),
+      ],
+      materialsSubtotal: 100,
+      laborSubtotal: 0,
+      equipmentSubtotal: 0,
+      notSyncedIds: const {'waiting'},
+    );
+
+    await tester.pumpWidget(app(costs));
+
+    expect(
+      find.byKey(const Key('cost_line_not_synced_waiting')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('cost_line_not_synced_synced')), findsNothing);
+    expect(find.text(l10n.costLineNotSynced), findsOneWidget);
+  });
+
+  testWidgets('removes Not synced with no message once the line syncs', (
+    tester,
+  ) async {
+    final items = [materialLine(id: 'waiting')];
+    CostItemsLoaded costs(Set<String> notSynced) => CostItemsLoaded(
+      items: items,
+      materialsSubtotal: 100,
+      laborSubtotal: 0,
+      equipmentSubtotal: 0,
+      notSyncedIds: notSynced,
+    );
+    await tester.pumpWidget(app(costs({'waiting'})));
+
+    await tester.pumpWidget(app(costs({})));
+
+    expect(find.text(l10n.costLineNotSynced), findsNothing);
+    expect(find.byKey(const Key('cost_line_waiting')), findsOneWidget);
+  });
 }

@@ -130,5 +130,63 @@ void main() {
         matchesGoldenFile('goldens/cost_line_row/long_name_2x$suffix.png'),
       );
     });
+
+    testWidgets('a line not synced ends with a grey Not synced line, plain, '
+        'highlighted and at text size 2.0', (tester) async {
+      tester.view.physicalSize = const Size(412, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      Widget rows({required double textScale}) =>
+          MediaQuery.withClampedTextScaling(
+            minScaleFactor: textScale,
+            maxScaleFactor: textScale,
+            child: Column(
+              spacing: CoreSpacing.space3,
+              children: [
+                CostLineRow(
+                  item: materialLine(id: 'synced'),
+                  isHighlighted: false,
+                ),
+                CostLineRow(
+                  item: materialLine(id: 'plain'),
+                  isHighlighted: false,
+                  isNotSynced: true,
+                ),
+                CostLineRow(
+                  item: laborLine(calculation: const {'laborRate': 48}),
+                  isHighlighted: true,
+                  isNotSynced: true,
+                ),
+              ],
+            ),
+          );
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: theme,
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => Scaffold(
+              backgroundColor: sheetSurface(context),
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(CoreSpacing.space4),
+                child: Column(
+                  spacing: CoreSpacing.space6,
+                  children: [rows(textScale: 1), rows(textScale: 2)],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/cost_line_row/not_synced$suffix.png'),
+      );
+    });
   });
 }
