@@ -5,9 +5,11 @@ import 'package:construculator/libraries/errors/exceptions.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/secure_storage/interfaces/secure_storage_wrapper.dart';
 import 'package:construculator/libraries/secure_storage/stale_secure_storage_service.dart';
+import 'package:construculator/libraries/sentry/interfaces/sentry_wrapper.dart';
 import 'package:construculator/libraries/supabase/data/saved_session_read.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
 import 'package:construculator/libraries/supabase/secure_session_local_storage.dart';
+import 'package:construculator/libraries/supabase/unreadable_session_reporter.dart';
 import 'package:construculator/libraries/supabase/utils/jwt_parser.dart';
 import 'package:http/http.dart' as http;
 import 'package:stack_trace/stack_trace.dart';
@@ -18,14 +20,17 @@ class SupabaseWrapperImpl implements SupabaseWrapper {
   late SecureSessionLocalStorage _sessionStorage;
   final EnvLoader _envLoader;
   final SecureStorageWrapper _secureStorage;
+  final SentryWrapper _sentryWrapper;
   final http.Client? _httpClient;
   static final _logger = AppLogger().tag('SupabaseWrapperImpl');
 
-  /// The login session is kept in [secureStorage]. [httpClient] stands in for
-  /// the network in tests; production omits it.
+  /// The login session is kept in [secureStorage]. An unreadable saved session
+  /// is reported through [sentryWrapper] while the wrapper starts. [httpClient]
+  /// stands in for the network in tests; production omits it.
   SupabaseWrapperImpl({
     required this._envLoader,
     required this._secureStorage,
+    required this._sentryWrapper,
     this._httpClient,
   });
 
@@ -44,6 +49,14 @@ class SupabaseWrapperImpl implements SupabaseWrapper {
         secureStorage: _secureStorage,
         persistSessionKey: persistSessionKey,
         ignoreStoredSession: !secureStorageIsClean,
+      );
+      // Supabase removes a saved session that has no access token while it
+      // starts, before the app listens, so the read has to come first.
+      await UnreadableSessionReporter(
+        sentryWrapper: _sentryWrapper,
+      ).reportIfUnreadable(
+        await _sessionStorage.readSavedSession(),
+        where: 'app start',
       );
       await supabase.Supabase.initialize(
         url: supabaseUrl,

@@ -69,6 +69,7 @@ import 'package:powersync/powersync.dart';
 ///   final supabaseWrapper = SupabaseWrapperImpl(
 ///     envLoader: envLoader,
 ///     secureStorage: SecureStorageWrapperImpl(),
+///     sentryWrapper: sentryWrapper,
 ///   );
 ///   await supabaseWrapper.initialize();
 ///
