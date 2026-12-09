@@ -55,6 +55,11 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 /// phone's row is saved as JSON in the local-only `cost_item_refusals` table
 /// first, because the next checkpoint removes the row from the phone while no
 /// sync stream holds `cost_items`.
+///
+/// A `cost_estimates` update (a rename or a lock change) the server answers
+/// with no row (PGRST116) is skipped too: the estimate was deleted, or this
+/// user may no longer edit it. Nothing is recorded for the user. A delete of a
+/// missing row is not an error on the server, so it needs no skip.
 class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
   final SupabaseWrapper _supabaseWrapper;
   final EnvLoader _envLoader;
@@ -160,6 +165,16 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
         );
         return;
       }
+      if (_isUpdateOfMissingEstimate(error, operation)) {
+        // TODO: [CA-650] Tell the user when an estimate update is skipped.
+        // https://ripplearc.youtrack.cloud/issue/CA-650
+        _logger.warning(
+          'The server returned no row for the ${operation.table} update of '
+          '${operation.id} (code ${error.code}): the row is gone or this user '
+          'may not edit it. Skipping the update so the queue is not blocked.',
+        );
+        return;
+      }
       if (_isDuplicateDefault(error, operation)) {
         if (await _overwroteDefaultWithSameSeed(operation)) return;
         _logger.warning(
@@ -196,12 +211,22 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
     }
   }
 
+  // TODO: [CA-1477] Also skip a cost_items update the server answers with no row (PGRST116).
+  // https://ripplearc.youtrack.cloud/issue/CA-1477
   bool _isRefusedCostLine(
     supabase.PostgrestException error,
     CrudEntry operation,
   ) =>
       operation.table == DatabaseConstants.costItemsTable &&
       error.code == '42501';
+
+  bool _isUpdateOfMissingEstimate(
+    supabase.PostgrestException error,
+    CrudEntry operation,
+  ) =>
+      operation.table == DatabaseConstants.costEstimatesTable &&
+      operation.op == UpdateType.patch &&
+      PostgresErrorCode.fromCode(error.code) == PostgresErrorCode.noDataFound;
 
   Future<void> _recordCostLineRefusalWithoutBlocking(
     PowerSyncDatabase database,

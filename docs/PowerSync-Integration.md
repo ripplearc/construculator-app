@@ -46,10 +46,12 @@ Supabase Postgres  →  PowerSync Service  →  Flutter SDK (PowerSyncDatabase) 
   to Supabase. A write's `Future<Either<Failure, void>>` return means "persisted locally +
   queued," **not** "accepted by the server" — server rejection (RLS denial) is async and
   currently silent to the user (see [Open Findings](#open-findings-and-gaps)).
-- **Conflict resolution:** server-authoritative. RLS denials (Postgres `42501`) are treated
-  as permanent — the connector completes the transaction to unblock the queue rather than
-  retrying — while every other upload error is treated as transient and rethrown so
-  PowerSync retries automatically.
+- **Conflict resolution:** server-authoritative. The connector completes the transaction to
+  unblock the queue, rather than retrying, for RLS denials (Postgres `42501`), for a
+  `your_rates` or `cost_items` change the server refuses, and for a `cost_estimates` update
+  the server answers with no row (`PGRST116`: the estimate is gone or this user may not
+  edit it; no refusal is recorded for the user). Every other upload error is treated as
+  transient and rethrown so PowerSync retries automatically.
 
 ---
 

@@ -1092,6 +1092,148 @@ void main() {
           expect(transaction.isCompleted, isFalse);
         });
 
+        group('a cost_estimates update for a row the server no longer has', () {
+          void serverHasNoRow() {
+            fakeSupabase.shouldThrowOnUpdate = true;
+            fakeSupabase.updateExceptionType = SupabaseExceptionType.postgrest;
+            fakeSupabase.postgrestErrorCode = PostgresErrorCode.noDataFound;
+          }
+
+          test('completes the transaction for a rename', () async {
+            serverHasNoRow();
+            final transaction = FakeCrudTransaction([
+              CrudEntry(1, UpdateType.patch, 'cost_estimates', 'est-1', null, {
+                'estimate_name': 'Renamed',
+              }),
+            ]);
+            fakeDatabase.setNextTransaction(transaction);
+
+            await connector.uploadData(fakeDatabase);
+
+            expect(transaction.isCompleted, isTrue);
+          });
+
+          test('completes the transaction for a lock change', () async {
+            serverHasNoRow();
+            final transaction = FakeCrudTransaction([
+              CrudEntry(1, UpdateType.patch, 'cost_estimates', 'est-1', null, {
+                'is_locked': 1,
+              }),
+            ]);
+            fakeDatabase.setNextTransaction(transaction);
+
+            await connector.uploadData(fakeDatabase);
+
+            expect(transaction.isCompleted, isTrue);
+          });
+
+          test('does not block the next queued write', () async {
+            serverHasNoRow();
+            final goneEstimate = FakeCrudTransaction([
+              CrudEntry(1, UpdateType.patch, 'cost_estimates', 'est-1', null, {
+                'estimate_name': 'Renamed',
+              }),
+            ]);
+            fakeDatabase.setNextTransaction(goneEstimate);
+            await connector.uploadData(fakeDatabase);
+
+            fakeSupabase.shouldThrowOnUpdate = false;
+            fakeSupabase.addTableData('cost_estimates', [
+              {'id': 'est-2', 'estimate_name': 'Before'},
+            ]);
+            final nextWrite = FakeCrudTransaction([
+              CrudEntry(2, UpdateType.patch, 'cost_estimates', 'est-2', null, {
+                'estimate_name': 'Kept',
+              }),
+            ]);
+            fakeDatabase.setNextTransaction(nextWrite);
+            await connector.uploadData(fakeDatabase);
+
+            expect(nextWrite.isCompleted, isTrue);
+            final sentUpdate = fakeSupabase.getMethodCallsFor('update').last;
+            expect(sentUpdate['filterValue'], 'est-2');
+            expect(sentUpdate['data'], {'estimate_name': 'Kept'});
+          });
+
+          test(
+            'still sends the other operations of the same transaction',
+            () async {
+              serverHasNoRow();
+              final transaction = FakeCrudTransaction([
+                CrudEntry(
+                  1,
+                  UpdateType.patch,
+                  'cost_estimates',
+                  'est-1',
+                  null,
+                  {'estimate_name': 'Renamed'},
+                ),
+                CrudEntry(
+                  2,
+                  UpdateType.delete,
+                  'cost_estimates',
+                  'est-2',
+                  null,
+                  null,
+                ),
+              ]);
+              fakeDatabase.setNextTransaction(transaction);
+
+              await connector.uploadData(fakeDatabase);
+
+              expect(fakeSupabase.getMethodCallsFor('delete'), hasLength(1));
+              expect(transaction.isCompleted, isTrue);
+            },
+          );
+
+          test(
+            'is still retried when the server answers another error',
+            () async {
+              fakeSupabase.shouldThrowOnUpdate = true;
+              fakeSupabase.updateExceptionType =
+                  SupabaseExceptionType.postgrest;
+              fakeSupabase.postgrestErrorCode = PostgresErrorCode.unknownError;
+              final transaction = FakeCrudTransaction([
+                CrudEntry(
+                  1,
+                  UpdateType.patch,
+                  'cost_estimates',
+                  'est-1',
+                  null,
+                  {'estimate_name': 'Renamed'},
+                ),
+              ]);
+              fakeDatabase.setNextTransaction(transaction);
+
+              await expectLater(
+                connector.uploadData(fakeDatabase),
+                throwsException,
+              );
+
+              expect(transaction.isCompleted, isFalse);
+            },
+          );
+
+          test('is still retried when the change is an insert', () async {
+            fakeSupabase.shouldThrowOnUpsert = true;
+            fakeSupabase.upsertExceptionType = SupabaseExceptionType.postgrest;
+            fakeSupabase.postgrestErrorCode = PostgresErrorCode.noDataFound;
+            final transaction = FakeCrudTransaction([
+              CrudEntry(1, UpdateType.put, 'cost_estimates', 'est-1', null, {
+                'estimate_name': 'New',
+              }),
+            ]);
+            fakeDatabase.setNextTransaction(transaction);
+
+            await expectLater(
+              connector.uploadData(fakeDatabase),
+              throwsException,
+            );
+
+            expect(transaction.isCompleted, isFalse);
+          });
+        });
+
         test('a your_rates update refused as a duplicate is skipped, never '
             'turned into an overwrite', () async {
           fakeSupabase.addTableData('your_rates', [
