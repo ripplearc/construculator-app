@@ -19,15 +19,20 @@ import 'package:construculator/libraries/errors/failures.dart';
 /// no second row of one size is left (decision tree row 527); only a size
 /// the store no longer holds at all is added back as a new row after the
 /// last one (decision tree row 409).
+///
+/// Both unit systems' rows are looked at, the shown system's first: a
+/// count made at the Imperial 48in x 96in still names that default under
+/// Metric (row 225), and its row, or the default equal to a deleted row, is
+/// rewritten in place rather than a row being added.
 class UpdateMaterialSizeUseCase {
   final TradeStoresRepository _repository;
 
   /// Creates the use case over the repository that holds the sizes.
   UpdateMaterialSizeUseCase({required this._repository});
 
-  /// Rewrites [size] of [trade]'s store, as shown under [system], to
-  /// [width] × [height], answering the size as stored or the repository's
-  /// [Failure].
+  /// Rewrites [size] of [trade]'s store to [width] × [height], looking
+  /// first at the rows shown under [system], answering the size as stored
+  /// or the repository's [Failure].
   Future<Either<Failure, StoredSize>> call({
     required Trade trade,
     required PieceSize size,
@@ -35,7 +40,10 @@ class UpdateMaterialSizeUseCase {
     required Length height,
     required MeasurementSystem system,
   }) async {
-    final sizes = await _repository.watchSizes(trade.sizeStore, system).first;
+    final sizes = [
+      for (final shownUnder in {system, ...MeasurementSystem.values})
+        ...await _repository.watchSizes(trade.sizeStore, shownUnder).first,
+    ];
     final row =
         sizes.where((stored) => stored.isTheRowOf(size)).firstOrNull ??
         sizes

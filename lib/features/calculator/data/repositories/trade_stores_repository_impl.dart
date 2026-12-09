@@ -40,6 +40,9 @@ import 'package:construculator/libraries/time/interfaces/clock.dart';
 /// has no id until it is changed, so it is written by its seed: the data
 /// source rewrites the row that names the seed or inserts it, and a delete
 /// writes that row soft-deleted, which hides the default on every phone.
+/// A rewrite answers the entry as its row reads back, not as it was handed
+/// in: a size keeps one unit for both sides, so 4ft x 100in answers with
+/// both sides in feet, as the store and every later read hold it.
 /// An entry with neither is not in the store. The signed-in user's internal
 /// id is read from the JWT at every call, the claim the sync stream and the
 /// RLS policies filter on; with nobody signed in a watch shows the defaults
@@ -326,7 +329,7 @@ class TradeStoresRepositoryImpl implements TradeStoresRepository {
     final row = toRow(entity, userId: userId, now: _clock.now());
     if (id != null) {
       if (!await _dataSource.updateRow(row)) throw const _NotFound();
-      return entity;
+      return fromRow(row);
     }
     if (seed == null) throw const _NotFound();
     return fromRow(await _dataSource.writeSeedRow(row));

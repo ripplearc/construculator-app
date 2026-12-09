@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mutations version="1.0">
     <!-- UPDATE MATERIAL SIZE USE CASE MUTATION TESTING (T2b 1/3, CA-1096) -->
-    <!-- Targets: which store and unit system the size is looked for in,
+    <!-- Targets: which store and unit systems the size is looked for in,
          which stored row is rewritten, what it is rewritten to, the equal
          row rewritten when the named one was deleted (row 527), and what
          happens to a size the store no longer holds (rule 4.7; row 409). -->
@@ -12,10 +12,21 @@
 
     <rules>
         <!-- RULE 1: the size is looked for among the sheets whatever the
-             trade, or under Imperial whatever the system -->
-        <regex pattern="\.watchSizes\(trade\.sizeStore, system\)" dotAll="true" id="update_material_size.store.always_sheets">
-            <mutation text=".watchSizes(SizeStore.sheet, system)"/>
-            <mutation text=".watchSizes(trade.sizeStore, MeasurementSystem.imperial)"/>
+             trade -->
+        <regex pattern="\.watchSizes\(trade\.sizeStore, shownUnder\)" dotAll="true" id="update_material_size.store.always_sheets">
+            <mutation text=".watchSizes(SizeStore.sheet, shownUnder)"/>
+        </regex>
+
+        <!-- R3 RULE 7: only the shown system's rows are looked at, so an
+             Imperial default updated under Metric (or the default equal to a
+             deleted row) is not found and a row is added (rule 4.7, row
+             527); or only Imperial's, whatever the system; or Imperial's
+             first, so under Metric a row the Metric list shows later is
+             rewritten in place of the first -->
+        <regex pattern="\{system, \.\.\.MeasurementSystem\.values\}" dotAll="true" id="update_material_size.systems.shown_only">
+            <mutation text="{system}"/>
+            <mutation text="{MeasurementSystem.imperial}"/>
+            <mutation text="{...MeasurementSystem.values}"/>
         </regex>
 
         <!-- RULE 2: the first row of the store is rewritten, or no row is
