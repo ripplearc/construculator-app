@@ -30,6 +30,8 @@ void main() {
     '(' => tape.pressBracket(),
     '[SIN]' => tape.pressTrigKey(TrigFunction.sine),
     '[ASIN]' => tape.pressTrigKey(TrigFunction.arcsine),
+    '[ACOS]' => tape.pressTrigKey(TrigFunction.arccosine),
+    '[TAN]' => tape.pressTrigKey(TrigFunction.tangent),
     _ when key.startsWith('tap:') => tape.tapChip(int.parse(key.substring(4))),
     _ when key.startsWith('[') => tape.pressFunctionKey(
       key.substring(1, key.length - 1),
@@ -221,6 +223,43 @@ void main() {
       );
     });
 
+    test('a trig value its function cannot answer, typed and never '
+        'answered, is not let out through a tap: every key that would close '
+        'the edit says why and the chip stays open (Section 5.4 "Tangent '
+        'can\'t answer that"; rule 4.8)', () {
+      const refused = TapeRefused(TapeRefusal.trigCannotAnswer);
+
+      final tangent = press(const Tape(), '[TAN] 9 0 tap:0');
+      expect(tangent.pressEquals(), refused);
+      expect(texts(tangent), ['Tangent90']);
+      expect(tangent.editing!.index, 0);
+
+      final arccosine = press(const Tape(), '[ACOS] 4 5 tap:0');
+      expect(arccosine.tapChip(0), refused);
+      expect(pressOnce(arccosine, '×'), refused);
+      expect(press(arccosine, '5 3').pressEquals(), refused);
+      expect(texts(arccosine), ['Arccosine45']);
+
+      final arcsine = press(const Tape(), '[ASIN] 2 tap:0');
+      expect(arcsine.tapChip(0), refused);
+      expect(pressOnce(arcsine, '[Width]'), refused);
+      expect(arcsine.editing!.index, 0);
+
+      expect(
+        press(const Tape(), '[ASIN] 0 . 5 tap:0 ⌫ ⌫ ⌫ 2').pressEquals(),
+        refused,
+        reason: 'opened while it could answer, edited to a value it cannot',
+      );
+      expect(
+        press(
+          const Tape(),
+          '[ASIN] 0 . 5 tap:0 tap:0 tap:0 ⌫ ⌫ ⌫ 2',
+        ).tapChip(0),
+        refused,
+        reason: 'a last chip has no step after it whose answer could be named',
+      );
+    });
+
     test('⌫ on the emptied first chip of a chain is refused and the empty '
         'chip stays, since a tape never starts with an operator; a value '
         'typed into it fills it (N1; rule 4.8 "Deleting the first value of '
@@ -288,6 +327,14 @@ void main() {
         'divisionByZero',
       ]);
       expect(afterError.backspace(), refused);
+
+      final withOperator = press(const Tape(), '5 + 3 ÷ 0 = 4 = tap:1 ⌫');
+      expect(texts(withOperator).sublist(0, 3), ['5', '+', 'divisionByZero']);
+      expect(
+        withOperator.backspace(),
+        refused,
+        reason: 'an emptied chip that carries an operator is kept too',
+      );
     });
 
     test('⌫ on the emptied first value of a later chain is refused when the '
@@ -321,16 +368,57 @@ void main() {
       expect(texts(press(tape, '6')).sublist(3), ['6', '+2']);
     });
 
-    test('⌫ still deletes an emptied chip right after a Calc, since the step '
-        'after it chains off the Calc (Section 7), and an emptied chip that '
-        'carries an operator', () {
-      expect(texts(press(const Tape(), '5 + 3 = 4 + 2 tap:3 ⌫ ⌫')), [
-        '5',
-        '+3',
-        'Calc8',
-        '+2',
-      ]);
+    test('⌫ on the emptied first value of a chain right after a Calc is '
+        'refused too, so the next step never joins the old Calc, and an '
+        'emptied chip that carries an operator still goes (rule 4.8 '
+        '"Deleting the first value of a chain"; Section 7)', () {
+      const refused = TapeRefused(TapeRefusal.typeANewFirstValue);
+      final open = press(const Tape(), '5 + 3 = 4 + 2 tap:3 ⌫');
+      expect(texts(open), ['5', '+3', 'Calc8', '', '+2']);
+      expect(open.backspace(), refused);
+      expect(texts(press(open, '6')), ['5', '+3', 'Calc8', '6', '+2']);
+
+      final landed = press(const Tape(), '5 + 3 = 4 + 2 = tap:3 ⌫');
+      expect(texts(landed), ['5', '+3', 'Calc8', '', '+2', 'Calc6']);
+      expect(landed.backspace(), refused);
+      expect(landed.editing!.index, 3);
+
       expect(texts(press(const Tape(), '5 + 3 × 2 tap:1 ⌫ ⌫')), ['5', '×2']);
+    });
+
+    test('⌫ on the emptied divisor of a ÷ 0 that a tap reopened removes the '
+        'error chip and keeps the ÷, as ⌫ ⌫ does with no tap, wherever the '
+        '÷ sits (rule 4.12; Section 5 "Division by zero")', () {
+      expect(texts(press(const Tape(), '5 ÷ 0 = 4 ⌫ ⌫')), ['5', '÷']);
+
+      final last = press(const Tape(), '5 ÷ 0 = 4 tap:2 ⌫ ⌫');
+      expect(texts(last), ['5', '÷']);
+      expect(last.editing!.index, 1);
+      expect(texts(press(last, '2 =')), ['5', '÷2', 'Calc2.5']);
+
+      final middle = press(const Tape(), '5 ÷ 0 = 4 × 2 tap:2 ⌫ ⌫');
+      expect(texts(middle), ['5', '÷', '×2']);
+      expect(middle.editing!.index, 1);
+      expect(texts(press(middle, '2')), ['5', '÷2', '×2']);
+    });
+
+    test('every key that would leave the emptied first value of a chain is '
+        'refused with the words ⌫ gets there, not "Finish this value first", '
+        'whose body offers the ⌫ that is refused (rule 4.8: "Width, + and '
+        'every other refused key on the empty first chip get the same '
+        'words"; decision tree row 581)', () {
+      const refused = TapeRefused(TapeRefusal.typeANewFirstValue);
+      final first = press(const Tape(), '1 2 ft + 5 ft = tap:0 ⌫ ⌫ ⌫');
+      expect(texts(first), ['', '+5ft', 'Calc17ft 0in']);
+      for (final key in ['+', '[Width]', '=', '[SIN]', 'tap:1', 'tap:0', '⌫']) {
+        expect(pressOnce(first, key), refused, reason: key);
+      }
+      expect(first.editing!.index, 0);
+
+      final later = press(const Tape(), '5 + 3 = 4 + 2 tap:3 ⌫');
+      for (final key in ['=', '+', 'tap:0']) {
+        expect(pressOnce(later, key), refused, reason: 'later chain, $key');
+      }
     });
 
     test('= during an edit finishes the edit and lands the Calc when the '
@@ -509,7 +597,7 @@ void main() {
       expect(texts(sealed.tape), ['18ft', '×4ft', 'Calc72ft²']);
 
       expect(
-        press(tape, '⌫ ⌫ ⌫').pressEquals(),
+        press(tape, '8').pressEquals(),
         const TapeRefused(TapeRefusal.finishThisValueFirst),
       );
     });

@@ -85,9 +85,12 @@ enum TapeRefusal {
   /// first value of a chain that a chip an operator leads follows (rule
   /// 4.8, "Deleting the first value of a chain"): the empty chip "…" stays
   /// and the red Alert says "Type a new first value, or press C to start
-  /// again." A chain starts at the first chip, or at a chip with no
-  /// operator that no Calc comes before; a named value that follows with
-  /// no operator (Length then Width) lets ⌫ remove the emptied chip.
+  /// again." A chain starts at any chip with no operator, the first chip
+  /// and one right after a Calc included, so the step after it never joins
+  /// the chain or the Calc before it; a named value that follows with no
+  /// operator (Length then Width) lets ⌫ remove the emptied chip. Every
+  /// other key that would leave that empty chip (an operator, =, a function
+  /// key, a tap) gets the same words (decision tree row 581).
   typeANewFirstValue,
 
   /// A chip tapped while ÷ still waits for its divisor (5 ÷ 0 =, then a tap
@@ -156,7 +159,10 @@ enum TapeRefusal {
   /// function has no value at its angle (Tangent 90°): "Tangent can't
   /// answer that" (Section 5.4); the digits are never used in its place.
   /// Also a trig key after a number too long to be an angle (309 digits and
-  /// more read as infinity), for any of the three functions.
+  /// more read as infinity), for any of the three functions. A key that
+  /// would close an edit of such a chip is refused the same way unless a
+  /// step after the chip leans on its answer, which the edit then removes
+  /// and names (Section 5.5, "Arcsine removed").
   trigCannotAnswer,
 
   /// = with no operator to apply and no value waiting for one ("Nothing to
@@ -1008,8 +1014,14 @@ class Tape extends Equatable {
 
   TapeOutcome? get _unfinished {
     final chip = active;
-    if (chip != null && chip.asksAnUndefinedTrig && !chip.isEditing) {
+    if (chip != null && chip.asksAnUndefinedTrig && !_stepsFollowTheEdit) {
       return const TapeRefused(TapeRefusal.trigCannotAnswer);
+    }
+    if (editing case (
+      :final index,
+      chip: ValueChip(:final operator, entry: EntryBuffer(isEmpty: true)),
+    ) when _nextStepNeedsTheChipAt(index, hasOperator: operator != null)) {
+      return const TapeRefused(TapeRefusal.typeANewFirstValue);
     }
     if (chip == null || chip.isReadable) return null;
     if (chip.entry.endsWithUnitlessFraction) {
@@ -1017,6 +1029,11 @@ class Tape extends Equatable {
     }
     return const TapeRefused(TapeRefusal.finishThisValueFirst);
   }
+
+  bool get _stepsFollowTheEdit => switch (editing) {
+    (:final index, chip: _) => index < chips.length - 1,
+    null => false,
+  };
 
   /// A digit or a decimal point goes into the active chip, or starts a bare
   /// one when nothing is active. A second decimal point types degrees,
@@ -1863,12 +1880,12 @@ class Tape extends Equatable {
   }
 
   Tape? get _withDivisorRepaired {
-    if (chips.length < 2 || active?.operator != Operator.divide) return null;
-    if (chips[chips.length - 2] !=
-        const ErrorChip(CalculationError.divisionByZero)) {
+    final index = _activeIndex ?? 0;
+    if (index < 1 || active?.operator != Operator.divide) return null;
+    if (chips[index - 1] != const ErrorChip(CalculationError.divisionByZero)) {
       return null;
     }
-    return _with([...chips.sublist(0, chips.length - 2), chips.last]);
+    return _with([...chips.sublist(0, index - 1), ...chips.sublist(index)]);
   }
 
   TapeOutcome _landedAfterClose(Tape closed, {TapeNotice? notice}) =>
@@ -1886,10 +1903,12 @@ class Tape extends Equatable {
   /// place (rule 4.12, walkthrough 21.2); a closed bracket before the
   /// dropped chip is reopened instead. On the divisor ÷ 0 reopened it drops
   /// the error chip and keeps the divisor open (5 ÷ 0 = ⌫ is 5 | ÷ _, as
-  /// the prototype has it), and a second ⌫ reopens the dividend. The chip
-  /// made active again shows its last field as it was typed, without the
-  /// seal's padding ([EntryBuffer.reopened]), so a digit continues what was
-  /// typed: 38 [D:M:S] 75 + ⌫ 5 reads 39°15'5".
+  /// the prototype has it), and a second ⌫ reopens the dividend; a divisor
+  /// a tap reopened and ⌫ emptied drops the error chip the same way, the ÷
+  /// staying open wherever it sits (5 ÷ 0 = 4 × 2, a tap on ÷4, ⌫ ⌫ is
+  /// 5 | ÷ _ | ×2). The chip made active again shows its last field as it
+  /// was typed, without the seal's padding ([EntryBuffer.reopened]), so a
+  /// digit continues what was typed: 38 [D:M:S] 75 + ⌫ 5 reads 39°15'5".
   ///
   /// Straight after ) it reopens the bracket in place, with the keypad
   /// typing into its last value again (Section 7, "Editing a bracket").
@@ -1918,6 +1937,9 @@ class Tape extends Equatable {
       :final index,
       chip: ValueChip(:final operator, entry: EntryBuffer(isEmpty: true)),
     )) {
+      if (_withDivisorRepaired case final repaired?) {
+        return TapeChanged(repaired);
+      }
       if (_nextStepNeedsTheChipAt(index, hasOperator: operator != null)) {
         return const TapeRefused(TapeRefusal.typeANewFirstValue);
       }
@@ -2117,9 +2139,7 @@ class Tape extends Equatable {
     if (index == chips.length - 1) return false;
     final next = chips[index + 1];
     if (!_needsAValueBefore(next)) return false;
-    return next is ErrorChip ||
-        index == 0 ||
-        !hasOperator && chips[index - 1] is! ResultChip;
+    return next is ErrorChip || !hasOperator;
   }
 
   TapeOutcome _leavingEdit(TapeOutcome Function(Tape sealed) key) {
