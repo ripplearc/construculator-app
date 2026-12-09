@@ -1390,21 +1390,23 @@ void main() {
       );
 
       for (final failure in failureCasesThatAreLogged) {
-        test('should keep the text of a $failure error out of Sentry',
-            () async {
-          final sentry = captureSentryForThisTest();
-          fakeSupabaseWrapper.shouldThrowOnSelect = true;
-          fakeSupabaseWrapper.selectExceptionType = failure.type;
-          fakeSupabaseWrapper.postgrestErrorCode = failure.code;
-          fakeSupabaseWrapper.selectErrorMessage = textQuotingEmail;
+        test(
+          'should keep the text of a $failure error out of Sentry',
+          () async {
+            final sentry = captureSentryForThisTest();
+            fakeSupabaseWrapper.shouldThrowOnSelect = true;
+            fakeSupabaseWrapper.selectExceptionType = failure.type;
+            fakeSupabaseWrapper.postgrestErrorCode = failure.code;
+            fakeSupabaseWrapper.selectErrorMessage = textQuotingEmail;
 
-          await repository.getEstimation(estimateIdDefault);
+            await repository.getEstimation(estimateIdDefault);
 
-          expectNoTextReachedSentry(
-            sentry,
-            textThatMustNotReachSentry(failure.type),
-          );
-        });
+            expectNoTextReachedSentry(
+              sentry,
+              textThatMustNotReachSentry(failure.type),
+            );
+          },
+        );
       }
     });
 

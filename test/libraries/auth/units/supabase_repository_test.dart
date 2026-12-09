@@ -596,22 +596,26 @@ void main() {
         };
 
         for (final operation in operations.entries) {
-          test('${operation.key} reports the error type, not its text',
-              () async {
-            final (message, run) = operation.value;
+          test(
+            '${operation.key} reports the error type, not its text',
+            () async {
+              final (message, run) = operation.value;
 
-            await expectLater(run(), throwsA(isA<PostgrestException>()));
+              await expectLater(run(), throwsA(isA<PostgrestException>()));
 
-            expect(
-              sentryWrapper.exceptions.map((call) => call.exception.toString()),
-              ['PostgrestException'],
-            );
-            expect(
-              sentryWrapper.exceptions.single.contexts!['log']['message'],
-              '$logTag $message: PostgrestException',
-            );
-            expectNoTextReachedSentry(sentryWrapper, leakedEmail);
-          });
+              expect(
+                sentryWrapper.exceptions.map(
+                  (call) => call.exception.toString(),
+                ),
+                ['PostgrestException'],
+              );
+              expect(
+                sentryWrapper.exceptions.single.contexts!['log']['message'],
+                '$logTag $message: PostgrestException',
+              );
+              expectNoTextReachedSentry(sentryWrapper, leakedEmail);
+            },
+          );
         }
       });
 
