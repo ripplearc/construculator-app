@@ -246,7 +246,10 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
       final width = _editedLength(lengthText, size.width);
       final height = _editedLength(widthText, size.height);
       if (width == null || height == null) return;
-      if (width == size.width && height == size.height) return;
+      // A deleted row's pill goes to the store even with the size kept, so
+      // it names a stored row again (rows 409, 527).
+      final rowStored = state.stores.sizesFor(trade).contains(size);
+      if (rowStored && width == size.width && height == size.height) return;
       final updated = await _updateMaterialSize(
         trade: trade,
         size: size,
