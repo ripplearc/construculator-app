@@ -283,6 +283,29 @@ void main() {
         },
       );
 
+      test('an added size rewritten 4ft wide and 100in high answers as the '
+          'store keeps it, both sides in feet, as it reads back', () async {
+        final stored = right(
+          await repository.addSize(inches(SizeStore.sheet, 48, 96)),
+        );
+
+        final rewritten = right(
+          await repository.updateSize(
+            stored.copyWith(
+              width: const Length(48 * inch, unit: Unit.foot),
+              height: const Length(100 * inch, unit: Unit.inch),
+            ),
+          ),
+        );
+
+        final shown = await shownSizes(
+          SizeStore.sheet,
+          MeasurementSystem.imperial,
+        );
+        expect(rewritten, shown.last);
+        expect(rewritten.height.unit, Unit.foot);
+      });
+
       test(
         'an entry that is neither stored nor a default is not found',
         () async {
