@@ -19,6 +19,11 @@ abstract class PowerSyncCostEstimationDataSource {
   /// subscription and releases it when that subscription is cancelled. The
   /// returned stream re-emits on every local or synced change and is the single
   /// source of truth — callers must not patch results by hand after a write.
+  ///
+  /// Emits nothing until the stream has synced once, so a project that has not
+  /// synced yet is not reported as empty. It waits up to 3 seconds and then
+  /// emits what the phone holds. A stream that has synced before answers at
+  /// once, so only a phone that has never synced pays the wait on each watch.
   Stream<List<CostEstimateDto>> watchEstimations({
     required String projectId,
     EstimationSortOption sortBy = EstimationSortOption.createdAt,

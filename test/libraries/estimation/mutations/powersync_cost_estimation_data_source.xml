@@ -156,6 +156,28 @@
         <regex pattern="return rows\.isEmpty \? null : CostEstimateDto\.fromRow\(rows\.first\);" dotAll="true" id="ds.load.invert_empty_check">
             <mutation text="return rows.isNotEmpty ? null : CostEstimateDto.fromRow(rows.first);"/>
         </regex>
+        <!-- first sync of watchEstimations: waited on by every watch, for at most 3 seconds -->
+        <regex pattern="_firstSyncWait = Duration\(seconds: 3\)" dotAll="true" id="ds.firstsync.wait_too_long">
+            <mutation text="_firstSyncWait = Duration(seconds: 30)"/>
+        </regex>
+        <regex pattern="_firstSyncWait = Duration\(seconds: 3\)" dotAll="true" id="ds.firstsync.wait_too_short">
+            <mutation text="_firstSyncWait = Duration(seconds: 2)"/>
+        </regex>
+        <regex pattern="if \(waitsForFirstSync\) await" dotAll="true" id="ds.firstsync.invert_wait_flag">
+            <mutation text="if (!waitsForFirstSync) await"/>
+        </regex>
+        <regex pattern="waitsForFirstSync: true," dotAll="true" id="ds.firstsync.list_does_not_wait">
+            <mutation text="waitsForFirstSync: false,"/>
+        </regex>
+        <regex pattern="releaseHandle\(\);\s+controller\.addError\(error, stackTrace\);" dotAll="true" id="ds.firstsync.keep_handle_on_failure">
+            <mutation text="controller.addError(error, stackTrace);"/>
+        </regex>
+        <regex pattern="await handle\.waitForFirstSync\(\)\.timeout\(_firstSyncWait\);" dotAll="true" id="ds.firstsync.no_wait">
+            <mutation text="await Future&lt;void&gt;.value();"/>
+        </regex>
+        <regex pattern="await handle\.waitForFirstSync\(\)\.timeout\(_firstSyncWait\);" dotAll="true" id="ds.firstsync.no_bound">
+            <mutation text="await handle.waitForFirstSync();"/>
+        </regex>
     </rules>
 
     <commands>

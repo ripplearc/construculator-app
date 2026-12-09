@@ -140,6 +140,24 @@
         <regex pattern="await _localDataSource\.deleteEstimationRowById\(estimationId\);" dotAll="true" id="repo.delete.skip_write">
             <mutation text=""/>
         </regex>
+        <!-- first emission wait: bounded, and a timeout is reported as a timeout -->
+        <regex pattern="_firstEmissionWait = Duration\(seconds: 5\)" dotAll="true" id="repo.firstemission.wait_too_long">
+            <mutation text="_firstEmissionWait = Duration(seconds: 50)"/>
+        </regex>
+        <regex pattern="_firstEmissionWait = Duration\(seconds: 5\)" dotAll="true" id="repo.firstemission.wait_too_short">
+            <mutation text="_firstEmissionWait = Duration(seconds: 4)"/>
+        </regex>
+        <regex pattern="EstimationFailure\(errorType: EstimationErrorType\.timeoutError\),\s+\);\s+_emitToStream" dotAll="true" id="repo.firstemission.wrong_failure">
+            <mutation text="EstimationFailure(errorType: EstimationErrorType.connectionError),
+        );
+        _emitToStream"/>
+        </regex>
+        <regex pattern="return timeout;" dotAll="true" id="repo.firstemission.timeout_returns_success">
+            <mutation text="return const Right&lt;Failure, List&lt;CostEstimate&gt;&gt;([]);"/>
+        </regex>
+        <regex pattern="_emitToStream\(streamKey, timeout\);" dotAll="true" id="repo.firstemission.timeout_not_streamed">
+            <mutation text=""/>
+        </regex>
     </rules>
 
     <commands>
