@@ -166,6 +166,51 @@ void main() {
         expect(quantity, const Weight(500 + 3 * 220.462262, unit: Unit.pound));
       });
 
+      test('keeps a typed area, volume and weight exactly beside the double '
+          '(CA-1236): 99.9m² in square inches, 0.1m³ and 500 board feet '
+          'in cubic feet, 5lbs 3kg in hundredths of a pound', () {
+        final area =
+            parser.parse(const [
+                  Token(digits: '99.9', unit: Unit.metre, power: 2),
+                ])
+                as Area;
+        expect(area.exactSquareInches, const Rational(2497500000, 16129));
+        final volume =
+            parser.parse(const [
+                  Token(digits: '0.1', unit: Unit.metre, power: 3),
+                ])
+                as Volume;
+        expect(volume.exactCubicFeet, const Rational(195312500, 55306341));
+        final boardFeet =
+            parser.parse(const [Token(digits: '500', unit: Unit.boardFoot)])
+                as Volume;
+        expect(boardFeet.exactCubicFeet, const Rational(125, 3));
+        final weight =
+            parser.parse(const [
+                  Token(digits: '5', unit: Unit.pound),
+                  Token(digits: '3', unit: Unit.kilogram),
+                ])
+                as Weight;
+        expect(
+          weight.exactHundredthsOfPound,
+          const Rational(500) + const Rational(330693393, 500000),
+        );
+      });
+
+      test('a typed weight too long for an exact value is still a weight, '
+          'kept as a double only (CA-1236)', () {
+        final weight =
+            parser.parse(const [
+                  Token(digits: '9999998.99999999', unit: Unit.metricTon),
+                ])
+                as Weight;
+        expect(weight.exactHundredthsOfPound, isNull);
+        expect(
+          weight.hundredthsOfPound,
+          closeTo(9999998.99999999 * 220462.262, 1),
+        );
+      });
+
       test('is null while nothing has been typed', () {
         expect(parser.parse(const []), isNull);
       });

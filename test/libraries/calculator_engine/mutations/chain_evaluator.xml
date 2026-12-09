@@ -20,9 +20,9 @@
         </regex>
 
         <!-- RULE 2: a result chip does not restart the count of steps -->
-        <regex pattern="return \(total: value, steps: stepsInside, failure: null\);" dotAll="true" id="chain_evaluator.fold.result_keeps_steps">
-            <mutation text="return (total: value, steps: running.steps, failure: null);"/>
-            <mutation text="return (total: value, steps: stepsInside, failure: running.failure);"/>
+        <regex pattern="return \(\s*total: value,\s*steps: stepsInside,\s*failure: null,\s*totalsReached: \[\.\.\.carried, \.\.\.inside, value\],\s*\);" dotAll="true" id="chain_evaluator.fold.result_keeps_steps">
+            <mutation text="return (total: value, steps: running.steps, failure: null, totalsReached: [...carried, ...inside, value]);"/>
+            <mutation text="return (total: value, steps: stepsInside, failure: running.failure, totalsReached: [...carried, ...inside, value]);"/>
         </regex>
 
         <!-- RULE 3: an error chip empties the whole tape instead of ending
@@ -50,7 +50,7 @@
 
         <!-- RULE 4: an unreadable chip is skipped instead of stopping the
              fold -->
-        <regex pattern="if \(reading == null\) return const ChainEmpty\(\);" dotAll="true" id="chain_evaluator.fold.skip_unreadable">
+        <regex pattern="if \(reading == null\) return null;" dotAll="true" id="chain_evaluator.fold.skip_unreadable">
             <mutation text="if (reading == null) { index = next; continue; }"/>
         </regex>
 
@@ -87,13 +87,14 @@
 
         <!-- RULE 11: a failed chain keeps folding, so the failure is lost
              to the next step -->
-        <regex pattern="if \(running\.failure != null\) return running;" dotAll="true" id="chain_evaluator.fold.refold_failed_chain">
+        <regex pattern="if \(operator != null &amp;&amp; running\.failure != null\) return running;" dotAll="true" id="chain_evaluator.fold.refold_failed_chain">
             <mutation text="if (false) return running;"/>
+            <mutation text="if (running.failure != null) return running;"/>
         </regex>
 
         <!-- RULE 12: a result chip's operator is ignored -->
-        <regex pattern="case ResultChip\(:final value, :final operator\):\s*running = _joined\(running, operator, value\);" dotAll="true" id="chain_evaluator.fold.result_operator_ignored">
-            <mutation text="case ResultChip(:final value): running = _joined(running, null, value);"/>
+        <regex pattern="case ResultChip\(:final value, :final operator\):\s*running = _joined\(\s*running,\s*operator,\s*value,\s*carried: running\.totalsReached,\s*\);" dotAll="true" id="chain_evaluator.fold.result_operator_ignored">
+            <mutation text="case ResultChip(:final value): running = _joined(running, null, value, carried: running.totalsReached);"/>
         </regex>
 
         <!-- RULE: every ÷ 0 reopens a divisor, even one earlier in the chain
@@ -143,6 +144,38 @@
              chip -->
         <regex pattern="ChainFailed\(:final error\) =&gt; TapeChanged\(tape\.append\(ErrorChip\(error\)\)\)," dotAll="true" id="tape.press_equals.error_as_result">
             <mutation text="ChainFailed() =&gt; TapeChanged(append(const ResultChip(key: calcKey, value: Scalar(0)))),"/>
+        </regex>
+
+        <!-- RULE CA-1236: an answer above 19,999,999.99 is offered, or fails
+             as the wrong error -->
+        <regex pattern="ArithmeticValue\(value: final next\) when formatter\.isTooLarge\(next\) =&gt;\s*const ArithmeticFailed\(CalculationError\.outOfRange\)," dotAll="true" id="chain_evaluator.fold.too_large">
+            <mutation text="ArithmeticValue(value: final next) when false =&gt; const ArithmeticFailed(CalculationError.outOfRange),"/>
+            <mutation text="ArithmeticValue(value: final next) when formatter.isTooLarge(next) =&gt; const ArithmeticFailed(CalculationError.dimensionError),"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R10, B14): a step's float-noise band forgets the
+             totals the chain reached before it, the totals inside a
+             bracket, or the chain a result chip ended, so the residue of an
+             earlier step reads Under or Below zero for a true zero -->
+        <regex pattern="earlier:\s*\[\.\.\.running\.totalsReached,\s*\.\.\.inside\]," dotAll="true" id="chain_evaluator.fold.band_forgets_earlier_totals">
+            <mutation text="earlier: const [],"/>
+            <mutation text="earlier: running.totalsReached,"/>
+        </regex>
+        <regex pattern="totalsReached:\s*\[\.\.\.carried,\s*\.\.\.inside,\s*value\]," dotAll="true" id="chain_evaluator.fold.first_value_not_reached">
+            <mutation text="totalsReached: const &lt;Quantity&gt;[],"/>
+            <mutation text="totalsReached: [...inside, value],"/>
+            <mutation text="totalsReached: [...carried, value],"/>
+        </regex>
+        <regex pattern="totalsReached:\s*\[\.\.\.running\.totalsReached,\s*\.\.\.inside,\s*next\]," dotAll="true" id="chain_evaluator.fold.step_total_not_reached">
+            <mutation text="totalsReached: [next],"/>
+            <mutation text="totalsReached: running.totalsReached,"/>
+            <mutation text="totalsReached: [...running.totalsReached, next],"/>
+        </regex>
+        <regex pattern="carried:\s*running\.totalsReached," dotAll="true" id="chain_evaluator.fold.result_forgets_earlier_chain">
+            <mutation text="carried: const [],"/>
+        </regex>
+        <regex pattern="inside:\s*totalsReached\)," dotAll="true" id="chain_evaluator.reading_of.bracket_forgets_inner_totals">
+            <mutation text="inside: const []),"/>
         </regex>
     </rules>
 

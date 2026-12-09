@@ -14,6 +14,12 @@ import 'package:equatable/equatable.dart';
 /// The subclasses are sealed so that arithmetic and formatting can switch
 /// over every dimension exhaustively.
 sealed class Quantity extends Equatable {
+  /// The largest number a value may show in the unit it is written in, the
+  /// limit Construction Master Pro keeps (Section 5, "Too large"; owner
+  /// decision of 3 October 2026). A typed number stops at it and an answer
+  /// above it reads "Too large"; there is no scientific form.
+  static const double largestShown = 19999999.99;
+
   const Quantity();
 
   /// The dimension this value measures.
@@ -57,11 +63,20 @@ final class Length extends Quantity {
   /// compound; every other length unit renders as a decimal or a fraction.
   final Unit unit;
 
+  /// Whether a number that came through double math, such as a trig ratio,
+  /// scaled the length on its way here (30 SIN × 10m). Such a length keeps
+  /// the float-noise band in a sum or difference, as an area does (UX
+  /// Design Doc Section 6, "A true zero still reads 0"); a typed length
+  /// and exact arithmetic on it need none. Two lengths still compare by
+  /// their ticks and unit alone.
+  final bool cameThroughDoubleMath;
+
   /// A length of a whole number of ticks of 1/64 inch, which is every
   /// feet-inch-fraction value and the prototype's rounding points.
   const Length(int ticks, {required this.unit})
     : _wholeTicks = ticks,
       _exactInches = null,
+      cameThroughDoubleMath = false,
       assert(
         unit == Unit.inch ||
             unit == Unit.foot ||
@@ -74,19 +89,22 @@ final class Length extends Quantity {
       );
 
   /// A length of exactly [inches], as the parser keeps a typed value.
-  const Length.exact(Rational inches, {required this.unit})
-    : _wholeTicks = 0,
-      _exactInches = inches,
-      assert(
-        unit == Unit.inch ||
-            unit == Unit.foot ||
-            unit == Unit.footInch ||
-            unit == Unit.yard ||
-            unit == Unit.metre ||
-            unit == Unit.centimetre ||
-            unit == Unit.millimetre,
-        'a length needs a length unit',
-      );
+  const Length.exact(
+    Rational inches, {
+    required this.unit,
+    this.cameThroughDoubleMath = false,
+  }) : _wholeTicks = 0,
+       _exactInches = inches,
+       assert(
+         unit == Unit.inch ||
+             unit == Unit.foot ||
+             unit == Unit.footInch ||
+             unit == Unit.yard ||
+             unit == Unit.metre ||
+             unit == Unit.centimetre ||
+             unit == Unit.millimetre,
+         'a length needs a length unit',
+       );
 
   /// A length a rule computed — a diagonal, a rise, a run — kept to the
   /// nearest [partsPerTick]th of a tick so that it is rounded once, at
@@ -98,7 +116,11 @@ final class Length extends Quantity {
   /// backstop. The reduced fraction always fits a [Rational]: a double
   /// carries 53 significant bits, so once the power of two is divided out
   /// the numerator is at most 2⁵³.
-  factory Length.computed(double ticks, {required Unit unit}) {
+  factory Length.computed(
+    double ticks, {
+    required Unit unit,
+    bool cameThroughDoubleMath = false,
+  }) {
     assert(
       ticks.isFinite && ticks.abs() <= maxTicks,
       'a computed length is finite and within range',
@@ -109,6 +131,7 @@ final class Length extends Quantity {
         ticksPerInch * partsPerTick,
       ).reduced,
       unit: unit,
+      cameThroughDoubleMath: cameThroughDoubleMath,
     );
   }
 
@@ -144,7 +167,13 @@ final class Length extends Quantity {
 
   /// The same distance written in another length unit.
   Length spelledIn(Unit unit) {
-    if (_exactInches case final exact?) return Length.exact(exact, unit: unit);
+    if (_exactInches case final exact?) {
+      return Length.exact(
+        exact,
+        unit: unit,
+        cameThroughDoubleMath: cameThroughDoubleMath,
+      );
+    }
     return Length(_wholeTicks, unit: unit);
   }
 
@@ -187,7 +216,15 @@ final class Area extends Quantity {
   /// [Unit.acre].
   final Unit unit;
 
-  const Area(this.squareTicks, {this.unit = Unit.foot})
+  /// The area exactly, in square inches, as it was typed or as exact
+  /// arithmetic on typed values left it (UX Design Doc Section 6,
+  /// "Precision and storage"): 99.9m² is 2,497,500,000/16,129in², and 3m ×
+  /// 4m is the product of the two lengths' exact inches. `null` for an area
+  /// that came through double math — a rule's π, a step whose exact result
+  /// outgrew a [Rational]. Two areas compare by [squareTicks].
+  final Rational? exactSquareInches;
+
+  const Area(this.squareTicks, {this.unit = Unit.foot, this.exactSquareInches})
     : assert(
         unit == Unit.inch ||
             unit == Unit.foot ||
@@ -207,7 +244,8 @@ final class Area extends Quantity {
       squareTicks / squareTicksPerSquareInch / squareInchesPerSquareFoot;
 
   /// The same area written in another unit.
-  Area spelledIn(Unit unit) => Area(squareTicks, unit: unit);
+  Area spelledIn(Unit unit) =>
+      Area(squareTicks, unit: unit, exactSquareInches: exactSquareInches);
 
   @override
   List<Object?> get props => [squareTicks, unit];
@@ -231,20 +269,29 @@ final class Volume extends Quantity {
   /// the answer stays as it was first made (UX Design Doc rule 4.15).
   final Unit firstMadeIn;
 
+  /// The volume exactly, in cubic feet, as it was typed or as exact
+  /// arithmetic on typed values left it; `null` for a volume that came
+  /// through double math. Two volumes compare by [cubicFeet].
+  final Rational? exactCubicFeet;
+
   /// [cubicFeet] written in [unit], first made in [firstMadeIn], which is
   /// [unit] unless a unit tap wrote the answer in another unit.
-  const Volume(this.cubicFeet, {this.unit = Unit.foot, Unit? firstMadeIn})
-    : firstMadeIn = firstMadeIn ?? unit,
-      assert(
-        unit == Unit.inch ||
-            unit == Unit.foot ||
-            unit == Unit.yard ||
-            unit == Unit.metre ||
-            unit == Unit.centimetre ||
-            unit == Unit.millimetre ||
-            unit == Unit.boardFoot,
-        'a volume is written in a cubed length unit or in board feet',
-      );
+  const Volume(
+    this.cubicFeet, {
+    this.unit = Unit.foot,
+    Unit? firstMadeIn,
+    this.exactCubicFeet,
+  }) : firstMadeIn = firstMadeIn ?? unit,
+       assert(
+         unit == Unit.inch ||
+             unit == Unit.foot ||
+             unit == Unit.yard ||
+             unit == Unit.metre ||
+             unit == Unit.centimetre ||
+             unit == Unit.millimetre ||
+             unit == Unit.boardFoot,
+         'a volume is written in a cubed length unit or in board feet',
+       );
 
   @override
   Dimension get dimension => Dimension.volume;
@@ -254,8 +301,12 @@ final class Volume extends Quantity {
 
   /// The same volume written in another unit, still first made in
   /// [firstMadeIn].
-  Volume spelledIn(Unit unit) =>
-      Volume(cubicFeet, unit: unit, firstMadeIn: firstMadeIn);
+  Volume spelledIn(Unit unit) => Volume(
+    cubicFeet,
+    unit: unit,
+    firstMadeIn: firstMadeIn,
+    exactCubicFeet: exactCubicFeet,
+  );
 
   @override
   List<Object?> get props => [cubicFeet, unit, firstMadeIn];
@@ -269,20 +320,32 @@ final class Weight extends Quantity {
   /// The weight unit the value is written in.
   final Unit unit;
 
-  const Weight(this.hundredthsOfPound, {this.unit = Unit.pound})
-    : assert(
-        unit == Unit.pound ||
-            unit == Unit.kilogram ||
-            unit == Unit.ton ||
-            unit == Unit.metricTon,
-        'a weight needs a weight unit',
-      );
+  /// The weight exactly, in hundredths of a pound, as it was typed or as
+  /// exact arithmetic on typed values left it; `null` for a weight that came
+  /// through double math. Two weights compare by [hundredthsOfPound].
+  final Rational? exactHundredthsOfPound;
+
+  const Weight(
+    this.hundredthsOfPound, {
+    this.unit = Unit.pound,
+    this.exactHundredthsOfPound,
+  }) : assert(
+         unit == Unit.pound ||
+             unit == Unit.kilogram ||
+             unit == Unit.ton ||
+             unit == Unit.metricTon,
+         'a weight needs a weight unit',
+       );
 
   @override
   Dimension get dimension => Dimension.weight;
 
   /// The same weight written in another weight unit.
-  Weight spelledIn(Unit unit) => Weight(hundredthsOfPound, unit: unit);
+  Weight spelledIn(Unit unit) => Weight(
+    hundredthsOfPound,
+    unit: unit,
+    exactHundredthsOfPound: exactHundredthsOfPound,
+  );
 
   @override
   List<Object?> get props => [hundredthsOfPound, unit];
@@ -366,8 +429,19 @@ final class Angle extends Quantity {
 }
 
 /// A bare number with no unit: a count, a ratio or a factor.
+///
+/// A typed number is kept exactly as typed, the way a length is (UX Design
+/// Doc Section 6, "Precision and storage"; owner decision of 27 October
+/// 2026): [exact] is its decimal as a [Rational], and the arithmetic adds,
+/// subtracts, multiplies and divides two exact numbers exactly, so
+/// 3.00000000000001 − 3 is 0.00000000000001 and 0.1 + 0.2 − 0.3 is 0.
+/// [value] is the nearest double, which is what every rule and the display
+/// read. A ratio of two lengths is exact too, 36ft ÷ 12ft is exactly 3
+/// (owner decision of 28 October 2026). A number that came through double
+/// math — a trig ratio, a product that outgrew a [Rational] — has no
+/// [exact].
 final class Scalar extends Quantity {
-  /// The number itself.
+  /// The number itself: the nearest double to [exact] when there is one.
   final double value;
 
   /// The decimals it keeps at display when it is not a plain result: six
@@ -379,7 +453,17 @@ final class Scalar extends Quantity {
   /// ratio drops the zeros after its last digit (Sine 0.5).
   final bool padsDecimals;
 
-  const Scalar(this.value, {this.decimals, this.padsDecimals = false});
+  /// The number exactly, as it was typed or as exact arithmetic on typed
+  /// numbers left it; `null` for a number that came through double math.
+  /// Two scalars compare by [value], so an exact 0.1 equals a double 0.1.
+  final Rational? exact;
+
+  const Scalar(
+    this.value, {
+    this.decimals,
+    this.padsDecimals = false,
+    this.exact,
+  });
 
   @override
   Dimension get dimension => Dimension.scalar;
