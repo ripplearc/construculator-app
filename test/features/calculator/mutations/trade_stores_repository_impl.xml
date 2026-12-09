@@ -69,8 +69,15 @@
 
         <!-- RULE 9: an update of an entry that is neither stored nor a
              default is written as a default -->
-        <regex pattern="return entity;\s*\}\s*if \(seed == null\) throw const _NotFound\(\);" dotAll="true" id="trade_stores_repository.update.seedless_written">
-            <mutation text="return entity;&#10;    }"/>
+        <regex pattern="return fromRow\(row\);\s*\}\s*if \(seed == null\) throw const _NotFound\(\);" dotAll="true" id="trade_stores_repository.update.seedless_written">
+            <mutation text="return fromRow(row);&#10;    }"/>
+        </regex>
+
+        <!-- RULE 9b: a rewritten row answers as it was handed in, not as
+             the store keeps it, so 4ft x 100in answers its height in inches
+             while the store and every read hold it in feet -->
+        <regex pattern="return fromRow\(row\);" dotAll="true" id="trade_stores_repository.update.answers_as_handed_in">
+            <mutation text="return entity;"/>
         </regex>
 
         <!-- RULE 10: a delete of a row nobody has is answered as done -->

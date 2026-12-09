@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- UPDATE MATERIAL SIZE USE CASE MUTATION TESTING (T2b 1/3, CA-1096) -->
+    <!-- Targets: which store and unit systems the size is looked for in,
+         which stored row is rewritten, what it is rewritten to, the equal
+         row rewritten when the named one was deleted (row 527), and what
+         happens to a size the store no longer holds (rule 4.7; row 409). -->
+
+    <files>
+        <file>lib/features/calculator/domain/usecases/update_material_size_usecase.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 1: the size is looked for among the sheets whatever the
+             trade -->
+        <regex pattern="\.watchSizes\(trade\.sizeStore, shownUnder\)" dotAll="true" id="update_material_size.store.always_sheets">
+            <mutation text=".watchSizes(SizeStore.sheet, shownUnder)"/>
+        </regex>
+
+        <!-- R3 RULE 7: only the shown system's rows are looked at, so an
+             Imperial default updated under Metric (or the default equal to a
+             deleted row) is not found and a row is added (rule 4.7, row
+             527); or only Imperial's, whatever the system; or Imperial's
+             first, so under Metric a row the Metric list shows later is
+             rewritten in place of the first -->
+        <regex pattern="\{system, \.\.\.MeasurementSystem\.values\}" dotAll="true" id="update_material_size.systems.shown_only">
+            <mutation text="{system}"/>
+            <mutation text="{MeasurementSystem.imperial}"/>
+            <mutation text="{...MeasurementSystem.values}"/>
+        </regex>
+
+        <!-- RULE 2: the first row of the store is rewritten, or no row is
+             ever found by its name -->
+        <regex pattern="sizes\s*\.where\(\s*\(stored\)\s*=>\s*stored\.isTheRowOf\(size\)\s*\)" dotAll="true" id="update_material_size.match.wrong_row">
+            <mutation text="sizes.where((stored) => true)"/>
+            <mutation text="sizes.where((stored) => false)"/>
+            <mutation text="sizes.where((stored) => !stored.isTheRowOf(size))"/>
+        </regex>
+
+        <!-- RULE 3: the row is rewritten with one of its old measures -->
+        <regex pattern="row\.copyWith\(\s*width:\s*width,\s*height:\s*height\s*\)" dotAll="true" id="update_material_size.row.old_measure_kept">
+            <mutation text="row.copyWith(width: width)"/>
+            <mutation text="row.copyWith(height: height)"/>
+            <mutation text="row.copyWith(width: height, height: width)"/>
+        </regex>
+
+        <!-- R1 RULE 5: when the named row was deleted, no stored row of
+             the same size is rewritten and a second row of one size is
+             added (row 527); or any row, or a row of the same width
+             only, is rewritten in place of a new row (row 409) -->
+        <!-- R2: the equal row is compared by unit as well as by size (4ft
+             x 8ft is not 48in x 96in), or by the height alone, so 54in x
+             96in is rewritten for 48in x 96in -->
+        <regex pattern="stored\.width\.preciseTicks == size\.width\.preciseTicks &amp;&amp;\s*stored\.height\.preciseTicks == size\.height\.preciseTicks" dotAll="true" id="update_material_size.equal_row.not_rewritten">
+            <mutation text="false"/>
+            <mutation text="true"/>
+            <mutation text="stored.width.preciseTicks == size.width.preciseTicks"/>
+            <mutation text="stored.height.preciseTicks == size.height.preciseTicks"/>
+            <mutation text="stored.width == size.width &amp;&amp; stored.height == size.height"/>
+        </regex>
+
+        <!-- R1 RULE 6: the row found is never rewritten -->
+        <regex pattern="if\s*\(row\s*!=\s*null\)" dotAll="true" id="update_material_size.row.never_rewritten">
+            <mutation text="if (false)"/>
+        </regex>
+
+        <!-- RULE 4: a size the store no longer holds goes to the sheets
+             whatever the trade, or with its measures swapped -->
+        <regex pattern="store: trade\.sizeStore,\s*width: width,\s*height: height," dotAll="true" id="update_material_size.added_back.wrong_store">
+            <mutation text="store: SizeStore.sheet, width: width, height: height,"/>
+            <mutation text="store: trade.sizeStore, width: height, height: width,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="update_material_size" expected-return="0">flutter test test/features/calculator/units/domain/usecases/update_material_size_usecase_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
