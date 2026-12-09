@@ -177,7 +177,7 @@ via #367, and the per-feature data sources land later still (#405 onward).
 | Layer | File | Owns |
 |---|---|---|
 | **Manager** | `powersync_manager.dart` / `powersync_manager_impl.dart` | Global connect/disconnect lifecycle, driven by the sign-in check |
-| **Wrapper** | `powersync_database_wrapper.dart` / `_impl.dart` | Per-call seam (`getAll`/`watch`/`execute`/`writeTransaction`/`syncStream`) returning plain `Map` rows, plus `hasUnsentEdits` for the `ps_crud` upload queue — no PowerSync/sqlite types leak above this layer |
+| **Wrapper** | `powersync_database_wrapper.dart` / `_impl.dart` | Per-call seam (`getAll`/`watch`/`execute`/`writeTransaction`/`syncStream`) returning plain `Map` rows, plus `hasUnsentEdits` and `countUnsentEdits` for the `ps_crud` upload queue — no PowerSync/sqlite types leak above this layer |
 | **Data source** | e.g. `powersync_cost_estimation_data_source_impl.dart` | Per-feature on-demand sync-stream activation, tied to `watch()` subscription lifetime |
 
 ```dart
@@ -199,6 +199,7 @@ abstract class PowerSyncDatabaseWrapper {
   Future<T> writeTransaction<T>(Future<T> Function(WriteContext tx) action);
   Future<SyncStreamHandle> syncStream(String name);
   Future<bool> hasUnsentEdits();
+  Future<int> countUnsentEdits();
 }
 
 abstract class SyncStreamHandle {
@@ -372,8 +373,8 @@ behavior.
 `LocalOnlyTableRegistry` as "clear when the user changes" or "keep as a device setting",
 and a test fails when one is not registered. Add the entry in the same change as a new
 local-only table. `LocalDataDeleteService` runs `clearForUserChange` of every
-registration (a device setting is kept), but nothing calls the service yet: the sign-in
-check and the sign-out handler of the sign-out design will. Today only `current_company`
+registration (a device setting is kept). The sign-in check, start-up recovery and the
+sign-out handler call the service. Outside the service, `current_company`
 is deleted on sign-out, by `CurrentCompanyResolver.clearCache()`, and a failed delete is
 only logged. Nothing empties `your_rate_refusals` on sign-out.
 

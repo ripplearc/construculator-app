@@ -21,6 +21,7 @@ import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dar
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../../../utils/sign_out_counts_test_helpers.dart';
 
 const _historyKey = 'calculator_history';
 const _table = 'calculator_recents';
@@ -70,6 +71,7 @@ void main() {
       database: database,
       syncedData: syncedData,
       userSpace: userSpace,
+      counts: buildSignOutCountsService(),
       registrations: const [
         LocalOnlyTableRegistration(
           tableName: _table,

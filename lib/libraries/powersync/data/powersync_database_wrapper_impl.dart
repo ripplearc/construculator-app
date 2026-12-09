@@ -81,9 +81,14 @@ class PowerSyncDatabaseWrapperImpl implements PowerSyncDatabaseWrapper {
   /// Reports whether any write operation is still queued for upload, using the
   /// SDK's own upload-queue statistics.
   @override
-  Future<bool> hasUnsentEdits() async {
+  Future<bool> hasUnsentEdits() async => await countUnsentEdits() > 0;
+
+  /// Counts the write operations still queued for upload, using the SDK's own
+  /// upload-queue statistics.
+  @override
+  Future<int> countUnsentEdits() async {
     final stats = await _database.getUploadQueueStats();
-    return stats.count > 0;
+    return stats.count;
   }
 }
 

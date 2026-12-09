@@ -20,6 +20,10 @@ enum DeviceSetting {
   /// How many unsent edits a delete of local-only data removed.
   unsentEditsDeletedCount,
 
+  /// The unsent edits a delete of local-only data is removing, saved until
+  /// they are added to [unsentEditsDeletedCount].
+  heldUnsentEditsCount,
+
   /// The date of the last app start, used to doubt a wrong phone clock.
   lastOpenedDate,
 
