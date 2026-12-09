@@ -363,6 +363,11 @@
             <mutation text="return (amount * _hundredthsPerResult / 10 + 0.5).floorToDouble() / _hundredthsPerResult * 10;"/>
             <mutation text="return (amount * _hundredthsPerResult + 0.5).ceilToDouble() / _hundredthsPerResult;"/>
         </regex>
+        <!-- CA-1095 2/3 R1: two stored pieces of one size are one and the
+             same piece, so a count cannot name the stored row it came from -->
+        <regex pattern="List&lt;Object\?&gt; get props =&gt; \[width, height, id\];" dotAll="true" id="trades.piece_size.name_not_in_equality">
+            <mutation text="List&lt;Object?&gt; get props =&gt; [width, height];"/>
+        </regex>
     </rules>
 
     <commands>
