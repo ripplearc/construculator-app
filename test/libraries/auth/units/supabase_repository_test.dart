@@ -12,6 +12,7 @@ import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.
 import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 void main() {
   late FakeSupabaseWrapper fakeSupabaseWrapper;
@@ -417,6 +418,77 @@ void main() {
           expect(
             updateData['user_preferences'],
             equals({'theme': 'auto', 'notifications': false}),
+          );
+        });
+      });
+
+      group('Merge User Preference', () {
+        Map<String, dynamic> row(Map<String, dynamic> preferences) => {
+          'id': '789',
+          'credential_id': 'cred-merge-user',
+          'email': 'merge@construction.com',
+          'first_name': 'Merge',
+          'last_name': 'User',
+          'professional_role': 'Estimator',
+          'created_at': '2023-01-01T00:00:00Z',
+          'updated_at': '2023-01-02T00:00:00Z',
+          'user_status': 'active',
+          'user_preferences': preferences,
+        };
+
+        test('sets the key through the merge function and returns the '
+            'updated profile', () async {
+          fakeSupabaseWrapper.setRpcResponse('merge_user_preferences', [
+            row({
+              'theme': 'dark',
+              'calculator': {'system': 'metric'},
+            }),
+          ]);
+
+          final result = await authRepository.mergeUserPreference(
+            'calculator',
+            {'system': 'metric'},
+          );
+
+          expect(result!.userPreferences, {
+            'theme': 'dark',
+            'calculator': {'system': 'metric'},
+          });
+          final call = fakeSupabaseWrapper.getMethodCallsFor('rpc').single;
+          expect(call['functionName'], 'merge_user_preferences');
+          expect(call['params'], {
+            'p_key': 'calculator',
+            'p_value': {'system': 'metric'},
+          });
+          expect(fakeSupabaseWrapper.getMethodCallsFor('update'), isEmpty);
+        });
+
+        test('answers null when the user has no profile', () async {
+          fakeSupabaseWrapper.setRpcResponse('merge_user_preferences', []);
+
+          final result = await authRepository.mergeUserPreference(
+            'calculator',
+            {'system': 'metric'},
+          );
+
+          expect(result, isNull);
+        });
+
+        test('rethrows when the call fails', () async {
+          fakeSupabaseWrapper.shouldThrowOnRpc = true;
+          fakeSupabaseWrapper.rpcExceptionType =
+              SupabaseExceptionType.postgrest;
+          fakeSupabaseWrapper.rpcErrorMessage = 'merge failed';
+
+          await expectLater(
+            authRepository.mergeUserPreference('calculator', {}),
+            throwsA(
+              isA<PostgrestException>().having(
+                (error) => error.message,
+                'message',
+                'merge failed',
+              ),
+            ),
           );
         });
       });

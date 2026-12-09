@@ -3,10 +3,10 @@
     <!-- CALCULATOR PREFERENCES REPOSITORY MUTATION TESTING -->
     <!-- Targets: CalculatorPreferencesRepositoryImpl, the one path between
          the signed-in profile and the calculator's settings. A weakened
-         guard here saves to nobody, drops every other key under
-         user_preferences, leaves a fresh repository on the defaults for a
-         user who is already signed in, or shows and writes the previous
-         user's settings after a sign-out. -->
+         guard here saves to nobody, sends the wrong key or no
+         settings to the server merge, leaves a fresh repository on the
+         defaults for a user who is already signed in, or shows and writes the
+         previous user's settings after a sign-out. -->
 
     <files>
         <file>lib/features/calculator/data/repositories/calculator_preferences_repository_impl.dart</file>
@@ -19,9 +19,15 @@
             <mutation text="return Right(preferences);"/>
         </regex>
 
-        <!-- RULE 2: the other keys under user_preferences are dropped -->
-        <regex pattern="\.\.\.user\.userPreferences,\s*CalculatorPreferencesDto\.preferencesKey:" dotAll="true" id="calculator_preferences_repository.save.drop_other_keys">
-            <mutation text="CalculatorPreferencesDto.preferencesKey:"/>
+        <!-- RULE 2: the save sends another key than calculator, so the
+             settings land under it or overwrite a neighbour -->
+        <regex pattern="mergeUserPreference\(\s*CalculatorPreferencesDto\.preferencesKey," dotAll="true" id="calculator_preferences_repository.save.send_other_key">
+            <mutation text="mergeUserPreference('theme',"/>
+        </regex>
+
+        <!-- RULE 2b: the save sends no settings -->
+        <regex pattern="CalculatorPreferencesDto\(preferences\)\.toJson\(\),\s*\);" dotAll="true" id="calculator_preferences_repository.save.send_empty_settings">
+            <mutation text="const &lt;String, dynamic&gt;{},);"/>
         </regex>
 
         <!-- RULE 3: a failed update is answered as a success -->
@@ -91,8 +97,8 @@
         </regex>
 
         <!-- RULE 15: a save does not check whose profile it holds, so a
-             switch the auth state has not announced yet writes the previous
-             user's row -->
+             switch the auth state has not announced yet saves on the previous
+             user's profile -->
         <regex pattern="if \(credentials\.isSuccess &amp;&amp;\s*credentials\.data\?\.id != _followedCredentialId\) \{\s*_forgetProfile\(\);\s*\}" dotAll="true" id="calculator_preferences_repository.save.skip_credential_check">
             <mutation text=""/>
         </regex>

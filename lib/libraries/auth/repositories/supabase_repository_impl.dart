@@ -4,6 +4,7 @@ import 'package:construculator/libraries/auth/data/models/auth_credential.dart';
 import 'package:construculator/libraries/auth/data/models/auth_user.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_repository.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
+import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
@@ -96,6 +97,25 @@ class SupabaseRepositoryImpl implements AuthRepository {
       _logger.error('Error updating user profile: $e');
       rethrow;
     }
+  }
+
+  @override
+  Future<User?> mergeUserPreference(
+    String key,
+    Map<String, dynamic> value,
+  ) async {
+    _logger.info('Merging user preference');
+    final rows = await supabaseWrapper.rpc<List<dynamic>>(
+      DatabaseConstants.mergeUserPreferencesRpcFunction,
+      params: {'p_key': key, 'p_value': value},
+    );
+    if (rows.isEmpty) {
+      _logger.warning('No user profile to merge the preference into');
+      return null;
+    }
+
+    _logger.info('User preference merged successfully');
+    return User.fromJson(rows.first as Map<String, dynamic>);
   }
 
   @override

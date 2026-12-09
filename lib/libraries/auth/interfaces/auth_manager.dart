@@ -32,6 +32,22 @@ abstract class AuthManager {
   /// Returns an [AuthResult] of [User] with the updated user profile.
   Future<AuthResult<User?>> updateUserProfile(User user);
 
+  /// Used to set one top-level key of the signed-in user's
+  /// `user_preferences`, leaving every other key as the server holds it, so a
+  /// copy of the profile that is out of date cannot write old values back.
+  ///
+  /// [key] - The `user_preferences` key to set.
+  /// [value] - The JSON object stored under [key], replacing the old one.
+  ///
+  /// Returns an [AuthResult] of [User] with the updated profile, which is
+  /// also announced on `onUserProfileChanged`. When the signed-in user has no
+  /// profile the result holds null and nothing is announced, because a null
+  /// profile reads as "no account" to the listeners.
+  Future<AuthResult<User?>> mergeUserPreference(
+    String key,
+    Map<String, dynamic> value,
+  );
+
   /// Used to update the user password
   ///
   /// [password] - The new password of the user.

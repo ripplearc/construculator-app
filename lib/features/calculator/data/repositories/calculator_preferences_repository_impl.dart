@@ -15,21 +15,26 @@ import 'package:construculator/libraries/logging/app_logger.dart';
 
 /// [CalculatorPreferencesRepository] over the signed-in profile: the
 /// settings live under the `calculator` key of `users.user_preferences`,
-/// which the auth library already reads and writes as a whole and
-/// PowerSync already syncs, so there is no table, no query and no second
-/// sync path here.
+/// which the auth library already reads as a whole and PowerSync already
+/// syncs, so there is no table, no query and no second sync path here.
 ///
 /// ## The profile stream is the source of truth
 ///
 /// [watchPreferences] is the profile stream mapped through the DTO, so a
 /// setting changed on another device arrives the way any profile change
-/// does, and a save is visible to every watcher because
-/// `AuthManager.updateUserProfile` re-emits the profile. The stream only
-/// announces changes, so the profile already signed in when the first
-/// watcher or save arrives is fetched once through the auth manager, the
-/// way the dashboard starts. The last profile seen is kept so that a save
-/// can rewrite the whole `user_preferences` map without a read: other keys
-/// under it (theme, units…) are carried over untouched.
+/// does when the profile is next fetched, and a save is visible to every
+/// watcher because
+/// `AuthManager.mergeUserPreference` announces the profile the server
+/// returns. The stream only announces changes, so the profile already signed
+/// in when the first watcher or save arrives is fetched once through the
+/// auth manager, the way the dashboard starts.
+///
+/// ## A save sets one key on the server
+///
+/// A save sends only the `calculator` key, and the server merges it into
+/// `user_preferences`. Other keys under it (theme, units…) are never sent,
+/// so they are not written back from a copy of the profile that is out of
+/// date, for example after another phone changed one of them.
 ///
 /// Every stream handed out adds the current settings first, so a new
 /// watcher renders at once where a broadcast controller alone would leave
@@ -48,10 +53,11 @@ import 'package:construculator/libraries/logging/app_logger.dart';
 /// returns, `AuthManager.getUserProfile` also announces what it fetched on
 /// `onUserProfileChanged`; that echo is dropped once, so it cannot bring
 /// the older profile back either. A setting changed while a slow fetch was
-/// running is never put back, and the next save never writes back older
-/// keys. A fetch that fails is not kept: the next save fetches again and,
-/// if that fails too, answers with the auth library's error type rather
-/// than "no profile".
+/// running is never put back. A fetch that fails is not kept: the next save
+/// fetches again and, if that fails too, answers with the auth library's
+/// error type rather than "no profile". A save no longer needs the profile
+/// to build its write, because the server does the merge. It still reads it
+/// first, so a save answers the same failures as before.
 ///
 /// ## Reads and saves wait for the sign-in check
 ///
@@ -73,8 +79,8 @@ import 'package:construculator/libraries/logging/app_logger.dart';
 /// flight is dropped, and the next watch or save fetches the profile of
 /// whoever is signed in by then. A save checks the signed-in credential
 /// itself as well, because the auth state is delivered a tick after it
-/// changes, so the previous user's row is never written. A lost connection
-/// says nothing about who is signed in and is ignored.
+/// changes, so it never rests on the previous user's profile. A lost
+/// connection says nothing about who is signed in and is ignored.
 class CalculatorPreferencesRepositoryImpl
     implements CalculatorPreferencesRepository {
   static final _logger = AppLogger().tag('CalculatorPreferencesRepositoryImpl');
@@ -139,24 +145,14 @@ class CalculatorPreferencesRepositoryImpl
         return Left(AuthFailure(errorType: fetchError));
       }
     }
-    final user = _user;
-    if (user == null) {
+    if (_user == null) {
       _logger.warning('No signed-in profile to save calculator preferences to');
       return Left(UserNotFoundFailure());
     }
-    final updated = user.copyWith(
-      userPreferences: {
-        ...user.userPreferences,
-        CalculatorPreferencesDto.preferencesKey: CalculatorPreferencesDto(
-          preferences,
-        ).toJson(),
-      },
+    final result = await _authManager.mergeUserPreference(
+      CalculatorPreferencesDto.preferencesKey,
+      CalculatorPreferencesDto(preferences).toJson(),
     );
-    // TODO: [CA-1224] Write the calculator key with a server-side JSON merge:
-    // this sends the whole row built from the last profile seen, so a key
-    // another device changed since then is written back.
-    // https://ripplearc.youtrack.cloud/issue/CA-1224
-    final result = await _authManager.updateUserProfile(updated);
     if (!result.isSuccess) {
       final errorType = result.errorType ?? AuthErrorType.serverError;
       _logger.warning('Saving calculator preferences failed: $errorType');

@@ -75,6 +75,15 @@ class DatabaseConstants {
   /// Supabase auth session JWT, so no explicit user id param is required.
   static const String projectOwnersRpcFunction = 'get_project_owners';
 
+  /// RPC that sets one top-level key of the signed-in user's
+  /// `users.user_preferences` and keeps every other key as stored.
+  ///
+  /// Takes `p_key` and `p_value` and returns the updated `users` row, or no
+  /// row when the caller has no profile. The caller is found through the
+  /// auth session, so no user id param is required.
+  static const String mergeUserPreferencesRpcFunction =
+      'merge_user_preferences';
+
   /// RPC returning up to 10 personalized project-search suggestion terms for
   /// the authenticated user. Backend enforces `user_id == auth.uid()` and
   /// raises `42501` on mismatch.
