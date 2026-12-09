@@ -23,9 +23,7 @@ class FeatureFlagRepositoryImpl implements FeatureFlagRepository {
     if (error is TimeoutException) {
       _logger.warning('Timeout error $operation: ${error.runtimeType}');
     } else if (error is SocketException) {
-      _logger.warning(
-        'Connection error $operation: ${error.runtimeType}',
-      );
+      _logger.warning('Connection error $operation: ${error.runtimeType}');
     } else {
       _logger.error('Unexpected error $operation: ${error.runtimeType}', error);
     }
