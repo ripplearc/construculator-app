@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:construculator/features/calculator/data/models/trade_store_seeds.dart';
+import 'package:construculator/features/calculator/data/repositories/trade_stores_repository_impl.dart';
 import 'package:construculator/features/calculator/domain/entities/trade_store_entities.dart';
 import 'package:construculator/features/calculator/domain/usecases/add_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/bank_calculation_session_usecase.dart';
@@ -23,6 +24,9 @@ import 'package:construculator/libraries/errors/failures.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
+
+import '../../helpers/fake_trade_stores_database.dart';
+import '../../helpers/trade_stores_repository_factory.dart';
 
 // TODO: [CA-1536] Build the bloc over the real TradeStoresRepositoryImpl and
 // a fake database, as the use case tests do.
@@ -5747,12 +5751,14 @@ void main() {
           CalculatorStoredSizePill(
             id: DependentKeyId.sheetSize,
             sizeText: '48in x 96in',
+            editorFields: ['48Inch', '96Inch'],
           ),
         ]);
         expect(second.dependentKeys, const [
           CalculatorStoredSizePill(
             id: DependentKeyId.sheetSize,
             sizeText: '48in x 108in',
+            editorFields: ['48Inch', '108Inch'],
           ),
         ]);
       });
@@ -5805,6 +5811,7 @@ void main() {
             CalculatorStoredSizePill(
               id: DependentKeyId.pieceSize,
               sizeText: '8in x 16in',
+              editorFields: ['8Inch', '16Inch'],
             ),
           ],
         );
@@ -6743,10 +6750,10 @@ void main() {
           await counted;
         }
 
-        bool saysTheSize(CalculatorState state, String sizeText) =>
-            state.dependentKeys.contains(
-              CalculatorStoredSizePill(id: sheetSize, sizeText: sizeText),
-            );
+        bool saysTheSize(CalculatorState state, String sizeText) => state
+            .dependentKeys
+            .whereType<CalculatorStoredSizePill>()
+            .any((pill) => pill.id == sheetSize && pill.sizeText == sizeText);
 
         Future<List<String>> storedSheets() async => [
           for (final size
@@ -6938,6 +6945,218 @@ void main() {
           verify: (bloc) {
             expect(bloc.state.sizeNotAdded, isFalse);
             expect(bloc.state.toast, isNull);
+            expect(bloc.state.valueText, '5.63');
+          },
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'a field left as the editor opened it keeps the stored measure '
+          'exactly: 7-5/8in shows as 7.63Inch, and Update on the other '
+          'field alone leaves it 7-5/8in (row 513)',
+          build: () => bloc,
+          act: (bloc) async {
+            await stores.addSize(
+              StoredSize(
+                store: SizeStore.sheet,
+                width: bloc.state.sizeEntryLength('7Inch5/8')!,
+                height: bloc.state.sizeEntryLength('15Inch5/8')!,
+                position: 0,
+              ),
+            );
+            type180SquareFeet(bloc);
+            final offered = await bloc.stream.firstWhere(
+              (state) => state.materialCounts.length == 4,
+            );
+            final counted = bloc.stream.firstWhere(
+              (state) => state.countOnDisplay != null,
+            );
+            bloc.add(CalculatorSuggestionAccepted(countOffers(offered).last));
+            final pill =
+                (await counted).dependentKeys.single
+                    as CalculatorStoredSizePill;
+            expect(pill.editorFields, ['7.63Inch', '15.63Inch']);
+            final updated = bloc.stream.firstWhere(
+              (state) => saysTheSize(state, '7.63in x 16in'),
+            );
+            bloc.add(
+              CalculatorSizePillEdited([pill.editorFields.first, '16Inch']),
+            );
+            await updated;
+          },
+          verify: (bloc) async {
+            final stored = await stores
+                .watchSizes(SizeStore.sheet, MeasurementSystem.imperial)
+                .first;
+            expect(
+              stored.map((size) => size.width.inches),
+              contains(const Rational(61, 8)),
+            );
+          },
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'Update with both fields as the editor opened them writes '
+          'nothing: the default stays a default',
+          build: () => bloc,
+          act: (bloc) async {
+            await acceptFirstCount(bloc);
+            bloc
+              ..add(const CalculatorSizePillEdited(['48Inch', '96Inch']))
+              ..add(const CalculatorGroupSelected(1));
+            await bloc.stream.firstWhere(
+              (state) => state.currentGroupIndex == 1,
+            );
+          },
+          verify: (bloc) async {
+            final stored = await stores
+                .watchSizes(SizeStore.sheet, MeasurementSystem.imperial)
+                .first;
+            expect(stored.first.id, isNull);
+            expect(bloc.state.valueText, '5.63');
+          },
+        );
+      });
+
+      group('Update of a count whose stored row was deleted, with the size '
+          'kept as the editor opened it, goes to the store over the real '
+          'chain (rows 409, 527)', () {
+        late FakeTradeStoresDatabase database;
+        late TradeStoresRepositoryImpl repository;
+        late CalculatorBloc storedBloc;
+
+        setUp(() {
+          database = FakeTradeStoresDatabase();
+          repository = TradeStoresRepositoryFactory.create(
+            database,
+            now: DateTime.utc(2026, 12, 9, 10),
+          );
+          // ignore: no_direct_instantiation
+          storedBloc = CalculatorBloc(
+            // ignore: no_direct_instantiation
+            tradeStores: WatchTradeStoresUseCase(repository: repository),
+            // ignore: no_direct_instantiation
+            deleteMaterialSize: DeleteMaterialSizeUseCase(
+              repository: repository,
+            ),
+            // ignore: no_direct_instantiation
+            addMaterialSize: AddMaterialSizeUseCase(repository: repository),
+            // ignore: no_direct_instantiation
+            updateMaterialSize: UpdateMaterialSizeUseCase(
+              repository: repository,
+            ),
+            bankSession: Modular.get<BankCalculationSessionUseCase>(),
+            deleteSession: Modular.get<DeleteCalculationSessionUseCase>(),
+          );
+        });
+
+        tearDown(() async {
+          await storedBloc.close();
+          repository.dispose();
+          await database.closeChanges();
+        });
+
+        Future<List<StoredSize>> storedSheets() => repository
+            .watchSizes(SizeStore.sheet, MeasurementSystem.imperial)
+            .first;
+
+        /// Types 180ft², accepts the count at the first stored row, 48in x
+        /// 96in, deletes that row from the table while its count stays and
+        /// waits until the store has dropped it, then
+        /// answers the pill's fields as the editor opens them.
+        Future<List<String>> countThenDeleteItsRow(
+          CalculatorBloc bloc, {
+          required int counts,
+        }) async {
+          type180SquareFeet(bloc);
+          final offered = await bloc.stream.firstWhere(
+            (state) => state.materialCounts.length == counts,
+          );
+          final counted = bloc.stream.firstWhere(
+            (state) => state.countOnDisplay != null,
+          );
+          bloc.add(CalculatorSuggestionAccepted(countOffers(offered).first));
+          final pill =
+              (await counted).dependentKeys.single as CalculatorStoredSizePill;
+          expect(bloc.state.countOnDisplay!.size.id, 'sheet_48x96in');
+          final deleted = bloc.stream.firstWhere(
+            (state) => state.materialCounts.length == counts - 1,
+          );
+          bloc.add(
+            CalculatorSizeRowDeleted(bloc.state.sizeTable!.rows.first.id),
+          );
+          await deleted;
+          await repository
+              .watchSizes(SizeStore.sheet, MeasurementSystem.imperial)
+              .firstWhere((sizes) => sizes.length == counts - 1);
+          return pill.editorFields;
+        }
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'with 48in x 96in stored twice, Update on the deleted first row '
+          'rewrites the equal row still stored and the pill now names it: '
+          'three rows, the count 5.63 (row 527)',
+          build: () => storedBloc,
+          act: (bloc) async {
+            await repository.addSize(
+              StoredSize(
+                store: SizeStore.sheet,
+                width: bloc.state.sizeEntryLength('48Inch')!,
+                height: bloc.state.sizeEntryLength('96Inch')!,
+                position: 0,
+              ),
+            );
+            final fields = await countThenDeleteItsRow(bloc, counts: 4);
+            final updated = bloc.stream.firstWhere(
+              (state) => switch (state.countOnDisplay) {
+                final count? => count.size.id != 'sheet_48x96in',
+                null => false,
+              },
+            );
+            bloc.add(CalculatorSizePillEdited(fields));
+            await updated;
+          },
+          verify: (bloc) async {
+            final stored = await storedSheets();
+            expect(
+              [
+                for (final size in stored)
+                  const QuantityFormatter().formatPieceSize(size.piece),
+              ],
+              ['48in x 108in', '48in x 120in', '48in x 96in'],
+            );
+            expect(bloc.state.countOnDisplay!.size.id, stored.last.id);
+            expect(bloc.state.valueText, '5.63');
+          },
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'with 48in x 96in stored once, Update on its deleted row adds it '
+          'back as a new row and the pill names that row: three rows, the '
+          'count 5.63 (row 409)',
+          build: () => storedBloc,
+          act: (bloc) async {
+            final fields = await countThenDeleteItsRow(bloc, counts: 3);
+            final updated = bloc.stream.firstWhere(
+              (state) =>
+                  state.materialCounts.length == 3 &&
+                  switch (state.countOnDisplay) {
+                    final count? => count.size.id != 'sheet_48x96in',
+                    null => false,
+                  },
+            );
+            bloc.add(CalculatorSizePillEdited(fields));
+            await updated;
+          },
+          verify: (bloc) async {
+            final stored = await storedSheets();
+            expect(
+              [
+                for (final size in stored)
+                  const QuantityFormatter().formatPieceSize(size.piece),
+              ],
+              ['48in x 108in', '48in x 120in', '48in x 96in'],
+            );
+            expect(bloc.state.countOnDisplay!.size.id, stored.last.id);
             expect(bloc.state.valueText, '5.63');
           },
         );

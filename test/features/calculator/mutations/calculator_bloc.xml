@@ -563,8 +563,8 @@
         <regex pattern="if \(failure case CalculatorFailure\(\s*errorType: CalculatorErrorType\.notSignedIn,\s*\)\) \{\s*return;\s*\}" dotAll="true" id="calculator_bloc.size_added.signed_out_alerted">
             <mutation text=""/>
         </regex>
-        <regex pattern="state\.copyWith\(sizeNotAdded: true, toastClosed: false\)," dotAll="true" id="calculator_bloc.size_added.refusal_silent">
-            <mutation text="state.copyWith(toastClosed: false),"/>
+        <regex pattern="state\.copyWith\(sizeNotAdded: true, toastClosed: false\),\s*\),\s*\(_\) \{\}," dotAll="true" id="calculator_bloc.size_added.refusal_silent">
+            <mutation text="state.copyWith(toastClosed: false),), (_) {},"/>
         </regex>
         <regex pattern="refusedUnit: \(\) =&gt; null,\s*toastClosed: false,\s*sizeNotAdded: false," dotAll="true" id="calculator_bloc.size_added.alert_outlives_the_next_key">
             <mutation text="refusedUnit: () =&gt; null, toastClosed: false,"/>
@@ -598,6 +598,28 @@
         </regex>
         <regex pattern="if \(state\.tape != counted\) return;" dotAll="true" id="calculator_bloc.size_updated.over_another_tape">
             <mutation text=""/>
+        </regex>
+        <!-- T2b 3/3 (CA-1096): a field left as the editor opened it is read
+             back rounded, or a retyped field keeps the old measure; an
+             Update that changes nothing still writes, or one that changes
+             one side alone writes nothing -->
+        <regex pattern="field == state\.sizeEntryFaces\(stored\)\s*\? stored\s*: state\.sizeEntryLength\(field\);" dotAll="true" id="calculator_bloc.size_updated.untouched_field">
+            <mutation text="state.sizeEntryLength(field);"/>
+            <mutation text="stored;"/>
+        </regex>
+        <regex pattern="if \(rowStored &amp;&amp; width == size\.width &amp;&amp; height == size\.height\) return;" dotAll="true" id="calculator_bloc.size_updated.nothing_changed">
+            <mutation text=""/>
+            <mutation text="if (rowStored &amp;&amp; (width == size.width || height == size.height)) return;"/>
+            <mutation text="if (width == size.width &amp;&amp; height == size.height) return;"/>
+        </regex>
+        <!-- the pill of a deleted row kept as it opened writes nothing and
+             goes on naming the deleted row (rows 409, 527); or the pill of a
+             stored row kept as it opened writes, and a default stops being
+             one -->
+        <regex pattern="final rowStored = state\.stores\.sizesFor\(trade\)\.contains\(size\);" dotAll="true" id="calculator_bloc.size_updated.row_stored">
+            <mutation text="final rowStored = true;"/>
+            <mutation text="final rowStored = false;"/>
+            <mutation text="final rowStored = !state.stores.sizesFor(trade).contains(size);"/>
         </regex>
     </rules>
 
