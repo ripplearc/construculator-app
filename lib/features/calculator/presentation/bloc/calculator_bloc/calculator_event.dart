@@ -89,6 +89,12 @@ class CalculatorSuggestionAccepted extends CalculatorEvent {
   List<Object?> get props => [suggestion];
 }
 
+/// The Read-as pill was tapped (term 2.14): the number is re-read the
+/// other way, and a trig answer after it is rebuilt.
+class CalculatorReadAsAccepted extends CalculatorEvent {
+  const CalculatorReadAsAccepted();
+}
+
 /// A different group of function keys was selected.
 class CalculatorGroupSelected extends CalculatorEvent {
   /// Index of the newly selected group.
