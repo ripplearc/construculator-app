@@ -1120,6 +1120,19 @@ void main() {
       );
     });
 
+    testWidgets('on a short phone, the card scrolled with the form to its end '
+        'sits 16 above the pad, as the pinned card does', (tester) async {
+      await openSheet(tester, size: const Size(393, 780));
+      await focus(tester, rate);
+      final form = Scrollable.of(tester.element(rate));
+
+      form.position.jumpTo(form.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+
+      final padTop = tester.getRect(find.byType(CoreNumberKeypad)).top;
+      expect(padTop - tester.getRect(panel).bottom, CoreSpacing.space4);
+    });
+
     for (final size in const [Size(393, 802), Size(393, 804), Size(375, 812)]) {
       testWidgets('on a ${size.width.toInt()} x ${size.height.toInt()} phone, '
           'too short for the rate row and 12 above the pinned card, the card '
@@ -1142,6 +1155,20 @@ void main() {
         );
       });
     }
+
+    testWidgets('on a phone tall enough for the whole form, the card sits 16 '
+        'under the Waste row with the pad up', (tester) async {
+      final wasteRow = find.byKey(const Key('material_waste_row'));
+      await openSheet(tester, size: const Size(412, 1400));
+
+      await focus(tester, quantity);
+
+      expect(find.byType(CoreNumberKeypad), findsOneWidget);
+      expect(
+        tester.getRect(panel).top - tester.getRect(wasteRow).bottom,
+        CoreSpacing.space4,
+      );
+    });
 
     testWidgets('a long name scrolling its own field sideways draws no line', (
       tester,
@@ -1370,6 +1397,35 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('incl. 10% waste'), findsOneWidget);
+      });
+
+      testWidgets('the card sits 16 under the Waste row with the pad up and '
+          'down, as in storyboard screen 4', (tester) async {
+        final wasteRow = find.byKey(const Key('material_waste_row'));
+        final panel = find.byKey(AddToEstimateFooter.panelKey);
+        // Taller than the 917 golden phone: the test font draws taller text.
+        await openSheet(
+          tester,
+          size: const Size(412, 1000),
+          initialRateEntry: drywall,
+        );
+
+        await tester.showKeyboard(quantity);
+        await tester.pumpAndSettle();
+
+        expect(numberPad, findsOneWidget);
+        expect(
+          tester.getRect(panel).top - tester.getRect(wasteRow).bottom,
+          CoreSpacing.space4,
+        );
+
+        await closePad(tester);
+
+        expect(numberPad, findsNothing);
+        expect(
+          tester.getRect(panel).top - tester.getRect(wasteRow).bottom,
+          CoreSpacing.space4,
+        );
       });
 
       testWidgets('the quantity cannot be changed while the line is being '

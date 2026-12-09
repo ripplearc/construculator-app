@@ -72,8 +72,10 @@ class MaterialCostFormFields extends StatefulWidget {
   /// number fields open the phone's number keyboard.
   final ValueNotifier<NumberPadSession?>? numberPad;
 
-  /// Drawn after the last row, inside the scrolling area, so it scrolls with
-  /// the fields: the summary card on a phone too short to pin it.
+  /// Drawn after the last row, inside the scrolling area, in place of the
+  /// 16 dp gap above the summary card. With the pad up the pinned card has
+  /// its own gap, so this is empty; on a phone too short to pin the card it
+  /// is the card, which ends the form right above the pad's own 16 dp gap.
   final Widget? trailing;
 
   /// The line already on the estimate that this form edits and fills its
@@ -546,8 +548,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                 ),
                 child: _buildWasteRow(context, isSaving: _isSaving(state)),
               ),
-              ?widget.trailing,
-              const SizedBox(height: CoreSpacing.space4),
+              widget.trailing ?? const SizedBox(height: CoreSpacing.space4),
             ],
           ),
         ),
@@ -675,8 +676,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
             ),
             child: _buildWasteRow(context, isSaving: _isSaving(state)),
           ),
-          ?widget.trailing,
-          const SizedBox(height: CoreSpacing.space4),
+          widget.trailing ?? const SizedBox(height: CoreSpacing.space4),
         ],
       ),
     );

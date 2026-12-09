@@ -194,8 +194,12 @@ class _CostItemFormScreenState extends State<CostItemFormScreen> {
               )
             : NumberPadSheetLayout(
                 header: closesPad(_buildSheetHeader(context)),
-                form: (scrollingPanel) =>
-                    closesPad(_buildBody(context, trailing: scrollingPanel)),
+                form: (scrollingPanel) => closesPad(
+                  _buildBody(
+                    context,
+                    trailing: scrollingPanel ?? const SizedBox.shrink(),
+                  ),
+                ),
                 panel: closesPad(footer(AddToEstimateFooterPart.panel)),
                 controls: footer(AddToEstimateFooterPart.controls),
                 minFormHeight: MediaQuery.textScalerOf(
