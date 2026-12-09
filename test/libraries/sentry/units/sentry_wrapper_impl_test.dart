@@ -43,6 +43,39 @@ void main() {
     }
 
     group('initialize', () {
+      test('removes URL query strings from breadcrumbs and events', () async {
+        await initializeWithDsn();
+        final options = fakeSentrySdk.lastConfiguredOptions;
+        if (options == null) fail('Sentry was not configured');
+        final beforeBreadcrumb = options.beforeBreadcrumb;
+        final beforeSend = options.beforeSend;
+        if (beforeBreadcrumb == null) fail('beforeBreadcrumb was not set');
+        if (beforeSend == null) fail('beforeSend was not set');
+
+        final breadcrumb = beforeBreadcrumb(
+          Breadcrumb(message: 'GET https://a.test/t?search_term=eq.jane'),
+          Hint(),
+        );
+        final event = await beforeSend(
+          SentryEvent(
+            exceptions: [
+              SentryException(
+                type: 'ClientException',
+                value: 'uri=https://a.test/t?search_term=eq.jane',
+              ),
+            ],
+          ),
+          Hint(),
+        );
+
+        if (breadcrumb == null) fail('the breadcrumb was dropped');
+        if (event == null) fail('the event was dropped');
+        final exceptions = event.exceptions;
+        if (exceptions == null) fail('the event lost its exceptions');
+        expect(breadcrumb.message, 'GET https://a.test/t');
+        expect(exceptions.single.value, 'uri=https://a.test/t');
+      });
+
       test('skips SDK init and still runs the app when DSN is missing',
           () async {
         var appRunnerCalled = false;

@@ -25,18 +25,18 @@ class UrlLauncherImpl implements UrlLauncher {
   Future<bool> openExternal(String url) async {
     final uri = Uri.tryParse(url.trim());
     if (uri == null || !_webSchemes.contains(uri.scheme)) {
-      _logger.warning('Cannot open "$url": not a web URL');
+      _logger.warning('Cannot open link: not a web URL');
       return false;
     }
     try {
       final opened = await _launch(uri);
-      if (!opened) _logger.warning('No app could open "$url"');
+      if (!opened) _logger.warning('No app could open the link');
       return opened;
     } on PlatformException catch (e, stackTrace) {
-      _logger.warning('Opening "$url" failed', e, stackTrace);
+      _logger.warning('Opening link failed: ${e.code}', null, stackTrace);
       return false;
-    } on MissingPluginException catch (e, stackTrace) {
-      _logger.warning('Opening "$url" failed', e, stackTrace);
+    } on MissingPluginException catch (_, stackTrace) {
+      _logger.warning('Opening link failed: plugin missing', null, stackTrace);
       return false;
     }
   }

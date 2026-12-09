@@ -1,17 +1,23 @@
+import 'package:construculator/libraries/logging/app_logger.dart';
+import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
 import 'package:construculator/libraries/url_launcher/url_launcher_impl.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../utils/sentry_log_expectations.dart';
 
 void main() {
   group('UrlLauncherImpl', () {
     late List<Uri> launchedUris;
 
-    UrlLauncherImpl launcherThatOpens({required bool opens}) => UrlLauncherImpl(
-      launch: (uri) async {
-        launchedUris.add(uri);
-        return opens;
-      },
-    );
+    UrlLauncherImpl launcherWith(LaunchExternalApplication launch) =>
+        UrlLauncherImpl(launch: launch);
+
+    UrlLauncherImpl launcherThatOpens({required bool opens}) =>
+        launcherWith((uri) async {
+          launchedUris.add(uri);
+          return opens;
+        });
 
     setUp(() => launchedUris = []);
 
@@ -86,6 +92,68 @@ void main() {
 
       expect(opened, isFalse);
       expect(launchedUris, isEmpty);
+    });
+
+    group('Sentry breadcrumbs', () {
+      const privateSegment = 'private-token-4821';
+      const logTag = '[UrlLauncherImpl]';
+      late FakeSentryWrapper sentry;
+
+      setUp(() {
+        sentry = FakeSentryWrapper();
+        AppLogger.setSentryWrapper(sentry);
+      });
+
+      tearDown(() => AppLogger.setSentryWrapper(null));
+
+      List<String> breadcrumbMessages() =>
+          sentry.breadcrumbs.map((b) => b.message).toList();
+
+      test('a non-web URL is logged without the URL', () async {
+        await launcherThatOpens(opens: true).openExternal('legal/$privateSegment');
+
+        expect(breadcrumbMessages(), ['$logTag Cannot open link: not a web URL']);
+        expectNoLoggedText(sentry, privateSegment);
+      });
+
+      test('a URL no app can open is logged without the URL', () async {
+        await launcherThatOpens(
+          opens: false,
+        ).openExternal('https://example.com/$privateSegment');
+
+        expect(breadcrumbMessages(), ['$logTag No app could open the link']);
+        expectNoLoggedText(sentry, privateSegment);
+      });
+
+      test('a platform failure is logged without the URL', () async {
+        await launcherWith(
+          (_) async => throw PlatformException(
+            code: 'ACTIVITY_NOT_FOUND',
+            message:
+                'No Activity found to handle Intent { '
+                'act=android.intent.action.VIEW '
+                'dat=https://example.com/$privateSegment }',
+          ),
+        ).openExternal('https://example.com/$privateSegment');
+
+        expect(breadcrumbMessages(), [
+          '$logTag Opening link failed: ACTIVITY_NOT_FOUND',
+        ]);
+        expectNoLoggedText(sentry, privateSegment);
+      });
+
+      test('a missing plugin is logged without the URL', () async {
+        await launcherWith(
+          (_) async => throw MissingPluginException(
+            'No implementation found for https://example.com/$privateSegment',
+          ),
+        ).openExternal('https://example.com/$privateSegment');
+
+        expect(breadcrumbMessages(), [
+          '$logTag Opening link failed: plugin missing',
+        ]);
+        expectNoLoggedText(sentry, privateSegment);
+      });
     });
   });
 }

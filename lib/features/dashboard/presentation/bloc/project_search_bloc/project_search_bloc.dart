@@ -349,9 +349,7 @@ class ProjectSearchBloc extends Bloc<ProjectSearchEvent, ProjectSearchState> {
     );
 
     result.fold((failure) {
-      _logger.warning(
-        'Failed to delete recent project search "${event.searchTerm}": $failure',
-      );
+      _logger.warning('Failed to delete recent project search: $failure');
       emitDeleteFailure(failure);
     }, (_) {
       final normalized = event.searchTerm.toLowerCase().trim();
@@ -453,9 +451,7 @@ class ProjectSearchBloc extends Bloc<ProjectSearchEvent, ProjectSearchState> {
     );
     saveResult.fold(
       (failure) {
-        _logger.warning(
-          'Failed to save recent project search "$query": $failure',
-        );
+        _logger.warning('Failed to save recent project search: $failure');
       },
       (_) {
         // Cache stores terms normalised to lowercase; repository receives the original-case query.

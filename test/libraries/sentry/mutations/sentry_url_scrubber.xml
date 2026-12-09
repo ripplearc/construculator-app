@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- SENTRY URL SCRUBBER MUTATION TESTING -->
+    <!-- Targets: URL query removal, breadcrumb and event scrubbing, fail-closed hooks -->
+
+    <files>
+        <file>lib/libraries/sentry/sentry_url_scrubber.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="^import\s" dotAll="false"/>
+        <regex pattern="^\s*//" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <!-- URL recognition -->
+        <regex pattern="caseSensitive: false," dotAll="true" id="scrubber.url.case_sensitive">
+            <mutation text="caseSensitive: true,"/>
+        </regex>
+        <regex pattern="\(\?:https\?\|wss\?\)" dotAll="true" id="scrubber.url.http_only">
+            <mutation text="(?:https?)"/>
+        </regex>
+        <regex pattern="\[\?#\]" dotAll="true" id="scrubber.url.query_only">
+            <mutation text="[?]"/>
+        </regex>
+        <regex pattern="\[\?#\]" dotAll="true" id="scrubber.url.fragment_only">
+            <mutation text="[#]"/>
+        </regex>
+        <regex pattern="return end == -1 \? url : url\.substring\(0, end\);" dotAll="true" id="scrubber.url.keep_query">
+            <mutation text="return url;"/>
+        </regex>
+        <regex pattern="return end == -1 \? url : url\.substring\(0, end\);" dotAll="true" id="scrubber.url.cut_everything">
+            <mutation text="return '';"/>
+        </regex>
+
+        <!-- Breadcrumbs -->
+        <regex pattern="if \(message != null\) breadcrumb\.message = scrubUrlsInText\(message\);" dotAll="true" id="scrubber.breadcrumb.skip_message">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="entry\.key != 'http\.query' &amp;&amp; " dotAll="true" id="scrubber.breadcrumb.keep_http_query">
+            <mutation text=""/>
+        </regex>
+        <regex pattern=" &amp;&amp;\s+entry\.key != 'http\.fragment'" dotAll="true" id="scrubber.breadcrumb.keep_http_fragment">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(data != null\) \{" dotAll="true" id="scrubber.breadcrumb.skip_data">
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="drop the breadcrumb instead of sending unscrubbed text\.\s+return null;" dotAll="true" id="scrubber.breadcrumb.fail_open">
+            <mutation text="drop the breadcrumb instead of sending unscrubbed text.&#10;    return breadcrumb;"/>
+        </regex>
+
+        <!-- Events -->
+        <regex pattern="message\.formatted = scrubUrlsInText\(message\.formatted\);" dotAll="true" id="scrubber.event.skip_message">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(template != null\) message\.template = scrubUrlsInText\(template\);" dotAll="true" id="scrubber.event.skip_template">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(params != null\) message\.params = _scrubValue\(params\) as List&lt;dynamic&gt;;" dotAll="true" id="scrubber.event.skip_params">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(value != null\) exception\.value = scrubUrlsInText\(value\);" dotAll="true" id="scrubber.event.skip_exception_value">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="tag\.key: scrubUrlsInText\(tag\.value\)," dotAll="true" id="scrubber.event.keep_tag_value">
+            <mutation text="tag.key: tag.value,"/>
+        </regex>
+        <regex pattern="if \(transaction != null\) event\.transaction = scrubUrlsInText\(transaction\);" dotAll="true" id="scrubber.event.skip_transaction">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(context is Map \|\| context is String\) \{" dotAll="true" id="scrubber.event.maps_only">
+            <mutation text="if (context is Map) {"/>
+        </regex>
+        <regex pattern="if \(context is Map \|\| context is String\) \{" dotAll="true" id="scrubber.event.strings_only">
+            <mutation text="if (context is String) {"/>
+        </regex>
+        <regex pattern="method: request\.method," dotAll="true" id="scrubber.event.keep_query_string">
+            <mutation text="method: request.method, queryString: request.queryString,"/>
+        </regex>
+        <regex pattern="url: url == null \? null : scrubUrlsInText\(url\)," dotAll="true" id="scrubber.event.keep_request_url_query">
+            <mutation text="url: url,"/>
+        </regex>
+        <regex pattern="drop the event instead of sending unscrubbed text\.\s+return null;" dotAll="true" id="scrubber.event.fail_open">
+            <mutation text="drop the event instead of sending unscrubbed text.&#10;    return event;"/>
+        </regex>
+
+        <!-- Nested values -->
+        <regex pattern="String\(\) =&gt; scrubUrlsInText\(value\)," dotAll="true" id="scrubber.value.skip_string">
+            <mutation text="String() =&gt; value,"/>
+        </regex>
+        <regex pattern="for \(final entry in value\.entries\) entry\.key: _scrubValue\(entry\.value\)," dotAll="true" id="scrubber.value.skip_map">
+            <mutation text="for (final entry in value.entries) entry.key: entry.value,"/>
+        </regex>
+        <regex pattern="List\(\) =&gt; \[for \(final item in value\) _scrubValue\(item\)\]," dotAll="true" id="scrubber.value.skip_list">
+            <mutation text="List() =&gt; value,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="sentry_url_scrubber" expected-return="0">flutter test test/libraries/sentry/units/sentry_url_scrubber_test.dart</command>
+    </commands>
+</mutations>
