@@ -199,24 +199,30 @@ void main() {
     });
 
     group('findCurrentProjectForUser', () {
-      test('reports the error type, not its text, when the lookup fails',
-          () async {
-        final sentry = captureSentryForThisTest();
-        Modular.get<CurrentProjectNotifier>().setCurrentProjectId('project-1');
-        supabaseWrapper.shouldThrowOnSelectMultiple = true;
-        supabaseWrapper.selectMultipleExceptionType =
-            SupabaseExceptionType.postgrest;
-        supabaseWrapper.selectMultipleErrorMessage = textQuotingEmail;
+      test(
+        'reports the error type, not its text, when the lookup fails',
+        () async {
+          final sentry = captureSentryForThisTest();
+          Modular.get<CurrentProjectNotifier>().setCurrentProjectId(
+            'project-1',
+          );
+          supabaseWrapper.shouldThrowOnSelectMultiple = true;
+          supabaseWrapper.selectMultipleExceptionType =
+              SupabaseExceptionType.postgrest;
+          supabaseWrapper.selectMultipleErrorMessage = textQuotingEmail;
 
-        final project = await repository.findCurrentProjectForUser('user-123');
+          final project = await repository.findCurrentProjectForUser(
+            'user-123',
+          );
 
-        expect(project, isNull);
-        expect(sentry.breadcrumbs.map((crumb) => crumb.message), [
-          '[ProjectRepositoryImpl] Could not resolve current project for user '
-              'user-123: ProjectFailure',
-        ]);
-        expectNoTextReachedSentry(sentry, leakedEmail);
-      });
+          expect(project, isNull);
+          expect(sentry.breadcrumbs.map((crumb) => crumb.message), [
+            '[ProjectRepositoryImpl] Could not resolve current project for user '
+                'user-123: ProjectFailure',
+          ]);
+          expectNoTextReachedSentry(sentry, leakedEmail);
+        },
+      );
     });
 
     group('watchProjects', () {

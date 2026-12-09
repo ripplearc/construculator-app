@@ -174,4 +174,13 @@ enum SupabaseAuthErrorCode {
 /// [type] corresponds to the type error code when there is type mismatch
 /// [format] corresponds to a [FormatException], such as unreadable JSON
 /// [unknown] corresponds to the unknown error code
-enum SupabaseExceptionType { auth, postgrest, socket, network, timeout, type, format, unknown }
+enum SupabaseExceptionType {
+  auth,
+  postgrest,
+  socket,
+  network,
+  timeout,
+  type,
+  format,
+  unknown,
+}

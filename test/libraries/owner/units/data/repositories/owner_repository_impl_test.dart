@@ -171,21 +171,23 @@ void main() {
     });
 
     for (final failure in failureCasesThatAreLogged) {
-      test('getOwners keeps the text of a $failure error out of Sentry',
-          () async {
-        final sentry = captureSentryForThisTest();
-        fakeSupabaseWrapper.shouldThrowOnRpc = true;
-        fakeSupabaseWrapper.rpcExceptionType = failure.type;
-        fakeSupabaseWrapper.postgrestErrorCode = failure.code;
-        fakeSupabaseWrapper.rpcErrorMessage = textQuotingEmail;
+      test(
+        'getOwners keeps the text of a $failure error out of Sentry',
+        () async {
+          final sentry = captureSentryForThisTest();
+          fakeSupabaseWrapper.shouldThrowOnRpc = true;
+          fakeSupabaseWrapper.rpcExceptionType = failure.type;
+          fakeSupabaseWrapper.postgrestErrorCode = failure.code;
+          fakeSupabaseWrapper.rpcErrorMessage = textQuotingEmail;
 
-        await repository.getOwners();
+          await repository.getOwners();
 
-        expectNoTextReachedSentry(
-          sentry,
-          textThatMustNotReachSentry(failure.type),
-        );
-      });
+          expectNoTextReachedSentry(
+            sentry,
+            textThatMustNotReachSentry(failure.type),
+          );
+        },
+      );
     }
 
     test('getOwners maps unrecognized errors to UnexpectedFailure', () async {

@@ -251,7 +251,9 @@ void main() {
           'cannot be decoded', () {
         final sentry = captureSentryForThisTest();
 
-        final result = JwtParser.parsePayload('header.leaked@@payload.signature');
+        final result = JwtParser.parsePayload(
+          'header.leaked@@payload.signature',
+        );
 
         expect(result, isNull);
         expect(sentry.breadcrumbs.map((crumb) => crumb.message), [

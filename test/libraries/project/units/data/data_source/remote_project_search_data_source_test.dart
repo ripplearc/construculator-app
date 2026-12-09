@@ -824,8 +824,11 @@ void main() {
                 .saveRecentProjectSearch(userId: 'user-1', searchTerm: 'wall'),
             'getRecentProjectSearches': (source) =>
                 source.getRecentProjectSearches(userId: 'user-1'),
-            'deleteRecentProjectSearch': (source) => source
-                .deleteRecentProjectSearch(userId: 'user-1', searchTerm: 'wall'),
+            'deleteRecentProjectSearch': (source) =>
+                source.deleteRecentProjectSearch(
+                  userId: 'user-1',
+                  searchTerm: 'wall',
+                ),
             'getProjectSearchSuggestions': (source) =>
                 source.getProjectSearchSuggestions(userId: 'user-1'),
           };
@@ -838,19 +841,19 @@ void main() {
           test('${operation.key} keeps the text of a $exceptionType error out '
               'of Sentry', () async {
             final sentry = captureSentryForThisTest();
-      supabaseWrapper
-        ..shouldThrowOnRpc = true
-        ..rpcExceptionType = exceptionType
-        ..rpcErrorMessage = textQuotingEmail
-        ..shouldThrowOnSelectMatch = true
-        ..selectMatchExceptionType = exceptionType
-        ..selectMatchErrorMessage = textQuotingEmail
-        ..shouldThrowOnUpsert = true
-        ..upsertExceptionType = exceptionType
-        ..upsertErrorMessage = textQuotingEmail
-        ..shouldThrowOnDeleteMatch = true
-        ..deleteMatchExceptionType = exceptionType
-        ..deleteMatchErrorMessage = textQuotingEmail;
+            supabaseWrapper
+              ..shouldThrowOnRpc = true
+              ..rpcExceptionType = exceptionType
+              ..rpcErrorMessage = textQuotingEmail
+              ..shouldThrowOnSelectMatch = true
+              ..selectMatchExceptionType = exceptionType
+              ..selectMatchErrorMessage = textQuotingEmail
+              ..shouldThrowOnUpsert = true
+              ..upsertExceptionType = exceptionType
+              ..upsertErrorMessage = textQuotingEmail
+              ..shouldThrowOnDeleteMatch = true
+              ..deleteMatchExceptionType = exceptionType
+              ..deleteMatchErrorMessage = textQuotingEmail;
 
             await expectLater(operation.value(dataSource), throwsA(anything));
 

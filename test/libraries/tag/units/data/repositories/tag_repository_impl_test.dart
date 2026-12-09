@@ -160,21 +160,23 @@ void main() {
     }
 
     for (final failure in failureCasesThatAreLogged) {
-      test('getTags keeps the text of a $failure error out of Sentry',
-          () async {
-        final sentry = captureSentryForThisTest();
-        fakeSupabaseWrapper.shouldThrowOnSelectMatch = true;
-        fakeSupabaseWrapper.selectMatchExceptionType = failure.type;
-        fakeSupabaseWrapper.postgrestErrorCode = failure.code;
-        fakeSupabaseWrapper.selectMatchErrorMessage = textQuotingEmail;
+      test(
+        'getTags keeps the text of a $failure error out of Sentry',
+        () async {
+          final sentry = captureSentryForThisTest();
+          fakeSupabaseWrapper.shouldThrowOnSelectMatch = true;
+          fakeSupabaseWrapper.selectMatchExceptionType = failure.type;
+          fakeSupabaseWrapper.postgrestErrorCode = failure.code;
+          fakeSupabaseWrapper.selectMatchErrorMessage = textQuotingEmail;
 
-        await repository.getTags();
+          await repository.getTags();
 
-        expectNoTextReachedSentry(
-          sentry,
-          textThatMustNotReachSentry(failure.type),
-        );
-      });
+          expectNoTextReachedSentry(
+            sentry,
+            textThatMustNotReachSentry(failure.type),
+          );
+        },
+      );
     }
 
     test('getTags maps malformed rows to parsing SearchFailure', () async {
