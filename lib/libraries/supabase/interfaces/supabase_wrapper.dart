@@ -96,9 +96,8 @@ abstract class SupabaseWrapper {
   /// Opens the browser to sign in with a third-party provider.
   ///
   /// Returns whether the browser opened. The session arrives later, through
-  /// the sign-in link that brings the user back to the app, once the app is
-  /// registered for sign-in links. This call sets no fresh sign-in mark: the
-  /// code exchange of that link sets it.
+  /// the sign-in link that brings the user back to the app. This call sets no
+  /// fresh sign-in mark: the code exchange of that link sets it.
   ///
   /// [provider] The provider to sign in with
   /// [redirectTo] The link that brings the user back to the app
