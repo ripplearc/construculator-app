@@ -1,6 +1,7 @@
 import 'package:async/async.dart';
 import 'package:construculator/features/calculator/data/data_source/powersync_local_group_order_data_source.dart';
 import 'package:construculator/features/calculator/data/repositories/group_order_repository_impl.dart';
+import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/calculator_error_type.dart';
 import 'package:construculator/libraries/errors/failures.dart';
@@ -89,6 +90,46 @@ void main() {
       }
       await dataSource.replaceGroupOrder(unitFirst, clock.now());
       expect(await repository.watchGroupOrder().first, unitFirst);
+    });
+
+    test('the group ids are a stored format: a row an earlier build wrote '
+        'with these exact words is read back as the user\'s order, and a '
+        'save writes them as they are (L3, CA-1307)', () async {
+      expect(CalculatorGroupId.defaultOrder, [
+        'Basic Geometry',
+        'Shapes',
+        'Materials',
+        'Unit',
+        'Trigonometry',
+      ]);
+      // ignore: no_direct_instantiation
+      final shipped = GroupOrderRepositoryImpl(
+        dataSource: dataSource,
+        clock: clock,
+        defaultOrder: CalculatorGroupId.defaultOrder,
+      );
+      await database.execute(
+        'INSERT INTO calculator_group_order (id, group_order, updated_at) '
+        'VALUES (?, ?, ?)',
+        [
+          'group_order',
+          '["Unit","Basic Geometry","Shapes","Materials","Trigonometry"]',
+          '2026-11-25T09:00:00.000Z',
+        ],
+      );
+      expect(await shipped.watchGroupOrder().first, [
+        CalculatorGroupId.unit,
+        CalculatorGroupId.basicGeometry,
+        CalculatorGroupId.shapes,
+        CalculatorGroupId.materials,
+        CalculatorGroupId.trigonometry,
+      ]);
+
+      await shipped.saveGroupOrder(CalculatorGroupId.defaultOrder);
+      expect(
+        database.tables['calculator_group_order']!.single['group_order'],
+        '["Basic Geometry","Shapes","Materials","Unit","Trigonometry"]',
+      );
     });
 
     test('an empty stored order shows the default', () async {
