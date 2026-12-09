@@ -76,7 +76,9 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
 
   final GroupOrderRepository _groupOrder;
   late final StreamSubscription<List<String>> _groupOrderSubscription;
+  List<String>? _lastStoredOrder;
   List<String>? _orderBeingSaved;
+  final List<List<String>> _earlierSaves = [];
 
   Area? _watchedArea;
   MeasurementSystem? _watchedSystem;
@@ -84,11 +86,15 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   /// Creates the bloc over the use cases that count the stored sheet sizes
   /// for an area, and add a size to the store or remove one, and over the
   /// order of the function-key groups this phone keeps (L3): the bloc starts
-  /// from that order and writes every drag in View all back to it. While a
-  /// drag's order is being saved, an order the store sends that is not that
-  /// one is the echo of an earlier save and is passed over, so two drags in
-  /// a row never show the first order again; a save the store refuses
-  /// stops the wait. A watch the store cannot read keeps the order shown.
+  /// from that order, on its first group unless a group was picked before
+  /// it arrived, and writes every drag in View all back to it. While a
+  /// drag's order is being saved, the echo of an earlier drag's save, and
+  /// the order the phone held before the first drag when it arrives late,
+  /// are passed over, so two drags in a row never show the first order
+  /// again; any other order the store sends (a clear for a different user)
+  /// is shown, so a save the store does not echo never leaves the keyboard
+  /// deaf to it. A save the store refuses stops the wait. A watch the store
+  /// cannot read keeps the order shown.
   CalculatorBloc({
     required this._materialCounts,
     required this._deleteMaterialSize,
@@ -173,13 +179,22 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     CalculatorGroupOrderArrived event,
     Emitter<CalculatorState> emit,
   ) {
+    final isFirstStoredOrder = _lastStoredOrder == null;
+    _lastStoredOrder = event.order;
     if (_orderBeingSaved case final saving?) {
-      if (!listEquals(event.order, saving)) return;
-      _orderBeingSaved = null;
+      if (listEquals(event.order, saving)) {
+        _stopWaitingForSaves();
+      } else if (isFirstStoredOrder || _isEarlierSave(event.order)) {
+        return;
+      }
     }
     if (listEquals(event.order, state.groupOrder)) return;
+    final opensOnFirstGroup =
+        isFirstStoredOrder && state.currentGroupIndex == 0;
     final shown = state.groupOrder.elementAtOrNull(state.currentGroupIndex);
-    final index = shown == null ? -1 : event.order.indexOf(shown);
+    final index = opensOnFirstGroup
+        ? 0
+        : (shown == null ? -1 : event.order.indexOf(shown));
     emit(
       state.copyWith(
         groupOrder: List.unmodifiable(event.order),
@@ -454,6 +469,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     // The repository reports a refused save; the keyboard keeps the order
     // it shows either way.
     final saving = List<String>.unmodifiable(order);
+    if (_orderBeingSaved case final earlier?) _earlierSaves.add(earlier);
     _orderBeingSaved = saving;
     unawaited(_save(saving));
   }
@@ -461,8 +477,16 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   Future<void> _save(List<String> order) async {
     final saved = await _groupOrder.saveGroupOrder(order);
     if (saved.isLeft() && identical(_orderBeingSaved, order)) {
-      _orderBeingSaved = null;
+      _stopWaitingForSaves();
     }
+  }
+
+  bool _isEarlierSave(List<String> order) =>
+      _earlierSaves.any((earlier) => listEquals(earlier, order));
+
+  void _stopWaitingForSaves() {
+    _orderBeingSaved = null;
+    _earlierSaves.clear();
   }
 
   void _onUnitSystemChanged(

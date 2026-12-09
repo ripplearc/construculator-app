@@ -13,9 +13,11 @@ import 'package:sqlite3/common.dart';
 /// the ones the trade-stores data source builds (and the recents source,
 /// which shares this fake): `SELECT … FROM t [WHERE a = ? AND b = ?]
 /// [ORDER BY position]`, `INSERT INTO t (…) VALUES (…)`, `UPDATE t SET …
-/// WHERE id = ?` and `DELETE FROM t WHERE col = ?`. Anything else is a
-/// [StateError], so a changed query fails loudly rather than reading
-/// nothing. A quoted column name (`"values"`) is read as the bare name.
+/// WHERE id = ?` and `DELETE FROM t [WHERE col = ?]` (the bare form is
+/// the clear step a local-only table runs when the user changes). Anything
+/// else is a [StateError], so a changed query fails loudly rather than
+/// reading nothing. A quoted column name (`"values"`) is read as the bare
+/// name.
 ///
 /// Write transactions take turns, as they do on SQLite's one write lock:
 /// a transaction started while another is open waits for it, which is what
@@ -110,11 +112,13 @@ class FakeTradeStoresDatabase extends FakePowerSyncDatabase {
       return _empty();
     }
     final delete = RegExp(
-      r'^DELETE FROM (\w+) WHERE (\w+) = \?$',
+      r'^DELETE FROM (\w+)(?: WHERE (\w+) = \?)?$',
     ).firstMatch(sql);
     if (delete != null) {
-      final column = delete.group(2)!;
-      _rows(delete.group(1)!).removeWhere((r) => r[column] == parameters.first);
+      final column = delete.group(2);
+      _rows(
+        delete.group(1)!,
+      ).removeWhere((r) => column == null || r[column] == parameters.first);
       _changed(delete.group(1)!);
       return _empty();
     }

@@ -188,10 +188,10 @@
             <mutation text="const Either&lt;Failure, void&gt; saved = Right(null);"/>
         </regex>
 
-        <!-- L3 R1: the store's echo of an earlier save, arriving after the
+        <!-- L3: the store's echo of an earlier save, arriving after the
              next drag, shows the earlier order again; or no order is
              waited for; or a refused save leaves the bloc waiting for good -->
-        <regex pattern="if \(_orderBeingSaved case final saving\?\) \{\s*if \(!listEquals\(event\.order, saving\)\) return;\s*_orderBeingSaved = null;\s*\}" dotAll="true" id="calculator_bloc.order_arrived.echo_shown">
+        <regex pattern="if \(_orderBeingSaved case final saving\?\) \{\s*if \(listEquals\(event\.order, saving\)\) \{\s*_stopWaitingForSaves\(\);\s*\} else if \(isFirstStoredOrder \|\| _isEarlierSave\(event\.order\)\) \{\s*return;\s*\}\s*\}" dotAll="true" id="calculator_bloc.order_arrived.echo_shown">
             <mutation text=""/>
         </regex>
         <regex pattern="_orderBeingSaved = saving;" dotAll="true" id="calculator_bloc.reorder.save_not_awaited">
@@ -201,12 +201,43 @@
             <mutation text="if (false) {"/>
         </regex>
 
+        <!-- L3: while a drag is being saved, the order the phone held before
+             it, arriving late, is shown; or an earlier drag's echo is shown;
+             or every other order is passed over too, so a save the store
+             does not echo leaves the keyboard deaf to a clear (the 9 Dec
+             sheet's refused-save-then-drag-back case) -->
+        <regex pattern="\} else if \(isFirstStoredOrder \|\| _isEarlierSave\(event\.order\)\) \{" dotAll="true" id="calculator_bloc.order_arrived.late_first_order_shown">
+            <mutation text="} else if (_isEarlierSave(event.order)) {"/>
+            <mutation text="} else if (isFirstStoredOrder) {"/>
+            <mutation text="} else {"/>
+        </regex>
+        <regex pattern="if \(_orderBeingSaved case final earlier\?\) _earlierSaves\.add\(earlier\);" dotAll="true" id="calculator_bloc.reorder.earlier_save_forgotten">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_orderBeingSaved = null;\s*_earlierSaves\.clear\(\);" dotAll="true" id="calculator_bloc.order_arrived.earlier_saves_kept">
+            <mutation text="_orderBeingSaved = null;"/>
+        </regex>
+
+        <!-- L3: the keyboard does not open on the first group of the order
+             the phone keeps; or it jumps to the first group on every order;
+             or it does so after a group was picked -->
+        <regex pattern="final isFirstStoredOrder = _lastStoredOrder == null;" dotAll="true" id="calculator_bloc.order_arrived.never_first">
+            <mutation text="final isFirstStoredOrder = false;"/>
+        </regex>
+        <regex pattern="_lastStoredOrder = event\.order;" dotAll="true" id="calculator_bloc.order_arrived.always_first">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="isFirstStoredOrder &amp;&amp; state\.currentGroupIndex == 0;" dotAll="true" id="calculator_bloc.order_arrived.opens_on_first_group">
+            <mutation text="state.currentGroupIndex == 0;"/>
+            <mutation text="isFirstStoredOrder;"/>
+        </regex>
+
         <!-- L3 (CA-1307): the group on the keyboard loses its place when the
              order arrives. (The guard that returns on the same order is not
              mutated: without it the handler emits an equal state, which Bloc
              drops, so the mutant cannot be told apart from outside.) -->
-        <regex pattern="final index = shown == null \? -1 : event\.order\.indexOf\(shown\);" dotAll="true" id="calculator_bloc.order_arrived.shown_group_lost">
-            <mutation text="final index = shown == null ? -1 : -1;"/>
+        <regex pattern=": \(shown == null \? -1 : event\.order\.indexOf\(shown\)\);" dotAll="true" id="calculator_bloc.order_arrived.shown_group_lost">
+            <mutation text=": -1;"/>
         </regex>
 
         <!-- RULE 20: C and a reset forget the order -->

@@ -5,18 +5,19 @@ import 'package:construculator/features/calculator/data/data_source/powersync_lo
 import 'package:construculator/features/calculator/data/models/trade_store_seeds.dart';
 import 'package:construculator/features/calculator/data/repositories/group_order_repository_impl.dart';
 import 'package:construculator/features/calculator/domain/entities/trade_store_entities.dart';
+import 'package:construculator/features/calculator/domain/repositories/group_order_repository.dart';
 import 'package:construculator/features/calculator/domain/usecases/add_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_material_counts_usecase.dart';
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/features/calculator/presentation/formatters/calculator_label_formatter.dart';
 import 'package:construculator/features/calculator/presentation/formatters/size_entry_parser.dart';
-import 'package:construculator/features/calculator/testing/fake_group_order_repository.dart';
 import 'package:construculator/features/calculator/testing/fake_trade_stores_repository.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
 import 'package:construculator/libraries/errors/calculator_error_type.dart';
 import 'package:construculator/libraries/errors/failures.dart';
+import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_modular/flutter_modular.dart';
@@ -26,16 +27,18 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 import '../../helpers/fake_trade_stores_database.dart';
 
 // TODO: [CA-1536] Build the bloc over the real TradeStoresRepositoryImpl and
-// a fake database, as the use case tests do.
+// a fake database, as the use case tests do and as the group order
+// repository already is.
 // https://ripplearc.youtrack.cloud/issue/CA-1536
 /// Test module that provides [CalculatorBloc] as a factory (`i.add`) over
 /// the real [WatchMaterialCountsUseCase] and [DeleteMaterialSizeUseCase]
 /// and a fake trade-stores repository
-/// showing Appendix B's defaults, as the production module wires it, so
-/// each test resolves a fresh instance via `Modular.get`.
+/// showing Appendix B's defaults, and over the real group order repository
+/// on a fake database, as the production module wires it, so each test
+/// resolves a fresh instance via `Modular.get`.
 class _CalculatorBlocTestModule extends Module {
   final FakeTradeStoresRepository stores;
-  final FakeGroupOrderRepository groupOrder;
+  final GroupOrderRepository groupOrder;
 
   _CalculatorBlocTestModule(this.stores, this.groupOrder);
 
@@ -63,22 +66,31 @@ class _CalculatorBlocTestModule extends Module {
 
 void main() {
   late FakeTradeStoresRepository stores;
-  late FakeGroupOrderRepository groupOrder;
+  late FakeTradeStoresDatabase groupOrderDatabase;
+  late GroupOrderRepositoryImpl groupOrder;
   late CalculatorBloc bloc;
 
   setUp(() {
     stores = FakeTradeStoresRepository();
-    groupOrder = FakeGroupOrderRepository(
+    groupOrderDatabase = FakeTradeStoresDatabase();
+    // ignore: no_direct_instantiation
+    groupOrder = GroupOrderRepositoryImpl(
+      // ignore: no_direct_instantiation
+      dataSource: PowerSyncLocalGroupOrderDataSource(
+        database: groupOrderDatabase,
+      ),
+      clock: FakeClockImpl(DateTime.utc(2026, 12, 7, 9)),
       defaultOrder: CalculatorGroupId.defaultOrder,
     );
     Modular.init(_CalculatorBlocTestModule(stores, groupOrder));
     bloc = Modular.get<CalculatorBloc>();
   });
 
-  tearDown(() {
-    bloc.close();
+  tearDown(() async {
+    await bloc.close();
     stores.dispose();
     groupOrder.dispose();
+    await groupOrderDatabase.closeChanges();
     Modular.destroy();
   });
 
@@ -2484,44 +2496,119 @@ void main() {
         CalculatorGroupId.trigonometry,
       ];
 
+      final trigonometryFirst = [
+        CalculatorGroupId.trigonometry,
+        CalculatorGroupId.unit,
+        CalculatorGroupId.basicGeometry,
+        CalculatorGroupId.shapes,
+        CalculatorGroupId.materials,
+      ];
+      const trigonometryBeforeDefault = [
+        CalculatorGroupId.trigonometry,
+        CalculatorGroupId.basicGeometry,
+        CalculatorGroupId.shapes,
+        CalculatorGroupId.materials,
+        CalculatorGroupId.unit,
+      ];
+      const unitThenTrigonometry = [
+        CalculatorGroupId.unit,
+        CalculatorGroupId.trigonometry,
+        CalculatorGroupId.basicGeometry,
+        CalculatorGroupId.shapes,
+        CalculatorGroupId.materials,
+      ];
+      const unitSecond = [
+        CalculatorGroupId.basicGeometry,
+        CalculatorGroupId.unit,
+        CalculatorGroupId.shapes,
+        CalculatorGroupId.materials,
+        CalculatorGroupId.trigonometry,
+      ];
+
+      Matcher showing(List<String> order, int index) => isA<CalculatorState>()
+          .having((state) => state.groupOrder, 'groupOrder', order)
+          .having(
+            (state) => state.currentGroupIndex,
+            'currentGroupIndex',
+            index,
+          );
+
+      Future<List<String>> storedOrder() => groupOrder.watchGroupOrder().first;
+
+      Iterable<String> orderWrites() => groupOrderDatabase.executed.where(
+        (sql) => sql.contains(DatabaseConstants.calculatorGroupOrderTable),
+      );
+
+      Future<void> writesLanded() =>
+          groupOrderDatabase.writeTransaction((_) async {});
+
+      Future<void> showsOrder(CalculatorBloc bloc, List<String> order) async {
+        if (listEquals(bloc.state.groupOrder, order)) return;
+        await bloc.stream.firstWhere(
+          (state) => listEquals(state.groupOrder, order),
+        );
+      }
+
+      Future<void> clearForUserChange() => groupOrderDatabase.execute(
+        'DELETE FROM ${DatabaseConstants.calculatorGroupOrderTable}',
+      );
+
       blocTest<CalculatorBloc, CalculatorState>(
         'a drag in View all is written to the phone, and a drag that changes '
         'nothing writes nothing (L3, CA-1307)',
         build: () => bloc,
-        act: (bloc) => bloc
-          ..add(const CalculatorGroupsReordered(oldIndex: 3, newIndex: 0))
-          ..add(const CalculatorGroupsReordered(oldIndex: 2, newIndex: 2))
-          ..add(const CalculatorGroupsReordered(oldIndex: 9, newIndex: 0)),
-        verify: (bloc) {
-          expect(groupOrder.saved, reorderedUnitFirst);
-          expect(groupOrder.saveCallCount, 1);
+        act: (bloc) async {
+          bloc
+            ..add(const CalculatorGroupsReordered(oldIndex: 3, newIndex: 0))
+            ..add(const CalculatorGroupsReordered(oldIndex: 2, newIndex: 2))
+            ..add(const CalculatorGroupsReordered(oldIndex: 9, newIndex: 0));
+          await bloc.stream.first;
+          await writesLanded();
+        },
+        verify: (bloc) async {
+          expect(await storedOrder(), reorderedUnitFirst);
+          expect(orderWrites(), hasLength(1));
           expect(bloc.state.groupOrder, reorderedUnitFirst);
         },
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
-        'the order the phone keeps is the order shown after a restart, and '
-        'the group on the keyboard keeps its place in it (L3, CA-1307)',
-        build: () {
-          groupOrder.saved = reorderedUnitFirst;
-          return Modular.get<CalculatorBloc>();
-        },
+        'after a restart the keyboard shows the order the phone keeps and '
+        'opens on its first group (L3, CA-1307)',
+        setUp: () => groupOrder.saveGroupOrder(reorderedUnitFirst),
+        build: () => Modular.get<CalculatorBloc>(),
+        act: (bloc) => showsOrder(bloc, reorderedUnitFirst),
+        expect: () => [showing(reorderedUnitFirst, 0)],
+        verify: (bloc) => expect(
+          bloc.state.groupOrder[bloc.state.currentGroupIndex],
+          CalculatorGroupId.unit,
+        ),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the first order the phone keeps arriving after a group was picked '
+        'keeps that group on the keyboard at its place in it (L3, CA-1307)',
+        setUp: () => groupOrder.saveGroupOrder(reorderedUnitFirst),
+        build: () => Modular.get<CalculatorBloc>(),
         act: (bloc) async {
-          if (!listEquals(bloc.state.groupOrder, reorderedUnitFirst)) {
-            await bloc.stream.firstWhere(
-              (s) => listEquals(s.groupOrder, reorderedUnitFirst),
-            );
-          }
-          bloc.add(const CalculatorGroupSelected(1));
+          bloc.add(const CalculatorGroupSelected(2));
+          await showsOrder(bloc, reorderedUnitFirst);
         },
-        verify: (bloc) {
-          expect(bloc.state.groupOrder, reorderedUnitFirst);
-          expect(bloc.state.currentGroupIndex, 1);
-          expect(
-            bloc.state.groupOrder[bloc.state.currentGroupIndex],
-            CalculatorGroupId.basicGeometry,
-          );
+        expect: () => [
+          showing(CalculatorGroupId.defaultOrder, 2),
+          showing(reorderedUnitFirst, 3),
+        ],
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'an order the store sends after its first one keeps the group on the '
+        'keyboard, the first group too (L3, CA-1307)',
+        build: () => bloc,
+        act: (bloc) async {
+          await groupOrder.saveGroupOrder(reorderedUnitFirst);
+          await showsOrder(bloc, reorderedUnitFirst);
         },
+        expect: () => [showing(reorderedUnitFirst, 1)],
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
@@ -2581,133 +2668,194 @@ void main() {
         'a save the phone refuses keeps the dragged order on the keyboard '
         'and raises no error (L3, CA-1307)',
         build: () {
-          groupOrder.saveFailure = const CalculatorFailure(
-            errorType: CalculatorErrorType.storageError,
-          );
+          groupOrderDatabase.writeError = StateError('disk full');
           return bloc;
         },
-        act: (bloc) =>
-            bloc.add(const CalculatorGroupsReordered(oldIndex: 3, newIndex: 0)),
-        expect: () => [
-          const CalculatorState(
-            currentGroupIndex: 1,
-            groupOrder: reorderedUnitFirst,
-          ),
-        ],
+        act: (bloc) async {
+          bloc.add(const CalculatorGroupsReordered(oldIndex: 3, newIndex: 0));
+          await bloc.stream.first;
+          await writesLanded();
+        },
+        expect: () => [showing(reorderedUnitFirst, 1)],
         errors: () => const <Object>[],
-        verify: (bloc) {
-          expect(groupOrder.saveCallCount, 1);
-          expect(groupOrder.saved, isNull);
+        verify: (bloc) async {
+          expect(orderWrites(), hasLength(1));
+          expect(await storedOrder(), CalculatorGroupId.defaultOrder);
           expect(bloc.state.groupOrder, reorderedUnitFirst);
           expect(bloc.state.toast, isNull);
         },
       );
 
-      group('over the real repository and a fake database (R1)', () {
-        late FakeTradeStoresDatabase database;
-        late GroupOrderRepositoryImpl repository;
-        final first = [
-          CalculatorGroupId.unit,
-          CalculatorGroupId.basicGeometry,
-          CalculatorGroupId.shapes,
-          CalculatorGroupId.materials,
-          CalculatorGroupId.trigonometry,
-        ];
-        final second = [
-          CalculatorGroupId.trigonometry,
-          CalculatorGroupId.unit,
-          CalculatorGroupId.basicGeometry,
-          CalculatorGroupId.shapes,
-          CalculatorGroupId.materials,
-        ];
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a watch the store cannot read is no bloc error: the keyboard keeps '
+        'the order it shows, and the next order stored still arrives',
+        setUp: () => groupOrderDatabase.readError = StateError('disk I/O'),
+        build: () => Modular.get<CalculatorBloc>(),
+        act: (bloc) async {
+          groupOrderDatabase.readError = null;
+          await groupOrder.saveGroupOrder(reorderedUnitFirst);
+          await showsOrder(bloc, reorderedUnitFirst);
+        },
+        expect: () => [showing(reorderedUnitFirst, 0)],
+        errors: () => isEmpty,
+      );
 
-        Matcher showing(List<String> order, int index) => isA<CalculatorState>()
-            .having((state) => state.groupOrder, 'groupOrder', order)
-            .having(
-              (state) => state.currentGroupIndex,
-              'currentGroupIndex',
-              index,
-            );
-
-        CalculatorBloc blocOverTheStore() => CalculatorBloc(
-          materialCounts: WatchMaterialCountsUseCase(repository: stores),
-          deleteMaterialSize: DeleteMaterialSizeUseCase(repository: stores),
-          addMaterialSize: AddMaterialSizeUseCase(repository: stores),
-          groupOrder: repository,
-        );
-
-        setUp(() {
-          database = FakeTradeStoresDatabase();
-          repository = GroupOrderRepositoryImpl(
-            dataSource: PowerSyncLocalGroupOrderDataSource(database: database),
-            clock: FakeClockImpl(DateTime.utc(2026, 12, 7, 9)),
-            defaultOrder: CalculatorGroupId.defaultOrder,
+      blocTest<CalculatorBloc, CalculatorState>(
+        'two drags in a row show the first order, then the second, and '
+        'never the first again: the store\'s echo of the first save, '
+        'arriving after the second drag, is passed over',
+        build: () => bloc,
+        act: (bloc) async {
+          final echoed = groupOrder.watchGroupOrder().firstWhere(
+            (order) => listEquals(order, trigonometryFirst),
           );
-        });
+          bloc
+            ..add(const CalculatorGroupsReordered(oldIndex: 3, newIndex: 0))
+            ..add(const CalculatorGroupsReordered(oldIndex: 4, newIndex: 0));
+          await echoed;
+        },
+        expect: () => [
+          showing(reorderedUnitFirst, 1),
+          showing(trigonometryFirst, 2),
+        ],
+        verify: (_) async => expect(await storedOrder(), trigonometryFirst),
+      );
 
-        tearDown(() async {
-          repository.dispose();
-          await database.closeChanges();
-        });
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a drag made before the order the phone keeps arrives is the order '
+        'shown: that order, arriving late, is passed over (L3, CA-1307)',
+        setUp: () => groupOrder.saveGroupOrder(reorderedUnitFirst),
+        build: () => Modular.get<CalculatorBloc>(),
+        act: (bloc) async {
+          bloc.add(const CalculatorGroupsReordered(oldIndex: 4, newIndex: 0));
+          await bloc.stream.first;
+          await writesLanded();
+          await groupOrder.watchGroupOrder().firstWhere(
+            (order) => listEquals(order, trigonometryBeforeDefault),
+          );
+        },
+        expect: () => [showing(trigonometryBeforeDefault, 1)],
+        verify: (bloc) =>
+            expect(bloc.state.groupOrder, trigonometryBeforeDefault),
+      );
 
-        blocTest<CalculatorBloc, CalculatorState>(
-          'a watch the store cannot read is no bloc error: the keyboard keeps '
-          'the order it shows, and the next order stored still arrives',
-          setUp: () => database.readError = StateError('disk I/O error'),
-          build: blocOverTheStore,
-          act: (bloc) async {
-            database.readError = null;
-            await repository.saveGroupOrder(first);
-            await bloc.stream.firstWhere(
-              (state) => listEquals(state.groupOrder, first),
-            );
-          },
-          expect: () => [showing(first, 1)],
-          errors: () => isEmpty,
-        );
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a drag the phone refuses before its first order arrives stops the '
+        'wait: that order, arriving next, is shown (L3, CA-1307)',
+        setUp: () => groupOrderDatabase.readError = StateError('disk I/O'),
+        build: () => Modular.get<CalculatorBloc>(),
+        act: (bloc) async {
+          bloc.add(const CalculatorGroupsReordered(oldIndex: 4, newIndex: 0));
+          await bloc.stream.first;
+          await writesLanded();
+          groupOrderDatabase.readError = null;
+          await groupOrder.saveGroupOrder(reorderedUnitFirst);
+          await showsOrder(bloc, reorderedUnitFirst);
+        },
+        expect: () => [
+          showing(trigonometryBeforeDefault, 1),
+          showing(reorderedUnitFirst, 1),
+        ],
+        verify: (_) async => expect(orderWrites(), hasLength(1)),
+      );
 
-        blocTest<CalculatorBloc, CalculatorState>(
-          'two drags in a row show the first order, then the second, and '
-          'never the first again: the store\'s echo of the first save, '
-          'arriving after the second drag, is passed over',
-          build: blocOverTheStore,
-          act: (bloc) async {
-            final echoed = repository.watchGroupOrder().firstWhere(
-              (order) => listEquals(order, second),
-            );
-            bloc
-              ..add(const CalculatorGroupsReordered(oldIndex: 3, newIndex: 0))
-              ..add(const CalculatorGroupsReordered(oldIndex: 4, newIndex: 0));
-            await echoed;
-          },
-          expect: () => [showing(first, 1), showing(second, 2)],
-          verify: (_) async =>
-              expect(await repository.watchGroupOrder().first, second),
-        );
+      blocTest<CalculatorBloc, CalculatorState>(
+        'an order the store sends from outside the drags is shown even while '
+        'a drag is being saved, once the echoes of earlier drags have '
+        'arrived (L3, CA-1307)',
+        build: () => bloc,
+        act: (bloc) async {
+          bloc
+            ..add(const CalculatorGroupsReordered(oldIndex: 3, newIndex: 0))
+            ..add(const CalculatorGroupsReordered(oldIndex: 4, newIndex: 0));
+          await writesLanded();
+          await groupOrder.watchGroupOrder().firstWhere(
+            (order) => listEquals(order, trigonometryFirst),
+          );
+          unawaited(groupOrder.saveGroupOrder(reorderedUnitFirst));
+          final next = bloc.stream.take(3).toList();
+          bloc.add(const CalculatorGroupsReordered(oldIndex: 1, newIndex: 0));
+          await next;
+        },
+        expect: () => [
+          showing(reorderedUnitFirst, 1),
+          showing(trigonometryFirst, 2),
+          showing(unitThenTrigonometry, 2),
+          showing(reorderedUnitFirst, 1),
+          showing(unitThenTrigonometry, 2),
+        ],
+      );
 
-        blocTest<CalculatorBloc, CalculatorState>(
-          'a drag the store refuses to save keeps its order on the keyboard, '
-          'and the next order stored still arrives',
-          build: blocOverTheStore,
-          act: (bloc) async {
-            database.writeError = StateError('disk full');
-            bloc.add(const CalculatorGroupsReordered(oldIndex: 3, newIndex: 0));
-            await bloc.stream.first;
-            // Writes take turns: this one runs once the drag's save has
-            // been refused, and lets the next save through.
-            unawaited(
-              database.writeTransaction(
-                (_) async => database.writeError = null,
-              ),
-            );
-            await repository.saveGroupOrder(second);
-            await bloc.stream.firstWhere(
-              (state) => listEquals(state.groupOrder, second),
-            );
-          },
-          expect: () => [showing(first, 1), showing(second, 2)],
-        );
-      });
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a drag the store refuses to save keeps its order on the keyboard, '
+        'and the next order stored still arrives',
+        build: () => bloc,
+        act: (bloc) async {
+          groupOrderDatabase.writeError = StateError('disk full');
+          bloc.add(const CalculatorGroupsReordered(oldIndex: 3, newIndex: 0));
+          await bloc.stream.first;
+          // Writes take turns: this one runs once the drag's save has
+          // been refused, and lets the next save through.
+          unawaited(
+            groupOrderDatabase.writeTransaction(
+              (_) async => groupOrderDatabase.writeError = null,
+            ),
+          );
+          await groupOrder.saveGroupOrder(trigonometryFirst);
+          await showsOrder(bloc, trigonometryFirst);
+        },
+        expect: () => [
+          showing(reorderedUnitFirst, 1),
+          showing(trigonometryFirst, 2),
+        ],
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a different user signing in clears the order the phone keeps, and '
+        'the open keyboard shows the default order again with its group '
+        'kept (L3, CA-1307)',
+        setUp: () => groupOrder.saveGroupOrder(reorderedUnitFirst),
+        build: () => Modular.get<CalculatorBloc>(),
+        act: (bloc) async {
+          await showsOrder(bloc, reorderedUnitFirst);
+          await clearForUserChange();
+          await showsOrder(bloc, CalculatorGroupId.defaultOrder);
+        },
+        expect: () => [
+          showing(reorderedUnitFirst, 0),
+          showing(CalculatorGroupId.defaultOrder, 3),
+        ],
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a drag the phone refuses, then a drag back to the order it keeps, '
+        'leaves the keyboard following the store: the order cleared for a '
+        'different user brings the default back (L3, CA-1307)',
+        setUp: () => groupOrder.saveGroupOrder(reorderedUnitFirst),
+        build: () => Modular.get<CalculatorBloc>(),
+        act: (bloc) async {
+          await showsOrder(bloc, reorderedUnitFirst);
+          groupOrderDatabase.writeError = StateError('disk full');
+          bloc.add(const CalculatorGroupsReordered(oldIndex: 0, newIndex: 1));
+          await showsOrder(bloc, unitSecond);
+          unawaited(
+            groupOrderDatabase.writeTransaction(
+              (_) async => groupOrderDatabase.writeError = null,
+            ),
+          );
+          bloc.add(const CalculatorGroupsReordered(oldIndex: 1, newIndex: 0));
+          await showsOrder(bloc, reorderedUnitFirst);
+          await writesLanded();
+          await clearForUserChange();
+          await showsOrder(bloc, CalculatorGroupId.defaultOrder);
+        },
+        expect: () => [
+          showing(reorderedUnitFirst, 0),
+          showing(unitSecond, 1),
+          showing(reorderedUnitFirst, 0),
+          showing(CalculatorGroupId.defaultOrder, 3),
+        ],
+      );
 
       test('an order arriving from the phone after the bloc is closed does '
           'not throw and changes nothing (L3, CA-1307)', () async {
