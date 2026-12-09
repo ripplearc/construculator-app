@@ -18,6 +18,16 @@ void main() {
     updatedAt: DateTime.utc(2026, 11, 10, 9).toLocal(),
   );
 
+  final equipmentLine = UnfinishedCostLine(
+    category: CostItemType.equipment,
+    estimateId: 'estimate-1',
+    itemName: 'Excavator',
+    equipmentMethod: EquipmentPricingMethod.job,
+    jobAmount: 450,
+    deliveryFee: 75,
+    updatedAt: line.updatedAt,
+  );
+
   group('UnfinishedCostLine.toJson', () {
     test('writes every field', () {
       expect(line.toJson(), {
@@ -33,8 +43,17 @@ void main() {
         'attachedMeasureUnit': 'squareFeet',
         'wastePercent': 10.0,
         'note': 'Cut to size',
+        'equipmentMethod': null,
+        'jobAmount': null,
+        'deliveryFee': null,
         'updatedAt': '2026-11-10T09:00:00.000Z',
       });
+    });
+
+    test('writes the Equipment method, job amount and delivery fee', () {
+      expect(equipmentLine.toJson(), containsPair('equipmentMethod', 'job'));
+      expect(equipmentLine.toJson(), containsPair('jobAmount', 450.0));
+      expect(equipmentLine.toJson(), containsPair('deliveryFee', 75.0));
     });
 
     test('writes no unit and an empty name while neither is typed', () {
@@ -75,6 +94,9 @@ void main() {
       Unit attachedMeasureUnit = Unit.squareFeet,
       double wastePercent = 10,
       String note = 'Cut to size',
+      EquipmentPricingMethod equipmentMethod = EquipmentPricingMethod.job,
+      double jobAmount = 450,
+      double deliveryFee = 75,
       Duration later = Duration.zero,
     }) => UnfinishedCostLine(
       category: category,
@@ -89,11 +111,16 @@ void main() {
       attachedMeasureUnit: attachedMeasureUnit,
       wastePercent: wastePercent,
       note: note,
+      equipmentMethod: equipmentMethod,
+      jobAmount: jobAmount,
+      deliveryFee: deliveryFee,
       updatedAt: line.updatedAt.add(later),
     );
 
+    final full = copy();
+
     test('lines with the same fields are equal', () {
-      expect(copy(), line);
+      expect(copy(), full);
     });
 
     for (final (field, changed) in [
@@ -109,10 +136,13 @@ void main() {
       ('attached measure unit', copy(attachedMeasureUnit: Unit.squareMeters)),
       ('waste', copy(wastePercent: 5)),
       ('note', copy(note: 'Leave whole')),
+      ('equipment method', copy(equipmentMethod: EquipmentPricingMethod.day)),
+      ('job amount', copy(jobAmount: 451)),
+      ('delivery fee', copy(deliveryFee: 76)),
       ('change time', copy(later: _oneSecond)),
     ]) {
       test('lines that differ only in $field are not equal', () {
-        expect(changed, isNot(line));
+        expect(changed, isNot(full));
       });
     }
   });
@@ -137,6 +167,44 @@ void main() {
   group('UnfinishedCostLine.fromJson', () {
     test('reads back what toJson wrote', () {
       expect(UnfinishedCostLine.fromJson(line.toJson()), line);
+    });
+
+    test('reads back an Equipment line priced by the job', () {
+      expect(
+        UnfinishedCostLine.fromJson(equipmentLine.toJson()),
+        equipmentLine,
+      );
+    });
+
+    test('reads an Equipment line priced by the day', () {
+      final json = {...equipmentLine.toJson(), 'equipmentMethod': 'day'};
+
+      expect(
+        UnfinishedCostLine.fromJson(json),
+        _lineWith(
+          'equipmentMethod',
+          (l) => l.equipmentMethod,
+          EquipmentPricingMethod.day,
+        ),
+      );
+    });
+
+    test('reads an unknown Equipment method as no method', () {
+      final json = {...equipmentLine.toJson(), 'equipmentMethod': 'hourly'};
+
+      expect(
+        UnfinishedCostLine.fromJson(json),
+        _lineWith('equipmentMethod', (l) => l.equipmentMethod, isNull),
+      );
+    });
+
+    test('reads a line written before the Equipment fields were kept', () {
+      final json = line.toJson()
+        ..remove('equipmentMethod')
+        ..remove('jobAmount')
+        ..remove('deliveryFee');
+
+      expect(UnfinishedCostLine.fromJson(json), line);
     });
 
     test('reads whole numbers written as ints', () {
@@ -190,6 +258,9 @@ void main() {
         'attachedMeasureUnit': true,
         'wastePercent': true,
         'note': 1,
+        'equipmentMethod': 3,
+        'jobAmount': '450',
+        'deliveryFee': true,
       };
 
       expect(
@@ -203,7 +274,10 @@ void main() {
             .having((l) => l.attachedBuyUnit, 'attachedBuyUnit', isNull)
             .having((l) => l.attachedMeasureUnit, 'attachedMeasureUnit', isNull)
             .having((l) => l.wastePercent, 'wastePercent', isNull)
-            .having((l) => l.note, 'note', isNull),
+            .having((l) => l.note, 'note', isNull)
+            .having((l) => l.equipmentMethod, 'equipmentMethod', isNull)
+            .having((l) => l.jobAmount, 'jobAmount', isNull)
+            .having((l) => l.deliveryFee, 'deliveryFee', isNull),
       );
     });
 

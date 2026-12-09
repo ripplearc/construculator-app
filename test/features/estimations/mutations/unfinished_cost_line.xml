@@ -37,6 +37,16 @@
         <regex pattern="attachedMeasureUnit: _unitOrNull\(json\['attachedMeasureUnit'\]\)," dotAll="false" id="unfinished_line.json.measure_unit">
             <mutation text="attachedMeasureUnit: null,"/>
         </regex>
+        <regex pattern="EquipmentPricingMethod\.values\s*\.where\(\(method\) => method\.name == value\)\s*\.firstOrNull" dotAll="true" id="unfinished_line.json.equipment_method">
+            <mutation text="EquipmentPricingMethod.fromJson('$value')"/>
+            <mutation text="null"/>
+        </regex>
+        <regex pattern="jobAmount: _doubleOrNull\(json\['jobAmount'\]\)," dotAll="false" id="unfinished_line.json.job_amount">
+            <mutation text="jobAmount: null,"/>
+        </regex>
+        <regex pattern="deliveryFee: _doubleOrNull\(json\['deliveryFee'\]\)," dotAll="false" id="unfinished_line.json.delivery_fee">
+            <mutation text="deliveryFee: null,"/>
+        </regex>
         <regex pattern="value is num \? value\.toDouble\(\) : null" dotAll="false" id="unfinished_line.json.number">
             <mutation text="null"/>
             <mutation text="(value as num?)?.toDouble()"/>
