@@ -30,10 +30,11 @@ class QuantityParser extends Equatable {
 
   /// The exact inches one length token stands for. A token whose number
   /// cannot be kept exactly — a fraction over zero, or more digits than a
-  /// [Rational] holds — is a programming error here; [parse] answers `null`
-  /// for it, as it does for an open token. A number whose inches outgrow a
-  /// [Rational] (1,844,674,407,370,955 ft) is a [RationalOverflow], which
-  /// [parse] answers `null` for too.
+  /// [Rational] holds, which a typed number never has
+  /// ([EntryBuffer.maxDigits]) — is a programming error here; [parse]
+  /// answers `null` for both, as it does for an open token. A number whose
+  /// inches outgrow a [Rational] (1,844,674,407,370,955 ft) is a
+  /// [RationalOverflow], which [parse] answers `null` for too.
   Rational inchesOf(Token token) {
     final exact = exactValueOf(token);
     if (exact == null) {
@@ -47,9 +48,11 @@ class QuantityParser extends Equatable {
 
   /// The quantity the tokens spell, or `null` while any token is still open
   /// or the tokens cannot be one value (a length beside a weight, a raised
-  /// unit inside a compound, a fraction over zero, a length too long to keep
-  /// exactly), so that the caller shows the error it already has. A
-  /// weight, an area and a volume carry their exact value beside the double
+  /// unit inside a compound, a fraction over zero, a length past the tick
+  /// limit), so that the caller shows the error it already has. A length is
+  /// kept exactly as typed, which a [Rational] always holds since a typed
+  /// number has at most fifteen digits ([EntryBuffer.maxDigits]). A weight,
+  /// an area and a volume carry their exact value beside the double
   /// ([Weight.exactHundredthsOfPound], [Area.exactSquareInches],
   /// [Volume.exactCubicFeet]) when it fits a [Rational], and stay a value
   /// without it when it does not, so a number too long for a [Rational] is
@@ -96,8 +99,9 @@ class QuantityParser extends Equatable {
           return null;
         }
         if (unit.dimension == Dimension.length) {
-          if (exactValueOf(token) == null) return null;
-          inches += inchesOf(token);
+          final tokenInches = _exactInchesOf(token, tokenUnit);
+          if (tokenInches == null) return null;
+          inches += tokenInches;
         } else {
           final perUnit = tokenUnit.hundredthsOfPoundPer(
             poundsPerTon: poundsPerTon,
@@ -123,6 +127,12 @@ class QuantityParser extends Equatable {
       inches,
       unit: _footInchForImperialCompound(tokens, unit),
     );
+  }
+
+  Rational? _exactInchesOf(Token token, Unit unit) {
+    final exact = exactValueOf(token);
+    if (exact == null) return null;
+    return exact * unit.inchesPer;
   }
 
   /// The number [token] spells, exactly: its digits over the fraction's

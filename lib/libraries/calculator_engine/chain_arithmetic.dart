@@ -58,10 +58,22 @@ final class ArithmeticFailed extends ArithmeticOutcome {
 /// double does not. A length or an area made from an area or a volume
 /// divides their exact values when both have one (3m × 4m ÷ 4m is exactly
 /// 3m), and is otherwise taken in double math, a length kept to 1/512 of a
-/// tick. A length answer beyond [maxTicks] in either direction, an exact
-/// fraction that outgrows what a [Rational] holds, or any answer that
-/// overflowed to infinity, is refused as [CalculationError.outOfRange]
-/// rather than clamped to a wrong number.
+/// tick. A length whose exact fraction outgrows what a [Rational] holds
+/// (65085/555951ft + 81712/3171mm ÷ 48011) is kept in double math to
+/// 1/512 of a tick instead, as a rule's answer is; the tick limit is read
+/// off the double of the exact inches, so that the check itself never
+/// outgrows the store and 19999999ft + 1/9999973in stays exact, with its
+/// small part kept for the step that takes the big one away again. While
+/// its exact fraction fits, a length is kept exactly however small it is:
+/// 1in ÷ 40000 reads Under 1/16in, and 1in ÷ 100000 × 100000 is 1in again.
+/// Only a length that left the exact path can be too small to keep: a real
+/// one below 1/512 of a tick, that is 1/32768 of an inch, is refused as
+/// [CalculationError.tooSmall] (Section 5, "Too small"; 1in ÷ 9999999
+/// three times; 1in × 1e-7): on no path is a zero written that says two
+/// lengths match when they do not (Section 6). A length answer beyond
+/// [maxTicks] in either direction, or any answer that overflowed to
+/// infinity, is refused as [CalculationError.outOfRange] rather than
+/// clamped to a wrong number.
 ///
 /// Which unit an answer wears follows the operands. An area, a volume or a
 /// weight scaled by a bare number, or summed, keeps the first operand's
@@ -171,6 +183,8 @@ class ChainArithmetic extends Equatable {
       };
     } on _TicksOutOfRange {
       return const ArithmeticFailed(CalculationError.outOfRange);
+    } on _TooSmall {
+      return const ArithmeticFailed(CalculationError.tooSmall);
     } on RationalOverflow {
       return const ArithmeticFailed(CalculationError.outOfRange);
     }
@@ -218,13 +232,13 @@ class ChainArithmetic extends Equatable {
         (length) => _dividedLength(length, divisor),
       ),
       (final Area area, final Length length) => _exactOrKeptLength(
-        _exactQuotient(area.exactSquareInches, length.inches),
-        area.squareTicks / _magnitude(length),
+        () => _exactQuotient(area.exactSquareInches, length.inches),
+        () => area.squareTicks / _magnitude(length),
         _lengthUnit([area.unit, length.unit]),
       ),
       (final Volume volume, final Area area) => _exactOrKeptLength(
-        _exactQuotient(_exactCubicInches(volume), area.exactSquareInches),
-        _cubicTicks(volume) / area.squareTicks,
+        () => _exactQuotient(_exactCubicInches(volume), area.exactSquareInches),
+        () => _cubicTicks(volume) / area.squareTicks,
         _lengthUnit([volume.unit, area.unit]),
       ),
       (final Volume volume, final Length length) => _areaOf(
@@ -286,6 +300,7 @@ class ChainArithmetic extends Equatable {
         left,
         right as Length,
         sign: sign,
+        ticks: magnitude,
         withinFloatNoise: magnitude.abs() <= _oneKeptPartOfATick,
       ),
       Area() => Area(
@@ -309,17 +324,18 @@ class ChainArithmetic extends Equatable {
     Length left,
     Length right, {
     required int sign,
+    required double ticks,
     required bool withinFloatNoise,
   }) {
     final unit = _lengthUnit([left.unit, right.unit]);
-    final inches = sign > 0
-        ? left.inches + right.inches
-        : left.inches - right.inches;
+    Rational inches() =>
+        sign > 0 ? left.inches + right.inches : left.inches - right.inches;
     if (!left.cameThroughDoubleMath && !right.cameThroughDoubleMath) {
-      return _exactLength(inches, unit);
+      return _exactOrKeptLength(inches, () => ticks, unit);
     }
-    return _exactLength(
-      withinFloatNoise ? const Rational(0) : inches,
+    return _exactOrKeptLength(
+      () => withinFloatNoise ? const Rational(0) : inches(),
+      () => withinFloatNoise ? 0 : ticks,
       unit,
       cameThroughDoubleMath: true,
     );
@@ -479,15 +495,16 @@ class ChainArithmetic extends Equatable {
   Length _scaledLength(Length length, Scalar factor) {
     final unit = _lengthUnit([length.unit]);
     if (factor.exact case final exact?) {
-      return _exactLength(
-        length.inches * exact,
+      return _exactOrKeptLength(
+        () => length.inches * exact,
+        () => length.preciseTicks * factor.value,
         unit,
         cameThroughDoubleMath: length.cameThroughDoubleMath,
       );
     }
     return _exactOrKeptLength(
-      _exactProduct(length.inches, _withinFloatNoise(factor.value)),
-      length.preciseTicks * factor.value,
+      () => _exactProduct(length.inches, _withinFloatNoise(factor.value)),
+      () => length.preciseTicks * factor.value,
       unit,
       cameThroughDoubleMath: true,
     );
@@ -496,15 +513,16 @@ class ChainArithmetic extends Equatable {
   Length _dividedLength(Length length, Scalar divisor) {
     final unit = _lengthUnit([length.unit]);
     if (divisor.exact case final exact?) {
-      return _exactLength(
-        length.inches / exact,
+      return _exactOrKeptLength(
+        () => length.inches / exact,
+        () => length.preciseTicks / divisor.value,
         unit,
         cameThroughDoubleMath: length.cameThroughDoubleMath,
       );
     }
     return _exactOrKeptLength(
-      _exactQuotient(length.inches, _withinFloatNoise(divisor.value)),
-      length.preciseTicks / divisor.value,
+      () => _exactQuotient(length.inches, _withinFloatNoise(divisor.value)),
+      () => length.preciseTicks / divisor.value,
       unit,
       cameThroughDoubleMath: true,
     );
@@ -521,19 +539,39 @@ class ChainArithmetic extends Equatable {
   static const int _digitsADoubleHolds = 15;
 
   Length _exactOrKeptLength(
-    Rational? exact,
+    Rational? Function() exact,
+    double Function() approximateTicks,
+    Unit unit, {
+    bool cameThroughDoubleMath = false,
+  }) {
+    Length kept() => _keptLength(
+      approximateTicks(),
+      unit,
+      cameThroughDoubleMath: cameThroughDoubleMath,
+    );
+    try {
+      if (exact() case final inches?) {
+        return _exactLength(
+          inches,
+          unit,
+          cameThroughDoubleMath: cameThroughDoubleMath,
+        );
+      }
+    } on RationalOverflow {
+      return kept();
+    }
+    return kept();
+  }
+
+  Length _keptLength(
     double ticks,
     Unit unit, {
     bool cameThroughDoubleMath = false,
   }) {
-    if (exact != null) {
-      return _exactLength(
-        exact,
-        unit,
-        cameThroughDoubleMath: cameThroughDoubleMath,
-      );
-    }
     _ensureWithinTicks(ticks);
+    if (ticks != 0 && (ticks * Length.partsPerTick).abs() < 1) {
+      throw const _TooSmall();
+    }
     return Length.computed(
       ticks,
       unit: unit,
@@ -560,9 +598,8 @@ class ChainArithmetic extends Equatable {
     Unit unit, {
     bool cameThroughDoubleMath = false,
   }) {
-    _ensureWithinTicks(
-      (inches * const Rational(Length.ticksPerInch)).toDouble(),
-    );
+    final ticks = inches.toDouble() * Length.ticksPerInch;
+    _ensureWithinTicks(ticks);
     return Length.exact(
       inches,
       unit: unit,
@@ -636,4 +673,8 @@ class ChainArithmetic extends Equatable {
 
 class _TicksOutOfRange implements Exception {
   const _TicksOutOfRange();
+}
+
+class _TooSmall implements Exception {
+  const _TooSmall();
 }
