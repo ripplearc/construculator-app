@@ -2771,6 +2771,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculatorChipTapToFinish => 'Finish editing';
 
   @override
+  String get calculatorToastFinishValueTitle => 'Finish this value first';
+
+  @override
+  String calculatorToastFinishValueBody(String value) {
+    return '$value isn\'t complete — close the number with a unit, or press ⌫.';
+  }
+
+  @override
+  String get calculatorToastValueEmptyBody =>
+      'The value is empty — type a new value, or backspace to delete the chip.';
+
+  @override
+  String calculatorToastResultRemoved(String key) {
+    return '$key removed — can\'t recompute from the new value.';
+  }
+
+  @override
+  String calculatorToastResultsRemovedBoth(String first, String second) {
+    return '$first and $second removed — can\'t recompute from the new value.';
+  }
+
+  @override
+  String calculatorToastResultsRemovedMore(String first, int count) {
+    return '$first and $count more removed — can\'t recompute from the new value.';
+  }
+
+  @override
   String unitNamePieces(num count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
