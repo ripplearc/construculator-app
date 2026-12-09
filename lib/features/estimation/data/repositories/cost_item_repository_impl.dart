@@ -154,14 +154,28 @@ class CostItemRepositoryImpl implements CostItemRepository {
   Future<Either<Failure, List<CostItem>>> getCostItemsForEstimate(
     String estimateId,
   ) async {
+    final List<CostItemDto> onThisPhone;
     try {
-      final dtos = await dataSource.fetchCostItemsByEstimateId(
+      onThisPhone = await localDataSource.loadCostItemsByEstimateId(estimateId);
+    } catch (_) {
+      return const Left(_phoneStorageFailure);
+    }
+    // TODO: [CA-648] list the lines with no signal once a sync stream keeps cost_items on the phone.
+    // https://ripplearc.youtrack.cloud/issue/CA-648
+    try {
+      final onServer = await dataSource.fetchCostItemsByEstimateId(
         estimateId: estimateId,
       );
-      if (dtos.length >= _maxRowsPerRequest) {
+      if (onServer.length >= _maxRowsPerRequest) {
         return _rowLimitFailure(estimateId);
       }
-      return Right(dtos.map((dto) => dto.toEntity()).toList());
+      // A map keeps the order ids were first added, so the server's lines stay
+      // in its order and a line only on this phone comes after them.
+      final linesById = {
+        for (final dto in onServer) dto.id: dto,
+        for (final dto in onThisPhone) dto.id: dto,
+      };
+      return Right(linesById.values.map((dto) => dto.toEntity()).toList());
     } catch (e) {
       return _handleError(e, 'fetching cost items');
     }

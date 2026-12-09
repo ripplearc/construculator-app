@@ -5,8 +5,14 @@ sealed class CostItemsEvent extends Equatable {
   const CostItemsEvent();
 }
 
+/// An event that loads the cost lines. A newer one cancels a load still
+/// running.
+sealed class CostItemsLoadEvent extends CostItemsEvent {
+  const CostItemsLoadEvent();
+}
+
 /// Fired to load the cost lines of an estimate.
-class CostItemsRequested extends CostItemsEvent {
+class CostItemsRequested extends CostItemsLoadEvent {
   const CostItemsRequested(this.estimateId);
 
   /// The estimate to load the cost lines of.
@@ -18,8 +24,15 @@ class CostItemsRequested extends CostItemsEvent {
 
 /// Fired to reload the estimate last requested, for example after a line is
 /// added. Ignored until an estimate has been requested.
-class CostItemsRefreshed extends CostItemsEvent {
+class CostItemsRefreshed extends CostItemsLoadEvent {
   const CostItemsRefreshed();
+
+  @override
+  List<Object?> get props => [];
+}
+
+class _CostItemsSyncChanged extends CostItemsEvent {
+  const _CostItemsSyncChanged();
 
   @override
   List<Object?> get props => [];

@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
 import 'package:construculator/features/estimation/domain/repositories/cost_item_repository.dart';
 import 'package:construculator/libraries/errors/failures.dart';
+import 'package:construculator/libraries/network_status/interfaces/network_status.dart';
+import 'package:construculator/libraries/network_status/interfaces/network_status_service.dart';
+import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rxdart/rxdart.dart';
@@ -16,20 +21,43 @@ part 'cost_items_state.dart';
 /// A refresh does not emit loading, so the lines stay on screen until the
 /// reload finishes. A reload that fails replaces them with
 /// [CostItemsFailure].
+///
+/// It also watches which loaded lines the server has not received yet, and
+/// updates [CostItemsLoaded.notSyncedIds] and [CostItemsLoaded.isSyncOverdue]
+/// as soon as that changes, with no reload. The lines are overdue while the
+/// phone is online and the oldest of them was created [syncOverdueAfter] ago
+/// or longer. A timer checks again when that time comes.
 class CostItemsBloc extends Bloc<CostItemsEvent, CostItemsState> {
   final CostItemRepository _repository;
+  final NetworkStatusService _networkStatus;
+  final Clock _clock;
   String? _estimateId;
   int _failedLoads = 0;
+  Set<String> _notSyncedOnPhone = const {};
+  StreamSubscription<void>? _notSyncedSubscription;
+  StreamSubscription<NetworkStatus>? _networkSubscription;
+  Timer? _overdueTimer;
 
-  CostItemsBloc({required this._repository}) : super(const CostItemsInitial()) {
-    on<CostItemsEvent>(
-      _onEvent,
+  /// How long a line may wait for the server while the phone is online
+  /// before the screen asks the user to check that they are signed in.
+  static const syncOverdueAfter = Duration(hours: 24);
+
+  /// Creates the bloc. The network status and the clock decide when the lines
+  /// that wait for the server are overdue.
+  CostItemsBloc({
+    required this._repository,
+    required this._networkStatus,
+    required this._clock,
+  }) : super(const CostItemsInitial()) {
+    on<CostItemsLoadEvent>(
+      _onLoad,
       transformer: (events, mapper) => events.switchMap(mapper),
     );
+    on<_CostItemsSyncChanged>(_onSyncChanged);
   }
 
-  Future<void> _onEvent(
-    CostItemsEvent event,
+  Future<void> _onLoad(
+    CostItemsLoadEvent event,
     Emitter<CostItemsState> emit,
   ) async {
     final String estimateId;
@@ -38,6 +66,7 @@ class CostItemsBloc extends Bloc<CostItemsEvent, CostItemsState> {
         estimateId = event.estimateId;
         _estimateId = estimateId;
         _failedLoads = 0;
+        _watchSync(estimateId);
         emit(const CostItemsLoading());
       case CostItemsRefreshed():
         final loadedEstimateId = _estimateId;
@@ -50,14 +79,79 @@ class CostItemsBloc extends Bloc<CostItemsEvent, CostItemsState> {
       (items) {
         _failedLoads = 0;
         emit(
-          CostItemsLoaded(
-            items: items,
-            materialsSubtotal: _subtotalOf(items, CostItemType.material),
-            laborSubtotal: _subtotalOf(items, CostItemType.labor),
-            equipmentSubtotal: _subtotalOf(items, CostItemType.equipment),
+          _withSyncState(
+            CostItemsLoaded(
+              items: items,
+              materialsSubtotal: _subtotalOf(items, CostItemType.material),
+              laborSubtotal: _subtotalOf(items, CostItemType.labor),
+              equipmentSubtotal: _subtotalOf(items, CostItemType.equipment),
+            ),
           ),
         );
       },
+    );
+  }
+
+  void _onSyncChanged(
+    _CostItemsSyncChanged event,
+    Emitter<CostItemsState> emit,
+  ) {
+    final current = state;
+    if (current is CostItemsLoaded) emit(_withSyncState(current));
+  }
+
+  void _watchSync(String estimateId) {
+    _notSyncedOnPhone = const {};
+    unawaited(_notSyncedSubscription?.cancel());
+    _notSyncedSubscription = _repository
+        .watchNotSyncedCostItemIds(estimateId)
+        .listen((result) {
+          // A failed read keeps the last set, so a line never looks synced
+          // because the phone could not be read.
+          final ids = result.getRightOrNull();
+          if (ids == null) return;
+          _notSyncedOnPhone = ids;
+          add(const _CostItemsSyncChanged());
+        });
+    _networkSubscription ??= _networkStatus.changes.listen(
+      (_) => add(const _CostItemsSyncChanged()),
+    );
+  }
+
+  CostItemsLoaded _withSyncState(CostItemsLoaded loaded) {
+    _overdueTimer?.cancel();
+    final notSyncedLines = [
+      for (final item in loaded.items)
+        if (_notSyncedOnPhone.contains(item.id)) item,
+    ];
+    final oldestCreatedAt = notSyncedLines
+        .map((item) => item.createdAt)
+        .fold<DateTime?>(
+          null,
+          (oldest, time) =>
+              oldest == null || time.isBefore(oldest) ? time : oldest,
+        );
+    var isSyncOverdue = false;
+    if (oldestCreatedAt != null &&
+        _networkStatus.current == NetworkStatus.online) {
+      final untilOverdue = oldestCreatedAt
+          .add(syncOverdueAfter)
+          .difference(_clock.now());
+      isSyncOverdue = untilOverdue <= Duration.zero;
+      if (!isSyncOverdue) {
+        _overdueTimer = Timer(
+          untilOverdue,
+          () => add(const _CostItemsSyncChanged()),
+        );
+      }
+    }
+    return CostItemsLoaded(
+      items: loaded.items,
+      materialsSubtotal: loaded.materialsSubtotal,
+      laborSubtotal: loaded.laborSubtotal,
+      equipmentSubtotal: loaded.equipmentSubtotal,
+      notSyncedIds: {for (final item in notSyncedLines) item.id},
+      isSyncOverdue: isSyncOverdue,
     );
   }
 
@@ -66,5 +160,13 @@ class CostItemsBloc extends Bloc<CostItemsEvent, CostItemsState> {
         .where((item) => item.itemType == type)
         .fold<int>(0, (sum, item) => sum + (item.itemTotalCost * 100).round());
     return cents / 100;
+  }
+
+  @override
+  Future<void> close() async {
+    _overdueTimer?.cancel();
+    await _notSyncedSubscription?.cancel();
+    await _networkSubscription?.cancel();
+    return super.close();
   }
 }

@@ -10,6 +10,7 @@ import 'package:construculator/libraries/auth/auth_library_module.dart';
 import 'package:construculator/libraries/auth/check/auth_check_module.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
 import 'package:construculator/libraries/config/config_module.dart';
+import 'package:construculator/libraries/network_status/network_status_module.dart';
 import 'package:construculator/libraries/powersync/powersync_module.dart';
 import 'package:construculator/libraries/router/router_module.dart';
 import 'package:construculator/libraries/router/routes/consent_routes.dart';
@@ -29,6 +30,7 @@ class AppModule extends Module {
     AuthLibraryModule(appBootstrap),
     ProjectModule(appBootstrap),
     PowerSyncModule(appBootstrap),
+    NetworkStatusModule(appBootstrap),
     AuthCheckModule(appBootstrap),
   ];
 
