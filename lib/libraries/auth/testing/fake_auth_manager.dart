@@ -347,6 +347,20 @@ class FakeAuthManager implements AuthManager {
   }
 
   @override
+  Future<AuthResult<User?>> mergeUserPreference(
+    String key,
+    Map<String, dynamic> value,
+  ) async {
+    if (!_authShouldSucceed) {
+      return AuthResult.failure(_errorType);
+    }
+
+    final result = await _authRepository.mergeUserPreference(key, value);
+    if (result != null) _authNotifier.emitUserProfileChanged(result);
+    return AuthResult.success(result);
+  }
+
+  @override
   Future<AuthResult<UserCredential?>> updateUserPassword(
     String password,
   ) async {

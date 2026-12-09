@@ -74,6 +74,20 @@
             <mutation text="=="/>
             <mutation text="&gt;"/>
         </literal>
+
+        <!-- mergeUserPreference: the RPC name, its two params and the empty answer -->
+        <regex pattern="DatabaseConstants\.mergeUserPreferencesRpcFunction" dotAll="true" id="merge-user-preference.call-other-function">
+            <mutation text="DatabaseConstants.projectOwnersRpcFunction"/>
+        </regex>
+        <regex pattern="'p_key': key" dotAll="true" id="merge-user-preference.send-other-key">
+            <mutation text="'p_key': 'theme'"/>
+        </regex>
+        <regex pattern="'p_value': value" dotAll="true" id="merge-user-preference.send-empty-value">
+            <mutation text="'p_value': const &lt;String, dynamic&gt;{}"/>
+        </regex>
+        <regex pattern="if \(rows\.isEmpty\) \{" dotAll="true" id="merge-user-preference.empty-rows-as-profile">
+            <mutation text="if (rows.isNotEmpty) {"/>
+        </regex>
     </rules>
 
     <commands>

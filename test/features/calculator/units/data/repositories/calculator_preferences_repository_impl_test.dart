@@ -65,15 +65,15 @@ void main() {
   // A profile already signed in before the repository is created, as it is
   // when the calculator opens after login: the notifier announces nothing.
   void signIn(User user) {
-    authRepository.setUserProfile(user);
-    authManager.setCurrentCredential(
-      UserCredential(
-        id: user.credentialId ?? '',
-        email: user.email,
-        metadata: {},
-        createdAt: DateTime(2026, 1, 1),
-      ),
+    final credential = UserCredential(
+      id: user.credentialId ?? '',
+      email: user.email,
+      metadata: {},
+      createdAt: DateTime(2026, 1, 1),
     );
+    authRepository.setUserProfile(user);
+    authRepository.setCurrentCredentials(credential);
+    authManager.setCurrentCredential(credential);
   }
 
   // Announces a profile change and returns once every listener, the
@@ -185,7 +185,7 @@ void main() {
         await checkState.whenFinishedAsked;
 
         expect(authRepository.getUserProfileCalls, isEmpty);
-        expect(authRepository.updateProfileCalls, isEmpty);
+        expect(authRepository.mergePreferenceCalls, isEmpty);
 
         checkState.emit(const FinishedFor('cred-1'));
         final result = await saved;
@@ -204,12 +204,12 @@ void main() {
         final saved = heldRepository.savePreferences(metric);
         await checkState.whenFinishedAsked;
 
-        expect(authRepository.updateProfileCalls, hasLength(1));
+        expect(authRepository.mergePreferenceCalls, hasLength(1));
 
         checkState.emit(const FinishedFor('cred-1'));
         await saved;
 
-        expect(authRepository.updateProfileCalls, hasLength(2));
+        expect(authRepository.mergePreferenceCalls, hasLength(2));
       });
 
       test('a save reads no profile while the check still holds the previous '
@@ -267,7 +267,7 @@ void main() {
         final result = await saved;
 
         expect(savedOf(result), isNull);
-        expect(authRepository.updateProfileCalls, isEmpty);
+        expect(authRepository.mergePreferenceCalls, isEmpty);
         expect(authRepository.getUserProfileCalls, isEmpty);
       });
 
@@ -436,7 +436,7 @@ void main() {
             failureOf(await repository.savePreferences(metric)),
             isA<UserNotFoundFailure>(),
           );
-          expect(authRepository.updateProfileCalls, isEmpty);
+          expect(authRepository.mergePreferenceCalls, isEmpty);
 
           await announcingAuthState(
             () => signIn(userWith({'theme': 'dark'}, credentialId: 'cred-2')),
@@ -446,9 +446,14 @@ void main() {
           await settings;
           expect(savedOf(saved), metric);
           expect(authRepository.getUserProfileCalls, ['cred-1', 'cred-2']);
-          final written = authRepository.updateProfileCalls.single;
-          expect(written.credentialId, 'cred-2');
-          expect(written.userPreferences['theme'], 'dark');
+          expect(
+            authRepository.mergePreferenceCalls.single.credentialId,
+            'cred-2',
+          );
+          expect(
+            authRepository.storedProfileOf('cred-2')!.userPreferences['theme'],
+            'dark',
+          );
         },
       );
 
@@ -465,9 +470,14 @@ void main() {
 
         expect(savedOf(saved), metric);
         expect(authRepository.getUserProfileCalls, ['cred-1', 'cred-2']);
-        final written = authRepository.updateProfileCalls.single;
-        expect(written.credentialId, 'cred-2');
-        expect(written.userPreferences['theme'], 'dark');
+        expect(
+          authRepository.mergePreferenceCalls.single.credentialId,
+          'cred-2',
+        );
+        expect(
+          authRepository.storedProfileOf('cred-2')!.userPreferences['theme'],
+          'dark',
+        );
       });
 
       test('keeps the profile through a lost connection', () async {
@@ -519,11 +529,11 @@ void main() {
         await settings;
         expect(authRepository.getUserProfileCalls, ['cred-1', 'cred-2']);
         expect(
-          authRepository.updateProfileCalls.map((user) => user.credentialId),
+          authRepository.mergePreferenceCalls.map((call) => call.credentialId),
           ['cred-2', 'cred-2'],
         );
         expect(
-          authRepository.updateProfileCalls.first.userPreferences['theme'],
+          authRepository.storedProfileOf('cred-2')!.userPreferences['theme'],
           'dark',
         );
       });
@@ -562,7 +572,7 @@ void main() {
         await settings;
         expect(authRepository.getUserProfileCalls, ['cred-1']);
         expect(
-          authRepository.updateProfileCalls.single.userPreferences['theme'],
+          authRepository.storedProfileOf('cred-1')!.userPreferences['theme'],
           'dark',
         );
       });
@@ -662,7 +672,7 @@ void main() {
         final result = await repository.savePreferences(metric);
 
         expect(failureOf(result), isA<UserNotFoundFailure>());
-        expect(authRepository.updateProfileCalls, isEmpty);
+        expect(authRepository.mergePreferenceCalls, isEmpty);
       });
 
       test('answers the fetch\'s failure when the credentials are read but the '
@@ -680,7 +690,7 @@ void main() {
             AuthErrorType.networkError,
           ),
         );
-        expect(authRepository.updateProfileCalls, isEmpty);
+        expect(authRepository.mergePreferenceCalls, isEmpty);
       });
 
       test('fetches again on the next save after a failed fetch', () async {
@@ -703,13 +713,11 @@ void main() {
 
         expect(savedOf(result), metric);
         expect(authRepository.getUserProfileCalls, ['cred-1']);
-        final written =
-            authRepository.updateProfileCalls.single.userPreferences;
-        expect(written['theme'], 'dark');
-        expect(
-          written['calculator'],
-          CalculatorPreferencesDto(metric).toJson(),
-        );
+        final stored = authRepository
+            .storedProfileOf('cred-1')!
+            .userPreferences;
+        expect(stored['theme'], 'dark');
+        expect(stored['calculator'], CalculatorPreferencesDto(metric).toJson());
       });
 
       test('writes the settings under the calculator key and keeps the other '
@@ -725,16 +733,48 @@ void main() {
 
         expect(savedOf(result), metric);
         expect(authRepository.getUserProfileCalls, ['cred-1']);
-        final written =
-            authRepository.updateProfileCalls.single.userPreferences;
-        expect(written['theme'], 'dark');
-        expect(written['calculator'], {
+        expect(authRepository.mergePreferenceCalls.single.key, 'calculator');
+        final stored = authRepository
+            .storedProfileOf('cred-1')!
+            .userPreferences;
+        expect(stored['theme'], 'dark');
+        expect(stored['calculator'], {
           'system': 'metric',
           'fractional_resolution': 2,
           'metre_display': 3,
           'pounds_per_ton': 2240,
           'density_unit': 'kilogramsPerCubicMetre',
         });
+      });
+
+      test('sends only the calculator key, so a key another device changed '
+          'since this phone read the profile is not written back', () async {
+        await watchSignedIn(
+          userWith({
+            'theme': 'light',
+            'calculator': {'system': 'imperial'},
+          }),
+        );
+        authRepository.setUserProfile(
+          userWith({
+            'theme': 'dark',
+            'calculator': {'system': 'imperial'},
+          }),
+        );
+
+        final result = await repository.savePreferences(metric);
+
+        expect(savedOf(result), metric);
+        expect(authRepository.mergePreferenceCalls.single.key, 'calculator');
+        expect(
+          authRepository.mergePreferenceCalls.single.value,
+          CalculatorPreferencesDto(metric).toJson(),
+        );
+        final stored = authRepository
+            .storedProfileOf('cred-1')!
+            .userPreferences;
+        expect(stored['theme'], 'dark');
+        expect(stored['calculator'], CalculatorPreferencesDto(metric).toJson());
       });
 
       test(

@@ -146,6 +146,17 @@
             <mutation text="AuthSessionMissingException) { _logger.warning('Auth-specific error, emitting unauthenticated');"/>
         </regex>
 
+
+        <!-- mergeUserPreference: announce the merged profile, send the given key -->
+        <regex pattern="if \(result != null\) _authNotifier\.emitUserProfileChanged\(result\);" dotAll="true" id="merge-user-preference.skip-announce">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(result != null\) _authNotifier\.emitUserProfileChanged\(result\);" dotAll="true" id="merge-user-preference.announce-null-profile">
+            <mutation text="_authNotifier.emitUserProfileChanged(result);"/>
+        </regex>
+        <regex pattern="_authRepository\.mergeUserPreference\(key, value\)" dotAll="true" id="merge-user-preference.send-other-key">
+            <mutation text="_authRepository.mergeUserPreference('theme', value)"/>
+        </regex>
     </rules>
 
     <commands>
