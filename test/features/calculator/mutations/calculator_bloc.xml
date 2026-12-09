@@ -198,18 +198,18 @@
 
         <!-- S2b 2/2 (CA-1091): Undo leaves the tape as it is, View leaves
              the display where it is, or the next key keeps the card -->
-        <regex pattern="state\.copyWith\(\s*tape: banked,\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false,\s*\)," dotAll="true" id="calculator_bloc.undo.tape_left">
-            <mutation text="state.copyWith(bankedTape: () =&gt; null, bankedCarriedForward: false),"/>
-            <mutation text="state.copyWith(tape: banked, bankedCarriedForward: false),"/>
-            <mutation text="state.copyWith(tape: banked, bankedTape: () =&gt; null),"/>
+        <regex pattern="tape: banked,\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false,\s*bankedSessionId: \(\) =&gt; null," dotAll="true" id="calculator_bloc.undo.tape_left">
+            <mutation text="bankedTape: () =&gt; null, bankedCarriedForward: false, bankedSessionId: () =&gt; null,"/>
+            <mutation text="tape: banked, bankedCarriedForward: false, bankedSessionId: () =&gt; null,"/>
+            <mutation text="tape: banked, bankedTape: () =&gt; null, bankedSessionId: () =&gt; null,"/>
         </regex>
         <!-- CA-1091 R2: View sets a stage the display area does not take,
              hiding the keypad under a collapsed display; or View leaves the
              card, or its "carried forward" mark -->
-        <regex pattern="CalculatorHistoryViewPressed event,\s*Emitter&lt;CalculatorState&gt; emit,\s*\) \{.*?emit\(state\.copyWith\(bankedTape: \(\) =&gt; null, bankedCarriedForward: false\)\);" dotAll="true" id="calculator_bloc.view.display_left">
-            <mutation text="CalculatorHistoryViewPressed event, Emitter&lt;CalculatorState&gt; emit, ) { emit(state.copyWith(historyStage: DisplayAreaStage.fullScreen, bankedTape: () =&gt; null, bankedCarriedForward: false));"/>
-            <mutation text="CalculatorHistoryViewPressed event, Emitter&lt;CalculatorState&gt; emit, ) { emit(state.copyWith(bankedCarriedForward: false));"/>
-            <mutation text="CalculatorHistoryViewPressed event, Emitter&lt;CalculatorState&gt; emit, ) { emit(state.copyWith(bankedTape: () =&gt; null));"/>
+        <regex pattern="CalculatorHistoryViewPressed event,\s*Emitter&lt;CalculatorState&gt; emit,\s*\) \{.*?emit\(\s*state\.copyWith\(\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false,\s*bankedSessionId: \(\) =&gt; null,\s*\),\s*\);" dotAll="true" id="calculator_bloc.view.display_left">
+            <mutation text="CalculatorHistoryViewPressed event, Emitter&lt;CalculatorState&gt; emit, ) { emit(state.copyWith(historyStage: DisplayAreaStage.fullScreen, bankedTape: () =&gt; null, bankedCarriedForward: false, bankedSessionId: () =&gt; null));"/>
+            <mutation text="CalculatorHistoryViewPressed event, Emitter&lt;CalculatorState&gt; emit, ) { emit(state.copyWith(bankedCarriedForward: false, bankedSessionId: () =&gt; null));"/>
+            <mutation text="CalculatorHistoryViewPressed event, Emitter&lt;CalculatorState&gt; emit, ) { emit(state.copyWith(bankedTape: () =&gt; null, bankedSessionId: () =&gt; null));"/>
         </regex>
         <!-- CA-1091 R2: a bank behind a stronger message counts as a new
              message, so the page says that message again; or the card is
@@ -218,12 +218,38 @@
             <mutation text="banked.copyWith(toastsRaised: banked.toastsRaised + 1),"/>
             <mutation text="banked,"/>
         </regex>
-        <regex pattern="toastClosed: false,\s*sizeNotAdded: false,\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false,\s*groupEditsNoticed:" dotAll="true" id="calculator_bloc.key.card_kept">
-            <mutation text="toastClosed: false, sizeNotAdded: false, bankedCarriedForward: false, groupEditsNoticed:"/>
-            <mutation text="toastClosed: false, sizeNotAdded: false, bankedTape: () =&gt; null, groupEditsNoticed:"/>
+        <regex pattern="toastClosed: false,\s*sizeNotAdded: false,\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false,\s*bankedSessionId: \(\) =&gt; null,\s*groupEditsNoticed:" dotAll="true" id="calculator_bloc.key.card_kept">
+            <mutation text="toastClosed: false, sizeNotAdded: false, bankedCarriedForward: false, bankedSessionId: () =&gt; null, groupEditsNoticed:"/>
+            <mutation text="toastClosed: false, sizeNotAdded: false, bankedTape: () =&gt; null, bankedSessionId: () =&gt; null, groupEditsNoticed:"/>
         </regex>
         <regex pattern="refusedUnit: \(\) =&gt; unit,\s*toastClosed: false,\s*sizeNotAdded: false,\s*bankedTape: \(\) =&gt; null," dotAll="true" id="calculator_bloc.refused_key.card_kept">
             <mutation text="refusedUnit: () =&gt; unit, toastClosed: false, sizeNotAdded: false,"/>
+        </regex>
+
+        <!-- U1 1/2 (CA-1097): the card forgets which session it names, Undo
+             leaves the session in history, or Undo, View, the next key or
+             a refused key keeps the id of a card that is gone; the id is
+             left out of the state's equality -->
+        <regex pattern="bankedSessionId: \(\) =&gt; event\.sessionId," dotAll="true" id="calculator_bloc.banked.session_forgotten">
+            <mutation text="bankedSessionId: () =&gt; null,"/>
+        </regex>
+        <regex pattern="if \(sessionId != null\) await _deleteSession\(sessionId\);" dotAll="true" id="calculator_bloc.undo.session_left_in_history">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="bankedCarriedForward: false,\s*bankedSessionId: \(\) =&gt; null,\s*\),\s*\);\s*if \(sessionId" dotAll="true" id="calculator_bloc.undo.session_id_kept">
+            <mutation text="bankedCarriedForward: false, ), ); if (sessionId"/>
+        </regex>
+        <regex pattern="CA-1594\s*emit\(\s*state\.copyWith\(\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false,\s*bankedSessionId: \(\) =&gt; null," dotAll="true" id="calculator_bloc.view.session_id_kept">
+            <mutation text="CA-1594 emit(state.copyWith(bankedTape: () =&gt; null, bankedCarriedForward: false,"/>
+        </regex>
+        <regex pattern="bankedCarriedForward: false,\s*bankedSessionId: \(\) =&gt; null,\s*groupEditsNoticed:" dotAll="true" id="calculator_bloc.key.session_id_kept">
+            <mutation text="bankedCarriedForward: false, groupEditsNoticed:"/>
+        </regex>
+        <regex pattern="sizeNotAdded: false,\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false,\s*bankedSessionId: \(\) =&gt; null,\s*\),\s*\);\s*\}\s*\}" dotAll="true" id="calculator_bloc.refused_key.session_id_kept">
+            <mutation text="sizeNotAdded: false, bankedTape: () =&gt; null, bankedCarriedForward: false, ), ); } }"/>
+        </regex>
+        <regex pattern="bankedTape,\s*bankedSessionId,\s*bankedCarriedForward," dotAll="true" id="calculator_state.props.session_id_ignored">
+            <mutation text="bankedTape, bankedCarriedForward,"/>
         </regex>
 
         <!-- RULE 20: C and a reset forget the order -->
