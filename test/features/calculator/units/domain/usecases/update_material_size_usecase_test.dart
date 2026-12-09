@@ -25,8 +25,21 @@ void main() {
   Length feet(int feet) =>
       Length(feet * 12 * Length.ticksPerInch, unit: Unit.foot);
 
+  Length mm(int millimetres) =>
+      Length.exact(Rational(millimetres * 5, 127), unit: Unit.millimetre);
+
+  Length decimalInches(int tenths) =>
+      Length.exact(Rational(tenths, 10), unit: Unit.inch);
+
   PieceSize inches(int width, int height, {String? id}) =>
       PieceSize(width: inch(width), height: inch(height), id: id);
+
+  StoredSize added(Length width, Length height) => StoredSize(
+    store: SizeStore.sheet,
+    width: width,
+    height: height,
+    position: 0,
+  );
 
   Future<List<StoredSize>> stored(
     SizeStore store, [
@@ -330,6 +343,199 @@ void main() {
         '1200mm x 3000mm',
       );
       expect((await shown(SizeStore.sheet)).first, '48in x 96in');
+    });
+
+    test('a deleted size typed in mm rewrites the equal row added again in '
+        'mm: four rows, the added one now 50in x 100in (row 527)', () async {
+      await repository.addSize(added(inch(40), inch(80)));
+      final first = (await stored(SizeStore.sheet)).last;
+      final typed = (await useCase(
+        trade: Trade.drywall,
+        size: inches(40, 80, id: first.id),
+        width: mm(1200),
+        height: mm(2500),
+        system: MeasurementSystem.imperial,
+      )).getRightOrNull()!;
+      await repository.deleteSize(typed);
+      await repository.addSize(added(mm(1200), mm(2500)));
+      final again = (await stored(SizeStore.sheet)).last;
+
+      await useCase(
+        trade: Trade.drywall,
+        size: typed.piece,
+        width: inch(50),
+        height: inch(100),
+        system: MeasurementSystem.imperial,
+      );
+
+      final rows = await stored(SizeStore.sheet);
+      expect(rows, hasLength(4));
+      expect(
+        (rows.last.id, rows.last.width, rows.last.height),
+        (again.id, inch(50), inch(100)),
+      );
+    });
+
+    test('a deleted size typed in decimal inches finer than 1/64in, 47.3in '
+        'x 96.1in, rewrites the equal row added again: no new row '
+        '(row 527)', () async {
+      await repository.addSize(added(decimalInches(473), decimalInches(961)));
+      final first = (await stored(SizeStore.sheet)).last;
+      await repository.deleteSize(first);
+      await repository.addSize(added(decimalInches(473), decimalInches(961)));
+      final again = (await stored(SizeStore.sheet)).last;
+
+      await useCase(
+        trade: Trade.drywall,
+        size: first.piece,
+        width: inch(50),
+        height: inch(100),
+        system: MeasurementSystem.imperial,
+      );
+
+      final rows = await stored(SizeStore.sheet);
+      expect(rows, hasLength(4));
+      expect(
+        (rows.last.id, rows.last.width, rows.last.height),
+        (again.id, inch(50), inch(100)),
+      );
+    });
+
+    test('an Imperial default updated under Metric is rewritten in its '
+        'place, and no row is added to either system (rule 4.7)', () async {
+      final metricBefore = await shown(
+        SizeStore.sheet,
+        MeasurementSystem.metric,
+        metric,
+      );
+
+      await useCase(
+        trade: Trade.drywall,
+        size: inches(48, 96, id: 'sheet_48x96in'),
+        width: inch(48),
+        height: inch(100),
+        system: MeasurementSystem.metric,
+      );
+
+      expect(await shown(SizeStore.sheet), [
+        '48in x 100in',
+        '48in x 108in',
+        '48in x 120in',
+      ]);
+      expect(
+        await shown(SizeStore.sheet, MeasurementSystem.metric, metric),
+        metricBefore,
+      );
+    });
+
+    test('a Metric default updated under Imperial is rewritten in its '
+        'place, and no row is added to either system (rule 4.7)', () async {
+      final metricDefault = (await stored(
+        SizeStore.sheet,
+        MeasurementSystem.metric,
+      )).first;
+
+      await useCase(
+        trade: Trade.drywall,
+        size: metricDefault.piece,
+        width: mm(1200),
+        height: mm(2500),
+        system: MeasurementSystem.imperial,
+      );
+
+      expect(await shown(SizeStore.sheet, MeasurementSystem.metric, metric), [
+        '1200mm x 2500mm',
+        '1200mm x 2700mm',
+        '1200mm x 3000mm',
+      ]);
+      expect(await shown(SizeStore.sheet), [
+        '48in x 96in',
+        '48in x 108in',
+        '48in x 120in',
+      ]);
+    });
+
+    test('under Metric, a deleted row the size of the Imperial default '
+        '48in x 96in rewrites that default: no second 48in x 96in '
+        '(row 527)', () async {
+      await repository.addSize(added(inch(48), inch(96)));
+      final user = (await stored(SizeStore.sheet)).last;
+      await repository.deleteSize(user);
+
+      await useCase(
+        trade: Trade.drywall,
+        size: user.piece,
+        width: inch(48),
+        height: inch(96),
+        system: MeasurementSystem.metric,
+      );
+
+      expect(await shown(SizeStore.sheet), [
+        '48in x 96in',
+        '48in x 108in',
+        '48in x 120in',
+      ]);
+      expect((await stored(SizeStore.sheet)).first.id, isNotNull);
+    });
+
+    test('under Metric, of two stored rows equal to a deleted one, the one '
+        'the Metric list shows first is rewritten (row 527)', () async {
+      await repository.addSize(added(mm(1200), mm(2400)));
+      await repository.addSize(added(mm(1200), mm(2400)));
+      final deleted = (await stored(SizeStore.sheet)).last;
+      await repository.deleteSize(deleted);
+
+      await useCase(
+        trade: Trade.drywall,
+        size: deleted.piece,
+        width: mm(1200),
+        height: mm(2500),
+        system: MeasurementSystem.metric,
+      );
+
+      expect(await shown(SizeStore.sheet, MeasurementSystem.metric, metric), [
+        '1200mm x 2500mm',
+        '1200mm x 2700mm',
+        '1200mm x 3000mm',
+        '1200mm x 2400mm',
+      ]);
+    });
+
+    test('an added row answers as the store keeps it: 4ft wide and 100in '
+        'high, so the count and the store name one size (rows 220, '
+        '434)', () async {
+      await repository.addSize(added(inch(48), inch(96)));
+      final user = (await stored(SizeStore.sheet)).last;
+
+      final updated = (await useCase(
+        trade: Trade.drywall,
+        size: user.piece,
+        width: feet(4),
+        height: inch(100),
+        system: MeasurementSystem.imperial,
+      )).getRightOrNull()!;
+
+      final row = (await stored(SizeStore.sheet)).last;
+      expect(updated, row);
+      expect(updated.piece, row.piece);
+    });
+
+    test('an added row updated to 1200mm x 2464mm answers as the store '
+        'keeps it (rows 220, 434)', () async {
+      await repository.addSize(added(inch(48), inch(96)));
+      final user = (await stored(SizeStore.sheet)).last;
+
+      final updated = (await useCase(
+        trade: Trade.drywall,
+        size: user.piece,
+        width: mm(1200),
+        height: mm(2464),
+        system: MeasurementSystem.imperial,
+      )).getRightOrNull()!;
+
+      final row = (await stored(SizeStore.sheet)).last;
+      expect(updated, row);
+      expect(updated.piece, row.piece);
     });
 
     test(
