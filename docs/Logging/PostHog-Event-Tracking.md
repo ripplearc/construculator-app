@@ -28,6 +28,7 @@ Events with no metadata are undocumented examples pending a real owner. Example:
 - `user_logged_in`
 - `user_login_failed` — properties: `reason` (typed, see Data Safety Rules; derived from `AuthErrorType`, never the raw exception)
 - `user_logged_out`
+- `sign_out_counts_reported` — properties: `owner_changes`, `no_owner_record_sign_outs`, `unsent_edits_deleted` (each a range: `0`, `1`, `2-5`, `6-20` or `21+`; totals since install, not since the last send, so do not add events up; a phone with nothing counted sends `0`, which is the base for how often two accounts share a phone; sent at most once per app start, only with the terms and privacy acceptance on file, which covers product analytics; the properties hold no user id, but analytics attaches the identified user as it does to every event)
 - `user_password_reset`
 - `otp_verified`
 
