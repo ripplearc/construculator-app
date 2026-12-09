@@ -12,6 +12,7 @@ import 'package:construculator/features/estimation/presentation/widgets/entry_la
 import 'package:construculator/features/estimation/presentation/widgets/material_rate_lookup_sheet.dart';
 import 'package:construculator/features/estimation/presentation/widgets/number_pad_session.dart';
 import 'package:construculator/features/estimation/presentation/widgets/sheet_field_row.dart';
+import 'package:construculator/features/estimation/presentation/widgets/tap_zone.dart';
 import 'package:construculator/features/estimation/presentation/widgets/unit_pill.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:construculator/libraries/formatting/currency_display_controller.dart';
@@ -320,7 +321,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
     return BlocListener<YourRatesBloc, YourRatesState>(
       bloc: _saveBloc,
       listener: _onDefaultSaveState,
-      child: _buildFields(context),
+      child: TapZoneScope(child: _buildFields(context)),
     );
   }
 
@@ -485,13 +486,15 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                                 onTap: () => _saveAsDefault(state.data),
                               ),
                             if (_isRateMissing(state))
-                              SizedBox.square(
-                                dimension: _lookupButtonTapSize,
-                                child: CoreOutlinedIconButton(
-                                  key: const Key('lookup_rate_button'),
-                                  icon: CoreIcons.search,
-                                  semanticLabel: l10n.yourRatesLookupButton,
-                                  onTap: () => unawaited(_openRateLookup()),
+                              TapZone(
+                                child: SizedBox.square(
+                                  dimension: _lookupButtonTapSize,
+                                  child: CoreOutlinedIconButton(
+                                    key: const Key('lookup_rate_button'),
+                                    icon: CoreIcons.search,
+                                    semanticLabel: l10n.yourRatesLookupButton,
+                                    onTap: () => unawaited(_openRateLookup()),
+                                  ),
                                 ),
                               ),
                           ],
@@ -812,7 +815,9 @@ class _SaveAsDefaultLink extends StatelessWidget {
   const _SaveAsDefaultLink({required this.isSaving, required this.onTap});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => TapZone(child: _buildLink(context));
+
+  Widget _buildLink(BuildContext context) {
     final label = context.l10n.materialSaveAsDefaultLink;
     return Semantics(
       button: true,
@@ -935,9 +940,11 @@ class _SheetTextField extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) =>
-        _buildField(context, constraints.maxWidth),
+  Widget build(BuildContext context) => TapZone(
+    child: LayoutBuilder(
+      builder: (context, constraints) =>
+          _buildField(context, constraints.maxWidth),
+    ),
   );
 
   Widget _buildField(BuildContext context, double maxWidth) {

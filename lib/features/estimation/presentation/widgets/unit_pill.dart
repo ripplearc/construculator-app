@@ -5,6 +5,7 @@ import 'package:construculator/features/estimation/domain/entities/material_unit
 import 'package:construculator/features/estimation/presentation/helpers/unit_display_name.dart';
 import 'package:construculator/features/estimation/presentation/widgets/select_unit_sheet.dart';
 import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
+import 'package:construculator/features/estimation/presentation/widgets/tap_zone.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -34,7 +35,9 @@ class UnitPill extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => TapZone(child: _buildPill(context));
+
+  Widget _buildPill(BuildContext context) {
     final colorTheme = context.colorTheme;
     final textTheme = context.textTheme;
     final l10n = context.l10n;

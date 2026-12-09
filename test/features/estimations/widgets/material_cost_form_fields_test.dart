@@ -277,6 +277,18 @@ void main() {
 
         expect(hasFocus(tester, entry.value), isTrue);
       });
+
+      for (final dy in const [-20.0, 20.0]) {
+        testWidgets('a tap 20 dp ${dy < 0 ? 'above' : 'below'} the '
+            '${entry.key} text centre focuses its field', (tester) async {
+          await pumpFields(tester);
+
+          await tester.tapAt(tester.getCenter(entry.value) + Offset(0, dy));
+          await tester.pump();
+
+          expect(hasFocus(tester, entry.value), isTrue);
+        });
+      }
     }
 
     testWidgets('the unit button opens its list from its own area', (
@@ -289,6 +301,55 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Select unit'), findsOneWidget);
+    });
+
+    for (final dy in const [-20.0, 20.0]) {
+      final side = dy < 0 ? 'above' : 'below';
+
+      testWidgets('a tap 20 dp $side the unit button centre opens its list, '
+          'not the quantity', (tester) async {
+        await pumpFields(tester);
+
+        await tester.tapAt(tester.getCenter(unitPill) + Offset(0, dy));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Select unit'), findsOneWidget);
+      });
+
+      testWidgets('a tap 20 dp $side the rate search button centre opens '
+          'Look up a rate', (tester) async {
+        await pumpFields(tester);
+        final button = find.byKey(const Key('lookup_rate_button'));
+
+        await tester.tapAt(tester.getCenter(button) + Offset(0, dy));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Look up a rate'), findsOneWidget);
+      });
+    }
+
+    testWidgets('a unit button scrolled just out of view opens no list from '
+        'a tap at the top edge', (tester) async {
+      tester.view.physicalSize = const Size(390, 120);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpFields(tester);
+      final form = find.descendant(
+        of: find.byType(MaterialCostFormFields),
+        matching: find.byType(Scrollable),
+      );
+      final position = tester.state<ScrollableState>(form.first).position;
+      final top = tester.getRect(form.first).top;
+      position.jumpTo(
+        position.pixels + tester.getRect(unitPill).bottom - top + 2,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getRect(unitPill).bottom, top - 2);
+
+      await tester.tapAt(Offset(tester.getCenter(unitPill).dx, top + 3));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Select unit'), findsNothing);
     });
 
     testWidgets('the unit button is laid out 32 dp tall and reports a 48 dp '
@@ -2322,6 +2383,18 @@ void main() {
       expect(saved.entryLabel, 'liters');
     });
 
+    for (final dy in const [-20.0, 20.0]) {
+      testWidgets('a tap 20 dp ${dy < 0 ? 'above' : 'below'} the link centre '
+          'saves the rate', (tester) async {
+        await openVerify(tester);
+
+        await tester.tapAt(tester.getCenter(link) + Offset(0, dy));
+        await tester.pumpAndSettle();
+
+        expect((await savedMaterials()).single.rate.amount, 52);
+      });
+    }
+
     testWidgets('while the save runs, Add to estimate adds nothing; once it '
         'ends the line is added with no tag', (tester) async {
       await openVerify(tester);
@@ -2425,6 +2498,21 @@ void main() {
 
       expect(database.insertedRows, hasLength(1));
       handle.dispose();
+    });
+
+    testWidgets('while the save runs, a tap 20 dp under the link centre saves '
+        'nothing more', (tester) async {
+      await openVerify(tester);
+      database.insertGate = Completer<void>();
+
+      await tester.tap(link);
+      await tester.pump();
+      await tester.tapAt(tester.getCenter(link) + const Offset(0, 20));
+      await tester.pump();
+      database.insertGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(database.insertedRows, hasLength(1));
     });
 
     testWidgets('the saved line goes once the name is changed', (tester) async {

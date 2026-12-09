@@ -10,6 +10,7 @@ import 'package:construculator/features/estimation/presentation/widgets/entry_la
 import 'package:construculator/features/estimation/presentation/widgets/money_input_formatter.dart';
 import 'package:construculator/features/estimation/presentation/widgets/recalled_rate_subtitle.dart';
 import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
+import 'package:construculator/features/estimation/presentation/widgets/tap_zone.dart';
 import 'package:construculator/features/estimation/presentation/widgets/your_rates_lookup_sheet.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/domain/estimation_error_type.dart';
@@ -712,6 +713,13 @@ class _EquipmentCostFormFieldsState extends State<EquipmentCostFormFields> {
 
   Widget? _saveAsMyRateLink(BuildContext context, EquipmentCostFormData data) {
     if (!_offersSaveAsMyRate(data)) return null;
+    return TapZone(child: _saveAsMyRateLinkButton(context, data));
+  }
+
+  Widget _saveAsMyRateLinkButton(
+    BuildContext context,
+    EquipmentCostFormData data,
+  ) {
     final l10n = context.l10n;
     final colorTheme = context.colorTheme;
     final textTheme = context.textTheme;
@@ -950,6 +958,10 @@ class _EquipmentCostFormFieldsState extends State<EquipmentCostFormFields> {
     EquipmentCostFormData data,
   ) {
     if (data.rateStatus != RateStatus.missing) return null;
+    return TapZone(child: _lookupRateButton(context, data));
+  }
+
+  Widget _lookupRateButton(BuildContext context, EquipmentCostFormData data) {
     return SizedBox(
       width: _lookupButtonTapSize,
       height: _lookupButtonVisualHeight,
@@ -1038,7 +1050,10 @@ class _EquipmentCostFormFieldsState extends State<EquipmentCostFormFields> {
       : EquipmentPricingMethod.job;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      TapZoneScope(child: _buildForm(context));
+
+  Widget _buildForm(BuildContext context) {
     return SingleChildScrollView(
       // TODO: [CA-1238] use the CoreUI spacing tokens once they exist, Figma has 14 here. https://ripplearc.youtrack.cloud/issue/CA-1238
       padding: const EdgeInsets.fromLTRB(
