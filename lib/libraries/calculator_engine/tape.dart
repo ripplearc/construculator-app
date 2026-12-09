@@ -59,8 +59,9 @@ abstract final class LengthOnlyKeys {
 /// of the number being typed are [EntryRefusal]s and of a finished value
 /// [UnitKeyRefusal]s; these are the ones only the tape can see.
 enum TapeRefusal {
-  /// A unit key with nothing typed on an empty or sealed tape ("Type a
-  /// number first").
+  /// A unit key with nothing typed: on an empty or sealed tape, or on a
+  /// chip ⌫ emptied, whether typed fresh or reopened by a tap ("Type a
+  /// number first"; Section 5.1; decision tree row 162).
   typeANumberFirst,
 
   /// A unit key with nothing typed while a result with no unit (Calc 156)
@@ -79,6 +80,32 @@ enum TapeRefusal {
 
   /// ⌫ on an empty tape.
   nothingToDelete,
+
+  /// ⌫ on an emptied chip that an error chip follows, or on the emptied
+  /// first value of a chain that a chip an operator leads follows (rule
+  /// 4.8, "Deleting the first value of a chain"): the empty chip "…" stays
+  /// and the red Alert says "Type a new first value, or press C to start
+  /// again." A chain starts at any chip with no operator, the first chip
+  /// and one right after a Calc included, so the step after it never joins
+  /// the chain or the Calc before it; a named value that follows with no
+  /// operator (Length then Width) lets ⌫ remove the emptied chip. Every
+  /// other key that would leave that empty chip (an operator, =, a function
+  /// key, a tap) gets the same words (decision tree row 581).
+  typeANewFirstValue,
+
+  /// A chip tapped while ÷ still waits for its divisor (5 ÷ 0 =, then a tap
+  /// on 5; 10 ÷, then a tap on 10), or an operator key on the empty divisor
+  /// of a reopened ÷ chip (10 ÷ 4 =, tap ÷4, ⌫, then +): "Type a divisor
+  /// first". On a fresh tape the body offers + to change the ÷; inside an
+  /// edit, where every operator key is refused, it offers a number or ⌫
+  /// (product decisions of 13 and 14 November 2026). The ÷ stays.
+  typeADivisorFirst,
+
+  /// ( while a chip is reopened for edit, filled or emptied (2 + 3 × 4 =,
+  /// tap +3, then the bracket key): the edit stays open with its value and
+  /// the red Alert names the key to press next (product decision of 13
+  /// November 2026).
+  noBracketInsideAnEdit,
 
   /// An operator with no value before it ("Type a value first").
   typeAValueFirst,
@@ -132,7 +159,10 @@ enum TapeRefusal {
   /// function has no value at its angle (Tangent 90°): "Tangent can't
   /// answer that" (Section 5.4); the digits are never used in its place.
   /// Also a trig key after a number too long to be an angle (309 digits and
-  /// more read as infinity), for any of the three functions.
+  /// more read as infinity), for any of the three functions. A key that
+  /// would close an edit of such a chip is refused the same way unless a
+  /// step after the chip leans on its answer, which the edit then removes
+  /// and names (Section 5.5, "Arcsine removed").
   trigCannotAnswer,
 
   /// = with no operator to apply and no value waiting for one ("Nothing to
@@ -222,6 +252,12 @@ enum TapeRefusal {
   /// The "Pitch written as" pill tapped while the tape does not end on a
   /// pitch answer; the pill shows only under one (Section 8).
   noPitchToCycle,
+
+  /// A tap on a chip that is not an input chip: a result is read, not
+  /// edited (Section 1.1: "Tap an input chip to edit it; long-press a
+  /// result chip to see where it came from"), an error chip is repaired
+  /// with ⌫ (rule 4.12), and a tap off the tape names no chip.
+  chipCannotBeEdited,
 }
 
 /// Something the tape did that the user should be told about, though
@@ -363,8 +399,9 @@ class Tape extends Equatable {
   /// The label of the result = lands.
   static const String calcKey = 'Calc';
 
-  /// The chips, left to right, in the order they were made; only the last
-  /// one can be active.
+  /// The chips, left to right, in the order they were made; at most one is
+  /// active: the one being typed at the end, or one reopened in place by a
+  /// tap ([editing]).
   final List<TapeChip> chips;
 
   /// The settings the chips are read, re-spelled and rendered by.
@@ -420,12 +457,36 @@ class Tape extends Equatable {
   /// Whether nothing has been typed.
   bool get isEmpty => chips.isEmpty;
 
-  /// The chip the keyboard writes into, or `null` when the last chip is a
-  /// result, an error, or a sealed value.
-  ValueChip? get active {
-    if (chips.isEmpty) return null;
-    if (chips.last case final ValueChip chip when chip.isActive) return chip;
+  /// The chip the keyboard writes into, wherever it is: the chip being typed
+  /// at the end of the tape, or a finished chip a tap reopened in place
+  /// (rule 4.8); `null` when the tape ends on a result, an error or a
+  /// sealed value and no chip is being edited.
+  ValueChip? get active => switch (_activeIndex) {
+    final index? => chips[index] as ValueChip,
+    null => null,
+  };
+
+  int? get _activeIndex {
+    for (var index = chips.length - 1; index >= 0; index--) {
+      if (chips[index] case ValueChip(isActive: true)) return index;
+    }
     return null;
+  }
+
+  /// The chip a tap reopened in place (rule 4.8), wherever it sits, or
+  /// `null`: a chip being typed at the end of the tape is entry, not an
+  /// edit, and so is one ⌫ reopened there. The record is the chip's own
+  /// ([ValueChip.isEditing]), never its place, so the last chip of the tape
+  /// is an edit when a tap reopened it. While an edit is open the display
+  /// draws the results after it dashed, and a key that would leave the edit
+  /// with the value broken is refused ([TapeRefusal.finishThisValueFirst],
+  /// Section 5.5).
+  ({int index, ValueChip chip})? get editing {
+    final index = _activeIndex;
+    if (index == null) return null;
+    final chip = chips[index] as ValueChip;
+    if (!chip.isEditing) return null;
+    return (index: index, chip: chip);
   }
 
   /// The chip being typed wherever it is: the one inside the open bracket
@@ -667,6 +728,9 @@ class Tape extends Equatable {
   /// refused ([TapeRefusal.addAnOperatorFirst],
   /// [TapeRefusal.groupCannotTakeUnit]).
   TapeOutcome pressTrigKey(TrigFunction function) {
+    if (editing != null) {
+      return _leavingEdit((tape) => tape.pressTrigKey(function));
+    }
     if (openBracket != null) {
       return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic);
     }
@@ -840,6 +904,15 @@ class Tape extends Equatable {
     bool keyWantsUnit = true,
     bool readsDegrees = false,
   }) {
+    if (editing != null) {
+      return _leavingEdit(
+        (tape) => tape.pressFunctionKey(
+          key,
+          keyWantsUnit: keyWantsUnit,
+          readsDegrees: readsDegrees,
+        ),
+      );
+    }
     if (openBracket != null) {
       return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic);
     }
@@ -941,8 +1014,14 @@ class Tape extends Equatable {
 
   TapeOutcome? get _unfinished {
     final chip = active;
-    if (chip != null && chip.asksAnUndefinedTrig) {
+    if (chip != null && chip.asksAnUndefinedTrig && !_stepsFollowTheEdit) {
       return const TapeRefused(TapeRefusal.trigCannotAnswer);
+    }
+    if (editing case (
+      :final index,
+      chip: ValueChip(:final operator, entry: EntryBuffer(isEmpty: true)),
+    ) when _nextStepNeedsTheChipAt(index, hasOperator: operator != null)) {
+      return const TapeRefused(TapeRefusal.typeANewFirstValue);
     }
     if (chip == null || chip.isReadable) return null;
     if (chip.entry.endsWithUnitlessFraction) {
@@ -951,6 +1030,11 @@ class Tape extends Equatable {
     return const TapeRefused(TapeRefusal.finishThisValueFirst);
   }
 
+  bool get _stepsFollowTheEdit => switch (editing) {
+    (:final index, chip: _) => index < chips.length - 1,
+    null => false,
+  };
+
   /// A digit or a decimal point goes into the active chip, or starts a bare
   /// one when nothing is active. A second decimal point types degrees,
   /// minutes and seconds (rule 4.10: 23.16.45 is 23°16'45") where the chip
@@ -958,10 +1042,15 @@ class Tape extends Equatable {
   /// that does not (Section 5.4, "A second decimal point makes an angle").
   /// An angle recalled from the drawer is a finished value, never a typed
   /// start that later digits join (rule 4.16): the digit seals it and
-  /// starts a chip of its own, as a digit after any finished value does.
-  /// So does a digit after a fraction the Inch key closed (3/4in then 5 is
-  /// two chips; rule 4.5, decision tree row 84), where a digit after whole
-  /// feet or whole inches goes on with the compound (12ft 5, 7in 1/2).
+  /// starts a chip of its own, as a digit after any finished value does;
+  /// reopened in place by a tap it has no end to start that chip at, so
+  /// the digit is refused ([EntryRefusal.alreadyAnAngle]) and ⌫ retypes it.
+  /// A digit after a fraction the Inch key closed starts a chip of its own
+  /// too (3/4in then 5 is two chips; rule 4.5, decision tree row 84), where
+  /// a digit after whole feet or whole inches goes on with the compound
+  /// (12ft 5, 7in 1/2). A closed bracket at the end of the tape takes no
+  /// digit ([TapeRefusal.addAnOperatorFirst]) unless a chip before it is
+  /// being edited, which the digit goes into.
   TapeOutcome typeDigit(String digit) {
     if (openBracket case final bracket?) {
       if (_with(bracket.inner).active case final chip?
@@ -970,10 +1059,13 @@ class Tape extends Equatable {
       }
       return _inside(bracket, (inner) => inner.typeDigit(digit));
     }
-    if (_endsWithClosedBracket) {
+    if (editing == null && _endsWithClosedBracket) {
       return const TapeRefused(TapeRefusal.addAnOperatorFirst);
     }
     if (active case ValueChip(exactValue: Angle())) {
+      if (editing != null) {
+        return const TapeEntryRefused(EntryRefusal.alreadyAnAngle);
+      }
       return _sealed().typeDigit(digit);
     }
     if (active case final chip? when chip.entry.endsWithClosedInchFraction) {
@@ -1130,7 +1222,7 @@ class Tape extends Equatable {
   /// user typed: a digit after the tap continues the number (6in/12in then
   /// 5 is 65, read by default as 65°).
   ReadAsOffer? get readAsOffer {
-    if (openBracket != null) return null;
+    if (openBracket != null || editing != null) return null;
     if (_chipReadAsDegrees case (:final index, :final chip)) {
       return _holdsARecalledAngle(chip) ? null : _angleOffer(index, chip);
     }
@@ -1408,7 +1500,10 @@ class Tape extends Equatable {
   /// as degrees, minutes and seconds is refused a unit under any key
   /// (Section 5.4, "That value is already an angle"), and so is an angle
   /// recalled from the drawer in either spelling: a recalled value is
-  /// finished, and a unit would make it a typed start (rule 4.16).
+  /// finished, and a unit would make it a typed start (rule 4.16). A
+  /// closed bracket at the end of the tape takes no unit
+  /// ([TapeRefusal.groupCannotTakeUnit]) unless a chip before it is being
+  /// edited, which the unit goes onto.
   TapeOutcome pressUnit(
     Unit unit, {
     bool holdsLengthOnly = false,
@@ -1426,13 +1521,16 @@ class Tape extends Equatable {
         ),
       );
     }
-    if (_endsWithClosedBracket) {
+    if (editing == null && _endsWithClosedBracket) {
       return const TapeRefused(TapeRefusal.groupCannotTakeUnit);
     }
     final chip = active;
-    if (chip == null || chip.entry.isEmpty) {
+    if (chip != null && chip.entry.isEmpty) {
+      return const TapeRefused(TapeRefusal.typeANumberFirst);
+    }
+    if (chip == null) {
       final last = chips.isEmpty ? null : chips.last;
-      if (chip == null && last is ResultChip && last.value is! Scalar) {
+      if (last is ResultChip && last.value is! Scalar) {
         return _convertResult(last, unit);
       }
       return TapeRefused(
@@ -1455,7 +1553,11 @@ class Tape extends Equatable {
     if (chip.entry.isOpen) {
       return _entry(
         chip,
-        chip.entry.closeWith(unit, holdsLengthOnly: holdsLengthOnly),
+        chip.entry.closeWith(
+          unit,
+          editing: editing != null,
+          holdsLengthOnly: holdsLengthOnly,
+        ),
       );
     }
     final value = chip.value(parser);
@@ -1536,6 +1638,15 @@ class Tape extends Equatable {
   /// sealed value, the operator chains off it. With nothing before it the
   /// press explains itself ("Type a value first").
   TapeOutcome pressOperator(Operator operator) {
+    if (editing case (
+      chip: final chip,
+      index: _,
+    ) when _waitsForItsDivisor(chip)) {
+      return const TapeRefused(TapeRefusal.typeADivisorFirst);
+    }
+    if (editing != null) {
+      return _leavingEdit((tape) => tape.pressOperator(operator));
+    }
     if (openBracket case final bracket?) {
       return _inside(bracket, (inner) => inner.pressOperator(operator));
     }
@@ -1604,7 +1715,8 @@ class Tape extends Equatable {
   /// ÷ 0 as the last step lands its error chip and reopens the divisor
   /// empty after it, keeping its operator (Section 5, "Division by zero";
   /// Appendix D): the next number typed is the new divisor and = computes
-  /// the chain, because only the last chip can be active. A second 0 under
+  /// the chain, since the reopened divisor is the chip being typed. A
+  /// second 0 under
   /// the reopened divisor keeps the one error chip (5 ÷ 0 = 0 = is still
   /// 5 | Division by zero | ÷ _), so the tape never holds two in a row. A
   /// ÷ 0 earlier in the chain, or a bracket worth zero, lands the error chip
@@ -1615,7 +1727,18 @@ class Tape extends Equatable {
   /// 12) 53.13° (walkthrough 23.3; [trigAnswer]). One that continues a
   /// chain lands the chain, with the ratio sealed into its angle (rule
   /// 4.6): 5 + [ATAN] 16 ÷ 12 = is Calc 58.13°.
+  ///
+  /// During an edit = finishes the edit, and lands the Calc only when the
+  /// tape has no result yet; over a result it lands nothing new (rule 4.8).
   TapeOutcome pressEquals() {
+    if (editing != null) {
+      return _leavingEdit(
+        (sealed) => switch (sealed.pressEquals()) {
+          final TapeChanged landed when !_hasResult => landed,
+          TapeOutcome() => TapeChanged(sealed),
+        },
+      );
+    }
     if (openBracket case final bracket?) {
       if (_with(bracket.inner).active case ValueChip(
         operator: _?,
@@ -1713,6 +1836,9 @@ class Tape extends Equatable {
   /// Width 10ft × then a tap on Area keeps the × rather than landing Area
   /// over it.
   TapeOutcome landAnswer(String key, Quantity value) {
+    if (editing != null) {
+      return _leavingEdit((tape) => tape.landAnswer(key, value));
+    }
     if (openBracket != null) {
       return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic);
     }
@@ -1754,12 +1880,12 @@ class Tape extends Equatable {
   }
 
   Tape? get _withDivisorRepaired {
-    if (chips.length < 2 || active?.operator != Operator.divide) return null;
-    if (chips[chips.length - 2] !=
-        const ErrorChip(CalculationError.divisionByZero)) {
+    final index = _activeIndex ?? 0;
+    if (index < 1 || active?.operator != Operator.divide) return null;
+    if (chips[index - 1] != const ErrorChip(CalculationError.divisionByZero)) {
       return null;
     }
-    return _with([...chips.sublist(0, chips.length - 2), chips.last]);
+    return _with([...chips.sublist(0, index - 1), ...chips.sublist(index)]);
   }
 
   TapeOutcome _landedAfterClose(Tape closed, {TapeNotice? notice}) =>
@@ -1777,13 +1903,18 @@ class Tape extends Equatable {
   /// place (rule 4.12, walkthrough 21.2); a closed bracket before the
   /// dropped chip is reopened instead. On the divisor ÷ 0 reopened it drops
   /// the error chip and keeps the divisor open (5 ÷ 0 = ⌫ is 5 | ÷ _, as
-  /// the prototype has it), and a second ⌫ reopens the dividend. The chip
-  /// made active again shows its last field as it was typed, without the
-  /// seal's padding ([EntryBuffer.reopened]), so a digit continues what was
-  /// typed: 38 [D:M:S] 75 + ⌫ 5 reads 39°15'5".
+  /// the prototype has it), and a second ⌫ reopens the dividend; a divisor
+  /// a tap reopened and ⌫ emptied drops the error chip the same way, the ÷
+  /// staying open wherever it sits (5 ÷ 0 = 4 × 2, a tap on ÷4, ⌫ ⌫ is
+  /// 5 | ÷ _ | ×2). The chip made active again shows its last field as it
+  /// was typed, without the seal's padding ([EntryBuffer.reopened]), so a
+  /// digit continues what was typed: 38 [D:M:S] 75 + ⌫ 5 reads 39°15'5".
   ///
   /// Straight after ) it reopens the bracket in place, with the keypad
   /// typing into its last value again (Section 7, "Editing a bracket").
+  /// A last value a tap sealed is made active again the same way and loses
+  /// one step, never the whole value: 12ft + 5ft, a tap on +5ft, then ⌫
+  /// reads 12ft | +5 ("⌫ removes the last token").
   /// Inside a bracket a chip has no name, so once ⌫ has emptied every chip
   /// in it there is nothing left to show and the next ⌫ removes the
   /// bracket itself ("on an empty bracket it removes the bracket"), one
@@ -1802,9 +1933,27 @@ class Tape extends Equatable {
       }
       return _inside(bracket, (inner) => inner.backspace());
     }
-    if (chips.isNotEmpty) {
+    if (editing case (
+      :final index,
+      chip: ValueChip(:final operator, entry: EntryBuffer(isEmpty: true)),
+    )) {
+      if (_withDivisorRepaired case final repaired?) {
+        return TapeChanged(repaired);
+      }
+      if (_nextStepNeedsTheChipAt(index, hasOperator: operator != null)) {
+        return const TapeRefused(TapeRefusal.typeANewFirstValue);
+      }
+      return _withChipRemoved(index);
+    }
+    if (editing == null && chips.isNotEmpty) {
       if (chips.last case final BracketChip closed) {
         return _replaceLastChip(_reopened(closed));
+      }
+      if (chips.last case final ValueChip sealed when !sealed.isActive) {
+        return _with([
+          ...chips.sublist(0, chips.length - 1),
+          _reactivated(sealed),
+        ]).backspace();
       }
     }
     final chip = active;
@@ -1841,6 +1990,9 @@ class Tape extends Equatable {
   /// units, fractions and operators only (Appendix D). While one is open a
   /// second is refused ("One bracket at a time").
   TapeOutcome openNewBracket() {
+    if (editing != null) {
+      return const TapeRefused(TapeRefusal.noBracketInsideAnEdit);
+    }
     if (openBracket != null) {
       return const TapeRefused(TapeRefusal.oneBracketAtATime);
     }
@@ -1910,8 +2062,102 @@ class Tape extends Equatable {
     notice: TapeNotice.bracketEditCancelled,
   );
 
+  /// A tap on the chip at [index] (Section 1.1, "Tap an input chip to edit
+  /// it"; rule 4.8). On a finished value it reopens the chip in place with
+  /// its old value still in the buffer, so ⌫ clears it and the keys retype
+  /// it. The chip being typed is opened the same way, value and all, so the
+  /// next digit goes on with it and never starts a chip of its own
+  /// (5 + 3, a tap on +3, then 4 reads +34). On the chip being edited it
+  /// finishes the edit as = does: the chip seals. An empty chip a key opened
+  /// has no value to edit, so the tap is refused as an unfinished value is.
+  /// On another chip while an edit is open it finishes that edit first; an
+  /// edit that leaves its value broken cannot be left this way either
+  /// ([TapeRefusal.finishThisValueFirst], Section 5.5: "another chip is
+  /// tapped while an edited chip holds a dangling number"). A chip a key
+  /// opened and nothing was typed into is dropped by the tap, as the strip's
+  /// answer drops it ([landAnswer]). A result, an error chip or a bracket
+  /// chip is read, not edited ([TapeRefusal.chipCannotBeEdited]). While a
+  /// bracket is open every other chip waits (Section 7), so a tap is
+  /// refused until it closes. The reopened chip is an edit wherever it sits
+  /// ([ValueChip.isEditing]), the last chip of the tape included, so a
+  /// wrong unit is refused in place rather than split into a new chip.
+  TapeOutcome tapChip(int index) {
+    if (index < 0 || index >= chips.length) {
+      return const TapeRefused(TapeRefusal.chipCannotBeEdited);
+    }
+    if (openBracket != null) {
+      return const TapeRefused(TapeRefusal.finishThisValueFirst);
+    }
+    if (chips[index] is! ValueChip) {
+      return const TapeRefused(TapeRefusal.chipCannotBeEdited);
+    }
+    final activeIndex = _activeIndex;
+    if (activeIndex == index) {
+      final current = chips[index] as ValueChip;
+      if (!current.isEditing && !current.entry.isEmpty) {
+        return TapeChanged(
+          _replaceChipAt(index, current.copyWith(isEditing: true)),
+        );
+      }
+      return _leavingEdit(TapeChanged.new);
+    }
+    var tape = this;
+    if (activeIndex != null) {
+      final current = chips[activeIndex] as ValueChip;
+      if (_waitsForItsDivisor(current)) {
+        return const TapeRefused(TapeRefusal.typeADivisorFirst);
+      }
+      if (activeIndex == chips.length - 1 &&
+          !current.isEditing &&
+          current.entry.isEmpty &&
+          current.operator == null) {
+        tape = _with(chips.sublist(0, activeIndex));
+      } else {
+        final closed = _withFractionClosedAsInches();
+        if (closed._unfinished case final refusal?) return refusal;
+        tape = closed._sealed();
+      }
+    }
+    final tapped = tape.chips[index] as ValueChip;
+    return TapeChanged(
+      tape._replaceChipAt(
+        index,
+        tape._reactivated(tapped).copyWith(isEditing: true),
+      ),
+    );
+  }
+
+  static bool _waitsForItsDivisor(ValueChip chip) =>
+      chip.operator == Operator.divide && chip.entry.isEmpty;
+
+  static bool _needsAValueBefore(TapeChip chip) => switch (chip) {
+    ValueChip(operator: _?) || BracketChip(operator: _?) || ErrorChip() => true,
+    _ => false,
+  };
+
+  bool _nextStepNeedsTheChipAt(int index, {required bool hasOperator}) {
+    if (index == chips.length - 1) return false;
+    final next = chips[index + 1];
+    if (!_needsAValueBefore(next)) return false;
+    return next is ErrorChip || !hasOperator;
+  }
+
+  TapeOutcome _leavingEdit(TapeOutcome Function(Tape sealed) key) {
+    final closed = _withFractionClosedAsInches();
+    if (closed._unfinished case final refusal?) return refusal;
+    return key(closed._sealed());
+  }
+
+  TapeOutcome _withChipRemoved(int index) => TapeChanged(
+    _with([...chips.sublist(0, index), ...chips.sublist(index + 1)]),
+  );
+
+  Tape _replaceChipAt(int index, TapeChip chip) =>
+      _with([...chips.sublist(0, index), chip, ...chips.sublist(index + 1)]);
+
   /// The tape with a chip added at the end. The active chip, if any, is
-  /// sealed first, so that only the last chip can ever be active.
+  /// sealed first, wherever it sits, so that the new chip is the one the
+  /// keys write into.
   Tape append(TapeChip chip) {
     final sealed = _sealed();
     return sealed._with([...sealed.chips, chip]);
@@ -1975,12 +2221,10 @@ class Tape extends Equatable {
         poundsPerTon: () => _tonTypedUnder(chip, buffer),
       ),
     ),
-    EntryCarried(:final buffer) => TapeChanged(
-      _replaceActive(
-        chip.copyWith(
-          entry: buffer,
-          poundsPerTon: () => _tonTypedUnder(chip, buffer),
-        ),
+    EntryCarried(:final buffer) => _changedActive(
+      chip.copyWith(
+        entry: buffer,
+        poundsPerTon: () => _tonTypedUnder(chip, buffer),
       ),
       notice: TapeNotice.carriedOver,
     ),
@@ -2037,7 +2281,9 @@ class Tape extends Equatable {
     final closed = _withFieldClosed();
     final chip = closed.active;
     if (chip == null) return this;
-    return closed._replaceActive(chip.copyWith(isActive: false));
+    return closed._replaceActive(
+      chip.copyWith(isActive: false, isEditing: false),
+    );
   }
 
   Tape _withFieldClosed() {
@@ -2059,11 +2305,15 @@ class Tape extends Equatable {
     },
   );
 
-  TapeOutcome _replaceLast(ValueChip chip) => TapeChanged(_replaceActive(chip));
+  TapeOutcome _replaceLast(ValueChip chip) => _changedActive(chip);
+
+  TapeOutcome _changedActive(ValueChip chip, {TapeNotice? notice}) =>
+      TapeChanged(_replaceActive(chip), notice: notice);
 
   Tape _replaceActive(ValueChip chip) {
-    if (active == null) return append(chip);
-    return _with([...chips.sublist(0, chips.length - 1), chip]);
+    final index = _activeIndex;
+    if (index == null) return append(chip);
+    return _replaceChipAt(index, chip);
   }
 
   Tape _with(List<TapeChip> chips) =>
