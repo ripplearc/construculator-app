@@ -18,6 +18,7 @@ import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -1982,6 +1983,118 @@ void main() {
           await queue.cancel();
         },
       );
+    });
+
+    group('the first sync of the phone watch', () {
+      test('keeps a fetch waiting until the stream has synced once', () async {
+        final estimationMap = buildEstimationMap(
+          id: estimateIdDefault,
+          projectId: testProjectId,
+        );
+        seedEstimationTable([estimationMap]);
+        final gate = Completer<void>();
+        fakePhoneDatabase.firstSyncGate = gate;
+        var finished = false;
+
+        final fetch = repository
+            .fetchInitialEstimations(testProjectId)
+            .whenComplete(() => finished = true);
+        await fakePhoneDatabase.firstSyncRequested;
+        expect(finished, isFalse);
+        expect(repository.hasMoreEstimations(testProjectId), isTrue);
+
+        gate.complete();
+
+        await expectLater(
+          fetch,
+          completion(
+            rightEstimations(
+              equals([CostEstimateDto.fromJson(estimationMap).toDomain()]),
+            ),
+          ),
+        );
+        expect(repository.hasMoreEstimations(testProjectId), isFalse);
+      });
+
+      test('gives a timeout failure when the phone watch never emits', () {
+        fakeAsync((async) {
+          final activationGate = Completer<void>();
+          fakePhoneDatabase.syncStreamActivationGate = activationGate;
+          Either<Failure, List<CostEstimate>>? result;
+          repository
+              .fetchInitialEstimations(testProjectId)
+              .then((value) => result = value);
+
+          async.elapse(const Duration(milliseconds: 4999));
+          expect(result, isNull);
+
+          async.elapse(const Duration(milliseconds: 1));
+          expect(
+            result!.getLeftOrNull(),
+            EstimationFailure(errorType: EstimationErrorType.timeoutError),
+          );
+          activationGate.complete();
+        });
+      });
+
+      test(
+        'sends the timeout failure to a list that is waiting on the watch',
+        () {
+          fakeAsync((async) {
+            final activationGate = Completer<void>();
+            fakePhoneDatabase.syncStreamActivationGate = activationGate;
+            final results = <Either<Failure, List<CostEstimate>>>[];
+            final subscription = repository
+                .watchEstimations(testProjectId)
+                .listen(results.add);
+
+            async.elapse(const Duration(milliseconds: 4999));
+            expect(results, isEmpty);
+
+            async.elapse(const Duration(milliseconds: 1));
+            expect(
+              results.single.getLeftOrNull(),
+              EstimationFailure(errorType: EstimationErrorType.timeoutError),
+            );
+            subscription.cancel();
+            activationGate.complete();
+          });
+        },
+      );
+
+      test('gives a timeout failure when a next page never arrives', () {
+        fakeAsync((async) {
+          seedEstimationTable(
+            List.generate(
+              CostEstimationRepositoryImpl.defaultPageSize,
+              (i) => buildEstimationMap(
+                id: 'est-$i',
+                projectId: testProjectId,
+                createdAt:
+                    '2026-01-${(i + 1).toString().padLeft(2, '0')}T00:00:00Z',
+              ),
+            ),
+          );
+          repository.fetchInitialEstimations(testProjectId);
+          async.flushMicrotasks();
+          final activationGate = Completer<void>();
+          fakePhoneDatabase.syncStreamActivationGate = activationGate;
+          Either<Failure, List<CostEstimate>>? result;
+          repository
+              .loadMoreEstimations(testProjectId)
+              .then((value) => result = value);
+
+          async.elapse(const Duration(milliseconds: 4999));
+          expect(result, isNull);
+
+          async.elapse(const Duration(milliseconds: 1));
+          expect(
+            result!.getLeftOrNull(),
+            EstimationFailure(errorType: EstimationErrorType.timeoutError),
+          );
+          activationGate.complete();
+        });
+      });
     });
 
     group('the phone watch', () {

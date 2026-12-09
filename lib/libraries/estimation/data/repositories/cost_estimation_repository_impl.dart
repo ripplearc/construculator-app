@@ -28,6 +28,12 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 /// A write lands in the phone's database at once, so the list watch shows it
 /// without waiting for a sync, and PowerSync uploads it later. A write never
 /// waits for the server.
+///
+/// [fetchInitialEstimations] and [loadMoreEstimations] wait at most 5 seconds
+/// for the list watch to emit. After that they return a timeout failure and
+/// send it to the stream, so a list waiting on the phone shows the failure
+/// instead of loading for ever. The data source holds the first emission back
+/// until the first sync, up to 3 seconds, so the list stays loading until then.
 class CostEstimationRepositoryImpl implements CostEstimationRepository {
   final CostEstimationDataSource _dataSource;
   final PowerSyncCostEstimationDataSource _localDataSource;
@@ -44,6 +50,7 @@ class CostEstimationRepositoryImpl implements CostEstimationRepository {
   _firstResults = {};
 
   static const int defaultPageSize = 10;
+  static const _firstEmissionWait = Duration(seconds: 5);
 
   CostEstimationRepositoryImpl({
     required this._dataSource,
@@ -245,8 +252,6 @@ class CostEstimationRepositoryImpl implements CostEstimationRepository {
               );
               return;
             }
-            // TODO: [CA-1374] [Estimation] Treat rows before the first sync as loading, not as the full list.
-            // https://ripplearc.youtrack.cloud/issue/CA-1374
             final hasMore = localEstimates.length >= visibleLimit;
             _paginationStates[streamKey] = PaginationState(
               pageSize: _paginationStates[streamKey]?.pageSize ?? visibleLimit,
@@ -266,7 +271,20 @@ class CostEstimationRepositoryImpl implements CostEstimationRepository {
             );
           },
         );
-    return firstResult.future;
+    return firstResult.future.timeout(
+      _firstEmissionWait,
+      onTimeout: () {
+        _logger.warning(
+          'No estimations from the phone after $_firstEmissionWait '
+          '[projectId=$projectId]',
+        );
+        final timeout = Left<Failure, List<CostEstimate>>(
+          EstimationFailure(errorType: EstimationErrorType.timeoutError),
+        );
+        _emitToStream(streamKey, timeout);
+        return timeout;
+      },
+    );
   }
 
   void _releaseWaitingCaller(String streamKey) {

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:async/async.dart';
 import 'package:construculator/app/app_bootstrap.dart';
 import 'package:construculator/libraries/estimation/data/data_source/interfaces/powersync_cost_estimation_data_source.dart';
 import 'package:construculator/libraries/estimation/data/models/cost_estimate_dto.dart';
@@ -7,6 +8,7 @@ import 'package:construculator/libraries/estimation/domain/enums/estimation_sort
 import 'package:construculator/libraries/estimation/estimation_library_module.dart';
 import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_database_wrapper.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -66,6 +68,147 @@ void main() {
       row['is_locked'] = locked ? 1 : 0;
       return row;
     }
+
+    group('the first sync of watchEstimations', () {
+      const byIdSql = 'SELECT * FROM cost_estimates WHERE id = ? LIMIT 1';
+      test('is waited on before the table is read', () async {
+        fakeWrapper.firstSyncGate = Completer();
+        fakeWrapper.emitWatch(defaultWatchSql, [sqliteRow()]);
+        // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async
+        final emissions = StreamQueue(
+          dataSource.watchEstimations(projectId: projectId),
+        );
+
+        final first = emissions.next;
+        await fakeWrapper.firstSyncRequested;
+        expect(fakeWrapper.watchCalls, isEmpty);
+
+        fakeWrapper.firstSyncGate!.complete();
+
+        expect((await first).single.id, estimateIdDefault);
+        await emissions.cancel();
+      });
+
+      test(
+        'emits an empty list only after the first sync has finished',
+        () async {
+          fakeWrapper.firstSyncGate = Completer();
+          fakeWrapper.emitWatch(defaultWatchSql, []);
+          // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async
+          final emissions = StreamQueue(
+            dataSource.watchEstimations(projectId: projectId),
+          );
+
+          final first = emissions.next;
+          await fakeWrapper.firstSyncRequested;
+          expect(fakeWrapper.watchCalls, isEmpty);
+
+          fakeWrapper.firstSyncGate!.complete();
+
+          expect(await first, isEmpty);
+          expect(fakeWrapper.watchCalls, hasLength(1));
+          await emissions.cancel();
+        },
+      );
+
+      test('is not waited on for longer than 3 seconds', () {
+        fakeAsync((async) {
+          fakeWrapper.firstSyncGate = Completer();
+          fakeWrapper.emitWatch(defaultWatchSql, [sqliteRow()]);
+          final emissions = <List<CostEstimateDto>>[];
+          final subscription = dataSource
+              .watchEstimations(projectId: projectId)
+              .listen(emissions.add);
+
+          async.elapse(const Duration(milliseconds: 2999));
+          expect(emissions, isEmpty);
+
+          async.elapse(const Duration(milliseconds: 1));
+          expect(emissions.single.single.id, estimateIdDefault);
+          subscription.cancel();
+        });
+      });
+
+      test('is waited on again by a watch that follows one that gave up', () {
+        fakeAsync((async) {
+          fakeWrapper.firstSyncGate = Completer();
+          fakeWrapper.emitWatch(defaultWatchSql, [sqliteRow()]);
+          dataSource
+              .watchEstimations(projectId: projectId)
+              .listen((_) {})
+              .cancel();
+          async.elapse(const Duration(seconds: 3));
+
+          final emissions = <List<CostEstimateDto>>[];
+          final subscription = dataSource
+              .watchEstimations(projectId: 'other-project')
+              .listen(emissions.add);
+          async.elapse(const Duration(milliseconds: 2999));
+
+          expect(emissions, isEmpty);
+          subscription.cancel();
+        });
+      });
+
+      test('emits at once when the stream has synced already', () async {
+        fakeWrapper.firstSyncGate = Completer()..complete();
+        fakeWrapper.emitWatch(defaultWatchSql, [sqliteRow()]);
+        // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async
+        final emissions = StreamQueue(
+          dataSource.watchEstimations(projectId: projectId),
+        );
+
+        expect((await emissions.next).single.id, estimateIdDefault);
+        await emissions.cancel();
+      });
+
+      test(
+        'fails the stream and releases the sync stream when the wait fails',
+        () async {
+          final error = StateError('sync broke');
+          fakeWrapper.firstSyncGate = Completer();
+          final failure = expectLater(
+            dataSource.watchEstimations(projectId: projectId),
+            emitsError(same(error)),
+          );
+
+          await fakeWrapper.firstSyncRequested;
+          fakeWrapper.firstSyncGate!.completeError(error);
+
+          await failure;
+          expect(fakeWrapper.syncStreamUnsubscribes, [syncStreamName]);
+        },
+      );
+
+      test(
+        'releases the sync stream when the listener leaves during the wait',
+        () async {
+          final released = Completer<void>();
+          fakeWrapper.syncStreamUnsubscribeSignal = released;
+          fakeWrapper.firstSyncGate = Completer();
+          final subscription = dataSource
+              .watchEstimations(projectId: projectId)
+              .listen((_) {});
+
+          await fakeWrapper.firstSyncRequested;
+          await subscription.cancel();
+          await released.future;
+
+          expect(fakeWrapper.syncStreamUnsubscribes, [syncStreamName]);
+          fakeWrapper.firstSyncGate!.complete();
+        },
+      );
+
+      test('is not waited on by watchEstimationById', () async {
+        fakeWrapper.firstSyncGate = Completer();
+        fakeWrapper.emitWatch(byIdSql, [sqliteRow()]);
+
+        await expectLater(
+          dataSource.watchEstimationById(id: estimateIdDefault),
+          emits(isA<CostEstimateDto>()),
+        );
+      });
+    });
 
     group('watchEstimations', () {
       test(
