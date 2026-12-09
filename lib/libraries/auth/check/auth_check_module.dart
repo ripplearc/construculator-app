@@ -15,12 +15,15 @@ import 'package:construculator/libraries/auth/check/kept_data_limit_service.dart
 import 'package:construculator/libraries/auth/check/retry_attempts.dart';
 import 'package:construculator/libraries/auth/check/router_sign_in_screen_navigator.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
+import 'package:construculator/libraries/auth/check/sign_out_counts_reporting_service.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
 import 'package:construculator/libraries/auth/check/sign_out_intent.dart';
 import 'package:construculator/libraries/auth/check/start_up_recovery.dart';
 import 'package:construculator/libraries/auth/check/unstopped_run_handler.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_manager.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
+import 'package:construculator/libraries/consent/consent_library_module.dart';
+import 'package:construculator/libraries/consent/domain/usecases/watch_consent_status_usecase.dart';
 import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
 import 'package:construculator/libraries/powersync/interfaces/powersync_manager.dart';
 import 'package:construculator/libraries/powersync/powersync_module.dart';
@@ -72,6 +75,7 @@ class AuthCheckModule extends Module {
     PowerSyncModule(appBootstrap),
     ClockModule(),
     RouterModule(),
+    ConsentLibraryModule(appBootstrap),
   ];
 
   @override
@@ -158,6 +162,15 @@ class AuthCheckModule extends Module {
           days: appBootstrap.config.keptDataDays,
         ),
       ),
+    );
+    i.addSingleton<SignOutCountsReportingService>(
+      () => SignOutCountsReportingService(
+        counts: i<SignOutCountsService>(),
+        watchConsentStatus: i<WatchConsentStatusUseCase>(),
+        analytics: appBootstrap.analyticsRepository,
+        state: i<CheckFinishedState>(),
+      ),
+      config: BindConfig(onDispose: (service) => service.dispose()),
     );
     i.addSingleton<AuthEventService>(
       () => AuthEventService(

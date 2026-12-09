@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- SIGN OUT COUNTS REPORTING SERVICE MUTATION TESTING -->
+
+    <files>
+        <file>lib/libraries/auth/check/sign_out_counts_reporting_service.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="^import\s" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="status is ConsentSatisfied" dotAll="true" id="report.any_status">
+            <mutation text="true"/>
+        </regex>
+        <regex pattern="\.take\(1\)" dotAll="true" id="report.keep_watching">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_isReportingOrReported = true;" dotAll="true" id="report.never_mark_reported">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(failure != null\) \{\s*_isReportingOrReported = false;" dotAll="true" id="report.failure_keeps_flag">
+            <mutation text="if (failure != null) {"/>
+        </regex>
+        <regex pattern="\} catch \(error\) \{\s*_isReportingOrReported = false;" dotAll="true" id="report.read_failure_keeps_flag">
+            <mutation text="} catch (error) {"/>
+        </regex>
+        <regex pattern="value is FinishedFor \? value\.userId : null" dotAll="true" id="report.ignore_state">
+            <mutation text="null"/>
+        </regex>
+        <regex pattern="userId == null \|\| _isReportingOrReported" dotAll="true" id="report.watch_without_user">
+            <mutation text="_isReportingOrReported"/>
+        </regex>
+        <regex pattern="ConsentType\.analytics" dotAll="true" id="report.wrong_consent_type">
+            <mutation text="ConsentType.termsAndPrivacy"/>
+        </regex>
+        <regex pattern="unawaited\(_stopWatchingConsent\(\)\);\s*if \(userId == null \|\| _isReportingOrReported\)" dotAll="true" id="report.keep_previous_watch">
+            <mutation text="if (userId == null || _isReportingOrReported)"/>
+        </regex>
+        <regex pattern="CountRange\.of\(counts\.ownerChanges\)\.label" dotAll="true" id="report.owner_wrong_count">
+            <mutation text="CountRange.of(counts.noOwnerRecordSignOuts).label"/>
+        </regex>
+        <regex pattern="'owner_changes'" dotAll="true" id="report.event_key">
+            <mutation text="'owner_change'"/>
+        </regex>
+        <regex pattern="static const eventName = 'sign_out_counts_reported';" dotAll="true" id="report.event_name">
+            <mutation text="static const eventName = 'sign_out_counts';"/>
+        </regex>
+        <regex pattern="if \(checkSubscription != null\) checkSubscription\.cancel\(\),\s*_stopWatchingConsent\(\)," dotAll="true" id="report.dispose_keeps_check_watch">
+            <mutation text="_stopWatchingConsent(),"/>
+        </regex>
+        <regex pattern="if \(checkSubscription != null\) checkSubscription\.cancel\(\),\s*_stopWatchingConsent\(\)," dotAll="true" id="report.dispose_keeps_consent_watch">
+            <mutation text="if (checkSubscription != null) checkSubscription.cancel(),"/>
+        </regex>
+        <regex pattern="if \(userId == null \|\| _isReportingOrReported\) return;" dotAll="true" id="report.watch_after_reported">
+            <mutation text="if (userId == null) return;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="sign_out_counts_reporting_service" expected-return="0">flutter test --timeout 2s test/libraries/auth/units/check/sign_out_counts_reporting_service_test.dart</command>
+    </commands>
+
+    <threshold failure="85"/>
+</mutations>

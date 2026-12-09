@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:construculator/app/app_bootstrap.dart';
 import 'package:construculator/libraries/auth/check/auth_check_module.dart';
+import 'package:construculator/libraries/auth/check/auth_event_service.dart';
 import 'package:construculator/libraries/auth/check/blocked_recovery_impl.dart';
 import 'package:construculator/libraries/auth/check/check_state.dart';
 import 'package:construculator/libraries/auth/check/interfaces/blocked_recovery.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
 import 'package:construculator/libraries/auth/check/retry_attempts.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
+import 'package:construculator/libraries/auth/check/sign_out_counts_reporting_service.dart';
 import 'package:construculator/libraries/auth/check/start_up_recovery.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_database.dart';
@@ -96,6 +98,16 @@ void main() {
       final attempts = Modular.get<RetryAttempts>();
       await Future.doWhile(() async => !await attempts.hasHungRuns());
       expect(await attempts.hasHungRuns(), isTrue);
+    });
+
+    test('provides the reporting service as one shared instance', () {
+      final service = Modular.get<SignOutCountsReportingService>();
+
+      expect(Modular.get<SignOutCountsReportingService>(), same(service));
+    });
+
+    test('resolves the auth event service', () {
+      expect(Modular.get<AuthEventService>(), isA<AuthEventService>());
     });
   });
 }
