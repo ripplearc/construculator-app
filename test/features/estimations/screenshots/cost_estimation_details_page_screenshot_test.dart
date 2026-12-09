@@ -1,4 +1,5 @@
 import 'package:construculator/app/app_bootstrap.dart';
+import 'package:construculator/features/estimation/domain/repositories/unfinished_cost_line_repository.dart';
 import 'package:construculator/features/estimation/estimation_routes_module.dart';
 import 'package:construculator/features/project/project_module.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
@@ -8,6 +9,7 @@ import 'package:construculator/libraries/company/domain/current_company_resolver
 import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
 import 'package:construculator/libraries/router/routes/estimation_routes.dart';
 import 'package:construculator/libraries/router/testing/router_test_module.dart';
+import 'package:construculator/libraries/storage/testing/user_space_test_values.dart';
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
 import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dart';
@@ -74,6 +76,12 @@ void main() {
 
   setUp(() async {
     await loadAppFontsAll();
+    // The page waits on the unfinished-line store before it shows the lines.
+    // The store is one instance for the whole file and chains each read on the
+    // last one, so drop it to start this test from a fresh chain, and give it
+    // an empty space, since the real phone storage never answers in a test.
+    Modular.dispose<UnfinishedCostLineRepository>();
+    setUserSpaceTestValues({});
     fakeSupabase.reset();
     database.reset();
     Modular.dispose<AuthManager>();

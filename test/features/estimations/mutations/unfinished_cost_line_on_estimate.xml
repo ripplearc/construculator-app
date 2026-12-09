@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- UNFINISHED LINE ON THE ESTIMATE MUTATION TESTING (CA-1288) -->
+    <!-- Targets: which estimate shows the line, its text, where it sits, and that it keeps the estimate from reading as empty -->
+
+    <files>
+        <file>lib/features/estimation/presentation/bloc/cost_items_bloc/cost_items_state.dart</file>
+        <file>lib/features/estimation/presentation/bloc/cost_items_bloc/cost_items_bloc.dart</file>
+        <file>lib/features/estimation/presentation/helpers/cost_line_meta_formatter.dart</file>
+        <file>lib/features/estimation/presentation/widgets/cost_sections_list.dart</file>
+        <file>lib/features/estimation/presentation/widgets/cost_line_card_frame.dart</file>
+        <file>lib/features/estimation/presentation/pages/cost_estimation_details_page.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="@override" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="(items\.isEmpty &amp;&amp; unfinishedLine == null)" dotAll="true" id="unfinished.no_cost.either_counts">
+            <mutation text="items.isEmpty || unfinishedLine == null"/>
+        </regex>
+
+        <regex pattern="(items\.isEmpty &amp;&amp; unfinishedLine == null)" dotAll="true" id="unfinished.no_cost.ignores_unfinished">
+            <mutation text="items.isEmpty"/>
+        </regex>
+
+        <regex pattern="(line\?\.estimateId == estimateId \? line : null)" dotAll="true" id="unfinished.bloc.shows_other_estimate">
+            <mutation text="line"/>
+        </regex>
+
+        <regex pattern="(equipmentSubtotal: _subtotalOf\(items, CostItemType\.equipment\),\s*unfinishedLine: unfinishedLine,)" dotAll="true" id="unfinished.bloc.load_drops_line">
+            <mutation text="equipmentSubtotal: _subtotalOf(items, CostItemType.equipment),"/>
+        </regex>
+
+        <regex pattern="(emit\(loaded\.withUnfinishedLine\(unfinishedLine\)\);)" dotAll="true" id="unfinished.bloc.line_refresh_keeps_old_line">
+            <mutation text="emit(loaded);"/>
+        </regex>
+
+        <regex pattern="(equipmentSubtotal: equipmentSubtotal,\s*unfinishedLine: unfinishedLine,)" dotAll="true" id="unfinished.state.copy_drops_line">
+            <mutation text="equipmentSubtotal: equipmentSubtotal,"/>
+        </regex>
+
+        <regex pattern="(equipmentSubtotal,\s*unfinishedLine,\s*\];)" dotAll="true" id="unfinished.state.equality_ignores_line">
+            <mutation text="equipmentSubtotal, ];"/>
+        </regex>
+
+        <regex pattern="(unfinishedLine\?\.category == type \? unfinishedLine : null)" dotAll="true" id="unfinished.state.every_section">
+            <mutation text="unfinishedLine"/>
+        </regex>
+
+        <regex pattern="(_linesOf\(type\)\.isEmpty &amp;&amp; unfinishedLineIn\(type\) == null)" dotAll="true" id="unfinished.state.section_ignores_unfinished">
+            <mutation text="_linesOf(type).isEmpty"/>
+        </regex>
+
+        <regex pattern="(_linesOf\(type\)\.isEmpty &amp;&amp; unfinishedLineIn\(type\) == null)" dotAll="true" id="unfinished.state.section_ignores_saved">
+            <mutation text="unfinishedLineIn(type) == null"/>
+        </regex>
+
+        <regex pattern="(final isEmpty = costs\.holdsNoCost;)" dotAll="true" id="unfinished.list.empty_ignores_unfinished">
+            <mutation text="final isEmpty = costs.items.isEmpty;"/>
+        </regex>
+
+        <regex pattern="(else if \(widget\.costs\.holdsNoLineIn\(type\)\))" dotAll="true" id="unfinished.list.placeholder_over_unfinished">
+            <mutation text="else if (lines.isEmpty)"/>
+        </regex>
+
+        <regex pattern="(if \(widget\.costs\.unfinishedLineIn\(type\)\s*case)" dotAll="true" id="unfinished.list.every_section">
+            <mutation text="if (widget.costs.unfinishedLine case"/>
+        </regex>
+
+        <regex pattern="(outcome == _SheetOutcome\.editing\s*\? const CostItemsUnfinishedLineRefreshed\(\))" dotAll="true" id="unfinished.page.close_skips_lines">
+            <mutation text="true ? const CostItemsUnfinishedLineRefreshed()"/>
+        </regex>
+
+        <regex pattern="(final name = line\.itemName\.trim\(\);)" dotAll="true" id="unfinished.meta.name_not_trimmed">
+            <mutation text="final name = line.itemName;"/>
+        </regex>
+
+        <regex pattern="(if \(quantity != null\) \{)" dotAll="true" id="unfinished.meta.quantity_when_missing">
+            <mutation text="if (quantity == null) {"/>
+        </regex>
+
+        <regex pattern="(if \(rate != null\) \{)" dotAll="true" id="unfinished.meta.rate_when_missing">
+            <mutation text="if (rate == null) {"/>
+        </regex>
+
+        <regex pattern="(if \(waste != null\) \{)" dotAll="true" id="unfinished.meta.waste_when_missing">
+            <mutation text="if (waste == null) {"/>
+        </regex>
+
+        <regex pattern="(: l10n\.costLineMaterialRate\(price, unit\.countName\(l10n, 1\)\))" dotAll="true" id="unfinished.meta.rate_drops_unit">
+            <mutation text=": l10n.unfinishedLineValue(price)"/>
+        </regex>
+
+        <regex pattern="(\? l10n\.unfinishedLineValue\(amount\))" dotAll="true" id="unfinished.meta.unitless_quantity_drops_value">
+            <mutation text="? ''"/>
+        </regex>
+
+        <regex pattern="(tail\.write\(l10n\.unfinishedLineTapToFinish\);)" dotAll="true" id="unfinished.meta.no_tap_hint">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="(name\.isEmpty \? l10n\.unfinishedLineNewMaterial : name)" dotAll="true" id="unfinished.meta.blank_name_shown">
+            <mutation text="name"/>
+        </regex>
+
+        <regex pattern="(border: isDashed\s*\? null)" dotAll="true" id="unfinished.frame.solid_border_too">
+            <mutation text="border: false ? null"/>
+        </regex>
+
+        <regex pattern="(child: isDashed\s*\? DecoratedBox\()" dotAll="true" id="unfinished.frame.no_dashes">
+            <mutation text="child: false ? DecoratedBox("/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="unfinished_cost_line_on_estimate" expected-return="0">fvm flutter test --no-pub test/features/estimations/units/blocs/cost_items_bloc_test.dart test/features/estimations/units/presentation/helpers/cost_line_meta_formatter_test.dart test/features/estimations/widgets/widgets/cost_sections_list_test.dart test/features/estimations/widgets/widgets/cost_line_card_frame_test.dart test/features/estimations/widgets/widgets/unfinished_cost_line_row_test.dart test/features/estimations/widgets/pages/cost_estimation_details_page_test.dart</command>
+    </commands>
+
+    <threshold failure="80">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

@@ -1,4 +1,5 @@
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
+import 'package:construculator/features/estimation/domain/entities/unfinished_cost_line_entity.dart';
 
 final _stamp = DateTime.utc(2026, 11, 9);
 
@@ -70,4 +71,24 @@ EquipmentCostItem equipmentLine({
   jobAmount: jobAmount,
   deliveryFee: deliveryFee,
   rateStatus: RateStatus.ownRateConfirmed,
+);
+
+UnfinishedCostLine unfinishedLine({
+  String estimateId = 'e1',
+  String? costItemId,
+  String name = 'Interior paint',
+  double? quantity = 3,
+  Unit? unit = Unit.gallons,
+  double? rate = 52,
+  double? wastePercent = 10,
+}) => UnfinishedCostLine(
+  category: CostItemType.material,
+  estimateId: estimateId,
+  costItemId: costItemId,
+  itemName: name,
+  quantity: quantity,
+  unit: unit,
+  rate: rate,
+  wastePercent: wastePercent,
+  updatedAt: DateTime(2026, 11, 9),
 );

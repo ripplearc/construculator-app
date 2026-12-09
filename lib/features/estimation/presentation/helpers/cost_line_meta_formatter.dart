@@ -1,4 +1,5 @@
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
+import 'package:construculator/features/estimation/domain/entities/unfinished_cost_line_entity.dart';
 import 'package:construculator/features/estimation/presentation/helpers/unit_display_name.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/formatting/display_formatter.dart';
@@ -38,6 +39,50 @@ class CostLineMetaFormatter {
         LaborCostItem() => _laborMeta(item, l10n),
         EquipmentCostItem() => _equipmentMeta(item, l10n),
       };
+
+  /// The text of the unfinished [line]: the name in bold, then what was
+  /// typed (quantity, rate, waste) and the hint to finish it. A value that was
+  /// not typed is left out.
+  static CostLineMeta formatUnfinished(
+    UnfinishedCostLine line,
+    AppLocalizations l10n,
+  ) {
+    final name = line.itemName.trim();
+    final unit = line.unit;
+    final quantity = line.quantity;
+    final rate = line.rate;
+    final waste = line.wastePercent;
+    final tail = StringBuffer();
+    if (quantity != null) {
+      final amount = _amount(l10n).format(_shown(quantity));
+      tail.write(
+        unit == null
+            ? l10n.unfinishedLineValue(amount)
+            : l10n.unfinishedLineQuantity(
+                amount,
+                unit.countName(l10n, _shown(quantity)),
+              ),
+      );
+    }
+    if (rate != null) {
+      final price = DisplayFormatter.formatCurrency(rate);
+      tail.write(
+        unit == null
+            ? l10n.unfinishedLineValue(price)
+            : l10n.costLineMaterialRate(price, unit.countName(l10n, 1)),
+      );
+    }
+    if (waste != null) {
+      tail.write(
+        l10n.unfinishedLineWaste(DisplayFormatter.formatPercent(waste)),
+      );
+    }
+    tail.write(l10n.unfinishedLineTapToFinish);
+    return CostLineMeta(
+      lead: name.isEmpty ? l10n.unfinishedLineNewMaterial : name,
+      tail: tail.toString(),
+    );
+  }
 
   static const _shownDecimals = 2;
 
