@@ -92,6 +92,24 @@ class _GatedHistory extends FakeCalculationSessionRepository {
   }
 }
 
+class _GatedStores extends FakeTradeStoresRepository {
+  /// While set, a size watch opened now answers only once this completes,
+  /// so a test can press keys before the store has answered.
+  Completer<void>? gate;
+
+  @override
+  Stream<List<StoredSize>> watchSizes(
+    SizeStore store,
+    MeasurementSystem system,
+  ) {
+    final opened = gate;
+    if (opened == null) return super.watchSizes(store, system);
+    return Stream.fromFuture(
+      opened.future,
+    ).asyncExpand((_) => super.watchSizes(store, system));
+  }
+}
+
 /// The sheet counts row 1 of [state] still offers, each with its size
 /// inside the chip (term 2.10; Section 9, "One chip per stored size").
 List<CalculatorSuggestion> countOffers(CalculatorState state) => [
@@ -100,12 +118,12 @@ List<CalculatorSuggestion> countOffers(CalculatorState state) => [
 ];
 
 void main() {
-  late FakeTradeStoresRepository stores;
+  late _GatedStores stores;
   late _GatedHistory history;
   late CalculatorBloc bloc;
 
   setUp(() {
-    stores = FakeTradeStoresRepository();
+    stores = _GatedStores();
     history = _GatedHistory();
     Modular.init(_CalculatorBlocTestModule(stores, history));
     bloc = Modular.get<CalculatorBloc>();
@@ -5915,6 +5933,333 @@ void main() {
           );
         },
       );
+
+      group('CA-1478: the Drywal key says why it cannot count (Section '
+          '21.3, "Keys that must also answer"; Section 1.4, "A store may be '
+          'empty")', () {
+        const wallThenEquals = [
+          CalculatorKeySelected('Length'),
+          CalculatorDigitPressed('2'),
+          CalculatorDigitPressed('0'),
+          CalculatorUnitSelected(Unit.foot),
+          CalculatorKeySelected('Height'),
+          CalculatorDigitPressed('9'),
+          CalculatorUnitSelected(Unit.foot),
+          CalculatorEqualsPressed(),
+        ];
+
+        Future<void> deleteEverySheetSize() async {
+          final sheets = await stores
+              .watchSizes(SizeStore.sheet, MeasurementSystem.imperial)
+              .first;
+          for (final sheet in sheets) {
+            await stores.deleteSize(sheet);
+          }
+        }
+
+        void press(CalculatorBloc bloc, String keys) {
+          for (final key in keys.split(' ')) {
+            bloc.add(switch (key) {
+              'ft' => const CalculatorUnitSelected(Unit.foot),
+              'm' => const CalculatorUnitSelected(Unit.metre),
+              '×' => const CalculatorOperatorPressed(Operator.multiply),
+              '+' => const CalculatorOperatorPressed(Operator.add),
+              '=' => const CalculatorEqualsPressed(),
+              'C' => const CalculatorControlActioned(ControlAction.clearAll),
+              _ when key.startsWith('[') => CalculatorKeySelected(
+                key.substring(1, key.length - 1),
+              ),
+              _ => CalculatorDigitPressed(key),
+            });
+          }
+        }
+
+        bool namedOrTold(CalculatorState state) =>
+            state.labelKeyId == Trade.drywall.coveredAreaKey ||
+            state.toast != null;
+
+        bool storesAnswered(CalculatorState state) =>
+            state.stores.masonrySizes.isNotEmpty;
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'Length 20 Feet, Height 9 Feet, =, then Drywal with no sheet size '
+          'saved shows "No sheet sizes", and the Area keeps its name '
+          '(acceptance criterion 2; row 411)',
+          build: () => bloc,
+          act: (bloc) async {
+            await deleteEverySheetSize();
+            wallThenEquals.forEach(bloc.add);
+            await bloc.stream.firstWhere(
+              (state) => state.stores.masonrySizes.isNotEmpty,
+            );
+            final told = bloc.stream.firstWhere((state) => state.toast != null);
+            bloc.add(const CalculatorKeySelected('Drywal'));
+            await told;
+          },
+          verify: (bloc) {
+            expect(
+              bloc.state.toast,
+              const CalculatorNoSizesToast(Trade.drywall),
+            );
+            expect(bloc.state.toastsRaised, 1);
+            expect(
+              [
+                for (final chip in bloc.state.chipsList)
+                  '${chip.label}${chip.value}',
+              ],
+              ['Length20ft', 'Height9ft', 'Area180ft²'],
+              reason: 'the tape is as = left it',
+            );
+            expect(bloc.state.labelKeyId, DeterministicRules.areaKey);
+          },
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'a store that holds sizes raises no Alert: Drywal on a typed area '
+          'names it, pressed straight after the area too',
+          build: () => bloc,
+          act: (bloc) async {
+            final named = bloc.stream.firstWhere(
+              (state) => state.labelKeyId == Trade.drywall.coveredAreaKey,
+            );
+            bloc
+              ..add(const CalculatorDigitPressed('1'))
+              ..add(const CalculatorDigitPressed('0'))
+              ..add(const CalculatorDigitPressed('0'))
+              ..add(const CalculatorUnitSelected(Unit.foot))
+              ..add(const CalculatorUnitSelected(Unit.foot))
+              ..add(const CalculatorKeySelected('Drywal'));
+            await named;
+          },
+          verify: (bloc) {
+            expect(bloc.state.toast, isNull);
+            expect(bloc.state.tape, pressed('1 0 0 ft ft [Drywal]'));
+          },
+        );
+
+        for (final (how, keys) in const [
+          ('two sides', '[Length] 2 0 ft [Height] 9 ft'),
+          ('a Calc that is an area', '1 2 ft × 1 5 ft ='),
+          ('a typed area, pressed straight after it', '1 0 0 ft ft'),
+        ]) {
+          blocTest<CalculatorBloc, CalculatorState>(
+            'with every sheet size deleted, Drywal on $how is refused with '
+            '"No sheet sizes", watch or no watch: the store has answered '
+            'empty, and the tape does not change',
+            build: () => bloc,
+            act: (bloc) async {
+              await deleteEverySheetSize();
+              final told = bloc.stream.firstWhere(
+                (state) => state.toast != null,
+              );
+              press(bloc, '$keys [Drywal]');
+              await told;
+            },
+            verify: (bloc) {
+              expect(
+                bloc.state.toast,
+                const CalculatorNoSizesToast(Trade.drywall),
+              );
+              expect(bloc.state.tape, pressed(keys));
+            },
+          );
+        }
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          '1 0 0 Feet Feet, Drywal, then + 5 at once: Drywal names the area '
+          'before + and 5 reach the tape, as when the keys are pressed one '
+          'by one; + carries the covered area forward (rule 4.9)',
+          build: () => bloc,
+          act: (bloc) async {
+            final typed = bloc.stream.firstWhere(
+              (state) => state.valueText == '5',
+            );
+            press(bloc, '1 0 0 ft ft [Drywal] + 5');
+            await typed;
+          },
+          verify: (bloc) {
+            expect(history.tapes['session-1'], pressed('1 0 0 ft ft [Drywal]'));
+            expect(
+              bloc.state.tape,
+              carriedForward('1 0 0 ft ft [Drywal]', '+ 5'),
+            );
+          },
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'with every sheet size deleted, Drywal pressed before the store '
+          'has answered is not refused: a store that has not answered is '
+          'not called empty, and the area is named',
+          setUp: () async {
+            await deleteEverySheetSize();
+            stores.gate = Completer();
+          },
+          build: () => Modular.get<CalculatorBloc>(),
+          act: (bloc) async {
+            final done = bloc.stream.firstWhere(namedOrTold);
+            press(bloc, '1 0 0 ft ft [Drywal]');
+            await done;
+          },
+          verify: (bloc) {
+            expect(bloc.state.toast, isNull);
+            expect(bloc.state.tape, pressed('1 0 0 ft ft [Drywal]'));
+          },
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'with every sheet size deleted, once the store has answered '
+          'empty Drywal is refused with "No sheet sizes"',
+          setUp: () async {
+            await deleteEverySheetSize();
+            stores.gate = Completer();
+          },
+          build: () => Modular.get<CalculatorBloc>(),
+          act: (bloc) async {
+            final answered = bloc.stream.firstWhere(storesAnswered);
+            press(bloc, '1 0 0 ft ft');
+            final gate = stores.gate;
+            expect(gate, isNotNull);
+            gate!.complete();
+            await answered;
+            final done = bloc.stream.firstWhere(namedOrTold);
+            press(bloc, '[Drywal]');
+            await done;
+          },
+          verify: (bloc) {
+            expect(
+              bloc.state.toast,
+              const CalculatorNoSizesToast(Trade.drywall),
+            );
+            expect(bloc.state.tape, pressed('1 0 0 ft ft'));
+          },
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'with every Imperial sheet size deleted, the store is watched '
+          'again under Metric: Drywal on a metric area is not refused, '
+          'since the Metric store holds its sizes',
+          build: () => bloc,
+          act: (bloc) async {
+            await deleteEverySheetSize();
+            final answered = bloc.stream.firstWhere(storesAnswered);
+            bloc.add(const CalculatorUnitSystemChanged(UnitSystem.metric));
+            press(bloc, '1 0 m m');
+            await answered;
+            final done = bloc.stream.firstWhere(namedOrTold);
+            press(bloc, '[Drywal]');
+            await done;
+          },
+          verify: (bloc) {
+            expect(bloc.state.toast, isNull);
+            expect(bloc.state.labelKeyId, Trade.drywall.coveredAreaKey);
+          },
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'with every Imperial sheet size deleted, Drywal pressed under '
+          'Metric before the Metric store has answered is not refused: the '
+          'Imperial answer does not stand for the Metric store',
+          build: () => bloc,
+          act: (bloc) async {
+            await deleteEverySheetSize();
+            final answered = bloc.stream.firstWhere(storesAnswered);
+            press(bloc, '1 0 ft ft');
+            await answered;
+            final cleared = bloc.stream.firstWhere(
+              (state) => state.tape.isEmpty,
+            );
+            press(bloc, 'C');
+            await cleared;
+            stores.gate = Completer();
+            final done = bloc.stream.firstWhere(namedOrTold);
+            bloc.add(const CalculatorUnitSystemChanged(UnitSystem.metric));
+            press(bloc, '1 0 m m [Drywal]');
+            await done;
+          },
+          verify: (bloc) {
+            expect(bloc.state.toast, isNull);
+            expect(bloc.state.labelKeyId, Trade.drywall.coveredAreaKey);
+          },
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'with every sheet size deleted, a store that then cannot be read '
+          'keeps its last answer: Drywal is still refused with "No sheet '
+          'sizes", and the error is not thrown',
+          build: () => bloc,
+          act: (bloc) async {
+            await deleteEverySheetSize();
+            final answered = bloc.stream.firstWhere(storesAnswered);
+            press(bloc, '1 0 0 ft ft');
+            await answered;
+            stores.failWatches(StateError('the store could not be read'));
+            final done = bloc.stream.firstWhere(namedOrTold);
+            press(bloc, '[Drywal]');
+            await done;
+          },
+          errors: () => isEmpty,
+          verify: (bloc) => expect(
+            bloc.state.toast,
+            const CalculatorNoSizesToast(Trade.drywall),
+          ),
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          '( 0 Feet − 12 Feet ) × 10 Feet = then Drywal is refused with '
+          '"Area must be more than zero": the display keeps the area and '
+          'the chip stays Calc (row 457)',
+          build: () => bloc,
+          act: (bloc) async {
+            final told = bloc.stream.firstWhere((state) => state.toast != null);
+            bloc
+              ..add(const CalculatorControlActioned(ControlAction.paren))
+              ..add(const CalculatorDigitPressed('0'))
+              ..add(const CalculatorUnitSelected(Unit.foot))
+              ..add(const CalculatorOperatorPressed(Operator.subtract))
+              ..add(const CalculatorDigitPressed('1'))
+              ..add(const CalculatorDigitPressed('2'))
+              ..add(const CalculatorUnitSelected(Unit.foot))
+              ..add(const CalculatorControlActioned(ControlAction.paren))
+              ..add(const CalculatorOperatorPressed(Operator.multiply))
+              ..add(const CalculatorDigitPressed('1'))
+              ..add(const CalculatorDigitPressed('0'))
+              ..add(const CalculatorUnitSelected(Unit.foot))
+              ..add(const CalculatorEqualsPressed())
+              ..add(const CalculatorKeySelected('Drywal'));
+            await told;
+          },
+          verify: (bloc) {
+            expect(bloc.state.toast, const CalculatorAreaMoreThanZeroToast());
+            expect(bloc.state.labelKeyId, Tape.calcKey);
+            expect(bloc.state.tape, pressed('( 0 ft − 1 2 ft ( × 1 0 ft ='));
+          },
+        );
+
+        test('each refusal of a trade key has its own Alert, the empty '
+            'store named for the trade', () {
+          CalculatorToast? toastOf(TapeRefusal reason) =>
+              const CalculatorState()
+                  .copyWith(refusal: () => TapeRefused(reason))
+                  .toast;
+
+          expect(
+            toastOf(TapeRefusal.areaMustBeMoreThanZero),
+            const CalculatorAreaMoreThanZeroToast(),
+          );
+          expect(
+            toastOf(TapeRefusal.noSheetSizes),
+            const CalculatorNoSizesToast(Trade.drywall),
+          );
+          expect(
+            toastOf(TapeRefusal.noPieceSizes),
+            const CalculatorNoSizesToast(Trade.masonry),
+          );
+          expect(
+            const CalculatorNoSizesToast(Trade.drywall),
+            isNot(const CalculatorNoSizesToast(Trade.masonry)),
+          );
+        });
+      });
 
       for (final keys in [
         '[Length] 3 ft',
