@@ -169,19 +169,23 @@ void main() {
         );
       });
 
-      test('Slope refuses a length unit (Section 5.4)', () {
+      test('Slope takes a % grade, so every unit under it is '
+          'refused, a weight and board feet included, and the number stays '
+          'typed (rule 4.10; Section 5.4)', () {
         final slope = press(const Tape(), '[Slope] 6');
-        for (final unit in [Unit.foot, Unit.inch, Unit.metre]) {
+        for (final unit in [
+          Unit.foot,
+          Unit.inch,
+          Unit.metre,
+          Unit.pound,
+          Unit.boardFoot,
+        ]) {
           expect(
             slope.pressUnit(unit, takesAGrade: true),
             const TapeRefused(TapeRefusal.slopeTakesAGrade),
             reason: unit.name,
           );
         }
-        expect(
-          slope.pressUnit(Unit.pound, takesAGrade: true),
-          isNot(const TapeRefused(TapeRefusal.slopeTakesAGrade)),
-        );
         expect(texts(changed(slope.pressUnit(Unit.foot))), ['Slope6ft']);
       });
 
@@ -402,6 +406,29 @@ void main() {
             19 * Length.ticksPerFoot + Length.ticksPerInch,
             unit: Unit.footInch,
           ),
+        );
+      });
+
+      test('under a key that takes a count every unit is '
+          'refused, a weight and an area-raising second press included, '
+          'and the number stays typed; inside a bracket too', () {
+        final sides = press(const Tape(), '[Sides] 6');
+        for (final unit in [Unit.foot, Unit.inch, Unit.pound, Unit.metre]) {
+          expect(
+            sides.pressUnit(unit, takesACount: true),
+            const TapeRefused(TapeRefusal.sidesTakesACount),
+            reason: unit.name,
+          );
+        }
+        expect(
+          press(const Tape(), '6').pressUnit(Unit.foot),
+          isA<TapeChanged>(),
+          reason: 'a bare number with no flag still takes the unit',
+        );
+        final inBracket = press(changed(const Tape().pressBracket()), '6');
+        expect(
+          inBracket.pressUnit(Unit.foot, takesACount: true),
+          const TapeRefused(TapeRefusal.sidesTakesACount),
         );
       });
 
@@ -810,6 +837,87 @@ void main() {
         final converted = tape.chips.first as ValueChip;
         expect(converted.isActive, isFalse);
         expect(converted.value(parser), const Length(14336, unit: Unit.yard));
+      });
+
+      test('⌫ on a bracket whose only chip ⌫ emptied removes the bracket, as '
+          'on one with nothing typed in it, and the operator before it waits '
+          'again (2 + ( 3 ⌫ ⌫)', () {
+        const formatter = QuantityFormatter();
+        final opened = changed(press(const Tape(), '2 +').pressBracket());
+        final emptied = press(opened, '3 ⌫');
+        expect(emptied.openBracket, isNotNull);
+        final removed = changed(emptied.backspace());
+        expect(removed.openBracket, isNull);
+        expect(
+          removed.active,
+          isA<ValueChip>()
+              .having((chip) => chip.operator, 'operator', Operator.add)
+              .having((chip) => chip.entry.isEmpty, 'empty', isTrue),
+        );
+        expect(
+          formatter.format(
+            (press(removed, '3 =').chips.last as ResultChip).value,
+          ),
+          '5',
+        );
+        expect(changed(opened.backspace()), removed);
+      });
+
+      test('⌫ inside a bracket that holds other values steps back one value '
+          'at a time and the bracket stays open (2 + ( 3 × 4 ⌫ ⌫ leaves '
+          '( 3 open)', () {
+        const formatter = QuantityFormatter();
+        final opened = changed(press(const Tape(), '2 +').pressBracket());
+        final removed = press(opened, '3 × 4 ⌫ ⌫');
+        expect(removed.openBracket, isNotNull);
+        expect(
+          removed.openBracket!.inner.single,
+          isA<ValueChip>()
+              .having((chip) => chip.entry.text, 'text', '3')
+              .having((chip) => chip.operator, 'operator', isNull),
+        );
+        final closed = changed(removed.pressBracket());
+        expect(
+          formatter.format((press(closed, '=').chips.last as ResultChip).value),
+          '5',
+        );
+      });
+
+      test('a trig key or the D:M:S key on a Sides count is refused with the '
+          'Sides message and the count stays typed (Section 5.4, "Sides is a '
+          'count, not an angle")', () {
+        const refused = TapeRefused(TapeRefusal.sidesIsNotAnAngle);
+        final sides = press(const Tape(), '[Sides] 1 2');
+        for (final function in TrigFunction.values) {
+          expect(sides.pressTrigKey(function), refused, reason: function.key);
+        }
+        expect(sides.pressDmsKey(), refused);
+        final reopened = press(const Tape(), '[Sides] 6 + ⌫');
+        expect(texts(reopened), ['Sides6']);
+        expect(reopened.pressTrigKey(TrigFunction.sine), refused);
+        expect(reopened.pressTrigKey(TrigFunction.arctangent), refused);
+      });
+
+      test('the Sides check reads only a Sides count: an empty Sides chip is '
+          'renamed by a trig key, and a bare 12 or Pitch 30 keeps its own '
+          'answer', () {
+        final renamed = changed(
+          press(const Tape(), '[Sides]').pressTrigKey(TrigFunction.sine),
+        );
+        expect(texts(renamed), [TrigFunction.sine.key]);
+        expect(
+          press(const Tape(), '1 2').pressTrigKey(TrigFunction.arctangent),
+          isA<TapeChanged>(),
+        );
+        expect(
+          press(const Tape(), '[Pitch] 3 0').pressTrigKey(TrigFunction.arcsine),
+          const TapeRefused(TapeRefusal.ratioOutOfRange),
+        );
+        expect(
+          press(const Tape(), '[Sides]').pressDmsKey(),
+          const TapeRefused(TapeRefusal.typeANumberFirst),
+        );
+        expect(press(const Tape(), '3 8').pressDmsKey(), isA<TapeChanged>());
       });
 
       test('LengthOnlyKeys names every key that takes a length and nothing '

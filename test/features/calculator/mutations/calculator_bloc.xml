@@ -30,6 +30,24 @@
             <mutation text=""/>
             <mutation text="if (state.tape.isEmpty) return;"/>
         </regex>
+
+        <!-- RULE 4 (S1a 2/2): Pitch holds any unit, so Pitch 6 [Inch] [Inch]
+             raises to 6in² -->
+        <regex pattern="\|\| key == PlainNumberKeys\.pitch" dotAll="true" id="calculator_bloc.press_unit.pitch_holds_any_unit">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 5 (R2 of #820, review of 18 Nov, F1): Sides takes any unit,
+             so Sides 6 [Feet] [Feet] reads 6ft² -->
+        <regex pattern="takesACount: key == PlainNumberKeys\.sides," dotAll="true" id="calculator_bloc.press_unit.sides_takes_a_unit">
+            <mutation text="takesACount: false,"/>
+        </regex>
+
+        <!-- RULE 6 (R3 of #820, review of 3 Dec): Slope takes any unit, so
+             Slope 6 [Feet] reads 6ft and Slope 6 [Lbs] reads 6lbs -->
+        <regex pattern="takesAGrade:\s*key\s*==\s*PlainNumberKeys\.slope," dotAll="true" id="calculator_bloc.press_unit.slope_takes_a_unit">
+            <mutation text="takesAGrade: false,"/>
+        </regex>
     </rules>
 
     <commands>

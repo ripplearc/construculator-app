@@ -5,7 +5,6 @@ import 'package:construculator/libraries/calculator_engine/deterministic_rules.d
 import 'package:construculator/libraries/calculator_engine/entry_buffer.dart';
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
-import 'package:construculator/libraries/calculator_engine/models/dimension.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/read_as_offer.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
@@ -84,10 +83,21 @@ enum TapeRefusal {
   /// An operator with no value before it ("Type a value first").
   typeAValueFirst,
 
-  /// A length unit on a number under Slope (Section 5.4, "A slope is a %
-  /// grade, not a length": "[Slope] takes a bare number — 7 means a 7%
-  /// grade").
+  /// Any unit on a number under Slope, which takes a % grade (rule 4.10;
+  /// Section 5.4, "A slope is a % grade, not a length": "[Slope] takes a
+  /// bare number — 7 means a 7% grade"): Slope 6 [Feet] or [Lbs] would
+  /// read 6ft or 6lbs, so the unit is refused and the 6 stays typed.
   slopeTakesAGrade,
+
+  /// Any unit on a number under Sides, which takes a count (Section 3,
+  /// "Takes: A count"): Sides 6 [Feet] would read 6ft, and a second press
+  /// 6ft², so the unit is refused and the 6 stays typed.
+  sidesTakesACount,
+
+  /// A trig key or the D:M:S key on a count typed under Sides: "Sides is a
+  /// count, not an angle." (Section 5.4). Sides 12 [SIN], [ASIN] or [D:M:S]
+  /// opens no trig chip and the 12 stays typed.
+  sidesIsNotAnAngle,
 
   /// A trig key on a value with a unit (38ft [SIN], 12ft ÷ 2 [ATAN]): "Sine
   /// needs a plain angle, not a length", "Arctangent needs a ratio, not a
@@ -590,7 +600,10 @@ class Tape extends Equatable {
   /// answer as [trigAnswer], an operator seals it into the chain at its
   /// answer (Sine 89° × 56 = 55.99, scenarios S97 and S101), and a unit key
   /// on its number is refused ([TapeRefusal.trigTakesAnAngle]). Inside a
-  /// bracket the key is refused, as a function key is.
+  /// bracket the key is refused, as a function key is, and so is every trig
+  /// key on a count typed under Sides, which is not an angle
+  /// ([TapeRefusal.sidesIsNotAnAngle]): Sides 12 [SIN] or [ASIN] keeps
+  /// Sides 12.
   ///
   /// ASIN, ACOS and ATAN take a ratio and answer an angle. After a bare
   /// number they answer at once, and the number becomes the trig chip the
@@ -634,6 +647,9 @@ class Tape extends Equatable {
   TapeOutcome pressTrigKey(TrigFunction function) {
     if (openBracket != null) {
       return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic);
+    }
+    if (_isTypingASidesCount) {
+      return const TapeRefused(TapeRefusal.sidesIsNotAnAngle);
     }
     if (_endsWithClosedBracket) return _answeredOnClosedBracket(function);
     final chip = active;
@@ -961,7 +977,9 @@ class Tape extends Equatable {
   /// whichever of its three spellings is on the display, is left as it is
   /// and the key says why ([TapeRefusal.pitchHasNoDms]): D:M:S is not a
   /// pitch reading, and the Pitch key cycles the three that are (Section
-  /// 8). Inside a bracket the key is refused, as a function key is.
+  /// 8). Inside a bracket the key is refused, as a function key is, and on
+  /// a count typed under Sides it is refused as a trig key is there
+  /// ([TapeRefusal.sidesIsNotAnAngle]).
   TapeOutcome pressDmsKey() {
     if (openBracket != null) {
       return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic);
@@ -999,11 +1017,19 @@ class Tape extends Equatable {
     if (chip.entry.tokens.any((token) => token.unit != null)) {
       return const TapeRefused(TapeRefusal.dmsNeedsAPlainAngle);
     }
+    if (_isTypingASidesCount) {
+      return const TapeRefused(TapeRefusal.sidesIsNotAnAngle);
+    }
     if (!chip.takesAnAngle) {
       return const TapeEntryRefused(EntryRefusal.secondDecimalPoint);
     }
     return _entry(chip, chip.entry.closeDegreesMinutesSeconds());
   }
+
+  bool get _isTypingASidesCount => switch (active) {
+    final chip? => chip.key == PlainNumberKeys.sides && !chip.entry.isEmpty,
+    null => false,
+  };
 
   /// A remembered angle tapped on the strip (rule 4.16; S118): typed into
   /// the empty chip the key opened, spelling intact, so [Pitch] after
@@ -1331,6 +1357,9 @@ class Tape extends Equatable {
     AngleSpelling.grade => angle.spelledAs(AngleSpelling.degreesMinutesSeconds),
   };
 
+  static bool _holdsNothingTyped(TapeChip chip) =>
+      chip is ValueChip && chip.entry.isEmpty && chip.operator == null;
+
   /// [/] goes into the active chip. A recalled angle is a finished value
   /// (rule 4.16), so the key is refused on it as the unit keys are: 45
   /// recalled under Pitch never becomes the typed start of 45/2in.
@@ -1351,9 +1380,11 @@ class Tape extends Equatable {
   /// converts the result in place, and keeps its dimension: Calc 10ft then
   /// [Feet] is refused rather than raised. [holdsLengthOnly] is true under
   /// a key that can only hold a length. [takesAGrade] is true under
-  /// Slope, whose bare number is a % grade: a length unit there is refused
-  /// (Section 5.4, "A slope is a % grade, not a length"), so [Slope] 6
-  /// [Feet] cannot become a length the solver never reads. Pitch takes a
+  /// Slope, whose bare number is a % grade (rule 4.10), so every unit is
+  /// refused there (Section 5.4, "A slope is a % grade, not a length") and
+  /// [Slope] 6 [Feet] or [Lbs] never reads 6ft or 6lbs. [takesACount] is
+  /// true under Sides, which takes a count, so every unit is refused there
+  /// and Sides 6 [Feet] [Feet] never reads 6ft². Pitch takes a
   /// length as inches of rise per 12in of run (rule 4.10). An angle typed
   /// as degrees, minutes and seconds is refused a unit under any key
   /// (Section 5.4, "That value is already an angle"), and so is an angle
@@ -1363,6 +1394,7 @@ class Tape extends Equatable {
     Unit unit, {
     bool holdsLengthOnly = false,
     bool takesAGrade = false,
+    bool takesACount = false,
   }) {
     if (openBracket case final bracket?) {
       return _inside(
@@ -1371,6 +1403,7 @@ class Tape extends Equatable {
           unit,
           holdsLengthOnly: holdsLengthOnly,
           takesAGrade: takesAGrade,
+          takesACount: takesACount,
         ),
       );
     }
@@ -1398,9 +1431,8 @@ class Tape extends Equatable {
     if (chip.trigFunction != null) {
       return const TapeRefused(TapeRefusal.trigTakesAnAngle);
     }
-    if (takesAGrade && unit.dimension == Dimension.length) {
-      return const TapeRefused(TapeRefusal.slopeTakesAGrade);
-    }
+    if (takesAGrade) return const TapeRefused(TapeRefusal.slopeTakesAGrade);
+    if (takesACount) return const TapeRefused(TapeRefusal.sidesTakesACount);
     if (chip.entry.isOpen) {
       return _entry(
         chip,
@@ -1646,11 +1678,12 @@ class Tape extends Equatable {
   ///
   /// Straight after ) it reopens the bracket in place, with the keypad
   /// typing into its last value again (Section 7, "Editing a bracket").
-  /// Inside a bracket a chip has no name, so a bare one emptied by ⌫ has
-  /// nothing left to show and is dropped, which makes the next ⌫ remove
-  /// the bracket itself ("on an empty bracket it removes the bracket"),
-  /// one that ⌫ reopened included; an emptied operator chip stays, since
-  /// it still holds the operator.
+  /// Inside a bracket a chip has no name, so once ⌫ has emptied every chip
+  /// in it there is nothing left to show and the next ⌫ removes the
+  /// bracket itself ("on an empty bracket it removes the bracket"), one
+  /// that ⌫ reopened included: 2 + ( 3 ⌫ ⌫ removes the bracket and the +
+  /// waits again, as the first ⌫ on 2 + ( does. An emptied operator chip
+  /// beside a value stays, since it still holds the operator.
   ///
   /// A value recalled from the drawer is removed whole, exact value and
   /// all, so the chip is empty under its key again and the drawer can be
@@ -1658,8 +1691,10 @@ class Tape extends Equatable {
   /// typed start that ⌫ edits into one digit at a time (rule 4.16).
   TapeOutcome backspace() {
     if (openBracket case final bracket?) {
-      if (bracket.inner.isEmpty) return TapeChanged(_removeBracket(bracket));
-      return _inside(bracket, (inner) => inner._backspaceInsideBracket());
+      if (bracket.inner.every(_holdsNothingTyped)) {
+        return TapeChanged(_removeBracket(bracket));
+      }
+      return _inside(bracket, (inner) => inner.backspace());
     }
     if (chips.isNotEmpty) {
       if (chips.last case final BracketChip closed) {
@@ -1685,17 +1720,6 @@ class Tape extends Equatable {
       final BracketChip closed => _with([...before, _reopened(closed)]),
       ResultChip() || ErrorChip() => _with(remaining),
     });
-  }
-
-  TapeOutcome _backspaceInsideBracket() {
-    final outcome = backspace();
-    if (outcome case TapeChanged(:final tape)) {
-      if (tape.active case final chip?
-          when chip.entry.isEmpty && chip.operator == null) {
-        return TapeChanged(_with(tape.chips.sublist(0, tape.chips.length - 1)));
-      }
-    }
-    return outcome;
   }
 
   /// [( )]: one key opens a bracket and, pressed again, closes it, so the
