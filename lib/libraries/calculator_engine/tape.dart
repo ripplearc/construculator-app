@@ -137,17 +137,24 @@ enum TapeRefusal {
 
   /// = with no operator to apply and no value waiting for one ("Nothing to
   /// compute yet"); the strip's top suggestion, if any, is the caller's to
-  /// land instead. After a result or an error chip the prototype stays
-  /// quiet (rule 4.12): [Tape.endsWithResult] and [Tape.endsWithError] tell
-  /// the caller when to.
+  /// land instead. After an error chip the prototype stays quiet (rule
+  /// 4.12): [Tape.endsWithError] tells the caller when to.
   nothingToCompute,
 
-  /// = closing a bracket on an operator still waiting for its number
-  /// (( 12 × then =): "Type a number first" / "Type the number after ×,
-  /// then press =" (Section 5.1; decision tree row 108). The bracket stays
-  /// open with its operator, and no Calc lands. The caller names the
-  /// operator from the tape.
+  /// = on an operator still waiting for its number: "Type a number first",
+  /// "Type the number after +, then press =" (team decision of 1 November
+  /// 2026; rule 4.12, a key is never silently dead), on the tape (20ft + =)
+  /// and when [( )] or = closes a bracket on one (( 12 × then =, 2 + (3 ×
+  /// then [( )]; Section 5.1, Section 7; decision tree row 108). The
+  /// operator stays, an open bracket stays open with it, and no Calc or
+  /// strip answer lands over it. The caller names the operator from the
+  /// tape.
   operatorNeedsANumber,
+
+  /// = straight after a result chip (Area = =): "Result already shown",
+  /// "Press C to start a new entry" (owner decision of 31 October 2026).
+  /// Nothing lands; a strip chip tapped still lands its answer.
+  resultAlreadyShown,
 
   /// A digit straight after a closed bracket ("Add an operator first"): it
   /// would join the group's value and the bracket would vanish (Section 5.1).
@@ -441,6 +448,14 @@ class Tape extends Equatable {
   /// chip in place (rule 4.12). A bracket opened here without banking still
   /// folds, because an error chip ends only its own chain.
   bool get endsWithError => chips.isNotEmpty && chips.last is ErrorChip;
+
+  /// Whether the tape ends on an operator still waiting for its number
+  /// (20ft +), so that = is refused with [TapeRefusal.operatorNeedsANumber]
+  /// rather than landing a strip answer over the operator.
+  bool get endsWithOperator => switch (active) {
+    ValueChip(operator: _?, :final entry) => entry.isEmpty,
+    _ => false,
+  };
 
   bool get _hasResult => chips.any((chip) => chip is ResultChip);
 
@@ -1468,6 +1483,49 @@ class Tape extends Equatable {
     };
   }
 
+  /// A conversion accepted from the strip (term 2.14; walkthrough 14.2)
+  /// presses [shown]'s unit key and then reads the chip the way the strip
+  /// chip was written ([QuantityFormatter.tokens]): 1m accepted as
+  /// 3ft 3-3/8in reads 3ft 3-3/8in, accepted as 39-3/8in reads 39-3/8in,
+  /// and 10bf accepted as 0.83ft³ reads 0.83ft³, where the unit key alone
+  /// would read them as 3ft 3.37in, 39.37in and 0.8333ft³
+  /// ([QuantitySpeller]; decision tree row 201; walkthrough 14.2: tapping
+  /// "264in" turns the active chip into Length 264in, the text the chip
+  /// showed, never a respelling of the same value). The exact value stays
+  /// beside the reading (rule 4.15).
+  TapeOutcome acceptConversion(
+    Quantity shown, {
+    bool holdsLengthOnly = false,
+    bool takesAGrade = false,
+  }) {
+    final unit = switch (shown) {
+      Length(:final unit) ||
+      Area(:final unit) ||
+      Volume(:final unit) ||
+      Weight(:final unit) => unit,
+      Scalar() || Angle() => null,
+    };
+    if (unit == null) return TapeChanged(this);
+    final outcome = pressUnit(
+      unit,
+      holdsLengthOnly: holdsLengthOnly,
+      takesAGrade: takesAGrade,
+    );
+    if (outcome case TapeChanged(:final tape, :final notice)) {
+      if (tape.active
+          case ValueChip(exact: (value: final value, spelled: _)) &&
+              final chip) {
+        return TapeChanged(
+          tape._replaceActive(
+            tape._respelled(chip, value, tape.formatter.tokens(shown)),
+          ),
+          notice: notice,
+        );
+      }
+    }
+    return outcome;
+  }
+
   /// The running total of the tape as far as it can be computed: the Calc
   /// the strip offers when it is a calculation, the error the strip goes
   /// silent for, or nothing.
@@ -1523,13 +1581,16 @@ class Tape extends Equatable {
   /// the part (row 28). [Width] 10 [Feet] 8 = closes the 8 as inches and
   /// then acts as on the closed tape, "Nothing to compute yet" with named
   /// values. Only a closed bracket that is the whole chain lands this way:
-  /// 12ft × 2 ( 3 ) = keeps "Nothing to compute yet" (rows 66, 107). With
-  /// no operator applied, or an operator still waiting for its
-  /// number, it says what it needs, and = closing a bracket on such an
-  /// operator is refused with the operator kept
-  /// ([TapeRefusal.operatorNeedsANumber]; decision tree row 108); a number
-  /// with no unit cannot be left. With a bracket open it closes the bracket
-  /// first (Section 7) and then lands the Calc: a
+  /// 12ft × 2 ( 3 ) = keeps "Nothing to compute yet" (rows 66, 107).
+  /// With no operator applied it says there is nothing to compute; on an
+  /// operator still waiting for its number it asks for the number and keeps
+  /// the operator ([TapeRefusal.operatorNeedsANumber]), and = closing a
+  /// bracket on such an operator is refused the same way (decision tree row
+  /// 108); straight after a result it says the result is already shown
+  /// ([TapeRefusal.resultAlreadyShown]), since a second = would land one
+  /// more chip the user did not ask for; a number with no unit cannot be
+  /// left. With a bracket open it closes the bracket first (Section 7) and
+  /// then lands the Calc: a
   /// reopened bracket the edit emptied is brought back as it was and the
   /// Calc lands on the restored group, with the notice kept. What the
   /// active chip left open is closed before anything is refused, as every
@@ -1572,6 +1633,12 @@ class Tape extends Equatable {
         final TapeChanged removed => removed,
         final TapeOutcome refused => refused,
       };
+    }
+    if (endsWithResult) {
+      return const TapeRefused(TapeRefusal.resultAlreadyShown);
+    }
+    if (endsWithOperator) {
+      return const TapeRefused(TapeRefusal.operatorNeedsANumber);
     }
     final closedInchPart = active?.entry.endsWithOpenInchPart ?? false;
     final tape = _withFractionClosedAsInches()
@@ -1633,6 +1700,38 @@ class Tape extends Equatable {
     Length(:final unit) when !unit.isMetric => value.spelledIn(Unit.footInch),
     _ => value,
   };
+
+  /// Lands an answer the strip offered (Section 1.2) as a result chip
+  /// labelled [key]: the chip being typed is closed the way = closes it — a
+  /// fraction typed after whole inches read as inches, an angle's open
+  /// field sealed with its carry — and sealed before the answer; a chip
+  /// nothing was typed into is dropped, since the key that opened it asked
+  /// for the answer; and an unfinished chip keeps the answer out with the
+  /// reason = gives it (Section 5.1, "Finish this value first"; a bare
+  /// fraction; a trig chip its function cannot answer). Inside a bracket
+  /// nothing is offered, so the key is refused as a function key is. While
+  /// an operator waits for its number the tap is refused as = is
+  /// ([TapeRefusal.operatorNeedsANumber], walkthrough 21.3; product
+  /// decision of 13 November 2026), and the operator stays: Length 12ft
+  /// Width 10ft × then a tap on Area keeps the × rather than landing Area
+  /// over it.
+  TapeOutcome landAnswer(String key, Quantity value) {
+    if (openBracket != null) {
+      return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic);
+    }
+    final tape = _withFractionClosedAsInches()._withFieldClosed();
+    final answer = ResultChip(key: key, value: value);
+    if (tape.endsWithOperator) {
+      return const TapeRefused(TapeRefusal.operatorNeedsANumber);
+    }
+    if (tape.active case final chip? when chip.entry.isEmpty) {
+      return TapeChanged(
+        tape._with(tape.chips.sublist(0, tape.chips.length - 1)).append(answer),
+      );
+    }
+    if (tape._unfinished case final refusal?) return refusal;
+    return TapeChanged(tape.append(answer));
+  }
 
   bool get _endsOnTheFailedDivisor {
     if (chips.last case ValueChip(operator: Operator.divide)) {
@@ -1757,9 +1856,11 @@ class Tape extends Equatable {
     return TapeChanged(tape._sealed().append(const BracketChip()));
   }
 
-  /// Closes the open bracket: an operator left without a value at the end
-  /// is dropped, the inside is folded to one value of whatever dimension
-  /// it comes to, and the chip turns solid. Nothing between ( and ) removes
+  /// Closes the open bracket: the inside is folded to one value of whatever
+  /// dimension it comes to, and the chip turns solid. An operator left
+  /// without its number at the end is never dropped: the close is refused
+  /// with "Type a number first" and the × stays, whether [( )] or = asked
+  /// for it (Section 7; team decision of 1 November 2026). Nothing between ( and ) removes
   /// the bracket with a notice, and the tape is what it was before ( was
   /// pressed: the operator before it waits again as an empty operator
   /// chip, and a value before it is active again, so a digit continues it.
@@ -1771,6 +1872,9 @@ class Tape extends Equatable {
     if (bracket == null) return const TapeRefused(TapeRefusal.noBracketToClose);
     var inner = _with(bracket.inner)._withFractionClosedAsInches();
     if (inner.active case final chip? when chip.entry.isEmpty) {
+      if (chip.operator != null) {
+        return const TapeRefused(TapeRefusal.operatorNeedsANumber);
+      }
       inner = _with(inner.chips.sublist(0, inner.chips.length - 1));
     }
     if (inner.isEmpty) {
