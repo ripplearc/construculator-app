@@ -28,6 +28,8 @@ void main() {
         '−' => current.pressOperator(Operator.subtract),
         '=' => current.pressEquals(),
         '⌫' => current.backspace(),
+        '(' => current.pressBracket(),
+        'ATAN' => current.pressTrigKey(TrigFunction.arctangent),
         _ when key.startsWith('[') => current.pressFunctionKey(
           key.substring(1, key.length - 1),
         ),
@@ -283,6 +285,162 @@ void main() {
           press(const Tape(), '1 2 lbs ÷ 4 ft =').chips.last,
           const ErrorChip(CalculationError.dimensionError),
         );
+      });
+    });
+
+    group('CA-1551: the failed step behind the error chip ending the tape, '
+        'with the chips the red Alert writes (Section 5.3; decision tree rows '
+        '298 and 598)', () {
+      ChainFailed failedStepOf(String keys) {
+        if (press(const Tape(), keys).failedStep case final failed?) {
+          return failed;
+        }
+        throw StateError('no failed step behind $keys');
+      }
+
+      String? textOf(TapeChip? chip) => switch (chip) {
+        ValueChip(:final entry) => entry.text,
+        BracketChip(:final inner) => '(${inner.length} chips)',
+        ResultChip() || ErrorChip() || null => null,
+      };
+
+      test('78lbs ÷ 12ft = names the weight it started from and the length it '
+          'tried to join, each with the chip it was typed in; 12ft ÷ 78lbs = '
+          'names them the other way round', () {
+        final failed = failedStepOf('7 8 lbs ÷ 1 2 ft =');
+        expect(failed.error, CalculationError.dimensionError);
+        expect(failed.left, const Weight(7800, unit: Unit.pound));
+        expect(
+          failed.right,
+          const Length(12 * Length.ticksPerFoot, unit: Unit.foot),
+        );
+        expect(textOf(failed.leftChip), '78lbs');
+        expect(textOf(failed.rightChip), '12ft');
+
+        final reversed = failedStepOf('1 2 ft ÷ 7 8 lbs =');
+        expect(textOf(reversed.leftChip), '12ft');
+        expect(textOf(reversed.rightChip), '78lbs');
+      });
+
+      test('a running result worked out by a step, or by a result on the '
+          'tape, has no chip of its own: 6ft + 2ft + 2lbs = and 6ft + 2ft = '
+          'then + 2lbs = both start from 8ft with no chip (row 598)', () {
+        for (final keys in [
+          '6 ft + 2 ft + 2 lbs =',
+          '6 ft + 2 ft = + 2 lbs =',
+        ]) {
+          final failed = failedStepOf(keys);
+          expect(
+            failed.left,
+            const Length(8 * Length.ticksPerFoot, unit: Unit.footInch),
+            reason: keys,
+          );
+          expect(failed.leftChip, isNull, reason: keys);
+          expect(textOf(failed.rightChip), '2lbs', reason: keys);
+        }
+      });
+
+      test('the step that failed is named, not the last value: 78lbs ÷ 12ft '
+          '+ 3 = still asks to change 12ft', () {
+        final failed = failedStepOf('7 8 lbs ÷ 1 2 ft + 3 =');
+        expect(textOf(failed.leftChip), '78lbs');
+        expect(textOf(failed.rightChip), '12ft');
+        expect(failed.operator, Operator.divide);
+      });
+
+      test('an Arctangent worked out across its ÷ has no one chip to change: '
+          '5lbs + ATAN 16 ÷ 12 = joins 53.13° with no chip', () {
+        final failed = failedStepOf('5 lbs + ATAN 1 6 ÷ 1 2 =');
+        expect(failed.right, isA<Angle>());
+        expect(failed.rightChip, isNull);
+        expect(textOf(failed.leftChip), '5lbs');
+      });
+
+      test('a percent that is not a plain number fails on the chip it was '
+          'typed in, after the value chip the chain started from', () {
+        final typed = press(const Tape(), '1 0 0 0 + 1 0 ft');
+        final percent = (typed.chips.last as ValueChip).copyWith(
+          isPercent: true,
+        );
+        final failed = const ChainEvaluator().fold([
+          typed.chips.first,
+          percent,
+        ]);
+        expect(
+          failed,
+          isA<ChainFailed>()
+              .having((step) => step.leftChip, 'leftChip', typed.chips.first)
+              .having((step) => step.rightChip, 'rightChip', percent),
+        );
+      });
+
+      test('a closed bracket joined to a length is the chip to change, and a '
+          'bracket the chain starts from is worked out', () {
+        final joined = failedStepOf('1 2 ft + ( 2 lbs + 3 lbs ( =');
+        expect(joined.right, const Weight(500, unit: Unit.pound));
+        expect(joined.rightChip, isA<BracketChip>());
+        expect(textOf(joined.leftChip), '12ft');
+
+        final started = failedStepOf('( 2 lbs ( + 3 ft =');
+        expect(started.left, const Weight(200, unit: Unit.pound));
+        expect(started.leftChip, isNull);
+      });
+
+      test('an area plus a length, a volume plus a weight and a number plus '
+          'a length each name both sides; zero and a typed half foot keep the '
+          'chip they were typed in', () {
+        final area = failedStepOf('3 ft × 4 ft + 2 ft =');
+        expect(area.left, isA<Area>());
+        expect(area.leftChip, isNull);
+        expect(
+          area.right,
+          const Length(2 * Length.ticksPerFoot, unit: Unit.foot),
+        );
+
+        final volume = failedStepOf('1 ft ft ft + 2 lbs =');
+        expect(volume.left, isA<Volume>());
+        expect(volume.right, const Weight(200, unit: Unit.pound));
+
+        final number = failedStepOf('7 8 + 1 2 ft =');
+        expect(number.left, const Scalar(78));
+        expect(textOf(number.leftChip), '78');
+
+        expect(textOf(failedStepOf('0 ft + 2 lbs =').leftChip), '0ft');
+        expect(textOf(failedStepOf('2 . 5 ft + 2 lbs =').leftChip), '2.5ft');
+      });
+
+      test('a tape that ends on a value, on an answer, on the reopened '
+          'divisor of a ÷ 0, or on an error chip whose chain holds no step '
+          'names no failed step', () {
+        expect(press(const Tape(), '7 8 lbs ÷ 1 2 ft').failedStep, isNull);
+        expect(press(const Tape(), '2 + 3 =').failedStep, isNull);
+        expect(press(const Tape(), '5 ÷ 0 =').failedStep, isNull);
+        expect(
+          const Tape(
+            chips: [ErrorChip(CalculationError.dimensionError)],
+          ).failedStep,
+          isNull,
+        );
+        final before = press(const Tape(), '7 8 lbs ÷ 1 2 ft');
+        final valueLast = Tape(
+          chips: [
+            ...before.chips,
+            const ValueChip(entry: EntryBuffer()),
+          ],
+        );
+        expect(
+          valueLast.failedStep,
+          isNull,
+          reason:
+              'only the chip that ends the tape is read, never the '
+              'chips before a value',
+        );
+      });
+
+      test('a division by zero that lands as an error chip is a failed step '
+          'too, with its own error', () {
+        final failed = failedStepOf('5 ÷ ( 2 − 2 ( =');
+        expect(failed.error, CalculationError.divisionByZero);
       });
     });
 

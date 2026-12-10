@@ -4162,6 +4162,59 @@ abstract class AppLocalizations {
   /// **'No piece sizes'**
   String get calculatorToastNoPieceSizesTitle;
 
+  /// Red Alert title when a step joins two kinds the dimension table refuses: a key lands a Dimension Error chip, or a bracket cannot close (UX Design Doc Section 5.3; decision tree rows 294, 298 and 598)
+  ///
+  /// In en, this message translates to:
+  /// **'Calculation can\'t be processed'**
+  String get calculatorToastIncompatibleKindsTitle;
+
+  /// Red Alert body when two kinds cannot be joined: the sentence naming the two values, then the next step (decision tree row 598: '78lbs is a weight and 12ft is a length. Tap 12ft to change it.')
+  ///
+  /// In en, this message translates to:
+  /// **'{clash} {nextStep}'**
+  String calculatorToastIncompatibleKindsBody(String clash, String nextStep);
+
+  /// The 'Calculation can't be processed' sentence when both values have a unit: the running result first, the value joined to it second, each with its kind from calculatorClashKind (decision tree row 598)
+  ///
+  /// In en, this message translates to:
+  /// **'{first} is {firstKind} and {second} is {secondKind}.'**
+  String calculatorClashKinds(
+    String first,
+    String firstKind,
+    String second,
+    String secondKind,
+  );
+
+  /// The 'Calculation can't be processed' sentence when the value joined to the running result has no unit (decision tree row 598: '1ft has a unit and 2 has none.')
+  ///
+  /// In en, this message translates to:
+  /// **'{first} has a unit and {second} has none.'**
+  String calculatorClashSecondHasNoUnit(String first, String second);
+
+  /// The 'Calculation can't be processed' sentence when the running result has no unit (decision tree row 598: (2 + 3ft) reads '2 has no unit and 3ft has a unit.')
+  ///
+  /// In en, this message translates to:
+  /// **'{first} has no unit and {second} has a unit.'**
+  String calculatorClashFirstHasNoUnit(String first, String second);
+
+  /// The kind of a value in the 'Calculation can't be processed' sentence, by the engine's dimension name (decision tree row 598). 'other' is never shown in that sentence: a value with no unit gets the 'has no unit' sentence instead, so 'other' is a neutral word, never the engine's name
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, length{a length} area{an area} volume{a volume} weight{a weight} angle{an angle} other{a value}}'**
+  String calculatorClashKind(String kind);
+
+  /// The next step of the 'Calculation can't be processed' Alert inside a bracket that stays open: ⌫ changes the value just typed (decision tree rows 294 and 598)
+  ///
+  /// In en, this message translates to:
+  /// **'Press ⌫ to change {value}.'**
+  String calculatorClashPressBackspace(String value);
+
+  /// The next step of the 'Calculation can't be processed' Alert after a key landed the Dimension Error chip: a tap on the value reopens it (decision tree rows 298 and 598)
+  ///
+  /// In en, this message translates to:
+  /// **'Tap {value} to change it.'**
+  String calculatorClashTapToChange(String value);
+
   /// Red Alert body when a trade key is pressed and its store holds no size: how to add one (UX Design Doc Section 1.4)
   ///
   /// In en, this message translates to:

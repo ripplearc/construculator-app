@@ -2355,6 +2355,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculatorToastNoPieceSizesTitle => 'No piece sizes';
 
   @override
+  String get calculatorToastIncompatibleKindsTitle =>
+      'Calculation can\'t be processed';
+
+  @override
+  String calculatorToastIncompatibleKindsBody(String clash, String nextStep) {
+    return '$clash $nextStep';
+  }
+
+  @override
+  String calculatorClashKinds(
+    String first,
+    String firstKind,
+    String second,
+    String secondKind,
+  ) {
+    return '$first is $firstKind and $second is $secondKind.';
+  }
+
+  @override
+  String calculatorClashSecondHasNoUnit(String first, String second) {
+    return '$first has a unit and $second has none.';
+  }
+
+  @override
+  String calculatorClashFirstHasNoUnit(String first, String second) {
+    return '$first has no unit and $second has a unit.';
+  }
+
+  @override
+  String calculatorClashKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'length': 'a length',
+      'area': 'an area',
+      'volume': 'a volume',
+      'weight': 'a weight',
+      'angle': 'an angle',
+      'other': 'a value',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String calculatorClashPressBackspace(String value) {
+    return 'Press ⌫ to change $value.';
+  }
+
+  @override
+  String calculatorClashTapToChange(String value) {
+    return 'Tap $value to change it.';
+  }
+
+  @override
   String get calculatorToastNoSizesBody =>
       'Drag the keypad down and tap + Add size.';
 

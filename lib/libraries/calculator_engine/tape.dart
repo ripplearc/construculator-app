@@ -589,6 +589,21 @@ class Tape extends Equatable {
   /// folds, because an error chip ends only its own chain.
   bool get endsWithError => chips.isNotEmpty && chips.last is ErrorChip;
 
+  /// The step the error chip ending the tape stands for, with both
+  /// operands and the chips they were read from — the two values the
+  /// dimension table could not join (78lbs ÷ 12ft =), which the red Alert
+  /// "Calculation can't be processed" names (Section 5.3; decision tree
+  /// row 598) — or `null` while the tape ends on anything else, or on an
+  /// error chip whose chain no longer holds the step (an edit removed it,
+  /// rule 4.8).
+  ChainFailed? get failedStep {
+    if (!endsWithError) return null;
+    return switch (_with(chips.sublist(0, chips.length - 1))._lastChainTotal) {
+      final ChainFailed failure => failure,
+      ChainValue() || ChainEmpty() => null,
+    };
+  }
+
   /// Whether the tape ends on an operator still waiting for its number
   /// (20ft +), so that = is refused with [TapeRefusal.operatorNeedsANumber]
   /// rather than landing a strip answer over the operator.

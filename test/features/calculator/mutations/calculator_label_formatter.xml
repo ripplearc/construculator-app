@@ -303,6 +303,33 @@
         <regex pattern="CalculatorNoSizesToast\(\) =&gt; l10n\.calculatorToastNoSizesBody," dotAll="true" id="calculator_label_formatter.toast.no_sizes_body">
             <mutation text="CalculatorNoSizesToast() =&gt; l10n.calculatorToastAreaMoreThanZeroBody,"/>
         </regex>
+
+        <!-- RULES (CA-1551): the "Calculation can't be processed" Alert
+             (decision tree row 598) takes another title, names a kind as
+             another, says the wrong value has no unit, names the values the
+             wrong way round, or ends with the other next step -->
+        <regex pattern="CalculatorIncompatibleKindsToast\(\) =&gt;\s*l10n\.calculatorToastIncompatibleKindsTitle," dotAll="true" id="calculator_label_formatter.toast.incompatible_kinds_title">
+            <mutation text="CalculatorIncompatibleKindsToast() =&gt; l10n.calculatorToastAreaMoreThanZeroTitle,"/>
+        </regex>
+        <regex pattern="l10n\.calculatorClashKind\(quantity\.dimension\.name\);" dotAll="true" id="calculator_label_formatter.clash_kind.dimension">
+            <mutation text="l10n.calculatorClashKind(Dimension.length.name);"/>
+        </regex>
+        <regex pattern="\(_, Scalar\(\)\) =&gt; l10n\.calculatorClashSecondHasNoUnit\(leftText, rightText\)," dotAll="true" id="calculator_label_formatter.clash_body.second_has_no_unit">
+            <mutation text="(_, Scalar()) =&gt; l10n.calculatorClashFirstHasNoUnit(leftText, rightText),"/>
+            <mutation text="(_, Scalar()) =&gt; l10n.calculatorClashSecondHasNoUnit(rightText, leftText),"/>
+        </regex>
+        <regex pattern="\(Scalar\(\), _\) =&gt; l10n\.calculatorClashFirstHasNoUnit\(leftText, rightText\)," dotAll="true" id="calculator_label_formatter.clash_body.first_has_no_unit">
+            <mutation text="(Scalar(), _) =&gt; l10n.calculatorClashSecondHasNoUnit(leftText, rightText),"/>
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_ =&gt; l10n\.calculatorClashKinds\(\s*leftText,\s*clashKind\(left\),\s*rightText,\s*clashKind\(right\),\s*\)," dotAll="true" id="calculator_label_formatter.clash_body.kinds_order">
+            <mutation text="_ =&gt; l10n.calculatorClashKinds(leftText, clashKind(right), rightText, clashKind(left)),"/>
+            <mutation text="_ =&gt; l10n.calculatorClashKinds(rightText, clashKind(right), leftText, clashKind(left)),"/>
+        </regex>
+        <regex pattern="toast\.insideABracket\s*\?\s*l10n\.calculatorClashPressBackspace\(rightText\)\s*:\s*l10n\.calculatorClashTapToChange\(rightText\)," dotAll="true" id="calculator_label_formatter.clash_body.next_step">
+            <mutation text="!toast.insideABracket ? l10n.calculatorClashPressBackspace(rightText) : l10n.calculatorClashTapToChange(rightText),"/>
+            <mutation text="toast.insideABracket ? l10n.calculatorClashPressBackspace(leftText) : l10n.calculatorClashTapToChange(leftText),"/>
+        </regex>
     </rules>
 
     <commands>

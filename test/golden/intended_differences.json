@@ -226,6 +226,18 @@
    "dart": {"kind": "tape", "equals": ["Pitch38°03'00\""]}
   },
   {
+   "scenario": "S18",
+   "checkpoint": "toast wording",
+   "reason": "Decision tree row 598 (UX writer, 30 November; Section 5.3) builds the body from the user's own values and never says 'dimensions' or 'incompatible': 78lbs ÷ 12ft = reads '78lbs is a weight and 12ft is a length. Tap 12ft to change it.', where the prototype says 'weight (pounds) and dimensions (feet) are incompatible' (CA-1551).",
+   "dart": {"kind": "all", "checks": [{"kind": "toastShown", "equals": true}, {"kind": "toastIncludes", "text": "78lbs is a weight and 12ft is a length. Tap 12ft to change it."}]}
+  },
+  {
+   "scenario": "S73",
+   "checkpoint": "error chip + toast naming both kinds",
+   "reason": "Decision tree row 598 (Section 5.3) says a value with no unit has none rather than naming it 'numbers' or 'a plain number', and ends with the next step: 78 + 12ft = reads '78 has no unit and 12ft has a unit. Tap 12ft to change it.', where the prototype says 'numbers and dimensions (feet) are incompatible' (CA-1551).",
+   "dart": {"kind": "all", "checks": [{"kind": "tapeAt", "index": 2, "equals": "Dimension Error"}, {"kind": "toastShown", "equals": true}, {"kind": "toastIncludes", "text": "78 has no unit and 12ft has a unit. Tap 12ft to change it."}, {"kind": "value", "equals": "Error"}]}
+  },
+  {
    "scenario": "S01",
    "checkpoint": "dependent key shows the sheet size",
    "reason": "UX doc Appendix B and decision tree rows 214 and 217: the first sheet seed is 48in x 96in, never the prototype's metric sheet written in inches (47.24in x 94.49in, Appendix D), so the pill of the accepted count reads Sheet size: 48in x 96in and the count reads 12.83 Sheets (rule 4.7; walkthrough 11.1).",

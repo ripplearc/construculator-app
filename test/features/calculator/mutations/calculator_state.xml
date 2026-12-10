@@ -2,10 +2,13 @@
 <mutations version="1.0">
     <!-- CALCULATOR STATE MUTATION TESTING -->
     <!-- Targets: what the equals key is named by. Critical path: a key that
-         names an answer = would refuse is a dead key with a name on it. -->
+         names an answer = would refuse is a dead key with a name on it.
+         Also the bloc's flag that the last key landed the error chip
+         (CA-1551), which only the toast reads. -->
 
     <files>
         <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
     </files>
 
     <rules>
@@ -55,8 +58,10 @@
         <regex pattern="case RuleRefusal\.sidesNotWhole:\s*return const CalculatorSidesNotWholeNote\(\);" dotAll="true" id="calculator_state.note.sides_silent">
             <mutation text="case RuleRefusal.sidesNotWhole: return null;"/>
         </regex>
-        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.nothingToCompute\), _, _\) =&gt;\s*_rangeWarningOnEquals," dotAll="true" id="calculator_state.toast.equals_on_a_warning_silent">
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.nothingToCompute\), _, _\) =&gt;\s*_rangeWarningOnEquals \?\? _landedClash," dotAll="true" id="calculator_state.toast.equals_on_a_warning_silent">
             <mutation text="(TapeRefused(reason: TapeRefusal.nothingToCompute), _, _) =&gt; null,"/>
+            <mutation text="(TapeRefused(reason: TapeRefusal.nothingToCompute), _, _) =&gt; _rangeWarningOnEquals,"/>
+            <mutation text="(TapeRefused(reason: TapeRefusal.nothingToCompute), _, _) =&gt; _landedClash,"/>
         </regex>
         <regex pattern="CalculatorPitchOutOfRangeNote\(isAtLeastARightAngle: true\) =&gt;\s*const CalculatorRangeWarningToast\(\s*CalculatorRangeWarning\.pitchUnderRightAngle," dotAll="true" id="calculator_state.toast.right_angle_named_wrong">
             <mutation text="CalculatorPitchOutOfRangeNote(isAtLeastARightAngle: true) =&gt; const CalculatorRangeWarningToast(CalculatorRangeWarning.pitchAtLeastZero,"/>
@@ -273,6 +278,66 @@
         <regex pattern="\(TapeRefused\(reason: TapeRefusal\.noPieceSizes\), _, _\) =&gt;\s*const CalculatorNoSizesToast\(Trade\.masonry\)," dotAll="true" id="calculator_state.toast.no_piece_sizes">
             <mutation text=""/>
             <mutation text="(TapeRefused(reason: TapeRefusal.noPieceSizes), _, _) =&gt; const CalculatorNoSizesToast(Trade.drywall),"/>
+        </regex>
+
+        <!-- RULES (CA-1551): the "Calculation can't be processed" Alert
+             (decision tree row 598) is not raised for a bracket that cannot
+             close or for the error chip a key landed; it is raised in an
+             edit or for the error chip an edit's recompute landed; it calls
+             a bracket's clash an error chip's, or a Division by zero a
+             clash; it writes a typed value as worked out, or a worked-out
+             one with its 0in part -->
+        <regex pattern="\(TapeBracketFailed\(:final failure\), _, _\) =&gt; _clashOf\(\s*failure,\s*insideABracket: true,\s*\)," dotAll="true" id="calculator_state.toast.bracket_clash_silent">
+            <mutation text="(TapeBracketFailed(:final failure), _, _) =&gt; null,"/>
+            <mutation text="(TapeBracketFailed(:final failure), _, _) =&gt; _clashOf(failure, insideABracket: false),"/>
+        </regex>
+        <regex pattern="\(null, _, _\) when landedAnError =&gt; _landedClash," dotAll="true" id="calculator_state.toast.landed_clash_silent">
+            <mutation text="(null, _, _) when landedAnError =&gt; null,"/>
+            <mutation text="(null, _, _) =&gt; _landedClash,"/>
+        </regex>
+        <!-- RULES (CA-1551): the Alert is raised by the tape's shape, not by
+             the key that landed the error chip (Undo brings a banked error
+             tape back and the Alert with it), or by no key at all; a key
+             that lands nothing new (the error chip it already ended on)
+             raises it again; the flag survives a refused key or Undo -->
+        <regex pattern="\(final was, final ErrorChip landed\) =&gt; was != landed," dotAll="true" id="calculator_bloc.landed_an_error.any_error_tape">
+            <mutation text="(final was, final ErrorChip landed) =&gt; true,"/>
+            <mutation text="(final was, final ErrorChip landed) =&gt; false,"/>
+            <mutation text="(final was, final ErrorChip landed) =&gt; was == landed,"/>
+        </regex>
+        <regex pattern="landedAnError: _landsAnError\(state\.tape, session\?\.fresh \?\? tape\)," dotAll="true" id="calculator_bloc.landed_an_error.read_off_the_key">
+            <mutation text="landedAnError: _landsAnError(tape, tape),"/>
+        </regex>
+        <regex pattern="landedAnError: false,\s*notice: \(\) =&gt; null," dotAll="true" id="calculator_bloc.landed_an_error.kept_by_a_refusal">
+            <mutation text="notice: () =&gt; null,"/>
+        </regex>
+        <regex pattern="landedAnError: false,\s*tape: banked," dotAll="true" id="calculator_bloc.landed_an_error.kept_by_undo">
+            <mutation text="landedAnError: true, tape: banked,"/>
+        </regex>
+        <regex pattern="isKeypadFolded,\s*landedAnError,\s*bankedTape," dotAll="true" id="calculator_state.landed_an_error.not_in_equality">
+            <mutation text="isKeypadFolded, bankedTape,"/>
+        </regex>
+        <regex pattern="\(null, ErrorChip\(replacesAResult: false\), final failure\?\) =&gt; _clashOf\(\s*failure,\s*insideABracket: false,\s*\)," dotAll="true" id="calculator_state.toast.landed_clash_when">
+            <mutation text="(_, ErrorChip(replacesAResult: false), final failure?) =&gt; _clashOf(failure, insideABracket: false),"/>
+            <mutation text="(null, ErrorChip(), final failure?) =&gt; _clashOf(failure, insideABracket: false),"/>
+            <mutation text="(null, ErrorChip(replacesAResult: false), final failure?) =&gt; _clashOf(failure, insideABracket: true),"/>
+        </regex>
+        <regex pattern="ChainFailed\(\s*error: CalculationError\.dimensionError,\s*:final left,\s*:final leftChip," dotAll="true" id="calculator_state.toast.clash_of_any_error">
+            <mutation text="ChainFailed( :final left, :final leftChip,"/>
+        </regex>
+        <regex pattern="leftText: _clashTextOf\(leftChip, left\)," dotAll="true" id="calculator_state.toast.clash_left_text">
+            <mutation text="leftText: _clashTextOf(null, left),"/>
+            <mutation text="leftText: _clashTextOf(rightChip, right),"/>
+        </regex>
+        <regex pattern="rightText: _clashTextOf\(rightChip, right\)," dotAll="true" id="calculator_state.toast.clash_right_text">
+            <mutation text="rightText: _clashTextOf(null, right),"/>
+        </regex>
+        <regex pattern="final BracketChip bracket =&gt; _valueTextOf\(\s*bracket,\s*\)\.substring\(_lead\(bracket\.operator\)\.length\)," dotAll="true" id="calculator_state.toast.clash_bracket_text">
+            <mutation text="final BracketChip bracket =&gt; _valueTextOf(bracket),"/>
+        </regex>
+        <regex pattern="static String _withoutZeroInches\(String text\) =&gt; text\.endsWith\(_zeroInches\)" dotAll="true" id="calculator_state.toast.clash_zero_inches">
+            <mutation text="static String _withoutZeroInches(String text) =&gt; false"/>
+            <mutation text="static String _withoutZeroInches(String text) =&gt; text.endsWith('0in')"/>
         </regex>
     </rules>
 

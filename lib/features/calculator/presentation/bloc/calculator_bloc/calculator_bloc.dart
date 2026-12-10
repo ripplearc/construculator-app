@@ -580,6 +580,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     final sessionId = state.bankedSessionId;
     emit(
       state.copyWith(
+        landedAnError: false,
         tape: banked,
         bankedTape: () => null,
         bankedCarriedForward: false,
@@ -676,6 +677,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
           emit,
           state.copyWith(
             tape: session?.fresh ?? tape,
+            landedAnError: _landsAnError(state.tape, session?.fresh ?? tape),
             notice: () => notice,
             refusal: () => null,
             closesCalculator: false,
@@ -700,6 +702,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
         _emitCountingToast(
           emit,
           state.copyWith(
+            landedAnError: false,
             notice: () => null,
             refusal: () => refusal,
             closesCalculator: false,
@@ -747,6 +750,12 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
       carriedForward: carried != null,
     );
   }
+
+  static bool _landsAnError(Tape before, Tape after) =>
+      switch ((before.chips.lastOrNull, after.chips.lastOrNull)) {
+        (final was, final ErrorChip landed) => was != landed,
+        _ => false,
+      };
 
   // The card says "Saved to history", so it shows only once the store has
   // taken the tape; a tape the store refused shows none.

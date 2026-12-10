@@ -351,3 +351,44 @@ final class CalculatorNoSizesToast extends CalculatorToast {
   @override
   List<Object?> get props => [trade];
 }
+
+/// "Calculation can't be processed" over one body built from the user's
+/// own values (Section 5.3; decision tree row 598): "78lbs is a weight and
+/// 12ft is a length. Tap 12ft to change it." — [left] is the running result
+/// the step started from, [right] the value it tried to join, and the body
+/// says how a value with no unit stands beside one with a unit ("1ft has a
+/// unit and 2 has none."). The ending is "Press ⌫ to change [right]." for
+/// a bracket that cannot close, which stays open (( 6 Feet + 2 Lbs then
+/// [( )]; row 294), and "Tap [right] to change it." for the Dimension Error
+/// chip a key landed (78 Lbs ÷ 12 Feet =; row 298).
+final class CalculatorIncompatibleKindsToast extends CalculatorToast {
+  /// The running result the step started from, read for its kind.
+  final Quantity left;
+
+  /// [left] as the Alert writes it: a typed value as the tape writes it, a
+  /// worked-out one without a 0in part ("8ft", not "8ft 0in").
+  final String leftText;
+
+  /// The value the step tried to join, read for its kind.
+  final Quantity right;
+
+  /// [right] as the tape writes it, the chip the Alert asks to change.
+  final String rightText;
+
+  /// Whether the clash is inside a bracket that stays open, so ⌫ changes
+  /// [right]; else the error chip is on the tape and a tap on [right]
+  /// reopens it.
+  final bool insideABracket;
+
+  /// The Alert for a step that could not join [left] and [right].
+  const CalculatorIncompatibleKindsToast({
+    required this.left,
+    required this.leftText,
+    required this.right,
+    required this.rightText,
+    required this.insideABracket,
+  });
+
+  @override
+  List<Object?> get props => [left, leftText, right, rightText, insideABracket];
+}
