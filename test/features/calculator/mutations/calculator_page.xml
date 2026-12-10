@@ -132,8 +132,13 @@
             <mutation text="suggestionAreaPlaceholder: '',"/>
         </regex>
         <!-- CA-1198: the keyboard keeps CoreUI's own English -->
-        <regex pattern="semantics: labels\.keyboardSemantics," dotAll="true" id="calculator_page.keyboard.semantics_dropped">
+        <regex pattern="semantics: labels\.keyboardSemantics\(\s*isKeypadFolded: _isKeypadFolded,\s*\)," dotAll="true" id="calculator_page.keyboard.semantics_dropped">
             <mutation text=""/>
+        </regex>
+        <!-- CA-1535: the handle's name never hears the fold (Section 1.4; row 412) -->
+        <regex pattern="isKeypadFolded: _isKeypadFolded," dotAll="true" id="calculator_page.keypad_handle.fold_unheard">
+            <mutation text="isKeypadFolded: false,"/>
+            <mutation text="isKeypadFolded: true,"/>
         </regex>
     </rules>
 

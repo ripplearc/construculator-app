@@ -5020,11 +5020,17 @@ abstract class AppLocalizations {
   /// **'Calculates and displays the result'**
   String get calculatorKeyResultHint;
 
-  /// Screen reader label of the handle that folds and unfolds the calculator keypad (UX Design Doc Section 1.3; CA-1198)
+  /// Screen reader name of the calculator keyboard's flat handle while the keys are up: a tap folds the keypad away (UX Design Doc Section 1.4; decision tree row 412; CA-1535)
   ///
   /// In en, this message translates to:
-  /// **'Keyboard drag handle'**
-  String get calculatorKeyboardHandleSemantics;
+  /// **'Hide keypad'**
+  String get calculatorKeypadHandleHideSemantics;
+
+  /// Screen reader name of the calculator keyboard's flat handle while the keypad is folded: a tap brings the keys back (UX Design Doc Section 1.4; decision tree row 412; CA-1535)
+  ///
+  /// In en, this message translates to:
+  /// **'Show keypad'**
+  String get calculatorKeypadHandleShowSemantics;
 
   /// Screen reader label of the View all button on the calculator's function-key strip; keep the visible "View all" inside it (UX Design Doc Section 1.3; CA-1198)
   ///

@@ -101,7 +101,8 @@ void main() {
 
   group('CalculatorLabelFormatter keyboard semantics (CA-1198)', () {
     final l10n = AppLocalizationsEn();
-    final semantics = CalculatorLabelFormatter(l10n).keyboardSemantics;
+    final labels = CalculatorLabelFormatter(l10n);
+    final semantics = labels.keyboardSemantics(isKeypadFolded: false);
 
     test('each key is read in the app\'s words, built from what it shows', () {
       expect(
@@ -141,9 +142,23 @@ void main() {
       );
     });
 
-    test('the handle, View all, the unit switch and a group are read in the '
-        'app\'s words', () {
-      expect(semantics.dragHandle, l10n.calculatorKeyboardHandleSemantics);
+    test('the fold handle is read by what a tap on it will do: "Hide keypad" '
+        'while the keys are up and "Show keypad" while the keypad is folded '
+        '(Section 1.4, decision tree row 412; CA-1535)', () {
+      expect(
+        [
+          labels.keyboardSemantics(isKeypadFolded: false).dragHandle,
+          labels.keyboardSemantics(isKeypadFolded: true).dragHandle,
+        ],
+        [
+          l10n.calculatorKeypadHandleHideSemantics,
+          l10n.calculatorKeypadHandleShowSemantics,
+        ],
+      );
+    });
+
+    test('View all, the unit switch and a group are read in the app\'s '
+        'words', () {
       expect(semantics.viewAllLabel, l10n.calculatorViewAllSemantics);
       expect(semantics.viewAllHint, l10n.calculatorViewAllHint);
       expect(

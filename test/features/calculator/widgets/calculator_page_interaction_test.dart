@@ -1353,9 +1353,12 @@ void main() {
     const panel = Key('calculator_detail_panel');
     const firstDigit = ValueKey('calc_key_one');
 
-    Finder handle() => find.bySemanticsLabel(
-      AppLocalizationsEn().calculatorKeyboardHandleSemantics,
-    );
+    final names = AppLocalizationsEn();
+    final hideKeypad = names.calculatorKeypadHandleHideSemantics;
+    final showKeypad = names.calculatorKeypadHandleShowSemantics;
+
+    Finder handle() =>
+        find.bySemanticsLabel(RegExp('^($hideKeypad|$showKeypad)\$'));
 
     Finder inPanel(String text) =>
         find.descendant(of: find.byKey(panel), matching: find.text(text));
@@ -1445,6 +1448,43 @@ void main() {
 
       await press(tester, 'calc_key_one');
       expect(bloc.state.valueText, '1');
+    });
+
+    testWidgets('a screen reader reads the handle as "Hide keypad" while '
+        'the keys are up and "Show keypad" while the keypad is folded, and '
+        'as "Hide keypad" again once it is unfolded (Section 1.4, decision '
+        'tree row 412; CA-1535)', (tester) async {
+      await pumpPage(tester);
+      await acceptAreaOf20ftBy9ft(tester);
+      expect(find.bySemanticsLabel(hideKeypad), findsOneWidget);
+      expect(find.bySemanticsLabel(showKeypad), findsNothing);
+
+      await tester.tap(handle());
+      await settle(tester);
+      expect(find.bySemanticsLabel(showKeypad), findsOneWidget);
+      expect(find.bySemanticsLabel(hideKeypad), findsNothing);
+
+      await tester.tap(handle());
+      await settle(tester);
+      expect(find.bySemanticsLabel(hideKeypad), findsOneWidget);
+      expect(find.bySemanticsLabel(showKeypad), findsNothing);
+    });
+
+    testWidgets('a drag on the handle renames it as a tap does: "Show '
+        'keypad" after a drag down and "Hide keypad" after a drag up '
+        '(Section 1.4, decision tree row 412; CA-1535)', (tester) async {
+      await pumpPage(tester);
+      await acceptAreaOf20ftBy9ft(tester);
+
+      await tester.fling(handle(), const Offset(0, 200), 1000);
+      await settle(tester);
+      expect(find.bySemanticsLabel(showKeypad), findsOneWidget);
+      expect(find.bySemanticsLabel(hideKeypad), findsNothing);
+
+      await tester.fling(handle(), const Offset(0, -200), 1000);
+      await settle(tester);
+      expect(find.bySemanticsLabel(hideKeypad), findsOneWidget);
+      expect(find.bySemanticsLabel(showKeypad), findsNothing);
     });
 
     testWidgets('a drag down on the handle folds the keypad and a drag up '
