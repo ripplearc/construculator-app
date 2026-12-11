@@ -2145,6 +2145,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculatorKeyRadius => 'Radius';
 
   @override
+  String get calculatorKeyFeet => 'Feet';
+
+  @override
+  String get calculatorKeyInch => 'Inch';
+
+  @override
+  String get calculatorKeyYards => 'Yards';
+
+  @override
   String get calculatorKeyLbs => 'Lbs';
 
   @override
@@ -2357,6 +2366,36 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get calculatorToastNoSizesBody =>
       'Drag the keypad down and tap + Add size.';
+
+  @override
+  String calculatorToastLastKeyPressDidNothingTitle(String key) {
+    return 'Last $key press did nothing';
+  }
+
+  @override
+  String calculatorToastOnlyHeightGoesWithAnAreaBody(String area) {
+    return 'Only Height goes with $area. Press Height for a volume, or press × to multiply.';
+  }
+
+  @override
+  String calculatorToastAlreadyMakeAnAreaBody(
+    String firstKey,
+    String firstValue,
+    String secondKey,
+    String secondValue,
+    String number,
+    String value,
+  ) {
+    return '$firstKey $firstValue and $secondKey $secondValue already make an area. $number stays $value.';
+  }
+
+  @override
+  String get calculatorToastAreaBesideNamedSizesTitle =>
+      'An area cannot sit next to named sizes';
+
+  @override
+  String get calculatorToastBesideNamedSizesBody =>
+      'Press × to multiply. Or press C to start a new tape.';
 
   @override
   String get calculatorSizeEditorSizeError => 'Size must be more than zero.';

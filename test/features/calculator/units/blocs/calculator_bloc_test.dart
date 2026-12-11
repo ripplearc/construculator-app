@@ -6261,6 +6261,252 @@ void main() {
         });
       });
 
+      group('CA-1581: a typed area or volume does not sit next to named sizes '
+          '(decision tree rows 585, 586 and 597)', () {
+        final labels = CalculatorLabelFormatter(AppLocalizationsEn());
+
+        Future<void> pressAll(CalculatorBloc bloc, String keys) async {
+          final told = bloc.stream.firstWhere((state) => state.toast != null);
+          for (final key in keys.split(' ')) {
+            bloc.add(switch (key) {
+              'ft' => const CalculatorUnitSelected(Unit.foot),
+              'in' => const CalculatorUnitSelected(Unit.inch),
+              '/' => const CalculatorFractionPressed(),
+              _ when key.startsWith('[') => CalculatorKeySelected(
+                key.substring(1, key.length - 1),
+              ),
+              _ => CalculatorDigitPressed(key),
+            });
+          }
+          await told;
+        }
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'Length 20 Inch Height 9 Inch 50 Inch, then Inch: the red Alert '
+          '"Last Inch press did nothing" names the two sizes and the value '
+          'that stays, and the tape does not change (acceptance criterion '
+          '5; the words of 26 November 2026)',
+          build: () => bloc,
+          act: (bloc) =>
+              pressAll(bloc, '[Length] 2 0 in [Height] 9 in 5 0 in in'),
+          verify: (bloc) {
+            const toast = CalculatorBesideNamedSizesToast(
+              unit: Unit.inch,
+              sizeKeys: ['Length', 'Height'],
+              sizeValues: ['20in', '9in'],
+              number: '50',
+              value: '50in',
+            );
+            expect(bloc.state.toast, toast);
+            expect(bloc.state.toastsRaised, 1);
+            expect(
+              bloc.state.tape,
+              pressed('[Length] 2 0 in [Height] 9 in 5 0 in'),
+            );
+            expect(labels.toastTitle(toast), 'Last Inch press did nothing');
+            expect(
+              labels.toastBody(toast),
+              'Length 20in and Height 9in already make an area. 50 stays 50in.',
+            );
+          },
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'Length 3 Inch 2 Inch, then Inch: refused next to the one named '
+          'size with "An area cannot sit next to named sizes", today\'s '
+          'words until open question K11 gives new ones (rule 4.5)',
+          build: () => bloc,
+          act: (bloc) => pressAll(bloc, '[Length] 3 in 2 in in'),
+          verify: (bloc) {
+            const toast = CalculatorBesideNamedSizesToast(
+              unit: Unit.inch,
+              sizeKeys: ['Length'],
+              sizeValues: ['3in'],
+              number: '2',
+              value: '2in',
+            );
+            expect(bloc.state.toast, toast);
+            expect(bloc.state.tape, pressed('[Length] 3 in 2 in'));
+            expect(
+              labels.toastTitle(toast),
+              'An area cannot sit next to named sizes',
+            );
+            expect(
+              labels.toastBody(toast),
+              'Press × to multiply. Or press C to start a new tape.',
+            );
+          },
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'Height 9 Inch 50 Inch Inch is accepted (row 586), and a third '
+          'Inch makes 50in³ as at the base, until open question K11 decides '
+          'a volume next to Height alone',
+          build: () => bloc,
+          act: (bloc) async {
+            final volume = bloc.stream.firstWhere(
+              (state) => state.tape == pressed('[Height] 9 in 5 0 in in in'),
+            );
+            for (final key in '[Height] 9 in 5 0 in in in'.split(' ')) {
+              bloc.add(switch (key) {
+                'in' => const CalculatorUnitSelected(Unit.inch),
+                '[Height]' => const CalculatorKeySelected('Height'),
+                _ => CalculatorDigitPressed(key),
+              });
+            }
+            await volume;
+          },
+          verify: (bloc) => expect(bloc.state.toast, isNull),
+        );
+
+        for (final (keys, sizes, number, value, body) in [
+          (
+            '[Length] 2 0 in [Height] 9 in 0 in in',
+            ['Length', 'Height'],
+            '0',
+            '0in',
+            'Length 20in and Height 9in already make an area. 0 stays 0in.',
+          ),
+          (
+            '[Length] 2 0 in [Width] 1 0 in [Height] 9 in 5 0 in in',
+            ['Length', 'Width', 'Height'],
+            '50',
+            '50in',
+            'Length 20in and Width 10in already make an area. 50 stays 50in.',
+          ),
+        ]) {
+          blocTest<CalculatorBloc, CalculatorState>(
+            'row 585 at the edges: $keys reads "$body" (zero, three sizes; a '
+            'fraction is never raised: it joins the size before it or '
+            'converts)',
+            build: () => bloc,
+            act: (bloc) => pressAll(bloc, keys),
+            verify: (bloc) {
+              final toast = bloc.state.toast;
+              expect(toast, isA<CalculatorBesideNamedSizesToast>());
+              if (toast case CalculatorBesideNamedSizesToast told) {
+                expect(told.sizeKeys, sizes);
+                expect(told.number, number);
+                expect(told.value, value);
+                expect(labels.toastBody(told), body);
+              }
+            },
+          );
+        }
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'an older chain with a named size is not read: after Length 20 '
+          'Inch × 2 = the 5 starts a new tape, so 50 Inch Inch there is an '
+          'area with no size beside it',
+          build: () => bloc,
+          act: (bloc) async {
+            final area = bloc.stream.firstWhere(
+              (state) => state.tape == pressed('5 0 in in'),
+            );
+            for (final key in '[Length] 2 0 in × 2 = 5 0 in in'.split(' ')) {
+              bloc.add(switch (key) {
+                'in' => const CalculatorUnitSelected(Unit.inch),
+                '×' => const CalculatorOperatorPressed(Operator.multiply),
+                '=' => const CalculatorEqualsPressed(),
+                '[Length]' => const CalculatorKeySelected('Length'),
+                _ => CalculatorDigitPressed(key),
+              });
+            }
+            await area;
+          },
+          verify: (bloc) => expect(bloc.state.refusal, isNull),
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          '2 Inch Inch, then Length: refused at once with "Last Length press '
+          'did nothing" / "Only Height goes with 2in². …", and 2in² stays '
+          'with its offers (acceptance criterion 6; row 597)',
+          build: () => bloc,
+          act: (bloc) => pressAll(bloc, '2 in in [Length]'),
+          verify: (bloc) {
+            const toast = CalculatorOnlyHeightGoesWithAnAreaToast(
+              key: 'Length',
+              area: '2in²',
+            );
+            expect(bloc.state.toast, toast);
+            expect(bloc.state.tape, pressed('2 in in'));
+            expect(bloc.state.valueText, '2in²');
+            expect(bloc.state.conversions, isNotEmpty);
+            expect(labels.toastTitle(toast), 'Last Length press did nothing');
+          },
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'after the refused Length, Height 9 Inch goes on beside 2in² and '
+          'the Alert closes (row 597)',
+          build: () => bloc,
+          act: (bloc) async {
+            final named = bloc.stream.firstWhere(
+              (state) => state.tape == pressed('2 in in [Height] 9 in'),
+            );
+            await pressAll(bloc, '2 in in [Length]');
+            for (final key in ['[Height]', '9', 'in']) {
+              bloc.add(switch (key) {
+                'in' => const CalculatorUnitSelected(Unit.inch),
+                '[Height]' => const CalculatorKeySelected('Height'),
+                _ => CalculatorDigitPressed(key),
+              });
+            }
+            await named;
+          },
+          verify: (bloc) {
+            expect(bloc.state.toast, isNull);
+            expect(bloc.state.refusal, isNull);
+          },
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'an older chain is not read: after 2 Inch Inch × 3 =, Length '
+          'starts a new tape instead of being refused',
+          build: () => bloc,
+          act: (bloc) async {
+            final fresh = bloc.stream.firstWhere(
+              (state) => state.tape == pressed('[Length] 5 in'),
+            );
+            for (final key in '2 in in × 3 = [Length] 5 in'.split(' ')) {
+              bloc.add(switch (key) {
+                'in' => const CalculatorUnitSelected(Unit.inch),
+                '×' => const CalculatorOperatorPressed(Operator.multiply),
+                '=' => const CalculatorEqualsPressed(),
+                '[Length]' => const CalculatorKeySelected('Length'),
+                _ => CalculatorDigitPressed(key),
+              });
+            }
+            await fresh;
+          },
+          verify: (bloc) => expect(bloc.state.refusal, isNull),
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          '180 Feet Feet with no named size still makes the area, with its '
+          'sheet counts (acceptance criterion 8)',
+          build: () => bloc,
+          act: (bloc) async {
+            final counted = bloc.stream.firstWhere(
+              (state) => state.stores.sheetSizes.isNotEmpty,
+            );
+            bloc
+              ..add(const CalculatorDigitPressed('1'))
+              ..add(const CalculatorDigitPressed('8'))
+              ..add(const CalculatorDigitPressed('0'))
+              ..add(const CalculatorUnitSelected(Unit.foot))
+              ..add(const CalculatorUnitSelected(Unit.foot));
+            await counted;
+          },
+          verify: (bloc) {
+            expect(bloc.state.toast, isNull);
+            expect(bloc.state.tape, pressed('1 8 0 ft ft'));
+            expect(bloc.state.valueText, '180ft²');
+            expect(bloc.state.suggestions.first.key, Trade.drywall.offerKey);
+          },
+        );
+      });
+
       for (final keys in [
         '[Length] 3 ft',
         '× 2 =',
@@ -6322,9 +6568,11 @@ void main() {
       });
 
       test('a count accepted from an earlier area hides no count of the area '
-          'now on the display, the same value included: 180ft² counted as '
-          '5.00, then 160 ft ft (Section 9, "One chip per stored size")', () {
-        final counted = accepting(withCounts('', tape: areaAccepted()), 1);
+          'now on the display, the same value included: a typed 180ft² '
+          'counted as 5.00, then 160 ft ft (Section 9, "One chip per stored '
+          'size"; the first area is typed, since a typed area never sits '
+          'beside named sizes, row 585)', () {
+        final counted = accepting(withCounts('1 8 0 ft ft'), 1);
         final typed = CalculatorState(
           tape: pressed('1 6 0 ft ft', tape: counted.tape),
         );

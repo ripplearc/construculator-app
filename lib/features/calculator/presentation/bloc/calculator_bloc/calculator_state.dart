@@ -994,6 +994,20 @@ class CalculatorState extends Equatable {
         const CalculatorNoSizesToast(Trade.drywall),
       (TapeRefused(reason: TapeRefusal.noPieceSizes), _, _) =>
         const CalculatorNoSizesToast(Trade.masonry),
+      (TapeRefused(reason: TapeRefusal.areaBesideNamedSizes), final unit?, _) =>
+        _besideNamedSizes(unit),
+      (
+        TapeKeyRefused(
+          reason: TapeRefusal.onlyHeightGoesWithAnArea,
+          :final key,
+        ),
+        _,
+        _,
+      ) =>
+        CalculatorOnlyHeightGoesWithAnAreaToast(
+          key: key,
+          area: tape.typedAreaOnItsOwn?.entry.text ?? '',
+        ),
       (TapeRefused(reason: TapeRefusal.percentNeedsANumber), _, _) =>
         CalculatorPercentNeedsANumberToast(
           operator: _lead(tape.beingTyped?.operator),
@@ -1017,6 +1031,23 @@ class CalculatorState extends Equatable {
         ),
       _ => null,
     };
+  }
+
+  CalculatorBesideNamedSizesToast _besideNamedSizes(Unit unit) {
+    final sizes = tape.namedSizes;
+    return CalculatorBesideNamedSizesToast(
+      unit: unit,
+      sizeKeys: [
+        for (final chip in sizes)
+          if (chip case ValueChip(:final key?)) key,
+      ],
+      sizeValues: [for (final chip in sizes) chip.entry.text],
+      number: [
+        for (final token in tape.beingTyped?.entry.tokens ?? const <Token>[])
+          token.digits,
+      ].join(' '),
+      value: valueText,
+    );
   }
 
   static bool _isABareNumber(ValueChip? typed) =>

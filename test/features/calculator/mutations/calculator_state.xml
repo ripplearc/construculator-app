@@ -274,6 +274,27 @@
             <mutation text=""/>
             <mutation text="(TapeRefused(reason: TapeRefusal.noPieceSizes), _, _) =&gt; const CalculatorNoSizesToast(Trade.drywall),"/>
         </regex>
+
+        <!-- RULES (CA-1581; rows 585, 586): a bare value refused beside the
+             named sizes raises no Alert; the Alert names a size of its own,
+             or no size, or the value with its unit as the number -->
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.areaBesideNamedSizes\), final unit\?, _\) =&gt;\s*_besideNamedSizes\(unit\)," dotAll="true" id="calculator_state.toast.area_beside_named_sizes">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="sizeValues: \[for \(final chip in sizes\) chip\.entry\.text\]," dotAll="true" id="calculator_state.toast.named_sizes_values">
+            <mutation text="sizeValues: [for (final chip in sizes) valueText],"/>
+            <mutation text="sizeValues: const [],"/>
+        </regex>
+        <regex pattern="for \(final token in tape\.beingTyped\?\.entry\.tokens \?\? const &lt;Token&gt;\[\]\)\s*token\.digits," dotAll="true" id="calculator_state.toast.named_sizes_number">
+            <mutation text="for (final token in tape.beingTyped?.entry.tokens ?? const &lt;Token&gt;[]) '${token.digits}${token.unit?.suffix ?? ''}',"/>
+        </regex>
+
+        <!-- RULES (CA-1581; row 597): Length after a typed area raises no
+             Alert, or names the value row instead of the area -->
+        <regex pattern="CalculatorOnlyHeightGoesWithAnAreaToast\(\s*key: key,\s*area: tape\.typedAreaOnItsOwn\?\.entry\.text \?\? '',\s*\)," dotAll="true" id="calculator_state.toast.only_height_goes_with_an_area">
+            <mutation text="null,"/>
+            <mutation text="CalculatorOnlyHeightGoesWithAnAreaToast(key: key, area: ''),"/>
+        </regex>
     </rules>
 
     <commands>

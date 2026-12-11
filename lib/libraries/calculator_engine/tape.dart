@@ -321,6 +321,26 @@ enum TapeRefusal {
   /// The Msnry key on an area while the masonry store holds no size ("No
   /// piece sizes", the same pattern; Section 1.4).
   noPieceSizes,
+
+  /// A unit key pressed again on a bare value while the tape holds named
+  /// sizes it would sit beside (Length 20in Height 9in 50in then Inch;
+  /// Length 3in 2in then Inch): a typed area never sits beside named
+  /// sizes, so the press is refused and the value keeps its single unit,
+  /// still a chip of its own ("Last Inch press did nothing" / "Length 20in
+  /// and Height 9in already make an area. 50 stays 50in."; decision tree
+  /// row 585, which replaces rule 4.5's "2in² next to Length 3in does
+  /// nothing"). Next to Height alone the area is accepted, since the two
+  /// make a volume (row 586). A value an operator leads is multiplied, not
+  /// raised beside the sizes, so it is not refused.
+  areaBesideNamedSizes,
+
+  /// Length or Width pressed while the tape holds a typed area on its own
+  /// ([typedAreaOnItsOwn]; 2in² then Length): only Height goes with a typed
+  /// area, so the key is refused at once and the area stays with its
+  /// strip offers ("Last Length press did nothing" / "Only Height goes
+  /// with 2in². Press Height for a volume, or press × to multiply.";
+  /// decision tree row 597, rule 4.5).
+  onlyHeightGoesWithAnArea,
 }
 
 /// Something the tape did that the user should be told about, though
@@ -418,6 +438,23 @@ final class TapeRefused extends TapeOutcome {
   List<Object?> get props => [reason];
 }
 
+/// A function key was refused for the tape as a whole and nothing changed;
+/// the Alert names the key that did nothing ("Last Length press did
+/// nothing"; decision tree row 597).
+final class TapeKeyRefused extends TapeOutcome {
+  /// Why.
+  final TapeRefusal reason;
+
+  /// The id of the key that was pressed.
+  final String key;
+
+  /// The press of [key] refused for [reason].
+  const TapeKeyRefused(this.reason, this.key);
+
+  @override
+  List<Object?> get props => [reason, key];
+}
+
 /// The key was refused by the number being typed and nothing changed.
 final class TapeEntryRefused extends TapeOutcome {
   /// Why.
@@ -477,6 +514,16 @@ final class TapeUnitRefused extends TapeOutcome {
 class Tape extends Equatable {
   /// The label of the result = lands.
   static const String calcKey = 'Calc';
+
+  static final Set<String> _goesBesideATypedAreaOnly = {
+    DimensionKey.length.id,
+    DimensionKey.width.id,
+  };
+
+  static final Set<String> _namedSizeKeys = {
+    ..._goesBesideATypedAreaOnly,
+    DimensionKey.height.id,
+  };
 
   /// The chips, left to right, in the order they were made; at most one is
   /// active: the one being typed at the end, or one reopened in place by a
@@ -630,6 +677,47 @@ class Tape extends Equatable {
       ) when chip.isReadable && chip.trigFunction == null)
         key: ?chip.value(parser),
   };
+
+  /// The named sizes on the tape (rule 4.5; decision tree rows 585, 586
+  /// and 597, which name Length, Width and Height): the finished length
+  /// under each of those keys on the whole tape, the last value under a key
+  /// winning, so Length 20in then Length 30in is one size, 30in; in the
+  /// order the keys first appear. Rise, Run, Radius, Diameter and Diag are
+  /// not named sizes here. What a bare value raised to an area would sit
+  /// beside.
+  List<ValueChip> get namedSizes => {
+    for (final chip in chips)
+      if (chip case ValueChip(
+        :final key?,
+      ) when _namedSizeKeys.contains(key) && chip.value(parser) is Length)
+        key: chip,
+  }.values.toList();
+
+  /// The typed area that Length or Width would sit beside (rule 4.5;
+  /// decision tree row 597): a finished area typed with no key, standing
+  /// alone in its chain — no operator before or after it — after the last
+  /// result or error on the tape. An area worked into a chain (2in² × 3)
+  /// or one before a result is not on its own, since a key after a result
+  /// starts a new tape. `null` when there is none.
+  ValueChip? get typedAreaOnItsOwn {
+    for (var index = chips.length - 1; index >= 0; index--) {
+      final chip = chips[index];
+      if (chip is ResultChip || chip is ErrorChip) return null;
+      final joinsTheNext = switch (index + 1 < chips.length
+          ? chips[index + 1]
+          : null) {
+        ValueChip(operator: _?) || BracketChip(operator: _?) => true,
+        _ => false,
+      };
+      if (chip case ValueChip(
+        key: null,
+        operator: null,
+      ) when !joinsTheNext && chip.value(parser) is Area) {
+        return chip;
+      }
+    }
+    return null;
+  }
 
   /// The counts the tape ends on: the trade results accepted one after
   /// another from the area before them, last first (Section 9: "the other
@@ -1113,7 +1201,9 @@ class Tape extends Equatable {
   /// Slope and Sides (Section 5.1: "A bare number under a key that takes a
   /// plain number … is complete"), the caller's call the way [pressUnit]
   /// takes [holdsLengthOnly]. [readsDegrees] is true under Pitch, whose
-  /// plain number is an angle (rule 4.10).
+  /// plain number is an angle (rule 4.10). Length and Width are refused
+  /// while the tape holds [typedAreaOnItsOwn], since only Height goes with a
+  /// typed area ([TapeRefusal.onlyHeightGoesWithAnArea]; row 597).
   ///
   /// Every key that leaves the chip — a function key, an operator, =, the
   /// bracket key — first closes a fraction typed right after whole inches as
@@ -1147,6 +1237,9 @@ class Tape extends Equatable {
       return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic);
     }
     if (_refusedOnAPercent() case final refusal?) return refusal;
+    if (_goesBesideATypedAreaOnly.contains(key) && typedAreaOnItsOwn != null) {
+      return TapeKeyRefused(TapeRefusal.onlyHeightGoesWithAnArea, key);
+    }
     final chip = active;
     if (chip != null && chip.entry.isEmpty) {
       return _replaceLast(
@@ -1811,12 +1904,28 @@ class Tape extends Equatable {
       key: unit,
       holdsLengthOnly: holdsLengthOnly,
     );
+    if (outcome case UnitKeyRaised(
+      :final value,
+    ) when chip.key == null && chip.operator == null && editing == null) {
+      if (_refusedBesideNamedSizes(value) case final refusal?) return refusal;
+    }
     return switch (outcome) {
       UnitKeyConverted(:final value, :final tokens) ||
       UnitKeyRaised(:final value, :final tokens) => _keptWhileTheChainHolds(
         _replaceLast(_respelled(chip, value, tokens)),
       ),
       UnitKeyRefused() => TapeUnitRefused(outcome),
+    };
+  }
+
+  TapeOutcome? _refusedBesideNamedSizes(Quantity raised) {
+    final sizes = namedSizes;
+    return switch (raised) {
+      Area()
+          when sizes.length >= 2 ||
+              sizes.length == 1 && sizes.single.key != DimensionKey.height.id =>
+        const TapeRefused(TapeRefusal.areaBesideNamedSizes),
+      _ => null,
     };
   }
 
