@@ -3780,11 +3780,31 @@
   },
   "calculatorToastLastKeyPressDidNothingTitle": "Last {key} press did nothing",
   "@calculatorToastLastKeyPressDidNothingTitle": {
-    "description": "Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or next to one size other than Height (row 619), a third unit press for a volume next to Height alone (row 619), or a named size other than Height pressed after a typed area (rows 597 and 619)",
+    "description": "Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or next to one size other than Height (row 619), a third unit press for a volume next to Height alone (row 619), a named size other than Height pressed after a typed area (rows 597 and 619), or a unit key under Sides (row 595)",
     "placeholders": {
       "key": {
         "type": "String",
         "example": "Inch"
+      }
+    }
+  },
+  "calculatorToastSidesCountPressDiameterBody": "Sides is a count. {count} means {count} sides. For the size, press Diameter.",
+  "@calculatorToastSidesCountPressDiameterBody": {
+    "description": "Red Alert body under \"Last <unit key> press did nothing\" when a unit key is pressed on a count typed under Sides (decision tree row 595; CA-1581)",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "6"
+      }
+    }
+  },
+  "calculatorToastSidesCountPressEqualsBody": "Sides is a count. {count} means {count} sides, with no unit. Press = for the answer.",
+  "@calculatorToastSidesCountPressEqualsBody": {
+    "description": "Red Alert body under \"Last <unit key> press did nothing\" when a unit key is pressed on a count typed under Sides while Diameter or Radius is already on the tape (decision tree row 595; CA-1581)",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "6"
       }
     }
   },

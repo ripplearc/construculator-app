@@ -804,6 +804,8 @@ class CalculatorLabelFormatter {
     CalculatorSizeDoesNotGoWithAVolumeToast(
       :final key,
     ) => l10n.calculatorToastLastKeyPressDidNothingTitle(displayLabel(key)),
+    CalculatorSidesTakesACountToast(:final unit) =>
+      l10n.calculatorToastLastKeyPressDidNothingTitle(_unitKeyName(unit)),
     CalculatorPartHasNoUnitYetToast(:final number) =>
       l10n.calculatorToastPartHasNoUnitYetTitle(number),
     CalculatorPartRefusesUnitToast(
@@ -986,6 +988,10 @@ class CalculatorLabelFormatter {
         displayLabel(key),
         volume,
       ),
+    CalculatorSidesTakesACountToast(:final count, hasItsSize: true) =>
+      l10n.calculatorToastSidesCountPressEqualsBody(count),
+    CalculatorSidesTakesACountToast(:final count) =>
+      l10n.calculatorToastSidesCountPressDiameterBody(count),
     CalculatorPartHasNoUnitYetToast(
       :final value,
       :final unit,
