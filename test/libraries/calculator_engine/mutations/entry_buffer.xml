@@ -217,6 +217,20 @@
             <mutation text="(tokens.last.denominator?.isNotEmpty ?? false);"/>
             <mutation text="tokens.last.typedAs == null;"/>
         </regex>
+
+        <!-- RULE T1 (CA-1568): the reading a conversion chip wrote is
+             dropped on the tape, or replaces the D:M:S spelling -->
+        <regex pattern="if \(token\.reading case final reading\?\) return reading;" dotAll="true" id="entry_buffer.text.drops_reading">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE T2 (CA-1568): an edited number keeps the chip's reading -->
+        <regex pattern="reading:\s*digits == null &amp;&amp;" dotAll="true" id="token.copy_with.keeps_reading">
+            <mutation text="reading: true ||"/>
+        </regex>
+        <regex pattern="unit == null &amp;&amp;\s*power == null" dotAll="true" id="token.copy_with.unit_keeps_reading">
+            <mutation text="power == null"/>
+        </regex>
     </rules>
 
     <commands>

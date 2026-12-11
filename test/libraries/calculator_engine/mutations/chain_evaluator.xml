@@ -25,6 +25,17 @@
             <mutation text="return (total: value, steps: stepsInside, failure: running.failure,"/>
         </regex>
 
+        <!-- RULE CA-1568: an in² area or an inch length counts as typed when
+             it was worked out (a bracket, a sum) or is not counted as typed
+             when it was, so in² × in answers in the wrong unit (decision
+             tree row 589: only a typed area times a typed length is in³).
+             Typed means the value chip itself, as CA-1551 keeps it. -->
+        <regex pattern="bothTyped: running\.typed != null &amp;&amp; source is ValueChip," dotAll="true" id="chain_evaluator.joined.both_typed">
+            <mutation text="bothTyped: source is ValueChip,"/>
+            <mutation text="bothTyped: running.typed != null,"/>
+            <mutation text="bothTyped: false,"/>
+        </regex>
+
         <!-- RULE 3: an error chip empties the whole tape instead of ending
              its own chain -->
         <regex pattern="case ErrorChip\(\):\s*if \(!_continuesAfter\(chips, index\)\) \{\s*running = _nothing;" dotAll="true" id="chain_evaluator.fold.error_empties_tape">

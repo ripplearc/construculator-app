@@ -297,6 +297,53 @@ void main() {
       }
     });
 
+    test('a weight in tons accepted from the strip keeps its word and its '
+        'space through history: "2.5 tons", "1 m ton", "Under 0.01 tons" read '
+        'the same '
+        'restored, and a typed "78ton" writes neither (decision tree rows '
+        '326 and 590)', () {
+      const entries = [
+        EntryBuffer([
+          Token(
+            digits: '2.5',
+            unit: Unit.ton,
+            unitAfterSpace: true,
+            reading: '2.5 tons',
+          ),
+        ]),
+        EntryBuffer([
+          Token(
+            digits: '1',
+            unit: Unit.metricTon,
+            unitAfterSpace: true,
+            reading: '1 m ton',
+          ),
+        ]),
+        EntryBuffer([
+          Token(
+            digits: '0',
+            unit: Unit.ton,
+            unitAfterSpace: true,
+            reading: 'Under 0.01 tons',
+          ),
+        ]),
+      ];
+      for (final entry in entries) {
+        final restored = TapeValueCodec.entryFrom(
+          TapeValueCodec.entry(entry),
+          'tokens',
+        );
+        expect(restored, entry);
+        expect(restored.text, entry.text);
+      }
+      expect(
+        TapeValueCodec.entry(
+          const EntryBuffer([Token(digits: '78', unit: Unit.ton)]),
+        ).single.keys,
+        isNot(anyOf(contains('r'), contains('sp'))),
+      );
+    });
+
     test('a token is written field for field, with its power', () {
       expect(
         TapeValueCodec.entry(

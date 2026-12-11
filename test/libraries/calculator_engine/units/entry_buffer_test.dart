@@ -207,6 +207,67 @@ void main() {
         );
       });
 
+      test('a weight in tons accepted from the strip keeps the word the chip '
+          'wrote, "2.5 tons" and "1 ton", and a unit key pressed on the '
+          'number writes the unit the typed way again (row 590)', () {
+        const accepted = EntryBuffer([
+          Token(
+            digits: '2.5',
+            unit: Unit.ton,
+            unitAfterSpace: true,
+            reading: '2.5 tons',
+          ),
+        ]);
+        expect(accepted.text, '2.5 tons');
+        expect(
+          const EntryBuffer([
+            Token(
+              digits: '1',
+              unit: Unit.ton,
+              unitAfterSpace: true,
+              reading: '1 ton',
+            ),
+          ]).text,
+          '1 ton',
+        );
+        expect(
+          const EntryBuffer([
+            Token(
+              digits: '1',
+              unit: Unit.metricTon,
+              unitAfterSpace: true,
+              reading: '1 m ton',
+            ),
+          ]).text,
+          '1 m ton',
+        );
+        final reopened = changed(accepted.backspace());
+        expect(changed(reopened.closeWith(Unit.ton)).text, '2.5ton');
+      });
+
+      test('a weight too small to show reads in words as the chip wrote it, '
+          '"Under 0.01 tons" or "Below zero", and ⌫ right after takes the '
+          'words off with the unit (rows 353 and 590)', () {
+        const under = EntryBuffer([
+          Token(
+            digits: '0',
+            unit: Unit.ton,
+            unitAfterSpace: true,
+            reading: 'Under 0.01 tons',
+          ),
+        ]);
+        expect(under.text, 'Under 0.01 tons');
+        expect(
+          const EntryBuffer([
+            Token(digits: '0', unit: Unit.ton, reading: 'Below zero'),
+          ]).text,
+          'Below zero',
+        );
+        final reopened = changed(under.backspace());
+        expect(reopened.text, isNot(contains('Under')));
+        expect(reopened.tokens.single.reading, isNull);
+      });
+
       test('a zero whole part is written as the strip writes it: 0in 1/2 '
           'reads 0-1/2in, as 0ft 0-7/16in accepted from the strip does '
           '(walkthrough 21.2, step 18)', () {

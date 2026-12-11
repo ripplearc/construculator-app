@@ -66,6 +66,14 @@ class Token extends Equatable {
   /// or taken off it, writes the unit the typed way again.
   final bool unitAfterSpace;
 
+  /// The whole text the number reads as when the conversion chip it was
+  /// accepted from writes it in words: a weight in tons, "2.5 tons", "1 ton",
+  /// "2.5 m tons", "Under 0.01 tons" or "Below zero" (decision tree rows
+  /// 353 and 590; UX Design Doc Section 6). `null` writes the digits and the
+  /// unit's suffix, so a typed ton still reads 78ton (row 326). Any change
+  /// to the number clears it, so an edited number reads the typed way.
+  final String? reading;
+
   const Token({
     required this.digits,
     this.denominator,
@@ -75,6 +83,7 @@ class Token extends Equatable {
     this.seconds,
     this.typedAs,
     this.unitAfterSpace = false,
+    this.reading,
   }) : assert(power >= 1 && power <= 3, 'the unit ladder stops at cubic'),
        assert(
          seconds == null || minutes != null,
@@ -120,7 +129,8 @@ class Token extends Equatable {
   /// Returns a copy with the given fields replaced. [denominator], [unit],
   /// [minutes], [seconds] and [typedAs] take a `Function()?` wrapper so that
   /// clearing them to `null` can be told apart from leaving them as they are.
-  /// A copy with another [unit] writes it the typed way ([unitAfterSpace]).
+  /// A copy with another [unit] writes it the typed way ([unitAfterSpace]),
+  /// and a copy with any field replaced drops the [reading].
   Token copyWith({
     String? digits,
     String? Function()? denominator,
@@ -139,6 +149,16 @@ class Token extends Equatable {
       seconds: seconds != null ? seconds() : this.seconds,
       typedAs: typedAs != null ? typedAs() : this.typedAs,
       unitAfterSpace: unit == null && unitAfterSpace,
+      reading:
+          digits == null &&
+              denominator == null &&
+              unit == null &&
+              power == null &&
+              minutes == null &&
+              seconds == null &&
+              typedAs == null
+          ? reading
+          : null,
     );
   }
 
@@ -152,5 +172,6 @@ class Token extends Equatable {
     seconds,
     typedAs,
     unitAfterSpace,
+    reading,
   ];
 }

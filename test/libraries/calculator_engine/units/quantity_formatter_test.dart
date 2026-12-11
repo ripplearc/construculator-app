@@ -89,9 +89,9 @@ void main() {
           twentyTwoFeet.toDouble(),
           unit: Unit.millimetre,
         );
-        expect(formatter.format(millimetres), '6,706mm');
+        expect(formatter.format(millimetres), '6,705.6mm');
         expect(formatter.tokens(millimetres), const [
-          Token(digits: '6706', unit: Unit.millimetre),
+          Token(digits: '6705.6', unit: Unit.millimetre),
         ]);
         final yards = Area(16000.0 * squareTicksPerSquareFoot, unit: Unit.yard);
         expect(formatter.format(yards), '1,777.78yd²');
@@ -114,9 +114,32 @@ void main() {
           Token(digits: '10', unit: Unit.boardFoot),
         ]);
         const fivePounds = Weight(500, unit: Unit.ton);
-        expect(formatter.format(fivePounds), '0 ton');
+        expect(formatter.format(fivePounds), 'Under 0.01 tons');
         expect(formatter.tokens(fivePounds), const [
-          Token(digits: '0', unit: Unit.ton, unitAfterSpace: true),
+          Token(
+            digits: '0',
+            unit: Unit.ton,
+            unitAfterSpace: true,
+            reading: 'Under 0.01 tons',
+          ),
+        ]);
+        const twoTons = Weight(2 * 2000 * 100, unit: Unit.ton);
+        expect(formatter.tokens(twoTons), const [
+          Token(
+            digits: '2',
+            unit: Unit.ton,
+            unitAfterSpace: true,
+            reading: '2 tons',
+          ),
+        ]);
+        const oneMetricTon = Weight(220462.262, unit: Unit.metricTon);
+        expect(formatter.tokens(oneMetricTon), const [
+          Token(
+            digits: '1',
+            unit: Unit.metricTon,
+            unitAfterSpace: true,
+            reading: '1 m ton',
+          ),
         ]);
         expect(
           formatter.tokens(const Weight(500000, unit: Unit.pound)),
@@ -146,15 +169,60 @@ void main() {
         );
       });
 
-      test('the ft-in compound and millimetres of 264in', () {
+      test('the ft-in compound and millimetres of 264in: 6,705.6mm, with '
+          'its comma and the decimal millimetre (row 330)', () {
         expect(
           formatter.format(const Length(twentyTwoFeet, unit: Unit.footInch)),
           '22ft 0in',
         );
         expect(
           formatter.format(const Length(twentyTwoFeet, unit: Unit.millimetre)),
-          '6,706mm',
+          '6,705.6mm',
         );
+        expect(
+          formatter.format(
+            const Length(twentyTwoFeet, unit: Unit.millimetre),
+            groupThousands: false,
+          ),
+          '6705.6mm',
+          reason: 'only a result takes the comma (answer Q53)',
+        );
+      });
+
+      group('millimetres keep Auto decimals: up to three, end zeros removed '
+          '(answer P1; decision tree rows 325 and 330)', () {
+        String millimetres(Rational value) => formatter.format(
+          Length.exact(value / const Rational(254, 10), unit: Unit.millimetre),
+        );
+
+        test('5mm ÷ 3 reads 1.667mm, 10mm ÷ 3 reads 3.333mm and 0.5mm + '
+            '0.25mm reads 0.75mm', () {
+          expect(millimetres(const Rational(5, 3)), '1.667mm');
+          expect(millimetres(const Rational(10, 3)), '3.333mm');
+          expect(millimetres(const Rational(3, 4)), '0.75mm');
+        });
+
+        test('a whole millimetre stays whole, the fourth decimal rounds half '
+            'up, and a value that rounds to 0.000 reads 0mm until CA-1236 '
+            'brings "Under 0.001mm"', () {
+          expect(millimetres(const Rational(10)), '10mm');
+          expect(millimetres(const Rational(15, 2)), '7.5mm');
+          expect(millimetres(const Rational(10005, 10000)), '1.001mm');
+          expect(millimetres(const Rational(10004, 10000)), '1mm');
+          expect(millimetres(const Rational(19999, 10000)), '2mm');
+          expect(millimetres(const Rational(1, 10000)), '0mm');
+          expect(millimetres(const Rational(-5, 3)), '-1.667mm');
+          expect(millimetres(Rational.zero), '0mm');
+        });
+
+        test('a result of 1,000mm or more takes its comma: 1,001mm (row '
+            '344) and 19,999,999.999mm', () {
+          expect(millimetres(const Rational(1001)), '1,001mm');
+          expect(
+            millimetres(const Rational(19999999999, 1000)),
+            '19,999,999.999mm',
+          );
+        });
       });
 
       test('a computed length is rounded once, at display (C3)', () {
@@ -276,7 +344,7 @@ void main() {
         );
         expect(const UnitConverter().offersFor(huge).map(formatter.format), [
           '8333333333333ft 5in',
-          '2,540,000,000,000,026mm',
+          '2,540,000,000,000,025.5mm',
         ]);
         expect(
           formatter.format(huge.spelledIn(Unit.inch)),
@@ -439,8 +507,8 @@ void main() {
         expect(sixtyFourths.lengthAsWritten(pastATick), pastATick);
       });
 
-      test('metres keep the decimals of the setting, millimetres none, and '
-          'feet, yards and centimetres two', () {
+      test('metres keep the decimals of the setting, millimetres three '
+          '(Auto, row 330), and feet, yards and centimetres two', () {
         expect(formatter.lengthAsWritten(metresOf(240049)), metresOf(240000));
         expect(formatter.lengthAsWritten(metresOf(240050)), metresOf(240100));
         const oneDecimal = QuantityFormatter(
@@ -462,13 +530,24 @@ void main() {
           formatter.lengthAsWritten(
             Length.exact(const Rational(4805, 254), unit: Unit.millimetre),
           ),
-          Length.exact(const Rational(481 * 5, 127), unit: Unit.millimetre),
+          Length.exact(const Rational(4805, 254), unit: Unit.millimetre),
+        );
+        expect(
+          formatter.lengthAsWritten(
+            Length.exact(
+              const Rational(4805005, 254000),
+              unit: Unit.millimetre,
+            ),
+          ),
+          Length.exact(const Rational(480501, 25400), unit: Unit.millimetre),
+          reason: '480.5005mm is written 480.501mm',
         );
         expect(
           formatter.lengthAsWritten(
             Length.exact(const Rational(4804, 254), unit: Unit.millimetre),
           ),
-          Length.exact(const Rational(480 * 5, 127), unit: Unit.millimetre),
+          Length.exact(const Rational(4804, 254), unit: Unit.millimetre),
+          reason: '480.4mm keeps its decimal millimetre',
         );
         expect(
           formatter.lengthAsWritten(
@@ -580,7 +659,7 @@ void main() {
         );
         expect(
           formatter.format(seventyEightPounds.spelledIn(Unit.ton)),
-          '0.04 ton',
+          '0.04 tons',
         );
       });
 
@@ -591,25 +670,124 @@ void main() {
         );
       });
 
+      group('the word a weight in tons takes (decision tree row 590)', () {
+        const shortTon = 2000 * 100.0;
+        const metricTon = 220462.262;
+
+        test(
+          '"tons" for every number except exactly 1, which reads "1 ton"',
+          () {
+            const expected = [
+              (22.28, '22.28 tons'),
+              (0.31, '0.31 tons'),
+              (1.0, '1 ton'),
+              (1.004, '1 ton'),
+              (1.005, '1.01 tons'),
+              (0.995, '1 ton'),
+              (0.994, '0.99 tons'),
+              (2.0, '2 tons'),
+              (15000.0, '15,000 tons'),
+              (-1.0, '-1 tons'),
+            ];
+            for (final (tons, text) in expected) {
+              expect(
+                formatter.format(Weight(tons * shortTon, unit: Unit.ton)),
+                text,
+                reason: '$tons',
+              );
+            }
+          },
+        );
+
+        test('a weight that rounds to 0.00 tons reads "Under 0.01 tons", '
+            'or "Below zero" under zero, never "0 tons", and a weight of '
+            'nothing reads 0 tons', () {
+          expect(
+            formatter.format(const Weight(0.004 * shortTon, unit: Unit.ton)),
+            'Under 0.01 tons',
+          );
+          expect(
+            formatter.format(const Weight(1, unit: Unit.ton)),
+            'Under 0.01 tons',
+          );
+          expect(
+            formatter.format(const Weight(0.005 * shortTon, unit: Unit.ton)),
+            '0.01 tons',
+          );
+          expect(formatter.format(const Weight(0, unit: Unit.ton)), '0 tons');
+          expect(
+            formatter.format(const Weight(-0.004 * shortTon, unit: Unit.ton)),
+            'Below zero',
+            reason:
+                'Section 6: below zero a value too small to show reads '
+                '"Below zero", never "-0 tons"',
+          );
+          expect(
+            formatter.format(const Weight(-0.005 * shortTon, unit: Unit.ton)),
+            '-0.01 tons',
+          );
+        });
+
+        test('metric tons read "m tons", and exactly 1 reads "1 m ton"', () {
+          const expected = [
+            (2.5, '2.5 m tons'),
+            (1.0, '1 m ton'),
+            (0.004, 'Under 0.01 m tons'),
+            (0.0, '0 m tons'),
+          ];
+          for (final (tons, text) in expected) {
+            expect(
+              formatter.format(Weight(tons * metricTon, unit: Unit.metricTon)),
+              text,
+              reason: '$tons',
+            );
+          }
+        });
+
+        test('pounds and kilograms keep their symbols and their zero', () {
+          expect(formatter.format(const Weight(0, unit: Unit.pound)), '0lbs');
+          expect(
+            formatter.format(const Weight(0.4, unit: Unit.kilogram)),
+            '0kg',
+          );
+        });
+
+        test('tonWord names the word by the unit and the count', () {
+          expect(QuantityFormatter.tonWord(Unit.ton, isOne: true), 'ton');
+          expect(QuantityFormatter.tonWord(Unit.ton, isOne: false), 'tons');
+          expect(
+            QuantityFormatter.tonWord(Unit.metricTon, isOne: true),
+            'm ton',
+          );
+          expect(
+            QuantityFormatter.tonWord(Unit.metricTon, isOne: false),
+            'm tons',
+          );
+        });
+      });
+
       test('6.5lbs after 78lbs ÷ 12', () {
         expect(formatter.format(const Weight(650, unit: Unit.pound)), '6.5lbs');
       });
     });
 
     group('pounds per ton, one row per setting', () {
-      test('re-renders 22.28 ton as 19.89 ton without changing the weight', () {
-        const weight = Weight(22.28 * 2000 * 100, unit: Unit.ton);
-        const expected = {
-          TonDefinition.shortTon: '22.28 ton',
-          TonDefinition.longTon: '19.89 ton',
-        };
-        for (final entry in expected.entries) {
-          final rendered = QuantityFormatter(
-            preferences: CalculatorPreferences(tonDefinition: entry.key),
-          ).format(weight);
-          expect(rendered, entry.value, reason: entry.key.name);
-        }
-      });
+      test(
+        're-renders 22.28 tons as 19.89 tons without changing the weight',
+        () {
+          const weight = Weight(22.28 * 2000 * 100, unit: Unit.ton);
+          const expected = {
+            TonDefinition.shortTon: '22.28 tons',
+            TonDefinition.longTon: '19.89 tons',
+          };
+          for (final entry in expected.entries) {
+            final rendered = QuantityFormatter(
+              preferences: CalculatorPreferences(tonDefinition: entry.key),
+            ).format(weight);
+            expect(rendered, entry.value, reason: entry.key.name);
+          }
+        },
+      );
     });
 
     group('angles and scalars', () {
