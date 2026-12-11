@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
 import 'package:construculator/features/estimation/domain/entities/unfinished_cost_line_entity.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +17,8 @@ void main() {
     attachedMeasureUnit: Unit.squareFeet,
     wastePercent: 10,
     note: 'Cut to size',
+    isFromSampleFile: true,
+    typedSearchName: 'Plywood',
     updatedAt: DateTime.utc(2026, 11, 10, 9).toLocal(),
   );
 
@@ -33,6 +37,8 @@ void main() {
         'attachedMeasureUnit': 'squareFeet',
         'wastePercent': 10.0,
         'note': 'Cut to size',
+        'isFromSampleFile': true,
+        'typedSearchName': 'Plywood',
         'updatedAt': '2026-11-10T09:00:00.000Z',
       });
     });
@@ -75,6 +81,8 @@ void main() {
       Unit attachedMeasureUnit = Unit.squareFeet,
       double wastePercent = 10,
       String note = 'Cut to size',
+      bool isFromSampleFile = true,
+      String typedSearchName = 'Plywood',
       Duration later = Duration.zero,
     }) => UnfinishedCostLine(
       category: category,
@@ -89,6 +97,8 @@ void main() {
       attachedMeasureUnit: attachedMeasureUnit,
       wastePercent: wastePercent,
       note: note,
+      isFromSampleFile: isFromSampleFile,
+      typedSearchName: typedSearchName,
       updatedAt: line.updatedAt.add(later),
     );
 
@@ -109,6 +119,8 @@ void main() {
       ('attached measure unit', copy(attachedMeasureUnit: Unit.squareMeters)),
       ('waste', copy(wastePercent: 5)),
       ('note', copy(note: 'Leave whole')),
+      ('sample file', copy(isFromSampleFile: false)),
+      ('typed search name', copy(typedSearchName: 'Ply')),
       ('change time', copy(later: _oneSecond)),
     ]) {
       test('lines that differ only in $field are not equal', () {
@@ -137,6 +149,56 @@ void main() {
   group('UnfinishedCostLine.fromJson', () {
     test('reads back what toJson wrote', () {
       expect(UnfinishedCostLine.fromJson(line.toJson()), line);
+    });
+
+    test('reads back every field, with each set to a value that is not its '
+        'default', () {
+      final everyField = UnfinishedCostLine(
+        category: CostItemType.material,
+        estimateId: 'estimate-1',
+        costItemId: 'item-7',
+        itemName: 'Interior paint · ProClassic',
+        quantity: 3,
+        unit: Unit.gallons,
+        rate: 52,
+        rateStatus: RateStatus.ownRateUnconfirmed,
+        attachedBuyUnit: Unit.gallons,
+        attachedMeasureUnit: Unit.squareFeet,
+        wastePercent: 0,
+        note: 'Two coats',
+        isFromSampleFile: true,
+        typedSearchName: 'Interior paint ',
+        updatedAt: DateTime.utc(2026, 11, 10, 9).toLocal(),
+      );
+      final bare = UnfinishedCostLine(
+        category: CostItemType.labor,
+        estimateId: '',
+        updatedAt: DateTime.utc(2026).toLocal(),
+      );
+      for (final (index, value) in everyField.props.indexed) {
+        expect(value, isNot(bare.props[index]), reason: 'props[$index] unset');
+      }
+
+      final stored = jsonDecode(jsonEncode(everyField.toJson()));
+
+      expect(
+        UnfinishedCostLine.fromJson(stored as Map<String, dynamic>),
+        everyField,
+      );
+    });
+
+    test('reads a record without the sample fields as a rate not from the '
+        'sample file, with no typed name', () {
+      final json = line.toJson()
+        ..remove('isFromSampleFile')
+        ..remove('typedSearchName');
+
+      expect(
+        UnfinishedCostLine.fromJson(json),
+        isA<UnfinishedCostLine>()
+            .having((l) => l.isFromSampleFile, 'isFromSampleFile', isFalse)
+            .having((l) => l.typedSearchName, 'typedSearchName', isNull),
+      );
     });
 
     test('reads whole numbers written as ints', () {
@@ -190,6 +252,8 @@ void main() {
         'attachedMeasureUnit': true,
         'wastePercent': true,
         'note': 1,
+        'isFromSampleFile': 'true',
+        'typedSearchName': 7,
       };
 
       expect(
@@ -203,7 +267,9 @@ void main() {
             .having((l) => l.attachedBuyUnit, 'attachedBuyUnit', isNull)
             .having((l) => l.attachedMeasureUnit, 'attachedMeasureUnit', isNull)
             .having((l) => l.wastePercent, 'wastePercent', isNull)
-            .having((l) => l.note, 'note', isNull),
+            .having((l) => l.note, 'note', isNull)
+            .having((l) => l.isFromSampleFile, 'isFromSampleFile', isFalse)
+            .having((l) => l.typedSearchName, 'typedSearchName', isNull),
       );
     });
 

@@ -194,6 +194,8 @@ class MaterialCostFormBloc
               ),
         wastePercent: line.wastePercent,
         note: line.note,
+        isFromSampleFile: line.isFromSampleFile,
+        typedSearchName: line.typedSearchName,
       ),
     );
     _formValuesAtOpening = _validated(opened);
@@ -401,6 +403,8 @@ class MaterialCostFormBloc
           attachedMeasureUnit: data.attachedPrice?.measureUnit,
           wastePercent: data.wastePercent,
           note: data.note,
+          isFromSampleFile: data.isFromSampleFile,
+          typedSearchName: data.typedSearchName,
           updatedAt: _clock.now(),
         ),
       ),

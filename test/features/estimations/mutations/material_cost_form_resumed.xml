@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mutations version="1.0">
     <!-- FINISH AN UNFINISHED LINE MUTATION TESTING (CA-1288) -->
-    <!-- Targets: the form opens as it was left, counts as changed, keeps its unit, finds the saved line, and opens once -->
+    <!-- Targets: the form opens as it was left (a sample rate keeps its Save as my default and typed name), counts as changed, keeps its unit, finds the saved line, and opens once -->
 
     <files>
         <file>lib/features/estimation/presentation/bloc/material_cost_form_bloc/material_cost_form_bloc.dart</file>
@@ -33,6 +33,22 @@
 
         <regex pattern="(resumed\.copyWith\(hasUnsavedChanges: _differsFromOpened\(resumed\)\))" dotAll="true" id="resumed.bloc.never_changed">
             <mutation text="resumed.copyWith(hasUnsavedChanges: false)"/>
+        </regex>
+
+        <regex pattern="(isFromSampleFile: line\.isFromSampleFile,)" dotAll="true" id="resumed.bloc.sample_file_lost">
+            <mutation text="isFromSampleFile: false,"/>
+        </regex>
+
+        <regex pattern="(typedSearchName: line\.typedSearchName,)" dotAll="true" id="resumed.bloc.typed_name_lost">
+            <mutation text="typedSearchName: null,"/>
+        </regex>
+
+        <regex pattern="(isFromSampleFile: data\.isFromSampleFile,)" dotAll="true" id="resumed.bloc.sample_file_not_kept">
+            <mutation text="isFromSampleFile: false,"/>
+        </regex>
+
+        <regex pattern="(typedSearchName: data\.typedSearchName,)" dotAll="true" id="resumed.bloc.typed_name_not_kept">
+            <mutation text="typedSearchName: null,"/>
         </regex>
 
         <regex pattern="(if \(_current\(\)\.isEditingExistingLine \|\| _openingValuesKnown\) return;)" dotAll="true" id="resumed.bloc.last_unit_overrides_line">

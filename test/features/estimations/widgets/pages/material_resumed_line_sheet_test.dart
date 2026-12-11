@@ -145,6 +145,47 @@ void main() {
     );
   });
 
+  testWidgets('shows Save as my default and its hint on a resumed sample '
+      'rate, as it was left', (tester) async {
+    await openOn(
+      tester,
+      UnfinishedCostLine(
+        category: CostItemType.material,
+        estimateId: 'e1',
+        itemName: 'Interior paint · ProClassic',
+        quantity: 3,
+        unit: Unit.gallons,
+        rate: 52,
+        rateStatus: RateStatus.sampleRateUnverified,
+        isFromSampleFile: true,
+        typedSearchName: 'Interior paint',
+        updatedAt: DateTime(2026, 11, 9),
+      ),
+    );
+
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('save_as_default_link')),
+        matching: find.text(l10n.materialSaveAsDefaultLink),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('save_as_default_helper_text')),
+        matching: find.text(
+          l10n.materialSaveAsDefaultHelperText(
+            r'$52.00 /gal',
+            l10n.yourRatesName,
+            'interior paint',
+          ),
+          findRichText: true,
+        ),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('fills the note and opens the waste row when a note was typed', (
     tester,
   ) async {
