@@ -1006,12 +1006,6 @@ abstract class AppLocalizations {
   /// **'Add estimation'**
   String get addEstimation;
 
-  /// Label for calculations tab or header
-  ///
-  /// In en, this message translates to:
-  /// **'Calculations'**
-  String get calculations;
-
   /// Label for members tab or header
   ///
   /// In en, this message translates to:
@@ -5067,6 +5061,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get costItemsRetryButton;
+
+  /// Heading of the Calculations tab section that holds the sessions banked today (UX Design Doc Section 1.6: a card is dated Today or by day)
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get calculationsDayToday;
+
+  /// Shown on the Calculations tab while the phone holds no session (term 2.19: every finished tape is kept as a session on this phone)
+  ///
+  /// In en, this message translates to:
+  /// **'No calculations yet. Finished tapes are saved here.'**
+  String get calculationsEmptyState;
+
+  /// Shown on the Calculations tab when the watch over the phone's sessions fails: alone before any list arrived, above the last list shown after one
+  ///
+  /// In en, this message translates to:
+  /// **'Calculations could not be loaded.'**
+  String get calculationsLoadError;
+
+  /// Shown beside a Calculations tab row whose session was banked without a result, as when ✕ closes the calculator; the row reads the tape as typed (UX Design Doc term 2.19: an open tape joins the history with the label Not finished)
+  ///
+  /// In en, this message translates to:
+  /// **'Not finished'**
+  String get calculationsSessionNotFinished;
 }
 
 class _AppLocalizationsDelegate
