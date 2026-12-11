@@ -4347,11 +4347,23 @@ abstract class AppLocalizations {
   /// **'Then press {key}.'**
   String calculatorNeedsKindThenPress(String key);
 
-  /// Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or next to one size other than Height (row 619), a third unit press for a volume next to Height alone (row 619), or a named size other than Height pressed after a typed area (rows 597 and 619)
+  /// Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or next to one size other than Height (row 619), a third unit press for a volume next to Height alone (row 619), a named size other than Height pressed after a typed area (rows 597 and 619), or a unit key under Sides (row 595)
   ///
   /// In en, this message translates to:
   /// **'Last {key} press did nothing'**
   String calculatorToastLastKeyPressDidNothingTitle(String key);
+
+  /// Red Alert body under "Last <unit key> press did nothing" when a unit key is pressed on a count typed under Sides (decision tree row 595; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Sides is a count. {count} means {count} sides. For the size, press Diameter.'**
+  String calculatorToastSidesCountPressDiameterBody(String count);
+
+  /// Red Alert body under "Last <unit key> press did nothing" when a unit key is pressed on a count typed under Sides while Diameter or Radius is already on the tape (decision tree row 595; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Sides is a count. {count} means {count} sides, with no unit. Press = for the answer.'**
+  String calculatorToastSidesCountPressEqualsBody(String count);
 
   /// Red Alert body when a named size other than Height is pressed after a typed area with no Height on the tape: only Height makes a volume with it (decision tree rows 597 and 619)
   ///
