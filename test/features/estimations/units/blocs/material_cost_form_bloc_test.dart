@@ -2716,6 +2716,126 @@ void main() {
           ..add(const MaterialCostItemTypeChanged('Exterior paint')),
         verify: (b) => expect(b.state.data.unit, Unit.gallons),
       );
+
+      UnfinishedCostLine sampleLine({
+        String itemName = 'Interior paint · ProClassic',
+        RateStatus rateStatus = RateStatus.sampleRateUnverified,
+        bool isFromSampleFile = true,
+        String? typedSearchName = 'Interior paint',
+      }) => UnfinishedCostLine(
+        category: CostItemType.material,
+        estimateId: 'estimate-1',
+        itemName: itemName,
+        quantity: 3,
+        unit: Unit.gallons,
+        rate: 52,
+        rateStatus: rateStatus,
+        isFromSampleFile: isFromSampleFile,
+        typedSearchName: typedSearchName,
+        updatedAt: Modular.get<Clock>().now(),
+      );
+
+      for (final (how, rateStatus) in [
+        ('picked as it is', RateStatus.sampleRateUnverified),
+        ('typed over', RateStatus.ownRateUnconfirmed),
+      ]) {
+        blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+          'offers Save as my default on a resumed sample rate $how, found by '
+          'the name typed before the pick',
+          build: () => bloc,
+          act: (b) => b
+            ..add(_started)
+            ..add(MaterialCostFormResumed(sampleLine(rateStatus: rateStatus))),
+          verify: (b) {
+            expect(b.state.data.offersSaveAsDefault, isTrue);
+            expect(b.state.data.nameToFindRateBy, 'Interior paint');
+          },
+        );
+      }
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'finds a resumed sample rate by the whole name when no name was typed '
+        'before the pick',
+        build: () => bloc,
+        act: (b) => b
+          ..add(_started)
+          ..add(
+            MaterialCostFormResumed(
+              sampleLine(itemName: 'ProClassic', typedSearchName: null),
+            ),
+          ),
+        verify: (b) {
+          expect(b.state.data.offersSaveAsDefault, isTrue);
+          expect(b.state.data.nameToFindRateBy, 'ProClassic');
+        },
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'offers no Save as my default on a resumed rate already saved as the '
+        'default',
+        build: () => bloc,
+        act: (b) => b
+          ..add(_started)
+          ..add(
+            MaterialCostFormResumed(
+              sampleLine(
+                rateStatus: RateStatus.ownRateConfirmed,
+                isFromSampleFile: false,
+              ),
+            ),
+          ),
+        verify: (b) => expect(b.state.data.offersSaveAsDefault, isFalse),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'keeps a picked sample rate as from the sample file, with the name '
+        'typed before the pick',
+        build: () => bloc,
+        act: (b) async {
+          b.add(_started);
+          await b.startFinished;
+          b.add(
+            const MaterialSampleRatePicked(
+              itemName: 'Interior paint · ProClassic',
+              rate: 52,
+              unit: Unit.gallons,
+              typedName: 'Interior paint',
+            ),
+          );
+        },
+        verify: (_) async => expect(
+          await unfinishedLines.read(),
+          isA<UnfinishedCostLine>()
+              .having((l) => l.isFromSampleFile, 'isFromSampleFile', isTrue)
+              .having(
+                (l) => l.typedSearchName,
+                'typedSearchName',
+                'Interior paint',
+              ),
+        ),
+      );
+
+      blocTest<MaterialCostFormBloc, MaterialCostFormState>(
+        'keeps a resumed sample rate as from the sample file once the name '
+        'changes, and finds it by the new name',
+        build: () => bloc,
+        act: (b) async {
+          b
+            ..add(_started)
+            ..add(MaterialCostFormResumed(sampleLine()));
+          await b.startFinished;
+          b.add(const MaterialCostItemTypeChanged('Exterior paint'));
+        },
+        verify: (b) async {
+          expect(b.state.data.nameToFindRateBy, 'Exterior paint');
+          expect(
+            await unfinishedLines.read(),
+            isA<UnfinishedCostLine>()
+                .having((l) => l.isFromSampleFile, 'isFromSampleFile', isTrue)
+                .having((l) => l.typedSearchName, 'typedSearchName', isNull),
+          );
+        },
+      );
     });
 
     // TODO(CA-294): add submit event tests covering happy path, validation guard, and server errors
