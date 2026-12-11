@@ -4192,6 +4192,18 @@ abstract class AppLocalizations {
   /// **'Last {key} press did nothing'**
   String calculatorToastLastKeyPressDidNothingTitle(String key);
 
+  /// Red Alert body under "Last <unit key> press did nothing" when a unit key is pressed on a count typed under Sides (decision tree row 595; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Sides is a count. {count} means {count} sides. For the size, press Diameter.'**
+  String calculatorToastSidesCountPressDiameterBody(String count);
+
+  /// Red Alert body under "Last <unit key> press did nothing" when a unit key is pressed on a count typed under Sides while Diameter or Radius is already on the tape (decision tree row 595; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Sides is a count. {count} means {count} sides, with no unit. Press = for the answer.'**
+  String calculatorToastSidesCountPressEqualsBody(String count);
+
   /// Red Alert body when Length or Width is pressed after a typed area: only Height makes a volume with it (decision tree row 597)
   ///
   /// In en, this message translates to:

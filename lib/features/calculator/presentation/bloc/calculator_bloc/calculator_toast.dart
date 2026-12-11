@@ -475,3 +475,29 @@ final class CalculatorPartRefusesUnitToast extends CalculatorToast {
   @override
   List<Object?> get props => [refusedUnit, typed, value, unit];
 }
+
+/// "Last Feet press did nothing" / "Sides is a count. 6 means 6 sides. For
+/// the size, press Diameter.": a unit key under Sides, which takes a count
+/// (decision tree row 595; Section 3, "Takes: A count"). With Diameter or
+/// Radius already on the tape the body reads "Sides is a count. 6 means 6
+/// sides, with no unit. Press = for the answer." The count stays typed.
+final class CalculatorSidesTakesACountToast extends CalculatorToast {
+  /// The unit key that was pressed.
+  final Unit unit;
+
+  /// The count as typed ("6").
+  final String count;
+
+  /// Whether Diameter or Radius is already on the tape, so = answers.
+  final bool hasItsSize;
+
+  /// The Alert for [unit] pressed on the count [count] under Sides.
+  const CalculatorSidesTakesACountToast({
+    required this.unit,
+    required this.count,
+    required this.hasItsSize,
+  });
+
+  @override
+  List<Object?> get props => [unit, count, hasItsSize];
+}

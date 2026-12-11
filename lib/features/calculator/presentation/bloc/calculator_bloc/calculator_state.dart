@@ -968,6 +968,15 @@ class CalculatorState extends Equatable {
         _,
         _,
       ) when partHasNoUnitYet != null => partHasNoUnitYet,
+      (TapeRefused(reason: TapeRefusal.sidesTakesACount), final unit?, _) =>
+        CalculatorSidesTakesACountToast(
+          unit: unit,
+          count: typed?.entry.text ?? '',
+          hasItsSize: [
+            DimensionKey.diameter.id,
+            DimensionKey.radius.id,
+          ].any(tape.namedValues.containsKey),
+        ),
       (TapeRefused(reason: TapeRefusal.typeANewFirstValue), _, _) =>
         const CalculatorTypeNewFirstValueToast(),
       (

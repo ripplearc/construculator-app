@@ -339,6 +339,20 @@
         <regex pattern="\|\|\s*\(\s*TapeRefused\(reason: TapeRefusal\.dmsNeedsAPlainAngle\),\s*_,\s*_,\s*\)" dotAll="true" id="calculator_state.toast.part_has_no_unit_yet_on_dms">
             <mutation text=""/>
         </regex>
+
+        <!-- RULES (CA-1581; row 595): a unit key under Sides raises no
+             Alert, names no count, or reads Diameter or Radius wrong -->
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.sidesTakesACount\), final unit\?, _\) =&gt;" dotAll="true" id="calculator_state.toast.sides_takes_a_count">
+            <mutation text="(TapeRefused(reason: TapeRefusal.sidesTakesACount), final unit?, _) when false =&gt;"/>
+        </regex>
+        <regex pattern="count: typed\?\.entry\.text \?\? '',\s*hasItsSize:" dotAll="true" id="calculator_state.toast.sides_count">
+            <mutation text="count: '', hasItsSize:"/>
+        </regex>
+        <regex pattern="DimensionKey\.diameter\.id,\s*DimensionKey\.radius\.id,\s*\]\.any\(tape\.namedValues\.containsKey\)," dotAll="true" id="calculator_state.toast.sides_has_its_size">
+            <mutation text="DimensionKey.diameter.id, ].any(tape.namedValues.containsKey),"/>
+            <mutation text="DimensionKey.radius.id, ].any(tape.namedValues.containsKey),"/>
+            <mutation text="].any(tape.namedValues.containsKey),"/>
+        </regex>
     </rules>
 
     <commands>

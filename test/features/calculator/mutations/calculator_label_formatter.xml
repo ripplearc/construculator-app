@@ -355,6 +355,15 @@
         <regex pattern="l10n\.calculatorToastPartIsALengthBody\(typed, _unitKeyName\(unit\), value\)" dotAll="true" id="calculator_label_formatter.toast.part_is_a_length_body">
             <mutation text="l10n.calculatorToastPartIsALengthBody(value, _unitKeyName(unit), typed)"/>
         </regex>
+
+        <!-- RULES (CA-1581; row 595): the Sides Alert names the unit by its
+             unit name, or takes the wrong body for its case -->
+        <regex pattern="CalculatorSidesTakesACountToast\(:final unit\) =&gt;\s*l10n\.calculatorToastLastKeyPressDidNothingTitle\(_unitKeyName\(unit\)\)," dotAll="true" id="calculator_label_formatter.toast.sides_title">
+            <mutation text="CalculatorSidesTakesACountToast(:final unit) =&gt; l10n.calculatorToastLastKeyPressDidNothingTitle(unitName(unit)),"/>
+        </regex>
+        <regex pattern="CalculatorSidesTakesACountToast\(:final count, hasItsSize: true\) =&gt;" dotAll="true" id="calculator_label_formatter.toast.sides_press_equals">
+            <mutation text="CalculatorSidesTakesACountToast(:final count, hasItsSize: false) =&gt;"/>
+        </regex>
     </rules>
 
     <commands>

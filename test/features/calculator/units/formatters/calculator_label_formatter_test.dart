@@ -640,6 +640,33 @@ void main() {
       expect(labels.toastTitle(yards), 'Last Yards press did nothing');
     });
 
+    test('a unit key under Sides names the key and the count, and points at '
+        'Diameter, or at = once Diameter or Radius is on the tape (decision '
+        'tree row 595; acceptance criterion 7)', () {
+      const metres = CalculatorSidesTakesACountToast(
+        unit: Unit.metre,
+        count: '6',
+        hasItsSize: false,
+      );
+      const boardFeet = CalculatorSidesTakesACountToast(
+        unit: Unit.boardFoot,
+        count: '12',
+        hasItsSize: true,
+      );
+
+      expect(labels.toastTitle(metres), 'Last m press did nothing');
+      expect(
+        labels.toastBody(metres),
+        'Sides is a count. 6 means 6 sides. For the size, press Diameter.',
+      );
+      expect(labels.toastTitle(boardFeet), 'Last Bd Ft press did nothing');
+      expect(
+        labels.toastBody(boardFeet),
+        'Sides is a count. 12 means 12 sides, with no unit. Press = for the '
+        'answer.',
+      );
+    });
+
     test('Length or Width after a typed area names the key and the area '
         '(decision tree row 597; acceptance criterion 6)', () {
       const length = CalculatorOnlyHeightGoesWithAnAreaToast(

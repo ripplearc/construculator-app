@@ -627,6 +627,8 @@ class CalculatorLabelFormatter {
       l10n.calculatorToastAreaBesideNamedSizesTitle,
     CalculatorOnlyHeightGoesWithAnAreaToast(:final key) =>
       l10n.calculatorToastLastKeyPressDidNothingTitle(displayLabel(key)),
+    CalculatorSidesTakesACountToast(:final unit) =>
+      l10n.calculatorToastLastKeyPressDidNothingTitle(_unitKeyName(unit)),
     CalculatorPartHasNoUnitYetToast(:final number) =>
       l10n.calculatorToastPartHasNoUnitYetTitle(number),
     CalculatorPartRefusesUnitToast(
@@ -743,6 +745,10 @@ class CalculatorLabelFormatter {
       l10n.calculatorToastBesideNamedSizesBody,
     CalculatorOnlyHeightGoesWithAnAreaToast(:final area) =>
       l10n.calculatorToastOnlyHeightGoesWithAnAreaBody(area),
+    CalculatorSidesTakesACountToast(:final count, hasItsSize: true) =>
+      l10n.calculatorToastSidesCountPressEqualsBody(count),
+    CalculatorSidesTakesACountToast(:final count) =>
+      l10n.calculatorToastSidesCountPressDiameterBody(count),
     CalculatorPartHasNoUnitYetToast(
       :final value,
       :final unit,

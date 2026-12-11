@@ -6507,6 +6507,114 @@ void main() {
         );
       });
 
+      group('CA-1581: a unit key under Sides says Sides is a count '
+          '(decision tree row 595)', () {
+        final labels = CalculatorLabelFormatter(AppLocalizationsEn());
+
+        for (final (keys, title, body) in [
+          (
+            '[Sides] 6 ft',
+            'Last Feet press did nothing',
+            'Sides is a count. 6 means 6 sides. For the size, press Diameter.',
+          ),
+          (
+            '[Sides] 0 in',
+            'Last Inch press did nothing',
+            'Sides is a count. 0 means 0 sides. For the size, press Diameter.',
+          ),
+          (
+            '[Sides] 6 lbs',
+            'Last Lbs press did nothing',
+            'Sides is a count. 6 means 6 sides. For the size, press Diameter.',
+          ),
+          (
+            '[Diameter] 1 2 ft [Sides] 6 ft',
+            'Last Feet press did nothing',
+            'Sides is a count. 6 means 6 sides, with no unit. Press = for the '
+                'answer.',
+          ),
+          (
+            '[Radius] 5 in [Sides] 8 yd',
+            'Last Yards press did nothing',
+            'Sides is a count. 8 means 8 sides, with no unit. Press = for the '
+                'answer.',
+          ),
+          (
+            '[Sides] 6 ft ft',
+            'Last Feet press did nothing',
+            'Sides is a count. 6 means 6 sides. For the size, press Diameter.',
+          ),
+        ]) {
+          blocTest<CalculatorBloc, CalculatorState>(
+            '$keys reads "$title" / "$body" and the count stays typed',
+            build: () => bloc,
+            act: (bloc) async {
+              final told = bloc.stream.firstWhere(
+                (state) => state.toast is CalculatorSidesTakesACountToast,
+              );
+              for (final key in keys.split(' ')) {
+                bloc.add(switch (key) {
+                  'ft' => const CalculatorUnitSelected(Unit.foot),
+                  'in' => const CalculatorUnitSelected(Unit.inch),
+                  'yd' => const CalculatorUnitSelected(Unit.yard),
+                  'lbs' => const CalculatorKeySelected('lbs'),
+                  _ when key.startsWith('[') => CalculatorKeySelected(
+                    key.substring(1, key.length - 1),
+                  ),
+                  _ => CalculatorDigitPressed(key),
+                });
+              }
+              await told;
+            },
+            verify: (bloc) {
+              final toast = bloc.state.toast;
+              expect(toast, isA<CalculatorSidesTakesACountToast>());
+              if (toast case final told?) {
+                expect(labels.toastTitle(told), title);
+                expect(labels.toastBody(told), body);
+              }
+              expect(bloc.state.tape.beingTyped, isA<ValueChip>());
+              if (bloc.state.tape.beingTyped case final typed?) {
+                expect(typed.key, PlainNumberKeys.sides);
+              }
+            },
+          );
+        }
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'an older chain is not read: after 5 + 3 = the Sides key starts a '
+          'new tape, and Feet there points at Diameter',
+          build: () => bloc,
+          act: (bloc) async {
+            final banked = bloc.stream.firstWhere(
+              (state) => state.bankedTape != null,
+            );
+            bloc
+              ..add(const CalculatorDigitPressed('5'))
+              ..add(const CalculatorOperatorPressed(Operator.add))
+              ..add(const CalculatorDigitPressed('3'))
+              ..add(const CalculatorEqualsPressed())
+              ..add(const CalculatorKeySelected('Sides'));
+            await banked;
+            final told = bloc.stream.firstWhere(
+              (state) => state.toast is CalculatorSidesTakesACountToast,
+            );
+            bloc
+              ..add(const CalculatorDigitPressed('6'))
+              ..add(const CalculatorUnitSelected(Unit.foot));
+            await told;
+          },
+          verify: (bloc) => expect(
+            bloc.state.toast,
+            const CalculatorSidesTakesACountToast(
+              unit: Unit.foot,
+              count: '6',
+              hasItsSize: false,
+            ),
+          ),
+        );
+      });
+
       group('CA-1548: a number typed after feet waits for Inch or =, with '
           'its red Alert (rule 4.5; decision tree rows 77, 101, 337 and '
           '547)', () {
