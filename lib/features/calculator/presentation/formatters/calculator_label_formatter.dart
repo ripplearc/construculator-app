@@ -135,6 +135,36 @@ class CalculatorLabelFormatter {
         CalculatorSuggestion(:final text) => text,
       };
 
+  /// The screen reader label of a conversion on the strip: the value as the
+  /// chip shows it, with its unit only, then the unit in words, "180ft², in
+  /// square feet" (CA-1073, product decision of 6 December 2026, item 1:
+  /// "The screen reader label keeps the unit name in words"); `null` for
+  /// every other chip, which is read as it shows.
+  String? suggestionSemantics(CalculatorSuggestion suggestion) =>
+      switch (suggestion) {
+        CalculatorSuggestion(
+          kind: CalculatorSuggestionKind.conversion,
+          :final text,
+          :final value,
+        ) =>
+          switch (_unitInWords(value)) {
+            final words? => l10n.calculatorConversionSemantics(text, words),
+            null => null,
+          },
+        CalculatorSuggestion() => null,
+      };
+
+  String? _unitInWords(Quantity value) => switch (value) {
+    Length(:final unit) ||
+    Weight(:final unit) ||
+    Area(unit: final unit && Unit.acre) ||
+    Volume(unit: final unit && Unit.boardFoot) => unitName(unit),
+    Area(:final unit) => l10n.calculatorUnitWords('square', unitName(unit)),
+    Volume(:final unit) => l10n.calculatorUnitWords('cubic', unitName(unit)),
+    Angle(:final spelling) => l10n.calculatorAngleSpellingWords(spelling.name),
+    Scalar() => null,
+  };
+
   /// The label on a function key, of a result chip's key, or of an answer
   /// the rules compute (Section 8).
   String keyLabel(String id) => switch (id) {

@@ -219,6 +219,11 @@ final class Volume extends Quantity {
   /// Board feet in one cubic foot: a board foot is 1/12 ft³.
   static const int boardFeetPerCubicFoot = 12;
 
+  /// Cubic feet in one cubic yard: under Imperial a volume answer this large
+  /// or larger is shown in yd³ first (CA-1073, product decision of 6
+  /// December 2026, item 2).
+  static const int cubicFeetPerCubicYard = 27;
+
   /// The volume in cubic feet.
   final double cubicFeet;
 

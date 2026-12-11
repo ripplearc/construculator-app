@@ -25,6 +25,7 @@ void main() {
       final outcome = switch (key) {
         'ft' => current.pressUnit(Unit.foot),
         'in' => current.pressUnit(Unit.inch),
+        'm' => current.pressUnit(Unit.metre),
         'lbs' => current.pressUnit(Unit.pound),
         '×' => current.pressOperator(Operator.multiply),
         '÷' => current.pressOperator(Operator.divide),
@@ -33,6 +34,7 @@ void main() {
         '(' => current.pressBracket(),
         '[SIN]' => current.pressTrigKey(TrigFunction.sine),
         '[ATAN]' => current.pressTrigKey(TrigFunction.arctangent),
+        '[DMS]' => current.pressDmsKey(),
         _ when key.startsWith('[') => current.pressFunctionKey(
           key.substring(1, key.length - 1),
         ),
@@ -121,21 +123,38 @@ void main() {
         final arbitration = arbiter.arbitrate(typedAfter, stores);
         expect(arbitration.silence, isNull);
         expect(arbitration.rung, LadderRung.none);
+        expect(arbitration.showsPlaceholder, isTrue);
       });
 
-      test('an empty tape and a single named value are no error and match '
-          'no rule: no rung answers, and the trace says each was asked', () {
-        for (final tape in [const Tape(), pressed('[Length] 2 2 ft')]) {
+      test('an empty tape and a bare number are no error and nothing else: '
+          'no rung answers, the placeholder shows, and the trace says each '
+          'rung was asked (row 410)', () {
+        for (final tape in [const Tape(), pressed('7 8')]) {
           final arbitration = arbiter.arbitrate(tape, stores);
 
           expect(arbitration.silence, isNull);
           expect(arbitration.rung, LadderRung.none);
+          expect(arbitration.showsPlaceholder, isTrue);
           expect(arbitration.offers, isEmpty);
+          expect(arbitration.conversions, isEmpty);
           expect(arbitration.trace, const [
             LadderStep(LadderRung.error, applies: false),
             LadderStep(LadderRung.tradeFollowOn, applies: false),
             LadderStep(LadderRung.rules, applies: false),
+            LadderStep(LadderRung.conversions, applies: false),
           ]);
+        }
+      });
+
+      test('a silent strip shows no placeholder either, and no conversions: '
+          'after an error the area stays empty on purpose (Section 1.2; row '
+          '410)', () {
+        for (final keys in ['7 8 lbs ÷ 1 2 ft =', '2 + ( 3 ft']) {
+          final arbitration = arbiter.arbitrate(pressed(keys), stores);
+
+          expect(arbitration.rung, LadderRung.error, reason: keys);
+          expect(arbitration.showsPlaceholder, isFalse, reason: keys);
+          expect(arbitration.conversions, isEmpty, reason: keys);
         }
       });
 
@@ -198,11 +217,18 @@ void main() {
       });
 
       test('a value with no operator applied is no calculation, so a lone '
-          '12ft offers no Calc', () {
+          '12ft offers no Calc: only its conversions, on row 2 (row 329)', () {
         final arbitration = arbiter.arbitrate(pressed('1 2 ft'), stores);
 
         expect(arbitration.offers, isEmpty);
-        expect(arbitration.rung, LadderRung.none);
+        expect(arbitration.rung, LadderRung.conversions);
+        expect(
+          [
+            for (final value in arbitration.conversions)
+              formatter.format(value),
+          ],
+          ['144in', '4yd', '3.66m'],
+        );
       });
 
       test('a trig chip standing alone leads with its answer, and one that '
@@ -450,6 +476,134 @@ void main() {
         expect(row(arbitration), ['Diagonal: 21.93ft', 'Perimeter: 58ft']);
         expect(formatter.format(arbitration.countedArea!), '180ft²');
         expect(arbitration.counts, isEmpty);
+      });
+    });
+
+    group('the conversions, the rung below the rules, and the placeholder '
+        '(rule 4.4; terms 2.11 and 2.12)', () {
+      test('a single finished value has its other units on row 2 and '
+          'nothing on row 1 (rows 329 and 332): 22ft, 264in, a weight, an '
+          'area and a result alike', () {
+        for (final (keys, expected) in [
+          ('[Length] 2 2 ft', ['264in', '7.33yd', '6.71m']),
+          ('2 6 4 in', ['22ft 0in', '6,706mm']),
+          ('7 8 lbs', ['35.38kg', '0.04 ton']),
+          (
+            '2 0 0 ft × 8 0 ft =',
+            ['1,777.78yd²', '2,304,000in²', '1,486.45m²', '0.3673acre'],
+          ),
+        ]) {
+          final arbitration = arbiter.arbitrate(pressed(keys), stores);
+
+          expect(
+            [
+              for (final value in arbitration.conversions)
+                formatter.format(value),
+            ],
+            expected,
+            reason: keys,
+          );
+          expect(arbitration.rung, LadderRung.conversions, reason: keys);
+          expect(arbitration.showsPlaceholder, isFalse, reason: keys);
+          expect(
+            arbitration.trace.last,
+            const LadderStep(LadderRung.conversions, applies: true),
+            reason: keys,
+          );
+        }
+      });
+
+      test('the conversions follow the System of units: a metric area under '
+          'Imperial offers ft² and yd², and under Metric in² too (CA-1073, '
+          '6 December 2026, item 3; S349)', () {
+        List<String> rowTwo(Tape tape) => [
+          for (final value in arbiter.arbitrate(tape, stores).conversions)
+            formatter.format(value),
+        ];
+        const keys = '4 . 2 m × 3 . 6 m =';
+
+        expect(rowTwo(pressed(keys)), ['162.75ft²', '18.08yd²']);
+        expect(
+          rowTwo(
+            pressed(
+              keys,
+              tape: const Tape(
+                preferences: CalculatorPreferences(
+                  system: MeasurementSystem.metric,
+                ),
+              ),
+            ),
+          ),
+          ['162.75ft²', '18.08yd²', '23,436.05in²'],
+        );
+      });
+
+      test('the conversions are read at every rung, so row 2 stays under '
+          'the rule answers, and the value being typed is the one converted '
+          'once it is complete', () {
+        final rules = arbiter.arbitrate(
+          pressed('[Length] 2 2 ft [Width] 1 8 ft 8 in'),
+          stores,
+        );
+        expect(rules.rung, LadderRung.rules);
+        expect(
+          [for (final value in rules.conversions) formatter.format(value)],
+          ['224in', '5.69m'],
+        );
+
+        final unfinished = arbiter.arbitrate(
+          pressed('[Length] 2 2 ft [Width] 1 8 ft 8'),
+          stores,
+        );
+        expect(unfinished.conversions, isEmpty);
+      });
+
+      test('a typed angle, a number under Pitch and a pitch answer offer no '
+          'conversion (Section 8; term 2.14)', () {
+        for (final keys in [
+          '[Pitch] 8 . 4 5',
+          '[Pitch] 8 in',
+          '[SIN] 3 0',
+          '3 0 [DMS]',
+          '3 0 . 1 5 . 0 0',
+        ]) {
+          final arbitration = arbiter.arbitrate(pressed(keys), stores);
+
+          expect(arbitration.conversions, isEmpty, reason: keys);
+        }
+        final pitch = pressed('[Rise] 6 in [Run] 1 2 in');
+        for (final offer in arbiter.arbitrate(pitch, stores).offers) {
+          if (DeterministicRules.isPitchKey(offer.key)) {
+            expect(
+              arbiter.arbitrate(accepted(pitch, offer), stores).conversions,
+              isEmpty,
+              reason: '${offer.key} in degrees has a D:M:S spelling',
+            );
+          }
+        }
+      });
+
+      test('a function key pressed with nothing typed under it shows the '
+          'placeholder, as on #1080: the remembered values are G3\'s drawer '
+          '(CA-1074), and rule 4.4 ends "Otherwise the placeholder"; beside '
+          'the answers the rules keep the row', () {
+        for (final keys in ['[Height]', '[Length] 1 2 ft [Width]']) {
+          final alone = arbiter.arbitrate(pressed(keys), stores);
+          expect(alone.rung, LadderRung.none, reason: keys);
+          expect(alone.showsPlaceholder, isTrue, reason: keys);
+          expect(
+            alone.trace.last,
+            const LadderStep(LadderRung.conversions, applies: false),
+            reason: keys,
+          );
+        }
+
+        final beside = arbiter.arbitrate(
+          pressed('[Length] 2 2 ft [Width] 1 8 ft [Height]'),
+          stores,
+        );
+        expect(beside.rung, LadderRung.rules);
+        expect(beside.showsPlaceholder, isFalse);
       });
     });
 

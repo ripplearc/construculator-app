@@ -10,6 +10,7 @@
     <files>
         <file>lib/libraries/calculator_engine/tape.dart</file>
         <file>lib/libraries/calculator_engine/models/chip.dart</file>
+        <file>lib/libraries/calculator_engine/models/quantity.dart</file>
     </files>
 
     <rules>
@@ -344,8 +345,8 @@
 
         <!-- RULE CA-1088c: the answer lands without closing what the chip left
              open -->
-        <regex pattern="final tape = _withFractionClosedAsInches\(\)\._withFieldClosed\(\);\s*final answer = ResultChip\(key: key, value: value\);" dotAll="true" id="tape.land_answer.skips_close">
-            <mutation text="final tape = this; final answer = ResultChip(key: key, value: value);"/>
+        <regex pattern="final tape = _withFractionClosedAsInches\(\)\._withFieldClosed\(\);\s*final answer = ResultChip\(" dotAll="true" id="tape.land_answer.skips_close">
+            <mutation text="final tape = this; final answer = ResultChip("/>
         </regex>
 
         <!-- RULE CA-1088e: a second = after a result lands one more chip, or
@@ -370,6 +371,31 @@
              spells it, not as the strip chip wrote it -->
         <regex pattern="tape\._respelled\(chip, value, tape\.formatter\.tokens\(shown\)\)," dotAll="true" id="tape.accept_conversion.speller_text">
             <mutation text="tape._respelled(chip, value, tape.ladder.speller.spell(value)),"/>
+        </regex>
+
+        <!-- CA-1073 (6 December 2026, item 2): a volume answer of 27ft³ or
+             more lands in yd³ under Imperial, and is made again by the
+             same rule after an edit -->
+        <regex pattern="value: _inCubicYardsWhenLarge\(value\)," dotAll="true" id="tape.cubic_yards.not_on_landing">
+            <mutation text="value: value,"/>
+        </regex>
+        <regex pattern="_inTheReadingOf\(result, _inCubicYardsWhenLarge\(answer\.value\)\)," dotAll="true" id="tape.cubic_yards.not_after_an_edit">
+            <mutation text="_inTheReadingOf(result, answer.value),"/>
+        </regex>
+        <regex pattern="Volume\(unit: Unit\.foot, :final cubicFeet\)\s*when preferences" dotAll="true" id="tape.cubic_yards.any_unit">
+            <mutation text="Volume(:final cubicFeet) when preferences"/>
+        </regex>
+        <regex pattern="preferences\.system == MeasurementSystem\.imperial &amp;&amp;\s*cubicFeet &gt;= Volume\.cubicFeetPerCubicYard =&gt;" dotAll="true" id="tape.cubic_yards.boundary_or_system">
+            <mutation text="cubicFeet &gt;= Volume.cubicFeetPerCubicYard =&gt;"/>
+            <mutation text="preferences.system == MeasurementSystem.imperial &amp;&amp; cubicFeet &gt; Volume.cubicFeetPerCubicYard =&gt;"/>
+            <mutation text="preferences.system == MeasurementSystem.imperial &amp;&amp; cubicFeet &gt;= 0 =&gt;"/>
+        </regex>
+        <regex pattern="static const int cubicFeetPerCubicYard = 27;" dotAll="true" id="quantity.cubic_yard.wrong_size">
+            <mutation text="static const int cubicFeetPerCubicYard = 28;"/>
+            <mutation text="static const int cubicFeetPerCubicYard = 26;"/>
+        </regex>
+        <regex pattern="value\.spelledIn\(Unit\.yard\),\s*_ =&gt; value,\s*\};" dotAll="true" id="tape.cubic_yards.wrong_unit">
+            <mutation text="value.spelledIn(Unit.metre), _ =&gt; value, };"/>
         </regex>
     </rules>
 

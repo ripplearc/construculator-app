@@ -4,8 +4,11 @@ import 'package:equatable/equatable.dart';
 
 /// The questions the ladder asks, in order, to choose the strip (UX Design
 /// Doc rule 4.4): the first one answered yes is the rung the strip stops
-/// at. The rungs after [rules] — a plain result's implications, a single
-/// value's conversions and the remembered values — are G2's and G3's.
+/// at. A result's implications (its cost, its weight) wait for the
+/// product owner's next decision on CA-1073 and have no rung yet, and the
+/// remembered values a function key offers back are G3's drawer (CA-1074;
+/// term 2.11): until then a key with nothing typed under it shows the
+/// placeholder, as rule 4.4 ends ("Otherwise the placeholder").
 enum LadderRung {
   /// 1: the chain holds an error or a step it cannot compute, or a bracket
   /// is open. The strip shows nothing.
@@ -19,7 +22,12 @@ enum LadderRung {
   /// an operator has values on both sides.
   rules,
 
-  /// No rung of this ladder answered.
+  /// A value on the display, a finished typed one or a result, with
+  /// nothing smarter to say: its conversions alone (term 2.12; decision
+  /// tree rows 329 and 332).
+  conversions,
+
+  /// No rung of this ladder answered: the placeholder shows.
   none,
 }
 
@@ -110,8 +118,19 @@ final class Arbitration extends Equatable {
   /// detail panel's table lists.
   final List<TradeCount> counts;
 
+  /// The value on the display in its other units, in the order the strip
+  /// lists them (term 2.12); empty while the strip is silent, and for a
+  /// value with no other reading.
+  final List<Quantity> conversions;
+
   /// The questions asked, in order, up to the rung that answered.
   final List<LadderStep> trace;
+
+  /// Whether the strip shows its placeholder, "Suggestions": no rung
+  /// answered (Section 1.2; decision tree row 122). A silent strip shows
+  /// nothing at all (Section 1.2: "after an error the area stays empty on
+  /// purpose").
+  bool get showsPlaceholder => rung == LadderRung.none;
 
   /// What the ladder chose: the [rung] it stopped at and the [trace] of
   /// the questions that led there.
@@ -122,6 +141,7 @@ final class Arbitration extends Equatable {
     this.silence,
     this.countedArea,
     this.counts = const [],
+    this.conversions = const [],
   });
 
   @override
@@ -131,6 +151,7 @@ final class Arbitration extends Equatable {
     silence,
     countedArea,
     counts,
+    conversions,
     trace,
   ];
 }

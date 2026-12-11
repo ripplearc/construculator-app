@@ -2251,8 +2251,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculatorEqualsUpdate => 'Update';
 
   @override
-  String get calculatorStripPlaceholder =>
-      'Here you can see smart suggestions from us';
+  String get calculatorStripPlaceholder => 'Suggestions';
 
   @override
   String calculatorBracketOpenSemantics(String inside) {
@@ -2286,6 +2285,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calculatorStripConversionsSemantics => 'Convert to other units';
+
+  @override
+  String calculatorConversionSemantics(String value, String unit) {
+    return '$value, in $unit';
+  }
+
+  @override
+  String calculatorUnitWords(String power, String unit) {
+    String _temp0 = intl.Intl.selectLogic(power, {
+      'square': 'square $unit',
+      'cubic': 'cubic $unit',
+      'other': '$unit',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String calculatorAngleSpellingWords(String spelling) {
+    String _temp0 = intl.Intl.selectLogic(spelling, {
+      'degreesMinutesSeconds': 'degrees, minutes and seconds',
+      'other': 'degrees',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get calculatorDetailDimensionsTitle => 'Dimensions';

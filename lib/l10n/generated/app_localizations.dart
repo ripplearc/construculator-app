@@ -3991,7 +3991,7 @@ abstract class AppLocalizations {
   /// Text of the calculator suggestion strip when nothing applies yet
   ///
   /// In en, this message translates to:
-  /// **'Here you can see smart suggestions from us'**
+  /// **'Suggestions'**
   String get calculatorStripPlaceholder;
 
   /// Screen-reader label of a tape chip for a bracket the user is still typing inside; inside is what has been typed in it so far
@@ -4041,6 +4041,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Convert to other units'**
   String get calculatorStripConversionsSemantics;
+
+  /// Screen reader label of one conversion on the calculator strip: the value as the chip shows it, with its unit only, then the unit in words (CA-1073, product decision of 6 December 2026: 'The screen reader label keeps the unit name in words')
+  ///
+  /// In en, this message translates to:
+  /// **'{value}, in {unit}'**
+  String calculatorConversionSemantics(String value, String unit);
+
+  /// A unit in words with its power: square for an area, cubic for a volume, nothing for a length, a weight, acres or board feet. {unit} is the unit spelled out (calculatorUnitName)
+  ///
+  /// In en, this message translates to:
+  /// **'{power, select, square{square {unit}} cubic{cubic {unit}} other{{unit}}}'**
+  String calculatorUnitWords(String power, String unit);
+
+  /// How an angle conversion is written, in words, by the engine's spelling id: decimal degrees, or degrees, minutes and seconds
+  ///
+  /// In en, this message translates to:
+  /// **'{spelling, select, degreesMinutesSeconds{degrees, minutes and seconds} other{degrees}}'**
+  String calculatorAngleSpellingWords(String spelling);
 
   /// Title of the tiles in the calculator detail panel that show the values worked out from what was typed, such as Diagonal and Perimeter
   ///
