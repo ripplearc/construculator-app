@@ -223,6 +223,7 @@ class EstimationModule extends Module {
       () => EstimateSummaryBloc(
         repository: i.get(),
         costItemRepository: i.get(),
+        markupProvider: i.get(),
       ),
     );
     i.add<WaitForCostLineOnServerUseCase>(
