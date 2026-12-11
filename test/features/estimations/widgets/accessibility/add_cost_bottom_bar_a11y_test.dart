@@ -1,5 +1,6 @@
 import 'package:construculator/features/estimation/presentation/widgets/add_cost_bottom_bar.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
+import 'package:construculator/libraries/estimation/domain/entities/estimate_charge_entity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,7 +15,7 @@ void main() {
     home: Scaffold(
       bottomNavigationBar: AddCostBottomBar(
         isEstimateEmpty: false,
-        total: 2097.02,
+        charge: const EstimateCharge(costCents: 365862, markupCents: 55096),
         onAddCost: () {},
         onPreview: () {},
       ),

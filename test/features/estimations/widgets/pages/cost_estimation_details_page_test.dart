@@ -23,6 +23,9 @@ import 'package:construculator/libraries/auth/auth_library_module.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_manager.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_repository.dart';
 import 'package:construculator/libraries/company/domain/current_company_resolver.dart';
+import 'package:construculator/libraries/estimation/domain/estimate_markup_provider.dart';
+import 'package:construculator/libraries/estimation/estimation_library_module.dart';
+import 'package:construculator/libraries/estimation/testing/fake_estimate_markup_provider.dart';
 import 'package:construculator/libraries/identifiers/interfaces/id_generator.dart';
 import 'package:construculator/libraries/identifiers/testing/fake_id_generator_impl.dart';
 import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
@@ -61,6 +64,7 @@ class _CostEstimationDetailsPageTestModule extends Module {
     ClockTestModule(),
     ProjectModule(appBootstrap),
     AuthLibraryModule(appBootstrap),
+    EstimationLibraryModule(appBootstrap),
   ];
 
   @override
@@ -75,6 +79,7 @@ void main() {
   late FakeStorageService storage;
   late Clock clock;
   late AppBootstrap appBootstrap;
+  late FakeEstimateMarkupProvider markupProvider;
 
   const testEstimationId = 'test-estimation-id';
   const testEstimationRoute = '$fullEstimationDetailsRoute/$testEstimationId';
@@ -93,6 +98,8 @@ void main() {
     Modular.init(_CostEstimationDetailsPageTestModule(appBootstrap));
     startTestSession();
     Modular.replaceInstance<PowerSyncDatabaseWrapper>(database);
+    markupProvider = FakeEstimateMarkupProvider();
+    Modular.replaceInstance<EstimateMarkupProvider>(markupProvider);
     Modular.setInitialRoute(testEstimationRoute);
   });
 
@@ -102,6 +109,9 @@ void main() {
   });
 
   setUp(() async {
+    markupProvider
+      ..markupCentsFor = ((_, _) => 0)
+      ..failure = null;
     storage.reset();
     fakeSupabase.reset();
     database.reset();
@@ -462,6 +472,42 @@ void main() {
           tester.widget<Text>(find.byKey(AddCostBottomBar.totalKey)).data,
           r'$2,993.62',
         );
+      });
+
+      testWidgets('shows the total with the cost and markup line after a '
+          'markup', (WidgetTester tester) async {
+        setUpAuthenticatedUser(
+          credentialId: 'test-credential-id',
+          email: 'test@example.com',
+        );
+        seedEstimate();
+        markupProvider.markupCentsFor = (_, _) => 44900;
+
+        await pumpAppAtRoute(tester, testEstimationRoute);
+
+        expect(
+          tester.widget<Text>(find.byKey(AddCostBottomBar.totalKey)).data,
+          r'$3,442.62',
+        );
+        expect(
+          tester
+              .widget<Text>(find.byKey(AddCostBottomBar.costAndMarkupNoteKey))
+              .data,
+          l10n.estimateCostAndMarkupNote(r'$2,993.62', r'$449.00'),
+        );
+      });
+
+      testWidgets('shows the total with no small line when there is no '
+          'markup', (WidgetTester tester) async {
+        setUpAuthenticatedUser(
+          credentialId: 'test-credential-id',
+          email: 'test@example.com',
+        );
+        seedEstimate();
+
+        await pumpAppAtRoute(tester, testEstimationRoute);
+
+        expect(find.byKey(AddCostBottomBar.costAndMarkupNoteKey), findsNothing);
       });
 
       testWidgets('shows a dash, not zero dollars, while the estimate has not '

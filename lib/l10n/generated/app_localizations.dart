@@ -4870,6 +4870,12 @@ abstract class AppLocalizations {
   /// **'Total'**
   String get estimateTotalLabel;
 
+  /// Small line under the estimate total in the bar at the bottom of the estimate screen, shown only when a markup adds to the cost. It is only in the app and is never printed on a document
+  ///
+  /// In en, this message translates to:
+  /// **'Cost {cost} · Markup {markup}'**
+  String estimateCostAndMarkupNote(String cost, String markup);
+
   /// Label of the outlined button in the bottom bar that opens the category list
   ///
   /// In en, this message translates to:

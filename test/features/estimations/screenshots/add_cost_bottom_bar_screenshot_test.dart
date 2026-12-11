@@ -1,6 +1,7 @@
 import 'package:construculator/features/estimation/presentation/widgets/add_cost_bottom_bar.dart';
 import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
+import 'package:construculator/libraries/estimation/domain/entities/estimate_charge_entity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -51,7 +52,7 @@ void main() {
         theme,
         _page(
           AddCostBottomBar(
-            total: 497311.09,
+            charge: const EstimateCharge(costCents: 49731109, markupCents: 0),
             isEstimateEmpty: false,
             onAddCost: () {},
             onPreview: () {},
@@ -65,6 +66,28 @@ void main() {
       );
     });
 
+    testWidgets('the bar after a markup has the cost and markup line', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        theme,
+        _page(
+          AddCostBottomBar(
+            charge: const EstimateCharge(costCents: 365862, markupCents: 55096),
+            isEstimateEmpty: false,
+            onAddCost: () {},
+            onPreview: () {},
+          ),
+        ),
+      );
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/add_cost_bottom_bar/with_markup$suffix.png'),
+      );
+    });
+
     testWidgets('the bar of an empty estimate has no + Add cost', (
       tester,
     ) async {
@@ -72,7 +95,11 @@ void main() {
         tester,
         theme,
         _page(
-          AddCostBottomBar(total: 0, isEstimateEmpty: true, onAddCost: () {}),
+          AddCostBottomBar(
+            charge: const EstimateCharge(costCents: 0, markupCents: 0),
+            isEstimateEmpty: true,
+            onAddCost: () {},
+          ),
         ),
       );
 
