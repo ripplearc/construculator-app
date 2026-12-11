@@ -380,6 +380,33 @@ void main() {
       );
     });
 
+    testWidgets('a11y: Save as my default on a resumed sample rate meets tap '
+        'target and label guidelines in both themes', (tester) async {
+      await setupA11yTest(tester);
+
+      await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+        tester,
+        (theme) => makeWidget(
+          theme,
+          unfinishedLine: UnfinishedCostLine(
+            category: CostItemType.material,
+            estimateId: 'estimate-1',
+            itemName: 'Interior paint · ProClassic',
+            quantity: 3,
+            unit: Unit.gallons,
+            rate: 52,
+            rateStatus: RateStatus.sampleRateUnverified,
+            isFromSampleFile: true,
+            typedSearchName: 'Interior paint',
+            updatedAt: DateTime(2026, 11, 9),
+          ),
+        ),
+        find.byKey(const Key('save_as_default_link')),
+        // TODO: [CA-1257] re-enable once design fixes the 2.42:1 grey on the summary card. https://ripplearc.youtrack.cloud/issue/CA-1257
+        checkTextContrast: false,
+      );
+    });
+
     testWidgets('a11y: the search button meets tap target and label '
         'guidelines in both themes', (tester) async {
       await setupA11yTest(tester);

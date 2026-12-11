@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
+import 'package:construculator/features/estimation/domain/entities/unfinished_cost_line_entity.dart';
 import 'package:construculator/features/estimation/estimation_module.dart';
 import 'package:construculator/features/estimation/presentation/bloc/material_cost_form_bloc/material_cost_form_bloc.dart';
 import 'package:construculator/features/estimation/presentation/bloc/your_rates_bloc/your_rates_bloc.dart';
@@ -56,6 +57,7 @@ void main() {
     ThemeData theme, {
     Size size = size,
     YourRateEntry? initialRateEntry,
+    UnfinishedCostLine? unfinishedLine,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -88,6 +90,7 @@ void main() {
                       clock: FakeClockImpl(),
                       presentAsSheet: true,
                       initialRateEntry: initialRateEntry,
+                      unfinishedMaterialLine: unfinishedLine,
                       estimate: CostEstimate.defaultEstimate(
                         estimateName: 'Bedroom 2',
                         totalCost: 1238.02,
@@ -260,6 +263,31 @@ void main() {
       await tester.tap(find.byKey(SheetHeader.backButtonKey));
       await tester.pumpAndSettle();
       await expectSheetGolden(tester, 'discard_question', suffix);
+    });
+
+    testWidgets('a resumed sample-rate line with every field filled, under '
+        'the discard question', (tester) async {
+      await openSheet(
+        tester,
+        theme,
+        unfinishedLine: UnfinishedCostLine(
+          category: CostItemType.material,
+          estimateId: 'test-estimation-id',
+          itemName: 'Interior paint · ProClassic',
+          quantity: 3,
+          unit: Unit.gallons,
+          rate: 52,
+          rateStatus: RateStatus.sampleRateUnverified,
+          wastePercent: 15,
+          note: 'Two coats',
+          isFromSampleFile: true,
+          typedSearchName: 'Interior paint',
+          updatedAt: DateTime(2026, 11, 9),
+        ),
+      );
+      await tester.tap(find.byKey(SheetHeader.backButtonKey));
+      await tester.pumpAndSettle();
+      await expectSheetGolden(tester, 'resumed_discard_question', suffix);
     });
 
     // Keeps focus, so the pad stays up, with a caret that does not blink.
