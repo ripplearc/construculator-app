@@ -2373,6 +2373,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String calculatorToastSidesCountPressDiameterBody(String count) {
+    return 'Sides is a count. $count means $count sides. For the size, press Diameter.';
+  }
+
+  @override
+  String calculatorToastSidesCountPressEqualsBody(String count) {
+    return 'Sides is a count. $count means $count sides, with no unit. Press = for the answer.';
+  }
+
+  @override
   String calculatorToastOnlyHeightGoesWithAnAreaBody(String area) {
     return 'Only Height goes with $area. Press Height for a volume, or press × to multiply.';
   }
@@ -2396,6 +2406,43 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get calculatorToastBesideNamedSizesBody =>
       'Press × to multiply. Or press C to start a new tape.';
+
+  @override
+  String calculatorToastPartHasNoUnitYetTitle(String number) {
+    return '$number has no unit yet';
+  }
+
+  @override
+  String calculatorToastPartHasNoUnitYetBody(String key, String value) {
+    return 'Press $key for $value. Or press ⌫, then + or ×.';
+  }
+
+  @override
+  String calculatorToastPartHasNoUnitYetOrEqualsBody(String key, String value) {
+    return 'Press $key or = for $value. Or press ⌫, then + or ×.';
+  }
+
+  @override
+  String calculatorToastPartHasNoUnitYetOnEqualsBody(String key, String value) {
+    return 'Press $key for $value.';
+  }
+
+  @override
+  String calculatorToastStaysInOneSystemBody(String key, String value) {
+    return 'A value stays in one system. Press $key to finish $value.';
+  }
+
+  @override
+  String get calculatorToastCannotAddAWeightTitle => 'Can\'t add a weight here';
+
+  @override
+  String calculatorToastPartIsALengthBody(
+    String typed,
+    String key,
+    String value,
+  ) {
+    return '$typed is a length. Press $key to finish $value.';
+  }
 
   @override
   String get calculatorSizeEditorSizeError => 'Size must be more than zero.';

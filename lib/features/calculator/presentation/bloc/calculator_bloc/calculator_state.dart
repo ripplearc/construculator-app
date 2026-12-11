@@ -930,9 +930,53 @@ class CalculatorState extends Equatable {
     if (bankedTape case final banked?) return _savedToHistoryToast(banked);
     final typed = tape.beingTyped;
     final key = typed?.key;
+    final partHasNoUnitYet = _partHasNoUnitYet(
+      typed,
+      refusedEquals:
+          refusal == const TapeRefused(TapeRefusal.partTooLargeToClose),
+    );
     return switch ((refusal, refusedUnit, key)) {
+      (
+        TapeRefused(
+          reason: TapeRefusal.finishThisValueFirst ||
+              TapeRefusal.partTooLargeToClose,
+        ),
+        _,
+        _,
+      )
+          when partHasNoUnitYet != null =>
+        partHasNoUnitYet,
       (TapeRefused(reason: TapeRefusal.finishThisValueFirst), _, _) =>
         CalculatorFinishValueToast(value: valueText),
+      (
+        TapeEntryRefused(reason: EntryRefusal.compoundPartNeedsItsUnit),
+        final refused?,
+        _,
+      )
+          when partHasNoUnitYet != null &&
+              (refused.dimension == Dimension.weight ||
+                  refused.isMetric && !partHasNoUnitYet.unit.isMetric) =>
+        CalculatorPartRefusesUnitToast(
+          refusedUnit: refused,
+          typed: valueText,
+          value: partHasNoUnitYet.value,
+          unit: partHasNoUnitYet.unit,
+        ),
+      (TapeEntryRefused(reason: EntryRefusal.compoundPartNeedsItsUnit), _, _) ||
+      (
+        TapeRefused(reason: TapeRefusal.dmsNeedsAPlainAngle),
+        _,
+        _,
+      ) when partHasNoUnitYet != null => partHasNoUnitYet,
+      (TapeRefused(reason: TapeRefusal.sidesTakesACount), final unit?, _) =>
+        CalculatorSidesTakesACountToast(
+          unit: unit,
+          count: typed?.entry.text ?? '',
+          hasItsSize: [
+            DimensionKey.diameter.id,
+            DimensionKey.radius.id,
+          ].any(tape.namedValues.containsKey),
+        ),
       (TapeRefused(reason: TapeRefusal.typeANewFirstValue), _, _) =>
         const CalculatorTypeNewFirstValueToast(),
       (
@@ -1047,6 +1091,22 @@ class CalculatorState extends Equatable {
           token.digits,
       ].join(' '),
       value: valueText,
+    );
+  }
+
+  static CalculatorPartHasNoUnitYetToast? _partHasNoUnitYet(
+    ValueChip? typed, {
+    required bool refusedEquals,
+  }) {
+    if (typed == null || typed.isEditing) return null;
+    final unit = typed.entry.openPartUnit;
+    if (unit == null) return null;
+    return CalculatorPartHasNoUnitYetToast(
+      number: typed.entry.tokens.last.digits,
+      value: '${typed.entry.text}${unit.suffix}',
+      unit: unit,
+      offersEquals: typed.key != null && typed.entry.openInchPartFitsAFoot,
+      refusedEquals: refusedEquals,
     );
   }
 

@@ -409,3 +409,95 @@ final class CalculatorOnlyHeightGoesWithAnAreaToast extends CalculatorToast {
   @override
   List<Object?> get props => [key, area];
 }
+
+/// "`<number>` has no unit yet" / "Press Inch for 12ft 5in. Or press ⌫,
+/// then + or ×.": a key that cannot close a part still being typed (12ft 5
+/// then Feet, an operator, a function, trig, D:M:S or bracket key) is
+/// refused and the part stays (rule 4.5; Section 6; tree rows 101, 337 and
+/// 547). "or =" only under a dimension key with an inch part under 12.
+/// = on a part of a foot or more, which only the Inch key closes, is told
+/// the same title with only the unit key: "55 has no unit yet" / "Press
+/// Inch for 12ft 55in." (row 77, words of 1 December 2026).
+final class CalculatorPartHasNoUnitYetToast extends CalculatorToast {
+  /// The part as typed, without a unit ("5", "50", "5.5").
+  final String number;
+
+  /// The compound as the part's unit key would close it, no carry applied
+  /// ("12ft 5in", "9ft 50in", "1m 5cm").
+  final String value;
+
+  /// The unit key the part waits for.
+  final Unit unit;
+
+  /// Whether = closes the part too: a named size whose inch part fits
+  /// under a foot.
+  final bool offersEquals;
+
+  /// Whether the key refused was =, on a part too large for = to close.
+  final bool refusedEquals;
+
+  /// The Alert for the part [number] that waits for [unit].
+  const CalculatorPartHasNoUnitYetToast({
+    required this.number,
+    required this.value,
+    required this.unit,
+    required this.offersEquals,
+    this.refusedEquals = false,
+  });
+
+  @override
+  List<Object?> get props => [number, value, unit, offersEquals, refusedEquals];
+}
+
+/// A weight key ("Can't add a weight here"), or a metric key after feet or
+/// yards ("Can't append meters here"), on a part waiting for its unit.
+final class CalculatorPartRefusesUnitToast extends CalculatorToast {
+  /// The unit key that was pressed.
+  final Unit refusedUnit;
+
+  /// The value as typed ("12ft 5").
+  final String typed;
+
+  /// The compound the part's own unit key would make ("12ft 5in").
+  final String value;
+
+  /// The unit key the part waits for.
+  final Unit unit;
+
+  /// The Alert for [refusedUnit] pressed on a part that waits for [unit].
+  const CalculatorPartRefusesUnitToast({
+    required this.refusedUnit,
+    required this.typed,
+    required this.value,
+    required this.unit,
+  });
+
+  @override
+  List<Object?> get props => [refusedUnit, typed, value, unit];
+}
+
+/// "Last Feet press did nothing" / "Sides is a count. 6 means 6 sides. For
+/// the size, press Diameter.": a unit key under Sides, which takes a count
+/// (decision tree row 595; Section 3, "Takes: A count"). With Diameter or
+/// Radius already on the tape the body reads "Sides is a count. 6 means 6
+/// sides, with no unit. Press = for the answer." The count stays typed.
+final class CalculatorSidesTakesACountToast extends CalculatorToast {
+  /// The unit key that was pressed.
+  final Unit unit;
+
+  /// The count as typed ("6").
+  final String count;
+
+  /// Whether Diameter or Radius is already on the tape, so = answers.
+  final bool hasItsSize;
+
+  /// The Alert for [unit] pressed on the count [count] under Sides.
+  const CalculatorSidesTakesACountToast({
+    required this.unit,
+    required this.count,
+    required this.hasItsSize,
+  });
+
+  @override
+  List<Object?> get props => [unit, count, hasItsSize];
+}

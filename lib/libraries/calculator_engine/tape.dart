@@ -76,6 +76,13 @@ enum TapeRefusal {
   /// value first"). A single bare number seals as a scalar instead.
   finishThisValueFirst,
 
+  /// = on a compound whose inch part is a foot or more (12ft 55 then =):
+  /// "55 has no unit yet" / "Press Inch for 12ft 55in." — = closes an
+  /// inch part under 12 as inches, and leaves one of 12 or more as typed,
+  /// since only the Inch key carries it up, to 16ft 7in (Section 6;
+  /// decision tree rows 77 and 79; team decision R21).
+  partTooLargeToClose,
+
   /// [/] with no chip being typed.
   nothingBeingTyped,
 
@@ -1319,7 +1326,7 @@ class Tape extends Equatable {
 
   Tape _withInchPartClosed() {
     final chip = active;
-    if (chip == null || !chip.entry.endsWithOpenInchPart) return this;
+    if (chip == null || !chip.entry.openInchPartFitsAFoot) return this;
     return switch (chip.entry.closeWith(Unit.inch)) {
       EntryChanged(:final buffer) => _replaceActive(
         chip.copyWith(entry: buffer),
@@ -2272,6 +2279,9 @@ class Tape extends Equatable {
     final tape = _withFractionClosedAsInches()
         ._withInchPartClosed()
         ._withFieldClosed();
+    if (tape.active case final chip? when chip.entry.endsWithOpenInchPart) {
+      return const TapeRefused(TapeRefusal.partTooLargeToClose);
+    }
     if (tape.active case final chip? when !chip.entry.isEmpty) {
       if (tape._unfinished case final refusal?) return refusal;
     }

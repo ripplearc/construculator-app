@@ -295,6 +295,64 @@
             <mutation text="null,"/>
             <mutation text="CalculatorOnlyHeightGoesWithAnAreaToast(key: key, area: ''),"/>
         </regex>
+
+        <!-- CA-1548 (rule 4.5; decision tree rows 77, 101, 337, 547): a part
+             with no unit yet is told so under every key but its own, not
+             while a chip is edited; = is offered only under a dimension key
+             with an inch part under a foot; the body names the compound -->
+        <regex pattern="TapeRefusal\.partTooLargeToClose,\s*\),\s*_,\s*_,\s*\)\s*when partHasNoUnitYet != null =&gt;\s*partHasNoUnitYet," dotAll="true" id="calculator_state.toast.part_has_no_unit_yet_under_any_key">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(typed == null \|\| typed\.isEditing\) return null;\s*final unit = typed\.entry\.openPartUnit;" dotAll="true" id="calculator_state.toast.part_keeps_editing_guard">
+            <mutation text="if (typed == null) return null; final unit = typed.entry.openPartUnit;"/>
+        </regex>
+        <regex pattern="offersEquals: typed\.key != null &amp;&amp; typed\.entry\.openInchPartFitsAFoot," dotAll="true" id="calculator_state.toast.part_offers_equals">
+            <mutation text="offersEquals: typed.entry.openInchPartFitsAFoot,"/>
+            <mutation text="offersEquals: typed.key != null,"/>
+        </regex>
+        <regex pattern="value: '\$\{typed\.entry\.text\}\$\{unit\.suffix\}'," dotAll="true" id="calculator_state.toast.part_value_with_its_unit">
+            <mutation text="value: typed.entry.text,"/>
+        </regex>
+        <regex pattern="refusedEquals:\s*refusal == const TapeRefused\(TapeRefusal\.partTooLargeToClose\)," dotAll="true" id="calculator_state.toast.part_refused_on_equals">
+            <mutation text="refusedEquals: false,"/>
+            <mutation text="refusedEquals: refusal != null,"/>
+        </regex>
+        <regex pattern="TapeRefusal\.finishThisValueFirst \|\|\s*TapeRefusal\.partTooLargeToClose," dotAll="true" id="calculator_state.toast.part_too_large_on_equals">
+            <mutation text="TapeRefusal.finishThisValueFirst,"/>
+        </regex>
+
+        <!-- HARDEN ENTRYLINE (decision tree rows 69 and 73; Section 6): a
+             weight key on a part says the value is a length, a metric key
+             on a part typed after feet or yards says a value stays in one
+             system, and D:M:S tells the part has no unit yet too -->
+        <regex pattern="\(refused\.dimension == Dimension\.weight \|\|" dotAll="true" id="calculator_state.toast.part_refuses_a_weight_key">
+            <mutation text="(refused.dimension != Dimension.weight ||"/>
+            <mutation text="(false ||"/>
+        </regex>
+        <regex pattern="typed: valueText,\s*value: partHasNoUnitYet\.value," dotAll="true" id="calculator_state.toast.part_refuses_unit_names_the_typed_value">
+            <mutation text="typed: partHasNoUnitYet.value, value: partHasNoUnitYet.value,"/>
+        </regex>
+        <regex pattern="refused\.isMetric &amp;&amp; !partHasNoUnitYet\.unit\.isMetric\)" dotAll="true" id="calculator_state.toast.part_stays_in_one_system">
+            <mutation text="!partHasNoUnitYet.unit.isMetric)"/>
+            <mutation text="refused.isMetric)"/>
+        </regex>
+        <regex pattern="\|\|\s*\(\s*TapeRefused\(reason: TapeRefusal\.dmsNeedsAPlainAngle\),\s*_,\s*_,\s*\)" dotAll="true" id="calculator_state.toast.part_has_no_unit_yet_on_dms">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULES (CA-1581; row 595): a unit key under Sides raises no
+             Alert, names no count, or reads Diameter or Radius wrong -->
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.sidesTakesACount\), final unit\?, _\) =&gt;" dotAll="true" id="calculator_state.toast.sides_takes_a_count">
+            <mutation text="(TapeRefused(reason: TapeRefusal.sidesTakesACount), final unit?, _) when false =&gt;"/>
+        </regex>
+        <regex pattern="count: typed\?\.entry\.text \?\? '',\s*hasItsSize:" dotAll="true" id="calculator_state.toast.sides_count">
+            <mutation text="count: '', hasItsSize:"/>
+        </regex>
+        <regex pattern="DimensionKey\.diameter\.id,\s*DimensionKey\.radius\.id,\s*\]\.any\(tape\.namedValues\.containsKey\)," dotAll="true" id="calculator_state.toast.sides_has_its_size">
+            <mutation text="DimensionKey.diameter.id, ].any(tape.namedValues.containsKey),"/>
+            <mutation text="DimensionKey.radius.id, ].any(tape.namedValues.containsKey),"/>
+            <mutation text="].any(tape.namedValues.containsKey),"/>
+        </regex>
     </rules>
 
     <commands>

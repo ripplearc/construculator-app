@@ -3526,11 +3526,31 @@
   },
   "calculatorToastLastKeyPressDidNothingTitle": "Last {key} press did nothing",
   "@calculatorToastLastKeyPressDidNothingTitle": {
-    "description": "Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or Length or Width pressed after a typed area (row 597)",
+    "description": "Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), Length or Width pressed after a typed area (row 597), or a unit key under Sides (row 595)",
     "placeholders": {
       "key": {
         "type": "String",
         "example": "Inch"
+      }
+    }
+  },
+  "calculatorToastSidesCountPressDiameterBody": "Sides is a count. {count} means {count} sides. For the size, press Diameter.",
+  "@calculatorToastSidesCountPressDiameterBody": {
+    "description": "Red Alert body under \"Last <unit key> press did nothing\" when a unit key is pressed on a count typed under Sides (decision tree row 595; CA-1581)",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "6"
+      }
+    }
+  },
+  "calculatorToastSidesCountPressEqualsBody": "Sides is a count. {count} means {count} sides, with no unit. Press = for the answer.",
+  "@calculatorToastSidesCountPressEqualsBody": {
+    "description": "Red Alert body under \"Last <unit key> press did nothing\" when a unit key is pressed on a count typed under Sides while Diameter or Radius is already on the tape (decision tree row 595; CA-1581)",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "6"
       }
     }
   },
@@ -3581,6 +3601,94 @@
   "calculatorToastBesideNamedSizesBody": "Press × to multiply. Or press C to start a new tape.",
   "@calculatorToastBesideNamedSizesBody": {
     "description": "Red Alert body when a typed area is refused next to one Length or Width (rule 4.5): the prototype's words until open question K11 gives them; row 585 gives its own words for two or more sizes (CA-1581)"
+  },
+  "calculatorToastPartHasNoUnitYetTitle": "{number} has no unit yet",
+  "@calculatorToastPartHasNoUnitYetTitle": {
+    "description": "Red Alert title when a key other than the compound part's unit key is pressed on a number typed after feet, yards, metres or centimetres (rule 4.5; decision tree rows 101, 337 and 547; CA-1581); number is the part as typed",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "5"
+      }
+    }
+  },
+  "calculatorToastPartHasNoUnitYetBody": "Press {key} for {value}. Or press ⌫, then + or ×.",
+  "@calculatorToastPartHasNoUnitYetBody": {
+    "description": "Red Alert body for a compound part with no unit yet: the unit key that closes it and the compound it makes (decision tree rows 101 and 547; CA-1581)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Inch"
+      },
+      "value": {
+        "type": "String",
+        "example": "12ft 5in"
+      }
+    }
+  },
+  "calculatorToastPartHasNoUnitYetOrEqualsBody": "Press {key} or = for {value}. Or press ⌫, then + or ×.",
+  "@calculatorToastPartHasNoUnitYetOrEqualsBody": {
+    "description": "Red Alert body for a compound part with no unit yet under a dimension key, when = closes it as well: an inch part under 12 (decision tree row 337; CA-1581)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Inch"
+      },
+      "value": {
+        "type": "String",
+        "example": "10ft 8in"
+      }
+    }
+  },
+  "calculatorToastPartHasNoUnitYetOnEqualsBody": "Press {key} for {value}.",
+  "@calculatorToastPartHasNoUnitYetOnEqualsBody": {
+    "description": "Red Alert body under \"<number> has no unit yet\" when = is pressed on a compound whose inch part is a foot or more, which only the unit key closes: the unit key and the compound it makes before the carry (decision tree row 77, words of 1 December 2026; CA-1581)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Inch"
+      },
+      "value": {
+        "type": "String",
+        "example": "12ft 55in"
+      }
+    }
+  },
+  "calculatorToastStaysInOneSystemBody": "A value stays in one system. Press {key} to finish {value}.",
+  "@calculatorToastStaysInOneSystemBody": {
+    "description": "Red Alert body under \"Can't append <unit> here\" when a metric unit key is pressed on a part typed after feet: the unit key that finishes the part and the compound it makes (decision tree row 69)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Inch"
+      },
+      "value": {
+        "type": "String",
+        "example": "12ft 5in"
+      }
+    }
+  },
+  "calculatorToastCannotAddAWeightTitle": "Can't add a weight here",
+  "@calculatorToastCannotAddAWeightTitle": {
+    "description": "Red Alert title when a weight unit key is pressed on a part typed after a length (decision tree row 73)"
+  },
+  "calculatorToastPartIsALengthBody": "{typed} is a length. Press {key} to finish {value}.",
+  "@calculatorToastPartIsALengthBody": {
+    "description": "Red Alert body under \"Can't add a weight here\": the value as typed, the unit key that finishes its part and the compound it makes (decision tree row 73)",
+    "placeholders": {
+      "typed": {
+        "type": "String",
+        "example": "12ft 5"
+      },
+      "key": {
+        "type": "String",
+        "example": "Inch"
+      },
+      "value": {
+        "type": "String",
+        "example": "12ft 5in"
+      }
+    }
   },
   "calculatorSizeEditorSizeError": "Size must be more than zero.",
   "@calculatorSizeEditorSizeError": {

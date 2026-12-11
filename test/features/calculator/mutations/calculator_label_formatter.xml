@@ -332,6 +332,38 @@
         <regex pattern="Unit\.inch =&gt; l10n\.calculatorKeyInch," dotAll="true" id="calculator_label_formatter.unit_key_name.inch">
             <mutation text="Unit.inch =&gt; unitKeyFace(unit),"/>
         </regex>
+
+        <!-- CA-1548 (decision tree rows 77, 101, 337, 547): "or =" only when
+             = closes the part; the title names the part; "Finish the value"
+             names the key and the compound -->
+        <regex pattern="CalculatorPartHasNoUnitYetToast\(\s*:final value,\s*:final unit,\s*offersEquals: true,\s*\) =&gt;" dotAll="true" id="calculator_label_formatter.toast.part_or_equals">
+            <mutation text="CalculatorPartHasNoUnitYetToast(:final value, :final unit, offersEquals: false) =&gt;"/>
+        </regex>
+        <regex pattern="CalculatorPartHasNoUnitYetToast\(:final number\) =&gt;\s*l10n\.calculatorToastPartHasNoUnitYetTitle\(number\)," dotAll="true" id="calculator_label_formatter.toast.part_title">
+            <mutation text="CalculatorPartHasNoUnitYetToast(:final value) =&gt; l10n.calculatorToastPartHasNoUnitYetTitle(value),"/>
+        </regex>
+        <regex pattern="refusedEquals: true,\s*\) =&gt;\s*l10n\.calculatorToastPartHasNoUnitYetOnEqualsBody\(" dotAll="true" id="calculator_label_formatter.toast.part_on_equals_body">
+            <mutation text="refusedEquals: false, ) =&gt; l10n.calculatorToastPartHasNoUnitYetOnEqualsBody("/>
+        </regex>
+
+        <!-- HARDEN ENTRYLINE (decision tree rows 69 and 73): the title spells
+             the metric unit pressed; the body names the value as typed, then
+             the key and the compound -->
+        <regex pattern="l10n\.calculatorToastCannotAppendTitle\(unitName\(refusedUnit\)\)" dotAll="true" id="calculator_label_formatter.toast.stays_in_one_system_title">
+            <mutation text="l10n.calculatorToastCannotAppendTitle(unitName(Unit.metre))"/>
+        </regex>
+        <regex pattern="l10n\.calculatorToastPartIsALengthBody\(typed, _unitKeyName\(unit\), value\)" dotAll="true" id="calculator_label_formatter.toast.part_is_a_length_body">
+            <mutation text="l10n.calculatorToastPartIsALengthBody(value, _unitKeyName(unit), typed)"/>
+        </regex>
+
+        <!-- RULES (CA-1581; row 595): the Sides Alert names the unit by its
+             unit name, or takes the wrong body for its case -->
+        <regex pattern="CalculatorSidesTakesACountToast\(:final unit\) =&gt;\s*l10n\.calculatorToastLastKeyPressDidNothingTitle\(_unitKeyName\(unit\)\)," dotAll="true" id="calculator_label_formatter.toast.sides_title">
+            <mutation text="CalculatorSidesTakesACountToast(:final unit) =&gt; l10n.calculatorToastLastKeyPressDidNothingTitle(unitName(unit)),"/>
+        </regex>
+        <regex pattern="CalculatorSidesTakesACountToast\(:final count, hasItsSize: true\) =&gt;" dotAll="true" id="calculator_label_formatter.toast.sides_press_equals">
+            <mutation text="CalculatorSidesTakesACountToast(:final count, hasItsSize: false) =&gt;"/>
+        </regex>
     </rules>
 
     <commands>

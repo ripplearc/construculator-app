@@ -427,8 +427,8 @@
 
         <!-- RULE 36 (R1, B1): a unit key on a result builds a key-named
              message for no key -->
-        <regex pattern="final key = typed\?\.key;\s*return switch \(\(refusal, refusedUnit, key\)\) \{" dotAll="true" id="calculator_state.toast.empty_key_named">
-            <mutation text="final key = typed?.key ?? ''; return switch ((refusal, refusedUnit, key)) {"/>
+        <regex pattern="final key = typed\?\.key;\s*final partHasNoUnitYet = " dotAll="true" id="calculator_state.toast.empty_key_named">
+            <mutation text="final key = typed?.key ?? ''; final partHasNoUnitYet = "/>
         </regex>
 
         <!-- RULE 35b (S1c bracket edit 2/2, CA-1089): C forgets how many times a
@@ -657,6 +657,22 @@
         </regex>
         <regex pattern="_tradeKeys = \{'Drywal': Trade\.drywall\};" dotAll="true" id="calculator_bloc.trade_key.wrong_trade">
             <mutation text="_tradeKeys = {'Drywal': Trade.masonry};"/>
+        </regex>
+
+        <!-- HARDEN ENTRYLINE (row 337; prototype change note of 25 November
+             2026, item 2): = on an open inch part closes it first, then
+             lands what the strip leads with; a part of a foot or more keeps
+             = refused with row 77's words; with nothing to land, = is not
+             pressed a second time -->
+        <regex pattern="if \(state\.tape\.beingTyped\?\.entry\.endsWithOpenInchPart \?\? false\) \{" dotAll="true" id="calculator_bloc.equals.closes_the_inch_part_first">
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="if \(state\.notice != TapeNotice\.entryClosedNothingToCompute\) return;" dotAll="true" id="calculator_bloc.equals.a_refused_close_lands_nothing">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(state\.equalsLands case final leading\?\) _accept\(emit, leading\);\s*return;" dotAll="true" id="calculator_bloc.equals.lands_after_the_close">
+            <mutation text="return;"/>
+            <mutation text="_press(emit, (tape) =&gt; tape.pressEquals()); return;"/>
         </regex>
     </rules>
 
