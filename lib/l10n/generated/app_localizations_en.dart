@@ -2373,6 +2373,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String calculatorToastSidesCountPressDiameterBody(String count) {
+    return 'Sides is a count. $count means $count sides. For the size, press Diameter.';
+  }
+
+  @override
+  String calculatorToastSidesCountPressEqualsBody(String count) {
+    return 'Sides is a count. $count means $count sides, with no unit. Press = for the answer.';
+  }
+
+  @override
   String calculatorToastOnlyHeightGoesWithAnAreaBody(String area) {
     return 'Only Height goes with $area. Press Height for a volume, or press × to multiply.';
   }
