@@ -4159,7 +4159,7 @@ abstract class AppLocalizations {
   /// Red Alert title when the Msnry key is pressed on an area and the masonry-size store is empty (UX Design Doc Section 1.4)
   ///
   /// In en, this message translates to:
-  /// **'No piece sizes'**
+  /// **'No block or brick sizes'**
   String get calculatorToastNoPieceSizesTitle;
 
   /// Red Alert title when a step joins two kinds the dimension table refuses: a key lands a Dimension Error chip, or a bracket cannot close (UX Design Doc Section 5.3; decision tree rows 294, 298 and 598)
@@ -4220,6 +4220,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Drag the keypad down and tap + Add size.'**
   String get calculatorToastNoSizesBody;
+
+  /// Red Alert title when the Footng, Fence or Qty@OC key is pressed on a length of zero or less (UX Design Doc Section 21.3, "Keys that must also answer")
+  ///
+  /// In en, this message translates to:
+  /// **'Length must be more than zero'**
+  String get calculatorToastLengthMoreThanZeroTitle;
+
+  /// Red Alert body when the Footng, Fence or Qty@OC key is pressed on a length of zero or less (UX Design Doc Section 21.3)
+  ///
+  /// In en, this message translates to:
+  /// **'This length has no footing, fence or count. Tap a chip to change a number, or press C to start a new entry.'**
+  String get calculatorToastLengthMoreThanZeroBody;
+
+  /// Red Alert title when the Weight or Cost key is pressed on a volume of zero or less (UX Design Doc Section 21.3)
+  ///
+  /// In en, this message translates to:
+  /// **'Volume must be more than zero'**
+  String get calculatorToastVolumeMoreThanZeroTitle;
+
+  /// Red Alert body when the Weight or Cost key is pressed on a volume of zero or less (UX Design Doc Section 21.3)
+  ///
+  /// In en, this message translates to:
+  /// **'This volume has no weight. Tap a chip to change a number, or press C to start a new entry.'**
+  String get calculatorToastVolumeMoreThanZeroBody;
 
   /// Error under a field of the calculator's size editor when the field holds no size, or a size of zero
   ///

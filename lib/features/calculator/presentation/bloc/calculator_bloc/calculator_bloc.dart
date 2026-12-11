@@ -358,6 +358,15 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   // key still does what every function key does.
   static const Map<String, Trade> _tradeKeys = {'Drywal': Trade.drywall};
 
+  static const Map<String, MaterialsKey> _materialsKeyIds = {
+    'Footng': MaterialsKey.footing,
+    'Fence': MaterialsKey.fence,
+    'Qty@OC': MaterialsKey.quantityAtSpacing,
+    'Weight': MaterialsKey.weight,
+    'Cost': MaterialsKey.cost,
+    'Msnry': MaterialsKey.masonry,
+  };
+
   static const Set<String> _materialsKeys = {
     'Msnry',
     'Drywal',
@@ -386,6 +395,11 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
       if (trade != null) {
         final answered = tape.pressTradeKey(trade, storeIsEmpty: storeIsEmpty);
         if (answered != null) return answered;
+      }
+      if (_materialsKeyIds[id] case final materials?) {
+        if (tape.pressMaterialsKey(materials) case final refused?) {
+          return refused;
+        }
       }
       return tape.pressFunctionKey(
         id,

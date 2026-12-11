@@ -56,6 +56,31 @@ abstract final class LengthOnlyKeys {
   };
 }
 
+/// The Materials keys whose refusals the tape reads before the key does its
+/// job (Section 3.3): Footng, Fence and Qty@OC take a length, Weight a
+/// volume, Cost the value on screen, and Msnry an area. What each reads,
+/// and what refuses it, is [Tape.pressMaterialsKey]'s.
+enum MaterialsKey {
+  /// Footng: concrete for a length at each stored cross-section.
+  footing,
+
+  /// Fence: posts and rails along a length at the stored spacing.
+  fence,
+
+  /// Qty@OC: members along a span at each stored spacing.
+  quantityAtSpacing,
+
+  /// Weight: the volume on screen through a named density.
+  weight,
+
+  /// Cost: the value on screen, an area or a volume, at its stored rate.
+  cost,
+
+  /// Msnry: blocks or bricks over an area, read as [Tape.pressTradeKey]
+  /// reads it for [Trade.masonry].
+  masonry,
+}
+
 /// Why a key could not apply to the tape as a whole (Section 5.1). Refusals
 /// of the number being typed are [EntryRefusal]s and of a finished value
 /// [UnitKeyRefusal]s; these are the ones only the tape can see.
@@ -319,8 +344,19 @@ enum TapeRefusal {
   noSheetSizes,
 
   /// The Msnry key on an area while the masonry store holds no size ("No
-  /// piece sizes", the same pattern; Section 1.4).
+  /// block or brick sizes", the same pattern; Section 1.4; row 599).
   noPieceSizes,
+
+  /// The Footng, Fence or Qty@OC key on a length of zero or less ("Length
+  /// must be more than zero" / "This length has no footing, fence or
+  /// count…"; Section 21.3; decision tree rows 407 and 466): the display
+  /// keeps the length.
+  lengthMustBeMoreThanZero,
+
+  /// The Weight or Cost key on a volume of zero or less ("Volume must be
+  /// more than zero" / "This volume has no weight…"; Section 21.3; row
+  /// 407): the display keeps the volume.
+  volumeMustBeMoreThanZero,
 }
 
 /// Something the tape did that the user should be told about, though
@@ -769,6 +805,75 @@ class Tape extends Equatable {
   /// ([Trade.coveredAreaKey]).
   static bool isACoveredAreaKey(String key) =>
       Trade.values.any((trade) => trade.coveredAreaKey == key);
+
+  /// What the Footng, Fence, Qty@OC, Weight, Cost and Msnry keys read on
+  /// the display, before any of them does its job (Section 3.3: "Takes: A
+  /// Length on the tape", "A volume on screen", "The value on screen"),
+  /// and what refuses it. The three length keys read the Calc or the typed
+  /// length on the display; behind a value named with another side they
+  /// read the Length on the tape instead (row 485: Fence uses the Length,
+  /// never the Width). Behind an operator, a bare number, an area or a
+  /// volume they read nothing, whatever Length the tape holds; Weight reads
+  /// the volume shown; Cost the area or the volume shown; Msnry the area
+  /// [pressTradeKey] would name. A value of zero or less is refused —
+  /// [TapeRefusal.lengthMustBeMoreThanZero],
+  /// [TapeRefusal.volumeMustBeMoreThanZero], and for Cost or Msnry on an
+  /// area [TapeRefusal.areaMustBeMoreThanZero] (Section 21.3, "Keys that
+  /// must also answer"; decision tree rows 407, 458, 459, 460 and 466).
+  /// Refused, the tape stays as it was. A store with nothing to read the
+  /// value by is not refused here: the cross-section, spacing and block
+  /// tables its Alert points at are not built yet (Section 1.4).
+  ///
+  /// `null` when the key has nothing to refuse: a value above zero,
+  /// nothing it reads (an operator in front of the shown value, a value
+  /// it does not take, an error chip at the end), a chip reopened or a
+  /// bracket open. What the key then lands is the caller's.
+  TapeOutcome? pressMaterialsKey(MaterialsKey key) {
+    if (editing != null || openBracket != null) return null;
+    return switch (quantityAMaterialsKeyReads(key)) {
+      Length(:final preciseTicks) when preciseTicks <= 0 => const TapeRefused(
+        TapeRefusal.lengthMustBeMoreThanZero,
+      ),
+      Volume(:final cubicFeet) when !cubicFeet.isFinite || cubicFeet <= 0 =>
+        const TapeRefused(TapeRefusal.volumeMustBeMoreThanZero),
+      Area(:final squareTicks) when !squareTicks.isFinite || squareTicks <= 0 =>
+        const TapeRefused(TapeRefusal.areaMustBeMoreThanZero),
+      _ => null,
+    };
+  }
+
+  /// The value [key] reads on the display ([pressMaterialsKey]), or `null`
+  /// when nothing there is what it takes. An error chip ending the tape is
+  /// no value, so nothing is read behind it: after it a key starts a clean
+  /// tape (Section 5.3).
+  Quantity? quantityAMaterialsKeyReads(MaterialsKey key) {
+    final shown = beingTyped ?? chips.lastOrNull;
+    final value = switch (shown) {
+      ResultChip(:final value) => value,
+      ValueChip(operator: null) => shown.value(parser),
+      _ => null,
+    };
+    final isNamedOtherwise = switch (shown) {
+      ValueChip(:final key?) => key != DimensionKey.length.id,
+      _ => false,
+    };
+    return switch (key) {
+      MaterialsKey.footing ||
+      MaterialsKey.fence ||
+      MaterialsKey.quantityAtSpacing => switch (value) {
+        _ when isNamedOtherwise =>
+          switch (namedValues[DimensionKey.length.id]) {
+            final Length length => length,
+            _ => null,
+          },
+        final Length length => length,
+        _ => null,
+      },
+      MaterialsKey.weight => value is Volume ? value : null,
+      MaterialsKey.cost => value is Area || value is Volume ? value : null,
+      MaterialsKey.masonry => _areaATradeKeyNames,
+    };
+  }
 
   Area? _finishedAreaIn(TapeChip? chip) => switch (chip) {
     final ValueChip chip => switch (chip.value(parser)) {

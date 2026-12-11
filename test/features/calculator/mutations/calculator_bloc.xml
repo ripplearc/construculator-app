@@ -658,6 +658,23 @@
         <regex pattern="_tradeKeys = \{'Drywal': Trade\.drywall\};" dotAll="true" id="calculator_bloc.trade_key.wrong_trade">
             <mutation text="_tradeKeys = {'Drywal': Trade.masonry};"/>
         </regex>
+
+        <!-- RULES (CA-1582; Section 21.3): a Materials key's refusal
+             does not reach the tape, or a key is mapped to the wrong
+             reading -->
+        <regex pattern="if \(tape\.pressMaterialsKey\(materials\) case final refused\?\) \{\s*return refused;\s*\}" dotAll="true" id="calculator_bloc.materials_key.refusal_dropped">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="'Footng': MaterialsKey\.footing,\s*'Fence': MaterialsKey\.fence,\s*'Qty@OC': MaterialsKey\.quantityAtSpacing,\s*'Weight': MaterialsKey\.weight,\s*'Cost': MaterialsKey\.cost," dotAll="true" id="calculator_bloc.materials_key.wrong_reading">
+            <mutation text="'Footng': MaterialsKey.weight, 'Fence': MaterialsKey.fence, 'Qty@OC': MaterialsKey.quantityAtSpacing, 'Weight': MaterialsKey.weight, 'Cost': MaterialsKey.cost,"/>
+            <mutation text="'Footng': MaterialsKey.footing, 'Fence': MaterialsKey.cost, 'Qty@OC': MaterialsKey.quantityAtSpacing, 'Weight': MaterialsKey.weight, 'Cost': MaterialsKey.cost,"/>
+            <mutation text="'Footng': MaterialsKey.footing, 'Fence': MaterialsKey.fence, 'Qty@OC': MaterialsKey.weight, 'Weight': MaterialsKey.weight, 'Cost': MaterialsKey.cost,"/>
+            <mutation text="'Footng': MaterialsKey.footing, 'Fence': MaterialsKey.fence, 'Qty@OC': MaterialsKey.quantityAtSpacing, 'Weight': MaterialsKey.weight,"/>
+            <mutation text="'Footng': MaterialsKey.footing, 'Fence': MaterialsKey.fence, 'Qty@OC': MaterialsKey.quantityAtSpacing, 'Cost': MaterialsKey.cost,"/>
+        </regex>
+        <regex pattern="'Cost': MaterialsKey\.cost,\s*'Msnry': MaterialsKey\.masonry," dotAll="true" id="calculator_bloc.materials_key.masonry_unread">
+            <mutation text="'Cost': MaterialsKey.cost,"/>
+        </regex>
     </rules>
 
     <commands>

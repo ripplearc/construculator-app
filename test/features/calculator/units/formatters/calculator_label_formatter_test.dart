@@ -673,8 +673,8 @@ void main() {
     });
 
     test('a trade key that cannot count says why, in the doc\'s words: '
-        '"Area must be more than zero", "No sheet sizes" and "No piece '
-        'sizes" (CA-1478; Sections 21.3 and 1.4)', () {
+        '"Area must be more than zero", "No sheet sizes" and "No block or '
+        'brick sizes" (CA-1478; Sections 21.3 and 1.4; row 599)', () {
       const zero = CalculatorAreaMoreThanZeroToast();
       const noSheets = CalculatorNoSizesToast(Trade.drywall);
       const noPieces = CalculatorNoSizesToast(Trade.masonry);
@@ -686,12 +686,31 @@ void main() {
         'to start a new entry.',
       );
       expect(labels.toastTitle(noSheets), 'No sheet sizes');
-      expect(labels.toastTitle(noPieces), 'No piece sizes');
+      expect(labels.toastTitle(noPieces), 'No block or brick sizes');
       expect(
         labels.toastBody(noSheets),
         'Drag the keypad down and tap + Add size.',
       );
       expect(labels.toastBody(noPieces), labels.toastBody(noSheets));
+    });
+
+    test('"Length must be more than zero" and "Volume must be more than '
+        'zero" (CA-1582; Section 21.3; row 407)', () {
+      const length = CalculatorLengthMoreThanZeroToast();
+      const volume = CalculatorVolumeMoreThanZeroToast();
+
+      expect(labels.toastTitle(length), 'Length must be more than zero');
+      expect(
+        labels.toastBody(length),
+        'This length has no footing, fence or count. Tap a chip to change a '
+        'number, or press C to start a new entry.',
+      );
+      expect(labels.toastTitle(volume), 'Volume must be more than zero');
+      expect(
+        labels.toastBody(volume),
+        'This volume has no weight. Tap a chip to change a number, or press '
+        'C to start a new entry.',
+      );
     });
 
     test('"<Key> takes a length, not <kind>" names the key and the kind of '

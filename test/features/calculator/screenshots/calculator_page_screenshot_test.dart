@@ -117,6 +117,35 @@ void main() {
       );
     });
 
+    testWidgets('renders the red Alert "Length must be more than zero" '
+        'over Calc -5ft after Fence, the tape unchanged (CA-1582; decision '
+        'tree rows 407 and 466)', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = ratio;
+      addTearDown(tester.view.reset);
+      await pumpCalculatorPage(tester: tester, theme: theme);
+
+      final bloc = blocOf(tester)
+        ..add(const CalculatorDigitPressed('5'))
+        ..add(const CalculatorUnitSelected(Unit.foot))
+        ..add(const CalculatorOperatorPressed(Operator.subtract))
+        ..add(const CalculatorDigitPressed('1'))
+        ..add(const CalculatorDigitPressed('0'))
+        ..add(const CalculatorUnitSelected(Unit.foot))
+        ..add(const CalculatorEqualsPressed())
+        ..add(const CalculatorGroupSelected(2))
+        ..add(const CalculatorKeySelected('Fence'));
+      await tester.pumpAndSettle();
+
+      expect(bloc.state.toast, const CalculatorLengthMoreThanZeroToast());
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile(
+          'goldens/calculator_page/${size.width}x${size.height}/calculator_page_length_more_than_zero$suffix.png',
+        ),
+      );
+    });
+
     testWidgets('renders a strip note in its own slot: warning colour, Body '
         'Medium, the whole strip (Section 1.8; CA-1094)', (tester) async {
       tester.view.physicalSize = size;

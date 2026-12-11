@@ -339,6 +339,16 @@
             <mutation text="static String _withoutZeroInches(String text) =&gt; false"/>
             <mutation text="static String _withoutZeroInches(String text) =&gt; text.endsWith('0in')"/>
         </regex>
+
+        <!-- RULES (CA-1582): a Materials key's refusal raises no Alert, or
+             the wrong one -->
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.lengthMustBeMoreThanZero\), _, _\) =&gt;\s*const CalculatorLengthMoreThanZeroToast\(\)," dotAll="true" id="calculator_state.toast.length_of_zero_silent">
+            <mutation text=""/>
+            <mutation text="(TapeRefused(reason: TapeRefusal.lengthMustBeMoreThanZero), _, _) =&gt; const CalculatorVolumeMoreThanZeroToast(),"/>
+        </regex>
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.volumeMustBeMoreThanZero\), _, _\) =&gt;\s*const CalculatorVolumeMoreThanZeroToast\(\)," dotAll="true" id="calculator_state.toast.volume_of_zero_silent">
+            <mutation text=""/>
+        </regex>
     </rules>
 
     <commands>

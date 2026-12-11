@@ -328,9 +328,9 @@ final class CalculatorSizeNotAddedToast extends CalculatorToast {
 }
 
 /// "Area must be more than zero" / "This area has no count. Tap a chip to
-/// change a number, or press C to start a new entry.": the Drywal or Msnry
-/// key on an area of zero or less (Section 21.3, "Keys that must also
-/// answer"; rows 457, 458, 460; CA-1478).
+/// change a number, or press C to start a new entry.": the Drywal, Msnry or
+/// Cost key on an area of zero or less (Section 21.3, "Keys that must also
+/// answer"; rows 457, 458, 459, 460; CA-1478, CA-1582).
 final class CalculatorAreaMoreThanZeroToast extends CalculatorToast {
   const CalculatorAreaMoreThanZeroToast();
 
@@ -340,8 +340,8 @@ final class CalculatorAreaMoreThanZeroToast extends CalculatorToast {
 
 /// "No sheet sizes" / "Drag the keypad down and tap + Add size.": a trade
 /// key on an area while the store [trade] counts by holds no size, "No
-/// piece sizes" for masonry (Section 1.4: "A store may be empty"; row 411;
-/// CA-1478).
+/// block or brick sizes" for masonry (Section 1.4: "A store may be empty";
+/// rows 411 and 599; CA-1478).
 final class CalculatorNoSizesToast extends CalculatorToast {
   /// The trade whose store is empty.
   final Trade trade;
@@ -350,6 +350,30 @@ final class CalculatorNoSizesToast extends CalculatorToast {
 
   @override
   List<Object?> get props => [trade];
+}
+
+/// "Length must be more than zero" / "This length has no footing, fence or
+/// count. Tap a chip to change a number, or press C to start a new
+/// entry.": the Footng, Fence or Qty@OC key on a length of zero or less
+/// (Section 21.3, "Keys that must also answer"; rows 407 and 466; CA-1582).
+final class CalculatorLengthMoreThanZeroToast extends CalculatorToast {
+  /// Creates the Alert of a length of zero or less.
+  const CalculatorLengthMoreThanZeroToast();
+
+  @override
+  List<Object?> get props => const [];
+}
+
+/// "Volume must be more than zero" / "This volume has no weight. Tap a
+/// chip to change a number, or press C to start a new entry.": the Weight
+/// or Cost key on a volume of zero or less (Section 21.3; row 407;
+/// CA-1582).
+final class CalculatorVolumeMoreThanZeroToast extends CalculatorToast {
+  /// Creates the Alert of a volume of zero or less.
+  const CalculatorVolumeMoreThanZeroToast();
+
+  @override
+  List<Object?> get props => const [];
 }
 
 /// "Calculation can't be processed" over one body built from the user's

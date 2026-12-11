@@ -2352,7 +2352,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculatorToastNoSheetSizesTitle => 'No sheet sizes';
 
   @override
-  String get calculatorToastNoPieceSizesTitle => 'No piece sizes';
+  String get calculatorToastNoPieceSizesTitle => 'No block or brick sizes';
 
   @override
   String get calculatorToastIncompatibleKindsTitle =>
@@ -2409,6 +2409,22 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get calculatorToastNoSizesBody =>
       'Drag the keypad down and tap + Add size.';
+
+  @override
+  String get calculatorToastLengthMoreThanZeroTitle =>
+      'Length must be more than zero';
+
+  @override
+  String get calculatorToastLengthMoreThanZeroBody =>
+      'This length has no footing, fence or count. Tap a chip to change a number, or press C to start a new entry.';
+
+  @override
+  String get calculatorToastVolumeMoreThanZeroTitle =>
+      'Volume must be more than zero';
+
+  @override
+  String get calculatorToastVolumeMoreThanZeroBody =>
+      'This volume has no weight. Tap a chip to change a number, or press C to start a new entry.';
 
   @override
   String get calculatorSizeEditorSizeError => 'Size must be more than zero.';

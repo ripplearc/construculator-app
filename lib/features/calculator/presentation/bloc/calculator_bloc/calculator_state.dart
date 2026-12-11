@@ -1022,6 +1022,10 @@ class CalculatorState extends Equatable {
         const CalculatorNoSizesToast(Trade.drywall),
       (TapeRefused(reason: TapeRefusal.noPieceSizes), _, _) =>
         const CalculatorNoSizesToast(Trade.masonry),
+      (TapeRefused(reason: TapeRefusal.lengthMustBeMoreThanZero), _, _) =>
+        const CalculatorLengthMoreThanZeroToast(),
+      (TapeRefused(reason: TapeRefusal.volumeMustBeMoreThanZero), _, _) =>
+        const CalculatorVolumeMoreThanZeroToast(),
       (TapeRefused(reason: TapeRefusal.percentNeedsANumber), _, _) =>
         CalculatorPercentNeedsANumberToast(
           operator: _lead(tape.beingTyped?.operator),
