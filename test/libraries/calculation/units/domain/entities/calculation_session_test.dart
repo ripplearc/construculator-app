@@ -28,6 +28,7 @@ void main() {
       );
       expect(session(), isNot(session(result: const Scalar(2))));
       expect(session(), isNot(session(resultText: '2')));
+      expect(session(), isNot(session().copyWith(typedTape: '12 × 5 +')));
       expect(
         session(result: const Scalar(2)),
         isNot(session(result: const Scalar(3))),
@@ -53,6 +54,8 @@ void main() {
       expect(cleared.id, full.id);
       expect(cleared.createdAt, full.createdAt);
       expect(full.copyWith(title: () => 'Hall').title, 'Hall');
+      expect(full.copyWith(typedTape: '2 +').typedTape, '2 +');
+      expect(full.copyWith(typedTape: '2 +').copyWith(), isNot(full));
       expect(
         session().copyWith(result: () => const Scalar(5)).result,
         const Scalar(5),

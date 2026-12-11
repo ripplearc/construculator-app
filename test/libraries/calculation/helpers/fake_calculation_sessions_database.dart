@@ -6,7 +6,7 @@ import 'package:sqlite3/common.dart';
 
 /// A [FakePowerSyncDatabase] that keeps the two session tables in memory
 /// and answers the statements `PowerSyncLocalCalculationSessionDataSource`
-/// makes: a `SELECT` with `=` and `!=` conditions, a `LIKE` pair in
+/// makes: a `SELECT` with `=`, `!=` and `IN (?, …)` conditions, a `LIKE` pair in
 /// brackets, `ORDER BY … DESC` and `LIMIT`; an `INSERT`; the rename
 /// `UPDATE`; and a `DELETE` by one column. Writes inside a transaction
 /// report their table changes when the transaction commits, so a watch
@@ -34,6 +34,9 @@ class FakeCalculationSessionsDatabase extends FakePowerSyncDatabase {
 
   /// Every statement executed, in order.
   final List<String> executed = [];
+
+  /// Every one-off read ([getAll]), in order; a watch's reads are not in it.
+  final List<String> reads = [];
 
   final StreamController<String> _changes = StreamController.broadcast();
 
@@ -85,7 +88,10 @@ class FakeCalculationSessionsDatabase extends FakePowerSyncDatabase {
   Future<ResultSet> getAll(
     String sql, [
     List<Object?> parameters = const [],
-  ]) async => _query(sql, parameters);
+  ]) async {
+    reads.add(sql);
+    return _query(sql, parameters);
+  }
 
   @override
   Future<ResultSet> execute(
@@ -206,6 +212,17 @@ class FakeCalculationSessionsDatabase extends FakePowerSyncDatabase {
           final equal = equality.group(2) == '=';
           rows = rows
               .where((r) => (r[equality.group(1)!] == value) == equal)
+              .toList();
+          continue;
+        }
+        final among = RegExp(
+          r'^(\w+) IN \(\?(?:, \?)*\)$',
+        ).firstMatch(condition);
+        if (among != null) {
+          final count = '?'.allMatches(condition).length;
+          final values = parameters.sublist(next, next += count);
+          rows = rows
+              .where((r) => values.contains(r[among.group(1)!]))
               .toList();
           continue;
         }

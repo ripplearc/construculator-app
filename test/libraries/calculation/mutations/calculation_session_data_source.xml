@@ -80,6 +80,10 @@
         <regex pattern="\} finally \{\s*watcher\.key\.close\(\);\s*\}" dotAll="true" id="session_data_source.dispose.not_closed">
             <mutation text="} finally {}"/>
         </regex>
+        <!-- RULE (V1, CA-1100): no ids still run a tape query -->
+        <regex pattern="if \(sessionIds\.isEmpty\) return const \[\];" dotAll="true" id="session_data_source.tapes.no_ids_no_query">
+            <mutation text=""/>
+        </regex>
     </rules>
 
     <commands>
