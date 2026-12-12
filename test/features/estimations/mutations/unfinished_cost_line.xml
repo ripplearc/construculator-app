@@ -37,6 +37,13 @@
         <regex pattern="attachedMeasureUnit: _unitOrNull\(json\['attachedMeasureUnit'\]\)," dotAll="false" id="unfinished_line.json.measure_unit">
             <mutation text="attachedMeasureUnit: null,"/>
         </regex>
+        <regex pattern="isFromSampleFile: json\['isFromSampleFile'\] == true," dotAll="false" id="unfinished_line.json.sample_file">
+            <mutation text="isFromSampleFile: false,"/>
+            <mutation text="isFromSampleFile: json['isFromSampleFile'] != false,"/>
+        </regex>
+        <regex pattern="typedSearchName: _stringOrNull\(json\['typedSearchName'\]\)," dotAll="false" id="unfinished_line.json.typed_search_name">
+            <mutation text="typedSearchName: null,"/>
+        </regex>
         <regex pattern="value is num \? value\.toDouble\(\) : null" dotAll="false" id="unfinished_line.json.number">
             <mutation text="null"/>
             <mutation text="(value as num?)?.toDouble()"/>

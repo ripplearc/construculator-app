@@ -5,7 +5,8 @@ import 'package:equatable/equatable.dart';
 /// kept so the line can be finished later.
 ///
 /// It holds the Material form's fields. Labor and Equipment fields are not
-/// kept yet (CA-1558). A field the line has no value for stays null.
+/// kept yet (CA-1558). A field the line has no value for stays null, and
+/// [isFromSampleFile] stays false.
 class UnfinishedCostLine extends Equatable {
   const UnfinishedCostLine({
     required this.category,
@@ -20,6 +21,8 @@ class UnfinishedCostLine extends Equatable {
     this.attachedMeasureUnit,
     this.wastePercent,
     this.note,
+    this.isFromSampleFile = false,
+    this.typedSearchName,
     required this.updatedAt,
   });
 
@@ -62,6 +65,15 @@ class UnfinishedCostLine extends Equatable {
   /// The note typed so far, or null when none is typed.
   final String? note;
 
+  /// Whether the rate came from the sample cost file, picked as it is or
+  /// typed over afterwards. A record without it reads as false.
+  final bool isFromSampleFile;
+
+  /// The name typed before a sample product was appended to the item name,
+  /// which a later search finds the saved rate by, or null when none was
+  /// typed.
+  final String? typedSearchName;
+
   /// When the line was last changed, in local time once read back.
   final DateTime updatedAt;
 
@@ -93,6 +105,8 @@ class UnfinishedCostLine extends Equatable {
       attachedMeasureUnit: _unitOrNull(json['attachedMeasureUnit']),
       wastePercent: _doubleOrNull(json['wastePercent']),
       note: _stringOrNull(json['note']),
+      isFromSampleFile: json['isFromSampleFile'] == true,
+      typedSearchName: _stringOrNull(json['typedSearchName']),
       updatedAt: updatedAt.toLocal(),
     );
   }
@@ -111,6 +125,8 @@ class UnfinishedCostLine extends Equatable {
     'attachedMeasureUnit': attachedMeasureUnit?.name,
     'wastePercent': wastePercent,
     'note': note,
+    'isFromSampleFile': isFromSampleFile,
+    'typedSearchName': typedSearchName,
     'updatedAt': updatedAt.toUtc().toIso8601String(),
   };
 
@@ -139,6 +155,8 @@ class UnfinishedCostLine extends Equatable {
     attachedMeasureUnit,
     wastePercent,
     note,
+    isFromSampleFile,
+    typedSearchName,
     updatedAt,
   ];
 }

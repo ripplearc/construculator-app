@@ -1,4 +1,5 @@
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
+import 'package:construculator/features/estimation/domain/entities/unfinished_cost_line_entity.dart';
 import 'package:construculator/features/estimation/presentation/bloc/equipment_cost_form_bloc/equipment_cost_form_bloc.dart';
 import 'package:construculator/features/estimation/presentation/bloc/material_cost_form_bloc/material_cost_form_bloc.dart';
 import 'package:construculator/features/estimation/presentation/bloc/your_rates_bloc/your_rates_bloc.dart';
@@ -70,6 +71,10 @@ class CostItemFormScreen extends StatefulWidget {
   /// `null` when the form adds a new line.
   final MaterialCostItem? editedMaterialItem;
 
+  /// The unfinished material line the form opens on, filled in as it was
+  /// left, or `null` otherwise. Forwarded to [MaterialCostFormFields].
+  final UnfinishedCostLine? unfinishedMaterialLine;
+
   /// Key of the line drawn under the material sheet's title while its form
   /// is scrolled.
   static const scrolledLineKey = Key('cost_item_form_scrolled_line');
@@ -87,6 +92,7 @@ class CostItemFormScreen extends StatefulWidget {
     this.estimate,
     this.editedEquipmentItem,
     this.editedMaterialItem,
+    this.unfinishedMaterialLine,
   });
 
   @override
@@ -424,6 +430,7 @@ class _CostItemFormScreenState extends State<CostItemFormScreen> {
           // Keeps the typed values and focus when the pad's layout takes over.
           key: _materialFieldsKey,
           editedItem: widget.editedMaterialItem,
+          unfinishedLine: widget.unfinishedMaterialLine,
           initialRateEntry: widget.initialRateEntry,
           initialName: widget.initialName,
           yourRatesBlocFactory: widget.yourRatesBlocFactory,

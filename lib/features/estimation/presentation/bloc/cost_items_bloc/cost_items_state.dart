@@ -70,6 +70,13 @@ class CostItemsLoaded extends CostItemsState {
   /// The Equipment lines, in the order of [items].
   List<CostItem> get equipmentLines => _linesOf(CostItemType.equipment);
 
+  /// The Materials line with [id], or null when the estimate has none, as
+  /// when the line was deleted or [id] is null.
+  MaterialCostItem? materialLineById(String? id) => items
+      .whereType<MaterialCostItem>()
+      .where((item) => item.id == id)
+      .firstOrNull;
+
   List<CostItem> _linesOf(CostItemType type) =>
       items.where((item) => item.itemType == type).toList();
 
