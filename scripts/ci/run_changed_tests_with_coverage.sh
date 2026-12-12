@@ -125,8 +125,10 @@ EXTRACT_PATTERNS=()
 MISSING_FILES=""
 while IFS= read -r file; do
   [ -z "$file" ] && continue
-  if printf '%s\n' "$COVERED_SOURCES" | grep -Fxq "$file" ||
-    printf '%s\n' "$COVERED_SOURCES" | grep -Fxq "$PWD/$file"; then
+  # Here-strings, not printf | grep -q: grep stops at the first match, and
+  # under pipefail printf's SIGPIPE turned a covered file into a missing one.
+  if grep -Fxq -- "$file" <<< "$COVERED_SOURCES" ||
+    grep -Fxq -- "$PWD/$file" <<< "$COVERED_SOURCES"; then
     EXTRACT_PATTERNS+=("$file" "*/$file")
   else
     MISSING_FILES="${MISSING_FILES}${file}"$'\n'
