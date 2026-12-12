@@ -20,6 +20,9 @@
 
 set -uo pipefail
 
+# The Comprehensive Check has the real Codemagic token and app id in its environment.
+unset CODEMAGIC_API_TOKEN CODEMAGIC_APP_ID CM_PROJECT_ID
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TARGET="${SCRIPT_DIR}/start_ios_build_and_wait.sh"
 

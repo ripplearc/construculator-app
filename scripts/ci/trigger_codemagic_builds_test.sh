@@ -15,6 +15,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 TARGET="${SCRIPT_DIR}/trigger_codemagic_builds.sh"
 
+unset SKIP_PRECHECK
+
 FAILURES=0
 
 WORK_DIR="$(mktemp -d)"
