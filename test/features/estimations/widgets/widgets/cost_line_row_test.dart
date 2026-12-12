@@ -2,6 +2,8 @@ import 'package:construculator/features/estimation/domain/entities/cost_item_ent
 import 'package:construculator/features/estimation/presentation/widgets/confirmation_dialog.dart';
 import 'package:construculator/features/estimation/presentation/widgets/cost_line_row.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
+import 'package:construculator/l10n/generated/app_localizations_en.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,16 +16,20 @@ void main() {
 
   setUp(() => taps = 0);
 
-  Future<void> pumpRow(WidgetTester tester, CostLineRow row) =>
-      tester.pumpWidget(
-        MaterialApp(
-          theme: CoreTheme.light(),
-          locale: const Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: row),
-        ),
-      );
+  Future<void> pumpRow(
+    WidgetTester tester,
+    CostLineRow row, {
+    List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+        AppLocalizations.localizationsDelegates,
+  }) => tester.pumpWidget(
+    MaterialApp(
+      theme: CoreTheme.light(),
+      locale: const Locale('en'),
+      localizationsDelegates: localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(body: row),
+    ),
+  );
 
   testWidgets(
     'shows the name, the meta row and the total of an equipment line',
@@ -309,6 +315,41 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets('a translation without the bold words shows the note as '
+        'plain text', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpRow(
+        tester,
+        CostLineRow(item: sampleLine(), isHighlighted: false),
+        localizationsDelegates: [
+          const _NoteWithoutBoldWordsDelegate(),
+          ...AppLocalizations.localizationsDelegates,
+        ],
+      );
+
+      await tester.tap(find.bySemanticsLabel(infoLabel));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final body = tester.widget<RichText>(
+        find.descendant(
+          of: find.byKey(ConfirmationDialog.bodyKey),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(body.text.toPlainText(), _NoteWithoutBoldWords.note);
+      var boldSpans = 0;
+      body.text.visitChildren((span) {
+        final style = span.style;
+        if (style != null && style.fontWeight == FontWeight.w600) {
+          boldSpans++;
+        }
+        return true;
+      });
+      expect(boldSpans, 0);
+      semantics.dispose();
+    });
+
     testWidgets('Close closes the explanation, and the icon opens it again', (
       tester,
     ) async {
@@ -332,4 +373,30 @@ void main() {
       semantics.dispose();
     });
   });
+}
+
+class _NoteWithoutBoldWords extends AppLocalizationsEn {
+  static const note = 'This price comes from the sample cost file.';
+
+  @override
+  String materialSampleRateNoteText(
+    String price,
+    String yourRates,
+    String itemName,
+  ) => note;
+}
+
+class _NoteWithoutBoldWordsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _NoteWithoutBoldWordsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<AppLocalizations> load(Locale locale) =>
+      SynchronousFuture(_NoteWithoutBoldWords());
+
+  @override
+  bool shouldReload(_NoteWithoutBoldWordsDelegate old) => false;
 }
