@@ -12,6 +12,9 @@ set -euo pipefail
 #   COMMENT_BODY                           text of the #RunCheck comment; "#RunCheck ios"
 #                                          sends FORCE_IOS_BUILD=true so the Pre-check
 #                                          starts the iOS build whatever changed
+#   SKIP_PRECHECK                          "true" means the Pre-check is off, so the
+#                                          Comprehensive Check decides and starts the
+#                                          iOS build (IOS_BUILD_IN_COMPREHENSIVE=true)
 #
 # Every workflow is attempted even if an earlier one fails. The script exits
 # non-zero if any request fails or the response has no buildId.
@@ -46,6 +49,11 @@ if comment_has_runcheck_word ios; then
   FORCE_IOS_BUILD=true
 fi
 
+IOS_BUILD_IN_COMPREHENSIVE=false
+if [ "${SKIP_PRECHECK:-}" = "true" ]; then
+  IOS_BUILD_IN_COMPREHENSIVE=true
+fi
+
 FAILURES=0
 
 is_skipped() {
@@ -68,8 +76,10 @@ for WORKFLOW_ID in "$@"; do
     --arg workflowId "$WORKFLOW_ID" \
     --arg branch "$BRANCH" \
     --arg forceIos "$FORCE_IOS_BUILD" \
+    --arg iosInComprehensive "$IOS_BUILD_IN_COMPREHENSIVE" \
     '{appId: $appId, workflowId: $workflowId, branch: $branch,
-      environment: {variables: {FORCE_FAIL: "false", FORCE_IOS_BUILD: $forceIos}}}')
+      environment: {variables: {FORCE_FAIL: "false", FORCE_IOS_BUILD: $forceIos,
+        IOS_BUILD_IN_COMPREHENSIVE: $iosInComprehensive}}}')
 
   if [ "$DRY_RUN" = "true" ]; then
     echo "DRY RUN: would start $WORKFLOW_ID on $BRANCH: $BODY"
