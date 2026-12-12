@@ -4496,11 +4496,21 @@ abstract class AppLocalizations {
   /// **'Sample rate'**
   String get materialSampleRateBadge;
 
-  /// Screen reader label of the info icon on the Sample rate tag of a material cost line in the estimate; the icon opens the same explanation as the hint under the material form's Rate field
+  /// Screen reader label of the info icon on the Sample rate tag of a material cost line in the estimate; it starts with the tag's visible words so a voice control user can say them (WCAG 2.5.3), and the icon opens materialSampleRateNoteText
   ///
   /// In en, this message translates to:
-  /// **'About sample rates'**
+  /// **'Sample rate info'**
   String get materialSampleRateInfoLabel;
+
+  /// Note opened by the info icon on the Sample rate tag of a material cost line in the estimate; price is the pre-formatted currency followed by materialRatePerUnitSuffix, yourRates is yourRatesName, drawn semibold, and itemName is the line's material name in lower case
+  ///
+  /// In en, this message translates to:
+  /// **'{price} is a sample price. To save it to {yourRates}, open {itemName} and tap Save as my default.'**
+  String materialSampleRateNoteText(
+    String price,
+    String yourRates,
+    String itemName,
+  );
 
   /// Helper line under the material Rate row while Save as my default is offered; price is the pre-formatted currency followed by materialRatePerUnitSuffix when the form has a unit, yourRates is yourRatesName, drawn semibold, and itemName is the name typed before a sample product was appended (else the whole material name) in lower case
   ///

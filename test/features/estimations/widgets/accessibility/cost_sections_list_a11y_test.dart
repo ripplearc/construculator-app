@@ -64,7 +64,7 @@ void main() {
             equipmentSubtotal: 0,
           ),
         ),
-        find.bySemanticsLabel('About sample rates'),
+        find.bySemanticsLabel('Sample rate info'),
         // TODO: [CA-1586] check the tap target size once coreui gives the badge info icon 48 dp. https://ripplearc.youtrack.cloud/issue/CA-1586
         checkTapTargetSize: false,
       );
