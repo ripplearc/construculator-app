@@ -6,6 +6,7 @@ import 'package:construculator/features/estimation/domain/entities/sample_rate_r
 import 'package:construculator/features/estimation/presentation/bloc/material_cost_form_bloc/material_cost_form_bloc.dart';
 import 'package:construculator/features/estimation/presentation/bloc/your_rates_bloc/your_rates_bloc.dart';
 import 'package:construculator/features/estimation/presentation/helpers/number_pad_put_back_label.dart';
+import 'package:construculator/features/estimation/presentation/helpers/sample_rate_explanation.dart';
 import 'package:construculator/features/estimation/presentation/helpers/trimmed_number_format.dart';
 import 'package:construculator/features/estimation/presentation/helpers/unit_display_name.dart';
 import 'package:construculator/features/estimation/presentation/widgets/entry_label_dialog.dart';
@@ -15,7 +16,6 @@ import 'package:construculator/features/estimation/presentation/widgets/sheet_fi
 import 'package:construculator/features/estimation/presentation/widgets/unit_pill.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:construculator/libraries/formatting/currency_display_controller.dart';
-import 'package:construculator/libraries/formatting/display_formatter.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -790,18 +790,13 @@ class _SaveAsDefaultHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final amount = DisplayFormatter.currency.format(data.rate);
-    final price = switch (data.unit) {
-      final unit? =>
-        '$amount ${l10n.materialRatePerUnitSuffix(unit.symbol(l10n))}',
-      null => amount,
-    };
     return _FieldHint(
       key: const Key('save_as_default_helper_text'),
-      text: l10n.materialSaveAsDefaultHelperText(
-        price,
-        l10n.yourRatesName,
-        data.nameToFindRateBy.toLowerCase(),
+      text: SampleRateExplanation.text(
+        l10n,
+        rate: data.rate,
+        unit: data.unit,
+        itemName: data.nameToFindRateBy,
       ),
       emphasis: l10n.yourRatesName,
     );

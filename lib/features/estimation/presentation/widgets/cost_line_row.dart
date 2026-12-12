@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
 import 'package:construculator/features/estimation/presentation/helpers/cost_line_meta_formatter.dart';
+import 'package:construculator/features/estimation/presentation/helpers/sample_rate_explanation.dart';
 import 'package:construculator/features/estimation/presentation/widgets/cost_line_card_frame.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:construculator/libraries/formatting/display_formatter.dart';
@@ -12,6 +15,10 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// The whole card is tappable, not a small control inside it. Material, Labor
 /// and Equipment lines share this row; only the meta row differs, see
 /// [CostLineMetaFormatter].
+///
+/// A material line on an unconfirmed sample rate also shows the Sample rate
+/// tag under the meta row. Its info icon opens the explanation, see
+/// [SampleRateExplanation].
 class CostLineRow extends StatelessWidget {
   /// The line to show.
   final CostItem item;
@@ -41,6 +48,10 @@ class CostLineRow extends StatelessWidget {
       key: Key('cost_line_frame_${item.id}'),
       isHighlighted: isHighlighted,
       onTap: onTap,
+      footer: switch (SampleRateExplanation.taggedLine(item)) {
+        final line? => _SampleRateTag(line: line),
+        null => null,
+      },
       child: Column(
         key: Key('cost_line_${item.id}'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -96,6 +107,34 @@ class CostLineRow extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _SampleRateTag extends StatelessWidget {
+  final MaterialCostItem line;
+
+  const _SampleRateTag({required this.line});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final explains = SampleRateExplanation.explains(line);
+    return Padding(
+      padding: const EdgeInsets.only(top: CoreSpacing.space3),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        // TODO: [CA-1586] coreui: make the whole tag the tap target, at least 48 dp high, not only the info icon. https://ripplearc.youtrack.cloud/issue/CA-1586
+        child: CoreStatusBadge(
+          key: Key('sample_rate_tag_${line.id}'),
+          label: l10n.materialSampleRateBadge,
+          showInfoIcon: explains,
+          onInfoTap: explains
+              ? () => unawaited(SampleRateExplanation.show(context, line))
+              : null,
+          infoSemanticLabel: l10n.materialSampleRateInfoLabel,
+        ),
       ),
     );
   }

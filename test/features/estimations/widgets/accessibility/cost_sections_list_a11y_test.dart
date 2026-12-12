@@ -1,3 +1,4 @@
+import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
 import 'package:construculator/features/estimation/presentation/bloc/cost_items_bloc/cost_items_bloc.dart';
 import 'package:construculator/features/estimation/presentation/widgets/cost_sections_list.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
@@ -40,6 +41,32 @@ void main() {
           ),
         ),
         find.byKey(const Key('cost_line_q1')),
+      );
+    });
+
+    testWidgets('a11y: the Sample rate tag and its info button are labeled '
+        'and readable in both themes', (tester) async {
+      await setupA11yTest(tester);
+
+      await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+        tester,
+        makeWidget(
+          CostItemsLoaded(
+            items: [
+              materialLine(
+                id: 's1',
+                name: 'Interior paint',
+                rateStatus: RateStatus.sampleRateUnverified,
+              ),
+            ],
+            materialsSubtotal: 211.34,
+            laborSubtotal: 0,
+            equipmentSubtotal: 0,
+          ),
+        ),
+        find.bySemanticsLabel('Sample rate info'),
+        // TODO: [CA-1586] check the tap target size once coreui gives the badge info icon 48 dp. https://ripplearc.youtrack.cloud/issue/CA-1586
+        checkTapTargetSize: false,
       );
     });
 
