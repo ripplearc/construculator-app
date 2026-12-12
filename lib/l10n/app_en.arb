@@ -3809,10 +3809,28 @@
     "description": "Tag beside the Rate label of the material form while the rate is a sample cost file price, not yet saved as the user's own",
     "context": "Storyboard CUJ 4, sub-flow A, screen 5 Verify, build note Badge placement"
   },
-  "materialSampleRateInfoLabel": "About sample rates",
+  "materialSampleRateInfoLabel": "Sample rate info",
   "@materialSampleRateInfoLabel": {
-    "description": "Screen reader label of the info icon on the Sample rate tag of a material cost line in the estimate; the icon opens the same explanation as the hint under the material form's Rate field",
+    "description": "Screen reader label of the info icon on the Sample rate tag of a material cost line in the estimate; it starts with the tag's visible words so a voice control user can say them (WCAG 2.5.3), and the icon opens materialSampleRateNoteText",
     "context": "https://github.com/ripplearc/construculator-design-artifacts/blob/main/construculator-calc-to-estimate-storyboard.html (CUJ 4, Build: highlighting the cost just added, Independent badge)"
+  },
+  "materialSampleRateNoteText": "{price} is a sample price. To save it to {yourRates}, open {itemName} and tap Save as my default.",
+  "@materialSampleRateNoteText": {
+    "description": "Note opened by the info icon on the Sample rate tag of a material cost line in the estimate; price is the pre-formatted currency followed by materialRatePerUnitSuffix, yourRates is yourRatesName, drawn semibold, and itemName is the line's material name in lower case",
+    "context": "Storyboard CUJ 4, Build: highlighting the cost just added, Independent badge; words from the team's UX writer",
+    "placeholders": {
+      "price": {
+        "type": "String",
+        "example": "$52.00 /gal"
+      },
+      "yourRates": {
+        "type": "String"
+      },
+      "itemName": {
+        "type": "String",
+        "example": "interior paint"
+      }
+    }
   },
   "materialSaveAsDefaultHelperText": "Saves {price} to {yourRates} — it auto-fills next time you add {itemName}.",
   "@materialSaveAsDefaultHelperText": {

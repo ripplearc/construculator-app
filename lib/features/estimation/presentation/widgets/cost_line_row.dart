@@ -125,7 +125,7 @@ class _SampleRateTag extends StatelessWidget {
       padding: const EdgeInsets.only(top: CoreSpacing.space3),
       child: Align(
         alignment: AlignmentDirectional.centerStart,
-        // TODO: [CA-1586] coreui: 48 dp tap area for the badge info icon. https://ripplearc.youtrack.cloud/issue/CA-1586
+        // TODO: [CA-1586] coreui: make the whole tag the tap target, at least 48 dp high, not only the info icon. https://ripplearc.youtrack.cloud/issue/CA-1586
         child: CoreStatusBadge(
           key: Key('sample_rate_tag_${line.id}'),
           label: l10n.materialSampleRateBadge,

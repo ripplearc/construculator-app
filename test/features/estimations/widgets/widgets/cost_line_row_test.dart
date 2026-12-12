@@ -157,7 +157,7 @@ void main() {
   });
 
   group('Sample rate tag', () {
-    const infoLabel = 'About sample rates';
+    const infoLabel = 'Sample rate info';
     const tag = Key('sample_rate_tag_m7');
 
     MaterialCostItem sampleLine({
@@ -260,8 +260,8 @@ void main() {
       );
       expect(
         body.text.toPlainText(),
-        r'Saves $52.00 /gal to Your rates — it auto-fills next time you add '
-        'interior paint · proclassic.',
+        r'$52.00 /gal is a sample price. To save it to Your rates, open '
+        'interior paint · proclassic and tap Save as my default.',
       );
       final bold = <String>[];
       body.text.visitChildren((span) {
@@ -277,6 +277,35 @@ void main() {
         return true;
       });
       expect(bold, ['Your rates']);
+      semantics.dispose();
+    });
+
+    testWidgets('the note names the line without the spaces at its ends', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpRow(
+        tester,
+        CostLineRow(
+          item: sampleLine(name: '  Interior paint  '),
+          isHighlighted: false,
+        ),
+      );
+
+      await tester.tap(find.bySemanticsLabel(infoLabel));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byKey(ConfirmationDialog.bodyKey),
+          matching: find.text(
+            r'$52.00 /gal is a sample price. To save it to Your rates, open '
+            'interior paint and tap Save as my default.',
+            findRichText: true,
+          ),
+        ),
+        findsOneWidget,
+      );
       semantics.dispose();
     });
 
