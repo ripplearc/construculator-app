@@ -783,7 +783,6 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     int? limit,
     bool retry = true,
   }) async {
-    await selectMatchGate?.future;
     final tableDataSnapshot = List<Map<String, dynamic>>.from(
       _tables[table] ?? <Map<String, dynamic>>[],
     );
@@ -802,6 +801,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     if (shouldDelayOperations) {
       await completer?.future;
     }
+    await selectMatchGate?.future;
 
     if (shouldThrowOnSelectMatch) {
       _throwConfiguredException(
