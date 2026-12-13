@@ -68,6 +68,164 @@ void main() {
       }
     });
 
+    group('setSession', () {
+      Future<http.Response?> answerUserRequest(http.Request request) async =>
+          request.url.path.endsWith('/user')
+          ? jsonResponse(200, sessionJson()['user'])
+          : null;
+
+      test('with a valid access token makes its sign-in event fresh', () async {
+        final wrapper = await initializedWrapperWith(
+          authServer(respond: answerUserRequest),
+        );
+        final event = nextSignInEvent(wrapper);
+
+        await wrapper.setSession(
+          testRefreshToken,
+          accessToken: validAccessToken(),
+        );
+
+        expect(await wrapper.claimFreshSignIn(await event), isNotNull);
+      });
+
+      test(
+        'with only a refresh token is not a sign-in and keeps no mark',
+        () async {
+          final wrapper = await initializedWrapper();
+          final renewal = wrapper.onAuthStateChange.firstWhere(
+            (state) => state.event == supabase.AuthChangeEvent.tokenRefreshed,
+          );
+
+          await wrapper.setSession(testRefreshToken);
+
+          expect(await wrapper.claimFreshSignIn(await renewal), isNull);
+          expect(
+            await wrapper.claimFreshSignIn(
+              _stateOf(supabase.AuthChangeEvent.signedIn),
+            ),
+            isNull,
+          );
+        },
+      );
+
+      test('with an expired access token renews and keeps no mark', () async {
+        final wrapper = await initializedWrapperWith(
+          authServer(respond: answerUserRequest),
+        );
+
+        await wrapper.setSession(
+          testRefreshToken,
+          accessToken: expiredAccessToken(),
+        );
+
+        expect(
+          await wrapper.claimFreshSignIn(
+            _stateOf(supabase.AuthChangeEvent.signedIn),
+          ),
+          isNull,
+        );
+      });
+
+      test('that fails leaves no mark', () async {
+        final wrapper = await initializedWrapper();
+
+        await expectLater(
+          wrapper.setSession(''),
+          throwsA(isA<supabase.AuthException>()),
+        );
+
+        expect(
+          await wrapper.claimFreshSignIn(
+            _stateOf(supabase.AuthChangeEvent.signedIn),
+          ),
+          isNull,
+        );
+      });
+    });
+
+    group('exchangeCodeForSession', () {
+      Future<void> requestLinkBy(
+        SupabaseWrapperImpl wrapper,
+        String kind,
+      ) async => switch (kind) {
+        'magic link' => wrapper.signInWithOtp(email: 'user@example.com'),
+        'password recovery link' => wrapper.resetPasswordForEmail(
+          'user@example.com',
+        ),
+        _ => wrapper.signUp(email: 'user@example.com', password: 'pw'),
+      };
+
+      Future<http.Response?> answerSignUpWithoutSession(
+        http.Request request,
+      ) async => request.url.path.endsWith('/signup')
+          ? jsonResponse(200, sessionJson()['user'])
+          : null;
+
+      for (final link in {
+        'magic link': supabase.AuthChangeEvent.signedIn,
+        'sign-up confirmation link': supabase.AuthChangeEvent.signedIn,
+        'password recovery link': supabase.AuthChangeEvent.passwordRecovery,
+      }.entries) {
+        test('a ${link.key} makes its event fresh', () async {
+          final wrapper = await initializedWrapperWith(
+            authServer(respond: answerSignUpWithoutSession),
+          );
+          await requestLinkBy(wrapper, link.key);
+          final event = wrapper.onAuthStateChange.firstWhere(
+            (state) => state.event == link.value,
+          );
+
+          await wrapper.exchangeCodeForSession('auth-code');
+
+          expect(await wrapper.claimFreshSignIn(await event), isNotNull);
+        });
+      }
+
+      test('a link requested on another device is refused', () async {
+        final wrapper = await initializedWrapper();
+
+        await expectLater(
+          wrapper.exchangeCodeForSession('auth-code'),
+          throwsA(isA<supabase.AuthException>()),
+        );
+
+        expect(wrapper.currentSession, isNull);
+        expect(
+          await wrapper.claimFreshSignIn(
+            _stateOf(supabase.AuthChangeEvent.signedIn),
+          ),
+          isNull,
+        );
+      });
+
+      test('a code the server refuses leaves no mark', () async {
+        final wrapper = await initializedWrapperWith(
+          authServer(
+            respond: (request) async =>
+                request.url.queryParameters['grant_type'] == 'pkce'
+                ? jsonResponse(400, {
+                    'error_code': 'flow_state_not_found',
+                    'msg': 'invalid flow state',
+                  })
+                : null,
+          ),
+        );
+        await wrapper.signInWithOtp(email: 'user@example.com');
+
+        await expectLater(
+          wrapper.exchangeCodeForSession('auth-code'),
+          throwsA(isA<supabase.AuthException>()),
+        );
+
+        expect(
+          await wrapper.claimFreshSignIn(
+            _stateOf(supabase.AuthChangeEvent.signedIn),
+          ),
+          isNull,
+        );
+      });
+    });
+
     test('an event that arrives before the call returns is fresh', () async {
       final reply = Completer<void>();
       final wrapper = await initializedWrapperWith(
