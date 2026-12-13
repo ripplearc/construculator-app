@@ -28,6 +28,30 @@ import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// A [RetryAttempts] that tells a test when the last storage call of the settle
+/// step has ended, so the test waits for it instead of for a number of turns.
+class _SignalingRetryAttempts extends RetryAttempts {
+  final failureRecorded = Completer<void>();
+  final hungRunsForgotten = Completer<void>();
+
+  _SignalingRetryAttempts({required super.deviceSpace});
+
+  @override
+  Future<void> recordFailure({
+    required String? userId,
+    required PendingDelete? flag,
+  }) async {
+    await super.recordFailure(userId: userId, flag: flag);
+    if (!failureRecorded.isCompleted) failureRecorded.complete();
+  }
+
+  @override
+  Future<void> forgetHungRuns() async {
+    await super.forgetHungRuns();
+    if (!hungRunsForgotten.isCompleted) hungRunsForgotten.complete();
+  }
+}
+
 String _savedSessionOf(String userId) => json.encode({
   'access_token': 'fake-access-token-$userId',
   'token_type': 'bearer',
@@ -44,7 +68,7 @@ void main() {
   late FakeSupabaseWrapper wrapper;
   late FakeDeviceSpaceStorageService deviceSpace;
   late SessionServiceImpl sessionService;
-  late RetryAttempts attempts;
+  late _SignalingRetryAttempts attempts;
   late BlockedRetry blockedRetry;
   const arrival = PendingDelete.arrivalOf('user-a');
 
@@ -97,7 +121,7 @@ void main() {
       clock: FakeClockImpl(),
     );
     // ignore: no_direct_instantiation, reason: the real counter runs on a fake device space
-    attempts = RetryAttempts(deviceSpace: deviceSpace);
+    attempts = _SignalingRetryAttempts(deviceSpace: deviceSpace);
     // ignore: no_direct_instantiation, reason: the queue is built from its settings
     queue = AuthEventQueue(
       actionTimeout: const Duration(milliseconds: 100),
@@ -205,10 +229,32 @@ void main() {
       await newer;
 
       ownerRecords.readGate!.complete();
-      await pumpEventQueue();
+      await attempts.failureRecorded.future;
 
       expect(state.value, const FinishedNobodySignedIn());
     });
+
+    test(
+      'a finishing settle step that ends late leaves a newer state alone',
+      () async {
+        blockDuringSignIn();
+        deviceSpace.removeGate = Completer<void>();
+        await blockedRetry.retry();
+        final newer = queue.enqueueWithoutEvent(
+          item: (_) async {},
+          settle: (_) async => state.settle(
+            result: const FinishedNobodySignedIn(),
+            isNewestEvent: true,
+          ),
+        );
+        await newer;
+
+        deviceSpace.removeGate!.complete();
+        await attempts.hungRunsForgotten.future;
+
+        expect(state.value, const FinishedNobodySignedIn());
+      },
+    );
 
     test(
       'finishes the delete and the check, then finishes for the user',
