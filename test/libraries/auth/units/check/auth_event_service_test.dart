@@ -239,7 +239,8 @@ void main() {
       powerSync.connectGate!.complete();
       await blocked;
 
-      expect(powerSync.disconnectKeepingDataCallCount, 1);
+      expect(powerSync.disconnectMarkingRowsForClearCallCount, 1);
+      expect(powerSync.disconnectKeepingDataCallCount, 0);
       expect(check.activeModuleUserId, isNull);
     });
 
