@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:construculator/libraries/estimation/data/data_source/interfaces/powersync_cost_estimation_data_source.dart';
 import 'package:construculator/libraries/estimation/data/models/cost_estimate_dto.dart';
+import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
+import 'package:construculator/libraries/estimation/domain/entities/markup_configuration_entity.dart';
 import 'package:construculator/libraries/estimation/domain/enums/estimation_sort_option.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
@@ -228,12 +230,62 @@ class PowerSyncCostEstimationDataSourceImpl
       _updateColumnById(id, DatabaseConstants.isLockedColumn, isLocked ? 1 : 0);
 
   @override
+  Future<CostEstimateDto?> updateEstimationMarkupById({
+    required String id,
+    required MarkupConfiguration markup,
+  }) => _writeColumnsById(
+    id,
+    CostEstimateDto.markupColumns(markup),
+    onlyWhenUnlocked: true,
+  );
+
+  @override
+  Future<CostEstimateDto?> updateEstimationDetailLevelById({
+    required String id,
+    required EstimateDetailLevel detailLevel,
+  }) => _writeColumnsById(id, {
+    DatabaseConstants.detailLevelColumn: CostEstimateDto.detailLevelName(
+      detailLevel,
+    ),
+  });
+
+  @override
+  Future<CostEstimateDto?> updateEstimationShowMarkupById({
+    required String id,
+    required bool showMarkup,
+  }) => _writeColumnsById(id, {
+    DatabaseConstants.showMarkupColumn: showMarkup ? 1 : 0,
+  });
+
+  @override
   Future<void> deleteEstimationRowById(String id) => _wrapper.writeTransaction(
     (tx) => tx.execute(
       'DELETE FROM $_table WHERE ${DatabaseConstants.idColumn} = ?',
       [id],
     ),
   );
+
+  // TODO: [CA-1451] Make sure the upload copes with these writes when the row is gone on the server or the value did not change, so one such write does not block the queue.
+  // https://ripplearc.youtrack.cloud/issue/CA-1451
+  Future<CostEstimateDto?> _writeColumnsById(
+    String id,
+    Map<String, Object?> columns, {
+    bool onlyWhenUnlocked = false,
+  }) async {
+    final unlockedOnly = onlyWhenUnlocked
+        ? ' AND ${DatabaseConstants.isLockedColumn} = 0'
+        : '';
+    final assignments = columns.keys.map((column) => '$column = ?').join(', ');
+    await _wrapper.writeTransaction(
+      (tx) => tx.execute(
+        'UPDATE $_table SET $assignments '
+        'WHERE ${DatabaseConstants.idColumn} = ?$unlockedOnly',
+        [...columns.values, id],
+      ),
+    );
+    final rows = await _wrapper.getAll(_buildSelectByIdSql(), [id]);
+    return rows.isEmpty ? null : CostEstimateDto.fromRow(rows.first);
+  }
 
   // TODO: [CA-1451] Let the upload skip an update the server no longer finds, so one refused write does not block the queue.
   // https://ripplearc.youtrack.cloud/issue/CA-1451

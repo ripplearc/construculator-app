@@ -81,6 +81,23 @@
             <mutation text="    detailLevel,
     isLocked,"/>
         </regex>
+
+        <!-- CA-1503: the markup columns -->
+        <regex pattern="'markup_type': _mapMarkupTypeToString\(markup\.overallType\)," dotAll="true" id="dto.markup_columns.type_always_overall">
+            <mutation text="'markup_type': _kMarkupTypeOverall,"/>
+        </regex>
+        <regex pattern="'overall_markup_value_type': _mapMarkupValueTypeToString\(\s*markup\.overallValue\.type,\s*\)," dotAll="true" id="dto.markup_columns.overall_type_always_percentage">
+            <mutation text="'overall_markup_value_type': _kMarkupValuePercentage,"/>
+        </regex>
+        <regex pattern="'material_markup_value': markup\.materialValue\?\.value," dotAll="true" id="dto.markup_columns.material_reads_labor">
+            <mutation text="'material_markup_value': markup.laborValue?.value,"/>
+        </regex>
+        <regex pattern="'labor_markup_value_type': _getMarkupTypeString\(markup\.laborValue\)," dotAll="true" id="dto.markup_columns.labor_type_reads_material">
+            <mutation text="'labor_markup_value_type': _getMarkupTypeString(markup.materialValue),"/>
+        </regex>
+        <regex pattern="'equipment_markup_value': markup\.equipmentValue\?\.value," dotAll="true" id="dto.markup_columns.equipment_dropped">
+            <mutation text="'equipment_markup_value': null,"/>
+        </regex>
     </rules>
 
     <commands>
