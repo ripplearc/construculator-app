@@ -120,24 +120,40 @@ void main() {
       },
     );
 
-    test('the save methods throw UnimplementedError when no result is set', () {
-      expect(
-        () => repository.updateDetailLevel(
-          estimationId: 'e1',
-          detailLevel: EstimateDetailLevel.summary,
-          projectId: 'p1',
-        ),
-        throwsUnimplementedError,
-      );
-      expect(
-        () => repository.updateShowMarkup(
-          estimationId: 'e1',
-          showMarkup: false,
-          projectId: 'p1',
-        ),
-        throwsUnimplementedError,
-      );
-    });
+    test(
+      'the save methods throw UnimplementedError when no result is set',
+      () async {
+        const markup = MarkupConfiguration(
+          overallType: MarkupType.overall,
+          overallValue: MarkupValue(type: MarkupValueType.amount, value: 500),
+        );
+
+        await expectLater(
+          repository.updateMarkupConfiguration(
+            estimationId: 'e1',
+            markupConfiguration: markup,
+            projectId: 'p1',
+          ),
+          throwsUnimplementedError,
+        );
+        await expectLater(
+          repository.updateDetailLevel(
+            estimationId: 'e1',
+            detailLevel: EstimateDetailLevel.summary,
+            projectId: 'p1',
+          ),
+          throwsUnimplementedError,
+        );
+        await expectLater(
+          repository.updateShowMarkup(
+            estimationId: 'e1',
+            showMarkup: false,
+            projectId: 'p1',
+          ),
+          throwsUnimplementedError,
+        );
+      },
+    );
 
     test('dispose does not throw', () {
       expect(() => repository.dispose(), returnsNormally);

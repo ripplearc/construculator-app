@@ -200,7 +200,8 @@ abstract class CostEstimationRepository {
 
   /// Saves the detail level an estimation's document reopens at.
   ///
-  /// Same rules as [updateMarkupConfiguration].
+  /// Same rules as [updateMarkupConfiguration], except the lock: a locked
+  /// estimate still saves the level, because the server allows it.
   Future<Either<Failure, CostEstimate>> updateDetailLevel({
     required String estimationId,
     required EstimateDetailLevel detailLevel,
@@ -209,7 +210,8 @@ abstract class CostEstimationRepository {
 
   /// Saves whether an estimation shows its markup as its own line.
   ///
-  /// Same rules as [updateMarkupConfiguration].
+  /// Same rules as [updateMarkupConfiguration], except the lock: a locked
+  /// estimate still saves the switch, because the server allows it.
   Future<Either<Failure, CostEstimate>> updateShowMarkup({
     required String estimationId,
     required bool showMarkup,
