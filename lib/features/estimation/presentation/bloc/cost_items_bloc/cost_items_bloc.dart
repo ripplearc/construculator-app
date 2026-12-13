@@ -30,9 +30,12 @@ part 'cost_items_state.dart';
 ///
 /// It also watches which loaded lines the server has not received yet, and
 /// updates [CostItemsLoaded.notSyncedIds] and [CostItemsLoaded.isSyncOverdue]
-/// as soon as that changes, with no reload. The lines are overdue while the
-/// phone is online and the oldest of them was created [syncOverdueAfter] ago
-/// or longer. A timer checks again when that time comes.
+/// as soon as that changes, with no reload. A line is overdue once it has
+/// waited [syncOverdueAfter] while the phone has signal: the time counts from
+/// when the line was created, or from when the phone last came online if that
+/// was later ([NetworkStatusService.onlineSince]). Losing the signal stops
+/// the count, and the next return starts it again, as does an app restart. A
+/// timer checks again when that time comes.
 class CostItemsBloc extends Bloc<CostItemsEvent, CostItemsState> {
   final CostItemRepository _repository;
   final UnfinishedCostLineRepository _unfinishedLineRepository;
@@ -45,7 +48,7 @@ class CostItemsBloc extends Bloc<CostItemsEvent, CostItemsState> {
   StreamSubscription<NetworkStatus>? _networkSubscription;
   Timer? _overdueTimer;
 
-  /// How long a line may wait for the server while the phone is online
+  /// How long a line may wait for the server while the phone has signal
   /// before the screen asks the user to check that they are signed in.
   static const syncOverdueAfter = Duration(hours: 24);
 
@@ -163,9 +166,12 @@ class CostItemsBloc extends Bloc<CostItemsEvent, CostItemsState> {
               oldest == null || time.isBefore(oldest) ? time : oldest,
         );
     var isSyncOverdue = false;
-    if (oldestCreatedAt != null &&
-        _networkStatus.current == NetworkStatus.online) {
-      final untilOverdue = oldestCreatedAt
+    final onlineSince = _networkStatus.onlineSince;
+    if (oldestCreatedAt != null && onlineSince != null) {
+      final waitingSince = oldestCreatedAt.isAfter(onlineSince)
+          ? oldestCreatedAt
+          : onlineSince;
+      final untilOverdue = waitingSince
           .add(syncOverdueAfter)
           .difference(_clock.now());
       isSyncOverdue = untilOverdue <= Duration.zero;

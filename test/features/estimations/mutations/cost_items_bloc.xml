@@ -84,8 +84,16 @@
             <mutation text="if (ids == null) { _notSyncedOnPhone = const {}; add(const _CostItemsSyncChanged()); return; }"/>
         </regex>
 
-        <regex pattern="(_networkStatus\.current == NetworkStatus\.online)" id="cost_items.sync.overdue_offline_too">
-            <mutation text="true"/>
+        <regex pattern="(final onlineSince = _networkStatus\.onlineSince;)" id="cost_items.sync.overdue_offline_too">
+            <mutation text="final onlineSince = _networkStatus.onlineSince ?? oldestCreatedAt;"/>
+        </regex>
+
+        <regex pattern="(oldestCreatedAt\.isAfter\(onlineSince\))" id="cost_items.sync.counts_from_earlier">
+            <mutation text="oldestCreatedAt.isBefore(onlineSince)"/>
+        </regex>
+
+        <regex pattern="(final waitingSince = [^;]+;)" id="cost_items.sync.ignores_signal">
+            <mutation text="final waitingSince = oldestCreatedAt;"/>
         </regex>
 
         <regex pattern="(time\.isBefore\(oldest\))" id="cost_items.sync.newest_decides">

@@ -7,6 +7,7 @@ import 'package:construculator/libraries/network_status/interfaces/connectivity_
 import 'package:construculator/libraries/network_status/interfaces/internet_reachability_sdk.dart';
 import 'package:construculator/libraries/network_status/interfaces/network_status.dart';
 import 'package:construculator/libraries/network_status/interfaces/network_status_service.dart';
+import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:flutter/foundation.dart';
 
 /// [NetworkStatusService] that reports online only when the internet works.
@@ -26,6 +27,9 @@ import 'package:flutter/foundation.dart';
 /// the system reports no network. The first check starts once the app is on
 /// screen with a network attached.
 ///
+/// [onlineSince] is read from the clock each time the status becomes online,
+/// and at creation, because the starting value is online.
+///
 /// Every check starts here, and only the newest one counts: a check that
 /// finishes after a newer one started, or after the network was lost, is
 /// ignored.
@@ -37,6 +41,7 @@ class NetworkStatusServiceImpl implements NetworkStatusService {
   final ConnectivitySdk _connectivitySdk;
   final InternetReachabilitySdk _reachabilitySdk;
   final AppLifecycleWrapper _appLifecycle;
+  final Clock _clock;
   final _changes = StreamController<NetworkStatus>.broadcast();
   late final StreamSubscription<List<ConnectivityResult>> _connectivitySub;
   late final StreamSubscription<bool> _lifecycleSub;
@@ -44,6 +49,7 @@ class NetworkStatusServiceImpl implements NetworkStatusService {
   // TODO: [CA-1436] Tell "not checked yet" apart from online
   // https://ripplearc.youtrack.cloud/issue/CA-1436
   NetworkStatus _current = NetworkStatus.online;
+  DateTime? _onlineSince;
   bool _hasNetwork = true;
   bool _hasHeardFromSystem = false;
   bool _isDisposed = false;
@@ -58,12 +64,15 @@ class NetworkStatusServiceImpl implements NetworkStatusService {
   late final Future<void> ready;
 
   /// Creates the service and starts listening to [connectivitySdk] and
-  /// [appLifecycle]. Internet checks go through [reachabilitySdk].
+  /// [appLifecycle]. Internet checks go through [reachabilitySdk]. [clock]
+  /// gives the time for [onlineSince].
   NetworkStatusServiceImpl({
     required this._connectivitySdk,
     required this._reachabilitySdk,
     required this._appLifecycle,
+    required this._clock,
   }) {
+    _onlineSince = _clock.now();
     _connectivitySub = _connectivitySdk.onConnectivityChanged.listen(
       _onSystemChange,
     );
@@ -78,6 +87,9 @@ class NetworkStatusServiceImpl implements NetworkStatusService {
 
   @override
   Stream<NetworkStatus> get changes => _changes.stream;
+
+  @override
+  DateTime? get onlineSince => _onlineSince;
 
   /// Stops listening and checking, and closes [changes].
   Future<void> dispose() async {
@@ -157,6 +169,7 @@ class NetworkStatusServiceImpl implements NetworkStatusService {
   void _apply(NetworkStatus status) {
     if (_isDisposed || status == _current) return;
     _current = status;
+    _onlineSince = status == NetworkStatus.online ? _clock.now() : null;
     _changes.add(status);
   }
 }

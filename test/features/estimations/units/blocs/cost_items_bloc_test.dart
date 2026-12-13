@@ -302,8 +302,8 @@ void main() {
 
     setUp(() {
       database = FakeCostItemsDatabase();
-      network = FakeNetworkStatusService();
       clock = FakeClockImpl(createdAt);
+      network = FakeNetworkStatusService(clock: clock);
       Modular.init(
         EstimationModule(
           FakeAppBootstrapFactory.create(
@@ -445,21 +445,200 @@ void main() {
       await bloc.close();
     });
 
-    test('is not overdue after 24 hours while offline, and is once the phone '
-        'is online', () async {
+    test('is not overdue right after the signal returns, even after 30 hours '
+        'offline', () {
+      fakeAsync((async) {
+        unawaited(addOnPhone('m1'));
+        network.setStatus(NetworkStatus.offline);
+        clock.set(createdAt.add(const Duration(hours: 30)));
+        final bloc = Modular.get<CostItemsBloc>()
+          ..add(const CostItemsRequested(estimateId));
+        async.flushMicrotasks();
+        final offline = bloc.state as CostItemsLoaded;
+
+        network.setStatus(NetworkStatus.online);
+        async.flushMicrotasks();
+
+        final online = bloc.state as CostItemsLoaded;
+        expect(offline.isSyncOverdue, isFalse);
+        expect(online.notSyncedIds, {'m1'});
+        expect(online.isSyncOverdue, isFalse);
+        unawaited(bloc.close());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('becomes overdue 24 hours after the signal returns', () {
+      fakeAsync((async) {
+        unawaited(addOnPhone('m1'));
+        network.setStatus(NetworkStatus.offline);
+        clock.set(createdAt.add(const Duration(hours: 30)));
+        final bloc = Modular.get<CostItemsBloc>()
+          ..add(const CostItemsRequested(estimateId));
+        async.flushMicrotasks();
+        network.setStatus(NetworkStatus.online);
+        async.flushMicrotasks();
+
+        clock.advance(const Duration(hours: 23, minutes: 59));
+        async.elapse(const Duration(hours: 23, minutes: 59));
+        final minuteBefore = bloc.state as CostItemsLoaded;
+        clock.advance(const Duration(minutes: 1));
+        async.elapse(const Duration(minutes: 1));
+
+        expect(minuteBefore.isSyncOverdue, isFalse);
+        expect((bloc.state as CostItemsLoaded).isSyncOverdue, isTrue);
+        unawaited(bloc.close());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('counts from when the signal returned, even when that was before '
+        'the screen opened', () {
+      fakeAsync((async) {
+        unawaited(addOnPhone('m1'));
+        network.setStatus(NetworkStatus.offline);
+        clock.set(createdAt.add(const Duration(hours: 30)));
+        network.setStatus(NetworkStatus.online);
+        clock.advance(const Duration(hours: 1));
+        final bloc = Modular.get<CostItemsBloc>()
+          ..add(const CostItemsRequested(estimateId));
+        async.flushMicrotasks();
+        final opened = bloc.state as CostItemsLoaded;
+
+        clock.advance(const Duration(hours: 23));
+        async.elapse(const Duration(hours: 23));
+
+        expect(opened.isSyncOverdue, isFalse);
+        expect((bloc.state as CostItemsLoaded).isSyncOverdue, isTrue);
+        unawaited(bloc.close());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('starts the 24 hours again each time the signal returns', () {
+      fakeAsync((async) {
+        unawaited(addOnPhone('m1'));
+        final bloc = Modular.get<CostItemsBloc>()
+          ..add(const CostItemsRequested(estimateId));
+        async.flushMicrotasks();
+
+        for (final hours in [20, 1, 19, 1]) {
+          clock.advance(Duration(hours: hours));
+          async.elapse(Duration(hours: hours));
+          network.setStatus(
+            network.current == NetworkStatus.online
+                ? NetworkStatus.offline
+                : NetworkStatus.online,
+          );
+          async.flushMicrotasks();
+        }
+        clock.advance(const Duration(hours: 23, minutes: 59));
+        async.elapse(const Duration(hours: 23, minutes: 59));
+        final minuteBefore = bloc.state as CostItemsLoaded;
+        clock.advance(const Duration(minutes: 1));
+        async.elapse(const Duration(minutes: 1));
+
+        expect(minuteBefore.isSyncOverdue, isFalse);
+        expect((bloc.state as CostItemsLoaded).isSyncOverdue, isTrue);
+        unawaited(bloc.close());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('is not overdue while offline, even past the 24 hour mark', () {
+      fakeAsync((async) {
+        unawaited(addOnPhone('m1'));
+        clock.set(createdAt.add(const Duration(hours: 23)));
+        final bloc = Modular.get<CostItemsBloc>()
+          ..add(const CostItemsRequested(estimateId));
+        async.flushMicrotasks();
+        network.setStatus(NetworkStatus.offline);
+        async.flushMicrotasks();
+
+        clock.advance(const Duration(hours: 2));
+        async.elapse(const Duration(hours: 2));
+
+        expect((bloc.state as CostItemsLoaded).isSyncOverdue, isFalse);
+        unawaited(bloc.close());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('is not overdue right after the app starts with signal, however old '
+        'the line is', () async {
       await addOnPhone('m1');
       clock.set(createdAt.add(const Duration(hours: 30)));
-      network.setStatus(NetworkStatus.offline);
+      Modular.replaceInstance<NetworkStatusService>(
+        FakeNetworkStatusService(clock: clock),
+      );
       final bloc = Modular.get<CostItemsBloc>()
         ..add(const CostItemsRequested(estimateId));
-      final offline = await loaded(bloc);
 
-      final next = loaded(bloc);
-      network.setStatus(NetworkStatus.online);
+      final state = await loaded(bloc);
 
-      expect(offline.isSyncOverdue, isFalse);
-      expect((await next).isSyncOverdue, isTrue);
+      expect(state.isSyncOverdue, isFalse);
       await bloc.close();
+    });
+
+    test('with two lines, counts from the younger line once the older one '
+        'syncs', () {
+      fakeAsync((async) {
+        unawaited(addOnPhone('m1'));
+        unawaited(
+          repository.addCostItemOnPhone(
+            materialLine(
+              id: 'm2',
+            ).copyWith(createdAt: createdAt.add(const Duration(hours: 10))),
+          ),
+        );
+        network.setStatus(NetworkStatus.offline);
+        clock.set(createdAt.add(const Duration(hours: 5)));
+        network.setStatus(NetworkStatus.online);
+        final bloc = Modular.get<CostItemsBloc>()
+          ..add(const CostItemsRequested(estimateId));
+        async.flushMicrotasks();
+
+        clock.advance(const Duration(hours: 23));
+        async.elapse(const Duration(hours: 23));
+        final beforeOlderSynced = bloc.state as CostItemsLoaded;
+        database.finishUpload('m1');
+        async.flushMicrotasks();
+        final afterOlderSynced = bloc.state as CostItemsLoaded;
+        clock.advance(const Duration(hours: 5, minutes: 59));
+        async.elapse(const Duration(hours: 5, minutes: 59));
+        final minuteBefore = bloc.state as CostItemsLoaded;
+        clock.advance(const Duration(minutes: 1));
+        async.elapse(const Duration(minutes: 1));
+
+        expect(beforeOlderSynced.isSyncOverdue, isFalse);
+        expect(afterOlderSynced.notSyncedIds, {'m2'});
+        expect(afterOlderSynced.isSyncOverdue, isFalse);
+        expect(minuteBefore.isSyncOverdue, isFalse);
+        expect((bloc.state as CostItemsLoaded).isSyncOverdue, isTrue);
+        unawaited(bloc.close());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('never becomes overdue once the line syncs in the 24 hours', () {
+      fakeAsync((async) {
+        unawaited(addOnPhone('m1'));
+        clock.set(createdAt.add(const Duration(hours: 23)));
+        final bloc = Modular.get<CostItemsBloc>()
+          ..add(const CostItemsRequested(estimateId));
+        async.flushMicrotasks();
+        database.finishUpload('m1');
+        async.flushMicrotasks();
+
+        clock.advance(const Duration(hours: 2));
+        async.elapse(const Duration(hours: 2));
+
+        final state = bloc.state as CostItemsLoaded;
+        expect(state.notSyncedIds, isEmpty);
+        expect(state.isSyncOverdue, isFalse);
+        unawaited(bloc.close());
+        async.flushMicrotasks();
+      });
     });
 
     test('is not overdue once the late line has synced', () async {

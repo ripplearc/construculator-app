@@ -1,5 +1,6 @@
 import 'package:construculator/libraries/network_status/interfaces/network_status.dart';
 import 'package:construculator/libraries/network_status/testing/fake_network_status_service.dart';
+import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -67,6 +68,33 @@ void main() {
       fake.reset();
 
       await emissions;
+    });
+
+    test('is online since long ago when made with no clock', () {
+      expect(fake.onlineSince, FakeNetworkStatusService.longAgo);
+    });
+
+    test('is online since the clock time it was made at', () {
+      final clock = FakeClockImpl(DateTime.utc(2026, 12, 13));
+      final timed = FakeNetworkStatusService(clock: clock);
+      addTearDown(timed.dispose);
+
+      expect(timed.onlineSince, DateTime.utc(2026, 12, 13));
+    });
+
+    test('clears online since when offline, and sets it to the clock time '
+        'when online again', () {
+      final clock = FakeClockImpl(DateTime.utc(2026, 12, 13));
+      final timed = FakeNetworkStatusService(clock: clock);
+      addTearDown(timed.dispose);
+
+      timed.setStatus(NetworkStatus.offline);
+      final offline = timed.onlineSince;
+      clock.advance(const Duration(hours: 3));
+      timed.setStatus(NetworkStatus.online);
+
+      expect(offline, isNull);
+      expect(timed.onlineSince, DateTime.utc(2026, 12, 13, 3));
     });
 
     test('dispose closes changes', () async {
