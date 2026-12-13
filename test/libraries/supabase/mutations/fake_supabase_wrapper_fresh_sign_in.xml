@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- FAKE SUPABASE WRAPPER SIGN-IN MARK MUTATION TESTING -->
+    <!-- Targets: how the fake starts, ends and clears the fresh sign-in marks -->
+
+    <files>
+        <file>lib/libraries/supabase/testing/fake_supabase_wrapper.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="^import\s" dotAll="false"/>
+    </exclude>
+
+    <rules>
+
+        <!-- RULE: A sign-in method forgets to end its attempt, so its event waits forever. -->
+        <regex pattern="attempt\.finish\(userId: user\.id\);" dotAll="true" id="fakes.auth.signin_skips_finish_mark">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE: A failed or user-less sign-in keeps its mark. -->
+        <regex pattern="attempt\.discard\(\);" dotAll="true" id="fakes.auth.signin_keeps_mark">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE: A sign-in method never starts a mark. -->
+        <regex pattern="final attempt = _freshSignInMarks\.begin\(\);" dotAll="true" id="fakes.auth.signin_skips_begin_mark">
+            <mutation text="final attempt = FreshSignInMarks().begin();"/>
+        </regex>
+
+        <!-- RULE: reset keeps marks from the last test. -->
+        <regex pattern="(_internalUserId = null;\s*// ignore:[^\n]*\n\s*)_freshSignInMarks = FreshSignInMarks\(\);" dotAll="true" id="fakes.auth.reset_keeps_marks">
+            <mutation text="$1"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="fake_supabase_wrapper_fresh_sign_in" expected-return="0">flutter test test/libraries/supabase/units/fakes/fake_supabase_wrapper_test.dart</command>
+    </commands>
+
+    <threshold failure="85"/>
+</mutations>
