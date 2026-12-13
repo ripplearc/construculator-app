@@ -953,7 +953,7 @@ void main() {
 
     testWidgets('Create on a saved material name typed in other capitals and '
         'with extra spaces opens its saved price', (tester) async {
-      await typeMaterialName(tester, 'interior  PAINT');
+      await typeMaterialName(tester, ' interior  PAINT ');
       final l10n = await AppLocalizations.delegate.load(const Locale('en'));
       expect(
         find.text(l10n.yourRatesCreateMaterialAction('interior  PAINT')),
