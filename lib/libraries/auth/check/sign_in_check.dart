@@ -140,7 +140,7 @@ class SignInCheck {
     if (record.signOutDate != null) {
       await run.step(() => _ownerRecords.write(OwnerRecord(userId: userId)));
     }
-    await _addModuleAndConnect(run, userId, keepsKeptData: true);
+    await _addModuleAndConnect(run, userId, keepRows: true);
   }
 
   Future<void> _takeOver(QueueRun run, String userId) async {
@@ -165,7 +165,7 @@ class SignInCheck {
   Future<void> _addModuleAndConnect(
     QueueRun run,
     String userId, {
-    bool keepsKeptData = false,
+    bool keepRows = false,
   }) async {
     _ensureCurrent(run, userId);
     if (_isOtherUserActive(userId)) {
@@ -178,7 +178,7 @@ class SignInCheck {
     _isConnected = false;
     try {
       await run.step(
-        keepsKeptData ? _powerSync.connectKeepingData : _powerSync.connect,
+        keepRows ? _powerSync.connectKeepingData : _powerSync.connect,
       );
     } catch (_) {
       _sessionService.endSession();
@@ -186,7 +186,7 @@ class SignInCheck {
       rethrow;
     }
     if (_wrapper.currentSession?.user.id != userId) {
-      await run.step(_powerSync.disconnectKeepingData);
+      await run.step(_powerSync.disconnectMarkingRowsForClear);
       return;
     }
     _isConnected = true;

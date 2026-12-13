@@ -63,6 +63,10 @@ class PowerSyncManagerImpl implements PowerSyncManager {
   Future<void> disconnectKeepingData() => _serialize(_disconnectKeepingData);
 
   @override
+  Future<void> disconnectMarkingRowsForClear() =>
+      _serialize(_disconnectMarkingRowsForClear);
+
+  @override
   Future<void> disconnectAndClear() => _serialize(_disconnectAndClear);
 
   @override
@@ -97,6 +101,15 @@ class PowerSyncManagerImpl implements PowerSyncManager {
     }
     await _database.disconnect();
     _state = _SyncState.keptRows;
+  }
+
+  Future<void> _disconnectMarkingRowsForClear() async {
+    if (_state == _SyncState.connected) {
+      await _database.disconnect();
+    } else if (_state != _SyncState.keptRows) {
+      return;
+    }
+    _state = _SyncState.clearPending;
   }
 
   Future<void> _disconnectAndClear() async {

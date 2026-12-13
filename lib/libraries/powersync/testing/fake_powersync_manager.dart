@@ -58,6 +58,14 @@ class FakePowerSyncManager implements PowerSyncManager {
     if (shouldThrowOnDisconnect) throw StateError('disconnect failed');
   }
 
+  /// How many times [disconnectMarkingRowsForClear] was called.
+  int disconnectMarkingRowsForClearCallCount = 0;
+
+  @override
+  Future<void> disconnectMarkingRowsForClear() async {
+    disconnectMarkingRowsForClearCallCount++;
+  }
+
   @override
   Future<void> disconnectAndClear() async => clearCallCount++;
 

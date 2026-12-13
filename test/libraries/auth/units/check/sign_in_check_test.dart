@@ -441,6 +441,18 @@ void main() {
     });
 
     group('the module and PowerSync state', () {
+      test('a session that changed to another user while PowerSync connected '
+          'leaves its rows marked for a clear and no module active', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+        powerSync.onConnect = () => wrapper.setCurrentUser(user('user-b'));
+
+        await runCheck('user-a');
+
+        expect(powerSync.disconnectMarkingRowsForClearCallCount, 1);
+        expect(powerSync.disconnectKeepingDataCallCount, 0);
+        expect(check.activeModuleUserId, isNull);
+      });
+
       test('no module is active while PowerSync is still connecting', () async {
         ownerRecords.seed(OwnerRecord(userId: 'user-a'));
         String? activeWhileConnecting = 'unset';

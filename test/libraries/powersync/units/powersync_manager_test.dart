@@ -126,6 +126,42 @@ void main() {
         expect(fakeDatabase.disconnectCallCount, 0);
       });
 
+      group('marking the rows for a clear', () {
+        test('drops the connection, and even connecting with the kept data '
+            'clears the rows first', () async {
+          final manager = startManager();
+          await manager.connect();
+
+          await manager.disconnectMarkingRowsForClear();
+          await manager.connectKeepingData();
+
+          expect(fakeDatabase.disconnectCallCount, 1);
+          expect(fakeDatabase.disconnectAndClearCallCount, 1);
+          expect(fakeDatabase.connectCallCount, 2);
+        });
+
+        test('also marks rows that were kept before', () async {
+          final manager = startManager();
+          await manager.connect();
+          await manager.disconnectKeepingData();
+
+          await manager.disconnectMarkingRowsForClear();
+          await manager.connectKeepingData();
+
+          expect(fakeDatabase.disconnectAndClearCallCount, 1);
+        });
+
+        test('does nothing when no rows are left', () async {
+          final manager = startManager();
+
+          await manager.disconnectMarkingRowsForClear();
+          await manager.connectKeepingData();
+
+          expect(fakeDatabase.disconnectCallCount, 0);
+          expect(fakeDatabase.disconnectAndClearCallCount, 0);
+        });
+      });
+
       test('clears the kept rows before the next connect', () async {
         final manager = startManager();
         await manager.connect();
