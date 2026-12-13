@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- POWERSYNC MANAGER MUTATION TESTING (whether kept edits are cleared on reconnect: critical path) -->
+
+    <files>
+        <file>lib/libraries/powersync/powersync_manager_impl.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="^\s*///.*$" dotAll="false"/>
+        <regex pattern="_logger\.(debug|info|warning|error)\s*\(" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="_state == _SyncState\.keptRows &amp;&amp; !keepRows" id="reconnect.kept_rows_always_clear_ignored">
+            <mutation text="_state == _SyncState.keptRows &amp;&amp; keepRows"/>
+        </regex>
+        <regex pattern="\(_state == _SyncState\.keptRows &amp;&amp; !keepRows\)" id="reconnect.kept_rows_never_cleared">
+            <mutation text="false"/>
+        </regex>
+        <regex pattern="\(_state == _SyncState\.keptRows &amp;&amp; !keepRows\)" id="reconnect.kept_rows_always_cleared">
+            <mutation text="_state == _SyncState.keptRows"/>
+        </regex>
+        <regex pattern="_state == _SyncState\.clearPending \|\|" id="reconnect.failed_clear_ignored">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_state = _SyncState\.keptRows;" id="disconnect.state_is_clear_pending">
+            <mutation text="_state = _SyncState.clearPending;"/>
+        </regex>
+        <regex pattern="_state = _SyncState\.keptRows;" id="disconnect.state_is_connected">
+            <mutation text="_state = _SyncState.connected;"/>
+        </regex>
+        <regex pattern="if \(_state != _SyncState\.disconnected\) \{" id="clear.still_pending_negated">
+            <mutation text="if (_state == _SyncState.disconnected) {"/>
+        </regex>
+        <regex pattern="_connect\(keepRows: false\)" id="connect.keeps_rows">
+            <mutation text="_connect(keepRows: true)"/>
+        </regex>
+        <regex pattern="_connect\(keepRows: true\)" id="connect_keeping.clears_rows">
+            <mutation text="_connect(keepRows: false)"/>
+        </regex>
+        <regex pattern="if \(_state != _SyncState\.connected\) \{\s*return;\s*\}\s*await _database\.disconnect\(\);" id="disconnect.skipped_when_connected">
+            <mutation text="return;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="powersync_manager" expected-return="0">flutter test test/libraries/powersync/units/powersync_manager_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="95" name="A"/>
+        <rating over="90" name="B"/>
+        <rating over="85" name="C"/>
+    </threshold>
+</mutations>

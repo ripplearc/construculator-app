@@ -37,6 +37,15 @@ class FakePowerSyncManager implements PowerSyncManager {
     if (shouldThrowOnConnect) throw StateError('connect failed');
   }
 
+  /// How many times [connectKeepingData] was called.
+  int connectKeepingDataCallCount = 0;
+
+  @override
+  Future<void> connectKeepingData() {
+    connectKeepingDataCallCount++;
+    return connect();
+  }
+
   /// How many times [disconnectKeepingData] was called.
   int disconnectKeepingDataCallCount = 0;
 
@@ -47,6 +56,14 @@ class FakePowerSyncManager implements PowerSyncManager {
   Future<void> disconnectKeepingData() async {
     disconnectKeepingDataCallCount++;
     if (shouldThrowOnDisconnect) throw StateError('disconnect failed');
+  }
+
+  /// How many times [disconnectMarkingRowsForClear] was called.
+  int disconnectMarkingRowsForClearCallCount = 0;
+
+  @override
+  Future<void> disconnectMarkingRowsForClear() async {
+    disconnectMarkingRowsForClearCallCount++;
   }
 
   @override

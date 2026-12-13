@@ -2,6 +2,14 @@
 <mutations version="1.0">
     <!-- SIGN IN CHECK MUTATION TESTING (whose data is on the phone: critical path) -->
 
+    <!-- Equivalent mutants, left out because no test can tell them apart:
+         connected.initial_true: _isConnected is set to false before any read of it.
+         other_user.null_check_dropped, add.failure_module_kept: only SignInCheck starts the
+           session, so a session is never active while _moduleUserId is null.
+         ensure.current_check_dropped: every action runs through run.step, which throws on a
+           run that timed out before _ensureCurrent is reached.
+         leftover.kind_dropped: arrivingUserId is set only for PendingDeleteKind.arrivalOfNewUser. -->
+
     <files>
         <file>lib/libraries/auth/check/sign_in_check.dart</file>
     </files>
@@ -77,9 +85,6 @@
         <regex pattern="flag\.kind == PendingDeleteKind\.arrivalOfNewUser" id="leftover.kind_negated">
             <mutation text="flag.kind != PendingDeleteKind.arrivalOfNewUser"/>
         </regex>
-        <regex pattern="flag\.kind == PendingDeleteKind\.arrivalOfNewUser\s*&amp;&amp;" id="leftover.kind_dropped">
-            <mutation text=""/>
-        </regex>
         <regex pattern="&amp;&amp;\s*flag\.arrivingUserId == userId;" id="leftover.arriving_dropped">
             <mutation text=";"/>
         </regex>
@@ -123,9 +128,6 @@
         <regex pattern="_moduleUserId != null &amp;&amp; _moduleUserId != id" id="other_user.or">
             <mutation text="_moduleUserId != null || _moduleUserId != id"/>
         </regex>
-        <regex pattern="_moduleUserId != null &amp;&amp; _moduleUserId != id" id="other_user.null_check_dropped">
-            <mutation text="_moduleUserId != id"/>
-        </regex>
         <regex pattern="_moduleUserId != null &amp;&amp; _moduleUserId != id" id="other_user.id_check_dropped">
             <mutation text="_moduleUserId != null"/>
         </regex>
@@ -139,9 +141,6 @@
         </regex>
         <regex pattern="!run\.isCurrent \|\| !isSameSession" id="ensure.and_instead_of_or">
             <mutation text="!run.isCurrent &amp;&amp; !isSameSession"/>
-        </regex>
-        <regex pattern="!run\.isCurrent \|\| !isSameSession" id="ensure.current_check_dropped">
-            <mutation text="!isSameSession"/>
         </regex>
         <regex pattern="!run\.isCurrent \|\| !isSameSession" id="ensure.session_check_dropped">
             <mutation text="!run.isCurrent"/>
@@ -211,14 +210,11 @@
         <regex pattern="_moduleUserId = userId;" id="add.module_user_not_set">
             <mutation text=""/>
         </regex>
-        <regex pattern="await run\.step\(_powerSync\.connect\);" id="add.connect_skipped">
+        <regex pattern="await run\.step\(\s*keepRows \? _powerSync\.connectKeepingData : _powerSync\.connect,\s*\);" id="add.connect_skipped">
             <mutation text=""/>
         </regex>
         <regex pattern="_sessionService\.endSession\(\);\s*_moduleUserId = null;" id="add.failure_end_skipped">
             <mutation text="_moduleUserId = null;"/>
-        </regex>
-        <regex pattern="_moduleUserId = null;" id="add.failure_module_kept">
-            <mutation text=""/>
         </regex>
         <regex pattern="rethrow;" id="add.failure_swallowed">
             <mutation text=""/>
@@ -243,6 +239,18 @@
         </regex>
         <regex pattern="    _isConnected = false;\n    try \{" id="connect.keeps_old_flag">
             <mutation text="    try {"/>
+        </regex>
+        <regex pattern="keepRows: true" id="same_user.reconnect_clears">
+            <mutation text="keepRows: false"/>
+        </regex>
+        <regex pattern="keepRows \? _powerSync\.connectKeepingData : _powerSync\.connect" id="connect.always_clears">
+            <mutation text="_powerSync.connect"/>
+        </regex>
+        <regex pattern="keepRows \? _powerSync\.connectKeepingData : _powerSync\.connect" id="connect.always_keeps">
+            <mutation text="_powerSync.connectKeepingData"/>
+        </regex>
+        <regex pattern="await run\.step\(_powerSync\.disconnectMarkingRowsForClear\);" id="switched_session.keeps_rows">
+            <mutation text="await run.step(_powerSync.disconnectKeepingData);"/>
         </regex>
     </rules>
 

@@ -22,6 +22,7 @@ void main() {
   late FakePowerSyncManager powerSync;
   late FakeSupabaseWrapper wrapper;
   late int identityResets;
+  late void Function() duringIdentityReset;
   late AuthEventQueue queue;
   late SignInCheck check;
 
@@ -71,6 +72,7 @@ void main() {
     powerSync = FakePowerSyncManager();
     wrapper = FakeSupabaseWrapper(clock: FakeClockImpl());
     identityResets = 0;
+    duringIdentityReset = () {};
     wrapper.setCurrentUser(user('user-a'));
     // ignore: no_direct_instantiation, reason: unit test builds the queue from its settings
     queue = AuthEventQueue(
@@ -91,12 +93,30 @@ void main() {
       sessionService: sessionService,
       powerSync: powerSync,
       wrapper: wrapper,
-      resetIdentity: () async => identityResets++,
+      resetIdentity: () async {
+        identityResets++;
+        duringIdentityReset();
+      },
     );
   });
 
   group('SignInCheck', () {
     group('same user as the owner record', () {
+      test(
+        'coming back connects with the kept data, a new user does not',
+        () async {
+          ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+          await runCheck('user-a');
+          expect(powerSync.connectKeepingDataCallCount, 1);
+
+          wrapper.setCurrentUser(user('user-b'));
+          await runCheck('user-b');
+
+          expect(powerSync.connectKeepingDataCallCount, 1);
+          expect(powerSync.connectCallCount, 2);
+        },
+      );
+
       test(
         'with the module not added yet it adds the module and connects',
         () async {
@@ -109,6 +129,20 @@ void main() {
           expect(check.activeModuleUserId, 'user-a');
           expect(syncedData.deleteCallCount, 0);
           expect(sessionService.endCount, 0);
+        },
+      );
+
+      test(
+        'a fresh sign-in of the user already connected changes nothing',
+        () async {
+          ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+          await runCheck('user-a');
+
+          await runCheck('user-a', isFreshSignIn: true);
+
+          expect(sessionService.startCount, 1);
+          expect(powerSync.connectKeepingDataCallCount, 1);
+          expect(ownerRecords.writes, isEmpty);
         },
       );
 
@@ -407,6 +441,18 @@ void main() {
     });
 
     group('the module and PowerSync state', () {
+      test('a session that changed to another user while PowerSync connected '
+          'leaves its rows marked for a clear and no module active', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+        powerSync.onConnect = () => wrapper.setCurrentUser(user('user-b'));
+
+        await runCheck('user-a');
+
+        expect(powerSync.disconnectMarkingRowsForClearCallCount, 1);
+        expect(powerSync.disconnectKeepingDataCallCount, 0);
+        expect(check.activeModuleUserId, isNull);
+      });
+
       test('no module is active while PowerSync is still connecting', () async {
         ownerRecords.seed(OwnerRecord(userId: 'user-a'));
         String? activeWhileConnecting = 'unset';
@@ -486,6 +532,20 @@ void main() {
 
         expect(check.activeModuleUserId, 'user-b');
         expect(identityResets, 1);
+      });
+
+      test('a user who signs out while the identity is cleared does not end '
+          'the session or start a new one', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+        await runCheck('user-a');
+        wrapper.setCurrentUser(user('user-b'));
+        duringIdentityReset = () => wrapper.setCurrentUser(null);
+
+        await runCheck('user-b');
+
+        expect(identityResets, 1);
+        expect(sessionService.endCount, 0);
+        expect(sessionService.startCount, 1);
       });
 
       test('a take-over after the old session ended does not reset the '
