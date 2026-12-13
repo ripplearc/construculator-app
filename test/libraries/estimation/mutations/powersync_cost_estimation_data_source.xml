@@ -168,8 +168,8 @@
         <regex pattern="\[\.\.\.columns\.values, id\]" dotAll="true" id="ds.settings.id_bound_before_values">
             <mutation text="[id, ...columns.values]"/>
         </regex>
-        <regex pattern="_writeColumnsById\(id, CostEstimateDto\.markupColumns\(markup\)\)" dotAll="true" id="ds.settings.markup_columns_dropped">
-            <mutation text="_writeColumnsById(id, {})"/>
+        <regex pattern="CostEstimateDto\.markupColumns\(markup\)," dotAll="true" id="ds.settings.markup_columns_dropped">
+            <mutation text="&lt;String, Object?&gt;{},"/>
         </regex>
         <regex pattern="CostEstimateDto\.detailLevelName\(\s*detailLevel,\s*\)" dotAll="true" id="ds.settings.level_always_summary">
             <mutation text="'summary'"/>

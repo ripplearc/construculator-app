@@ -256,6 +256,22 @@ void main() {
         ]);
       });
 
+      test('writes a value the row already has again', () async {
+        await dataSource.updateEstimationShowMarkupById(
+          id: estimateId,
+          showMarkup: true,
+        );
+        await dataSource.updateEstimationShowMarkupById(
+          id: estimateId,
+          showMarkup: true,
+        );
+
+        expect(fakePhone.executeCalls.map((call) => call.parameters), [
+          [1, estimateId],
+          [1, estimateId],
+        ]);
+      });
+
       test('returns the row with the new switch', () async {
         final updated = await dataSource.updateEstimationShowMarkupById(
           id: estimateId,
