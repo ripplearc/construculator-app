@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+// TODO: [CA-1621] Move SideBySideOrStacked to CoreUI. https://ripplearc.youtrack.cloud/issue/CA-1621
 /// Two buttons side by side at equal widths, or one above the other at full
 /// width when either needs more than half the width.
 ///
