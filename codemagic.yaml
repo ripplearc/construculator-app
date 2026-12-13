@@ -75,6 +75,7 @@ workflows:
         - notification_emails
         - ripple_arc
         - construculator_dev
+        - codemagic_api
     cache:
       cache_paths:
         - .fvm/
@@ -97,6 +98,17 @@ workflows:
             echo "❌ Skipping checks is not allowed!"
             exit 1
           fi
+      - name: Decide whether the iOS build is needed
+        script: |
+          if [ "$IOS_BUILD_IN_COMPREHENSIVE" = "true" ]; then
+            bash scripts/ci/decide_ios_build.sh | tee "$HOME/ios_build_decision.txt"
+          else
+            echo "skip: the Pre-check decides" | tee "$HOME/ios_build_decision.txt"
+          fi
+      - name: Start the iOS build when needed
+        script: |
+          command -v jq >/dev/null || sudo apt-get install -y jq
+          WAIT_FOR_IOS_BUILD=false bash scripts/ci/build_ios_when_needed.sh "${CM_BRANCH:-}" "$HOME/ios_build_decision.txt" "${CM_COMMIT:-}"
       - name: Install FVM
         script: dart pub global activate fvm
       - name: Install Flutter version via FVM

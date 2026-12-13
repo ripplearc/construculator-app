@@ -134,7 +134,7 @@ jobs:
           SKIP_PRECHECK: ${{ vars.RUNCHECK_SKIP_PRECHECK }}
         run: |
           if [ "$SKIP_PRECHECK" = "true" ]; then
-            echo "- ⚠️ RUNCHECK_SKIP_PRECHECK is true: Pre-check does not run, so no iOS build is decided or started" >> "$GITHUB_STEP_SUMMARY"
+            echo "- ⚠️ RUNCHECK_SKIP_PRECHECK is true: Pre-check does not run, so the Comprehensive Check decides and starts the iOS build" >> "$GITHUB_STEP_SUMMARY"
           fi
           bash scripts/ci/trigger_codemagic_builds.sh "$BRANCH_NAME" \
             pre-check comprehensive-check
