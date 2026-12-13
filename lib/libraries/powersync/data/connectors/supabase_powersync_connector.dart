@@ -55,6 +55,14 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 /// phone's row is saved as JSON in the local-only `cost_item_refusals` table
 /// first, because the next checkpoint removes the row from the phone while no
 /// sync stream holds `cost_items`.
+///
+/// A permanent RLS denial (Postgres code 42501) completes a batch only while
+/// the user of the batch is still the active user and Supabase holds a session
+/// for that user. Without one the denial may only mean the session ended, so
+/// the edits stay and the upload is retried later. Any other upload error is
+/// rethrown so PowerSync retries the batch, except the ones the connector
+/// reconciles, records as a refusal, or skips as a duplicate default whose live
+/// row is gone.
 class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
   final SupabaseWrapper _supabaseWrapper;
   final EnvLoader _envLoader;
@@ -134,7 +142,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
     final userId = _activeUserId();
     if (userId == null) {
       _logger.warning('No active user, keeping the queued edits');
-      throw const _BatchUserNotActive();
+      throw const _UploadMustWait();
     }
     _batchUserId = userId;
 
@@ -150,8 +158,10 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
       _ensureBatchUserIsActive();
       await transaction.complete();
       _logger.debug('Transaction completed successfully');
-    } on _BatchUserNotActive {
-      _logger.warning('The active user changed, keeping the queued edits');
+    } on _UploadMustWait {
+      _logger.warning(
+        'The upload stopped for this batch, keeping the queued edits',
+      );
       rethrow;
     } catch (error) {
       await _handleUploadError(error, transaction);
@@ -160,8 +170,24 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
     }
   }
 
+  bool _hasValidSessionForBatchUser() {
+    final userId = _batchUserId;
+    return userId != null &&
+        _activeUserId() == userId &&
+        _supabaseWrapper.currentSession?.user.id == userId;
+  }
+
+  void _ensureValidSessionBehindDenial() {
+    if (_hasValidSessionForBatchUser()) return;
+    _logger.warning(
+      'RLS denial detected (code 42501) without a valid session for the user '
+      'of this batch. Keeping the queued edits.',
+    );
+    throw const _UploadMustWait();
+  }
+
   void _ensureBatchUserIsActive() {
-    if (_activeUserId() != _batchUserId) throw const _BatchUserNotActive();
+    if (_activeUserId() != _batchUserId) throw const _UploadMustWait();
   }
 
   Future<void> _processOperationUnlessRefused(
@@ -172,6 +198,7 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
       await _processOperation(operation);
       await _forgetRefusalWithoutBlocking(database, operation);
     } on supabase.PostgrestException catch (error) {
+      if (error.code == '42501') _ensureValidSessionBehindDenial();
       if (_isRefusedCostLine(error, operation)) {
         _logger.warning(
           'The server refused a cost_items change (code ${error.code}): '
@@ -616,15 +643,12 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
     return {...row, column: jsonDecode(text)};
   }
 
-  // Handles a failed upload transaction. A permanent RLS denial (Postgres code
-  // 42501) is non-retryable, so the transaction is completed to unblock the
-  // upload queue. Any other error is treated as transient and rethrown so
-  // PowerSync retries the transaction automatically.
   Future<void> _handleUploadError(
     Object error,
     CrudTransaction transaction,
   ) async {
     if (error is supabase.PostgrestException && error.code == '42501') {
+      _ensureValidSessionBehindDenial();
       _logger.warning(
         'RLS denial detected (code 42501): ${error.message}. '
         'Marking transaction as complete to unblock upload queue.',
@@ -647,6 +671,6 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
   }
 }
 
-class _BatchUserNotActive implements Exception {
-  const _BatchUserNotActive();
+class _UploadMustWait implements Exception {
+  const _UploadMustWait();
 }
