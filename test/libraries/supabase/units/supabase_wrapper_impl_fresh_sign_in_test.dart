@@ -55,6 +55,10 @@ void main() {
               token: '123456',
               type: supabase.OtpType.email,
             ),
+            'signInWithIdToken': (wrapper) => wrapper.signInWithIdToken(
+              provider: supabase.OAuthProvider.google,
+              idToken: 'id-token',
+            ),
           };
 
       for (final signIn in signIns.entries) {
@@ -225,18 +229,6 @@ void main() {
           isNull,
         );
       });
-    });
-
-    test('signInWithIdToken makes its sign-in event fresh', () async {
-      final wrapper = await initializedWrapper();
-      final event = nextSignInEvent(wrapper);
-
-      await wrapper.signInWithIdToken(
-        provider: supabase.OAuthProvider.google,
-        idToken: 'id-token',
-      );
-
-      expect(await wrapper.claimFreshSignIn(await event), isNotNull);
     });
 
     group('signInWithOAuth', () {
