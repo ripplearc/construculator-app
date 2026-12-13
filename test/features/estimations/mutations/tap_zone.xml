@@ -64,6 +64,27 @@
             <mutation text="height: drawn.height,"/>
         </regex>
 
+        <!-- Row: never fit the area inside the control's row -->
+        <regex pattern="if \(row == null\) return area;" id="tap_zone.zone.skip_row_fit">
+            <mutation text="return area;"/>
+        </regex>
+        <regex pattern="if \(node is RenderPointerListener\) \{" id="tap_zone.zone.no_row">
+            <mutation text="if (node is RenderPointerListener &amp;&amp; node.size.isEmpty) {"/>
+        </regex>
+
+        <!-- Row: keep the area where it is instead of moving it up -->
+        <regex pattern="math\.min\(area\.top, row\.bottom - area\.height\)" id="tap_zone.zone.no_move_up">
+            <mutation text="area.top"/>
+        </regex>
+
+        <!-- Row: let the area reach above or below a short row -->
+        <regex pattern="math\.max\(row\.top, " id="tap_zone.zone.no_top_limit">
+            <mutation text="math.max(double.negativeInfinity, "/>
+        </regex>
+        <regex pattern="math\.min\(row\.bottom, top \+ area\.height\)," id="tap_zone.zone.no_bottom_limit">
+            <mutation text="top + area.height,"/>
+        </regex>
+
         <!-- Clamp: send the tap at its real position, outside the control -->
         <regex pattern="hitTest\(result, position: zone\._nearestInside\(local\)\)" id="tap_zone.scope.no_clamp">
             <mutation text="hitTest(result, position: local)"/>

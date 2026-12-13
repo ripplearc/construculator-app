@@ -41,6 +41,43 @@ void main() {
     );
   }
 
+  Future<void> pumpRows(
+    WidgetTester tester, {
+    required double rowHeight,
+    Alignment alignment = Alignment.bottomLeft,
+  }) {
+    Widget row(String name, {Widget? child}) => GestureDetector(
+      key: Key(name),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => taps.add(name),
+      child: SizedBox(height: rowHeight, width: 200, child: child),
+    );
+    return tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: TapZoneScope(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                row('above'),
+                row(
+                  'row',
+                  child: Align(
+                    alignment: alignment,
+                    child: TapZone(child: control('button')),
+                  ),
+                ),
+                row('below'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   group('TapZone', () {
     testWidgets('a tap 20 dp above or below a 24 dp control reaches it, not '
         'the row under it', (tester) async {
@@ -51,6 +88,48 @@ void main() {
       await tester.tapAt(centre + const Offset(0, 20));
 
       expect(taps, ['button', 'button']);
+    });
+
+    testWidgets('a zone at the bottom of its row takes no tap 2 dp below the '
+        'row', (tester) async {
+      await pumpRows(tester, rowHeight: 60);
+      final row = tester.getRect(find.byKey(const Key('row')));
+
+      await tester.tapAt(Offset(row.left + 20, row.bottom + 2));
+
+      expect(taps, ['below']);
+    });
+
+    testWidgets('a zone at the bottom of its row keeps a 48 dp area by '
+        'reaching higher', (tester) async {
+      await pumpRows(tester, rowHeight: 60);
+      final row = tester.getRect(find.byKey(const Key('row')));
+
+      await tester.tapAt(Offset(row.left + 20, row.bottom - 46));
+
+      expect(taps, ['button']);
+    });
+
+    testWidgets('a zone at the top of its row takes no tap 2 dp above the '
+        'row, and keeps a 48 dp area by reaching lower', (tester) async {
+      await pumpRows(tester, rowHeight: 60, alignment: Alignment.topLeft);
+      final row = tester.getRect(find.byKey(const Key('row')));
+
+      await tester.tapAt(Offset(row.left + 20, row.top - 2));
+      await tester.tapAt(Offset(row.left + 20, row.top + 46));
+
+      expect(taps, ['above', 'button']);
+    });
+
+    testWidgets('in a row shorter than 48 dp, a zone takes no tap 2 dp above '
+        'or below the row', (tester) async {
+      await pumpRows(tester, rowHeight: 40);
+      final row = tester.getRect(find.byKey(const Key('row')));
+
+      await tester.tapAt(Offset(row.left + 20, row.top - 2));
+      await tester.tapAt(Offset(row.left + 20, row.bottom + 2));
+
+      expect(taps, ['above', 'below']);
     });
 
     testWidgets('a narrow control takes taps 20 dp left and right of its '

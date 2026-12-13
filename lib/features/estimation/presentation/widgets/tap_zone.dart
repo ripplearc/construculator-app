@@ -6,7 +6,12 @@ import 'package:flutter/widgets.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 /// Gives each [TapZone] inside it a tap area at least [TapZone.minSize]
-/// square around the control's centre, without changing the layout.
+/// square around the control's centre, without changing the layout. The area
+/// stays inside the control's row, the nearest widget around the control
+/// inside the scope that reacts to touch, such as the row's tap handler or a
+/// scroll view: it moves up or down to fit the row, and a row shorter than
+/// [TapZone.minSize] cuts it to the row's height. So a tap below the row goes
+/// to the next row, not to the zone.
 ///
 /// Flutter sends a tap to a widget only when the tap lands inside the box of
 /// every widget above it. The unit pill is drawn 32 dp tall in a 32 dp box,
@@ -35,8 +40,8 @@ class TapZoneScope extends SingleChildRenderObjectWidget {
 }
 
 /// A control that takes taps across at least [minSize] x [minSize] dp around
-/// its centre, when an ancestor [TapZoneScope] holds that area. Outside a
-/// scope it behaves like its child.
+/// its centre, kept inside its row as [TapZoneScope] says, when an ancestor
+/// [TapZoneScope] holds that area. Outside a scope it behaves like its child.
 class TapZone extends SingleChildRenderObjectWidget {
   /// The smallest tap area: the Android minimum, which also meets the iOS
   /// minimum of 44 dp.
@@ -130,11 +135,32 @@ class _RenderTapZone extends RenderProxyBox {
       getTransformTo(scope),
       Offset.zero & size,
     );
-    return Rect.fromCenter(
+    final area = Rect.fromCenter(
       center: drawn.center,
       width: math.max(drawn.width, TapZone.minSize),
       height: math.max(drawn.height, TapZone.minSize),
     );
+    final row = _rowIn(scope);
+    if (row == null) return area;
+    final top = math.max(row.top, math.min(area.top, row.bottom - area.height));
+    return Rect.fromLTRB(
+      area.left,
+      top,
+      area.right,
+      math.min(row.bottom, top + area.height),
+    );
+  }
+
+  Rect? _rowIn(RenderBox scope) {
+    for (var node = parent; node != null && node != scope; node = node.parent) {
+      if (node is RenderPointerListener) {
+        return MatrixUtils.transformRect(
+          node.getTransformTo(scope),
+          Offset.zero & node.size,
+        );
+      }
+    }
+    return null;
   }
 
   Offset _nearestInside(Offset local) {

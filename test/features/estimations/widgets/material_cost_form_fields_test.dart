@@ -290,17 +290,80 @@ void main() {
         expect(hasFocus(tester, entry.value), isTrue);
       });
 
-      for (final dy in const [-20.0, 20.0]) {
-        testWidgets('a tap 20 dp ${dy < 0 ? 'above' : 'below'} the '
-            '${entry.key} text centre focuses its field', (tester) async {
-          await pumpFields(tester);
+      testWidgets('a tap 20 dp above the ${entry.key} text centre focuses its '
+          'field', (tester) async {
+        await pumpFields(tester);
 
-          await tester.tapAt(tester.getCenter(entry.value) + Offset(0, dy));
-          await tester.pump();
+        await tester.tapAt(tester.getCenter(entry.value) - const Offset(0, 20));
+        await tester.pump();
 
-          expect(hasFocus(tester, entry.value), isTrue);
-        });
-      }
+        expect(hasFocus(tester, entry.value), isTrue);
+      });
+    }
+
+    for (final gap in const {'0.5': 0.5, '2': 2.0}.entries) {
+      testWidgets('a tap ${gap.key} dp below the line under Material focuses '
+          'Quantity, not Material', (tester) async {
+        await pumpFields(tester);
+        final line = tester
+            .getRect(find.byKey(const Key('material_name_row')))
+            .bottom;
+
+        await tester.tapAt(
+          Offset(tester.getRect(nameField).left + 4, line + gap.value),
+        );
+        await tester.pump();
+
+        expect(hasFocus(tester, quantityField), isTrue);
+        expect(hasFocus(tester, nameField), isFalse);
+      });
+
+      testWidgets('a tap ${gap.key} dp below the line under Quantity focuses '
+          'Rate, not Quantity', (tester) async {
+        await pumpFields(tester);
+        final line = tester
+            .getRect(find.byKey(const Key('material_quantity_row')))
+            .bottom;
+
+        await tester.tapAt(
+          Offset(tester.getCenter(quantityField).dx, line + gap.value),
+        );
+        await tester.pump();
+
+        expect(hasFocus(tester, rateField), isTrue);
+        expect(hasFocus(tester, quantityField), isFalse);
+      });
+
+      testWidgets('a tap ${gap.key} dp below the line under the unit button '
+          'focuses Rate, not the unit list', (tester) async {
+        await pumpFields(tester);
+        final line = tester
+            .getRect(find.byKey(const Key('material_quantity_row')))
+            .bottom;
+
+        await tester.tapAt(
+          Offset(tester.getCenter(unitPill).dx, line + gap.value),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Select unit'), findsNothing);
+        expect(hasFocus(tester, rateField), isTrue);
+      });
+
+      testWidgets('a tap ${gap.key} dp below the line under Rate leaves Rate '
+          'unfocused', (tester) async {
+        await pumpFields(tester);
+        final line = tester
+            .getRect(find.byKey(const Key('material_rate_row')))
+            .bottom;
+
+        await tester.tapAt(
+          Offset(tester.getCenter(rateField).dx, line + gap.value),
+        );
+        await tester.pump();
+
+        expect(hasFocus(tester, rateField), isFalse);
+      });
     }
 
     testWidgets('the unit button opens its list from its own area', (
