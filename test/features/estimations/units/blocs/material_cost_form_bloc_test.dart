@@ -399,6 +399,12 @@ void main() {
 
     group('changing the unit', () {
       final sheetRate = _lookedUpRate.copyWith(unit: Unit.sheets);
+      const samplePick = MaterialSampleRatePicked(
+        itemName: 'Plywood',
+        rate: 40,
+        unit: Unit.sheets,
+        measureUnit: Unit.squareFeet,
+      );
       final picks = <(String, MaterialCostFormEvent, AttachedPrice)>[
         (
           'a recalled saved rate',
@@ -412,12 +418,7 @@ void main() {
         ),
         (
           'a sample rate',
-          const MaterialSampleRatePicked(
-            itemName: 'Plywood',
-            rate: 40,
-            unit: Unit.sheets,
-            measureUnit: Unit.squareFeet,
-          ),
+          samplePick,
           const AttachedPrice(
             buyUnit: Unit.sheets,
             measureUnit: Unit.squareFeet,
@@ -513,11 +514,11 @@ void main() {
       }
 
       blocTest<MaterialCostFormBloc, MaterialCostFormState>(
-        'keeps a sample rate cleared by a unit change while its Save as my '
-        'default ran',
+        'a sample rate cleared by a unit change stays cleared when its '
+        'Save as my default finishes',
         build: () => bloc,
         act: (b) => b
-          ..add(picks.last.$2)
+          ..add(samplePick)
           ..add(const MaterialRateSaveRunningChanged(isRunning: true))
           ..add(const MaterialUnitSelected(Unit.pieces))
           ..add(const MaterialRateSavedAsDefault(40, savedRateId: 'saved'))
