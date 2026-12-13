@@ -11,14 +11,18 @@ void main() {
 
   Widget box(Key key, double height) => SizedBox(key: key, height: height);
 
-  // Header 50, panel 130, pad 400, one field row 70. The header, like the
-  // sheet's title row, holds a Column that fills any bounded height.
+  // Header 50 (its title 250 wide), panel 130, pad 400 (200 wide), one
+  // field row 70.
+  // The header, like the sheet's title row, holds a Column that fills any
+  // bounded height.
   Future<void> pumpLayout(
     WidgetTester tester,
     double sheetHeight, {
     double controlsHeight = 400,
     double panelHeight = 130,
     double minFormHeight = 70,
+    double formHeight = 300,
+    bool loose = false,
     bool settle = true,
   }) async {
     tester.view.physicalSize = const Size(400, 1000);
@@ -29,20 +33,32 @@ void main() {
         textDirection: TextDirection.ltr,
         child: Align(
           alignment: Alignment.topLeft,
-          child: SizedBox(
-            width: 400,
-            height: sheetHeight,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: 400,
+              maxWidth: 400,
+              minHeight: loose ? 0 : sheetHeight,
+              maxHeight: sheetHeight,
+            ),
             child: NumberPadSheetLayout(
               header: Column(
                 key: headerKey,
-                children: [box(const Key('title'), 50)],
+                children: [
+                  SizedBox(key: const Key('title'), width: 250, height: 50),
+                ],
               ),
               form: (scrollingPanel) => SingleChildScrollView(
                 key: scrollKey,
-                child: Column(children: [box(formKey, 300), ?scrollingPanel]),
+                child: Column(
+                  children: [box(formKey, formHeight), ?scrollingPanel],
+                ),
               ),
               panel: box(panelKey, panelHeight),
-              controls: box(controlsKey, controlsHeight),
+              controls: SizedBox(
+                key: controlsKey,
+                width: 200,
+                height: controlsHeight,
+              ),
               minFormHeight: minFormHeight,
             ),
           ),
@@ -164,5 +180,97 @@ void main() {
     expect(rectOf(tester, scrollKey).height, 0);
     expect(rectOf(tester, controlsKey).bottom, 420);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('is only as tall as its content when the content fits, with '
+      'the panel right under the form', (tester) async {
+    await pumpLayout(tester, 900, formHeight: 100, loose: true);
+
+    final scroll = rectOf(tester, scrollKey);
+    expect(scroll.height, 100);
+    expect(rectOf(tester, panelKey).top, scroll.bottom);
+    expect(rectOf(tester, panelKey).bottom, rectOf(tester, controlsKey).top);
+    expect(rectOf(tester, controlsKey).bottom, 50 + 100 + 130 + 400);
+  });
+
+  testWidgets('fills the height it is given once the content is taller, '
+      'with the panel pinned and the form scrolling', (tester) async {
+    await pumpLayout(tester, 700, loose: true);
+
+    expect(rectOf(tester, scrollKey).height, 700 - 50 - 130 - 400);
+    expect(rectOf(tester, panelKey).bottom, rectOf(tester, controlsKey).top);
+    expect(rectOf(tester, controlsKey).bottom, 700);
+    expect(panelInScroll(), findsNothing);
+  });
+
+  testWidgets('scrolls the panel with the form under a loose height when '
+      'less than one field row would show', (tester) async {
+    await pumpLayout(tester, 50 + 69 + 130 + 400, loose: true);
+
+    expect(panelInScroll(), findsOneWidget);
+    expect(rectOf(tester, scrollKey).bottom, rectOf(tester, controlsKey).top);
+    expect(rectOf(tester, controlsKey).bottom, 50 + 69 + 130 + 400);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('keeps the panel pinned under a loose height when the whole '
+      'form is shorter than one field row', (tester) async {
+    await pumpLayout(tester, 900, formHeight: 40, loose: true);
+
+    expect(panelInScroll(), findsNothing);
+    expect(rectOf(tester, scrollKey).height, 40);
+    expect(rectOf(tester, controlsKey).bottom, 50 + 40 + 130 + 400);
+  });
+
+  testWidgets('reports the same size from a dry layout as from layout', (
+    tester,
+  ) async {
+    await pumpLayout(tester, 900, formHeight: 100, loose: true);
+    final sheet = tester.renderObject<RenderBox>(
+      find.byType(NumberPadSheetLayout),
+    );
+
+    expect(
+      sheet.getDryLayout(const BoxConstraints(maxWidth: 400, maxHeight: 900)),
+      sheet.size,
+    );
+    expect(
+      sheet.getDryLayout(const BoxConstraints(maxWidth: 400, maxHeight: 600)),
+      const Size(400, 600),
+    );
+  });
+
+  testWidgets('answers a dry baseline query with no baseline', (tester) async {
+    await pumpLayout(tester, 900, formHeight: 100, loose: true);
+    final sheet = tester.renderObject<RenderBox>(
+      find.byType(NumberPadSheetLayout),
+    );
+    const constraints = BoxConstraints(maxWidth: 400, maxHeight: 900);
+
+    expect(sheet.getDryBaseline(constraints, TextBaseline.alphabetic), isNull);
+  });
+
+  testWidgets('under a fixed height, a short form fills the space left, so '
+      'the panel stays on top of the pad', (tester) async {
+    await pumpLayout(tester, 900, formHeight: 100);
+
+    expect(rectOf(tester, scrollKey).height, 900 - 50 - 130 - 400);
+    expect(rectOf(tester, panelKey).bottom, rectOf(tester, controlsKey).top);
+    expect(rectOf(tester, controlsKey).bottom, 900);
+  });
+
+  testWidgets('reports its content height as its intrinsic height, as '
+      'layout does', (tester) async {
+    await pumpLayout(tester, 900, formHeight: 100, loose: true);
+    final sheet = tester.renderObject<RenderBox>(
+      find.byType(NumberPadSheetLayout),
+    );
+    const contentHeight = 50.0 + 100 + 130 + 400;
+
+    expect(sheet.size.height, contentHeight);
+    expect(sheet.getMinIntrinsicHeight(400), contentHeight);
+    expect(sheet.getMaxIntrinsicHeight(400), contentHeight);
+    expect(sheet.getMinIntrinsicWidth(double.infinity), 250);
+    expect(sheet.getMaxIntrinsicWidth(double.infinity), 250);
   });
 }
