@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:construculator/app/app_bootstrap.dart';
+import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
+import 'package:construculator/libraries/auth/check/testing/fake_active_user_provider.dart';
 import 'package:construculator/libraries/config/testing/fake_env_loader.dart';
 import 'package:construculator/libraries/powersync/data/connectors/supabase_powersync_connector.dart';
 import 'package:construculator/libraries/powersync/models/schema.dart';
@@ -27,6 +29,7 @@ void main() {
   late FakePowerSyncDatabase fakeDatabase;
 
   setUp(() {
+    _activeUserOf = () => fakeSupabase.currentUser?.id;
     Modular.init(_AppModule(bootstrap));
     fakeDatabase = FakePowerSyncDatabase();
     connector = Modular.get<PowerSyncBackendConnector>();
@@ -99,10 +102,120 @@ void main() {
     });
 
     group('uploadData', () {
+      setUp(signIn);
+
       test('returns early when no transaction is pending', () async {
         await connector.uploadData(fakeDatabase);
 
         expect(fakeSupabase.getMethodCalls(), isEmpty);
+      });
+
+      test('the connector the module builds asks the active user provider who '
+          'is signed in', () async {
+        fakeSupabase.setCurrentUser(null);
+        final transaction = FakeCrudTransaction([
+          CrudEntry(1, UpdateType.put, 'projects', 'proj-1', null, {
+            'name': 'First',
+          }),
+        ]);
+        fakeDatabase.setNextTransaction(transaction);
+
+        await expectLater(
+          connector.uploadData(fakeDatabase),
+          throwsA(isA<Exception>()),
+        );
+
+        expect(fakeSupabase.getMethodCallsFor('upsert'), isEmpty);
+        expect(transaction.isCompleted, isFalse);
+      });
+
+      group('for the user who is active', () {
+        late FakeCrudTransaction transaction;
+
+        int uploadedRows() => fakeSupabase.getMethodCallsFor('upsert').length;
+
+        setUp(() {
+          transaction = FakeCrudTransaction([
+            CrudEntry(1, UpdateType.put, 'projects', 'proj-1', null, {
+              'name': 'First',
+            }),
+            CrudEntry(2, UpdateType.put, 'projects', 'proj-2', null, {
+              'name': 'Second',
+            }),
+          ]);
+          fakeDatabase.setNextTransaction(transaction);
+        });
+
+        test(
+          'sends nothing and keeps the edits when nobody is active',
+          () async {
+            _activeUserOf = () => null;
+
+            await expectLater(
+              connector.uploadData(fakeDatabase),
+              throwsA(isA<Exception>()),
+            );
+
+            expect(uploadedRows(), 0);
+            expect(transaction.isCompleted, isFalse);
+          },
+        );
+
+        test('stops before the next request when the user changed after the '
+            'first one, and does not complete the batch', () async {
+          _activeUserOf = () => uploadedRows() == 0 ? 'user-1' : 'user-2';
+
+          await expectLater(
+            connector.uploadData(fakeDatabase),
+            throwsA(isA<Exception>()),
+          );
+
+          expect(uploadedRows(), 1);
+          expect(transaction.isCompleted, isFalse);
+        });
+
+        test('does not complete the batch when the user changed after the last '
+            'request', () async {
+          _activeUserOf = () => uploadedRows() < 2 ? 'user-1' : 'user-2';
+
+          await expectLater(
+            connector.uploadData(fakeDatabase),
+            throwsA(isA<Exception>()),
+          );
+
+          expect(uploadedRows(), 2);
+          expect(transaction.isCompleted, isFalse);
+        });
+
+        test(
+          'returns quietly when nobody is active and no edits are waiting',
+          () async {
+            fakeDatabase.setNextTransaction(null);
+            _activeUserOf = () => null;
+
+            await connector.uploadData(fakeDatabase);
+
+            expect(uploadedRows(), 0);
+          },
+        );
+
+        test('completes the batch when the user stays the same', () async {
+          _activeUserOf = () => 'user-1';
+
+          await connector.uploadData(fakeDatabase);
+
+          expect(uploadedRows(), 2);
+          expect(transaction.isCompleted, isTrue);
+        });
+
+        test('uploads for whoever is active when the batch is read', () async {
+          _activeUserOf = () => 'user-2';
+
+          await connector.uploadData(fakeDatabase);
+
+          expect(uploadedRows(), 2);
+          expect(transaction.isCompleted, isTrue);
+        });
       });
 
       test(
@@ -322,6 +435,7 @@ void main() {
             supabaseWrapper: fakeSupabase,
             envLoader: fakeEnvLoader,
             clock: FakeClockImpl(refusedAt),
+            activeUserId: () => fakeSupabase.currentUser?.id,
           );
         });
 
@@ -780,6 +894,68 @@ void main() {
             return transaction;
           }
 
+          void refuseUpsertAsDuplicate() {
+            fakeSupabase.shouldThrowOnUpsert = true;
+            fakeSupabase.upsertExceptionType = SupabaseExceptionType.postgrest;
+            fakeSupabase.postgrestErrorCode = PostgresErrorCode.uniqueViolation;
+          }
+
+          FakeCrudTransaction queueSecondPhoneChange() {
+            fakeSupabase.addTableData('user_calculator_stores', [
+              serverRow(id: 'server-1'),
+            ]);
+            final transaction = FakeCrudTransaction([
+              CrudEntry(
+                1,
+                UpdateType.put,
+                'user_calculator_stores',
+                'phone-2-id',
+                null,
+                secondPhoneChange,
+              ),
+            ]);
+            fakeDatabase.setNextTransaction(transaction);
+            return transaction;
+          }
+
+          test('stops before looking for the live row when the user changed '
+              'after the refused upload', () async {
+            refuseUpsertAsDuplicate();
+            final transaction = queueSecondPhoneChange();
+            _activeUserOf = () =>
+                fakeSupabase.getMethodCallsFor('upsert').isEmpty
+                ? 'user-1'
+                : 'user-2';
+
+            await expectLater(
+              connector.uploadData(fakeDatabase),
+              throwsA(isA<Exception>()),
+            );
+
+            expect(fakeSupabase.getMethodCallsFor('selectMatch'), isEmpty);
+            expect(fakeSupabase.getMethodCallsFor('update'), isEmpty);
+            expect(transaction.isCompleted, isFalse);
+          });
+
+          test('stops before overwriting the live row when the user changed '
+              'after looking for it', () async {
+            refuseUpsertAsDuplicate();
+            final transaction = queueSecondPhoneChange();
+            _activeUserOf = () =>
+                fakeSupabase.getMethodCallsFor('selectMatch').isEmpty
+                ? 'user-1'
+                : 'user-2';
+
+            await expectLater(
+              connector.uploadData(fakeDatabase),
+              throwsA(isA<Exception>()),
+            );
+
+            expect(fakeSupabase.getMethodCallsFor('selectMatch'), hasLength(1));
+            expect(fakeSupabase.getMethodCallsFor('update'), isEmpty);
+            expect(transaction.isCompleted, isFalse);
+          });
+
           test('the later upload overwrites the live row of that default; a '
               'deleted row of it and another default are left alone', () async {
             fakeSupabase.addTableData('user_calculator_stores', [
@@ -965,6 +1141,61 @@ void main() {
             await connector.uploadData(fakeDatabase);
             return transaction;
           }
+
+          FakeCrudTransaction queueSecondPhoneRate() {
+            fakeSupabase.addTableData('your_rates', [serverRate()]);
+            fakeSupabase.shouldThrowOnUpsert = true;
+            fakeSupabase.upsertExceptionType = SupabaseExceptionType.postgrest;
+            fakeSupabase.postgrestErrorCode = PostgresErrorCode.uniqueViolation;
+            final transaction = FakeCrudTransaction([
+              CrudEntry(1, UpdateType.put, 'your_rates', 'phone-2-id', null, {
+                'company_id': 'company-1',
+                'category': 'equipment',
+                'item_name': 'Mini excavator',
+                'rate_amount': 400.0,
+                'equipment_method': 'day',
+                'entry_label': null,
+              }),
+            ]);
+            fakeDatabase.setNextTransaction(transaction);
+            return transaction;
+          }
+
+          test('stops before looking for the earlier entry when the user '
+              'changed after the refused upload', () async {
+            final transaction = queueSecondPhoneRate();
+            _activeUserOf = () =>
+                fakeSupabase.getMethodCallsFor('upsert').isEmpty
+                ? 'user-1'
+                : 'user-2';
+
+            await expectLater(
+              connector.uploadData(fakeDatabase),
+              throwsA(isA<Exception>()),
+            );
+
+            expect(fakeSupabase.getMethodCallsFor('selectMatch'), isEmpty);
+            expect(fakeSupabase.getMethodCallsFor('update'), isEmpty);
+            expect(transaction.isCompleted, isFalse);
+          });
+
+          test('stops before overwriting the earlier entry when the user '
+              'changed after looking for it', () async {
+            final transaction = queueSecondPhoneRate();
+            _activeUserOf = () =>
+                fakeSupabase.getMethodCallsFor('selectMatch').isEmpty
+                ? 'user-1'
+                : 'user-2';
+
+            await expectLater(
+              connector.uploadData(fakeDatabase),
+              throwsA(isA<Exception>()),
+            );
+
+            expect(fakeSupabase.getMethodCallsFor('selectMatch'), hasLength(1));
+            expect(fakeSupabase.getMethodCallsFor('update'), isEmpty);
+            expect(transaction.isCompleted, isFalse);
+          });
 
           test('the later upload overwrites the earlier one', () async {
             fakeSupabase.addTableData('your_rates', [serverRate()]);
@@ -1167,6 +1398,8 @@ void main() {
   });
 }
 
+String? Function() _activeUserOf = () => null;
+
 /// Minimal host module that mirrors how the real [AppModule] composes
 /// [PowerSyncModule], so the production module's wiring is exercised directly.
 class _AppModule extends Module {
@@ -1175,4 +1408,11 @@ class _AppModule extends Module {
 
   @override
   List<Module> get imports => [PowerSyncModule(appBootstrap)];
+
+  @override
+  void binds(Injector i) {
+    i.addLazySingleton<ActiveUserProvider>(
+      () => FakeActiveUserProvider(userIdOf: () => _activeUserOf()),
+    );
+  }
 }

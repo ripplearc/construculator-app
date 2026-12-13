@@ -2,6 +2,8 @@ import 'package:construculator/app/app_bootstrap.dart';
 import 'package:construculator/features/estimation/data/data_source/interfaces/your_rates_data_source.dart';
 import 'package:construculator/features/estimation/data/data_source/local_your_rates_data_source.dart';
 import 'package:construculator/features/estimation/data/models/your_rate_entry_dto.dart';
+import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
+import 'package:construculator/libraries/auth/check/testing/fake_active_user_provider.dart';
 import 'package:construculator/libraries/powersync/models/your_rate_refusal_key.dart';
 import 'package:construculator/libraries/powersync/powersync_module.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_database.dart';
@@ -333,16 +335,23 @@ void main() {
         expect(phone.refusalRow(excavatorKey)!['entry_label'], 'Weekend');
       });
 
-      test('records no refusal when nobody is signed in', () async {
-        server.setCurrentUser(null);
+      test(
+        'sends nothing and records no refusal when nobody is signed in',
+        () async {
+          server.setCurrentUser(null);
 
-        await uploadRefusedAmountChange(
-          code: PostgresErrorCode.checkViolation,
-          acceptedOnServer: 400,
-        );
+          await expectLater(
+            uploadRefusedAmountChange(
+              code: PostgresErrorCode.checkViolation,
+              acceptedOnServer: 400,
+            ),
+            throwsA(isA<Exception>()),
+          );
 
-        expect(phone.refusalRow(excavatorKey), isNull);
-      });
+          expect(server.getMethodCallsFor('update'), isEmpty);
+          expect(phone.refusalRow(excavatorKey), isNull);
+        },
+      );
 
       test('keeps the refusal under the user who saved the price', () async {
         await uploadRefusedAmountChange(
@@ -794,8 +803,14 @@ class _UploadTestModule extends Module {
 
   @override
   void binds(Injector i) {
-    i.addSingleton<YourRatesDataSource>(
-      () => LocalYourRatesDataSource(database: phone, clock: FakeClockImpl()),
-    );
+    i
+      ..addSingleton<YourRatesDataSource>(
+        () => LocalYourRatesDataSource(database: phone, clock: FakeClockImpl()),
+      )
+      ..addLazySingleton<ActiveUserProvider>(
+        () => FakeActiveUserProvider(
+          userIdOf: () => bootstrap.supabaseWrapper.currentUser?.id,
+        ),
+      );
   }
 }

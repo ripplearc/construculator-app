@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- SUPABASE POWERSYNC CONNECTOR: WHOSE EDITS ARE SENT (critical path) -->
+    <!-- Targets: the user fixed for one batch and the checks before each request and before complete() -->
+
+    <files>
+        <file>lib/libraries/powersync/data/connectors/supabase_powersync_connector.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="^\s*///.*$" dotAll="false"/>
+        <regex pattern="_logger\.(debug|info|warning|error)\s*\(" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <!-- the batch's user -->
+        <regex pattern="final userId = _activeUserId\(\);\s*if \(userId == null\) \{" id="user.nobody_negated">
+            <mutation text="final userId = _activeUserId();\n    if (userId != null) {"/>
+        </regex>
+        <regex pattern="_batchUserId = userId;" id="user.batch_user_not_fixed">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(_activeUserId\(\) != _batchUserId\) throw const _BatchUserNotActive\(\);" id="user.change_ignored">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(_activeUserId\(\) != _batchUserId\) throw" id="user.change_negated">
+            <mutation text="if (_activeUserId() == _batchUserId) throw"/>
+        </regex>
+        <regex pattern="_ensureBatchUserIsActive\(\);\s*await transaction\.complete\(\);" id="complete.user_not_rechecked">
+            <mutation text="await transaction.complete();"/>
+        </regex>
+        <regex pattern="void _ensureBatchUserIsActive\(\) \{\s*if" id="user.check_before_request_skipped">
+            <mutation text="void _ensureBatchUserIsActive() {\n    return;\n    if"/>
+        </regex>
+
+        <!-- the checks inside the two reconcile paths -->
+        <regex pattern="_ensureBatchUserIsActive\(\);(?=\s*final saved)" id="reconcile.check_before_lookup_removed">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_ensureBatchUserIsActive\(\);(?=\s*await _)" id="reconcile.check_before_overwrite_removed">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_ensureBatchUserIsActive\(\);(?=\s*_logger)" id="reconcile.check_before_request_removed">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="supabase_powersync_connector_upload_user" expected-return="0">flutter test test/libraries/powersync/units/connectors/supabase_powersync_connector_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="95" name="A"/>
+        <rating over="90" name="B"/>
+        <rating over="85" name="C"/>
+    </threshold>
+</mutations>
