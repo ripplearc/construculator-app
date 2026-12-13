@@ -350,19 +350,27 @@ void main() {
         expect(hasFocus(tester, rateField), isTrue);
       });
 
-      testWidgets('a tap ${gap.key} dp below the line under Rate leaves Rate '
-          'unfocused', (tester) async {
+      testWidgets('a tap ${gap.key} dp below the line under Rate lands on the '
+          'hint under it and focuses no field', (tester) async {
         await pumpFields(tester);
         final line = tester
             .getRect(find.byKey(const Key('material_rate_row')))
             .bottom;
+        final tap = Offset(tester.getCenter(rateField).dx, line + gap.value);
 
-        await tester.tapAt(
-          Offset(tester.getCenter(rateField).dx, line + gap.value),
+        await tester.tapAt(tap);
+        await tester.pumpAndSettle();
+
+        expect(
+          tester
+              .getRect(find.byKey(const Key('material_rate_lookup_hint')))
+              .contains(tap),
+          isTrue,
         );
-        await tester.pump();
-
-        expect(hasFocus(tester, rateField), isFalse);
+        for (final field in [nameField, quantityField, rateField]) {
+          expect(hasFocus(tester, field), isFalse);
+        }
+        expect(find.text('Select unit'), findsNothing);
       });
     }
 

@@ -2210,6 +2210,33 @@ void main() {
       });
     }
 
+    for (final edge in const ['top', 'bottom']) {
+      for (final (dy, opens) in const [(2.0, true), (-2.0, false)]) {
+        testWidgets('a tap 2 dp ${opens ? 'inside' : 'outside'} the search '
+            "button's $edge edge ${opens ? 'opens' : 'does not open'} Look "
+            'up a rate', (tester) async {
+          await tester.pumpWidget(makeWidget());
+          await tester.pumpAndSettle();
+          final button = tester.getRect(
+            find.byKey(const Key('lookup_rate_button')),
+          );
+
+          await tester.tapAt(
+            Offset(
+              button.center.dx,
+              edge == 'top' ? button.top + dy : button.bottom - dy,
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            find.text(l10n.yourRatesLookupTitle),
+            opens ? findsOneWidget : findsNothing,
+          );
+        });
+      }
+    }
+
     testWidgets('hides the search button once a rate is typed', (tester) async {
       await tester.pumpWidget(makeWidget());
       await tester.pumpAndSettle();
@@ -3520,6 +3547,40 @@ void main() {
         );
         expect(saved.fold((_) => null, (e) => e.single.rate.amount), 150);
       });
+    }
+
+    for (final edge in const ['top', 'bottom']) {
+      for (final (dy, saves) in const [(2.0, true), (-2.0, false)]) {
+        testWidgets('a tap 2 dp ${saves ? 'inside' : 'outside'} the link '
+            "$edge edge ${saves ? 'saves' : 'does not save'} the rate", (
+          tester,
+        ) async {
+          await tester.pumpWidget(makeWidget());
+          await tester.pumpAndSettle();
+          await typeSavableRate(tester);
+          final link = tester.getRect(
+            find.byKey(const Key('save_as_my_rate_link')),
+          );
+
+          await tester.tapAt(
+            Offset(
+              link.center.dx,
+              edge == 'top' ? link.top + dy : link.bottom - dy,
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final saved = await Modular.get<YourRatesRepository>().search(
+            'Backhoe',
+            category: CostItemType.equipment,
+            companyId: 'company-1',
+          );
+          expect(
+            saved.fold((_) => null, (e) => e.map((r) => r.rate.amount)),
+            saves ? [150] : isEmpty,
+          );
+        });
+      }
     }
 
     testWidgets('saving a new rate succeeds without a label prompt', (
