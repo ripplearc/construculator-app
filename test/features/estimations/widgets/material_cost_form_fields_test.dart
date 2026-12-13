@@ -138,6 +138,18 @@ void main() {
       .controller!
       .text;
 
+  Future<void> pickUnit(WidgetTester tester, Unit unit) async {
+    await tester.tap(unitPill);
+    await tester.pumpAndSettle();
+    final option = find.byKey(Key('unit_option_${unit.name}'));
+    await tester.ensureVisible(option);
+    await tester.tap(option);
+    await tester.pumpAndSettle();
+  }
+
+  Finder placeholderIn(Finder field) =>
+      find.descendant(of: field, matching: find.text('Set your rate'));
+
   MaterialCostFormData dataOf() => bloc.state.data;
 
   group('layout from Figma', () {
@@ -836,16 +848,20 @@ void main() {
       expect(textOf(tester, rateField), '52.50');
     });
 
-    testWidgets('shows the rate of an attached price', (tester) async {
+    final gallonRate = YourRateEntry(
+      id: 'gallon-rate',
+      companyId: 'company-1',
+      itemName: 'Interior paint',
+      category: CostItemType.material,
+      rate: const Money(amount: 9.5),
+      unit: Unit.gallons,
+      savedAt: DateTime.utc(2026, 1, 10),
+    );
+
+    testWidgets('shows the rate of a picked rate', (tester) async {
       await pumpFields(tester);
 
-      bloc.add(
-        const MaterialPriceAttached(
-          rate: 9.5,
-          rateStatus: RateStatus.ownRateConfirmed,
-          price: AttachedPrice(buyUnit: Unit.gallons),
-        ),
-      );
+      bloc.add(MaterialRateLookedUp(gallonRate));
       await tester.pumpAndSettle();
 
       expect(textOf(tester, rateField), '9.50');
@@ -855,27 +871,14 @@ void main() {
       'goes back to its placeholder when a new unit clears the price',
       (tester) async {
         await pumpFields(tester);
-        bloc.add(
-          const MaterialPriceAttached(
-            rate: 9.5,
-            rateStatus: RateStatus.ownRateConfirmed,
-            price: AttachedPrice(buyUnit: Unit.gallons),
-          ),
-        );
+        bloc.add(MaterialRateLookedUp(gallonRate));
         await tester.pumpAndSettle();
         expect(textOf(tester, rateField), '9.50');
 
-        await tester.tap(unitPill);
-        await tester.pumpAndSettle();
-        await tester.ensureVisible(find.byKey(const Key('unit_option_pounds')));
-        await tester.tap(find.byKey(const Key('unit_option_pounds')));
-        await tester.pumpAndSettle();
+        await pickUnit(tester, Unit.pounds);
 
         expect(textOf(tester, rateField), isEmpty);
-        expect(
-          find.descendant(of: rateField, matching: find.text('Set your rate')),
-          findsOneWidget,
-        );
+        expect(placeholderIn(rateField), findsOneWidget);
         expect(find.byType(Dialog), findsNothing);
       },
     );
@@ -886,13 +889,11 @@ void main() {
       await pumpFields(tester);
       for (final rate in [14.0, 16.0]) {
         bloc.add(
-          MaterialPriceAttached(
+          MaterialSampleRatePicked(
+            itemName: 'Plywood',
             rate: rate,
-            rateStatus: RateStatus.ownRateConfirmed,
-            price: const AttachedPrice(
-              buyUnit: Unit.sheets,
-              measureUnit: Unit.squareFeet,
-            ),
+            unit: Unit.sheets,
+            measureUnit: Unit.squareFeet,
           ),
         );
         await tester.pumpAndSettle();
@@ -903,17 +904,9 @@ void main() {
     });
 
     for (final typed in ['15', '.']) {
-      testWidgets('keeps "$typed" typed over an attached price', (
-        tester,
-      ) async {
+      testWidgets('keeps "$typed" typed over a picked rate', (tester) async {
         await pumpFields(tester);
-        bloc.add(
-          const MaterialPriceAttached(
-            rate: 9.5,
-            rateStatus: RateStatus.ownRateConfirmed,
-            price: AttachedPrice(buyUnit: Unit.gallons),
-          ),
-        );
+        bloc.add(MaterialRateLookedUp(gallonRate));
         await tester.pumpAndSettle();
 
         await tester.enterText(rateField, typed);
@@ -1778,6 +1771,64 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    testWidgets('a picked rate goes back to its placeholder when the unit '
+        'changes to one it is not counted in', (tester) async {
+      await pumpFields(tester);
+      await pickFromLookup(tester);
+      expect(textOf(tester, rateField), '52');
+
+      await pickUnit(tester, Unit.pounds);
+
+      expect(textOf(tester, rateField), isEmpty);
+      expect(placeholderIn(rateField), findsOneWidget);
+      expect(bloc.state.data.rateStatus, RateStatus.missing);
+    });
+
+    testWidgets('closing the unit list without a pick keeps the picked rate, '
+        'and a unit change after it still clears the rate', (tester) async {
+      await pumpFields(tester);
+      await pickFromLookup(tester);
+      await tester.tap(unitPill);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('unit_option_pounds')), findsOneWidget);
+
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('unit_option_pounds')), findsNothing);
+      expect(textOf(tester, rateField), '52');
+      expect(dataOf().attachedPrice, const AttachedPrice(buyUnit: Unit.liters));
+      await pickUnit(tester, Unit.pounds);
+      expect(placeholderIn(rateField), findsOneWidget);
+    });
+
+    testWidgets('a picked rate stays when its own unit is picked again', (
+      tester,
+    ) async {
+      database.seedRow({
+        'id': 'gallon-rate',
+        'company_id': 'company-1',
+        'category': 'material',
+        'item_name': 'Primer',
+        'rate_amount': 30.0,
+        'rate_currency': 'USD',
+        'unit': 'gallons',
+        'saved_at': '2026-01-11T00:00:00.000Z',
+      });
+      await pumpFields(tester);
+      await tester.tap(lookupButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('your_rate_row_gallon-rate')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('material_lookup_use_button')));
+      await tester.pumpAndSettle();
+
+      await pickUnit(tester, Unit.gallons);
+
+      expect(textOf(tester, rateField), '30');
+      expect(bloc.state.data.rate, 30);
+    });
+
     testWidgets('an empty rate shows the search button and the hint under it', (
       tester,
     ) async {
@@ -2001,6 +2052,32 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('material_lookup_use_button')));
       await tester.pumpAndSettle();
+    }
+
+    for (final (unit, keepsRate) in [
+      (Unit.squareFeet, true),
+      (Unit.pounds, false),
+    ]) {
+      testWidgets('a sample rate that covers square feet '
+          '${keepsRate ? 'stays' : 'clears'} on a change to ${unit.name}', (
+        tester,
+      ) async {
+        const covering = SampleRateRow(
+          id: 'covering',
+          productName: 'ProClassic',
+          rate: Money(amount: 52),
+          unit: Unit.gallons,
+          coverage: 400,
+          coverageUnit: Unit.squareFeet,
+        );
+        await pumpFields(tester, sampleRows: const [covering]);
+        await pickSample(tester, id: 'covering');
+
+        await pickUnit(tester, unit);
+
+        expect(textOf(tester, rateField), keepsRate ? '52' : isEmpty);
+        expect(bloc.state.data.rate, keepsRate ? 52 : isNull);
+      });
     }
 
     testWidgets('appends the product to the typed name and fills the rate '

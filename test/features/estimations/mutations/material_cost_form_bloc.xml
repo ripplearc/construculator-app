@@ -139,8 +139,16 @@
         <regex pattern="RateStatus\.ownRateUnconfirmed,\s+attachedPrice: null," dotAll="true" id="bloc.rate.typed_detaches_price">
             <mutation text="RateStatus.ownRateUnconfirmed,"/>
         </regex>
-        <regex pattern="unit: e\.price\.buyUnit," dotAll="false" id="bloc.attach.price_unit">
-            <mutation text="unit: d.unit,"/>
+        <regex pattern="attachedPrice: _attach\(entry\.unit\)," dotAll="false" id="bloc.recall.attaches_unit">
+            <mutation text="attachedPrice: null,"/>
+        </regex>
+        <regex pattern="attachedPrice: _attach\(e\.entry\.unit\)," dotAll="false" id="bloc.lookup.attaches_unit">
+            <mutation text="attachedPrice: null,"/>
+            <mutation text="attachedPrice: e.entry.unit == null ? d.attachedPrice : _attach(e.entry.unit),"/>
+        </regex>
+        <regex pattern="attachedPrice: _attach\(e\.unit, e\.measureUnit\)," dotAll="false" id="bloc.sample.attaches_units">
+            <mutation text="attachedPrice: null,"/>
+            <mutation text="attachedPrice: _attach(e.unit),"/>
         </regex>
         <regex pattern="CostItemType\.material,\s+draft\.itemName," dotAll="true" id="bloc.submit.remember_unit_per_material">
             <mutation text="CostItemType.material, '',"/>

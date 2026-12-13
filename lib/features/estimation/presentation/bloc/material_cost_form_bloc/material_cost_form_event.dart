@@ -16,7 +16,8 @@ class MaterialCostFormStarted extends MaterialCostFormEvent {
 
 /// Fired when the form opens on a rate picked from Your rates. The name, rate
 /// and unit arrive filled in and count as how the form opened, so closing it
-/// untouched asks nothing. A rate with a unit opens the quantity-only form.
+/// untouched asks nothing. A rate with a unit opens the quantity-only form,
+/// and changing to a unit the rate is not counted in clears the rate.
 class MaterialSavedRateRecalled extends MaterialCostFormEvent {
   const MaterialSavedRateRecalled(this.entry);
 
@@ -36,6 +37,7 @@ class MaterialNamePrefilled extends MaterialCostFormEvent {
 /// Fired when a rate is picked on the Look up a rate sheet. Fills the rate and
 /// its unit, and the name only while it is empty; unlike
 /// [MaterialSavedRateRecalled] this is an edit, so closing the form asks.
+/// Changing to a unit the rate is not counted in clears the rate.
 class MaterialRateLookedUp extends MaterialCostFormEvent {
   const MaterialRateLookedUp(this.entry);
 
@@ -45,11 +47,14 @@ class MaterialRateLookedUp extends MaterialCostFormEvent {
 
 /// Fired when a sample cost file rate is picked on the Look up a rate sheet.
 /// The rate arrives tagged Sample rate until it is saved as the user's own.
+/// When [unit] is set, changing to a unit other than [unit] or [measureUnit]
+/// clears the rate.
 class MaterialSampleRatePicked extends MaterialCostFormEvent {
   const MaterialSampleRatePicked({
     required this.itemName,
     required this.rate,
     this.unit,
+    this.measureUnit,
     this.typedName = '',
   });
 
@@ -64,6 +69,10 @@ class MaterialSampleRatePicked extends MaterialCostFormEvent {
 
   /// The unit [rate] is the price of, or null to keep the picked unit.
   final Unit? unit;
+
+  /// The unit the material is measured in besides [unit], such as the square
+  /// feet one gallon of paint covers; null when the cost file does not say.
+  final Unit? measureUnit;
 }
 
 /// Fired when Save as my default has saved [rate] to Your rates. The rate on
@@ -133,26 +142,6 @@ class MaterialNoteUpdated extends MaterialCostFormEvent {
 
   /// The note text entered by the user.
   final String value;
-}
-
-/// Fired when a saved price is attached to the line. Its unit becomes the
-/// line's unit.
-// TODO: [CA-1527] fire this when a rate is put on the form from Your recents, the look-up or a sample cost file. https://ripplearc.youtrack.cloud/issue/CA-1527
-class MaterialPriceAttached extends MaterialCostFormEvent {
-  const MaterialPriceAttached({
-    required this.rate,
-    required this.rateStatus,
-    required this.price,
-  });
-
-  /// The price of one [AttachedPrice.buyUnit].
-  final double rate;
-
-  /// Confidence level of [rate].
-  final RateStatus rateStatus;
-
-  /// The units the price can be counted in.
-  final AttachedPrice price;
 }
 
 /// Fired when the user taps Add to estimate.
