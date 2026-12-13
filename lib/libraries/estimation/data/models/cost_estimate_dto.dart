@@ -2,6 +2,7 @@ import 'package:construculator/libraries/estimation/domain/entities/cost_estimat
 import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
 import 'package:construculator/libraries/estimation/domain/entities/lock_status_entity.dart';
 import 'package:construculator/libraries/estimation/domain/entities/markup_configuration_entity.dart';
+import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:equatable/equatable.dart';
 
 // Markup literals used in serialization and mapping.
@@ -9,6 +10,9 @@ const String _kMarkupTypeOverall = 'overall';
 const String _kMarkupTypeGranular = 'granular';
 const String _kMarkupValuePercentage = 'percentage';
 const String _kMarkupValueAmount = 'amount';
+const String _kDetailLevelDetailed = 'detailed';
+const String _kDetailLevelSummary = 'summary';
+const String _kDetailLevelQuantities = 'quantities';
 
 /// Data Transfer Object for CostEstimate entity.
 ///
@@ -22,6 +26,8 @@ const String _kMarkupValueAmount = 'amount';
 ///
 /// Details can be found in the detailed design document: https://docs.google.com/document/d/1MHn-LanxVJ96-HSe47C9Km0evtkPcyQDw9eDzFD60AA/edit?tab=t.m4ek8adycklb#heading=h.p7ml049jmefm
 class CostEstimateDto extends Equatable {
+  static final _logger = AppLogger().tag('CostEstimateDto');
+
   /// Unique identifier for the cost estimate.
   final String id;
 
@@ -72,6 +78,14 @@ class CostEstimateDto extends Equatable {
   /// Total calculated cost of the estimate.
   final double? totalCost;
 
+  /// Detail level the estimate's document reopens at: 'detailed', 'summary' or
+  /// 'quantities'. Null when no level was saved.
+  /// Maps to [EstimateDetailLevel] enum in domain layer.
+  final String? detailLevel;
+
+  /// Whether the markup shows as its own line.
+  final bool showMarkup;
+
   /// Whether the estimate is currently locked for editing.
   final bool isLocked;
 
@@ -107,6 +121,8 @@ class CostEstimateDto extends Equatable {
     required this.equipmentMarkupValueType,
     required this.equipmentMarkupValue,
     required this.totalCost,
+    this.detailLevel,
+    this.showMarkup = false,
     required this.isLocked,
     required this.lockedByUserID,
     required this.lockedAt,
@@ -148,6 +164,8 @@ class CostEstimateDto extends Equatable {
       totalCost: json['total_cost'] != null
           ? (json['total_cost'] as num).toDouble()
           : null,
+      detailLevel: json['detail_level'],
+      showMarkup: json['show_markup'] ?? false,
       isLocked: json['is_locked'],
       lockedByUserID: json['locked_by_user_id'],
       lockedAt: json['locked_at'],
@@ -158,18 +176,21 @@ class CostEstimateDto extends Equatable {
 
   /// Creates a [CostEstimateDto] from a PowerSync/SQLite result row.
   ///
-  /// SQLite has no boolean type, so the `is_locked` column is stored and
-  /// returned as an integer (`0` = false, `1` = true). This factory normalizes
-  /// that encoding to a `bool` before delegating to [CostEstimateDto.fromJson],
-  /// which otherwise expects the Supabase representation where `is_locked` is
-  /// already a boolean. All other columns share the same encoding as the
-  /// Supabase rows (text ids/timestamps, `real`/`integer` numerics).
+  /// SQLite has no boolean type, so the `is_locked` and `show_markup` columns
+  /// are stored and returned as integers (`0` = false, `1` = true). This
+  /// factory normalizes that encoding to a `bool` before delegating to
+  /// [CostEstimateDto.fromJson], which otherwise expects the Supabase
+  /// representation where both are already booleans. A row written before the
+  /// `show_markup` column existed holds null there, which reads as false. All
+  /// other columns share the same encoding as the Supabase rows (text
+  /// ids/timestamps, `real`/`integer` numerics).
   ///
   /// Throws [TypeError] if required columns are missing or have invalid types.
   factory CostEstimateDto.fromRow(Map<String, dynamic> row) {
     return CostEstimateDto.fromJson({
       ...row,
       'is_locked': (row['is_locked'] as int) != 0,
+      'show_markup': ((row['show_markup'] as int?) ?? 0) != 0,
     });
   }
 
@@ -194,6 +215,8 @@ class CostEstimateDto extends Equatable {
     'equipment_markup_value_type': equipmentMarkupValueType,
     'equipment_markup_value': equipmentMarkupValue,
     'total_cost': totalCost,
+    'detail_level': detailLevel,
+    'show_markup': showMarkup,
     'is_locked': isLocked,
     'locked_by_user_id': lockedByUserID,
     'locked_at': lockedAt,
@@ -211,8 +234,11 @@ class CostEstimateDto extends Equatable {
   /// - Creates appropriate [LockStatus] based on the locked state
   ///
   /// Throws [FormatException] if timestamp strings are invalid.
-  /// Throws [ArgumentError] if enum string values are unrecognized.
+  /// Throws [ArgumentError] if a markup enum string value is unrecognized. A
+  /// detail level it does not know reads as no saved level, so a newer server
+  /// value never stops an older app from reading the estimate.
   CostEstimate toDomain() {
+    final savedLevel = detailLevel;
     return CostEstimate(
       id: id,
       projectId: projectId,
@@ -255,6 +281,8 @@ class CostEstimateDto extends Equatable {
             : null,
       ),
       totalCost: totalCost ?? 0,
+      detailLevel: savedLevel == null ? null : _mapDetailLevel(savedLevel),
+      showMarkup: showMarkup,
       lockStatus: isLocked
           ? LockStatus.locked(
               lockedByUserID ?? '',
@@ -278,6 +306,20 @@ class CostEstimateDto extends Equatable {
         return MarkupType.granular;
       default:
         throw ArgumentError('Unknown MarkupType: $raw');
+    }
+  }
+
+  EstimateDetailLevel? _mapDetailLevel(String raw) {
+    switch (raw) {
+      case _kDetailLevelDetailed:
+        return EstimateDetailLevel.detailed;
+      case _kDetailLevelSummary:
+        return EstimateDetailLevel.summary;
+      case _kDetailLevelQuantities:
+        return EstimateDetailLevel.quantities;
+      default:
+        _logger.warning('Unknown EstimateDetailLevel: $raw');
+        return null;
     }
   }
 
@@ -305,6 +347,7 @@ class CostEstimateDto extends Equatable {
   /// - Converts [DateTime] objects to ISO 8601 timestamp strings
   /// - Extracts lock status information
   factory CostEstimateDto.fromDomain(CostEstimate estimate) {
+    final detailLevel = estimate.detailLevel;
     return CostEstimateDto(
       id: estimate.id,
       projectId: estimate.projectId,
@@ -331,6 +374,8 @@ class CostEstimateDto extends Equatable {
       ),
       equipmentMarkupValue: estimate.markupConfiguration.equipmentValue?.value,
       totalCost: estimate.totalCost,
+      detailLevel: detailLevel == null ? null : detailLevelName(detailLevel),
+      showMarkup: estimate.showMarkup,
       isLocked: estimate.lockStatus.isLocked,
       lockedByUserID: estimate.lockStatus.isLocked
           ? (estimate.lockStatus as LockedStatus).lockedByUserId
@@ -349,6 +394,18 @@ class CostEstimateDto extends Equatable {
         return _kMarkupTypeOverall;
       case MarkupType.granular:
         return _kMarkupTypeGranular;
+    }
+  }
+
+  /// The server's spelling of [level].
+  static String detailLevelName(EstimateDetailLevel level) {
+    switch (level) {
+      case EstimateDetailLevel.detailed:
+        return _kDetailLevelDetailed;
+      case EstimateDetailLevel.summary:
+        return _kDetailLevelSummary;
+      case EstimateDetailLevel.quantities:
+        return _kDetailLevelQuantities;
     }
   }
 
@@ -383,6 +440,8 @@ class CostEstimateDto extends Equatable {
     equipmentMarkupValueType,
     equipmentMarkupValue,
     totalCost,
+    detailLevel,
+    showMarkup,
     isLocked,
     lockedByUserID,
     lockedAt,

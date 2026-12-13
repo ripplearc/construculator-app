@@ -29,3 +29,17 @@ enum MarkupValueType {
   /// Markup is a fixed amount added to the base cost.
   amount 
 }
+
+/// How much of an estimate its document shows.
+///
+/// The estimate saves the level, so a phone reopens it the same way.
+enum EstimateDetailLevel {
+  /// Every cost line.
+  detailed,
+
+  /// One line per category.
+  summary,
+
+  /// Quantities only, with no money.
+  quantities,
+}
