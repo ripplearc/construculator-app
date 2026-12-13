@@ -18,6 +18,7 @@ void main() {
     WidgetTester tester, {
     bool withScope = true,
     List<Widget>? controls,
+    double spacing = 8,
   }) async {
     final row = GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -25,7 +26,7 @@ void main() {
       child: SizedBox(
         height: 100,
         child: Row(
-          spacing: 8,
+          spacing: spacing,
           children: controls ?? [TapZone(child: control('button'))],
         ),
       ),
@@ -130,6 +131,23 @@ void main() {
       await tester.tapAt(Offset(row.left + 20, row.bottom + 2));
 
       expect(taps, ['above', 'below']);
+    });
+
+    testWidgets('a plain control inside a zone area loses a tap near its edge '
+        'to the zone, as the scope doc says', (tester) async {
+      await pumpRow(
+        tester,
+        spacing: 0,
+        controls: [
+          control('plain', width: 80),
+          TapZone(child: control('button', width: 24)),
+        ],
+      );
+      final plain = tester.getRect(find.byKey(const Key('plain')));
+
+      await tester.tapAt(Offset(plain.right - 4, plain.center.dy));
+
+      expect(taps, ['button']);
     });
 
     testWidgets('a narrow control takes taps 20 dp left and right of its '

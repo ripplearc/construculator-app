@@ -25,7 +25,13 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// lands on no zone, but inside a zone's area, goes to the nearest such zone
 /// first and then to whatever is under it, so the zone's own tap wins over a
 /// tap handler on the row. A zone scrolled or clipped out of view at the
-/// point nearest the tap takes no tap. Example:
+/// point nearest the tap takes no tap.
+///
+/// Every control with its own tap inside the scope must be a [TapZone]
+/// too. A plain control inside a zone's area loses taps near its edge to
+/// that zone.
+///
+/// Example:
 ///
 /// ```dart
 /// TapZoneScope(
