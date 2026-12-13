@@ -36,16 +36,16 @@ Supabase's own link handling is turned off (`detectSessionInUri: false` in `Supa
 | Reports an error (`error`, `error_code`, `error_description`) | Refused |
 | Has an empty `code` | Refused |
 | Has a sign-in parameter in one part (query or fragment) while the other part cannot be read | Refused |
-| Its only sign-in parameter is in a part that cannot be read | Ignored, as it is not read as a sign-in link |
+| Its only sign-in parameter is in a part that cannot be read | Refused |
 | Has none of these parameters | Ignored, as it is not about signing in |
 
 A link requested on another device finds no code verifier on this phone, so `exchangeCodeForSession` throws an `AuthException` and no session is created. If this phone kept a verifier for a different request, the server refuses the code. In both cases the mark is removed and no new session is created.
 
 ## Tests
 
-- `fresh_sign_in_marks_test.dart`: the rules above.
-- `supabase_wrapper_impl_fresh_sign_in_test.dart`: one test per wrapper method that creates a session, the failure cases, a restored session, a token renewal, a magic link, a sign-up confirmation link and a password recovery link, a link requested on another device and that Supabase does not listen to links.
-- `sign_in_link_parser_test.dart`, `sign_in_link_handler_test.dart`, `sign_in_link_module_test.dart`: link rules, the handler against the fakes, and the start-up wiring.
+- `test/libraries/supabase/units/fresh_sign_in_marks_test.dart`: the rules above.
+- `test/libraries/supabase/units/supabase_wrapper_impl_fresh_sign_in_test.dart`: one test per wrapper method that creates a session, the failure cases, a restored session, a token renewal, a magic link, a sign-up confirmation link and a password recovery link, a link requested on another device and that Supabase does not listen to links.
+- `test/libraries/auth/units/sign_in_links/` (`sign_in_link_parser_test.dart`, `sign_in_link_handler_test.dart`, `sign_in_link_module_test.dart`): link rules, the handler against the fakes, and the start-up wiring.
 
 ## QA cases
 
@@ -71,4 +71,4 @@ The mark lives in memory and has no screen, so the cases below check that every 
 - The app has no URL scheme (Android intent filter, iOS URL type) or app link configured, so the operating system cannot yet open the app from a sign-in link. CA-1567 adds it.
 - Nothing in the app reads the mark yet. A mark whose event is never handled stays in memory until the app closes, so the reader (CA-1494) must call `markHandled()` once its check has finished, and not while the check is blocked and may be retried.
 - CA-1567 must set `flutter_deeplinking_enabled` to false in `AndroidManifest.xml` and `FlutterDeepLinkingEnabled` to `NO` in `Info.plist`. Otherwise Flutter's own deep linking also receives the link and the handler is no longer the only listener.
-- Supabase starts renewing a saved session without waiting at app start. A link that arrives at the same moment can race with that renewal. Start-up recovery (2b) is the place to settle it.
+- Supabase starts renewing a saved session without waiting at app start. A link that arrives at the same moment can race with that renewal. Start-up recovery (CA-1495) settles it.
