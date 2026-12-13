@@ -293,7 +293,7 @@ void main() {
         expect(charge.markupCents, 0);
       });
 
-      test('a category where every line costs nothing gets no flat amount', () {
+      test('a quantity 0 line keeps its cost, and a share below half a cent per unit rounds to 0', () {
         const freeA = MarkupLine(
           id: 'freeA',
           category: MarkupCategory.material,
