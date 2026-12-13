@@ -15,6 +15,8 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// when that is taller.
 ///
 // TODO: [CA-1317] replace with CoreQuickSheet once it can send a swipe on its handle through maybePop. https://ripplearc.youtrack.cloud/issue/CA-1317
+// Then move the handle to CoreDragHandle and CoreDragHandleArea from coreui,
+// so the swipe area is 48 dp high instead of 20 dp.
 class GuardedQuickSheet extends StatelessWidget {
   /// Key of the grey handle area.
   static const handleKey = Key('guarded_quick_sheet_handle');
