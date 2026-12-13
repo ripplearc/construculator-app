@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- SIGN-IN LINK MODULE MUTATION TESTING -->
+    <!-- Targets: the handler starts listening when the module starts -->
+
+    <files>
+        <file>lib/libraries/auth/sign_in_links/sign_in_link_module.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="^import\s" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <!-- RULE 1: The handler never starts listening -->
+        <regex pattern="\)\.\.start\(\)," dotAll="true" id="module.handler.skip_start">
+            <mutation text="),"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="sign_in_link_module" expected-return="0">flutter test test/libraries/auth/units/sign_in_links/sign_in_link_module_test.dart</command>
+    </commands>
+
+    <threshold failure="85"/>
+</mutations>
