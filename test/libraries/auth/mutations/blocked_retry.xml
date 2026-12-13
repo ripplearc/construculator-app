@@ -10,11 +10,11 @@
     </exclude>
 
     <rules>
-        <regex pattern="if \(blocked is! Blocked\) return Future&lt;void&gt;\.value\(\);(?=\s*return _queue)" id="retry.skip_not_blocked_guard">
+        <regex pattern="if \(_state\.value is! Blocked\) return;(?=\s*await _queue)" id="retry.skip_not_blocked_guard">
             <mutation text=""/>
         </regex>
-        <regex pattern="if \(blocked is! Blocked\) return Future&lt;void&gt;\.value\(\);" id="retry.not_blocked_guard_inverted">
-            <mutation text="if (blocked is Blocked) return Future&lt;void&gt;.value();"/>
+        <regex pattern="if \(_state\.value is! Blocked\) return;(?=\s*await _queue)" id="retry.not_blocked_guard_inverted">
+            <mutation text="if (_state.value is Blocked) return;"/>
         </regex>
         <regex pattern="if \(_state\.value is! Blocked\) return;(?=\s*final flag)" id="retry.skip_item_guard">
             <mutation text=""/>
@@ -124,8 +124,8 @@
         <regex pattern="\|\| _signInCheck\.activeModuleUserId == userId\)" id="retry.done_ignores_module">
             <mutation text="|| true)"/>
         </regex>
-        <regex pattern="if \(!isDone\) \{" id="retry.not_done_inverted">
-            <mutation text="if (isDone) {"/>
+        <regex pattern="if \(isDone\) \{" id="retry.not_done_inverted">
+            <mutation text="if (!isDone) {"/>
         </regex>
         <regex pattern="await _attempts\.recordHungRun\(\);" id="retry.skip_hung_record">
             <mutation text=""/>
@@ -169,8 +169,8 @@
         <regex pattern="_state\.settle\(result: Blocked\(userId\), isNewestEvent: true\);" id="retry.skip_blocked_settle">
             <mutation text=""/>
         </regex>
-        <regex pattern="isNewestEvent: true\);\s*return;\s*\}" id="retry.blocked_falls_through">
-            <mutation text="isNewestEvent: true);&#10;    }"/>
+        <regex pattern="await _attempts\.forgetHungRuns\(\);\s*return;" id="retry.blocked_falls_through">
+            <mutation text="await _attempts.forgetHungRuns();"/>
         </regex>
         <regex pattern="await _attempts\.forgetHungRuns\(\);" id="retry.skip_forget_hung">
             <mutation text=""/>
