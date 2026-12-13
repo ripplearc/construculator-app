@@ -76,6 +76,21 @@
         <regex pattern="fragment == null \|\| query == null" dotAll="true" id="parser.unreadable.accept_unreadable_query">
             <mutation text="fragment == null"/>
         </regex>
+
+        <!-- RULE 15: Skip the check of parts that cannot be read -->
+        <regex pattern="unreadableParts\.any\(_namesASignInParameter\)" dotAll="true" id="parser.unreadable.part_not_checked">
+            <mutation text="false"/>
+        </regex>
+
+        <!-- RULE 16: Do not check a query that cannot be read -->
+        <regex pattern="if \(query == null\) link\.query," dotAll="true" id="parser.unreadable.query_not_checked">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 17: Read the value of a pair as its name -->
+        <regex pattern="pair\.split\('='\)\.first" dotAll="true" id="parser.unreadable.name_is_value">
+            <mutation text="pair.split('=').last"/>
+        </regex>
     </rules>
 
     <commands>

@@ -52,6 +52,13 @@ class SignInLinkParser {
   SignInLinkReading read(Uri link) {
     final fragment = _tryRead(() => Uri.splitQueryString(link.fragment));
     final query = _tryRead(() => link.queryParameters);
+    final unreadableParts = [
+      if (fragment == null) link.fragment,
+      if (query == null) link.query,
+    ];
+    if (unreadableParts.any(_namesASignInParameter)) {
+      return const SignInLinkRefused('the link could not be read');
+    }
     final parameters = {...?fragment, ...?query};
     if (!parameters.keys.any(_signInParameters.contains)) {
       return const NotASignInLink();
@@ -73,6 +80,11 @@ class SignInLinkParser {
     }
     return SignInLinkCode(code);
   }
+
+  bool _namesASignInParameter(String rawPart) => rawPart
+      .split('&')
+      .map((pair) => pair.split('=').first)
+      .any(_signInParameters.contains);
 
   Map<String, String>? _tryRead(Map<String, String> Function() read) {
     try {

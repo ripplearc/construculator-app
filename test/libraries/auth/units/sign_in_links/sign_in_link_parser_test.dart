@@ -7,6 +7,12 @@ Matcher _refusedBecause(String reason) => isA<SignInLinkRefused>().having(
   reason,
 );
 
+Matcher _acceptedWith(String code) => isA<SignInLinkCode>().having(
+  (accepted) => accepted.code,
+  'code',
+  code,
+);
+
 void main() {
   group('SignInLinkParser', () {
     late SignInLinkParser parser;
@@ -22,20 +28,19 @@ void main() {
       test('is accepted with its code', () {
         final reading = read('construculator://login-callback?code=abc123');
 
-        expect(reading, isA<SignInLinkCode>());
-        expect((reading as SignInLinkCode).code, 'abc123');
+        expect(reading, _acceptedWith('abc123'));
       });
 
       test('is accepted when the code is in the fragment', () {
         final reading = read('construculator://login-callback#code=abc123');
 
-        expect((reading as SignInLinkCode).code, 'abc123');
+        expect(reading, _acceptedWith('abc123'));
       });
 
       test('keeps the code exactly as sent', () {
         final reading = read('construculator://login-callback?code=a%2Fb-c_d');
 
-        expect((reading as SignInLinkCode).code, 'a/b-c_d');
+        expect(reading, _acceptedWith('a/b-c_d'));
       });
     });
 
@@ -113,11 +118,21 @@ void main() {
     });
 
     test(
-      'a link whose only query cannot be read is not read as a sign-in link',
+      'a link whose only query cannot be read and names a code is refused',
       () {
         expect(
           read('construculator://cb?code=%E0%A4%A'),
-          isA<NotASignInLink>(),
+          _refusedBecause('the link could not be read'),
+        );
+      },
+    );
+
+    test(
+      'a link with an access token and a query that cannot be read is refused',
+      () {
+        expect(
+          read('construculator://cb?access_token=t&x=%E0%A4%A'),
+          _refusedBecause('the link could not be read'),
         );
       },
     );
