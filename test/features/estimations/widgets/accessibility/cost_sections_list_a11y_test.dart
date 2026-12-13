@@ -133,5 +133,27 @@ void main() {
         find.byKey(const Key('cost_line_not_synced_m1')),
       );
     });
+
+    for (final overdue in [false, true]) {
+      testWidgets('a11y: the sync line (overdue: $overdue) meets text contrast '
+          'in both themes', (tester) async {
+        await setupA11yTest(tester);
+
+        await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+          tester,
+          makeWidget(
+            CostItemsLoaded(
+              items: [materialLine(), laborLine()],
+              materialsSubtotal: 211.34,
+              laborSubtotal: 480,
+              equipmentSubtotal: 0,
+              notSyncedIds: const {'m1', 'l1'},
+              isSyncOverdue: overdue,
+            ),
+          ),
+          find.byKey(CostSectionsList.syncNoteKey),
+        );
+      });
+    }
   });
 }

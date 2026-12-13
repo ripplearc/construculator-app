@@ -2255,7 +2255,9 @@ void main() {
       });
 
       testWidgets('marks a line added on this phone Not synced, with the sync '
-          'line under the total, until the server has it', (tester) async {
+          'line at the top of the list, until the server has it', (
+        tester,
+      ) async {
         await openMaterialSheet(tester);
         await fillValidMaterialForm(tester);
 
@@ -2264,16 +2266,41 @@ void main() {
 
         final line = database.costItems.rows.single['id']! as String;
         expect(find.byKey(Key('cost_line_not_synced_$line')), findsOneWidget);
+        final syncLine = find.byKey(CostSectionsList.syncNoteKey);
         expect(
-          find.text('1 line not synced yet. You can send once it syncs.'),
+          tester.widget<Text>(syncLine).data,
+          '1 line not synced yet. You can send once it syncs.',
+        );
+        expect(
+          find.descendant(
+            of: find.byType(CostSectionsList),
+            matching: syncLine,
+          ),
           findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(AddCostBottomBar),
+            matching: syncLine,
+          ),
+          findsNothing,
+        );
+        expect(
+          tester.getBottomLeft(syncLine).dy,
+          lessThan(
+            tester
+                .getTopLeft(
+                  find.byKey(const Key('cost_section_header_material')),
+                )
+                .dy,
+          ),
         );
 
         database.costItems.finishUpload(line);
         await tester.pumpAndSettle();
 
         expect(find.byKey(Key('cost_line_not_synced_$line')), findsNothing);
-        expect(find.byKey(AddCostBottomBar.syncNoteKey), findsNothing);
+        expect(syncLine, findsNothing);
         expect(find.byKey(Key('cost_line_$line')), findsOneWidget);
       });
 

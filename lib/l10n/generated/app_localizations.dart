@@ -4334,13 +4334,13 @@ abstract class AppLocalizations {
   /// **'Not synced'**
   String get costLineNotSynced;
 
-  /// Line under the estimate total while some lines on this phone have not reached the server; count is the number of those lines, worked out from the lines on this phone
+  /// First line of the estimate list, above the Materials header, while some lines on this phone have not reached the server; count is the number of those lines, worked out from the lines on this phone
   ///
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 line not synced yet. You can send once it syncs.} other{{count} lines not synced yet. You can send once they sync.}}'**
   String estimateLinesNotSyncedYet(int count);
 
-  /// Line under the estimate total once a line has stayed not synced for 24 hours while the phone has signal; count is the number of lines not synced
+  /// First line of the estimate list, above the Materials header, once a line has stayed not synced for 24 hours while the phone has signal; count is the number of lines not synced
   ///
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 line not synced. Check that you are signed in.} other{{count} lines not synced. Check that you are signed in.}}'**

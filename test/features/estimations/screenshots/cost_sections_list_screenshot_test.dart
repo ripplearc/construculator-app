@@ -197,5 +197,40 @@ void main() {
         matchesGoldenFile('goldens/cost_sections_list/long_list$suffix.png'),
       );
     });
+
+    for (final (name, count, overdue, textScale) in [
+      ('one_not_synced', 1, false, 1.0),
+      ('two_not_synced', 2, false, 1.0),
+      ('not_synced_check_sign_in', 1, true, 1.0),
+      ('not_synced_check_sign_in_2x', 2, true, 2.0),
+    ]) {
+      testWidgets('the sync line says $count not synced at the top, overdue: '
+          '$overdue, text size $textScale', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = textScale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpList(
+          tester,
+          theme,
+          CostItemsLoaded(
+            items: [
+              materialLine(id: 'm1'),
+              materialLine(id: 'm2'),
+              laborLine(),
+              equipmentLine(),
+            ],
+            materialsSubtotal: 422.68,
+            laborSubtotal: 480,
+            equipmentSubtotal: 665,
+            notSyncedIds: {'m2', if (count > 1) 'q1'},
+            isSyncOverdue: overdue,
+          ),
+        );
+
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('goldens/cost_sections_list/$name$suffix.png'),
+        );
+      });
+    }
   });
 }

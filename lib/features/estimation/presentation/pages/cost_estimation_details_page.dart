@@ -424,10 +424,6 @@ class _CostEstimationDetailsPageState extends State<CostEstimationDetailsPage> {
                     ? summary.estimate.totalCost
                     : null,
                 isEstimateEmpty: costs is CostItemsLoaded && costs.holdsNoCost,
-                notSyncedCount: costs is CostItemsLoaded
-                    ? costs.notSyncedCount
-                    : 0,
-                isSyncOverdue: costs is CostItemsLoaded && costs.isSyncOverdue,
                 onAddCost: () => unawaited(_openAddCost(context)),
                 // TODO: [CA-186] [Cost Estimation] Implement Preview Button Logic https://ripplearc.youtrack.cloud/issue/CA-186/Cost-Estimation-Implement-Preview-Button-Logic
               ),

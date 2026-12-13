@@ -4,6 +4,7 @@ import 'package:construculator/features/estimation/presentation/bloc/cost_items_
 import 'package:construculator/features/estimation/presentation/widgets/cost_sections_list.dart';
 import 'package:construculator/features/estimation/presentation/widgets/unfinished_cost_line_row.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
+import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -546,5 +547,122 @@ void main() {
 
     expect(find.text(l10n.costLineNotSynced), findsNothing);
     expect(find.byKey(const Key('cost_line_waiting')), findsOneWidget);
+  });
+
+  group('sync line', () {
+    CostItemsLoaded waiting(int count, {bool overdue = false}) =>
+        CostItemsLoaded(
+          items: [
+            for (var i = 0; i < count; i++) materialLine(id: 'm$i'),
+            for (var i = 0; i < 30; i++) equipmentLine(id: 'q$i'),
+          ],
+          materialsSubtotal: 100,
+          laborSubtotal: 0,
+          equipmentSubtotal: 300,
+          notSyncedIds: {for (var i = 0; i < count; i++) 'm$i'},
+          isSyncOverdue: overdue,
+        );
+
+    final syncLine = find.byKey(CostSectionsList.syncNoteKey);
+    final firstHeader = find.byKey(const Key('cost_section_header_material'));
+
+    testWidgets('is left out while every line is synced', (tester) async {
+      await tester.pumpWidget(app(loaded([materialLine()])));
+
+      expect(syncLine, findsNothing);
+    });
+
+    testWidgets('says how many lines are not synced yet', (tester) async {
+      await tester.pumpWidget(app(waiting(1)));
+
+      expect(
+        tester.widget<Text>(syncLine).data,
+        '1 line not synced yet. You can send once it syncs.',
+      );
+    });
+
+    testWidgets('words more than one line for each of them', (tester) async {
+      await tester.pumpWidget(app(waiting(3)));
+
+      expect(
+        tester.widget<Text>(syncLine).data,
+        '3 lines not synced yet. You can send once they sync.',
+      );
+    });
+
+    testWidgets('asks to check the sign-in once a line is overdue', (
+      tester,
+    ) async {
+      await tester.pumpWidget(app(waiting(1, overdue: true)));
+
+      expect(
+        tester.widget<Text>(syncLine).data,
+        '1 line not synced. Check that you are signed in.',
+      );
+    });
+
+    testWidgets('is removed once every line is synced', (tester) async {
+      await tester.pumpWidget(app(waiting(1)));
+
+      await tester.pumpWidget(app(waiting(0)));
+
+      expect(syncLine, findsNothing);
+    });
+
+    testWidgets('is the first line of the list, 4 dp from the top, 16 dp from '
+        'the left and 8 dp above the first section header', (tester) async {
+      await tester.pumpWidget(app(waiting(1)));
+      final list = tester.getRect(find.byKey(const Key('cost_sections_list')));
+      final line = tester.getRect(syncLine);
+
+      expect(line.top - list.top, 4);
+      expect(line.left - list.left, 16);
+      expect(tester.getTopLeft(firstHeader).dy - line.bottom, 8);
+    });
+
+    testWidgets('keeps the small body text in the body colour', (tester) async {
+      await tester.pumpWidget(app(waiting(1)));
+      final context = tester.element(syncLine);
+      final style = tester.widget<Text>(syncLine).style!;
+
+      expect(
+        style,
+        context.textTheme.bodySmallRegular.copyWith(
+          color: context.colorTheme.textBody,
+        ),
+      );
+    });
+
+    testWidgets('is read before the first section header', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(app(waiting(1)));
+      final labels = [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal())
+          node.label,
+      ];
+      final syncAt = labels.indexWhere(
+        (label) => label.contains(l10n.estimateLinesNotSyncedYet(1)),
+      );
+      final headerAt = labels.indexWhere(
+        (label) => label.contains(l10n.costSectionMaterials),
+      );
+
+      expect(syncAt, isNonNegative);
+      expect(syncAt, lessThan(headerAt));
+      semantics.dispose();
+    });
+
+    testWidgets('scrolls away with the list', (tester) async {
+      await tester.pumpWidget(app(waiting(1)));
+      final before = tester.getTopLeft(syncLine).dy;
+
+      await tester.drag(
+        find.byKey(const Key('cost_sections_list')),
+        const Offset(0, -300),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.getTopLeft(syncLine).dy, before - 300);
+    });
   });
 }
