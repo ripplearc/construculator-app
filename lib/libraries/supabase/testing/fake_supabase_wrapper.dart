@@ -265,6 +265,10 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
   /// Controls whether [selectMatch] returns an empty list
   bool shouldReturnEmptyOnSelectMatch = false;
 
+  /// Holds every [selectMatch] call until it completes, and delays nothing
+  /// else, so a test can leave one lookup without an answer.
+  Completer<void>? selectMatchGate;
+
   /// Controls whether [selectSingle] returns a null user
   bool shouldReturnNullOnSelect = false;
 
@@ -779,6 +783,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     int? limit,
     bool retry = true,
   }) async {
+    await selectMatchGate?.future;
     final tableDataSnapshot = List<Map<String, dynamic>>.from(
       _tables[table] ?? <Map<String, dynamic>>[],
     );
@@ -1515,6 +1520,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
 
   /// Resets all fake configurations, clears data, and auth state
   void reset() {
+    selectMatchGate = null;
     shouldThrowOnSignIn = false;
     shouldThrowOnSignUp = false;
     shouldThrowOnOtp = false;

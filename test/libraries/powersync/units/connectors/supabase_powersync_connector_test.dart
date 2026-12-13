@@ -863,6 +863,53 @@ void main() {
             );
           }
 
+          for (final (name, table, values) in [
+            (
+              'a clashing your_rates entry',
+              'your_rates',
+              {'company_id': 'company-1', 'category': 'equipment'},
+            ),
+            (
+              'a duplicate calculator default',
+              'user_calculator_stores',
+              {
+                'user_id': 'user-1',
+                'store_kind': 'masonry_piece',
+                'values': '{"seed": "masonry_8x16in", "width_ticks": 384}',
+                'unit_system': 'imperial',
+              },
+            ),
+          ]) {
+            test(
+              'fails at the timeout and keeps the batch when the lookup for '
+              '$name gets no answer',
+              () {
+                fakeAsync((async) {
+                  fakeSupabase.shouldDelayOperations = false;
+                  fakeSupabase.shouldThrowOnUpsert = true;
+                  fakeSupabase.upsertExceptionType =
+                      SupabaseExceptionType.postgrest;
+                  fakeSupabase.postgrestErrorCode =
+                      PostgresErrorCode.uniqueViolation;
+                  fakeSupabase.selectMatchGate = Completer<void>();
+                  final own = FakeCrudTransaction([
+                    CrudEntry(1, UpdateType.put, table, 'row-1', null, values),
+                  ]);
+                  fakeDatabase.setNextTransaction(own);
+                  Object? failure;
+                  connector.uploadData(fakeDatabase).catchError((Object error) {
+                    failure = error;
+                  });
+
+                  async.elapse(const Duration(seconds: 16));
+
+                  expect(failure, isA<TimeoutException>());
+                  expect(own.isCompleted, isFalse);
+                });
+              },
+            );
+          }
+
           test('makes fetchCredentials return null', () {
             fakeAsync((async) {
               fakeEnvLoader.setEnvVar(
