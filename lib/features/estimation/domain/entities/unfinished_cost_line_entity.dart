@@ -106,7 +106,7 @@ class UnfinishedCostLine extends Equatable {
       wastePercent: _doubleOrNull(json['wastePercent']),
       note: _stringOrNull(json['note']),
       isFromSampleFile: json['isFromSampleFile'] == true,
-      typedSearchName: _stringOrNull(json['typedSearchName']),
+      typedSearchName: _nonBlankOrNull(json['typedSearchName']),
       updatedAt: updatedAt.toLocal(),
     );
   }
@@ -131,6 +131,9 @@ class UnfinishedCostLine extends Equatable {
   };
 
   static String? _stringOrNull(Object? value) => value is String ? value : null;
+
+  static String? _nonBlankOrNull(Object? value) =>
+      value is String && value.trim().isNotEmpty ? value : null;
 
   static double? _doubleOrNull(Object? value) =>
       value is num ? value.toDouble() : null;

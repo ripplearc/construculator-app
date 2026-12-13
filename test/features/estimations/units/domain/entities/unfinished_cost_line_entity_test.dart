@@ -201,6 +201,22 @@ void main() {
       );
     });
 
+    for (final blank in const ['', '   ']) {
+      test('reads a blank typed name "$blank" as no typed name', () {
+        expect(
+          UnfinishedCostLine.fromJson({
+            ...line.toJson(),
+            'typedSearchName': blank,
+          }),
+          isA<UnfinishedCostLine>().having(
+            (l) => l.typedSearchName,
+            'typedSearchName',
+            isNull,
+          ),
+        );
+      });
+    }
+
     test('reads whole numbers written as ints', () {
       final json = {
         ...line.toJson(),
