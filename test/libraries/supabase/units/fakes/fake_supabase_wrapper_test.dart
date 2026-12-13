@@ -1796,6 +1796,35 @@ void main() {
           await future;
         });
 
+        test('waits for selectMatchGate and delays no other call', () async {
+          fakeWrapper.addTableData('items', [
+            {'id': '1'},
+          ]);
+          final gate = Completer<void>();
+          fakeWrapper.selectMatchGate = gate;
+
+          var answered = false;
+          final lookup = fakeWrapper
+              .selectMatch(table: 'items', filters: {'id': '1'})
+              .then((rows) {
+                answered = true;
+                return rows;
+              });
+          await fakeWrapper.upsert(
+            table: 'items',
+            data: {'id': '2'},
+            onConflict: 'id',
+          );
+
+          expect(answered, isFalse);
+
+          gate.complete();
+
+          expect(await lookup, [
+            {'id': '1'},
+          ]);
+        });
+
         test('throws exception when configured to fail', () async {
           fakeWrapper.shouldThrowOnSelectMatch = true;
           fakeWrapper.selectMatchErrorMessage = 'Select match failed';

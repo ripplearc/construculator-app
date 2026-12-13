@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:construculator/app/app_bootstrap.dart';
@@ -10,12 +11,15 @@ import 'package:construculator/libraries/powersync/powersync_module.dart';
 import 'package:construculator/libraries/powersync/testing/fake_cost_item_refusal_database.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_database.dart';
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
+import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:powersync/powersync.dart';
+import 'package:powersync/sqlite3_common.dart' show ResultSet, Row;
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import '../../../../utils/fake_app_bootstrap_factory.dart';
@@ -791,6 +795,144 @@ void main() {
       });
 
       group('error handling', () {
+        group('a request that gets no answer', () {
+          late FakeCrudTransaction transaction;
+
+          setUp(() {
+            fakeSupabase.shouldDelayOperations = true;
+            fakeSupabase.completer = Completer<void>();
+            transaction = FakeCrudTransaction([
+              CrudEntry(1, UpdateType.put, 'projects', 'proj-1', null, {
+                'name': 'First',
+              }),
+            ]);
+            fakeDatabase.setNextTransaction(transaction);
+          });
+
+          test('is still waited for just before the timeout', () {
+            fakeAsync((async) {
+              var finished = false;
+              connector
+                  .uploadData(fakeDatabase)
+                  .then(
+                    (_) => finished = true,
+                    onError: (_) => finished = true,
+                  );
+
+              async.elapse(const Duration(seconds: 14));
+
+              expect(finished, isFalse);
+            });
+          });
+
+          test('fails the upload at the timeout and keeps the batch', () {
+            fakeAsync((async) {
+              Object? failure;
+              connector.uploadData(fakeDatabase).catchError((Object error) {
+                failure = error;
+              });
+
+              async.elapse(const Duration(seconds: 16));
+
+              expect(failure, isA<TimeoutException>());
+              expect(transaction.isCompleted, isFalse);
+            });
+          });
+
+          for (final entry in [
+            CrudEntry(1, UpdateType.patch, 'projects', 'proj-1', null, {
+              'name': 'Renamed',
+            }),
+            CrudEntry(1, UpdateType.delete, 'projects', 'proj-1', null, null),
+          ]) {
+            test(
+              'fails a ${entry.op.name} at the timeout and keeps the batch',
+              () {
+                fakeAsync((async) {
+                  final own = FakeCrudTransaction([entry]);
+                  fakeDatabase.setNextTransaction(own);
+                  Object? failure;
+                  connector.uploadData(fakeDatabase).catchError((Object error) {
+                    failure = error;
+                  });
+
+                  async.elapse(const Duration(seconds: 16));
+
+                  expect(failure, isA<TimeoutException>());
+                  expect(own.isCompleted, isFalse);
+                });
+              },
+            );
+          }
+
+          for (final (name, table, values) in [
+            (
+              'a clashing your_rates entry',
+              'your_rates',
+              {'company_id': 'company-1', 'category': 'equipment'},
+            ),
+            (
+              'a duplicate calculator default',
+              'user_calculator_stores',
+              {
+                'user_id': 'user-1',
+                'store_kind': 'masonry_piece',
+                'values': '{"seed": "masonry_8x16in", "width_ticks": 384}',
+                'unit_system': 'imperial',
+              },
+            ),
+          ]) {
+            test(
+              'fails at the timeout and keeps the batch when the lookup for '
+              '$name gets no answer',
+              () {
+                fakeAsync((async) {
+                  fakeSupabase.shouldDelayOperations = false;
+                  fakeSupabase.shouldThrowOnUpsert = true;
+                  fakeSupabase.upsertExceptionType =
+                      SupabaseExceptionType.postgrest;
+                  fakeSupabase.postgrestErrorCode =
+                      PostgresErrorCode.uniqueViolation;
+                  fakeSupabase.selectMatchGate = Completer<void>();
+                  final own = FakeCrudTransaction([
+                    CrudEntry(1, UpdateType.put, table, 'row-1', null, values),
+                  ]);
+                  fakeDatabase.setNextTransaction(own);
+                  Object? failure;
+                  connector.uploadData(fakeDatabase).catchError((Object error) {
+                    failure = error;
+                  });
+
+                  async.elapse(const Duration(seconds: 16));
+
+                  expect(failure, isA<TimeoutException>());
+                  expect(own.isCompleted, isFalse);
+                });
+              },
+            );
+          }
+
+          test('makes fetchCredentials return null', () {
+            fakeAsync((async) {
+              fakeEnvLoader.setEnvVar(
+                'POWERSYNC_URL',
+                'https://ps.example.com',
+              );
+              PowerSyncCredentials? credentials;
+              var finished = false;
+              connector.fetchCredentials().then((value) {
+                credentials = value;
+                finished = true;
+              });
+
+              async.elapse(const Duration(seconds: 16));
+
+              expect(finished, isTrue);
+              expect(credentials, isNull);
+            });
+          });
+        });
+
         test(
           'RLS denial (42501) completes transaction without rethrowing',
           () async {
@@ -1151,6 +1293,40 @@ void main() {
               expect(transaction.isCompleted, isFalse);
             },
           );
+        });
+
+        test('records a refused rate without a price when the lookup of the '
+            'last accepted price gets no answer', () {
+          fakeAsync((async) {
+            final phone = _PhoneWithYourRate({
+              'id': 'rate-1',
+              'company_id': 'company-1',
+              'category': 'equipment',
+              'item_name': 'Excavator',
+              'rate_amount': 100.0,
+              'equipment_method': 'day',
+              'entry_label': null,
+            });
+            phone.setNextTransaction(
+              FakeCrudTransaction([
+                CrudEntry(1, UpdateType.put, 'your_rates', 'rate-1', null, {
+                  'rate_amount': 100.0,
+                }),
+              ]),
+            );
+            fakeSupabase.shouldThrowOnUpsert = true;
+            fakeSupabase.upsertExceptionType = SupabaseExceptionType.postgrest;
+            fakeSupabase.postgrestErrorCode = PostgresErrorCode.checkViolation;
+            fakeSupabase.selectMatchGate = Completer<void>();
+            connector.uploadData(phone).catchError((Object _) {});
+
+            async.elapse(const Duration(seconds: 16));
+            async.flushMicrotasks();
+
+            final refusal = phone.refusalInserts.single;
+            expect(refusal[8], 100.0);
+            expect(refusal[9], isNull);
+          });
         });
 
         test(
@@ -1531,5 +1707,38 @@ class _AppModule extends Module {
     i.addLazySingleton<ActiveUserProvider>(
       () => FakeActiveUserProvider(userIdOf: () => _activeUserOf()),
     );
+  }
+}
+
+class _PhoneWithYourRate extends FakePowerSyncDatabase {
+  _PhoneWithYourRate(this._rate);
+
+  final Map<String, Object?> _rate;
+
+  /// The parameters of every refused rate this phone was asked to record.
+  final List<List<Object?>> refusalInserts = [];
+
+  @override
+  Future<Row?> getOptional(
+    String sql, [
+    List<Object?> parameters = const [],
+  ]) async {
+    final columns = _rate.keys.toList();
+    return ResultSet(columns, null, [
+      [for (final column in columns) _rate[column]],
+    ]).first;
+  }
+
+  @override
+  Future<ResultSet> execute(
+    String sql, [
+    List<Object?> parameters = const [],
+  ]) async {
+    if (sql.startsWith(
+      'INSERT OR REPLACE INTO ${DatabaseConstants.yourRateRefusalsTable}',
+    )) {
+      refusalInserts.add(parameters);
+    }
+    return ResultSet(const [], null, const []);
   }
 }

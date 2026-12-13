@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mutations version="1.0">
     <!-- SUPABASE POWERSYNC CONNECTOR: WHOSE EDITS ARE SENT (critical path) -->
-    <!-- Targets: the user fixed for one batch, the checks before each request and before complete(), and the 42501 drop that needs a valid session of the batch's user -->
+    <!-- Targets: the user fixed for one batch, the checks before each request and before complete(), the 42501 drop that needs a valid session of the batch's user, and the timeout of the connector's own requests -->
 
     <files>
         <file>lib/libraries/powersync/data/connectors/supabase_powersync_connector.dart</file>
@@ -47,6 +47,16 @@
             <mutation text="_supabaseWrapper.currentSession?.user.id != userId;"/>
         </regex>
 
+        <!-- the timeout of the connector's own requests -->
+        <regex pattern="request\.timeout\(_requestTimeout\)" id="timeout.removed">
+            <mutation text="request"/>
+        </regex>
+        <regex pattern="Duration\(seconds: 15\)" id="timeout.much_longer">
+            <mutation text="Duration(seconds: 150)"/>
+        </regex>
+        <regex pattern="Duration\(seconds: 15\)" id="timeout.shorter">
+            <mutation text="Duration(seconds: 10)"/>
+        </regex>
         <!-- the checks inside the two reconcile paths -->
         <regex pattern="_ensureBatchUserIsActive\(\);(?=\s*final saved)" id="reconcile.check_before_lookup_removed">
             <mutation text=""/>

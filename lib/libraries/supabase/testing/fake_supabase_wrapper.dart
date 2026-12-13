@@ -265,6 +265,10 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
   /// Controls whether [selectMatch] returns an empty list
   bool shouldReturnEmptyOnSelectMatch = false;
 
+  /// Holds every [selectMatch] call until it completes, and delays nothing
+  /// else, so a test can leave one lookup without an answer.
+  Completer<void>? selectMatchGate;
+
   /// Controls whether [selectSingle] returns a null user
   bool shouldReturnNullOnSelect = false;
 
@@ -797,6 +801,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     if (shouldDelayOperations) {
       await completer?.future;
     }
+    await selectMatchGate?.future;
 
     if (shouldThrowOnSelectMatch) {
       _throwConfiguredException(
@@ -1515,6 +1520,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
 
   /// Resets all fake configurations, clears data, and auth state
   void reset() {
+    selectMatchGate = null;
     shouldThrowOnSignIn = false;
     shouldThrowOnSignUp = false;
     shouldThrowOnOtp = false;
