@@ -11,6 +11,7 @@ import 'package:construculator/libraries/powersync/powersync_module.dart';
 import 'package:construculator/libraries/powersync/testing/fake_cost_item_refusal_database.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_database.dart';
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
+import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
@@ -18,6 +19,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:powersync/powersync.dart';
+import 'package:powersync/sqlite3_common.dart' show ResultSet, Row;
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import '../../../../utils/fake_app_bootstrap_factory.dart';
@@ -1293,6 +1295,40 @@ void main() {
           );
         });
 
+        test('records a refused rate without a price when the lookup of the '
+            'last accepted price gets no answer', () {
+          fakeAsync((async) {
+            final phone = _PhoneWithYourRate({
+              'id': 'rate-1',
+              'company_id': 'company-1',
+              'category': 'equipment',
+              'item_name': 'Excavator',
+              'rate_amount': 100.0,
+              'equipment_method': 'day',
+              'entry_label': null,
+            });
+            phone.setNextTransaction(
+              FakeCrudTransaction([
+                CrudEntry(1, UpdateType.put, 'your_rates', 'rate-1', null, {
+                  'rate_amount': 100.0,
+                }),
+              ]),
+            );
+            fakeSupabase.shouldThrowOnUpsert = true;
+            fakeSupabase.upsertExceptionType = SupabaseExceptionType.postgrest;
+            fakeSupabase.postgrestErrorCode = PostgresErrorCode.checkViolation;
+            fakeSupabase.selectMatchGate = Completer<void>();
+            connector.uploadData(phone).catchError((Object _) {});
+
+            async.elapse(const Duration(seconds: 16));
+            async.flushMicrotasks();
+
+            final refusal = phone.refusalInserts.single;
+            expect(refusal[8], 100.0);
+            expect(refusal[9], isNull);
+          });
+        });
+
         test(
           'a refused your_rates change does not stop the operations after it',
           () async {
@@ -1671,5 +1707,38 @@ class _AppModule extends Module {
     i.addLazySingleton<ActiveUserProvider>(
       () => FakeActiveUserProvider(userIdOf: () => _activeUserOf()),
     );
+  }
+}
+
+class _PhoneWithYourRate extends FakePowerSyncDatabase {
+  _PhoneWithYourRate(this._rate);
+
+  final Map<String, Object?> _rate;
+
+  /// The parameters of every refused rate this phone was asked to record.
+  final List<List<Object?>> refusalInserts = [];
+
+  @override
+  Future<Row?> getOptional(
+    String sql, [
+    List<Object?> parameters = const [],
+  ]) async {
+    final columns = _rate.keys.toList();
+    return ResultSet(columns, null, [
+      [for (final column in columns) _rate[column]],
+    ]).first;
+  }
+
+  @override
+  Future<ResultSet> execute(
+    String sql, [
+    List<Object?> parameters = const [],
+  ]) async {
+    if (sql.startsWith(
+      'INSERT OR REPLACE INTO ${DatabaseConstants.yourRateRefusalsTable}',
+    )) {
+      refusalInserts.add(parameters);
+    }
+    return ResultSet(const [], null, const []);
   }
 }
