@@ -579,12 +579,17 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     final user = _createFakeUser('$refreshToken@example.com');
     _currentUser = user;
 
+    final session = FakeSession(
+      user: user,
+      accessToken: accessToken ?? 'fake-access-token-${_eventCount++}',
+    );
     _authStateController.add(
       _createAuthState(
         accessToken == null
             ? supabase.AuthChangeEvent.tokenRefreshed
             : supabase.AuthChangeEvent.signedIn,
         user,
+        session: session,
       ),
     );
 
@@ -593,7 +598,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     } else {
       attempt.finish(userId: user.id);
     }
-    return _createAuthResponse(user);
+    return FakeAuthResponse(user: user, session: session);
   }
 
   @override

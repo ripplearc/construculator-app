@@ -643,6 +643,32 @@ void main() {
           expect(await fakeWrapper.claimFreshSignIn(events.last), isNull);
         });
 
+        test(
+          'setSession returns and sends the access token it was given',
+          () async {
+            final response = await fakeWrapper.setSession(
+              'refresh-token',
+              accessToken: 'given-access-token',
+            );
+
+            expect(response.session!.accessToken, 'given-access-token');
+            expect(events.single.session!.accessToken, 'given-access-token');
+          },
+        );
+
+        test(
+          'setSession with only a refresh token returns the session it sends',
+          () async {
+            final response = await fakeWrapper.setSession('refresh-token');
+
+            expect(response.session!.accessToken, isNotEmpty);
+            expect(
+              response.session!.accessToken,
+              events.single.session!.accessToken,
+            );
+          },
+        );
+
         test('setCurrentUser sets no mark', () async {
           fakeWrapper.setCurrentUser(_restoredUser());
 
