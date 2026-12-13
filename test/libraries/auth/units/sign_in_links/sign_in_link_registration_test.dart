@@ -181,7 +181,7 @@ void main() {
       });
 
       test('leaves link handling to the sign-in link handler', () {
-        expect(iosInfoPlist['FlutterDeepLinkingEnabled']?.name.local, 'false');
+        expect(iosInfoPlist['FlutterDeepLinkingEnabled']!.name.local, 'false');
       });
     });
   });
