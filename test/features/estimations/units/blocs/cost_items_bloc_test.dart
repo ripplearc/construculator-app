@@ -295,6 +295,7 @@ void main() {
     late FakeCostItemsDatabase database;
     late FakeNetworkStatusService network;
     late FakeClockImpl clock;
+    late FakeSupabaseWrapper supabase;
     late CostItemRepository repository;
 
     const estimateId = 'e1';
@@ -304,11 +305,10 @@ void main() {
       database = FakeCostItemsDatabase();
       clock = FakeClockImpl(createdAt);
       network = FakeNetworkStatusService(clock: clock);
+      supabase = FakeSupabaseWrapper(clock: clock);
       Modular.init(
         EstimationModule(
-          FakeAppBootstrapFactory.create(
-            supabaseWrapper: FakeSupabaseWrapper(clock: clock),
-          ),
+          FakeAppBootstrapFactory.create(supabaseWrapper: supabase),
         ),
       );
       Modular.replaceInstance<PowerSyncDatabaseWrapper>(database);
@@ -694,6 +694,34 @@ void main() {
         final state = bloc.state as CostItemsLoaded;
         expect(state.notSyncedIds, {'m1'});
         expect(state.isSyncOverdue, isFalse);
+      });
+    });
+
+    test('starts the 24 hour check when the lines load after the not synced '
+        'ids arrive', () {
+      fakeAsync((async) {
+        final loadGate = Completer<void>();
+        supabase
+          ..shouldDelayOperations = true
+          ..completer = loadGate;
+        unawaited(addOnPhone('m1'));
+        clock.set(createdAt.add(const Duration(hours: 23)));
+        final bloc = Modular.get<CostItemsBloc>()
+          ..add(const CostItemsRequested(estimateId));
+        async.flushMicrotasks();
+        final whileLoading = bloc.state;
+        loadGate.complete();
+        async.flushMicrotasks();
+        final before = bloc.state as CostItemsLoaded;
+
+        clock.advance(const Duration(hours: 1));
+        async.elapse(const Duration(hours: 1));
+
+        expect(whileLoading, isA<CostItemsLoading>());
+        expect(before.isSyncOverdue, isFalse);
+        expect((bloc.state as CostItemsLoaded).isSyncOverdue, isTrue);
+        unawaited(bloc.close());
+        async.flushMicrotasks();
       });
     });
 

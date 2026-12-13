@@ -76,7 +76,7 @@
             <mutation text="failedLoads: 1"/>
         </regex>
 
-        <regex pattern="(_failedLoads = 0;)(?=\s+emit)" id="cost_items.failure.count_never_resets">
+        <regex pattern="(_failedLoads = 0;)(?=\s+final loaded)" id="cost_items.failure.count_never_resets">
             <mutation text="_failedLoads = 1;"/>
         </regex>
 
@@ -104,12 +104,20 @@
             <mutation text="(_) {},"/>
         </regex>
 
-        <regex pattern="(if \(current is CostItemsLoaded\) emit\(_withSyncState\(current\)\);)" id="cost_items.sync.change_ignored">
+        <regex pattern="(if \(current is! CostItemsLoaded\) return;)" id="cost_items.sync.change_ignored">
             <mutation text="return;"/>
         </regex>
 
-        <regex pattern="(_withSyncState\(\s*CostItemsLoaded\()" id="cost_items.sync.load_skips_sync_state">
-            <mutation text="(CostItemsLoaded("/>
+        <regex pattern="(emit\(_withSyncState\(loaded, untilOverdue\)\);)" id="cost_items.sync.load_skips_sync_state">
+            <mutation text="emit(loaded);"/>
+        </regex>
+
+        <regex pattern="(_restartOverdueTimer\(untilOverdue\);)" id="cost_items.sync.timer_not_restarted">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="(untilOverdue &lt;= Duration\.zero\) return;)" id="cost_items.sync.no_timer_in_last_hour">
+            <mutation text="untilOverdue &lt;= const Duration(hours: 1)) return;"/>
         </regex>
 
         <regex pattern="(await _notSyncedSubscription\?\.cancel\(\);)" id="cost_items.sync.close_keeps_watch">
@@ -124,8 +132,8 @@
             <mutation text="_networkSubscription = "/>
         </regex>
 
-        <regex pattern="(\{\s*_overdueTimer\?\.cancel\(\);\s*final notSyncedLines)" id="cost_items.sync.rebuild_keeps_old_timer">
-            <mutation text="{ final notSyncedLines"/>
+        <regex pattern="(\{\s*_overdueTimer\?\.cancel\(\);\s*if \(untilOverdue)" id="cost_items.sync.rebuild_keeps_old_timer">
+            <mutation text="{ if (untilOverdue"/>
         </regex>
 
         <regex pattern="(async \{\s*_overdueTimer\?\.cancel\(\);\s*await _notSyncedSubscription)" id="cost_items.sync.close_keeps_timer">

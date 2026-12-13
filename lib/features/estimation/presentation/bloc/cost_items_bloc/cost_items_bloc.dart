@@ -93,17 +93,16 @@ class CostItemsBloc extends Bloc<CostItemsEvent, CostItemsState> {
       (failure) => emit(CostItemsFailure(failure, failedLoads: ++_failedLoads)),
       (items) {
         _failedLoads = 0;
-        emit(
-          _withSyncState(
-            CostItemsLoaded(
-              items: items,
-              materialsSubtotal: _subtotalOf(items, CostItemType.material),
-              laborSubtotal: _subtotalOf(items, CostItemType.labor),
-              equipmentSubtotal: _subtotalOf(items, CostItemType.equipment),
-              unfinishedLine: unfinishedLine,
-            ),
-          ),
+        final loaded = CostItemsLoaded(
+          items: items,
+          materialsSubtotal: _subtotalOf(items, CostItemType.material),
+          laborSubtotal: _subtotalOf(items, CostItemType.labor),
+          equipmentSubtotal: _subtotalOf(items, CostItemType.equipment),
+          unfinishedLine: unfinishedLine,
         );
+        final untilOverdue = _untilOverdue(loaded.items);
+        emit(_withSyncState(loaded, untilOverdue));
+        _restartOverdueTimer(untilOverdue);
       },
     );
   }
@@ -131,7 +130,10 @@ class CostItemsBloc extends Bloc<CostItemsEvent, CostItemsState> {
     Emitter<CostItemsState> emit,
   ) {
     final current = state;
-    if (current is CostItemsLoaded) emit(_withSyncState(current));
+    if (current is! CostItemsLoaded) return;
+    final untilOverdue = _untilOverdue(current.items);
+    emit(_withSyncState(current, untilOverdue));
+    _restartOverdueTimer(untilOverdue);
   }
 
   void _watchSync(String estimateId) {
@@ -152,44 +154,50 @@ class CostItemsBloc extends Bloc<CostItemsEvent, CostItemsState> {
     );
   }
 
-  CostItemsLoaded _withSyncState(CostItemsLoaded loaded) {
-    _overdueTimer?.cancel();
-    final notSyncedLines = [
-      for (final item in loaded.items)
-        if (_notSyncedOnPhone.contains(item.id)) item,
-    ];
-    final oldestCreatedAt = notSyncedLines
+  List<CostItem> _notSyncedLinesOf(List<CostItem> items) => [
+    for (final item in items)
+      if (_notSyncedOnPhone.contains(item.id)) item,
+  ];
+
+  Duration? _untilOverdue(List<CostItem> items) {
+    final oldestCreatedAt = _notSyncedLinesOf(items)
         .map((item) => item.createdAt)
         .fold<DateTime?>(
           null,
           (oldest, time) =>
               oldest == null || time.isBefore(oldest) ? time : oldest,
         );
-    var isSyncOverdue = false;
     final onlineSince = _networkStatus.onlineSince;
-    if (oldestCreatedAt != null && onlineSince != null) {
-      final waitingSince = oldestCreatedAt.isAfter(onlineSince)
-          ? oldestCreatedAt
-          : onlineSince;
-      final untilOverdue = waitingSince
-          .add(syncOverdueAfter)
-          .difference(_clock.now());
-      isSyncOverdue = untilOverdue <= Duration.zero;
-      if (!isSyncOverdue) {
-        _overdueTimer = Timer(
-          untilOverdue,
-          () => add(const _CostItemsSyncChanged()),
-        );
-      }
-    }
+    if (oldestCreatedAt == null || onlineSince == null) return null;
+    final waitingSince = oldestCreatedAt.isAfter(onlineSince)
+        ? oldestCreatedAt
+        : onlineSince;
+    return waitingSince.add(syncOverdueAfter).difference(_clock.now());
+  }
+
+  CostItemsLoaded _withSyncState(
+    CostItemsLoaded loaded,
+    Duration? untilOverdue,
+  ) {
     return CostItemsLoaded(
       items: loaded.items,
       materialsSubtotal: loaded.materialsSubtotal,
       laborSubtotal: loaded.laborSubtotal,
       equipmentSubtotal: loaded.equipmentSubtotal,
       unfinishedLine: loaded.unfinishedLine,
-      notSyncedIds: {for (final item in notSyncedLines) item.id},
-      isSyncOverdue: isSyncOverdue,
+      notSyncedIds: {
+        for (final item in _notSyncedLinesOf(loaded.items)) item.id,
+      },
+      isSyncOverdue: untilOverdue != null && untilOverdue <= Duration.zero,
+    );
+  }
+
+  void _restartOverdueTimer(Duration? untilOverdue) {
+    _overdueTimer?.cancel();
+    if (untilOverdue == null || untilOverdue <= Duration.zero) return;
+    _overdueTimer = Timer(
+      untilOverdue,
+      () => add(const _CostItemsSyncChanged()),
     );
   }
 
