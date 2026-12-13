@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
+// TODO: [CA-1621] Move TapZoneScope and TapZone to CoreUI. https://ripplearc.youtrack.cloud/issue/CA-1621
 /// Gives each [TapZone] inside it a tap area at least [TapZone.minSize]
 /// square around the control's centre, without changing the layout. The area
 /// stays inside the control's row, the nearest widget around the control
