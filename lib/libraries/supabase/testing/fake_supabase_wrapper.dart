@@ -235,6 +235,12 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
   /// Used to specify the type of exception thrown when [deleteMatch] is attempted
   SupabaseExceptionType? deleteMatchExceptionType;
 
+  /// When set, [deleteMatch] throws what this returns for the table and
+  /// filters it was called with. Lets tests raise errors that carry the
+  /// request URL, which the filters are part of.
+  Object Function(String table, Map<String, dynamic> filters)?
+  deleteMatchErrorBuilder;
+
   /// Used to specify the type of exception thrown when [selectMatch] is attempted
   SupabaseExceptionType? selectMatchExceptionType;
 
@@ -1220,6 +1226,11 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
       await completer?.future;
     }
 
+    final errorBuilder = deleteMatchErrorBuilder;
+    if (errorBuilder != null) {
+      throw errorBuilder(table, filters);
+    }
+
     if (shouldThrowOnDeleteMatch) {
       _throwConfiguredException(
         deleteMatchExceptionType,
@@ -1575,6 +1586,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     updateExceptionType = null;
     deleteExceptionType = null;
     deleteMatchExceptionType = null;
+    deleteMatchErrorBuilder = null;
     upsertExceptionType = null;
     rpcExceptionType = null;
     refreshSessionExceptionType = null;

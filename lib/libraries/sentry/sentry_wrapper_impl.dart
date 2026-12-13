@@ -5,6 +5,7 @@ import 'package:construculator/libraries/config/interfaces/config.dart';
 import 'package:construculator/libraries/config/interfaces/env_loader.dart';
 import 'package:construculator/libraries/sentry/interfaces/sentry_sdk.dart';
 import 'package:construculator/libraries/sentry/interfaces/sentry_wrapper.dart';
+import 'package:construculator/libraries/sentry/sentry_url_scrubber.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 class SentryWrapperImpl implements SentryWrapper {
@@ -47,6 +48,8 @@ class SentryWrapperImpl implements SentryWrapper {
         options.attachScreenshot = false;
         options.enableAutoSessionTracking = true;
         options.captureFailedRequests = true;
+        options.beforeBreadcrumb = scrubBreadcrumbUrls;
+        options.beforeSend = scrubEventUrls;
       },
       appRunner: () async {
         _isInitialized = true;

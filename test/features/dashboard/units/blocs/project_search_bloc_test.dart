@@ -7,6 +7,8 @@ import 'package:construculator/features/dashboard/presentation/bloc/project_sear
 import 'package:construculator/libraries/auth/domain/types/auth_types.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/global_search/domain/search_error_type.dart';
+import 'package:construculator/libraries/logging/app_logger.dart';
+import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
 import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
@@ -19,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../../../../utils/fake_app_bootstrap_factory.dart';
+import '../../../../utils/sentry_log_expectations.dart';
 
 // ---------------------------------------------------------------------------
 // Test data helpers
@@ -2300,6 +2303,80 @@ void main() {
         expect: () => [isA<ProjectSearchInitial>()],
         verify: (_) {
           expect(searchCalls(), isEmpty);
+        },
+      );
+    });
+
+    group('Sentry breadcrumbs', () {
+      const searchText = 'Jane.Doe@Example.com';
+      const logTag = '[ProjectSearchBloc]';
+      late FakeSentryWrapper sentry;
+
+      setUp(() {
+        sentry = FakeSentryWrapper();
+        AppLogger.setSentryWrapper(sentry);
+      });
+
+      tearDown(() => AppLogger.setSentryWrapper(null));
+
+      blocTest<ProjectSearchBloc, ProjectSearchState>(
+        'a failed history delete logs the operation without the term',
+        setUp: () {
+          fakeSupabase.shouldThrowOnDeleteMatch = true;
+          fakeSupabase.deleteMatchExceptionType = SupabaseExceptionType.timeout;
+          fakeSupabase.deleteMatchErrorMessage = 'Timeout';
+        },
+        build: () => Modular.get<ProjectSearchBloc>(),
+        act: (bloc) =>
+            bloc.add(const ProjectSearchHistoryItemDismissedEvent(searchTerm: searchText)),
+        expect: () => [
+          isA<ProjectSearchHistoryDeleteFailure>(),
+          isA<ProjectSearchInitial>(),
+        ],
+        verify: (_) {
+          expect(
+            sentry.breadcrumbs.map((b) => b.message),
+            contains(
+              startsWith('$logTag Failed to delete recent project search:'),
+            ),
+          );
+          expectNoLoggedText(sentry, searchText);
+        },
+      );
+
+      blocTest<ProjectSearchBloc, ProjectSearchState>(
+        'a failed history save logs the operation without the query',
+        setUp: () {
+          fakeSupabase.setRpcResponse(
+            DatabaseConstants.globalSearchRpcFunction,
+            {
+              'projects': [_fakeProjectData(id: 'p-1')],
+              'estimations': [],
+              'members': [],
+            },
+          );
+          fakeSupabase.shouldThrowOnUpsert = true;
+          fakeSupabase.upsertExceptionType = SupabaseExceptionType.timeout;
+          fakeSupabase.upsertErrorMessage = 'Timeout';
+        },
+        build: () => Modular.get<ProjectSearchBloc>(),
+        act: (bloc) async {
+          bloc.add(const ProjectSearchPerformedEvent(query: searchText));
+          await bloc.stream.firstWhere((s) => s is ProjectSearchResultsLoaded);
+          await bloc.lastSaveCompleted;
+        },
+        expect: () => [
+          isA<ProjectSearchLoading>(),
+          isA<ProjectSearchResultsLoaded>(),
+        ],
+        verify: (_) {
+          expect(
+            sentry.breadcrumbs.map((b) => b.message),
+            contains(
+              startsWith('$logTag Failed to save recent project search:'),
+            ),
+          );
+          expectNoLoggedText(sentry, searchText);
         },
       );
     });

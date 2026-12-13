@@ -1,13 +1,18 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/project/data/data_source/remote_project_search_data_source.dart';
+import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
 import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
+
+import '../../../../../utils/sentry_log_expectations.dart';
 
 Map<String, dynamic> _fakeProjectData({
   String? id,
@@ -810,6 +815,230 @@ void main() {
           () => dataSource.getProjectSearchSuggestions(userId: 'user-1'),
           throwsA(isA<SocketException>()),
         );
+      });
+    });
+
+    group('Sentry messages', () {
+      const searchText = 'Jane.Doe@Example.com';
+      const logTag = '[RemoteProjectSearchDataSource]';
+      late FakeSentryWrapper sentry;
+
+      setUp(() {
+        sentry = FakeSentryWrapper();
+        AppLogger.setSentryWrapper(sentry);
+      });
+
+      tearDown(() => AppLogger.setSentryWrapper(null));
+
+      String firstBreadcrumb() => sentry.breadcrumbs.first.message;
+
+      String capturedLogMessage() =>
+          (sentry.exceptions.single.contexts!['log'] as Map)['message']
+              as String;
+
+      test('a failed search logs the operation without the query', () async {
+        supabaseWrapper.shouldThrowOnRpc = true;
+        supabaseWrapper.rpcExceptionType = SupabaseExceptionType.postgrest;
+        supabaseWrapper.rpcErrorMessage = 'DB error';
+
+        await expectLater(
+          () => dataSource.fetchProjectsBySearchQuery(
+            userId: 'user-1',
+            query: searchText,
+          ),
+          throwsA(isA<supabase.PostgrestException>()),
+        );
+
+        expect(
+          firstBreadcrumb(),
+          startsWith('$logTag Supabase error while searching projects, code:'),
+        );
+        expectNoLoggedText(sentry, searchText);
+      });
+
+      test('an unexpected search failure reaches Sentry without the query', () async {
+        supabaseWrapper.shouldThrowOnRpc = true;
+        supabaseWrapper.rpcExceptionType = SupabaseExceptionType.socket;
+        supabaseWrapper.rpcErrorMessage = 'Network error';
+
+        await expectLater(
+          () => dataSource.fetchProjectsBySearchQuery(
+            userId: 'user-1',
+            query: searchText,
+          ),
+          throwsA(isA<SocketException>()),
+        );
+
+        expect(
+          capturedLogMessage(),
+          startsWith('$logTag Unexpected error while searching projects, error type:'),
+        );
+        expectNoLoggedText(sentry, searchText);
+      });
+
+      test('a failed save logs the operation without the term', () async {
+        supabaseWrapper.shouldThrowOnUpsert = true;
+        supabaseWrapper.upsertExceptionType = SupabaseExceptionType.postgrest;
+        supabaseWrapper.upsertErrorMessage = 'DB error';
+
+        await expectLater(
+          () => dataSource.saveRecentProjectSearch(
+            userId: 'user-1',
+            searchTerm: searchText,
+          ),
+          throwsA(isA<supabase.PostgrestException>()),
+        );
+
+        expect(
+          firstBreadcrumb(),
+          startsWith(
+            '$logTag Supabase error while saving recent project search, code:',
+          ),
+        );
+        expectNoLoggedText(sentry, searchText);
+      });
+
+      test('an unexpected save failure logs the operation without the term', () async {
+        supabaseWrapper.shouldThrowOnUpsert = true;
+        supabaseWrapper.upsertExceptionType = SupabaseExceptionType.socket;
+        supabaseWrapper.upsertErrorMessage = 'Network error';
+
+        await expectLater(
+          () => dataSource.saveRecentProjectSearch(
+            userId: 'user-1',
+            searchTerm: searchText,
+          ),
+          throwsA(isA<SocketException>()),
+        );
+
+        expect(
+          firstBreadcrumb(),
+          startsWith(
+            '$logTag Unexpected error while saving recent project search, error type:',
+          ),
+        );
+        expectNoLoggedText(sentry, searchText);
+      });
+
+      test('a failed recents fetch logs the code, not the echoed term', () async {
+        supabaseWrapper.shouldThrowOnSelectMatch = true;
+        supabaseWrapper.selectMatchExceptionType =
+            SupabaseExceptionType.postgrest;
+        supabaseWrapper.selectMatchErrorMessage = 'invalid input "$searchText"';
+
+        await expectLater(
+          () => dataSource.getRecentProjectSearches(userId: 'user-1'),
+          throwsA(isA<supabase.PostgrestException>()),
+        );
+
+        expect(
+          firstBreadcrumb(),
+          startsWith(
+            '$logTag Supabase error while fetching recent project searches',
+          ),
+        );
+        expectNoLoggedText(sentry, searchText);
+      });
+
+      test('an unexpected recents fetch failure logs only the type', () async {
+        supabaseWrapper.shouldThrowOnSelectMatch = true;
+        supabaseWrapper.selectMatchExceptionType = SupabaseExceptionType.socket;
+        supabaseWrapper.selectMatchErrorMessage = 'reset "$searchText"';
+
+        await expectLater(
+          () => dataSource.getRecentProjectSearches(userId: 'user-1'),
+          throwsA(isA<SocketException>()),
+        );
+
+        expect(
+          firstBreadcrumb(),
+          endsWith(', error type: SocketException'),
+        );
+        expectNoLoggedText(sentry, searchText);
+      });
+
+      test('a failed suggestions fetch logs the code, not the echoed term', () async {
+        supabaseWrapper.shouldThrowOnRpc = true;
+        supabaseWrapper.rpcExceptionType = SupabaseExceptionType.postgrest;
+        supabaseWrapper.rpcErrorMessage = 'invalid input "$searchText"';
+
+        await expectLater(
+          () => dataSource.getProjectSearchSuggestions(userId: 'user-1'),
+          throwsA(isA<supabase.PostgrestException>()),
+        );
+
+        expect(
+          firstBreadcrumb(),
+          startsWith(
+            '$logTag Supabase error while fetching project search suggestions',
+          ),
+        );
+        expectNoLoggedText(sentry, searchText);
+      });
+
+      test('an unexpected suggestions failure logs only the type', () async {
+        supabaseWrapper.shouldThrowOnRpc = true;
+        supabaseWrapper.rpcExceptionType = SupabaseExceptionType.socket;
+        supabaseWrapper.rpcErrorMessage = 'reset "$searchText"';
+
+        await expectLater(
+          () => dataSource.getProjectSearchSuggestions(userId: 'user-1'),
+          throwsA(isA<SocketException>()),
+        );
+
+        expect(
+          firstBreadcrumb(),
+          endsWith(', error type: SocketException'),
+        );
+        expectNoLoggedText(sentry, searchText);
+      });
+
+      test('a failed delete logs the operation without the term', () async {
+        supabaseWrapper.deleteMatchErrorBuilder = (table, filters) =>
+            supabase.PostgrestException(
+              message: 'update or delete violates a constraint',
+              code: '23503',
+              details: 'Key (search_term)=(${filters[DatabaseConstants.searchTermColumn]}) is still referenced',
+            );
+
+        await expectLater(
+          () => dataSource.deleteRecentProjectSearch(
+            userId: 'user-1',
+            searchTerm: searchText,
+          ),
+          throwsA(isA<supabase.PostgrestException>()),
+        );
+
+        expect(
+          firstBreadcrumb(),
+          '$logTag Supabase error while deleting recent project search, code: 23503',
+        );
+        expectNoLoggedText(sentry, searchText);
+      });
+
+      test('an unexpected delete failure logs the operation without the term', () async {
+        supabaseWrapper.deleteMatchErrorBuilder = (table, filters) =>
+            http.ClientException(
+              'Connection reset',
+              Uri.https('project.supabase.co', '/rest/v1/$table', {
+                for (final filter in filters.entries)
+                  filter.key: 'eq.${filter.value}',
+              }),
+            );
+
+        await expectLater(
+          () => dataSource.deleteRecentProjectSearch(
+            userId: 'user-1',
+            searchTerm: searchText,
+          ),
+          throwsA(isA<http.ClientException>()),
+        );
+
+        expect(
+          firstBreadcrumb(),
+          '$logTag Unexpected error while deleting recent project search, error type: ClientException',
+        );
+        expectNoLoggedText(sentry, searchText);
       });
     });
   });

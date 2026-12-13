@@ -8,6 +8,8 @@ import 'package:construculator/features/global_search/global_search_module.dart'
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
 import 'package:construculator/libraries/auth/check/testing/fake_active_user_provider.dart';
 import 'package:construculator/libraries/global_search/data/search_scope_dto.dart';
+import 'package:construculator/libraries/logging/app_logger.dart';
+import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
 import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
@@ -16,11 +18,13 @@ import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import '../../../../../libraries/estimation/helpers/estimation_test_data_map_factory.dart'
     as estimation_factory;
 import '../../../../../utils/fake_app_bootstrap_factory.dart';
+import '../../../../../utils/sentry_log_expectations.dart';
 
 Map<String, dynamic> _fakeSearchHistoryData({
   String? id,
@@ -883,6 +887,128 @@ void main() {
           () => dataSource.deleteRecentSearch('wall', SearchScopeDto.dashboard),
           throwsA(isA<supabase.PostgrestException>()),
         );
+      });
+    });
+
+    group('Sentry error events', () {
+      const searchText = 'Jane.Doe@Example.com';
+      const logTag = '[RemoteGlobalSearchDataSource]';
+      late FakeSentryWrapper sentry;
+
+      setUp(() {
+        sentry = FakeSentryWrapper();
+        AppLogger.setSentryWrapper(sentry);
+        fakeSupabaseWrapper.setCurrentUser(
+          FakeUser(
+            id: testUserId,
+            email: 'test@test.com',
+            createdAt: fakeClock.now().toIso8601String(),
+          ),
+        );
+      });
+
+      tearDown(() => AppLogger.setSentryWrapper(null));
+
+      String capturedLogMessage() =>
+          (sentry.exceptions.single.contexts!['log'] as Map)['message']
+              as String;
+
+      test('a failed search reaches Sentry without the query', () async {
+        fakeSupabaseWrapper.shouldThrowOnRpc = true;
+        fakeSupabaseWrapper.rpcExceptionType = SupabaseExceptionType.postgrest;
+        fakeSupabaseWrapper.rpcErrorMessage = errorMsgDbConnection;
+
+        await expectLater(
+          () => dataSource.search(const SearchParamsDto(query: searchText)),
+          throwsA(isA<supabase.PostgrestException>()),
+        );
+
+        expect(
+          capturedLogMessage(),
+          startsWith('$logTag Error while performing global search, error type:'),
+        );
+        expectNoLoggedText(sentry, searchText);
+      });
+
+      test('a failed save reaches Sentry without the term', () async {
+        fakeSupabaseWrapper.shouldThrowOnUpsert = true;
+        fakeSupabaseWrapper.upsertExceptionType =
+            SupabaseExceptionType.postgrest;
+        fakeSupabaseWrapper.upsertErrorMessage = errorMsgDbConnection;
+
+        await expectLater(
+          () => dataSource.saveRecentSearch(searchText, SearchScopeDto.dashboard),
+          throwsA(isA<supabase.PostgrestException>()),
+        );
+
+        expect(
+          capturedLogMessage(),
+          startsWith('$logTag Error while saving recent search, error type:'),
+        );
+        expectNoLoggedText(sentry, searchText);
+      });
+
+      test('a failed recents fetch reaches Sentry without the echoed term', () async {
+        fakeSupabaseWrapper.shouldThrowOnSelectMatch = true;
+        fakeSupabaseWrapper.selectMatchExceptionType =
+            SupabaseExceptionType.postgrest;
+        fakeSupabaseWrapper.selectMatchErrorMessage =
+            'invalid input "$searchText"';
+
+        await expectLater(
+          () => dataSource.getRecentSearches(SearchScopeDto.dashboard),
+          throwsA(isA<supabase.PostgrestException>()),
+        );
+
+        expect(
+          capturedLogMessage(),
+          '$logTag Error while getting recent searches for scope: dashboard, '
+          'error type: PostgrestException',
+        );
+        expectNoLoggedText(sentry, searchText);
+      });
+
+      test('a failed suggestions fetch reaches Sentry without the echoed term', () async {
+        fakeSupabaseWrapper.shouldThrowOnRpc = true;
+        fakeSupabaseWrapper.rpcExceptionType = SupabaseExceptionType.postgrest;
+        fakeSupabaseWrapper.rpcErrorMessage = 'invalid input "$searchText"';
+
+        await expectLater(
+          () => dataSource.getSearchSuggestions(),
+          throwsA(isA<supabase.PostgrestException>()),
+        );
+
+        expect(
+          capturedLogMessage(),
+          '$logTag Error fetching search suggestions, '
+          'error type: PostgrestException',
+        );
+        expectNoLoggedText(sentry, searchText);
+      });
+
+      test('a failed delete reaches Sentry without the term', () async {
+        fakeSupabaseWrapper.deleteMatchErrorBuilder = (table, filters) =>
+            http.ClientException(
+              'Connection reset',
+              Uri.https('project.supabase.co', '/rest/v1/$table', {
+                for (final filter in filters.entries)
+                  filter.key: 'eq.${filter.value}',
+              }),
+            );
+
+        await expectLater(
+          () => dataSource.deleteRecentSearch(
+            searchText,
+            SearchScopeDto.dashboard,
+          ),
+          throwsA(isA<http.ClientException>()),
+        );
+
+        expect(
+          capturedLogMessage(),
+          '$logTag Error while deleting recent search, error type: ClientException',
+        );
+        expectNoLoggedText(sentry, searchText);
       });
     });
   });
