@@ -11,7 +11,7 @@ void main() {
       addTearDown(wrapper.dispose);
     });
 
-    test('delivers a link opened while listening', () async {
+    test('delivers a link opened while listening', () {
       final received = <Uri>[];
       wrapper.links.listen(received.add);
 

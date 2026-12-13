@@ -5,8 +5,9 @@ import 'package:construculator/libraries/app_links/interfaces/app_links_wrapper.
 /// [AppLinksWrapper] that a test opens links on by hand.
 ///
 /// Like the plugin, it holds a link opened before anyone listens and delivers
-/// it to the first listener. It allows only one listener, so a test fails when
-/// two objects listen to [links].
+/// it to the first listener. Unlike the plugin, it allows only one listener.
+/// The plugin lets a second listener subscribe, and that listener silently
+/// misses the launch link, so this fake makes a test fail instead.
 class FakeAppLinksWrapper implements AppLinksWrapper {
   final _links = StreamController<Uri>(sync: true);
 
