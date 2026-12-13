@@ -48,6 +48,11 @@ class FakeCostEstimatesDatabase extends FakePowerSyncDatabaseWrapper {
     _rowsChanged.add(null);
   }
 
+  /// The stored row with [id], as the phone holds it (a lock as 0 or 1).
+  Map<String, dynamic> storedRowFor(String id) => {
+    ..._rows.firstWhere((stored) => stored['id'] == id),
+  };
+
   /// Replaces the stored row that has the same id as [row], as a sync would.
   void replaceRow(Map<String, dynamic> row) {
     final index = _rows.indexWhere((stored) => stored['id'] == row['id']);
