@@ -27,7 +27,7 @@ enum DeviceSetting {
   /// restart.
   hungRunCount,
 
-  /// The detail level of the estimate opened last on this phone. An estimate
+  /// The detail level the user picked last on this phone. An estimate
   /// with no saved level opens at it.
   lastEstimateDetailLevel,
 }
