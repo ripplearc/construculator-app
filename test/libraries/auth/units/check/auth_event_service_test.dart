@@ -417,8 +417,8 @@ void main() {
       },
     );
 
-    test('a sign-out that a newer sign-in already replaced is left to that '
-        'sign-in', () async {
+    test('a session that ended without a logout and was already replaced by '
+        'a newer sign-in is left to that sign-in', () async {
       final firstFinished = expectLater(
         state.changes,
         emitsThrough(const FinishedFor('user-a')),
@@ -431,12 +431,31 @@ void main() {
         emitsThrough(const FinishedFor('user-b')),
       );
 
-      wrapper.setCurrentUser(null);
+      wrapper.endSessionBecause(supabase.SignOutReason.sessionExpired);
       signIn('user-b');
       await secondFinished;
 
       expect(syncedData.deleteCallCount, deletesBefore + 1);
       expect(ownerRecords.record, OwnerRecord(userId: 'user-b'));
+    });
+
+    test('a logout still deletes the local data when the same user signed in '
+        'again before the sign-out ran', () async {
+      powerSync.connectGate = Completer<void>();
+      signIn('user-a');
+      await powerSync.connectStarted.future;
+      final deletesBeforeLogout = syncedData.deleteCallCount;
+      final secondFinished = expectLater(
+        state.changes,
+        emitsThrough(const FinishedFor('user-a')),
+      );
+
+      wrapper.setCurrentUser(null);
+      signIn('user-a');
+      powerSync.connectGate!.complete();
+      await secondFinished;
+
+      expect(syncedData.deleteCallCount, greaterThan(deletesBeforeLogout));
     });
 
     test('the same user signing in again after an expired session connects '

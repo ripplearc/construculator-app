@@ -158,7 +158,9 @@ class AuthEventService implements Disposable {
       if (await _removeUnreadableSavedSessionOnFirstEvent(run, event.event)) {
         return;
       }
-      if (_wrapper.currentSession != null) return;
+      final isLogout =
+          event.signOutReason == supabase.SignOutReason.userInitiated;
+      if (!isLogout && _wrapper.currentSession != null) return;
       await _signOutHandler.run(run, event.signOutReason);
       return;
     }
