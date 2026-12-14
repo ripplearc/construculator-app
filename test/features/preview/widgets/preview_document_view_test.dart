@@ -287,10 +287,221 @@ void main() {
       expect(find.text(r'$4,209.58'), findsOneWidget);
     });
 
+    testWidgets('puts no band and no line on a Summary category row', (
+      tester,
+    ) async {
+      await tester.pumpWidget(makeTestableWidget(document()));
+
+      for (final category in MarkupCategory.values) {
+        expect(
+          find.byKey(DocumentPriceList.categoryBandKey(category)),
+          findsNothing,
+        );
+      }
+      expect(
+        find.byKey(DocumentPriceList.categoryRowKey(MarkupCategory.material)),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('has no price list where none is built yet', (tester) async {
       await tester.pumpWidget(makeTestableWidget(document(list: null)));
 
       expect(find.text(l10n.estimateTotalLabel), findsNothing);
+    });
+  });
+
+  group('the Detailed price list', () {
+    const detailedList = PreviewPriceList(
+      rows: [
+        PreviewPriceRow(
+          category: MarkupCategory.material,
+          amountCents: 102668,
+          lines: [
+            PreviewPriceLine(
+              id: 'flooring',
+              name: 'Flooring — floor area',
+              quantity: 410.67,
+              quantityUnit: 'ft²',
+              amountCents: 102668,
+              unitPriceCents: null,
+              rateUnit: '',
+              deliveryFeeCents: null,
+            ),
+          ],
+        ),
+        PreviewPriceRow(
+          category: MarkupCategory.labor,
+          amountCents: 83200,
+          lines: [
+            PreviewPriceLine(
+              id: 'hang',
+              name: 'Hang & finish',
+              quantity: 16,
+              quantityUnit: 'h',
+              amountCents: 83200,
+              unitPriceCents: 5200,
+              rateUnit: 'h',
+              deliveryFeeCents: null,
+            ),
+          ],
+        ),
+        PreviewPriceRow(
+          category: MarkupCategory.equipment,
+          amountCents: 66500,
+          lines: [
+            PreviewPriceLine(
+              id: 'excavator',
+              name: 'Mini excavator',
+              quantity: 4,
+              quantityUnit: 'days',
+              amountCents: 66500,
+              unitPriceCents: 14500,
+              rateUnit: 'day',
+              deliveryFeeCents: 8500,
+            ),
+          ],
+        ),
+      ],
+      subtotalCents: 252368,
+      markup: PreviewMarkupRow(ratePercent: 15, amountCents: 37855),
+      totalCents: 290223,
+    );
+
+    Future<void> showDetailed(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(390, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(makeTestableWidget(document(list: detailedList)));
+    }
+
+    testWidgets('puts a shaded band on each category with lines', (
+      tester,
+    ) async {
+      await showDetailed(tester);
+
+      for (final category in MarkupCategory.values) {
+        expect(
+          find.byKey(DocumentPriceList.categoryBandKey(category)),
+          findsOneWidget,
+          reason: category.name,
+        );
+      }
+    });
+
+    testWidgets('marks each category band as a heading for a screen reader', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await showDetailed(tester);
+
+      expect(
+        tester.getSemantics(
+          find.byKey(DocumentPriceList.categoryBandKey(MarkupCategory.labor)),
+        ),
+        matchesSemantics(
+          label: '${l10n.costSectionLabor}\n\$832.00',
+          isHeader: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('shows each category band with its total', (tester) async {
+      await showDetailed(tester);
+
+      expect(
+        find.descendant(
+          of: find.byKey(
+            DocumentPriceList.categoryRowKey(MarkupCategory.labor),
+          ),
+          matching: find.text(r'$832.00'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(
+            DocumentPriceList.categoryRowKey(MarkupCategory.labor),
+          ),
+          matching: find.text(l10n.costSectionLabor),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('shows the name, amount and quantity of a Materials line', (
+      tester,
+    ) async {
+      await showDetailed(tester);
+
+      final line = find.byKey(DocumentPriceList.lineRowKey('flooring'));
+      expect(
+        find.descendant(of: line, matching: find.text('Flooring — floor area')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: line, matching: find.text(r'$1,026.68')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: line, matching: find.text('410.67 ft²')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('shows the quantity and unit price of a Labor line', (
+      tester,
+    ) async {
+      await showDetailed(tester);
+
+      final line = find.byKey(DocumentPriceList.lineRowKey('hang'));
+      expect(
+        find.descendant(of: line, matching: find.text(r'16 h at $52.00/h')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: line, matching: find.text(r'$832.00')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('shows the delivery fee in the line of its equipment', (
+      tester,
+    ) async {
+      await showDetailed(tester);
+
+      final line = find.byKey(DocumentPriceList.lineRowKey('excavator'));
+      expect(
+        find.descendant(
+          of: line,
+          matching: find.text(r'4 days at $145.00/day + $85.00 delivery'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('ends with the Subtotal, the Markup row and the Total', (
+      tester,
+    ) async {
+      await showDetailed(tester);
+
+      expect(find.byKey(DocumentPriceList.subtotalKey), findsOneWidget);
+      expect(find.text(l10n.previewMarkupWithRateLabel('15')), findsOneWidget);
+      expect(find.text(r'$2,902.23'), findsOneWidget);
+    });
+
+    testWidgets('reads each line as one phrase for a screen reader', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await showDetailed(tester);
+
+      expect(
+        tester.getSemantics(find.byKey(DocumentPriceList.lineRowKey('hang'))),
+        matchesSemantics(label: 'Hang & finish\n\$832.00\n16 h at \$52.00/h'),
+      );
+      handle.dispose();
     });
   });
 }
