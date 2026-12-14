@@ -3,6 +3,7 @@ import 'package:construculator/features/preview/presentation/widgets/detail_leve
 import 'package:construculator/features/preview/presentation/widgets/preview_bottom_bar.dart';
 import 'package:construculator/features/preview/presentation/widgets/preview_document_view.dart';
 import 'package:construculator/features/preview/presentation/widgets/preview_top_bar.dart';
+import 'package:construculator/features/preview/presentation/widgets/quantities_note_banner.dart';
 import 'package:construculator/features/preview/presentation/widgets/send_status_notice.dart';
 import 'package:construculator/libraries/extensions/build_context_extensions.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
@@ -145,6 +146,7 @@ class _LoadedView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final firstName = state.document.preparedForFirstName;
+    final quantitiesNote = state.quantitiesNote;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -174,8 +176,17 @@ class _LoadedView extends StatelessWidget {
           ),
         ),
         Expanded(child: PreviewDocumentView(document: state.document)),
+        // TODO: [CA-1626] Use CoreUI's info note alert once it exists. https://ripplearc.youtrack.cloud/issue/CA-1626
         PreviewBottomBar(
-          markupSheet: markupSheet,
+          markupSheet: quantitiesNote == null
+              ? markupSheet
+              : Padding(
+                  padding: const EdgeInsets.only(bottom: CoreSpacing.space3),
+                  child: QuantitiesNoteBanner(
+                    note: quantitiesNote,
+                    recipientFirstName: firstName,
+                  ),
+                ),
           // TODO: [CA-1177] Open the screen that picks how to send. https://ripplearc.youtrack.cloud/issue/CA-1177
           onContinue: () {},
         ),
