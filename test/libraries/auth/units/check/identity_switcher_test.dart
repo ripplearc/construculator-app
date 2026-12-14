@@ -69,5 +69,19 @@ void main() {
         expect(analytics.identifyCalls, isEmpty);
       },
     );
+
+    test(
+      'clearIdentity still clears the Sentry user and the analytics identity '
+      'when deleting the breadcrumbs fails, and then rethrows that error',
+      () async {
+        sentry.shouldThrowOnClearBreadcrumbs = true;
+        await sentry.setUser('user-a');
+
+        await expectLater(switcher.clearIdentity(), throwsStateError);
+
+        expect(sentry.userId, isNull);
+        expect(analytics.resetCallCount, 1);
+      },
+    );
   });
 }

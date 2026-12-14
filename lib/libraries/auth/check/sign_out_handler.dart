@@ -61,9 +61,10 @@ class SignOutHandler {
   /// Handles a sign-out whose cause Supabase reports as [reason], or null when
   /// it reports none, and that the app started with [intent], or null when it
   /// did not. Throws [OwnerRecordUnreadableException] when the owner record
-  /// cannot be read. The identity is already cleared and syncing is already
-  /// stopped by then, and nothing is deleted or saved. A router that fails to show the sign-in screen is logged and does
-  /// not stop the rest.
+  /// cannot be read. Syncing is already stopped by then, and nothing is
+  /// deleted or saved. The identity is already cleared only when the sign-out
+  /// names a reason or an intent. A router that fails to show the sign-in
+  /// screen is logged and does not stop the rest.
   Future<void> run(
     QueueRun run,
     supabase.SignOutReason? reason, {

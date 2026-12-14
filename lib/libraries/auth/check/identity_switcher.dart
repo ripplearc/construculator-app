@@ -40,10 +40,22 @@ class IdentitySwitcher {
   }
 
   /// Deletes the Sentry breadcrumbs and clears the Sentry and analytics
-  /// identity, for a sign-out.
+  /// identity. Used at sign-out and when the user changes on sign-in.
   Future<void> clearIdentity() async {
-    await _sentryWrapper.clearBreadcrumbs();
-    await _sentryWrapper.setUser(null);
-    await _analyticsRepository.reset();
+    (Object, StackTrace)? firstFailure;
+    for (final clear in [
+      _sentryWrapper.clearBreadcrumbs,
+      () => _sentryWrapper.setUser(null),
+      _analyticsRepository.reset,
+    ]) {
+      try {
+        await clear();
+      } on Object catch (error, stack) {
+        firstFailure ??= (error, stack);
+      }
+    }
+    if (firstFailure != null) {
+      Error.throwWithStackTrace(firstFailure.$1, firstFailure.$2);
+    }
   }
 }

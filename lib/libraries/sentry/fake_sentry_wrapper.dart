@@ -20,6 +20,9 @@ class FakeSentryWrapper implements SentryWrapper {
   /// Current user ID set via [setUser].
   String? userId;
 
+  /// When true, [clearBreadcrumbs] throws and leaves the breadcrumbs in place.
+  bool shouldThrowOnClearBreadcrumbs = false;
+
   /// Executes [appRunner] immediately for tests.
   @override
   Future<void> initialize(FutureOr<void> Function() appRunner) async {
@@ -81,6 +84,9 @@ class FakeSentryWrapper implements SentryWrapper {
   /// Removes every recorded breadcrumb, as the real wrapper does on Sentry.
   @override
   Future<void> clearBreadcrumbs() async {
+    if (shouldThrowOnClearBreadcrumbs) {
+      throw StateError('clearBreadcrumbs failed');
+    }
     breadcrumbs.clear();
   }
 
@@ -90,6 +96,7 @@ class FakeSentryWrapper implements SentryWrapper {
     exceptions.clear();
     messages.clear();
     userId = null;
+    shouldThrowOnClearBreadcrumbs = false;
   }
 }
 
