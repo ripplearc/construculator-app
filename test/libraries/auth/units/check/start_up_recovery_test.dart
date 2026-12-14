@@ -1,11 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:construculator/libraries/auth/check/sign_in_check.dart';
+import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
+import 'package:construculator/libraries/auth/check/sign_out_intent.dart';
 import 'package:construculator/libraries/auth/check/start_up_recovery.dart';
+import 'package:construculator/libraries/auth/check/testing/fake_sign_in_screen_navigator.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
 import 'package:construculator/libraries/errors/exceptions.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_database_wrapper.dart';
+import 'package:construculator/libraries/powersync/testing/fake_powersync_manager.dart';
 import 'package:construculator/libraries/powersync/testing/fake_synced_data_service.dart';
+import 'package:construculator/libraries/session/testing/fake_session_service.dart';
 import 'package:construculator/libraries/storage/local_data_delete_service.dart';
 import 'package:construculator/libraries/storage/models/owner_record.dart';
 import 'package:construculator/libraries/storage/testing/fake_owner_record_storage_service.dart';
@@ -38,6 +44,9 @@ void main() {
   late FakeClockImpl clock;
   late AuthEventQueue queue;
   late StartUpRecovery recovery;
+  late PendingSignOutIntent signOutIntent;
+  late FakePowerSyncManager powerSync;
+  late FakeSignInScreenNavigator signInScreen;
 
   Future<void> runRecovery({bool isFirstAttempt = true}) async {
     Object? error;
@@ -78,6 +87,8 @@ void main() {
   setUp(() {
     ownerRecords = FakeOwnerRecordStorageService();
     syncedData = FakeSyncedDataService();
+    powerSync = FakePowerSyncManager();
+    signInScreen = FakeSignInScreenNavigator();
     clock = FakeClockImpl(DateTime.utc(2026, 11, 25, 9));
     wrapper = FakeSupabaseWrapper(clock: clock);
     wrapper.setCurrentUser(FakeUser(id: 'user-a', createdAt: '2026-01-01'));
@@ -86,17 +97,39 @@ void main() {
       actionTimeout: const Duration(milliseconds: 50),
       onUnstoppedRun: () {},
     );
+    // ignore: no_direct_instantiation, reason: the real delete routine runs on fakes
+    final deleteService = LocalDataDeleteService(
+      ownerRecords: ownerRecords,
+      database: FakePowerSyncDatabaseWrapper(),
+      syncedData: syncedData,
+      userSpace: FakeStorageService(),
+      registrations: const [],
+    );
+    // ignore: no_direct_instantiation, reason: the handler runs on fakes with the real delete routine
+    final signOutHandler = SignOutHandler(
+      // ignore: no_direct_instantiation, reason: the real check stops syncing for the handler
+      signInCheck: SignInCheck(
+        ownerRecords: ownerRecords,
+        deleteService: deleteService,
+        sessionService: FakeSessionService(),
+        powerSync: powerSync,
+        wrapper: wrapper,
+        resetIdentity: () async {},
+      ),
+      ownerRecords: ownerRecords,
+      deleteService: deleteService,
+      signInScreen: signInScreen,
+      clock: clock,
+      routerTimeout: const Duration(seconds: 1),
+    );
+    // ignore: no_direct_instantiation, reason: the intent of the sign-out the app starts is shared state
+    signOutIntent = PendingSignOutIntent();
     // ignore: no_direct_instantiation, reason: the class under test is built from its fakes
     recovery = StartUpRecovery(
       ownerRecords: ownerRecords,
-      // ignore: no_direct_instantiation, reason: the real delete routine runs on fakes
-      deleteService: LocalDataDeleteService(
-        ownerRecords: ownerRecords,
-        database: FakePowerSyncDatabaseWrapper(),
-        syncedData: syncedData,
-        userSpace: FakeStorageService(),
-        registrations: const [],
-      ),
+      deleteService: deleteService,
+      signOutHandler: signOutHandler,
+      signOutIntent: signOutIntent,
       wrapper: wrapper,
       clock: clock,
       removalPollInterval: Duration.zero,
@@ -400,6 +433,7 @@ void main() {
           await expectLater(runRecovery(), throwsA(isA<ServerException>()));
 
           expect(syncedData.deleteCallCount, 0);
+          expect(signOutIntent.take(), isNull);
           expect(
             _pendingDeleteOf(ownerRecords),
             const PendingDelete.logoutOrNoOwnerRecord(),
@@ -530,6 +564,17 @@ void main() {
         );
         expect(wrapper.getMethodCallsFor('signOut'), isEmpty);
         expect(syncedData.deleteCallCount, 0);
+      });
+
+      test('stops syncing once and shows no sign-in screen when no session '
+          'is current', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-a'));
+        wrapper.seedSavedSession(brokenValue);
+
+        await runRemoval();
+
+        expect(powerSync.disconnectKeepingDataCallCount, 1);
+        expect(signInScreen.showCount, 0);
       });
 
       test('removes the value and writes nothing when no owner record '

@@ -1,10 +1,16 @@
 import 'dart:convert';
 
+import 'package:construculator/libraries/auth/check/sign_in_check.dart';
+import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
+import 'package:construculator/libraries/auth/check/sign_out_intent.dart';
 import 'package:construculator/libraries/auth/check/start_up_recovery.dart';
+import 'package:construculator/libraries/auth/check/testing/fake_sign_in_screen_navigator.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
 import 'package:construculator/libraries/powersync/models/local_only_table_registry.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_database_wrapper.dart';
+import 'package:construculator/libraries/powersync/testing/fake_powersync_manager.dart';
 import 'package:construculator/libraries/powersync/testing/fake_synced_data_service.dart';
+import 'package:construculator/libraries/session/testing/fake_session_service.dart';
 import 'package:construculator/libraries/storage/local_data_delete_service.dart';
 import 'package:construculator/libraries/storage/models/owner_record.dart';
 import 'package:construculator/libraries/storage/testing/fake_owner_record_storage_service.dart';
@@ -56,22 +62,43 @@ void main() {
       actionTimeout: const Duration(milliseconds: 50),
       onUnstoppedRun: () {},
     );
+    // ignore: no_direct_instantiation, reason: the real delete routine runs on fakes
+    final deleteService = LocalDataDeleteService(
+      ownerRecords: ownerRecords,
+      database: database,
+      syncedData: syncedData,
+      userSpace: userSpace,
+      registrations: const [
+        LocalOnlyTableRegistration(
+          tableName: _table,
+          policy: LocalOnlyTablePolicy.clearWhenUserChanges,
+        ),
+      ],
+    );
+    // ignore: no_direct_instantiation, reason: the handler runs on fakes with the real delete routine
+    final signOutHandler = SignOutHandler(
+      // ignore: no_direct_instantiation, reason: the real check stops syncing for the handler
+      signInCheck: SignInCheck(
+        ownerRecords: ownerRecords,
+        deleteService: deleteService,
+        sessionService: FakeSessionService(),
+        powerSync: FakePowerSyncManager(),
+        wrapper: wrapper,
+        resetIdentity: () async {},
+      ),
+      ownerRecords: ownerRecords,
+      deleteService: deleteService,
+      signInScreen: FakeSignInScreenNavigator(),
+      clock: FakeClockImpl(DateTime.utc(2026, 11, 25, 9)),
+      routerTimeout: const Duration(seconds: 1),
+    );
     // ignore: no_direct_instantiation, reason: the class under test is built from its fakes
     final recovery = StartUpRecovery(
       ownerRecords: ownerRecords,
-      // ignore: no_direct_instantiation, reason: the real delete routine runs on fakes
-      deleteService: LocalDataDeleteService(
-        ownerRecords: ownerRecords,
-        database: database,
-        syncedData: syncedData,
-        userSpace: userSpace,
-        registrations: const [
-          LocalOnlyTableRegistration(
-            tableName: _table,
-            policy: LocalOnlyTablePolicy.clearWhenUserChanges,
-          ),
-        ],
-      ),
+      deleteService: deleteService,
+      signOutHandler: signOutHandler,
+      // ignore: no_direct_instantiation, reason: the intent of the sign-out the app starts is shared state
+      signOutIntent: PendingSignOutIntent(),
       wrapper: wrapper,
       clock: FakeClockImpl(DateTime.utc(2026, 11, 25, 9)),
       removalPollInterval: const Duration(milliseconds: 1),

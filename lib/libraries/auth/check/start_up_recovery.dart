@@ -1,3 +1,5 @@
+import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
+import 'package:construculator/libraries/auth/check/sign_out_intent.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
 import 'package:construculator/libraries/errors/expected_exception.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
@@ -42,6 +44,8 @@ class StartUpRecovery {
   final OwnerRecordStorageService _ownerRecords;
   final LocalDataDeleteService _deleteService;
   final SupabaseWrapper _wrapper;
+  final SignOutHandler _signOutHandler;
+  final PendingSignOutIntent _signOutIntent;
   final Clock _clock;
   final Duration _removalPollInterval;
   final _logger = AppLogger().tag('StartUpRecovery');
@@ -57,6 +61,8 @@ class StartUpRecovery {
     required this._ownerRecords,
     required this._deleteService,
     required this._wrapper,
+    required this._signOutHandler,
+    required this._signOutIntent,
     required this._clock,
     this._removalPollInterval = const Duration(milliseconds: 50),
   });
@@ -129,17 +135,10 @@ class StartUpRecovery {
         throw const SavedSessionNotLoadedException();
       case SavedSessionFound():
         if (_wrapper.currentSession != null) return false;
-        // TODO: [CA-1462] Replace this direct removal with a sign-out tagged
-        // "keep" once the sign-out handler exists.
-        // https://ripplearc.youtrack.cloud/issue/CA-1462
         await run.step(_wrapper.removeSavedSession);
         final record = await _readOwnerRecord(run);
-        if (record != null) {
-          await _saveMissingSignOutDate(
-            run,
-            record,
-            const SavedSessionAbsent(),
-          );
+        if (record != null && record.pendingDelete == null) {
+          await _signOutHandler.run(run, null, intent: SignOutIntent.keep);
         }
         return true;
       case _:
@@ -189,36 +188,38 @@ class StartUpRecovery {
   }) async {
     final currentSession = _wrapper.currentSession;
     final isLeftoverOfOwnSignOut = _didSignOut && currentSession == null;
-    if (isFirstAttempt && currentSession != null) {
-      // TODO: [CA-1496] Skip the sign-out once a link attempt has started,
-      // because a sign-out deletes the code verifier the link needs.
-      // https://ripplearc.youtrack.cloud/issue/CA-1496
-      final savedToken = await run.step(
-        () => _untilSavedTokenSettles(
-          run,
-          saved,
-          currentUserId: currentSession.user.id,
-          currentToken: currentSession.accessToken,
-        ),
-      );
-      if (currentSession.accessToken != savedToken) {
-        _logger.warning('Not signing out: the saved session is not current');
+    try {
+      if (isFirstAttempt && currentSession != null) {
+        // TODO: [CA-1496] Skip the sign-out once a link attempt has started,
+        // because a sign-out deletes the code verifier the link needs.
+        // https://ripplearc.youtrack.cloud/issue/CA-1496
+        final savedToken = await run.step(
+          () => _untilSavedTokenSettles(
+            run,
+            saved,
+            currentUserId: currentSession.user.id,
+            currentToken: currentSession.accessToken,
+          ),
+        );
+        if (currentSession.accessToken != savedToken) {
+          _logger.warning('Not signing out: the saved session is not current');
+          return;
+        }
+        _signOutIntent.set(SignOutIntent.handled);
+        await _signOut(run);
+      } else if (!isLeftoverOfOwnSignOut) {
+        _logger.warning(
+          isFirstAttempt
+              ? 'Not signing out: there is no current session'
+              : 'Not signing out: this is a retry',
+        );
         return;
       }
-      await _signOut(run);
-    } else if (!isLeftoverOfOwnSignOut) {
-      _logger.warning(
-        isFirstAttempt
-            ? 'Not signing out: there is no current session'
-            : 'Not signing out: this is a retry',
-      );
-      return;
+      await run.step(() => _untilSavedSessionRemoved(run));
+    } finally {
+      _signOutIntent.clear();
     }
-    await run.step(() => _untilSavedSessionRemoved(run));
-    // TODO: [CA-1462] Let the sign-out handler run this delete inside the same
-    // queue item, so the delete runs once and the counts are added once.
-    // https://ripplearc.youtrack.cloud/issue/CA-1462
-    await run.step(_deleteService.deleteLocalData);
+    await _signOutHandler.run(run, null, intent: SignOutIntent.delete);
   }
 
   Future<void> _signOut(QueueRun run) async {
