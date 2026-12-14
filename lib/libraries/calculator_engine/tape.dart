@@ -329,10 +329,19 @@ enum TapeRefusal {
   /// still a chip of its own ("Last Inch press did nothing" / "Length 20in
   /// and Height 9in already make an area. 50 stays 50in."; decision tree
   /// row 585, which replaces rule 4.5's "2in² next to Length 3in does
-  /// nothing"). Next to Height alone the area is accepted, since the two
-  /// make a volume (row 586). A value an operator leads is multiplied, not
-  /// raised beside the sizes, so it is not refused.
+  /// nothing"). Beside one size other than Height the body reads "Length
+  /// 3in does not go with 2in². 2 stays 2in. Press × to multiply." (row
+  /// 619, Cases 1 and 3). Next to Height alone the area is accepted, since
+  /// the two make a volume (row 586). A value an operator leads is
+  /// multiplied, not raised beside the sizes, so it is not refused.
   areaBesideNamedSizes,
+
+  /// A unit key pressed a third time on a typed area next to Height alone
+  /// (Height 9in 50in² then Inch): Height goes with an area only, so the
+  /// press is refused and the area stays ("Last Inch press did nothing" /
+  /// "Height 9in goes with 50in², not 50in³. Press = for the volume.";
+  /// decision tree row 619, Case 2, which narrows row 586 to an area).
+  volumeBesideHeight,
 
   /// Length or Width pressed while the tape holds a typed area on its own
   /// ([typedAreaOnItsOwn]; 2in² then Length): only Height goes with a typed
@@ -523,6 +532,11 @@ class Tape extends Equatable {
   static final Set<String> _namedSizeKeys = {
     ..._goesBesideATypedAreaOnly,
     DimensionKey.height.id,
+    DimensionKey.rise.id,
+    DimensionKey.run.id,
+    DimensionKey.radius.id,
+    DimensionKey.diameter.id,
+    DimensionKey.diagonal.id,
   };
 
   /// The chips, left to right, in the order they were made; at most one is
@@ -679,12 +693,11 @@ class Tape extends Equatable {
   };
 
   /// The named sizes on the tape (rule 4.5; decision tree rows 585, 586
-  /// and 597, which name Length, Width and Height): the finished length
-  /// under each of those keys on the whole tape, the last value under a key
-  /// winning, so Length 20in then Length 30in is one size, 30in; in the
-  /// order the keys first appear. Rise, Run, Radius, Diameter and Diag are
-  /// not named sizes here. What a bare value raised to an area would sit
-  /// beside.
+  /// and 597 name Length, Width and Height, and row 619, Case 3 adds Rise,
+  /// Run, Radius, Diameter and Diag): the finished length under each of
+  /// those keys on the whole tape, the last value under a key winning, so
+  /// Length 20in then Length 30in is one size, 30in; in the order the keys
+  /// first appear. What a bare value raised to an area would sit beside.
   List<ValueChip> get namedSizes => {
     for (final chip in chips)
       if (chip case ValueChip(
@@ -1920,11 +1933,15 @@ class Tape extends Equatable {
 
   TapeOutcome? _refusedBesideNamedSizes(Quantity raised) {
     final sizes = namedSizes;
+    final besideHeightAlone =
+        sizes.length == 1 && sizes.single.key == DimensionKey.height.id;
     return switch (raised) {
-      Area()
-          when sizes.length >= 2 ||
-              sizes.length == 1 && sizes.single.key != DimensionKey.height.id =>
-        const TapeRefused(TapeRefusal.areaBesideNamedSizes),
+      Area() when sizes.isNotEmpty && !besideHeightAlone => const TapeRefused(
+        TapeRefusal.areaBesideNamedSizes,
+      ),
+      Volume() when besideHeightAlone => const TapeRefused(
+        TapeRefusal.volumeBesideHeight,
+      ),
       _ => null,
     };
   }

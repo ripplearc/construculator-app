@@ -588,8 +588,9 @@ void main() {
 
     test('a typed area refused next to named sizes says so in the tree\'s '
         'words: two sizes name themselves and the value that stays, and the '
-        'title names the unit key by its face; one size gives the '
-        'prototype\'s words until K11 (rows 585 and 586)', () {
+        'title names the unit key by its face; one size names itself, and a '
+        'volume next to Height says Height goes with the area (rows 585 and '
+        '619)', () {
       const twoSizes = CalculatorBesideNamedSizesToast(
         unit: Unit.inch,
         sizeKeys: ['Length', 'Height'],
@@ -611,6 +612,21 @@ void main() {
         number: '2',
         value: '2in',
       );
+      const diag = CalculatorBesideNamedSizesToast(
+        unit: Unit.foot,
+        sizeKeys: ['Diag'],
+        sizeValues: ['5ft'],
+        number: '0',
+        value: '0ft',
+      );
+      const volume = CalculatorBesideNamedSizesToast(
+        unit: Unit.inch,
+        sizeKeys: ['Height'],
+        sizeValues: ['9in'],
+        number: '50',
+        value: '50in²',
+        raisesToAVolume: true,
+      );
       const yards = CalculatorBesideNamedSizesToast(
         unit: Unit.yard,
         sizeKeys: ['Length', 'Width'],
@@ -629,15 +645,34 @@ void main() {
         labels.toastBody(threeSizes),
         'Length 2ft and Width 3ft already make an area. 7.5 stays 7.5ft.',
       );
-      expect(
-        labels.toastTitle(oneSize),
-        'An area cannot sit next to named sizes',
-      );
+      expect(labels.toastTitle(oneSize), 'Last Inch press did nothing');
       expect(
         labels.toastBody(oneSize),
-        'Press × to multiply. Or press C to start a new tape.',
+        'Length 3in does not go with 2in². 2 stays 2in. Press × to multiply.',
+      );
+      expect(labels.toastTitle(diag), 'Last Feet press did nothing');
+      expect(
+        labels.toastBody(diag),
+        'Diag 5ft does not go with 0ft². 0 stays 0ft. Press × to multiply.',
+      );
+      expect(labels.toastTitle(volume), 'Last Inch press did nothing');
+      expect(
+        labels.toastBody(volume),
+        'Height 9in goes with 50in², not 50in³. Press = for the volume.',
       );
       expect(labels.toastTitle(yards), 'Last Yards press did nothing');
+      expect(
+        labels.toastBody(
+          const CalculatorBesideNamedSizesToast(
+            unit: Unit.inch,
+            sizeKeys: [],
+            sizeValues: [],
+            number: '2',
+            value: '2in',
+          ),
+        ),
+        isEmpty,
+      );
     });
 
     test('Length or Width after a typed area names the key and the area '

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mutations version="1.0">
     <!-- CALCULATOR ENGINE: A TYPED AREA OR VOLUME DOES NOT SIT NEXT TO NAMED
-         SIZES (CA-1581; rule 4.5; decision tree rows 585, 586 and 597) -->
+         SIZES (CA-1581; rule 4.5; decision tree rows 585, 586, 597 and 619) -->
     <!-- Targets: which named sizes are counted (RULES 1-2, 7); when a raise
-         to an area is refused (RULES 3-5); which typed area Length and Width
+         to an area or a volume is refused (RULES 3-6); which typed area Length and Width
          are refused beside (RULES 8-12). -->
 
     <files>
@@ -16,8 +16,13 @@
         <regex pattern="\) when _namedSizeKeys\.contains\(key\) &amp;&amp; chip\.value\(parser\) is Length\)" dotAll="true" id="tape_named_sizes.named.only_length_width_height">
             <mutation text=") when chip.value(parser) is Length)"/>
         </regex>
-        <regex pattern="DimensionKey\.height\.id,\s*\};" dotAll="true" id="tape_named_sizes.named.height_is_a_size">
-            <mutation text="};"/>
+        <regex pattern="DimensionKey\.height\.id,\s*DimensionKey\.rise\.id,\s*DimensionKey\.run\.id,\s*DimensionKey\.radius\.id,\s*DimensionKey\.diameter\.id,\s*DimensionKey\.diagonal\.id,\s*\};" dotAll="true" id="tape_named_sizes.named.height_rise_run_radius_diameter_diag">
+            <mutation text="DimensionKey.rise.id, DimensionKey.run.id, DimensionKey.radius.id, DimensionKey.diameter.id, DimensionKey.diagonal.id, };"/>
+            <mutation text="DimensionKey.height.id, DimensionKey.run.id, DimensionKey.radius.id, DimensionKey.diameter.id, DimensionKey.diagonal.id, };"/>
+            <mutation text="DimensionKey.height.id, DimensionKey.rise.id, DimensionKey.radius.id, DimensionKey.diameter.id, DimensionKey.diagonal.id, };"/>
+            <mutation text="DimensionKey.height.id, DimensionKey.rise.id, DimensionKey.run.id, DimensionKey.diameter.id, DimensionKey.diagonal.id, };"/>
+            <mutation text="DimensionKey.height.id, DimensionKey.rise.id, DimensionKey.run.id, DimensionKey.radius.id, DimensionKey.diagonal.id, };"/>
+            <mutation text="DimensionKey.height.id, DimensionKey.rise.id, DimensionKey.run.id, DimensionKey.radius.id, DimensionKey.diameter.id, };"/>
         </regex>
 
         <!-- RULE 2: a count or an angle counts as a named size -->
@@ -34,20 +39,33 @@
             <mutation text=") when chip.key == null &amp;&amp; chip.operator == null) { if (_refusedBesideNamedSizes(value) case final refusal?) return refusal; }"/>
         </regex>
 
-        <!-- RULE 4: an area beside two sizes is let in, or beside one -->
-        <regex pattern="when sizes\.length &gt;= 2 \|\|" dotAll="true" id="tape_named_sizes.area.two_or_more">
-            <mutation text="when sizes.length &gt; 2 ||"/>
-            <mutation text="when sizes.length &gt;= 1 ||"/>
+        <!-- RULE 4: any lone size, or the first of two, reads as Height
+             alone, or Height alone never does (row 586; row 619, Case 3) -->
+        <regex pattern="sizes\.length == 1 &amp;&amp; sizes\.single\.key == DimensionKey\.height\.id;" dotAll="true" id="tape_named_sizes.height_alone">
+            <mutation text="sizes.length == 1;"/>
+            <mutation text="sizes.isNotEmpty &amp;&amp; sizes.first.key == DimensionKey.height.id;"/>
+            <mutation text="false;"/>
         </regex>
 
-        <!-- RULE 5: Height alone refuses the area too, or every lone size
-             accepts it -->
-        <regex pattern="sizes\.length == 1 &amp;&amp;\s*sizes\.single\.key != DimensionKey\.height\.id =&gt;" dotAll="true" id="tape_named_sizes.area.height_alone">
-            <mutation text="sizes.length == 1 =&gt;"/>
-            <mutation text="false =&gt;"/>
+        <!-- RULE 5: an area with no size is refused, an area beside one size
+             is let in, or Height alone refuses it (rows 585, 586; row 619,
+             Cases 1 and 3) -->
+        <regex pattern="Area\(\) when sizes\.isNotEmpty &amp;&amp; !besideHeightAlone =&gt;" dotAll="true" id="tape_named_sizes.area.beside_sizes">
+            <mutation text="Area() when !besideHeightAlone =&gt;"/>
+            <mutation text="Area() when sizes.length &gt;= 2 =&gt;"/>
+            <mutation text="Area() when sizes.isNotEmpty =&gt;"/>
         </regex>
 
-        
+        <!-- RULE 6: a volume beside Height alone is let in, a volume with no
+             size is refused, or it takes the area's reason (row 619, Case
+             2) -->
+        <regex pattern="Volume\(\) when besideHeightAlone =&gt;" dotAll="true" id="tape_named_sizes.volume.beside_height">
+            <mutation text="Volume() when false =&gt;"/>
+            <mutation text="Volume() when !besideHeightAlone =&gt;"/>
+        </regex>
+        <regex pattern="TapeRefusal\.volumeBesideHeight," dotAll="true" id="tape_named_sizes.volume.reason">
+            <mutation text="TapeRefusal.areaBesideNamedSizes,"/>
+        </regex>
 
         <!-- RULE 7: the same key twice counts as two sizes -->
         <regex pattern="key: chip,\s*\}\.values\.toList\(\);" dotAll="true" id="tape_named_sizes.named.last_under_a_key">

@@ -2390,12 +2390,24 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get calculatorToastAreaBesideNamedSizesTitle =>
-      'An area cannot sit next to named sizes';
+  String calculatorToastDoesNotGoWithAnAreaBody(
+    String key,
+    String size,
+    String number,
+    String unit,
+  ) {
+    return '$key $size does not go with $number$unit². $number stays $number$unit. Press × to multiply.';
+  }
 
   @override
-  String get calculatorToastBesideNamedSizesBody =>
-      'Press × to multiply. Or press C to start a new tape.';
+  String calculatorToastGoesWithAnAreaNotAVolumeBody(
+    String key,
+    String size,
+    String number,
+    String unit,
+  ) {
+    return '$key $size goes with $number$unit², not $number$unit³. Press = for the volume.';
+  }
 
   @override
   String get calculatorSizeEditorSizeError => 'Size must be more than zero.';
