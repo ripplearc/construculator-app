@@ -189,7 +189,10 @@ class AppLogger {
       _sentryWrapper?.captureException(
         LoggedErrorType.of(error),
         stackTrace: stackTrace ?? _stackTraceOf(error),
-        tags: {'logger_tag': _tag},
+        tags: {
+          'logger_tag': _tag,
+          'error_type': LoggedErrorType.of(error).type,
+        },
         contexts: {
           'log': {'message': _formatMessage(message)},
         },
@@ -226,7 +229,11 @@ class AppLogger {
     _sentryWrapper?.captureException(
       error == null ? Exception(message) : LoggedErrorType.of(error),
       stackTrace: stackTrace ?? _stackTraceOf(error),
-      tags: {'logger_tag': _tag, 'severity': 'fatal'},
+      tags: {
+        'logger_tag': _tag,
+        'severity': 'fatal',
+        if (error != null) 'error_type': LoggedErrorType.of(error).type,
+      },
       contexts: {
         'log': {'message': _formatMessage(message)},
       },

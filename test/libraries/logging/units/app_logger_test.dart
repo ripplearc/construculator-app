@@ -166,6 +166,36 @@ void main() {
       expect(everythingSentryReceived(fakeSentry), isNot(contains(_email)));
     });
 
+    test('tags the event with the real error type so it can be searched', () {
+      logger.error('Error occurred', PostgrestException(message: _quotedEmail));
+      logger.error('Error occurred', AuthException(_quotedEmail));
+      logger.omg('Fatal error', StateError(_quotedEmail));
+
+      expect(fakeSentry.exceptions.map((call) => call.tags!['error_type']), [
+        'PostgrestException',
+        'AuthException',
+        'StateError',
+      ]);
+    });
+
+    test('has no error type tag when omg() is given no error', () {
+      logger.omg('Fatal message');
+
+      expect(fakeSentry.exceptions.single.tags, isNot(contains('error_type')));
+    });
+
+    test('keeps an error code the caller put in the message and not the '
+        'email in the error', () {
+      logger.error(
+        'Sign up failed with error (code: 23505)',
+        PostgrestException(message: _quotedEmail, code: '23505'),
+      );
+
+      final received = everythingSentryReceived(fakeSentry);
+      expect(received, contains('23505'));
+      expect(received, isNot(contains(_email)));
+    });
+
     test('reports the error\'s own stack trace when none is passed', () {
       late final StateError error;
       try {
@@ -266,7 +296,10 @@ void main() {
         earlyLogger.error('Late failure', Exception('boom'));
 
         expect(lateWrapper.exceptions, hasLength(1));
-        expect(lateWrapper.exceptions.single.tags, {'logger_tag': 'Early'});
+        expect(lateWrapper.exceptions.single.tags, {
+          'logger_tag': 'Early',
+          'error_type': '_Exception',
+        });
       },
     );
 
@@ -281,6 +314,7 @@ void main() {
       expect(lateWrapper.exceptions.single.tags, {
         'logger_tag': 'Early',
         'severity': 'fatal',
+        'error_type': '_Exception',
       });
     });
 
