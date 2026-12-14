@@ -89,11 +89,27 @@ class _GatedHistory extends FakeCalculationSessionRepository {
   /// An error the watch raises after its first answer, when set.
   Object? watchError;
 
+  /// How many watches that report every change are listened to now.
+  int liveWatches = 0;
+
   @override
   Stream<List<CalculationSession>> watchSessions() {
     if (!watchesChanges) return Stream.value(List.unmodifiable(sessions));
     final error = watchError;
-    if (error == null) return super.watchSessions();
+    if (error == null) {
+      return Stream.multi((controller) {
+        liveWatches++;
+        final subscription = super.watchSessions().listen(
+          controller.add,
+          onError: controller.addError,
+          onDone: controller.close,
+        );
+        controller.onCancel = () {
+          liveWatches--;
+          return subscription.cancel();
+        };
+      });
+    }
     return super
         .watchSessions()
         .take(1)
@@ -2574,6 +2590,9 @@ void main() {
             '+' => const CalculatorOperatorPressed(Operator.add),
             '=' => const CalculatorEqualsPressed(),
             'C' => const CalculatorControlActioned(ControlAction.clearAll),
+            _ when key.startsWith('[') => CalculatorKeySelected(
+              key.substring(1, key.length - 1),
+            ),
             _ => CalculatorDigitPressed(key),
           });
         }
@@ -2704,6 +2723,28 @@ void main() {
         ),
       );
 
+      test('a change of the preferences leaves one watch open, the one '
+          'under the preferences in force, and closing the bloc closes it '
+          '(rule 4.14)', () async {
+        await history.bankSession(pressed('1 2 ft × 1 ft ='));
+        final watched = watching();
+        await historyOf(watched, (history) => history.isNotEmpty);
+        expect(history.liveWatches, 1);
+
+        watched.add(const CalculatorUnitSystemChanged(UnitSystem.metric));
+        await historyOf(
+          watched,
+          (history) =>
+              history.isNotEmpty &&
+              history.single.tape.preferences.system ==
+                  MeasurementSystem.metric,
+        );
+        expect(history.liveWatches, 1);
+
+        await watched.close();
+        expect(history.liveWatches, 0);
+      });
+
       blocTest<CalculatorBloc, CalculatorState>(
         'an error on the watch is not thrown, and the stage keeps the cards '
         'it showed',
@@ -2733,6 +2774,269 @@ void main() {
           isNot(equals(const CalculatorState())),
         );
       });
+
+      for (final stage in const [
+        DisplayAreaStage.expandedCurrent,
+        DisplayAreaStage.expandedPrevious,
+        DisplayAreaStage.fullScreen,
+      ]) {
+        blocTest<CalculatorBloc, CalculatorState>(
+          'C at the ${stage.name} stage puts the display back to its closed '
+          'stage, then banks the finished tape and clears it as it always '
+          'does (row 607)',
+          build: watching,
+          act: (bloc) async {
+            bloc.add(CalculatorHistoryStageChanged(stage));
+            type(bloc, '2 + 3 = C');
+            await bloc.stream.firstWhere((state) => state.bankedTape != null);
+          },
+          verify: (bloc) {
+            expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
+            expect(bloc.state.historyStageResets, 1);
+            expect(bloc.state.tape, const Tape());
+            expect(bloc.state.bankedTape, pressed('2 + 3 ='));
+            expect(bloc.state.toast, isA<CalculatorSavedToHistoryToast>());
+          },
+        );
+      }
+
+      for (final stage in const [
+        DisplayAreaStage.expandedCurrent,
+        DisplayAreaStage.expandedPrevious,
+        DisplayAreaStage.fullScreen,
+      ]) {
+        blocTest<CalculatorBloc, CalculatorState>(
+          'Undo on the "Saved to history" card at the ${stage.name} stage '
+          'puts the display back to its closed stage, then brings the tape '
+          'back and takes it out of history (row 607)',
+          build: watching,
+          act: (bloc) async {
+            type(bloc, '2 + 3 = 9');
+            await bloc.stream.firstWhere(
+              (state) => state.bankedTape != null && state.history.isNotEmpty,
+            );
+            bloc
+              ..add(CalculatorHistoryStageChanged(stage))
+              ..add(const CalculatorUndoPressed());
+            await historyOf(bloc, (history) => history.isEmpty);
+          },
+          verify: (bloc) {
+            expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
+            expect(bloc.state.historyStageResets, 1);
+            expect(bloc.state.tape, pressed('2 + 3 ='));
+            expect(bloc.state.bankedTape, isNull);
+          },
+        );
+      }
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a reset at the fullScreen stage puts the display back to its closed '
+        'stage with the empty tape, as C does (row 607)',
+        build: watching,
+        act: (bloc) async {
+          bloc.add(
+            const CalculatorHistoryStageChanged(DisplayAreaStage.fullScreen),
+          );
+          type(bloc, '2');
+          await bloc.stream.firstWhere((state) => !state.tape.isEmpty);
+          bloc.add(const CalculatorResetRequested());
+          await bloc.stream.firstWhere((state) => state.tape.isEmpty);
+        },
+        verify: (bloc) {
+          expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
+          expect(bloc.state.historyStageResets, 1);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'every close counts: C at a stage, a pull down again and C again '
+        'leave two resets, so the display is drawn anew each time (row 607)',
+        build: watching,
+        act: (bloc) async {
+          bloc.add(
+            const CalculatorHistoryStageChanged(
+              DisplayAreaStage.expandedCurrent,
+            ),
+          );
+          type(bloc, '2 C');
+          await bloc.stream.firstWhere(
+            (state) => state.historyStageResets == 1,
+          );
+          bloc.add(
+            const CalculatorHistoryStageChanged(
+              DisplayAreaStage.expandedPrevious,
+            ),
+          );
+          type(bloc, '3 C');
+          await bloc.stream.firstWhere(
+            (state) => state.historyStageResets == 2,
+          );
+        },
+        verify: (bloc) =>
+            expect(bloc.state.historyStage, DisplayAreaStage.collapsed),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'C on the closed display leaves the stage and its count as they '
+        'were: there is nothing pulled down to close (row 607)',
+        build: watching,
+        act: (bloc) async {
+          type(bloc, '2');
+          await bloc.stream.firstWhere((state) => !state.tape.isEmpty);
+          type(bloc, 'C');
+          await bloc.stream.firstWhere((state) => state.tape.isEmpty);
+        },
+        verify: (bloc) {
+          expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
+          expect(bloc.state.historyStageResets, 0);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a session banked while the earlier session peeks leaves the stage '
+        'where it was: C, Undo and reset close it (row 607)',
+        setUp: () async {
+          await history.bankSession(pressed('1 + 1 ='));
+        },
+        build: watching,
+        act: (bloc) async {
+          await historyOf(bloc, (history) => history.isNotEmpty);
+          bloc.add(
+            const CalculatorHistoryStageChanged(
+              DisplayAreaStage.expandedPrevious,
+            ),
+          );
+          type(bloc, '2 + 3 = 9');
+          await historyOf(bloc, (history) => history.length == 2);
+        },
+        verify: (bloc) {
+          expect(bloc.state.historyStage, DisplayAreaStage.expandedPrevious);
+          expect(bloc.state.historyStageResets, 0);
+          expect(bloc.state.toast, isA<CalculatorSavedToHistoryToast>());
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a tap on the System of units switch leaves the "Saved to history" '
+        'card up: only a keypad key closes it (row 609)',
+        build: watching,
+        act: (bloc) async {
+          type(bloc, '1 2 ft × 5 ft = 9');
+          await bloc.stream.firstWhere((state) => state.bankedTape != null);
+          bloc
+            ..add(const CalculatorUnitSystemChanged(UnitSystem.metric))
+            ..add(const CalculatorGroupSelected(1));
+          await bloc.stream.firstWhere((state) => state.currentGroupIndex == 1);
+          expect(bloc.state.toast, isA<CalculatorSavedToHistoryToast>());
+          type(bloc, '8');
+          await bloc.stream.firstWhere((state) => state.valueText == '98');
+        },
+        verify: (bloc) => expect(bloc.state.toast, isNull),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a strip chip lands on the new tape and leaves the "Saved to '
+        'history" card up, and the keypad key after it closes the card '
+        '(rows 56 and 609)',
+        build: watching,
+        act: (bloc) async {
+          type(bloc, '1 2 ft × 5 ft = 9 ft');
+          await bloc.stream.firstWhere((state) => state.bankedTape != null);
+          final raised = bloc.state.toastsRaised;
+          bloc.add(CalculatorSuggestionAccepted(bloc.state.conversions.first));
+          await bloc.stream.firstWhere((state) => state.valueText == '108in');
+          expect(bloc.state.toast, isA<CalculatorSavedToHistoryToast>());
+          expect(bloc.state.bankedTape, pressed('1 2 ft × 5 ft ='));
+          expect(bloc.state.toastsRaised, raised);
+          type(bloc, '+');
+          await bloc.stream.firstWhere((state) => state.bankedTape == null);
+        },
+        verify: (bloc) {
+          expect(bloc.state.toast, isNull);
+          expect(bloc.state.bankedSessionId, isNull);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a strip chip after the user closed the "Saved to history" card '
+        'leaves it closed: the strip raises no card (row 609)',
+        build: watching,
+        act: (bloc) async {
+          type(bloc, '1 2 ft × 5 ft = 9 ft');
+          await bloc.stream.firstWhere((state) => state.bankedTape != null);
+          bloc
+            ..add(const CalculatorToastClosed())
+            ..add(CalculatorSuggestionAccepted(bloc.state.conversions.first));
+          await bloc.stream.firstWhere((state) => state.valueText == '108in');
+        },
+        verify: (bloc) {
+          expect(bloc.state.toastClosed, isTrue);
+          expect(bloc.state.bankedTape, pressed('1 2 ft × 5 ft ='));
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        '= that lands the answer the strip leads with is a keypad key: it '
+        'closes the "Saved to history" card (row 56)',
+        build: watching,
+        act: (bloc) async {
+          type(bloc, '1 + 1 = [Length] 2 0 ft [Width] 1 0 ft');
+          await bloc.stream.firstWhere((state) => state.bankedTape != null);
+          expect(bloc.state.equalsLands, isNotNull);
+          type(bloc, '=');
+          await bloc.stream.firstWhere((state) => state.bankedTape == null);
+        },
+        verify: (bloc) {
+          expect(bloc.state.valueText, '200ft²');
+          expect(bloc.state.toast, isNull);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'Undo after a units change brings the tape back in the newer unit '
+        'setting (rule 4.14; row 609)',
+        build: watching,
+        act: (bloc) async {
+          type(bloc, '1 2 ft × 5 ft = C');
+          await bloc.stream.firstWhere((state) => state.bankedTape != null);
+          bloc.add(const CalculatorUnitSystemChanged(UnitSystem.metric));
+          await bloc.stream.firstWhere(
+            (state) => state.currentUnitSystem == UnitSystem.metric,
+          );
+          expect(bloc.state.toast, isA<CalculatorSavedToHistoryToast>());
+          bloc.add(const CalculatorUndoPressed());
+          await bloc.stream.firstWhere((state) => state.bankedTape == null);
+        },
+        verify: (bloc) {
+          expect(bloc.state.currentUnitSystem, UnitSystem.metric);
+          expect(
+            bloc.state.tape,
+            pressed('1 2 ft × 5 ft =').withPreferences(
+              const CalculatorPreferences(system: MeasurementSystem.metric),
+            ),
+          );
+        },
+      );
+
+      test('a closed display is the same state closed again, and a pulled '
+          'down one closes with one more reset to draw it anew by', () {
+        const closed = CalculatorState();
+        expect(closed.withHistoryClosed(), same(closed));
+        const peeking = CalculatorState(
+          historyStage: DisplayAreaStage.expandedPrevious,
+          historyStageResets: 2,
+        );
+        expect(
+          peeking.withHistoryClosed(),
+          const CalculatorState(historyStageResets: 3),
+        );
+        expect(
+          const CalculatorState(historyStageResets: 1),
+          isNot(equals(closed)),
+        );
+        expect(closed.copyWith(historyStageResets: 4).historyStageResets, 4);
+        expect(peeking.copyWith().historyStageResets, 2);
+      });
     });
 
     group('U2 2/2 (CA-1098): the history cards the display area draws '
@@ -2743,9 +3047,11 @@ void main() {
       }
 
       blocTest<CalculatorBloc, CalculatorState>(
-        'a card reads its session: the chips as the display draws a tape '
-        'with nothing open, the result it was banked with, Today and when it '
-        'was banked (walkthrough 13.3)',
+        'the cards go oldest first, so the display area peeks at the newest '
+        'and lists it beside the tape, and a card reads its session: the '
+        'chips as the display draws a tape with nothing open, the result it '
+        'was banked with, Today and when it was banked (walkthrough 13.3; '
+        'row 322)',
         setUp: () async {
           await history.bankSession(pressed('1 + 1 ='));
           await history.bankSession(pressed('1 2 ft × 5 ft ='));
@@ -2755,26 +3061,26 @@ void main() {
           final cards = bloc.state.historyCards;
           expect(
             [for (final card in cards) card.id],
-            ['session-2', 'session-1'],
+            ['session-1', 'session-2'],
           );
           expect(
             [
-              for (final chip in cards.first.chips)
+              for (final chip in cards.last.chips)
                 '${chip.label} ${chip.value}',
             ],
             ['null 12ft', 'null ×5ft', 'Calc 60ft²'],
           );
           expect(
-            [for (final chip in cards.first.chips) chip.type],
+            [for (final chip in cards.last.chips) chip.type],
             [
               CoreCalculatorChipType.editable,
               CoreCalculatorChipType.editable,
               CoreCalculatorChipType.result,
             ],
           );
-          expect(cards.first.resultText, '60ft²');
-          expect(cards.first.isToday, isTrue);
-          expect(cards.first.bankedAt, history.now);
+          expect(cards.last.resultText, '60ft²');
+          expect(cards.last.isToday, isTrue);
+          expect(cards.last.bankedAt, history.now);
         },
       );
 
@@ -2935,7 +3241,8 @@ void main() {
       });
 
       blocTest<CalculatorBloc, CalculatorState>(
-        'a reset keeps the stage and the fold, as C does',
+        'a reset keeps the fold and, as C does, puts the display back to '
+        'its closed stage (row 607)',
         build: () => bloc,
         seed: () => tapeState(pressed('2 + 3 =')).copyWith(
           isKeypadFolded: true,
@@ -2943,14 +3250,11 @@ void main() {
         ),
         act: (bloc) => bloc.add(const CalculatorResetRequested()),
         expect: () => [
-          const CalculatorState(
-            isKeypadFolded: true,
-            historyStage: DisplayAreaStage.expandedCurrent,
-          ),
+          const CalculatorState(isKeypadFolded: true, historyStageResets: 1),
         ],
         verify: (bloc) {
           expect(bloc.state.tape.chips, isEmpty);
-          expect(bloc.state.showsDetailPanel, isFalse);
+          expect(bloc.state.showsDetailPanel, isTrue);
         },
       );
 
@@ -2977,7 +3281,8 @@ void main() {
       });
 
       blocTest<CalculatorBloc, CalculatorState>(
-        'C keeps the stage and the fold, as it keeps the group order',
+        'C keeps the fold, as it keeps the group order, and puts the '
+        'display back to its closed stage (row 607)',
         build: () => bloc,
         seed: () => tapeState(pressed('2 + 3 =')).copyWith(
           isKeypadFolded: true,
@@ -2988,7 +3293,7 @@ void main() {
         verify: (bloc) {
           expect(bloc.state.tape.chips, isEmpty);
           expect(bloc.state.isKeypadFolded, isTrue);
-          expect(bloc.state.historyStage, DisplayAreaStage.expandedCurrent);
+          expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
         },
       );
     });

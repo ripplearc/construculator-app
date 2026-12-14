@@ -93,7 +93,10 @@ part 'calculator_toast.dart';
 /// rendered by the settings in force (rule 4.14) — and every answer
 /// arrives as [CalculatorHistoryArrived]. How far the display is pulled
 /// down is the display's own gesture; the bloc keeps the stage it settled
-/// on ([CalculatorHistoryStageChanged]).
+/// on ([CalculatorHistoryStageChanged]). C, Undo and a reset put the
+/// display back to its normal, closed stage before they do their usual
+/// job, at any stage (decision tree row 607;
+/// [CalculatorState.withHistoryClosed]).
 class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   final WatchMaterialCountsUseCase _materialCounts;
   final DeleteMaterialSizeUseCase _deleteMaterialSize;
@@ -167,9 +170,9 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     return super.close();
   }
 
-  // A stored tape is rendered by the settings in force (rule 4.14), so the
-  // history is read again under every change of the preferences.
   void _followThePreferences(CalculatorState next) {
+    // A stored tape is rendered by the settings in force (rule 4.14), so
+    // the history is read again under every change of the preferences.
     final preferences = next.tape.preferences;
     if (preferences == _historyPreferences) return;
     unawaited(_historySubscription?.cancel());
@@ -406,7 +409,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     Emitter<CalculatorState> emit,
   ) {
     if (state.equalsLands case final leading?) {
-      return _accept(emit, leading);
+      return _accept(emit, leading, keepsTheCard: false);
     }
     _press(emit, (tape) => tape.pressEquals());
   }
@@ -414,30 +417,35 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   void _onSuggestionAccepted(
     CalculatorSuggestionAccepted event,
     Emitter<CalculatorState> emit,
-  ) => _accept(emit, event.suggestion);
+  ) => _accept(emit, event.suggestion, keepsTheCard: true);
 
-  void _accept(Emitter<CalculatorState> emit, CalculatorSuggestion suggestion) {
+  void _accept(
+    Emitter<CalculatorState> emit,
+    CalculatorSuggestion suggestion, {
+    required bool keepsTheCard,
+  }) {
+    // a strip chip leaves the "Saved to history" card up and = closes it,
+    // as every keypad key does (rows 56 and 609)
+    void land(TapeOutcome Function(Tape tape) press) =>
+        _press(emit, press, keepsTheCard: keepsTheCard);
     if (!state.suggestions.contains(suggestion) &&
         !state.conversions.contains(suggestion)) {
-      return _press(emit, TapeChanged.new);
+      return land(TapeChanged.new);
     }
     switch ((suggestion.kind, suggestion.key, suggestion.count)) {
       case (CalculatorSuggestionKind.answer, final key?, _):
-        _press(emit, (tape) => tape.landAnswer(key, suggestion.value));
+        land((tape) => tape.landAnswer(key, suggestion.value));
       case (CalculatorSuggestionKind.runningTotal, _, _):
-        _press(emit, (tape) => tape.pressEquals());
+        land((tape) => tape.pressEquals());
       case (CalculatorSuggestionKind.conversion, _, _):
-        _press(emit, (tape) => _converted(tape, suggestion.value));
+        land((tape) => _converted(tape, suggestion.value));
       // the count lands under the trade's result key (Number of sheets), not
       // under the offer's name (Drywall)
       case (CalculatorSuggestionKind.materialCount, _, final count?):
-        _press(
-          emit,
-          (tape) => tape.landAnswer(count.trade.resultKey, count.value),
-        );
+        land((tape) => tape.landAnswer(count.trade.resultKey, count.value));
       case (CalculatorSuggestionKind.answer, null, _) ||
           (CalculatorSuggestionKind.materialCount, _, null):
-        _press(emit, TapeChanged.new);
+        land(TapeChanged.new);
     }
   }
 
@@ -514,9 +522,11 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     final banked = state.bankedTape;
     if (banked == null) return;
     final sessionId = state.bankedSessionId;
+    // the tape comes back under the settings in force, a units change made
+    // while the card was up included (rule 4.14; row 609)
     emit(
-      state.copyWith(
-        tape: banked,
+      state.withHistoryClosed().copyWith(
+        tape: banked.withPreferences(state.tape.preferences),
         bankedTape: () => null,
         bankedCarriedForward: false,
         bankedSessionId: () => null,
@@ -590,11 +600,13 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     TapeOutcome Function(Tape tape) press, {
     Unit? unit,
     bool goesOnWithTheTape = false,
+    bool keepsTheCard = false,
   }) => _fold(
     emit,
     press(state.tape),
     unit: unit,
     goesOnWithTheTape: goesOnWithTheTape,
+    keepsTheCard: keepsTheCard,
   );
 
   void _fold(
@@ -602,15 +614,23 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     TapeOutcome outcome, {
     Unit? unit,
     bool goesOnWithTheTape = false,
+    bool keepsTheCard = false,
   }) {
+    final base = keepsTheCard
+        ? state
+        : state.copyWith(
+            bankedTape: () => null,
+            bankedCarriedForward: false,
+            bankedSessionId: () => null,
+          );
     switch (outcome) {
       case TapeChanged(:final tape, :final notice, :final removed):
         final session = goesOnWithTheTape
             ? null
             : _newSessionOpenedBy(state.tape, tape);
-        _emitCountingToast(
+        _emitKeepingTheCard(
           emit,
-          state.copyWith(
+          base.copyWith(
             tape: session?.fresh ?? tape,
             notice: () => notice,
             refusal: () => null,
@@ -619,9 +639,6 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
             refusedUnit: () => null,
             toastClosed: false,
             sizeNotAdded: false,
-            bankedTape: () => null,
-            bankedCarriedForward: false,
-            bankedSessionId: () => null,
             groupEditsNoticed: notice == TapeNotice.editingThisGroup
                 ? state.groupEditsNoticed + 1
                 : null,
@@ -633,9 +650,9 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
           );
         }
       case final TapeOutcome refusal:
-        _emitCountingToast(
+        _emitKeepingTheCard(
           emit,
-          state.copyWith(
+          base.copyWith(
             notice: () => null,
             refusal: () => refusal,
             closesCalculator: false,
@@ -643,9 +660,6 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
             refusedUnit: () => unit,
             toastClosed: false,
             sizeNotAdded: false,
-            bankedTape: () => null,
-            bankedCarriedForward: false,
-            bankedSessionId: () => null,
           ),
         );
     }
@@ -701,6 +715,18 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     );
   }
 
+  void _emitKeepingTheCard(
+    Emitter<CalculatorState> emit,
+    CalculatorState next,
+  ) {
+    // a card the strip left up stays as it was: closed if the user closed
+    // it, and not announced again
+    if (next.toast is CalculatorSavedToHistoryToast) {
+      return emit(next.copyWith(toastClosed: state.toastClosed));
+    }
+    _emitCountingToast(emit, next);
+  }
+
   void _emitCountingToast(
     Emitter<CalculatorState> emit,
     CalculatorState next,
@@ -722,9 +748,10 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     currentGroupIndex: state.currentGroupIndex,
     groupOrder: state.groupOrder,
     historyStage: state.historyStage,
+    historyStageResets: state.historyStageResets,
     isKeypadFolded: state.isKeypadFolded,
     toastsRaised: state.toastsRaised,
     groupEditsNoticed: state.groupEditsNoticed,
     history: state.history,
-  );
+  ).withHistoryClosed();
 }

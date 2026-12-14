@@ -37,23 +37,36 @@ class CalculatorLabelFormatter {
   /// The cards of the history stage as the display draws them (Section
   /// 1.6): each dated "Today" or by day in the app's locale, its chips in
   /// the words of this locale and read-only, and the result it was banked
-  /// with; a tape banked without one reads as an empty value.
+  /// with; a tape banked without one reads as an empty value. The same
+  /// cards are labelled once per locale, not on every page build.
   List<CoreHistorySessionData> historySessions(
     List<CalculatorHistoryCard> cards,
-  ) => [
-    for (final card in cards)
-      CoreHistorySessionData(
-        id: card.id,
-        dateLabel: card.isToday
-            ? l10n.calculatorHistoryToday
-            : _dayFormat.format(card.bankedAt.toLocal()),
-        chipsList: localizeChips(card.chips),
-        value: card.resultText ?? '',
-      ),
-  ];
+  ) {
+    final labelled = _labelled[cards];
+    if (labelled != null && labelled.$1 == l10n.localeName) return labelled.$2;
+    final sessions = [
+      for (final card in cards)
+        CoreHistorySessionData(
+          id: card.id,
+          dateLabel: card.isToday
+              ? l10n.calculatorHistoryToday
+              : _dayFormat().format(card.bankedAt.toLocal()),
+          chipsList: localizeChips(card.chips),
+          value: card.resultText ?? '',
+        ),
+    ];
+    _labelled[cards] = (l10n.localeName, sessions);
+    return sessions;
+  }
 
-  // The app's current locale, as the dashboard cards write their dates.
-  static final _dayFormat = DateFormat.yMMMd();
+  static final _labelled = Expando<(String, List<CoreHistorySessionData>)>();
+
+  static final _dayFormats = <String, DateFormat>{};
+
+  DateFormat _dayFormat() => _dayFormats.putIfAbsent(
+    l10n.localeName,
+    () => DateFormat.yMMMd(l10n.localeName),
+  );
 
   /// The visible name of a function-key group.
   String groupLabel(String groupId) => switch (groupId) {

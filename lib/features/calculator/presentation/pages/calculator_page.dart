@@ -406,14 +406,20 @@ class _CalculatorPageState extends State<CalculatorPage> {
                             LayoutId(
                               id: _PageSlot.display,
                               child: SingleChildScrollView(
+                                key: _displayKey,
                                 controller: _displayScroll,
                                 physics:
                                     state.historyStage !=
                                         DisplayAreaStage.collapsed
                                     ? const NeverScrollableScrollPhysics()
                                     : const AlwaysScrollableScrollPhysics(),
+                                // TODO: [CA-1594] Pass the bloc's stage once
+                                // CoreDisplayArea takes one: it keeps its
+                                // stage to itself, so C and Undo close the
+                                // history (row 607) by drawing it anew.
+                                // https://ripplearc.youtrack.cloud/issue/CA-1594
                                 child: CoreDisplayArea(
-                                  key: _displayKey,
+                                  key: ValueKey(state.historyStageResets),
                                   label: switch (state.displayLabel) {
                                     final label? => labels.labelText(label),
                                     null => null,

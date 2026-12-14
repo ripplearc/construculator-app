@@ -80,6 +80,22 @@ void main() {
       expect(entries.single.isToday, isFalse);
     });
 
+    test('a session on the same day of another month, or on the same date '
+        'of another year, is not dated Today', () async {
+      history.now = DateTime(2026, 2, 1, 12);
+      await history.bankSession(pressed('1 + 1 ='));
+      history.now = DateTime(2025, 3, 1, 12);
+      await history.bankSession(pressed('2 + 2 ='));
+      clock.set(DateTime(2026, 3, 1, 12));
+
+      final entries = await useCase(preferences: imperial).first;
+
+      expect(
+        {for (final entry in entries) entry.session.id: entry.isToday},
+        {'session-1': false, 'session-2': false},
+      );
+    });
+
     test('answers again after every bank and delete, so the stage follows '
         'the store', () async {
       // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async
