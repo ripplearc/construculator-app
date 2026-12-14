@@ -31,7 +31,9 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// never apply a row the user cannot see.
 ///
 /// The sheet keeps one tall height whatever the rows, with the Use button at
-/// its foot above the home bar (storyboard CUJ 6 look-up frames).
+/// its foot above the home bar (storyboard CUJ 6 look-up frames). While the
+/// keyboard is open, the header scrolls with the rows, so the Use button
+/// stays above the keyboard on a short phone.
 ///
 /// A YOUR RATES heading sits above the rows, and above the error row when the
 /// phone cannot read Your rates. It is left out while the rates load and when
@@ -100,6 +102,8 @@ class YourRatesLookupSheet extends StatefulWidget {
     );
   }
 }
+
+const _textInset = EdgeInsets.symmetric(horizontal: CoreSpacing.space2);
 
 String _unitSuffix(BuildContext context, EquipmentPricingMethod method) =>
     method == EquipmentPricingMethod.day
@@ -185,46 +189,60 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
         final selected = entries
             .where((entry) => entry.id == _selectedEntry?.id)
             .firstOrNull;
+        final keyboardHeight = MediaQuery.viewInsetsOf(context).bottom;
+        final header = SheetHeader(title: l10n.yourRatesLookupTitle);
+        final headerScrolls = keyboardHeight > 0;
         return Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-          ),
+          padding: EdgeInsets.only(bottom: keyboardHeight),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SheetHeader(title: l10n.yourRatesLookupTitle),
+              if (!headerScrolls) header,
               Expanded(
                 child: SingleChildScrollView(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      CoreSpacing.space4,
-                      0,
-                      CoreSpacing.space4,
-                      CoreSpacing.space4,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SheetSearchField(
-                          controller: _searchController,
-                          hintText: context.l10n.yourRatesSearchHint,
-                          onChanged: _search,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (headerScrolls) header,
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          CoreSpacing.space3,
+                          0,
+                          CoreSpacing.space3,
+                          CoreSpacing.space4,
                         ),
-                        const SizedBox(height: CoreSpacing.space4),
-                        if (entries.isNotEmpty || _isReadError(state))
-                          _yourRatesHeading(context),
-                        _results(context, state, entries, selected),
-                      ],
-                    ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: _textInset,
+                              child: SheetSearchField(
+                                controller: _searchController,
+                                hintText: context.l10n.yourRatesSearchHint,
+                                onChanged: _search,
+                              ),
+                            ),
+                            const SizedBox(height: CoreSpacing.space4),
+                            if (entries.isNotEmpty || _isReadError(state))
+                              _yourRatesHeading(context),
+                            _results(context, state, entries, selected),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
               if (selected != null) ...[
                 const CoreDivider(),
                 Padding(
-                  padding: const EdgeInsets.all(CoreSpacing.space4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: CoreSpacing.space5,
+                    vertical: CoreSpacing.space4,
+                  ),
                   child: CoreButton(
                     key: const Key('your_rates_use_button'),
                     label: l10n.yourRatesUseButtonLabel(
@@ -248,7 +266,7 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
 
   Widget _yourRatesHeading(BuildContext context) => Padding(
     key: const Key('your_rates_heading'),
-    padding: const EdgeInsets.symmetric(vertical: CoreSpacing.space2),
+    padding: const EdgeInsets.all(CoreSpacing.space2),
     child: Text(
       context.l10n.yourRatesName.toUpperCase(),
       style: context.textTheme.bodySmallSemiBold.copyWith(
@@ -272,7 +290,7 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
     }
     if (_isReadError(state)) {
       return Padding(
-        padding: const EdgeInsets.only(top: CoreSpacing.space1),
+        padding: _textInset.copyWith(top: CoreSpacing.space1),
         child: CoreInlineErrorRow(
           key: const Key('your_rates_load_error'),
           message: l10n.yourRatesLoadError,
@@ -298,7 +316,10 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
       }
       return Padding(
         key: const Key('your_rates_empty_state'),
-        padding: const EdgeInsets.symmetric(vertical: CoreSpacing.space6),
+        padding: _textInset.copyWith(
+          top: CoreSpacing.space6,
+          bottom: CoreSpacing.space6,
+        ),
         child: Text(
           query.isEmpty
               ? l10n.yourRatesEmptyState

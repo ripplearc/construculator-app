@@ -516,6 +516,142 @@ void main() {
     });
   });
 
+  group('YourRatesLookupSheet – side insets', () {
+    testWidgets('lines the search box, heading and Use button 20 dp in and '
+        'the rows 12 dp in, as the frame does', (tester) async {
+      await openSheet(tester, []);
+      await tester.tap(find.byKey(const Key('your_rate_row_rate-0')));
+      await tester.pumpAndSettle();
+
+      final sheetLeft = tester.getRect(find.byType(YourRatesLookupSheet)).left;
+      double inset(Finder finder) => tester.getRect(finder).left - sheetLeft;
+      expect(
+        inset(find.byKey(const Key('your_rates_search_field'))),
+        CoreSpacing.space5,
+      );
+      expect(
+        inset(find.text(l10n.yourRatesName.toUpperCase())),
+        CoreSpacing.space5,
+      );
+      expect(
+        inset(find.byKey(const Key('your_rates_use_button'))),
+        CoreSpacing.space5,
+      );
+      expect(
+        inset(find.byKey(const Key('your_rate_row_rate-0'))),
+        CoreSpacing.space3,
+      );
+    });
+
+    testWidgets('lines the error row 20 dp in', (tester) async {
+      database.getAllError = StateError('database locked');
+      await openSheet(tester, []);
+
+      final sheetLeft = tester.getRect(find.byType(YourRatesLookupSheet)).left;
+      expect(
+        tester.getRect(find.byKey(const Key('your_rates_load_error'))).left -
+            sheetLeft,
+        CoreSpacing.space5,
+      );
+    });
+  });
+
+  group('YourRatesLookupSheet – with the keyboard open', () {
+    const screen = Size(320, 568);
+    const useButton = Key('your_rates_use_button');
+
+    Future<void> openOnShortPhoneWithRowPicked(
+      WidgetTester tester, {
+      double textScale = 1,
+    }) async {
+      tester.view.physicalSize = screen * 3;
+      tester.view.devicePixelRatio = 3;
+      tester.view.padding = const FakeViewPadding(bottom: 34 * 3);
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openSheet(tester, []);
+      await tester.tap(find.byKey(const Key('your_rate_row_rate-0')));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> openKeyboard(WidgetTester tester, double height) async {
+      tester.view.padding = FakeViewPadding.zero;
+      tester.view.viewInsets = FakeViewPadding(bottom: height * 3);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+    }
+
+    for (final textScale in const [1.0, 2.0]) {
+      testWidgets('keeps the Use button 16 dp above a 360 dp keyboard on a '
+          '320 x 568 phone, text size $textScale', (tester) async {
+        await openOnShortPhoneWithRowPicked(tester, textScale: textScale);
+
+        await openKeyboard(tester, 360);
+
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getBottomLeft(find.byKey(useButton)).dy,
+          screen.height - 360 - CoreSpacing.space4,
+        );
+      });
+    }
+
+    testWidgets('keeps the search box focused while the header moves', (
+      tester,
+    ) async {
+      await openOnShortPhoneWithRowPicked(tester);
+      await tester.tap(find.byKey(CoreSearchBox.textFieldKey));
+      await tester.pump();
+
+      await openKeyboard(tester, 360);
+
+      expect(
+        tester
+            .widget<EditableText>(
+              find.descendant(
+                of: find.byKey(CoreSearchBox.textFieldKey),
+                matching: find.byType(EditableText),
+              ),
+            )
+            .focusNode
+            .hasFocus,
+        isTrue,
+      );
+    });
+
+    testWidgets('the title scrolls away with the rows only while the '
+        'keyboard is open', (tester) async {
+      await openOnShortPhoneWithRowPicked(tester);
+      final titleTop = tester
+          .getTopLeft(find.text(l10n.yourRatesLookupTitle))
+          .dy;
+
+      await openKeyboard(tester, 300);
+      await tester.drag(
+        find.text(l10n.yourRatesLookupTitle),
+        const Offset(0, -60),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.text(l10n.yourRatesLookupTitle)).dy,
+        lessThan(titleTop),
+      );
+
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.text(l10n.yourRatesLookupTitle),
+        const Offset(0, -60),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.text(l10n.yourRatesLookupTitle)).dy,
+        titleTop,
+      );
+    });
+  });
+
   group('YourRatesLookupSheet – YOUR RATES heading', () {
     const headingKey = Key('your_rates_heading');
 
