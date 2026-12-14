@@ -88,6 +88,7 @@ void main() {
         body: BlocProvider<YourRatesBloc>(
           create: (_) => Modular.get<YourRatesBloc>(),
           child: YourRatesLookupSheet(
+            initialQuery: '',
             method: method,
             onSwitchMethod: (_) {},
             clock: clock,

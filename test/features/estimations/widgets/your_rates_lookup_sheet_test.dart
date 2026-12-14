@@ -84,6 +84,7 @@ void main() {
   Future<void> openSheet(
     WidgetTester tester,
     List<YourRateEntry?> results, {
+    String initialQuery = '',
     EquipmentPricingMethod method = EquipmentPricingMethod.day,
     List<EquipmentPricingMethod>? switchedTo,
   }) async {
@@ -102,6 +103,7 @@ void main() {
                   results.add(
                     await YourRatesLookupSheet.show(
                       context: context,
+                      initialQuery: initialQuery,
                       method: method,
                       onSwitchMethod: (switched) => switchedTo?.add(switched),
                       clock: clock,
@@ -401,8 +403,6 @@ void main() {
       final results = <YourRateEntry?>[];
       await openSheet(tester, results, method: EquipmentPricingMethod.job);
 
-      await tester.tap(find.byKey(const Key('your_rate_row_job-1')));
-      await tester.pumpAndSettle();
       expect(
         find.text(
           l10n.yourRatesUseButtonLabel('\$400.00', l10n.yourRatesJobSuffix),
@@ -433,8 +433,7 @@ void main() {
       tester,
     ) async {
       await openSheet(tester, []);
-      await tester.tap(find.byKey(const Key('your_rate_row_rate-0')));
-      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('your_rates_use_button')), findsOneWidget);
 
       await search(tester, '3');
 
@@ -447,8 +446,7 @@ void main() {
       tester,
     ) async {
       await openSheet(tester, []);
-      await tester.tap(find.byKey(const Key('your_rate_row_rate-0')));
-      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('your_rates_use_button')), findsOneWidget);
 
       await search(tester, 'stump grinder');
 
@@ -520,8 +518,6 @@ void main() {
     testWidgets('lines the search box, heading and Use button 20 dp in and '
         'the rows 12 dp in, as the frame does', (tester) async {
       await openSheet(tester, []);
-      await tester.tap(find.byKey(const Key('your_rate_row_rate-0')));
-      await tester.pumpAndSettle();
 
       final sheetLeft = tester.getRect(find.byType(YourRatesLookupSheet)).left;
       double inset(Finder finder) => tester.getRect(finder).left - sheetLeft;
@@ -571,8 +567,6 @@ void main() {
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await openSheet(tester, []);
-      await tester.tap(find.byKey(const Key('your_rate_row_rate-0')));
-      await tester.pumpAndSettle();
     }
 
     Future<void> openKeyboard(WidgetTester tester, double height) async {
@@ -606,6 +600,10 @@ void main() {
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await openSheet(tester, []);
+      await tester.ensureVisible(find.byKey(const Key('your_rate_row_rate-0')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('your_rate_row_rate-0')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(CoreSearchBox.textFieldKey));
       await tester.pump();
 
@@ -790,6 +788,7 @@ void main() {
                 key: const Key('open_sheet'),
                 onPressed: () => YourRatesLookupSheet.show(
                   context: context,
+                  initialQuery: '',
                   method: EquipmentPricingMethod.day,
                   onSwitchMethod: (_) {},
                   clock: clock,
@@ -1056,6 +1055,7 @@ void main() {
                   key: const Key('open_sheet'),
                   onPressed: () => YourRatesLookupSheet.show(
                     context: context,
+                    initialQuery: '',
                     method: EquipmentPricingMethod.day,
                     onSwitchMethod: (_) {},
                     clock: clock,
@@ -1277,6 +1277,120 @@ void main() {
 
       expect(find.byKey(const Key('your_rates_load_error')), findsOneWidget);
       expect(find.byKey(noticeKey), findsNothing);
+    });
+  });
+
+  group('YourRatesLookupSheet – opening on the typed name', () {
+    const useButton = Key('your_rates_use_button');
+
+    String searchBoxText(WidgetTester tester) => tester
+        .widget<EditableText>(
+          find.descendant(
+            of: find.byKey(CoreSearchBox.textFieldKey),
+            matching: find.byType(EditableText),
+          ),
+        )
+        .controller
+        .text;
+
+    testWidgets('opens searched on the typed name, with its first row picked', (
+      tester,
+    ) async {
+      database.reset();
+      database.seedRows([
+        row('mini', 'Mini excavator — 1.5 ton', amount: 150),
+        row('lift', 'Scissor lift', amount: 90),
+      ]);
+
+      await openSheet(tester, [], initialQuery: 'mini excavator 1.5t');
+
+      expect(searchBoxText(tester), 'mini excavator 1.5t');
+      expect(find.byKey(const Key('your_rate_row_mini')), findsOneWidget);
+      expect(find.byKey(const Key('your_rate_row_lift')), findsNothing);
+      expect(
+        find.text(
+          l10n.yourRatesUseButtonLabel('\$150.00', l10n.yourRatesDaySuffix),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('opens with the newest saved rate picked when no name is '
+        'typed', (tester) async {
+      final semantics = tester.ensureSemantics();
+
+      await openSheet(tester, []);
+
+      expect(searchBoxText(tester), isEmpty);
+      expect(
+        tester
+            .getSemantics(find.byKey(const Key('your_rate_row_rate-0')))
+            .flagsCollection
+            .isSelected,
+        Tristate.isTrue,
+      );
+      expect(
+        find.text(
+          l10n.yourRatesUseButtonLabel('\$100.00', l10n.yourRatesDaySuffix),
+        ),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('picks no row when the typed name matches no rate', (
+      tester,
+    ) async {
+      await openSheet(tester, [], initialQuery: 'stump grinder');
+
+      expect(
+        find.text(l10n.yourRatesNoMatchState('stump grinder')),
+        findsOneWidget,
+      );
+      expect(find.byKey(useButton), findsNothing);
+    });
+
+    testWidgets('a later search keeps the row the user picked, not the first', (
+      tester,
+    ) async {
+      await openSheet(tester, []);
+      await tester.tap(find.byKey(const Key('your_rate_row_rate-2')));
+      await tester.pumpAndSettle();
+
+      await search(tester, 'Excavator');
+
+      expect(
+        find.text(
+          l10n.yourRatesUseButtonLabel('\$102.00', l10n.yourRatesDaySuffix),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a later search picks no row after the user cleared the pick', (
+      tester,
+    ) async {
+      await openSheet(tester, []);
+      await tester.tap(find.byKey(const Key('your_rate_row_rate-0')));
+      await tester.pumpAndSettle();
+
+      await search(tester, '3');
+
+      expect(find.byKey(const Key('your_rate_row_rate-3')), findsOneWidget);
+      expect(find.byKey(useButton), findsNothing);
+    });
+
+    testWidgets('picks no row when Try again lists the rows after the first '
+        'read failed', (tester) async {
+      database.getAllError = StateError('database locked');
+      await openSheet(tester, []);
+      database.getAllError = null;
+
+      await tester.tap(find.byKey(const Key('your_rates_try_again_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('your_rate_row_rate-0')), findsOneWidget);
+      expect(find.byKey(useButton), findsNothing);
     });
   });
 }

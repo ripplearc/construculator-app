@@ -20,8 +20,12 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// contractor's own saved equipment rates, filtered to [method] so a
 /// per-day rate can never land in an Amount field and vice versa.
 ///
-/// Opens with every saved rate for the category, newest first, so a rate is
-/// never hidden by a row cap before the pricing method filter runs.
+/// Opens searched on [initialQuery], the equipment name typed in the form,
+/// and selects the first row it lists (storyboard CUJ 6, frame "Lookup, your
+/// own price"). An empty name lists every saved rate for the category, newest
+/// first, so a rate is never hidden by a row cap before the pricing method
+/// filter runs. When that first search cannot read Your rates, no row is
+/// selected after Try again.
 ///
 /// Selecting a result is a two-step flow, per the Figma spec: tapping a row
 /// only selects it (leading check + highlighted fill); confirming — via the
@@ -54,6 +58,9 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// Returns the picked [YourRateEntry] via `Navigator.pop`, or null if
 /// dismissed without confirming a selection.
 class YourRatesLookupSheet extends StatefulWidget {
+  /// The equipment name typed in the form, searched as the sheet opens.
+  final String initialQuery;
+
   /// Restricts results to this pricing method — see the class doc comment.
   final EquipmentPricingMethod method;
 
@@ -68,6 +75,7 @@ class YourRatesLookupSheet extends StatefulWidget {
 
   const YourRatesLookupSheet({
     super.key,
+    required this.initialQuery,
     required this.method,
     required this.onSwitchMethod,
     required this.clock,
@@ -80,6 +88,7 @@ class YourRatesLookupSheet extends StatefulWidget {
   /// [YourRateEntry], or null if the sheet was dismissed without one.
   static Future<YourRateEntry?> show({
     required BuildContext context,
+    required String initialQuery,
     required EquipmentPricingMethod method,
     required ValueChanged<EquipmentPricingMethod> onSwitchMethod,
     required Clock clock,
@@ -94,6 +103,7 @@ class YourRatesLookupSheet extends StatefulWidget {
       child: BlocProvider<YourRatesBloc>(
         create: (_) => blocFactory(),
         child: YourRatesLookupSheet(
+          initialQuery: initialQuery,
           method: method,
           onSwitchMethod: onSwitchMethod,
           clock: clock,
@@ -111,14 +121,17 @@ String _unitSuffix(BuildContext context, EquipmentPricingMethod method) =>
     : context.l10n.yourRatesJobSuffix;
 
 class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
-  final _searchController = TextEditingController();
+  late final _searchController = TextEditingController(
+    text: widget.initialQuery,
+  );
   late EquipmentPricingMethod _method = widget.method;
   YourRateEntry? _selectedEntry;
+  bool _hasOpeningSearchSettled = false;
 
   @override
   void initState() {
     super.initState();
-    _search('');
+    _search(widget.initialQuery, immediate: true);
   }
 
   @override
@@ -152,6 +165,14 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
     );
   }
 
+  void _selectFirstRowOfOpeningSearch(YourRatesState state) {
+    if (_hasOpeningSearchSettled || state is YourRatesLoading) return;
+    _hasOpeningSearchSettled = true;
+    final firstEntry = _entriesOf(state).firstOrNull;
+    if (firstEntry == null) return;
+    setState(() => _selectedEntry = firstEntry);
+  }
+
   void _onRowTap(YourRateEntry entry) {
     setState(() {
       _selectedEntry = _selectedEntry?.id == entry.id ? null : entry;
@@ -182,8 +203,15 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
     final l10n = context.l10n;
     return BlocConsumer<YourRatesBloc, YourRatesState>(
       listenWhen: (previous, current) =>
-          previous is YourRatesRetrying && current is YourRatesError,
-      listener: (context, _) => _announceFailedRetry(context),
+          !_hasOpeningSearchSettled ||
+          (previous is YourRatesRetrying && current is YourRatesError),
+      listener: (context, state) {
+        if (_hasOpeningSearchSettled) {
+          _announceFailedRetry(context);
+        } else {
+          _selectFirstRowOfOpeningSearch(state);
+        }
+      },
       builder: (context, state) {
         final entries = _entriesOf(state);
         final selected = entries

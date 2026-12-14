@@ -727,8 +727,6 @@ void main() {
       await tester.enterText(find.byKey(const Key('duration_field')), '4');
       await tester.tap(find.byKey(const Key('lookup_rate_button')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Mini excavator — 1.5 ton'));
-      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('your_rates_use_button')));
       await tester.pumpAndSettle();
       await expectLater(

@@ -2325,8 +2325,6 @@ void main() {
 
         await tester.tap(find.byKey(const Key('lookup_rate_button')));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Mini excavator'));
-        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('your_rates_use_button')));
         await tester.pumpAndSettle();
 
@@ -2357,14 +2355,56 @@ void main() {
 
       await tester.tap(find.byKey(const Key('lookup_rate_button')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Mini excavator — 1.5 ton'));
-      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('your_rates_use_button')));
       await tester.pumpAndSettle();
 
       expect(find.text('mini excavator 1.5t'), findsOneWidget);
       expect(find.text('Mini excavator — 1.5 ton'), findsNothing);
       expect(find.text('145'), findsOneWidget);
+    });
+
+    testWidgets('opens the look-up searched on the typed name, with the '
+        'first matching rate picked', (tester) async {
+      await seedRate(
+        itemName: 'Mini excavator — 1.5 ton',
+        amount: 150,
+        method: EquipmentPricingMethod.day,
+      );
+      await seedRate(
+        itemName: 'Scissor lift',
+        amount: 90,
+        method: EquipmentPricingMethod.day,
+      );
+      await tester.pumpWidget(makeWidget());
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('equipment_name_field')),
+        'mini excavator 1.5t',
+      );
+
+      await tester.tap(find.byKey(const Key('lookup_rate_button')));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<EditableText>(
+              find.descendant(
+                of: find.byKey(CoreSearchBox.textFieldKey),
+                matching: find.byType(EditableText),
+              ),
+            )
+            .controller
+            .text,
+        'mini excavator 1.5t',
+      );
+      expect(find.text('Mini excavator — 1.5 ton'), findsOneWidget);
+      expect(find.text('Scissor lift'), findsNothing);
+      expect(
+        find.text(
+          l10n.yourRatesUseButtonLabel('\$150.00', l10n.yourRatesDaySuffix),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets(
@@ -2379,8 +2419,6 @@ void main() {
         await tester.pumpWidget(makeWidget());
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('lookup_rate_button')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Scissor lift'));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('your_rates_use_button')));
         await tester.pumpAndSettle();
@@ -2400,8 +2438,6 @@ void main() {
 
     Future<void> pickRate(WidgetTester tester, String itemName) async {
       await tester.tap(find.byKey(const Key('lookup_rate_button')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(itemName));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('your_rates_use_button')));
       await tester.pumpAndSettle();

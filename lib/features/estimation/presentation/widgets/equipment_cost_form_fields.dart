@@ -983,6 +983,7 @@ class _EquipmentCostFormFieldsState extends State<EquipmentCostFormFields> {
   ) async {
     final entry = await YourRatesLookupSheet.show(
       context: context,
+      initialQuery: _equipmentNameController.text.trim(),
       method: method,
       onSwitchMethod: _selectMethod,
       clock: widget.clock,
