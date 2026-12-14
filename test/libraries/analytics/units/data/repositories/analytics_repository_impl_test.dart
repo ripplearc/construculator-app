@@ -16,6 +16,8 @@ import 'package:construculator/libraries/errors/failures.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../../../utils/sentry_text_expectations.dart';
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -246,6 +248,17 @@ void main() {
         _expectLeft(result, (failure) {
           expect(failure, isA<UnexpectedFailure>());
         });
+      });
+
+      test('keeps the text of an unexpected error out of Sentry', () async {
+        final sentry = captureSentryForThisTest();
+        fakePosthogWrapper.errorToThrow = Exception(textQuotingEmail);
+
+        await repository.track(
+          const AnalyticsEvent(name: 'estimation_created'),
+        );
+
+        expectNoTextReachedSentry(sentry, leakedEmail);
       });
     });
 

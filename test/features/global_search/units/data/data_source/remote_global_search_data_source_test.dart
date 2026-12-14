@@ -21,6 +21,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 import '../../../../../libraries/estimation/helpers/estimation_test_data_map_factory.dart'
     as estimation_factory;
 import '../../../../../utils/fake_app_bootstrap_factory.dart';
+import '../../../../../utils/sentry_text_expectations.dart';
 
 Map<String, dynamic> _fakeSearchHistoryData({
   String? id,
@@ -884,6 +885,57 @@ void main() {
           throwsA(isA<supabase.PostgrestException>()),
         );
       });
+    });
+
+    group('Sentry', () {
+      final operations =
+          <String, Future<void> Function(RemoteGlobalSearchDataSource)>{
+            'search': (source) =>
+                source.search(const SearchParamsDto(query: 'wall')),
+            'getRecentSearches': (source) =>
+                source.getRecentSearches(SearchScopeDto.dashboard),
+            'saveRecentSearch': (source) =>
+                source.saveRecentSearch('wall', SearchScopeDto.dashboard),
+            'deleteRecentSearch': (source) =>
+                source.deleteRecentSearch('wall', SearchScopeDto.dashboard),
+            'getSearchSuggestions': (source) => source.getSearchSuggestions(),
+          };
+
+      for (final exceptionType in [
+        SupabaseExceptionType.postgrest,
+        SupabaseExceptionType.unknown,
+      ]) {
+        for (final operation in operations.entries) {
+          test('${operation.key} keeps the text of a $exceptionType error out '
+              'of Sentry', () async {
+            final sentry = captureSentryForThisTest();
+            fakeSupabaseWrapper.setCurrentUser(
+              FakeUser(
+                id: testUserId,
+                email: 'test@test.com',
+                createdAt: fakeClock.now().toIso8601String(),
+              ),
+            );
+            fakeSupabaseWrapper
+              ..shouldThrowOnRpc = true
+              ..rpcExceptionType = exceptionType
+              ..rpcErrorMessage = textQuotingEmail
+              ..shouldThrowOnSelectMatch = true
+              ..selectMatchExceptionType = exceptionType
+              ..selectMatchErrorMessage = textQuotingEmail
+              ..shouldThrowOnUpsert = true
+              ..upsertExceptionType = exceptionType
+              ..upsertErrorMessage = textQuotingEmail
+              ..shouldThrowOnDeleteMatch = true
+              ..deleteMatchExceptionType = exceptionType
+              ..deleteMatchErrorMessage = textQuotingEmail;
+
+            await expectLater(operation.value(dataSource), throwsA(anything));
+
+            expectNoTextReachedSentry(sentry, leakedEmail);
+          });
+        }
+      }
     });
   });
 }

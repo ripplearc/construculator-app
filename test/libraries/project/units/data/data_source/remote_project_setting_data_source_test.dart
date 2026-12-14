@@ -9,6 +9,8 @@ import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
+import '../../../../../utils/sentry_text_expectations.dart';
+
 void main() {
   group('RemoteProjectSettingDataSource', () {
     late FakeClockImpl clock;
@@ -25,6 +27,47 @@ void main() {
 
     tearDown(() {
       supabaseWrapper.reset();
+    });
+
+    group('Sentry', () {
+      final project = _projectDto(id: 'project-1', projectName: 'My Project');
+      final operations =
+          <String, Future<Object?> Function(RemoteProjectSettingDataSource)>{
+            'createProject': (source) => source.createProject(project),
+            'fetchProjectSetting': (source) =>
+                source.fetchProjectSetting('project-1'),
+            'updateProject': (source) => source.updateProject(project),
+            'deleteProject': (source) => source.deleteProject('project-1'),
+          };
+
+      for (final exceptionType in [
+        SupabaseExceptionType.postgrest,
+        SupabaseExceptionType.unknown,
+      ]) {
+        for (final operation in operations.entries) {
+          test('${operation.key} keeps the text of a $exceptionType error out '
+              'of Sentry', () async {
+            final sentry = captureSentryForThisTest();
+            supabaseWrapper
+              ..shouldThrowOnInsert = true
+              ..insertExceptionType = exceptionType
+              ..insertErrorMessage = textQuotingEmail
+              ..shouldThrowOnSelect = true
+              ..selectExceptionType = exceptionType
+              ..selectErrorMessage = textQuotingEmail
+              ..shouldThrowOnUpdate = true
+              ..updateExceptionType = exceptionType
+              ..updateErrorMessage = textQuotingEmail
+              ..shouldThrowOnDelete = true
+              ..deleteExceptionType = exceptionType
+              ..deleteErrorMessage = textQuotingEmail;
+
+            await expectLater(operation.value(dataSource), throwsA(anything));
+
+            expectNoTextReachedSentry(sentry, leakedEmail);
+          });
+        }
+      }
     });
 
     group('fetchProjectSetting', () {

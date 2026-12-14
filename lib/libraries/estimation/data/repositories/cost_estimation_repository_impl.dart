@@ -75,7 +75,7 @@ class CostEstimationRepositoryImpl implements CostEstimationRepository {
     if (error is TimeoutException) {
       _logger.error(
         'Timeout error $operation$context: '
-        'message=${error.message}, duration=${error.duration}',
+        'duration=${error.duration}',
       );
       return EstimationFailure(errorType: EstimationErrorType.timeoutError);
     }
@@ -83,16 +83,15 @@ class CostEstimationRepositoryImpl implements CostEstimationRepository {
     if (error is SocketException) {
       _logger.error(
         'Connection error $operation$context: '
-        'message=${error.message}, address=${error.address}, '
-        'port=${error.port}, osError=${error.osError}',
+        '${error.runtimeType}',
       );
       return EstimationFailure(errorType: EstimationErrorType.connectionError);
     }
 
     if (error is TypeError) {
       _logger.error(
-        'Parsing error $operation$context: ${error.toString()}',
-        'returning parsing failure',
+        'Parsing error $operation$context: ${error.runtimeType}',
+        error,
       );
       return EstimationFailure(errorType: EstimationErrorType.parsingError);
     }
@@ -100,8 +99,8 @@ class CostEstimationRepositoryImpl implements CostEstimationRepository {
     if (error is supabase.PostgrestException) {
       _logger.error(
         'PostgreSQL error $operation$context: '
-        'code=${error.code}, message=${error.message}, '
-        'details=${error.details}, hint=${error.hint}',
+        'code=${error.code}',
+        error,
       );
       final postgresErrorCode = PostgresErrorCode.fromCode(error.code);
       if (postgresErrorCode == PostgresErrorCode.noDataFound) {
@@ -119,7 +118,10 @@ class CostEstimationRepositoryImpl implements CostEstimationRepository {
       }
     }
 
-    _logger.error('Unexpected error $operation$context: $error');
+    _logger.error(
+      'Unexpected error $operation$context: ${error.runtimeType}',
+      error,
+    );
     return UnexpectedFailure();
   }
 

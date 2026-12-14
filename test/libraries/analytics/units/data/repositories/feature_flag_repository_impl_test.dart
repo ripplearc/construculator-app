@@ -8,6 +8,8 @@ import 'package:construculator/libraries/analytics/testing/fake_posthog_wrapper.
 import 'package:construculator/libraries/either/either.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../../../utils/sentry_text_expectations.dart';
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -76,6 +78,15 @@ void main() {
         final result = await repository.isFeatureEnabled('calculator-enabled');
 
         _expectRight(result, (value) => expect(value, isNull));
+      });
+
+      test('keeps the text of an unexpected error out of Sentry', () async {
+        final sentry = captureSentryForThisTest();
+        fakePosthogWrapper.errorToThrow = Exception(textQuotingEmail);
+
+        await repository.isFeatureEnabled('calculator-enabled');
+
+        expectNoTextReachedSentry(sentry, leakedEmail);
       });
     });
 

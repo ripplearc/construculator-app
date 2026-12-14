@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:construculator/libraries/supabase/utils/jwt_parser.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../utils/sentry_text_expectations.dart';
+
 void main() {
   group('JwtParser', () {
     group('parsePayload', () {
@@ -243,6 +245,21 @@ void main() {
         expect(result['roles'][0], equals('admin'));
         expect(result['numbers'], equals([1, 2, 3, 4, 5]));
         expect(result['mixed'], equals(['string', 123, true, null]));
+      });
+
+      test('reports the error type, not the token text, when the payload '
+          'cannot be decoded', () {
+        final sentry = captureSentryForThisTest();
+
+        final result = JwtParser.parsePayload(
+          'header.leaked@@payload.signature',
+        );
+
+        expect(result, isNull);
+        expect(sentry.breadcrumbs.map((crumb) => crumb.message), [
+          '[JwtParser] Failed to parse JWT: FormatException',
+        ]);
+        expectNoTextReachedSentry(sentry, 'leaked@@payload');
       });
     });
   });

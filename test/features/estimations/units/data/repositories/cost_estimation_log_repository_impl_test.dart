@@ -20,6 +20,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../../utils/fake_app_bootstrap_factory.dart';
+import '../../../../../utils/sentry_text_expectations.dart';
 import '../../../helpers/log_test_data_factory.dart';
 
 void main() {
@@ -207,6 +208,29 @@ void main() {
           );
         },
       );
+
+      for (final exceptionType in [
+        SupabaseExceptionType.format,
+        SupabaseExceptionType.type,
+        SupabaseExceptionType.unknown,
+      ]) {
+        test(
+          'keeps the text of a $exceptionType error out of Sentry',
+          () async {
+            final sentry = captureSentryForThisTest();
+            fakeSupabaseWrapper.shouldThrowOnSelectPaginated = true;
+            fakeSupabaseWrapper.selectPaginatedErrorMessage = textQuotingEmail;
+            fakeSupabaseWrapper.selectPaginatedExceptionType = exceptionType;
+
+            await repository.fetchInitialLogs(testEstimateId);
+
+            expectNoTextReachedSentry(
+              sentry,
+              textThatMustNotReachSentry(exceptionType),
+            );
+          },
+        );
+      }
 
       test(
         'handles SocketException and returns connectionError failure',

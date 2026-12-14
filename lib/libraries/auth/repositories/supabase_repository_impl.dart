@@ -53,7 +53,7 @@ class SupabaseRepositoryImpl implements AuthRepository {
 
       return user;
     } catch (e) {
-      _logger.error('Error getting user profile: $e');
+      _logger.error('Error getting user profile: ${e.runtimeType}', e);
       rethrow;
     }
   }
@@ -73,7 +73,7 @@ class SupabaseRepositoryImpl implements AuthRepository {
 
       return createdUser;
     } catch (e) {
-      _logger.error('Error creating user profile: $e');
+      _logger.error('Error creating user profile: ${e.runtimeType}', e);
       rethrow;
     }
   }
@@ -93,7 +93,7 @@ class SupabaseRepositoryImpl implements AuthRepository {
 
       return User.fromJson(response);
     } catch (e) {
-      _logger.error('Error updating user profile: $e');
+      _logger.error('Error updating user profile: ${e.runtimeType}', e);
       rethrow;
     }
   }
@@ -112,7 +112,7 @@ class SupabaseRepositoryImpl implements AuthRepository {
       }
       return _mapSupabaseUserToCredential(user);
     } catch (e) {
-      _logger.error('Error updating user email: $e');
+      _logger.error('Error updating user email: ${e.runtimeType}', e);
       rethrow;
     }
   }
@@ -131,7 +131,7 @@ class SupabaseRepositoryImpl implements AuthRepository {
       }
       return _mapSupabaseUserToCredential(user);
     } catch (e) {
-      _logger.error('Error updating user password: $e');
+      _logger.error('Error updating user password: ${e.runtimeType}', e);
       rethrow;
     }
   }

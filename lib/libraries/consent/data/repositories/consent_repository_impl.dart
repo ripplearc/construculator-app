@@ -71,7 +71,8 @@ class ConsentRepositoryImpl implements ConsentRepository {
           ? (error.errors.$1?.error ?? error.errors.$2?.error)
           : error;
       _logger.warning(
-        'Local consent read failed for ${type.toJson()}: $detail',
+        'Local consent read failed for ${type.toJson()}: ${detail.runtimeType}',
+        detail,
       );
 
       // A failed read establishes nothing, which is the same position as a
@@ -99,7 +100,9 @@ class ConsentRepositoryImpl implements ConsentRepository {
             return _resolveStatus(acceptedVersion, published);
           } catch (error) {
             _logger.warning(
-              'Consent watch read failed for ${type.toJson()}: $error',
+              'Consent watch read failed for ${type.toJson()}: '
+              '${error.runtimeType}',
+              error,
             );
 
             // Unlike a genuine "nothing published" read, the accepted
@@ -121,7 +124,8 @@ class ConsentRepositoryImpl implements ConsentRepository {
           StreamTransformer<ConsentStatus, ConsentStatus>.fromHandlers(
             handleError: (error, stackTrace, sink) {
               _logger.warning(
-                'Consent watch failed for ${type.toJson()}: $error',
+                'Consent watch failed for ${type.toJson()}: ${error.runtimeType}',
+                error,
               );
               sink.add(ConsentIndeterminate(type));
             },
@@ -164,7 +168,8 @@ class ConsentRepositoryImpl implements ConsentRepository {
     } catch (error) {
       _logger.warning(
         'Local consent read failed during verification for '
-        '${type.toJson()}: $error',
+        '${type.toJson()}: ${error.runtimeType}',
+        error,
       );
       return ConsentIndeterminate(type);
     }
@@ -205,7 +210,8 @@ class ConsentRepositoryImpl implements ConsentRepository {
       } catch (error) {
         _logger.warning(
           'Could not read the version being withdrawn for '
-          '${consentType.toJson()}: $error',
+          '${consentType.toJson()}: ${error.runtimeType}',
+          error,
         );
       }
     }
@@ -223,7 +229,10 @@ class ConsentRepositoryImpl implements ConsentRepository {
   @override
   void dispose() => unawaited(
     _localDataSource.dispose().catchError((Object error, StackTrace stackTrace) {
-      _logger.warning('Failed to dispose the local consent data source: $error');
+      _logger.warning(
+        'Failed to dispose the local consent data source: ${error.runtimeType}',
+        error,
+      );
     }),
   );
 }

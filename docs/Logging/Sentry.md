@@ -134,7 +134,7 @@ Limits of this order:
 
 ### 4.1 Update AppLogger
 
-Add Sentry calls to `lib/libraries/logging/app_logger.dart`:
+Add Sentry calls to `lib/libraries/logging/app_logger.dart`. Sentry gets the type of an error, never its text (see 4.2): the listing below uses `LoggedErrorType.of(error)`, defined in that file, for that.
 
 ```dart
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -160,7 +160,7 @@ class AppLogger {
       message: _formatMessage(message),
       level: SentryLevel.warning,
       category: _tag,
-      data: error != null ? {'error': error.toString()} : null,
+      data: error != null ? {'error': LoggedErrorType.of(error).type} : null,
     ));
   }
 
@@ -170,8 +170,8 @@ class AppLogger {
     // Send error event to Sentry
     if (error != null) {
       Sentry.captureException(
-        error,
-        stackTrace: stackTrace,
+        LoggedErrorType.of(error),
+        stackTrace: stackTrace ?? _stackTraceOf(error),
         withScope: (scope) {
           scope.setTag('logger_tag', _tag);
           scope.setContexts('log', {'message': _formatMessage(message)});
@@ -196,8 +196,8 @@ class AppLogger {
 
     // Send fatal error to Sentry
     Sentry.captureException(
-      error ?? Exception(message),
-      stackTrace: stackTrace,
+      error == null ? Exception(message) : LoggedErrorType.of(error),
+      stackTrace: stackTrace ?? _stackTraceOf(error),
       withScope: (scope) {
         scope.setTag('logger_tag', _tag);
         scope.setTag('severity', 'fatal');
@@ -222,6 +222,10 @@ class AppLogger {
 - `info()` and `warning()` create breadcrumbs (appear in error reports, don't consume quota)
 - `error()` and `omg()` create actual Sentry events (consume quota)
 - `debug()` stays local only
+- Sentry receives the type of the error passed to `warning()`, `error()` and `omg()`, never its text; the console keeps the full error. Events are typed `LoggedErrorType`, with the error's type name as the value; grouping should follow the stack trace (not yet seen in Sentry).
+- A `String` or a `Type` passed in place of the error is sent as it is, so pass only a name, such as `error.runtimeType` or `failure.errorType.name`. Never pass `e.toString()`, and pass the real `StackTrace` as the third argument, not `stackTrace.toString()` as the error.
+- `SentryWrapperImpl` sets `enablePrintBreadcrumbs = false`. The SDK's default copies every printed line into a breadcrumb, and the console output of `AppLogger` holds the full error.
+- Uncaught exceptions caught by the SDK's own handlers, and failed HTTP request events, are not sent through `AppLogger` and are not changed by this.
 - All Sentry calls are no-ops if DSN is empty
 
 ---
@@ -489,13 +493,15 @@ _logger.error('Login failed for userId: $userId');
 ### 9.2 Include Context
 
 ```dart
-// ✅ Good - includes operation, params, error details
+// ✅ Good - includes operation, params, error code
 _logger.error(
   'PostgreSQL error during $operation [projectId=$projectId]: '
-  'code=${error.code}, message=${error.message}',
+  'code=${error.code}',
   error,
 );
 ```
+
+Do not write an exception or its `message`, `details` or `hint` into the log message. Postgres and network errors can quote what the user sent, such as `Key (email)=(x@y.com) already exists`. Write `${error.runtimeType}` or the error `code` instead.
 
 ### 9.3 Use Breadcrumbs Liberally
 

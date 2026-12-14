@@ -148,7 +148,10 @@ class CurrentCompanyResolverImpl implements CurrentCompanyResolver {
       );
       return;
     }
-    _logger.error('Could not ensure the company exists: $error');
+    _logger.error(
+      'Could not ensure the company exists: ${error.runtimeType}',
+      error,
+    );
   }
 
   void _startSessionForCurrentUser() {
@@ -215,7 +218,7 @@ class CurrentCompanyResolverImpl implements CurrentCompanyResolver {
     if (error is TimeoutException) {
       _logger.warning(
         'Timeout error resolving current company id: '
-        'message=${error.message}, duration=${error.duration}',
+        'duration=${error.duration}',
       );
       return const CompanyFailure(errorType: CompanyErrorType.timeoutError);
     }
@@ -223,7 +226,7 @@ class CurrentCompanyResolverImpl implements CurrentCompanyResolver {
     if (error is SocketException) {
       _logger.warning(
         'Connection error resolving current company id: '
-        'message=${error.message}',
+        '${error.runtimeType}',
       );
       return const CompanyFailure(errorType: CompanyErrorType.connectionError);
     }
@@ -231,14 +234,18 @@ class CurrentCompanyResolverImpl implements CurrentCompanyResolver {
     if (error is supabase.PostgrestException) {
       _logger.error(
         'PostgreSQL error resolving current company id: '
-        'code=${error.code}, message=${error.message}',
+        'code=${error.code}',
+        error,
       );
       return const CompanyFailure(
         errorType: CompanyErrorType.unexpectedDatabaseError,
       );
     }
 
-    _logger.error('Unexpected error resolving current company id: $error');
+    _logger.error(
+      'Unexpected error resolving current company id: ${error.runtimeType}',
+      error,
+    );
     return const CompanyFailure(errorType: CompanyErrorType.unexpectedError);
   }
 }

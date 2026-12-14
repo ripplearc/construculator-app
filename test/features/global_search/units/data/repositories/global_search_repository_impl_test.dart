@@ -22,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../../../libraries/estimation/helpers/estimation_test_data_map_factory.dart'
     as estimation_factory;
 import '../../../../../utils/fake_app_bootstrap_factory.dart';
+import '../../../../../utils/sentry_text_expectations.dart';
 
 // ---------------------------------------------------------------------------
 // Test data helpers
@@ -389,6 +390,26 @@ void main() {
           );
         },
       );
+
+      for (final failure in failureCasesThatAreLogged) {
+        test(
+          'should keep the text of a $failure error out of Sentry',
+          () async {
+            final sentry = captureSentryForThisTest();
+            fakeSupabaseWrapper.shouldThrowOnRpc = true;
+            fakeSupabaseWrapper.rpcExceptionType = failure.type;
+            fakeSupabaseWrapper.postgrestErrorCode = failure.code;
+            fakeSupabaseWrapper.rpcErrorMessage = textQuotingEmail;
+
+            await repository.search(const SearchParams(query: 'test'));
+
+            expectNoTextReachedSentry(
+              sentry,
+              textThatMustNotReachSentry(failure.type),
+            );
+          },
+        );
+      }
 
       test(
         'should return UnexpectedFailure when data source throws unknown error',

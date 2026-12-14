@@ -51,7 +51,7 @@ class RemoteProjectSettingDataSource implements ProjectSettingDataSource {
       return ProjectDto.fromJson(result);
     } catch (error, stackTrace) {
       _logger.warning(
-        'Error while creating project: $error',
+        'Error while creating project: ${error.runtimeType}',
         error,
         stackTrace,
       );
@@ -87,7 +87,7 @@ class RemoteProjectSettingDataSource implements ProjectSettingDataSource {
       rethrow; // Prevents double-logging in the catch below.
     } catch (error, stackTrace) {
       _logger.warning(
-        'Error while getting project setting for projectId: $projectId, error: $error',
+        'Error while getting project setting for projectId: $projectId, error: ${error.runtimeType}',
         error,
         stackTrace,
       );
@@ -125,7 +125,7 @@ class RemoteProjectSettingDataSource implements ProjectSettingDataSource {
       return ProjectDto.fromJson(result);
     } catch (error, stackTrace) {
       _logger.warning(
-        'Error while updating project with id: ${projectDto.id}, error: $error',
+        'Error while updating project with id: ${projectDto.id}, error: ${error.runtimeType}',
         error,
         stackTrace,
       );
@@ -154,7 +154,7 @@ class RemoteProjectSettingDataSource implements ProjectSettingDataSource {
       );
     } catch (error, stackTrace) {
       _logger.warning(
-        'Error while deleting project with id: $projectId, error: $error',
+        'Error while deleting project with id: $projectId, error: ${error.runtimeType}',
         error,
         stackTrace,
       );

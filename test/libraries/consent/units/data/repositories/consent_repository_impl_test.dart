@@ -15,6 +15,8 @@ import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../../../utils/sentry_text_expectations.dart';
+
 void main() {
   const type = ConsentType.termsAndPrivacy;
   const userId = 'user-1';
@@ -579,6 +581,81 @@ void main() {
       final statuses = repository.watchConsentStatus(type);
 
       await expectLater(statuses, emits(const ConsentIndeterminate(type)));
+    });
+  });
+
+  group('Sentry breadcrumbs', () {
+    const tag = '[ConsentRepositoryImpl]';
+    final quotingEmail = FormatException(textQuotingEmail);
+
+    test('a failed watch read names the error type, not its text', () async {
+      final sentry = captureSentryForThisTest();
+      local.publishedVersionReadError = quotingEmail;
+
+      await expectLater(
+        repository.watchConsentStatus(ConsentType.analytics),
+        emits(const ConsentIndeterminate(ConsentType.analytics)),
+      );
+
+      expect(sentry.breadcrumbs.map((crumb) => crumb.message), [
+        '$tag Consent watch read failed for analytics: FormatException',
+      ]);
+      expectNoTextReachedSentry(sentry, leakedEmail);
+    });
+
+    test('a failed cached read names the error type, not its text', () async {
+      final sentry = captureSentryForThisTest();
+      local.publishedVersionReadError = quotingEmail;
+
+      await repository.getCachedConsentStatus(ConsentType.analytics);
+
+      expect(sentry.breadcrumbs.map((crumb) => crumb.message), [
+        '$tag Local consent read failed for analytics: FormatException',
+      ]);
+      expectNoTextReachedSentry(sentry, leakedEmail);
+    });
+
+    test('a watch stream error names the error type, not its text', () async {
+      final sentry = captureSentryForThisTest();
+      local.watchError = quotingEmail;
+
+      await expectLater(
+        repository.watchConsentStatus(ConsentType.analytics),
+        emits(const ConsentIndeterminate(ConsentType.analytics)),
+      );
+
+      expect(sentry.breadcrumbs.map((crumb) => crumb.message), [
+        '$tag Consent watch failed for analytics: FormatException',
+      ]);
+      expectNoTextReachedSentry(sentry, leakedEmail);
+    });
+
+    test('a failed local read before verification names the error type, not '
+        'its text', () async {
+      final sentry = captureSentryForThisTest();
+      local.latestConsentReadError = quotingEmail;
+
+      await repository.verifyPublishedVersion(ConsentType.analytics);
+
+      expect(sentry.breadcrumbs.map((crumb) => crumb.message), [
+        '$tag Local consent read failed during verification for analytics: '
+            'FormatException',
+      ]);
+      expectNoTextReachedSentry(sentry, leakedEmail);
+    });
+
+    test('a failed read of the version being withdrawn names the error type, '
+        'not its text', () async {
+      final sentry = captureSentryForThisTest();
+      local.latestConsentReadError = quotingEmail;
+
+      await repository.recordWithdrawal(consentType: ConsentType.analytics);
+
+      expect(sentry.breadcrumbs.map((crumb) => crumb.message), [
+        '$tag Could not read the version being withdrawn for analytics: '
+            'FormatException',
+      ]);
+      expectNoTextReachedSentry(sentry, leakedEmail);
     });
   });
 

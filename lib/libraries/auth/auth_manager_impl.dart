@@ -166,7 +166,10 @@ class AuthManagerImpl implements AuthManager {
           errorType.name,
         );
       } else {
-        _logger.error('$operation failed with error', error);
+        _logger.error(
+          '$operation failed with error (code: ${error.code})',
+          error,
+        );
       }
 
       return AuthResult.failure(errorType);
@@ -187,7 +190,10 @@ class AuthManagerImpl implements AuthManager {
           errorType.name,
         );
       } else {
-        _logger.error('$operation failed with error', error);
+        _logger.error(
+          '$operation failed with error (code: ${error.code})',
+          error,
+        );
       }
 
       return AuthResult.failure(errorType);
