@@ -48,6 +48,9 @@ class FakeCostEstimationRepository implements CostEstimationRepository {
   final List<MarkupConfiguration> savedMarkups = [];
   /// The levels passed to [updateDetailLevel], in call order.
   final List<EstimateDetailLevel> savedDetailLevels = [];
+
+  /// The estimation id of each call to [updateDetailLevel], in call order.
+  final List<String> savedDetailLevelEstimationIds = [];
   /// The switch values passed to [updateShowMarkup], in call order.
   final List<bool> savedShowMarkups = [];
 
@@ -68,6 +71,7 @@ class FakeCostEstimationRepository implements CostEstimationRepository {
     required String projectId,
   }) async {
     savedDetailLevels.add(detailLevel);
+    savedDetailLevelEstimationIds.add(estimationId);
     return saveResult ?? (throw UnimplementedError());
   }
 
