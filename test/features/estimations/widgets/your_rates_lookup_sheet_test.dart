@@ -597,6 +597,30 @@ void main() {
       });
     }
 
+    testWidgets('opens a 360 dp keyboard with no row picked and no Use '
+        'button, at text size 2.0', (tester) async {
+      tester.view.physicalSize = screen * 3;
+      tester.view.devicePixelRatio = 3;
+      tester.view.padding = const FakeViewPadding(bottom: 34 * 3);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openSheet(tester, []);
+      await tester.tap(find.byKey(CoreSearchBox.textFieldKey));
+      await tester.pump();
+
+      await openKeyboard(tester, 360);
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(useButton), findsNothing);
+      expect(
+        tester
+            .getBottomLeft(find.byKey(const Key('your_rates_search_field')))
+            .dy,
+        lessThanOrEqualTo(screen.height - 360),
+      );
+    });
+
     testWidgets('keeps the search box focused while the header moves', (
       tester,
     ) async {
