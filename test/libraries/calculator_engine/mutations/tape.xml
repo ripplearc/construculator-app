@@ -459,6 +459,20 @@
         <regex pattern="value\.spelledIn\(Unit\.yard\),\s*_ =&gt; value,\s*\};" dotAll="true" id="tape.cubic_yards.wrong_unit">
             <mutation text="value.spelledIn(Unit.metre), _ =&gt; value, };"/>
         </regex>
+
+        <!-- Decision tree row 589 Case 4 (updated 11 December 2026): a Calc
+             volume of 27ft³ or more lands in yd³ under Imperial, after an
+             edit and after a ÷ 0 mended by its divisor too -->
+        <regex pattern="ResultChip\(key: calcKey, value: _inCubicYardsWhenLarge\(value\)\)," dotAll="true" id="tape.cubic_yards.not_on_a_calc">
+            <mutation text="ResultChip(key: calcKey, value: value),"/>
+        </regex>
+        <regex pattern="isCalculation \? _inCubicYardsWhenLarge\(value\) : value," dotAll="true" id="tape.cubic_yards.not_on_a_calc_after_an_edit">
+            <mutation text="value,"/>
+            <mutation text="_inCubicYardsWhenLarge(value),"/>
+        </regex>
+        <regex pattern="value: _readIn\(_inCubicYardsWhenLarge\(value\), error\.readIn\)," dotAll="true" id="tape.cubic_yards.not_on_a_mended_error">
+            <mutation text="value: _readIn(value, error.readIn),"/>
+        </regex>
     </rules>
 
     <commands>

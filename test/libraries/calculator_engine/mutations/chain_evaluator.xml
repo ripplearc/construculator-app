@@ -76,8 +76,8 @@
         </regex>
 
         <!-- RULE 9: = lands the total under a label that is not Calc -->
-        <regex pattern="tape\.append\(ResultChip\(key: calcKey, value: value\)\)," dotAll="true" id="tape.press_equals.wrong_label">
-            <mutation text="tape.append(ResultChip(key: 'Total', value: value)),"/>
+        <regex pattern="tape\.append\(\s*ResultChip\(key: calcKey, value: _inCubicYardsWhenLarge\(value\)\),\s*\)," dotAll="true" id="tape.press_equals.wrong_label">
+            <mutation text="tape.append(ResultChip(key: 'Total', value: _inCubicYardsWhenLarge(value))),"/>
         </regex>
 
         <!-- RULE 10: a lone value counts as a calculation -->
