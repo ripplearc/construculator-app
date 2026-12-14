@@ -379,7 +379,7 @@ void main() {
       tape = press(tape, '⌫ ⌫ ⌫ 2 4');
       expect(
         unit(tape, Unit.pound),
-        const TapeRefused(TapeRefusal.unitBreaksTheChain),
+        isA<TapeEditFailed>(),
         reason:
             'a unit that clashes with the chain is refused inside the '
             'edit (R2; product decision of 13 November 2026)',
@@ -393,10 +393,13 @@ void main() {
         'finishes it (R2; product decision of 13 November 2026)', () {
       final edited = press(const Tape(), '1 0 ft + 2 ft = tap:0 ⌫ ⌫ ⌫ 5');
       expect(texts(edited), ['5', '+2ft', 'Calc12ft 0in']);
-      expect(
-        unit(edited, Unit.pound),
-        const TapeRefused(TapeRefusal.unitBreaksTheChain),
-      );
+      final refused = unit(edited, Unit.pound) as TapeEditFailed;
+      expect(refused.failure.error, CalculationError.dimensionError);
+      expect(refused.failure.left, const Weight(500, unit: Unit.pound));
+      expect(refused.failure.leftChip, refused.edited);
+      expect(refused.failure.right, isA<Length>());
+      expect(refused.edited.entry.text, '5lbs');
+      expect(refused.workedFrom, isEmpty);
       expect(edited.editing!.index, 0);
       expect(texts(press(edited, 'ft')), ['5ft', '+2ft', 'Calc7ft 0in']);
       final fresh = press(const Tape(), '1 0 ft + 2');
@@ -404,6 +407,61 @@ void main() {
         unit(fresh, Unit.pound),
         isA<TapeChanged>(),
         reason: 'fresh entry is not an edit: the seal lands the error',
+      );
+    });
+
+    test('a unit refused inside an edit that breaks a later step names the '
+        'chips the running result is worked out from: 6ft × 2 + 3ft =, 6ft '
+        'edited into 6lbs, fails at +3ft on 12lbs from 6lbs and ×2 (decision '
+        'tree row 598, K12)', () {
+      final edited = press(const Tape(), '6 ft × 2 + 3 ft = tap:0 ⌫');
+      final refused = unit(edited, Unit.pound) as TapeEditFailed;
+      expect(refused.failure.left, const Weight(1200, unit: Unit.pound));
+      expect(refused.failure.leftChip, isNull);
+      expect(refused.failure.right, isA<Length>());
+      expect(refused.edited.entry.text, '6lbs');
+      expect(refused.workedFrom, hasLength(2));
+      expect(refused.workedFrom.first, refused.edited);
+      expect(
+        refused.workedFrom.last,
+        isA<ValueChip>()
+            .having((chip) => chip.operator, 'operator', Operator.multiply)
+            .having((chip) => chip.entry.text, 'text', '2'),
+      );
+      expect(edited.editing!.index, 0);
+    });
+
+    test('an edited chip that is the value of the failing step, or the first '
+        'value of it, has no worked-out source: 6ft × 2 + 3ft =, 3ft edited '
+        'into 3lbs fails on 12ft worked out, and 6ft + 2ft =, 6ft into 6lbs, '
+        'fails on the typed 6lbs', () {
+      final last = unit(
+        press(const Tape(), '6 ft × 2 + 3 ft = tap:2 ⌫'),
+        Unit.pound,
+      );
+      expect(
+        last,
+        isA<TapeEditFailed>()
+            .having((refused) => refused.workedFrom, 'workedFrom', isEmpty)
+            .having(
+              (refused) => refused.failure.rightChip,
+              'rightChip',
+              isA<ValueChip>().having((c) => c.entry.text, 'text', '3lbs'),
+            ),
+      );
+      final first = unit(
+        press(const Tape(), '6 ft + 2 ft = tap:0 ⌫'),
+        Unit.pound,
+      );
+      expect(
+        first,
+        isA<TapeEditFailed>()
+            .having((refused) => refused.workedFrom, 'workedFrom', isEmpty)
+            .having(
+              (refused) => refused.failure.leftChip,
+              'leftChip',
+              isA<ValueChip>().having((c) => c.entry.text, 'text', '6lbs'),
+            ),
       );
     });
 

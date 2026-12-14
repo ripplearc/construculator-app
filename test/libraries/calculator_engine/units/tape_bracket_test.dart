@@ -503,6 +503,36 @@ void main() {
         expect(lastResult(press(repaired, '=')), 'Calc 4ft 0in');
       });
 
+      test('the refused close names the chips the red Alert writes: the value '
+          'just typed, and the running result inside the bracket as typed or '
+          'worked out (decision tree row 598)', () {
+        String? textOf(TapeChip? chip) => switch (chip) {
+          ValueChip(:final entry) => entry.text,
+          _ => null,
+        };
+        ChainFailed failureOf(String keys) {
+          if (press(const Tape(), keys).pressBracket() case TapeBracketFailed(
+            :final failure,
+          )) {
+            return failure;
+          }
+          throw StateError('the bracket of $keys closed');
+        }
+
+        final pounds = failureOf('( 6 ft + 2 lbs');
+        expect(textOf(pounds.leftChip), '6ft');
+        expect(textOf(pounds.rightChip), '2lbs');
+
+        final bare = failureOf('1 + ( 1 ft + 2');
+        expect(textOf(bare.leftChip), '1ft');
+        expect(textOf(bare.rightChip), '2');
+
+        final worked = failureOf('( 2 + 3 + 3 ft');
+        expect(worked.left, const Scalar(5));
+        expect(worked.leftChip, isNull);
+        expect(textOf(worked.rightChip), '3ft');
+      });
+
       test('division by zero inside keeps the bracket open too', () {
         final outcome = press(const Tape(), '( 1 ÷ 0').pressEquals();
         expect(
