@@ -2,6 +2,7 @@ import 'package:construculator/app/app_bootstrap.dart';
 import 'package:construculator/features/preview/data/repositories/last_detail_level_repository_impl.dart';
 import 'package:construculator/features/preview/data/repositories/sent_estimate_repository_impl.dart';
 import 'package:construculator/features/preview/domain/calculators/markup_charge_calculator.dart';
+import 'package:construculator/features/preview/domain/mappers/detailed_price_list_mapper.dart';
 import 'package:construculator/features/preview/domain/mappers/preview_document_mapper.dart';
 import 'package:construculator/features/preview/domain/mappers/preview_send_status_mapper.dart';
 import 'package:construculator/features/preview/domain/mappers/summary_price_list_mapper.dart';
@@ -48,7 +49,12 @@ class PreviewModule extends Module {
     i.addLazySingleton<SummaryPriceListMapper>(
       () => const SummaryPriceListMapper(),
     );
-    i.addLazySingleton<PreviewDocumentMapper>(() => PreviewDocumentMapper(i()));
+    i.addLazySingleton<DetailedPriceListMapper>(
+      () => DetailedPriceListMapper(i()),
+    );
+    i.addLazySingleton<PreviewDocumentMapper>(
+      () => PreviewDocumentMapper(i(), i()),
+    );
     i.addLazySingleton<PreviewSendStatusMapper>(
       () => const PreviewSendStatusMapper(),
     );
