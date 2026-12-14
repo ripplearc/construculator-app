@@ -1142,6 +1142,78 @@ void main() {
     );
   });
 
+  testWidgets('a typed area beside one Length shows the red Alert in the '
+      'words of row 619, Case 1', (tester) async {
+    await pumpPage(tester);
+    final l10n = l10nOf(tester);
+    for (final key in const [
+      'calc_key_Length',
+      'calc_key_three',
+      'calc_key_inch',
+      'calc_key_two',
+      'calc_key_inch',
+      'calc_key_inch',
+    ]) {
+      await press(tester, key);
+    }
+    await settle(tester);
+
+    expect(
+      find.text(
+        l10n.calculatorToastLastKeyPressDidNothingTitle(l10n.calculatorKeyInch),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        l10n.calculatorToastDoesNotGoWithAnAreaBody(
+          l10n.calculatorKeyLength,
+          '3in',
+          '2',
+          'in',
+        ),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a volume beside Height alone shows the red Alert in the '
+      'words of row 619, Case 2', (tester) async {
+    await pumpPage(tester);
+    final l10n = l10nOf(tester);
+    for (final key in const [
+      'calc_key_Height',
+      'calc_key_nine',
+      'calc_key_inch',
+      'calc_key_five',
+      'calc_key_zero',
+      'calc_key_inch',
+      'calc_key_inch',
+      'calc_key_inch',
+    ]) {
+      await press(tester, key);
+    }
+    await settle(tester);
+
+    expect(
+      find.text(
+        l10n.calculatorToastLastKeyPressDidNothingTitle(l10n.calculatorKeyInch),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        l10n.calculatorToastGoesWithAnAreaNotAVolumeBody(
+          l10n.calculatorKeyHeight,
+          '9in',
+          '50',
+          'in',
+        ),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a chip with no key is named by its operator, and a closed '
       'bracket by its inside over its value', (tester) async {
     await pumpPage(tester);

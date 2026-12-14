@@ -64,10 +64,11 @@ void main() {
   };
 
   const area = TapeRefused(TapeRefusal.areaBesideNamedSizes);
+  const volume = TapeRefused(TapeRefusal.volumeBesideHeight);
   const onlyHeight = TapeRefusal.onlyHeightGoesWithAnArea;
 
   group('Tape: a typed area or volume does not sit next to named sizes '
-      '(rule 4.5; decision tree rows 585, 586 and 597; CA-1581)', () {
+      '(rule 4.5; decision tree rows 585, 586, 597 and 619; CA-1581)', () {
     test('Length 20 Inch Height 9 Inch 50 Inch, then Inch: refused at the '
         'second Inch, and 50in stays as its own chip (acceptance criterion '
         '5)', () {
@@ -79,8 +80,7 @@ void main() {
     });
 
     test('Length 3 Inch 2 Inch, then Inch: refused the same way next to the '
-        'one named size that is not Height (rule 4.5; its words wait on '
-        'open question K11)', () {
+        'one named size that is not Height (row 619, Case 1)', () {
       final tape = pressed('[Length] 3 in 2 in');
 
       expect(press(tape, 'in'), area);
@@ -130,13 +130,30 @@ void main() {
     });
 
     test('next to Height alone the area is accepted (row 586), and a third '
-        'press for a volume is accepted as at the base until open question '
-        'K11 decides it', () {
+        'press for a volume is refused and 50in² stays (row 619, Case 2)', () {
       final tape = pressed('[Height] 9 in 5 0 in in');
 
       expect(texts(tape), ['Height9in', '50in²']);
-      expect(texts(changed(press(tape, 'in'))), ['Height9in', '50in³']);
+      expect(press(tape, 'in'), volume);
       expect(texts(pressed('5 0 ft ft [Height] 9 ft')), ['50ft²', 'Height9ft']);
+    });
+
+    test('row 619, Case 2 at its edges: a feet area next to an inch Height, '
+        'a zero area and the largest area are refused at the third press; '
+        'beside Height and a second size the second press is already '
+        'refused (row 585)', () {
+      for (final keys in [
+        '[Height] 9 in 5 0 ft ft',
+        '[Height] 9 in 0 in in',
+        '[Height] 9 in 9 9 9 9 9 9 9 9 in in',
+      ]) {
+        expect(
+          press(pressed(keys), keys.endsWith('ft') ? 'ft' : 'in'),
+          volume,
+          reason: keys,
+        );
+      }
+      expect(press(pressed('[Height] 9 in [Rise] 3 in 5 0 in'), 'in'), area);
     });
 
     test('with no named size the press still makes an area or a volume: '
@@ -258,16 +275,26 @@ void main() {
       );
     });
 
-    test('only Length, Width and Height are named sizes (rows 585, 586 and '
-        '597 name them): Radius 5 Inch 2 Inch Inch and Rise 6 Inch 50 Inch '
-        'Inch make the area as at the base, and Length 20 Inch Radius 5 Inch '
-        'sits beside one size, Length', () {
-      expect(texts(pressed('[Radius] 5 in 2 in in')), ['Radius5in', '2in²']);
-      expect(texts(pressed('[Rise] 6 in 5 0 in in')), ['Rise6in', '50in²']);
+    test('Rise, Run, Radius, Diameter and Diag are named sizes too (row '
+        '619, Case 3): one of them alone, then 2 Inch Inch, is refused at '
+        'the second Inch, and Length 20 Inch Radius 5 Inch sits beside two '
+        'sizes', () {
+      for (final key in ['Rise', 'Run', 'Radius', 'Diameter', 'Diag']) {
+        final tape = pressed('[$key] 3 in 2 in');
+
+        expect(press(tape, 'in'), area, reason: key);
+        expect(texts(tape), ['${key}3in', '2in'], reason: key);
+      }
       final tape = pressed('[Length] 2 0 in [Radius] 5 in 5 0 in');
 
       expect(press(tape, 'in'), area);
-      expect(tape.namedSizes.map((chip) => chip.key), ['Length']);
+      expect(tape.namedSizes.map((chip) => chip.key), ['Length', 'Radius']);
+    });
+
+    test('Chord is not among the keys row 619 names: Chord 3 Inch, then 2 '
+        'Inch Inch, still makes 2in², and Chord adds no named size', () {
+      expect(texts(pressed('[Chord] 3 in 2 in in')), ['Chord3in', '2in²']);
+      expect(pressed('[Chord] 3 in [Length] 2 0 in').namedSizes.length, 1);
     });
 
     test('a value an operator leads is multiplied, not refused: Length 3 '
@@ -309,6 +336,7 @@ void main() {
       );
       expect(named('[Width] 1 0 ft [Length] 1 2 ft 5'), 'Width10ft');
       expect(named('[Height] 9 in [Length] 2 0 in'), 'Height9in Length20in');
+      expect(named('[Diag] 5 in [Run] 4 ft'), 'Diag5in Run4ft');
       expect(
         named('[Length] 2 0 in [Height] 9 in [Length] 3 0 in'),
         'Length30in Height9in',

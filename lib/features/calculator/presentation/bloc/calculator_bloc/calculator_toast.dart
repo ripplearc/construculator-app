@@ -530,17 +530,21 @@ final class CalculatorIncompatibleKindsToast extends CalculatorToast {
   ];
 }
 
-/// A bare value refused its raise to an area beside the named sizes on the
-/// tape (decision tree rows 585 and 586; CA-1581). Beside two or more sizes
-/// the Alert reads "Last Inch press did nothing" / "Length 20in and Height
-/// 9in already make an area. 50 stays 50in." (the UX writer, 26 November
-/// 2026). Beside one Length or Width, which rule 4.5 refuses with no words
-/// yet, it shows the prototype's words "An area cannot sit next to named
-/// sizes" / "Press × to multiply. Or press C to start a new tape." until
-/// open question K11 gives them.
+/// A bare value refused its raise beside the named sizes on the tape
+/// (decision tree rows 585, 586 and 619; CA-1581). The title names the unit
+/// key: "Last Inch press did nothing". Beside two or more sizes the body
+/// reads "Length 20in and Height 9in already make an area. 50 stays 50in."
+/// (row 585). Beside one size other than Height it reads "Length 3in does
+/// not go with 2in². 2 stays 2in. Press × to multiply." (row 619, Cases 1
+/// and 3). A volume next to Height alone reads "Height 9in goes with 50in²,
+/// not 50in³. Press = for the volume." (row 619, Case 2).
 final class CalculatorBesideNamedSizesToast extends CalculatorToast {
   /// The unit key that was pressed again.
   final Unit unit;
+
+  /// Whether the refused press would have made a volume next to Height
+  /// alone (row 619, Case 2), not an area.
+  final bool raisesToAVolume;
 
   /// The ids of the named sizes on the tape, in tape order.
   final List<String> sizeKeys;
@@ -561,10 +565,18 @@ final class CalculatorBesideNamedSizesToast extends CalculatorToast {
     required this.sizeValues,
     required this.number,
     required this.value,
+    this.raisesToAVolume = false,
   });
 
   @override
-  List<Object?> get props => [unit, sizeKeys, sizeValues, number, value];
+  List<Object?> get props => [
+    unit,
+    sizeKeys,
+    sizeValues,
+    number,
+    value,
+    raisesToAVolume,
+  ];
 }
 
 /// "Last Length press did nothing" / "Only Height goes with 2in². Press
