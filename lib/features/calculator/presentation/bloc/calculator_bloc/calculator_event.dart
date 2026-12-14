@@ -309,6 +309,7 @@ class CalculatorHistoryArrived extends CalculatorEvent {
   /// The past sessions, newest first.
   final List<HistoryEntry> history;
 
+  /// Creates the event of the [history] the store answered.
   const CalculatorHistoryArrived(this.history);
 
   @override

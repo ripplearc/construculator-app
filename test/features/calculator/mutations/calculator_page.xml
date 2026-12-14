@@ -210,6 +210,12 @@
         <regex pattern="previousSessions: labels\.historySessions\(\s*state\.historyCards,\s*\)," dotAll="true" id="calculator_page.history.sessions_not_passed">
             <mutation text="previousSessions: const [],"/>
         </regex>
+
+        <!-- U2 3/3 (CA-1098): a reset the bloc counts draws the display area
+             anew, at its closed stage (row 607) -->
+        <regex pattern="key: ValueKey\(state\.historyStageResets\)," dotAll="true" id="calculator_page.history.drawn_anew_on_reset">
+            <mutation text="key: const ValueKey(0),"/>
+        </regex>
     </rules>
 
     <commands>

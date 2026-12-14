@@ -63,6 +63,13 @@ class CalculatorState extends Equatable {
   /// (UX Design Doc Section 1.6, rule 4.13). Kept for the screen only.
   final DisplayAreaStage historyStage;
 
+  /// How many times C, a reset or Undo has put the display back to its
+  /// normal, closed stage from a pulled-down one (decision tree row 607).
+  /// The page draws the display area anew each time it grows, since
+  /// CoreDisplayArea 0.106.0 keeps its stage to itself and takes none from
+  /// the bloc (CA-1594).
+  final int historyStageResets;
+
   /// Whether the keypad is folded away under its handle, so the detail
   /// panel can show under the collapsed display (Section 1.4).
   final bool isKeypadFolded;
@@ -170,6 +177,7 @@ class CalculatorState extends Equatable {
     this.currentGroupIndex = 0,
     this.groupOrder = CalculatorGroupId.defaultOrder,
     this.historyStage = DisplayAreaStage.collapsed,
+    this.historyStageResets = 0,
     this.isKeypadFolded = false,
     this.bankedTape,
     this.bankedSessionId,
@@ -202,6 +210,7 @@ class CalculatorState extends Equatable {
     int? currentGroupIndex,
     List<String>? groupOrder,
     DisplayAreaStage? historyStage,
+    int? historyStageResets,
     bool? isKeypadFolded,
     Tape? Function()? bankedTape,
     String? Function()? bankedSessionId,
@@ -226,6 +235,7 @@ class CalculatorState extends Equatable {
     currentGroupIndex: currentGroupIndex ?? this.currentGroupIndex,
     groupOrder: groupOrder ?? this.groupOrder,
     historyStage: historyStage ?? this.historyStage,
+    historyStageResets: historyStageResets ?? this.historyStageResets,
     isKeypadFolded: isKeypadFolded ?? this.isKeypadFolded,
     bankedTape: bankedTape != null ? bankedTape() : this.bankedTape,
     bankedSessionId: bankedSessionId != null
@@ -939,6 +949,7 @@ class CalculatorState extends Equatable {
     currentGroupIndex,
     groupOrder,
     historyStage,
+    historyStageResets,
     isKeypadFolded,
     landedAnError,
     bankedTape,
@@ -960,10 +971,13 @@ class CalculatorState extends Equatable {
     history,
   ];
 
-  /// The cards of the history stage, newest first (Section 1.6): each past
-  /// tape's chips drawn as the display draws a tape with nothing open and
-  /// nothing being edited, and the result it was banked with. Built once
-  /// per history that lands: every state that keeps the history reads the
+  /// The cards of the history stage, oldest first (Section 1.6): the
+  /// display area peeks at its last card and lists the cards top to bottom
+  /// down to the tape, so the newest session is the one at the peek and
+  /// the one beside the tape (row 322). Each card holds the past tape's
+  /// chips drawn as the display draws a tape with nothing open and nothing
+  /// being edited, and the result it was banked with. Built once per
+  /// history that lands: every state that keeps the history reads the
   /// same cards, so a key press builds none.
   List<CalculatorHistoryCard> get historyCards =>
       _cards[history] ??= _cardsOf(history);
@@ -971,7 +985,7 @@ class CalculatorState extends Equatable {
   static final _cards = Expando<List<CalculatorHistoryCard>>();
 
   static List<CalculatorHistoryCard> _cardsOf(List<HistoryEntry> history) => [
-    for (final entry in history)
+    for (final entry in history.reversed)
       CalculatorHistoryCard(
         id: entry.session.id,
         isToday: entry.isToday,
@@ -995,6 +1009,17 @@ class CalculatorState extends Equatable {
     }
     return tape.chips.length > beingTyped;
   }
+
+  /// This state with the display back in its normal, closed stage, as C,
+  /// a reset and Undo leave it at any stage of the history (decision tree
+  /// row 607): the same state when the display is not pulled down.
+  CalculatorState withHistoryClosed() =>
+      historyStage == DisplayAreaStage.collapsed
+      ? this
+      : copyWith(
+          historyStage: DisplayAreaStage.collapsed,
+          historyStageResets: historyStageResets + 1,
+        );
 
   /// Whether the detail panel shows under the display: the keypad is
   /// folded away and the display is collapsed (Section 1.4: the panel takes

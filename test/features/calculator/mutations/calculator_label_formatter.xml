@@ -455,12 +455,26 @@
 
         <!-- U2 (CA-1098): a history card is dated Today or by day, and reads
              the result it was banked with -->
-        <regex pattern="dateLabel: card\.isToday\s*\? l10n\.calculatorHistoryToday\s*: _dayFormat\.format\(card\.bankedAt\.toLocal\(\)\)," dotAll="true" id="calculator_label_formatter.history.day_swapped">
-            <mutation text="dateLabel: card.isToday ? _dayFormat.format(card.bankedAt.toLocal()) : l10n.calculatorHistoryToday,"/>
+        <regex pattern="dateLabel: card\.isToday\s*\? l10n\.calculatorHistoryToday\s*: _dayFormat\(\)\.format\(card\.bankedAt\.toLocal\(\)\)," dotAll="true" id="calculator_label_formatter.history.day_swapped">
+            <mutation text="dateLabel: card.isToday ? _dayFormat().format(card.bankedAt.toLocal()) : l10n.calculatorHistoryToday,"/>
             <mutation text="dateLabel: l10n.calculatorHistoryToday,"/>
+        </regex>
+        <!-- U2 (CA-1098): the day is written in the app's locale, one
+             format kept per locale -->
+        <regex pattern="\(\) =&gt; DateFormat\.yMMMd\(l10n\.localeName\)," dotAll="true" id="calculator_label_formatter.history.day_in_default_locale">
+            <mutation text="() =&gt; DateFormat.yMMMd(),"/>
+        </regex>
+        <regex pattern="_dayFormats\.putIfAbsent\(\s*l10n\.localeName," dotAll="true" id="calculator_label_formatter.history.one_format_for_every_locale">
+            <mutation text="_dayFormats.putIfAbsent('',"/>
         </regex>
         <regex pattern="value: card\.resultText \?\? '',\s*\),\s*\];" dotAll="true" id="calculator_label_formatter.history.result_dropped">
             <mutation text="value: '',),];"/>
+        </regex>
+        <!-- the same cards are labelled again on every build, or kept
+             across a change of locale -->
+        <regex pattern="if \(labelled != null &amp;&amp; labelled\.\$1 == l10n\.localeName\)" dotAll="true" id="calculator_label_formatter.history.labelled_every_build">
+            <mutation text="if (false)"/>
+            <mutation text="if (labelled != null)"/>
         </regex>
     </rules>
 

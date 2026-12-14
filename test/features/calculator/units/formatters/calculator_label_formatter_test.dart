@@ -5,6 +5,7 @@ import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 void main() {
@@ -1636,6 +1637,10 @@ void main() {
     });
   });
   group('CalculatorLabelFormatter.historySessions', () {
+    // the app's localizations delegates load the dates of each locale; a
+    // test with no app loads them itself
+    setUpAll(initializeDateFormatting);
+
     final l10n = AppLocalizationsEn();
     final labels = CalculatorLabelFormatter(l10n);
     const chips = [
@@ -1680,6 +1685,44 @@ void main() {
       expect(sessions.last.dateLabel, 'Dec 31, 2025');
       expect(sessions.first.value, '60ft²');
       expect(sessions.last.value, '5');
+    });
+
+    test('a day is written in the locale of the translations, and each '
+        'locale keeps its own way of writing it', () {
+      CoreHistorySessionData pastCard(AppLocalizationsEn l10n) =>
+          CalculatorLabelFormatter(l10n).historySessions([
+            CalculatorHistoryCard(
+              id: 'session-1',
+              isToday: false,
+              bankedAt: banked,
+              chips: chips,
+              resultText: '5',
+            ),
+          ]).single;
+
+      expect(pastCard(AppLocalizationsEn('de')).dateLabel, '31. Dez. 2025');
+      expect(pastCard(AppLocalizationsEn()).dateLabel, 'Dec 31, 2025');
+    });
+
+    test('the same cards are labelled once per locale: a second build reads '
+        'the labels it made, and another locale labels them anew', () {
+      final cards = [
+        CalculatorHistoryCard(
+          id: 'session-1',
+          isToday: false,
+          bankedAt: banked,
+          chips: chips,
+          resultText: '5',
+        ),
+      ];
+      final english = labels.historySessions(cards);
+
+      expect(identical(labels.historySessions(cards), english), isTrue);
+      final german = CalculatorLabelFormatter(
+        AppLocalizationsEn('de'),
+      ).historySessions(cards);
+      expect(german.single.dateLabel, '31. Dez. 2025');
+      expect(labels.historySessions(cards).single.dateLabel, 'Dec 31, 2025');
     });
 
     test('the chips of a card are read in the words of the locale, with no '

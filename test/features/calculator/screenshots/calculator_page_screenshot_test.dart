@@ -344,6 +344,65 @@ void main() {
       );
     });
 
+    testWidgets('renders the whole tape after one swipe down on a tape over '
+        'two rows tall (Section 1.6, rule 4.13; walkthrough 13.3; U2)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = ratio;
+      addTearDown(tester.view.reset);
+      final history = FakeCalculationSessionRepository();
+      addTearDown(history.dispose);
+      await pumpCalculatorPage(tester: tester, theme: theme, history: history);
+
+      final bloc = blocOf(tester)
+        ..add(const CalculatorDigitPressed('2'))
+        ..add(const CalculatorOperatorPressed(Operator.add))
+        ..add(const CalculatorDigitPressed('3'))
+        ..add(const CalculatorEqualsPressed());
+      for (final value in const [
+        '1250',
+        '2500',
+        '3750',
+        '5000',
+        '6250',
+        '7500',
+        '8750',
+        '9999',
+        '1125',
+      ]) {
+        for (final digit in value.split('')) {
+          bloc.add(CalculatorDigitPressed(digit));
+        }
+        bloc.add(const CalculatorOperatorPressed(Operator.add));
+      }
+      bloc.add(const CalculatorDigitPressed('6'));
+      if (bloc.state.history.isEmpty) {
+        await tester.runAsync(
+          () => bloc.stream.firstWhere((state) => state.history.isNotEmpty),
+        );
+      }
+      // the card the bank raised is closed, so the stage is drawn alone
+      bloc.add(const CalculatorToastClosed());
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      await tester.fling(
+        find.byType(CoreDisplayArea),
+        const Offset(0, 300),
+        1000,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(bloc.state.historyStage, DisplayAreaStage.expandedCurrent);
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile(
+          'goldens/calculator_page/${size.width}x${size.height}/calculator_page_history_whole_tape$suffix.png',
+        ),
+      );
+    });
+
     testWidgets('renders a chip reopened by a tap with the result after it '
         'dashed (rule 4.8)', (tester) async {
       tester.view.physicalSize = size;
