@@ -4890,13 +4890,17 @@
   "@calculationsDayToday": {
     "description": "Heading of the Calculations tab section that holds the sessions banked today (UX Design Doc Section 1.6: a card is dated Today or by day)"
   },
-  "calculationsEmptyState": "No calculations yet. Finished tapes are saved here.",
-  "@calculationsEmptyState": {
-    "description": "Shown on the Calculations tab while the phone holds no session (term 2.19: every finished tape is kept as a session on this phone)"
+  "calculationsEmptyTitle": "No calculations yet",
+  "@calculationsEmptyTitle": {
+    "description": "Title of the Calculations tab's empty state, shown while the phone holds no session (decision tree row 612)"
   },
-  "calculationsLoadError": "Calculations could not be loaded.",
+  "calculationsEmptyBody": "Your finished calculations show here.",
+  "@calculationsEmptyBody": {
+    "description": "Line under the Calculations tab's empty-state title (decision tree row 612; term 2.19: every finished tape is kept as a session on this phone)"
+  },
+  "calculationsLoadError": "Unable to load calculations",
   "@calculationsLoadError": {
-    "description": "Shown on the Calculations tab when the watch over the phone's sessions fails: alone before any list arrived, above the last list shown after one"
+    "description": "Shown on the Calculations tab when the watch over the phone's sessions fails: alone before any list arrived, above the last list shown after one (decision tree row 612)"
   },
   "calculationsSessionNotFinished": "Not finished",
   "@calculationsSessionNotFinished": {

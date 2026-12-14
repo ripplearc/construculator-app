@@ -5600,16 +5600,22 @@ abstract class AppLocalizations {
   /// **'Today'**
   String get calculationsDayToday;
 
-  /// Shown on the Calculations tab while the phone holds no session (term 2.19: every finished tape is kept as a session on this phone)
+  /// Title of the Calculations tab's empty state, shown while the phone holds no session (decision tree row 612)
   ///
   /// In en, this message translates to:
-  /// **'No calculations yet. Finished tapes are saved here.'**
-  String get calculationsEmptyState;
+  /// **'No calculations yet'**
+  String get calculationsEmptyTitle;
 
-  /// Shown on the Calculations tab when the watch over the phone's sessions fails: alone before any list arrived, above the last list shown after one
+  /// Line under the Calculations tab's empty-state title (decision tree row 612; term 2.19: every finished tape is kept as a session on this phone)
   ///
   /// In en, this message translates to:
-  /// **'Calculations could not be loaded.'**
+  /// **'Your finished calculations show here.'**
+  String get calculationsEmptyBody;
+
+  /// Shown on the Calculations tab when the watch over the phone's sessions fails: alone before any list arrived, above the last list shown after one (decision tree row 612)
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load calculations'**
   String get calculationsLoadError;
 
   /// Shown beside a Calculations tab row whose session was banked without a result, as when ✕ closes the calculator; the row reads the tape as typed (UX Design Doc term 2.19: an open tape joins the history with the label Not finished)

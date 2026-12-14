@@ -63,7 +63,8 @@ class CalculationsPage extends StatelessWidget {
         if (days.isEmpty && !failed) {
           return _Message(
             key: const Key('calculations_empty'),
-            text: context.l10n.calculationsEmptyState,
+            title: context.l10n.calculationsEmptyTitle,
+            text: context.l10n.calculationsEmptyBody,
           );
         }
         return ListView(
@@ -87,20 +88,35 @@ class CalculationsPage extends StatelessWidget {
 }
 
 class _Message extends StatelessWidget {
+  final String? title;
   final String text;
 
-  const _Message({super.key, required this.text});
+  const _Message({super.key, this.title, required this.text});
 
   @override
   Widget build(BuildContext context) => Center(
     child: Padding(
       padding: const EdgeInsets.all(CoreSpacing.space6),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: context.textTheme.bodyMediumRegular.copyWith(
-          color: context.colorTheme.textBody,
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: CoreSpacing.space2,
+        children: [
+          if (title case final title?)
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: context.textTheme.titleMediumSemiBold.copyWith(
+                color: context.colorTheme.textHeadline,
+              ),
+            ),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: context.textTheme.bodyMediumRegular.copyWith(
+              color: context.colorTheme.textBody,
+            ),
+          ),
+        ],
       ),
     ),
   );

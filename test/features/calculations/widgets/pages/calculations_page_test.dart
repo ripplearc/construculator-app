@@ -105,7 +105,8 @@ void main() {
       await pumpPage(tester);
 
       expect(find.byKey(const Key('calculations_empty')), findsOneWidget);
-      expect(find.text(l10n.calculationsEmptyState), findsOneWidget);
+      expect(find.text(l10n.calculationsEmptyTitle), findsOneWidget);
+      expect(find.text(l10n.calculationsEmptyBody), findsOneWidget);
       expect(find.byKey(const Key('calculations_list')), findsNothing);
     });
 
