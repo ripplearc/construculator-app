@@ -3318,11 +3318,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculationsDayToday => 'Today';
 
   @override
-  String get calculationsEmptyState =>
-      'No calculations yet. Finished tapes are saved here.';
+  String get calculationsEmptyTitle => 'No calculations yet';
 
   @override
-  String get calculationsLoadError => 'Calculations could not be loaded.';
+  String get calculationsEmptyBody => 'Your finished calculations show here.';
+
+  @override
+  String get calculationsLoadError => 'Unable to load calculations';
 
   @override
   String get calculationsSessionNotFinished => 'Not finished';
