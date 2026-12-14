@@ -240,6 +240,15 @@
             <mutation text="final rest = spaced.substring(symbol.length).trimLeft(); return rest.isEmpty ? '$symbol $key ' : '$symbol $key $rest';"/>
             <mutation text="final rest = spaced.substring(symbol.length).trimLeft(); return rest.isEmpty ? '$symbol $key' : '$key $symbol $rest';"/>
         </regex>
+
+        <!-- RULE (CA-1541): a plain Pitch rise is written only when set,
+             and a tape banked before the flag existed still reads -->
+        <regex pattern="if \(chip\.plainNumberReadsRise\) _plainNumberReadsRiseKey: true," dotAll="true" id="tape_codec.plain_rise.written_when_set">
+            <mutation text="_plainNumberReadsRiseKey: chip.plainNumberReadsRise,"/>
+        </regex>
+        <regex pattern="json\.containsKey\(_plainNumberReadsRiseKey\) &amp;&amp;\s*TapeValueCodec\.flag" dotAll="true" id="tape_codec.plain_rise.older_tape_reads">
+            <mutation text="TapeValueCodec.flag"/>
+        </regex>
     </rules>
 
     <commands>

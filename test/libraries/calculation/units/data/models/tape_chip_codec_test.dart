@@ -221,6 +221,36 @@ void main() {
       );
     });
 
+    test('a Pitch chip whose plain number reads as a rise keeps that '
+        'reading, and a tape written without the flag reads as degrees '
+        '(CA-1541)', () {
+      const roof = ValueChip(
+        key: 'Pitch',
+        entry: EntryBuffer([Token(digits: '8')]),
+        keyWantsUnit: false,
+        readsDegrees: true,
+        plainNumberReadsRise: true,
+        isActive: false,
+      );
+      final json = TapeChipCodec.encode([roof, two]);
+      final chips = jsonDecode(json)['chips'] as List;
+      expect((chips.first as Map)['plain_rise'], isTrue);
+      expect(chips.last as Map, isNot(contains('plain_rise')));
+      expect(TapeChipCodec.decode(json), [roof, two]);
+      final older = TapeChipCodec.encode([
+        roof.copyWith(plainNumberReadsRise: false),
+      ]);
+      expect(TapeChipCodec.decode(older), [
+        roof.copyWith(plainNumberReadsRise: false),
+      ]);
+      expect(
+        () => TapeChipCodec.decode(
+          older.replaceFirst('"degrees":true', '"degrees":true,"plain_rise":1'),
+        ),
+        throwsFormatException,
+      );
+    });
+
     test('an empty tape round-trips as an empty chip list', () {
       final json = TapeChipCodec.encode([]);
       expect(jsonDecode(json), {'schema_version': 1, 'chips': []});

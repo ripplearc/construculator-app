@@ -74,6 +74,12 @@
             <mutation text="l10n.calculatorToastResultsRemovedMore(displayLabel(first), more.length + 1),"/>
         </regex>
 
+
+        <!-- RULE (CA-1541): a weight under a plain Pitch rise says the
+             number stays a rise, not "Press Inch" -->
+        <regex pattern="CalculatorPitchUnitToast\(:final value, readsRise: true, :final unit\) =&gt;" dotAll="true" id="calculator_label_formatter.plain_rise.stays_words">
+            <mutation text="CalculatorPitchUnitToast(:final value, readsRise: false, :final unit) =&gt;"/>
+        </regex>
     </rules>
 
     <commands>

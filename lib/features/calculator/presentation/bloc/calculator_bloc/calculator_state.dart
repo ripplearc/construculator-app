@@ -315,6 +315,12 @@ class CalculatorState extends Equatable {
           chip.bareNumber != null);
 
   String _entryTextOf(ValueChip chip) {
+    if (chip.readsPlainNumberAsRise) {
+      return _withReadingSuffix(
+        '${chip.entry.text}${Unit.inch.suffix}',
+        NumberReading.risePerFoot,
+      );
+    }
     final reading = _readingOf(chip);
     if (reading == NumberReading.risePerFoot &&
         _isAFinishedRiseFraction(chip)) {
@@ -655,11 +661,13 @@ class CalculatorState extends Equatable {
   /// [Inch] both say "Pitch keeps 6in" and "would make this 6in²", never
   /// 6in/12in² (decision tree rows 456 and 622).
   /// Pitch is no length: a weight or the lumber unit under it reads "Pitch
-  /// cannot use a weight" (rule 4.10), and a unit refused after a rise
-  /// already typed there has no words in the doc and none here. Neither
-  /// has a fraction under Pitch: the body would name what Inch and = give
-  /// for a bare number, and = on Pitch 1/4 is refused while on Pitch 6/12
-  /// it gives 26.57°, the angle of that rise in 12. The
+  /// cannot use a weight" (rule 4.10), with words that say the number
+  /// stays a rise where an Imperial phone reads it as one (8 stays as
+  /// 8in/12in; product decision of 6 December 2026), and a unit refused
+  /// after a rise already typed there has no words in the doc and none
+  /// here. Neither has a fraction under Pitch: the body would name what
+  /// Inch and = give for a bare number, and = on Pitch 1/4 is refused while
+  /// on Pitch 6/12 it gives 26.57°, the angle of that rise in 12. The
   /// key-named guards speak only while a chip under a key is being typed:
   /// the tape refuses a unit key on a result the same way (Section 5.2 has
   /// no message for that), and that refusal stays silent here. Any other
@@ -687,7 +695,11 @@ class CalculatorState extends Equatable {
         PlainNumberKeys.pitch,
       )
           when _isABareNumber(typed) =>
-        CalculatorPitchUnitToast(unit: unit, value: typed?.entry.text ?? ''),
+        CalculatorPitchUnitToast(
+          unit: unit,
+          value: typed?.entry.text ?? '',
+          readsRise: typed?.readsPlainNumberAsRise ?? false,
+        ),
       (
         TapeEntryRefused(
           reason: EntryRefusal.needsLength || EntryRefusal.tailNeedsLength,

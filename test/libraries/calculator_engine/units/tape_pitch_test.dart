@@ -2,6 +2,9 @@ import 'package:construculator/libraries/calculator_engine/calculator_engine.dar
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  const metric = Tape(
+    preferences: CalculatorPreferences(system: MeasurementSystem.metric),
+  );
   const formatter = QuantityFormatter();
   const rules = DeterministicRules();
 
@@ -231,7 +234,7 @@ void main() {
 
       test('S88: a bare 6 is a near-flat 1-1/4in/12in roof', () {
         expect(
-          strip(press(const Tape(), '[Pitch] 6'))[1],
+          strip(press(metric, '[Pitch] 6'))[1],
           'Pitch-rise per 12in run: 1-1/4in/12in',
         );
       });
@@ -280,6 +283,11 @@ void main() {
           press(const Tape(), '[Pitch] 1 / 4 in').active!.readsRiseInTwelve,
           isFalse,
           reason: 'a quarter inch is not a rise in 12',
+        );
+        expect(
+          press(const Tape(), '[Pitch] 6 / 1 2 ft').active!.readsRiseInTwelve,
+          isFalse,
+          reason: 'half a foot of rise is a length, not a rise in 12',
         );
         expect(
           press(const Tape(), 'SIN 6 / 1 2').active!.readsRiseInTwelve,
@@ -430,10 +438,13 @@ void main() {
     });
 
     group('one grammar for every bare number (S87, S117)', () {
-      test('[Pitch] 6 × 2 is 12°, and an angle times a length is refused', () {
-        expect(lastResult(press(const Tape(), '[Pitch] 6 × 2 =')), 'Calc 12°');
+      test('[Pitch] 30 × 2 is 60°, and an angle times a length is refused', () {
         expect(
-          lastResult(press(const Tape(), '[Pitch] 6 × 2 ft =')),
+          lastResult(press(const Tape(), '[Pitch] 3 0 × 2 =')),
+          'Calc 60°',
+        );
+        expect(
+          lastResult(press(const Tape(), '[Pitch] 3 0 × 2 ft =')),
           CalculationError.dimensionError.name,
         );
         expect(

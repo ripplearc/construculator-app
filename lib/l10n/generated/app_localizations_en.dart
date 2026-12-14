@@ -2977,6 +2977,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String calculatorToastPitchKeepsRiseBody(String value, String unit) {
+    String _temp0 = intl.Intl.selectLogic(unit, {
+      'pound': 'Pounds is a weight, not a pitch.',
+      'kilogram': 'Kilograms is a weight, not a pitch.',
+      'ton': 'Tons is a weight, not a pitch.',
+      'metricTon': 'Metric tons is a weight, not a pitch.',
+      'boardFoot': 'Board feet is not a pitch.',
+      'other': 'This unit is not a pitch.',
+    });
+    return '$value stays as ${value}in/12in. $_temp0';
+  }
+
+  @override
   String calculatorToastKeepsLengthTitle(String key, String value) {
     return '$key keeps $value';
   }

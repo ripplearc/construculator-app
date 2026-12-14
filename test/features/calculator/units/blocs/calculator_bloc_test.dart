@@ -4,6 +4,8 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:construculator/features/calculator/calculator_module.dart';
 import 'package:construculator/features/calculator/data/models/calculator_preferences_dto.dart';
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
+import 'package:construculator/features/calculator/presentation/formatters/calculator_label_formatter.dart';
+import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_manager.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_notifier.dart';
@@ -18,6 +20,9 @@ import '../../utils/calculator_test_harness.dart';
 
 void main() {
   late CalculatorTestHarness harness;
+  const metric = Tape(
+    preferences: CalculatorPreferences(system: MeasurementSystem.metric),
+  );
   late CalculatorBloc bloc;
 
   // The real chain from the module: the bloc over the settings repository
@@ -61,6 +66,7 @@ void main() {
         '⌫' => current.backspace(),
         '(' => current.pressBracket(),
         '[DMS]' => current.pressDmsKey(),
+        'pill' => current.reInput(),
         '[SIN]' => current.pressTrigKey(TrigFunction.sine),
         '[COS]' => current.pressTrigKey(TrigFunction.cosine),
         '[TAN]' => current.pressTrigKey(TrigFunction.tangent),
@@ -1442,16 +1448,17 @@ void main() {
       ]) {
         blocTest<CalculatorBloc, CalculatorState>(
           'a weight or board feet under Pitch is refused in the Pitch words, '
-          'never the length words: Pitch 6 then $unitKey (B3; rule 4.10)',
+          'never the length words: Pitch 30 then $unitKey (B3; rule 4.10)',
           build: () => bloc,
           act: (bloc) => bloc
             ..add(const CalculatorKeySelected('Pitch'))
-            ..add(const CalculatorDigitPressed('6'))
+            ..add(const CalculatorDigitPressed('3'))
+            ..add(const CalculatorDigitPressed('0'))
             ..add(CalculatorKeySelected(unitKey)),
-          skip: 2,
+          skip: 3,
           expect: () => [
             isA<CalculatorState>()
-                .having((s) => s.valueText, 'valueText', '6°')
+                .having((s) => s.valueText, 'valueText', '30°')
                 .having(
                   (s) => s.refusal,
                   'refusal',
@@ -1460,7 +1467,7 @@ void main() {
                 .having(
                   (s) => s.toast,
                   'toast',
-                  CalculatorPitchUnitToast(unit: unit, value: '6'),
+                  CalculatorPitchUnitToast(unit: unit, value: '30'),
                 ),
           ],
         );
@@ -2622,8 +2629,8 @@ void main() {
     });
 
     group('S1b 3/6: what = lands and what an accepted chip lands', () {
-      CalculatorState stateOf(String keys) =>
-          CalculatorState(tape: pressed(keys));
+      CalculatorState stateOf(String keys, {Tape tape = const Tape()}) =>
+          CalculatorState(tape: pressed(keys, tape: tape));
 
       void type(CalculatorBloc bloc, String keys) {
         for (final key in keys.split(' ')) {
@@ -2828,8 +2835,8 @@ void main() {
     });
 
     group('S1b 4/6: the label and the value', () {
-      CalculatorState stateOf(String keys) =>
-          CalculatorState(tape: pressed(keys));
+      CalculatorState stateOf(String keys, {Tape tape = const Tape()}) =>
+          CalculatorState(tape: pressed(keys, tape: tape));
 
       test(
         'the label names the key, the operator of a chip with no key, or '
@@ -3034,7 +3041,7 @@ void main() {
           'D:M:S spelling and a ratio are left as typed', () {
         expect(stateOf('[Pitch] 3 0').valueText, '30°');
         expect(stateOf('[Pitch] 8 .').valueText, '8.');
-        expect(stateOf('[Pitch] 8 . 4 5').valueText, '8.45°');
+        expect(stateOf('[Pitch] 8 . 4 5', tape: metric).valueText, '8.45°');
         expect(stateOf('[Pitch] 8 in').valueText, '8in/12in');
         expect(stateOf('[Pitch] 6 / 1 2').valueText, '6/12');
         expect(
@@ -3095,19 +3102,211 @@ void main() {
       });
     });
 
+    group('CA-1541: a plain Pitch number on an Imperial phone (product '
+        'decision of 6 December 2026)', () {
+      CalculatorState stateOf(String keys, {Tape tape = const Tape()}) =>
+          CalculatorState(tape: pressed(keys, tape: tape));
+
+      String? pillText(CalculatorState state) => switch (state.dependentKeys) {
+        [CalculatorReadAsPill(:final sourceText, :final targetText)] =>
+          '$sourceText → $targetText',
+        _ => null,
+      };
+
+      test('1 to 24 reads in/12in on the value row and the tape, under the '
+          'label "Pitch · in/12in…"; under 1, over 24 and on a Metric phone '
+          'it stays degrees', () {
+        for (final (keys, text) in const [
+          ('[Pitch] 8', '8in/12in'),
+          ('[Pitch] 1', '1in/12in'),
+          ('[Pitch] 2 4', '24in/12in'),
+          ('[Pitch] 8 . 5', '8.5in/12in'),
+          ('[Pitch] 2 5', '25°'),
+          ('[Pitch] 0 . 5', '0.5°'),
+          ('[Pitch] 0 . 9 9', '0.99°'),
+          ('[Pitch] 2 4 . 0 1', '24.01°'),
+          ('[Pitch] 8 .', '8.'),
+        ]) {
+          expect(stateOf(keys).valueText, text, reason: keys);
+        }
+        expect(stateOf('[Pitch] 8', tape: metric).valueText, '8°');
+        expect(
+          [for (final chip in stateOf('[Pitch] 8 +').chipsList) chip.value],
+          ['8in/12in', '+'],
+        );
+        expect(
+          stateOf('[Pitch] 8').displayLabel,
+          const CalculatorDisplayLabel(
+            keyId: 'Pitch',
+            reading: NumberReading.risePerFoot,
+            isTyping: true,
+          ),
+        );
+      });
+
+      test('the pill offers 8°, then 8in/12in; it hides while Run is typed '
+          'and shows again on the reopened Pitch chip, with the same text', () {
+        expect(pillText(stateOf('[Pitch] 8')), '8in/12in → 8°');
+        final picked = stateOf('[Pitch] 8 pill');
+        expect(picked.valueText, '8°');
+        expect(
+          picked.displayLabel,
+          const CalculatorDisplayLabel(
+            keyId: 'Pitch',
+            reading: NumberReading.degrees,
+            isTyping: true,
+          ),
+        );
+        expect(pillText(picked), '8° → 8in/12in');
+        expect(pillText(stateOf('[Pitch] 8 [Run] 1 1 ft 6 in')), isNull);
+        expect(
+          pillText(stateOf('[Pitch] 8 [Run] 1 1 ft 6 in tap:0')),
+          '8in/12in → 8°',
+        );
+        expect(
+          pillText(stateOf('[Pitch] 8 pill [Run] 1 1 ft 6 in tap:0')),
+          '8° → 8in/12in',
+        );
+        expect(pillText(stateOf('[Pitch] 8', tape: metric)), '8° → 8in/12in');
+      });
+
+      test('Pitch 8 with Run 11ft 6in offers Rise and the Diagonal at once, '
+          'and so does the reopened chip after "Use 8°"', () {
+        final roof = stateOf('[Pitch] 8 [Run] 1 1 ft 6 in');
+        expect(
+          roof.suggestions.map((suggestion) => suggestion.key),
+          containsAll(['Rise', 'Diagonal']),
+        );
+        final degrees = stateOf('[Pitch] 8 [Run] 1 1 ft 6 in tap:0 pill');
+        expect(
+          degrees.suggestions.map((suggestion) => suggestion.key),
+          containsAll(['Rise', 'Diagonal']),
+        );
+      });
+
+      void typeRoof(CalculatorBloc bloc) => bloc
+        ..add(const CalculatorKeySelected('Pitch'))
+        ..add(const CalculatorDigitPressed('8'))
+        ..add(const CalculatorKeySelected('Run'))
+        ..add(const CalculatorDigitPressed('1'))
+        ..add(const CalculatorDigitPressed('1'))
+        ..add(const CalculatorUnitSelected(Unit.foot))
+        ..add(const CalculatorDigitPressed('6'))
+        ..add(const CalculatorUnitSelected(Unit.inch));
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'Imperial Pitch 8 + Run 11ft 6in = gives Rise 7ft 8in, which the '
+        'Rise answer writes in decimal feet as every Rise answer does today',
+        build: () => bloc,
+        act: (bloc) {
+          typeRoof(bloc);
+          bloc.add(const CalculatorEqualsPressed());
+        },
+        verify: (bloc) {
+          expect(bloc.state.labelKeyId, 'Rise');
+          expect(bloc.state.valueText, '7.67ft');
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'after a tap on the Pitch chip and "Use 8°", = gives the 8° Rise, '
+        '1ft 7-3/8in, written 1.62ft',
+        build: () => bloc,
+        act: (bloc) {
+          typeRoof(bloc);
+          bloc
+            ..add(const CalculatorChipTapped(0))
+            ..add(const CalculatorReadAsAccepted())
+            ..add(const CalculatorEqualsPressed());
+        },
+        verify: (bloc) {
+          expect(bloc.state.labelKeyId, 'Rise');
+          expect(bloc.state.valueText, '1.62ft');
+        },
+      );
+
+      for (final (unitKey, unit, words) in const [
+        ('lbs', Unit.pound, 'Pounds is a weight, not a pitch.'),
+        ('kg', Unit.kilogram, 'Kilograms is a weight, not a pitch.'),
+        ('ton', Unit.ton, 'Tons is a weight, not a pitch.'),
+        ('mton', Unit.metricTon, 'Metric tons is a weight, not a pitch.'),
+        ('bf', Unit.boardFoot, 'Board feet is not a pitch.'),
+      ]) {
+        blocTest<CalculatorBloc, CalculatorState>(
+          'Pitch 5 then $unitKey is refused, the value stays 5in/12in, and '
+          'the Alert says the 5 stays a rise ($words)',
+          build: () => bloc,
+          act: (bloc) => bloc
+            ..add(const CalculatorKeySelected('Pitch'))
+            ..add(const CalculatorDigitPressed('5'))
+            ..add(CalculatorKeySelected(unitKey)),
+          skip: 2,
+          expect: () => [
+            isA<CalculatorState>()
+                .having((s) => s.valueText, 'valueText', '5in/12in')
+                .having(
+                  (s) => s.refusal,
+                  'refusal',
+                  const TapeEntryRefused(EntryRefusal.needsLength),
+                )
+                .having(
+                  (s) => s.toast,
+                  'toast',
+                  CalculatorPitchUnitToast(
+                    unit: unit,
+                    value: '5',
+                    readsRise: true,
+                  ),
+                )
+                .having(
+                  (s) => CalculatorLabelFormatter(
+                    AppLocalizationsEn(),
+                  ).toastBody(s.toast!),
+                  'toast body',
+                  '5 stays as 5in/12in. $words',
+                ),
+          ],
+        );
+      }
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the Metric switch with Pitch 8 on screen changes nothing: the tape '
+        'keeps its system while it holds chips, so 8in/12in stays',
+        build: () => bloc,
+        act: (bloc) => bloc
+          ..add(const CalculatorKeySelected('Pitch'))
+          ..add(const CalculatorDigitPressed('8'))
+          ..add(const CalculatorUnitSystemChanged(UnitSystem.metric)),
+        verify: (bloc) {
+          expect(
+            bloc.state.tape.preferences.system,
+            MeasurementSystem.imperial,
+          );
+          expect(bloc.state.valueText, '8in/12in');
+        },
+      );
+    });
+
     group('S1b 5/6: the pills', () {
-      CalculatorState stateOf(String keys) =>
-          CalculatorState(tape: pressed(keys));
+      CalculatorState stateOf(String keys, {Tape tape = const Tape()}) =>
+          CalculatorState(tape: pressed(keys, tape: tape));
 
       test('the Read-as pill offers the other reading of the number on the '
           'display, as a sentence from its reading to the next (S86, S92, '
           'S115, S116)', () {
-        CalculatorReadAsPill pillOf(String keys) =>
-            stateOf(keys).dependentKeys.single as CalculatorReadAsPill;
+        CalculatorReadAsPill pillOf(String keys, {Tape tape = const Tape()}) =>
+            stateOf(keys, tape: tape).dependentKeys.single
+                as CalculatorReadAsPill;
 
-        expect(pillOf('[Pitch] 8 . 4 5').sourceText, '8.45°');
-        expect(pillOf('[Pitch] 8 . 4 5').targetText, '8.45in/12in');
-        expect(pillOf('[Pitch] 8 . 4 5').rebuildsAnAnswer, isFalse);
+        expect(pillOf('[Pitch] 8 . 4 5', tape: metric).sourceText, '8.45°');
+        expect(
+          pillOf('[Pitch] 8 . 4 5', tape: metric).targetText,
+          '8.45in/12in',
+        );
+        expect(
+          pillOf('[Pitch] 8 . 4 5', tape: metric).rebuildsAnAnswer,
+          isFalse,
+        );
         expect(pillOf('[Pitch] 8 in').sourceText, '8in/12in');
         expect(pillOf('[Pitch] 8 in').targetText, '8°');
         expect(pillOf('[Pitch] 8 .').sourceText, '8.');
@@ -3185,8 +3384,8 @@ void main() {
     });
 
     group('S1b 6/6: the strip notes', () {
-      CalculatorState stateOf(String keys) =>
-          CalculatorState(tape: pressed(keys));
+      CalculatorState stateOf(String keys, {Tape tape = const Tape()}) =>
+          CalculatorState(tape: pressed(keys, tape: tape));
 
       test('a strip note equals and hashes like another of its kind and '
           'cause, so the same note twice is one state, and never equals a '

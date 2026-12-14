@@ -27,7 +27,9 @@ import 'package:construculator/libraries/calculator_engine/models/chip.dart';
 /// (Design Appendices D: no `bracket` among its chips), so a bracket
 /// inside a bracket's chips, or inside the list it restores to, is
 /// refused the same way, and so is a ton of another size than a
-/// [TonDefinition]'s.
+/// [TonDefinition]'s. A value chip whose plain number reads as a rise
+/// ([ValueChip.plainNumberReadsRise]) writes `plain_rise: true`; the key is
+/// left out otherwise, so a tape banked before it was added reads the same.
 abstract final class TapeChipCodec {
   /// The version of the format this build writes and reads.
   static const int schemaVersion = 1;
@@ -45,6 +47,7 @@ abstract final class TapeChipCodec {
   static const String _poundsPerTonKey = 'lbs_per_ton';
   static const String _keyWantsUnitKey = 'wants_unit';
   static const String _readsDegreesKey = 'degrees';
+  static const String _plainNumberReadsRiseKey = 'plain_rise';
   static const String _isActiveKey = 'active';
   static const String _valueKey = 'value';
   static const String _innerKey = 'inner';
@@ -169,6 +172,7 @@ abstract final class TapeChipCodec {
         _poundsPerTonKey: chip.poundsPerTon,
         _keyWantsUnitKey: chip.keyWantsUnit,
         _readsDegreesKey: chip.readsDegrees,
+        if (chip.plainNumberReadsRise) _plainNumberReadsRiseKey: true,
         _isActiveKey: chip.isActive,
       },
       ResultChip() => {
@@ -224,6 +228,9 @@ abstract final class TapeChipCodec {
       poundsPerTon: _poundsPerTon(json, where),
       keyWantsUnit: TapeValueCodec.flag(json, _keyWantsUnitKey, where),
       readsDegrees: TapeValueCodec.flag(json, _readsDegreesKey, where),
+      plainNumberReadsRise:
+          json.containsKey(_plainNumberReadsRiseKey) &&
+          TapeValueCodec.flag(json, _plainNumberReadsRiseKey, where),
       isActive: TapeValueCodec.flag(json, _isActiveKey, where),
     ),
     'result' => ResultChip(

@@ -246,6 +246,55 @@ void main() {
       expect(labels.toastBody(toast), contains('would make this 4in²'));
     });
 
+    test(
+      'on an Imperial phone a weight or board feet under a plain Pitch '
+      'rise names the full key and says the number stays a rise (CA-1541)',
+      () {
+        for (final (unit, title, body) in const [
+          (
+            Unit.pound,
+            'Pitch cannot use a weight',
+            '8 stays as 8in/12in. Pounds is a weight, not a pitch.',
+          ),
+          (
+            Unit.kilogram,
+            'Pitch cannot use a weight',
+            '8 stays as 8in/12in. Kilograms is a weight, not a pitch.',
+          ),
+          (
+            Unit.ton,
+            'Pitch cannot use a weight',
+            '8 stays as 8in/12in. Tons is a weight, not a pitch.',
+          ),
+          (
+            Unit.metricTon,
+            'Pitch cannot use a weight',
+            '8 stays as 8in/12in. Metric tons is a weight, not a pitch.',
+          ),
+          (
+            Unit.boardFoot,
+            'Pitch cannot use board feet',
+            '8 stays as 8in/12in. Board feet is not a pitch.',
+          ),
+        ]) {
+          final toast = CalculatorPitchUnitToast(
+            unit: unit,
+            value: '8',
+            readsRise: true,
+          );
+          expect(labels.toastTitle(toast), title, reason: unit.name);
+          expect(labels.toastBody(toast), body, reason: unit.name);
+        }
+        expect(
+          labels.toastBody(
+            const CalculatorPitchUnitToast(unit: Unit.pound, value: '30'),
+          ),
+          'Press Inch for 30in/12in. Press = for 30 degrees.',
+          reason: 'a number read as degrees keeps the rule 4.10 words',
+        );
+      },
+    );
+
     test('under Pitch the "keeps" Alert has the row 456 words', () {
       const toast = CalculatorKeepsLengthToast(
         key: 'Pitch',
