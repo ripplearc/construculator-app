@@ -35,4 +35,10 @@ abstract class Config {
 
   /// Indicates whether debug features are enabled or not.
   bool get debugFeaturesEnabled;
+
+  /// How many days after a sign-out that kept data may stay on the phone.
+  ///
+  /// It is [keptDataDaysKey] from the env file, or [defaultKeptDataDays] when
+  /// that value is missing or not between 1 and [maxKeptDataDays].
+  int get keptDataDays;
 }
