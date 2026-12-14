@@ -5079,6 +5079,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close Construculator completely, then open it again to continue.'**
   String get restartRequiredBody;
+
+  /// Title of the Preview page when the estimate has a name under Prepared for. {name} is the first word of that name
+  ///
+  /// In en, this message translates to:
+  /// **'What {name} gets'**
+  String previewTitleNamed(String name);
+
+  /// Title of the Preview page when no name is set under Prepared for
+  ///
+  /// In en, this message translates to:
+  /// **'What you send'**
+  String get previewTitleUnnamed;
+
+  /// Pill at the right of the Preview top bar before the first send
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get previewStatusDraft;
+
+  /// Pill at the right of the Preview top bar after a send. {date} is the short send date, for example Apr 22
+  ///
+  /// In en, this message translates to:
+  /// **'Sent {date}'**
+  String previewStatusSent(String date);
+
+  /// What a screen reader says for the sent pill. {date} is the long send date, for example April 22
+  ///
+  /// In en, this message translates to:
+  /// **'Sent {date}'**
+  String previewStatusSentSemantics(String date);
+
+  /// Name of the level switch for screen readers
+  ///
+  /// In en, this message translates to:
+  /// **'How much detail to send'**
+  String get previewLevelSwitchLabel;
+
+  /// Level switch option that sends each line with its quantity and price
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed'**
+  String get previewLevelDetailed;
+
+  /// Level switch option that sends one total for each category
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get previewLevelSummary;
+
+  /// Level switch option that sends each line with its quantity and no prices
+  ///
+  /// In en, this message translates to:
+  /// **'Quantities'**
+  String get previewLevelQuantities;
+
+  /// Line under the level switch at the Detailed level, with a name under Prepared for
+  ///
+  /// In en, this message translates to:
+  /// **'{name} gets each line with its quantity and price.'**
+  String previewLevelLineDetailedNamed(String name);
+
+  /// Line under the level switch at the Summary level, with a name under Prepared for
+  ///
+  /// In en, this message translates to:
+  /// **'{name} gets one total for each category.'**
+  String previewLevelLineSummaryNamed(String name);
+
+  /// Line under the level switch at the Quantities level, with a name under Prepared for
+  ///
+  /// In en, this message translates to:
+  /// **'No prices. {name} gets each line and its quantity.'**
+  String previewLevelLineQuantitiesNamed(String name);
+
+  /// Line under the level switch at the Detailed level, with no name under Prepared for
+  ///
+  /// In en, this message translates to:
+  /// **'Each line shows its quantity and price.'**
+  String get previewLevelLineDetailedUnnamed;
+
+  /// Line under the level switch at the Summary level, with no name under Prepared for
+  ///
+  /// In en, this message translates to:
+  /// **'Each category shows one total.'**
+  String get previewLevelLineSummaryUnnamed;
+
+  /// Line under the level switch at the Quantities level, with no name under Prepared for
+  ///
+  /// In en, this message translates to:
+  /// **'No prices. Each line shows its quantity.'**
+  String get previewLevelLineQuantitiesUnnamed;
+
+  /// Line under the level switch when the estimate matches its last send. {date} is the send date, for example Apr 22
+  ///
+  /// In en, this message translates to:
+  /// **'No changes since you sent it on {date}.'**
+  String previewNoChangesSinceSend(String date);
+
+  /// Line under the level switch when the estimate changed after a link was sent to one person. {name} is that person's first name
+  ///
+  /// In en, this message translates to:
+  /// **'You changed this after you sent it. {name} gets the changes only when you send again.'**
+  String previewChangedAfterSendNamed(String name);
+
+  /// Line under the level switch when the estimate changed after a PDF send or a send to two or more people
+  ///
+  /// In en, this message translates to:
+  /// **'You changed this after you sent it. No one gets the changes until you send again.'**
+  String get previewChangedAfterSendNoOne;
+
+  /// Dashed placeholder for the company name in the letterhead
+  ///
+  /// In en, this message translates to:
+  /// **'Add your company name'**
+  String get previewCompanyNamePlaceholder;
+
+  /// Reference line under the estimate name after a send. {number} is the estimate number and {date} the send date, for example Apr 22, 2026
+  ///
+  /// In en, this message translates to:
+  /// **'Estimate #{number} · {date}'**
+  String previewReferenceLine(String number, String date);
+
+  /// Label of the band that names the client
+  ///
+  /// In en, this message translates to:
+  /// **'Prepared for'**
+  String get previewPreparedForLabel;
+
+  /// Dashed placeholder for the client name under Prepared for
+  ///
+  /// In en, this message translates to:
+  /// **'Add a name'**
+  String get previewPreparedForPlaceholder;
+
+  /// Label of the date the sent estimate stays valid
+  ///
+  /// In en, this message translates to:
+  /// **'Valid until'**
+  String get previewValidUntilLabel;
+
+  /// Text under Valid until before the first send. {days} is how many days after the send the estimate stays valid
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, one{{days} day after sending} other{{days} days after sending}}'**
+  String previewValidUntilBeforeSend(int days);
+
+  /// Heading of the scope of work block
+  ///
+  /// In en, this message translates to:
+  /// **'Scope of work'**
+  String get previewScopeHeading;
+
+  /// Dashed placeholder shown while the scope of work is empty
+  ///
+  /// In en, this message translates to:
+  /// **'Add the scope of work'**
+  String get previewScopePlaceholder;
+
+  /// Heading of the terms block
+  ///
+  /// In en, this message translates to:
+  /// **'Terms'**
+  String get previewTermsHeading;
+
+  /// Dashed placeholder shown while the terms are empty
+  ///
+  /// In en, this message translates to:
+  /// **'Add terms'**
+  String get previewTermsPlaceholder;
+
+  /// Mark at the end of the document
+  ///
+  /// In en, this message translates to:
+  /// **'Made with Construculator'**
+  String get previewMadeWithMark;
+
+  /// Label of the sum of the category rows when the markup is its own line
+  ///
+  /// In en, this message translates to:
+  /// **'Subtotal'**
+  String get previewSubtotalLabel;
+
+  /// Label of the markup row when it prints no rate
+  ///
+  /// In en, this message translates to:
+  /// **'Markup'**
+  String get previewMarkupLabel;
+
+  /// Label of the markup row when one rate applies to the whole job. {rate} is the rate, for example 15
+  ///
+  /// In en, this message translates to:
+  /// **'Markup {rate}%'**
+  String previewMarkupWithRateLabel(String rate);
+
+  /// Button at the bottom of the Preview page that opens the screen that picks how to send
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to send'**
+  String get previewContinueToSend;
+
+  /// Message on the Preview page when the document could not be built
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the preview.'**
+  String get previewLoadFailed;
+
+  /// Button on the Preview page that loads the document again after a failed load
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get previewRetryButton;
+
+  /// Message shown when a tap on the level switch could not be saved
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the detail level.'**
+  String get previewLevelSaveFailed;
 }
 
 class _AppLocalizationsDelegate
