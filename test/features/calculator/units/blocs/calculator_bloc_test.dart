@@ -3631,22 +3631,22 @@ void main() {
           },
         );
 
-        for (final key in const [
-          'Msnry',
-          'Footng',
-          'Fence',
-          'Qty@OC',
-          'Cost',
-          'Weight',
+        for (final (key, keys) in const [
+          ('Msnry', '1 2 ft × 5 ft ='),
+          ('Footng', '1 2 ft + 5 ft ='),
+          ('Fence', '1 2 ft + 5 ft ='),
+          ('Qty@OC', '1 2 ft + 5 ft ='),
+          ('Cost', '1 2 ft × 5 ft ='),
+          ('Weight', '1 2 ft × 5 ft × 2 ft ='),
         ]) {
           blocTest<CalculatorBloc, CalculatorState>(
             'the Materials key $key asks about the tape it is pressed on, so '
-            'after a result it goes on with that tape and banks nothing '
-            '(term 2.7)',
+            'after a result of the kind it takes ($keys) it goes on with that '
+            'tape and banks nothing (term 2.7)',
             build: () => bloc,
-            act: (bloc) => type(bloc, '1 2 ft × 5 ft = [$key]'),
-            skip: 7,
-            expect: () => [tapeState(pressed('1 2 ft × 5 ft = [$key]'))],
+            act: (bloc) => type(bloc, '$keys [$key]'),
+            skip: keys.split(' ').length,
+            expect: () => [tapeState(pressed('$keys [$key]'))],
           );
         }
 
@@ -6287,6 +6287,7 @@ void main() {
               '−' => const CalculatorOperatorPressed(Operator.subtract),
               '=' => const CalculatorEqualsPressed(),
               '(' => const CalculatorControlActioned(ControlAction.paren),
+              'C' => const CalculatorControlActioned(ControlAction.clearAll),
               _ when key.startsWith('[') => CalculatorKeySelected(
                 key.substring(1, key.length - 1),
               ),
@@ -6327,6 +6328,131 @@ void main() {
             );
           }
         }
+
+        final labels = CalculatorLabelFormatter(AppLocalizationsEn());
+
+        for (final (keys, title, body) in const [
+          (
+            '5 lbs [Fence]',
+            'Fence needs a length',
+            '5lbs is a weight. Type a Length first, such as Length 75ft.',
+          ),
+          (
+            '5 lbs [Footng]',
+            'Footing needs a length',
+            '5lbs is a weight. Type a Length first, such as Length 75ft.',
+          ),
+          (
+            '5 lbs [Qty@OC]',
+            'Qty@OC needs a length',
+            '5lbs is a weight. Type a Length first, such as Length 75ft.',
+          ),
+          (
+            '5 ft [Msnry]',
+            'Masonry needs an area',
+            '5ft is a length. Work out an area first, such as 18ft × 4ft.',
+          ),
+          (
+            '5 ft [Drywal]',
+            'Drywall needs an area',
+            '5ft is a length. Work out an area first, such as 18ft × 4ft.',
+          ),
+          (
+            '2 . 5 0 lbs [Fence]',
+            'Fence needs a length',
+            '2.50lbs is a weight. Type a Length first, such as Length 75ft.',
+          ),
+          (
+            '5 ft ft [Weight]',
+            'Weight needs a volume',
+            '5ft² is an area. Work out a volume first, such as 18ft × 4ft × '
+                '2ft.',
+          ),
+          (
+            '[Fence]',
+            'Fence needs a length',
+            'Type a Length first, such as Length 75ft. Then press Fence.',
+          ),
+          (
+            '[Footng]',
+            'Footing needs a length',
+            'Type a Length first, such as Length 75ft. Then press Footing.',
+          ),
+          (
+            '[Qty@OC]',
+            'Qty@OC needs a length',
+            'Type a Length first, such as Length 75ft. Then press Qty@OC.',
+          ),
+          (
+            '[Msnry]',
+            'Masonry needs an area',
+            'Work out an area first, such as 18ft × 4ft. Then press Masonry.',
+          ),
+          (
+            '[Drywal]',
+            'Drywall needs an area',
+            'Work out an area first, such as 18ft × 4ft. Then press Drywall.',
+          ),
+          (
+            '[Weight]',
+            'Weight needs a volume',
+            'Work out a volume first, such as 18ft × 4ft × 2ft. Then press '
+                'Weight.',
+          ),
+          (
+            '5 lbs + 5 lbs = [Fence]',
+            'Fence needs a length',
+            '10lbs is a weight. Type a Length first, such as Length 75ft.',
+          ),
+          (
+            '( 2 lbs + 3 lbs ( [Fence]',
+            'Fence needs a length',
+            '(2lbs+3lbs) is a weight. Type a Length first, such as Length '
+                '75ft.',
+          ),
+          (
+            '( 2 ft × 3 ft ( [Fence]',
+            'Fence needs a length',
+            '(2ft×3ft) is an area. Type a Length first, such as Length 75ft.',
+          ),
+        ]) {
+          blocTest<CalculatorBloc, CalculatorState>(
+            '$keys is refused with "$title" / "$body", and the tape does not '
+            'change (K13; decision tree row 623)',
+            build: () => bloc,
+            act: (bloc) async {
+              final told = bloc.stream.firstWhere(
+                (state) => state.toast != null,
+              );
+              press(bloc, keys);
+              await told;
+            },
+            verify: (bloc) {
+              final toast = bloc.state.toast!;
+              expect(toast, isA<CalculatorMaterialsKeyNeedsToast>());
+              expect(labels.toastTitle(toast), title);
+              expect(labels.toastBody(toast), body);
+              expect(bloc.state.toastsRaised, 1);
+              final typed = keys.substring(0, keys.lastIndexOf('[')).trim();
+              expect(
+                bloc.state.tape,
+                typed.isEmpty ? const Tape() : pressed(typed),
+              );
+            },
+          );
+        }
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'Cost on a length or an empty screen is not refused for its kind: '
+          'what Cost takes comes with the cost rule (K13 leaves Cost to E1, '
+          'CA-1067)',
+          build: () => bloc,
+          act: (bloc) => press(bloc, '5 ft [Cost] C [Cost]'),
+          verify: (bloc) => expect(
+            bloc.state.toast,
+            isNot(isA<CalculatorMaterialsKeyNeedsToast>()),
+          ),
+        );
 
         blocTest<CalculatorBloc, CalculatorState>(
           'Length 20 Feet, Width 10 Feet, then Fence reads the Length and is '

@@ -2438,6 +2438,58 @@ class AppLocalizationsEn extends AppLocalizations {
       'This volume has no weight. Tap a chip to change a number, or press C to start a new entry.';
 
   @override
+  String calculatorMaterialsKeyName(String key) {
+    String _temp0 = intl.Intl.selectLogic(key, {
+      'footing': 'Footing',
+      'fence': 'Fence',
+      'quantityAtSpacing': 'Qty@OC',
+      'masonry': 'Masonry',
+      'drywall': 'Drywall',
+      'weight': 'Weight',
+      'cost': 'Cost',
+      'other': 'This key',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String calculatorToastMaterialsNeedsLengthTitle(String key) {
+    return '$key needs a length';
+  }
+
+  @override
+  String calculatorToastMaterialsNeedsAreaTitle(String key) {
+    return '$key needs an area';
+  }
+
+  @override
+  String calculatorToastMaterialsNeedsVolumeTitle(String key) {
+    return '$key needs a volume';
+  }
+
+  @override
+  String calculatorNeedsKindAmount(String amount, String kind) {
+    return '$amount is $kind.';
+  }
+
+  @override
+  String get calculatorNeedsLengthFix =>
+      'Type a Length first, such as Length 75ft.';
+
+  @override
+  String get calculatorNeedsAreaFix =>
+      'Work out an area first, such as 18ft × 4ft.';
+
+  @override
+  String get calculatorNeedsVolumeFix =>
+      'Work out a volume first, such as 18ft × 4ft × 2ft.';
+
+  @override
+  String calculatorNeedsKindThenPress(String key) {
+    return 'Then press $key.';
+  }
+
+  @override
   String get calculatorSizeEditorSizeError => 'Size must be more than zero.';
 
   @override

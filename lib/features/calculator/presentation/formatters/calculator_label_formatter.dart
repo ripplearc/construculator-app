@@ -479,6 +479,40 @@ class CalculatorLabelFormatter {
     return l10n.calculatorToastIncompatibleKindsBody(clash, nextStep);
   }
 
+  /// The body of "{Key} needs a length", "an area" or "a volume" (decision
+  /// tree row 623): the value on the display with its kind, when there is
+  /// one, then the fix, then "Then press {Key}." unless the body would go
+  /// over [needsBodyMostWords] words, a sign such as × being no word:
+  /// "5lbs is a weight. Type a Length first, such as Length 75ft." and, on
+  /// an empty screen, "Type a Length first, such as Length 75ft. Then press
+  /// Fence."
+  String needsBody(CalculatorMaterialsKeyNeedsToast toast) {
+    final CalculatorMaterialsKeyNeedsToast(:key, :amount, :amountText) = toast;
+    final body = [
+      if ((amount, amountText) case (final value?, final text?))
+        l10n.calculatorNeedsKindAmount(text, clashKind(value)),
+      switch (key.takes) {
+        Dimension.area => l10n.calculatorNeedsAreaFix,
+        Dimension.volume => l10n.calculatorNeedsVolumeFix,
+        _ => l10n.calculatorNeedsLengthFix,
+      },
+    ].join(' ');
+    final withKey = '$body ${l10n.calculatorNeedsKindThenPress(_keyName(key))}';
+    return _wordsIn(withKey) > needsBodyMostWords ? body : withKey;
+  }
+
+  /// The most words a "needs" body keeps "Then press {Key}." within (row
+  /// 623).
+  static const int needsBodyMostWords = 14;
+
+  static int _wordsIn(String text) =>
+      text.split(RegExp(r'\s+')).where(_word.hasMatch).length;
+
+  static final RegExp _word = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
+  String _keyName(MaterialsKey key) =>
+      l10n.calculatorMaterialsKeyName(key.name);
+
   /// The face of the key that presses [unit], for a toast that points at
   /// the key ("Press ⌫ to remove Lbs"; Section 5.2): the Unit group's keys
   /// by their localized labels, and a unit column key by its spelled-out
@@ -674,6 +708,15 @@ class CalculatorLabelFormatter {
       l10n.calculatorToastLengthMoreThanZeroTitle,
     CalculatorVolumeMoreThanZeroToast() =>
       l10n.calculatorToastVolumeMoreThanZeroTitle,
+    CalculatorMaterialsKeyNeedsToast(:final key) => switch (key.takes) {
+      Dimension.area => l10n.calculatorToastMaterialsNeedsAreaTitle(
+        _keyName(key),
+      ),
+      Dimension.volume => l10n.calculatorToastMaterialsNeedsVolumeTitle(
+        _keyName(key),
+      ),
+      _ => l10n.calculatorToastMaterialsNeedsLengthTitle(_keyName(key)),
+    },
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyTitle,
     CalculatorMinutesTwoDigitsToast() || CalculatorMinutesThirdDigitToast() =>
       l10n.calculatorToastMinutesTwoDigitsTitle,
@@ -769,6 +812,7 @@ class CalculatorLabelFormatter {
       l10n.calculatorToastLengthMoreThanZeroBody,
     CalculatorVolumeMoreThanZeroToast() =>
       l10n.calculatorToastVolumeMoreThanZeroBody,
+    final CalculatorMaterialsKeyNeedsToast toast => needsBody(toast),
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyBody,
     CalculatorMinutesTwoDigitsToast() =>
       l10n.calculatorToastMinutesTwoDigitsBody,

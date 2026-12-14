@@ -365,6 +365,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     'Weight': MaterialsKey.weight,
     'Cost': MaterialsKey.cost,
     'Msnry': MaterialsKey.masonry,
+    'Drywal': MaterialsKey.drywall,
   };
 
   static const Set<String> _materialsKeys = {

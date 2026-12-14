@@ -376,6 +376,17 @@
         <regex pattern="\(TapeRefused\(reason: TapeRefusal\.volumeMustBeMoreThanZero\), _, _\) =&gt;\s*const CalculatorVolumeMoreThanZeroToast\(\)," dotAll="true" id="calculator_state.toast.volume_of_zero_silent">
             <mutation text=""/>
         </regex>
+
+        <!-- RULES (K13; decision tree row 623): a Materials key refused for
+             its kind raises no Alert, or the Alert loses the value shown -->
+        <regex pattern="\(TapeMaterialsKeyRefused\(:final key, :final shown, :final value\), _, _\) =&gt;" dotAll="true" id="calculator_state.toast.needs_kind_silent">
+            <mutation text="(TapeMaterialsKeyRefused(:final key, :final shown, :final value), _, _) when false =&gt;"/>
+        </regex>
+        <regex pattern="amount: value,\s*amountText: value == null \? null : _clashTextOf\(shown, value\)," dotAll="true" id="calculator_state.toast.needs_kind_amount">
+            <mutation text="amount: null, amountText: value == null ? null : _clashTextOf(shown, value),"/>
+            <mutation text="amount: value, amountText: null,"/>
+            <mutation text="amount: value, amountText: value == null ? null : _clashTextOf(null, value),"/>
+        </regex>
     </rules>
 
     <commands>

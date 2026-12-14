@@ -3652,6 +3652,82 @@
   "@calculatorToastVolumeMoreThanZeroBody": {
     "description": "Red Alert body when the Weight or Cost key is pressed on a volume of zero or less (UX Design Doc Section 21.3)"
   },
+  "calculatorMaterialsKeyName": "{key, select, footing{Footing} fence{Fence} quantityAtSpacing{Qty@OC} masonry{Masonry} drywall{Drywall} weight{Weight} cost{Cost} other{This key}}",
+  "@calculatorMaterialsKeyName": {
+    "description": "A Materials key written in full in the 'needs a length', 'needs an area' and 'needs a volume' Alerts, by the engine's key name (decision tree row 623: 'Key names are written in full')",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "fence"
+      }
+    }
+  },
+  "calculatorToastMaterialsNeedsLengthTitle": "{key} needs a length",
+  "@calculatorToastMaterialsNeedsLengthTitle": {
+    "description": "Red Alert title when Footing, Fence or Qty@OC is pressed on another kind of value or an empty screen (decision tree row 623)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Fence"
+      }
+    }
+  },
+  "calculatorToastMaterialsNeedsAreaTitle": "{key} needs an area",
+  "@calculatorToastMaterialsNeedsAreaTitle": {
+    "description": "Red Alert title when Masonry or Drywall is pressed on another kind of value or an empty screen (decision tree row 623)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Masonry"
+      }
+    }
+  },
+  "calculatorToastMaterialsNeedsVolumeTitle": "{key} needs a volume",
+  "@calculatorToastMaterialsNeedsVolumeTitle": {
+    "description": "Red Alert title when Weight is pressed on another kind of value or an empty screen (decision tree row 623)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Weight"
+      }
+    }
+  },
+  "calculatorNeedsKindAmount": "{amount} is {kind}.",
+  "@calculatorNeedsKindAmount": {
+    "description": "The first sentence of a 'needs a length / an area / a volume' Alert: the value on the display with its kind from calculatorClashKind (decision tree row 623: '5lbs is a weight.')",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "5lbs"
+      },
+      "kind": {
+        "type": "String",
+        "example": "a weight"
+      }
+    }
+  },
+  "calculatorNeedsLengthFix": "Type a Length first, such as Length 75ft.",
+  "@calculatorNeedsLengthFix": {
+    "description": "The fix in the 'needs a length' Alert (decision tree row 623)"
+  },
+  "calculatorNeedsAreaFix": "Work out an area first, such as 18ft × 4ft.",
+  "@calculatorNeedsAreaFix": {
+    "description": "The fix in the 'needs an area' Alert (decision tree row 623)"
+  },
+  "calculatorNeedsVolumeFix": "Work out a volume first, such as 18ft × 4ft × 2ft.",
+  "@calculatorNeedsVolumeFix": {
+    "description": "The fix in the 'needs a volume' Alert (decision tree row 623)"
+  },
+  "calculatorNeedsKindThenPress": "Then press {key}.",
+  "@calculatorNeedsKindThenPress": {
+    "description": "The last sentence of a 'needs a length / an area / a volume' Alert, dropped when the body would go over 14 words (decision tree row 623)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Fence"
+      }
+    }
+  },
   "calculatorSizeEditorSizeError": "Size must be more than zero.",
   "@calculatorSizeEditorSizeError": {
     "description": "Error under a field of the calculator's size editor when the field holds no size, or a size of zero"

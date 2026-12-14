@@ -675,6 +675,11 @@
         <regex pattern="'Cost': MaterialsKey\.cost,\s*'Msnry': MaterialsKey\.masonry," dotAll="true" id="calculator_bloc.materials_key.masonry_unread">
             <mutation text="'Cost': MaterialsKey.cost,"/>
         </regex>
+
+        <!-- RULE (K13): Drywal is not read for its kind -->
+        <regex pattern="'Msnry': MaterialsKey\.masonry,\s*'Drywal': MaterialsKey\.drywall," dotAll="true" id="calculator_bloc.materials_key.drywall_unread">
+            <mutation text="'Msnry': MaterialsKey.masonry,"/>
+        </regex>
     </rules>
 
     <commands>

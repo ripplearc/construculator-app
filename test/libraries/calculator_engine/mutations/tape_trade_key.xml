@@ -128,9 +128,9 @@
             <mutation text="Volume(:final cubicFeet) when !cubicFeet.isFinite || cubicFeet &lt;= 0 =&gt; const TapeRefused(TapeRefusal.areaMustBeMoreThanZero),"/>
         </regex>
         <!-- RULE 18: Cost on an area of zero is allowed -->
-        <regex pattern="Area\(:final squareTicks\) when !squareTicks\.isFinite \|\| squareTicks &lt;= 0 =&gt;\s*const TapeRefused\(TapeRefusal\.areaMustBeMoreThanZero\),\s*_ =&gt; null,\s*\};\s*\}\s*/// The value \[key\] reads" dotAll="true" id="tape_trade_key.materials.cost_area_of_zero">
-            <mutation text="_ =&gt; null, }; } /// The value [key] reads"/>
-            <mutation text="Area(:final squareTicks) when !squareTicks.isFinite || squareTicks &lt; 0 =&gt; const TapeRefused(TapeRefusal.areaMustBeMoreThanZero), _ =&gt; null, }; } /// The value [key] reads"/>
+        <regex pattern="Area\(:final squareTicks\) when !squareTicks\.isFinite \|\| squareTicks &lt;= 0 =&gt;\s*const TapeRefused\(TapeRefusal\.areaMustBeMoreThanZero\),\s*null =&gt; _refusedForItsKind\(key\)," dotAll="true" id="tape_trade_key.materials.cost_area_of_zero">
+            <mutation text="null =&gt; _refusedForItsKind(key),"/>
+            <mutation text="Area(:final squareTicks) when !squareTicks.isFinite || squareTicks &lt; 0 =&gt; const TapeRefused(TapeRefusal.areaMustBeMoreThanZero), null =&gt; _refusedForItsKind(key),"/>
         </regex>
         <!-- RULE 19: a chip reopened or a bracket open is refused -->
         <regex pattern="if \(editing != null \|\| openBracket != null\) return null;\s*return switch \(quantityAMaterialsKeyReads\(key\)\)" dotAll="true" id="tape_trade_key.materials.edit_or_bracket">
@@ -169,8 +169,56 @@
         </regex>
         <!-- RULE 21 (row 458): Msnry reads no area, so a zero area is not
              refused -->
-        <regex pattern="MaterialsKey\.masonry =&gt; _areaATradeKeyNames," dotAll="true" id="tape_trade_key.materials.masonry_reads_the_area">
-            <mutation text="MaterialsKey.masonry =&gt; null,"/>
+        <regex pattern="MaterialsKey\.masonry \|\| MaterialsKey\.drywall =&gt; _areaATradeKeyNames," dotAll="true" id="tape_trade_key.materials.masonry_reads_the_area">
+            <mutation text="MaterialsKey.masonry || MaterialsKey.drywall =&gt; null,"/>
+            <mutation text="MaterialsKey.masonry =&gt; _areaATradeKeyNames, MaterialsKey.drywall =&gt; null,"/>
+        </regex>
+
+        <!-- RULES (K13; decision tree row 623): a key that reads nothing is
+             never refused for its kind, or Cost is; an empty screen is not
+             refused; a bare number, a value behind an operator or a value
+             of the kind the key takes is refused; a Calc of another kind is
+             not; the refusal loses the value shown; a key takes another
+             kind -->
+        <regex pattern="null =&gt; _refusedForItsKind\(key\)," dotAll="true" id="tape_trade_key.needs_kind.never_refused">
+            <mutation text="null =&gt; null,"/>
+        </regex>
+        <regex pattern="if \(takes == null\) return null;" dotAll="true" id="tape_trade_key.needs_kind.cost_refused">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(chips\.isEmpty\) return TapeMaterialsKeyRefused\(key\);" dotAll="true" id="tape_trade_key.needs_kind.empty_screen_taken">
+            <mutation text="if (chips.isEmpty) return null;"/>
+        </regex>
+        <regex pattern="ResultChip\(:final value\) =&gt; value,\s*ValueChip\(operator: null\) =&gt; shown\.value\(parser\)," dotAll="true" id="tape_trade_key.needs_kind.shown_value">
+            <mutation text="ValueChip(operator: null) =&gt; shown.value(parser),"/>
+        </regex>
+        <regex pattern="final shown = chips\.last;\s*final value = _valueShownBy\(shown\);" dotAll="true" id="tape_trade_key.needs_kind.reads_the_last_chip">
+            <mutation text="final shown = chips.first; final value = _valueShownBy(shown);"/>
+        </regex>
+        <regex pattern="value\.dimension == Dimension\.scalar \|\|\s*value\.dimension == takes\)" dotAll="true" id="tape_trade_key.needs_kind.which_kinds">
+            <mutation text="value.dimension == takes)"/>
+            <mutation text="value.dimension == Dimension.scalar)"/>
+        </regex>
+        <regex pattern="return TapeMaterialsKeyRefused\(key, shown: shown, value: value\);" dotAll="true" id="tape_trade_key.needs_kind.value_lost">
+            <mutation text="return TapeMaterialsKeyRefused(key);"/>
+        </regex>
+        <regex pattern="fence\(Dimension\.length\)," dotAll="true" id="tape_trade_key.needs_kind.fence_takes">
+            <mutation text="fence(Dimension.area),"/>
+        </regex>
+        <regex pattern="weight\(Dimension\.volume\)," dotAll="true" id="tape_trade_key.needs_kind.weight_takes">
+            <mutation text="weight(Dimension.area),"/>
+        </regex>
+        <regex pattern="drywall\(Dimension\.area\);" dotAll="true" id="tape_trade_key.needs_kind.drywall_takes">
+            <mutation text="drywall(Dimension.length);"/>
+        </regex>
+        <regex pattern="footing\(Dimension\.length\)," dotAll="true" id="tape_trade_key.needs_kind.footing_takes">
+            <mutation text="footing(Dimension.area),"/>
+        </regex>
+        <regex pattern="quantityAtSpacing\(Dimension\.length\)," dotAll="true" id="tape_trade_key.needs_kind.quantity_at_spacing_takes">
+            <mutation text="quantityAtSpacing(Dimension.area),"/>
+        </regex>
+        <regex pattern="masonry\(Dimension\.area\)," dotAll="true" id="tape_trade_key.needs_kind.masonry_takes">
+            <mutation text="masonry(Dimension.length),"/>
         </regex>
     </rules>
 

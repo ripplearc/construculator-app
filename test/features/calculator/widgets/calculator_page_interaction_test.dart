@@ -561,6 +561,41 @@ void main() {
     expect(bloc.state.tape, before);
   });
 
+  testWidgets('5 Lbs then Fence draws "Fence needs a length" / "5lbs is a '
+      'weight. Type a Length first, such as Length 75ft." over a tape that does '
+      'not change, and Fence on an empty screen keeps "Then press Fence." (K13; '
+      'decision tree row 623)', (tester) async {
+    await pumpPage(tester);
+    final bloc = blocOf(tester);
+    await press(tester, 'calc_key_five');
+    bloc.add(const CalculatorGroupSelected(3));
+    await settle(tester);
+    await press(tester, 'calc_key_lbs');
+    await settle(tester);
+    final before = bloc.state.tape;
+
+    bloc.add(const CalculatorGroupSelected(2));
+    await settle(tester);
+    await press(tester, 'calc_key_Fence');
+    await settle(tester);
+
+    expect(find.text('Fence needs a length'), findsOneWidget);
+    expect(
+      find.text('5lbs is a weight. Type a Length first, such as Length 75ft.'),
+      findsOneWidget,
+    );
+    expect(bloc.state.tape, before);
+
+    await press(tester, 'calc_key_clearAll');
+    await press(tester, 'calc_key_Fence');
+    await settle(tester);
+    expect(
+      find.text('Type a Length first, such as Length 75ft. Then press Fence.'),
+      findsOneWidget,
+    );
+    expect(bloc.state.tape.chips, isEmpty);
+  });
+
   testWidgets('0 Feet Feet Feet then Weight draws "Volume must be more than '
       'zero" with the row 407 body over a tape that does not change '
       '(CA-1582; decision tree row 407)', (tester) async {
