@@ -1180,6 +1180,8 @@ class CalculatorState extends Equatable {
         ),
       (TapeRefused(reason: TapeRefusal.areaBesideNamedSizes), final unit?, _) =>
         _besideNamedSizes(unit),
+      (TapeRefused(reason: TapeRefusal.volumeBesideHeight), final unit?, _) =>
+        _besideNamedSizes(unit, raisesToAVolume: true),
       (
         TapeKeyRefused(
           reason: TapeRefusal.onlyHeightGoesWithAnArea,
@@ -1304,10 +1306,14 @@ class CalculatorState extends Equatable {
 
   static final String _zeroInches = ' 0${Unit.inch.suffix}';
 
-  CalculatorBesideNamedSizesToast _besideNamedSizes(Unit unit) {
+  CalculatorBesideNamedSizesToast _besideNamedSizes(
+    Unit unit, {
+    bool raisesToAVolume = false,
+  }) {
     final sizes = tape.namedSizes;
     return CalculatorBesideNamedSizesToast(
       unit: unit,
+      raisesToAVolume: raisesToAVolume,
       sizeKeys: [
         for (final chip in sizes)
           if (chip case ValueChip(:final key?)) key,

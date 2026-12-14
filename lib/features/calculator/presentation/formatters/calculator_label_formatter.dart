@@ -796,10 +796,8 @@ class CalculatorLabelFormatter {
       ),
       _ => l10n.calculatorToastMaterialsNeedsLengthTitle(_keyName(key)),
     },
-    CalculatorBesideNamedSizesToast(:final unit, sizeKeys: [_, _, ...]) =>
+    CalculatorBesideNamedSizesToast(:final unit) =>
       l10n.calculatorToastLastKeyPressDidNothingTitle(_unitKeyName(unit)),
-    CalculatorBesideNamedSizesToast() =>
-      l10n.calculatorToastAreaBesideNamedSizesTitle,
     CalculatorOnlyHeightGoesWithAnAreaToast(:final key) =>
       l10n.calculatorToastLastKeyPressDidNothingTitle(displayLabel(key)),
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyTitle,
@@ -905,6 +903,19 @@ class CalculatorLabelFormatter {
       l10n.calculatorToastVolumeMoreThanZeroBody,
     final CalculatorMaterialsKeyNeedsToast toast => needsBody(toast),
     CalculatorBesideNamedSizesToast(
+      raisesToAVolume: true,
+      sizeKeys: [final key],
+      sizeValues: [final size],
+      :final number,
+      :final unit,
+    ) =>
+      l10n.calculatorToastGoesWithAnAreaNotAVolumeBody(
+        displayLabel(key),
+        size,
+        number,
+        unit.suffix,
+      ),
+    CalculatorBesideNamedSizesToast(
       sizeKeys: [final first, final second, ...],
       sizeValues: [final firstValue, final secondValue, ...],
       :final number,
@@ -918,8 +929,19 @@ class CalculatorLabelFormatter {
         number,
         value,
       ),
-    CalculatorBesideNamedSizesToast() =>
-      l10n.calculatorToastBesideNamedSizesBody,
+    CalculatorBesideNamedSizesToast(
+      sizeKeys: [final key],
+      sizeValues: [final size],
+      :final number,
+      :final unit,
+    ) =>
+      l10n.calculatorToastDoesNotGoWithAnAreaBody(
+        displayLabel(key),
+        size,
+        number,
+        unit.suffix,
+      ),
+    CalculatorBesideNamedSizesToast() => '',
     CalculatorOnlyHeightGoesWithAnAreaToast(:final area) =>
       l10n.calculatorToastOnlyHeightGoesWithAnAreaBody(area),
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyBody,

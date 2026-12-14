@@ -453,12 +453,24 @@
             <mutation text="Angle() =&gt; l10n.calculatorAngleSpellingWords('degrees'),"/>
         </regex>
 
-        <!-- RULES (CA-1581; rows 585, 586): the Alert beside named sizes
-             takes the wrong title or body for its case, or the title names
-             the key by its unit name -->
-        <regex pattern="CalculatorBesideNamedSizesToast\(:final unit, sizeKeys: \[_, _, \.\.\.\]\) =&gt;\s*l10n\.calculatorToastLastKeyPressDidNothingTitle\(_unitKeyName\(unit\)\)," dotAll="true" id="calculator_label_formatter.toast.last_press_title">
+        <!-- RULES (CA-1581; rows 585, 586, 619): the Alert beside named
+             sizes takes the wrong title or body for its case, or the title
+             names the key by its unit name -->
+        <regex pattern="CalculatorBesideNamedSizesToast\(:final unit\) =&gt;\s*l10n\.calculatorToastLastKeyPressDidNothingTitle\(_unitKeyName\(unit\)\)," dotAll="true" id="calculator_label_formatter.toast.last_press_title">
             <mutation text=""/>
-            <mutation text="CalculatorBesideNamedSizesToast(:final unit, sizeKeys: [_, _, ...]) =&gt; l10n.calculatorToastLastKeyPressDidNothingTitle(unitKeyFace(unit)),"/>
+            <mutation text="CalculatorBesideNamedSizesToast(:final unit) =&gt; l10n.calculatorToastLastKeyPressDidNothingTitle(unitKeyFace(unit)),"/>
+        </regex>
+        <regex pattern="raisesToAVolume: true,\s*sizeKeys: \[final key\]," dotAll="true" id="calculator_label_formatter.toast.volume_beside_height_case">
+            <mutation text="raisesToAVolume: false, sizeKeys: [final key],"/>
+        </regex>
+        <regex pattern="l10n\.calculatorToastGoesWithAnAreaNotAVolumeBody\(\s*displayLabel\(key\),\s*size,\s*number,\s*unit\.suffix," dotAll="true" id="calculator_label_formatter.toast.volume_beside_height_body">
+            <mutation text="l10n.calculatorToastDoesNotGoWithAnAreaBody(displayLabel(key), size, number, unit.suffix,"/>
+            <mutation text="l10n.calculatorToastGoesWithAnAreaNotAVolumeBody(displayLabel(key), size, number, unit.name,"/>
+            <mutation text="l10n.calculatorToastGoesWithAnAreaNotAVolumeBody(displayLabel(key), number, number, unit.suffix,"/>
+        </regex>
+        <regex pattern="l10n\.calculatorToastDoesNotGoWithAnAreaBody\(\s*displayLabel\(key\),\s*size,\s*number,\s*unit\.suffix," dotAll="true" id="calculator_label_formatter.toast.does_not_go_with_body">
+            <mutation text="l10n.calculatorToastDoesNotGoWithAnAreaBody(displayLabel(key), size, number, unit.name,"/>
+            <mutation text="l10n.calculatorToastDoesNotGoWithAnAreaBody(displayLabel(key), number, number, unit.suffix,"/>
         </regex>
         <regex pattern="sizeKeys: \[final first, final second, \.\.\.\],\s*sizeValues: \[final firstValue, final secondValue, \.\.\.\]," dotAll="true" id="calculator_label_formatter.toast.already_make_an_area_body">
             <mutation text="sizeKeys: [final second, final first, ...], sizeValues: [final firstValue, final secondValue, ...],"/>

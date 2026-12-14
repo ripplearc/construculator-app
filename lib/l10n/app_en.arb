@@ -3780,7 +3780,7 @@
   },
   "calculatorToastLastKeyPressDidNothingTitle": "Last {key} press did nothing",
   "@calculatorToastLastKeyPressDidNothingTitle": {
-    "description": "Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or Length or Width pressed after a typed area (row 597)",
+    "description": "Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or next to one size other than Height (row 619), a third unit press for a volume next to Height alone (row 619), or Length or Width pressed after a typed area (row 597)",
     "placeholders": {
       "key": {
         "type": "String",
@@ -3828,13 +3828,49 @@
       }
     }
   },
-  "calculatorToastAreaBesideNamedSizesTitle": "An area cannot sit next to named sizes",
-  "@calculatorToastAreaBesideNamedSizesTitle": {
-    "description": "Red Alert title when a unit key pressed again would make a typed area next to one Length or Width, which rule 4.5 refuses: the prototype's words until open question K11 gives them; row 585 gives its own words for two or more sizes (CA-1581)"
+  "calculatorToastDoesNotGoWithAnAreaBody": "{key} {size} does not go with {number}{unit}². {number} stays {number}{unit}. Press × to multiply.",
+  "@calculatorToastDoesNotGoWithAnAreaBody": {
+    "description": "Red Alert body when a unit key pressed again would make a typed area next to one named size other than Height (Length, Width, Rise, Run, Radius, Diameter or Diag): the size, then the value that stays as typed (decision tree row 619, Cases 1 and 3; CA-1581)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Length"
+      },
+      "size": {
+        "type": "String",
+        "example": "3in"
+      },
+      "number": {
+        "type": "String",
+        "example": "2"
+      },
+      "unit": {
+        "type": "String",
+        "example": "in"
+      }
+    }
   },
-  "calculatorToastBesideNamedSizesBody": "Press × to multiply. Or press C to start a new tape.",
-  "@calculatorToastBesideNamedSizesBody": {
-    "description": "Red Alert body when a typed area is refused next to one Length or Width (rule 4.5): the prototype's words until open question K11 gives them; row 585 gives its own words for two or more sizes (CA-1581)"
+  "calculatorToastGoesWithAnAreaNotAVolumeBody": "{key} {size} goes with {number}{unit}², not {number}{unit}³. Press = for the volume.",
+  "@calculatorToastGoesWithAnAreaNotAVolumeBody": {
+    "description": "Red Alert body when a third unit press would make a typed volume next to Height alone, which goes with an area only (decision tree row 619, Case 2; CA-1581)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Height"
+      },
+      "size": {
+        "type": "String",
+        "example": "9in"
+      },
+      "number": {
+        "type": "String",
+        "example": "50"
+      },
+      "unit": {
+        "type": "String",
+        "example": "in"
+      }
+    }
   },
   "calculatorSizeEditorSizeError": "Size must be more than zero.",
   "@calculatorSizeEditorSizeError": {

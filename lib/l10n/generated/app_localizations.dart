@@ -4347,7 +4347,7 @@ abstract class AppLocalizations {
   /// **'Then press {key}.'**
   String calculatorNeedsKindThenPress(String key);
 
-  /// Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or Length or Width pressed after a typed area (row 597)
+  /// Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or next to one size other than Height (row 619), a third unit press for a volume next to Height alone (row 619), or Length or Width pressed after a typed area (row 597)
   ///
   /// In en, this message translates to:
   /// **'Last {key} press did nothing'**
@@ -4372,17 +4372,27 @@ abstract class AppLocalizations {
     String value,
   );
 
-  /// Red Alert title when a unit key pressed again would make a typed area next to one Length or Width, which rule 4.5 refuses: the prototype's words until open question K11 gives them; row 585 gives its own words for two or more sizes (CA-1581)
+  /// Red Alert body when a unit key pressed again would make a typed area next to one named size other than Height (Length, Width, Rise, Run, Radius, Diameter or Diag): the size, then the value that stays as typed (decision tree row 619, Cases 1 and 3; CA-1581)
   ///
   /// In en, this message translates to:
-  /// **'An area cannot sit next to named sizes'**
-  String get calculatorToastAreaBesideNamedSizesTitle;
+  /// **'{key} {size} does not go with {number}{unit}². {number} stays {number}{unit}. Press × to multiply.'**
+  String calculatorToastDoesNotGoWithAnAreaBody(
+    String key,
+    String size,
+    String number,
+    String unit,
+  );
 
-  /// Red Alert body when a typed area is refused next to one Length or Width (rule 4.5): the prototype's words until open question K11 gives them; row 585 gives its own words for two or more sizes (CA-1581)
+  /// Red Alert body when a third unit press would make a typed volume next to Height alone, which goes with an area only (decision tree row 619, Case 2; CA-1581)
   ///
   /// In en, this message translates to:
-  /// **'Press × to multiply. Or press C to start a new tape.'**
-  String get calculatorToastBesideNamedSizesBody;
+  /// **'{key} {size} goes with {number}{unit}², not {number}{unit}³. Press = for the volume.'**
+  String calculatorToastGoesWithAnAreaNotAVolumeBody(
+    String key,
+    String size,
+    String number,
+    String unit,
+  );
 
   /// Error under a field of the calculator's size editor when the field holds no size, or a size of zero
   ///
