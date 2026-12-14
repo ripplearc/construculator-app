@@ -15,6 +15,7 @@ import 'package:construculator/features/calculator/domain/usecases/delete_calcul
 import 'package:construculator/features/calculator/domain/usecases/delete_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_fence_count_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_footing_volumes_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/watch_history_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_material_counts_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_material_weights_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_spacing_counts_usecase.dart';
@@ -33,8 +34,8 @@ import 'package:powersync/powersync.dart';
 /// lifetime, the settings repository, which follows the signed-in profile
 /// through the auth library, and the trade stores repository over the
 /// synced `user_calculator_stores` rows, which the bloc reads the sheet
-/// counts through. The history a finished tape is banked to is the
-/// calculation library's, imported here.
+/// counts through. The history a finished tape is banked to, and the
+/// history stage reads back, is the calculation library's, imported here.
 class CalculatorModule extends Module {
   /// The app's shared bootstrap, handed on to the imported
   /// [AuthLibraryModule] so the repository sees the same auth state as the
@@ -114,6 +115,9 @@ class CalculatorModule extends Module {
     i.add<DeleteCalculationSessionUseCase>(
       () => DeleteCalculationSessionUseCase(repository: i()),
     );
+    i.add<WatchHistoryUseCase>(
+      () => WatchHistoryUseCase(repository: i(), clock: i()),
+    );
     i.add<CalculatorBloc>(
       () => CalculatorBloc(
         materialCounts: i(),
@@ -121,6 +125,7 @@ class CalculatorModule extends Module {
         addMaterialSize: i(),
         bankSession: i(),
         deleteSession: i(),
+        watchHistory: i(),
       ),
     );
   }

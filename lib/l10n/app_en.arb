@@ -3168,6 +3168,10 @@
   "@calculatorHistoryPlaceholder": {
     "description": "Placeholder shown in the calculator history panel before the user types anything"
   },
+  "calculatorHistoryToday": "Today",
+  "@calculatorHistoryToday": {
+    "description": "Date label of a history card whose tape was banked today (Section 1.6)"
+  },
   "calculatorKeyWidth": "Width",
   "@calculatorKeyWidth": {
     "description": "Calculator key label for the width dimension"

@@ -2246,4 +2246,445 @@ void main() {
       expect(blocOf(tester).state.sizeTable!.rows, hasLength(3));
     });
   });
+  group('U2 (CA-1098): the three-stage history swipe on the display '
+      '(Section 1.6, rule 4.13; walkthrough 13.3; decision tree row 322)', () {
+    const previousSection = Key('display_area_previous_section');
+
+    Future<void> type(WidgetTester tester, List<String> keys) async {
+      for (final key in keys) {
+        await press(tester, key);
+      }
+    }
+
+    Future<void> swipeDown(WidgetTester tester) async {
+      await tester.fling(
+        find.byType(CoreDisplayArea),
+        const Offset(0, 300),
+        1000,
+      );
+      await settle(tester);
+    }
+
+    Future<void> swipeUp(WidgetTester tester) async {
+      await tester.fling(
+        find.byType(CoreDisplayArea),
+        const Offset(0, -300),
+        1000,
+      );
+      await settle(tester);
+    }
+
+    CoreDisplayArea displayOf(WidgetTester tester) =>
+        tester.widget<CoreDisplayArea>(find.byType(CoreDisplayArea));
+
+    /// The history arrives behind the bank on the next pumps; a test that
+    /// subscribes after it came would wait for ever, so the state is read
+    /// first.
+    Future<void> historyArrives(
+      WidgetTester tester,
+      CalculatorBloc bloc,
+    ) async {
+      if (bloc.state.history.isNotEmpty) return;
+      await tester.runAsync(
+        () => bloc.stream.firstWhere((state) => state.history.isNotEmpty),
+      );
+    }
+
+    testWidgets('a banked tape is a previous session the display area gets '
+        'from the state: its chips, its result and "Today" (Section 1.6, '
+        '"Session card")', (tester) async {
+      final history = FakeCalculationSessionRepository();
+      addTearDown(history.dispose);
+      await pumpPage(tester, history: history);
+      final bloc = blocOf(tester);
+      final l10n = l10nOf(tester);
+      expect(displayOf(tester).previousSessions, isEmpty);
+
+      await type(tester, const [
+        'calc_key_one',
+        'calc_key_two',
+        'calc_key_feet',
+        'calc_key_multiply',
+        'calc_key_five',
+        'calc_key_feet',
+      ]);
+      await tester.tap(find.byKey(CoreResultButton.testKey));
+      await tester.pump();
+      await press(tester, 'calc_key_nine');
+      await historyArrives(tester, bloc);
+      await settle(tester);
+
+      final session = displayOf(tester).previousSessions.single;
+      expect(session.id, 'session-1');
+      expect(session.dateLabel, l10n.calculatorHistoryToday);
+      expect(session.value, '60ft²');
+      expect(
+        [for (final chip in session.chipsList) chip.value],
+        ['12ft', '×5ft', '60ft²'],
+      );
+      expect(
+        [for (final chip in session.chipsList) chip.label],
+        [null, null, l10n.calculatorResultCalc],
+      );
+    });
+
+    testWidgets('S23: on a tape over two rows tall each swipe down goes one '
+        'stage further — the whole tape, the earlier session peeking above '
+        'it, full-screen history — and each swipe up walks back (row 322)', (
+      tester,
+    ) async {
+      final history = FakeCalculationSessionRepository();
+      addTearDown(history.dispose);
+      await pumpPage(tester, history: history);
+      final bloc = blocOf(tester);
+      await type(tester, const [
+        'calc_key_two',
+        'calc_key_add',
+        'calc_key_three',
+      ]);
+      await tester.tap(find.byKey(CoreResultButton.testKey));
+      await tester.pump();
+      await type(tester, const [
+        'calc_key_one',
+        'calc_key_add',
+        'calc_key_two',
+        'calc_key_add',
+        'calc_key_three',
+        'calc_key_add',
+        'calc_key_four',
+        'calc_key_add',
+        'calc_key_five',
+        'calc_key_add',
+        'calc_key_six',
+      ]);
+      await historyArrives(tester, bloc);
+      await settle(tester);
+      expect(bloc.state.chipsList.length, greaterThan(5));
+      expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
+      expect(find.byKey(previousSection), findsNothing);
+
+      await swipeDown(tester);
+      expect(bloc.state.historyStage, DisplayAreaStage.expandedCurrent);
+      expect(find.byKey(previousSection), findsNothing);
+
+      await swipeDown(tester);
+      expect(bloc.state.historyStage, DisplayAreaStage.expandedPrevious);
+      expect(find.byKey(previousSection), findsOneWidget);
+      expect(find.text('5'), findsWidgets);
+
+      await swipeDown(tester);
+      expect(bloc.state.historyStage, DisplayAreaStage.fullScreen);
+      expect(find.byKey(previousSection), findsOneWidget);
+
+      await swipeUp(tester);
+      expect(bloc.state.historyStage, DisplayAreaStage.expandedPrevious);
+      await swipeUp(tester);
+      expect(bloc.state.historyStage, DisplayAreaStage.expandedCurrent);
+      await swipeUp(tester);
+      expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
+      expect(find.byKey(previousSection), findsNothing);
+    });
+
+    testWidgets('a short tape skips the first stage: the first swipe peeks '
+        'at the earlier session and the second opens the list (rule 4.13)', (
+      tester,
+    ) async {
+      final history = FakeCalculationSessionRepository();
+      addTearDown(history.dispose);
+      await pumpPage(tester, history: history);
+      final bloc = blocOf(tester);
+      await type(tester, const [
+        'calc_key_two',
+        'calc_key_add',
+        'calc_key_three',
+      ]);
+      await tester.tap(find.byKey(CoreResultButton.testKey));
+      await tester.pump();
+      await press(tester, 'calc_key_nine');
+      await historyArrives(tester, bloc);
+      await settle(tester);
+      expect(bloc.state.chipsList.length, lessThanOrEqualTo(5));
+
+      await swipeDown(tester);
+      expect(bloc.state.historyStage, DisplayAreaStage.expandedPrevious);
+      expect(find.byKey(previousSection), findsOneWidget);
+
+      await swipeDown(tester);
+      expect(bloc.state.historyStage, DisplayAreaStage.fullScreen);
+
+      await swipeUp(tester);
+      expect(bloc.state.historyStage, DisplayAreaStage.expandedPrevious);
+      await swipeUp(tester);
+      expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
+    });
+
+    testWidgets('with nothing in history a swipe down leaves the display '
+        'collapsed: CoreUI 0.106.0 opens the peek and the list only over a '
+        'history that has something, and no previous section is drawn', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      final bloc = blocOf(tester);
+      await type(tester, const [
+        'calc_key_two',
+        'calc_key_add',
+        'calc_key_three',
+      ]);
+      expect(displayOf(tester).previousSessions, isEmpty);
+
+      await swipeDown(tester);
+      expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
+      expect(find.byKey(previousSection), findsNothing);
+    });
+
+    Future<void> historyHolds(
+      WidgetTester tester,
+      CalculatorBloc bloc,
+      int sessions,
+    ) async {
+      if (bloc.state.history.length == sessions) return;
+      await tester.runAsync(
+        () =>
+            bloc.stream.firstWhere((state) => state.history.length == sessions),
+      );
+    }
+
+    Future<void> bankLongTapeBehindOne(
+      WidgetTester tester,
+      CalculatorBloc bloc,
+    ) async {
+      await type(tester, const [
+        'calc_key_two',
+        'calc_key_add',
+        'calc_key_three',
+      ]);
+      await tester.tap(find.byKey(CoreResultButton.testKey));
+      await tester.pump();
+      await type(tester, const [
+        'calc_key_one',
+        'calc_key_add',
+        'calc_key_two',
+        'calc_key_add',
+        'calc_key_three',
+        'calc_key_add',
+        'calc_key_four',
+        'calc_key_add',
+        'calc_key_five',
+        'calc_key_add',
+        'calc_key_six',
+      ]);
+      await historyArrives(tester, bloc);
+      await settle(tester);
+    }
+
+    for (final (swipes, stage) in const [
+      (1, DisplayAreaStage.expandedCurrent),
+      (2, DisplayAreaStage.expandedPrevious),
+    ]) {
+      testWidgets('C at the ${stage.name} stage puts the display back to its '
+          'closed stage and clears the tape, and the next swipe down starts '
+          'from the first stage again (row 607)', (tester) async {
+        final history = FakeCalculationSessionRepository();
+        addTearDown(history.dispose);
+        await pumpPage(tester, history: history);
+        final bloc = blocOf(tester);
+        await bankLongTapeBehindOne(tester, bloc);
+        for (var swipe = 0; swipe < swipes; swipe++) {
+          await swipeDown(tester);
+        }
+        expect(bloc.state.historyStage, stage);
+
+        await press(tester, 'calc_key_clearAll');
+        await settle(tester);
+
+        expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
+        expect(bloc.state.tape.isEmpty, isTrue);
+        expect(find.byKey(previousSection), findsNothing);
+        await swipeDown(tester);
+        expect(bloc.state.historyStage, DisplayAreaStage.expandedPrevious);
+      });
+    }
+
+    testWidgets('Undo on the "Saved to history" card at the full-screen '
+        'stage puts the display back to its closed stage and brings the '
+        'tape back (row 607)', (tester) async {
+      final history = FakeCalculationSessionRepository();
+      addTearDown(history.dispose);
+      await pumpPage(tester, history: history);
+      final bloc = blocOf(tester);
+      final l10n = l10nOf(tester);
+      await type(tester, const [
+        'calc_key_one',
+        'calc_key_add',
+        'calc_key_one',
+      ]);
+      await tester.tap(find.byKey(CoreResultButton.testKey));
+      await tester.pump();
+      await type(tester, const [
+        'calc_key_two',
+        'calc_key_add',
+        'calc_key_three',
+      ]);
+      await tester.tap(find.byKey(CoreResultButton.testKey));
+      await tester.pump();
+      await press(tester, 'calc_key_nine');
+      await historyHolds(tester, bloc, 2);
+      await settle(tester);
+      await swipeDown(tester);
+      await swipeDown(tester);
+      expect(bloc.state.historyStage, DisplayAreaStage.fullScreen);
+
+      await tester.tap(
+        find.text(l10n.calculatorUndoButton, findRichText: true),
+      );
+      await settle(tester);
+
+      expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
+      expect(bloc.state.valueText, '5');
+      expect(find.byKey(previousSection), findsNothing);
+      await swipeDown(tester);
+      expect(bloc.state.historyStage, DisplayAreaStage.expandedPrevious);
+    });
+
+    testWidgets('a session banked while the earlier session peeks leaves the '
+        'stage where it was and joins the cards above the tape', (
+      tester,
+    ) async {
+      final history = FakeCalculationSessionRepository();
+      addTearDown(history.dispose);
+      await pumpPage(tester, history: history);
+      final bloc = blocOf(tester);
+      await type(tester, const [
+        'calc_key_two',
+        'calc_key_add',
+        'calc_key_three',
+      ]);
+      await tester.tap(find.byKey(CoreResultButton.testKey));
+      await tester.pump();
+      await press(tester, 'calc_key_nine');
+      await historyArrives(tester, bloc);
+      await settle(tester);
+      await swipeDown(tester);
+      expect(bloc.state.historyStage, DisplayAreaStage.expandedPrevious);
+
+      bloc
+        ..add(const CalculatorOperatorPressed(Operator.add))
+        ..add(const CalculatorDigitPressed('1'))
+        ..add(const CalculatorEqualsPressed())
+        ..add(const CalculatorDigitPressed('4'));
+      await historyHolds(tester, bloc, 2);
+      await settle(tester);
+
+      expect(bloc.state.historyStage, DisplayAreaStage.expandedPrevious);
+      expect(displayOf(tester).previousSessions, hasLength(2));
+    });
+
+    Finder inPrevious(String text) => find.descendant(
+      of: find.byKey(previousSection),
+      matching: find.text(text),
+    );
+
+    Future<void> bankTwoSessions(
+      WidgetTester tester,
+      CalculatorBloc bloc,
+    ) async {
+      await type(tester, const [
+        'calc_key_two',
+        'calc_key_add',
+        'calc_key_three',
+      ]);
+      await tester.tap(find.byKey(CoreResultButton.testKey));
+      await tester.pump();
+      await type(tester, const [
+        'calc_key_nine',
+        'calc_key_add',
+        'calc_key_one',
+      ]);
+      await tester.tap(find.byKey(CoreResultButton.testKey));
+      await tester.pump();
+      await press(tester, 'calc_key_four');
+      await historyHolds(tester, bloc, 2);
+      await settle(tester);
+    }
+
+    testWidgets('with two sessions banked the peek shows the newer one, the '
+        'session just before the tape on screen (row 322)', (tester) async {
+      final history = FakeCalculationSessionRepository();
+      addTearDown(history.dispose);
+      await pumpPage(tester, history: history);
+      final bloc = blocOf(tester);
+      await bankTwoSessions(tester, bloc);
+
+      await swipeDown(tester);
+
+      expect(bloc.state.historyStage, DisplayAreaStage.expandedPrevious);
+      expect(inPrevious('+1'), findsOneWidget);
+      expect(inPrevious('10'), findsWidgets);
+      expect(inPrevious('+3'), findsNothing);
+    });
+
+    testWidgets('full-screen history lists the sessions oldest at the top '
+        'and the newest beside the tape (Section 1.6)', (tester) async {
+      final history = FakeCalculationSessionRepository();
+      addTearDown(history.dispose);
+      await pumpPage(tester, history: history);
+      final bloc = blocOf(tester);
+      await bankTwoSessions(tester, bloc);
+
+      await swipeDown(tester);
+      await swipeDown(tester);
+
+      expect(bloc.state.historyStage, DisplayAreaStage.fullScreen);
+      expect(
+        tester.getTopLeft(inPrevious('+3')).dy,
+        lessThan(tester.getTopLeft(inPrevious('+1')).dy),
+      );
+    });
+
+    const digitKeys = [
+      'calc_key_one',
+      'calc_key_two',
+      'calc_key_three',
+      'calc_key_four',
+      'calc_key_five',
+      'calc_key_six',
+    ];
+
+    for (final (chips, firstStage) in const [
+      (5, DisplayAreaStage.expandedPrevious),
+      (6, DisplayAreaStage.expandedCurrent),
+    ]) {
+      testWidgets('a tape of $chips chips takes ${firstStage.name} as its '
+          'first stage: CoreUI 0.106.0 counts a tape of more than five chips '
+          'as more than two rows tall (row 322)', (tester) async {
+        final history = FakeCalculationSessionRepository();
+        addTearDown(history.dispose);
+        await pumpPage(tester, history: history);
+        final bloc = blocOf(tester);
+        await type(tester, const [
+          'calc_key_two',
+          'calc_key_add',
+          'calc_key_three',
+        ]);
+        await tester.tap(find.byKey(CoreResultButton.testKey));
+        await tester.pump();
+        await type(
+          tester,
+          [
+            for (final digit in digitKeys.take(chips)) ...[
+              digit,
+              'calc_key_add',
+            ],
+          ]..removeLast(),
+        );
+        await historyArrives(tester, bloc);
+        await settle(tester);
+        expect(bloc.state.chipsList, hasLength(chips));
+
+        await swipeDown(tester);
+
+        expect(bloc.state.historyStage, firstStage);
+      });
+    }
+  });
 }

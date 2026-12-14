@@ -248,6 +248,20 @@ class CalculatorMaterialCountsArrived extends CalculatorEvent {
   List<Object?> get props => [counts];
 }
 
+/// History answered, or changed (Section 1.6): the signed-in user's past
+/// sessions with their tapes, newest first, under the preferences the bloc
+/// watches them by. Not a key: what the last key said stays.
+class CalculatorHistoryArrived extends CalculatorEvent {
+  /// The past sessions, newest first.
+  final List<HistoryEntry> history;
+
+  /// Creates the event of the [history] the store answered.
+  const CalculatorHistoryArrived(this.history);
+
+  @override
+  List<Object?> get props => [history];
+}
+
 /// A row of the detail panel's sheet table was deleted, by its trash
 /// button or a swipe (Section 1.4). The row and its chip leave at once and
 /// the size is removed from the store; a delete the store refuses puts
