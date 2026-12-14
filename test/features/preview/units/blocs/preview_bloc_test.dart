@@ -104,6 +104,146 @@ void main() {
     fakeDeviceSpace.reset();
   });
 
+  group('the Detailed level', () {
+    const flooring = MarkupLine(
+      id: 'flooring',
+      category: MarkupCategory.material,
+      quantity: 410.67,
+      unitPriceCents: 250,
+      name: 'Flooring — floor area',
+      quantityUnit: 'ft²',
+    );
+    const hangAndFinish = MarkupLine(
+      id: 'hang',
+      category: MarkupCategory.labor,
+      quantity: 16,
+      unitPriceCents: 5200,
+      name: 'Hang & finish',
+      quantityUnit: 'h',
+      rateUnit: 'h',
+    );
+    const fifteenPercent = MarkupConfiguration(
+      overallType: MarkupType.overall,
+      overallValue: MarkupValue(type: MarkupValueType.percentage, value: 15),
+    );
+
+    PreviewPriceList priceListOf(PreviewState state) =>
+        (state as PreviewLoaded).document.priceList!;
+
+    blocTest<PreviewBloc, PreviewState>(
+      'prints each line under its category, with the markup in the prices',
+      setUp: () => fakeLines.setLines(estimateId, [flooring, hangAndFinish]),
+      build: buildBloc,
+      act: (bloc) async {
+        bloc.add(const PreviewStarted(estimateId));
+        estimateStream.add(
+          Right(
+            estimate(
+              level: EstimateDetailLevel.detailed,
+              markup: fifteenPercent,
+            ),
+          ),
+        );
+        await bloc.stream.firstWhere((s) => s is PreviewLoaded);
+      },
+      verify: (bloc) {
+        final rows = priceListOf(bloc.state).rows;
+        PreviewPriceRow rowOf(MarkupCategory category) =>
+            rows.firstWhere((row) => row.category == category);
+
+        expect(rows.map((row) => row.category), [
+          MarkupCategory.material,
+          MarkupCategory.labor,
+        ]);
+        expect(rowOf(MarkupCategory.material).lines.single.amountCents, 118273);
+        expect(rowOf(MarkupCategory.labor).lines.single.unitPriceCents, 5980);
+        expect(rowOf(MarkupCategory.labor).lines.single.amountCents, 95680);
+      },
+    );
+
+    blocTest<PreviewBloc, PreviewState>(
+      'shows the lines as soon as the Detailed button is tapped',
+      setUp: () => fakeLines.setLines(estimateId, [flooring, hangAndFinish]),
+      build: buildBloc,
+      act: (bloc) async {
+        bloc.add(const PreviewStarted(estimateId));
+        estimateStream.add(Right(estimate(markup: fifteenPercent)));
+        await bloc.stream.firstWhere((s) => s is PreviewLoaded);
+        bloc.add(
+          const PreviewDetailLevelSelected(EstimateDetailLevel.detailed),
+        );
+        await bloc.stream.firstWhere(
+          (s) => s is PreviewLoaded && s.level == EstimateDetailLevel.detailed,
+        );
+      },
+      verify: (bloc) {
+        final rows = priceListOf(bloc.state).rows;
+
+        expect(rows.expand((row) => row.lines), hasLength(2));
+      },
+    );
+
+    blocTest<PreviewBloc, PreviewState>(
+      'a Summary level has no lines under its categories',
+      setUp: () => fakeLines.setLines(estimateId, [flooring, hangAndFinish]),
+      build: buildBloc,
+      act: (bloc) async {
+        bloc.add(const PreviewStarted(estimateId));
+        estimateStream.add(Right(estimate(markup: fifteenPercent)));
+        await bloc.stream.firstWhere((s) => s is PreviewLoaded);
+      },
+      verify: (bloc) {
+        expect(
+          priceListOf(bloc.state).rows.expand((row) => row.lines),
+          isEmpty,
+        );
+      },
+    );
+
+    blocTest<PreviewBloc, PreviewState>(
+      'a change of the markup switch moves the markup out of the lines',
+      setUp: () => fakeLines.setLines(estimateId, [flooring, hangAndFinish]),
+      build: buildBloc,
+      act: (bloc) async {
+        bloc.add(const PreviewStarted(estimateId));
+        estimateStream.add(
+          Right(
+            estimate(
+              level: EstimateDetailLevel.detailed,
+              markup: fifteenPercent,
+            ),
+          ),
+        );
+        await bloc.stream.firstWhere((s) => s is PreviewLoaded);
+        estimateStream.add(
+          Right(
+            estimate(
+              level: EstimateDetailLevel.detailed,
+              markup: fifteenPercent,
+              showMarkup: true,
+            ),
+          ),
+        );
+        await bloc.stream.firstWhere(
+          (s) => s is PreviewLoaded && s.document.priceList?.markup != null,
+        );
+      },
+      verify: (bloc) {
+        final list = priceListOf(bloc.state);
+
+        expect(
+          list.rows
+              .firstWhere((row) => row.category == MarkupCategory.material)
+              .lines
+              .single
+              .amountCents,
+          102668,
+        );
+        expect(list.markup?.amountCents, 28085);
+      },
+    );
+  });
+
   group('opening', () {
     blocTest<PreviewBloc, PreviewState>(
       'shows the Summary document of a draft at the Summary level',

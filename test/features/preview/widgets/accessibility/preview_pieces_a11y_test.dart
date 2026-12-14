@@ -68,6 +68,52 @@ void main() {
     ),
   );
 
+  final detailedDocument = PreviewDocument(
+    companyName: 'Rivera Drywall & Finish',
+    estimateName: 'Bedroom 2 — flooring & drywall',
+    preparedForName: 'Judy Smith',
+    showsTerms: true,
+    priceList: const PreviewPriceList(
+      rows: [
+        PreviewPriceRow(
+          category: MarkupCategory.material,
+          amountCents: 102668,
+          lines: [
+            PreviewPriceLine(
+              id: 'flooring',
+              name: 'Flooring — floor area',
+              quantity: 410.67,
+              quantityUnit: 'ft²',
+              amountCents: 102668,
+              unitPriceCents: null,
+              rateUnit: '',
+              deliveryFeeCents: null,
+            ),
+          ],
+        ),
+        PreviewPriceRow(
+          category: MarkupCategory.equipment,
+          amountCents: 66500,
+          lines: [
+            PreviewPriceLine(
+              id: 'excavator',
+              name: 'Mini excavator',
+              quantity: 4,
+              quantityUnit: 'days',
+              amountCents: 66500,
+              unitPriceCents: 14500,
+              rateUnit: 'day',
+              deliveryFeeCents: 8500,
+            ),
+          ],
+        ),
+      ],
+      subtotalCents: 169168,
+      markup: PreviewMarkupRow(ratePercent: 15, amountCents: 25375),
+      totalCents: 194543,
+    ),
+  );
+
   const emptyDocument = PreviewDocument(
     estimateName: 'Bedroom 2',
     showsValidUntil: true,
@@ -78,6 +124,7 @@ void main() {
   group('Preview pieces – contrast and labels in both themes', () {
     for (final entry in {
       'a filled-in document': filledDocument,
+      'a Detailed document with lines': detailedDocument,
       'an empty document': emptyDocument,
     }.entries) {
       testWidgets('${entry.key} meets the guidelines', (tester) async {
