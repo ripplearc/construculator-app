@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:construculator/libraries/storage/models/device_setting.dart';
 import 'package:construculator/libraries/storage/testing/fake_device_space_storage_service.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -19,6 +22,31 @@ void main() {
       await fake.saveSetting<int>(DeviceSetting.hungRunCount, 1);
 
       expect(await fake.getSetting<String>(DeviceSetting.hungRunCount), isNull);
+    });
+
+    test('a held read answers only after the hold is released', () {
+      fakeAsync((async) {
+        fake.saveSetting<int>(DeviceSetting.hungRunCount, 4);
+        final release = Completer<void>();
+        fake.holdReadsUntil = release.future;
+        int? answer;
+        fake
+            .getSetting<int>(DeviceSetting.hungRunCount)
+            .then((v) => answer = v);
+        async.flushMicrotasks();
+        expect(answer, isNull);
+        release.complete();
+        async.flushMicrotasks();
+        expect(answer, 4);
+      });
+    });
+
+    test('reset releases the hold', () async {
+      fake.holdReadsUntil = Completer<void>().future;
+
+      fake.reset();
+
+      expect(await fake.getSetting<int>(DeviceSetting.hungRunCount), isNull);
     });
 
     test('removeSetting forgets the setting', () async {
