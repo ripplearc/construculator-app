@@ -234,6 +234,8 @@ class MaterialCostFormData extends Equatable {
   /// The rate last saved as the user's default on this form, or null when no
   /// default was saved here. Typing a new rate afterwards does not clear it:
   /// Your rates keeps the saved one, and the discard question names it.
+  /// A change of material (new name, sample pick, looked-up rate or
+  /// recalled rate) sets it back to null.
   final double? savedDefaultRate;
 
   /// Whether the form shows only the quantity ([quantityOnlyRate] is set).
