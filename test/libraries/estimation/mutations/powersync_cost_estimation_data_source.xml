@@ -215,8 +215,11 @@
         <regex pattern="_firstSyncWait = Duration\(seconds: 3\)" dotAll="true" id="ds.firstsync.wait_too_short">
             <mutation text="_firstSyncWait = Duration(seconds: 2)"/>
         </regex>
-        <regex pattern="if \(waitsForFirstSync\) await" dotAll="true" id="ds.firstsync.invert_wait_flag">
-            <mutation text="if (!waitsForFirstSync) await"/>
+        <regex pattern="if \(waitsForFirstSync &amp;&amp; !listenerCancelled\)" dotAll="true" id="ds.firstsync.invert_wait_flag">
+            <mutation text="if (!waitsForFirstSync &amp;&amp; !listenerCancelled)"/>
+        </regex>
+        <regex pattern="if \(waitsForFirstSync &amp;&amp; !listenerCancelled\)" dotAll="true" id="ds.firstsync.waits_after_cancel">
+            <mutation text="if (waitsForFirstSync)"/>
         </regex>
         <regex pattern="waitsForFirstSync: true," dotAll="true" id="ds.firstsync.list_does_not_wait">
             <mutation text="waitsForFirstSync: false,"/>

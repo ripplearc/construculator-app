@@ -134,7 +134,9 @@ class PowerSyncCostEstimationDataSourceImpl
       try {
         final activated = await _wrapper.syncStream(_syncStreamName);
         handle = activated;
-        if (waitsForFirstSync) await _waitForFirstSync(activated);
+        if (waitsForFirstSync && !listenerCancelled) {
+          await _waitForFirstSync(activated);
+        }
       } catch (error, stackTrace) {
         releaseHandle();
         controller.addError(error, stackTrace);

@@ -316,6 +316,25 @@ void main() {
         },
       );
 
+      test('does not wait for the first sync when cancelled while syncStream '
+          'is still pending', () {
+        fakeAsync((async) {
+          fakeWrapper.syncStreamActivationGate = Completer<void>();
+          fakeWrapper.firstSyncGate = Completer<void>();
+
+          final subscription = dataSource
+              .watchEstimations(projectId: projectId)
+              .listen((_) {});
+          async.flushMicrotasks();
+          subscription.cancel();
+
+          fakeWrapper.syncStreamActivationGate!.complete();
+          async.flushMicrotasks();
+
+          expect(fakeWrapper.syncStreamUnsubscribes, [syncStreamName]);
+        });
+      });
+
       test('surfaces a sync-stream activation error on the stream', () async {
         final error = Exception('activation failed');
         fakeWrapper.syncStreamError = error;
