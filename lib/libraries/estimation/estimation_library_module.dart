@@ -4,6 +4,8 @@ import 'package:construculator/libraries/estimation/data/data_source/interfaces/
 import 'package:construculator/libraries/estimation/data/data_source/powersync_cost_estimation_data_source_impl.dart';
 import 'package:construculator/libraries/estimation/data/data_source/remote_cost_estimation_data_source.dart';
 import 'package:construculator/libraries/estimation/data/repositories/cost_estimation_repository_impl.dart';
+import 'package:construculator/libraries/estimation/data/zero_estimate_markup_provider.dart';
+import 'package:construculator/libraries/estimation/domain/estimate_markup_provider.dart';
 import 'package:construculator/libraries/estimation/domain/repositories/cost_estimation_repository.dart';
 import 'package:construculator/libraries/powersync/powersync_module.dart';
 import 'package:construculator/libraries/supabase/supabase_module.dart';
@@ -11,7 +13,8 @@ import 'package:flutter_modular/flutter_modular.dart';
 
 /// Modular module that registers estimation data-layer dependencies
 /// as exported bindings so any importing module gains access to
-/// [CostEstimationDataSource] and [CostEstimationRepository].
+/// [CostEstimationDataSource], [CostEstimationRepository] and
+/// [EstimateMarkupProvider].
 class EstimationLibraryModule extends Module {
   final AppBootstrap appBootstrap;
 
@@ -41,6 +44,10 @@ class EstimationLibraryModule extends Module {
         localDataSource: i.get<PowerSyncCostEstimationDataSource>(),
       ),
       config: BindConfig(onDispose: (repository) => repository.dispose()),
+    );
+
+    i.addLazySingleton<EstimateMarkupProvider>(
+      () => const ZeroEstimateMarkupProvider(),
     );
   }
 }

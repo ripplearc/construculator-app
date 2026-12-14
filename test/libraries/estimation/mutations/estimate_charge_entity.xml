@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- ESTIMATE CHARGE ENTITY MUTATION TESTING -->
+    <!-- Targets: total, dollar amounts, rounding of a cost in dollars and the has-markup boundary -->
+
+    <files>
+        <file>lib/libraries/estimation/domain/entities/estimate_charge_entity.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="costCents \+ markupCents" dotAll="false" id="charge.total_subtracts_markup">
+            <mutation text="costCents - markupCents"/>
+        </regex>
+        <regex pattern="markupCents != 0" dotAll="false" id="charge.has_markup_only_when_positive">
+            <mutation text="markupCents &gt; 0"/>
+        </regex>
+        <regex pattern="markupCents != 0" dotAll="false" id="charge.has_markup_negated">
+            <mutation text="markupCents == 0"/>
+        </regex>
+        <regex pattern="costCents / _centsPerDollar" dotAll="false" id="charge.cost_multiplied">
+            <mutation text="costCents * _centsPerDollar"/>
+        </regex>
+        <regex pattern="markupCents / _centsPerDollar" dotAll="false" id="charge.markup_multiplied">
+            <mutation text="markupCents * _centsPerDollar"/>
+        </regex>
+        <regex pattern="totalCents / _centsPerDollar" dotAll="false" id="charge.total_multiplied">
+            <mutation text="totalCents * _centsPerDollar"/>
+        </regex>
+        <regex pattern="static const int _centsPerDollar = 100;" dotAll="false" id="charge.cents_per_dollar_is_ten">
+            <mutation text="static const int _centsPerDollar = 10;"/>
+        </regex>
+        <regex pattern="\(cost \* _centsPerDollar\)\.round\(\)" dotAll="false" id="charge.from_cost_floors">
+            <mutation text="(cost * _centsPerDollar).floor()"/>
+        </regex>
+        <regex pattern="\(cost \* _centsPerDollar\)\.round\(\)" dotAll="false" id="charge.from_cost_ceils">
+            <mutation text="(cost * _centsPerDollar).ceil()"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="estimate_charge_entity" expected-return="0">flutter test test/libraries/estimation/units/domain/entities/estimate_charge_entity_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

@@ -2881,6 +2881,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get estimateTotalLabel => 'Total';
 
   @override
+  String estimateCostAndMarkupNote(String cost, String markup) {
+    return 'Cost $cost · Markup $markup';
+  }
+
+  @override
   String get addCostButton => 'Add cost';
 
   @override
