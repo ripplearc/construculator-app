@@ -61,7 +61,9 @@ void main() {
       test('that Supabase refuses leaves the phone signed out', () async {
         supabaseWrapper.shouldThrowOnExchangeCode = true;
 
-        await handler.handle(Uri.parse('construculator://cb?code=abc123'));
+        await handler.handle(
+          Uri.parse('construculator://login-callback?code=abc123'),
+        );
 
         expect(exchanges(), hasLength(1));
         expect(supabaseWrapper.isAuthenticated, isFalse);
@@ -73,7 +75,9 @@ void main() {
       () async {
         supabaseWrapper.exchangeCodeFailure = 'storage failed';
 
-        await handler.handle(Uri.parse('construculator://cb?code=abc123'));
+        await handler.handle(
+          Uri.parse('construculator://login-callback?code=abc123'),
+        );
 
         expect(exchanges(), hasLength(1));
         expect(supabaseWrapper.isAuthenticated, isFalse);
@@ -83,7 +87,9 @@ void main() {
     test(
       'a link whose query cannot be read does not escape or sign in',
       () async {
-        await handler.handle(Uri.parse('construculator://cb?code=%E0%A4%A'));
+        await handler.handle(
+          Uri.parse('construculator://login-callback?code=%E0%A4%A'),
+        );
 
         expect(exchanges(), isEmpty);
         expect(supabaseWrapper.isAuthenticated, isFalse);
@@ -101,7 +107,7 @@ void main() {
         test('of a $kind link is refused without signing in', () async {
           await handler.handle(
             Uri.parse(
-              'construculator://cb#access_token=t&refresh_token=r&expires_in=3600&token_type=bearer&type=$kind',
+              'construculator://login-callback#access_token=t&refresh_token=r&expires_in=3600&token_type=bearer&type=$kind',
             ),
           );
 
@@ -113,7 +119,9 @@ void main() {
 
       test('is refused even when it also has a code', () async {
         await handler.handle(
-          Uri.parse('construculator://cb?code=abc123#access_token=t'),
+          Uri.parse(
+            'construculator://login-callback?code=abc123#access_token=t',
+          ),
         );
 
         expect(exchanges(), isEmpty);
@@ -123,7 +131,9 @@ void main() {
 
     test('a link that reports an error does not sign in', () async {
       await handler.handle(
-        Uri.parse('construculator://cb?error=access_denied&code=abc123'),
+        Uri.parse(
+          'construculator://login-callback?error=access_denied&code=abc123',
+        ),
       );
 
       expect(exchanges(), isEmpty);
@@ -140,7 +150,7 @@ void main() {
       final signedIn = supabaseWrapper.onAuthStateChange.first;
 
       appLinks.fail(StateError('plugin failed'));
-      appLinks.open(Uri.parse('construculator://cb?code=abc123'));
+      appLinks.open(Uri.parse('construculator://login-callback?code=abc123'));
 
       await signedIn;
       expect(exchanges().single['authCode'], 'abc123');
