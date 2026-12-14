@@ -2993,4 +2993,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get costItemsRetryButton => 'Try again';
+
+  @override
+  String get restartRequiredTitle => 'Restart the app';
+
+  @override
+  String get restartRequiredBody =>
+      'Close Construculator completely, then open it again to continue.';
 }

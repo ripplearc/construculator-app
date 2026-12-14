@@ -28,6 +28,13 @@ final class CheckGateHolding extends CheckGateState {
   const CheckGateHolding();
 }
 
+/// The app must restart before anything reads data, so a restart screen
+/// covers every screen.
+final class CheckGateRestartRequired extends CheckGateState {
+  /// A gate that asks for a restart.
+  const CheckGateRestartRequired();
+}
+
 /// The check finished, so the screens show.
 final class CheckGateReleased extends CheckGateState {
   /// A gate that lets the screens show.
@@ -50,10 +57,11 @@ class CheckGateBloc extends Bloc<CheckGateEvent, CheckGateState> {
     );
   }
 
-  // TODO: [CA-1497] Show the retry screen while blocked and the restart
-  // screen when a restart is required.
+  // TODO: [CA-1497] Show the retry screen while blocked.
   // https://ripplearc.youtrack.cloud/issue/CA-1497
-  static CheckGateState _gateFor(CheckState checkState) => checkState.isFinished
-      ? const CheckGateReleased()
-      : const CheckGateHolding();
+  static CheckGateState _gateFor(CheckState checkState) => switch (checkState) {
+    RestartRequired() => const CheckGateRestartRequired(),
+    _ when checkState.isFinished => const CheckGateReleased(),
+    _ => const CheckGateHolding(),
+  };
 }
