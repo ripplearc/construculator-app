@@ -18,7 +18,7 @@ abstract class NetworkStatusService {
   /// When [current] last became online, or null while it is offline.
   ///
   /// Kept once for the whole app, so a screen that opens later still knows
-  /// when the signal came back. It starts again when the app starts, because
-  /// nothing is saved.
+  /// when the signal came back. Nothing is saved, so after each app start it
+  /// is set again when the service is first used.
   DateTime? get onlineSince;
 }
