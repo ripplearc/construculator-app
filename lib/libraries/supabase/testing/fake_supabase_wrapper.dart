@@ -323,7 +323,11 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
       _authStateController.add(_createAuthState(signInEvent, user));
     } else {
       _authStateController.add(
-        _createAuthState(supabase.AuthChangeEvent.signedOut, null),
+        _createAuthState(
+          supabase.AuthChangeEvent.signedOut,
+          null,
+          signOutReason: supabase.SignOutReason.userInitiated,
+        ),
       );
     }
   }
@@ -333,6 +337,33 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
   void replayLastAuthEvent() {
     final lastAuthState = _lastAuthState;
     if (lastAuthState != null) _authStateController.add(lastAuthState);
+  }
+
+  /// Emits a token renewal for the signed-in user, carrying [accessToken].
+  ///
+  /// Throws a [StateError] when nobody is signed in.
+  void renewAccessToken(String accessToken) {
+    final user = _currentUser;
+    if (user == null) throw StateError('Nobody is signed in');
+    _authStateController.add(
+      FakeAuthState(
+        event: supabase.AuthChangeEvent.tokenRefreshed,
+        session: FakeSession(user: user, accessToken: accessToken),
+      ),
+    );
+  }
+
+  /// Ends the session the way Supabase does when it cannot refresh it: the
+  /// user is gone and a signed-out event carries [reason].
+  void endSessionBecause(supabase.SignOutReason reason) {
+    _currentUser = null;
+    _authStateController.add(
+      _createAuthState(
+        supabase.AuthChangeEvent.signedOut,
+        null,
+        signOutReason: reason,
+      ),
+    );
   }
 
   /// Emits Supabase's first event when it found no session to load.
@@ -693,7 +724,11 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     _readsUntilRemoved = savedSessionReadsAfterSignOutBeforeRemoval;
     _savedSession = const SavedSessionAbsent();
     _authStateController.add(
-      _createAuthState(supabase.AuthChangeEvent.signedOut, null),
+      _createAuthState(
+        supabase.AuthChangeEvent.signedOut,
+        null,
+        signOutReason: supabase.SignOutReason.userInitiated,
+      ),
     );
     await signOutGate?.future;
     if (shouldThrowAfterSignOutEndedSession) {
@@ -1358,6 +1393,7 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     supabase.AuthChangeEvent event,
     supabase.User? user, {
     supabase.Session? session,
+    supabase.SignOutReason? signOutReason,
   }) {
     var eventSession = session;
     if (eventSession == null && user != null) {
@@ -1366,7 +1402,11 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
         accessToken: 'fake-access-token-${_eventCount++}',
       );
     }
-    final authState = FakeAuthState(event: event, session: eventSession);
+    final authState = FakeAuthState(
+      event: event,
+      session: eventSession,
+      signOutReason: signOutReason,
+    );
     _lastAuthState = authState;
     return authState;
   }

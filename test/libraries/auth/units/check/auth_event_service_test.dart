@@ -5,6 +5,7 @@ import 'package:construculator/libraries/auth/check/auth_event_service.dart';
 import 'package:construculator/libraries/auth/check/check_finished_state_impl.dart';
 import 'package:construculator/libraries/auth/check/check_state.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
+import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
 import 'package:construculator/libraries/auth/check/start_up_recovery.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_database_wrapper.dart';
@@ -98,6 +99,13 @@ void main() {
       queue: queue,
       state: state,
       signInCheck: check,
+      // ignore: no_direct_instantiation, reason: the handler under test is built from its fakes
+      signOutHandler: SignOutHandler(
+        signInCheck: check,
+        ownerRecords: ownerRecords,
+        deleteService: deleteService,
+        clock: FakeClockImpl(),
+      ),
       recovery: recovery,
     );
     service = buildService();
@@ -148,10 +156,8 @@ void main() {
 
       expect(wrapper.currentSession, isNull);
       expect(powerSync.connectCallCount, 0);
-      expect(
-        ownerRecords.record,
-        OwnerRecord(pendingDelete: const PendingDelete.logoutOrNoOwnerRecord()),
-      );
+      expect(syncedData.deleteCallCount, 1);
+      expect(ownerRecords.record, isNull);
     });
 
     test('two accounts on one phone: the second sign-in goes back to checking '
@@ -233,7 +239,8 @@ void main() {
       powerSync.connectGate!.complete();
       await blocked;
 
-      expect(powerSync.disconnectKeepingDataCallCount, 1);
+      expect(powerSync.disconnectMarkingRowsForClearCallCount, 1);
+      expect(powerSync.disconnectKeepingDataCallCount, 0);
       expect(check.activeModuleUserId, isNull);
     });
 
@@ -273,6 +280,21 @@ void main() {
       expect(seen, [const FinishedFor('user-a')]);
       expect(powerSync.connectCallCount, 1);
       expect(syncedData.deleteCallCount, 1);
+    });
+
+    test('two token renewals with different tokens are both handled', () async {
+      final firstFinished = expectLater(
+        state.changes,
+        emitsThrough(const FinishedFor('user-a')),
+      );
+      signIn('user-a');
+      await firstFinished;
+
+      wrapper.renewAccessToken('token-1');
+      wrapper.renewAccessToken('token-2');
+      await service.idle;
+
+      expect(queue.newestEventNumber, 3);
     });
 
     test('a replayed event is handled once', () async {
@@ -374,7 +396,7 @@ void main() {
     });
 
     test(
-      'a sign-out clears PowerSync and ends with nobody signed in',
+      'a logout deletes the local data and ends with nobody signed in',
       () async {
         final firstFinished = expectLater(
           state.changes,
@@ -382,6 +404,7 @@ void main() {
         );
         signIn('user-a');
         await firstFinished;
+        final deletesBeforeLogout = syncedData.deleteCallCount;
         final signedOut = expectLater(
           state.changes,
           emitsThrough(const FinishedNobodySignedIn()),
@@ -390,12 +413,53 @@ void main() {
         wrapper.setCurrentUser(null);
         await signedOut;
 
-        expect(powerSync.clearCallCount, 1);
+        expect(syncedData.deleteCallCount, deletesBeforeLogout + 1);
       },
     );
 
-    test('the same user signing in again after a sign-out connects PowerSync '
-        'again', () async {
+    test('a session that ended without a logout and was already replaced by '
+        'a newer sign-in is left to that sign-in', () async {
+      final firstFinished = expectLater(
+        state.changes,
+        emitsThrough(const FinishedFor('user-a')),
+      );
+      signIn('user-a');
+      await firstFinished;
+      final deletesBefore = syncedData.deleteCallCount;
+      final secondFinished = expectLater(
+        state.changes,
+        emitsThrough(const FinishedFor('user-b')),
+      );
+
+      wrapper.endSessionBecause(supabase.SignOutReason.sessionExpired);
+      signIn('user-b');
+      await secondFinished;
+
+      expect(syncedData.deleteCallCount, deletesBefore + 1);
+      expect(ownerRecords.record, OwnerRecord(userId: 'user-b'));
+    });
+
+    test('a logout still deletes the local data when the same user signed in '
+        'again before the sign-out ran', () async {
+      powerSync.connectGate = Completer<void>();
+      signIn('user-a');
+      await powerSync.connectStarted.future;
+      final deletesBeforeLogout = syncedData.deleteCallCount;
+      final secondFinished = expectLater(
+        state.changes,
+        emitsThrough(const FinishedFor('user-a')),
+      );
+
+      wrapper.setCurrentUser(null);
+      signIn('user-a');
+      powerSync.connectGate!.complete();
+      await secondFinished;
+
+      expect(syncedData.deleteCallCount, greaterThan(deletesBeforeLogout));
+    });
+
+    test('the same user signing in again after an expired session connects '
+        'PowerSync again', () async {
       final firstFinished = expectLater(
         state.changes,
         emitsThrough(const FinishedFor('user-a')),
@@ -406,7 +470,7 @@ void main() {
         state.changes,
         emitsThrough(const FinishedNobodySignedIn()),
       );
-      wrapper.setCurrentUser(null);
+      wrapper.endSessionBecause(supabase.SignOutReason.sessionExpired);
       await signedOut;
       final signedInAgain = expectLater(
         state.changes,
@@ -485,8 +549,8 @@ void main() {
       expect(sessionService.isActive, isTrue);
     });
 
-    test('a sign-out does not disconnect PowerSync the way a different '
-        'user does', () async {
+    test('a sign-out stops syncing once, for the handler, and not for a '
+        'different user', () async {
       final firstFinished = expectLater(
         state.changes,
         emitsThrough(const FinishedFor('user-a')),
@@ -501,7 +565,7 @@ void main() {
       wrapper.setCurrentUser(null);
       await signedOut;
 
-      expect(powerSync.disconnectKeepingDataCallCount, 0);
+      expect(powerSync.disconnectKeepingDataCallCount, 1);
     });
 
     test('an unreadable owner record does not block a token renewal for the '
@@ -926,7 +990,7 @@ void main() {
       );
 
       test(
-        'no saved value finishes with nobody and clears as before',
+        'no saved value finishes with nobody and leaves the data to the next sign-in',
         () async {
           final finished = expectLater(
             state.changes,
@@ -936,7 +1000,7 @@ void main() {
           wrapper.emitInitialSessionWithoutSession();
           await finished;
 
-          expect(powerSync.clearCallCount, 1);
+          expect(syncedData.deleteCallCount, 0);
         },
       );
 

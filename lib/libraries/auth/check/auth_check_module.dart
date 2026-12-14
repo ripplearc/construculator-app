@@ -5,6 +5,7 @@ import 'package:construculator/libraries/auth/check/auth_event_service.dart';
 import 'package:construculator/libraries/auth/check/identity_switcher.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
+import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
 import 'package:construculator/libraries/auth/check/start_up_recovery.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
 import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
@@ -56,6 +57,18 @@ class AuthCheckModule extends Module {
         syncedData: PowerSyncSyncedDataService(manager: i<PowerSyncManager>()),
         userSpace: i<StorageService>(),
       );
+      final signInCheck = SignInCheck(
+        ownerRecords: ownerRecords,
+        deleteService: deleteService,
+        sessionService: appBootstrap.sessionService,
+        powerSync: i<PowerSyncManager>(),
+        wrapper: i<SupabaseWrapper>(),
+        resetIdentity: IdentitySwitcher(
+          sentryWrapper: appBootstrap.sentryWrapper,
+          analyticsRepository: appBootstrap.analyticsRepository,
+          wrapper: i<SupabaseWrapper>(),
+        ).switchToSignedInUser,
+      );
       return AuthEventService(
         wrapper: i<SupabaseWrapper>(),
         queue: AuthEventQueue(
@@ -63,17 +76,12 @@ class AuthCheckModule extends Module {
           onUnstoppedRun: () => i<CheckFinishedState>().requireRestart(),
         ),
         state: i<CheckFinishedState>(),
-        signInCheck: SignInCheck(
+        signInCheck: signInCheck,
+        signOutHandler: SignOutHandler(
+          signInCheck: signInCheck,
           ownerRecords: ownerRecords,
           deleteService: deleteService,
-          sessionService: appBootstrap.sessionService,
-          powerSync: i<PowerSyncManager>(),
-          wrapper: i<SupabaseWrapper>(),
-          resetIdentity: IdentitySwitcher(
-            sentryWrapper: appBootstrap.sentryWrapper,
-            analyticsRepository: appBootstrap.analyticsRepository,
-            wrapper: i<SupabaseWrapper>(),
-          ).switchToSignedInUser,
+          clock: i<Clock>(),
         ),
         recovery: StartUpRecovery(
           ownerRecords: ownerRecords,
