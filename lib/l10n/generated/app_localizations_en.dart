@@ -2352,7 +2352,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculatorToastNoSheetSizesTitle => 'No sheet sizes';
 
   @override
-  String get calculatorToastNoPieceSizesTitle => 'No piece sizes';
+  String get calculatorToastNoPieceSizesTitle => 'No block or brick sizes';
 
   @override
   String get calculatorToastIncompatibleKindsTitle =>
@@ -2420,6 +2420,74 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get calculatorToastNoSizesBody =>
       'Drag the keypad down and tap + Add size.';
+
+  @override
+  String get calculatorToastLengthMoreThanZeroTitle =>
+      'Length must be more than zero';
+
+  @override
+  String get calculatorToastLengthMoreThanZeroBody =>
+      'This length has no footing, fence or count. Tap a chip to change a number, or press C to start a new entry.';
+
+  @override
+  String get calculatorToastVolumeMoreThanZeroTitle =>
+      'Volume must be more than zero';
+
+  @override
+  String get calculatorToastVolumeMoreThanZeroBody =>
+      'This volume has no weight. Tap a chip to change a number, or press C to start a new entry.';
+
+  @override
+  String calculatorMaterialsKeyName(String key) {
+    String _temp0 = intl.Intl.selectLogic(key, {
+      'footing': 'Footing',
+      'fence': 'Fence',
+      'quantityAtSpacing': 'Qty@OC',
+      'masonry': 'Masonry',
+      'drywall': 'Drywall',
+      'weight': 'Weight',
+      'cost': 'Cost',
+      'other': 'This key',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String calculatorToastMaterialsNeedsLengthTitle(String key) {
+    return '$key needs a length';
+  }
+
+  @override
+  String calculatorToastMaterialsNeedsAreaTitle(String key) {
+    return '$key needs an area';
+  }
+
+  @override
+  String calculatorToastMaterialsNeedsVolumeTitle(String key) {
+    return '$key needs a volume';
+  }
+
+  @override
+  String calculatorNeedsKindAmount(String amount, String kind) {
+    return '$amount is $kind.';
+  }
+
+  @override
+  String get calculatorNeedsLengthFix =>
+      'Type a Length first, such as Length 75ft.';
+
+  @override
+  String get calculatorNeedsAreaFix =>
+      'Work out an area first, such as 18ft × 4ft.';
+
+  @override
+  String get calculatorNeedsVolumeFix =>
+      'Work out a volume first, such as 18ft × 4ft × 2ft.';
+
+  @override
+  String calculatorNeedsKindThenPress(String key) {
+    return 'Then press $key.';
+  }
 
   @override
   String get calculatorSizeEditorSizeError => 'Size must be more than zero.';

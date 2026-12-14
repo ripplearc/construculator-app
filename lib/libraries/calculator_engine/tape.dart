@@ -5,6 +5,7 @@ import 'package:construculator/libraries/calculator_engine/deterministic_rules.d
 import 'package:construculator/libraries/calculator_engine/entry_buffer.dart';
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
+import 'package:construculator/libraries/calculator_engine/models/dimension.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/read_as_offer.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
@@ -54,6 +55,45 @@ abstract final class LengthOnlyKeys {
     'Chord',
     'Qty@OC',
   };
+}
+
+/// The Materials keys whose refusals the tape reads before the key does its
+/// job (Section 3.3): Footng, Fence and Qty@OC take a length, Weight a
+/// volume, Cost the value on screen, and Msnry and Drywal an area. What
+/// each reads, and what refuses it, is [Tape.pressMaterialsKey]'s.
+enum MaterialsKey {
+  /// Footng: concrete for a length at each stored cross-section.
+  footing(Dimension.length),
+
+  /// Fence: posts and rails along a length at the stored spacing.
+  fence(Dimension.length),
+
+  /// Qty@OC: members along a span at each stored spacing.
+  quantityAtSpacing(Dimension.length),
+
+  /// Weight: the volume on screen through a named density.
+  weight(Dimension.volume),
+
+  /// Cost: the value on screen, an area or a volume, at its stored rate.
+  /// What it takes is the cost rule's (E1, CA-1067), so the tape refuses
+  /// no value for its kind here.
+  cost(null),
+
+  /// Msnry: blocks or bricks over an area, read as [Tape.pressTradeKey]
+  /// reads it for [Trade.masonry].
+  masonry(Dimension.area),
+
+  /// Drywal: sheets over an area, read as [Tape.pressTradeKey] reads it.
+  drywall(Dimension.area);
+
+  /// The kind of value the key takes, which "{Key} needs a length", "an
+  /// area" or "a volume" names when the display shows another kind or
+  /// nothing (decision tree row 623); `null` for a key whose kinds are not
+  /// decided here.
+  final Dimension? takes;
+
+  /// A Materials key that takes [takes].
+  const MaterialsKey(this.takes);
 }
 
 /// Why a key could not apply to the tape as a whole (Section 5.1). Refusals
@@ -312,8 +352,19 @@ enum TapeRefusal {
   noSheetSizes,
 
   /// The Msnry key on an area while the masonry store holds no size ("No
-  /// piece sizes", the same pattern; Section 1.4).
+  /// block or brick sizes", the same pattern; Section 1.4; row 599).
   noPieceSizes,
+
+  /// The Footng, Fence or Qty@OC key on a length of zero or less ("Length
+  /// must be more than zero" / "This length has no footing, fence or
+  /// count…"; Section 21.3; decision tree rows 407 and 466): the display
+  /// keeps the length.
+  lengthMustBeMoreThanZero,
+
+  /// The Weight or Cost key on a volume of zero or less ("Volume must be
+  /// more than zero" / "This volume has no weight…"; Section 21.3; row
+  /// 407): the display keeps the volume.
+  volumeMustBeMoreThanZero,
 }
 
 /// Something the tape did that the user should be told about, though
@@ -431,6 +482,31 @@ final class TapeEditFailed extends TapeOutcome {
 
   @override
   List<Object?> get props => [failure, edited, workedFrom];
+}
+
+/// A Materials key refused because the display shows a value of another
+/// kind than the key takes, or nothing at all (decision tree row 623):
+/// 5 Lbs then Fence is refused with "Fence needs a length" / "5lbs is a
+/// weight. Type a Length first, such as Length 75ft.", and the tape stays
+/// as it was.
+final class TapeMaterialsKeyRefused extends TapeOutcome {
+  /// The key refused; its [MaterialsKey.takes] is the kind it needs.
+  final MaterialsKey key;
+
+  /// The chip on the display whose [value] is of another kind; `null` on
+  /// an empty screen.
+  final TapeChip? shown;
+
+  /// The value [shown] holds, read for its kind; `null` on an empty
+  /// screen.
+  final Quantity? value;
+
+  /// The refusal of [key] on [value], shown in [shown], or on an empty
+  /// screen.
+  const TapeMaterialsKeyRefused(this.key, {this.shown, this.value});
+
+  @override
+  List<Object?> get props => [key, shown, value];
 }
 
 /// The key was refused by the tape and nothing changed.
@@ -795,6 +871,107 @@ class Tape extends Equatable {
   /// ([Trade.coveredAreaKey]).
   static bool isACoveredAreaKey(String key) =>
       Trade.values.any((trade) => trade.coveredAreaKey == key);
+
+  /// What the Footng, Fence, Qty@OC, Weight, Cost and Msnry keys read on
+  /// the display, before any of them does its job (Section 3.3: "Takes: A
+  /// Length on the tape", "A volume on screen", "The value on screen"),
+  /// and what refuses it. The three length keys read the Calc or the typed
+  /// length on the display; behind a value named with another side they
+  /// read the Length on the tape instead (row 485: Fence uses the Length,
+  /// never the Width). Behind an operator, a bare number, an area or a
+  /// volume they read nothing, whatever Length the tape holds; Weight reads
+  /// the volume shown; Cost the area or the volume shown; Msnry the area
+  /// [pressTradeKey] would name. A value of zero or less is refused —
+  /// [TapeRefusal.lengthMustBeMoreThanZero],
+  /// [TapeRefusal.volumeMustBeMoreThanZero], and for Cost or Msnry on an
+  /// area [TapeRefusal.areaMustBeMoreThanZero] (Section 21.3, "Keys that
+  /// must also answer"; decision tree rows 407, 458, 459, 460 and 466).
+  /// Refused, the tape stays as it was. A store with nothing to read the
+  /// value by is not refused here: the cross-section, spacing and block
+  /// tables its Alert points at are not built yet (Section 1.4).
+  ///
+  /// `null` when the key has nothing to refuse: a value above zero,
+  /// nothing it reads (an operator in front of the shown value, a value
+  /// it does not take, an error chip at the end), a chip reopened or a
+  /// bracket open. What the key then lands is the caller's.
+  ///
+  /// A key that reads nothing is refused for its kind when the display
+  /// shows a finished value of another kind, or the screen is empty
+  /// ([TapeMaterialsKeyRefused]; decision tree row 623): 5 Lbs then Fence,
+  /// 5 Feet then Msnry or Drywal, 5 Feet Feet then Weight, ( 2 Lbs + 3 Lbs )
+  /// then Fence, a closed bracket being read as its value. A bare number,
+  /// a value behind an operator and a value of the kind the key takes
+  /// (Width 5ft then Fence, with no Length on the tape) are left to the
+  /// caller, as is Cost, whose kinds come with the cost rule.
+  TapeOutcome? pressMaterialsKey(MaterialsKey key) {
+    if (editing != null || openBracket != null) return null;
+    return switch (quantityAMaterialsKeyReads(key)) {
+      Length(:final preciseTicks) when preciseTicks <= 0 => const TapeRefused(
+        TapeRefusal.lengthMustBeMoreThanZero,
+      ),
+      Volume(:final cubicFeet) when !cubicFeet.isFinite || cubicFeet <= 0 =>
+        const TapeRefused(TapeRefusal.volumeMustBeMoreThanZero),
+      Area(:final squareTicks) when !squareTicks.isFinite || squareTicks <= 0 =>
+        const TapeRefused(TapeRefusal.areaMustBeMoreThanZero),
+      null => _refusedForItsKind(key),
+      _ => null,
+    };
+  }
+
+  TapeOutcome? _refusedForItsKind(MaterialsKey key) {
+    final takes = key.takes;
+    if (takes == null) return null;
+    if (chips.isEmpty) return TapeMaterialsKeyRefused(key);
+    final shown = chips.last;
+    final value = _valueShownBy(shown);
+    if (value == null ||
+        value.dimension == Dimension.scalar ||
+        value.dimension == takes) {
+      return null;
+    }
+    return TapeMaterialsKeyRefused(key, shown: shown, value: value);
+  }
+
+  /// The value [key] reads on the display ([pressMaterialsKey]), or `null`
+  /// when nothing there is what it takes. An error chip ending the tape is
+  /// no value, so nothing is read behind it: after it a key starts a clean
+  /// tape (Section 5.3). A closed bracket ending the tape is read as its
+  /// value, as a Calc is: ( 0 Feet − 5 Feet ) is -5ft.
+  Quantity? quantityAMaterialsKeyReads(MaterialsKey key) {
+    final shown = beingTyped ?? chips.lastOrNull;
+    final value = _valueShownBy(shown);
+    final isNamedOtherwise = switch (shown) {
+      ValueChip(:final key?) => key != DimensionKey.length.id,
+      _ => false,
+    };
+    return switch (key) {
+      MaterialsKey.footing ||
+      MaterialsKey.fence ||
+      MaterialsKey.quantityAtSpacing => switch (value) {
+        _ when isNamedOtherwise =>
+          switch (namedValues[DimensionKey.length.id]) {
+            final Length length => length,
+            _ => null,
+          },
+        final Length length => length,
+        _ => null,
+      },
+      MaterialsKey.weight => value is Volume ? value : null,
+      MaterialsKey.cost => value is Area || value is Volume ? value : null,
+      MaterialsKey.masonry || MaterialsKey.drywall => _areaATradeKeyNames,
+    };
+  }
+
+  Quantity? _valueShownBy(TapeChip? shown) => switch (shown) {
+    ResultChip(:final value) => value,
+    ValueChip(operator: null) => shown.value(parser),
+    BracketChip(operator: null, isOpen: false, :final inner) =>
+      switch (evaluator.fold(inner)) {
+        ChainValue(:final value) => value,
+        ChainFailed() || ChainEmpty() => null,
+      },
+    _ => null,
+  };
 
   Area? _finishedAreaIn(TapeChip? chip) => switch (chip) {
     final ValueChip chip => switch (chip.value(parser)) {

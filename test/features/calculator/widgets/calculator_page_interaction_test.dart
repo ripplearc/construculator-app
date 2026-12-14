@@ -525,6 +525,149 @@ void main() {
     );
   });
 
+  testWidgets('5 Feet − 10 Feet = then Fence draws "Length must be more '
+      'than zero" with the row 407 body over a tape that does not change '
+      '(CA-1582; decision tree rows 407 and 466)', (tester) async {
+    await pumpPage(tester);
+    final bloc = blocOf(tester);
+    final l10n = l10nOf(tester);
+    for (final key in const [
+      'calc_key_five',
+      'calc_key_feet',
+      'calc_key_subtract',
+      'calc_key_one',
+      'calc_key_zero',
+      'calc_key_feet',
+    ]) {
+      await press(tester, key);
+    }
+    await tester.tap(find.byKey(CoreResultButton.testKey));
+    await settle(tester);
+    final before = bloc.state.tape;
+
+    bloc.add(const CalculatorGroupSelected(2));
+    await settle(tester);
+    await press(tester, 'calc_key_Fence');
+    await settle(tester);
+
+    expect(
+      find.text(l10n.calculatorToastLengthMoreThanZeroTitle),
+      findsOneWidget,
+    );
+    expect(
+      find.text(l10n.calculatorToastLengthMoreThanZeroBody),
+      findsOneWidget,
+    );
+    expect(bloc.state.tape, before);
+  });
+
+  testWidgets('5 Lbs then Fence draws "Fence needs a length" / "5lbs is a '
+      'weight. Type a Length first, such as Length 75ft." over a tape that does '
+      'not change, and Fence on an empty screen keeps "Then press Fence." (K13; '
+      'decision tree row 623)', (tester) async {
+    await pumpPage(tester);
+    final bloc = blocOf(tester);
+    await press(tester, 'calc_key_five');
+    bloc.add(const CalculatorGroupSelected(3));
+    await settle(tester);
+    await press(tester, 'calc_key_lbs');
+    await settle(tester);
+    final before = bloc.state.tape;
+
+    bloc.add(const CalculatorGroupSelected(2));
+    await settle(tester);
+    await press(tester, 'calc_key_Fence');
+    await settle(tester);
+
+    expect(find.text('Fence needs a length'), findsOneWidget);
+    expect(
+      find.text('5lbs is a weight. Type a Length first, such as Length 75ft.'),
+      findsOneWidget,
+    );
+    expect(bloc.state.tape, before);
+
+    await press(tester, 'calc_key_clearAll');
+    await press(tester, 'calc_key_Fence');
+    await settle(tester);
+    expect(
+      find.text('Type a Length first, such as Length 75ft. Then press Fence.'),
+      findsOneWidget,
+    );
+    expect(bloc.state.tape.chips, isEmpty);
+  });
+
+  testWidgets('0 Feet Feet Feet then Weight draws "Volume must be more than '
+      'zero" with the row 407 body over a tape that does not change '
+      '(CA-1582; decision tree row 407)', (tester) async {
+    await pumpPage(tester);
+    final bloc = blocOf(tester);
+    final l10n = l10nOf(tester);
+    for (final key in const [
+      'calc_key_zero',
+      'calc_key_feet',
+      'calc_key_feet',
+      'calc_key_feet',
+    ]) {
+      await press(tester, key);
+    }
+    final before = bloc.state.tape;
+
+    bloc.add(const CalculatorGroupSelected(2));
+    await settle(tester);
+    await press(tester, 'calc_key_Weight');
+    await settle(tester);
+
+    expect(
+      find.text(l10n.calculatorToastVolumeMoreThanZeroTitle),
+      findsOneWidget,
+    );
+    expect(
+      find.text(l10n.calculatorToastVolumeMoreThanZeroBody),
+      findsOneWidget,
+    );
+    expect(bloc.state.tape, before);
+  });
+
+  testWidgets('( 0 Feet − 12 Feet ) × 10 Feet = then Msnry draws "Area '
+      'must be more than zero" with the row 458 body, and the chip stays '
+      'Calc (CA-1582; decision tree row 458)', (tester) async {
+    await pumpPage(tester);
+    final bloc = blocOf(tester);
+    final l10n = l10nOf(tester);
+    for (final key in const [
+      'calc_key_paren',
+      'calc_key_zero',
+      'calc_key_feet',
+      'calc_key_subtract',
+      'calc_key_one',
+      'calc_key_two',
+      'calc_key_feet',
+      'calc_key_paren',
+      'calc_key_multiply',
+      'calc_key_one',
+      'calc_key_zero',
+      'calc_key_feet',
+    ]) {
+      await press(tester, key);
+    }
+    await tester.tap(find.byKey(CoreResultButton.testKey));
+    await settle(tester);
+    final before = bloc.state.tape;
+
+    bloc.add(const CalculatorGroupSelected(2));
+    await settle(tester);
+    await press(tester, 'calc_key_Msnry');
+    await settle(tester);
+
+    expect(
+      find.text(l10n.calculatorToastAreaMoreThanZeroTitle),
+      findsOneWidget,
+    );
+    expect(find.text(l10n.calculatorToastAreaMoreThanZeroBody), findsOneWidget);
+    expect(bloc.state.labelKeyId, Tape.calcKey);
+    expect(bloc.state.tape, before);
+  });
+
   String equalsFace(WidgetTester tester) =>
       tester.widget<CoreKeyboard>(find.byType(CoreKeyboard)).result.label;
 

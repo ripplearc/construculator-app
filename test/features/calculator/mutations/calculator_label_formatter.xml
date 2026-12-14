@@ -348,6 +348,54 @@
             <mutation text="(_, _, final source?) =&gt; l10n.calculatorClashWorkedOut(source, rightText, clashKind(right), leftText, clashKind(left)),"/>
             <mutation text="(_, _, final source?) =&gt; l10n.calculatorClashWorkedOut(leftText, leftText, clashKind(left), rightText, clashKind(right)),"/>
         </regex>
+
+        <!-- RULES (CA-1582): the Materials keys' Alerts have each other's
+             words -->
+        <regex pattern="CalculatorLengthMoreThanZeroToast\(\) =&gt;\s*l10n\.calculatorToastLengthMoreThanZeroTitle," dotAll="true" id="calculator_label_formatter.toast.length_more_than_zero_title">
+            <mutation text="CalculatorLengthMoreThanZeroToast() =&gt; l10n.calculatorToastVolumeMoreThanZeroTitle,"/>
+        </regex>
+        <regex pattern="CalculatorVolumeMoreThanZeroToast\(\) =&gt;\s*l10n\.calculatorToastVolumeMoreThanZeroTitle," dotAll="true" id="calculator_label_formatter.toast.volume_more_than_zero_title">
+            <mutation text="CalculatorVolumeMoreThanZeroToast() =&gt; l10n.calculatorToastAreaMoreThanZeroTitle,"/>
+        </regex>
+        <regex pattern="CalculatorLengthMoreThanZeroToast\(\) =&gt;\s*l10n\.calculatorToastLengthMoreThanZeroBody,\s*CalculatorVolumeMoreThanZeroToast\(\) =&gt;\s*l10n\.calculatorToastVolumeMoreThanZeroBody," dotAll="true" id="calculator_label_formatter.toast.more_than_zero_bodies">
+            <mutation text="CalculatorLengthMoreThanZeroToast() =&gt; l10n.calculatorToastVolumeMoreThanZeroBody, CalculatorVolumeMoreThanZeroToast() =&gt; l10n.calculatorToastLengthMoreThanZeroBody,"/>
+            <mutation text="CalculatorLengthMoreThanZeroToast() || CalculatorVolumeMoreThanZeroToast() =&gt; l10n.calculatorToastAreaMoreThanZeroBody,"/>
+        </regex>
+
+        <!-- RULES (K13; decision tree row 623): the "needs" Alert names
+             the wrong kind in its title or fix, loses the value shown,
+             writes the key by another name, or keeps or drops "Then press
+             {Key}." at the wrong count -->
+        <regex pattern="Dimension\.area =&gt; l10n\.calculatorToastMaterialsNeedsAreaTitle\(\s*_keyName\(key\),?\s*\)," dotAll="true" id="calculator_label_formatter.needs_kind.area_title">
+            <mutation text="Dimension.area =&gt; l10n.calculatorToastMaterialsNeedsLengthTitle(_keyName(key)),"/>
+        </regex>
+        <regex pattern="Dimension\.volume =&gt; l10n\.calculatorToastMaterialsNeedsVolumeTitle\(\s*_keyName\(key\),?\s*\)," dotAll="true" id="calculator_label_formatter.needs_kind.volume_title">
+            <mutation text="Dimension.volume =&gt; l10n.calculatorToastMaterialsNeedsAreaTitle(_keyName(key)),"/>
+        </regex>
+        <regex pattern="Dimension\.area =&gt; l10n\.calculatorNeedsAreaFix," dotAll="true" id="calculator_label_formatter.needs_kind.area_fix">
+            <mutation text="Dimension.area =&gt; l10n.calculatorNeedsLengthFix,"/>
+        </regex>
+        <regex pattern="Dimension\.volume =&gt; l10n\.calculatorNeedsVolumeFix," dotAll="true" id="calculator_label_formatter.needs_kind.volume_fix">
+            <mutation text="Dimension.volume =&gt; l10n.calculatorNeedsAreaFix,"/>
+        </regex>
+        <regex pattern="if \(\(amount, amountText\) case \(final value\?, final text\?\)\)\s*l10n\.calculatorNeedsKindAmount\(text, clashKind\(value\)\)," dotAll="true" id="calculator_label_formatter.needs_kind.amount_lost">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="return _wordsIn\(withKey\) &gt; needsBodyMostWords \? body : withKey;" dotAll="true" id="calculator_label_formatter.needs_kind.word_limit">
+            <mutation text="return _wordsIn(withKey) &gt;= needsBodyMostWords ? body : withKey;"/>
+            <mutation text="return withKey;"/>
+            <mutation text="return body;"/>
+        </regex>
+        <regex pattern="static const int needsBodyMostWords = 14;" dotAll="true" id="calculator_label_formatter.needs_kind.fourteen">
+            <mutation text="static const int needsBodyMostWords = 13;"/>
+            <mutation text="static const int needsBodyMostWords = 15;"/>
+        </regex>
+        <regex pattern="static final RegExp _word = RegExp\(r'\[\\p\{L\}\\p\{N\}\]', unicode: true\);" dotAll="true" id="calculator_label_formatter.needs_kind.sign_is_a_word">
+            <mutation text="static final RegExp _word = RegExp(r'\S');"/>
+        </regex>
+        <regex pattern="l10n\.calculatorMaterialsKeyName\(key\.name\)" dotAll="true" id="calculator_label_formatter.needs_kind.key_name">
+            <mutation text="l10n.calculatorMaterialsKeyName('fence')"/>
+        </regex>
     </rules>
 
     <commands>
