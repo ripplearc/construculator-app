@@ -1119,6 +1119,12 @@ class CalculatorState extends Equatable {
         const CalculatorLengthMoreThanZeroToast(),
       (TapeRefused(reason: TapeRefusal.volumeMustBeMoreThanZero), _, _) =>
         const CalculatorVolumeMoreThanZeroToast(),
+      (TapeMaterialsKeyRefused(:final key, :final shown, :final value), _, _) =>
+        CalculatorMaterialsKeyNeedsToast(
+          key: key,
+          amount: value,
+          amountText: value == null ? null : _clashTextOf(shown, value),
+        ),
       (TapeRefused(reason: TapeRefusal.percentNeedsANumber), _, _) =>
         CalculatorPercentNeedsANumberToast(
           operator: _lead(tape.beingTyped?.operator),

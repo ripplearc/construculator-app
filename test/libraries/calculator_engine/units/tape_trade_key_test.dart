@@ -500,7 +500,17 @@ void main() {
             isNull,
             reason: '"$keys", $key',
           );
-          expect(tape.pressMaterialsKey(key), isNull, reason: '"$keys", $key');
+        }
+      }
+      for (final keys in ['[Height] 9 ft', '1 2']) {
+        for (final key in lengthKeys) {
+          expect(
+            pressed(keys).pressMaterialsKey(key),
+            isNull,
+            reason:
+                'a length or a bare number is not refused for its kind: '
+                '"$keys", $key',
+          );
         }
       }
     });
@@ -565,7 +575,11 @@ void main() {
           const TapeRefused(TapeRefusal.areaMustBeMoreThanZero),
           reason: keys,
         );
-        expect(tape.pressMaterialsKey(MaterialsKey.weight), isNull);
+        expect(
+          tape.pressMaterialsKey(MaterialsKey.weight),
+          isA<TapeMaterialsKeyRefused>(),
+          reason: 'Weight needs a volume (row 623): $keys',
+        );
         expect(
           tape.quantityAMaterialsKeyReads(MaterialsKey.weight),
           isNull,
@@ -575,14 +589,160 @@ void main() {
     });
 
     test('a volume or an area above zero, a length, a bare number and an '
-        'empty tape are not Weight\'s or Cost\'s to refuse', () {
+        'empty tape are not Cost\'s to refuse, and a volume above zero or a '
+        'bare number not Weight\'s', () {
       for (final keys in ['2 ft ft ft', '1 8 0 ft ft', '2 0 ft', '1 2', '']) {
         final tape = keys.isEmpty ? const Tape() : pressed(keys);
 
-        for (final key in const [MaterialsKey.weight, MaterialsKey.cost]) {
-          expect(tape.pressMaterialsKey(key), isNull, reason: '"$keys", $key');
-        }
+        expect(
+          tape.pressMaterialsKey(MaterialsKey.cost),
+          isNull,
+          reason: '"$keys"',
+        );
       }
+      for (final keys in ['2 ft ft ft', '1 2']) {
+        expect(
+          pressed(keys).pressMaterialsKey(MaterialsKey.weight),
+          isNull,
+          reason: '"$keys"',
+        );
+      }
+    });
+
+    group('a key that reads nothing is refused for its kind when the display '
+        'shows another kind or nothing (K13; decision tree row 623)', () {
+      test('5 Lbs then Footng, Fence or Qty@OC: the length keys need a length, '
+          'and the refusal carries the 5lbs on the display', () {
+        final tape = pressed('5 lbs');
+        for (final key in lengthKeys) {
+          expect(
+            tape.pressMaterialsKey(key),
+            TapeMaterialsKeyRefused(
+              key,
+              shown: tape.beingTyped,
+              value: const Weight(500, unit: Unit.pound),
+            ),
+            reason: '$key',
+          );
+        }
+      });
+
+      test('5 Feet then Msnry or Drywal: the area keys need an area, and a '
+          'length shown with no area to name is refused', () {
+        final tape = pressed('5 ft');
+        for (final key in const [MaterialsKey.masonry, MaterialsKey.drywall]) {
+          expect(
+            tape.pressMaterialsKey(key),
+            isA<TapeMaterialsKeyRefused>()
+                .having((refused) => refused.key, 'key', key)
+                .having((refused) => refused.value, 'value', isA<Length>()),
+          );
+        }
+        for (final key in const [MaterialsKey.masonry, MaterialsKey.drywall]) {
+          final named = pressed('[Length] 2 2 ft [Height] 6 ft');
+          expect(
+            named.pressMaterialsKey(key),
+            isNull,
+            reason: 'Length and Height name an area, which $key reads',
+          );
+          expect(named.quantityAMaterialsKeyReads(key), isA<Area>());
+        }
+      });
+
+      test('a closed bracket is read as its value, as a Calc is: ( 2 Lbs + 3 '
+          'Lbs ) then Fence, Weight or Msnry, and ( 2 Feet × 3 Feet ) then '
+          'Fence, are refused with the bracket and its value', () {
+        final weights = pressed('( 2 lbs + 3 lbs (');
+        for (final key in const [
+          MaterialsKey.fence,
+          MaterialsKey.weight,
+          MaterialsKey.masonry,
+        ]) {
+          expect(
+            weights.pressMaterialsKey(key),
+            TapeMaterialsKeyRefused(
+              key,
+              shown: weights.chips.last,
+              value: const Weight(500, unit: Unit.pound),
+            ),
+            reason: '$key',
+          );
+        }
+        final area = pressed('( 2 ft × 3 ft (');
+        expect(
+          area.pressMaterialsKey(MaterialsKey.fence),
+          isA<TapeMaterialsKeyRefused>()
+              .having((refused) => refused.shown, 'shown', area.chips.last)
+              .having((refused) => refused.value, 'value', isA<Area>()),
+        );
+      });
+
+      test('5 Feet Feet then Weight: Weight needs a volume, and a Calc of '
+          'another kind is refused with the Calc', () {
+        expect(
+          pressed('5 ft ft').pressMaterialsKey(MaterialsKey.weight),
+          isA<TapeMaterialsKeyRefused>().having(
+            (refused) => refused.value,
+            'value',
+            isA<Area>(),
+          ),
+        );
+        final calc = pressed('5 lbs + 5 lbs =');
+        expect(
+          calc.pressMaterialsKey(MaterialsKey.fence),
+          isA<TapeMaterialsKeyRefused>().having(
+            (refused) => refused.shown,
+            'shown',
+            calc.chips.last,
+          ),
+        );
+      });
+
+      test(
+        'an empty screen refuses every key that takes a kind, with nothing '
+        'shown; Cost, whose kinds come with the cost rule, is not refused',
+        () {
+          for (final key in MaterialsKey.values) {
+            expect(
+              const Tape().pressMaterialsKey(key),
+              key == MaterialsKey.cost ? isNull : TapeMaterialsKeyRefused(key),
+              reason: '$key',
+            );
+          }
+          expect(pressed('5 lbs').pressMaterialsKey(MaterialsKey.cost), isNull);
+        },
+      );
+
+      test('a value behind an operator, a value of the kind the key takes and '
+          'an error chip are not refused for their kind', () {
+        for (final (keys, key) in const [
+          ('5 lbs + 3 lbs', MaterialsKey.fence),
+          ('5 lbs +', MaterialsKey.fence),
+          ('[Width] 5 ft', MaterialsKey.fence),
+          ('5 ft ft', MaterialsKey.masonry),
+          ('2 ft ft ft', MaterialsKey.weight),
+          ('7 8 lbs × 1 2 ft ft ft =', MaterialsKey.fence),
+        ]) {
+          expect(pressed(keys).pressMaterialsKey(key), isNull, reason: keys);
+        }
+      });
+
+      test('each key takes its kind: a length for Footng, Fence and Qty@OC, an '
+          'area for Msnry and Drywal, a volume for Weight, none decided for '
+          'Cost', () {
+        expect(
+          {for (final key in MaterialsKey.values) key: key.takes},
+          {
+            MaterialsKey.footing: Dimension.length,
+            MaterialsKey.fence: Dimension.length,
+            MaterialsKey.quantityAtSpacing: Dimension.length,
+            MaterialsKey.weight: Dimension.volume,
+            MaterialsKey.cost: null,
+            MaterialsKey.masonry: Dimension.area,
+            MaterialsKey.drywall: Dimension.area,
+          },
+        );
+      });
     });
 
     test('a chip reopened or a bracket open is not the key\'s to refuse, '
