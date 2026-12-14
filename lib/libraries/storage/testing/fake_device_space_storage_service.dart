@@ -1,4 +1,6 @@
 // coverage:ignore-file
+import 'dart:async';
+
 import 'package:construculator/libraries/storage/interfaces/device_space_storage_service.dart';
 import 'package:construculator/libraries/storage/models/device_setting.dart';
 
@@ -18,6 +20,15 @@ class FakeDeviceSpaceStorageService implements DeviceSpaceStorageService {
   /// When set, [getSetting] waits for it to complete before it answers.
   Future<void>? holdReadsUntil;
 
+  /// When true, [removeSetting] throws.
+  bool shouldThrowOnRemove = false;
+
+  /// When set, [saveSetting] waits for it before it saves or fails.
+  Completer<void>? saveGate;
+
+  /// When set, [removeSetting] waits for it before it removes or fails.
+  Completer<void>? removeGate;
+
   /// The value saved for [setting], or null when nothing is saved.
   Object? valueOf(DeviceSetting setting) => _settings[setting];
 
@@ -27,6 +38,9 @@ class FakeDeviceSpaceStorageService implements DeviceSpaceStorageService {
     shouldThrowOnRead = false;
     shouldThrowOnWrite = false;
     holdReadsUntil = null;
+    shouldThrowOnRemove = false;
+    saveGate = null;
+    removeGate = null;
   }
 
   @override
@@ -39,11 +53,15 @@ class FakeDeviceSpaceStorageService implements DeviceSpaceStorageService {
 
   @override
   Future<void> saveSetting<T>(DeviceSetting setting, T value) async {
+    await saveGate?.future;
     if (shouldThrowOnWrite) throw StateError('write failed');
     _settings[setting] = value;
   }
 
   @override
-  Future<void> removeSetting(DeviceSetting setting) async =>
-      _settings.remove(setting);
+  Future<void> removeSetting(DeviceSetting setting) async {
+    await removeGate?.future;
+    if (shouldThrowOnRemove) throw StateError('remove failed');
+    _settings.remove(setting);
+  }
 }
