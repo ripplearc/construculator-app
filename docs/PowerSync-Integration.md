@@ -187,7 +187,6 @@ abstract class PowerSyncManager {
   Future<void> connectKeepingData();
   Future<void> disconnectKeepingData();
   Future<void> disconnectMarkingRowsForClear();
-  Future<void> disconnectAndClear();
   Future<void> disconnectAndClearOrThrow();
 }
 ```
@@ -329,12 +328,11 @@ implementation above.
 ## Auth-Driven Connect / Disconnect
 
 `disconnectAndClearOrThrow()` is the variant for the delete routine of the sign-out design:
-it clears whatever the connection state is, and throws when the clear fails, where
-`disconnectAndClear()` skips a disconnected manager and only logs a failure. It resets the
+it clears whatever the connection state is, and throws when the clear fails. It resets the
 manager's state, so a later `connect()` works, and a failed clear is retried before that
 connect. Only `PowerSyncSyncedDataService` calls it.
 
-**Feature code never calls `powerSyncManager.connect()` or `.disconnectAndClear()`.** The
+**Feature code never calls `powerSyncManager.connect()` or `.disconnectAndClearOrThrow()`.** The
 sign-in check, the sign-out handler and the auth event service do, in this order for every
 Supabase auth event:
 

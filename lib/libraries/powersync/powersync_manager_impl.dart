@@ -31,9 +31,9 @@ class PowerSyncManagerImpl implements PowerSyncManager {
 
   _SyncState _state = _SyncState.disconnected;
 
-  // Tail of the lifecycle operation chain. Every [connect] and
-  // [disconnectAndClear] is appended to it, so the two can never interleave
-  // and observe each other's half-applied state.
+  // Tail of the lifecycle operation chain. Every connect and clear is appended
+  // to it, so two operations can never interleave and observe each other's
+  // half-applied state.
   Future<void> _operations = Future.value(); // ignore: no_direct_instantiation
 
   PowerSyncManagerImpl({required this._database, required this._connector});
@@ -67,9 +67,6 @@ class PowerSyncManagerImpl implements PowerSyncManager {
       _serialize(_disconnectMarkingRowsForClear);
 
   @override
-  Future<void> disconnectAndClear() => _serialize(_disconnectAndClear);
-
-  @override
   Future<void> disconnectAndClearOrThrow() => _serialize(_clearOrThrow);
 
   Future<void> _connect({required bool keepRows}) async {
@@ -77,7 +74,7 @@ class PowerSyncManagerImpl implements PowerSyncManager {
         _state == _SyncState.clearPending ||
         (_state == _SyncState.keptRows && !keepRows);
     if (mustClear) {
-      await _disconnectAndClear();
+      await _clearBeforeConnect();
       if (_state != _SyncState.disconnected) {
         throw StateError('PowerSync did not connect: a clear is still pending');
       }
@@ -112,10 +109,7 @@ class PowerSyncManagerImpl implements PowerSyncManager {
     _state = _SyncState.clearPending;
   }
 
-  Future<void> _disconnectAndClear() async {
-    if (_state == _SyncState.disconnected) {
-      return;
-    }
+  Future<void> _clearBeforeConnect() async {
     try {
       await _clearOrThrow();
     } catch (_) {

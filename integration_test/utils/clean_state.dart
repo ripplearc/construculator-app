@@ -7,12 +7,10 @@ import 'package:construculator/libraries/powersync/interfaces/powersync_manager.
 /// Delegates to the same [AuthManager.logout] the app calls on a real
 /// sign-out, rather than reaching into secure storage or SQLite files
 /// directly. [AuthManager.logout] only clears the session locally and fires
-/// the `signedOut` Supabase event; the app's [PowerSyncManager] reacts to
-/// that event by queuing its own clear internally (fire-and-forget). The
-/// explicit [PowerSyncManager.disconnectAndClear] call below is what makes
-/// the clear deterministic here: [PowerSyncManager] serializes its
-/// operations, so awaiting this call waits for that queued clear to finish
-/// first before running — now a no-op — itself.
+/// the `signedOut` Supabase event. The app's `SignOutHandler` handles that
+/// event later, in the auth event queue. So this teardown does not wait for
+/// the handler. The explicit [PowerSyncManager.disconnectAndClearOrThrow]
+/// call below clears the local synced data now, and throws if the clear fails.
 ///
 /// Android already gets a full container wipe between test runs via
 /// `clearPackageData` on the instrumentation runner (see
@@ -25,5 +23,5 @@ Future<void> resetE2EState({
   required PowerSyncManager powerSyncManager,
 }) async {
   await authManager.logout();
-  await powerSyncManager.disconnectAndClear();
+  await powerSyncManager.disconnectAndClearOrThrow();
 }
