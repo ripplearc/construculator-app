@@ -36,8 +36,11 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 ///
 /// The sheet keeps one tall height whatever the rows, with the Use button at
 /// its foot above the home bar (storyboard CUJ 6 look-up frames). While the
-/// keyboard is open, the header scrolls with the rows, so the Use button
-/// stays above the keyboard on a short phone.
+/// keyboard is open, the header and the Use button stay in place and only
+/// the rows scroll, as long as the search box still fits between them. On a
+/// phone too short for that, the header scrolls with the rows, and when even
+/// the Use button and the search box do not fit, the Use button scrolls too,
+/// so the box being typed in stays in view and nothing overflows.
 ///
 /// A YOUR RATES heading sits above the rows, and above the error row when the
 /// phone cannot read Your rates. It is left out while the rates load and when
@@ -127,6 +130,15 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
   late EquipmentPricingMethod _method = widget.method;
   YourRateEntry? _selectedEntry;
   bool _hasOpeningSearchSettled = false;
+  final _bodyKey = GlobalKey();
+  final _headerKey = GlobalKey();
+  final _searchRowKey = GlobalKey();
+  final _footerKey = GlobalKey();
+  double? _headerHeight;
+  double? _searchRowHeight;
+  double? _footerHeight;
+  ({double height, double keyboardHeight})? _body;
+  double _keyboardHeight = 0;
 
   @override
   void initState() {
@@ -171,6 +183,60 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
     final firstEntry = _entriesOf(state).firstOrNull;
     if (firstEntry == null) return;
     setState(() => _selectedEntry = firstEntry);
+  }
+
+  void _measurePinnableParts(Duration _) {
+    if (!mounted) return;
+    final header = _headerKey.currentContext?.size?.height;
+    final searchRow = _searchRowKey.currentContext?.size?.height;
+    final footer = _footerKey.currentContext?.size?.height ?? _footerHeight;
+    final bodyHeight = _bodyKey.currentContext?.size?.height;
+    final body = bodyHeight == null
+        ? _body
+        : (height: bodyHeight, keyboardHeight: _keyboardHeight);
+    if (header == _headerHeight &&
+        searchRow == _searchRowHeight &&
+        footer == _footerHeight &&
+        body == _body) {
+      return;
+    }
+    setState(() {
+      _headerHeight = header;
+      _searchRowHeight = searchRow;
+      _footerHeight = footer;
+      _body = body;
+    });
+  }
+
+  void _showWholeSearchBoxWhenTheKeyboardOpens(double keyboardHeight) {
+    final opened = keyboardHeight > 0 && _keyboardHeight == 0;
+    _keyboardHeight = keyboardHeight;
+    if (!opened) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final searchRow = _searchRowKey.currentContext;
+      if (!mounted || searchRow == null) return;
+      unawaited(Scrollable.ensureVisible(searchRow));
+    });
+  }
+
+  ({bool header, bool footer}) _pinnedParts({
+    required double keyboardHeight,
+    required bool hasFooter,
+  }) {
+    if (keyboardHeight == 0) return (header: true, footer: true);
+    final body = _body;
+    final header = _headerHeight;
+    final searchRow = _searchRowHeight;
+    final footer = hasFooter ? _footerHeight : 0.0;
+    if (body == null || header == null || searchRow == null || footer == null) {
+      return (header: false, footer: false);
+    }
+    final available = body.height + body.keyboardHeight - keyboardHeight;
+    final footerAndSearchRow = footer + searchRow;
+    return (
+      header: header + footerAndSearchRow <= available,
+      footer: footerAndSearchRow <= available,
+    );
   }
 
   void _onRowTap(YourRateEntry entry) {
@@ -218,22 +284,34 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
             .where((entry) => entry.id == _selectedEntry?.id)
             .firstOrNull;
         final keyboardHeight = MediaQuery.viewInsetsOf(context).bottom;
-        final header = SheetHeader(title: l10n.yourRatesLookupTitle);
-        final headerScrolls = keyboardHeight > 0;
+        WidgetsBinding.instance.addPostFrameCallback(_measurePinnableParts);
+        _showWholeSearchBoxWhenTheKeyboardOpens(keyboardHeight);
+        final header = KeyedSubtree(
+          key: _headerKey,
+          child: SheetHeader(title: l10n.yourRatesLookupTitle),
+        );
+        final footer = selected == null
+            ? null
+            : _useButtonFooter(context, selected);
+        final pinned = _pinnedParts(
+          keyboardHeight: keyboardHeight,
+          hasFooter: footer != null,
+        );
         return Padding(
           padding: EdgeInsets.only(bottom: keyboardHeight),
           child: Column(
+            key: _bodyKey,
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (!headerScrolls) header,
+              if (pinned.header) header,
               Expanded(
                 child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (headerScrolls) header,
+                      if (!pinned.header) header,
                       Padding(
                         padding: const EdgeInsets.fromLTRB(
                           CoreSpacing.space3,
@@ -246,6 +324,7 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Padding(
+                              key: _searchRowKey,
                               padding: _textInset,
                               child: SheetSearchField(
                                 controller: _searchController,
@@ -260,34 +339,43 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
                           ],
                         ),
                       ),
+                      if (footer != null && !pinned.footer) footer,
                     ],
                   ),
                 ),
               ),
-              if (selected != null) ...[
-                const CoreDivider(),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: CoreSpacing.space5,
-                    vertical: CoreSpacing.space4,
-                  ),
-                  child: CoreButton(
-                    key: const Key('your_rates_use_button'),
-                    label: l10n.yourRatesUseButtonLabel(
-                      DisplayFormatter.currency.format(selected.rate.amount),
-                      _unitSuffix(context, _method),
-                    ),
-                    size: CoreButtonSize.medium,
-                    onPressed: () => _onConfirm(selected),
-                  ),
-                ),
-              ],
+              if (footer != null && pinned.footer) footer,
             ],
           ),
         );
       },
     );
   }
+
+  Widget _useButtonFooter(BuildContext context, YourRateEntry selected) =>
+      Column(
+        key: _footerKey,
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const CoreDivider(),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: CoreSpacing.space5,
+              vertical: CoreSpacing.space4,
+            ),
+            child: CoreButton(
+              key: const Key('your_rates_use_button'),
+              label: context.l10n.yourRatesUseButtonLabel(
+                DisplayFormatter.currency.format(selected.rate.amount),
+                _unitSuffix(context, _method),
+              ),
+              size: CoreButtonSize.medium,
+              onPressed: () => _onConfirm(selected),
+            ),
+          ),
+        ],
+      );
 
   bool _isReadError(YourRatesState state) =>
       state is YourRatesError || state is YourRatesRetrying;
