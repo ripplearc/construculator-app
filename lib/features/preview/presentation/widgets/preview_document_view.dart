@@ -1,13 +1,14 @@
 import 'package:construculator/features/preview/domain/entities/preview_document_entity.dart';
 import 'package:construculator/features/preview/presentation/widgets/document_letterhead.dart';
 import 'package:construculator/features/preview/presentation/widgets/document_price_list.dart';
+import 'package:construculator/features/preview/presentation/widgets/document_quantity_list.dart';
 import 'package:construculator/features/preview/presentation/widgets/document_text_block.dart';
 import 'package:construculator/libraries/extensions/build_context_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 /// The scrolling document: the letterhead, the client band, the scope of work,
-/// the price list, the terms and the mark of the app.
+/// the price list or the quantity list, the terms and the mark of the app.
 ///
 /// It opens at the top and scrolls freely, with no fade at either edge.
 // TODO: [CA-1504] Keep the document window at least 300 px tall while the Markup sheet is expanded. https://ripplearc.youtrack.cloud/issue/CA-1504
@@ -36,6 +37,7 @@ class PreviewDocumentView extends StatelessWidget {
     final l10n = context.l10n;
     final colors = context.colorTheme;
     final priceList = document.priceList;
+    final quantityList = document.quantityList;
     return SingleChildScrollView(
       key: documentKey,
       padding: const EdgeInsets.all(CoreSpacing.space3),
@@ -55,6 +57,8 @@ class PreviewDocumentView extends StatelessWidget {
               text: document.scopeOfWork,
             ),
             if (priceList != null) DocumentPriceList(priceList: priceList),
+            if (quantityList != null)
+              DocumentQuantityList(quantityList: quantityList),
             if (document.showsTerms)
               DocumentTextBlock(
                 key: termsKey,

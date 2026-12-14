@@ -3,11 +3,14 @@ import 'dart:async';
 import 'package:construculator/features/preview/domain/entities/markup_category.dart';
 import 'package:construculator/features/preview/domain/entities/markup_line_entity.dart';
 import 'package:construculator/features/preview/domain/entities/preview_content_entity.dart';
+import 'package:construculator/features/preview/domain/entities/quantity_line_entity.dart';
+import 'package:construculator/features/preview/domain/entities/quantity_unit.dart';
 import 'package:construculator/features/preview/domain/entities/sent_estimate_snapshot_entity.dart';
 import 'package:construculator/features/preview/domain/repositories/sent_estimate_repository.dart';
 import 'package:construculator/features/preview/presentation/bloc/preview_bloc/preview_bloc.dart';
 import 'package:construculator/features/preview/presentation/pages/preview_page.dart';
 import 'package:construculator/features/preview/testing/fake_markup_lines_repository.dart';
+import 'package:construculator/features/preview/testing/fake_quantity_lines_repository.dart';
 import 'package:construculator/features/preview/testing/fake_sent_estimate_repository.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/either/either.dart';
@@ -33,6 +36,7 @@ import '../preview_test_module.dart';
 
 void main() {
   const size = Size(390, 844);
+  const tallSize = Size(390, 1100);
   const ratio = 1.0;
   const estimateId = 'test-id';
   const fifteenPercent = MarkupConfiguration(
@@ -59,6 +63,52 @@ void main() {
       unitPriceCents: 14500,
     ),
   ];
+  const quantityLines = [
+    QuantityLine(
+      id: 'flooring',
+      category: MarkupCategory.material,
+      name: 'Flooring — floor area',
+      quantity: 410.67,
+      unit: QuantityUnit.squareFeet,
+    ),
+    QuantityLine(
+      id: 'paint',
+      category: MarkupCategory.material,
+      name: 'Interior paint · ProClassic',
+      quantity: 3,
+      unit: QuantityUnit.gallons,
+      wastePercent: 10,
+    ),
+    QuantityLine(
+      id: 'drywall',
+      category: MarkupCategory.material,
+      name: 'Drywall sheets ½"',
+      quantity: 13.25,
+      unit: QuantityUnit.sheets,
+      wastePercent: 10,
+    ),
+    QuantityLine(
+      id: 'tape',
+      category: MarkupCategory.material,
+      name: '3" Seam Tape',
+      quantity: 3,
+      unit: QuantityUnit.rolls,
+    ),
+    QuantityLine(
+      id: 'crew',
+      category: MarkupCategory.labor,
+      name: 'Install crew',
+      quantity: 16,
+      unit: QuantityUnit.hours,
+    ),
+    QuantityLine(
+      id: 'sander',
+      category: MarkupCategory.equipment,
+      name: 'Floor sander',
+      quantity: 4,
+      unit: QuantityUnit.days,
+    ),
+  ];
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late StreamController<Either<Failure, CostEstimate>> estimateStream;
@@ -72,8 +122,14 @@ void main() {
     final fakeEstimates = FakeCostEstimationRepository()
       ..watchEstimationStream = estimateStream.stream;
     final fakeLines = FakeMarkupLinesRepository()..setLines(estimateId, lines);
+    final fakeQuantityLines = FakeQuantityLinesRepository()
+      ..setLines(estimateId, quantityLines);
     Modular.init(
-      PreviewTestModule(FakeAppBootstrapFactory.create(), fakeLines),
+      PreviewTestModule(
+        FakeAppBootstrapFactory.create(),
+        fakeLines,
+        quantityLines: fakeQuantityLines,
+      ),
     );
     startTestSession();
     Modular.replaceInstance<CostEstimationRepository>(fakeEstimates);
@@ -89,20 +145,24 @@ void main() {
     Modular.destroy();
   });
 
-  CostEstimate estimate({bool showMarkup = false}) =>
-      CostEstimate.defaultEstimate(
-        id: estimateId,
-        estimateName: 'Bedroom 2 — flooring & drywall',
-        markupConfiguration: fifteenPercent,
-        showMarkup: showMarkup,
-      );
+  CostEstimate estimate({
+    bool showMarkup = false,
+    EstimateDetailLevel? level,
+  }) => CostEstimate.defaultEstimate(
+    id: estimateId,
+    estimateName: 'Bedroom 2 — flooring & drywall',
+    detailLevel: level,
+    markupConfiguration: fifteenPercent,
+    showMarkup: showMarkup,
+  );
 
   Future<void> openPage(
     WidgetTester tester,
     ThemeData theme,
-    CostEstimate shown,
-  ) async {
-    tester.view.physicalSize = size;
+    CostEstimate shown, {
+    Size viewSize = size,
+  }) async {
+    tester.view.physicalSize = viewSize;
     tester.view.devicePixelRatio = ratio;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -160,6 +220,54 @@ void main() {
         find.byType(PreviewPage),
         matchesGoldenFile(
           'goldens/$testName/${size.width}x${size.height}/$testName$suffix.png',
+        ),
+      );
+    });
+
+    testWidgets('a draft at the Quantities level', (tester) async {
+      const testName = 'preview_draft_quantities';
+      await openPage(
+        tester,
+        theme,
+        estimate(level: EstimateDetailLevel.quantities),
+      );
+
+      await expectLater(
+        find.byType(PreviewPage),
+        matchesGoldenFile(
+          'goldens/$testName/${size.width}x${size.height}/$testName$suffix.png',
+        ),
+      );
+    });
+
+    testWidgets('a sent copy at the Quantities level', (tester) async {
+      const testName = 'preview_sent_quantities';
+      fakeSent.setSnapshot(
+        estimateId,
+        SentEstimateSnapshot(
+          referenceNumber: 1042,
+          sentAt: DateTime(2026, 4, 22, 9, 30),
+          content: PreviewContent(
+            estimateName: 'Bedroom 2 — flooring & drywall',
+            lines: lines,
+            quantityLines: quantityLines,
+            markupConfiguration: fifteenPercent,
+            showMarkup: false,
+            detailLevel: EstimateDetailLevel.quantities,
+          ),
+        ),
+      );
+      await openPage(
+        tester,
+        theme,
+        estimate(level: EstimateDetailLevel.quantities),
+        viewSize: tallSize,
+      );
+
+      await expectLater(
+        find.byType(PreviewPage),
+        matchesGoldenFile(
+          'goldens/$testName/${tallSize.width}x${tallSize.height}/$testName$suffix.png',
         ),
       );
     });

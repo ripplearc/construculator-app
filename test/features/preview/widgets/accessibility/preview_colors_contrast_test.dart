@@ -50,6 +50,14 @@ void main() {
           colors.backgroundGrayLight,
         ),
         'text on the Sent pill': (colors.textLink, colors.backgroundBlueLight),
+        'text on the Quantities note': (
+          colors.textHeadline,
+          colors.backgroundBlueLight,
+        ),
+        'info icon on the Quantities note': (
+          colors.textLink,
+          colors.backgroundBlueLight,
+        ),
       };
 
       pairs.forEach((name, pair) {

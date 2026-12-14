@@ -5295,6 +5295,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t save the detail level.'**
   String get previewLevelSaveFailed;
+
+  /// Short form of meters on a Quantities line. It never changes with the number, for example 1 m and 3 m
+  ///
+  /// In en, this message translates to:
+  /// **'m'**
+  String get previewUnitSymbolMeters;
+
+  /// Short form of square meters on a Quantities line. It never changes with the number, for example 1 m² and 3 m²
+  ///
+  /// In en, this message translates to:
+  /// **'m²'**
+  String get previewUnitSymbolSquareMeters;
+
+  /// Short form of cubic meters on a Quantities line. It never changes with the number, for example 1 m³ and 3 m³
+  ///
+  /// In en, this message translates to:
+  /// **'m³'**
+  String get previewUnitSymbolCubicMeters;
+
+  /// Short form of kilograms on a Quantities line. It never changes with the number, for example 1 kg and 3 kg
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get previewUnitSymbolKilograms;
+
+  /// Short form of metric tons on a Quantities line. It never changes with the number, for example 1 t and 3 t
+  ///
+  /// In en, this message translates to:
+  /// **'t'**
+  String get previewUnitSymbolTons;
+
+  /// Short form of liters on a Quantities line. It never changes with the number, for example 1 L and 3 L
+  ///
+  /// In en, this message translates to:
+  /// **'L'**
+  String get previewUnitSymbolLiters;
+
+  /// Short form of hours on a Quantities line. It never changes with the number, for example 1 h and 3 h
+  ///
+  /// In en, this message translates to:
+  /// **'h'**
+  String get previewUnitSymbolHours;
+
+  /// Short form of feet on a Quantities line. It never changes with the number, for example 1 ft and 3 ft
+  ///
+  /// In en, this message translates to:
+  /// **'ft'**
+  String get previewUnitSymbolFeet;
+
+  /// Short form of inches on a Quantities line. It never changes with the number, for example 1 in and 3 in
+  ///
+  /// In en, this message translates to:
+  /// **'in'**
+  String get previewUnitSymbolInches;
+
+  /// Short form of yards on a Quantities line. It never changes with the number, for example 1 yd and 3 yd
+  ///
+  /// In en, this message translates to:
+  /// **'yd'**
+  String get previewUnitSymbolYards;
+
+  /// Short form of linear feet on a Quantities line. It never changes with the number, for example 1 lin ft and 3 lin ft
+  ///
+  /// In en, this message translates to:
+  /// **'lin ft'**
+  String get previewUnitSymbolLinearFeet;
+
+  /// Short form of square feet on a Quantities line. It never changes with the number, for example 1 ft² and 3 ft²
+  ///
+  /// In en, this message translates to:
+  /// **'ft²'**
+  String get previewUnitSymbolSquareFeet;
+
+  /// Short form of square yards on a Quantities line. It never changes with the number, for example 1 yd² and 3 yd²
+  ///
+  /// In en, this message translates to:
+  /// **'yd²'**
+  String get previewUnitSymbolSquareYards;
+
+  /// Short form of cubic feet on a Quantities line. It never changes with the number, for example 1 ft³ and 3 ft³
+  ///
+  /// In en, this message translates to:
+  /// **'ft³'**
+  String get previewUnitSymbolCubicFeet;
+
+  /// Short form of cubic yards on a Quantities line. It never changes with the number, for example 1 yd³ and 3 yd³
+  ///
+  /// In en, this message translates to:
+  /// **'yd³'**
+  String get previewUnitSymbolCubicYards;
+
+  /// Short form of gallons on a Quantities line. It never changes with the number, for example 1 gal and 3 gal
+  ///
+  /// In en, this message translates to:
+  /// **'gal'**
+  String get previewUnitSymbolGallons;
+
+  /// Short form of pounds on a Quantities line. It never changes with the number, for example 1 lbs and 3 lbs
+  ///
+  /// In en, this message translates to:
+  /// **'lbs'**
+  String get previewUnitSymbolPounds;
+
+  /// Short form of short tons of 2,000 pounds on a Quantities line. It never changes with the number, for example 1 tn and 3 tn
+  ///
+  /// In en, this message translates to:
+  /// **'tn'**
+  String get previewUnitSymbolShortTons;
+
+  /// Unit word pieces on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{piece} other{pieces}}'**
+  String previewUnitWordPieces(num count);
+
+  /// Unit word days on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{day} other{days}}'**
+  String previewUnitWordDays(num count);
+
+  /// Unit word weeks on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{week} other{weeks}}'**
+  String previewUnitWordWeeks(num count);
+
+  /// Unit word boxes on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{box} other{boxes}}'**
+  String previewUnitWordBoxes(num count);
+
+  /// Unit word bags on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{bag} other{bags}}'**
+  String previewUnitWordBags(num count);
+
+  /// Unit word rolls on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{roll} other{rolls}}'**
+  String previewUnitWordRolls(num count);
+
+  /// Unit word sheets on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{sheet} other{sheets}}'**
+  String previewUnitWordSheets(num count);
+
+  /// Unit word pairs on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{pair} other{pairs}}'**
+  String previewUnitWordPairs(num count);
+
+  /// Unit word dozens on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{dozen} other{dozens}}'**
+  String previewUnitWordDozens(num count);
+
+  /// Unit word bundles on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{bundle} other{bundles}}'**
+  String previewUnitWordBundles(num count);
+
+  /// Unit word pallets on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{pallet} other{pallets}}'**
+  String previewUnitWordPallets(num count);
+
+  /// Unit word tubes on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{tube} other{tubes}}'**
+  String previewUnitWordTubes(num count);
+
+  /// Unit word squares on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{square} other{squares}}'**
+  String previewUnitWordSquares(num count);
+
+  /// Reference line under the estimate name on the sent Quantities copy. {number} is the scope number and {date} the send date, for example Apr 22, 2026
+  ///
+  /// In en, this message translates to:
+  /// **'Scope #{number} · {date}'**
+  String previewScopeReferenceLine(String number, String date);
+
+  /// Second line under a quantity that says how much to order, rounded up to whole units. {quantity} is the amount with its unit, for example 15 sheets
+  ///
+  /// In en, this message translates to:
+  /// **'order {quantity}'**
+  String previewOrderLine(String quantity);
+
+  /// Blue note above Continue to send at the Quantities level when one percentage markup is saved. {name} is the client's first name and {rate} the saved percentage
+  ///
+  /// In en, this message translates to:
+  /// **'{name} gets no prices or markup here. Your {rate}% markup is still saved.'**
+  String previewQuantitiesNotePercentNamed(String name, String rate);
+
+  /// Blue note above Continue to send at the Quantities level when a dollar markup is saved. {name} is the client's first name and {amount} the saved amount, for example $500.00
+  ///
+  /// In en, this message translates to:
+  /// **'{name} gets no prices or markup here. Your {amount} markup is still saved.'**
+  String previewQuantitiesNoteAmountNamed(String name, String amount);
+
+  /// Blue note above Continue to send at the Quantities level when each category has its own markup. {name} is the client's first name
+  ///
+  /// In en, this message translates to:
+  /// **'{name} gets no prices or markup here. Your markup for each category is still saved.'**
+  String previewQuantitiesNotePerCategoryNamed(String name);
+
+  /// Blue note above Continue to send at the Quantities level when the estimate has no markup. {name} is the client's first name
+  ///
+  /// In en, this message translates to:
+  /// **'{name} gets no prices here.'**
+  String previewQuantitiesNoteNoMarkupNamed(String name);
+
+  /// Blue note at the Quantities level with a saved percentage markup and no client name. {rate} is the saved percentage
+  ///
+  /// In en, this message translates to:
+  /// **'No prices or markup here. Your {rate}% markup is still saved.'**
+  String previewQuantitiesNotePercentUnnamed(String rate);
+
+  /// Blue note at the Quantities level with a saved dollar markup and no client name. {amount} is the saved amount
+  ///
+  /// In en, this message translates to:
+  /// **'No prices or markup here. Your {amount} markup is still saved.'**
+  String previewQuantitiesNoteAmountUnnamed(String amount);
+
+  /// Blue note at the Quantities level with a markup for each category and no client name
+  ///
+  /// In en, this message translates to:
+  /// **'No prices or markup here. Your markup for each category is still saved.'**
+  String get previewQuantitiesNotePerCategoryUnnamed;
+
+  /// Blue note at the Quantities level with no markup and no client name
+  ///
+  /// In en, this message translates to:
+  /// **'No prices here.'**
+  String get previewQuantitiesNoteNoMarkupUnnamed;
 }
 
 class _AppLocalizationsDelegate

@@ -3139,4 +3139,248 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get previewLevelSaveFailed => 'Couldn\'t save the detail level.';
+
+  @override
+  String get previewUnitSymbolMeters => 'm';
+
+  @override
+  String get previewUnitSymbolSquareMeters => 'm²';
+
+  @override
+  String get previewUnitSymbolCubicMeters => 'm³';
+
+  @override
+  String get previewUnitSymbolKilograms => 'kg';
+
+  @override
+  String get previewUnitSymbolTons => 't';
+
+  @override
+  String get previewUnitSymbolLiters => 'L';
+
+  @override
+  String get previewUnitSymbolHours => 'h';
+
+  @override
+  String get previewUnitSymbolFeet => 'ft';
+
+  @override
+  String get previewUnitSymbolInches => 'in';
+
+  @override
+  String get previewUnitSymbolYards => 'yd';
+
+  @override
+  String get previewUnitSymbolLinearFeet => 'lin ft';
+
+  @override
+  String get previewUnitSymbolSquareFeet => 'ft²';
+
+  @override
+  String get previewUnitSymbolSquareYards => 'yd²';
+
+  @override
+  String get previewUnitSymbolCubicFeet => 'ft³';
+
+  @override
+  String get previewUnitSymbolCubicYards => 'yd³';
+
+  @override
+  String get previewUnitSymbolGallons => 'gal';
+
+  @override
+  String get previewUnitSymbolPounds => 'lbs';
+
+  @override
+  String get previewUnitSymbolShortTons => 'tn';
+
+  @override
+  String previewUnitWordPieces(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'pieces',
+      one: 'piece',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String previewUnitWordDays(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'days',
+      one: 'day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String previewUnitWordWeeks(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'weeks',
+      one: 'week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String previewUnitWordBoxes(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'boxes',
+      one: 'box',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String previewUnitWordBags(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'bags',
+      one: 'bag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String previewUnitWordRolls(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'rolls',
+      one: 'roll',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String previewUnitWordSheets(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'sheets',
+      one: 'sheet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String previewUnitWordPairs(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'pairs',
+      one: 'pair',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String previewUnitWordDozens(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'dozens',
+      one: 'dozen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String previewUnitWordBundles(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'bundles',
+      one: 'bundle',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String previewUnitWordPallets(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'pallets',
+      one: 'pallet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String previewUnitWordTubes(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'tubes',
+      one: 'tube',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String previewUnitWordSquares(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'squares',
+      one: 'square',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String previewScopeReferenceLine(String number, String date) {
+    return 'Scope #$number · $date';
+  }
+
+  @override
+  String previewOrderLine(String quantity) {
+    return 'order $quantity';
+  }
+
+  @override
+  String previewQuantitiesNotePercentNamed(String name, String rate) {
+    return '$name gets no prices or markup here. Your $rate% markup is still saved.';
+  }
+
+  @override
+  String previewQuantitiesNoteAmountNamed(String name, String amount) {
+    return '$name gets no prices or markup here. Your $amount markup is still saved.';
+  }
+
+  @override
+  String previewQuantitiesNotePerCategoryNamed(String name) {
+    return '$name gets no prices or markup here. Your markup for each category is still saved.';
+  }
+
+  @override
+  String previewQuantitiesNoteNoMarkupNamed(String name) {
+    return '$name gets no prices here.';
+  }
+
+  @override
+  String previewQuantitiesNotePercentUnnamed(String rate) {
+    return 'No prices or markup here. Your $rate% markup is still saved.';
+  }
+
+  @override
+  String previewQuantitiesNoteAmountUnnamed(String amount) {
+    return 'No prices or markup here. Your $amount markup is still saved.';
+  }
+
+  @override
+  String get previewQuantitiesNotePerCategoryUnnamed =>
+      'No prices or markup here. Your markup for each category is still saved.';
+
+  @override
+  String get previewQuantitiesNoteNoMarkupUnnamed => 'No prices here.';
 }

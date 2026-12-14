@@ -2,6 +2,7 @@ import 'package:construculator/features/preview/domain/entities/preview_document
 import 'package:construculator/features/preview/domain/entities/sent_estimate_snapshot_entity.dart';
 import 'package:construculator/features/preview/presentation/formatters/preview_date_formatter.dart';
 import 'package:construculator/features/preview/presentation/widgets/document_placeholder.dart';
+import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/extensions/build_context_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -81,13 +82,7 @@ class DocumentLetterhead extends StatelessWidget {
               if (reference != null) ...[
                 const SizedBox(height: CoreSpacing.space1),
                 Text(
-                  l10n.previewReferenceLine(
-                    '${reference.number}',
-                    PreviewDateFormatter.documentDate(
-                      reference.sentAt,
-                      l10n.localeName,
-                    ),
-                  ),
+                  _referenceLine(l10n, reference),
                   key: referenceKey,
                   style: text.bodySmallRegular.copyWith(color: colors.textBody),
                 ),
@@ -107,19 +102,32 @@ class DocumentLetterhead extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(child: _preparedFor(context)),
-                const SizedBox(width: CoreSpacing.space4),
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: _validUntil(context),
+                if (document.showsValidUntil) ...[
+                  const SizedBox(width: CoreSpacing.space4),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: _validUntil(context),
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
         ),
       ],
     );
+  }
+
+  String _referenceLine(AppLocalizations l10n, PreviewReference reference) {
+    final number = '${reference.number}';
+    final date = PreviewDateFormatter.documentDate(
+      reference.sentAt,
+      l10n.localeName,
+    );
+    return document.referenceIsScope
+        ? l10n.previewScopeReferenceLine(number, date)
+        : l10n.previewReferenceLine(number, date);
   }
 
   Widget _preparedFor(BuildContext context) {
