@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- DETAIL LEVEL USE CASES AND SENT SNAPSHOT MUTATION TESTING -->
+    <!-- Targets: which level wins, which save failure wins, the 30-day validity, the change check -->
+
+    <files>
+        <file>lib/features/preview/domain/usecases/get_opening_detail_level_usecase.dart</file>
+        <file>lib/features/preview/domain/usecases/save_detail_level_usecase.dart</file>
+        <file>lib/features/preview/domain/entities/sent_estimate_snapshot_entity.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="if \(savedLevel != null\) return savedLevel;" dotAll="false" id="opening.saved_level_ignored">
+            <mutation text="if (savedLevel == null) return EstimateDetailLevel.detailed;"/>
+        </regex>
+        <regex pattern="if \(savedLevel != null\) return savedLevel;" dotAll="false" id="opening.saved_level_check_negated">
+            <mutation text="if (savedLevel == null) return savedLevel!;"/>
+        </regex>
+        <regex pattern="\(_\) =&gt; EstimateDetailLevel\.summary" dotAll="false" id="opening.read_failure_opens_detailed">
+            <mutation text="(_) =&gt; EstimateDetailLevel.detailed"/>
+        </regex>
+        <regex pattern="\(level\) =&gt; level\)" dotAll="false" id="opening.last_level_ignored">
+            <mutation text="(level) =&gt; EstimateDetailLevel.summary)"/>
+        </regex>
+        <regex pattern="if \(estimate\.lockStatus\.isLocked\) return remembered;" dotAll="false" id="save.locked_estimate_still_saved">
+            <mutation text="if (false) return remembered;"/>
+        </regex>
+        <regex pattern="if \(estimate\.lockStatus\.isLocked\) return remembered;" dotAll="false" id="save.unlocked_estimate_not_saved">
+            <mutation text="if (!estimate.lockStatus.isLocked) return remembered;"/>
+        </regex>
+        <regex pattern="estimationId: estimate\.id," dotAll="false" id="save.wrong_estimate_id">
+            <mutation text="estimationId: estimate.projectId,"/>
+        </regex>
+        <regex pattern="detailLevel: level," dotAll="false" id="save.wrong_level">
+            <mutation text="detailLevel: EstimateDetailLevel.summary,"/>
+        </regex>
+        <regex pattern="saved\.fold&lt;Either&lt;Failure, void&gt;&gt;\(Left\.new, \(_\) =&gt; remembered\)" dotAll="false" id="save.estimate_failure_dropped">
+            <mutation text="saved.fold&lt;Either&lt;Failure, void&gt;&gt;((_) =&gt; remembered, (_) =&gt; remembered)"/>
+        </regex>
+        <regex pattern="saved\.fold&lt;Either&lt;Failure, void&gt;&gt;\(Left\.new, \(_\) =&gt; remembered\)" dotAll="false" id="save.phone_failure_dropped">
+            <mutation text="saved.fold&lt;Either&lt;Failure, void&gt;&gt;(Left.new, (_) =&gt; const Right(null))"/>
+        </regex>
+        <regex pattern="validForDays = 30" dotAll="false" id="snapshot.validity_is_31_days">
+            <mutation text="validForDays = 31"/>
+        </regex>
+        <regex pattern="sentOn\.day \+ validForDays" dotAll="false" id="snapshot.validity_subtracts">
+            <mutation text="sentOn.day - validForDays"/>
+        </regex>
+        <regex pattern="sentAt\.toLocal\(\)" dotAll="false" id="snapshot.validity_uses_utc">
+            <mutation text="sentAt.toUtc()"/>
+        </regex>
+        <regex pattern="=&gt; content != current;" dotAll="false" id="snapshot.change_check_negated">
+            <mutation text="=&gt; content == current;"/>
+        </regex>
+        <regex pattern="=&gt; content != current;" dotAll="false" id="snapshot.never_changed">
+            <mutation text="=&gt; false;"/>
+        </regex>
+    </rules>
+    <commands>
+        <command group="detail_level_and_sent_snapshot" expected-return="0">fvm flutter test test/features/preview/units/domain/entities/sent_estimate_snapshot_entity_test.dart test/features/preview/units/domain/usecases/get_opening_detail_level_usecase_test.dart test/features/preview/units/domain/usecases/save_detail_level_usecase_test.dart</command>
+    </commands>
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="40" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
