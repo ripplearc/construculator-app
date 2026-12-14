@@ -5,12 +5,17 @@ import 'package:construculator/features/preview/domain/entities/markup_category.
 import 'package:construculator/features/preview/domain/entities/markup_line_entity.dart';
 import 'package:construculator/features/preview/domain/entities/preview_content_entity.dart';
 import 'package:construculator/features/preview/domain/entities/preview_price_list_entity.dart';
+import 'package:construculator/features/preview/domain/entities/preview_quantity_list_entity.dart';
 import 'package:construculator/features/preview/domain/entities/preview_send_status_entity.dart';
+import 'package:construculator/features/preview/domain/entities/quantities_note_entity.dart';
+import 'package:construculator/features/preview/domain/entities/quantity_line_entity.dart';
+import 'package:construculator/features/preview/domain/entities/quantity_unit.dart';
 import 'package:construculator/features/preview/domain/entities/sent_estimate_snapshot_entity.dart';
 import 'package:construculator/features/preview/domain/repositories/last_detail_level_repository.dart';
 import 'package:construculator/features/preview/domain/repositories/sent_estimate_repository.dart';
 import 'package:construculator/features/preview/presentation/bloc/preview_bloc/preview_bloc.dart';
 import 'package:construculator/features/preview/testing/fake_markup_lines_repository.dart';
+import 'package:construculator/features/preview/testing/fake_quantity_lines_repository.dart';
 import 'package:construculator/features/preview/testing/fake_sent_estimate_repository.dart';
 import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
@@ -46,6 +51,7 @@ void main() {
 
   late FakeCostEstimationRepository fakeEstimates;
   late FakeMarkupLinesRepository fakeLines;
+  late FakeQuantityLinesRepository fakeQuantityLines;
   late FakeSentEstimateRepository fakeSent;
   late FakeDeviceSpaceStorageService fakeDeviceSpace;
   late FakeClockImpl fakeClock;
@@ -70,6 +76,7 @@ void main() {
       PreviewContent(
         estimateName: estimate.estimateName,
         lines: const [line],
+        quantityLines: const [],
         markupConfiguration: estimate.markupConfiguration,
         showMarkup: estimate.showMarkup,
         detailLevel: level,
@@ -80,6 +87,7 @@ void main() {
   setUp(() {
     fakeEstimates = FakeCostEstimationRepository();
     fakeLines = FakeMarkupLinesRepository()..setLines(estimateId, [line]);
+    fakeQuantityLines = FakeQuantityLinesRepository();
     fakeSent = FakeSentEstimateRepository();
     fakeDeviceSpace = FakeDeviceSpaceStorageService();
     fakeClock = FakeClockImpl(DateTime(2026, 6, 1));
@@ -88,7 +96,11 @@ void main() {
       ..watchEstimationStream = estimateStream.stream
       ..saveResult = Right(estimate());
     Modular.init(
-      PreviewTestModule(FakeAppBootstrapFactory.create(), fakeLines),
+      PreviewTestModule(
+        FakeAppBootstrapFactory.create(),
+        fakeLines,
+        quantityLines: fakeQuantityLines,
+      ),
     );
     startTestSession();
     Modular.replaceInstance<CostEstimationRepository>(fakeEstimates);
@@ -462,6 +474,103 @@ void main() {
       ),
       expect: () => <PreviewState>[],
       verify: (_) => expect(fakeEstimates.savedDetailLevels, isEmpty),
+    );
+  });
+
+  group('the Quantities level', () {
+    const drywall = QuantityLine(
+      id: 'drywall',
+      category: MarkupCategory.material,
+      name: 'Drywall sheets',
+      quantity: 13.25,
+      unit: QuantityUnit.sheets,
+      wastePercent: 10,
+    );
+
+    Future<PreviewLoaded> openAtQuantities({
+      MarkupConfiguration markup = tenPercent,
+    }) async {
+      fakeQuantityLines.setLines(estimateId, [drywall]);
+      final bloc = buildBloc()..add(const PreviewStarted(estimateId));
+      estimateStream.add(
+        Right(estimate(level: EstimateDetailLevel.quantities, markup: markup)),
+      );
+      final loaded = await bloc.stream.firstWhere((s) => s is PreviewLoaded);
+      await bloc.close();
+      return loaded as PreviewLoaded;
+    }
+
+    test(
+      'prints the quantity list with its order line and no price list',
+      () async {
+        final loaded = await openAtQuantities();
+
+        expect(
+          loaded.document.quantityList,
+          const PreviewQuantityList(
+            sections: [
+              PreviewQuantitySection(
+                category: MarkupCategory.material,
+                rows: [
+                  PreviewQuantityRow(
+                    name: 'Drywall sheets',
+                    quantity: 13.25,
+                    unit: QuantityUnit.sheets,
+                    orderQuantity: 15,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+        expect(loaded.document.priceList, isNull);
+        expect(loaded.document.showsValidUntil, isFalse);
+        expect(loaded.document.showsTerms, isFalse);
+      },
+    );
+
+    test('says the saved percentage markup is kept', () async {
+      final loaded = await openAtQuantities();
+
+      expect(loaded.quantitiesNote, const QuantitiesNotePercentMarkup(10));
+    });
+
+    test('says the saved markup of each category is kept', () async {
+      final loaded = await openAtQuantities(
+        markup: const MarkupConfiguration(
+          overallType: MarkupType.granular,
+          overallValue: MarkupValue(type: MarkupValueType.percentage, value: 0),
+          materialValue: MarkupValue(
+            type: MarkupValueType.percentage,
+            value: 12,
+          ),
+        ),
+      );
+
+      expect(loaded.quantitiesNote, const QuantitiesNotePerCategoryMarkup());
+    });
+
+    test('leaves the Summary level with a price list and no note', () async {
+      fakeQuantityLines.setLines(estimateId, [drywall]);
+      final bloc = buildBloc()..add(const PreviewStarted(estimateId));
+      estimateStream.add(Right(estimate(level: EstimateDetailLevel.summary)));
+      final loaded =
+          await bloc.stream.firstWhere((s) => s is PreviewLoaded)
+              as PreviewLoaded;
+      await bloc.close();
+
+      expect(loaded.quantitiesNote, isNull);
+      expect(loaded.document.quantityList, isNull);
+      expect(loaded.document.priceList?.totalCents, 110000);
+      expect(loaded.document.showsValidUntil, isTrue);
+    });
+
+    blocTest<PreviewBloc, PreviewState>(
+      'fails when the quantity lines cannot be read',
+      setUp: () => fakeQuantityLines.failure = ServerFailure(),
+      build: buildBloc,
+      act: (bloc) => bloc.add(const PreviewStarted(estimateId)),
+      expect: () => [const PreviewLoading(), isA<PreviewFailure>()],
     );
   });
 

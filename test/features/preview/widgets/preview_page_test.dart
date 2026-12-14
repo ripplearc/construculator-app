@@ -189,6 +189,7 @@ void main() {
           content: PreviewContent(
             estimateName: 'Bedroom 2',
             lines: const [line],
+            quantityLines: const [],
             markupConfiguration: tenPercent,
             showMarkup: false,
             detailLevel: EstimateDetailLevel.summary,
