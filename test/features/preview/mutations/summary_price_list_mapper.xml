@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- SUMMARY PRICE LIST MAPPER MUTATION TESTING -->
+    <!-- Targets: markup in the prices vs its own line, hidden categories, the printed rate -->
+
+    <files>
+        <file>lib/features/preview/domain/mappers/summary_price_list_mapper.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="showMarkup &amp;&amp; charge\.markupCents != 0" dotAll="false" id="mapper.own_line.ignores_switch">
+            <mutation text="charge.markupCents != 0"/>
+        </regex>
+        <regex pattern="showMarkup &amp;&amp; charge\.markupCents != 0" dotAll="false" id="mapper.own_line.ignores_zero_markup">
+            <mutation text="showMarkup"/>
+        </regex>
+        <regex pattern="showMarkup &amp;&amp; charge\.markupCents != 0" dotAll="false" id="mapper.own_line.zero_markup_check_negated">
+            <mutation text="showMarkup &amp;&amp; charge.markupCents == 0"/>
+        </regex>
+        <regex pattern="if \(category\.lines\.isNotEmpty\)" dotAll="false" id="mapper.rows.empty_category_shown">
+            <mutation text="if (true)"/>
+        </regex>
+        <regex pattern="if \(category\.lines\.isNotEmpty\)" dotAll="false" id="mapper.rows.only_empty_categories_shown">
+            <mutation text="if (category.lines.isEmpty)"/>
+        </regex>
+        <regex pattern="\? category\.costCents\s*: category\.chargeCents" dotAll="true" id="mapper.rows.swaps_cost_and_charge">
+            <mutation text="? category.chargeCents : category.costCents"/>
+        </regex>
+        <regex pattern="subtotalCents: markupIsOwnLine \? charge\.costCents : null" dotAll="false" id="mapper.subtotal.uses_charge">
+            <mutation text="subtotalCents: markupIsOwnLine ? charge.chargeCents : null"/>
+        </regex>
+        <regex pattern="subtotalCents: markupIsOwnLine \? charge\.costCents : null" dotAll="false" id="mapper.subtotal.always_present">
+            <mutation text="subtotalCents: charge.costCents"/>
+        </regex>
+        <regex pattern="amountCents: charge\.markupCents," dotAll="false" id="mapper.markup.amount_is_charge">
+            <mutation text="amountCents: charge.chargeCents,"/>
+        </regex>
+        <regex pattern="totalCents: charge\.chargeCents," dotAll="false" id="mapper.total.is_cost">
+            <mutation text="totalCents: charge.costCents,"/>
+        </regex>
+        <regex pattern="configuration\.overallType == MarkupType\.overall" dotAll="false" id="mapper.rate.granular_prints_rate">
+            <mutation text="configuration.overallType != MarkupType.overall"/>
+        </regex>
+        <regex pattern="configuration\.overallValue\.type == MarkupValueType\.percentage" dotAll="false" id="mapper.rate.amount_prints_rate">
+            <mutation text="configuration.overallValue.type != MarkupValueType.percentage"/>
+        </regex>
+        <regex pattern="\? configuration\.overallValue\.value : null" dotAll="false" id="mapper.rate.never_printed">
+            <mutation text="? null : null"/>
+        </regex>
+        <regex pattern="\? configuration\.overallValue\.value : null" dotAll="false" id="mapper.rate.printed_for_all">
+            <mutation text="? configuration.overallValue.value : configuration.overallValue.value"/>
+        </regex>
+    </rules>
+    <commands>
+        <command group="summary_price_list_mapper" expected-return="0">fvm flutter test test/features/preview/units/domain/mappers/summary_price_list_mapper_test.dart</command>
+    </commands>
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="40" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
