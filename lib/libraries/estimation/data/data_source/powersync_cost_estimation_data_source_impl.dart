@@ -26,6 +26,12 @@ import 'package:powersync/powersync.dart' show uuid;
 /// `_syncStreamName` names the on-demand sync stream gating which estimates
 /// sync down; membership and the `get_cost_estimations` permission are
 /// derived from the JWT server-side.
+///
+/// [watchEstimations] emits nothing until the stream has synced once, so the
+/// empty table of a project that has not synced is never shown as its list.
+/// Every watch waits up to 3 seconds for that; a stream that has synced before
+/// answers at once, and a phone that cannot sync in that time emits what it
+/// holds.
 class PowerSyncCostEstimationDataSourceImpl
     implements PowerSyncCostEstimationDataSource {
   final PowerSyncDatabaseWrapper _wrapper;
@@ -34,6 +40,7 @@ class PowerSyncCostEstimationDataSourceImpl
   static const _table = DatabaseConstants.costEstimatesTable;
 
   static const _syncStreamName = 'user_cost_estimates';
+  static const _firstSyncWait = Duration(seconds: 3);
 
   static final _uuidPattern = RegExp(
     r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
@@ -58,6 +65,7 @@ class PowerSyncCostEstimationDataSourceImpl
       sql: sql,
       parameters: _selectParameters(projectId, limit),
       mapRows: (rows) => rows.map(CostEstimateDto.fromRow).toList(),
+      waitsForFirstSync: true,
       // `watch` fires on any change to `cost_estimates`, so an unrelated
       // project's row would otherwise rebuild an identical list. Lists compare
       // by identity under plain `==`, so this needs element-wise equality.
@@ -66,6 +74,16 @@ class PowerSyncCostEstimationDataSourceImpl
           'Activating sync stream "$_syncStreamName" and watching estimates '
           'for project: $projectId',
     );
+  }
+
+  Future<void> _waitForFirstSync(SyncStreamHandle handle) async {
+    try {
+      await handle.waitForFirstSync().timeout(_firstSyncWait);
+    } on TimeoutException {
+      _logger.info(
+        'Cost estimates have not synced yet; reading what the phone holds',
+      );
+    }
   }
 
   @override
@@ -91,6 +109,7 @@ class PowerSyncCostEstimationDataSourceImpl
     required T Function(List<Map<String, dynamic>> rows) mapRows,
     required String logMessage,
     bool Function(T previous, T next)? dedupeWith,
+    bool waitsForFirstSync = false,
   }) {
     return Stream<T>.multi((controller) async {
       SyncStreamHandle? handle;
@@ -113,8 +132,13 @@ class PowerSyncCostEstimationDataSourceImpl
       _logger.debug(logMessage);
 
       try {
-        handle = await _wrapper.syncStream(_syncStreamName);
+        final activated = await _wrapper.syncStream(_syncStreamName);
+        handle = activated;
+        if (waitsForFirstSync && !listenerCancelled) {
+          await _waitForFirstSync(activated);
+        }
       } catch (error, stackTrace) {
+        releaseHandle();
         controller.addError(error, stackTrace);
         await controller.close();
         return;
