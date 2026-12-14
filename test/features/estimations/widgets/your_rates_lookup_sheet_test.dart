@@ -553,8 +553,11 @@ void main() {
       await openSheet(tester, []);
 
       expect(
-        tester.getRect(find.byKey(headingKey)).bottom,
-        tester.getRect(find.byKey(const Key('your_rates_load_error'))).top,
+        tester.getTopLeft(find.byKey(const Key('your_rates_load_error'))).dy -
+            tester
+                .getBottomLeft(find.text(l10n.yourRatesName.toUpperCase()))
+                .dy,
+        CoreSpacing.space2 + CoreSpacing.space1,
       );
     });
 
@@ -587,6 +590,20 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(headingKey), findsNothing);
+    });
+
+    testWidgets('comes back with the rows when the search is cleared after '
+        'a no-match', (tester) async {
+      await openSheet(tester, []);
+      await search(tester, 'stump grinder');
+
+      await search(tester, '');
+
+      expect(find.byKey(headingKey), findsOneWidget);
+      expect(
+        tester.getRect(find.byKey(const Key('your_rate_row_rate-0'))).top,
+        tester.getRect(find.byKey(headingKey)).bottom,
+      );
     });
 
     testWidgets('is left out when nothing is saved yet', (tester) async {

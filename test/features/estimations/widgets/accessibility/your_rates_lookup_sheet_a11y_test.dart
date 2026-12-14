@@ -109,6 +109,17 @@ void main() {
       );
     });
 
+    testWidgets('a11y: the search box meets tap target and label guidelines '
+        'in both themes', (tester) async {
+      await setupA11yTest(tester);
+
+      await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+        tester,
+        makeWidget,
+        find.byKey(const Key('your_rates_search_field')),
+      );
+    });
+
     testWidgets('a11y: the other-method action meets tap target and label '
         'guidelines in both themes', (tester) async {
       await setupA11yTest(tester);

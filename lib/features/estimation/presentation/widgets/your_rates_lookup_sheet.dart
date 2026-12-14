@@ -271,13 +271,16 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
       );
     }
     if (_isReadError(state)) {
-      return CoreInlineErrorRow(
-        key: const Key('your_rates_load_error'),
-        message: l10n.yourRatesLoadError,
-        actionLabel: l10n.yourRatesTryAgain,
-        actionKey: const Key('your_rates_try_again_button'),
-        onAction: _retry,
-        isActionDisabled: state is YourRatesRetrying,
+      return Padding(
+        padding: const EdgeInsets.only(top: CoreSpacing.space1),
+        child: CoreInlineErrorRow(
+          key: const Key('your_rates_load_error'),
+          message: l10n.yourRatesLoadError,
+          actionLabel: l10n.yourRatesTryAgain,
+          actionKey: const Key('your_rates_try_again_button'),
+          onAction: _retry,
+          isActionDisabled: state is YourRatesRetrying,
+        ),
       );
     }
     if (entries.isEmpty) {
