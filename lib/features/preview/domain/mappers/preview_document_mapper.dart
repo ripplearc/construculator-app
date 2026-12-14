@@ -2,6 +2,7 @@ import 'package:construculator/features/preview/domain/entities/markup_charge_en
 import 'package:construculator/features/preview/domain/entities/preview_content_entity.dart';
 import 'package:construculator/features/preview/domain/entities/preview_document_entity.dart';
 import 'package:construculator/features/preview/domain/entities/sent_estimate_snapshot_entity.dart';
+import 'package:construculator/features/preview/domain/mappers/quantity_list_mapper.dart';
 import 'package:construculator/features/preview/domain/mappers/summary_price_list_mapper.dart';
 import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
 
@@ -11,9 +12,10 @@ import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
 /// estimate as it is now, because they describe the copy the client has.
 class PreviewDocumentMapper {
   final SummaryPriceListMapper _summaryPriceList;
+  final QuantityListMapper _quantityList;
 
   /// Creates a mapper.
-  const PreviewDocumentMapper(this._summaryPriceList);
+  const PreviewDocumentMapper(this._summaryPriceList, this._quantityList);
 
   /// Builds the document of [content] priced by [charge].
   ///
@@ -36,7 +38,6 @@ class PreviewDocumentMapper {
       showsTerms: level != EstimateDetailLevel.quantities,
       terms: content.terms,
       // TODO: [CA-1577] Build the price list of the Detailed level. https://ripplearc.youtrack.cloud/issue/CA-1577
-      // TODO: [CA-1578] Build the quantity list of the Quantities level. https://ripplearc.youtrack.cloud/issue/CA-1578
       priceList: level == EstimateDetailLevel.summary
           ? _summaryPriceList.map(
               charge: charge,
@@ -44,6 +45,11 @@ class PreviewDocumentMapper {
               showMarkup: content.showMarkup,
             )
           : null,
+      quantityList: level == EstimateDetailLevel.quantities
+          ? _quantityList.map(content.quantityLines)
+          : null,
+      referenceIsScope: level == EstimateDetailLevel.quantities,
+      showsValidUntil: level != EstimateDetailLevel.quantities,
     );
   }
 }

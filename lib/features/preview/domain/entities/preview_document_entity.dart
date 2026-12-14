@@ -1,4 +1,5 @@
 import 'package:construculator/features/preview/domain/entities/preview_price_list_entity.dart';
+import 'package:construculator/features/preview/domain/entities/preview_quantity_list_entity.dart';
 import 'package:construculator/features/preview/domain/entities/printed_name_extension.dart';
 import 'package:equatable/equatable.dart';
 
@@ -58,6 +59,16 @@ class PreviewDocument extends Equatable {
   /// The price list, or null at a level that does not build one yet.
   final PreviewPriceList? priceList;
 
+  /// The quantity list, or null at a level that does not print one.
+  final PreviewQuantityList? quantityList;
+
+  /// Whether the reference line names a scope instead of an estimate, as the
+  /// Quantities level does.
+  final bool referenceIsScope;
+
+  /// Whether this detail level prints "Valid until".
+  final bool showsValidUntil;
+
   /// The photos in the document. No photo section is built yet.
   // TODO: [CA-1619] Read the photos and show the Photos section. https://ripplearc.youtrack.cloud/issue/CA-1619
   final List<PreviewPhoto> photos;
@@ -73,6 +84,9 @@ class PreviewDocument extends Equatable {
     this.validUntil,
     this.scopeOfWork,
     this.terms,
+    this.quantityList,
+    this.referenceIsScope = false,
+    this.showsValidUntil = true,
     this.photos = const [],
   });
 
@@ -91,6 +105,9 @@ class PreviewDocument extends Equatable {
     showsTerms,
     terms,
     priceList,
+    quantityList,
+    referenceIsScope,
+    showsValidUntil,
     photos,
   ];
 }

@@ -5,25 +5,53 @@
 
     <files>
         <file>lib/features/preview/domain/mappers/preview_document_mapper.dart</file>
+        <file>lib/features/preview/domain/entities/preview_content_entity.dart</file>
         <file>lib/features/preview/domain/mappers/preview_send_status_mapper.dart</file>
         <file>lib/features/preview/domain/entities/printed_name_extension.dart</file>
     </files>
 
     <rules>
-        <regex pattern="level != EstimateDetailLevel\.quantities" dotAll="false" id="document.terms_hidden_on_summary">
-            <mutation text="level != EstimateDetailLevel.summary"/>
+        <regex pattern="showsTerms: level != EstimateDetailLevel\.quantities" dotAll="false" id="document.terms_hidden_on_summary">
+            <mutation text="showsTerms: level != EstimateDetailLevel.summary"/>
         </regex>
-        <regex pattern="level != EstimateDetailLevel\.quantities" dotAll="false" id="document.terms_always_shown">
-            <mutation text="true"/>
+        <regex pattern="showsTerms: level != EstimateDetailLevel\.quantities" dotAll="false" id="document.terms_always_shown">
+            <mutation text="showsTerms: true"/>
         </regex>
-        <regex pattern="level != EstimateDetailLevel\.quantities" dotAll="false" id="document.terms_hidden_on_quantities_negated">
-            <mutation text="level == EstimateDetailLevel.quantities"/>
+        <regex pattern="showsTerms: level != EstimateDetailLevel\.quantities" dotAll="false" id="document.terms_hidden_on_quantities_negated">
+            <mutation text="showsTerms: level == EstimateDetailLevel.quantities"/>
         </regex>
         <regex pattern="level == EstimateDetailLevel\.summary" dotAll="false" id="document.price_list_on_every_level">
             <mutation text="true"/>
         </regex>
         <regex pattern="level == EstimateDetailLevel\.summary" dotAll="false" id="document.price_list_on_detailed">
             <mutation text="level == EstimateDetailLevel.detailed"/>
+        </regex>
+        <regex pattern="quantityList: level == EstimateDetailLevel\.quantities" dotAll="false" id="document.quantity_list_on_every_level">
+            <mutation text="quantityList: true"/>
+        </regex>
+        <regex pattern="quantityList: level == EstimateDetailLevel\.quantities" dotAll="false" id="document.quantity_list_on_summary">
+            <mutation text="quantityList: level == EstimateDetailLevel.summary"/>
+        </regex>
+        <regex pattern="referenceIsScope: level == EstimateDetailLevel\.quantities" dotAll="false" id="document.reference_never_scope">
+            <mutation text="referenceIsScope: false"/>
+        </regex>
+        <regex pattern="referenceIsScope: level == EstimateDetailLevel\.quantities" dotAll="false" id="document.reference_always_scope">
+            <mutation text="referenceIsScope: true"/>
+        </regex>
+        <regex pattern="showsValidUntil: level != EstimateDetailLevel\.quantities" dotAll="false" id="document.valid_until_always_shown">
+            <mutation text="showsValidUntil: true"/>
+        </regex>
+        <regex pattern="showsValidUntil: level != EstimateDetailLevel\.quantities" dotAll="false" id="document.valid_until_never_shown">
+            <mutation text="showsValidUntil: false"/>
+        </regex>
+        <regex pattern="if \(detailLevel == EstimateDetailLevel\.quantities\) quantityLines" dotAll="false" id="content.quantities_always_compared">
+            <mutation text="quantityLines"/>
+        </regex>
+        <regex pattern="if \(detailLevel == EstimateDetailLevel\.quantities\) quantityLines" dotAll="false" id="content.quantities_never_compared">
+            <mutation text="if (false) quantityLines"/>
+        </regex>
+        <regex pattern="if \(detailLevel == EstimateDetailLevel\.quantities\) quantityLines" dotAll="false" id="content.quantities_compared_on_summary">
+            <mutation text="if (detailLevel == EstimateDetailLevel.summary) quantityLines"/>
         </regex>
         <regex pattern="number: sent\.referenceNumber" dotAll="false" id="document.reference_number_wrong">
             <mutation text="number: 0"/>
