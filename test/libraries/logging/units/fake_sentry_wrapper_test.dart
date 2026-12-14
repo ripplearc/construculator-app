@@ -38,6 +38,26 @@ void main() {
       });
     });
 
+    group('clearBreadcrumbs', () {
+      test('removes every recorded breadcrumb', () async {
+        await sentry.addBreadcrumb(message: 'first', level: SentryEventLevel.info);
+        await sentry.addBreadcrumb(message: 'second', level: SentryEventLevel.info);
+
+        await sentry.clearBreadcrumbs();
+
+        expect(sentry.breadcrumbs, isEmpty);
+      });
+
+      test('keeps breadcrumbs added after the clear', () async {
+        await sentry.addBreadcrumb(message: 'before', level: SentryEventLevel.info);
+        await sentry.clearBreadcrumbs();
+
+        await sentry.addBreadcrumb(message: 'after', level: SentryEventLevel.info);
+
+        expect(sentry.breadcrumbs.map((crumb) => crumb.message), ['after']);
+      });
+    });
+
     group('addBreadcrumb', () {
       test('records breadcrumb with required fields', () async {
         await sentry.addBreadcrumb(

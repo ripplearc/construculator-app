@@ -21,6 +21,9 @@ class FakePosthogSdk implements PosthogSdk {
   /// Number of times [reset] was called.
   int resetCallCount = 0;
 
+  /// Number of times [flush] was called.
+  int flushCallCount = 0;
+
   /// Recorded calls to [setPersonProperties].
   final List<SetPersonPropertiesCall> setPersonPropertiesCalls = [];
 
@@ -58,6 +61,7 @@ class FakePosthogSdk implements PosthogSdk {
     capturedEvents.clear();
     identifyCalls.clear();
     resetCallCount = 0;
+    flushCallCount = 0;
     setPersonPropertiesCalls.clear();
     groupCalls.clear();
     isFeatureEnabledCalls.clear();
@@ -98,6 +102,11 @@ class FakePosthogSdk implements PosthogSdk {
   @override
   Future<void> reset() async {
     resetCallCount++;
+  }
+
+  @override
+  Future<void> flush() async {
+    flushCallCount++;
   }
 
   @override

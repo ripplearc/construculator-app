@@ -24,7 +24,11 @@ abstract class AnalyticsRepository {
 
   /// Clears the current user's identity, reverting to an anonymous session.
   ///
-  /// Call on logout.
+  /// Call on every sign-out and when the signed-in user changes. Events
+  /// already tracked are handed to the SDK to send first, and each keeps the
+  /// user id it was tracked with, so none attach to the next user. If that
+  /// hand-over fails, the identity is still cleared and the events stay
+  /// queued.
   Future<Either<Failure, void>> reset();
 
   /// Updates the current user's person properties without changing identity.

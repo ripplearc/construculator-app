@@ -76,4 +76,11 @@ abstract class SentryWrapper {
   ///
   /// [userId] The user ID to associate with events. If null, clears the user context.
   Future<void> setUser(String? userId);
+
+  /// Deletes the breadcrumbs Sentry holds for the next error report, in the
+  /// app scope and in the native layer.
+  ///
+  /// Meant for sign-out, so the next user's reports carry nothing from the
+  /// previous session. No-ops if Sentry was never initialized.
+  Future<void> clearBreadcrumbs();
 }

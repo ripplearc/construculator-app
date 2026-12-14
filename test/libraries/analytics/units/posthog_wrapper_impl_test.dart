@@ -71,6 +71,12 @@ void main() {
         expect(fakePosthogSdk.resetCallCount, 0);
       });
 
+      test('flush is a no-op', () async {
+        await posthogWrapper.flush();
+
+        expect(fakePosthogSdk.flushCallCount, 0);
+      });
+
       test('setPersonProperties is a no-op', () async {
         await posthogWrapper.setPersonProperties(
           userProperties: {'role': 'engineer'},
@@ -139,6 +145,12 @@ void main() {
         await posthogWrapper.reset();
 
         expect(fakePosthogSdk.resetCallCount, 1);
+      });
+
+      test('flush delegates to the SDK', () async {
+        await posthogWrapper.flush();
+
+        expect(fakePosthogSdk.flushCallCount, 1);
       });
 
       test('setPersonProperties delegates to the SDK', () async {
