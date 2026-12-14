@@ -454,7 +454,8 @@ void main() {
   });
 
   testWidgets('the label row names the reading of a bare number, and the '
-      'value row writes it after the number', (tester) async {
+      'value row writes it after the number: on an Imperial phone Pitch '
+      '8.45 is 8.45in/12in (CA-1541)', (tester) async {
     await pumpPage(tester);
     final l10n = l10nOf(tester);
     for (final key in const [
@@ -472,10 +473,10 @@ void main() {
     );
     expect(
       display.label,
-      '${l10n.calculatorKeyPitch} · ${l10n.calculatorReadingDegrees}',
+      '${l10n.calculatorKeyPitch} · ${l10n.calculatorReadingRisePerFoot}',
     );
     expect(display.isTyping, isTrue);
-    expect(display.value, '8.45°');
+    expect(display.value, '8.45in/12in');
   });
 
   testWidgets('the label reads Value over a finished bare value, as over '
@@ -518,15 +519,15 @@ void main() {
     );
     expect(
       display.label,
-      '${l10n.calculatorKeyPitch} · ${l10n.calculatorReadingDegrees}',
+      '${l10n.calculatorKeyPitch} · ${l10n.calculatorReadingRisePerFoot}',
     );
     expect(display.isTyping, isTrue);
-    expect(display.value, '8.45°');
+    expect(display.value, '8.45in/12in');
     expect(
       display.dependentKeys.single.label,
-      l10n.calculatorPillInputAs('8.45°'),
+      l10n.calculatorPillInputAs('8.45in/12in'),
     );
-    expect(display.dependentKeys.single.value, '8.45in/12in');
+    expect(display.dependentKeys.single.value, '8.45°');
     expect(display.dependentKeys.single.kind, CoreDependentKeyKind.offer);
     expect(
       display.dependentKeys.single.semanticsHint,
@@ -542,10 +543,10 @@ void main() {
     await tester.tap(find.byKey(CoreDisplayArea.dependentKeyTestKey(0)));
     await tester.pump();
 
-    expect(bloc.state.valueText, '8.45in/12in');
+    expect(bloc.state.valueText, '8.45°');
     expect(
       tester.widget<CoreDisplayArea>(find.byType(CoreDisplayArea)).label,
-      '${l10n.calculatorKeyPitch} · ${l10n.calculatorReadingRisePerFoot}',
+      '${l10n.calculatorKeyPitch} · ${l10n.calculatorReadingDegrees}',
     );
   });
 

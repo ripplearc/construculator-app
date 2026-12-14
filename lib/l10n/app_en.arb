@@ -4459,6 +4459,20 @@
       }
     }
   },
+  "calculatorToastPitchKeepsRiseBody": "{value} stays as {value}in/12in. {unit, select, pound{Pounds is a weight, not a pitch.} kilogram{Kilograms is a weight, not a pitch.} ton{Tons is a weight, not a pitch.} metricTon{Metric tons is a weight, not a pitch.} boardFoot{Board feet is not a pitch.} other{This unit is not a pitch.}}",
+  "@calculatorToastPitchKeepsRiseBody": {
+    "description": "Body of the 'Pitch cannot use a weight' Alert on an Imperial phone, where a plain Pitch number from 1 to 24 already reads as inches of rise per 12in of run (product decision of 6 December 2026, CA-1541); value is the number typed; unit is the name of the refused Unit enum value (pound, kilogram, ton, metricTon, boardFoot), used only to pick the words, which write out the full name of its key and never show the unit itself",
+    "placeholders": {
+      "value": {
+        "type": "String",
+        "example": "8"
+      },
+      "unit": {
+        "type": "String",
+        "example": "pound"
+      }
+    }
+  },
   "calculatorToastKeepsLengthTitle": "{key} keeps {value}",
   "@calculatorToastKeepsLengthTitle": {
     "description": "Title of the toast when a unit is pressed again under a dimension key that holds lengths only (UX Design Doc Section 5.2, '<Key> keeps <value>')",

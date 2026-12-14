@@ -79,7 +79,9 @@ final class CalculatorNeedsLengthToast extends CalculatorToast {
 /// "Pitch cannot use `<kind>`": a weight or the lumber [unit] pressed under
 /// the Pitch key, which is a rise per 12in of run or an angle and never a
 /// length (rule 4.10). The body names the two keys that finish the [value]
-/// typed: Inch for a rise, = for degrees.
+/// typed: Inch for a rise, = for degrees; or, where the number already
+/// reads as a rise ([readsRise]), says it stays one: "8 stays as 8in/12in.
+/// Pounds is a weight, not a pitch." (product decision of 6 December 2026).
 final class CalculatorPitchUnitToast extends CalculatorToast {
   /// The unit that was refused.
   final Unit unit;
@@ -88,10 +90,19 @@ final class CalculatorPitchUnitToast extends CalculatorToast {
   /// value row reads it with.
   final String value;
 
-  const CalculatorPitchUnitToast({required this.unit, required this.value});
+  /// Whether the number reads as inches of rise per 12in of run, as a
+  /// plain 1 to 24 does on an Imperial phone.
+  final bool readsRise;
+
+  /// Creates the toast for [unit] refused under Pitch while it reads [value].
+  const CalculatorPitchUnitToast({
+    required this.unit,
+    required this.value,
+    this.readsRise = false,
+  });
 
   @override
-  List<Object?> get props => [unit, value];
+  List<Object?> get props => [unit, value, readsRise];
 }
 
 /// "`<Key>` keeps `<value>`": [unit] pressed again under the dimension

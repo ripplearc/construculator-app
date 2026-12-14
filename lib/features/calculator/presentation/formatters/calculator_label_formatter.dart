@@ -425,6 +425,8 @@ class CalculatorLabelFormatter {
       l10n.calculatorToastCannotAppendBody(value, unitName(unit)),
     CalculatorNeedsLengthToast(:final unit) =>
       l10n.calculatorToastNeedsLengthBody(unitKeyFace(unit)),
+    CalculatorPitchUnitToast(:final value, readsRise: true, :final unit) =>
+      l10n.calculatorToastPitchKeepsRiseBody(value, unit.name),
     CalculatorPitchUnitToast(:final value) => l10n.calculatorToastPitchUnitBody(
       value,
     ),

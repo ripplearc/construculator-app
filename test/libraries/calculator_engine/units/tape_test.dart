@@ -2,6 +2,9 @@ import 'package:construculator/libraries/calculator_engine/calculator_engine.dar
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  const metric = Tape(
+    preferences: CalculatorPreferences(system: MeasurementSystem.metric),
+  );
   const parser = QuantityParser();
 
   Tape changed(TapeOutcome outcome) {
@@ -127,7 +130,7 @@ void main() {
           };
           expect(values.keys.toSet(), PlainNumberKeys.all);
           for (final MapEntry(:key, value: expected) in values.entries) {
-            final tape = press(const Tape(), '[$key] 6');
+            final tape = press(metric, '[$key] 6');
             expect(tape.active!.isReadable, isTrue, reason: key);
             expect(tape.active!.value(parser), expected, reason: key);
             expect(texts(press(tape, '[Run]')), [
@@ -136,7 +139,7 @@ void main() {
             ], reason: key);
             expect(tape.namedValues, {key: expected}, reason: key);
           }
-          final grade = press(const Tape(), '[Slope] 0 . 6 5');
+          final grade = press(metric, '[Slope] 0 . 6 5');
           expect(grade.active!.value(parser), const Scalar(0.65));
           expect(texts(press(grade, '+')), ['Slope0.65', '']);
         },
@@ -159,8 +162,13 @@ void main() {
         expect(tape.active!.value(parser), const Scalar(6));
         expect(press(tape, '[Diameter]').chips.length, 2);
 
-        final pitch = press(const Tape(), '[Length] [Pitch] 6');
+        final pitch = press(metric, '[Length] [Pitch] 6');
         expect(pitch.active!.value(parser), const Angle(6));
+        expect(
+          press(const Tape(), '[Length] [Pitch] 8').active!.value(parser),
+          Angle.ofRisePerFoot(8),
+          reason: 'on an Imperial phone the renamed chip reads 8in/12in',
+        );
       });
 
       test('a plain-number key still wants a finished fraction', () {

@@ -2,6 +2,9 @@ import 'package:construculator/libraries/calculator_engine/calculator_engine.dar
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  const metric = Tape(
+    preferences: CalculatorPreferences(system: MeasurementSystem.metric),
+  );
   const formatter = QuantityFormatter();
 
   Tape changed(TapeOutcome outcome) {
@@ -887,8 +890,9 @@ void main() {
       );
     });
 
-    test('the Read-as pill is not offered while an edit is open', () {
-      final alone = press(const Tape(), '[Pitch] 6');
+    test('on a Metric phone the Read-as pill is not offered while an edit '
+        'is open', () {
+      final alone = press(metric, '[Pitch] 6');
       expect(alone.readAsOffer, isNotNull);
 
       final editing = press(alone, '[Length] 2 ft tap:0');

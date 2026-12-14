@@ -999,7 +999,10 @@ class Tape extends Equatable {
   /// Slope and Sides (Section 5.1: "A bare number under a key that takes a
   /// plain number … is complete"), the caller's call the way [pressUnit]
   /// takes [holdsLengthOnly]. [readsDegrees] is true under Pitch, whose
-  /// plain number is an angle (rule 4.10).
+  /// plain number is an angle (rule 4.10), and on an Imperial phone a plain
+  /// Pitch number from 1 to 24 is a rise per 12in of run instead
+  /// ([ValueChip.plainNumberReadsRise]; product decision of 6 December
+  /// 2026).
   ///
   /// Every key that leaves the chip — a function key, an operator, =, the
   /// bracket key — first closes a fraction typed right after whole inches as
@@ -1033,12 +1036,16 @@ class Tape extends Equatable {
       return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic);
     }
     final chip = active;
+    final plainNumberReadsRise =
+        key == PlainNumberKeys.pitch &&
+        preferences.system == MeasurementSystem.imperial;
     if (chip != null && chip.entry.isEmpty) {
       return _replaceLast(
         chip.copyWith(
           key: () => key,
           keyWantsUnit: keyWantsUnit,
           readsDegrees: readsDegrees,
+          plainNumberReadsRise: plainNumberReadsRise,
         ),
       );
     }
@@ -1065,6 +1072,7 @@ class Tape extends Equatable {
           key: key,
           keyWantsUnit: keyWantsUnit,
           readsDegrees: readsDegrees,
+          plainNumberReadsRise: plainNumberReadsRise,
         ),
       ),
     );
@@ -1365,8 +1373,26 @@ class Tape extends Equatable {
   /// nothing. The rise the pill reads a bare number as is not a unit the
   /// user typed: a digit after the tap continues the number (6in/12in then
   /// 5 is 65, read by default as 65°).
+  ///
+  /// On a Pitch chip typed on an Imperial phone a plain number from 1 to
+  /// 24 already reads as a rise ([ValueChip.readsPlainNumberAsRise]), so
+  /// the pill offers degrees first, 8in/12in → 8°, and then walks the same
+  /// readings, where degrees come back as the pill's own reading, not the
+  /// rise the plain number would read as again; a digit or ⌫ after a tap
+  /// gives the number its default reading back. The pill hides while a
+  /// later chip is typed and shows again when a tap reopens the Pitch
+  /// chip, with the text it had (product decision of 6 December 2026). A
+  /// reopened chip asks only when its number is a plain 1 to 24 with no
+  /// unit typed, as typed or as the pill re-read it; no other reopened
+  /// chip asks (Pitch 0.5, Pitch 6 Inch or Pitch 25 asks nothing).
   ReadAsOffer? get readAsOffer {
-    if (openBracket != null || editing != null) return null;
+    if (openBracket != null) return null;
+    if (editing case (:final index, :final chip)) {
+      if (!_holdsAPlainRise(chip) || _holdsARecalledAngle(chip)) {
+        return null;
+      }
+      return _pitchOffer(index, chip);
+    }
     if (_chipReadAsDegrees case (:final index, :final chip)) {
       return _holdsARecalledAngle(chip) ? null : _angleOffer(index, chip);
     }
@@ -1387,11 +1413,18 @@ class Tape extends Equatable {
   /// the old reading and is rebuilt on the new one (38.30 [SIN] 0.619779
   /// becomes 0.622515); the pill is never offered where the new reading
   /// has no answer, so the rebuild never removes a chip ([readAsOffer]).
+  /// On a reopened chip the edit stays open and every result after it
+  /// recomputes, as a digit typed there does (rule 4.8).
   TapeOutcome reInput() {
     final offer = readAsOffer;
     if (offer == null) return const TapeRefused(TapeRefusal.nothingToReInput);
     final index = offer.chipIndex;
     if (chips[index] case final ValueChip chip) {
+      if (editing != null) {
+        return _changedActive(
+          chip.copyWith(entry: offer.next, exact: () => null),
+        );
+      }
       final before = _with([
         ...chips.sublist(0, index),
         chip.copyWith(
@@ -1540,6 +1573,14 @@ class Tape extends Equatable {
     }
     if (token.isDegreesMinutesSeconds && token.typedAs == null) return null;
     final raw = token.typedAs ?? token.digits;
+    if (chip.readsPlainNumberAsRise) {
+      return ReadAsOffer(
+        chipIndex: index,
+        from: NumberReading.risePerFoot,
+        to: NumberReading.degrees,
+        next: _readAsDegrees(raw),
+      );
+    }
     if (token.unit == Unit.inch && !_isARoofSomeoneCouldFrame(raw)) return null;
     final stops = [
       NumberReading.degrees,
@@ -1556,6 +1597,9 @@ class Tape extends Equatable {
         : NumberReading.degrees;
     final next = stops[(stops.indexOf(current) + 1) % stops.length];
     final entry = switch (next) {
+      NumberReading.degrees when chip.plainNumberReadsRise => _readAsDegrees(
+        raw,
+      ),
       NumberReading.degrees => _plain(raw),
       NumberReading.risePerFoot => EntryBuffer(
         List.unmodifiable([Token(digits: raw, unit: Unit.inch, typedAs: raw)]),
@@ -1580,8 +1624,23 @@ class Tape extends Equatable {
 
   static bool _holdsARecalledAngle(ValueChip chip) => chip.exactValue is Angle;
 
+  static bool _holdsAPlainRise(ValueChip chip) {
+    if (!chip.plainNumberReadsRise || chip.entry.tokens.length != 1) {
+      return false;
+    }
+    final token = chip.entry.tokens.single;
+    if (token.unit != null && token.typedAs == null) return false;
+    final rise = double.tryParse(token.typedAs ?? token.digits);
+    return rise != null &&
+        rise >= ValueChip.smallestPlainRise &&
+        rise <= ReadAsOffer.largestRisePerFoot;
+  }
+
   static EntryBuffer _plain(String digits) =>
       EntryBuffer(List.unmodifiable([Token(digits: digits)]));
+
+  static EntryBuffer _readAsDegrees(String digits) =>
+      EntryBuffer(List.unmodifiable([Token(digits: digits, typedAs: digits)]));
 
   static EntryBuffer? _readAsDegreesMinutesSeconds(String digits) {
     if (!digits.contains('.')) return null;

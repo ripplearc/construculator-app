@@ -539,9 +539,9 @@ void main() {
         await driver.perform(KeyStep(key));
       }
       final pitch = driver.snapshot();
-      expect(pitch.label, 'Pitch · degrees…');
-      expect(pitch.value, '8.45°');
-      expect(pitch.depKey, 'Input 8.45° as 8.45in/12in');
+      expect(pitch.label, 'Pitch · in/12in…');
+      expect(pitch.value, '8.45in/12in');
+      expect(pitch.depKey, 'Input 8.45in/12in as 8.45°');
 
       await driver.perform(const KeyStep('clear'));
       for (final key in const [

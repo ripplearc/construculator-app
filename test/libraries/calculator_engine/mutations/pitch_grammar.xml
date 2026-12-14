@@ -129,18 +129,95 @@
             <mutation text="(token.unit == Unit.inch &amp;&amp; token.power == 1) &amp;&amp;"/>
             <mutation text="true &amp;&amp;"/>
         </regex>
-        <regex pattern="if \(readsRiseInTwelve\) \{\s*return Angle\.ofRisePerFoot\(double\.parse\(entry\.tokens\.single\.digits\)\);\s*\}\s*if \(entry\.isComplete\) return _typedUnder\(parser\)\.parse\(entry\.tokens\);" dotAll="true" id="pitch.rise_in_twelve.read_before_the_parser">
-            <mutation text="if (entry.isComplete) return _typedUnder(parser).parse(entry.tokens); if (readsRiseInTwelve) { return Angle.ofRisePerFoot(double.parse(entry.tokens.single.digits)); }"/>
+        <regex pattern="if \(readsRiseInTwelve\) \{\s*return Angle\.ofRisePerFoot\(double\.parse\(entry\.tokens\.single\.digits\)\);\s*\}\s*if \(readsPlainNumberAsRise\) \{\s*return Angle\.ofRisePerFoot\(entry\.tokens\.single\.value\);\s*\}\s*if \(entry\.isComplete\) return _typedUnder\(parser\)\.parse\(entry\.tokens\);" dotAll="true" id="pitch.rise_in_twelve.read_before_the_parser">
+            <mutation text="if (readsPlainNumberAsRise) { return Angle.ofRisePerFoot(entry.tokens.single.value); } if (entry.isComplete) return _typedUnder(parser).parse(entry.tokens); if (readsRiseInTwelve) { return Angle.ofRisePerFoot(double.parse(entry.tokens.single.digits)); }"/>
         </regex>
         <!-- HARDEN (SMALLLINES): Inch again on a rise in 12 closed with
              Inch is refused as Pitch 6 Inch Inch is, never silently -->
         <regex pattern="if \(chip\.readsRiseInTwelve &amp;&amp; chip\.entry\.tokens\.single\.unit == unit\) \{" dotAll="true" id="pitch.rise_in_twelve.inch_again_keeps_length">
             <mutation text="if (false) {"/>
         </regex>
+
+        <!-- RULE (CA-1541, product decision of 6 December 2026): on an
+             Imperial phone a plain Pitch number from 1 to 24 is inches of
+             rise per 12in of run; under 1, over 24, with a unit, an open
+             point, a D:M:S spelling, a recalled angle and "Use 8°" stay
+             degrees, and a Metric phone keeps degrees -->
+        <regex pattern="if \(!plainNumberReadsRise \|\| exactValue != null \|\| !_isBareNumber\) \{" dotAll="true" id="pitch.plain_rise.flag_recall_and_bare">
+            <mutation text="if (exactValue != null || !_isBareNumber) {"/>
+            <mutation text="if (!plainNumberReadsRise || !_isBareNumber) {"/>
+        </regex>
+        <regex pattern="if \(token\.isDegreesMinutesSeconds \|\| token\.typedAs != null\) return false;" dotAll="true" id="pitch.plain_rise.dms_or_picked_degrees">
+            <mutation text="if (token.typedAs != null) return false;"/>
+            <mutation text="if (token.isDegreesMinutesSeconds) return false;"/>
+        </regex>
+        <regex pattern="if \(token\.digits\.endsWith\('\.'\)\) return false;\s*return token\.value" dotAll="true" id="pitch.plain_rise.open_point">
+            <mutation text="return token.value"/>
+        </regex>
+        <regex pattern="return token\.value &gt;= smallestPlainRise &amp;&amp;\s*token\.value &lt;= ReadAsOffer\.largestRisePerFoot;" dotAll="true" id="pitch.plain_rise.one_to_twenty_four">
+            <mutation text="return token.value &gt; smallestPlainRise &amp;&amp; token.value &lt;= ReadAsOffer.largestRisePerFoot;"/>
+            <mutation text="return token.value &gt;= smallestPlainRise &amp;&amp; token.value &lt; ReadAsOffer.largestRisePerFoot;"/>
+            <mutation text="return token.value &lt;= ReadAsOffer.largestRisePerFoot;"/>
+            <mutation text="return token.value &gt;= smallestPlainRise;"/>
+        </regex>
+        <regex pattern="static const int smallestPlainRise = 1;" dotAll="true" id="pitch.plain_rise.smallest">
+            <mutation text="static const int smallestPlainRise = 0;"/>
+            <mutation text="static const int smallestPlainRise = 2;"/>
+        </regex>
+        <regex pattern="if \(readsPlainNumberAsRise\) return null;" dotAll="true" id="pitch.plain_rise.files_the_rise">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="key == PlainNumberKeys\.pitch &amp;&amp;\s*preferences\.system == MeasurementSystem\.imperial;" dotAll="true" id="pitch.plain_rise.pitch_on_imperial">
+            <mutation text="preferences.system == MeasurementSystem.imperial;"/>
+            <mutation text="key == PlainNumberKeys.pitch;"/>
+        </regex>
+        <regex pattern="readsDegrees: readsDegrees,\s*plainNumberReadsRise: plainNumberReadsRise,\s*\),\s*\);\s*\}\s*if \(key == PlainNumberKeys\.pitch &amp;&amp; chip == null" dotAll="true" id="pitch.plain_rise.renamed_chip">
+            <mutation text="readsDegrees: readsDegrees, ), ); } if (key == PlainNumberKeys.pitch &amp;&amp; chip == null"/>
+        </regex>
+        <regex pattern="readsDegrees: readsDegrees,\s*plainNumberReadsRise: plainNumberReadsRise,\s*\),\s*\),\s*\);" dotAll="true" id="pitch.plain_rise.new_chip">
+            <mutation text="readsDegrees: readsDegrees, ), ), );"/>
+        </regex>
+
+        <!-- RULE (CA-1541): the pill offers "Use 8°" first, a lap comes back
+             to degrees rather than the plain rise, it shows again on the
+             reopened Pitch chip (never on a recalled angle or a Metric
+             chip), and taking it there keeps the edit open -->
+        <regex pattern="if \(chip\.readsPlainNumberAsRise\) \{\s*return ReadAsOffer\(" dotAll="true" id="read_as.plain_rise.degrees_first">
+            <mutation text="if (false) { return ReadAsOffer("/>
+        </regex>
+        <regex pattern="to: NumberReading\.degrees,\s*next: _readAsDegrees\(raw\)," dotAll="true" id="read_as.plain_rise.picked_degrees">
+            <mutation text="to: NumberReading.degrees, next: _plain(raw),"/>
+        </regex>
+        <regex pattern="NumberReading\.degrees when chip\.plainNumberReadsRise =&gt; _readAsDegrees\(\s*raw,\s*\)," dotAll="true" id="read_as.plain_rise.lap_back_to_degrees">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(!_holdsAPlainRise\(chip\) \|\| _holdsARecalledAngle\(chip\)\) \{" dotAll="true" id="read_as.plain_rise.reopened_chip">
+            <mutation text="if (_holdsARecalledAngle(chip)) {"/>
+            <mutation text="if (!_holdsAPlainRise(chip)) {"/>
+            <mutation text="if (true) {"/>
+        </regex>
+        <!-- A reopened chip asks only for a plain 1 to 24 typed on an
+             Imperial phone, as typed or as the pill re-read it -->
+        <regex pattern="if \(!chip\.plainNumberReadsRise \|\| chip\.entry\.tokens\.length != 1\) \{" dotAll="true" id="read_as.plain_rise.reopened_imperial_only">
+            <mutation text="if (chip.entry.tokens.length != 1) {"/>
+        </regex>
+        <regex pattern="if \(token\.unit != null &amp;&amp; token\.typedAs == null\) return false;" dotAll="true" id="read_as.plain_rise.reopened_typed_unit">
+            <mutation text=""/>
+            <mutation text="if (token.unit != null) return false;"/>
+        </regex>
+        <regex pattern="rise &gt;= ValueChip\.smallestPlainRise &amp;&amp;\s*rise &lt;= ReadAsOffer\.largestRisePerFoot;" dotAll="true" id="read_as.plain_rise.reopened_one_to_twenty_four">
+            <mutation text="rise &gt; 0 &amp;&amp; rise &lt;= ReadAsOffer.largestRisePerFoot;"/>
+            <mutation text="rise &gt; ValueChip.smallestPlainRise &amp;&amp; rise &lt;= ReadAsOffer.largestRisePerFoot;"/>
+            <mutation text="rise &gt;= ValueChip.smallestPlainRise;"/>
+            <mutation text="rise &gt;= ValueChip.smallestPlainRise &amp;&amp; rise &lt; ReadAsOffer.largestRisePerFoot;"/>
+        </regex>
+        <regex pattern="if \(editing != null\) \{\s*return _changedActive\(" dotAll="true" id="read_as.plain_rise.edit_stays_open">
+            <mutation text="if (false) { return _changedActive("/>
+        </regex>
     </rules>
 
     <commands>
-        <command group="pitch_grammar" expected-return="0">flutter test test/libraries/calculator_engine/units/tape_pitch_test.dart test/libraries/calculator_engine/units/quantity_formatter_test.dart</command>
+        <command group="pitch_grammar" expected-return="0">flutter test test/libraries/calculator_engine/units/tape_pitch_test.dart test/libraries/calculator_engine/units/tape_plain_pitch_rise_test.dart test/libraries/calculator_engine/units/quantity_formatter_test.dart</command>
     </commands>
 
     <threshold failure="85">

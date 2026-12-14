@@ -213,8 +213,8 @@
         </regex>
 
         <!-- RULE 13: the Read-as pill is offered during an edit -->
-        <regex pattern="if \(openBracket != null \|\| editing != null\) return null;" dotAll="true" id="tape_edit.read_as.offered_while_editing">
-            <mutation text="if (openBracket != null) return null;"/>
+        <regex pattern="if \(!_holdsAPlainRise\(chip\) \|\| _holdsARecalledAngle\(chip\)\) \{" dotAll="true" id="tape_edit.read_as.offered_while_editing">
+            <mutation text="if (_holdsARecalledAngle(chip)) {"/>
         </regex>
 
         <!-- RULE 15: a digit into a chip edited before a closed bracket is

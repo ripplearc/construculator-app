@@ -39,9 +39,9 @@
 
         <!-- RULE 2b: a new chip under a function key loses the key's unit
              rule or its reading of a plain number -->
-        <regex pattern="ValueChip\(\s*key: key,\s*keyWantsUnit: keyWantsUnit,\s*readsDegrees: readsDegrees,\s*\)" dotAll="true" id="tape.function_key.new_chip_drops_flags">
-            <mutation text="ValueChip(key: key, readsDegrees: readsDegrees)"/>
-            <mutation text="ValueChip(key: key, keyWantsUnit: keyWantsUnit)"/>
+        <regex pattern="ValueChip\(\s*key: key,\s*keyWantsUnit: keyWantsUnit,\s*readsDegrees: readsDegrees,\s*plainNumberReadsRise: plainNumberReadsRise,\s*\)" dotAll="true" id="tape.function_key.new_chip_drops_flags">
+            <mutation text="ValueChip(key: key, readsDegrees: readsDegrees, plainNumberReadsRise: plainNumberReadsRise)"/>
+            <mutation text="ValueChip(key: key, keyWantsUnit: keyWantsUnit, plainNumberReadsRise: plainNumberReadsRise)"/>
         </regex>
 
         <!-- RULE 3: a unit after a result is answered like an empty tape -->

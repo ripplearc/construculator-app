@@ -1,5 +1,6 @@
 import 'package:construculator/libraries/calculator_engine/entry_buffer.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
+import 'package:construculator/libraries/calculator_engine/models/read_as_offer.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_parser.dart';
@@ -101,6 +102,20 @@ final class ValueChip extends TapeChip {
   /// degrees 38°", rule 4.11) while the chip is worth its answer.
   final bool readsDegrees;
 
+  /// Whether a plain number from [smallestPlainRise] to
+  /// [ReadAsOffer.largestRisePerFoot] under the chip's key is inches of
+  /// rise per 12in of run rather than degrees: true under Pitch on an
+  /// Imperial phone (rule 4.10 as the product manager changed it on 6
+  /// December 2026), so [Pitch] 8 is 8in/12in at once. Set by
+  /// [Tape.pressFunctionKey] from the System of units the key was pressed
+  /// under and kept with the chip, since a setting never changes what was
+  /// typed (rule 4.14). Read through [readsPlainNumberAsRise].
+  final bool plainNumberReadsRise;
+
+  /// The smallest plain number [plainNumberReadsRise] reads as a rise:
+  /// 1 is 1in/12in, and anything under it stays degrees (0.5 is 0.5°).
+  static const int smallestPlainRise = 1;
+
   /// Whether the keyboard writes into this chip.
   final bool isActive;
 
@@ -133,6 +148,7 @@ final class ValueChip extends TapeChip {
     this.poundsPerTon,
     this.keyWantsUnit = true,
     this.readsDegrees = false,
+    this.plainNumberReadsRise = false,
     this.isActive = true,
     this.isEditing = false,
     this.followsARemovedResult = false,
@@ -144,7 +160,8 @@ final class ValueChip extends TapeChip {
   /// without a unit is not a number yet — is a scalar, unless it sits under
   /// a function key that wants its unit (Section 5.1: Length 18 cannot be
   /// left); under Pitch, Slope or Sides it is the plain number those keys
-  /// take ([keyWantsUnit]), in degrees under Pitch ([readsDegrees]). A
+  /// take ([keyWantsUnit]), in degrees under Pitch ([readsDegrees]) unless
+  /// an Imperial phone reads it as a rise ([readsPlainNumberAsRise]). A
   /// number typed as degrees, minutes and seconds is an angle whatever key
   /// it sits under, in that spelling: the segments are its unit (rule 4.10),
   /// so 38°30' [SIN] is the sine of 38.5° and 60° + 12°01' is 72.02°. Under
@@ -166,6 +183,9 @@ final class ValueChip extends TapeChip {
     if (exactValue case final value?) return value;
     if (readsRiseInTwelve) {
       return Angle.ofRisePerFoot(double.parse(entry.tokens.single.digits));
+    }
+    if (readsPlainNumberAsRise) {
+      return Angle.ofRisePerFoot(entry.tokens.single.value);
     }
     if (entry.isComplete) return _typedUnder(parser).parse(entry.tokens);
     if (!_isPlainNumber) return null;
@@ -189,6 +209,7 @@ final class ValueChip extends TapeChip {
   /// converted angle is worth its exact value ([exact]), not its digits.
   Angle? get typedAngle {
     if (exactValue case final Angle angle) return angle;
+    if (readsPlainNumberAsRise) return null;
     return _isPlainNumber && (readsDegrees || entry.isDegreesMinutesSeconds)
         ? _typedAngle
         : null;
@@ -260,6 +281,23 @@ final class ValueChip extends TapeChip {
       token.denominator == '${Angle.inchesPerFootOfRun}' &&
       double.tryParse(token.digits) != null;
 
+  /// Whether the chip's plain number reads as inches of rise per 12in of
+  /// run ([plainNumberReadsRise]): one plain number from 1 to 24, decimals
+  /// included (8.5 is 8.5in/12in), typed, not recalled. A number with a
+  /// unit keeps its meaning, and a point still open, a D:M:S spelling and
+  /// a number the Read-as pill re-read as degrees ([Token.typedAs], "Use
+  /// 8°") read as degrees, as every number under 1 or over 24 does.
+  bool get readsPlainNumberAsRise {
+    if (!plainNumberReadsRise || exactValue != null || !_isBareNumber) {
+      return false;
+    }
+    final token = entry.tokens.single;
+    if (token.isDegreesMinutesSeconds || token.typedAs != null) return false;
+    if (token.digits.endsWith('.')) return false;
+    return token.value >= smallestPlainRise &&
+        token.value <= ReadAsOffer.largestRisePerFoot;
+  }
+
   /// The trig function the chip asks, when its key is a trig key (Sine…,
   /// Arcsine…), else `null`.
   TrigFunction? get trigFunction => TrigFunction.named(key);
@@ -318,6 +356,7 @@ final class ValueChip extends TapeChip {
     int? Function()? poundsPerTon,
     bool? keyWantsUnit,
     bool? readsDegrees,
+    bool? plainNumberReadsRise,
     bool? isActive,
     bool? isEditing,
     bool? followsARemovedResult,
@@ -330,6 +369,7 @@ final class ValueChip extends TapeChip {
       poundsPerTon: poundsPerTon != null ? poundsPerTon() : this.poundsPerTon,
       keyWantsUnit: keyWantsUnit ?? this.keyWantsUnit,
       readsDegrees: readsDegrees ?? this.readsDegrees,
+      plainNumberReadsRise: plainNumberReadsRise ?? this.plainNumberReadsRise,
       isActive: isActive ?? this.isActive,
       isEditing: isEditing ?? this.isEditing,
       followsARemovedResult:
@@ -346,6 +386,7 @@ final class ValueChip extends TapeChip {
     poundsPerTon,
     keyWantsUnit,
     readsDegrees,
+    plainNumberReadsRise,
     isActive,
     isEditing,
     followsARemovedResult,

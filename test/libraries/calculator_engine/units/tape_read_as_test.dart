@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   const formatter = QuantityFormatter();
+  const metric = Tape(
+    preferences: CalculatorPreferences(system: MeasurementSystem.metric),
+  );
   const rules = DeterministicRules();
 
   Tape changed(TapeOutcome outcome) {
@@ -87,7 +90,7 @@ void main() {
     group('under Pitch (walkthrough 17.4)', () {
       test('S86: every reading reachable, none guessed, and a full lap comes '
           'home to what was typed', () {
-        var tape = press(const Tape(), '[Pitch] 8');
+        var tape = press(metric, '[Pitch] 8');
         expect(pill(tape), 'Input 8° as 8in/12in');
         tape = press(tape, '.');
         expect(pill(tape), 'Input 8. as 8°00\'00"');
@@ -111,14 +114,14 @@ void main() {
         tape = press(tape, 'pill');
         expect(chipText(tape, 0), '8.45');
         expect(pill(tape), 'Input 8.45° as 8.45in/12in');
-        expect(tape, press(const Tape(), '[Pitch] 8 . 4 5'));
+        expect(tape, press(metric, '[Pitch] 8 . 4 5'));
       });
 
       test('S86 under rule 4.10 (CA-1372): 8.89 has no D:M:S reading, since '
           '89 minutes can never be typed, so the pill cycles the two '
           'readings left (walkthrough 17.4, steps 8 to 10; decision tree '
           'row 260)', () {
-        var tape = press(const Tape(), '[Pitch] 8 . 8 9');
+        var tape = press(metric, '[Pitch] 8 . 8 9');
         expect(pill(tape), 'Input 8.89° as 8.89in/12in');
         tape = press(tape, 'pill');
         expect(pill(tape), 'Input 8.89in/12in as 8.89°');
@@ -139,7 +142,7 @@ void main() {
 
       test('S88: a bare 6 is 6°, and the pill offers the six-and-twelve a '
           'roofer meant', () {
-        var tape = press(const Tape(), '[Pitch] 6');
+        var tape = press(metric, '[Pitch] 6');
         expect(strip(tape), [
           'Pitch-degrees: 6°',
           'Pitch-rise per 12in run: 1-1/4in/12in',
@@ -156,27 +159,24 @@ void main() {
         expect(pill(tape), 'Input 6. as 6°00\'00"');
         tape = press(tape, '5');
         expect(pill(tape), 'Input 6.5° as 6.5in/12in');
-        final twelve = press(const Tape(), '[Pitch] 1 2');
+        final twelve = press(metric, '[Pitch] 1 2');
         expect(pill(twelve), 'Input 12° as 12in/12in');
         expect(strip(press(twelve, 'pill')), contains('Pitch-degrees: 45°'));
       });
 
       test('S115: the pill only offers a roof someone could frame', () {
+        expect(pill(press(metric, '[Pitch] 2 4')), 'Input 24° as 24in/12in');
         expect(
-          pill(press(const Tape(), '[Pitch] 2 4')),
-          'Input 24° as 24in/12in',
-        );
-        expect(
-          pill(press(const Tape(), '[Pitch] 2 4 . 5')),
+          pill(press(metric, '[Pitch] 2 4 . 5')),
           'Input 24.5° as 24°05\'00"',
         );
         expect(
-          pill(press(const Tape(), '[Pitch] 3 0 . 4 5')),
+          pill(press(metric, '[Pitch] 3 0 . 4 5')),
           'Input 30.45° as 30°45\'00"',
         );
-        expect(press(const Tape(), '[Pitch] 1 0 0').readAsOffer, isNull);
+        expect(press(metric, '[Pitch] 1 0 0').readAsOffer, isNull);
         expect(
-          pill(press(const Tape(), '[Pitch] 0 . 5')),
+          pill(press(metric, '[Pitch] 0 . 5')),
           'Input 0.5° as 0.5in/12in',
         );
         expect(
@@ -204,7 +204,7 @@ void main() {
       });
 
       test('⌫ on a minutes digit after the laps drops the pill', () {
-        var tape = press(const Tape(), '[Pitch] 8 . 4 5 pill pill');
+        var tape = press(metric, '[Pitch] 8 . 4 5 pill pill');
         expect(pill(tape), 'Input 8°45\'00" as 8.45°');
         tape = press(tape, '⌫ ⌫ ⌫');
         expect(chipText(tape, 0), '8°');
@@ -212,13 +212,13 @@ void main() {
       });
 
       test('a digit after the tap continues the number, read by default', () {
-        var tape = press(const Tape(), '[Pitch] 1 pill');
+        var tape = press(metric, '[Pitch] 1 pill');
         expect(chipText(tape, 0), '1in');
         tape = press(tape, '2');
         expect(chipText(tape, 0), '12');
         expect(strip(tape).first, 'Pitch-degrees: 12°');
         expect(pill(tape), 'Input 12° as 12in/12in');
-        final steep = press(const Tape(), '[Pitch] 6 pill 5');
+        final steep = press(metric, '[Pitch] 6 pill 5');
         expect(chipText(steep, 0), '65');
         expect(strip(steep).first, 'Pitch-degrees: 65°');
         expect(
@@ -226,14 +226,14 @@ void main() {
           isNull,
           reason: '65in/12in: nobody frames it',
         );
-        expect(chipText(press(const Tape(), '[Pitch] 6 pill ⌫ 5'), 0), '65');
+        expect(chipText(press(metric, '[Pitch] 6 pill ⌫ 5'), 0), '65');
       });
 
       test(
         'rule 4.10: a point after the tap is the number\'s second point, so '
         'it opens D:M:S as it does without the tap, and the seconds go on',
         () {
-          var tape = press(const Tape(), '[Pitch] 8 . 4 5 pill');
+          var tape = press(metric, '[Pitch] 8 . 4 5 pill');
           expect(chipText(tape, 0), '8.45in');
           tape = press(tape, '.');
           expect(chipText(tape, 0), '8°45\'00"');
@@ -243,27 +243,27 @@ void main() {
           expect(tape.readAsOffer, isNull);
           expect(strip(tape).first, 'Pitch-degrees: 8.76°');
           expect(
-            chipText(press(const Tape(), '[Pitch] 8 . 4 5 . 3 0'), 0),
+            chipText(press(metric, '[Pitch] 8 . 4 5 . 3 0'), 0),
             '8°45\'30"',
             reason: 'the same keys without the tap read the same',
           );
           expect(
-            chipText(press(const Tape(), '[Pitch] 0 . 5 pill .'), 0),
+            chipText(press(metric, '[Pitch] 0 . 5 pill .'), 0),
             '0°05\'00"',
           );
-          expect(chipText(press(const Tape(), '[Pitch] 6 pill .'), 0), '6.');
+          expect(chipText(press(metric, '[Pitch] 6 pill .'), 0), '6.');
         },
       );
 
       test('a squared inch is not a rise, so the pill leaves it alone', () {
-        expect(press(const Tape(), '[Pitch] 6 in in').readAsOffer, isNull);
-        expect(press(const Tape(), '[Pitch] 6 pill in').readAsOffer, isNull);
+        expect(press(metric, '[Pitch] 6 in in').readAsOffer, isNull);
+        expect(press(metric, '[Pitch] 6 pill in').readAsOffer, isNull);
       });
 
       test('rule 4.3: a square the Inch key typed on the pill\'s inch is the '
           'user\'s, so a digit after it starts a new token', () {
-        final afterTheTap = press(const Tape(), '[Pitch] 6 pill in 5');
-        final typed = press(const Tape(), '[Pitch] 6 in in 5');
+        final afterTheTap = press(metric, '[Pitch] 6 pill in 5');
+        final typed = press(metric, '[Pitch] 6 in in 5');
         expect(chipText(afterTheTap, 0), '6in² 5');
         expect(chipText(typed, 0), '6in² 5');
         expect(afterTheTap.chips, hasLength(typed.chips.length));
@@ -292,11 +292,11 @@ void main() {
       });
 
       test('term 2.14: a stop the rules refuse as a pitch is skipped', () {
-        expect(press(const Tape(), '[Pitch] 8 9 . 9 9').readAsOffer, isNull);
-        expect(press(const Tape(), '[Pitch] 8 9 . 6 0').readAsOffer, isNull);
-        expect(press(const Tape(), '[Pitch] 1 0 0 . 5').readAsOffer, isNull);
-        expect(press(const Tape(), '[Pitch] 0 . 0').readAsOffer, isNull);
-        var tape = press(const Tape(), '[Pitch] 8 . 9 9 9 9');
+        expect(press(metric, '[Pitch] 8 9 . 9 9').readAsOffer, isNull);
+        expect(press(metric, '[Pitch] 8 9 . 6 0').readAsOffer, isNull);
+        expect(press(metric, '[Pitch] 1 0 0 . 5').readAsOffer, isNull);
+        expect(press(metric, '[Pitch] 0 . 0').readAsOffer, isNull);
+        var tape = press(metric, '[Pitch] 8 . 9 9 9 9');
         expect(pill(tape), 'Input 8.9999° as 8.9999in/12in');
         tape = press(tape, 'pill');
         expect(
@@ -379,7 +379,7 @@ void main() {
 
     test('rule 4.10: the way back survives the seal: [Pitch] 8.45, pill, '
         'pill, + then ⌫ still offers 8.45°', () {
-      final sealed = press(const Tape(), '[Pitch] 8 . 4 5 pill pill +');
+      final sealed = press(metric, '[Pitch] 8 . 4 5 pill pill +');
       expect((sealed.chips.first as ValueChip).entry.text, '8°45\'00"');
       final reopened = press(sealed, '⌫');
       expect(pill(reopened), 'Input 8°45\'00" as 8.45°');
@@ -389,7 +389,7 @@ void main() {
     test('rule 4.10: the way back goes with the first ⌫ that takes a digit '
         'off the number; the ⌫ that closes the seal\'s empty seconds field '
         'changes no digit and keeps it', () {
-      var tape = press(const Tape(), '[Pitch] 8 . 4 5 pill pill + ⌫');
+      var tape = press(metric, '[Pitch] 8 . 4 5 pill pill + ⌫');
       expect(chipText(tape, 0), '8°45\'00"');
       expect(pill(tape), 'Input 8°45\'00" as 8.45°');
       tape = press(tape, '⌫');
@@ -521,14 +521,11 @@ void main() {
 
       test('S116: the same wording on every pill that changes a number', () {
         expect(
-          pill(press(const Tape(), '5 × SIN 1 2 . 1')),
+          pill(press(metric, '5 × SIN 1 2 . 1')),
           'Input 12.1° as 12°01\'00"',
         );
-        expect(pill(press(const Tape(), '[Pitch] 6')), 'Input 6° as 6in/12in');
-        expect(
-          pill(press(const Tape(), '[Slope] 0 . 6 5')),
-          'Input 0.65% as 65%',
-        );
+        expect(pill(press(metric, '[Pitch] 6')), 'Input 6° as 6in/12in');
+        expect(pill(press(metric, '[Slope] 0 . 6 5')), 'Input 0.65% as 65%');
       });
 
       test('term 2.14: no pill whose reading gives no answer under the key, '

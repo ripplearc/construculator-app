@@ -73,6 +73,16 @@
         <regex pattern="return pitch\.endsWith\(perFootOfRun\)\s*\? pitch\.substring\(0, pitch\.length - perFootOfRun\.length\)\s*: pitch;" dotAll="true" id="calculator_state.keeps_length.rise_without_the_run">
             <mutation text="return pitch;"/>
         </regex>
+
+        <!-- RULE (CA-1541): a plain Pitch rise reads 8in/12in on the value
+             row and the tape, and a weight under it gets the "stays as
+             8in/12in" words -->
+        <regex pattern="if \(chip\.readsPlainNumberAsRise\) \{\s*return _withReadingSuffix\(" dotAll="true" id="calculator_state.plain_rise.value_text">
+            <mutation text="if (false) { return _withReadingSuffix("/>
+        </regex>
+        <regex pattern="readsRise: typed\?\.readsPlainNumberAsRise \?\? false," dotAll="true" id="calculator_state.plain_rise.weight_words">
+            <mutation text="readsRise: false,"/>
+        </regex>
     </rules>
 
     <commands>

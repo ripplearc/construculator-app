@@ -2,6 +2,9 @@ import 'package:construculator/libraries/calculator_engine/calculator_engine.dar
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  const metric = Tape(
+    preferences: CalculatorPreferences(system: MeasurementSystem.metric),
+  );
   const parser = QuantityParser();
   const formatter = QuantityFormatter();
   const rules = DeterministicRules();
@@ -68,7 +71,7 @@ void main() {
     group('the second decimal point', () {
       test('S85: under Pitch, 23.16.45 reads 23°16\'45" and solves as '
           '23.28°', () {
-        var tape = press(const Tape(), '[Pitch] 2 3 . 1 6');
+        var tape = press(metric, '[Pitch] 2 3 . 1 6');
         expect(activeText(tape), '23.16');
         expect(strip(tape).first, 'Pitch-degrees: 23.16°');
         tape = press(tape, '.');
