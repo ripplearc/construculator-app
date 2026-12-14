@@ -30,6 +30,13 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// search that leaves the selected row off screen hides the button, so it can
 /// never apply a row the user cannot see.
 ///
+/// The sheet keeps one tall height whatever the rows, with the Use button at
+/// its foot above the home bar (storyboard CUJ 6 look-up frames).
+///
+/// A YOUR RATES heading sits above the rows, and above the error row when the
+/// phone cannot read Your rates. It is left out while the rates load and when
+/// no row is listed.
+///
 /// When the phone cannot read Your rates, the sheet shows an error row with a
 /// "Try again" button, and never says there are no saved rates (storyboard
 /// CUJ 6, frame "Look-up, saved prices not read").
@@ -55,6 +62,8 @@ class YourRatesLookupSheet extends StatefulWidget {
   /// Dates the "Used …" and "Saved …" line under each saved rate.
   final Clock clock;
 
+  static const double _storyboardHeightRatio = 0.887;
+
   const YourRatesLookupSheet({
     super.key,
     required this.method,
@@ -77,6 +86,9 @@ class YourRatesLookupSheet extends StatefulWidget {
     return CoreQuickSheet.show<YourRateEntry>(
       context: context,
       backgroundColor: sheetSurface(context),
+      isFixedHeight: true,
+      fixedHeightRatio: _storyboardHeightRatio,
+      useSafeArea: true,
       child: BlocProvider<YourRatesBloc>(
         create: (_) => blocFactory(),
         child: YourRatesLookupSheet(
@@ -182,7 +194,7 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SheetHeader(title: l10n.yourRatesLookupTitle),
-              Flexible(
+              Expanded(
                 child: SingleChildScrollView(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(
@@ -201,6 +213,8 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
                           onChanged: _search,
                         ),
                         const SizedBox(height: CoreSpacing.space4),
+                        if (entries.isNotEmpty || _isReadError(state))
+                          _yourRatesHeading(context),
                         _results(context, state, entries, selected),
                       ],
                     ),
@@ -229,6 +243,20 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
     );
   }
 
+  bool _isReadError(YourRatesState state) =>
+      state is YourRatesError || state is YourRatesRetrying;
+
+  Widget _yourRatesHeading(BuildContext context) => Padding(
+    key: const Key('your_rates_heading'),
+    padding: const EdgeInsets.symmetric(vertical: CoreSpacing.space2),
+    child: Text(
+      context.l10n.yourRatesName.toUpperCase(),
+      style: context.textTheme.bodySmallSemiBold.copyWith(
+        color: context.colorTheme.textBody,
+      ),
+    ),
+  );
+
   Widget _results(
     BuildContext context,
     YourRatesState state,
@@ -242,7 +270,7 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
         child: CoreLoadingIndicator(),
       );
     }
-    if (state is YourRatesError || state is YourRatesRetrying) {
+    if (_isReadError(state)) {
       return CoreInlineErrorRow(
         key: const Key('your_rates_load_error'),
         message: l10n.yourRatesLoadError,
