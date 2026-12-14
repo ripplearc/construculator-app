@@ -4,6 +4,8 @@ import 'package:construculator/features/preview/data/repositories/sent_estimate_
 import 'package:construculator/features/preview/domain/calculators/markup_charge_calculator.dart';
 import 'package:construculator/features/preview/domain/mappers/preview_document_mapper.dart';
 import 'package:construculator/features/preview/domain/mappers/preview_send_status_mapper.dart';
+import 'package:construculator/features/preview/domain/mappers/quantities_note_mapper.dart';
+import 'package:construculator/features/preview/domain/mappers/quantity_list_mapper.dart';
 import 'package:construculator/features/preview/domain/mappers/summary_price_list_mapper.dart';
 import 'package:construculator/features/preview/domain/repositories/last_detail_level_repository.dart';
 import 'package:construculator/features/preview/domain/repositories/sent_estimate_repository.dart';
@@ -48,7 +50,13 @@ class PreviewModule extends Module {
     i.addLazySingleton<SummaryPriceListMapper>(
       () => const SummaryPriceListMapper(),
     );
-    i.addLazySingleton<PreviewDocumentMapper>(() => PreviewDocumentMapper(i()));
+    i.addLazySingleton<QuantityListMapper>(() => const QuantityListMapper());
+    i.addLazySingleton<QuantitiesNoteMapper>(
+      () => const QuantitiesNoteMapper(),
+    );
+    i.addLazySingleton<PreviewDocumentMapper>(
+      () => PreviewDocumentMapper(i(), i()),
+    );
     i.addLazySingleton<PreviewSendStatusMapper>(
       () => const PreviewSendStatusMapper(),
     );
@@ -57,11 +65,13 @@ class PreviewModule extends Module {
       () => PreviewBloc(
         estimates: i(),
         markupLines: i(),
+        quantityLines: i(),
         sentEstimates: i(),
         getOpeningLevel: i(),
         saveLevel: i(),
         calculator: i(),
         documentMapper: i(),
+        quantitiesNoteMapper: i(),
         sendStatusMapper: i(),
         clock: i(),
       ),

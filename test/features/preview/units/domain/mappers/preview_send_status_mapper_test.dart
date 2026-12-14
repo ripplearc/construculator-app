@@ -2,6 +2,8 @@ import 'package:construculator/features/preview/domain/entities/markup_category.
 import 'package:construculator/features/preview/domain/entities/markup_line_entity.dart';
 import 'package:construculator/features/preview/domain/entities/preview_content_entity.dart';
 import 'package:construculator/features/preview/domain/entities/preview_send_status_entity.dart';
+import 'package:construculator/features/preview/domain/entities/quantity_line_entity.dart';
+import 'package:construculator/features/preview/domain/entities/quantity_unit.dart';
 import 'package:construculator/features/preview/domain/entities/sent_estimate_snapshot_entity.dart';
 import 'package:construculator/features/preview/domain/mappers/preview_send_status_mapper.dart';
 import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
@@ -13,7 +15,11 @@ void main() {
   final now = DateTime(2026, 6, 1);
   final sentAt = DateTime(2026, 4, 22, 9, 30);
 
-  PreviewContent content({String estimateName = 'Bedroom 2'}) => PreviewContent(
+  PreviewContent content({
+    String estimateName = 'Bedroom 2',
+    List<QuantityLine> quantityLines = const [],
+    EstimateDetailLevel level = EstimateDetailLevel.summary,
+  }) => PreviewContent(
     estimateName: estimateName,
     lines: const [
       MarkupLine(
@@ -23,12 +29,13 @@ void main() {
         unitPriceCents: 2500,
       ),
     ],
+    quantityLines: quantityLines,
     markupConfiguration: const MarkupConfiguration(
       overallType: MarkupType.overall,
       overallValue: MarkupValue(type: MarkupValueType.percentage, value: 15),
     ),
     showMarkup: false,
-    detailLevel: EstimateDetailLevel.summary,
+    detailLevel: level,
   );
 
   SentEstimateSnapshot sentSnapshot({
@@ -58,6 +65,56 @@ void main() {
     expect(status.isSent, isTrue);
     expect(status.sentAt, sentAt);
     expect(status.hasChangesSinceSend, isFalse);
+  });
+
+  const sentLines = [
+    QuantityLine(
+      id: 'a',
+      category: MarkupCategory.material,
+      name: 'Drywall',
+      quantity: 13,
+      unit: QuantityUnit.sheets,
+    ),
+  ];
+  const editedLines = [
+    QuantityLine(
+      id: 'a',
+      category: MarkupCategory.material,
+      name: 'Drywall',
+      quantity: 14,
+      unit: QuantityUnit.sheets,
+    ),
+  ];
+
+  PreviewSendStatus statusAfterQuantityEdit(EstimateDetailLevel level) =>
+      mapper.map(
+        sent: SentEstimateSnapshot(
+          referenceNumber: 1042,
+          sentAt: sentAt,
+          content: content(quantityLines: sentLines, level: level),
+        ),
+        content: content(quantityLines: editedLines, level: level),
+        now: now,
+      );
+
+  test('a changed quantity is a change since a Quantities copy was sent', () {
+    expect(
+      statusAfterQuantityEdit(
+        EstimateDetailLevel.quantities,
+      ).hasChangesSinceSend,
+      isTrue,
+    );
+  });
+
+  test('a changed quantity is no change to a Summary or Detailed copy', () {
+    expect(
+      statusAfterQuantityEdit(EstimateDetailLevel.summary).hasChangesSinceSend,
+      isFalse,
+    );
+    expect(
+      statusAfterQuantityEdit(EstimateDetailLevel.detailed).hasChangesSinceSend,
+      isFalse,
+    );
   });
 
   test('an estimate that differs from its send has changes', () {

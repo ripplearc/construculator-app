@@ -33,6 +33,7 @@ class PreviewLoaded extends PreviewState {
     required this.level,
     required this.document,
     required this.sendStatus,
+    this.quantitiesNote,
     this.levelSaveFailure,
   });
 
@@ -45,10 +46,20 @@ class PreviewLoaded extends PreviewState {
   /// Whether the estimate was sent, and whether it changed since.
   final PreviewSendStatus sendStatus;
 
+  /// What the blue note above "Continue to send" says, or null at the levels
+  /// that show the Markup sheet instead.
+  final QuantitiesNote? quantitiesNote;
+
   /// Set when the last tap on the switch could not be saved, so the page can
   /// say so. The next state clears it.
   final Failure? levelSaveFailure;
 
   @override
-  List<Object?> get props => [level, document, sendStatus, levelSaveFailure];
+  List<Object?> get props => [
+    level,
+    document,
+    sendStatus,
+    quantitiesNote,
+    levelSaveFailure,
+  ];
 }
