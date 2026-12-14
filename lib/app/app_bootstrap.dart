@@ -8,6 +8,7 @@ import 'package:construculator/libraries/config/interfaces/config.dart';
 import 'package:construculator/libraries/config/interfaces/env_loader.dart';
 import 'package:construculator/libraries/sentry/interfaces/sentry_wrapper.dart';
 import 'package:construculator/libraries/session/interfaces/session_service.dart';
+import 'package:construculator/libraries/storage/interfaces/device_space_storage_service.dart';
 import 'package:construculator/libraries/storage/interfaces/owner_record_storage_service.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
 import 'package:powersync/powersync.dart';
@@ -155,6 +156,10 @@ class AppBootstrap {
   /// storage.
   final OwnerRecordStorageService? ownerRecordStorage;
 
+  /// Where the settings kept on the device are saved, or null to use the
+  /// platform preferences.
+  final DeviceSpaceStorageService? deviceSpaceStorage;
+
   AppBootstrap({
     required this.envLoader,
     required this.config,
@@ -169,5 +174,6 @@ class AppBootstrap {
     required this.appVersion,
     required this.sessionService,
     this.ownerRecordStorage,
+    this.deviceSpaceStorage,
   });
 }

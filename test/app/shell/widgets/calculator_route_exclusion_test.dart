@@ -109,7 +109,9 @@ void main() {
     'deep link to /calculator resolves to FeatureUnavailablePage when the '
     'calculator feature is excluded',
     (tester) async {
-      FeatureAvailability.overrideWith((feature) => feature != Feature.calculator);
+      FeatureAvailability.overrideWith(
+        (feature) => feature != Feature.calculator,
+      );
       initShell();
 
       await pumpShellAndPush(tester, calculatorBaseRoute);
