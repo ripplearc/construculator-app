@@ -256,6 +256,24 @@ void main() {
       );
     });
 
+    test('reads back a free delivery as 0, not as no fee', () {
+      final free = UnfinishedCostLine(
+        category: CostItemType.equipment,
+        estimateId: 'estimate-1',
+        deliveryFee: 0,
+        updatedAt: equipmentLine.updatedAt,
+      );
+
+      expect(
+        UnfinishedCostLine.fromJson(free.toJson()),
+        isA<UnfinishedCostLine>().having(
+          (l) => l.deliveryFee,
+          'deliveryFee',
+          0,
+        ),
+      );
+    });
+
     test('reads an Equipment line priced by the day', () {
       final json = {...equipmentLine.toJson(), 'equipmentMethod': 'day'};
 
