@@ -4251,6 +4251,60 @@ abstract class AppLocalizations {
   /// **'This volume has no weight. Tap a chip to change a number, or press C to start a new entry.'**
   String get calculatorToastVolumeMoreThanZeroBody;
 
+  /// A Materials key written in full in the 'needs a length', 'needs an area' and 'needs a volume' Alerts, by the engine's key name (decision tree row 623: 'Key names are written in full')
+  ///
+  /// In en, this message translates to:
+  /// **'{key, select, footing{Footing} fence{Fence} quantityAtSpacing{Qty@OC} masonry{Masonry} drywall{Drywall} weight{Weight} cost{Cost} other{This key}}'**
+  String calculatorMaterialsKeyName(String key);
+
+  /// Red Alert title when Footing, Fence or Qty@OC is pressed on another kind of value or an empty screen (decision tree row 623)
+  ///
+  /// In en, this message translates to:
+  /// **'{key} needs a length'**
+  String calculatorToastMaterialsNeedsLengthTitle(String key);
+
+  /// Red Alert title when Masonry or Drywall is pressed on another kind of value or an empty screen (decision tree row 623)
+  ///
+  /// In en, this message translates to:
+  /// **'{key} needs an area'**
+  String calculatorToastMaterialsNeedsAreaTitle(String key);
+
+  /// Red Alert title when Weight is pressed on another kind of value or an empty screen (decision tree row 623)
+  ///
+  /// In en, this message translates to:
+  /// **'{key} needs a volume'**
+  String calculatorToastMaterialsNeedsVolumeTitle(String key);
+
+  /// The first sentence of a 'needs a length / an area / a volume' Alert: the value on the display with its kind from calculatorClashKind (decision tree row 623: '5lbs is a weight.')
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} is {kind}.'**
+  String calculatorNeedsKindAmount(String amount, String kind);
+
+  /// The fix in the 'needs a length' Alert (decision tree row 623)
+  ///
+  /// In en, this message translates to:
+  /// **'Type a Length first, such as Length 75ft.'**
+  String get calculatorNeedsLengthFix;
+
+  /// The fix in the 'needs an area' Alert (decision tree row 623)
+  ///
+  /// In en, this message translates to:
+  /// **'Work out an area first, such as 18ft × 4ft.'**
+  String get calculatorNeedsAreaFix;
+
+  /// The fix in the 'needs a volume' Alert (decision tree row 623)
+  ///
+  /// In en, this message translates to:
+  /// **'Work out a volume first, such as 18ft × 4ft × 2ft.'**
+  String get calculatorNeedsVolumeFix;
+
+  /// The last sentence of a 'needs a length / an area / a volume' Alert, dropped when the body would go over 14 words (decision tree row 623)
+  ///
+  /// In en, this message translates to:
+  /// **'Then press {key}.'**
+  String calculatorNeedsKindThenPress(String key);
+
   /// Error under a field of the calculator's size editor when the field holds no size, or a size of zero
   ///
   /// In en, this message translates to:

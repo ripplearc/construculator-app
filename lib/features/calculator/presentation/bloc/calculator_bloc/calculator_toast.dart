@@ -440,6 +440,33 @@ final class CalculatorVolumeMoreThanZeroToast extends CalculatorToast {
   List<Object?> get props => const [];
 }
 
+/// "{Key} needs a length", "an area" or "a volume" (decision tree row 623):
+/// a Materials key refused because the display shows another kind of value
+/// or nothing. The body names [amount] with its kind, when there is one,
+/// then the fix: "5lbs is a weight. Type a Length first, such as Length
+/// 75ft."
+final class CalculatorMaterialsKeyNeedsToast extends CalculatorToast {
+  /// The key refused, with the kind it takes.
+  final MaterialsKey key;
+
+  /// The value on the display, read for its kind; `null` on an empty
+  /// screen.
+  final Quantity? amount;
+
+  /// [amount] as the display writes it ("5lbs"); `null` on an empty screen.
+  final String? amountText;
+
+  /// The Alert for [key] on [amount], or on an empty screen.
+  const CalculatorMaterialsKeyNeedsToast({
+    required this.key,
+    this.amount,
+    this.amountText,
+  });
+
+  @override
+  List<Object?> get props => [key, amount, amountText];
+}
+
 /// "Calculation can't be processed" over one body built from the user's
 /// own values (Section 5.3; decision tree row 598): "78lbs is a weight and
 /// 12ft is a length. Tap 12ft to change it." — [left] is the running result

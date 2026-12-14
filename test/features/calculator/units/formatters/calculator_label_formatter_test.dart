@@ -777,6 +777,100 @@ void main() {
       );
     });
 
+    test('"{Key} needs a length / an area / a volume" writes the key in full, '
+        'names the value shown with its kind, and drops "Then press {Key}." '
+        'when the body would go over 14 words, × being no word (K13; decision '
+        'tree row 623)', () {
+      expect(
+        labels.toastTitle(
+          const CalculatorMaterialsKeyNeedsToast(key: MaterialsKey.footing),
+        ),
+        'Footing needs a length',
+      );
+      expect(
+        labels.toastTitle(
+          const CalculatorMaterialsKeyNeedsToast(key: MaterialsKey.masonry),
+        ),
+        'Masonry needs an area',
+      );
+      expect(
+        labels.toastTitle(
+          const CalculatorMaterialsKeyNeedsToast(key: MaterialsKey.drywall),
+        ),
+        'Drywall needs an area',
+      );
+      expect(
+        labels.toastTitle(
+          const CalculatorMaterialsKeyNeedsToast(key: MaterialsKey.weight),
+        ),
+        'Weight needs a volume',
+      );
+      expect(
+        labels.toastBody(
+          const CalculatorMaterialsKeyNeedsToast(
+            key: MaterialsKey.fence,
+            amount: Weight(500, unit: Unit.pound),
+            amountText: '5lbs',
+          ),
+        ),
+        '5lbs is a weight. Type a Length first, such as Length 75ft.',
+      );
+      expect(
+        labels.toastBody(
+          const CalculatorMaterialsKeyNeedsToast(
+            key: MaterialsKey.quantityAtSpacing,
+          ),
+        ),
+        'Type a Length first, such as Length 75ft. Then press Qty@OC.',
+      );
+      expect(
+        labels.toastBody(
+          const CalculatorMaterialsKeyNeedsToast(key: MaterialsKey.weight),
+        ),
+        'Work out a volume first, such as 18ft × 4ft × 2ft. Then press Weight.',
+        reason: '13 words without the two × signs, so the key stays',
+      );
+      expect(
+        labels.toastBody(
+          const CalculatorMaterialsKeyNeedsToast(
+            key: MaterialsKey.masonry,
+            amount: Angle(30),
+            amountText: '30°',
+          ),
+        ),
+        '30° is an angle. Work out an area first, such as 18ft × 4ft.',
+        reason: '16 words with "Then press Masonry.", so it is dropped',
+      );
+      expect(CalculatorLabelFormatter.needsBodyMostWords, 14);
+    });
+
+    test('"Then press {Key}." stays at exactly 14 words and goes at 15: an '
+        'amount written with no letter or digit counts as no word', () {
+      expect(
+        labels.toastBody(
+          const CalculatorMaterialsKeyNeedsToast(
+            key: MaterialsKey.fence,
+            amount: Weight(500, unit: Unit.pound),
+            amountText: '–',
+          ),
+        ),
+        '– is a weight. Type a Length first, such as Length 75ft. Then press '
+        'Fence.',
+        reason: '3 + 8 + 3 = 14 words',
+      );
+      expect(
+        labels.toastBody(
+          const CalculatorMaterialsKeyNeedsToast(
+            key: MaterialsKey.fence,
+            amount: Weight(500, unit: Unit.pound),
+            amountText: '5lbs',
+          ),
+        ),
+        '5lbs is a weight. Type a Length first, such as Length 75ft.',
+        reason: '4 + 8 + 3 = 15 words',
+      );
+    });
+
     test('"<Key> takes a length, not <kind>" names the key and the kind of '
         'the unit pressed, and its body the key to remove, then Feet or Inch '
         '(B2; product decision of 13 November 2026)', () {
