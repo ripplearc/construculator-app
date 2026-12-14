@@ -1802,9 +1802,7 @@ void main() {
         );
       });
 
-      test('Metric, a box in metres and a Calc made with × keep the unit '
-          'they were made in (rule 4.5, "50 [Feet] [Feet] × 9 [Feet] = gives '
-          '450ft³"; row 114)', () {
+      test('Metric and a box in metres keep the unit they were made in', () {
         expect(
           formatter.format(
             landed(
@@ -1823,17 +1821,130 @@ void main() {
           ),
           const Volume(40, unit: Unit.metre),
         );
+      });
+    });
+
+    group('a Calc volume of 27ft³ or more lands in yd³ under Imperial '
+        '(decision tree row 589 Case 4, updated 11 December 2026; CA-1073, '
+        'product decision of 6 December 2026, item 2)', () {
+      const formatter = QuantityFormatter();
+      const metric = CalculatorPreferences(system: MeasurementSystem.metric);
+
+      Quantity calcOf(Tape tape) => switch (tape.chips.last) {
+        ResultChip(key: Tape.calcKey, :final value) => value,
+        final chip => throw StateError('$chip is not a Calc'),
+      };
+
+      test('50 Feet Feet × 9 Feet = is Calc 450ft³ shown as 16.67yd³, made '
+          'in feet', () {
         expect(
-          texts(press(const Tape(), '5 0 ft ft × 9 ft =')).last,
-          Tape.calcKey,
+          calcOf(press(const Tape(), '5 0 ft ft × 9 ft =')),
+          isA<Volume>()
+              .having((v) => v.cubicFeet, 'cubicFeet', 450)
+              .having((v) => v.unit, 'unit', Unit.yard)
+              .having((v) => v.firstMadeIn, 'firstMadeIn', Unit.foot),
         );
         expect(
+          formatter.format(calcOf(press(const Tape(), '9 ft × 5 0 ft ft ='))),
+          '16.67yd³',
+        );
+      });
+
+      test('3 Feet Feet × 9 Feet = is exactly 27ft³ and reads 1yd³, while 2 '
+          'Feet Feet × 13 Feet = stays 26ft³', () {
+        expect(
+          [
+            for (final keys in ['3 ft ft × 9 ft =', '2 ft ft × 1 3 ft ='])
+              formatter.format(calcOf(press(const Tape(), keys))),
+          ],
+          ['1yd³', '26ft³'],
+        );
+      });
+
+      test('Metric keeps 450ft³, and a Calc in metres stays in metres: 1 '
+          'Meter Meter × 1 Meter = is 1m³, though 35.31ft³', () {
+        expect(
           formatter.format(
-            (press(const Tape(), '5 0 ft ft × 9 ft =').chips.last as ResultChip)
-                .value,
+            calcOf(
+              press(const Tape(preferences: metric), '5 0 ft ft × 9 ft ='),
+            ),
           ),
           '450ft³',
         );
+        expect(
+          formatter.format(calcOf(press(const Tape(), '1 m m × 1 m ='))),
+          '1m³',
+        );
+      });
+
+      test('a side reopened under the Calc makes it again by the same rule: '
+          '2ft² × 9ft = stays 18ft³, and 9ft retyped as 20ft makes 1.48yd³; '
+          'a Calc a unit tap wrote in feet stays in feet (rule 4.8)', () {
+        final small = press(const Tape(), '2 ft ft × 9 ft =');
+        expect(formatter.format(calcOf(small)), '18ft³');
+        Tape reopened(Tape tape, String keys) =>
+            press(changed(tape.tapChip(1)), keys);
+
+        expect(
+          formatter.format(calcOf(reopened(small, '⌫ ⌫ 2 0 ft ='))),
+          '1.48yd³',
+        );
+        final large = press(const Tape(), '5 0 ft ft × 9 ft =');
+        final tappedToFeet = changed(
+          large.acceptConversion(
+            const Volume(450),
+            holdsLengthOnly: false,
+            takesAGrade: false,
+          ),
+        );
+        expect(
+          formatter.format(calcOf(reopened(tappedToFeet, '⌫ ⌫ 2 0 ft ='))),
+          '1,000ft³',
+        );
+      });
+
+      Tape pressedWithBrackets(String keys) {
+        var tape = const Tape();
+        for (final key in keys.split(' ')) {
+          tape = switch (key) {
+            '(' => changed(tape.pressBracket()),
+            _ when key.startsWith('tap:') => changed(
+              tape.tapChip(int.parse(key.substring(4))),
+            ),
+            _ => press(tape, key),
+          };
+        }
+        return tape;
+      }
+
+      test('a lone closed bracket holding a typed volume keeps its unit on = '
+          'and after a remake, while a bracket holding × lands in yd³ both '
+          'ways (Section 6: "Entries keep their typed unit")', () {
+        expect(
+          [
+            for (final keys in [
+              '( 5 0 ft ft ft ( =',
+              '( 2 + 3 ( = tap:0 ⌫ ⌫ ⌫ 5 0 ft ft ft (',
+              '( 5 0 ft ft × 9 ft ( =',
+              '( 2 + 3 ( = tap:0 ⌫ ⌫ ⌫ 5 0 ft ft × 9 ft (',
+            ])
+              formatter.format(calcOf(pressedWithBrackets(keys))),
+          ],
+          ['50ft³', '50ft³', '16.67yd³', '16.67yd³'],
+        );
+      });
+
+      test('a ÷ 0 mended by editing its divisor lands the Calc by the same '
+          'rule: 50ft² × 9ft ÷ 0 = 1 =, then the divisor retyped as 2, is '
+          '225ft³ shown as 8.33yd³', () {
+        final divided = press(const Tape(), '5 0 ft ft × 9 ft ÷ 0 = 1 =');
+        expect(divided.chips.whereType<ErrorChip>(), hasLength(1));
+
+        final retyped = press(changed(divided.tapChip(3)), '⌫ 2');
+        final mended = changed(retyped.tapChip(3));
+
+        expect(mended.chips.whereType<ErrorChip>(), isEmpty);
+        expect(formatter.format(calcOf(mended)), '8.33yd³');
       });
     });
 

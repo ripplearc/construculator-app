@@ -2514,6 +2514,17 @@ class Tape extends Equatable {
   /// answer is refused ([TapeRefusal.trigCannotAnswer]) and the chip stays
   /// open, since no later step would remove and name it: [TAN] 45 + 1, a
   /// tap on Tangent 45, ⌫ ⌫ 9 0 = (rule 4.12).
+  ///
+  /// Under Imperial a Calc volume in feet of [Volume.cubicFeetPerCubicYard]
+  /// or more lands in yd³ as a strip answer does ([landAnswer]): 50 Feet
+  /// Feet × 9 Feet = is Calc 450ft³ shown as 16.67yd³, the feet kept as the
+  /// unit it was made in (decision tree row 589 Case 4, updated 11
+  /// December 2026; CA-1073, product decision of 6 December 2026, item 2:
+  /// "Row U shows on every volume answer"). A Calc made again after an edit
+  /// follows the same rule, unless a unit tap chose its unit (rule 4.8). A
+  /// lone closed bracket holding a typed volume is no calculation and keeps
+  /// its unit on = and after a remake alike: ( 50 Feet Feet Feet ) = is Calc
+  /// 50ft³ (Section 6: "Entries keep their typed unit").
   TapeOutcome pressEquals() {
     if (editing != null) {
       if (!_hasResult && (active?.asksAnUndefinedTrig ?? false)) {
@@ -2599,7 +2610,9 @@ class Tape extends Equatable {
     }
     return switch (tape.runningTotal) {
       ChainValue(:final value, isCalculation: true) => TapeChanged(
-        tape.append(ResultChip(key: calcKey, value: value)),
+        tape.append(
+          ResultChip(key: calcKey, value: _inCubicYardsWhenLarge(value)),
+        ),
       ),
       ChainValue(:final value)
           when tape._isALoneClosedBracket ||
@@ -2669,11 +2682,10 @@ class Tape extends Equatable {
   /// as a tap on yd³ would write it: Width 30ft, Length 4ft, Height 4in,
   /// then =, lands Volume 1.48yd³ (CA-1073, product decision of 6 December
   /// 2026, item 2). The full value is compared, so 26.999ft³ stays in
-  /// feet. A Calc made with × never lands here and keeps its unit (rule
-  /// 4.5: "In feet, 50 [Feet] [Feet] × 9 [Feet] = gives 450ft³"; decision
-  /// tree row 114), and so does a typed volume (Section 6: "Entries keep
-  /// their typed unit"). An edit before the answer makes it again by the
-  /// same rule, unless a unit tap chose its unit (rule 4.8).
+  /// feet. A Calc follows the same rule ([pressEquals]; decision tree row
+  /// 589 Case 4), while a typed volume keeps its unit (Section 6: "Entries
+  /// keep their typed unit"). An edit before the answer makes it again by
+  /// the same rule, unless a unit tap chose its unit (rule 4.8).
   TapeOutcome landAnswer(String key, Quantity value, {PieceSize? size}) {
     if (editing != null) {
       return _leavingEdit((tape) => tape.landAnswer(key, value, size: size));
@@ -3278,7 +3290,7 @@ class Tape extends Equatable {
     ),
     ChainValue(:final value, isCalculation: true) => ResultChip(
       key: calcKey,
-      value: _readIn(value, error.readIn),
+      value: _readIn(_inCubicYardsWhenLarge(value), error.readIn),
       isUnitTapped: error.readIn != null,
       readIn: error.readIn,
     ),
@@ -3303,7 +3315,10 @@ class Tape extends Equatable {
             when isCalculation || _lastChainIsALoneClosedBracket =>
           ResultChip(
             key: calcKey,
-            value: _inTheReadingOf(result, value),
+            value: _inTheReadingOf(
+              result,
+              isCalculation ? _inCubicYardsWhenLarge(value) : value,
+            ),
             operator: result.operator,
             isUnitTapped: result.isUnitTapped,
             readIn: result.readIn,

@@ -7583,16 +7583,37 @@ void main() {
       }
 
       blocTest<CalculatorBloc, CalculatorState>(
-        'the rule reads only the answer it lands, never the chain: a Calc of '
-        '450ft³ made with × stays in feet with its whole list on row 2 (rule '
-        '4.5; the × case waits on the product owner)',
+        'a Calc follows the rule too: 50 Feet Feet × 9 Feet = is Calc '
+        '450ft³ shown as 16.67yd³, with 450ft³ on row 2 (decision tree row '
+        '589 Case 4, updated 11 December 2026)',
         build: () => bloc,
         seed: () => tapeState(pressed('5 0 ft ft × 9 ft')),
         act: (bloc) => bloc.add(const CalculatorEqualsPressed()),
         verify: (bloc) {
           expect(bloc.state.labelKeyId, Tape.calcKey);
-          expect(bloc.state.valueText, '450ft³');
-          expect(rowTwo(bloc.state), ['16.67yd³', '12.74m³', '5,400bf']);
+          expect(bloc.state.valueText, '16.67yd³');
+          expect(rowTwo(bloc.state), ['450ft³', '12.74m³', '5,400bf']);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a Calc under 27ft³ stays in feet: 2 Feet Feet × 13 Feet = is 26ft³ '
+        'with 0.96yd³ on row 2, and under Metric 450ft³ stays in feet',
+        build: () => bloc,
+        seed: () => tapeState(pressed('2 ft ft × 1 3 ft')),
+        act: (bloc) => bloc.add(const CalculatorEqualsPressed()),
+        verify: (bloc) {
+          expect(bloc.state.valueText, '26ft³');
+          expect(rowTwo(bloc.state).first, '0.96yd³');
+          expect(
+            tapeState(
+              pressed(
+                '5 0 ft ft × 9 ft =',
+                tape: const Tape(preferences: metric),
+              ),
+            ).valueText,
+            '450ft³',
+          );
         },
       );
 
