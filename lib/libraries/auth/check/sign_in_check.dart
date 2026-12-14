@@ -48,6 +48,13 @@ class SignInCheck {
   String? get activeModuleUserId =>
       _sessionService.isActive && _isConnected ? _moduleUserId : null;
 
+  /// Whether a session is started, so screens may hold its objects.
+  bool get isSessionActive => _sessionService.isActive;
+
+  /// Ends the session. The caller shows the sign-in screen first, so no open
+  /// screen holds an object that is removed.
+  void endSession() => _sessionService.endSession();
+
   /// Stops syncing at once, keeping the rows and the unsent edits, for an event
   /// of another user and for a sign-out.
   Future<void> stopSyncing() {

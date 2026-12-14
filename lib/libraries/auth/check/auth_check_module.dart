@@ -4,6 +4,7 @@ import 'package:construculator/libraries/auth/auth_library_module.dart';
 import 'package:construculator/libraries/auth/check/auth_event_service.dart';
 import 'package:construculator/libraries/auth/check/identity_switcher.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
+import 'package:construculator/libraries/auth/check/router_sign_in_screen_navigator.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
 import 'package:construculator/libraries/auth/check/start_up_recovery.dart';
@@ -12,6 +13,8 @@ import 'package:construculator/libraries/powersync/interfaces/powersync_database
 import 'package:construculator/libraries/powersync/interfaces/powersync_manager.dart';
 import 'package:construculator/libraries/powersync/powersync_module.dart';
 import 'package:construculator/libraries/powersync/powersync_synced_data_service.dart';
+import 'package:construculator/libraries/router/interfaces/app_router.dart';
+import 'package:construculator/libraries/router/router_module.dart';
 import 'package:construculator/libraries/storage/interfaces/owner_record_storage_service.dart';
 import 'package:construculator/libraries/storage/interfaces/storage_service.dart';
 import 'package:construculator/libraries/storage/local_data_delete_service.dart';
@@ -29,6 +32,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 /// module is committed at app start, before the first screen.
 class AuthCheckModule extends Module {
   static const _actionTimeout = Duration(seconds: 30);
+  static const _routerTimeout = Duration(seconds: 10);
 
   /// Where the Sentry, analytics and session objects come from.
   final AppBootstrap appBootstrap;
@@ -44,6 +48,7 @@ class AuthCheckModule extends Module {
     StorageModule(),
     PowerSyncModule(appBootstrap),
     ClockModule(),
+    RouterModule(),
   ];
 
   @override
@@ -81,7 +86,11 @@ class AuthCheckModule extends Module {
           signInCheck: signInCheck,
           ownerRecords: ownerRecords,
           deleteService: deleteService,
+          signInScreen: RouterSignInScreenNavigator(
+            router: Modular.get<AppRouter>,
+          ),
           clock: i<Clock>(),
+          routerTimeout: _routerTimeout,
         ),
         recovery: StartUpRecovery(
           ownerRecords: ownerRecords,

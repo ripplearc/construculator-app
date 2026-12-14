@@ -3,7 +3,6 @@ import 'package:construculator/app/per_user_registrations.dart';
 import 'package:construculator/features/dashboard/dashboard_module.dart';
 import 'package:construculator/features/dashboard/presentation/bloc/project_dropdown_bloc/project_dropdown_bloc.dart';
 import 'package:construculator/features/estimation/estimation_module.dart';
-import 'package:construculator/features/estimation/presentation/bloc/cost_estimation_list_bloc/cost_estimation_list_bloc.dart';
 import 'package:construculator/features/project/project_module.dart';
 import 'package:construculator/libraries/auth/auth_library_module.dart';
 import 'package:construculator/libraries/auth/check/auth_event_service.dart';
@@ -11,6 +10,7 @@ import 'package:construculator/libraries/auth/check/interfaces/check_finished_st
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
 import 'package:construculator/libraries/auth/check/start_up_recovery.dart';
+import 'package:construculator/libraries/auth/check/testing/fake_sign_in_screen_navigator.dart';
 import 'package:construculator/libraries/auth/data/models/auth_state.dart';
 import 'package:construculator/libraries/auth/domain/types/auth_types.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_manager.dart';
@@ -30,6 +30,7 @@ import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' as supabase_flutter;
 
 import '../utils/fake_app_bootstrap_factory.dart';
 
@@ -66,6 +67,8 @@ void main() {
     await signedIn;
   }
 
+  late FakeSignInScreenNavigator signInScreen;
+
   Future<void> signOutInTheBackground() async {
     final signedOut = expectLater(
       authNotifier.onAuthStateChanged,
@@ -73,14 +76,17 @@ void main() {
         predicate<AuthState>((s) => s.status == AuthStatus.unauthenticated),
       ),
     );
-    supabase.setCurrentUser(null);
+    supabase.endSessionBecause(supabase_flutter.SignOutReason.sessionExpired);
     await signedOut;
+    await authEventService.idle;
   }
 
   // One Modular.init for the file: modular_core keeps an imported module's
   // injector across Modular.destroy, so a fresh setup per test would leave
   // the auth manager listening to the first test's Supabase.
   setUpAll(() {
+    // ignore: no_direct_instantiation, reason: the fake records what the handler shows
+    signInScreen = FakeSignInScreenNavigator();
     // ignore: no_direct_instantiation
     sessionService = SessionServiceImpl(registrations: perUserRegistrations);
     final bootstrap = FakeAppBootstrapFactory.create(
@@ -129,7 +135,9 @@ void main() {
         signInCheck: signInCheck,
         ownerRecords: ownerRecords,
         deleteService: deleteService,
+        signInScreen: signInScreen,
         clock: FakeClockImpl(),
+        routerTimeout: const Duration(seconds: 1),
       ),
       recovery: recovery,
     );
@@ -147,21 +155,20 @@ void main() {
     supabase.setCurrentUser(null);
   });
 
-  group('a sign-out that Supabase sends in the background', () {
-    test('leaves the open screens their per-user objects, so a project can '
-        'still be selected and the Estimates tab still opens', () async {
+  group('a session that Supabase ends in the background', () {
+    test('keeps the per-user objects while the sign-in screen shows, then '
+        'removes them', () async {
       await signIn('user-1');
       final dropdown = Modular.get<ProjectDropdownBloc>();
+      var wasOpenWhileShowing = false;
+      signInScreen.onShow = () => wasOpenWhileShowing = !dropdown.isClosed;
 
       await signOutInTheBackground();
 
-      expect(dropdown.isClosed, isFalse);
-      expect(
-        () => dropdown.add(const ProjectDropdownSelected('project-1')),
-        returnsNormally,
-      );
-      expect(Modular.tryGet<ProjectRepository>(), isNotNull);
-      expect(Modular.get<CostEstimationListBloc>, returnsNormally);
+      expect(signInScreen.showCount, 1);
+      expect(wasOpenWhileShowing, isTrue);
+      expect(dropdown.isClosed, isTrue);
+      expect(Modular.tryGet<ProjectRepository>(), isNull);
     });
 
     test('gives a different user who signs in next new objects', () async {
@@ -182,6 +189,7 @@ void main() {
       final dropdown = Modular.get<ProjectDropdownBloc>();
 
       await authManager.logout();
+      await authEventService.idle;
 
       expect(dropdown.isClosed, isTrue);
       expect(Modular.tryGet<ProjectRepository>(), isNull);

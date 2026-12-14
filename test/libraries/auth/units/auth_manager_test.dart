@@ -422,7 +422,6 @@ void main() {
           analyticsRepository: analyticsRepository,
           currentCompanyResolver: () => null,
           clearKeptCompanyId: localDataSource.clearCompanyId,
-          sessionService: sessionService,
           activeUserProvider: Modular.get<ActiveUserProvider>(),
         );
         addTearDown(managerWithoutSession.dispose);
@@ -438,26 +437,6 @@ void main() {
         await signedOut;
 
         expect(await localDataSource.loadCompanyId('test-id'), isNull);
-      });
-
-      test('ends the session on logout', () async {
-        supabaseWrapper.setCurrentUser(signedInUser());
-        sessionService.startSession();
-
-        await authManager.logout();
-
-        expect(sessionService.isActive, false);
-      });
-
-      test('keeps the session when the logout fails', () async {
-        supabaseWrapper.setCurrentUser(signedInUser());
-        sessionService.startSession();
-        supabaseWrapper.shouldThrowOnSignOut = true;
-
-        final result = await authManager.logout();
-
-        expect(result.isSuccess, false);
-        expect(sessionService.isActive, true);
       });
     });
 
@@ -1961,7 +1940,6 @@ class _TestAppModule extends Module {
         analyticsRepository: i<AnalyticsRepository>(),
         currentCompanyResolver: () => i<CurrentCompanyResolver>(),
         clearKeptCompanyId: () async {},
-        sessionService: i<SessionService>(),
         activeUserProvider: i<ActiveUserProvider>(),
       ),
     );

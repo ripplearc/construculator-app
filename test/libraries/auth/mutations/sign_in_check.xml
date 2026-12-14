@@ -246,6 +246,15 @@
         <regex pattern="await run\.step\(_powerSync\.disconnectMarkingRowsForClear\);" id="switched_session.keeps_rows">
             <mutation text="await run.step(_powerSync.disconnectKeepingData);"/>
         </regex>
+        <regex pattern="bool get isSessionActive =&gt; _sessionService\.isActive;" id="session_active.always_true">
+            <mutation text="bool get isSessionActive =&gt; true;"/>
+        </regex>
+        <regex pattern="bool get isSessionActive =&gt; _sessionService\.isActive;" id="session_active.always_false">
+            <mutation text="bool get isSessionActive =&gt; false;"/>
+        </regex>
+        <regex pattern="void endSession\(\) =&gt; _sessionService\.endSession\(\);" id="end_session.skipped">
+            <mutation text="void endSession() {}"/>
+        </regex>
     </rules>
 
     <commands>
