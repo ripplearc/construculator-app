@@ -14,6 +14,7 @@ import 'package:construculator/features/dashboard/presentation/pages/project_sea
 import 'package:construculator/features/estimation/estimation_module.dart';
 import 'package:construculator/features/estimation/estimation_routes_module.dart';
 import 'package:construculator/features/global_search/global_search_module.dart';
+import 'package:construculator/features/preview/preview_routes_module.dart';
 import 'package:construculator/features/project_settings/project_settings_routes_module.dart';
 import 'package:construculator/libraries/analytics/feature_flag_module.dart';
 import 'package:construculator/libraries/auth/auth_library_module.dart';
@@ -32,6 +33,7 @@ import 'package:construculator/libraries/router/interfaces/app_router.dart';
 import 'package:construculator/libraries/router/routes/calculator_routes.dart';
 import 'package:construculator/libraries/router/routes/estimation_routes.dart';
 import 'package:construculator/libraries/router/routes/global_search_routes.dart';
+import 'package:construculator/libraries/router/routes/preview_routes.dart';
 import 'package:construculator/libraries/router/routes/project_search_routes.dart';
 import 'package:construculator/libraries/router/routes/project_settings_routes.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -122,6 +124,11 @@ class ShellModule extends Module {
     r.module(
       estimationBaseRoute,
       module: EstimationRoutesModule(appBootstrap),
+      guards: [AuthGuard(() => Modular.get<AuthManager>())],
+    );
+    r.module(
+      previewBaseRoute,
+      module: PreviewRoutesModule(appBootstrap),
       guards: [AuthGuard(() => Modular.get<AuthManager>())],
     );
     r.module(
