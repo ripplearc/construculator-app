@@ -14,6 +14,9 @@
 
 set -uo pipefail
 
+# #RunCheck ios sets this in the Comprehensive Check, where these tests also run.
+unset FORCE_IOS_BUILD
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TARGET="${SCRIPT_DIR}/decide_ios_build.sh"
 REAL_DECISION_SCRIPT="${SCRIPT_DIR}/ios_build_needed.sh"
