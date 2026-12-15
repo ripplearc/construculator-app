@@ -2,6 +2,8 @@ import 'package:construculator/features/calculator/calculator_module.dart';
 import 'package:construculator/features/calculator/domain/repositories/calculator_preferences_repository.dart';
 import 'package:construculator/features/calculator/domain/repositories/recents_repository.dart';
 import 'package:construculator/features/calculator/domain/repositories/trade_stores_repository.dart';
+import 'package:construculator/features/calculator/domain/usecases/find_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/update_material_size_usecase.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_manager.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_notifier.dart';
 import 'package:construculator/libraries/auth/testing/fake_auth_manager.dart';
@@ -74,6 +76,20 @@ void main() {
       test('binds one recents repository over PowerSync', () {
         final repository = Modular.get<RecentsRepository>();
         expect(repository, same(Modular.get<RecentsRepository>()));
+      });
+
+      test('binds the use case that rewrites a stored size', () {
+        expect(
+          Modular.get<UpdateMaterialSizeUseCase>(),
+          isA<UpdateMaterialSizeUseCase>(),
+        );
+      });
+
+      test('binds the use case that finds a stored size', () {
+        expect(
+          Modular.get<FindMaterialSizeUseCase>(),
+          isA<FindMaterialSizeUseCase>(),
+        );
       });
 
       test('binds one trade stores repository over PowerSync', () {

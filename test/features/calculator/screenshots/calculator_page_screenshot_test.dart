@@ -496,5 +496,64 @@ void main() {
         ),
       );
     });
+
+    testWidgets('renders the size editor opened from the pencil of the 48in '
+        'x 96in row, titled Edit size with Length "48 Inch" and Width "96 Inch" '
+        'and an Update key (Section 1.4; walkthrough 11.5; CA-1524)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = ratio;
+      addTearDown(tester.view.reset);
+      await pumpCalculatorPage(tester: tester, theme: theme);
+
+      blocOf(tester)
+        ..add(const CalculatorDigitPressed('1'))
+        ..add(const CalculatorDigitPressed('8'))
+        ..add(const CalculatorDigitPressed('0'))
+        ..add(const CalculatorUnitSelected(Unit.foot))
+        ..add(const CalculatorUnitSelected(Unit.foot));
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Keyboard drag handle'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(
+        find.bySemanticsLabel(
+          AppLocalizationsEn().calculatorSheetTableEditSemantics(
+            AppLocalizationsEn().calculatorSheetTableSpokenSize(
+              AppLocalizationsEn().calculatorSheetTableSpokenSide(
+                48,
+                '48',
+                'inch',
+              ),
+              AppLocalizationsEn().calculatorSheetTableSpokenSide(
+                96,
+                '96',
+                'inch',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+        find.descendant(
+          of: find.byType(CoreValueEditorSheet),
+          matching: find.text(
+            AppLocalizationsEn().calculatorSizeEditorEditTitle,
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile(
+          'goldens/calculator_page/${size.width}x${size.height}/calculator_page_table_row_edit_size_editor$suffix.png',
+        ),
+      );
+    });
   });
 }

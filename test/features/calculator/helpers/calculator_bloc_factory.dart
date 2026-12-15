@@ -1,5 +1,7 @@
 import 'package:construculator/features/calculator/domain/usecases/add_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/find_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/update_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_material_counts_usecase.dart';
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/features/calculator/testing/fake_trade_stores_repository.dart';
@@ -18,5 +20,9 @@ CalculatorBloc calculatorBlocForTests({FakeTradeStoresRepository? stores}) {
     deleteMaterialSize: DeleteMaterialSizeUseCase(repository: repository),
     // ignore: no_direct_instantiation
     addMaterialSize: AddMaterialSizeUseCase(repository: repository),
+    // ignore: no_direct_instantiation
+    updateMaterialSize: UpdateMaterialSizeUseCase(repository: repository),
+    // ignore: no_direct_instantiation
+    findMaterialSize: FindMaterialSizeUseCase(repository: repository),
   );
 }

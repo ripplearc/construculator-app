@@ -11,6 +11,8 @@ import 'package:construculator/features/calculator/domain/repositories/recents_r
 import 'package:construculator/features/calculator/domain/repositories/trade_stores_repository.dart';
 import 'package:construculator/features/calculator/domain/usecases/add_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/find_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/update_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_fence_count_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_footing_volumes_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_material_counts_usecase.dart';
@@ -103,11 +105,19 @@ class CalculatorModule extends Module {
     i.add<AddMaterialSizeUseCase>(
       () => AddMaterialSizeUseCase(repository: i()),
     );
+    i.add<UpdateMaterialSizeUseCase>(
+      () => UpdateMaterialSizeUseCase(repository: i()),
+    );
+    i.add<FindMaterialSizeUseCase>(
+      () => FindMaterialSizeUseCase(repository: i()),
+    );
     i.add<CalculatorBloc>(
       () => CalculatorBloc(
         materialCounts: i(),
         deleteMaterialSize: i(),
         addMaterialSize: i(),
+        updateMaterialSize: i(),
+        findMaterialSize: i(),
       ),
     );
   }

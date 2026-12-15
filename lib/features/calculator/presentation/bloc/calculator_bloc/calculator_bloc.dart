@@ -1,10 +1,14 @@
 import 'dart:async';
 
+import 'package:construculator/features/calculator/domain/entities/trade_store_entities.dart';
 import 'package:construculator/features/calculator/domain/usecases/add_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/find_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/update_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_material_counts_usecase.dart';
 import 'package:construculator/features/calculator/presentation/formatters/size_entry_parser.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
+import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/calculator_error_type.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
@@ -68,6 +72,8 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   final WatchMaterialCountsUseCase _materialCounts;
   final DeleteMaterialSizeUseCase _deleteMaterialSize;
   final AddMaterialSizeUseCase _addMaterialSize;
+  final UpdateMaterialSizeUseCase _updateMaterialSize;
+  final FindMaterialSizeUseCase _findMaterialSize;
 
   static final _logger = AppLogger().tag('CalculatorBloc');
 
@@ -77,15 +83,18 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   MeasurementSystem? _watchedSystem;
 
   /// Creates the bloc over the use cases that count the stored sheet sizes
-  /// for an area, and add a size to the store or remove one.
+  /// for an area, and add a size to the store, find, rewrite or remove one.
   CalculatorBloc({
     required this._materialCounts,
     required this._deleteMaterialSize,
     required this._addMaterialSize,
+    required this._updateMaterialSize,
+    required this._findMaterialSize,
   }) : super(CalculatorState.initial()) {
     on<CalculatorMaterialCountsArrived>(_onMaterialCountsArrived);
     on<CalculatorSizeRowDeleted>(_onSizeRowDeleted);
     on<CalculatorSizeSubmitted>(_onSizeSubmitted);
+    on<CalculatorSizeRowEdited>(_onSizeRowEdited);
     on<CalculatorKeySelected>(_onKeySelected);
     on<CalculatorDigitPressed>(_onDigitPressed);
     on<CalculatorFractionPressed>(_onFractionPressed);
@@ -202,32 +211,100 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     }
   }
 
+  Future<void> _onSizeRowEdited(
+    CalculatorSizeRowEdited event,
+    Emitter<CalculatorState> emit,
+  ) async {
+    try {
+      event.answer.complete(await _rewriteSize(event.row, event.fields));
+    } catch (error, stackTrace) {
+      event.answer.complete(const CalculatorSizeNotAddedToast());
+      addError(error, stackTrace);
+    }
+  }
+
   Future<CalculatorToast?> _addSize(List<String> fields) async {
     // The editor refuses a field that spells no size before Add, so a size
     // the parser cannot read is answered as not added, never as added.
+    final size = _sizeOf(fields);
+    if (size == null) return const CalculatorSizeNotAddedToast();
+    return _storeAnswer(
+      await _addMaterialSize(
+        trade: Trade.drywall,
+        width: size.width,
+        height: size.height,
+      ),
+    );
+  }
+
+  Future<CalculatorToast?> _rewriteSize(
+    CalculatorSizeRow row,
+    List<String> fields,
+  ) async {
+    // A size left as it opened is written only when its row was deleted
+    // while the editor was open, and is then added back (decision tree row
+    // 409); a default another phone edited meanwhile leaves the table under
+    // a new name but is still stored, and its edit stands.
+    if (row.isStartedBy(fields)) {
+      final stored = await _findMaterialSize(
+        trade: row.count.trade,
+        size: row.count.size,
+      );
+      if (stored != null) return null;
+    }
+    final size = _rewrittenSizeOf(row, fields);
+    if (size == null) return const CalculatorSizeNotAddedToast();
+    return _storeAnswer(
+      await _updateMaterialSize(
+        trade: row.count.trade,
+        size: row.count.size,
+        width: size.width,
+        height: size.height,
+        system: state.tape.preferences.system,
+      ),
+    );
+  }
+
+  PieceSize? _rewrittenSizeOf(CalculatorSizeRow row, List<String> fields) {
+    // A face is the stored side rounded for the table, so a field still
+    // holding the face it opened on keeps the stored side; only a retyped
+    // field is read, and a size left as it opened is not written at all.
+    if (fields case [final lengthText, final widthText]) {
+      final [openedLength, openedWidth] = row.editorFields;
+      final width = lengthText == openedLength
+          ? row.count.size.width
+          : state.sizeEntryLength(lengthText);
+      final height = widthText == openedWidth
+          ? row.count.size.height
+          : state.sizeEntryLength(widthText);
+      if (width != null && height != null) {
+        return PieceSize(width: width, height: height);
+      }
+    }
+    return null;
+  }
+
+  PieceSize? _sizeOf(List<String> fields) {
     if (fields case [final lengthText, final widthText]) {
       final width = state.sizeEntryLength(lengthText);
       final height = state.sizeEntryLength(widthText);
-      if (width == null || height == null) {
-        return const CalculatorSizeNotAddedToast();
+      if (width != null && height != null) {
+        return PieceSize(width: width, height: height);
       }
-      final added = await _addMaterialSize(
-        trade: Trade.drywall,
-        width: width,
-        height: height,
-      );
-      // Nobody signed in is the app's to answer, with the sign-in screen;
-      // any other refusal keeps the editor open with its words.
-      return added.fold(
+    }
+    return null;
+  }
+
+  static CalculatorToast? _storeAnswer(Either<Failure, StoredSize> stored) =>
+      stored.fold(
+        // Nobody signed in is the app's to answer, with the sign-in screen;
+        // any other refusal keeps the editor open with its words.
         (failure) => switch (failure) {
           CalculatorFailure(errorType: CalculatorErrorType.notSignedIn) => null,
           _ => const CalculatorSizeNotAddedToast(),
         },
         (_) => null,
       );
-    }
-    return const CalculatorSizeNotAddedToast();
-  }
 
   static const Map<String, Unit> _unitKeys = {
     'bf': Unit.boardFoot,
