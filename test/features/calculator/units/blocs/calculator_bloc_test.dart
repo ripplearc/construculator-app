@@ -1082,6 +1082,46 @@ void main() {
         }
       });
 
+      test('after a result, = lands no rule answer the named values earned '
+          'before it: Length 12 ft Width 10 ft, Area, 5 ft reads = and lands '
+          'nothing, while a running total or a trig answer after the result '
+          'still lands (term 2.15)', () {
+        const sides = '[Length] 1 2 ft [Width] 1 0 ft';
+        final area = CalculatorState(tape: pressed(sides)).suggestions.first;
+        final landed =
+            pressed(sides).landAnswer(DeterministicRules.areaKey, area.value)
+                as TapeChanged;
+        final typed = CalculatorState(tape: pressed('5 ft', tape: landed.tape));
+        expect(
+          typed.suggestions.map((suggestion) => suggestion.key),
+          contains(DeterministicRules.diagonalKey),
+        );
+        expect(typed.equalsLands, isNull);
+        expect(typed.equalsKeyId, isNull);
+        final continued = CalculatorState(
+          tape: pressed('× 2', tape: landed.tape),
+        );
+        expect(
+          continued.equalsLands,
+          isA<CalculatorSuggestion>().having(
+            (suggestion) => suggestion.text,
+            'text',
+            '240ft²',
+          ),
+        );
+        final sine = CalculatorState(
+          tape: pressed('[SIN] 3 0', tape: landed.tape),
+        );
+        expect(
+          sine.equalsLands,
+          isA<CalculatorSuggestion>().having(
+            (suggestion) => suggestion.key,
+            'key',
+            TrigFunction.sine.key,
+          ),
+        );
+      });
+
       test('an error chip that ends the chain hides the rule answers the '
           'named values would earn, and a result after it starts a chain '
           'that is offered again', () {

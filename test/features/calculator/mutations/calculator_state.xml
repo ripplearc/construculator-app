@@ -9,12 +9,25 @@
     </files>
 
     <rules>
-        <!-- RULE 1: = is said to land the leading answer after a result, or
-             with an operator still waiting for its number -->
-        <regex pattern="tape\.endsWithResult \|\| tape\.endsWithOperator\s*\? null\s*: suggestions\.firstOrNull;" dotAll="true" id="calculator_state.equals_lands.after_result_or_operator">
-            <mutation text="suggestions.firstOrNull;"/>
-            <mutation text="tape.endsWithResult ? null : suggestions.firstOrNull;"/>
-            <mutation text="tape.endsWithOperator ? null : suggestions.firstOrNull;"/>
+        <!-- RULE 1: = is said to land the leading answer with an operator
+             still waiting for its number -->
+        <regex pattern="if \(tape\.endsWithOperator\) return null;" id="calculator_state.equals_lands.operator_waiting">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 1b: after a result, or on a tape that ends on one, = lands a
+             rule answer the named values earned (term 2.15) -->
+        <regex pattern="if \(leading == null \|\| _isARuleAnswerAfterAResult\(leading\)\) return null;" id="calculator_state.equals_lands.no_rule_answer_after_a_result">
+            <mutation text="if (leading == null) return null;"/>
+        </regex>
+        <regex pattern="suggestion\.key != tape\.trigAnswer\?\.key &amp;&amp;" id="calculator_state.equals_lands.trig_answer_after_a_result">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="suggestion\.kind == CalculatorSuggestionKind\.answer &amp;&amp;" id="calculator_state.equals_lands.only_rule_answers_held_back">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="tape\.chips\.any\(\(chip\) =&gt; chip is ResultChip\);" id="calculator_state.equals_lands.only_after_a_result">
+            <mutation text="true;"/>
         </regex>
 
         <!-- RULE 2: the equals key is named by the leading suggestion whether
