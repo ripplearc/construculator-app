@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
+import 'package:construculator/features/estimation/domain/entities/unfinished_cost_line_entity.dart';
 import 'package:construculator/features/estimation/presentation/bloc/added_line_highlight_cubit/added_line_highlight_cubit.dart';
 import 'package:construculator/features/estimation/presentation/bloc/cost_items_bloc/cost_items_bloc.dart';
 import 'package:construculator/features/estimation/presentation/bloc/equipment_cost_form_bloc/equipment_cost_form_bloc.dart';
@@ -151,6 +152,20 @@ class _CostEstimationDetailsPageState extends State<CostEstimationDetailsPage> {
     }
   }
 
+  void _openUnfinishedLine(UnfinishedCostLine line, CostItemsLoaded costs) {
+    _addedLineHighlight.clear();
+    if (_isLineSheetOpen) return;
+    unawaited(
+      _editLine(
+        () => _openMaterialSheet(
+          null,
+          editedItem: costs.materialLineById(line.costItemId),
+          unfinishedLine: line,
+        ),
+      ),
+    );
+  }
+
   Future<void> _editLine(Future<void> Function() openSheet) async {
     _isLineSheetOpen = true;
     try {
@@ -164,12 +179,14 @@ class _CostEstimationDetailsPageState extends State<CostEstimationDetailsPage> {
     YourRateEntry? entry, {
     String? name,
     MaterialCostItem? editedItem,
+    UnfinishedCostLine? unfinishedLine,
   }) => _openCostSheet<MaterialCostFormBloc, MaterialCostFormState>(
     type: CostItemType.material,
     asksBeforeClosing: true,
     entry: entry,
     name: name,
     editedItem: editedItem,
+    unfinishedLine: unfinishedLine,
     blocFactory: widget.materialCostFormBlocFactory,
     addedItemIdOf: (state) =>
         state is MaterialCostFormSuccess && !state.data.isEditingExistingLine
@@ -201,6 +218,7 @@ class _CostEstimationDetailsPageState extends State<CostEstimationDetailsPage> {
     required _SheetOutcome Function(S state) outcomeOf,
     String Function(S state)? failedMessageOf,
     CostItem? editedItem,
+    UnfinishedCostLine? unfinishedLine,
     YourRateEntry? entry,
     String? name,
   }) async {
@@ -231,6 +249,7 @@ class _CostEstimationDetailsPageState extends State<CostEstimationDetailsPage> {
             editedMaterialItem: editedItem is MaterialCostItem
                 ? editedItem
                 : null,
+            unfinishedMaterialLine: unfinishedLine,
           ),
         ),
       );
@@ -371,6 +390,7 @@ class _CostEstimationDetailsPageState extends State<CostEstimationDetailsPage> {
               costs: state,
               highlightedItemId: highlightedItemId,
               onLineTap: _openLine,
+              onUnfinishedLineTap: (line) => _openUnfinishedLine(line, state),
               onAddFirstCost: () => unawaited(_openAddCost(context)),
             ),
           ),
