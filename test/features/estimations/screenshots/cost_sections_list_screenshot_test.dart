@@ -1,3 +1,4 @@
+import 'package:construculator/features/estimation/domain/entities/unfinished_cost_line_entity.dart';
 import 'package:construculator/features/estimation/presentation/bloc/cost_items_bloc/cost_items_bloc.dart';
 import 'package:construculator/features/estimation/presentation/widgets/cost_sections_list.dart';
 import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
@@ -19,6 +20,7 @@ void main() {
     ThemeData theme,
     CostItemsLoaded costs, {
     String? highlightedItemId,
+    UnfinishedCostLine? unfinishedLine,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -34,9 +36,10 @@ void main() {
           builder: (context) => Scaffold(
             backgroundColor: sheetSurface(context),
             body: CostSectionsList(
-              costs: costs,
+              costs: costs.withUnfinishedLine(unfinishedLine),
               highlightedItemId: highlightedItemId,
               onLineTap: (_) {},
+              onUnfinishedLineTap: (_) {},
               onAddFirstCost: () {},
             ),
           ),
@@ -64,6 +67,49 @@ void main() {
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('goldens/cost_sections_list/empty$suffix.png'),
+      );
+    });
+
+    testWidgets('an unfinished line sits first in Materials, outside the '
+        'subtotal', (tester) async {
+      await pumpList(
+        tester,
+        theme,
+        CostItemsLoaded(
+          items: [materialLine(), laborLine(), equipmentLine()],
+          materialsSubtotal: 211.34,
+          laborSubtotal: 480,
+          equipmentSubtotal: 665,
+        ),
+        unfinishedLine: unfinishedLine(),
+      );
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/cost_sections_list/unfinished$suffix.png'),
+      );
+    });
+
+    testWidgets('an unfinished line in an estimate with no saved line', (
+      tester,
+    ) async {
+      await pumpList(
+        tester,
+        theme,
+        const CostItemsLoaded(
+          items: [],
+          materialsSubtotal: 0,
+          laborSubtotal: 0,
+          equipmentSubtotal: 0,
+        ),
+        unfinishedLine: unfinishedLine(name: ''),
+      );
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile(
+          'goldens/cost_sections_list/unfinished_only$suffix.png',
+        ),
       );
     });
 

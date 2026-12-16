@@ -258,9 +258,11 @@ class _CostEstimationDetailsPageState extends State<CostEstimationDetailsPage> {
       final summary = _summaryBloc.state;
       _summaryBloc.add(EstimateSummaryRequested(widget.estimationId));
       final outcome = outcomeOf(formBloc.state);
-      if (outcome != _SheetOutcome.editing) {
-        _costItemsBloc.add(const CostItemsRefreshed());
-      }
+      _costItemsBloc.add(
+        outcome == _SheetOutcome.editing
+            ? const CostItemsUnfinishedLineRefreshed()
+            : const CostItemsRefreshed(),
+      );
       switch (outcome) {
         case _SheetOutcome.added:
           final addedItemId = addedItemIdOf?.call(formBloc.state);
@@ -389,8 +391,7 @@ class _CostEstimationDetailsPageState extends State<CostEstimationDetailsPage> {
                 total: summary is EstimateSummaryLoaded
                     ? summary.estimate.totalCost
                     : null,
-                isEstimateEmpty:
-                    costs is CostItemsLoaded && costs.items.isEmpty,
+                isEstimateEmpty: costs is CostItemsLoaded && costs.holdsNoCost,
                 onAddCost: () => unawaited(_openAddCost(context)),
                 // TODO: [CA-186] [Cost Estimation] Implement Preview Button Logic https://ripplearc.youtrack.cloud/issue/CA-186/Cost-Estimation-Implement-Preview-Button-Logic
               ),

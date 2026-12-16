@@ -1,6 +1,8 @@
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
+import 'package:construculator/features/estimation/domain/entities/unfinished_cost_line_entity.dart';
 import 'package:construculator/features/estimation/presentation/bloc/cost_items_bloc/cost_items_bloc.dart';
 import 'package:construculator/features/estimation/presentation/widgets/cost_sections_list.dart';
+import 'package:construculator/features/estimation/presentation/widgets/unfinished_cost_line_row.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,10 +14,12 @@ void main() {
   final l10n = lookupAppLocalizations(const Locale('en'));
   var firstCostTaps = 0;
   final tappedLines = <String>[];
+  final tappedUnfinishedLines = <UnfinishedCostLine>[];
 
   setUp(() {
     firstCostTaps = 0;
     tappedLines.clear();
+    tappedUnfinishedLines.clear();
   });
 
   CostItemsLoaded loaded(List<CostItem> items) => CostItemsLoaded(
@@ -25,16 +29,21 @@ void main() {
     equipmentSubtotal: 300,
   );
 
-  Widget app(CostItemsLoaded costs, {String? highlightedItemId}) => MaterialApp(
+  Widget app(
+    CostItemsLoaded costs, {
+    String? highlightedItemId,
+    UnfinishedCostLine? unfinishedLine,
+  }) => MaterialApp(
     theme: CoreTheme.light(),
     locale: const Locale('en'),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(
       body: CostSectionsList(
-        costs: costs,
+        costs: costs.withUnfinishedLine(unfinishedLine),
         highlightedItemId: highlightedItemId,
         onLineTap: (line) => tappedLines.add(line.id),
+        onUnfinishedLineTap: tappedUnfinishedLines.add,
         onAddFirstCost: () => firstCostTaps++,
       ),
     ),
@@ -399,6 +408,100 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(isOnScreen(tester, 'cost_line_q29'), isFalse);
+    });
+  });
+
+  group('unfinished line', () {
+    testWidgets('sits first in its section, above the saved lines', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        app(loaded([materialLine(id: 'm1')]), unfinishedLine: unfinishedLine()),
+      );
+
+      expect(
+        top(tester, 'cost_section_header_material'),
+        lessThan(
+          tester.getTopLeft(find.byKey(UnfinishedCostLineRow.rowKey)).dy,
+        ),
+      );
+      expect(
+        tester.getTopLeft(find.byKey(UnfinishedCostLineRow.rowKey)).dy,
+        lessThan(top(tester, 'cost_line_m1')),
+      );
+    });
+
+    testWidgets('replaces the placeholder of a section with no saved line', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        app(loaded([laborLine()]), unfinishedLine: unfinishedLine()),
+      );
+
+      expect(find.byKey(UnfinishedCostLineRow.rowKey), findsOneWidget);
+      expect(
+        find.byKey(CostSectionsList.emptySectionKey(CostItemType.material)),
+        findsNothing,
+      );
+      expect(
+        tester.getTopLeft(find.byKey(UnfinishedCostLineRow.rowKey)).dy,
+        lessThan(top(tester, 'cost_section_header_labor')),
+      );
+    });
+
+    testWidgets('makes an estimate with no saved line no longer empty', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        app(loaded(const []), unfinishedLine: unfinishedLine()),
+      );
+
+      expect(find.byKey(UnfinishedCostLineRow.rowKey), findsOneWidget);
+      expect(find.byKey(CostSectionsList.emptyEstimateTitleKey), findsNothing);
+      expect(find.byKey(CostSectionsList.addFirstCostButtonKey), findsNothing);
+      for (final type in CostItemType.values) {
+        expect(find.byKey(CostSectionsList.examplesKey(type)), findsNothing);
+      }
+      for (final type in [CostItemType.labor, CostItemType.equipment]) {
+        expect(
+          find.byKey(CostSectionsList.emptySectionKey(type)),
+          findsOneWidget,
+        );
+      }
+    });
+
+    testWidgets('keeps the subtotal the bloc worked out', (tester) async {
+      await tester.pumpWidget(
+        app(loaded([materialLine()]), unfinishedLine: unfinishedLine()),
+      );
+
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const Key('cost_section_subtotal_material')),
+            )
+            .data,
+        r'$100.00',
+      );
+    });
+
+    testWidgets('shows no unfinished line when there is none', (tester) async {
+      await tester.pumpWidget(app(loaded([materialLine()])));
+
+      expect(find.byKey(UnfinishedCostLineRow.rowKey), findsNothing);
+    });
+
+    testWidgets('reports a tap on the unfinished line with that line', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        app(loaded([materialLine()]), unfinishedLine: unfinishedLine()),
+      );
+
+      await tester.tap(find.byKey(UnfinishedCostLineRow.rowKey));
+
+      expect(tappedUnfinishedLines, [unfinishedLine()]);
+      expect(tappedLines, isEmpty);
     });
   });
 }

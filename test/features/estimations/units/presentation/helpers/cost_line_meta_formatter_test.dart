@@ -324,4 +324,85 @@ void main() {
       );
     });
   });
+
+  group('unfinished line', () {
+    test('writes the name, then quantity, rate and waste, then the hint', () {
+      final meta = CostLineMetaFormatter.formatUnfinished(
+        unfinishedLine(),
+        l10n,
+      );
+
+      expect(meta.lead, 'Interior paint');
+      expect(
+        meta.tail,
+        r' · 3 gal · $52.00/gal · 10% waste. Tap to finish it.',
+      );
+    });
+
+    test('says New material when no name was typed', () {
+      expect(
+        CostLineMetaFormatter.formatUnfinished(
+          unfinishedLine(name: '  '),
+          l10n,
+        ).lead,
+        'New material',
+      );
+    });
+
+    test('leaves out every value that was not typed', () {
+      expect(
+        CostLineMetaFormatter.formatUnfinished(
+          unfinishedLine(
+            name: '',
+            quantity: null,
+            unit: null,
+            rate: null,
+            wastePercent: null,
+          ),
+          l10n,
+        ).text,
+        'New material. Tap to finish it.',
+      );
+    });
+
+    test('writes the quantity and rate without a unit when none is picked', () {
+      expect(
+        CostLineMetaFormatter.formatUnfinished(
+          unfinishedLine(unit: null, wastePercent: null),
+          l10n,
+        ).tail,
+        r' · 3 · $52.00. Tap to finish it.',
+      );
+    });
+
+    test('names the unit for the typed quantity and for one unit', () {
+      expect(
+        CostLineMetaFormatter.formatUnfinished(
+          unfinishedLine(
+            quantity: 1,
+            unit: Unit.sheets,
+            rate: 14.5,
+            wastePercent: 0,
+          ),
+          l10n,
+        ).tail,
+        r' · 1 sheet · $14.50/sheet · 0.0% waste. Tap to finish it.',
+      );
+    });
+
+    test('shows a typed quantity with two decimals at most', () {
+      expect(
+        CostLineMetaFormatter.formatUnfinished(
+          unfinishedLine(
+            quantity: 13.256,
+            unit: Unit.sheets,
+            rate: null,
+            wastePercent: null,
+          ),
+          l10n,
+        ).tail,
+        ' · 13.26 sheets. Tap to finish it.',
+      );
+    });
+  });
 }
