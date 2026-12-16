@@ -5272,6 +5272,29 @@ abstract class AppLocalizations {
   /// **'Markup {rate}%'**
   String previewMarkupWithRateLabel(String rate);
 
+  /// Second line of a Labor or Equipment line in the Detailed document. {quantity} is the quantity with its unit, for example 16 h. {price} is the price of one unit, for example $52.00. {unit} is the unit of that price, for example h
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} at {price}/{unit}'**
+  String previewLineAtRate(String quantity, String price, String unit);
+
+  /// Second line of an Equipment line with a delivery fee in the Detailed document, for example 4 days at $145.00/day + $85.00 delivery. {delivery} is the delivery fee, for example $85.00
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} at {price}/{unit} + {delivery} delivery'**
+  String previewLineAtRateWithDelivery(
+    String quantity,
+    String price,
+    String unit,
+    String delivery,
+  );
+
+  /// A quantity with its unit in the Detailed document, for example 410.67 ft²
+  ///
+  /// In en, this message translates to:
+  /// **'{quantity} {unit}'**
+  String previewLineQuantityWithUnit(String quantity, String unit);
+
   /// Button at the bottom of the Preview page that opens the screen that picks how to send
   ///
   /// In en, this message translates to:

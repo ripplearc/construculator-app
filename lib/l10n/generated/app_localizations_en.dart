@@ -3129,6 +3129,26 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String previewLineAtRate(String quantity, String price, String unit) {
+    return '$quantity at $price/$unit';
+  }
+
+  @override
+  String previewLineAtRateWithDelivery(
+    String quantity,
+    String price,
+    String unit,
+    String delivery,
+  ) {
+    return '$quantity at $price/$unit + $delivery delivery';
+  }
+
+  @override
+  String previewLineQuantityWithUnit(String quantity, String unit) {
+    return '$quantity $unit';
+  }
+
+  @override
   String get previewContinueToSend => 'Continue to send';
 
   @override
