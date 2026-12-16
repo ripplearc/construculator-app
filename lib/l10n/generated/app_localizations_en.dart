@@ -4088,4 +4088,227 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eraseCancelButton => 'Cancel';
+
+  @override
+  String get markupSheetTitle => 'Markup';
+
+  @override
+  String get markupNone => 'None';
+
+  @override
+  String markupHeaderRateOwnLine(String rate, String amount) {
+    return '$rate · +$amount';
+  }
+
+  @override
+  String markupHeaderRateInPrices(String rate, String amount) {
+    return '$rate · $amount in prices';
+  }
+
+  @override
+  String markupHeaderAmountOwnLine(String amount) {
+    return '+$amount';
+  }
+
+  @override
+  String markupHeaderAmountInPrices(String amount) {
+    return '$amount in prices';
+  }
+
+  @override
+  String markupHeaderPerCategoryOwnLine(String amount) {
+    return 'Per category · +$amount';
+  }
+
+  @override
+  String markupHeaderPerCategoryInPrices(String amount) {
+    return 'Per category · $amount in prices';
+  }
+
+  @override
+  String get markupTabsLabel => 'Markup type';
+
+  @override
+  String get markupKindLabel => 'Rate type, percent or dollars';
+
+  @override
+  String get markupTabOverall => 'Overall';
+
+  @override
+  String get markupTabPerCategory => 'Per category';
+
+  @override
+  String get markupChipDollarAmount => '\$ amount';
+
+  @override
+  String get markupChipOtherPercent => 'Other %';
+
+  @override
+  String get markupSwitchLabel => 'Show markup as its own line';
+
+  @override
+  String markupSentenceInPrices(String cost, String name, String total) {
+    return 'The markup is in the prices. Your cost is $cost. $name pays $total.';
+  }
+
+  @override
+  String markupSentenceInPricesNoName(String cost, String total) {
+    return 'The markup is in the prices. Your cost is $cost. The total is $total.';
+  }
+
+  @override
+  String markupSentenceOwnLine(String cost, String name, String total) {
+    return 'The markup shows as its own line. Your cost is $cost. $name pays $total.';
+  }
+
+  @override
+  String markupSentenceOwnLineNoName(String cost, String total) {
+    return 'The markup shows as its own line. Your cost is $cost. The total is $total.';
+  }
+
+  @override
+  String markupSentenceNone(String name, String total) {
+    return 'No markup. $name pays $total, the same as your cost.';
+  }
+
+  @override
+  String markupSentenceNoneNoName(String total) {
+    return 'No markup. The total is $total, the same as your cost.';
+  }
+
+  @override
+  String markupSentenceDollarOwnLine(String amount) {
+    return 'A dollar markup is shown as its own line. Your client sees Markup $amount.';
+  }
+
+  @override
+  String markupMessageRateAdded(String rate) {
+    return '$rate markup added to the prices.';
+  }
+
+  @override
+  String markupMessageAmountOwnLine(String amount) {
+    return '$amount markup added as its own line.';
+  }
+
+  @override
+  String markupMessageAmountSplit(String amount) {
+    return '$amount markup split across the line prices.';
+  }
+
+  @override
+  String get markupMessageRemoved => 'Markup removed.';
+
+  @override
+  String get markupMessagePerCategory => 'Markup is per category.';
+
+  @override
+  String markupMessageOverallOn(String rate) {
+    return '$rate overall is on.';
+  }
+
+  @override
+  String markupMessageCategoryApplied(String category, String rate) {
+    return '$category $rate applied.';
+  }
+
+  @override
+  String markupMessageCategoryNotApplied(String category, String rate) {
+    return '$category $rate not applied.';
+  }
+
+  @override
+  String get markupMessageSaveFailed => 'The markup could not be saved.';
+
+  @override
+  String markupLinkBackTo(String target) {
+    return 'Back to $target';
+  }
+
+  @override
+  String get markupLinkTargetNone => 'no markup';
+
+  @override
+  String get markupLinkTargetPerCategory => 'per category';
+
+  @override
+  String markupLinkTargetOverall(String rate) {
+    return '$rate overall';
+  }
+
+  @override
+  String get markupLinkApply => 'Apply';
+
+  @override
+  String get markupLinkTryAgain => 'Try again';
+
+  @override
+  String get markupCategoryMaterials => 'Materials';
+
+  @override
+  String get markupCategoryLabor => 'Labor';
+
+  @override
+  String get markupCategoryEquipment => 'Equipment';
+
+  @override
+  String markupFormTotal(String amount) {
+    return 'Total $amount';
+  }
+
+  @override
+  String markupFormCostAndMarkup(String cost, String markup) {
+    return 'Cost $cost · Markup $markup';
+  }
+
+  @override
+  String markupFormCostAndNoMarkup(String cost) {
+    return 'Cost $cost · No markup';
+  }
+
+  @override
+  String markupFormRowCost(String cost) {
+    return 'Cost $cost';
+  }
+
+  @override
+  String markupFormRowMarkup(String markup) {
+    return 'Markup $markup';
+  }
+
+  @override
+  String get markupFormRateLabel => 'Markup rate';
+
+  @override
+  String get markupFormAmountLabel => 'Markup amount';
+
+  @override
+  String get markupFormApply => 'Apply';
+
+  @override
+  String get markupHintRateTooLarge => 'The largest markup rate is 999%.';
+
+  @override
+  String get markupHintRateDecimals =>
+      'A markup rate can have one decimal, like 12.5%.';
+
+  @override
+  String get markupHintAmountTooLarge =>
+      'The largest markup amount is \$999,999.99.';
+
+  @override
+  String get markupHintAmountDecimals =>
+      'A markup amount can have two decimals, like \$500.25.';
+
+  @override
+  String get markupFormSplitNote =>
+      'A dollar markup is split across the line prices. The client sees no markup line.';
+
+  @override
+  String get markupFormClear => 'Clear';
+
+  @override
+  String markupFormOwnLineNote(String amount) {
+    return 'A dollar markup is shown as its own line. Your client sees Markup $amount.';
+  }
 }
