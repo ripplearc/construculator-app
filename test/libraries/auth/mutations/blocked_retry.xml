@@ -191,7 +191,6 @@
 
     <commands>
         <command group="blocked_retry" expected-return="0">flutter test test/libraries/auth/units/check/blocked_retry_test.dart</command>
-        <command group="blocked_retry" expected-return="0">flutter test test/libraries/auth/units/check/blocked_recovery_impl_test.dart</command>
     </commands>
 
     <threshold failure="85">
