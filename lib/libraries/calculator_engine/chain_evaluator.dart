@@ -35,11 +35,14 @@ final class ChainFailed extends ChainOutcome {
   /// Why.
   final CalculationError error;
 
-  /// The running total the step started from, named in the toast.
-  final Quantity left;
+  /// The running total the step started from, named in the toast; `null`
+  /// when the chain's first value is itself above the limit (a trig answer
+  /// such as Tangent 89.999999995°), so no step was joined.
+  final Quantity? left;
 
-  /// The operator that failed.
-  final Operator operator;
+  /// The operator that failed; `null` when the first value failed on its
+  /// own.
+  final Operator? operator;
 
   /// The value the step tried to join, named in the toast.
   final Quantity right;
@@ -50,6 +53,14 @@ final class ChainFailed extends ChainOutcome {
     required this.operator,
     required this.right,
   });
+
+  /// A chain whose first value is already above the limit (Section 5.3,
+  /// "any step of a chain on the way to it"): no step was joined, so there
+  /// is no left-hand side and no operator.
+  const ChainFailed.firstValueTooLarge(this.right)
+    : error = CalculationError.outOfRange,
+      left = null,
+      operator = null;
 
   @override
   List<Object?> get props => [error, left, operator, right];
@@ -233,13 +244,32 @@ class ChainEvaluator extends Equatable {
   /// Combines two values under an operator.
   final ChainArithmetic arithmetic;
 
+  /// Says when an answer shows a number too large to show (Section 5, "Too
+  /// large"): that step fails with [CalculationError.outOfRange], so the
+  /// strip goes silent and = lands the error chip, which ⌫ removes to
+  /// reopen the number before it. The first value of a chain is asked too
+  /// ("any step of a chain on the way to it"): a Tangent answer above the
+  /// limit never becomes a running total.
+  final QuantityFormatter formatter;
+
   const ChainEvaluator({
     this.parser = const QuantityParser(),
     this.arithmetic = const ChainArithmetic(),
+    this.formatter = const QuantityFormatter(),
   });
 
   /// The running total of [chips], as far as it can be computed.
   ChainOutcome fold(List<TapeChip> chips) {
+    final running = _folded(chips);
+    if (running == null) return const ChainEmpty();
+    if (running.failure case final failure?) return failure;
+    if (running.total case final total?) {
+      return ChainValue(total, steps: running.steps);
+    }
+    return const ChainEmpty();
+  }
+
+  _RunningChain? _folded(List<TapeChip> chips) {
     var running = _nothing;
     var index = 0;
     while (index < chips.length) {
@@ -249,36 +279,47 @@ class ChainEvaluator extends Equatable {
         case ErrorChip():
           if (!_continuesAfter(chips, index)) running = _nothing;
         case ResultChip(:final value, :final operator):
-          running = _joined(running, operator, value);
+          running = _joined(
+            running,
+            operator,
+            value,
+            carried: running.totalsReached,
+          );
         case ValueChip(:final operator) || BracketChip(:final operator):
           final reach = ArctangentReach.from(chips, index, evaluator: this);
-          final ({Quantity value, int steps})? reading;
+          final _Reading? reading;
           if (reach != null && reach.end == chips.length && operator == null) {
-            reading = (value: Scalar(reach.digits), steps: 0);
+            reading = (value: Scalar(reach.digits), steps: 0, inside: const []);
           } else if (reach case ArctangentReach(:final angle?, :final end)) {
-            reading = (value: angle, steps: reach.divisors.length);
+            reading = (
+              value: angle,
+              steps: reach.divisors.length,
+              inside: const [],
+            );
             next = end;
           } else {
             reading = _readingOf(chip);
           }
-          if (reading == null) return const ChainEmpty();
+          if (reading == null) return null;
           running = _joined(
             running,
             operator,
             reading.value,
             stepsInside: reading.steps,
+            inside: reading.inside,
           );
       }
       index = next;
     }
-    if (running.failure case final failure?) return failure;
-    if (running.total case final total?) {
-      return ChainValue(total, steps: running.steps);
-    }
-    return const ChainEmpty();
+    return running;
   }
 
-  static const _RunningChain _nothing = (total: null, steps: 0, failure: null);
+  static const _RunningChain _nothing = (
+    total: null,
+    steps: 0,
+    failure: null,
+    totalsReached: <Quantity>[],
+  );
 
   bool _continuesAfter(List<TapeChip> chips, int index) =>
       chips[index] == const ErrorChip(CalculationError.divisionByZero) &&
@@ -294,17 +335,43 @@ class ChainEvaluator extends Equatable {
     Operator? operator,
     Quantity value, {
     int stepsInside = 0,
+    List<Quantity> inside = const [],
+    List<Quantity> carried = const [],
   }) {
+    if (operator != null && running.failure != null) return running;
     final total = running.total;
     if (total == null || operator == null) {
-      return (total: value, steps: stepsInside, failure: null);
+      if (formatter.isTooLarge(value)) {
+        return (
+          total: null,
+          steps: stepsInside,
+          failure: ChainFailed.firstValueTooLarge(value),
+          totalsReached: const <Quantity>[],
+        );
+      }
+      return (
+        total: value,
+        steps: stepsInside,
+        failure: null,
+        totalsReached: [...carried, ...inside, value],
+      );
     }
-    if (running.failure != null) return running;
-    return switch (arithmetic.combine(total, operator, value)) {
+    final step = switch (arithmetic.combine(
+      total,
+      operator,
+      value,
+      earlier: [...running.totalsReached, ...inside],
+    )) {
+      ArithmeticValue(value: final next) when formatter.isTooLarge(next) =>
+        const ArithmeticFailed(CalculationError.outOfRange),
+      final ArithmeticOutcome outcome => outcome,
+    };
+    return switch (step) {
       ArithmeticValue(value: final next) => (
         total: next,
         steps: running.steps + 1 + stepsInside,
         failure: null,
+        totalsReached: [...running.totalsReached, ...inside, next],
       ),
       ArithmeticFailed(:final error) => (
         total: total,
@@ -315,26 +382,38 @@ class ChainEvaluator extends Equatable {
           operator: operator,
           right: value,
         ),
+        totalsReached: running.totalsReached,
       ),
     };
   }
 
-  ({Quantity value, int steps})? _readingOf(TapeChip chip) => switch (chip) {
+  _Reading? _readingOf(TapeChip chip) => switch (chip) {
     ValueChip() => switch (chip.value(parser)) {
-      final value? => (value: value, steps: 0),
+      final value? => (value: value, steps: 0, inside: const []),
       null => null,
     },
-    BracketChip(isOpen: false, :final inner) => switch (fold(inner)) {
-      ChainValue(:final value, :final steps) => (value: value, steps: steps),
-      ChainFailed() || ChainEmpty() => null,
+    BracketChip(isOpen: false, :final inner) => switch (_folded(inner)) {
+      (
+        total: final value?,
+        :final steps,
+        failure: null,
+        :final totalsReached,
+      ) =>
+        (value: value, steps: steps, inside: totalsReached),
+      _ => null,
     },
     BracketChip() || ResultChip() || ErrorChip() => null,
   };
 
   @override
-  List<Object?> get props => [parser, arithmetic];
+  List<Object?> get props => [parser, arithmetic, formatter];
 }
 
-/// The chain being folded: its total so far, the operators applied to reach
-/// it, and the step that failed, which stays until a new chain starts.
-typedef _RunningChain = ({Quantity? total, int steps, ChainFailed? failure});
+typedef _Reading = ({Quantity value, int steps, List<Quantity> inside});
+
+typedef _RunningChain = ({
+  Quantity? total,
+  int steps,
+  ChainFailed? failure,
+  List<Quantity> totalsReached,
+});

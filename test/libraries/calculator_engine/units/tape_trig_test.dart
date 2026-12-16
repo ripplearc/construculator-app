@@ -19,6 +19,9 @@ void main() {
     'ATAN' => tape.pressTrigKey(TrigFunction.arctangent),
     'ft' => tape.pressUnit(Unit.foot),
     'in' => tape.pressUnit(Unit.inch),
+    'm' => tape.pressUnit(Unit.metre),
+    'mm' => tape.pressUnit(Unit.millimetre),
+    'kg' => tape.pressUnit(Unit.kilogram),
     '×' => tape.pressOperator(Operator.multiply),
     '−' => tape.pressOperator(Operator.subtract),
     '+' => tape.pressOperator(Operator.add),
@@ -133,30 +136,176 @@ void main() {
         );
       });
 
-      test('a number too long to be an angle is refused, not NaN', () {
-        final tooLong = press(const Tape(), List.filled(310, '9').join(' '));
-        for (final function in TrigFunction.values) {
+      test('a number past the typed limit is refused before a trig key '
+          'sees it', () {
+        final atLimit = press(const Tape(), List.filled(7, '9').join(' '));
+        expect(
+          atLimit.typeDigit('9'),
+          const TapeEntryRefused(EntryRefusal.tooLarge),
+        );
+        for (final function in [
+          TrigFunction.sine,
+          TrigFunction.cosine,
+          TrigFunction.tangent,
+        ]) {
           expect(
-            tooLong.pressTrigKey(function),
-            const TapeRefused(TapeRefusal.trigCannotAnswer),
+            atLimit.pressTrigKey(function),
+            isA<TapeChanged>(),
             reason: '$function',
           );
         }
-        expect(activeOf(tooLong).key, isNull);
         final prefix = press(
           const Tape(),
-          'SIN ${List.filled(310, '9').join(' ')}',
+          'SIN ${List.filled(7, '9').join(' ')}',
         );
         expect(
-          prefix.pressEquals(),
-          const TapeRefused(TapeRefusal.trigCannotAnswer),
+          prefix.typeDigit('9'),
+          const TapeEntryRefused(EntryRefusal.tooLarge),
         );
+      });
+
+      test('B7: an answer above 19,999,999.99 is Too large: after its number '
+          'the key lands the error chip, before it nothing is offered and = '
+          'lands the chip, and ⌫ reopens the number', () {
+        const tooLarge = ErrorChip(CalculationError.outOfRange);
+        final landed = press(const Tape(), '8 9 . 9 9 9 9 9 9 9 9 5 TAN');
+        expect(landed.chips.last, tooLarge);
+        expect(landed.chips, hasLength(2));
+        expect(landed.trigAnswer, isNull);
+        final reopened = changed(landed.backspace());
+        expect(reopened.chips, hasLength(1));
+        expect(
+          reopened.active,
+          isA<ValueChip>().having((c) => c.entry.text, 'text', '89.999999995'),
+        );
+        expect(
+          press(const Tape(), '2 6 9 . 9 9 9 9 9 9 9 9 5 TAN').chips.last,
+          tooLarge,
+        );
+        final prefix = press(const Tape(), 'TAN 9 0 . 0 0 0 0 0 0 0 0 2');
+        expect(prefix.trigAnswer, isNull);
+        expect(press(prefix, '=').chips.last, tooLarge);
+        expect(press(prefix, '×').chips.last, tooLarge);
+        final offered = press(const Tape(), 'TAN 8 9 . 9 9 9 9 9');
+        expect(
+          offered.trigAnswer,
+          isA<Answer>().having(
+            (a) => formatter.format(a.value),
+            'text',
+            '5,729,577.941222',
+          ),
+        );
+      });
+
+      test('a trig answer above the limit that starts a chain '
+          'is Too large at the operator, and is never a running total', () {
+        const tooLarge = ErrorChip(CalculationError.outOfRange);
+        final typed = press(const Tape(), 'TAN 8 9 . 9 9 9 9 9 9 9 9 5');
+        expect(typed.trigAnswer, isNull);
+        expect(
+          typed.runningTotal,
+          isA<ChainFailed>()
+              .having((f) => f.error, 'error', CalculationError.outOfRange)
+              .having((f) => f.left, 'left', isNull)
+              .having((f) => f.operator, 'operator', isNull),
+        );
+        for (final operator in ['÷', '×', '+', '−']) {
+          final landed = press(typed, operator);
+          expect(landed.chips.last, tooLarge, reason: operator);
+          expect(landed.chips, hasLength(2), reason: operator);
+          expect(landed.runningTotal, const ChainEmpty(), reason: operator);
+        }
+        final divided = press(typed, '÷ 1 0 0 0');
+        expect(divided.chips[1], tooLarge);
+        expect(divided.pressEquals(), isA<TapeRefused>());
+        final zeroed = press(typed, '× 0');
+        expect(zeroed.chips[1], tooLarge);
+        expect(zeroed.pressEquals(), isA<TapeRefused>());
+        final reopened = press(const Tape(), '8 9 . 9 9 9 9 9 9 9 9 5 TAN ⌫');
+        expect(reopened.runningTotal, isNot(isA<ChainValue>()));
+        expect(reopened.trigAnswer, isNull);
+        final inChain = press(const Tape(), '2 × TAN 8 9 . 9 9 9 9 9 9 9 9 5');
+        expect(press(inChain, '÷').chips.last, tooLarge);
+        final fine = press(const Tape(), 'TAN 8 9 . 9 9 9 9 9');
+        expect(fine.runningTotal, isA<ChainValue>());
+        expect(press(fine, '÷ 1 0 0 0 =').chips.last, isA<ResultChip>());
       });
 
       test('a fraction with no unit still wants its unit key', () {
         expect(
           press(const Tape(), '7 / 1 6').pressTrigKey(TrigFunction.sine),
           const TapeEntryRefused(EntryRefusal.fractionNeedsUnit),
+        );
+      });
+
+      test(
+        'rule 4.15: a length times or divided by a trig answer keeps the '
+        'float-noise band, so a true zero reads 0 in its unit (Section 6)',
+        () {
+          expect(
+            lastResult(press(const Tape(), '3 0 SIN × 1 0 m − 5 m =')),
+            'Calc 0m',
+          );
+          expect(
+            lastResult(press(const Tape(), '6 0 COS × 1 0 m − 5 m =')),
+            'Calc 0m',
+          );
+          expect(
+            lastResult(press(const Tape(), '4 5 TAN × 7 m − 7 m =')),
+            'Calc 0m',
+          );
+          expect(
+            lastResult(
+              press(const Tape(), '3 0 SIN × 1 0 . 3 in − 5 . 1 5 in ='),
+            ),
+            'Calc 0ft 0in',
+          );
+          expect(
+            lastResult(press(const Tape(), '1 0 m × SIN 3 0 − 5 m =')),
+            'Calc 0m',
+          );
+          expect(
+            lastResult(press(const Tape(), '5 m ÷ SIN 3 0 − 1 0 m =')),
+            'Calc 0m',
+          );
+          expect(
+            lastResult(press(const Tape(), '3 0 SIN × 1 0 m ÷ 5 m − 1 =')),
+            'Calc 0',
+          );
+          expect(
+            lastResult(press(const Tape(), '3 0 SIN × 1 0 kg − 5 kg =')),
+            'Calc 0kg',
+          );
+          expect(
+            lastResult(
+              press(const Tape(), '3 0 SIN × 1 0 m − 4 . 9 9 9 9 m ='),
+            ),
+            'Calc Under 0.01m',
+            reason: 'a real 0.1mm left over still reads in words',
+          );
+          expect(
+            lastResult(press(const Tape(), '2 m × SIN 4 5 × SIN 4 5 − 1 m =')),
+            'Calc 0m',
+            reason: 'sin 45° has no short decimal, so the band covers it',
+          );
+          expect(
+            lastResult(
+              press(const Tape(), '2 m × SIN 4 5 × SIN 4 5 − 0 . 9 9 9 9 m ='),
+            ),
+            'Calc Under 0.01m',
+          );
+        },
+      );
+
+      test('a length times a trig answer is scaled from its exact value, not '
+          'from its whole 1/64in ticks', () {
+        expect(
+          lastResult(press(const Tape(), '8 9 TAN × 1 0 0 0 mm =')),
+          'Calc 57,290mm',
+        );
+        expect(
+          lastResult(press(const Tape(), '8 9 TAN × 1 0 . 3 in =')),
+          'Calc 49ft 2-1/16in',
         );
       });
     });

@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
+import 'package:construculator/libraries/calculator_engine/models/dimension.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
@@ -40,18 +43,25 @@ final class ArithmeticFailed extends ArithmeticOutcome {
 /// A length stays exact through a sum, a difference and a scaling by a
 /// typed number (UX Design Doc Section 6, "Precision and storage"): 0.1 ft
 /// added a thousand times is exactly 100 ft, and 1 mm × 1000 is exactly
-/// 1 m. The scaling number is read back from the shortest decimal spelling
-/// of its double, which is the decimal that was typed; a number with no
-/// finite spelling scales the ticks, the prototype's way. Two lengths
-/// multiply as doubles, the way the design note on CA-1190 said: an area
-/// is a double, and the exact product of two fractions would outgrow a
-/// 64-bit `int` at sides of 2³² in where the double does not. A length made
-/// from an area or a volume is kept to whole ticks, the prototype's
-/// rounding point, with JavaScript's `Math.round`, so a half tick rounds
-/// toward +∞. A length answer beyond [maxTicks] in either
-/// direction, an exact fraction that outgrows what a [Rational] holds, or
-/// any answer that overflowed to infinity, is refused as
-/// [CalculationError.outOfRange] rather than clamped to a wrong number.
+/// 1 m. The scaling number is the exact decimal the bare number carries
+/// ([Scalar.exact]), or, for a number that came through double math such
+/// as a trig ratio, is read to the fifteen significant digits a double
+/// holds faithfully, the digits past them being its float noise: SIN 30
+/// is the double 0.49999999999999994, read as 0.5, so 30 SIN × 10m is
+/// exactly 5m. When that product outgrows a [Rational], or the number has
+/// no plain fifteen-digit spelling, the length is scaled from its precise
+/// ticks and kept to 1/512 of a tick (Section 6, "Precision and
+/// storage"), never from its whole ticks, so 89 TAN × 1000mm reads
+/// 57,290mm. Two lengths multiply as doubles, the way the design note on
+/// CA-1190 said: an area is a double, and the exact product of two
+/// fractions would outgrow a 64-bit `int` at sides of 2³² in where the
+/// double does not. A length or an area made from an area or a volume
+/// divides their exact values when both have one (3m × 4m ÷ 4m is exactly
+/// 3m), and is otherwise taken in double math, a length kept to 1/512 of a
+/// tick. A length answer beyond [maxTicks] in either direction, an exact
+/// fraction that outgrows what a [Rational] holds, or any answer that
+/// overflowed to infinity, is refused as [CalculationError.outOfRange]
+/// rather than clamped to a wrong number.
 ///
 /// Which unit an answer wears follows the operands. An area, a volume or a
 /// weight scaled by a bare number, or summed, keeps the first operand's
@@ -80,6 +90,48 @@ final class ArithmeticFailed extends ArithmeticOutcome {
 /// A pair the table has no row for is a dimension error whatever the
 /// numbers: 12lbs ÷ 0ft is refused for its dimensions, and ÷ 0 is its own
 /// error only for a pair the table can divide.
+///
+/// Two bare numbers that are both exact — typed, or computed from typed
+/// numbers without outgrowing a [Rational] — add, subtract, multiply and
+/// divide exactly, as lengths do (Section 6, "Precision and storage"; owner
+/// decision of 27 October 2026), so a typed difference is never rounded
+/// away whatever digit it sits in: 3.00000000000001 − 3 is
+/// 0.00000000000001, 19999999 + 0.00000001 − 19999999 is 0.00000001, and
+/// 0.1 + 0.2 − 0.3 is 0 (rule 4.15). A typed number has at most fifteen
+/// digits ([EntryBuffer.maxDigits]; Section 5.1), so it always fits a
+/// [Rational]; only a step whose exact result outgrows one is taken in
+/// double math instead. A ratio of two lengths is exact too (Section 6;
+/// owner decision of 28 October 2026): 36ft ÷ 12ft is exactly 3, so 36ft ÷
+/// 12ft = − 3.00000000000001 = is −0.00000000000001 and 10ft ÷ 3ft × 3ft =
+/// is exactly 10ft, with the same fallback to doubles when the fraction
+/// outgrows a [Rational].
+///
+/// An area, a volume or a weight that was typed, or made from typed values
+/// and exact lengths, carries its exact value too ([Area.exactSquareInches],
+/// [Volume.exactCubicFeet], [Weight.exactHundredthsOfPound]). A sum or
+/// difference of two exact ones is exact, and so is a ratio of two of one
+/// kind, a product of two lengths or of an exact area and a length, and a
+/// scaling by an exact number (Section 6, "Every typed length is stored
+/// exactly as typed"): 100m² − 99.9m² − 0.1m² is exactly 0, (100m² −
+/// 99.9m²) ÷ 0.1m² is exactly 1, and 19999999m² − 19999999m² + 0.00000001m²
+/// is the 0.00000001m² that reads "Under 0.01m²" (rows 340 and 353).
+///
+/// A sum or difference with an operand kept as a double only (an angle, a
+/// rule's answer, a bare number that came through double math such as a
+/// trig ratio, or a step whose exact value outgrew a [Rational]) that is
+/// zero within the floating-point error of its operands is zero: a residue
+/// of a few ulps would otherwise read "Under 0.01m²" for a true zero
+/// (Section 6, "A true zero still reads 0"). The band is two parts in 10¹⁵
+/// of the operands' size, about seven times the residue a product and a
+/// difference leave (under 3 × 10⁻¹⁶ across metric and imperial areas and
+/// volumes), or of the largest value of the same kind the chain held
+/// before the step when that is larger, since the residue of an earlier
+/// step is carried into this one, where the last two operands alone would
+/// keep it (rule 4.15). Exact values need no such rounding, and nor does a
+/// length, unless a number that came through double math scaled it
+/// ([Length.cameThroughDoubleMath]): such a length is a true zero within
+/// the same band or within one kept 1/512 of a tick, the step it was kept
+/// to, so 2m × SIN 45 × SIN 45 − 1m reads 0m.
 class ChainArithmetic extends Equatable {
   /// The largest tick count a length answer may reach: 2⁵³, the last whole
   /// number a double still holds exactly, so every kept length was rounded
@@ -94,7 +146,17 @@ class ChainArithmetic extends Equatable {
   const ChainArithmetic({this.system = MeasurementSystem.imperial});
 
   /// [left] `operator` [right], or why it cannot be computed.
-  ArithmeticOutcome combine(Quantity left, Operator operator, Quantity right) {
+  ///
+  /// [earlier] holds the values the chain reached before this step; a sum
+  /// or difference kept as a double measures its float-noise band against
+  /// the largest of them of [left]'s kind too, so the residue an earlier
+  /// step left reads as the true zero it is.
+  ArithmeticOutcome combine(
+    Quantity left,
+    Operator operator,
+    Quantity right, {
+    Iterable<Quantity> earlier = const [],
+  }) {
     final Quantity? value;
     try {
       value = switch (operator) {
@@ -104,6 +166,7 @@ class ChainArithmetic extends Equatable {
           left,
           right,
           sign: operator == Operator.add ? 1 : -1,
+          earlier: earlier,
         ),
       };
     } on _TicksOutOfRange {
@@ -129,18 +192,17 @@ class ChainArithmetic extends Equatable {
     (final Length a, final Length b) => Area(
       a.inches.toDouble() * b.inches.toDouble() * Area.squareTicksPerSquareInch,
       unit: _systemUnit([a.unit, b.unit]),
+      exactSquareInches: _exactProduct(a.inches, b.inches),
     ),
     (final Area area, final Length length) => _volumeOf(area, length),
     (final Length length, final Area area) => _volumeOf(area, length),
-    (final Scalar factor, _) => _scaled(
-      right,
+    (final Scalar factor, final other) ||
+    (final other, final Scalar factor) => _scaled(
+      other,
+      (number) => _timesNumber(factor, number),
       (value) => value * factor.value,
-      (length) => _scaledLength(length, factor.value),
-    ),
-    (_, final Scalar factor) => _scaled(
-      left,
-      (value) => value * factor.value,
-      (length) => _scaledLength(length, factor.value),
+      (exact) => _exactProduct(exact, factor.exact),
+      (length) => _scaledLength(length, factor),
     ),
     _ => null,
   };
@@ -150,29 +212,56 @@ class ChainArithmetic extends Equatable {
     return switch ((left, right)) {
       (_, final Scalar divisor) => _scaled(
         left,
+        (number) => _overNumber(number, divisor),
         (value) => value / divisor.value,
-        (length) => _dividedLength(length, divisor.value),
+        (exact) => _exactQuotient(exact, divisor.exact),
+        (length) => _dividedLength(length, divisor),
       ),
-      (final Area area, final Length length) => _keptLength(
+      (final Area area, final Length length) => _exactOrKeptLength(
+        _exactQuotient(area.exactSquareInches, length.inches),
         area.squareTicks / _magnitude(length),
         _lengthUnit([area.unit, length.unit]),
       ),
-      (final Volume volume, final Area area) => _keptLength(
+      (final Volume volume, final Area area) => _exactOrKeptLength(
+        _exactQuotient(_exactCubicInches(volume), area.exactSquareInches),
         _cubicTicks(volume) / area.squareTicks,
         _lengthUnit([volume.unit, area.unit]),
       ),
-      (final Volume volume, final Length length) => Area(
+      (final Volume volume, final Length length) => _areaOf(
+        _exactQuotient(_exactCubicInches(volume), length.inches),
         _cubicTicks(volume) / _magnitude(length),
-        unit: _systemUnit([volume.unit, length.unit]),
+        _systemUnit([volume.unit, length.unit]),
       ),
-      _ when left.dimension == right.dimension => Scalar(
-        _magnitude(left) / _magnitude(right),
+      (final Length dividend, final Length divisor) => _ratioOfLengths(
+        dividend,
+        divisor,
       ),
+      _ when left.dimension == right.dimension => switch (_exactQuotient(
+        _exactOf(left),
+        _exactOf(right),
+      )) {
+        final exact? => Scalar(exact.toDouble(), exact: exact),
+        null => Scalar(_magnitude(left) / _magnitude(right)),
+      },
       _ => null,
     };
   }
 
-  Quantity? _addOrSubtract(Quantity left, Quantity right, {required int sign}) {
+  Scalar _ratioOfLengths(Length dividend, Length divisor) {
+    try {
+      final exact = dividend.inches / divisor.inches;
+      return Scalar(exact.toDouble(), exact: exact);
+    } on RationalOverflow {
+      return Scalar(_magnitude(dividend) / _magnitude(divisor));
+    }
+  }
+
+  Quantity? _addOrSubtract(
+    Quantity left,
+    Quantity right, {
+    required int sign,
+    required Iterable<Quantity> earlier,
+  }) {
     if (left.dimension != right.dimension) {
       return switch ((left, right)) {
         (final Angle angle, final Scalar degrees) => Angle(
@@ -184,13 +273,20 @@ class ChainArithmetic extends Equatable {
         _ => null,
       };
     }
-    final magnitude = _magnitude(left) + sign * _magnitude(right);
+    if (_exactSumOf(left, right, sign) case final sum?) return sum;
+    final magnitude = _zeroWithinFloatNoise(
+      _magnitude(left) + sign * _magnitude(right),
+      of: math.max(
+        _magnitude(left).abs() + _magnitude(right).abs(),
+        _largestOfKind(earlier, left.dimension),
+      ),
+    );
     return switch (left) {
-      Length() => _exactLength(
-        sign > 0
-            ? left.inches + (right as Length).inches
-            : left.inches - (right as Length).inches,
-        _lengthUnit([left.unit, right.unit]),
+      Length() => _lengthSum(
+        left,
+        right as Length,
+        sign: sign,
+        withinFloatNoise: magnitude.abs() <= _oneKeptPartOfATick,
       ),
       Area() => Area(
         magnitude,
@@ -199,15 +295,70 @@ class ChainArithmetic extends Equatable {
       Volume() => Volume(magnitude, unit: left.unit),
       Weight() => Weight(magnitude, unit: left.unit),
       Angle() => Angle(magnitude, spelling: _sumSpelling(left, right as Angle)),
-      Scalar() => Scalar(magnitude),
+      Scalar() =>
+        _exactScalar(
+              left,
+              right as Scalar,
+              (x, y) => sign > 0 ? x + y : x - y,
+            ) ??
+            Scalar(magnitude),
     };
   }
+
+  Length _lengthSum(
+    Length left,
+    Length right, {
+    required int sign,
+    required bool withinFloatNoise,
+  }) {
+    final unit = _lengthUnit([left.unit, right.unit]);
+    final inches = sign > 0
+        ? left.inches + right.inches
+        : left.inches - right.inches;
+    if (!left.cameThroughDoubleMath && !right.cameThroughDoubleMath) {
+      return _exactLength(inches, unit);
+    }
+    return _exactLength(
+      withinFloatNoise ? const Rational(0) : inches,
+      unit,
+      cameThroughDoubleMath: true,
+    );
+  }
+
+  static const double _oneKeptPartOfATick = 1 / Length.partsPerTick;
 
   static AngleSpelling _sumSpelling(Angle left, Angle right) =>
       left.spelling == AngleSpelling.degreesMinutesSeconds &&
           right.spelling == AngleSpelling.degreesMinutesSeconds
       ? AngleSpelling.degreesMinutesSeconds
       : AngleSpelling.degrees;
+
+  static double _zeroWithinFloatNoise(double value, {required double of}) =>
+      value.abs() <= of * _floatNoise ? 0 : value;
+
+  static const double _floatNoise = 2e-15;
+
+  double _largestOfKind(Iterable<Quantity> values, Dimension dimension) =>
+      values
+          .where((value) => value.dimension == dimension)
+          .map((value) => _magnitude(value).abs())
+          .fold(0, math.max);
+
+  Scalar? _exactScalar(
+    Scalar left,
+    Scalar right,
+    Rational Function(Rational, Rational) compute,
+  ) {
+    if ((left.exact, right.exact) case (final a?, final b?)) {
+      try {
+        final exact = compute(a, b);
+        return Scalar(exact.toDouble(), exact: exact);
+      } on RationalOverflow {
+        return null;
+      }
+    }
+    return null;
+  }
 
   bool _canDivide(Quantity left, Quantity right) => switch ((left, right)) {
     (_, Scalar()) ||
@@ -219,53 +370,216 @@ class ChainArithmetic extends Equatable {
 
   Quantity _scaled(
     Quantity quantity,
+    Scalar Function(Scalar) scaleNumber,
     double Function(double) scale,
+    Rational? Function(Rational?) scaleExact,
     Length Function(Length) scaleLength,
   ) => switch (quantity) {
     final Length length => scaleLength(length),
-    Area() => Area(scale(quantity.squareTicks), unit: quantity.unit),
-    Volume() => Volume(scale(quantity.cubicFeet), unit: quantity.unit),
-    Weight() => Weight(scale(quantity.hundredthsOfPound), unit: quantity.unit),
+    Area() => Area(
+      scale(quantity.squareTicks),
+      unit: quantity.unit,
+      exactSquareInches: scaleExact(quantity.exactSquareInches),
+    ),
+    Volume() => Volume(
+      scale(quantity.cubicFeet),
+      unit: quantity.unit,
+      exactCubicFeet: scaleExact(quantity.exactCubicFeet),
+    ),
+    Weight() => Weight(
+      scale(quantity.hundredthsOfPound),
+      unit: quantity.unit,
+      exactHundredthsOfPound: scaleExact(quantity.exactHundredthsOfPound),
+    ),
     Angle() => Angle(scale(quantity.degrees)),
-    Scalar() => Scalar(scale(quantity.value)),
+    final Scalar number => scaleNumber(number),
   };
 
-  Length _scaledLength(Length length, double factor) {
-    final exact = Rational.tryParse(factor.toString());
-    if (exact == null) {
-      return _roundedLength(length.ticks * factor, length.unit);
+  Rational? _exactOf(Quantity quantity) => switch (quantity) {
+    Area() => quantity.exactSquareInches,
+    Volume() => quantity.exactCubicFeet,
+    Weight() => quantity.exactHundredthsOfPound,
+    Length() || Angle() || Scalar() => null,
+  };
+
+  Quantity? _exactSumOf(Quantity left, Quantity right, int sign) =>
+      switch ((left, right)) {
+        (final Area a, final Area b) => switch (_exactSum(
+          a.exactSquareInches,
+          b.exactSquareInches,
+          sign,
+        )) {
+          final exact? => Area(
+            exact.toDouble() * Area.squareTicksPerSquareInch,
+            unit: _areaSumUnit(a.unit, b.unit),
+            exactSquareInches: exact,
+          ),
+          null => null,
+        },
+        (final Volume a, final Volume b) => switch (_exactSum(
+          a.exactCubicFeet,
+          b.exactCubicFeet,
+          sign,
+        )) {
+          final exact? => Volume(
+            exact.toDouble(),
+            unit: a.unit,
+            exactCubicFeet: exact,
+          ),
+          null => null,
+        },
+        (final Weight a, final Weight b) => switch (_exactSum(
+          a.exactHundredthsOfPound,
+          b.exactHundredthsOfPound,
+          sign,
+        )) {
+          final exact? => Weight(
+            exact.toDouble(),
+            unit: a.unit,
+            exactHundredthsOfPound: exact,
+          ),
+          null => null,
+        },
+        _ => null,
+      };
+
+  static Rational? _exactSum(Rational? left, Rational? right, int sign) {
+    if (left == null || right == null) return null;
+    try {
+      return sign > 0 ? left + right : left - right;
+    } on RationalOverflow {
+      return null;
     }
-    return _exactLength(length.inches * exact, _lengthUnit([length.unit]));
   }
 
-  Length _dividedLength(Length length, double divisor) {
-    final exact = Rational.tryParse(divisor.toString());
-    if (exact == null) {
-      return _roundedLength(length.ticks / divisor, length.unit);
+  static Rational? _exactProduct(Rational? left, Rational? right) {
+    if (left == null || right == null) return null;
+    try {
+      return left * right;
+    } on RationalOverflow {
+      return null;
     }
-    return _exactLength(length.inches / exact, _lengthUnit([length.unit]));
   }
 
-  Length _roundedLength(double ticks, Unit unit) =>
-      Length(_wholeTicks(ticks), unit: _lengthUnit([unit]));
-
-  Length _keptLength(double ticks, Unit unit) {
-    _wholeTicks(ticks);
-    return Length.computed(ticks, unit: unit);
+  static Rational? _exactQuotient(Rational? dividend, Rational? divisor) {
+    if (dividend == null || divisor == null) return null;
+    try {
+      return dividend / divisor;
+    } on RationalOverflow {
+      return null;
+    }
   }
 
-  Length _exactLength(Rational inches, Unit unit) {
-    final ticks = (inches * const Rational(Length.ticksPerInch)).toDouble();
-    if (!ticks.isFinite || ticks.abs() > maxTicks) {
-      throw const _TicksOutOfRange();
+  Scalar _timesNumber(Scalar a, Scalar b) =>
+      _exactScalar(a, b, (x, y) => x * y) ?? Scalar(a.value * b.value);
+
+  Scalar _overNumber(Scalar a, Scalar b) =>
+      _exactScalar(a, b, (x, y) => x / y) ?? Scalar(a.value / b.value);
+
+  Length _scaledLength(Length length, Scalar factor) {
+    final unit = _lengthUnit([length.unit]);
+    if (factor.exact case final exact?) {
+      return _exactLength(
+        length.inches * exact,
+        unit,
+        cameThroughDoubleMath: length.cameThroughDoubleMath,
+      );
     }
-    return Length.exact(inches, unit: unit);
+    return _exactOrKeptLength(
+      _exactProduct(length.inches, _withinFloatNoise(factor.value)),
+      length.preciseTicks * factor.value,
+      unit,
+      cameThroughDoubleMath: true,
+    );
+  }
+
+  Length _dividedLength(Length length, Scalar divisor) {
+    final unit = _lengthUnit([length.unit]);
+    if (divisor.exact case final exact?) {
+      return _exactLength(
+        length.inches / exact,
+        unit,
+        cameThroughDoubleMath: length.cameThroughDoubleMath,
+      );
+    }
+    return _exactOrKeptLength(
+      _exactQuotient(length.inches, _withinFloatNoise(divisor.value)),
+      length.preciseTicks / divisor.value,
+      unit,
+      cameThroughDoubleMath: true,
+    );
+  }
+
+  static Rational? _withinFloatNoise(double number) {
+    final spelling = number.toStringAsPrecision(_digitsADoubleHolds);
+    if (!spelling.contains('.') || spelling.contains('e')) {
+      return Rational.tryParse(spelling);
+    }
+    return Rational.tryParse(spelling.replaceFirst(RegExp(r'\.?0+$'), ''));
+  }
+
+  static const int _digitsADoubleHolds = 15;
+
+  Length _exactOrKeptLength(
+    Rational? exact,
+    double ticks,
+    Unit unit, {
+    bool cameThroughDoubleMath = false,
+  }) {
+    if (exact != null) {
+      return _exactLength(
+        exact,
+        unit,
+        cameThroughDoubleMath: cameThroughDoubleMath,
+      );
+    }
+    _ensureWithinTicks(ticks);
+    return Length.computed(
+      ticks,
+      unit: unit,
+      cameThroughDoubleMath: cameThroughDoubleMath,
+    );
+  }
+
+  Area _areaOf(Rational? exactSquareInches, double squareTicks, Unit unit) =>
+      Area(
+        exactSquareInches == null
+            ? squareTicks
+            : exactSquareInches.toDouble() * Area.squareTicksPerSquareInch,
+        unit: unit,
+        exactSquareInches: exactSquareInches,
+      );
+
+  static Rational? _exactCubicInches(Volume volume) => _exactProduct(
+    volume.exactCubicFeet,
+    const Rational(_cubicInchesPerCubicFoot),
+  );
+
+  Length _exactLength(
+    Rational inches,
+    Unit unit, {
+    bool cameThroughDoubleMath = false,
+  }) {
+    _ensureWithinTicks(
+      (inches * const Rational(Length.ticksPerInch)).toDouble(),
+    );
+    return Length.exact(
+      inches,
+      unit: unit,
+      cameThroughDoubleMath: cameThroughDoubleMath,
+    );
   }
 
   Volume _volumeOf(Area area, Length length) => Volume(
     area.squareFeet * length.inches.toDouble() / Unit.foot.inchesPer.toDouble(),
     unit: _systemUnit([area.unit, length.unit]),
+    exactCubicFeet: _exactProduct(
+      area.exactSquareInches,
+      _exactQuotient(length.inches, const Rational(_cubicInchesPerCubicFoot)),
+    ),
   );
+
+  static const int _cubicInchesPerCubicFoot = 1728;
 
   double _magnitude(Quantity quantity) => switch (quantity) {
     Length() => quantity.inches.toDouble() * Length.ticksPerInch,
@@ -310,12 +624,10 @@ class ChainArithmetic extends Equatable {
 
   Unit _smallerUnit(Unit a, Unit b) => b.ticksPerUnit < a.ticksPerUnit ? b : a;
 
-  int _wholeTicks(double ticks) {
-    final rounded = (ticks + 0.5).floorToDouble();
-    if (!rounded.isFinite || rounded.abs() > maxTicks) {
+  static void _ensureWithinTicks(double ticks) {
+    if (!ticks.isFinite || ticks.abs() > maxTicks) {
       throw const _TicksOutOfRange();
     }
-    return rounded.toInt();
   }
 
   @override

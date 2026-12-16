@@ -54,8 +54,8 @@
              is dropped, a whole rise reads 0-, the carry is lost, or the
              remainder is floored instead of snapped to a part of a tick, so
              4.874999… misses the tie at 4.875 -->
-        <regex pattern="'\$\{_riseInInches\(_rise\(value\) \* Angle\.inchesPerFootOfRun, group\)\}in/12in'," dotAll="true" id="pitch.rise.one_decimal">
-            <mutation text="'${_jsRoundedNumber(_rise(value) * Angle.inchesPerFootOfRun, pitchDecimals, group)}in/12in',"/>
+        <regex pattern="final rise = _riseInInches\(inches, group\);" dotAll="true" id="pitch.rise.one_decimal">
+            <mutation text="final rise = _jsRoundedNumber(inches, pitchDecimals, group);"/>
         </regex>
         <regex pattern="if \(whole == 0 &amp;&amp; fraction\.text\.isNotEmpty\) \{\s*return '\$sign\$\{fraction\.text\.substring\(1\)\}';\s*\}" dotAll="true" id="pitch.rise.leading_zero">
             <mutation text=""/>
