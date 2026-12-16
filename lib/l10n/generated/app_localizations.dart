@@ -6623,6 +6623,336 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get eraseCancelButton;
+
+  /// Title of the Markup sheet on the Preview page
+  ///
+  /// In en, this message translates to:
+  /// **'Markup'**
+  String get markupSheetTitle;
+
+  /// Header value of the Markup sheet when no markup is set
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get markupNone;
+
+  /// Header value for a percentage markup shown as its own line, for example 15% · +$550.96
+  ///
+  /// In en, this message translates to:
+  /// **'{rate} · +{amount}'**
+  String markupHeaderRateOwnLine(String rate, String amount);
+
+  /// Header value for a percentage markup inside the prices, for example 15% · $550.96 in prices
+  ///
+  /// In en, this message translates to:
+  /// **'{rate} · {amount} in prices'**
+  String markupHeaderRateInPrices(String rate, String amount);
+
+  /// Header value for a dollar markup shown as its own line
+  ///
+  /// In en, this message translates to:
+  /// **'+{amount}'**
+  String markupHeaderAmountOwnLine(String amount);
+
+  /// Header value for a dollar markup inside the prices
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} in prices'**
+  String markupHeaderAmountInPrices(String amount);
+
+  /// Header value for a per-category markup shown as its own line
+  ///
+  /// In en, this message translates to:
+  /// **'Per category · +{amount}'**
+  String markupHeaderPerCategoryOwnLine(String amount);
+
+  /// Header value for a per-category markup inside the prices
+  ///
+  /// In en, this message translates to:
+  /// **'Per category · {amount} in prices'**
+  String markupHeaderPerCategoryInPrices(String amount);
+
+  /// Screen reader name of the Overall and Per category buttons
+  ///
+  /// In en, this message translates to:
+  /// **'Markup type'**
+  String get markupTabsLabel;
+
+  /// Screen reader label of the % and $ buttons beside a markup field
+  ///
+  /// In en, this message translates to:
+  /// **'Rate type, percent or dollars'**
+  String get markupKindLabel;
+
+  /// Button that applies one markup rate to the whole job
+  ///
+  /// In en, this message translates to:
+  /// **'Overall'**
+  String get markupTabOverall;
+
+  /// Button that applies one markup rate to each category
+  ///
+  /// In en, this message translates to:
+  /// **'Per category'**
+  String get markupTabPerCategory;
+
+  /// Chip that opens the markup form to type a flat dollar amount
+  ///
+  /// In en, this message translates to:
+  /// **'\$ amount'**
+  String get markupChipDollarAmount;
+
+  /// Chip that opens the markup form to type another percentage
+  ///
+  /// In en, this message translates to:
+  /// **'Other %'**
+  String get markupChipOtherPercent;
+
+  /// Label of the switch that shows the markup as its own line on the document
+  ///
+  /// In en, this message translates to:
+  /// **'Show markup as its own line'**
+  String get markupSwitchLabel;
+
+  /// Sentence under the markup switch, switch off, with the client's name
+  ///
+  /// In en, this message translates to:
+  /// **'The markup is in the prices. Your cost is {cost}. {name} pays {total}.'**
+  String markupSentenceInPrices(String cost, String name, String total);
+
+  /// Sentence under the markup switch, switch off, with no client name
+  ///
+  /// In en, this message translates to:
+  /// **'The markup is in the prices. Your cost is {cost}. The total is {total}.'**
+  String markupSentenceInPricesNoName(String cost, String total);
+
+  /// Sentence under the markup switch, switch on, with the client's name
+  ///
+  /// In en, this message translates to:
+  /// **'The markup shows as its own line. Your cost is {cost}. {name} pays {total}.'**
+  String markupSentenceOwnLine(String cost, String name, String total);
+
+  /// Sentence under the markup switch, switch on, with no client name
+  ///
+  /// In en, this message translates to:
+  /// **'The markup shows as its own line. Your cost is {cost}. The total is {total}.'**
+  String markupSentenceOwnLineNoName(String cost, String total);
+
+  /// Sentence under the disabled markup switch, with the client's name
+  ///
+  /// In en, this message translates to:
+  /// **'No markup. {name} pays {total}, the same as your cost.'**
+  String markupSentenceNone(String name, String total);
+
+  /// Sentence under the disabled markup switch, with no client name
+  ///
+  /// In en, this message translates to:
+  /// **'No markup. The total is {total}, the same as your cost.'**
+  String markupSentenceNoneNoName(String total);
+
+  /// Sentence for a dollar markup with the switch on
+  ///
+  /// In en, this message translates to:
+  /// **'A dollar markup is shown as its own line. Your client sees Markup {amount}.'**
+  String markupSentenceDollarOwnLine(String amount);
+
+  /// Blue message after a percentage markup was added
+  ///
+  /// In en, this message translates to:
+  /// **'{rate} markup added to the prices.'**
+  String markupMessageRateAdded(String rate);
+
+  /// Blue message after a dollar markup was added as its own line
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} markup added as its own line.'**
+  String markupMessageAmountOwnLine(String amount);
+
+  /// Blue message after a dollar markup was split across the line prices
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} markup split across the line prices.'**
+  String markupMessageAmountSplit(String amount);
+
+  /// Blue message after the markup went back to none
+  ///
+  /// In en, this message translates to:
+  /// **'Markup removed.'**
+  String get markupMessageRemoved;
+
+  /// Blue message after the prices switched to per-category rates
+  ///
+  /// In en, this message translates to:
+  /// **'Markup is per category.'**
+  String get markupMessagePerCategory;
+
+  /// Blue message after the prices switched back to the Overall rate
+  ///
+  /// In en, this message translates to:
+  /// **'{rate} overall is on.'**
+  String markupMessageOverallOn(String rate);
+
+  /// Blue message after one category rate was applied
+  ///
+  /// In en, this message translates to:
+  /// **'{category} {rate} applied.'**
+  String markupMessageCategoryApplied(String category, String rate);
+
+  /// Blue message after the form closed with a category rate that was not applied
+  ///
+  /// In en, this message translates to:
+  /// **'{category} {rate} not applied.'**
+  String markupMessageCategoryNotApplied(String category, String rate);
+
+  /// Error message when a markup change could not be saved
+  ///
+  /// In en, this message translates to:
+  /// **'The markup could not be saved.'**
+  String get markupMessageSaveFailed;
+
+  /// Link of the blue message that returns to the earlier setting
+  ///
+  /// In en, this message translates to:
+  /// **'Back to {target}'**
+  String markupLinkBackTo(String target);
+
+  /// Name of the setting with no markup, used after Back to
+  ///
+  /// In en, this message translates to:
+  /// **'no markup'**
+  String get markupLinkTargetNone;
+
+  /// Name of the per-category setting, used after Back to
+  ///
+  /// In en, this message translates to:
+  /// **'per category'**
+  String get markupLinkTargetPerCategory;
+
+  /// Name of the Overall setting, used after Back to
+  ///
+  /// In en, this message translates to:
+  /// **'{rate} overall'**
+  String markupLinkTargetOverall(String rate);
+
+  /// Link of the blue message that applies a rate that was not applied
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get markupLinkApply;
+
+  /// Link of the error message that tries the save again
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get markupLinkTryAgain;
+
+  /// Name of the Materials category in the markup sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Materials'**
+  String get markupCategoryMaterials;
+
+  /// Name of the Labor category in the markup sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Labor'**
+  String get markupCategoryLabor;
+
+  /// Name of the Equipment category in the markup sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Equipment'**
+  String get markupCategoryEquipment;
+
+  /// Total at the top of the markup form
+  ///
+  /// In en, this message translates to:
+  /// **'Total {amount}'**
+  String markupFormTotal(String amount);
+
+  /// Cost and markup under the total in the markup form
+  ///
+  /// In en, this message translates to:
+  /// **'Cost {cost} · Markup {markup}'**
+  String markupFormCostAndMarkup(String cost, String markup);
+
+  /// Cost under the total in the markup form at 0%
+  ///
+  /// In en, this message translates to:
+  /// **'Cost {cost} · No markup'**
+  String markupFormCostAndNoMarkup(String cost);
+
+  /// Category cost under a row of the markup form
+  ///
+  /// In en, this message translates to:
+  /// **'Cost {cost}'**
+  String markupFormRowCost(String cost);
+
+  /// Category markup under a row of the markup form
+  ///
+  /// In en, this message translates to:
+  /// **'Markup {markup}'**
+  String markupFormRowMarkup(String markup);
+
+  /// Label of the rate field of the markup form
+  ///
+  /// In en, this message translates to:
+  /// **'Markup rate'**
+  String get markupFormRateLabel;
+
+  /// Label of the amount field of the markup form
+  ///
+  /// In en, this message translates to:
+  /// **'Markup amount'**
+  String get markupFormAmountLabel;
+
+  /// Button that applies the markup form
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get markupFormApply;
+
+  /// Hint when a key would pass the largest markup rate
+  ///
+  /// In en, this message translates to:
+  /// **'The largest markup rate is 999%.'**
+  String get markupHintRateTooLarge;
+
+  /// Hint when a rate would get a second decimal
+  ///
+  /// In en, this message translates to:
+  /// **'A markup rate can have one decimal, like 12.5%.'**
+  String get markupHintRateDecimals;
+
+  /// Hint when a key would pass the largest markup amount
+  ///
+  /// In en, this message translates to:
+  /// **'The largest markup amount is \$999,999.99.'**
+  String get markupHintAmountTooLarge;
+
+  /// Hint when an amount would get a third decimal
+  ///
+  /// In en, this message translates to:
+  /// **'A markup amount can have two decimals, like \$500.25.'**
+  String get markupHintAmountDecimals;
+
+  /// Note in the markup form for a dollar markup with the switch off
+  ///
+  /// In en, this message translates to:
+  /// **'A dollar markup is split across the line prices. The client sees no markup line.'**
+  String get markupFormSplitNote;
+
+  /// Outlined button of the number pad in the markup form that empties the field
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get markupFormClear;
+
+  /// Note in the markup form for a dollar markup with the switch on
+  ///
+  /// In en, this message translates to:
+  /// **'A dollar markup is shown as its own line. Your client sees Markup {amount}.'**
+  String markupFormOwnLineNote(String amount);
 }
 
 class _AppLocalizationsDelegate
