@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- OVERALL CHIPS MAPPER: preset replacement, ties and selection -->
+
+    <files>
+        <file>lib/features/preview/domain/mappers/overall_chips_mapper.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="markup\.mode == MarkupMode\.overall\s*\?\s*markup\.overallRateInUse" dotAll="false" id="chips.applied.mode_check_negated">
+            <mutation text="markup.mode != MarkupMode.overall ? markup.overallRateInUse"/>
+        </regex>
+        <regex pattern="gap &lt;= nearestGap" dotAll="false" id="chips.replace.tie_goes_lower">
+            <mutation text="gap &lt; nearestGap"/>
+        </regex>
+        <regex pattern="gap &lt;= nearestGap" dotAll="false" id="chips.replace.farthest_wins">
+            <mutation text="gap &gt;= nearestGap"/>
+        </regex>
+        <regex pattern="\(tenths - \(preset \* _tenthsPerPercent\)\.round\(\)\)\.abs\(\)" dotAll="false" id="chips.replace.gap_sign_lost">
+            <mutation text="(tenths - (preset * _tenthsPerPercent).round())"/>
+        </regex>
+        <regex pattern="\n\s*_zero,\n" dotAll="false" id="chips.list.zero_replaced">
+            <mutation text="&#10;      10.0,&#10;"/>
+        </regex>
+        <regex pattern="preset == replaced \? \(custom as PercentMarkupRate\)\.percent : preset" dotAll="false" id="chips.list.replacement_ignored">
+            <mutation text="preset"/>
+        </regex>
+        <regex pattern="\? noneIsApplied\s*:" dotAll="false" id="chips.select.zero_ignores_none">
+            <mutation text="? false :"/>
+        </regex>
+        <regex pattern="markup\.mode == MarkupMode\.overall &amp;&amp; markup\.overallRateInUse == null" dotAll="false" id="chips.select.none_needs_overall_mode">
+            <mutation text="markup.overallRateInUse == null"/>
+        </regex>
+        <regex pattern="isSelected: applied is AmountMarkupRate," dotAll="false" id="chips.select.amount_not_selected">
+            <mutation text="isSelected: false,"/>
+        </regex>
+        <regex pattern="const OverallChip\(kind: OverallChipKind\.otherPercent\)" dotAll="false" id="chips.select.other_selected">
+            <mutation text="const OverallChip(kind: OverallChipKind.otherPercent, isSelected: true)"/>
+        </regex>
+    </rules>
+    <commands>
+        <command group="overall_chips_mapper" expected-return="0">flutter test test/features/preview/units/domain/mappers/overall_chips_mapper_test.dart</command>
+    </commands>
+</mutations>
