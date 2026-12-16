@@ -13,6 +13,9 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// a screen reader says it once.
 // TODO: [CA-1158] replace this row with CoreUnderlineTextField once coreui releases it and the app moves to that version. https://ripplearc.youtrack.cloud/issue/CA-1158
 class SheetFieldRow extends StatelessWidget {
+  /// Key of the divider under the row, so tests can read its colour.
+  static const dividerKey = Key('sheet_field_row_divider');
+
   /// The label shown above the value.
   final String label;
 
@@ -36,6 +39,11 @@ class SheetFieldRow extends StatelessWidget {
   /// ends where the divider ends.
   final double trailingInset;
 
+  /// The focus node of the field in the row. While it has focus the divider
+  /// turns `outlineHover`, as the storyboard's focused `.field` does. When
+  /// null the divider stays `lineDarkOutline`.
+  final FocusNode? focusNode;
+
   static const _contentInset = CoreSpacing.space5 + 2;
 
   const SheetFieldRow({
@@ -47,6 +55,7 @@ class SheetFieldRow extends StatelessWidget {
     this.bottomPadding = CoreSpacing.space3,
     this.onTap,
     this.trailingInset = _contentInset,
+    this.focusNode,
   });
 
   @override
@@ -93,12 +102,25 @@ class SheetFieldRow extends StatelessWidget {
             ),
           ),
         ),
-        CoreDivider(
-          color: colorTheme.lineDarkOutline,
-          indent: CoreSpacing.space5,
-          endIndent: CoreSpacing.space5,
-        ),
+        switch (focusNode) {
+          null => _divider(colorTheme.lineDarkOutline),
+          final node => ListenableBuilder(
+            listenable: node,
+            builder: (context, _) => _divider(
+              node.hasFocus
+                  ? colorTheme.outlineHover
+                  : colorTheme.lineDarkOutline,
+            ),
+          ),
+        },
       ],
     );
   }
+
+  Widget _divider(Color color) => CoreDivider(
+    key: dividerKey,
+    color: color,
+    indent: CoreSpacing.space5,
+    endIndent: CoreSpacing.space5,
+  );
 }
