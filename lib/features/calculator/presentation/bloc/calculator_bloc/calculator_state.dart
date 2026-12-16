@@ -175,12 +175,24 @@ class CalculatorState extends Equatable {
   }
 
   /// The suggestion = lands (Section 1.2): the first one on the strip,
-  /// unless the tape ends on a result or on an operator still waiting for
-  /// its number, where = says why instead of landing anything.
-  CalculatorSuggestion? get equalsLands =>
-      tape.endsWithResult || tape.endsWithOperator
-      ? null
-      : suggestions.firstOrNull;
+  /// unless an operator still waits for its number, where = says why
+  /// instead of landing anything. Once the tape has a result, = lands only a
+  /// running total or a trig answer, never a rule answer the named values
+  /// earned: "= still lands that suggestion. This is true only before the
+  /// tape has a result" (term 2.15). So a tape that ends on a result lands
+  /// nothing, and after Length 12 ft Width 10 ft = 5 ft the equals key
+  /// reads = and Diagonal stays a chip to tap.
+  CalculatorSuggestion? get equalsLands {
+    if (tape.endsWithOperator) return null;
+    final leading = suggestions.firstOrNull;
+    if (leading == null || _isARuleAnswerAfterAResult(leading)) return null;
+    return leading;
+  }
+
+  bool _isARuleAnswerAfterAResult(CalculatorSuggestion suggestion) =>
+      suggestion.kind == CalculatorSuggestionKind.answer &&
+      suggestion.key != tape.trigAnswer?.key &&
+      tape.chips.any((chip) => chip is ResultChip);
 
   /// The id the equals key is named by: the key of the suggestion = lands
   /// ([equalsLands]; term 2.15: "the equals key takes the name of the first

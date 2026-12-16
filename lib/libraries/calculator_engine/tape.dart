@@ -152,7 +152,8 @@ enum TapeRefusal {
   operatorNeedsANumber,
 
   /// = straight after a result chip (Area = =): "Result already shown",
-  /// "Press C to start a new entry" (owner decision of 31 October 2026).
+  /// "Tap a chip, or press an operator to keep going." (rule 2.15 and the
+  /// 21.3 row; owner decision of 18 November 2026).
   /// Nothing lands; a strip chip tapped still lands its answer.
   resultAlreadyShown,
 
