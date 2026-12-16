@@ -42,8 +42,8 @@ class BlockedSignOut {
     required this._state,
     required this._signOutHandler,
     required this._wrapper,
-    required Duration logoutTimeout,
-  }) : _logoutTimeout = logoutTimeout;
+    required this._logoutTimeout,
+  });
 
   /// Signs out and returns false when the user is still signed in after a
   /// failed logout, so the caller shows an error.
