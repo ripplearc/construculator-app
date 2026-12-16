@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- MARKUP FIELD VALIDATOR: limits, decimals and first keys -->
+
+    <files>
+        <file>lib/features/preview/domain/validators/markup_field_validator.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="final base = replacesAll \? '' : current;" dotAll="false" id="validator.insert.select_all_ignored">
+            <mutation text="final base = current;"/>
+        </regex>
+        <regex pattern="final base = replacesAll \? '' : current;" dotAll="false" id="validator.insert.select_all_inverted">
+            <mutation text="final base = replacesAll ? current : '';"/>
+        </regex>
+        <regex pattern="return hint == null\s*\? MarkupFieldEdit\(candidate\)" dotAll="false" id="validator.insert.refusal_inverted">
+            <mutation text="return hint != null&#10;        ? MarkupFieldEdit(candidate)"/>
+        </regex>
+        <regex pattern=": MarkupFieldEdit\(current, hint\);" dotAll="false" id="validator.insert.refusal_keeps_candidate">
+            <mutation text=": MarkupFieldEdit(candidate, hint);"/>
+        </regex>
+        <regex pattern="current\.substring\(0, current\.length - 1\)" dotAll="false" id="validator.delete.keeps_last_key">
+            <mutation text="current.substring(0, current.length)"/>
+        </regex>
+        <regex pattern="current\.isEmpty \? current :" dotAll="false" id="validator.delete.empty_check_negated">
+            <mutation text="current.isNotEmpty ? current :"/>
+        </regex>
+        <regex pattern="base\.isEmpty \? '0\.' : '\$base\.'" dotAll="false" id="validator.normalise.dot_first_has_no_zero">
+            <mutation text="base.isEmpty ? '.' : '\$base.'"/>
+        </regex>
+        <regex pattern="if \(key == '\.'\)" dotAll="false" id="validator.normalise.dot_check_negated">
+            <mutation text="if (key != '.')"/>
+        </regex>
+        <regex pattern="if \(base == '0'\) return key;" dotAll="false" id="validator.normalise.zero_kept">
+            <mutation text="if (base == '0') return '\$base\$key';"/>
+        </regex>
+        <regex pattern="if \(base == '0'\) return key;" dotAll="false" id="validator.normalise.zero_check_negated">
+            <mutation text="if (base != '0') return key;"/>
+        </regex>
+        <regex pattern="parts\.length &gt; 2 \|\|" dotAll="false" id="validator.refusal.second_dot_allowed">
+            <mutation text="parts.length &gt; 3 ||"/>
+        </regex>
+        <regex pattern="parts\[1\]\.length &gt; decimals" dotAll="false" id="validator.refusal.decimals_boundary">
+            <mutation text="parts[1].length &gt;= decimals"/>
+        </regex>
+        <regex pattern="parts\[1\]\.length &gt; decimals" dotAll="false" id="validator.refusal.decimals_loosened">
+            <mutation text="parts[1].length &gt; decimals + 1"/>
+        </regex>
+        <regex pattern="parts\.length == 2 &amp;&amp;" dotAll="false" id="validator.refusal.two_parts_check_changed">
+            <mutation text="parts.length == 3 &amp;&amp;"/>
+        </regex>
+        <regex pattern="scaled &gt; _maxPercentTenths" dotAll="false" id="validator.refusal.percent_boundary">
+            <mutation text="scaled &gt;= _maxPercentTenths"/>
+        </regex>
+        <regex pattern="scaled &gt; _maxAmountCents" dotAll="false" id="validator.refusal.amount_boundary">
+            <mutation text="scaled &gt;= _maxAmountCents"/>
+        </regex>
+        <regex pattern="static const _maxPercentTenths = 9990;" dotAll="false" id="validator.refusal.percent_limit_raised">
+            <mutation text="static const _maxPercentTenths = 9991;"/>
+        </regex>
+        <regex pattern="static const _maxAmountCents = 99999999;" dotAll="false" id="validator.refusal.amount_limit_raised">
+            <mutation text="static const _maxAmountCents = 100000000;"/>
+        </regex>
+        <regex pattern="MarkupFieldKind\.percent =&gt; MarkupFieldHint\.rateTooManyDecimals" dotAll="false" id="validator.refusal.percent_hint_swapped">
+            <mutation text="MarkupFieldKind.percent =&gt; MarkupFieldHint.amountTooManyDecimals"/>
+        </regex>
+        <regex pattern="MarkupFieldKind\.amount =&gt; MarkupFieldHint\.amountTooManyDecimals" dotAll="false" id="validator.refusal.amount_hint_swapped">
+            <mutation text="MarkupFieldKind.amount =&gt; MarkupFieldHint.rateTooManyDecimals"/>
+        </regex>
+        <regex pattern="MarkupFieldHint\.rateTooLarge," dotAll="false" id="validator.refusal.large_hint_swapped">
+            <mutation text="MarkupFieldHint.amountTooLarge,"/>
+        </regex>
+        <regex pattern="static const _percentDecimals = 1;" dotAll="false" id="validator.decimals.percent_two">
+            <mutation text="static const _percentDecimals = 2;"/>
+        </regex>
+        <regex pattern="static const _amountDecimals = 2;" dotAll="false" id="validator.decimals.amount_one">
+            <mutation text="static const _amountDecimals = 1;"/>
+        </regex>
+        <regex pattern="text\.isEmpty \? null : _scale\(text, _percentDecimals\)" dotAll="false" id="validator.value.percent_empty_not_null">
+            <mutation text="_scale(text, _percentDecimals)"/>
+        </regex>
+        <regex pattern="text\.isEmpty \? null : _scale\(text, _amountDecimals\)" dotAll="false" id="validator.value.amount_empty_not_null">
+            <mutation text="_scale(text, _amountDecimals)"/>
+        </regex>
+        <regex pattern="parts\[0\]\.isEmpty \? '0' : parts\[0\]" dotAll="false" id="validator.scale.whole_part_dropped">
+            <mutation text="'0'"/>
+        </regex>
+        <regex pattern="padRight\(\s*decimals,\s*'0',?\s*\)" dotAll="false" id="validator.scale.fraction_unpadded">
+            <mutation text="padRight(0, '0')"/>
+        </regex>
+    </rules>
+    <commands>
+        <command group="markup_field_validator" expected-return="0">flutter test test/features/preview/units/domain/validators/markup_field_validator_test.dart</command>
+    </commands>
+</mutations>
