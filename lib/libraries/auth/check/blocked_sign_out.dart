@@ -2,6 +2,7 @@ import 'package:construculator/libraries/auth/check/check_state.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
 import 'package:construculator/libraries/auth/check/sign_out_intent.dart';
+import 'package:construculator/libraries/auth/domain/types/auth_types.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_manager.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
@@ -30,16 +31,19 @@ class BlockedSignOut {
   final CheckFinishedState _state;
   final SignOutHandler _signOutHandler;
   final SupabaseWrapper _wrapper;
+  final Duration _logoutTimeout;
 
   /// A sign-out that logs out with [authManager] and deletes through
-  /// [signOutHandler] on [queue].
+  /// [signOutHandler] on [queue]. Each logout call gets [logoutTimeout] before
+  /// it counts as failed.
   BlockedSignOut({
     required this._authManager,
     required this._queue,
     required this._state,
     required this._signOutHandler,
     required this._wrapper,
-  });
+    required Duration logoutTimeout,
+  }) : _logoutTimeout = logoutTimeout;
 
   /// Signs out and returns false when the user is still signed in after a
   /// failed logout, so the caller shows an error.
@@ -48,11 +52,15 @@ class BlockedSignOut {
   /// true when the logout worked, or when it failed with no session left. The
   /// state can still stay [Blocked] after a true result when a session is
   /// current again once the delete ended.
+  ///
+  /// Do not call it while Retry or Erase runs. The logout runs outside the
+  /// queue, so a running item can settle the state first, and then the
+  /// delete is skipped.
   Future<bool> signOut() async {
     if (_state.value is! Blocked) return false;
-    var logout = await _authManager.logout();
+    var logout = await _logoutWithTimeout();
     if (!logout.isSuccess && _wrapper.currentSession == null) {
-      logout = await _authManager.logout();
+      logout = await _logoutWithTimeout();
     }
     if (!logout.isSuccess && _wrapper.currentSession != null) return false;
     await _queue.enqueueWithoutEvent(
@@ -68,6 +76,12 @@ class BlockedSignOut {
     );
     return true;
   }
+
+  Future<AuthResult<void>> _logoutWithTimeout() =>
+      _authManager.logout().timeout(
+        _logoutTimeout,
+        onTimeout: () => AuthResult.failure(AuthErrorType.timeout),
+      );
 
   Future<void> _settle() async {
     if (_state.value is! Blocked) return;

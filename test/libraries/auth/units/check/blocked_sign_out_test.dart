@@ -23,7 +23,23 @@ import 'package:construculator/libraries/storage/testing/fake_storage_service.da
 import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+class _HangingLogoutAuthManager extends FakeAuthManager {
+  _HangingLogoutAuthManager({
+    required super.authNotifier,
+    required super.authRepository,
+    required super.wrapper,
+    required super.clock,
+  });
+
+  @override
+  Future<AuthResult<void>> logout() {
+    logoutAttempts.add(null);
+    return Completer<AuthResult<void>>().future;
+  }
+}
 
 void main() {
   late FakeCheckFinishedState state;
@@ -33,7 +49,9 @@ void main() {
   late FakeAuthManager authManager;
   late AuthEventQueue queue;
   late BlockedSignOut blockedSignOut;
+  late SignOutHandler signOutHandler;
   const arrival = PendingDelete.arrivalOf('user-a');
+  const logoutTimeout = Duration(seconds: 30);
 
   setUp(() {
     state = FakeCheckFinishedState();
@@ -65,12 +83,13 @@ void main() {
       resetIdentity: () async {},
     );
     // ignore: no_direct_instantiation, reason: the real handler runs on fakes
-    final signOutHandler = SignOutHandler(
+    signOutHandler = SignOutHandler(
       signInCheck: check,
       ownerRecords: ownerRecords,
       deleteService: deleteService,
       signInScreen: FakeSignInScreenNavigator(),
       clock: clock,
+      clearIdentity: () async {},
       routerTimeout: const Duration(milliseconds: 20),
     );
     // ignore: no_direct_instantiation, reason: the queue is built from its settings
@@ -85,6 +104,7 @@ void main() {
       state: state,
       signOutHandler: signOutHandler,
       wrapper: wrapper,
+      logoutTimeout: logoutTimeout,
     );
   });
 
@@ -181,8 +201,8 @@ void main() {
       expect(state.value, const FinishedNobodySignedIn());
     });
 
-    test('logs out a second time after an offline failure, so the steps the '
-        'first logout skipped run', () async {
+    test('logs out a second time after a failed logout with no session '
+        'left', () async {
       blockDuringSignIn();
       authManager.setAuthResponse(
         succeed: false,
@@ -272,6 +292,43 @@ void main() {
 
       expect(syncedData.deleteCallCount, 0);
       expect(state.value, const FinishedFor('user-a'));
+    });
+
+    test('returns false after the limit when the logout never finishes and a '
+        'session is still current', () {
+      blockDuringSignIn();
+      wrapper.setCurrentUser(
+        FakeUser(id: 'user-a', email: 'a@example.com', createdAt: '2026-11-01'),
+      );
+      final hangingLogout = _HangingLogoutAuthManager(
+        authNotifier: FakeAuthNotifier(),
+        authRepository: FakeAuthRepository(clock: FakeClockImpl()),
+        wrapper: wrapper,
+        clock: FakeClockImpl(),
+      );
+      // ignore: no_direct_instantiation, reason: the class under test runs on fakes
+      final hangingSignOut = BlockedSignOut(
+        authManager: hangingLogout,
+        queue: queue,
+        state: state,
+        signOutHandler: signOutHandler,
+        wrapper: wrapper,
+        logoutTimeout: logoutTimeout,
+      );
+
+      fakeAsync((async) {
+        bool? signedOut;
+        hangingSignOut.signOut().then((value) => signedOut = value);
+
+        async.elapse(logoutTimeout - const Duration(seconds: 1));
+        expect(signedOut, isNull);
+        async.elapse(const Duration(seconds: 1));
+
+        expect(signedOut, isFalse);
+        expect(hangingLogout.logoutAttempts, hasLength(1));
+        expect(syncedData.deleteCallCount, 0);
+        expect(state.value, const Blocked('user-a'));
+      });
     });
 
     test('finishes with nobody signed in when the delete hangs', () async {

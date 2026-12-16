@@ -19,7 +19,7 @@
         <regex pattern="if \(_state\.value is! Blocked\) return false;" id="signout.blocked_guard_returns_true">
             <mutation text="if (_state.value is! Blocked) return true;"/>
         </regex>
-        <regex pattern="logout = await _authManager\.logout\(\);(?=\s*\}\s*if \(!logout\.isSuccess &amp;&amp; _wrapper\.currentSession != null)" id="signout.skip_second_logout">
+        <regex pattern="logout = await _logoutWithTimeout\(\);(?=\s*\}\s*if \(!logout\.isSuccess &amp;&amp; _wrapper\.currentSession != null)" id="signout.skip_second_logout">
             <mutation text=""/>
         </regex>
         <regex pattern="if \(!logout\.isSuccess &amp;&amp; _wrapper\.currentSession == null\) \{" id="signout.second_logout_never">
@@ -102,6 +102,12 @@
         </regex>
         <regex pattern="isNewestEvent: true" id="signout.settle_not_newest">
             <mutation text="isNewestEvent: false"/>
+        </regex>
+        <regex pattern="_logoutTimeout," id="signout.logout_timeout_one_year">
+            <mutation text="const Duration(days: 365),"/>
+        </regex>
+        <regex pattern="AuthResult\.failure\(AuthErrorType\.timeout\)" id="signout.timeout_counts_as_success">
+            <mutation text="AuthResult.success(null)"/>
         </regex>
     </rules>
 
