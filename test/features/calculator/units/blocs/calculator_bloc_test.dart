@@ -2149,6 +2149,17 @@ void main() {
         expect(stateOf('[ACOS] 0 . 5').dependentKeys, isEmpty);
       });
 
+      test('two Read-as pills are equal when their offer and both texts are, '
+          'so the same number twice is one state, and differ when the '
+          'reading does', () {
+        final pill = stateOf('[Pitch] 8 . 4 5').dependentKeys.single;
+        final again = stateOf('[Pitch] 8 . 4 5').dependentKeys.single;
+        expect(identical(pill, again), isFalse);
+        expect(pill, again);
+        expect(pill.hashCode, again.hashCode);
+        expect(pill, isNot(stateOf('[Pitch] 8 in').dependentKeys.single));
+      });
+
       blocTest<CalculatorBloc, CalculatorState>(
         'taking the Read-as pill re-reads the number from its digits, and a '
         'trig answer after it is rebuilt (S91)',
