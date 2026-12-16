@@ -925,6 +925,163 @@ void main() {
       );
     });
 
+    final materialSearchField = find.descendant(
+      of: find.byKey(const Key('your_rates_search_field')),
+      matching: find.byType(EditableText),
+    );
+
+    Future<void> openMaterialSheetWithInteriorPaint(
+      WidgetTester tester, {
+      bool searchAtOnce = true,
+    }) async {
+      seedMaterials(0);
+      database.seedRows([
+        materialRow('interior-paint', 'Interior paint', rate: 52, daysAgo: 3),
+      ]);
+      await openSheet(
+        tester,
+        category: CostItemType.material,
+        searchAtOnce: searchAtOnce,
+      );
+    }
+
+    Future<void> typeMaterialName(WidgetTester tester, String name) async {
+      await openMaterialSheetWithInteriorPaint(tester);
+      await tester.enterText(materialSearchField, name);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Create on a saved material name typed in other capitals and '
+        'with extra spaces opens its saved price', (tester) async {
+      await typeMaterialName(tester, ' interior  PAINT ');
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      expect(
+        find.text(l10n.yourRatesCreateMaterialAction('interior  PAINT')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('create_typed_name_row')));
+      await tester.pumpAndSettle();
+
+      expect(
+        result,
+        isA<YourRatesRecentsPicked>().having(
+          (r) => r.entry.id,
+          'entry id',
+          'interior-paint',
+        ),
+      );
+    });
+
+    testWidgets('Create on a misspelt material name opens a blank form with '
+        'that name, though the saved price is listed', (tester) async {
+      await typeMaterialName(tester, 'interor paint');
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      expect(find.text('YOUR RATES'), findsOneWidget);
+      expect(
+        find.byKey(const Key('your_rate_row_interior-paint')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(l10n.yourRatesCreateMaterialAction('interor paint')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('create_typed_name_row')));
+      await tester.pumpAndSettle();
+
+      expect(
+        result,
+        isA<YourRatesRecentsNewCost>().having(
+          (r) => r.name,
+          'name',
+          'interor paint',
+        ),
+      );
+    });
+
+    testWidgets('Create tapped inside the search wait on a saved material '
+        'name typed in other capitals still opens its saved price', (
+      tester,
+    ) async {
+      await openMaterialSheetWithInteriorPaint(tester, searchAtOnce: false);
+
+      await tester.enterText(materialSearchField, 'interior  PAINT');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('create_typed_name_row')));
+      await tester.pumpAndSettle();
+
+      expect(
+        result,
+        isA<YourRatesRecentsPicked>().having(
+          (r) => r.entry.id,
+          'entry id',
+          'interior-paint',
+        ),
+      );
+    });
+
+    testWidgets('Create on a saved material name while the search read fails '
+        'opens a blank form with the typed name', (tester) async {
+      await openMaterialSheetWithInteriorPaint(tester);
+      database.getAllError = StateError('database locked');
+
+      await tester.enterText(materialSearchField, 'interior  PAINT');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('create_typed_name_row')));
+      await tester.pumpAndSettle();
+
+      expect(
+        result,
+        isA<YourRatesRecentsNewCost>().having(
+          (r) => r.name,
+          'name',
+          'interior  PAINT',
+        ),
+      );
+    });
+
+    testWidgets('a second Create, after one on a misspelt material name, '
+        'opens the saved price', (tester) async {
+      await typeMaterialName(tester, 'interor paint');
+      await tester.tap(find.byKey(const Key('create_typed_name_row')));
+      await tester.pumpAndSettle();
+      expect(result, isA<YourRatesRecentsNewCost>());
+
+      await tester.tap(find.byKey(const Key('open_sheet')));
+      await tester.pumpAndSettle();
+      await tester.enterText(materialSearchField, 'interior  PAINT');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('create_typed_name_row')));
+      await tester.pumpAndSettle();
+
+      expect(
+        result,
+        isA<YourRatesRecentsPicked>().having(
+          (r) => r.entry.id,
+          'entry id',
+          'interior-paint',
+        ),
+      );
+    });
+
+    testWidgets('closing the material sheet with a saved name typed opens no '
+        'form', (tester) async {
+      await typeMaterialName(tester, 'interior  PAINT');
+
+      await tester.tap(find.byKey(SheetHeader.backButtonKey));
+      await tester.pumpAndSettle();
+
+      expect(result, isA<YourRatesRecentsDismissed>());
+    });
+
+    testWidgets('spaces alone are not a material name', (tester) async {
+      await typeMaterialName(tester, '   ');
+
+      expect(find.byKey(const Key('new_cost_row')), findsOneWidget);
+      expect(find.byKey(const Key('create_typed_name_row')), findsNothing);
+    });
+
     testWidgets('the load error says a new material cost can still be added', (
       tester,
     ) async {
