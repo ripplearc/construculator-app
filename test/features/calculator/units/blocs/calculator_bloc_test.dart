@@ -1003,6 +1003,38 @@ void main() {
         expect(row2(CalculatorState(tape: pressed('[Rise] 8 in'))), isNotEmpty);
       });
 
+      test('a suggestion equals another with the same key, value, kind and '
+          'text, so the same strip twice is one state, and differs when any '
+          'of them differs', () {
+        const sides = '[Length] 2 0 ft [Width] 1 0 ft';
+        final area = CalculatorState(tape: pressed(sides)).suggestions.first;
+        final again = CalculatorState(tape: pressed(sides)).suggestions.first;
+        expect(identical(area, again), isFalse);
+        expect(area, again);
+        expect(
+          area,
+          isNot(
+            CalculatorSuggestion(
+              key: area.key,
+              value: area.value,
+              kind: CalculatorSuggestionKind.conversion,
+              text: area.text,
+            ),
+          ),
+        );
+        expect(
+          area,
+          isNot(
+            CalculatorSuggestion(
+              key: Tape.calcKey,
+              value: area.value,
+              kind: area.kind,
+              text: area.text,
+            ),
+          ),
+        );
+      });
+
       test('a division by zero silences the strip while it is typed, after '
           'the = that lands its error chip, and until the divisor is retyped '
           '(doc line 771)', () {
