@@ -70,8 +70,7 @@ part 'calculator_suggestion.dart';
 /// echoes, so that save and every older one still in flight leave the list
 /// as it returns. The bloc never guesses what the stream will send: two
 /// quick taps on the pill, metric then imperial, leave nothing in flight,
-/// so a later change from another device is shown as the profile holds it
-/// (round 2 blocker).
+/// so a later change from another device is shown as the profile holds it.
 class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   final CalculatorPreferencesRepository _preferencesRepository;
 
