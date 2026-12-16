@@ -35,6 +35,7 @@ Future<void> _expectLightThemeContrastOf(
     ),
     matchRoot: true,
   );
+  expect(text, findsWidgets);
   await expectLater(
     tester,
     meetsGuideline(CustomMinimumContrastGuideline(finder: text)),
@@ -452,12 +453,21 @@ void main() {
         // Tap target size is disabled as in the close-button test: the
         // guideline reads the whole page, where CoreUI's close button and
         // drag handle sit below 48dp by design (tracked in CoreUI).
-        await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
-          tester,
-          (theme) => makeTestableWidget(theme: theme),
-          find.byKey(CalculatorPage.unitsPillKey),
-          checkTapTargetSize: false,
-        );
+        for (final theme in kA11yTestThemes) {
+          await tester.pumpWidget(makeTestableWidget(theme: theme));
+          await tester.pumpAndSettle();
+          await expectMeetsTapTargetAndLabelGuidelines(
+            tester,
+            find.byKey(CalculatorPage.unitsPillKey),
+            checkTapTargetSize: false,
+            checkTextContrast: theme.brightness == Brightness.dark,
+          );
+          await _expectLightThemeContrastOf(
+            tester,
+            theme,
+            find.byKey(CalculatorPage.unitsPillKey),
+          );
+        }
         // The pill's own target is measured here.
         final pill = tester.getSize(find.byKey(CalculatorPage.unitsPillKey));
         expect(pill.height, greaterThanOrEqualTo(48));
