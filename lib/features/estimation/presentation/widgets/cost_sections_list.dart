@@ -19,6 +19,11 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// The unfinished line in [costs] sits first in its section; a section or an
 /// estimate that holds only it is not empty.
 ///
+/// While some lines have not reached the server, the first line of the list,
+/// above the Materials header, says how many, and asks the user to check that
+/// they are signed in once [CostItemsLoaded.isSyncOverdue]. It is worked out
+/// from [costs] and scrolls with the list.
+///
 /// Every line is built at once, because scrolling to a line needs it built.
 /// That suits an estimate of a few hundred lines.
 class CostSectionsList extends StatefulWidget {
@@ -30,6 +35,9 @@ class CostSectionsList extends StatefulWidget {
 
   /// Key of the button that adds the first cost.
   static const addFirstCostButtonKey = Key('add_first_cost_button');
+
+  /// Key of the line saying how many lines are not synced.
+  static const syncNoteKey = Key('estimate_sync_note');
 
   /// Key of the placeholder of the section holding [type] while it has no lines.
   static Key emptySectionKey(CostItemType type) =>
@@ -126,7 +134,9 @@ class _CostSectionsListState extends State<CostSectionsList> {
       slivers: [
         SliverToBoxAdapter(
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (costs.notSyncedCount > 0) _syncNote(context),
               _section(
                 context,
                 CostItemType.material,
@@ -200,6 +210,7 @@ class _CostSectionsListState extends State<CostSectionsList> {
                   child: CostLineRow(
                     item: line,
                     isHighlighted: line.id == widget.highlightedItemId,
+                    isNotSynced: widget.costs.notSyncedIds.contains(line.id),
                     onTap: () => widget.onLineTap(line),
                   ),
                 ),
@@ -208,6 +219,28 @@ class _CostSectionsListState extends State<CostSectionsList> {
         ),
     ],
   );
+
+  Widget _syncNote(BuildContext context) {
+    final costs = widget.costs;
+    final l10n = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        CoreSpacing.space4,
+        CoreSpacing.space1,
+        CoreSpacing.space4,
+        CoreSpacing.space2,
+      ),
+      child: Text(
+        costs.isSyncOverdue
+            ? l10n.estimateLinesNotSyncedCheckSignIn(costs.notSyncedCount)
+            : l10n.estimateLinesNotSyncedYet(costs.notSyncedCount),
+        key: CostSectionsList.syncNoteKey,
+        style: context.textTheme.bodySmallRegular.copyWith(
+          color: context.colorTheme.textBody,
+        ),
+      ),
+    );
+  }
 
   Widget _examples(BuildContext context, CostItemType type) {
     final l10n = context.l10n;

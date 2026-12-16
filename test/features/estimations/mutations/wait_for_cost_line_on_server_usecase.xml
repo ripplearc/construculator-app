@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- WAIT FOR COST LINE ON SERVER USE CASE MUTATION TESTING -->
+    <!-- Targets: on-server answer, offline answer, 2 s deadline, failed reads -->
+
+    <files>
+        <file>lib/features/estimation/domain/usecases/wait_for_cost_line_on_server_usecase.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="@override" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="(if \(!waitingIds\.contains\(lineId\)\) \{)" id="wait_for_server.waiting_read_as_on_server">
+            <mutation text="if (waitingIds.contains(lineId)) {"/>
+        </regex>
+
+        <regex pattern="(_networkStatus\.current == NetworkStatus\.offline)" id="wait_for_server.offline_ignored">
+            <mutation text="_networkStatus.current == NetworkStatus.online"/>
+        </regex>
+
+        <regex pattern="(if \(!answer\.isCompleted\) answer\.complete\(false\);)" id="wait_for_server.deadline_says_on_server">
+            <mutation text="if (!answer.isCompleted) answer.complete(true);"/>
+        </regex>
+
+        <regex pattern="(if \(answer\.isCompleted \|\| waitingIds == null\) return;)" id="wait_for_server.failed_read_says_on_server">
+            <mutation text="if (answer.isCompleted) return; if (waitingIds == null) { answer.complete(true); return; }"/>
+        </regex>
+
+        <regex pattern="(static const defaultServerWait = Duration\(seconds: 2\);)" id="wait_for_server.wait_too_long">
+            <mutation text="static const defaultServerWait = Duration(seconds: 3);"/>
+        </regex>
+
+        <regex pattern="(unawaited\(readings\.cancel\(\)\);)" id="wait_for_server.keeps_reading_after_answer">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="wait_for_cost_line_on_server" expected-return="0">fvm flutter test test/features/estimations/units/domain/usecases/wait_for_cost_line_on_server_usecase_test.dart</command>
+    </commands>
+</mutations>

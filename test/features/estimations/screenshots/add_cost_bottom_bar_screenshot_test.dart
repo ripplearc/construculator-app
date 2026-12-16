@@ -83,5 +83,33 @@ void main() {
         ),
       );
     });
+
+    testWidgets('at text size 2.0 the buttons stack under the total', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        theme,
+        MediaQuery.withClampedTextScaling(
+          minScaleFactor: 2,
+          maxScaleFactor: 2,
+          child: _page(
+            AddCostBottomBar(
+              total: 497311.09,
+              isEstimateEmpty: false,
+              onAddCost: () {},
+              onPreview: () {},
+            ),
+          ),
+        ),
+      );
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile(
+          'goldens/add_cost_bottom_bar/text_size_2x$suffix.png',
+        ),
+      );
+    });
   });
 }

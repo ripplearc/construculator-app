@@ -1,5 +1,6 @@
 import 'package:construculator/app/app_bootstrap.dart';
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
+import 'package:construculator/features/estimation/domain/usecases/wait_for_cost_line_on_server_usecase.dart';
 import 'package:construculator/features/estimation/estimation_module.dart';
 import 'package:construculator/features/estimation/presentation/bloc/cost_items_bloc/cost_items_bloc.dart';
 import 'package:construculator/features/estimation/presentation/bloc/equipment_cost_form_bloc/equipment_cost_form_bloc.dart';
@@ -59,6 +60,8 @@ class EstimationRoutesModule extends Module {
           yourRatesBlocFactory: () => Modular.get<YourRatesBloc>(),
           costItemsBlocFactory: () => Modular.get<CostItemsBloc>(),
           clock: Modular.get<Clock>(),
+          waitForCostLineOnServer:
+              Modular.get<WaitForCostLineOnServerUseCase>(),
         );
       },
     );
