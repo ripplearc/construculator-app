@@ -2,13 +2,16 @@ import 'package:construculator/app/app_bootstrap.dart';
 import 'package:construculator/app/shell/app_shell_bloc/app_shell_bloc.dart';
 import 'package:construculator/app/shell/app_shell_page.dart';
 import 'package:construculator/app/shell/feature_unavailable_module.dart';
+import 'package:construculator/app/shell/reopen_estimate_cubit/reopen_estimate_cubit.dart';
 import 'package:construculator/app/shell/tab_module_manager.dart';
+import 'package:construculator/app/shell/widgets/reopen_estimate_listener.dart';
 import 'package:construculator/features/app_header/app_header_module.dart';
 import 'package:construculator/features/calculator/calculator_module.dart';
 import 'package:construculator/features/dashboard/dashboard_module.dart';
 import 'package:construculator/features/dashboard/presentation/bloc/project_dropdown_bloc/project_dropdown_bloc.dart';
 import 'package:construculator/features/dashboard/presentation/bloc/project_search_bloc/project_search_bloc.dart';
 import 'package:construculator/features/dashboard/presentation/pages/project_search_page.dart';
+import 'package:construculator/features/estimation/estimation_module.dart';
 import 'package:construculator/features/estimation/estimation_routes_module.dart';
 import 'package:construculator/features/global_search/global_search_module.dart';
 import 'package:construculator/features/project_settings/project_settings_routes_module.dart';
@@ -53,6 +56,7 @@ class ShellModule extends Module {
     ProjectLibraryModule(appBootstrap),
     ConsentLibraryModule(appBootstrap),
     DashboardModule(appBootstrap),
+    EstimationModule(appBootstrap),
     AppHeaderModule(),
     FeatureFlagModule(appBootstrap),
   ];
@@ -75,6 +79,10 @@ class ShellModule extends Module {
   @override
   void binds(Injector i) {
     i.addSingleton<TabModuleManager>(() => TabModuleManager(appBootstrap));
+    i.addLazySingleton<ReopenEstimateCubit>(
+      () => ReopenEstimateCubit(getEstimateToReopen: i.get()),
+      config: BindConfig(onDispose: (cubit) => cubit.close()),
+    );
     i.add<AppShellBloc>(
       () => AppShellBloc(moduleLoader: i.get(), featureFlagRepository: i.get()),
     );
@@ -87,11 +95,15 @@ class ShellModule extends Module {
       child: (_) => BlocProvider<AppShellBloc>(
         create: (_) => Modular.get<AppShellBloc>(),
         child: DashboardModule.buildDashboardScope(
-          child: AppShellPage(
-            projectUIProvider: Modular.get<ProjectUIProvider>(),
-            currentProjectNotifier: Modular.get<CurrentProjectNotifier>(),
+          child: ReopenEstimateListener(
+            cubit: Modular.get<ReopenEstimateCubit>(),
             router: Modular.get<AppRouter>(),
-            tabModuleManager: Modular.get<TabModuleManager>(),
+            child: AppShellPage(
+              projectUIProvider: Modular.get<ProjectUIProvider>(),
+              currentProjectNotifier: Modular.get<CurrentProjectNotifier>(),
+              router: Modular.get<AppRouter>(),
+              tabModuleManager: Modular.get<TabModuleManager>(),
+            ),
           ),
         ),
       ),
