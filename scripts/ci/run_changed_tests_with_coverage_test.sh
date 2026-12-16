@@ -278,6 +278,17 @@ EXIT_CODE=$?
 assert_true "finds the merge base in a shallow clone" exit_code_is 0
 assert_true "fetches the full history first" output_contains "Shallow clone"
 
+# A long coverage file used to make `printf | grep -q` lose the race: grep
+# stops at the first match, printf then writes into a closed pipe, and with
+# pipefail its SIGPIPE turned "found" into "zero coverage". Listed first among
+# 3000 other covered files, the new file is found every time.
+new_repo
+in_work bash -c 'mkdir -p lib/f; seq 1 12 >lib/f/new.dart; echo "void main() { }" >test/features/x/units/new_test.dart; git add -A; git commit -q -m t'
+MANY_COVERED_FILES="lib/f/new.dart $(seq -f 'lib/g/covered_%g.dart' 1 3000 | tr '\n' ' ')"
+FAKE_LCOV_FILES="$MANY_COVERED_FILES" FAKE_LF=1 FAKE_LH=1 run_target main
+assert_true "finds a new file listed first among 3000 covered files" exit_code_is 0
+assert_true "does not call that file zero coverage" bash -c '! grep -Fq -- "zero coverage" <<< "$1"' _ "$OUTPUT"
+
 if [ "$FAILURES" -gt 0 ]; then
   echo "❌ ${FAILURES} case(s) failed"
   exit 1

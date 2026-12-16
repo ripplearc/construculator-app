@@ -2539,6 +2539,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get materialSampleRateBadge => 'Sample rate';
 
   @override
+  String get materialSampleRateInfoLabel => 'Sample rate info';
+
+  @override
+  String materialSampleRateNoteText(
+    String price,
+    String yourRates,
+    String itemName,
+  ) {
+    return '$price is a sample price. To save it to $yourRates, open $itemName and tap Save as my default.';
+  }
+
+  @override
   String materialSaveAsDefaultHelperText(
     String price,
     String yourRates,

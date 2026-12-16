@@ -216,7 +216,7 @@ pre_check() {
 
         while IFS= read -r file; do
           [[ -z "$file" ]] && continue
-          if printf '%s\n' "$covered_sources" | grep -Fxq "$file" || printf '%s\n' "$covered_sources" | grep -Fxq "$PWD/$file"; then
+          if grep -Fxq -- "$file" <<< "$covered_sources" || grep -Fxq -- "$PWD/$file" <<< "$covered_sources"; then
             extract_patterns+=("*/$file")
           else
             missing_files+=("$file")
@@ -281,8 +281,8 @@ pre_check() {
       while IFS= read -r file; do
         [[ -z "$file" ]] && continue
         if [[ -z "$covered_all" ]] || \
-           { ! printf '%s\n' "$covered_all" | grep -Fxq "$file" && \
-             ! printf '%s\n' "$covered_all" | grep -Fxq "$PWD/$file"; }; then
+           { ! grep -Fxq -- "$file" <<< "$covered_all" && \
+             ! grep -Fxq -- "$PWD/$file" <<< "$covered_all"; }; then
           uncovered_files+=("$file")
         fi
       done <<< "$changed_source_files_all"

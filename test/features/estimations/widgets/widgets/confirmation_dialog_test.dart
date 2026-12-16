@@ -21,6 +21,7 @@ void main() {
     double phoneHeight = 900,
     String body = 'Interior paint has not been added.',
     bool isSecondaryDestructive = false,
+    String? secondaryLabel = 'Discard',
   }) async {
     tester.view.physicalSize = Size(phoneWidth, phoneHeight);
     tester.view.devicePixelRatio = 1.0;
@@ -47,7 +48,7 @@ void main() {
                     context,
                     title: 'Discard this line?',
                     body: TextSpan(text: body),
-                    secondaryLabel: 'Discard',
+                    secondaryLabel: secondaryLabel,
                     primaryLabel: primaryLabel,
                     isSecondaryDestructive: isSecondaryDestructive,
                   );
@@ -125,6 +126,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(answer, isFalse);
+  });
+
+  group('with no secondary label', () {
+    testWidgets('shows only the primary answer, which closes it', (
+      tester,
+    ) async {
+      await openDialog(tester, secondaryLabel: null, primaryLabel: 'Close');
+
+      expect(find.byKey(ConfirmationDialog.secondaryButtonKey), findsNothing);
+      await tester.tap(find.byKey(ConfirmationDialog.primaryButtonKey));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Discard this line?'), findsNothing);
+      expect(hasAnswered, isTrue);
+      expect(answer, isTrue);
+    });
   });
 
   group('layout', () {
