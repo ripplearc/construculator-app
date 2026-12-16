@@ -76,8 +76,68 @@
             <mutation text="failedLoads: 1"/>
         </regex>
 
-        <regex pattern="(_failedLoads = 0;)(?=\s+emit)" id="cost_items.failure.count_never_resets">
+        <regex pattern="(_failedLoads = 0;)(?=\s+final loaded)" id="cost_items.failure.count_never_resets">
             <mutation text="_failedLoads = 1;"/>
+        </regex>
+
+        <regex pattern="(if \(ids == null\) return;)" id="cost_items.sync.failed_read_clears">
+            <mutation text="if (ids == null) { _notSyncedOnPhone = const {}; add(const _CostItemsSyncChanged()); return; }"/>
+        </regex>
+
+        <regex pattern="(final onlineSince = _networkStatus\.onlineSince;)" id="cost_items.sync.overdue_offline_too">
+            <mutation text="final onlineSince = _networkStatus.onlineSince ?? oldestCreatedAt;"/>
+        </regex>
+
+        <regex pattern="(oldestCreatedAt\.isAfter\(onlineSince\))" id="cost_items.sync.counts_from_earlier">
+            <mutation text="oldestCreatedAt.isBefore(onlineSince)"/>
+        </regex>
+
+        <regex pattern="(final waitingSince = [^;]+;)" id="cost_items.sync.ignores_signal">
+            <mutation text="final waitingSince = oldestCreatedAt;"/>
+        </regex>
+
+        <regex pattern="(time\.isBefore\(oldest\))" id="cost_items.sync.newest_decides">
+            <mutation text="time.isAfter(oldest)"/>
+        </regex>
+
+        <regex pattern="(\(_\) =&gt; add\(const _CostItemsSyncChanged\(\)\),)" id="cost_items.sync.ignores_network">
+            <mutation text="(_) {},"/>
+        </regex>
+
+        <regex pattern="(if \(current is! CostItemsLoaded\) return;)" id="cost_items.sync.change_ignored">
+            <mutation text="return;"/>
+        </regex>
+
+        <regex pattern="(emit\(_withSyncState\(loaded, untilOverdue\)\);)" id="cost_items.sync.load_skips_sync_state">
+            <mutation text="emit(loaded);"/>
+        </regex>
+
+        <regex pattern="(_restartOverdueTimer\(untilOverdue\);)" id="cost_items.sync.timer_not_restarted">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="(untilOverdue &lt;= Duration\.zero\) return;)" id="cost_items.sync.no_timer_in_last_hour">
+            <mutation text="untilOverdue &lt;= const Duration(hours: 1)) return;"/>
+        </regex>
+
+        <regex pattern="(await _notSyncedSubscription\?\.cancel\(\);)" id="cost_items.sync.close_keeps_watch">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="(unawaited\(_notSyncedSubscription\?\.cancel\(\)\);)" id="cost_items.sync.new_request_keeps_old_watch">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="(_networkSubscription \?\?= )" id="cost_items.sync.network_listened_twice">
+            <mutation text="_networkSubscription = "/>
+        </regex>
+
+        <regex pattern="(\{\s*_overdueTimer\?\.cancel\(\);\s*if \(untilOverdue)" id="cost_items.sync.rebuild_keeps_old_timer">
+            <mutation text="{ if (untilOverdue"/>
+        </regex>
+
+        <regex pattern="(async \{\s*_overdueTimer\?\.cancel\(\);\s*await _notSyncedSubscription)" id="cost_items.sync.close_keeps_timer">
+            <mutation text="async { await _notSyncedSubscription"/>
         </regex>
 
     </rules>

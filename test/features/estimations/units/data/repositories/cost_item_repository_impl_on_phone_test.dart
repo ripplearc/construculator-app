@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../../../utils/fake_cost_items_database.dart';
+import '../../../helpers/cost_item_test_data_map_factory.dart';
 
 void main() {
   group('CostItemRepositoryImpl on the phone', () {
@@ -292,6 +293,104 @@ void main() {
         database.getAllError = StateError('database locked');
 
         final result = await repository.getEstimateItemsTotal('estimate-1');
+
+        expect(
+          result.getLeftOrNull(),
+          const EstimationFailure(
+            errorType: EstimationErrorType.unexpectedDatabaseError,
+          ),
+        );
+      });
+    });
+
+    group('getCostItemsForEstimate', () {
+      void seedServer(List<Map<String, dynamic>> rows) =>
+          supabase.addTableData('cost_items', rows);
+
+      Map<String, dynamic> serverRow(String id, {String name = 'Gravel'}) =>
+          CostItemTestDataMapFactory.createMaterialItemData(
+            id: id,
+            estimateId: 'estimate-1',
+            itemName: name,
+          );
+
+      test('lists a line saved on the phone that the server lacks', () async {
+        seedServer([serverRow('server-1')]);
+        await repository.addCostItemOnPhone(line());
+
+        final result = await repository.getCostItemsForEstimate('estimate-1');
+
+        expect(result.getRightOrNull()!.map((item) => item.id), [
+          'server-1',
+          'line-1',
+        ]);
+      });
+
+      test('lists a line the server and the phone both have once, with the '
+          'phone\'s copy in the server\'s place', () async {
+        seedServer([
+          serverRow('line-1', name: 'Cement (old)'),
+          serverRow('server-2'),
+        ]);
+        await repository.addCostItemOnPhone(line());
+
+        final result = await repository.getCostItemsForEstimate('estimate-1');
+
+        final items = result.getRightOrNull()!;
+        expect(items.map((item) => item.id), ['line-1', 'server-2']);
+        expect(items.first.itemName, 'Cement');
+      });
+
+      test(
+        'lists the phone\'s lines after the server\'s, oldest first',
+        () async {
+          seedServer([serverRow('server-1')]);
+          await repository.addCostItemOnPhone(
+            line(id: 'newer').copyWith(createdAt: DateTime.utc(2026, 11, 15)),
+          );
+          await repository.addCostItemOnPhone(line(id: 'older'));
+
+          final result = await repository.getCostItemsForEstimate('estimate-1');
+
+          expect(result.getRightOrNull()!.map((item) => item.id), [
+            'server-1',
+            'older',
+            'newer',
+          ]);
+        },
+      );
+
+      test('does not list another estimate\'s lines on the phone', () async {
+        await repository.addCostItemOnPhone(
+          line(id: 'other').copyWith(estimateId: 'estimate-2'),
+        );
+
+        final result = await repository.getCostItemsForEstimate('estimate-1');
+
+        expect(result.getRightOrNull(), isEmpty);
+      });
+
+      test('returns the connection failure, not a list of the phone\'s lines, '
+          'when the server cannot be reached', () async {
+        await repository.addCostItemOnPhone(line());
+        supabase.shouldThrowOnSelectMatch = true;
+        supabase.selectMatchExceptionType = SupabaseExceptionType.socket;
+
+        final result = await repository.getCostItemsForEstimate('estimate-1');
+
+        expect(
+          result.getLeftOrNull(),
+          const EstimationFailure(
+            errorType: EstimationErrorType.connectionError,
+          ),
+        );
+      });
+
+      test('fails when the phone cannot be read', () async {
+        seedServer([serverRow('server-1')]);
+        database.getAllError = StateError('database locked');
+
+        final result = await repository.getCostItemsForEstimate('estimate-1');
 
         expect(
           result.getLeftOrNull(),

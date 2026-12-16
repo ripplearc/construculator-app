@@ -14,4 +14,11 @@ abstract class NetworkStatusService {
   /// Several listeners are allowed. A listener that subscribes late does not
   /// get the current value, so it reads [current] first.
   Stream<NetworkStatus> get changes;
+
+  /// When [current] last became online, or null while it is offline.
+  ///
+  /// Kept once for the whole app, so a screen that opens later still knows
+  /// when the signal came back. Nothing is saved, so after each app start it
+  /// is set again when the service is first used.
+  DateTime? get onlineSince;
 }

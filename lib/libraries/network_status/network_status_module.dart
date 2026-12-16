@@ -6,6 +6,7 @@ import 'package:construculator/libraries/network_status/interfaces/internet_reac
 import 'package:construculator/libraries/network_status/interfaces/network_status_service.dart';
 import 'package:construculator/libraries/network_status/internet_reachability_sdk_impl.dart';
 import 'package:construculator/libraries/network_status/network_status_service_impl.dart';
+import 'package:construculator/libraries/time/clock_module.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
 
@@ -24,6 +25,9 @@ class NetworkStatusModule extends Module {
 
   /// Creates a [NetworkStatusModule].
   NetworkStatusModule(this.appBootstrap);
+
+  @override
+  List<Module> get imports => [ClockModule()];
 
   @override
   void exportedBinds(Injector i) {
@@ -50,6 +54,7 @@ class NetworkStatusModule extends Module {
         connectivitySdk: i.get(),
         reachabilitySdk: i.get(),
         appLifecycle: appBootstrap.appLifecycleWrapper,
+        clock: i.get(),
       ),
       config: BindConfig(onDispose: (service) => service.dispose()),
     );

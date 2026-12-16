@@ -4,14 +4,17 @@ import 'package:construculator/libraries/network_status/interfaces/network_statu
 import 'package:construculator/libraries/network_status/network_status_service_impl.dart';
 import 'package:construculator/libraries/network_status/testing/fake_connectivity_sdk.dart';
 import 'package:construculator/libraries/network_status/testing/fake_internet_reachability_sdk.dart';
+import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   late FakeConnectivitySdk sdk;
   late FakeInternetReachabilitySdk reachability;
   late FakeAppLifecycleWrapper lifecycle;
+  late FakeClockImpl clock;
 
   setUp(() {
+    clock = FakeClockImpl(DateTime.utc(2026, 12, 13, 9));
     sdk = FakeConnectivitySdk();
     reachability = FakeInternetReachabilitySdk();
     lifecycle = FakeAppLifecycleWrapper();
@@ -25,6 +28,7 @@ void main() {
       connectivitySdk: sdk,
       reachabilitySdk: reachability,
       appLifecycle: lifecycle,
+      clock: clock,
     );
     addTearDown(service.dispose);
     return service;
@@ -194,6 +198,71 @@ void main() {
         await service.dispose();
 
         expect(await emitted, isEmpty);
+      });
+    });
+
+    group('online since', () {
+      test('starts at the time the service is created', () async {
+        final service = await createService();
+
+        expect(service.onlineSince, DateTime.utc(2026, 12, 13, 9));
+      });
+
+      test('is cleared when the phone goes offline', () async {
+        final service = await createService();
+
+        clock.advance(const Duration(hours: 1));
+        sdk.emit([ConnectivityResult.none]);
+
+        expect(service.onlineSince, isNull);
+      });
+
+      test('is the time the check passes when the signal returns', () async {
+        sdk.emit([ConnectivityResult.none]);
+        final service = await createService();
+        reachability.holdChecks();
+        clock.advance(const Duration(hours: 30));
+        sdk.emit([ConnectivityResult.wifi]);
+        clock.advance(const Duration(seconds: 2));
+        final checkPassedAt = clock.now();
+
+        final next = service.changes.first;
+        await reachability.releaseCheck(true);
+        await next;
+
+        expect(service.onlineSince, checkPassedAt);
+      });
+
+      test('keeps its time while the phone stays online', () async {
+        final service = await createService();
+
+        clock.advance(const Duration(hours: 5));
+        sdk.emit([ConnectivityResult.mobile]);
+        reachability.tick();
+
+        expect(service.onlineSince, DateTime.utc(2026, 12, 13, 9));
+      });
+
+      test('stays cleared when a network appears that cannot reach the '
+          'internet', () async {
+        sdk.emit([ConnectivityResult.none]);
+        final service = await createService();
+        reachability.holdChecks();
+
+        sdk.emit([ConnectivityResult.wifi]);
+        await reachability.releaseCheck(false);
+
+        expect(service.onlineSince, isNull);
+      });
+
+      test('starts again at the new time when the app restarts', () async {
+        await createService();
+        clock.advance(const Duration(hours: 30));
+        final restartedAt = clock.now();
+
+        final restarted = await createService();
+
+        expect(restarted.onlineSince, restartedAt);
       });
     });
 
