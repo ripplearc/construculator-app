@@ -44,6 +44,11 @@ class DiscardLineGuard<B extends StateStreamable<S>, S> extends StatefulWidget {
   /// for a line that was never added.
   final double? Function(S state)? savedLineTotalOf;
 
+  /// The default the user saved on this form in [state], or null when none
+  /// was saved here. A default adds a second sentence that names it, such as
+  /// "Your default is now $450.00." Left out, the body has one sentence.
+  final double? Function(S state)? keptDefaultOf;
+
   /// Whether the app's own number pad is up. The phone's keyboard is read
   /// from the view insets; the pad leaves them at zero.
   final bool isOwnKeyboardUp;
@@ -59,6 +64,7 @@ class DiscardLineGuard<B extends StateStreamable<S>, S> extends StatefulWidget {
     required this.itemNameOf,
     this.isSaveRunning = _neverRunning,
     this.savedLineTotalOf,
+    this.keptDefaultOf,
     this.isOwnKeyboardUp = false,
     this.onDiscarded,
     required this.child,
@@ -174,20 +180,26 @@ class _DiscardLineGuardState<B extends StateStreamable<S>, S>
     final name = widget.itemNameOf(state).trim();
     final savedTotal = widget.savedLineTotalOf?.call(state);
     final isEditing = savedTotal != null;
+    final keptDefault = widget.keptDefaultOf?.call(state);
+    final question = isEditing
+        ? l10n.discardChangesDialogBody(
+            name,
+            DisplayFormatter.formatCurrency(savedTotal),
+          )
+        : name.isEmpty
+        ? l10n.discardLineDialogBodyUnnamed
+        : l10n.discardLineDialogBody(name);
     final keepEditing = await ConfirmationDialog.show(
       context,
       title: isEditing
           ? l10n.discardChangesDialogTitle
           : l10n.discardLineDialogTitle,
       body: TextSpan(
-        text: isEditing
-            ? l10n.discardChangesDialogBody(
-                name,
-                DisplayFormatter.formatCurrency(savedTotal),
-              )
-            : name.isEmpty
-            ? l10n.discardLineDialogBodyUnnamed
-            : l10n.discardLineDialogBody(name),
+        text: switch (keptDefault) {
+          null => question,
+          final rate =>
+            '$question ${l10n.discardLineKeptDefaultSentence(DisplayFormatter.formatCurrency(rate))}',
+        },
       ),
       secondaryLabel: l10n.discardLineDiscardButton,
       primaryLabel: l10n.discardLineKeepEditingButton,

@@ -3871,6 +3871,14 @@
     "description": "Body of the discard question while no material name is typed",
     "context": "https://www.figma.com/design/S9ZWgzqNNtZE9DeR5v97zh/Construculator-Visual-Design--Copy---Copy-?node-id=66337-156135"
   },
+  "discardLineKeptDefaultSentence": "Your default is now {amount}.",
+  "@discardLineKeptDefaultSentence": {
+    "description": "Second sentence of the discard question, added only after the user saved a new default on the form; amount is the pre-formatted saved default",
+    "context": "https://github.com/ripplearc/construculator-design-artifacts/blob/main/construculator-calc-to-estimate-storyboard.html (CUJ 4, Build: the discard prompt, Strings)",
+    "placeholders": {
+      "amount": {"type": "String", "example": "$450.00"}
+    }
+  },
   "discardChangesDialogTitle": "Discard changes?",
   "@discardChangesDialogTitle": {
     "description": "Title of the question asked when a cost line already on the estimate is closed with a field changed",

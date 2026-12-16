@@ -18,9 +18,11 @@ void main() {
     double textScale = 1.0,
     String primaryLabel = 'Keep editing',
     double phoneWidth = 412,
+    double phoneHeight = 900,
+    String body = 'Interior paint has not been added.',
     bool isSecondaryDestructive = false,
   }) async {
-    tester.view.physicalSize = Size(phoneWidth, 900);
+    tester.view.physicalSize = Size(phoneWidth, phoneHeight);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -44,9 +46,7 @@ void main() {
                   answer = await ConfirmationDialog.show(
                     context,
                     title: 'Discard this line?',
-                    body: const TextSpan(
-                      text: 'Interior paint has not been added.',
-                    ),
+                    body: TextSpan(text: body),
                     secondaryLabel: 'Discard',
                     primaryLabel: primaryLabel,
                     isSecondaryDestructive: isSecondaryDestructive,
@@ -102,6 +102,29 @@ void main() {
       expect(hasAnswered, isTrue);
       expect(answer, isNull);
     });
+  });
+
+  testWidgets('a body taller than a small phone scrolls, so the last answer '
+      'can still be reached', (tester) async {
+    await openDialog(
+      tester,
+      textScale: 2.0,
+      phoneWidth: 320,
+      phoneHeight: 640,
+      body:
+          'Interior paint has not been added to the estimate. '
+          r'Your default is now $450.00.',
+    );
+
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(
+      find.byKey(ConfirmationDialog.secondaryButtonKey),
+      50,
+    );
+    await tester.tap(find.byKey(ConfirmationDialog.secondaryButtonKey));
+    await tester.pumpAndSettle();
+
+    expect(answer, isFalse);
   });
 
   group('layout', () {
