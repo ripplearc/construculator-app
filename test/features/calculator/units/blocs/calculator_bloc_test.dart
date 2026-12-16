@@ -2871,7 +2871,7 @@ void main() {
       blocTest<CalculatorBloc, CalculatorState>(
         'two quick taps while the writes are held leave nothing in flight '
         'once both saves return, so every later change from another device '
-        'is shown as the profile holds it (R2 blocker)',
+        'is shown as the profile holds it',
         build: () {
           harness.signIn(harness.userWith({}));
           saveGate = Completer<void>();
