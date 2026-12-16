@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- MARKUP MESSAGE MAPPER: which message follows a change -->
+
+    <files>
+        <file>lib/features/preview/domain/mappers/markup_message_mapper.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="if \(before == after\) return null;" dotAll="false" id="message.change.equal_not_null">
+            <mutation text="if (before != after) return null;"/>
+        </regex>
+        <regex pattern="after\.isNone &amp;&amp;" dotAll="false" id="message.change.form_apply_removed_dropped">
+            <mutation text="!after.isNone &amp;&amp;"/>
+        </regex>
+        <regex pattern="source == MarkupChangeSource\.formApply &amp;&amp;\s*after\.isNone" dotAll="false" id="message.change.form_apply_source_ignored">
+            <mutation text="source != MarkupChangeSource.formApply &amp;&amp; after.isNone"/>
+        </regex>
+        <regex pattern="before\.mode == MarkupMode\.perCategory\) \{" dotAll="false" id="message.change.removed_from_overall">
+            <mutation text="before.mode == MarkupMode.overall) {"/>
+        </regex>
+        <regex pattern="return before\.mode == MarkupMode\.perCategory\s*\?" dotAll="false" id="message.change.overall_on_check_negated">
+            <mutation text="return before.mode != MarkupMode.perCategory ?"/>
+        </regex>
+        <regex pattern="after\.lastOverall \?\? PercentMarkupRate\.zero" dotAll="false" id="message.change.overall_on_without_zero_fallback">
+            <mutation text="after.lastOverall ?? const PercentMarkupRate(1)"/>
+        </regex>
+        <regex pattern="kind: MarkupMessageKind\.overallOn,(\s*)rate: after\.lastOverall \?\? PercentMarkupRate\.zero,(\s*)undoTo: before," dotAll="false" id="message.change.overall_on_no_undo">
+            <mutation text="kind: MarkupMessageKind.overallOn,\1rate: after.lastOverall ?? PercentMarkupRate.zero,\2"/>
+        </regex>
+        <regex pattern="if \(after\.mode == MarkupMode\.overall\) \{" dotAll="false" id="message.change.mode_check_negated">
+            <mutation text="if (after.mode != MarkupMode.overall) {"/>
+        </regex>
+        <regex pattern="markup\.mode != MarkupMode\.overall \|\|" dotAll="false" id="message.switch.mode_check_negated">
+            <mutation text="markup.mode == MarkupMode.overall ||"/>
+        </regex>
+        <regex pattern="rate is! AmountMarkupRate" dotAll="false" id="message.switch.percent_gets_message">
+            <mutation text="rate is! PercentMarkupRate"/>
+        </regex>
+        <regex pattern="kind: showMarkup\s*\?\s*MarkupMessageKind\.rateAddedOwnLine\s*:\s*MarkupMessageKind\.rateSplitAcrossPrices,\s*rate: rate,\s*undoTo: undoTo," dotAll="false" id="message.switch.own_line_inverted">
+            <mutation text="kind: showMarkup ? MarkupMessageKind.rateSplitAcrossPrices : MarkupMessageKind.rateAddedOwnLine, rate: rate, undoTo: undoTo,"/>
+        </regex>
+        <regex pattern="null =&gt; MarkupMessage\(kind: MarkupMessageKind\.removed, undoTo: before\)" dotAll="false" id="message.overall.no_rate_not_removed">
+            <mutation text="null =&gt; MarkupMessage(kind: MarkupMessageKind.rateAdded, undoTo: before)"/>
+        </regex>
+        <regex pattern="kind: showMarkup\s*\?\s*MarkupMessageKind\.rateAddedOwnLine\s*:\s*MarkupMessageKind\.rateSplitAcrossPrices,\s*rate: rate,\s*undoTo: before," dotAll="false" id="message.overall.amount_switch_inverted">
+            <mutation text="kind: showMarkup ? MarkupMessageKind.rateSplitAcrossPrices : MarkupMessageKind.rateAddedOwnLine, rate: rate, undoTo: before,"/>
+        </regex>
+        <regex pattern="before\.mode == MarkupMode\.overall &amp;&amp; !before\.hasSavedPerCategory" dotAll="false" id="message.perCategory.first_time_check_negated">
+            <mutation text="before.mode == MarkupMode.overall &amp;&amp; before.hasSavedPerCategory"/>
+        </regex>
+        <regex pattern="if \(source == MarkupChangeSource\.formApply &amp;&amp; firstTime\) return null;" dotAll="false" id="message.perCategory.first_time_needs_form">
+            <mutation text="if (firstTime) return null;"/>
+        </regex>
+        <regex pattern="if \(source == MarkupChangeSource\.formApply &amp;&amp; firstTime\) return null;" dotAll="false" id="message.perCategory.first_time_always">
+            <mutation text="if (source == MarkupChangeSource.formApply) return null;"/>
+        </regex>
+        <regex pattern="source == MarkupChangeSource\.formApply \|\|\s*source == MarkupChangeSource\.messageApply" dotAll="false" id="message.perCategory.message_apply_ignored">
+            <mutation text="source == MarkupChangeSource.formApply"/>
+        </regex>
+        <regex pattern="source == MarkupChangeSource\.formApply \|\|\s*source == MarkupChangeSource\.messageApply" dotAll="false" id="message.perCategory.chip_counts_as_form">
+            <mutation text="source != MarkupChangeSource.tab"/>
+        </regex>
+        <regex pattern="changed\.length == 1" dotAll="false" id="message.perCategory.one_changed_boundary">
+            <mutation text="changed.length &lt;= 1"/>
+        </regex>
+        <regex pattern="undoTo: hasWayBack \? before : null" dotAll="false" id="message.perCategory.no_way_back_ignored">
+            <mutation text="undoTo: before"/>
+        </regex>
+        <regex pattern="undoTo: hasWayBack \? before : null" dotAll="false" id="message.perCategory.way_back_always_none">
+            <mutation text="undoTo: null"/>
+        </regex>
+        <regex pattern="before\.mode == MarkupMode\.perCategory \|\|\s*before\.overallRateInUse != null" dotAll="false" id="message.perCategory.way_back_per_category_dropped">
+            <mutation text="before.overallRateInUse != null"/>
+        </regex>
+        <regex pattern="if \(before\.perCategory\[category\] != after\.perCategory\[category\]\)" dotAll="false" id="message.changed.category_check_negated">
+            <mutation text="if (before.perCategory[category] == after.perCategory[category])"/>
+        </regex>
+    </rules>
+    <commands>
+        <command group="markup_message_mapper" expected-return="0">flutter test test/features/preview/units/domain/mappers/markup_message_mapper_test.dart</command>
+        <command group="markup_message_mapper" expected-return="0">flutter test test/features/preview/units/blocs/markup_sheet_bloc_test.dart</command>
+    </commands>
+</mutations>
