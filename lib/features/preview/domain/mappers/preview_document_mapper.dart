@@ -2,6 +2,7 @@ import 'package:construculator/features/preview/domain/entities/markup_charge_en
 import 'package:construculator/features/preview/domain/entities/preview_content_entity.dart';
 import 'package:construculator/features/preview/domain/entities/preview_document_entity.dart';
 import 'package:construculator/features/preview/domain/entities/sent_estimate_snapshot_entity.dart';
+import 'package:construculator/features/preview/domain/mappers/detailed_price_list_mapper.dart';
 import 'package:construculator/features/preview/domain/mappers/summary_price_list_mapper.dart';
 import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
 
@@ -11,9 +12,10 @@ import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
 /// estimate as it is now, because they describe the copy the client has.
 class PreviewDocumentMapper {
   final SummaryPriceListMapper _summaryPriceList;
+  final DetailedPriceListMapper _detailedPriceList;
 
   /// Creates a mapper.
-  const PreviewDocumentMapper(this._summaryPriceList);
+  const PreviewDocumentMapper(this._summaryPriceList, this._detailedPriceList);
 
   /// Builds the document of [content] priced by [charge].
   ///
@@ -35,15 +37,21 @@ class PreviewDocumentMapper {
       scopeOfWork: content.scopeOfWork,
       showsTerms: level != EstimateDetailLevel.quantities,
       terms: content.terms,
-      // TODO: [CA-1577] Build the price list of the Detailed level. https://ripplearc.youtrack.cloud/issue/CA-1577
       // TODO: [CA-1578] Build the quantity list of the Quantities level. https://ripplearc.youtrack.cloud/issue/CA-1578
-      priceList: level == EstimateDetailLevel.summary
-          ? _summaryPriceList.map(
-              charge: charge,
-              configuration: content.markupConfiguration,
-              showMarkup: content.showMarkup,
-            )
-          : null,
+      priceList: switch (level) {
+        EstimateDetailLevel.summary => _summaryPriceList.map(
+          charge: charge,
+          configuration: content.markupConfiguration,
+          showMarkup: content.showMarkup,
+        ),
+        EstimateDetailLevel.detailed => _detailedPriceList.map(
+          charge: charge,
+          lines: content.lines,
+          configuration: content.markupConfiguration,
+          showMarkup: content.showMarkup,
+        ),
+        EstimateDetailLevel.quantities => null,
+      },
     );
   }
 }

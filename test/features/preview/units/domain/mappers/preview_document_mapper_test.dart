@@ -5,6 +5,7 @@ import 'package:construculator/features/preview/domain/entities/markup_line_enti
 import 'package:construculator/features/preview/domain/entities/preview_content_entity.dart';
 import 'package:construculator/features/preview/domain/entities/preview_document_entity.dart';
 import 'package:construculator/features/preview/domain/entities/sent_estimate_snapshot_entity.dart';
+import 'package:construculator/features/preview/domain/mappers/detailed_price_list_mapper.dart';
 import 'package:construculator/features/preview/domain/mappers/preview_document_mapper.dart';
 import 'package:construculator/features/preview/domain/mappers/summary_price_list_mapper.dart';
 import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
@@ -12,7 +13,10 @@ import 'package:construculator/libraries/estimation/domain/entities/markup_confi
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  const mapper = PreviewDocumentMapper(SummaryPriceListMapper());
+  const mapper = PreviewDocumentMapper(
+    SummaryPriceListMapper(),
+    DetailedPriceListMapper(SummaryPriceListMapper()),
+  );
   const markup = MarkupConfiguration(
     overallType: MarkupType.overall,
     overallValue: MarkupValue(type: MarkupValueType.percentage, value: 10),
@@ -96,19 +100,33 @@ void main() {
     expect(document.priceList?.totalCents, 110000);
   });
 
-  test('Detailed and Quantities build no price list yet', () {
-    for (final level in [
-      EstimateDetailLevel.detailed,
-      EstimateDetailLevel.quantities,
-    ]) {
-      final document = mapper.map(
-        content: content(level: level),
-        charge: charge,
-        sent: null,
-      );
+  test('Summary rows carry no lines', () {
+    final document = mapper.map(content: content(), charge: charge, sent: null);
 
-      expect(document.priceList, isNull, reason: level.name);
-    }
+    expect(document.priceList?.rows.single.lines, isEmpty);
+  });
+
+  test('Detailed builds the price list with the lines of each category', () {
+    final document = mapper.map(
+      content: content(level: EstimateDetailLevel.detailed),
+      charge: charge,
+      sent: null,
+    );
+
+    final row = document.priceList!.rows.single;
+    expect(document.priceList?.totalCents, 110000);
+    expect(row.lines.map((line) => line.id), ['line-1']);
+    expect(row.lines.single.amountCents, 110000);
+  });
+
+  test('Quantities builds no price list yet', () {
+    final document = mapper.map(
+      content: content(level: EstimateDetailLevel.quantities),
+      charge: charge,
+      sent: null,
+    );
+
+    expect(document.priceList, isNull);
   });
 
   test('Quantities leaves the terms out, the other levels print them', () {

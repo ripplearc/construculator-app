@@ -88,11 +88,15 @@ class MarkupChargeCalculator {
       final markup = _toMarkup(overall);
       return {for (final category in MarkupCategory.values) category: markup};
     }
+    final overallCents = _toCents(overall.value);
+    if (overallCents == 0) {
+      return {for (final category in MarkupCategory.values) category: null};
+    }
     final categoriesWithLines = [
       for (final category in MarkupCategory.values)
         if (_linesIn(category, lines).isNotEmpty) category,
     ];
-    final shares = _splitByWeight(_toCents(overall.value), [
+    final shares = _splitByWeight(overallCents, [
       for (final category in categoriesWithLines)
         _costOf(_linesIn(category, lines)),
     ]);
@@ -111,12 +115,22 @@ class MarkupChargeCalculator {
 
   List<MarkupLineAmount> _applyMarkup(List<MarkupLine> lines, _Markup? markup) {
     final costs = [for (final line in lines) _lineCost(line)];
-    final amounts = switch (markup) {
-      null => costs,
-      _PercentMarkup(:final basisPoints) => [
-        for (final line in lines) _lineAmount(line, basisPoints),
+    final priced = switch (markup) {
+      null => [
+        for (var i = 0; i < lines.length; i++)
+          (amount: costs[i], unitPrice: lines[i].unitPriceCents),
       ],
-      _AmountMarkup(:final cents) => _addShares(costs, cents),
+      _PercentMarkup(:final basisPoints) => [
+        for (final line in lines)
+          (
+            amount: _lineAmount(line, basisPoints),
+            unitPrice: _markedUpUnitPrice(line, basisPoints),
+          ),
+      ],
+      _AmountMarkup(:final cents) => [
+        for (final amount in _addShares(costs, cents))
+          (amount: amount, unitPrice: null),
+      ],
       _CategoryAmountMarkup(:final cents) => _addSharesThroughUnitPrice(
         lines,
         costs,
@@ -128,7 +142,8 @@ class MarkupChargeCalculator {
         MarkupLineAmount(
           lineId: lines[i].id,
           costCents: costs[i],
-          amountCents: amounts[i],
+          amountCents: priced[i].amount,
+          unitPriceCents: priced[i].unitPrice,
         ),
     ];
   }
@@ -138,7 +153,7 @@ class MarkupChargeCalculator {
     return [for (var i = 0; i < costs.length; i++) costs[i] + shares[i]];
   }
 
-  List<int> _addSharesThroughUnitPrice(
+  List<({int amount, int? unitPrice})> _addSharesThroughUnitPrice(
     List<MarkupLine> lines,
     List<int> costs,
     int amountCents,
@@ -147,19 +162,26 @@ class MarkupChargeCalculator {
     return [
       for (var i = 0; i < lines.length; i++)
         _scaledQuantity(lines[i]) == 0
-            ? costs[i]
-            : _roundHalfUp(
-                BigInt.from(_scaledQuantity(lines[i])) *
-                    BigInt.from(
-                      _roundHalfUp(
-                        BigInt.from(costs[i] + shares[i]) *
-                            BigInt.from(_quantityScale),
-                        _scaledQuantity(lines[i]),
-                      ),
-                    ),
-                _quantityScale,
-              ),
+            ? (amount: costs[i], unitPrice: lines[i].unitPriceCents)
+            : _throughUnitPrice(lines[i], costs[i] + shares[i]),
     ];
+  }
+
+  ({int amount, int? unitPrice}) _throughUnitPrice(
+    MarkupLine line,
+    int amountCents,
+  ) {
+    final unitPrice = _roundHalfUp(
+      BigInt.from(amountCents) * BigInt.from(_quantityScale),
+      _scaledQuantity(line),
+    );
+    return (
+      amount: _roundHalfUp(
+        BigInt.from(_scaledQuantity(line)) * BigInt.from(unitPrice),
+        _quantityScale,
+      ),
+      unitPrice: unitPrice,
+    );
   }
 
   List<MarkupLine> _linesIn(MarkupCategory category, List<MarkupLine> lines) =>
@@ -173,17 +195,17 @@ class MarkupChargeCalculator {
     _quantityScale,
   );
 
-  int _lineAmount(MarkupLine line, int basisPoints) {
-    final markedUpUnitPrice = _roundHalfUp(
-      BigInt.from(line.unitPriceCents) *
-          BigInt.from(_wholeBasisPoints + basisPoints),
-      _wholeBasisPoints,
-    );
-    return _roundHalfUp(
-      BigInt.from(_scaledQuantity(line)) * BigInt.from(markedUpUnitPrice),
-      _quantityScale,
-    );
-  }
+  int _lineAmount(MarkupLine line, int basisPoints) => _roundHalfUp(
+    BigInt.from(_scaledQuantity(line)) *
+        BigInt.from(_markedUpUnitPrice(line, basisPoints)),
+    _quantityScale,
+  );
+
+  int _markedUpUnitPrice(MarkupLine line, int basisPoints) => _roundHalfUp(
+    BigInt.from(line.unitPriceCents) *
+        BigInt.from(_wholeBasisPoints + basisPoints),
+    _wholeBasisPoints,
+  );
 
   int _scaledQuantity(MarkupLine line) =>
       (line.quantity * _quantityScale).round();
