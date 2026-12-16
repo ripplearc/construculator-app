@@ -54,7 +54,8 @@ class FakeOwnerRecordStorageService implements OwnerRecordStorageService {
 
   @override
   Future<OwnerRecordRead> read() async {
-    await readGate?.future;
+    final gate = readGate;
+    if (gate != null) await gate.future;
     final result = shouldReadUnknown ? const OwnerRecordUnknown() : _current;
     afterRead?.call();
     return result;
