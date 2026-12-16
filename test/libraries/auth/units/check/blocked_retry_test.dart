@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:construculator/app/per_user_registrations.dart';
 import 'package:construculator/libraries/auth/check/blocked_retry.dart';
 import 'package:construculator/libraries/auth/check/check_state.dart';
+import 'package:construculator/libraries/auth/check/kept_data_limit_service.dart';
 import 'package:construculator/libraries/auth/check/retry_attempts.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/check/sign_out_handler.dart';
@@ -108,6 +109,7 @@ void main() {
       deleteService: deleteService,
       signInScreen: FakeSignInScreenNavigator(),
       clock: FakeClockImpl(),
+      clearIdentity: () async {},
       routerTimeout: const Duration(milliseconds: 20),
     );
     // ignore: no_direct_instantiation, reason: the real recovery runs on fakes
@@ -119,6 +121,12 @@ void main() {
       // ignore: no_direct_instantiation, reason: the real intent holder is a plain object
       signOutIntent: PendingSignOutIntent(),
       clock: FakeClockImpl(),
+      // ignore: no_direct_instantiation, reason: the kept-data limit runs on the fake device space
+      keptDataLimit: KeptDataLimitService(
+        deviceSpace: deviceSpace,
+        clock: FakeClockImpl(),
+        days: 30,
+      ),
     );
     // ignore: no_direct_instantiation, reason: the real counter runs on a fake device space
     attempts = _SignalingRetryAttempts(deviceSpace: deviceSpace);
