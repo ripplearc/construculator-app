@@ -2208,6 +2208,40 @@ void main() {
       CalculatorState stateOf(String keys) =>
           CalculatorState(tape: pressed(keys));
 
+      test('a strip note equals and hashes like another of its kind and '
+          'cause, so the same note twice is one state, and never equals a '
+          'note of another kind', () {
+        final notes = [
+          stateOf('[Pitch] 9 0').stripNote,
+          stateOf('[Pitch] 0 [Rise] 1 0 ft').stripNote,
+          stateOf('[Slope] 0').stripNote,
+          tapeState(pressed('[Rise] 6 ft [Run] 1 2 ft [Pitch]'))
+              .copyWith(
+                refusal: () => const TapeRefused(TapeRefusal.pitchHasNoDms),
+              )
+              .stripNote,
+        ];
+        final again = [
+          const CalculatorPitchOutOfRangeNote(isAtLeastARightAngle: true),
+          const CalculatorFlatPitchHasNoRunNote(),
+          const CalculatorSlopeOutOfRangeNote(),
+          const CalculatorPitchHasNoDmsNote(),
+        ];
+        for (var i = 0; i < notes.length; i++) {
+          expect(notes[i], again[i]);
+          expect(notes[i].hashCode, again[i].hashCode);
+          for (var j = 0; j < again.length; j++) {
+            if (j != i) expect(notes[i], isNot(again[j]));
+          }
+        }
+        expect(
+          notes.first,
+          isNot(
+            const CalculatorPitchOutOfRangeNote(isAtLeastARightAngle: false),
+          ),
+        );
+      });
+
       test('a pitch of 90° or more, a flat pitch with a Rise alone, and a '
           'slope of 0% say why the strip is empty, and keep saying it under '
           'a second value (S89); a flat pitch with a Run answers Rise 0ft', () {
