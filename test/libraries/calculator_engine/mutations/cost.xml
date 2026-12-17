@@ -32,6 +32,14 @@
             <mutation text="quantityPer: 1,"/>
         </regex>
 
+        <!-- RULE 4a (row 677): cm² and mm² have no rate, or take the cm
+             unit instead of the m² rate -->
+        <regex pattern="Unit\.centimetre \|\| Unit\.millimetre =&gt; Unit\.metre," dotAll="true" id="cost.unit.small_metric">
+            <mutation text="Unit.centimetre =&gt; Unit.metre,"/>
+            <mutation text="Unit.millimetre =&gt; Unit.metre,"/>
+            <mutation text=""/>
+        </regex>
+
         <!-- RULE 5: a rate below zero prices -->
         <regex pattern="dollars\.isFinite &amp;&amp;\s*dollars &gt;= 0 &amp;&amp;\s*wastePercent\.isFinite &amp;&amp;\s*wastePercent &gt;= 0;" dotAll="true" id="cost.rate.usable">
             <mutation text="dollars.isFinite &amp;&amp; wastePercent.isFinite &amp;&amp; wastePercent &gt;= 0;"/>

@@ -31,6 +31,26 @@ void main() {
       expect(RateUnit.thousandBoardFeet.quantityPer, 1000);
     });
 
+    test('an area in cm² or mm² is priced at the m² rate and a volume in cm³ '
+        'or mm³ at the m³ rate; there is no smaller price unit (row 677)', () {
+      expect(
+        RateUnit.of(squareFeet(1, unit: Unit.centimetre)),
+        RateUnit.squareMetre,
+      );
+      expect(
+        RateUnit.of(squareFeet(1, unit: Unit.millimetre)),
+        RateUnit.squareMetre,
+      );
+      expect(
+        RateUnit.of(cubicFeet(1, unit: Unit.centimetre)),
+        RateUnit.cubicMetre,
+      );
+      expect(
+        RateUnit.of(cubicFeet(1, unit: Unit.millimetre)),
+        RateUnit.cubicMetre,
+      );
+    });
+
     test('an acre, an in³ (row 589), a length, a weight, an angle and a bare '
         'number are priced per nothing', () {
       expect(RateUnit.of(squareFeet(1, unit: Unit.acre)), isNull);

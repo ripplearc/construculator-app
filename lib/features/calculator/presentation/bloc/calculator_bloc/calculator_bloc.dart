@@ -371,12 +371,11 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
         .firstOrNull;
     if (row == null) return;
     final stores = state.stores;
-    final remaining = TradeStores(
+    final remaining = stores.copyWith(
       sheetSizes: [
         for (final size in stores.sheetSizes)
           if (!identical(size, row.count.size)) size,
       ],
-      masonrySizes: stores.masonrySizes,
     );
     // A swiped row must be gone by the next frame, so it leaves before the
     // store answers.
