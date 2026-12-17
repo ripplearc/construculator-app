@@ -18,6 +18,10 @@ enum _SyncState {
   /// The connection was stopped on purpose and the rows and unsent edits were
   /// kept. Only the same user may connect again without a clear.
   keptRows,
+
+  /// The database was closed on purpose. Nothing may use it until the app
+  /// restarts.
+  closed,
 }
 
 /// Default [PowerSyncManager]. It connects, disconnects and clears only when
@@ -69,7 +73,19 @@ class PowerSyncManagerImpl implements PowerSyncManager {
   @override
   Future<void> disconnectAndClearOrThrow() => _serialize(_clearOrThrow);
 
+  @override
+  Future<void> disconnectAndClose() => _serialize(_disconnectAndClose);
+
+  Future<void> _disconnectAndClose() async {
+    _logger.info('Disconnecting PowerSync and closing the database');
+    await _database.close();
+    _state = _SyncState.closed;
+  }
+
   Future<void> _connect({required bool keepRows}) async {
+    if (_state == _SyncState.closed) {
+      throw StateError('PowerSync is closed until the app restarts');
+    }
     final mustClear =
         _state == _SyncState.clearPending ||
         (_state == _SyncState.keptRows && !keepRows);
@@ -93,6 +109,9 @@ class PowerSyncManagerImpl implements PowerSyncManager {
   }
 
   Future<void> _disconnectKeepingData() async {
+    if (_state == _SyncState.closed) {
+      throw StateError('PowerSync is closed until the app restarts');
+    }
     if (_state != _SyncState.connected) {
       return;
     }
@@ -119,6 +138,9 @@ class PowerSyncManagerImpl implements PowerSyncManager {
   }
 
   Future<void> _clearOrThrow() async {
+    if (_state == _SyncState.closed) {
+      throw StateError('PowerSync is closed until the app restarts');
+    }
     // Local-only tables hold data PowerSync does not own (the kept company
     // id), so their owners clear them and this call must not race them.
     _logger.info('Disconnecting PowerSync and clearing local synced data');

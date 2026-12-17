@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- FILE APP FILES ERASER MUTATION TESTING -->
+    <files>
+        <file>lib/libraries/storage/file_app_files_eraser.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="_logger\.(debug|info|warning|error)\s*\(" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="if \(!await directory\.exists\(\)\) return;" id="eraser.skip_exists_guard">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(!await directory\.exists\(\)\) return;" id="eraser.exists_guard_inverted">
+            <mutation text="if (await directory.exists()) return;"/>
+        </regex>
+        <regex pattern="if \(!await directory\.exists\(\)\) return;" id="eraser.exists_guard_always">
+            <mutation text="return;"/>
+        </regex>
+        <regex pattern="\.list\(\)" id="eraser.list_recursive">
+            <mutation text=".list(recursive: true)"/>
+        </regex>
+        <regex pattern="entry is File &amp;&amp;" id="eraser.keeps_only_files_negated">
+            <mutation text="entry is! File &amp;&amp;"/>
+        </regex>
+        <regex pattern="entry is File &amp;&amp;" id="eraser.takes_any_entry">
+            <mutation text="true &amp;&amp;"/>
+        </regex>
+        <regex pattern="\.startsWith\(ownFileNamePrefix\)" id="eraser.prefix_ends_with">
+            <mutation text=".endsWith(ownFileNamePrefix)"/>
+        </regex>
+        <regex pattern="\.startsWith\(ownFileNamePrefix\)" id="eraser.prefix_contains">
+            <mutation text=".contains(ownFileNamePrefix)"/>
+        </regex>
+        <regex pattern="p\.basename\(entry\.path\)\.startsWith" id="eraser.prefix_negated">
+            <mutation text="!p.basename(entry.path).startsWith"/>
+        </regex>
+        <regex pattern="p\.basename\(entry\.path\)\.startsWith\(ownFileNamePrefix\)" id="eraser.takes_every_file">
+            <mutation text="true"/>
+        </regex>
+        <regex pattern="p\.basename\(entry\.path\)" id="eraser.matches_full_path">
+            <mutation text="entry.path"/>
+        </regex>
+        <regex pattern="\.toList\(\);" id="eraser.only_first_file">
+            <mutation text=".take(1).toList();"/>
+        </regex>
+        <regex pattern="await file\.delete\(\);" id="eraser.deletes_nothing">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="for \(final file in ownFiles\)" id="eraser.first_file_only">
+            <mutation text="for (final file in ownFiles.take(1))"/>
+        </regex>
+        <regex pattern="await file\.delete\(\);" id="eraser.delete_recursive">
+            <mutation text="await file.parent.delete(recursive: true);"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="file_app_files_eraser" expected-return="0">flutter test test/libraries/storage/units/file_app_files_eraser_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

@@ -107,6 +107,61 @@ void main() {
       expect(manager.database, same(fakeDatabase));
     });
 
+    test('disconnectAndClose closes the database', () async {
+      final manager = startManager();
+      await manager.connect();
+
+      await manager.disconnectAndClose();
+
+      expect(fakeDatabase.closeCallCount, 1);
+    });
+
+    test('disconnectAndClose throws when the database cannot close', () async {
+      final manager = startManager();
+      fakeDatabase.closeError = Exception('close failed');
+
+      await expectLater(manager.disconnectAndClose(), throwsException);
+    });
+
+    test(
+      'a connect that keeps the data throws after disconnectAndClose',
+      () async {
+        final manager = startManager();
+        await manager.connect();
+        await manager.disconnectAndClose();
+
+        await expectLater(manager.connectKeepingData(), throwsStateError);
+        expect(fakeDatabase.connectCallCount, 1);
+      },
+    );
+
+    test('disconnectKeepingData throws after disconnectAndClose', () async {
+      final manager = startManager();
+      await manager.connect();
+      await manager.disconnectAndClose();
+
+      await expectLater(manager.disconnectKeepingData(), throwsStateError);
+      expect(fakeDatabase.disconnectCallCount, 0);
+    });
+
+    test('disconnectAndClearOrThrow throws after disconnectAndClose', () async {
+      final manager = startManager();
+      await manager.connect();
+      await manager.disconnectAndClose();
+
+      await expectLater(manager.disconnectAndClearOrThrow(), throwsStateError);
+      expect(fakeDatabase.disconnectAndClearCallCount, 0);
+    });
+
+    test('a connect after disconnectAndClose throws', () async {
+      final manager = startManager();
+      await manager.connect();
+      await manager.disconnectAndClose();
+
+      await expectLater(manager.connect(), throwsStateError);
+      expect(fakeDatabase.connectCallCount, 1);
+    });
+
     group('disconnect', () {
       test('drops the connection and keeps the synced data', () async {
         final manager = startManager();
