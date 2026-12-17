@@ -37,13 +37,17 @@
             <mutation text="if (chip != null &amp;&amp; chip.asksAnUndefinedTrig) {"/>
         </regex>
 
-        <!-- RULE 1d (R7): an undefined trig value typed fresh, or a last
+        <!-- RULE 1d (R7, R8): an undefined trig value typed fresh, or a last
              chip edited to one, leaves through a tap or = with no message,
-             or an edit no step follows counts as one a step follows -->
-        <regex pattern="\(:final index, chip: _\) =&gt; index &lt; chips\.length - 1," dotAll="true" id="tape_edit.unfinished.trig_last_chip_let_out">
+             or an edit no step follows counts as one a step follows; a
+             named value after it (Width) counts as a step that uses the
+             answer, or a Calc or an operator after it does not -->
+        <regex pattern="\(:final index, chip: _\) =&gt;\s*index &lt; chips\.length - 1 &amp;&amp;\s*\(chips\[index \+ 1\] is ResultChip \|\|\s*_needsAValueBefore\(chips\[index \+ 1\]\)\)," dotAll="true" id="tape_edit.unfinished.trig_last_chip_let_out">
             <mutation text="(:final index, chip: _) =&gt; true,"/>
             <mutation text="(:final index, chip: _) =&gt; false,"/>
-            <mutation text="(:final index, chip: _) =&gt; index &lt;= chips.length - 1,"/>
+            <mutation text="(:final index, chip: _) =&gt; index &lt; chips.length - 1,"/>
+            <mutation text="(:final index, chip: _) =&gt; index &lt; chips.length - 1 &amp;&amp; _needsAValueBefore(chips[index + 1]),"/>
+            <mutation text="(:final index, chip: _) =&gt; index &lt; chips.length - 1 &amp;&amp; chips[index + 1] is ResultChip,"/>
         </regex>
 
         <!-- RULE 1e (R7): a key that would leave the emptied first value of
@@ -52,6 +56,14 @@
         <regex pattern="\) when _nextStepNeedsTheChipAt\(index, hasOperator: operator != null\)\) \{\s*return const TapeRefused\(TapeRefusal\.typeANewFirstValue\);\s*\}" dotAll="true" id="tape_edit.unfinished.empty_first_value_words">
             <mutation text=") when false) { return const TapeRefused(TapeRefusal.typeANewFirstValue); }"/>
             <mutation text=") when _nextStepNeedsTheChipAt(index, hasOperator: true)) { return const TapeRefused(TapeRefusal.typeANewFirstValue); }"/>
+        </regex>
+
+        <!-- RULE 1f (R8, rule 4.8): a digit typed into a reopened
+             chip that ends in an inch fraction starts a chip at the end and
+             closes the edit with no message -->
+        <regex pattern="if \(editing != null\) \{\s*return const TapeRefused\(TapeRefusal\.addAnOperatorFirst\);\s*\}\s*return _sealed\(\)\.typeDigit\(digit\);" dotAll="true" id="tape_edit.type_digit.reopened_fraction_edit_kept">
+            <mutation text="return _sealed().typeDigit(digit);"/>
+            <mutation text="if (editing == null) { return const TapeRefused(TapeRefusal.addAnOperatorFirst); } return _sealed().typeDigit(digit);"/>
         </regex>
 
         <!-- RULE 2: a tap on a result or an error chip reopens it -->

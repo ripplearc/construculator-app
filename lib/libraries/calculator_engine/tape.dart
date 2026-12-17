@@ -1109,7 +1109,10 @@ class Tape extends Equatable {
   }
 
   bool get _stepsFollowTheEdit => switch (editing) {
-    (:final index, chip: _) => index < chips.length - 1,
+    (:final index, chip: _) =>
+      index < chips.length - 1 &&
+          (chips[index + 1] is ResultChip ||
+              _needsAValueBefore(chips[index + 1])),
     null => false,
   };
 
@@ -1126,7 +1129,9 @@ class Tape extends Equatable {
   /// A digit after a fraction the Inch key closed starts a chip of its own
   /// too (3/4in then 5 is two chips; rule 4.5, decision tree row 84), where
   /// a digit after whole feet or whole inches goes on with the compound
-  /// (12ft 5, 7in 1/2). A closed bracket at the end of the tape takes no
+  /// (12ft 5, 7in 1/2); reopened in place by a tap it has no end to start
+  /// that chip at, so the digit is refused ([TapeRefusal.addAnOperatorFirst])
+  /// and the edit stays open (rule 4.8). A closed bracket at the end of the tape takes no
   /// digit ([TapeRefusal.addAnOperatorFirst]) unless a chip before it is
   /// being edited, which the digit goes into.
   TapeOutcome typeDigit(String digit) {
@@ -1147,6 +1152,9 @@ class Tape extends Equatable {
       return _sealed().typeDigit(digit);
     }
     if (active case final chip? when chip.entry.endsWithClosedInchFraction) {
+      if (editing != null) {
+        return const TapeRefused(TapeRefusal.addAnOperatorFirst);
+      }
       return _sealed().typeDigit(digit);
     }
     final chip = active ?? const ValueChip();
