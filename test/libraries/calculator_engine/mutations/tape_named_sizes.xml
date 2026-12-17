@@ -3,8 +3,8 @@
     <!-- CALCULATOR ENGINE: A TYPED AREA OR VOLUME DOES NOT SIT NEXT TO NAMED
          SIZES (CA-1581; rule 4.5; decision tree rows 585, 586, 597 and 619) -->
     <!-- Targets: which named sizes are counted (RULES 1-2, 7); when a raise
-         to an area or a volume is refused (RULES 3-6); which typed area Length and Width
-         are refused beside (RULES 8-12). -->
+         to an area or a volume is refused (RULES 3-6); which typed area the
+         named sizes but Height are refused beside (RULES 8-12). -->
 
     <files>
         <file>lib/libraries/calculator_engine/tape.dart</file>
@@ -16,13 +16,8 @@
         <regex pattern="\) when _namedSizeKeys\.contains\(key\) &amp;&amp; chip\.value\(parser\) is Length\)" dotAll="true" id="tape_named_sizes.named.only_length_width_height">
             <mutation text=") when chip.value(parser) is Length)"/>
         </regex>
-        <regex pattern="DimensionKey\.height\.id,\s*DimensionKey\.rise\.id,\s*DimensionKey\.run\.id,\s*DimensionKey\.radius\.id,\s*DimensionKey\.diameter\.id,\s*DimensionKey\.diagonal\.id,\s*\};" dotAll="true" id="tape_named_sizes.named.height_rise_run_radius_diameter_diag">
-            <mutation text="DimensionKey.rise.id, DimensionKey.run.id, DimensionKey.radius.id, DimensionKey.diameter.id, DimensionKey.diagonal.id, };"/>
-            <mutation text="DimensionKey.height.id, DimensionKey.run.id, DimensionKey.radius.id, DimensionKey.diameter.id, DimensionKey.diagonal.id, };"/>
-            <mutation text="DimensionKey.height.id, DimensionKey.rise.id, DimensionKey.radius.id, DimensionKey.diameter.id, DimensionKey.diagonal.id, };"/>
-            <mutation text="DimensionKey.height.id, DimensionKey.rise.id, DimensionKey.run.id, DimensionKey.diameter.id, DimensionKey.diagonal.id, };"/>
-            <mutation text="DimensionKey.height.id, DimensionKey.rise.id, DimensionKey.run.id, DimensionKey.radius.id, DimensionKey.diagonal.id, };"/>
-            <mutation text="DimensionKey.height.id, DimensionKey.rise.id, DimensionKey.run.id, DimensionKey.radius.id, DimensionKey.diameter.id, };"/>
+        <regex pattern="\.\.\._goesBesideATypedAreaOnly,\s*DimensionKey\.height\.id,\s*\};" dotAll="true" id="tape_named_sizes.named.height">
+            <mutation text="..._goesBesideATypedAreaOnly, };"/>
         </regex>
 
         <!-- RULE 2: a count or an angle counts as a named size -->
@@ -96,14 +91,22 @@
             <mutation text="when chip.value(parser) is Area)"/>
         </regex>
 
-        <!-- RULE 12: Length and Width are let in beside a typed area, every
-             key is refused there, or Width is let in -->
+        <!-- RULE 12: every named size but Height is let in beside a typed
+             area, every key is refused there (Height and Sides too), or one of
+             Length, Width, Rise, Run, Radius, Diameter and Diag is let in
+             (row 619, Case 3; R2, review of 17 December) -->
         <regex pattern="if \(_goesBesideATypedAreaOnly\.contains\(key\) &amp;&amp; typedAreaOnItsOwn != null\) \{" dotAll="true" id="tape_named_sizes.length_width.refused">
             <mutation text="if (false) {"/>
             <mutation text="if (typedAreaOnItsOwn != null) {"/>
         </regex>
-        <regex pattern="DimensionKey\.length\.id,\s*DimensionKey\.width\.id,\s*\};" dotAll="true" id="tape_named_sizes.length_width.keys">
-            <mutation text="DimensionKey.length.id, };"/>
+        <regex pattern="DimensionKey\.length\.id,\s*DimensionKey\.width\.id,\s*DimensionKey\.rise\.id,\s*DimensionKey\.run\.id,\s*DimensionKey\.radius\.id,\s*DimensionKey\.diameter\.id,\s*DimensionKey\.diagonal\.id,\s*\};" dotAll="true" id="tape_named_sizes.only_height.keys">
+            <mutation text="DimensionKey.width.id, DimensionKey.rise.id, DimensionKey.run.id, DimensionKey.radius.id, DimensionKey.diameter.id, DimensionKey.diagonal.id, };"/>
+            <mutation text="DimensionKey.length.id, DimensionKey.rise.id, DimensionKey.run.id, DimensionKey.radius.id, DimensionKey.diameter.id, DimensionKey.diagonal.id, };"/>
+            <mutation text="DimensionKey.length.id, DimensionKey.width.id, DimensionKey.run.id, DimensionKey.radius.id, DimensionKey.diameter.id, DimensionKey.diagonal.id, };"/>
+            <mutation text="DimensionKey.length.id, DimensionKey.width.id, DimensionKey.rise.id, DimensionKey.radius.id, DimensionKey.diameter.id, DimensionKey.diagonal.id, };"/>
+            <mutation text="DimensionKey.length.id, DimensionKey.width.id, DimensionKey.rise.id, DimensionKey.run.id, DimensionKey.diameter.id, DimensionKey.diagonal.id, };"/>
+            <mutation text="DimensionKey.length.id, DimensionKey.width.id, DimensionKey.rise.id, DimensionKey.run.id, DimensionKey.radius.id, DimensionKey.diagonal.id, };"/>
+            <mutation text="DimensionKey.length.id, DimensionKey.width.id, DimensionKey.rise.id, DimensionKey.run.id, DimensionKey.radius.id, DimensionKey.diameter.id, };"/>
         </regex>
     </rules>
 

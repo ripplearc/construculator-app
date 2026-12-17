@@ -312,11 +312,25 @@ void main() {
       ]);
     });
 
-    test('Rise, Run, Radius, Diameter and Diag after a typed area go on as '
-        'at the base: row 597 refuses only Length and Width (and Depth, '
-        'which the keyboard has no key for)', () {
-      for (final key in ['Rise', 'Run', 'Radius', 'Diameter', 'Diag']) {
-        expect(pressed('2 in in').pressFunctionKey(key), isA<TapeChanged>());
+    for (final key in ['Rise', 'Run', 'Radius', 'Diameter', 'Diag']) {
+      test('2 Inch Inch, then $key: refused at once as Length is, and 2in² '
+          'stays, since only Height goes with a typed area (row 619, Case 3 '
+          'names $key a named size; R2, review of 17 December)', () {
+        final area = pressed('2 in in');
+
+        expect(area.pressFunctionKey(key), TapeKeyRefused(onlyHeight, key));
+        expect(areaOnItsOwn(area), '2in²');
+      });
+    }
+
+    test('Height after a typed area still goes on, and Sides, a plain '
+        'number, is no named size: both are accepted after 2 Inch Inch', () {
+      for (final key in ['Height', 'Sides']) {
+        expect(
+          pressed('2 in in').pressFunctionKey(key),
+          isA<TapeChanged>(),
+          reason: key,
+        );
       }
     });
 
@@ -324,8 +338,9 @@ void main() {
         'one winning, in the order the keys first appear, and leaves out a '
         'bare value, a count and a value still typed', () {
       expect(const Tape().namedSizes, isEmpty);
-      String named(String keys) => pressed(
+      String named(String keys, {Tape tape = const Tape()}) => pressed(
         keys,
+        tape: tape,
       ).namedSizes.map((chip) => '${chip.key}${chip.entry.text}').join(' ');
 
       expect(named('5 in [Width] 1 0 ft [Length] 2'), 'Width10ft');
@@ -335,6 +350,15 @@ void main() {
         'Width10ft Length2ft',
       );
       expect(named('[Width] 1 0 ft [Length] 1 2 ft 5'), 'Width10ft');
+      final plainNumberUnderLength = changed(
+        changed(
+          const Tape().pressFunctionKey('Length', keyWantsUnit: false),
+        ).typeDigit('5'),
+      );
+      expect(
+        named('[Width] 1 0 ft', tape: plainNumberUnderLength),
+        'Width10ft',
+      );
       expect(named('[Height] 9 in [Length] 2 0 in'), 'Height9in Length20in');
       expect(named('[Diag] 5 in [Run] 4 ft'), 'Diag5in Run4ft');
       expect(
