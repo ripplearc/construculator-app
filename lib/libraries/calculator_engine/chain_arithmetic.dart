@@ -58,10 +58,20 @@ final class ArithmeticFailed extends ArithmeticOutcome {
 /// unit (500bf ÷ 4 reads 125bf; 500bf + 1yd³ = 824bf; 1yd² + 2ft² = 3yd²).
 /// A length answer, scaled, summed or made from other quantities, is
 /// written as the trade compound, or in the smallest metric unit typed when
-/// every length that went in was metric, whatever their order (3yd × 2 =
-/// 18ft 0in; 1m + 1mm = 1,001mm, where metres would hide the millimetre);
-/// an area or a volume made from lengths answers in feet, or in that
-/// metric unit by the same vote (2cm × 3cm = 6cm²). A sum or difference of
+/// every length that went in was metric, whatever their order (3yd + 2ft =
+/// 11ft 0in; 1m + 1mm = 1,001mm, where metres would hide the millimetre),
+/// or in yards when every length that went in was in yards (3yd + 2yd =
+/// 5yd, 3yd × 2 = 6yd; product manager decision of 6 November 2026, the
+/// yard counterpart of the metric vote); an area or a volume made from
+/// lengths answers in feet, or in yards or that metric unit by the same
+/// votes (3yd × 2yd = 6yd², 3yd × 2yd × 1yd = 6yd³, 2cm × 3cm = 6cm²;
+/// 3yd × 2ft = 18ft²); a typed area in in² times a typed length in inches
+/// answers in in³, the unit of the tape, in either order (50in² × 9in =
+/// 450in³; decision tree row 589), while a worked-out in² area, a sum or a
+/// carried Calc, answers in ft³ as every other area × length does
+/// (50in² + 10in² = × 9in reads 0.31ft³), and an area typed in inches
+/// scaled by a bare number answers in feet (2in² × 3 = 0.04ft²; row 336).
+/// A sum or difference of
 /// lengths or of areas that mixes imperial and metric follows the System of
 /// units setting, in either order (Section 6; owner decision of 3 October
 /// 2026): 12ft + 1m reads 15ft 3-3/8in under Imperial and 4.66m under
@@ -94,11 +104,20 @@ class ChainArithmetic extends Equatable {
   const ChainArithmetic({this.system = MeasurementSystem.imperial});
 
   /// [left] `operator` [right], or why it cannot be computed.
-  ArithmeticOutcome combine(Quantity left, Operator operator, Quantity right) {
+  ///
+  /// [bothTyped] says both values were read straight from chips the user
+  /// typed, neither worked out nor carried; only then does an in² area times
+  /// a length in inches answer in in³ (decision tree row 589).
+  ArithmeticOutcome combine(
+    Quantity left,
+    Operator operator,
+    Quantity right, {
+    bool bothTyped = false,
+  }) {
     final Quantity? value;
     try {
       value = switch (operator) {
-        Operator.multiply => _multiply(left, right),
+        Operator.multiply => _multiply(left, right, bothTyped: bothTyped),
         Operator.divide => _divide(left, right),
         Operator.add || Operator.subtract => _addOrSubtract(
           left,
@@ -125,13 +144,25 @@ class ChainArithmetic extends Equatable {
     return const ArithmeticFailed(CalculationError.dimensionError);
   }
 
-  Quantity? _multiply(Quantity left, Quantity right) => switch ((left, right)) {
+  Quantity? _multiply(
+    Quantity left,
+    Quantity right, {
+    required bool bothTyped,
+  }) => switch ((left, right)) {
     (final Length a, final Length b) => Area(
       a.inches.toDouble() * b.inches.toDouble() * Area.squareTicksPerSquareInch,
       unit: _systemUnit([a.unit, b.unit]),
     ),
-    (final Area area, final Length length) => _volumeOf(area, length),
-    (final Length length, final Area area) => _volumeOf(area, length),
+    (final Area area, final Length length) => _volumeOf(
+      area,
+      length,
+      bothTyped: bothTyped,
+    ),
+    (final Length length, final Area area) => _volumeOf(
+      area,
+      length,
+      bothTyped: bothTyped,
+    ),
     (final Scalar factor, _) => _scaled(
       right,
       (value) => value * factor.value,
@@ -223,7 +254,10 @@ class ChainArithmetic extends Equatable {
     Length Function(Length) scaleLength,
   ) => switch (quantity) {
     final Length length => scaleLength(length),
-    Area() => Area(scale(quantity.squareTicks), unit: quantity.unit),
+    Area() => Area(
+      scale(quantity.squareTicks),
+      unit: _scaledAreaUnit(quantity.unit),
+    ),
     Volume() => Volume(scale(quantity.cubicFeet), unit: quantity.unit),
     Weight() => Weight(scale(quantity.hundredthsOfPound), unit: quantity.unit),
     Angle() => Angle(scale(quantity.degrees)),
@@ -262,10 +296,20 @@ class ChainArithmetic extends Equatable {
     return Length.exact(inches, unit: unit);
   }
 
-  Volume _volumeOf(Area area, Length length) => Volume(
-    area.squareFeet * length.inches.toDouble() / Unit.foot.inchesPer.toDouble(),
-    unit: _systemUnit([area.unit, length.unit]),
-  );
+  Volume _volumeOf(Area area, Length length, {required bool bothTyped}) =>
+      Volume(
+        area.squareFeet *
+            length.inches.toDouble() /
+            Unit.foot.inchesPer.toDouble(),
+        unit: _volumeUnit(area.unit, length.unit, bothTyped: bothTyped),
+      );
+
+  Unit _volumeUnit(Unit area, Unit length, {required bool bothTyped}) =>
+      bothTyped && area == Unit.inch && length == Unit.inch
+      ? Unit.inch
+      : _systemUnit([area, length]);
+
+  Unit _scaledAreaUnit(Unit unit) => unit == Unit.inch ? Unit.foot : unit;
 
   double _magnitude(Quantity quantity) => switch (quantity) {
     Length() => quantity.inches.toDouble() * Length.ticksPerInch,
@@ -282,9 +326,11 @@ class ChainArithmetic extends Equatable {
       Length.ticksPerFoot *
       Length.ticksPerFoot;
 
-  Unit _lengthUnit(List<Unit> units) => _votedUnit(units, Unit.footInch);
+  Unit _lengthUnit(List<Unit> units) =>
+      _yardUnitOf(units) ?? _votedUnit(units, Unit.footInch);
 
-  Unit _systemUnit(List<Unit> units) => _votedUnit(units, Unit.foot);
+  Unit _systemUnit(List<Unit> units) =>
+      _yardUnitOf(units) ?? _votedUnit(units, Unit.foot);
 
   Unit _votedUnit(List<Unit> units, Unit imperial) {
     final lengths = units.where((unit) => unit.compoundRank > 0);
@@ -295,6 +341,14 @@ class ChainArithmetic extends Equatable {
       return _settingUnit(imperial);
     }
     return lengths.reduce(_smallerUnit);
+  }
+
+  Unit? _yardUnitOf(List<Unit> units) {
+    final lengths = units.where((unit) => unit.compoundRank > 0);
+    if (lengths.isEmpty || !lengths.every((unit) => unit == Unit.yard)) {
+      return null;
+    }
+    return Unit.yard;
   }
 
   Unit _areaSumUnit(Unit first, Unit second) =>

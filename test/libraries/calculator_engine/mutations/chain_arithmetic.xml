@@ -83,9 +83,26 @@
             <mutation text="final rounded = ticks.floorToDouble();"/>
         </regex>
 
-        <!-- RULE 10: a metric chain answers in the trade compound -->
-        <regex pattern="Unit _lengthUnit\(List&lt;Unit&gt; units\) =&gt; _votedUnit\(units, Unit\.footInch\);" dotAll="true" id="chain_arithmetic.length_unit.always_imperial">
+        <!-- RULE 10: a metric chain answers in the trade compound, or a chain
+             of yards does (CA-1444) -->
+        <regex pattern="Unit _lengthUnit\(List&lt;Unit&gt; units\) =&gt;\s*_yardUnitOf\(units\) \?\? _votedUnit\(units, Unit\.footInch\);" dotAll="true" id="chain_arithmetic.length_unit.always_imperial">
             <mutation text="Unit _lengthUnit(List&lt;Unit&gt; units) =&gt; Unit.footInch;"/>
+            <mutation text="Unit _lengthUnit(List&lt;Unit&gt; units) =&gt; _votedUnit(units, Unit.footInch);"/>
+        </regex>
+
+        <!-- RULE 10b (CA-1444): one yard among feet is enough for a yard
+             answer, a chain of yards alone is not, or a step with no
+             length at all answers in yards -->
+        <regex pattern="if \(lengths\.isEmpty \|\| !lengths\.every\(\(unit\) =&gt; unit == Unit\.yard\)\) \{" dotAll="true" id="chain_arithmetic.yard_unit.any">
+            <mutation text="if (lengths.isEmpty || !lengths.any((unit) =&gt; unit == Unit.yard)) {"/>
+            <mutation text="if (true) {"/>
+            <mutation text="if (!lengths.every((unit) =&gt; unit == Unit.yard)) {"/>
+        </regex>
+
+        <!-- RULE 10c (CA-1444, Q54): an area or a volume of yards alone
+             answers in feet again -->
+        <regex pattern="Unit _systemUnit\(List&lt;Unit&gt; units\) =&gt;\s*_yardUnitOf\(units\) \?\? _votedUnit\(units, Unit\.foot\);" dotAll="true" id="chain_arithmetic.system_unit.yards_in_feet">
+            <mutation text="Unit _systemUnit(List&lt;Unit&gt; units) =&gt; _votedUnit(units, Unit.foot);"/>
         </regex>
 
         <!-- RULE 11: one metric operand is enough for a metric answer, or a
@@ -129,8 +146,14 @@
         </regex>
 
         <!-- RULE 12: acres and board feet join the vote on the system -->
-        <regex pattern="units\.where\(\(unit\) =&gt; unit\.compoundRank &gt; 0\);" dotAll="true" id="chain_arithmetic.voted_unit.unitless_vote">
-            <mutation text="units.where((unit) =&gt; unit.compoundRank &gt;= 0);"/>
+        <regex pattern="units\.where\(\(unit\) =&gt; unit\.compoundRank &gt; 0\);\s*if \(lengths\.isEmpty \|\| !lengths\.any\(\(unit\) =&gt; unit\.isMetric\)\) \{" dotAll="true" id="chain_arithmetic.voted_unit.unitless_vote">
+            <mutation text="units.where((unit) =&gt; unit.compoundRank &gt;= 0); if (lengths.isEmpty || !lengths.any((unit) =&gt; unit.isMetric)) {"/>
+        </regex>
+
+        <!-- RULE 12b (CA-1444): an acre or board feet beside the yards votes
+             against them -->
+        <regex pattern="units\.where\(\(unit\) =&gt; unit\.compoundRank &gt; 0\);\s*if \(lengths\.isEmpty \|\| !lengths\.every\(\(unit\) =&gt; unit == Unit\.yard\)\) \{" dotAll="true" id="chain_arithmetic.yard_unit.unitless_vote">
+            <mutation text="units.where((unit) =&gt; unit.compoundRank &gt;= 0); if (lengths.isEmpty || !lengths.every((unit) =&gt; unit == Unit.yard)) {"/>
         </regex>
 
         <!-- RULE 13: an all-metric answer is always in metres, so 2cm × 3cm
@@ -141,8 +164,8 @@
         </regex>
 
         <!-- RULE 14: area × length is no longer a volume -->
-        <regex pattern="\(final Area area, final Length length\) =&gt; _volumeOf\(area, length\)," dotAll="true" id="chain_arithmetic.multiply.area_by_length">
-            <mutation text="(final Area area, final Length length) when false =&gt; _volumeOf(area, length),"/>
+        <regex pattern="\(final Area area, final Length length\) =&gt; _volumeOf\(" dotAll="true" id="chain_arithmetic.multiply.area_by_length">
+            <mutation text="(final Area area, final Length length) when false =&gt; _volumeOf("/>
         </regex>
 
         <!-- RULE 15: a bare number on the left no longer scales -->
@@ -180,6 +203,35 @@
         <!-- RULE 19: the largest metric unit typed wins -->
         <regex pattern="b\.ticksPerUnit &lt; a\.ticksPerUnit \? b : a;" dotAll="true" id="chain_arithmetic.voted_unit.largest_wins">
             <mutation text="b.ticksPerUnit &gt; a.ticksPerUnit ? b : a;"/>
+        </regex>
+
+        <!-- RULE 34 (CA-1568): a typed in² area times a typed length in
+             inches answers in feet, any inch beside the pair answers in
+             in³, or a worked-out in² area answers in in³ too (decision tree
+             row 589: only a typed area) -->
+        <regex pattern="bothTyped &amp;&amp; area == Unit\.inch &amp;&amp; length == Unit\.inch" dotAll="true" id="chain_arithmetic.volume_unit.inch_by_inch">
+            <mutation text="false"/>
+            <mutation text="bothTyped &amp;&amp; (area == Unit.inch || length == Unit.inch)"/>
+            <mutation text="area == Unit.inch &amp;&amp; length == Unit.inch"/>
+        </regex>
+        <regex pattern="Operator\.multiply =&gt; _multiply\(left, right, bothTyped: bothTyped\)," dotAll="true" id="chain_arithmetic.combine.typed_dropped">
+            <mutation text="Operator.multiply =&gt; _multiply(left, right, bothTyped: true),"/>
+        </regex>
+        <regex pattern="\(final Area area, final Length length\) =&gt; _volumeOf\(\s*area,\s*length,\s*bothTyped: bothTyped," dotAll="true" id="chain_arithmetic.multiply.area_first_typed_dropped">
+            <mutation text="(final Area area, final Length length) =&gt; _volumeOf(area, length, bothTyped: true,"/>
+            <mutation text="(final Area area, final Length length) =&gt; _volumeOf(area, length, bothTyped: false,"/>
+        </regex>
+        <regex pattern="\(final Length length, final Area area\) =&gt; _volumeOf\(\s*area,\s*length,\s*bothTyped: bothTyped," dotAll="true" id="chain_arithmetic.multiply.length_first_typed_dropped">
+            <mutation text="(final Length length, final Area area) =&gt; _volumeOf(area, length, bothTyped: true,"/>
+            <mutation text="(final Length length, final Area area) =&gt; _volumeOf(area, length, bothTyped: false,"/>
+        </regex>
+
+        <!-- RULE 35 (CA-1568): an inch area scaled by a bare number keeps
+             in² instead of answering in feet, or every area answers in
+             feet (row 336) -->
+        <regex pattern="Unit _scaledAreaUnit\(Unit unit\) =&gt; unit == Unit\.inch \? Unit\.foot : unit;" dotAll="true" id="chain_arithmetic.scaled_area.keeps_inches">
+            <mutation text="Unit _scaledAreaUnit(Unit unit) =&gt; unit;"/>
+            <mutation text="Unit _scaledAreaUnit(Unit unit) =&gt; Unit.foot;"/>
         </regex>
     </rules>
 

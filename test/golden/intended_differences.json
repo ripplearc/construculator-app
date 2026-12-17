@@ -274,6 +274,24 @@
    "dart": {"kind": "functionGroup", "equals": "Unit"}
   },
   {
+   "scenario": "S19",
+   "checkpoint": "kg / ton chips on the conversion row",
+   "reason": "Decision tree row 590 (product manager, 26 November 2026): \"ton\" is a word, so a weight says \"tons\" for every number except exactly 1; the doc-pinned prototype (7a34b25) still writes \"0.04 ton\" (the prototype's main now writes \"tons\").",
+   "dart": {"kind": "strip2", "equals": ["35.38kg", "0.04 tons"]}
+  },
+  {
+   "scenario": "S47",
+   "checkpoint": "US tons conversion leads",
+   "reason": "Decision tree row 590: a weight says \"tons\" for every number except exactly 1 (13.23 tons); the doc-pinned prototype (7a34b25) still writes \"13.23 ton\" (the prototype's main now writes \"tons\").",
+   "dart": {"kind": "strip2At", "index": 0, "equals": "13.23 tons"}
+  },
+  {
+   "scenario": "S47",
+   "checkpoint": "converted in place (doc: 13.22774T)",
+   "reason": "Decision tree rows 201 and 590: a conversion accepted from the strip reads on the tape as its chip did, \"13.23 tons\"; the doc-pinned prototype (7a34b25) re-spells it at three decimals with the ton symbol.",
+   "dart": {"kind": "value", "equals": "13.23 tons"}
+  },
+  {
    "scenario": "S28",
    "checkpoint": "tiny area: cost + conversions, no 0.00-sheet noise",
    "reason": "UX doc Section 9 and decision tree row 377 (product manager, 5 November 2026): a typed area earns its sheet counts, and a count under 0.005 reads 0.00 with its zeros kept, where the prototype hides a count that rounds to zero. The cost chip waits for G3 (CA-1074); conversions sit on their own row (Section 6).",
@@ -326,12 +344,6 @@
    "checkpoint": "pitch reading offered in trade form",
    "reason": "UX doc Section 8, 'Right triangle': the inches of rise are written as a fraction at the fractional resolution setting (a 7% grade reads 13/16in/12in), where the prototype writes 0.8in/12in.",
    "dart": {"kind": "stripAt", "index": 0, "equals": "Pitch-rise per 12in run: 13/16in/12in"}
-  },
-  {
-   "scenario": "S29",
-   "checkpoint": "explicit × proposes the product",
-   "reason": "UX doc Section 7, 'Left to right' and the unit examples ('first operand's unit wins'): the engine keeps a step in the unit typed, 2in² × 3 is Calc 6in², where the prototype re-spells every area in square feet.",
-   "dart": {"kind": "all", "checks": [{"kind": "stripAt", "index": 0, "equals": "Calc: 6in²"}, {"kind": "equalsLabel", "equals": "Calc"}]}
   },
   {
    "scenario": "S40",
@@ -420,8 +432,8 @@
   {
    "scenario": "S81",
    "checkpoint": "the chain works: 18ft × 2 = 36ft",
-   "reason": "As above: both values stay on the tape, so × takes the last finished one, 4yd, and 4yd × 2 is 24ft 0in. An operator still chains off a sealed value.",
-   "dart": {"kind": "value", "equals": "24ft 0in"}
+   "reason": "As above: both values stay on the tape, so × takes the last finished one, 4yd, and 4yd × 2 is 8yd, in yards because every length in the chain is in yards (product manager decision of 6 November 2026, CA-1444). An operator still chains off a sealed value.",
+   "dart": {"kind": "value", "equals": "8yd"}
   }
  ]
 }
