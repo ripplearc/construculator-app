@@ -51,9 +51,14 @@ class CalculationsPage extends StatelessWidget {
         final failed = state is CalculationSessionsError;
         if (days == null) {
           return failed
-              ? _Message(
+              ? Center(
                   key: const Key('calculations_error'),
-                  text: context.l10n.calculationsLoadError,
+                  child: Padding(
+                    padding: const EdgeInsets.all(CoreSpacing.space6),
+                    child: CoreInlineErrorRow(
+                      message: context.l10n.calculationsLoadError,
+                    ),
+                  ),
                 )
               : const Center(
                   key: Key('calculations_loading'),
@@ -75,9 +80,14 @@ class CalculationsPage extends StatelessWidget {
           ),
           children: [
             if (failed)
-              _Message(
+              Padding(
                 key: const Key('calculations_stale_error'),
-                text: context.l10n.calculationsLoadError,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: CoreSpacing.space2,
+                ),
+                child: CoreInlineErrorRow(
+                  message: context.l10n.calculationsLoadError,
+                ),
               ),
             for (final day in days) _DaySection(day: day),
           ],
@@ -88,10 +98,10 @@ class CalculationsPage extends StatelessWidget {
 }
 
 class _Message extends StatelessWidget {
-  final String? title;
+  final String title;
   final String text;
 
-  const _Message({super.key, this.title, required this.text});
+  const _Message({super.key, required this.title, required this.text});
 
   @override
   Widget build(BuildContext context) => Center(
@@ -101,14 +111,13 @@ class _Message extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: CoreSpacing.space2,
         children: [
-          if (title case final title?)
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: context.textTheme.titleMediumSemiBold.copyWith(
-                color: context.colorTheme.textHeadline,
-              ),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: context.textTheme.titleMediumSemiBold.copyWith(
+              color: context.colorTheme.textHeadline,
             ),
+          ),
           Text(
             text,
             textAlign: TextAlign.center,
