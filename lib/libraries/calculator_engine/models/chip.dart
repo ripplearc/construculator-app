@@ -1,3 +1,4 @@
+import 'package:construculator/libraries/calculator_engine/cost.dart';
 import 'package:construculator/libraries/calculator_engine/entry_buffer.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
@@ -385,6 +386,17 @@ final class ResultChip extends TapeChip {
   /// typed area and for every other result.
   final String? namedFrom;
 
+  /// The stored rate a cost was priced at (Section 9, "Cost"; rule 4.7):
+  /// what its Rate and Waste pills show, and what the cost is made again
+  /// from when a chip before it is edited. `null` for every other result.
+  final CostRate? rate;
+
+  /// The stored material a weight was weighed as (Section 9, "Weight"; rule
+  /// 4.7): what the weight is made again from when a chip before it is
+  /// edited, and which material the strip offers no more. `null` for every
+  /// other result.
+  final NamedDensity? density;
+
   const ResultChip({
     required this.key,
     required this.value,
@@ -392,10 +404,21 @@ final class ResultChip extends TapeChip {
     this.readIn,
     this.size,
     this.namedFrom,
+    this.rate,
+    this.density,
   });
 
   @override
-  List<Object?> get props => [key, value, operator, readIn, size, namedFrom];
+  List<Object?> get props => [
+    key,
+    value,
+    operator,
+    readIn,
+    size,
+    namedFrom,
+    rate,
+    density,
+  ];
 }
 
 /// One chip that holds a whole bracket (term 2.22): the operator before it

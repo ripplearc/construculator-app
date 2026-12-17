@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:construculator/libraries/calculation/data/models/tape_value_codec.dart';
+import 'package:construculator/libraries/calculator_engine/cost.dart';
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
@@ -62,6 +63,13 @@ abstract final class TapeChipCodec {
   static const String _heightKey = 'height';
   static const String _idKey = 'id';
   static const String _namedFromKey = 'named_from';
+  static const String _rateKey = 'rate';
+  static const String _unitKey = 'unit';
+  static const String _dollarsKey = 'dollars';
+  static const String _wasteKey = 'waste';
+  static const String _densityKey = 'density';
+  static const String _nameKey = 'name';
+  static const String _poundsPerCubicYardKey = 'lbs_per_yd3';
 
   /// The JSON text of [chips]; [text] renders a chip for its `text`.
   static String encode(
@@ -121,6 +129,17 @@ abstract final class TapeChipCodec {
             _idKey: size.id,
           },
         _namedFromKey: ?chip.namedFrom,
+        if (chip.rate case final rate?)
+          _rateKey: {
+            _unitKey: rate.unit.name,
+            _dollarsKey: rate.dollars,
+            _wasteKey: rate.wastePercent,
+          },
+        if (chip.density case final density?)
+          _densityKey: {
+            _nameKey: density.name,
+            _poundsPerCubicYardKey: density.poundsPerCubicYard,
+          },
       },
       BracketChip() => {
         _typeKey: 'bracket',
@@ -183,6 +202,20 @@ abstract final class TapeChipCodec {
         ),
       },
       namedFrom: TapeValueCodec.optionalText(json, _namedFromKey, where),
+      rate: switch (json[_rateKey]) {
+        null => null,
+        final rate => _rate(
+          TapeValueCodec.object(rate, '$where.$_rateKey'),
+          '$where.$_rateKey',
+        ),
+      },
+      density: switch (json[_densityKey]) {
+        null => null,
+        final density => _density(
+          TapeValueCodec.object(density, '$where.$_densityKey'),
+          '$where.$_densityKey',
+        ),
+      },
     ),
     'bracket' when insideBracket => throw FormatException(
       'Unreadable tape: $where.$_typeKey',
@@ -206,6 +239,26 @@ abstract final class TapeChipCodec {
     ),
     _ => throw FormatException('Unreadable tape: $where.$_typeKey'),
   };
+
+  static CostRate _rate(Map<String, Object?> json, String where) => CostRate(
+    unit:
+        RateUnit.values.asNameMap()[json[_unitKey]] ??
+        (throw FormatException('Unreadable tape: $where.$_unitKey')),
+    dollars: _real(json, _dollarsKey, where),
+    wastePercent: _real(json, _wasteKey, where),
+  );
+
+  static NamedDensity _density(Map<String, Object?> json, String where) =>
+      NamedDensity(
+        name: TapeValueCodec.text(json, _nameKey, where),
+        poundsPerCubicYard: _real(json, _poundsPerCubicYardKey, where),
+      );
+
+  static double _real(Map<String, Object?> json, String key, String where) =>
+      switch (json[key]) {
+        final num value => value.toDouble(),
+        _ => throw FormatException('Unreadable tape: $where.$key'),
+      };
 
   static PieceSize _size(Map<String, Object?> json, String where) => PieceSize(
     width: _length(json[_widthKey], '$where.$_widthKey'),

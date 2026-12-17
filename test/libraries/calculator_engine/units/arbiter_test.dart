@@ -11,10 +11,16 @@ void main() {
     id: id,
   );
 
-  /// Appendix B's sheet sizes: 48in x 96in, 108in and 120in.
+  /// Appendix B's sheet sizes, 48in x 96in, 108in and 120in, and its
+  /// densities, concrete 4,050, gravel 3,000 and sand 2,700 lb/yd³.
   final stores = TradeStores(
     sheetSizes: [sheet(48, 96), sheet(48, 108), sheet(48, 120)],
     masonrySizes: [sheet(8, 16), sheet(4, 8)],
+    densities: const [
+      NamedDensity(name: 'concrete', poundsPerCubicYard: 4050),
+      NamedDensity(name: 'gravel', poundsPerCubicYard: 3000),
+      NamedDensity(name: 'sand', poundsPerCubicYard: 2700),
+    ],
   );
 
   /// The tape after [keys], each pressed on the engine as the keyboard
@@ -26,7 +32,10 @@ void main() {
         'ft' => current.pressUnit(Unit.foot),
         'in' => current.pressUnit(Unit.inch),
         'm' => current.pressUnit(Unit.metre),
+        'yd' => current.pressUnit(Unit.yard),
         'lbs' => current.pressUnit(Unit.pound),
+        'bf' => current.pressUnit(Unit.boardFoot),
+        '.' => current.typeDigit('.'),
         '×' => current.pressOperator(Operator.multiply),
         '÷' => current.pressOperator(Operator.divide),
         '+' => current.pressOperator(Operator.add),
@@ -52,7 +61,11 @@ void main() {
       final count? => count.trade.resultKey,
       null => offer.key,
     };
-    return switch (tape.landAnswer(key, offer.value)) {
+    final density = switch (offer.weight) {
+      final weight? => weight.density,
+      null => null,
+    };
+    return switch (tape.landAnswer(key, offer.value, density: density)) {
       TapeChanged(:final tape) => tape,
       _ => tape,
     };
@@ -141,6 +154,7 @@ void main() {
             LadderStep(LadderRung.error, applies: false),
             LadderStep(LadderRung.tradeFollowOn, applies: false),
             LadderStep(LadderRung.rules, applies: false),
+            LadderStep(LadderRung.implications, applies: false),
             LadderStep(LadderRung.conversions, applies: false),
           ]);
         }
@@ -476,6 +490,526 @@ void main() {
         expect(row(arbitration), ['Diagonal: 21.93ft', 'Perimeter: 58ft']);
         expect(formatter.format(arbitration.countedArea!), '180ft²');
         expect(arbitration.counts, isEmpty);
+      });
+    });
+
+    group('rung 4, the implications (rule 4.4, "is there a plain result? … '
+        'for a volume its weight"; term 2.10)', () {
+      test('a volume result earns the weight of the first stored material '
+          'only, naming it (Section 9, "Weight": "The first stored material '
+          'is proposed"; decision tree row 509; walkthrough 20.1)', () {
+        final arbitration = arbiter.arbitrate(
+          pressed('2 yd × 3 yd × 4 yd ='),
+          stores,
+        );
+
+        expect(arbitration.rung, LadderRung.implications);
+        expect(row(arbitration), ['Weight: 48.6 ton']);
+        expect(
+          arbitration.offers.single.weight,
+          isA<MaterialWeight>().having(
+            (weight) => weight.density.name,
+            'material',
+            'concrete',
+          ),
+        );
+        expect(arbitration.offers.single.kind, StripOfferKind.materialWeight);
+        expect(arbitration.trace, const [
+          LadderStep(LadderRung.error, applies: false),
+          LadderStep(LadderRung.tradeFollowOn, applies: false),
+          LadderStep(LadderRung.rules, applies: false),
+          LadderStep(LadderRung.implications, applies: true),
+        ]);
+      });
+
+      test('after accepting a weight every other stored material answers the '
+          'same volume, in the store\'s order, and an accepted one is not '
+          'offered again (Section 9, "Weight"; decision tree row 509)', () {
+        final volume = pressed('2 yd × 3 yd × 4 yd =');
+        final concrete = accepted(
+          volume,
+          arbiter.arbitrate(volume, stores).offers.single,
+        );
+
+        final others = arbiter.arbitrate(concrete, stores);
+
+        expect(others.rung, LadderRung.implications);
+        expect(row(others), ['Weight: 36 ton', 'Weight: 32.4 ton']);
+        expect(
+          [for (final offer in others.offers) offer.weight],
+          [
+            for (final name in ['gravel', 'sand'])
+              isA<MaterialWeight>().having(
+                (weight) => weight.density.name,
+                'material',
+                name,
+              ),
+          ],
+        );
+        expect(formatter.format(others.weighedVolume!), '24yd³');
+
+        final gravel = accepted(concrete, others.offers.first);
+        expect(row(arbiter.arbitrate(gravel, stores)), ['Weight: 32.4 ton']);
+      });
+
+      test('board feet are lumber and earn no weight (decision tree row '
+          '680): 50 Bd Ft = offers no concrete, gravel or sand', () {
+        for (final keys in ['5 0 bf', '5 0 bf =']) {
+          expect(
+            row(arbiter.arbitrate(pressed(keys), stores)),
+            isNot(contains(startsWith('Weight'))),
+            reason: keys,
+          );
+        }
+      });
+
+      test('a typed volume is as good as a computed one, the one being '
+          'typed included, and its conversions still fill row 2', () {
+        final arbitration = arbiter.arbitrate(pressed('2 yd yd yd'), stores);
+
+        expect(arbitration.rung, LadderRung.implications);
+        expect(row(arbitration).first, 'Weight: 4.05 ton');
+        expect(
+          [
+            for (final value in arbitration.conversions)
+              formatter.format(value),
+          ],
+          ['54ft³', '1.53m³', '648bf'],
+        );
+      });
+
+      test('the weights follow the rule answers while a rule has the row: '
+          'Volume accepted from three sides leaves the wall area in front '
+          'of the weights', () {
+        final sides = pressed('[Length] 2 yd [Width] 3 yd [Height] 4 yd');
+        final offers = arbiter.arbitrate(sides, stores).offers;
+        final volume = offers.firstWhere(
+          (offer) => offer.key == DeterministicRules.volumeKey,
+        );
+
+        final arbitration = arbiter.arbitrate(accepted(sides, volume), stores);
+
+        expect(arbitration.rung, LadderRung.rules);
+        expect(row(arbitration).first, isNot(startsWith('Weight')));
+        expect(row(arbitration).last, 'Weight: 48.6 ton');
+        expect(
+          row(arbitration).where((offer) => offer.startsWith('Weight')),
+          hasLength(1),
+        );
+      });
+
+      test('nothing but a volume on the display is weighed: a length, an '
+          'area, a volume an operator leads, a bare number and a volume '
+          'with no density stored', () {
+        for (final keys in ['2 yd', '2 yd yd', '2 + 3 yd yd yd', '7 8']) {
+          final arbitration = arbiter.arbitrate(pressed(keys), stores);
+
+          expect(
+            arbitration.rung,
+            isNot(LadderRung.implications),
+            reason: keys,
+          );
+          expect(
+            arbitration.offers.where(
+              (offer) => offer.kind == StripOfferKind.materialWeight,
+            ),
+            isEmpty,
+            reason: keys,
+          );
+        }
+        final unstored = arbiter.arbitrate(
+          pressed('2 yd yd yd'),
+          const TradeStores(),
+        );
+        expect(unstored.rung, LadderRung.conversions);
+        expect(unstored.offers, isEmpty);
+      });
+
+      test('the volume on the display is named at every rung, a silent one '
+          'included, so the caller knows when to read the densities; nothing '
+          'else is', () {
+        expect(
+          formatter.format(
+            arbiter.arbitrate(pressed('2 yd yd yd'), stores).weighedVolume!,
+          ),
+          '2yd³',
+        );
+        final silent = arbiter.arbitrate(pressed('( 2 yd yd yd'), stores);
+        expect(silent.rung, LadderRung.error);
+        expect(formatter.format(silent.weighedVolume!), '2yd³');
+        expect(
+          arbiter
+              .arbitrate(pressed('2 yd yd yd × 3 ft ='), stores)
+              .weighedVolume,
+          isNull,
+          reason: 'the tape ends on an error chip, not on a volume',
+        );
+        final chained = arbiter.arbitrate(pressed('2 yd yd yd × 3'), stores);
+        expect(chained.weighedVolume, isNull);
+        expect(
+          arbiter.arbitrate(pressed('2 yd yd'), stores).weighedVolume,
+          isNull,
+        );
+        expect(
+          arbiter
+              .arbitrate(
+                pressed('[Length] 2 yd [Width] 3 yd [Height] 4 yd'),
+                stores,
+              )
+              .weighedVolume,
+          isNull,
+          reason: 'three sides make a volume answer, not a volume on display',
+        );
+      });
+
+      test('a volume of zero weighs nothing, and the running total hides '
+          'the weights of the volume being typed', () {
+        final zero = arbiter.arbitrate(pressed('0 yd yd yd'), stores);
+        expect(zero.offers, isEmpty);
+        expect(zero.rung, LadderRung.conversions);
+
+        final chained = arbiter.arbitrate(pressed('2 × 3 yd yd yd'), stores);
+        expect(chained.rung, LadderRung.rules);
+        expect(row(chained), ['Calc: 6yd³']);
+
+        final continued = arbiter.arbitrate(
+          pressed('1 yd yd yd').append(
+            const ResultChip(
+              key: Tape.calcKey,
+              value: Volume(
+                2.0 * Volume.cubicFeetPerCubicYard,
+                unit: Unit.yard,
+              ),
+              operator: Operator.add,
+            ),
+          ),
+          stores,
+        );
+        expect(row(continued), ['Calc: 3yd³']);
+        expect(continued.weighedVolume, isNotNull);
+      });
+    });
+
+    group('rung 4, the cost of the value on the display (Section 9, "Cost"; '
+        'E1, CA-1067; decision tree rows 231, 237, 468 and 589)', () {
+      const rates = [
+        CostRate(unit: RateUnit.squareFoot, dollars: 12.3),
+        CostRate(unit: RateUnit.cubicFoot, dollars: 6.5),
+        CostRate(unit: RateUnit.cubicYard, dollars: 150),
+        CostRate(unit: RateUnit.sheet, dollars: 14.5),
+        CostRate(unit: RateUnit.thousandBoardFeet, dollars: 412),
+      ];
+      final priced = TradeStores(
+        sheetSizes: stores.sheetSizes,
+        masonrySizes: stores.masonrySizes,
+        densities: stores.densities,
+        rates: rates,
+      );
+
+      test('a Calc area leads with its cost at the ft² rate, at the '
+          'implications rung, with its conversions on row 2 (row 231 case 1; '
+          'row 332 case 2)', () {
+        final arbitration = arbiter.arbitrate(
+          pressed('2 0 0 ft × 8 0 ft ='),
+          priced,
+        );
+
+        expect(arbitration.rung, LadderRung.implications);
+        expect(row(arbitration), ['Cost: \$196,800.00']);
+        expect(arbitration.offers.single.kind, StripOfferKind.cost);
+        expect(
+          arbitration.offers.single.cost,
+          isA<MaterialCost>().having((cost) => cost.rate, 'rate', rates.first),
+        );
+        expect(arbitration.conversions, isNotEmpty);
+        expect(
+          arbitration.trace.last,
+          const LadderStep(LadderRung.implications, applies: true),
+        );
+      });
+
+      test('an accepted area keeps the rule answers first and the cost '
+          'behind them, at the rules rung (row 237)', () {
+        final sides = pressed('[Length] 2 0 ft [Height] 9 ft');
+        final area = accepted(
+          sides,
+          arbiter.arbitrate(sides, priced).offers.first,
+        );
+
+        final arbitration = arbiter.arbitrate(area, priced);
+
+        expect(arbitration.rung, LadderRung.tradeFollowOn);
+        expect(row(arbitration).last, 'Cost: \$2,214.00');
+        expect(
+          row(arbitration).sublist(0, row(arbitration).length - 1),
+          isNot(contains(startsWith('Cost'))),
+        );
+      });
+
+      test('a typed volume offers its cost first and its weight after it '
+          '(row 231 case 4: 1750.7yd³ costs \$262,605.00)', () {
+        final arbitration = arbiter.arbitrate(
+          pressed('1 7 5 0 . 7 yd yd yd'),
+          priced,
+        );
+
+        expect(arbitration.rung, LadderRung.implications);
+        expect(row(arbitration), [
+          'Cost: \$262,605.00',
+          'Weight: 3,545.17 ton',
+        ]);
+      });
+
+      test('after a weight is accepted the cost of the volume is still '
+          'offered, before the other materials (Section 9, "Weight"; rule '
+          '4.4 rung 2; rule 4.7): 11yd³ costs \$1,650.00', () {
+        final volume = pressed('1 1 yd yd yd');
+        final weighed = accepted(
+          volume,
+          arbiter
+              .arbitrate(volume, priced)
+              .offers
+              .firstWhere(
+                (offer) => offer.kind == StripOfferKind.materialWeight,
+              ),
+        );
+
+        final arbitration = arbiter.arbitrate(weighed, priced);
+
+        expect(arbitration.rung, LadderRung.implications);
+        expect(row(arbitration), [
+          'Cost: \$1,650.00',
+          'Weight: 16.5 ton',
+          'Weight: 14.85 ton',
+        ]);
+      });
+
+      test('an accepted sheet count is priced per sheet, behind the other '
+          'sizes (row 468: 5.63 sheets are \$81.64)', () {
+        final area = pressed('1 8 0 ft ft');
+        final counted = accepted(
+          area,
+          arbiter.arbitrate(area, priced).offers.first,
+        );
+
+        final arbitration = arbiter.arbitrate(counted, priced);
+
+        expect(arbitration.rung, LadderRung.tradeFollowOn);
+        expect(row(arbitration), [
+          'Drywall: 5.00 (48in x 108in)',
+          'Drywall: 4.50 (48in x 120in)',
+          'Cost: \$81.64',
+        ]);
+        expect(
+          arbitration.offers.last.cost,
+          isA<MaterialCost>().having(
+            (cost) => cost.rate.unit,
+            'unit',
+            RateUnit.sheet,
+          ),
+        );
+      });
+
+      test('a result with no rate in the store offers no cost, nor does a '
+          'cost itself, a length or a bare number (an in³ result, row 589, '
+          'is CA-1568\'s: the tape answers in ft³ today)', () {
+        for (final (keys, stores) in [
+          ('2 0 0 ft × 8 0 ft =', stores),
+          ('[Length] 2 2 ft', priced),
+          ('7 8', priced),
+        ]) {
+          final arbitration = arbiter.arbitrate(pressed(keys), stores);
+          expect(
+            row(arbitration),
+            isNot(contains(startsWith('Cost'))),
+            reason: keys,
+          );
+        }
+        final area = pressed('2 0 0 ft × 8 0 ft =');
+        final cost = accepted(
+          area,
+          arbiter.arbitrate(area, priced).offers.first,
+        );
+        expect(row(arbiter.arbitrate(cost, priced)), isEmpty);
+        expect(arbiter.arbitrate(cost, priced).rung, LadderRung.none);
+      });
+
+      test('a bare-number Calc is no sheet count, so 7 × 8 = 56 offers no '
+          'cost at the sheet rate, never \$812.00 (row 589: a bare number has '
+          'no rate)', () {
+        final arbitration = arbiter.arbitrate(pressed('7 × 8 ='), priced);
+
+        expect(row(arbitration), isNot(contains(startsWith('Cost'))));
+      });
+
+      test('a chip of a chain reopened for an edit leaves the chain\'s answer '
+          'priced and weighed, never the chip alone: 2ft² + 3ft² = offers '
+          '\$61.50 with either chip open, never \$24.60 or \$36.90, and '
+          '2yd³ + 2yd³ = weighs 4yd³ with 2yd³ open (rule 4.4 rung 4; rule '
+          '4.7)', () {
+        Tape tapped(Tape tape, int index) => switch (tape.tapChip(index)) {
+          TapeChanged(:final tape) => tape,
+          _ => tape,
+        };
+        final area = pressed('2 ft ft + 3 ft ft =');
+        expect(row(arbiter.arbitrate(area, priced)), ['Cost: \$61.50']);
+        for (final index in [0, 1]) {
+          final editing = tapped(area, index);
+          expect(editing.editing, isNotNull, reason: '$index');
+          expect(
+            row(
+              arbiter.arbitrate(editing, priced),
+            ).where((offer) => offer.startsWith('Cost')),
+            ['Cost: \$61.50'],
+            reason: '$index',
+          );
+        }
+
+        final volume = tapped(pressed('2 yd yd yd + 2 yd yd yd ='), 0);
+        expect(
+          row(
+            arbiter.arbitrate(volume, stores),
+          ).where((offer) => offer.startsWith('Weight')),
+          ['Weight: 8.1 ton'],
+        );
+      });
+
+      test('the cost hides under the running total and under silence, and '
+          'the area typed so far is priced while it is being typed; an area '
+          'answer that continues a chain, 100ft² + 80ft², is under the '
+          'running total too', () {
+        final chained = arbiter.arbitrate(
+          pressed('2 0 0 ft × 8 0 ft = × 2'),
+          priced,
+        );
+        expect(chained.rung, LadderRung.rules);
+        expect(row(chained), isNot(contains(startsWith('Cost'))));
+
+        final silent = arbiter.arbitrate(pressed('7 8 lbs ÷ 1 2 ft ='), priced);
+        expect(silent.offers, isEmpty);
+
+        final continued = arbiter.arbitrate(
+          pressed('1 0 0 ft ft').append(
+            const ResultChip(
+              key: Tape.calcKey,
+              value: Area(80.0 * Length.ticksPerFoot * Length.ticksPerFoot),
+              operator: Operator.add,
+            ),
+          ),
+          priced,
+        );
+        expect(row(continued).first, 'Calc: 180ft²');
+        expect(row(continued), isNot(contains(startsWith('Cost'))));
+
+        final typed = arbiter.arbitrate(pressed('1 8 0 ft ft'), priced);
+        expect(row(typed).last, 'Cost: \$2,214.00');
+        expect(row(typed).first, startsWith('Drywall'));
+      });
+
+      test('a typed value is priced as it shows, with no rounding: '
+          '0.0741yd³ typed costs \$11.12, and 1.98yd³ costs \$297.00 '
+          '(rows 624 and 625)', () {
+        expect(
+          row(arbiter.arbitrate(pressed('0 . 0 7 4 1 yd yd yd'), priced)).first,
+          'Cost: \$11.12',
+        );
+        expect(
+          row(arbiter.arbitrate(pressed('1 . 9 8 yd yd yd'), priced)).first,
+          'Cost: \$297.00',
+        );
+      });
+
+      test('a unit tap never changes the cost: 2ft³ with \$150.00/yd³ saved '
+          'offers \$11.11, and still \$11.11 after Yards writes it in yd³, '
+          'never \$10.50 (row 624, Case 4)', () {
+        final linked = TradeStores(
+          rates: const [
+            CostRate(unit: RateUnit.cubicFoot, dollars: 150 / 27),
+            CostRate(unit: RateUnit.cubicYard, dollars: 150),
+          ],
+        );
+        final made = pressed('2 ft ft ft');
+        final tapped = pressed('yd', tape: made);
+
+        expect(row(arbiter.arbitrate(made, linked)).first, 'Cost: \$11.11');
+        expect(row(arbiter.arbitrate(tapped, linked)).first, 'Cost: \$11.11');
+        expect(
+          arbiter.arbitrate(tapped, linked).offers.first.cost!.rate.unit,
+          RateUnit.cubicFoot,
+        );
+      });
+
+      test(
+        'a volume that lands in yd³ is priced in yd³, the unit it was '
+        'first shown in: 50 Feet Feet × 9 Feet = shows 16.67yd³ and '
+        'offers 16.67yd³ × \$150.00 = \$2,500.50, still \$2,500.50 after '
+        'Feet writes it as 450ft³, and the box of Width 30ft, Length 4ft, '
+        'Height 4in lands 1.48yd³ that costs \$222.00 (rows 624 and 625)',
+        () {
+          final linked = TradeStores(
+            rates: const [
+              CostRate(unit: RateUnit.cubicFoot, dollars: 150 / 27),
+              CostRate(unit: RateUnit.cubicYard, dollars: 150),
+            ],
+          );
+          final calc = pressed('5 0 ft ft × 9 ft =');
+          final inFeet = pressed('ft', tape: calc);
+          final box = pressed('[Width] 3 0 ft [Length] 4 ft [Height] 4 in');
+          final volume = arbiter
+              .arbitrate(box, linked)
+              .offers
+              .firstWhere((offer) => offer.key == DeterministicRules.volumeKey);
+          final slab = accepted(box, volume);
+
+          expect(
+            row(arbiter.arbitrate(calc, linked)).first,
+            'Cost: \$2,500.50',
+          );
+          expect(
+            arbiter.arbitrate(calc, linked).offers.first.cost!.rate.unit,
+            RateUnit.cubicYard,
+          );
+          expect(
+            row(arbiter.arbitrate(inFeet, linked)).first,
+            'Cost: \$2,500.50',
+          );
+          expect(
+            row(arbiter.arbitrate(slab, linked)),
+            contains('Cost: \$222.00'),
+          );
+        },
+      );
+
+      test('under Metric a Calc volume in feet stays in ft³ and is priced '
+          'there: 50 Feet Feet × 9 Feet = offers 450ft³ × \$6.50 = '
+          '\$2,925.00', () {
+        final linked = TradeStores(
+          rates: const [
+            CostRate(unit: RateUnit.cubicFoot, dollars: 6.5),
+            CostRate(unit: RateUnit.cubicYard, dollars: 150),
+          ],
+        );
+        final calc = pressed(
+          '5 0 ft ft × 9 ft =',
+          tape: const Tape(
+            preferences: CalculatorPreferences(
+              system: MeasurementSystem.metric,
+            ),
+          ),
+        );
+
+        expect(row(arbiter.arbitrate(calc, linked)).first, 'Cost: \$2,925.00');
+      });
+
+      test('board feet are priced per thousand and never weighed (S54: 56bf '
+          'costs \$23.07; decision tree row 680: 50 Bd Ft = offers its cost '
+          'and no weight)', () {
+        expect(row(arbiter.arbitrate(pressed('5 6 bf'), priced)), [
+          'Cost: \$23.07',
+        ]);
+        expect(row(arbiter.arbitrate(pressed('5 0 bf ='), priced)), [
+          'Cost: \$20.60',
+        ]);
       });
     });
 

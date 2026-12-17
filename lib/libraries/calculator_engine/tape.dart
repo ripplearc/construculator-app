@@ -1,6 +1,7 @@
 import 'package:construculator/libraries/calculator_engine/angle_memory.dart';
 import 'package:construculator/libraries/calculator_engine/chain_arithmetic.dart';
 import 'package:construculator/libraries/calculator_engine/chain_evaluator.dart';
+import 'package:construculator/libraries/calculator_engine/cost.dart';
 import 'package:construculator/libraries/calculator_engine/deterministic_rules.dart';
 import 'package:construculator/libraries/calculator_engine/entry_buffer.dart';
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
@@ -641,6 +642,35 @@ class Tape extends Equatable {
   static bool _isACount(TapeChip chip) =>
       chip is ResultChip &&
       Trade.values.any((trade) => trade.resultKey == chip.key);
+
+  /// The weights the tape ends on: the materials accepted one after another
+  /// for the volume before them, last first (Section 9, "Weight": "after
+  /// accepting, every other stored material answers the same volume").
+  List<ResultChip> get acceptedWeights => [
+    for (final chip in chips.reversed.takeWhile(_isAWeight)) chip as ResultChip,
+  ];
+
+  static bool _isAWeight(TapeChip chip) =>
+      chip is ResultChip && chip.key == MaterialWeight.key;
+
+  /// The chip whose value the strip prices and weighs (rule 4.4, rung 4;
+  /// Section 9, "Cost" and "Weight"): the one being typed, else the one the
+  /// tape ends on. While a chip before the end is reopened it is the end of
+  /// the tape, the chain's answer the edit makes again (rule 4.8), so
+  /// 2ft² + 3ft² = is still priced at 5ft² while 2ft² is edited. On a tape
+  /// that ends on accepted weights it is the volume before them, so the
+  /// other materials and the cost stay offered (decision tree row 509).
+  TapeChip? get pricedChip {
+    final weights = acceptedWeights.length;
+    if (weights > 0) {
+      final before = chips.length - weights - 1;
+      return before < 0 ? null : chips[before];
+    }
+    return switch (editing) {
+      (:final index, chip: _) when index < chips.length - 1 => chips.last,
+      _ => beingTyped ?? chips.lastOrNull,
+    };
+  }
 
   /// The area the trade follow-ons count (rule 4.4): the finished area on
   /// the display — an accepted Area or a typed 180ft², never a Calc — or,
@@ -2253,7 +2283,11 @@ class Tape extends Equatable {
   ///
   /// A count lands with the stored [size] it was made at
   /// ([ResultChip.size]; rule 4.7), so that an edit before it counts the
-  /// new area at the same size.
+  /// new area at the same size, and a cost with the stored [rate] it was
+  /// priced at ([ResultChip.rate]), so that its pills state it and an edit
+  /// before it prices the new value at the same rate; a weight with the
+  /// stored [density] it was weighed as ([ResultChip.density]), so that an
+  /// edit before it weighs the new volume as the same material.
   ///
   /// Under Imperial a volume answer in feet of
   /// [Volume.cubicFeetPerCubicYard] or more — the box's Volume, a Column, a
@@ -2265,9 +2299,23 @@ class Tape extends Equatable {
   /// 589 Case 4), while a typed volume keeps its unit (Section 6: "Entries
   /// keep their typed unit"). An edit before the answer makes it again by
   /// the same rule, unless a unit tap chose its unit (rule 4.8).
-  TapeOutcome landAnswer(String key, Quantity value, {PieceSize? size}) {
+  TapeOutcome landAnswer(
+    String key,
+    Quantity value, {
+    PieceSize? size,
+    CostRate? rate,
+    NamedDensity? density,
+  }) {
     if (editing != null) {
-      return _leavingEdit((tape) => tape.landAnswer(key, value, size: size));
+      return _leavingEdit(
+        (tape) => tape.landAnswer(
+          key,
+          value,
+          size: size,
+          rate: rate,
+          density: density,
+        ),
+      );
     }
     if (openBracket != null) {
       return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic);
@@ -2285,6 +2333,8 @@ class Tape extends Equatable {
       key: key,
       value: _inCubicYardsWhenLarge(value),
       size: size,
+      rate: rate,
+      density: density,
     );
     if (tape.endsWithOperator) {
       return const TapeRefused(TapeRefusal.operatorNeedsANumber);
@@ -2311,6 +2361,22 @@ class Tape extends Equatable {
   Tape? withLastCountAt(PieceSize size) => switch (chips.lastOrNull) {
     ResultChip(size: _?) && final count => switch (_recounted(count, size)) {
       final recount? => _with([...chips.sublist(0, chips.length - 1), recount]),
+      null => null,
+    },
+    _ => null,
+  };
+
+  /// The tape with the cost it ends on priced again at [rate] (rule 4.7:
+  /// "editing the pill recomputes the result in place and updates the
+  /// store"; walkthroughs 20.1 and 20.2): the cost keeps its place and its
+  /// key, and carries [rate] from now on. `null` when the tape does not end
+  /// on a cost, or when the value before it has no cost at [rate] — a rate
+  /// per another unit, or one that can price nothing.
+  Tape? withLastCostAt(CostRate rate) => switch (chips.lastOrNull) {
+    ResultChip(rate: _?) && final cost => switch (_with(
+      chips.sublist(0, chips.length - 1),
+    )._recosted(cost, rate)) {
+      final recost? => _with([...chips.sublist(0, chips.length - 1), recost]),
       null => null,
     },
     _ => null,
@@ -2865,6 +2931,10 @@ class Tape extends Equatable {
       return rebuiltTrigAnswer(result);
     }
     if (result.size case final size?) return _recounted(result, size);
+    if (result.rate case final rate?) return _recosted(result, rate);
+    if (result.density case final density?) {
+      return _reweighed(result, density);
+    }
     if (isACoveredAreaKey(result.key)) return _coveredAgain(result);
     if (result.key == calcKey) {
       return switch (_lastChainTotal) {
@@ -2958,6 +3028,59 @@ class Tape extends Equatable {
     if (area == null || trade == null) return null;
     return switch (const Trades().countsFor(trade, area, [size])) {
       [final made] => ResultChip(key: count.key, value: made.value, size: size),
+      _ => null,
+    };
+  }
+
+  ResultChip? _recosted(ResultChip cost, CostRate rate) {
+    // A cost is made again from the value the tape ends on — the chips
+    // before the cost, as the rebuild hands them — at the rate it was priced
+    // at (rule 4.7: "recomputes in place"), a typed value as it was typed
+    // (row 624); with no priced value left before it there is no cost and
+    // the chip goes.
+    final priced = pricedChip;
+    final (value, isSheetCount) = switch (priced) {
+      ResultChip(:final key, :final value) => (
+        value,
+        key == Trade.drywall.resultKey,
+      ),
+      final ValueChip chip => (chip.value(parser), false),
+      _ => (null, false),
+    };
+    if (value == null) return null;
+    return switch (const Trades().costFor(
+      value,
+      [rate],
+      isSheetCount: isSheetCount,
+      isTyped: priced is ValueChip,
+      system: preferences.system,
+    )) {
+      final made? => ResultChip(key: cost.key, value: made.cost, rate: rate),
+      null => null,
+    };
+  }
+
+  ResultChip? _reweighed(ResultChip weight, NamedDensity density) {
+    // A weight is made again from the volume before it, as a cost is priced
+    // again (rules 4.7 and 4.8), as the material it was weighed as; with no
+    // volume left before it the chip goes.
+    final volume = switch (pricedChip) {
+      ResultChip(value: final Volume volume) => volume,
+      final ValueChip chip => switch (chip.value(parser)) {
+        final Volume volume => volume,
+        _ => null,
+      },
+      _ => null,
+    };
+    if (volume == null) return null;
+    return switch (const Trades().weightsFor(volume, [
+      density,
+    ], system: preferences.system)) {
+      [final made] => ResultChip(
+        key: weight.key,
+        value: made.weight,
+        density: density,
+      ),
       _ => null,
     };
   }

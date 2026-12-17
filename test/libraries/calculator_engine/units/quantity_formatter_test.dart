@@ -734,6 +734,20 @@ void main() {
     });
 
     group('weights', () {
+      test('a weight is too large past 19,999,999.99 in its unit, judged on '
+          'the amount as written: 19,999,999.99 ton and 19,999,999.994 ton '
+          'are written in full, 19,999,999.996 ton and 20,249,997.98 ton '
+          'read "Too large" (Section 5; decision tree row 682)', () {
+        Weight tons(double amount) =>
+            Weight(amount * 2000 * 100, unit: Unit.ton);
+        expect(formatter.isTooLarge(tons(19999999.99)), isFalse);
+        expect(formatter.isTooLarge(tons(19999999.994)), isFalse);
+        expect(formatter.isTooLarge(tons(19999999.996)), isTrue);
+        expect(formatter.isTooLarge(tons(20249997.98)), isTrue);
+        expect(formatter.isTooLarge(tons(-20249997.98)), isTrue);
+        expect(formatter.isTooLarge(tons(4.05)), isFalse);
+      });
+
       const seventyEightPounds = Weight(7800, unit: Unit.pound);
 
       test('78lbs and its offered spellings', () {

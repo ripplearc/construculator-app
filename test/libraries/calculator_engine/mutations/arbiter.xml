@@ -11,7 +11,10 @@
          (RULES 17, 17a, 17b); the conversions rung of G2 — which rung it
          is filed under, what the trace asks, which value is converted and
          when the placeholder shows (RULES 23-28); the metric area list
-         under Imperial of 6 December 2026 (RULES 29-30). -->
+         under Imperial of 6 December 2026 (RULES 29-30); the implications
+         rung E1 brings back — which rung the weights are filed under, what
+         hides them, which volume is weighed and the volume a silent strip
+         still names (RULES 31-37); the cost (RULES 38-43). -->
 
     <files>
         <file>lib/libraries/calculator_engine/arbiter.dart</file>
@@ -95,9 +98,9 @@
         <regex pattern="LadderStep\(LadderRung\.rules, applies: answers\)," dotAll="true" id="arbiter.trace.rules">
             <mutation text="const LadderStep(LadderRung.rules, applies: true),"/>
         </regex>
-        <regex pattern=": answers\s*\? LadderRung\.rules\s*: converts" dotAll="true" id="arbiter.rung.always_rules">
-            <mutation text=": true ? LadderRung.rules : converts"/>
-            <mutation text=": false ? LadderRung.rules : converts"/>
+        <regex pattern=": answers\s*\? LadderRung\.rules\s*: implies" dotAll="true" id="arbiter.rung.always_rules">
+            <mutation text=": true ? LadderRung.rules : implies"/>
+            <mutation text=": false ? LadderRung.rules : implies"/>
         </regex>
 
         <!-- RULE 13: every result is a count, or none is -->
@@ -222,7 +225,7 @@
 
         <!-- RULE 24: the conversions are asked after a rung that answered,
              or never -->
-        <regex pattern="if \(!follows &amp;&amp; !answers\)\s*LadderStep\(LadderRung\.conversions, applies: converts\)," dotAll="true" id="arbiter.trace.conversions_always_asked">
+        <regex pattern="if \(!follows &amp;&amp; !answers &amp;&amp; !implies\)\s*LadderStep\(LadderRung\.conversions, applies: converts\)," dotAll="true" id="arbiter.trace.conversions_always_asked">
             <mutation text="LadderStep(LadderRung.conversions, applies: converts),"/>
             <mutation text=""/>
         </regex>
@@ -267,6 +270,134 @@
         <regex pattern="for \(final unit in const \[Unit\.foot, Unit\.yard, Unit\.metre\]\)" dotAll="true" id="unit_converter.metric_area.order">
             <mutation text="for (final unit in const [Unit.yard, Unit.foot, Unit.metre])"/>
             <mutation text="for (final unit in const [Unit.foot, Unit.yard, Unit.inch, Unit.metre])"/>
+        </regex>
+
+        <!-- E1 (CA-1067): the implications rung, brought back from G2's
+             first build. RULES 31-37. -->
+
+        <!-- RULE 31: the implications are filed as conversions -->
+        <regex pattern="\? LadderRung\.implications" dotAll="true" id="arbiter.rung.implications_filed_as_conversions">
+            <mutation text="? LadderRung.conversions"/>
+        </regex>
+
+        <!-- RULE 32: the weights show under the running total and behind an
+             accepted count -->
+        <regex pattern="final weights = runningTotal != null \|\| accepted\.isNotEmpty\s*\? const &lt;StripOffer&gt;\[\]\s*: _weightsOf\(volume, tape, stores\);" dotAll="true" id="arbiter.weights.not_hidden">
+            <mutation text="final weights = _weightsOf(volume, tape, stores);"/>
+            <mutation text="final weights = accepted.isNotEmpty ? const &lt;StripOffer&gt;[] : _weightsOf(volume, tape, stores);"/>
+        </regex>
+
+        <!-- RULE 33: a volume result is not weighed -->
+        <regex pattern="switch \(tape\.pricedChip\) \{\s*ResultChip\(value: final Volume volume\) =&gt; volume," dotAll="true" id="arbiter.weights.result_not_weighed">
+            <mutation text="switch (tape.pricedChip) { ResultChip(value: final Volume volume) =&gt; null,"/>
+        </regex>
+
+        <!-- RULE 34: a typed volume is not weighed -->
+        <regex pattern="tape\.parser,\s*\)\) \{\s*final Volume volume =&gt; volume,\s*_ =&gt; null,\s*\},\s*_ =&gt; null,\s*\};" dotAll="true" id="arbiter.weights.typed_not_weighed">
+            <mutation text="tape.parser, )) { final Volume volume =&gt; null, _ =&gt; null, }, _ =&gt; null, };"/>
+        </regex>
+
+        <!-- RULE 35: the weights lead the rule answers -->
+        <regex pattern="if \(trigAnswer != null &amp;&amp; !trigLeads\) trigAnswer,\s*\?cost,\s*\.\.\.weights,\s*\]," dotAll="true" id="arbiter.weights.lead_the_answers">
+            <mutation text="...weights, if (trigAnswer != null &amp;&amp; !trigLeads) trigAnswer, ?cost, ],"/>
+            <mutation text="if (trigAnswer != null &amp;&amp; !trigLeads) trigAnswer, ?cost, ],"/>
+        </regex>
+
+        <!-- RULE 36: the trace stops asking after the rules rung -->
+        <regex pattern="if \(!follows &amp;&amp; !answers\)\s*LadderStep\(LadderRung\.implications, applies: implies\)," dotAll="true" id="arbiter.trace.implications_always_asked">
+            <mutation text="LadderStep(LadderRung.implications, applies: implies),"/>
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 37: a silent strip forgets the volume on the display -->
+        <regex pattern="countedArea: area,\s*counts: counts,\s*weighedVolume: volume,\s*trace: const \[LadderStep\(LadderRung\.error, applies: true\)\]," dotAll="true" id="arbiter.silence.forgets_the_volume">
+            <mutation text="countedArea: area, counts: counts, trace: const [LadderStep(LadderRung.error, applies: true)],"/>
+        </regex>
+
+        <!-- E1 (CA-1067): the cost of the value on the display -->
+        <!-- RULE 38: the cost shows under the running total, or never -->
+        <regex pattern="final cost = runningTotal != null \? null : _costOf\(tape, stores\);" dotAll="true" id="arbiter.cost.not_hidden">
+            <mutation text="final cost = _costOf(tape, stores);"/>
+            <mutation text="final cost = null;"/>
+        </regex>
+
+        <!-- RULE 39: the cost does not file under the implications -->
+        <regex pattern="final implies = weights\.isNotEmpty \|\| cost != null;" dotAll="true" id="arbiter.cost.not_an_implication">
+            <mutation text="final implies = weights.isNotEmpty;"/>
+        </regex>
+
+        <!-- RULE 40: the cost follows the weights. (A cost before a trig
+             answer that follows the Calc is equivalent and left out: that
+             answer's chip, or the ÷ chips of its ratio, ends the tape with
+             an operator, so no value on the display is priced.) -->
+        <regex pattern="if \(trigAnswer != null &amp;&amp; !trigLeads\) trigAnswer,\s*\?cost,\s*\.\.\.weights,\s*\]," dotAll="true" id="arbiter.cost.out_of_order">
+            <mutation text="if (trigAnswer != null &amp;&amp; !trigLeads) trigAnswer, ...weights, ?cost, ],"/>
+        </regex>
+
+        <!-- RULE 41 is left out as equivalent: a cost result priced again
+             finds no rate, since money has no RateUnit. -->
+
+        <!-- RULE 42: a sheet count is priced by its unit, not per sheet,
+             or every result is -->
+        <regex pattern="ResultChip\(key: MaterialCost\.key\) =&gt; \(null, false\),\s*ResultChip\(:final key, :final value\) =&gt; \(\s*value,\s*key == Trade\.drywall\.resultKey,\s*\)," dotAll="true" id="arbiter.cost.count_not_per_sheet">
+            <mutation text="ResultChip(key: MaterialCost.key) =&gt; (null, false), ResultChip(:final key, :final value) =&gt; (value, false),"/>
+            <mutation text="ResultChip(key: MaterialCost.key) =&gt; (null, false), ResultChip(:final key, :final value) =&gt; (value, true),"/>
+        </regex>
+
+        <!-- RULE 43: a typed value is not priced, or one an operator leads
+             is -->
+        <regex pattern="ValueChip\(operator: null\) &amp;&amp; final chip =&gt; \(\s*chip\.value\(tape\.parser\),\s*false,\s*\)," dotAll="true" id="arbiter.cost.typed_not_priced">
+            <mutation text="ValueChip(operator: null) =&gt; (null, false),"/>
+            <mutation text="final ValueChip chip =&gt; (chip.value(tape.parser), false),"/>
+        </regex>
+
+        <!-- RULE A1 (E1, row 624): a typed value is offered at a rounded
+             cost, or a result at its stored one -->
+        <regex pattern="isTyped: read is ValueChip," dotAll="true" id="arbiter.cost.typed">
+            <mutation text="isTyped: false,"/>
+            <mutation text="isTyped: true,"/>
+        </regex>
+
+        <!-- RULE A2 (E1, rows 624 and 625): the offer prices a volume as an
+             Imperial answer would show it, whatever the system -->
+        <regex pattern="system: tape\.preferences\.system,\s*\);\s*if \(cost == null\)" dotAll="true" id="arbiter.cost.system">
+            <mutation text="); if (cost == null)"/>
+        </regex>
+
+        <!-- E1 R1 (#1180 review of 17 December 2026) -->
+        <!-- RULE W1 (row 509): every stored material is offered before any
+             is accepted, or none after one is -->
+        <regex pattern="\? weights\.take\(1\)" dotAll="true" id="arbiter.weights.first_material_only">
+            <mutation text="? weights"/>
+            <mutation text="? weights.take(2)"/>
+        </regex>
+        <regex pattern="weights\.where\(\(weight\) =&gt; !weighed\.contains\(weight\.density\)\)" dotAll="true" id="arbiter.weights.others_after_accept">
+            <mutation text="weights.where((weight) =&gt; weighed.contains(weight.density))"/>
+            <mutation text="weights.take(1)"/>
+            <mutation text="weights"/>
+        </regex>
+        <regex pattern="in weighed\.isEmpty" dotAll="true" id="arbiter.weights.accept_ignored">
+            <mutation text="in true"/>
+            <mutation text="in false"/>
+        </regex>
+
+        <!-- RULE W2 (row 680): board feet are weighed -->
+        <regex pattern="if \(volume == null \|\| volume\.unit == Unit\.boardFoot\) return const \[\];" dotAll="true" id="arbiter.weights.board_feet_weighed">
+            <mutation text="if (volume == null) return const [];"/>
+        </regex>
+
+        <!-- RULE W3 (rule 4.4 rung 4; rule 4.7): an edit prices the chip
+             reopened, not the chain's answer; accepted weights hide the
+             volume, so the cost and the other materials go -->
+        <regex pattern="\(:final index, chip: _\) when index &lt; chips\.length - 1 =&gt; chips\.last," dotAll="true" id="arbiter.priced_chip.edit_prices_the_chip">
+            <mutation text="(:final index, chip: _) when index &lt; 0 =&gt; chips.last,"/>
+        </regex>
+        <regex pattern="if \(weights &gt; 0\) \{\s*final before = chips\.length - weights - 1;" dotAll="true" id="arbiter.priced_chip.weights_hide_the_volume">
+            <mutation text="if (weights &gt; 1) { final before = chips.length - weights - 1;"/>
+            <mutation text="if (weights &gt; 0) { final before = chips.length - weights;"/>
+        </regex>
+        <regex pattern="final read = tape\.pricedChip;" dotAll="true" id="arbiter.cost.reads_the_chip_alone">
+            <mutation text="final read = tape.beingTyped ?? tape.chips.lastOrNull;"/>
         </regex>
     </rules>
 

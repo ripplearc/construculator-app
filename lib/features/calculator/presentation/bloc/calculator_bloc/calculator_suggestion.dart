@@ -20,6 +20,16 @@ enum CalculatorSuggestionKind {
   /// trade stores. Accepting lands it as a result chip under the trade's
   /// result key (Number of sheets).
   materialCount,
+
+  /// The weight of the volume on screen in one stored material (term
+  /// 2.10, "the weight of a volume at each stored density"), read through
+  /// the trade stores. Accepting lands it as a result chip under Weight.
+  materialWeight,
+
+  /// The cost of the value on screen at the stored rate of its unit
+  /// (Section 9, "Cost"; term 2.10), read through the trade stores.
+  /// Accepting lands it as a result chip under Cost, with its rate.
+  cost,
 }
 
 /// One chip of the suggestion strip: an answer already computed when the
@@ -46,20 +56,49 @@ final class CalculatorSuggestion extends Equatable {
   /// other kind.
   final TradeCount? count;
 
+  /// The weight a [CalculatorSuggestionKind.materialWeight] chip offers,
+  /// with the volume and the material it was made from; `null` for every
+  /// other kind.
+  final MaterialWeight? weight;
+
+  /// The cost a [CalculatorSuggestionKind.cost] chip offers, with the
+  /// quantity and the rate it was priced at; `null` for every other kind.
+  final MaterialCost? cost;
+
   /// The stored fact the chip shows inside its parentheses ("the assumption
   /// it used … inside the chip", term 2.10): the size as the tape's
-  /// formatter writes it, 48in x 96in; `null` when the chip states none.
+  /// formatter writes it, 48in x 96in, the material's name, or the rate,
+  /// $12.30/ft²; `null` when the chip states none.
   final String? basis;
 
+  /// Whether [value] is past 19,999,999.99 in its unit, so the chip reads
+  /// "Too large" in place of its number (Section 5, "Too large"; decision
+  /// tree row 682): a weight offer only, as a cost shortens instead.
+  final bool isTooLarge;
+
+  /// A chip of the strip offering [value] under [key], drawn as [kind].
   const CalculatorSuggestion({
     required this.key,
     required this.value,
     required this.kind,
     required this.text,
     this.count,
+    this.weight,
+    this.cost,
     this.basis,
+    this.isTooLarge = false,
   });
 
   @override
-  List<Object?> get props => [key, value, kind, text, count, basis];
+  List<Object?> get props => [
+    key,
+    value,
+    kind,
+    text,
+    count,
+    weight,
+    cost,
+    basis,
+    isTooLarge,
+  ];
 }

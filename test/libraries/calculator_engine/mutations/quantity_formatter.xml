@@ -73,8 +73,8 @@
         </regex>
 
         <!-- RULE 11: the ton setting is ignored at display -->
-        <regex pattern="poundsPerTon: preferences\.poundsPerTon,\s*\);\s*return _localeNumber" dotAll="true" id="quantity_formatter.weight.ignore_ton_setting">
-            <mutation text="poundsPerTon: 2000); return _localeNumber"/>
+        <regex pattern="value\.unit\.hundredthsOfPoundPer\(poundsPerTon: preferences\.poundsPerTon\);" dotAll="true" id="quantity_formatter.weight.ignore_ton_setting">
+            <mutation text="value.unit.hundredthsOfPoundPer(poundsPerTon: 2000);"/>
         </regex>
 
         <!-- RULE 12: a stored size under Metric is shown in inches -->
@@ -368,6 +368,14 @@
         <!-- RULE M6: a waste factor is written without its sign -->
         <regex pattern="String formatWaste\(double percent\) =&gt; '\$\{_scalar\(percent, false\)\}%';" dotAll="true" id="quantity_formatter.waste.no_sign">
             <mutation text="String formatWaste(double percent) =&gt; _scalar(percent, false);"/>
+        </regex>
+
+        <!-- RULE W4 (Section 5, "Too large"; row 682): a weight past the limit
+             is written in full, or one at the limit reads Too large -->
+        <regex pattern="_rounded\(_amountInItsUnit\(value\)\.abs\(\), resultDecimals\) &gt; moneyLimit;" dotAll="true" id="quantity_formatter.weight.too_large">
+            <mutation text="_rounded(_amountInItsUnit(value).abs(), resultDecimals) &gt;= moneyLimit;"/>
+            <mutation text="_amountInItsUnit(value).abs() &gt; moneyLimit;"/>
+            <mutation text="false;"/>
         </regex>
     </rules>
 
