@@ -8,6 +8,7 @@ import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_manager.dart';
 import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
+import 'package:construculator/libraries/sentry/interfaces/sentry_wrapper.dart';
 import 'package:construculator/libraries/storage/interfaces/owner_record_storage_service.dart';
 import 'package:construculator/libraries/storage/models/device_setting.dart';
 import 'package:construculator/libraries/storage/models/owner_record.dart';
@@ -263,14 +264,16 @@ void main() {
 
       tearDown(() => AppLogger.setSentryWrapper(null));
 
-      test('gets an error event when the erase worked', () async {
+      test('logs a warning when the erase worked', () async {
         state.emit(const Blocked('user-a'));
 
         await eraseAllData.erase();
 
         expect(
-          sentry.messages.where(
-            (call) => call.message.contains('Erased all data on this phone'),
+          sentry.breadcrumbs.where(
+            (call) =>
+                call.message.contains('Erased all data on this phone') &&
+                call.level == SentryEventLevel.warning,
           ),
           hasLength(1),
         );

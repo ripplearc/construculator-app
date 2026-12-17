@@ -23,9 +23,8 @@ import 'package:construculator/libraries/storage/models/owner_record.dart';
 /// restart. Only when all of them worked does it make one write to the owner
 /// record, which also repairs a record that cannot be read, and forget the hung
 /// runs. A failed step is rethrown after the others ran, and the owner record
-/// stays as it was. A successful erase logs an error event, because Appendix D
-/// of the sign-out design (CA-1297) asks for a Sentry error event for every
-/// erase.
+/// stays as it was. A successful erase logs a warning, because it is a user
+/// choice that worked (team rule 15), not an unexpected failure.
 ///
 /// The state ends as [RestartRequired] whenever the erase ran, because the
 /// database is closed and nothing may read data before a restart.
@@ -77,7 +76,7 @@ class EraseAllData {
     );
   }
 
-  Future<void> _eraseAll(QueueRun run, String? arrivingUserId) async {
+  Future<void> _eraseAll(QueueRun run, String? signedInUserId) async {
     Object? firstFailure;
     StackTrace? firstStackTrace;
     for (final step in [
@@ -96,11 +95,11 @@ class EraseAllData {
       Error.throwWithStackTrace(firstFailure, firstStackTrace);
     }
     await run.step(
-      () => arrivingUserId == null
+      () => signedInUserId == null
           ? _ownerRecords.remove()
-          : _ownerRecords.write(OwnerRecord(userId: arrivingUserId)),
+          : _ownerRecords.write(OwnerRecord(userId: signedInUserId)),
     );
     await run.step(_attempts.forgetHungRuns);
-    _logger.error('Erased all data on this phone');
+    _logger.warning('Erased all data on this phone');
   }
 }
