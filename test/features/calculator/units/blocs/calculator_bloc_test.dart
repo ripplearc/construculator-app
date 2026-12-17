@@ -6949,6 +6949,8 @@ void main() {
       ];
 
       late Tape landedTape;
+      late TradeStores priced;
+      late CalculatorState deleted;
 
       Future<List<StoredSize>> storedSheets() =>
           stores.watchSizes(SizeStore.sheet, MeasurementSystem.imperial).first;
@@ -7121,6 +7123,46 @@ void main() {
             'sheet_48x96in',
             'sheet_48x120in',
           ]);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'deleting a sheet row keeps the masonry sizes, the densities and the '
+        'rates the stores hold beside it',
+        build: () => bloc,
+        act: (bloc) async {
+          type(bloc, '1 8 0 ft ft');
+          final counted = await bloc.stream.firstWhere(
+            (state) => state.materialCounts.isNotEmpty,
+          );
+          bloc.add(
+            CalculatorTradeStoresArrived(
+              TradeStores(
+                sheetSizes: counted.stores.sheetSizes,
+                masonrySizes: counted.stores.masonrySizes,
+                densities: counted.stores.densities,
+                rates: const [
+                  CostRate(unit: RateUnit.squareFoot, dollars: 6.5),
+                ],
+              ),
+            ),
+          );
+          await bloc.stream.firstWhere(
+            (state) => state.stores.rates.isNotEmpty,
+          );
+          priced = bloc.state.stores;
+          bloc.add(const CalculatorSizeRowDeleted('sheet_48x108in'));
+          deleted = await bloc.stream.firstWhere(
+            (state) => rows(state).length == 2,
+          );
+        },
+        verify: (_) {
+          expect(rows(deleted), ['48in x 96in 5.63', '48in x 120in 4.50']);
+          expect(deleted.stores.rates, const [
+            CostRate(unit: RateUnit.squareFoot, dollars: 6.5),
+          ]);
+          expect(deleted.stores.densities, priced.densities);
+          expect(deleted.stores.masonrySizes, priced.masonrySizes);
         },
       );
 

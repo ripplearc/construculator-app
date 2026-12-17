@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:construculator/libraries/calculator_engine/cost.dart';
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
@@ -69,6 +70,21 @@ class QuantityFormatter extends Equatable {
   /// Decimals a stored size keeps under Imperial: 47.24in.
   static const int storedInchDecimals = 2;
 
+  /// The largest sum written in full; above it a cost takes the short form
+  /// of decision tree row 473, since money has no larger unit to move to.
+  static const double moneyLimit = 19999999.99;
+
+  /// The most decimals a price keeps: \$0.004/ft² reads as saved, where a
+  /// price with whole cents keeps two, \$6.50/ft² (decision tree rows 593
+  /// and 679).
+  static const int rateDecimals = 4;
+
+  static const int _centsPerDollar = 100;
+
+  static const int _dollarsPerMillion = 1000000;
+
+  static const int _millionsPerBillion = 1000;
+
   /// Millimetres in one inch, for stored sizes under Metric.
   static const double millimetresPerInch = 25.4;
 
@@ -105,6 +121,7 @@ class QuantityFormatter extends Equatable {
           groupThousands,
         ),
         Scalar() => _scalar(value.value, groupThousands),
+        Money() => _money(value, groupThousands),
       };
 
   /// The length [format] writes, as a length: [value] rounded to the last
@@ -162,6 +179,20 @@ class QuantityFormatter extends Equatable {
   /// [formatStoredLength] writes it.
   String formatPieceSize(PieceSize size) =>
       '${formatStoredLength(size.width)} x ${formatStoredLength(size.height)}';
+
+  /// A rate as the Rate pill and the rates list write it: the dollars with
+  /// two decimals, or up to [rateDecimals] for a price under a cent, a
+  /// slash, and what they are per — "$12.30/ft²", "$14.50/sheet",
+  /// "$412.00/1,000bf", "$0.004/ft²" (Section 9, "Cost"; decision tree rows
+  /// 233, 590, 593 and 679). The cost of a price under a cent is still
+  /// kept in cents.
+  String formatRate(CostRate rate) =>
+      '\$${_padDecimals(_localeNumber(rate.dollars, rateDecimals, true), resultDecimals)}'
+      '/${rate.unit.basis}';
+
+  /// A waste factor as the Waste pill writes it: the percent as a plain
+  /// number and the sign, "0%", "7%", "12.5%" (rows 233 and 235).
+  String formatWaste(double percent) => '${_scalar(percent, false)}%';
 
   /// A density stored in lbs/yd³ in the unit the setting chooses.
   String formatDensity(double poundsPerCubicYard) {
@@ -291,7 +322,7 @@ class QuantityFormatter extends Equatable {
         unitAfterSpace: unit == Unit.ton,
       ),
     ],
-    Angle() || Scalar() => const [],
+    Angle() || Scalar() || Money() => const [],
   };
 
   List<Token> _inchTokens(Rational inches) {
@@ -381,6 +412,61 @@ class QuantityFormatter extends Equatable {
       resultDecimals,
       group,
     );
+  }
+
+  String _money(Money value, bool group) {
+    // Money has two decimals always, "$196,800.00" (decision tree row 590),
+    // and above the limit the short form of row 473: millions with one
+    // decimal, "$24.6M", and from 1,000M billions, "$1.2B", rounded half up.
+    // A sum above zero that rounds to no cent reads "<$0.01" (rule 4.15),
+    // and one below zero "Below zero" (row 678). The limit and the billions
+    // are judged on the rounded amount, so a sum shown as $19,999,999.99
+    // stays in full and 999.99M reads $1.0B.
+    final dollars = value.cents / _centsPerDollar;
+    if (!isShortForm(value)) {
+      final text = _dollars(dollars, group);
+      if (text != _dollars(0, group)) return text;
+      return value.cents > 0
+          ? underACent
+          : value.cents < 0
+          ? belowZero
+          : text;
+    }
+    final millions = dollars / _dollarsPerMillion;
+    return _rounded(millions.abs(), 1) < _millionsPerBillion
+        ? '${_dollars(millions, group, decimals: 1)}M'
+        : '${_dollars(millions / _millionsPerBillion, group, decimals: 1)}B';
+  }
+
+  /// What a sum above zero and under half a cent reads: "<\$0.01", never
+  /// \$0.00 (rule 4.15; decision tree row 340).
+  static const String underACent = '<\$0.01';
+
+  /// What a sum below zero that rounds to no cent reads: "Below zero",
+  /// never \$0.00 and never "-<\$0.01" (decision tree row 678), the words
+  /// a negative length too small to show gets (row 127).
+  static const String belowZero = 'Below zero';
+
+  /// Whether [value], rounded to the cent, is above [moneyLimit] and so
+  /// takes the short form of decision tree row 473 ("\$24.6M"): a chip
+  /// with no rate that cannot be tapped or accepted.
+  static bool isShortForm(Money value) =>
+      _rounded((value.cents / _centsPerDollar).abs(), resultDecimals) >
+      moneyLimit;
+
+  static double _rounded(double value, int decimals) =>
+      double.parse(_roundDecimalText(value, decimals));
+
+  String _dollars(double dollars, bool group, {int decimals = resultDecimals}) {
+    // The dollars are rounded on their decimal text, half up, so that a
+    // half-way cent the binary product writes a hair under still rounds up
+    // (row 545: "never one hundredth low"), and padded to [decimals].
+    final text = _padDecimals(
+      _localeNumber(dollars.abs(), decimals, group),
+      decimals,
+    );
+    final zero = _padDecimals('0', decimals);
+    return '${dollars < 0 && text != zero ? '-' : ''}\$$text';
   }
 
   String _angle(Angle value, bool group) => switch (value.spelling) {
@@ -473,8 +559,10 @@ class QuantityFormatter extends Equatable {
     return double.parse(value.toStringAsPrecision(2)).toString();
   }
 
-  String _paddedNumber(double value, int decimals, bool group) {
-    final text = _jsRoundedNumber(value, decimals, group);
+  String _paddedNumber(double value, int decimals, bool group) =>
+      _padDecimals(_jsRoundedNumber(value, decimals, group), decimals);
+
+  String _padDecimals(String text, int decimals) {
     final point = text.indexOf('.');
     final shown = point == -1 ? 0 : text.length - point - 1;
     return '${point == -1 ? '$text.' : text}${'0' * (decimals - shown)}';
@@ -492,8 +580,9 @@ class QuantityFormatter extends Equatable {
     return negative && text != '0' ? '-$text' : text;
   }
 
-  String _roundDecimalText(double value, int decimals) {
+  static String _roundDecimalText(double value, int decimals) {
     var text = value.toString();
+    if (text.contains('e+')) return _wholeDigits(text);
     if (text.contains('e')) text = value.toStringAsFixed(decimals);
     final point = text.indexOf('.');
     if (point == -1) return text;
@@ -512,7 +601,18 @@ class QuantityFormatter extends Equatable {
     );
   }
 
-  String _incrementDigits(String digits) {
+  static String _wholeDigits(String scientific) {
+    // From 1e21 Dart writes a double only in scientific form, so its
+    // shortest digits are moved past the point with zeros: 1.5e+23 is
+    // 150000000000000000000000, never a number read off "1.5e".
+    final [mantissa, exponent] = scientific.split('e+');
+    final [whole, fraction] = mantissa.contains('.')
+        ? mantissa.split('.')
+        : [mantissa, ''];
+    return '$whole$fraction${'0' * (int.parse(exponent) - fraction.length)}';
+  }
+
+  static String _incrementDigits(String digits) {
     final units = digits.codeUnits.toList();
     var index = units.length - 1;
     while (index >= 0) {
@@ -527,7 +627,7 @@ class QuantityFormatter extends Equatable {
     return '1${String.fromCharCodes(units)}';
   }
 
-  String _trimFraction(String text) =>
+  static String _trimFraction(String text) =>
       text.contains('.') ? text.replaceFirst(RegExp(r'\.?0+$'), '') : text;
 
   String _grouped(String text) {

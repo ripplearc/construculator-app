@@ -26,4 +26,7 @@ enum Dimension {
 
   /// A bare number: a count, a ratio or a factor.
   scalar,
+
+  /// A sum of money, stored in cents (UX Design Doc Section 9, "Cost").
+  money,
 }

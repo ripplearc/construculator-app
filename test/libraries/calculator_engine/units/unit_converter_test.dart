@@ -16,7 +16,7 @@ void main() {
         Area() => offer.unit,
         Volume() => offer.unit,
         Weight() => offer.unit,
-        Angle() || Scalar() => throw StateError('no unit'),
+        Angle() || Scalar() || Money() => throw StateError('no unit'),
       },
   ];
 

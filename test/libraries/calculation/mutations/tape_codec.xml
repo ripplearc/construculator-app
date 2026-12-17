@@ -211,6 +211,11 @@
         <regex pattern="namedFrom: TapeValueCodec\.optionalText\(json, _namedFromKey, where\)," dotAll="true" id="tape_chip_codec.named_from.not_read">
             <mutation text=""/>
         </regex>
+
+        <!-- RULE 15 (E1, CA-1067): money is read as nothing -->
+        <regex pattern="'money' =&gt; Money\(_real\(map, where\)\)," dotAll="true" id="tape_value_codec.money.not_read">
+            <mutation text=""/>
+        </regex>
     </rules>
 
     <commands>

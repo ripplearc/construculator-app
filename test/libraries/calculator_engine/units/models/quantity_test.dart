@@ -287,6 +287,7 @@ void main() {
         Weight(1, unit: Unit.pound),
         Angle(1),
         Scalar(1),
+        Money(1),
       ];
       final dimensions = values.map(
         (quantity) => switch (quantity) {
@@ -296,6 +297,7 @@ void main() {
           Weight() => Dimension.weight,
           Angle() => Dimension.angle,
           Scalar() => Dimension.scalar,
+          Money() => Dimension.money,
         },
       );
       expect(dimensions, Dimension.values);

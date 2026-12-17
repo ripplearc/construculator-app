@@ -1,6 +1,10 @@
+import 'package:construculator/libraries/calculator_engine/cost.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/trades.dart';
 import 'package:equatable/equatable.dart';
+
+export 'package:construculator/libraries/calculator_engine/cost.dart'
+    show RateUnit;
 
 /// The three stores that hold a width and a height (UX Design Doc term
 /// 2.16): drywall sheets, masonry pieces, footing cross-sections.
@@ -163,39 +167,6 @@ class FenceConfiguration extends Equatable {
 
   @override
   List<Object?> get props => [onCentre, railsPerSection];
-}
-
-/// The units a cost is quoted per (Section 9, "Cost"): what a rate is per,
-/// and what the Waste pill sets waste per. The rates themselves are the
-/// company's saved rates since CA-1304 and are read through estimation; the
-/// waste factor is the one cost fact that stays a trade store.
-enum RateUnit {
-  /// $/ft²
-  squareFoot,
-
-  /// $/yd²
-  squareYard,
-
-  /// $/m²
-  squareMetre,
-
-  /// $/in²
-  squareInch,
-
-  /// $/ft³
-  cubicFoot,
-
-  /// $/yd³
-  cubicYard,
-
-  /// $/m³
-  cubicMetre,
-
-  /// $ per sheet
-  sheet,
-
-  /// $ per 1,000 board feet, how lumber is priced.
-  thousandBoardFeet,
 }
 
 /// The waste factor the Waste pill set for one unit, in percent: 0% until

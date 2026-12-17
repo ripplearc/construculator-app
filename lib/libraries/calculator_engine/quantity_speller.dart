@@ -4,6 +4,7 @@ import 'package:construculator/libraries/calculator_engine/models/quantity.dart'
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
+import 'package:construculator/libraries/calculator_engine/quantity_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_parser.dart';
 import 'package:equatable/equatable.dart';
 
@@ -111,7 +112,17 @@ class QuantitySpeller extends Equatable {
     Scalar() => [
       Token(digits: _digitsWithoutTrailingZeros(value.value, lengthDecimals)),
     ],
+    Money() => [
+      Token(
+        digits: _digitsWithoutTrailingZeros(
+          value.cents / _centsPerDollar,
+          QuantityFormatter.resultDecimals,
+        ),
+      ),
+    ],
   };
+
+  static const int _centsPerDollar = 100;
 
   List<Token> _wholeFeetAndDecimalInches(Rational inches) {
     var feet = (inches / Unit.foot.inchesPer).floor();

@@ -571,6 +571,168 @@ void main() {
       });
     });
 
+    group('money (Section 9, "Cost"; decision tree rows 473 and 590)', () {
+      test('a sum always has two decimals and grouped thousands: '
+          '\$196,800.00, \$0.18, \$0.00, and -\$5.50 below zero', () {
+        expect(formatter.format(const Money(19680000)), '\$196,800.00');
+        expect(formatter.format(const Money(18)), '\$0.18');
+        expect(formatter.format(const Money(0)), '\$0.00');
+        expect(formatter.format(const Money(-550)), '-\$5.50');
+        expect(
+          formatter.format(const Money(19680000), groupThousands: false),
+          '\$196800.00',
+        );
+      });
+
+      test('cents are rounded half up at display: 2,306.5 cents read '
+          '\$23.07, and the limit itself is written in full', () {
+        expect(formatter.format(const Money(2306.5)), '\$23.07');
+        expect(formatter.format(const Money(2306.4999)), '\$23.06');
+        expect(formatter.format(const Money(1999999999)), '\$19,999,999.99');
+      });
+
+      test('above \$19,999,999.99 a sum is written in millions with one '
+          'decimal, and from 1,000M in billions, half up (row 473)', () {
+        expect(formatter.format(const Money(2460000000)), '\$24.6M');
+        expect(formatter.format(const Money(2000000000)), '\$20.0M');
+        expect(formatter.format(const Money(2465000000)), '\$24.7M');
+        expect(formatter.format(const Money(99994999999)), '\$999.9M');
+        expect(formatter.format(const Money(99999999999)), '\$1.0B');
+        expect(formatter.format(const Money(100000000000)), '\$1.0B');
+        expect(formatter.format(const Money(123456789012)), '\$1.2B');
+        expect(formatter.format(const Money(-2460000000)), '-\$24.6M');
+      });
+
+      test('a sum the cents round to \$19,999,999.99 is written in full, as '
+          'the shown amount decides, and one that rounds above it is short '
+          '(row 473: "At 19,999,999.99 or less the normal chip shows")', () {
+        expect(formatter.format(const Money(1999999999.4)), '\$19,999,999.99');
+        expect(
+          QuantityFormatter.isShortForm(const Money(1999999999.4)),
+          isFalse,
+        );
+        expect(formatter.format(const Money(1999999999.5)), '\$20.0M');
+        expect(
+          QuantityFormatter.isShortForm(const Money(1999999999.5)),
+          isTrue,
+        );
+        expect(QuantityFormatter.isShortForm(const Money(-2460000000)), isTrue);
+      });
+
+      test('a sum above zero and under half a cent reads "<\$0.01", never '
+          '\$0.00 (rule 4.15: "a cost above zero and under one cent reads '
+          'Cost: <\$0.01"; decision tree row 340); half a cent is \$0.01 '
+          'and nothing above zero reads \$0.00 (row 467)', () {
+        expect(formatter.format(const Money(0.13)), '<\$0.01');
+        expect(formatter.format(const Money(0.4999)), '<\$0.01');
+        expect(formatter.format(const Money(0.5)), '\$0.01');
+        expect(formatter.format(const Money(0)), '\$0.00');
+      });
+
+      test('a sum below zero that rounds to no cent reads "Below zero", '
+          'never \$0.00 and never "-<\$0.01" (decision tree row 678)', () {
+        expect(formatter.format(const Money(-0.3)), 'Below zero');
+        expect(formatter.format(const Money(-0.4999)), 'Below zero');
+        expect(formatter.format(const Money(-0.5)), '-\$0.01');
+        expect(formatter.format(const Money(-0.0)), '\$0.00');
+      });
+
+      test('a sum past 1e21 dollars is still the short form in plain digits, '
+          'never scientific (Section 5, "Too large")', () {
+        expect(
+          formatter.format(const Money(1.5e23)),
+          '\$1,500,000,000,000.0B',
+        );
+        expect(
+          formatter.format(const Money(1.234e34)),
+          '\$123,400,000,000,000,000,000,000.0B',
+        );
+        expect(
+          formatter.format(const Money(-1.5e23)),
+          '-\$1,500,000,000,000.0B',
+        );
+      });
+
+      test('a price under a cent keeps up to four decimals with trailing '
+          'zeros dropped and two always kept: \$0.004/ft², \$0.0125/ft², '
+          '\$6.50/ft² (decision tree rows 593 and 679)', () {
+        expect(
+          formatter.formatRate(
+            const CostRate(unit: RateUnit.squareFoot, dollars: 0.004),
+          ),
+          '\$0.004/ft²',
+        );
+        expect(
+          formatter.formatRate(
+            const CostRate(unit: RateUnit.squareFoot, dollars: 0.0125),
+          ),
+          '\$0.0125/ft²',
+        );
+        expect(
+          formatter.formatRate(
+            const CostRate(unit: RateUnit.squareFoot, dollars: 0.00004),
+          ),
+          '\$0.00/ft²',
+        );
+        expect(
+          formatter.formatRate(
+            const CostRate(unit: RateUnit.squareFoot, dollars: 6.5),
+          ),
+          '\$6.50/ft²',
+        );
+      });
+
+      test('a rate reads as dollars per basis with two decimals: '
+          '\$12.30/ft², \$14.50/sheet, \$412.00/1,000bf (rows 233, 590)', () {
+        expect(
+          formatter.formatRate(
+            const CostRate(unit: RateUnit.squareFoot, dollars: 12.3),
+          ),
+          '\$12.30/ft²',
+        );
+        expect(
+          formatter.formatRate(
+            const CostRate(unit: RateUnit.sheet, dollars: 14.5),
+          ),
+          '\$14.50/sheet',
+        );
+        expect(
+          formatter.formatRate(
+            const CostRate(unit: RateUnit.thousandBoardFeet, dollars: 412),
+          ),
+          '\$412.00/1,000bf',
+        );
+        expect(
+          formatter.formatRate(
+            const CostRate(unit: RateUnit.cubicYard, dollars: 1500),
+          ),
+          '\$1,500.00/yd³',
+        );
+      });
+
+      test('a waste factor reads as a plain percent: 0%, 7%, 12.5% '
+          '(rows 233 and 235)', () {
+        expect(formatter.formatWaste(0), '0%');
+        expect(formatter.formatWaste(7), '7%');
+        expect(formatter.formatWaste(12.5), '12.5%');
+        expect(formatter.formatWaste(1000), '1000%');
+      });
+
+      test('money has no tokens to type and no units to offer', () {
+        expect(formatter.tokens(const Money(100)), isEmpty);
+        expect(
+          const UnitConverter().offersFor(
+            const Money(100),
+            system: MeasurementSystem.imperial,
+          ),
+          isEmpty,
+        );
+        expect(const QuantitySpeller().spell(const Money(2306.5)), const [
+          Token(digits: '23.07'),
+        ]);
+      });
+    });
+
     group('weights', () {
       const seventyEightPounds = Weight(7800, unit: Unit.pound);
 

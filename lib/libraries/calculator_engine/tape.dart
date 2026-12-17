@@ -1891,7 +1891,7 @@ class Tape extends Equatable {
       Area(:final unit) ||
       Volume(:final unit) ||
       Weight(:final unit) => unit,
-      Scalar() || Angle() => null,
+      Scalar() || Angle() || Money() => null,
     };
     if (unit == null) return TapeChanged(this);
     final outcome = pressUnit(
@@ -2992,7 +2992,7 @@ class Tape extends Equatable {
     Area(:final unit) ||
     Volume(:final unit) ||
     Weight(:final unit) => unit,
-    Angle() || Scalar() => null,
+    Angle() || Scalar() || Money() => null,
   };
 
   Tape _replaceChipAt(int index, TapeChip chip) =>
