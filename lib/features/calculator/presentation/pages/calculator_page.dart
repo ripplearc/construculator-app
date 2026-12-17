@@ -302,9 +302,11 @@ class _CalculatorPageState extends State<CalculatorPage> {
       labels.l10n.calculatorSizeEditorLengthField,
       labels.l10n.calculatorSizeEditorWidthField,
     ];
+    _bloc.add(const CalculatorSizeEditorOpened());
     // CoreValueEditorSheet does not tell its validator which field it
     // reads; on Add it runs over every field in order, so the count names it.
     var validatedFields = 0;
+    var editorOpen = true;
     await CoreValueEditorSheet.show(
       context: context,
       titles: fields,
@@ -317,19 +319,24 @@ class _CalculatorPageState extends State<CalculatorPage> {
         state.sizeEntry(text),
         field: fields[validatedFields++ % fields.length],
       ),
-      onSubmit: (result) => _submitSize(labels, result.values),
+      onSubmit: (result) =>
+          _submitSize(labels, result.values, () => editorOpen),
     );
+    editorOpen = false;
   }
 
   Future<CoreValueEditorError?> _submitSize(
     CalculatorLabelFormatter labels,
     List<String> fields,
+    bool Function() isEditorOpen,
   ) async {
     // Add waits for the store's answer: nothing to say closes the editor,
     // and "Size not added" keeps it open with the size as typed (rows 505
-    // and 525).
+    // and 525); once the editor has closed, the bloc says it on the page.
     final answer = Completer<CalculatorToast?>();
-    _bloc.add(CalculatorSizeSubmitted(fields, answer));
+    _bloc.add(
+      CalculatorSizeSubmitted(fields, answer, isEditorOpen: isEditorOpen),
+    );
     final said = await answer.future;
     if (said == null) return null;
     return CoreValueEditorError(

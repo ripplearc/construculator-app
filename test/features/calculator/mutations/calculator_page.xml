@@ -170,7 +170,19 @@
         </regex>
         <!-- CA-1538: Add waits for the store's answer; "Size not added" keeps
              the editor open with its title and body -->
-        <regex pattern="onSubmit: \(result\) =&gt; _submitSize\(labels, result\.values\)," dotAll="true" id="calculator_page.add_size.never_submitted">
+        <regex pattern="onSubmit: \(result\) =&gt;\s*_submitSize\(labels, result\.values, \(\) =&gt; editorOpen\)," dotAll="true" id="calculator_page.add_size.never_submitted">
+            <mutation text=""/>
+        </regex>
+        <!-- R1 (#1184): the bloc hears whether the editor is still open
+             when the store answers, and "+ Add size" closes the page's
+             "Size not added" (row 683) -->
+        <regex pattern="\);\s*editorOpen = false;" dotAll="true" id="calculator_page.add_size.closed_editor_reads_open">
+            <mutation text=");"/>
+        </regex>
+        <regex pattern="CalculatorSizeSubmitted\(fields, answer, isEditorOpen: isEditorOpen\)" dotAll="true" id="calculator_page.add_size.editor_state_unsent">
+            <mutation text="CalculatorSizeSubmitted(fields, answer)"/>
+        </regex>
+        <regex pattern="_bloc\.add\(const CalculatorSizeEditorOpened\(\)\);" dotAll="true" id="calculator_page.add_size.alert_stays_open">
             <mutation text=""/>
         </regex>
         <regex pattern="if \(said == null\) return null;" dotAll="true" id="calculator_page.add_size.refusal_closes_the_editor">

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/features/calculator/presentation/pages/calculator_page.dart';
 import 'package:construculator/features/calculator/testing/fake_trade_stores_repository.dart';
@@ -910,6 +912,102 @@ void main() {
             );
             expect(body.style!.color, theme.coreColors.textError);
           }
+        }
+      },
+    );
+
+    testWidgets(
+      'a size the store refuses after its editor was dragged closed: the '
+      'page\'s red Alert "Size not added" is labelled and meets the '
+      'guidelines in both themes (row 683)',
+      (tester) async {
+        await setupA11yTest(tester);
+        final l10n = AppLocalizationsEn();
+        for (final theme in kA11yTestThemes) {
+          final stores = FakeTradeStoresRepository();
+          addTearDown(stores.dispose);
+          final storeAnswers = Completer<void>();
+          stores
+            ..writeGate = storeAnswers.future
+            ..writeFailure = const CalculatorFailure(
+              errorType: CalculatorErrorType.storageError,
+            );
+          await tester.pumpWidget(
+            KeyedSubtree(
+              key: ValueKey(theme.brightness),
+              child: makeTestableWidget(theme: theme, stores: stores),
+            ),
+          );
+          await tester.pump();
+          BlocProvider.of<CalculatorBloc>(
+              tester.element(find.byType(CoreKeyboard)),
+            )
+            ..add(const CalculatorDigitPressed('1'))
+            ..add(const CalculatorDigitPressed('8'))
+            ..add(const CalculatorDigitPressed('0'))
+            ..add(const CalculatorUnitSelected(Unit.foot))
+            ..add(const CalculatorUnitSelected(Unit.foot));
+          await tester.pump();
+          await tester.tap(
+            find.bySemanticsLabel(l10n.calculatorKeyboardHandleSemantics),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          await tester.tap(
+            find.bySemanticsLabel(l10n.calculatorSheetTableAddButton),
+          );
+          await tester.pumpAndSettle();
+          Finder inEditor(Finder finder) => find.descendant(
+            of: find.byType(CoreValueEditorSheet),
+            matching: finder,
+          );
+          for (final key in const ['calc_key_four', 'calc_key_feet']) {
+            await tester.tap(inEditor(find.byKey(ValueKey(key))));
+            await tester.pump();
+          }
+          await tester.tap(
+            inEditor(find.text('${l10n.calculatorSizeEditorWidthField}*')),
+          );
+          await tester.pump();
+          for (final key in const ['calc_key_eight', 'calc_key_feet']) {
+            await tester.tap(inEditor(find.byKey(ValueKey(key))));
+            await tester.pump();
+          }
+          await tester.tap(inEditor(find.byKey(CoreResultButton.testKey)));
+          await tester.pump();
+          await tester.drag(
+            inEditor(find.text(l10n.calculatorSheetTableAddButton)),
+            const Offset(0, 600),
+          );
+          await tester.pumpAndSettle();
+          storeAnswers.complete();
+          await tester.pumpAndSettle();
+
+          final alert = find.byKey(const ValueKey('calculator_alert'));
+          expect(
+            find.descendant(
+              of: alert,
+              matching: find.text(l10n.calculatorToastSizeNotAddedTitle),
+            ),
+            findsOneWidget,
+          );
+          // The tap-target guideline walks the whole screen and stops on
+          // CoreUI's own "+ Add size" link (80x24) behind the Alert, as the
+          // editor's refusal test above does too.
+          await expectMeetsTapTargetAndLabelGuidelines(
+            tester,
+            alert,
+            checkTapTargetSize: false,
+            checkTextContrast: theme.brightness == Brightness.dark,
+          );
+          await _expectLightThemeContrastOf(
+            tester,
+            theme,
+            find.descendant(
+              of: alert,
+              matching: find.text(l10n.calculatorToastSizeNotAddedTitle),
+            ),
+          );
         }
       },
     );

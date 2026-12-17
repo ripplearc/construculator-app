@@ -86,6 +86,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     on<CalculatorMaterialCountsArrived>(_onMaterialCountsArrived);
     on<CalculatorSizeRowDeleted>(_onSizeRowDeleted);
     on<CalculatorSizeSubmitted>(_onSizeSubmitted);
+    on<CalculatorSizeEditorOpened>(_onSizeEditorOpened);
     on<CalculatorKeySelected>(_onKeySelected);
     on<CalculatorDigitPressed>(_onDigitPressed);
     on<CalculatorFractionPressed>(_onFractionPressed);
@@ -192,15 +193,31 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     CalculatorSizeSubmitted event,
     Emitter<CalculatorState> emit,
   ) async {
+    CalculatorToast? said;
     try {
-      event.answer.complete(await _addSize(event.fields));
+      said = await _addSize(event.fields);
     } catch (error, stackTrace) {
       // A store that broke instead of answering still answers the editor,
       // or its Add key would stay held; the error is reported on the bloc.
-      event.answer.complete(const CalculatorSizeNotAddedToast());
+      said = const CalculatorSizeNotAddedToast();
       addError(error, stackTrace);
     }
+    if (said != null && !event.isEditorOpen()) {
+      // The editor was dragged closed while Add waited, so its words have
+      // nowhere to go: the page says them in its red Alert (row 683).
+      _emitCountingToast(
+        emit,
+        state.copyWith(sizeNotAdded: true, toastClosed: false),
+      );
+      said = null;
+    }
+    event.answer.complete(said);
   }
+
+  void _onSizeEditorOpened(
+    CalculatorSizeEditorOpened event,
+    Emitter<CalculatorState> emit,
+  ) => emit(state.copyWith(sizeNotAdded: false));
 
   Future<CalculatorToast?> _addSize(List<String> fields) async {
     // The editor refuses a field that spells no size before Add, so a size
@@ -473,6 +490,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
             removedResults: removed,
             refusedUnit: () => null,
             toastClosed: false,
+            sizeNotAdded: false,
             groupEditsNoticed: notice == TapeNotice.editingThisGroup
                 ? state.groupEditsNoticed + 1
                 : null,
@@ -488,6 +506,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
             removedResults: const [],
             refusedUnit: () => unit,
             toastClosed: false,
+            sizeNotAdded: false,
           ),
         );
     }

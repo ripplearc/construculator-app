@@ -433,14 +433,43 @@
         <regex pattern="if \(width == null \|\| height == null\) \{\s*return const CalculatorSizeNotAddedToast\(\);\s*\}" dotAll="true" id="calculator_bloc.size_submitted.unreadable_size_closes">
             <mutation text="if (width == null || height == null) return null;"/>
         </regex>
-        <regex pattern="event\.answer\.complete\(await _addSize\(event\.fields\)\);" dotAll="true" id="calculator_bloc.size_submitted.never_answered">
-            <mutation text="await _addSize(event.fields); event.answer.complete(null);"/>
+        <regex pattern="event\.answer\.complete\(said\);" dotAll="true" id="calculator_bloc.size_submitted.never_answered">
+            <mutation text="event.answer.complete(null);"/>
         </regex>
-        <regex pattern="event\.answer\.complete\(const CalculatorSizeNotAddedToast\(\)\);\s*addError\(error, stackTrace\);" dotAll="true" id="calculator_bloc.size_submitted.broken_store_closes">
-            <mutation text="event.answer.complete(null); addError(error, stackTrace);"/>
+        <regex pattern="said = const CalculatorSizeNotAddedToast\(\);\s*addError\(error, stackTrace\);" dotAll="true" id="calculator_bloc.size_submitted.broken_store_closes">
+            <mutation text="said = null; addError(error, stackTrace);"/>
         </regex>
-        <regex pattern="event\.answer\.complete\(const CalculatorSizeNotAddedToast\(\)\);\s*addError\(error, stackTrace\);\s*\}\s*\}\s*Future&lt;CalculatorToast\?&gt; _addSize" dotAll="true" id="calculator_bloc.size_submitted.broken_store_unreported">
-            <mutation text="event.answer.complete(const CalculatorSizeNotAddedToast()); } } Future&lt;CalculatorToast?&gt; _addSize"/>
+        <regex pattern="said = const CalculatorSizeNotAddedToast\(\);\s*addError\(error, stackTrace\);" dotAll="true" id="calculator_bloc.size_submitted.broken_store_unreported">
+            <mutation text="said = const CalculatorSizeNotAddedToast();"/>
+        </regex>
+        <!-- R1 (#1184): the store answers after the editor was dragged
+             closed, so the page says "Size not added" (row 683) -->
+        <regex pattern="said != null &amp;&amp; !event\.isEditorOpen\(\)" dotAll="true" id="calculator_bloc.size_submitted.closed_editor_ignored">
+            <mutation text="false"/>
+            <mutation text="said != null"/>
+            <mutation text="!event.isEditorOpen()"/>
+        </regex>
+        <regex pattern="state\.copyWith\(sizeNotAdded: true, toastClosed: false\)" dotAll="true" id="calculator_bloc.size_submitted.closed_editor_alert">
+            <mutation text="state.copyWith(sizeNotAdded: false, toastClosed: false)"/>
+            <mutation text="state.copyWith(sizeNotAdded: true, toastClosed: true)"/>
+        </regex>
+        <regex pattern="said = null;\s*\}\s*event\.answer" dotAll="true" id="calculator_bloc.size_submitted.closed_editor_still_answered">
+            <mutation text="} event.answer"/>
+        </regex>
+        <regex pattern="\) =&gt; emit\(state\.copyWith\(sizeNotAdded: false\)\);" dotAll="true" id="calculator_bloc.size_editor_opened.alert_stays">
+            <mutation text=") =&gt; emit(state);"/>
+        </regex>
+        <regex pattern="on&lt;CalculatorSizeEditorOpened&gt;\(_onSizeEditorOpened\);" dotAll="true" id="calculator_bloc.size_editor_opened.unhandled">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="toastClosed: false,\s*sizeNotAdded: false,\s*groupEditsNoticed" dotAll="true" id="calculator_bloc.key.size_alert_stays">
+            <mutation text="toastClosed: false, groupEditsNoticed"/>
+        </regex>
+        <regex pattern="refusedUnit: \(\) =&gt; unit,\s*toastClosed: false,\s*sizeNotAdded: false," dotAll="true" id="calculator_bloc.refusal.size_alert_stays">
+            <mutation text="refusedUnit: () =&gt; unit, toastClosed: false,"/>
+        </regex>
+        <regex pattern="if \(sizeNotAdded\) return const CalculatorSizeNotAddedToast\(\);" dotAll="true" id="calculator_state.toast.size_alert_unsaid">
+            <mutation text=""/>
         </regex>
         <regex pattern="return const CalculatorSizeNotAddedToast\(\);\s*\}\s*static const Map&lt;String, Unit&gt; _unitKeys" dotAll="true" id="calculator_bloc.size_submitted.one_field_or_none_closes">
             <mutation text="return null; } static const Map&lt;String, Unit&gt; _unitKeys"/>

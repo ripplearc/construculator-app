@@ -4096,13 +4096,13 @@ abstract class AppLocalizations {
   /// **'Add'**
   String get calculatorSizeEditorAddButton;
 
-  /// Title shown above the calculator size editor's fields when the store refuses the size, the editor staying open (decision tree rows 505 and 525; CA-1095, CA-1538)
+  /// Title of 'Size not added' when the store refuses a size from the calculator size editor: shown above the editor's fields while the editor stays open with the size as typed (decision tree rows 505 and 525), or in the page's red Alert when the editor already closed (row 683) (CA-1095, CA-1538)
   ///
   /// In en, this message translates to:
   /// **'Size not added'**
   String get calculatorToastSizeNotAddedTitle;
 
-  /// Body shown under 'Size not added' above the calculator size editor's fields when the store refuses the size (decision tree rows 505 and 525; CA-1095, CA-1538)
+  /// Body under 'Size not added' when the store refuses a size from the calculator size editor: shown above the editor's fields while the editor stays open (decision tree rows 505 and 525), or in the page's red Alert when the editor already closed (row 683) (CA-1095, CA-1538)
   ///
   /// In en, this message translates to:
   /// **'This size was not added. Try again.'**

@@ -76,6 +76,11 @@ class CalculatorState extends Equatable {
   /// otherwise, and cleared by the next key like [notice].
   final List<String> removedResults;
 
+  /// Whether the store refused a size after its editor had closed, so the
+  /// page says "Size not added" in its red Alert (decision tree row 683);
+  /// the next key and "+ Add size" clear it.
+  final bool sizeNotAdded;
+
   /// How many times a key has raised a message ([toast]) since the screen
   /// opened. The same guard raised twice leaves the same [toast] in the
   /// state twice over, so the page watches this count to announce it again
@@ -122,6 +127,7 @@ class CalculatorState extends Equatable {
     this.refusedUnit,
     this.groupEditsNoticed = 0,
     this.materialCounts = const [],
+    this.sizeNotAdded = false,
   });
 
   /// An empty tape, the first group up, nothing said.
@@ -143,6 +149,7 @@ class CalculatorState extends Equatable {
     Unit? Function()? refusedUnit,
     int? groupEditsNoticed,
     List<TradeCount>? materialCounts,
+    bool? sizeNotAdded,
   }) => CalculatorState(
     tape: tape ?? this.tape,
     currentGroupIndex: currentGroupIndex ?? this.currentGroupIndex,
@@ -156,6 +163,7 @@ class CalculatorState extends Equatable {
     refusedUnit: refusedUnit != null ? refusedUnit() : this.refusedUnit,
     groupEditsNoticed: groupEditsNoticed ?? this.groupEditsNoticed,
     materialCounts: materialCounts ?? this.materialCounts,
+    sizeNotAdded: sizeNotAdded ?? this.sizeNotAdded,
   );
 
   /// The System of units the tape renders by, as the keyboard names it.
@@ -840,6 +848,7 @@ class CalculatorState extends Equatable {
     groupOrder,
     notice,
     refusal,
+    sizeNotAdded,
     closesCalculator,
     removedResults,
     refusedUnit,
@@ -870,6 +879,7 @@ class CalculatorState extends Equatable {
   /// take no tap on the page, so the tape's refusal of one never reaches a
   /// message.
   CalculatorToast? get toast {
+    if (sizeNotAdded) return const CalculatorSizeNotAddedToast();
     if (removedResults.isNotEmpty) {
       return CalculatorResultRemovedToast(keys: removedResults);
     }

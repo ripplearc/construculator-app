@@ -207,8 +207,10 @@ class CalculatorSizeRowDeleted extends CalculatorEvent {
 /// open watch (R9). The editor waits for [answer]: it closes once the size
 /// is in the store, and stays open with every field as typed when the
 /// store refused it, showing "Size not added" above the fields (decision
-/// tree rows 505 and 525; CA-1538). Not a key: the tape and what the last
-/// key said stay.
+/// tree rows 505 and 525; CA-1538). When the store refuses after the
+/// editor has closed, which [isEditorOpen] tells, the page says "Size not
+/// added" in its red Alert instead (row 683). Not a key: the tape and what
+/// the last key said stay.
 class CalculatorSizeSubmitted extends CalculatorEvent {
   /// The editor's fields: Length (the new size's width), then Width (its
   /// height).
@@ -219,9 +221,27 @@ class CalculatorSizeSubmitted extends CalculatorEvent {
   /// with the words the editor shows when the store refused the size.
   final Completer<CalculatorToast?> answer;
 
+  /// Whether the editor that sent the Add is still open when the store
+  /// answers; open unless the caller says otherwise.
+  final bool Function() isEditorOpen;
+
   /// Creates the Add of [fields], answered through [answer].
-  const CalculatorSizeSubmitted(this.fields, this.answer);
+  const CalculatorSizeSubmitted(
+    this.fields,
+    this.answer, {
+    this.isEditorOpen = _editorStaysOpen,
+  });
+
+  static bool _editorStaysOpen() => true;
 
   @override
   List<Object?> get props => [fields, answer];
+}
+
+/// "+ Add size" in the detail panel's sheet table opened the size editor
+/// (Section 1.4): it closes the page's red Alert "Size not added" if one
+/// shows (row 683). Not a key: the tape and what the last key said stay.
+class CalculatorSizeEditorOpened extends CalculatorEvent {
+  /// Creates the event.
+  const CalculatorSizeEditorOpened();
 }

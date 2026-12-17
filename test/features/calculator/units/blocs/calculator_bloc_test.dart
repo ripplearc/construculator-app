@@ -5042,6 +5042,17 @@ void main() {
         return answer.future;
       }
 
+      Future<CalculatorToast?> submitFromAClosedEditor(
+        CalculatorBloc bloc,
+        List<String> fields,
+      ) {
+        final answer = Completer<CalculatorToast?>();
+        bloc.add(
+          CalculatorSizeSubmitted(fields, answer, isEditorOpen: () => false),
+        );
+        return answer.future;
+      }
+
       blocTest<CalculatorBloc, CalculatorState>(
         '4 [Feet] by 12 [Feet] adds 48in x 144in at 3.75 after the last row, '
         'with its chip at the end of the strip; the tape stays (walkthrough '
@@ -5235,6 +5246,130 @@ void main() {
         verify: (bloc) {
           expect(bloc.state.toast, isNull);
           expect(rows(bloc.state), hasLength(3));
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a size the store refuses after its editor closed raises the page\'s '
+        'red Alert "Size not added" and answers the editor with nothing, '
+        'and the next key closes the Alert (row 683)',
+        build: () => bloc,
+        act: (bloc) async {
+          type180SquareFeet(bloc);
+          await bloc.stream.firstWhere(
+            (state) => state.materialCounts.isNotEmpty,
+          );
+          stores.writeFailure = const CalculatorFailure(
+            errorType: CalculatorErrorType.storageError,
+          );
+          expect(
+            await submitFromAClosedEditor(bloc, ['4Feet', '8Feet']),
+            isNull,
+          );
+          expect(bloc.state.toast, const CalculatorSizeNotAddedToast());
+          expect(bloc.state.toastClosed, isFalse);
+          expect(bloc.state.toastsRaised, 1);
+          expect(rows(bloc.state), hasLength(3));
+          bloc.add(const CalculatorOperatorPressed(Operator.add));
+          await bloc.stream.firstWhere((state) => !state.sizeNotAdded);
+        },
+        verify: (bloc) => expect(bloc.state.toast, isNull),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a key the tape refuses while the page says "Size not added" closes '
+        'that Alert and says its own refusal instead (row 683)',
+        build: () => bloc,
+        act: (bloc) async {
+          type180SquareFeet(bloc);
+          await bloc.stream.firstWhere(
+            (state) => state.materialCounts.isNotEmpty,
+          );
+          stores.writeFailure = const CalculatorFailure(
+            errorType: CalculatorErrorType.storageError,
+          );
+          await submitFromAClosedEditor(bloc, ['4Feet', '8Feet']);
+          expect(bloc.state.toast, const CalculatorSizeNotAddedToast());
+          bloc.add(const CalculatorKeySelected('lbs'));
+          await bloc.stream.firstWhere((state) => state.refusal != null);
+        },
+        verify: (bloc) {
+          expect(bloc.state.sizeNotAdded, isFalse);
+          expect(bloc.state.toast, isNot(const CalculatorSizeNotAddedToast()));
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a store that throws after the editor closed raises the same page '
+        'Alert, and the error is reported on the bloc (row 683)',
+        build: Modular.get<CalculatorBloc>,
+        act: (bloc) async {
+          type180SquareFeet(bloc);
+          await bloc.stream.firstWhere(
+            (state) => state.materialCounts.isNotEmpty,
+          );
+          stores.writeError = StateError('the store broke');
+          expect(
+            await submitFromAClosedEditor(bloc, ['4Feet', '8Feet']),
+            isNull,
+          );
+        },
+        verify: (bloc) =>
+            expect(bloc.state.toast, const CalculatorSizeNotAddedToast()),
+        errors: () => [isA<StateError>()],
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        '"+ Add size" closes the page\'s "Size not added" Alert, and a size '
+        'the store takes after the editor closed raises nothing (row 683)',
+        build: () => bloc,
+        act: (bloc) async {
+          type180SquareFeet(bloc);
+          await bloc.stream.firstWhere(
+            (state) => state.materialCounts.isNotEmpty,
+          );
+          stores.writeFailure = const CalculatorFailure(
+            errorType: CalculatorErrorType.storageError,
+          );
+          await submitFromAClosedEditor(bloc, ['4Feet', '8Feet']);
+          expect(bloc.state.sizeNotAdded, isTrue);
+          bloc.add(const CalculatorSizeEditorOpened());
+          await bloc.stream.firstWhere((state) => !state.sizeNotAdded);
+          stores.writeFailure = null;
+          final added = bloc.stream.firstWhere(
+            (state) => state.materialCounts.length == 4,
+          );
+          expect(
+            await submitFromAClosedEditor(bloc, ['4Feet', '8Feet']),
+            isNull,
+          );
+          await added;
+        },
+        verify: (bloc) {
+          expect(bloc.state.toast, isNull);
+          expect(bloc.state.toastsRaised, 1);
+          expect(rows(bloc.state), hasLength(4));
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'with nobody signed in a closed editor\'s add raises no Alert: the '
+        'app answers that with the sign-in screen (N2)',
+        build: () => bloc,
+        act: (bloc) async {
+          type180SquareFeet(bloc);
+          await bloc.stream.firstWhere(
+            (state) => state.materialCounts.isNotEmpty,
+          );
+          stores.signedIn = false;
+          expect(
+            await submitFromAClosedEditor(bloc, ['4Feet', '8Feet']),
+            isNull,
+          );
+        },
+        verify: (bloc) {
+          expect(bloc.state.toast, isNull);
+          expect(bloc.state.sizeNotAdded, isFalse);
         },
       );
 

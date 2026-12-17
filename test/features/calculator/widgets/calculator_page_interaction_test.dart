@@ -2064,8 +2064,9 @@ void main() {
     });
 
     testWidgets('the editor dragged closed while Add waits for the store '
-        'stays closed: a refusal that comes after it shows nothing and adds '
-        'nothing (row 505)', (tester) async {
+        'stays closed: a refusal that comes after it shows the page\'s red '
+        'Alert "Size not added" and adds nothing, and its Close closes it '
+        '(row 683)', (tester) async {
       final stores = FakeTradeStoresRepository();
       addTearDown(stores.dispose);
       await pumpPage(tester, stores: stores);
@@ -2099,9 +2100,74 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(CoreValueEditorSheet), findsNothing);
-      expect(find.byType(Toast), findsNothing);
-      expect(find.text(l10n.calculatorToastSizeNotAddedTitle), findsNothing);
+      final alert = find.byKey(const ValueKey('calculator_alert'));
+      expect(
+        find.descendant(
+          of: alert,
+          matching: find.text(l10n.calculatorToastSizeNotAddedTitle),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: alert,
+          matching: find.text(l10n.calculatorToastSizeNotAddedBody),
+        ),
+        findsOneWidget,
+      );
       expect(bloc.state.sizeTable!.rows, hasLength(3));
+
+      await tester.tap(
+        find.descendant(
+          of: alert,
+          matching: find.bySemanticsLabel(l10n.closeButton),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.calculatorToastSizeNotAddedTitle), findsNothing);
+    });
+
+    testWidgets('"+ Add size" closes the page\'s "Size not added" Alert as '
+        'it opens the editor (row 683)', (tester) async {
+      final stores = FakeTradeStoresRepository();
+      addTearDown(stores.dispose);
+      await pumpPage(tester, stores: stores);
+      final l10n = l10nOf(tester);
+      await foldOn180SquareFeet(tester);
+      final storeAnswers = Completer<void>();
+      stores
+        ..writeGate = storeAnswers.future
+        ..writeFailure = const CalculatorFailure(
+          errorType: CalculatorErrorType.storageError,
+        );
+      await openAddSize(tester);
+      await typeInEditor(tester, const ['calc_key_four', 'calc_key_feet']);
+      await tester.tap(
+        inEditor(find.text('${l10n.calculatorSizeEditorWidthField}*')),
+      );
+      await tester.pump();
+      await typeInEditor(tester, const ['calc_key_eight', 'calc_key_feet']);
+      await tester.tap(inEditor(find.byKey(CoreResultButton.testKey)));
+      await tester.pump();
+      await tester.drag(
+        inEditor(find.text(l10n.calculatorSheetTableAddButton)),
+        const Offset(0, 600),
+      );
+      await tester.pumpAndSettle();
+      storeAnswers.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.calculatorToastSizeNotAddedTitle), findsOneWidget);
+
+      await openAddSize(tester);
+
+      expect(find.byType(CoreValueEditorSheet), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('calculator_alert')),
+          matching: find.text(l10n.calculatorToastSizeNotAddedTitle),
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets('closing the editor without Add adds nothing', (tester) async {
