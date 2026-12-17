@@ -86,6 +86,7 @@ void main() {
     required WidgetTester tester,
     required ThemeData theme,
     EquipmentPricingMethod method = EquipmentPricingMethod.job,
+    String initialQuery = '',
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -99,6 +100,7 @@ void main() {
             body: BlocProvider<YourRatesBloc>(
               create: (_) => Modular.get<YourRatesBloc>(),
               child: YourRatesLookupSheet(
+                initialQuery: initialQuery,
                 method: method,
                 onSwitchMethod: (_) {},
                 clock: FakeClockImpl(DateTime(2026, 1, 15)),
@@ -164,8 +166,6 @@ void main() {
       seedRate(itemName: 'Mini excavator — 1.5 ton', amount: 520);
 
       await pumpSheet(tester: tester, theme: theme);
-      await tester.tap(find.text('Mini excavator — 1.5 ton'));
-      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(CoreSearchBox.textFieldKey),
         'stump grinder',
@@ -246,6 +246,7 @@ void main() {
             body: BlocProvider<YourRatesBloc>(
               create: (_) => Modular.get<YourRatesBloc>(),
               child: YourRatesLookupSheet(
+                initialQuery: '',
                 method: EquipmentPricingMethod.job,
                 onSwitchMethod: (_) {},
                 clock: FakeClockImpl(DateTime(2026, 1, 15)),
@@ -265,6 +266,37 @@ void main() {
     });
 
     testWidgets(
+      'opens searched on the typed name with its first row picked (frame '
+      'Lookup, your own price)',
+      (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = ratio;
+        addTearDown(tester.view.reset);
+
+        seedRate(
+          itemName: 'Mini excavator — 1.5 ton',
+          amount: 150,
+          method: 'day',
+        );
+        seedRate(itemName: 'Scissor lift', amount: 90, method: 'day');
+
+        await pumpSheet(
+          tester: tester,
+          theme: theme,
+          method: EquipmentPricingMethod.day,
+          initialQuery: 'mini excavator 1.5t',
+        );
+
+        await expectLater(
+          find.byType(YourRatesLookupSheet),
+          matchesGoldenFile(
+            'goldens/your_rates_lookup_sheet/${size.width}x${size.height}/typed_name$suffix.png',
+          ),
+        );
+      },
+    );
+
+    testWidgets(
       'shows the check, highlight, and confirm button once a row is selected',
       (tester) async {
         tester.view.physicalSize = size;
@@ -274,8 +306,6 @@ void main() {
         seedRate(itemName: 'Mini excavator — 1.5 ton', amount: 520);
 
         await pumpSheet(tester: tester, theme: theme);
-        await tester.tap(find.text('Mini excavator — 1.5 ton'));
-        await tester.pumpAndSettle();
 
         await expectLater(
           find.byType(YourRatesLookupSheet),

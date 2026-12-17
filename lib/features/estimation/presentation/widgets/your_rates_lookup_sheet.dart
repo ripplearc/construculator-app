@@ -20,8 +20,12 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// contractor's own saved equipment rates, filtered to [method] so a
 /// per-day rate can never land in an Amount field and vice versa.
 ///
-/// Opens with every saved rate for the category, newest first, so a rate is
-/// never hidden by a row cap before the pricing method filter runs.
+/// Opens searched on [initialQuery], the equipment name typed in the form,
+/// and selects the first row it lists (storyboard CUJ 6, frame "Lookup, your
+/// own price"). An empty name lists every saved rate for the category, newest
+/// first, so a rate is never hidden by a row cap before the pricing method
+/// filter runs. When that first search cannot read Your rates, no row is
+/// selected after Try again.
 ///
 /// Selecting a result is a two-step flow, per the Figma spec: tapping a row
 /// only selects it (leading check + highlighted fill); confirming — via the
@@ -29,6 +33,15 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// pops the sheet. Tapping the already-selected row again deselects it. A
 /// search that leaves the selected row off screen hides the button, so it can
 /// never apply a row the user cannot see.
+///
+/// The sheet keeps one tall height whatever the rows, with the Use button at
+/// its foot above the home bar (storyboard CUJ 6 look-up frames). While the
+/// keyboard is open, the header scrolls with the rows, so the Use button
+/// stays above the keyboard on a short phone.
+///
+/// A YOUR RATES heading sits above the rows, and above the error row when the
+/// phone cannot read Your rates. It is left out while the rates load and when
+/// no row is listed.
 ///
 /// When the phone cannot read Your rates, the sheet shows an error row with a
 /// "Try again" button, and never says there are no saved rates (storyboard
@@ -45,6 +58,9 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// Returns the picked [YourRateEntry] via `Navigator.pop`, or null if
 /// dismissed without confirming a selection.
 class YourRatesLookupSheet extends StatefulWidget {
+  /// The equipment name typed in the form, searched as the sheet opens.
+  final String initialQuery;
+
   /// Restricts results to this pricing method — see the class doc comment.
   final EquipmentPricingMethod method;
 
@@ -55,8 +71,11 @@ class YourRatesLookupSheet extends StatefulWidget {
   /// Dates the "Used …" and "Saved …" line under each saved rate.
   final Clock clock;
 
+  static const double _storyboardHeightRatio = 0.887;
+
   const YourRatesLookupSheet({
     super.key,
+    required this.initialQuery,
     required this.method,
     required this.onSwitchMethod,
     required this.clock,
@@ -69,6 +88,7 @@ class YourRatesLookupSheet extends StatefulWidget {
   /// [YourRateEntry], or null if the sheet was dismissed without one.
   static Future<YourRateEntry?> show({
     required BuildContext context,
+    required String initialQuery,
     required EquipmentPricingMethod method,
     required ValueChanged<EquipmentPricingMethod> onSwitchMethod,
     required Clock clock,
@@ -77,9 +97,13 @@ class YourRatesLookupSheet extends StatefulWidget {
     return CoreQuickSheet.show<YourRateEntry>(
       context: context,
       backgroundColor: sheetSurface(context),
+      isFixedHeight: true,
+      fixedHeightRatio: _storyboardHeightRatio,
+      useSafeArea: true,
       child: BlocProvider<YourRatesBloc>(
         create: (_) => blocFactory(),
         child: YourRatesLookupSheet(
+          initialQuery: initialQuery,
           method: method,
           onSwitchMethod: onSwitchMethod,
           clock: clock,
@@ -89,20 +113,25 @@ class YourRatesLookupSheet extends StatefulWidget {
   }
 }
 
+const _textInset = EdgeInsets.symmetric(horizontal: CoreSpacing.space2);
+
 String _unitSuffix(BuildContext context, EquipmentPricingMethod method) =>
     method == EquipmentPricingMethod.day
     ? context.l10n.yourRatesDaySuffix
     : context.l10n.yourRatesJobSuffix;
 
 class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
-  final _searchController = TextEditingController();
+  late final _searchController = TextEditingController(
+    text: widget.initialQuery,
+  );
   late EquipmentPricingMethod _method = widget.method;
   YourRateEntry? _selectedEntry;
+  bool _hasOpeningSearchSettled = false;
 
   @override
   void initState() {
     super.initState();
-    _search('');
+    _search(widget.initialQuery, immediate: true);
   }
 
   @override
@@ -136,6 +165,14 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
     );
   }
 
+  void _selectFirstRowOfOpeningSearch(YourRatesState state) {
+    if (_hasOpeningSearchSettled || state is YourRatesLoading) return;
+    _hasOpeningSearchSettled = true;
+    final firstEntry = _entriesOf(state).firstOrNull;
+    if (firstEntry == null) return;
+    setState(() => _selectedEntry = firstEntry);
+  }
+
   void _onRowTap(YourRateEntry entry) {
     setState(() {
       _selectedEntry = _selectedEntry?.id == entry.id ? null : entry;
@@ -166,51 +203,74 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
     final l10n = context.l10n;
     return BlocConsumer<YourRatesBloc, YourRatesState>(
       listenWhen: (previous, current) =>
-          previous is YourRatesRetrying && current is YourRatesError,
-      listener: (context, _) => _announceFailedRetry(context),
+          !_hasOpeningSearchSettled ||
+          (previous is YourRatesRetrying && current is YourRatesError),
+      listener: (context, state) {
+        if (_hasOpeningSearchSettled) {
+          _announceFailedRetry(context);
+        } else {
+          _selectFirstRowOfOpeningSearch(state);
+        }
+      },
       builder: (context, state) {
         final entries = _entriesOf(state);
         final selected = entries
             .where((entry) => entry.id == _selectedEntry?.id)
             .firstOrNull;
+        final keyboardHeight = MediaQuery.viewInsetsOf(context).bottom;
+        final header = SheetHeader(title: l10n.yourRatesLookupTitle);
+        final headerScrolls = keyboardHeight > 0;
         return Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-          ),
+          padding: EdgeInsets.only(bottom: keyboardHeight),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SheetHeader(title: l10n.yourRatesLookupTitle),
-              Flexible(
+              if (!headerScrolls) header,
+              Expanded(
                 child: SingleChildScrollView(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      CoreSpacing.space4,
-                      0,
-                      CoreSpacing.space4,
-                      CoreSpacing.space4,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SheetSearchField(
-                          controller: _searchController,
-                          hintText: context.l10n.yourRatesSearchHint,
-                          onChanged: _search,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (headerScrolls) header,
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          CoreSpacing.space3,
+                          0,
+                          CoreSpacing.space3,
+                          CoreSpacing.space4,
                         ),
-                        const SizedBox(height: CoreSpacing.space4),
-                        _results(context, state, entries, selected),
-                      ],
-                    ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: _textInset,
+                              child: SheetSearchField(
+                                controller: _searchController,
+                                hintText: context.l10n.yourRatesSearchHint,
+                                onChanged: _search,
+                              ),
+                            ),
+                            const SizedBox(height: CoreSpacing.space4),
+                            if (entries.isNotEmpty || _isReadError(state))
+                              _yourRatesHeading(context),
+                            _results(context, state, entries, selected),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
               if (selected != null) ...[
                 const CoreDivider(),
                 Padding(
-                  padding: const EdgeInsets.all(CoreSpacing.space4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: CoreSpacing.space5,
+                    vertical: CoreSpacing.space4,
+                  ),
                   child: CoreButton(
                     key: const Key('your_rates_use_button'),
                     label: l10n.yourRatesUseButtonLabel(
@@ -229,6 +289,15 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
     );
   }
 
+  bool _isReadError(YourRatesState state) =>
+      state is YourRatesError || state is YourRatesRetrying;
+
+  Widget _yourRatesHeading(BuildContext context) => Padding(
+    key: const Key('your_rates_heading'),
+    padding: const EdgeInsets.all(CoreSpacing.space2),
+    child: SheetGroupHeading(context.l10n.yourRatesName),
+  );
+
   Widget _results(
     BuildContext context,
     YourRatesState state,
@@ -242,14 +311,17 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
         child: CoreLoadingIndicator(),
       );
     }
-    if (state is YourRatesError || state is YourRatesRetrying) {
-      return CoreInlineErrorRow(
-        key: const Key('your_rates_load_error'),
-        message: l10n.yourRatesLoadError,
-        actionLabel: l10n.yourRatesTryAgain,
-        actionKey: const Key('your_rates_try_again_button'),
-        onAction: _retry,
-        isActionDisabled: state is YourRatesRetrying,
+    if (_isReadError(state)) {
+      return Padding(
+        padding: _textInset.copyWith(top: CoreSpacing.space1),
+        child: CoreInlineErrorRow(
+          key: const Key('your_rates_load_error'),
+          message: l10n.yourRatesLoadError,
+          actionLabel: l10n.yourRatesTryAgain,
+          actionKey: const Key('your_rates_try_again_button'),
+          onAction: _retry,
+          isActionDisabled: state is YourRatesRetrying,
+        ),
       );
     }
     if (entries.isEmpty) {
@@ -267,7 +339,10 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
       }
       return Padding(
         key: const Key('your_rates_empty_state'),
-        padding: const EdgeInsets.symmetric(vertical: CoreSpacing.space6),
+        padding: _textInset.copyWith(
+          top: CoreSpacing.space6,
+          bottom: CoreSpacing.space6,
+        ),
         child: Text(
           query.isEmpty
               ? l10n.yourRatesEmptyState

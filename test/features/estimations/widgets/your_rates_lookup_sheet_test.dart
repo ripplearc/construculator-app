@@ -84,6 +84,7 @@ void main() {
   Future<void> openSheet(
     WidgetTester tester,
     List<YourRateEntry?> results, {
+    String initialQuery = '',
     EquipmentPricingMethod method = EquipmentPricingMethod.day,
     List<EquipmentPricingMethod>? switchedTo,
   }) async {
@@ -102,6 +103,7 @@ void main() {
                   results.add(
                     await YourRatesLookupSheet.show(
                       context: context,
+                      initialQuery: initialQuery,
                       method: method,
                       onSwitchMethod: (switched) => switchedTo?.add(switched),
                       clock: clock,
@@ -401,8 +403,6 @@ void main() {
       final results = <YourRateEntry?>[];
       await openSheet(tester, results, method: EquipmentPricingMethod.job);
 
-      await tester.tap(find.byKey(const Key('your_rate_row_job-1')));
-      await tester.pumpAndSettle();
       expect(
         find.text(
           l10n.yourRatesUseButtonLabel('\$400.00', l10n.yourRatesJobSuffix),
@@ -433,8 +433,7 @@ void main() {
       tester,
     ) async {
       await openSheet(tester, []);
-      await tester.tap(find.byKey(const Key('your_rate_row_rate-0')));
-      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('your_rates_use_button')), findsOneWidget);
 
       await search(tester, '3');
 
@@ -447,8 +446,7 @@ void main() {
       tester,
     ) async {
       await openSheet(tester, []);
-      await tester.tap(find.byKey(const Key('your_rate_row_rate-0')));
-      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('your_rates_use_button')), findsOneWidget);
 
       await search(tester, 'stump grinder');
 
@@ -469,6 +467,348 @@ void main() {
         findsOneWidget,
       );
       expect(find.bySemanticsLabel(l10n.yourRatesLookupButton), findsNothing);
+    });
+  });
+
+  group('YourRatesLookupSheet – height', () {
+    const screen = Size(390, 844);
+    const homeBar = 34.0;
+
+    void useScreenWithHomeBar(WidgetTester tester) {
+      tester.view.physicalSize = screen * 3;
+      tester.view.devicePixelRatio = 3;
+      tester.view.padding = const FakeViewPadding(bottom: homeBar * 3);
+      addTearDown(tester.view.reset);
+    }
+
+    double sheetTop(WidgetTester tester) =>
+        tester.getTopLeft(find.text(l10n.yourRatesLookupTitle)).dy;
+
+    testWidgets('keeps one tall height while the rows change', (tester) async {
+      useScreenWithHomeBar(tester);
+      await openSheet(tester, []);
+      final topWithFourRows = sheetTop(tester);
+
+      await search(tester, '3');
+      final topWithOneRow = sheetTop(tester);
+      await search(tester, 'stump grinder');
+
+      expect(topWithOneRow, topWithFourRows);
+      expect(sheetTop(tester), topWithFourRows);
+      expect(topWithFourRows, lessThan(screen.height * (1 - 0.887) + 48));
+    });
+
+    testWidgets('pins the Use button at the foot, above the home bar', (
+      tester,
+    ) async {
+      useScreenWithHomeBar(tester);
+      await openSheet(tester, []);
+      await search(tester, '3');
+      await tester.tap(find.byKey(const Key('your_rate_row_rate-3')));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getBottomLeft(find.byKey(const Key('your_rates_use_button'))).dy,
+        screen.height - homeBar - CoreSpacing.space4,
+      );
+    });
+  });
+
+  group('YourRatesLookupSheet – side insets', () {
+    testWidgets('lines the search box, heading and Use button 20 dp in and '
+        'the rows 12 dp in, as the frame does', (tester) async {
+      await openSheet(tester, []);
+
+      final sheetLeft = tester.getRect(find.byType(YourRatesLookupSheet)).left;
+      double inset(Finder finder) => tester.getRect(finder).left - sheetLeft;
+      expect(
+        inset(find.byKey(const Key('your_rates_search_field'))),
+        CoreSpacing.space5,
+      );
+      expect(
+        inset(find.text(l10n.yourRatesName.toUpperCase())),
+        CoreSpacing.space5,
+      );
+      expect(
+        inset(find.byKey(const Key('your_rates_use_button'))),
+        CoreSpacing.space5,
+      );
+      expect(
+        inset(find.byKey(const Key('your_rate_row_rate-0'))),
+        CoreSpacing.space3,
+      );
+    });
+
+    testWidgets('lines the error row 20 dp in', (tester) async {
+      database.getAllError = StateError('database locked');
+      await openSheet(tester, []);
+
+      final sheetLeft = tester.getRect(find.byType(YourRatesLookupSheet)).left;
+      expect(
+        tester.getRect(find.byKey(const Key('your_rates_load_error'))).left -
+            sheetLeft,
+        CoreSpacing.space5,
+      );
+    });
+  });
+
+  group('YourRatesLookupSheet – with the keyboard open', () {
+    const screen = Size(320, 568);
+    const useButton = Key('your_rates_use_button');
+
+    Future<void> openOnShortPhoneWithRowPicked(
+      WidgetTester tester, {
+      double textScale = 1,
+    }) async {
+      tester.view.physicalSize = screen * 3;
+      tester.view.devicePixelRatio = 3;
+      tester.view.padding = const FakeViewPadding(bottom: 34 * 3);
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openSheet(tester, []);
+    }
+
+    Future<void> openKeyboard(WidgetTester tester, double height) async {
+      tester.view.padding = FakeViewPadding.zero;
+      tester.view.viewInsets = FakeViewPadding(bottom: height * 3);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+    }
+
+    for (final textScale in const [1.0, 2.0]) {
+      testWidgets('keeps the Use button 16 dp above a 360 dp keyboard on a '
+          '320 x 568 phone, text size $textScale', (tester) async {
+        await openOnShortPhoneWithRowPicked(tester, textScale: textScale);
+
+        await openKeyboard(tester, 360);
+
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getBottomLeft(find.byKey(useButton)).dy,
+          screen.height - 360 - CoreSpacing.space4,
+        );
+      });
+    }
+
+    testWidgets('opens a 360 dp keyboard with no row picked and no Use '
+        'button, at text size 2.0', (tester) async {
+      tester.view.physicalSize = screen * 3;
+      tester.view.devicePixelRatio = 3;
+      tester.view.padding = const FakeViewPadding(bottom: 34 * 3);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openSheet(tester, []);
+      await tester.ensureVisible(find.byKey(const Key('your_rate_row_rate-0')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('your_rate_row_rate-0')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(CoreSearchBox.textFieldKey));
+      await tester.pump();
+
+      await openKeyboard(tester, 360);
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(useButton), findsNothing);
+      expect(
+        tester
+            .getBottomLeft(find.byKey(const Key('your_rates_search_field')))
+            .dy,
+        lessThanOrEqualTo(screen.height - 360),
+      );
+    });
+
+    testWidgets('keeps the search box focused while the header moves', (
+      tester,
+    ) async {
+      await openOnShortPhoneWithRowPicked(tester);
+      await tester.tap(find.byKey(CoreSearchBox.textFieldKey));
+      await tester.pump();
+
+      await openKeyboard(tester, 360);
+
+      expect(
+        tester
+            .widget<EditableText>(
+              find.descendant(
+                of: find.byKey(CoreSearchBox.textFieldKey),
+                matching: find.byType(EditableText),
+              ),
+            )
+            .focusNode
+            .hasFocus,
+        isTrue,
+      );
+    });
+
+    testWidgets('the title scrolls away with the rows only while the '
+        'keyboard is open', (tester) async {
+      await openOnShortPhoneWithRowPicked(tester);
+      final titleTop = tester
+          .getTopLeft(find.text(l10n.yourRatesLookupTitle))
+          .dy;
+
+      await openKeyboard(tester, 300);
+      await tester.drag(
+        find.text(l10n.yourRatesLookupTitle),
+        const Offset(0, -60),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.text(l10n.yourRatesLookupTitle)).dy,
+        lessThan(titleTop),
+      );
+
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.text(l10n.yourRatesLookupTitle),
+        const Offset(0, -60),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.text(l10n.yourRatesLookupTitle)).dy,
+        titleTop,
+      );
+    });
+  });
+
+  group('YourRatesLookupSheet – YOUR RATES heading', () {
+    const headingKey = Key('your_rates_heading');
+
+    testWidgets('sits above the rows, 24 dp under the search box', (
+      tester,
+    ) async {
+      await openSheet(tester, []);
+
+      final heading = tester.getRect(find.byKey(headingKey));
+      expect(find.text(l10n.yourRatesName.toUpperCase()), findsOneWidget);
+      expect(
+        heading.top -
+            tester
+                .getRect(find.byKey(const Key('your_rates_search_field')))
+                .bottom,
+        CoreSpacing.space4,
+      );
+      expect(
+        tester.getTopLeft(find.text(l10n.yourRatesName.toUpperCase())).dy -
+            tester
+                .getRect(find.byKey(const Key('your_rates_search_field')))
+                .bottom,
+        CoreSpacing.space6,
+      );
+      expect(
+        tester.getRect(find.byKey(const Key('your_rate_row_rate-0'))).top,
+        heading.bottom,
+      );
+    });
+
+    testWidgets('stays above the error row when the saved prices cannot be '
+        'read', (tester) async {
+      database.getAllError = StateError('database locked');
+
+      await openSheet(tester, []);
+
+      expect(
+        tester.getTopLeft(find.byKey(const Key('your_rates_load_error'))).dy -
+            tester
+                .getBottomLeft(find.text(l10n.yourRatesName.toUpperCase()))
+                .dy,
+        CoreSpacing.space2 + CoreSpacing.space1,
+      );
+    });
+
+    testWidgets('stays above the error row while Try again runs', (
+      tester,
+    ) async {
+      database.getAllError = StateError('database locked');
+      await openSheet(tester, []);
+      database.getAllError = null;
+      final gate = Completer<void>();
+      database.getAllGate = gate;
+
+      await tester.tap(find.byKey(const Key('your_rates_try_again_button')));
+      await tester.pump();
+
+      expect(find.byKey(const Key('your_rates_load_error')), findsOneWidget);
+      expect(find.byKey(headingKey), findsOneWidget);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('is left out when no rate matches', (tester) async {
+      await openSheet(tester, []);
+
+      await search(tester, 'stump grinder');
+
+      expect(
+        find.text(l10n.yourRatesNoMatchState('stump grinder')),
+        findsOneWidget,
+      );
+      expect(find.byKey(headingKey), findsNothing);
+    });
+
+    testWidgets('comes back with the rows when the search is cleared after '
+        'a no-match', (tester) async {
+      await openSheet(tester, []);
+      await search(tester, 'stump grinder');
+
+      await search(tester, '');
+
+      expect(find.byKey(headingKey), findsOneWidget);
+      expect(
+        tester.getRect(find.byKey(const Key('your_rate_row_rate-0'))).top,
+        tester.getRect(find.byKey(headingKey)).bottom,
+      );
+    });
+
+    testWidgets('is left out when nothing is saved yet', (tester) async {
+      database.reset();
+
+      await openSheet(tester, []);
+
+      expect(find.byKey(const Key('your_rates_empty_state')), findsOneWidget);
+      expect(find.byKey(headingKey), findsNothing);
+    });
+
+    testWidgets('is left out while the saved prices load', (tester) async {
+      final gate = Completer<void>();
+      database.getAllGate = gate;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CoreTheme.light(),
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                key: const Key('open_sheet'),
+                onPressed: () => YourRatesLookupSheet.show(
+                  context: context,
+                  initialQuery: '',
+                  method: EquipmentPricingMethod.day,
+                  onSwitchMethod: (_) {},
+                  clock: clock,
+                  blocFactory: () => Modular.get<YourRatesBloc>(),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('open_sheet')));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(CoreLoadingIndicator), findsOneWidget);
+      expect(find.byKey(headingKey), findsNothing);
+
+      gate.complete();
+      await tester.pumpAndSettle();
     });
   });
 
@@ -715,6 +1055,7 @@ void main() {
                   key: const Key('open_sheet'),
                   onPressed: () => YourRatesLookupSheet.show(
                     context: context,
+                    initialQuery: '',
                     method: EquipmentPricingMethod.day,
                     onSwitchMethod: (_) {},
                     clock: clock,
@@ -936,6 +1277,120 @@ void main() {
 
       expect(find.byKey(const Key('your_rates_load_error')), findsOneWidget);
       expect(find.byKey(noticeKey), findsNothing);
+    });
+  });
+
+  group('YourRatesLookupSheet – opening on the typed name', () {
+    const useButton = Key('your_rates_use_button');
+
+    String searchBoxText(WidgetTester tester) => tester
+        .widget<EditableText>(
+          find.descendant(
+            of: find.byKey(CoreSearchBox.textFieldKey),
+            matching: find.byType(EditableText),
+          ),
+        )
+        .controller
+        .text;
+
+    testWidgets('opens searched on the typed name, with its first row picked', (
+      tester,
+    ) async {
+      database.reset();
+      database.seedRows([
+        row('mini', 'Mini excavator — 1.5 ton', amount: 150),
+        row('lift', 'Scissor lift', amount: 90),
+      ]);
+
+      await openSheet(tester, [], initialQuery: 'mini excavator 1.5t');
+
+      expect(searchBoxText(tester), 'mini excavator 1.5t');
+      expect(find.byKey(const Key('your_rate_row_mini')), findsOneWidget);
+      expect(find.byKey(const Key('your_rate_row_lift')), findsNothing);
+      expect(
+        find.text(
+          l10n.yourRatesUseButtonLabel('\$150.00', l10n.yourRatesDaySuffix),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('opens with the newest saved rate picked when no name is '
+        'typed', (tester) async {
+      final semantics = tester.ensureSemantics();
+
+      await openSheet(tester, []);
+
+      expect(searchBoxText(tester), isEmpty);
+      expect(
+        tester
+            .getSemantics(find.byKey(const Key('your_rate_row_rate-0')))
+            .flagsCollection
+            .isSelected,
+        Tristate.isTrue,
+      );
+      expect(
+        find.text(
+          l10n.yourRatesUseButtonLabel('\$100.00', l10n.yourRatesDaySuffix),
+        ),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('picks no row when the typed name matches no rate', (
+      tester,
+    ) async {
+      await openSheet(tester, [], initialQuery: 'stump grinder');
+
+      expect(
+        find.text(l10n.yourRatesNoMatchState('stump grinder')),
+        findsOneWidget,
+      );
+      expect(find.byKey(useButton), findsNothing);
+    });
+
+    testWidgets('a later search keeps the row the user picked, not the first', (
+      tester,
+    ) async {
+      await openSheet(tester, []);
+      await tester.tap(find.byKey(const Key('your_rate_row_rate-2')));
+      await tester.pumpAndSettle();
+
+      await search(tester, 'Excavator');
+
+      expect(
+        find.text(
+          l10n.yourRatesUseButtonLabel('\$102.00', l10n.yourRatesDaySuffix),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a later search picks no row after the user cleared the pick', (
+      tester,
+    ) async {
+      await openSheet(tester, []);
+      await tester.tap(find.byKey(const Key('your_rate_row_rate-0')));
+      await tester.pumpAndSettle();
+
+      await search(tester, '3');
+
+      expect(find.byKey(const Key('your_rate_row_rate-3')), findsOneWidget);
+      expect(find.byKey(useButton), findsNothing);
+    });
+
+    testWidgets('picks no row when Try again lists the rows after the first '
+        'read failed', (tester) async {
+      database.getAllError = StateError('database locked');
+      await openSheet(tester, []);
+      database.getAllError = null;
+
+      await tester.tap(find.byKey(const Key('your_rates_try_again_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('your_rate_row_rate-0')), findsOneWidget);
+      expect(find.byKey(useButton), findsNothing);
     });
   });
 }

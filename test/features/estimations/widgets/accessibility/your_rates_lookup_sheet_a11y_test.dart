@@ -88,6 +88,7 @@ void main() {
         body: BlocProvider<YourRatesBloc>(
           create: (_) => Modular.get<YourRatesBloc>(),
           child: YourRatesLookupSheet(
+            initialQuery: '',
             method: method,
             onSwitchMethod: (_) {},
             clock: clock,
@@ -106,6 +107,17 @@ void main() {
         tester,
         makeWidget,
         find.byKey(const Key('your_rate_row_rate-1')),
+      );
+    });
+
+    testWidgets('a11y: the search box meets tap target and label guidelines '
+        'in both themes', (tester) async {
+      await setupA11yTest(tester);
+
+      await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
+        tester,
+        makeWidget,
+        find.byKey(const Key('your_rates_search_field')),
       );
     });
 
