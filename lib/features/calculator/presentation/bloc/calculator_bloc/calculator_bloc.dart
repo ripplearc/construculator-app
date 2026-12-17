@@ -47,8 +47,11 @@ part 'calculator_suggestion.dart';
 /// The settings (W1, CA-1103) are the signed-in user's, watched from the
 /// [CalculatorPreferencesRepository]: the tape renders under whatever
 /// arrives (rule 4.14, "a setting re-renders a value; it never changes
-/// what was typed"), the System of units pill and a setting sheet's Update
-/// re-render at once and then save, so the tape, the keyboard and the
+/// what was typed"; a System of units that arrives re-renders a mixed
+/// result too, 12ft + 1m = reading 4.66m under Metric), the System of
+/// units pill and a setting sheet's Update re-render at once and then save
+/// (the pill and the toggle only on an empty tape, where the pill shows,
+/// Section 1.1), so the tape, the keyboard and the
 /// sheet agree on one value, and a save that fails says so without taking
 /// the choice back. The toast after Update is raised from the save
 /// ([CalculatorState.settingSaved]), not from a toast queue (S2b); Update
@@ -392,18 +395,16 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   Future<void> _onUnitSystemChanged(
     CalculatorUnitSystemChanged event,
     Emitter<CalculatorState> emit,
-  ) async {
-    if (!state.tape.isEmpty) return;
-    await _applySystem(emit, switch (event.unitSystem) {
-      UnitSystem.imperial => MeasurementSystem.imperial,
-      UnitSystem.metric => MeasurementSystem.metric,
-    });
-  }
+  ) => _applySystem(emit, switch (event.unitSystem) {
+    UnitSystem.imperial => MeasurementSystem.imperial,
+    UnitSystem.metric => MeasurementSystem.metric,
+  });
 
   Future<void> _applySystem(
     Emitter<CalculatorState> emit,
     MeasurementSystem system,
   ) async {
+    if (!state.tape.isEmpty) return;
     CalculatorPreferences change(CalculatorPreferences current) =>
         current.copyWith(system: system);
     emit(

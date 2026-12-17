@@ -2751,6 +2751,138 @@ void main() {
         },
       );
 
+      const metricPreferences = CalculatorPreferences(
+        system: MeasurementSystem.metric,
+        densityUnit: DensityUnit.kilogramsPerCubicMetre,
+      );
+
+      void typeKeys(CalculatorBloc bloc, String keys) {
+        for (final key in keys.split(' ')) {
+          bloc.add(switch (key) {
+            'ft' => const CalculatorUnitSelected(Unit.foot),
+            'm' => const CalculatorUnitSelected(Unit.metre),
+            '+' => const CalculatorOperatorPressed(Operator.add),
+            '=' => const CalculatorEqualsPressed(),
+            _ => CalculatorDigitPressed(key),
+          });
+        }
+      }
+
+      List<String?> chipTexts(CalculatorState state) => [
+        for (final chip in state.chipsList) chip.value,
+      ];
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a mixed result follows the System of units that arrives (rule '
+        '4.14; Section 6): 12 ft + 1 m = reads Calc 15ft 3-3/8in, then Calc '
+        '4.66m once Metric arrives from the profile',
+        build: () {
+          harness.signIn(harness.userWith({}));
+          return bloc;
+        },
+        act: (bloc) async {
+          typeKeys(bloc, '1 2 ft + 1 m =');
+          await bloc.stream.firstWhere((s) => s.valueText == '15ft 3-3/8in');
+          harness.announce(
+            harness.userWith({
+              'calculator': {'system': 'metric'},
+            }),
+          );
+          await bloc.stream.firstWhere((s) => s.valueText == '4.66m');
+        },
+        skip: 7,
+        expect: () => [
+          tapeState(
+            pressed('1 2 ft + 1 m =').withPreferences(metricPreferences),
+          ),
+        ],
+        verify: (bloc) =>
+            expect(chipTexts(bloc.state), ['12ft', '+1m', '4.66m']),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a mixed area follows it too: 12 ft² + 1 m² = reads Calc 22.76ft², '
+        'then Calc 2.11m² once Metric arrives',
+        build: () {
+          harness.signIn(harness.userWith({}));
+          return bloc;
+        },
+        act: (bloc) async {
+          typeKeys(bloc, '1 2 ft ft + 1 m m =');
+          await bloc.stream.firstWhere((s) => s.valueText == '22.76ft²');
+          harness.announce(
+            harness.userWith({
+              'calculator': {'system': 'metric'},
+            }),
+          );
+          await bloc.stream.firstWhere((s) => s.valueText == '2.11m²');
+        },
+        skip: 9,
+        expect: () => [
+          tapeState(
+            pressed('1 2 ft ft + 1 m m =').withPreferences(metricPreferences),
+          ),
+        ],
+        verify: (bloc) => expect(chipTexts(bloc.state).last, '2.11m²'),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'from Metric to Imperial the same way: 12 ft + 1 m = under Metric '
+        'reads Calc 4.66m, then Calc 15ft 3-3/8in once Imperial arrives',
+        build: () {
+          harness.signIn(harness.userWith({}));
+          return bloc;
+        },
+        act: (bloc) async {
+          harness.announce(
+            harness.userWith({
+              'calculator': {'system': 'metric'},
+            }),
+          );
+          await bloc.stream.firstWhere(
+            (s) => s.currentUnitSystem == UnitSystem.metric,
+          );
+          typeKeys(bloc, '1 2 ft + 1 m =');
+          await bloc.stream.firstWhere((s) => s.valueText == '4.66m');
+          harness.announce(
+            harness.userWith({
+              'calculator': {'system': 'imperial'},
+            }),
+          );
+          await bloc.stream.firstWhere((s) => s.valueText == '15ft 3-3/8in');
+        },
+        skip: 8,
+        expect: () => [
+          tapeState(
+            pressed(
+              '1 2 ft + 1 m =',
+              tape: const Tape(preferences: metricPreferences),
+            ).withPreferences(CalculatorPreferences.defaults),
+          ),
+        ],
+        verify: (bloc) => expect(chipTexts(bloc.state).last, '15ft 3-3/8in'),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the pill\'s toggle is refused on a tape that is not empty, as the '
+        'toggle is: after 12 ft + 1 m = it changes nothing and saves nothing',
+        build: () {
+          harness.signIn(harness.userWith({}));
+          return bloc;
+        },
+        act: (bloc) {
+          typeKeys(bloc, '1 2 ft + 1 m =');
+          bloc.add(const CalculatorUnitSystemToggled());
+        },
+        skip: 7,
+        expect: () => <CalculatorState>[],
+        verify: (bloc) {
+          expect(bloc.state.currentUnitSystem, UnitSystem.imperial);
+          expect(bloc.state.valueText, '15ft 3-3/8in');
+          expect(harness.authRepository.updateProfileCalls, isEmpty);
+        },
+      );
+
       blocTest<CalculatorBloc, CalculatorState>(
         'the System of units pill re-renders at once and saves the choice '
         'to the profile, with no toast (walkthrough 22.1)',
