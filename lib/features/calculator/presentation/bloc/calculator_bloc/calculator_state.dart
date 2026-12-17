@@ -472,6 +472,10 @@ class CalculatorState extends Equatable {
       (null, null, final cost?) => tape.formatter.formatRate(cost.rate),
       (null, null, null) => null,
     },
+    isTooLarge: switch (offer.value) {
+      final Weight weight => tape.formatter.isTooLarge(weight),
+      _ => false,
+    },
   );
 
   /// Whether the strip shows its placeholder, "Suggestions" (Section 1.2):

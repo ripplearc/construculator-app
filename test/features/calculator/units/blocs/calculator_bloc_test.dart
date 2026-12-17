@@ -5548,9 +5548,10 @@ void main() {
         stores: const TradeStores(densities: densities),
       );
 
-      test('a volume on the display offers its weight in every stored '
-          'material, each chip naming the material it used, with the '
-          'volume\'s conversions on row 2 (term 2.10; Section 9)', () {
+      test('a volume on the display offers its weight in the first stored '
+          'material, the chip naming the material it used, with the '
+          'volume\'s conversions on row 2 (term 2.10; Section 9; decision '
+          'tree row 509)', () {
         final state = weighed('2 yd yd yd');
 
         expect(
@@ -5562,14 +5563,9 @@ void main() {
               '4.05 ton',
               'concrete',
             ),
-            (
-              'Weight',
-              CalculatorSuggestionKind.materialWeight,
-              '3 ton',
-              'gravel',
-            ),
           ],
         );
+        expect(state.suggestions.single.isTooLarge, isFalse);
         expect(
           state.suggestions.first.weight,
           isA<MaterialWeight>().having(
@@ -5585,6 +5581,29 @@ void main() {
         expect(state.ladderTrace.last.rung, LadderRung.implications);
         expect(state.equalsKeyId, 'Weight');
         expect(state.showsStripPlaceholder, isFalse);
+      });
+
+      test('a weight offer past 19,999,999.99 ton is marked too large, so '
+          'the chip reads "Too large" for its number, while the cost of the '
+          'same volume is shortened (Section 5, "Too large"; decision tree '
+          'row 682)', () {
+        final state = CalculatorState(
+          tape: pressed('9 9 9 9 9 9 9 yd yd yd'),
+          stores: const TradeStores(
+            densities: densities,
+            rates: [CostRate(unit: RateUnit.cubicYard, dollars: 150)],
+          ),
+        );
+
+        expect(
+          [for (final s in state.suggestions) (s.key, s.text, s.isTooLarge)],
+          [('Cost', '\$1.5B', false), ('Weight', '20,249,997.98 ton', true)],
+        );
+        expect(
+          weighed('9 8 7 6 5 4 3 yd yd yd').suggestions.single.isTooLarge,
+          isFalse,
+          reason: '19,999,999.58 ton is written in full',
+        );
       });
 
       test('with no density stored a volume has only its conversions, and a '
@@ -5611,11 +5630,16 @@ void main() {
             ResultChip(
               key: MaterialWeight.key,
               value: const Weight(810000, unit: Unit.ton),
+              density: densities.first,
             ),
           );
           expect(state.labelKeyId, MaterialWeight.key);
           expect(state.valueText, '4.05 ton');
-          expect(state.suggestions, isEmpty);
+          expect(
+            [for (final s in state.suggestions) (s.text, s.basis)],
+            [('3 ton', 'gravel'), ('2.7 ton', 'sand')],
+            reason: 'the other materials answer the same volume (row 509)',
+          );
         },
       );
 
@@ -5661,7 +5685,6 @@ void main() {
           [
             ('Cost', '\$321.00', '\$150.00/yd³'),
             ('Weight', '4.05 ton', 'concrete'),
-            ('Weight', '3 ton', 'gravel'),
           ],
         );
         expect(priced('[Length] 2 2 ft').suggestions, isEmpty);
@@ -6900,18 +6923,14 @@ void main() {
         act: (bloc) async {
           await until(
             bloc,
-            (state) => state.suggestions.length == 3,
+            (state) => state.suggestions.isNotEmpty,
             () => type(bloc, '2 yd yd yd'),
           );
           expect(bloc.state.volumeForWeights, isNotNull);
-          expect(rowOne(bloc.state), [
-            'Weight: 4.05 ton (concrete)',
-            'Weight: 3 ton (gravel)',
-            'Weight: 2.7 ton (sand)',
-          ]);
+          expect(rowOne(bloc.state), ['Weight: 4.05 ton (concrete)']);
           expect(
             [for (final s in bloc.state.suggestions) s.basis],
-            ['concrete', 'gravel', 'sand'],
+            ['concrete'],
           );
           await until(
             bloc,

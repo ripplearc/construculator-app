@@ -67,6 +67,9 @@ abstract final class TapeChipCodec {
   static const String _unitKey = 'unit';
   static const String _dollarsKey = 'dollars';
   static const String _wasteKey = 'waste';
+  static const String _densityKey = 'density';
+  static const String _nameKey = 'name';
+  static const String _poundsPerCubicYardKey = 'lbs_per_yd3';
 
   /// The JSON text of [chips]; [text] renders a chip for its `text`.
   static String encode(
@@ -131,6 +134,11 @@ abstract final class TapeChipCodec {
             _unitKey: rate.unit.name,
             _dollarsKey: rate.dollars,
             _wasteKey: rate.wastePercent,
+          },
+        if (chip.density case final density?)
+          _densityKey: {
+            _nameKey: density.name,
+            _poundsPerCubicYardKey: density.poundsPerCubicYard,
           },
       },
       BracketChip() => {
@@ -201,6 +209,13 @@ abstract final class TapeChipCodec {
           '$where.$_rateKey',
         ),
       },
+      density: switch (json[_densityKey]) {
+        null => null,
+        final density => _density(
+          TapeValueCodec.object(density, '$where.$_densityKey'),
+          '$where.$_densityKey',
+        ),
+      },
     ),
     'bracket' when insideBracket => throw FormatException(
       'Unreadable tape: $where.$_typeKey',
@@ -232,6 +247,12 @@ abstract final class TapeChipCodec {
     dollars: _real(json, _dollarsKey, where),
     wastePercent: _real(json, _wasteKey, where),
   );
+
+  static NamedDensity _density(Map<String, Object?> json, String where) =>
+      NamedDensity(
+        name: TapeValueCodec.text(json, _nameKey, where),
+        poundsPerCubicYard: _real(json, _poundsPerCubicYardKey, where),
+      );
 
   static double _real(Map<String, Object?> json, String key, String where) =>
       switch (json[key]) {

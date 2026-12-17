@@ -151,7 +151,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   @override
   void onChange(Change<CalculatorState> change) {
     super.onChange(change);
-    _followTheAreaOnScreen(change.nextState);
+    _followTheMeasureOnScreen(change.nextState);
     _watchEmptyStores(change.nextState.tape.preferences.system);
   }
 
@@ -178,7 +178,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     );
   }
 
-  void _followTheAreaOnScreen(CalculatorState next) {
+  void _followTheMeasureOnScreen(CalculatorState next) {
     final system = next.areaForCounts == null && next.volumeForWeights == null
         ? null
         : next.tape.preferences.system;
@@ -501,7 +501,11 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
       case (CalculatorSuggestionKind.materialWeight, _, _):
         _press(
           emit,
-          (tape) => tape.landAnswer(MaterialWeight.key, suggestion.value),
+          (tape) => tape.landAnswer(
+            MaterialWeight.key,
+            suggestion.value,
+            density: suggestion.weight?.density,
+          ),
         );
       // the cost lands with the rate it was priced at, which its Rate and
       // Waste pills state

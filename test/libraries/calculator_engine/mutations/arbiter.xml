@@ -288,13 +288,13 @@
         </regex>
 
         <!-- RULE 33: a volume result is not weighed -->
-        <regex pattern="ResultChip\(value: final Volume volume\) =&gt; volume," dotAll="true" id="arbiter.weights.result_not_weighed">
-            <mutation text="ResultChip(value: final Volume volume) =&gt; null,"/>
+        <regex pattern="switch \(tape\.pricedChip\) \{\s*ResultChip\(value: final Volume volume\) =&gt; volume," dotAll="true" id="arbiter.weights.result_not_weighed">
+            <mutation text="switch (tape.pricedChip) { ResultChip(value: final Volume volume) =&gt; null,"/>
         </regex>
 
         <!-- RULE 34: a typed volume is not weighed -->
-        <regex pattern="final Volume volume =&gt; volume,\s*_ =&gt; null,\s*\},\s*_ =&gt; null,\s*\};" dotAll="true" id="arbiter.weights.typed_not_weighed">
-            <mutation text="final Volume volume =&gt; null, _ =&gt; null, }, _ =&gt; null, };"/>
+        <regex pattern="tape\.parser,\s*\)\) \{\s*final Volume volume =&gt; volume,\s*_ =&gt; null,\s*\},\s*_ =&gt; null,\s*\};" dotAll="true" id="arbiter.weights.typed_not_weighed">
+            <mutation text="tape.parser, )) { final Volume volume =&gt; null, _ =&gt; null, }, _ =&gt; null, };"/>
         </regex>
 
         <!-- RULE 35: the weights lead the rule answers -->
@@ -362,6 +362,42 @@
              Imperial answer would show it, whatever the system -->
         <regex pattern="system: tape\.preferences\.system,\s*\);\s*if \(cost == null\)" dotAll="true" id="arbiter.cost.system">
             <mutation text="); if (cost == null)"/>
+        </regex>
+
+        <!-- E1 R1 (#1180 review of 17 December 2026) -->
+        <!-- RULE W1 (row 509): every stored material is offered before any
+             is accepted, or none after one is -->
+        <regex pattern="\? weights\.take\(1\)" dotAll="true" id="arbiter.weights.first_material_only">
+            <mutation text="? weights"/>
+            <mutation text="? weights.take(2)"/>
+        </regex>
+        <regex pattern="weights\.where\(\(weight\) =&gt; !weighed\.contains\(weight\.density\)\)" dotAll="true" id="arbiter.weights.others_after_accept">
+            <mutation text="weights.where((weight) =&gt; weighed.contains(weight.density))"/>
+            <mutation text="weights.take(1)"/>
+            <mutation text="weights"/>
+        </regex>
+        <regex pattern="in weighed\.isEmpty" dotAll="true" id="arbiter.weights.accept_ignored">
+            <mutation text="in true"/>
+            <mutation text="in false"/>
+        </regex>
+
+        <!-- RULE W2 (row 680): board feet are weighed -->
+        <regex pattern="if \(volume == null \|\| volume\.unit == Unit\.boardFoot\) return const \[\];" dotAll="true" id="arbiter.weights.board_feet_weighed">
+            <mutation text="if (volume == null) return const [];"/>
+        </regex>
+
+        <!-- RULE W3 (rule 4.4 rung 4; rule 4.7): an edit prices the chip
+             reopened, not the chain's answer; accepted weights hide the
+             volume, so the cost and the other materials go -->
+        <regex pattern="\(:final index, chip: _\) when index &lt; chips\.length - 1 =&gt; chips\.last," dotAll="true" id="arbiter.priced_chip.edit_prices_the_chip">
+            <mutation text="(:final index, chip: _) when index &lt; 0 =&gt; chips.last,"/>
+        </regex>
+        <regex pattern="if \(weights &gt; 0\) \{\s*final before = chips\.length - weights - 1;" dotAll="true" id="arbiter.priced_chip.weights_hide_the_volume">
+            <mutation text="if (weights &gt; 1) { final before = chips.length - weights - 1;"/>
+            <mutation text="if (weights &gt; 0) { final before = chips.length - weights;"/>
+        </regex>
+        <regex pattern="final read = tape\.pricedChip;" dotAll="true" id="arbiter.cost.reads_the_chip_alone">
+            <mutation text="final read = tape.beingTyped ?? tape.chips.lastOrNull;"/>
         </regex>
     </rules>
 

@@ -3976,6 +3976,18 @@ abstract class AppLocalizations {
   /// **'{count} sheets ({size})'**
   String calculatorOfferSheetCount(String count, String size);
 
+  /// Value of a weight chip on the calculator's suggestion strip: the weight, or Too large past 19,999,999.99, and the stored material it was weighed as
+  ///
+  /// In en, this message translates to:
+  /// **'{weight} ({material})'**
+  String calculatorOfferWeight(String weight, String material);
+
+  /// Value of a cost chip on the calculator's suggestion strip: the cost and the stored rate it was priced at
+  ///
+  /// In en, this message translates to:
+  /// **'{cost} ({rate})'**
+  String calculatorOfferCost(String cost, String rate);
+
   /// Face of the calculator equals key while a chain continues from a previous result
   ///
   /// In en, this message translates to:

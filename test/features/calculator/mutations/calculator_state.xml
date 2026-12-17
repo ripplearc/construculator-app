@@ -302,6 +302,13 @@
         <regex pattern="StripOfferKind\.cost =&gt; CalculatorSuggestionKind\.cost," dotAll="true" id="calculator_state.cost.as_an_answer">
             <mutation text="StripOfferKind.cost =&gt; CalculatorSuggestionKind.answer,"/>
         </regex>
+
+        <!-- E1 R1 (#1180 review of 17 December 2026; row 682): no weight is
+             ever marked too large, or every weight is -->
+        <regex pattern="final Weight weight =&gt; tape\.formatter\.isTooLarge\(weight\)," dotAll="true" id="calculator_state.weight.too_large_never">
+            <mutation text="final Weight weight =&gt; false,"/>
+            <mutation text="final Weight weight =&gt; true,"/>
+        </regex>
     </rules>
 
     <commands>

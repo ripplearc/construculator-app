@@ -310,4 +310,98 @@ void main() {
       expect(texts(edited), ['90ft²', 'Number of sheets2.81', 'Cost\$40.75']);
     });
   });
+
+  group('a weight after a reopened chip is weighed again, as a cost is '
+      'priced again (rules 4.7 and 4.8; Section 9, "Weight")', () {
+    const concrete = NamedDensity(name: 'concrete', poundsPerCubicYard: 4050);
+    const cubicYard = CostRate(unit: RateUnit.cubicYard, dollars: 150);
+
+    Tape weighed(Tape tape) {
+      final volume = switch (tape.chips.last) {
+        final ValueChip chip => chip.value(tape.parser)! as Volume,
+        _ => throw StateError('nothing to weigh'),
+      };
+      final weight = trades.weightsFor(volume, [
+        concrete,
+      ], system: tape.preferences.system).single;
+      return changed(
+        tape.landAnswer(MaterialWeight.key, weight.weight, density: concrete),
+      );
+    }
+
+    test('an accepted weight carries the material it was weighed as and '
+        'survives a chip before it opened and closed: 2yd³ stays 4.05 ton '
+        'of concrete', () {
+      final tape = weighed(pressed('2 yd yd yd'));
+
+      final reopened = pressed('tap:0 tap:0', tape: tape);
+
+      expect(texts(reopened), ['2yd³', 'Weight4.05 ton']);
+      expect((reopened.chips.last as ResultChip).density, concrete);
+    });
+
+    test('a weight accepted while a chip is being edited lands with its '
+        'material too, behind the edit it closes, and two weights of the same '
+        'amount as different materials are different chips', () {
+      final open = pressed('2 yd yd yd tap:0');
+      final weight = trades.weightsFor(
+        (open.chips.single as ValueChip).value(open.parser)! as Volume,
+        [concrete],
+        system: open.preferences.system,
+      ).single;
+
+      final landed = changed(
+        open.landAnswer(MaterialWeight.key, weight.weight, density: concrete),
+      );
+
+      expect(landed.editing, isNull);
+      expect((landed.chips.last as ResultChip).density, concrete);
+      expect(
+        ResultChip(
+          key: MaterialWeight.key,
+          value: weight.weight,
+          density: concrete,
+        ),
+        isNot(
+          ResultChip(
+            key: MaterialWeight.key,
+            value: weight.weight,
+            density: const NamedDensity(
+              name: 'gravel',
+              poundsPerCubicYard: 4050,
+            ),
+          ),
+        ),
+      );
+    });
+
+    test('editing the volume weighs the new one as the same material: 2yd³ '
+        'to 4yd³ makes 4.05 ton 8.1 ton', () {
+      final tape = weighed(pressed('2 yd yd yd'));
+
+      final edited = pressed('tap:0 ⌫ ⌫ ⌫ ⌫ 4 yd yd yd tap:0', tape: tape);
+
+      expect(texts(edited), ['4yd³', 'Weight8.1 ton']);
+      expect((edited.chips.last as ResultChip).density, concrete);
+    });
+
+    test('a cost accepted after a weight is priced from the volume before '
+        'the weight, then and after an edit: 2yd³ at \$150.00/yd³ is '
+        '\$300.00, and 4yd³ \$600.00', () {
+      final tape = weighed(pressed('2 yd yd yd'));
+      final cost = trades.costFor(
+        (tape.chips.first as ValueChip).value(tape.parser)!,
+        [cubicYard],
+        isTyped: true,
+      )!;
+      final costed = changed(
+        tape.landAnswer(MaterialCost.key, cost.cost, rate: cubicYard),
+      );
+
+      final edited = pressed('tap:0 ⌫ ⌫ ⌫ ⌫ 4 yd yd yd tap:0', tape: costed);
+
+      expect(texts(costed), ['2yd³', 'Weight4.05 ton', 'Cost\$300.00']);
+      expect(texts(edited), ['4yd³', 'Weight8.1 ton', 'Cost\$600.00']);
+    });
+  });
 }

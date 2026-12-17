@@ -660,6 +660,63 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('a volume\'s Weight chip names its material in the chip and '
+      'to a screen reader, "Weight: 4.05 ton (concrete)", and a weight past '
+      '19,999,999.99 reads "Too large (concrete)" (term 2.10; decision '
+      'tree rows 231, 588 and 682)', (tester) async {
+    await pumpPage(tester, size: const Size(800, 844));
+    final l10n = l10nOf(tester);
+    Future<void> typeVolume(List<String> digits) async {
+      for (final key in [
+        for (final digit in digits) 'calc_key_$digit',
+        'calc_key_yards',
+        'calc_key_yards',
+        'calc_key_yards',
+      ]) {
+        await press(tester, key);
+      }
+      await tester.pump();
+      await tester.pump(CoreSuggestionArea.animationDuration);
+      await tester.pump();
+    }
+
+    await typeVolume(const ['two']);
+
+    final weight = l10n.calculatorOfferWeight('4.05 ton', 'concrete');
+    final strip = tester.widget<CoreSuggestionArea>(
+      find.byType(CoreSuggestionArea),
+    );
+    expect([for (final chip in strip.aiSuggestions!) chip.value], [weight]);
+    expect(
+      find.bySemanticsLabel(RegExp(RegExp.escape(weight))),
+      findsWidgets,
+    );
+
+    await press(tester, 'calc_key_clearAll');
+    await typeVolume(const [
+      'nine',
+      'nine',
+      'nine',
+      'nine',
+      'nine',
+      'nine',
+      'nine',
+    ]);
+
+    final tooLarge = l10n.calculatorOfferWeight(
+      l10n.calculatorErrorTooLarge,
+      'concrete',
+    );
+    final heavy = tester.widget<CoreSuggestionArea>(
+      find.byType(CoreSuggestionArea),
+    );
+    expect([for (final chip in heavy.aiSuggestions!) chip.value], [tooLarge]);
+    expect(
+      find.bySemanticsLabel(RegExp(RegExp.escape(tooLarge))),
+      findsWidgets,
+    );
+  });
+
   testWidgets('tapping a strip chip lands its answer on the tape, and the '
       'equals key reads = while the strip still offers the next answer, '
       'since = after a result lands nothing', (tester) async {

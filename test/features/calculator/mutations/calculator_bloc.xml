@@ -663,8 +663,9 @@
 
         <!-- E1 (CA-1067), the implications rung: a weight accepted lands
              nothing -->
-        <regex pattern="\(tape\) =&gt; tape\.landAnswer\(MaterialWeight\.key, suggestion\.value\)," dotAll="true" id="calculator_bloc.accept.weight_lands_nothing">
+        <regex pattern="\(tape\) =&gt; tape\.landAnswer\(\s*MaterialWeight\.key,\s*suggestion\.value,\s*density: suggestion\.weight\?\.density,\s*\)," dotAll="true" id="calculator_bloc.accept.weight_lands_nothing">
             <mutation text="(tape) =&gt; TapeChanged(tape),"/>
+            <mutation text="(tape) =&gt; tape.landAnswer(MaterialWeight.key, suggestion.value),"/>
         </regex>
 
         <!-- E1 (CA-1067): a cost accepted lands nothing, or lands without
