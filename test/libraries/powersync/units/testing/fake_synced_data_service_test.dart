@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:construculator/libraries/powersync/testing/fake_synced_data_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,6 +41,20 @@ void main() {
       await expectLater(fake.deleteSyncedDataAndUnsentEdits(), throwsException);
 
       expect(fake.deleteCallCount, 1);
+    });
+
+    test('a delete waits for its gate', () async {
+      final fake = FakeSyncedDataService()..deleteGate = Completer<void>();
+      var deleted = false;
+
+      final deleting = fake.deleteSyncedDataAndUnsentEdits().then(
+        (_) => deleted = true,
+      );
+      expect(deleted, isFalse);
+      fake.deleteGate!.complete();
+      await deleting;
+
+      expect(deleted, isTrue);
     });
   });
 }
