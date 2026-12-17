@@ -123,14 +123,43 @@ void main() {
       await expectLater(manager.disconnectAndClose(), throwsException);
     });
 
-    test('a connect after disconnectAndClose connects again', () async {
+    test(
+      'a connect that keeps the data throws after disconnectAndClose',
+      () async {
+        final manager = startManager();
+        await manager.connect();
+        await manager.disconnectAndClose();
+
+        await expectLater(manager.connectKeepingData(), throwsStateError);
+        expect(fakeDatabase.connectCallCount, 1);
+      },
+    );
+
+    test('disconnectKeepingData throws after disconnectAndClose', () async {
       final manager = startManager();
       await manager.connect();
       await manager.disconnectAndClose();
 
-      await manager.connect();
+      await expectLater(manager.disconnectKeepingData(), throwsStateError);
+      expect(fakeDatabase.disconnectCallCount, 0);
+    });
 
-      expect(fakeDatabase.connectCallCount, 2);
+    test('disconnectAndClearOrThrow throws after disconnectAndClose', () async {
+      final manager = startManager();
+      await manager.connect();
+      await manager.disconnectAndClose();
+
+      await expectLater(manager.disconnectAndClearOrThrow(), throwsStateError);
+      expect(fakeDatabase.disconnectAndClearCallCount, 0);
+    });
+
+    test('a connect after disconnectAndClose throws', () async {
+      final manager = startManager();
+      await manager.connect();
+      await manager.disconnectAndClose();
+
+      await expectLater(manager.connect(), throwsStateError);
+      expect(fakeDatabase.connectCallCount, 1);
     });
 
     group('disconnect', () {

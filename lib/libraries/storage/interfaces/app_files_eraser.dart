@@ -9,5 +9,7 @@ abstract class AppFilesEraser {
   /// It keeps the owner record, which the caller finishes in one write, and
   /// every file an SDK owns. A folder that does not exist is not an error. The
   /// first file that cannot be deleted throws.
+  ///
+  /// Call it only after `PowerSyncManager.disconnectAndClose` completes.
   Future<void> eraseAppFiles();
 }

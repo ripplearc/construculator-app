@@ -42,6 +42,12 @@
         <regex pattern="if \(_state != _SyncState\.connected\) \{\s*return;\s*\}\s*await _database\.disconnect\(\);" id="disconnect.skipped_when_connected">
             <mutation text="return;"/>
         </regex>
+        <regex pattern="_state = _SyncState\.closed;" id="close.state_is_disconnected">
+            <mutation text="_state = _SyncState.disconnected;"/>
+        </regex>
+        <regex pattern="_state == _SyncState\.closed" id="closed.check_skipped">
+            <mutation text="false"/>
+        </regex>
     </rules>
 
     <commands>
