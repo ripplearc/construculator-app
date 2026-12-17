@@ -355,7 +355,7 @@ void main() {
           converted.chips.single,
           const ResultChip(
             key: 'Calc',
-            value: Area(squareTicks, unit: Unit.yard),
+            value: Area(squareTicks, unit: Unit.yard, firstMadeIn: Unit.foot),
             operator: Operator.add,
             readIn: Unit.yard,
           ),
@@ -1472,7 +1472,11 @@ void main() {
       expect(acres.chips.last, isA<ResultChip>());
       expect(
         (acres.chips.last as ResultChip).value,
-        const Area(16000.0 * 64 * 64 * 144, unit: Unit.acre),
+        const Area(
+          16000.0 * 64 * 64 * 144,
+          unit: Unit.acre,
+          firstMadeIn: Unit.foot,
+        ),
       );
       expect((acres.chips.last as ResultChip).key, Tape.calcKey);
       expect(

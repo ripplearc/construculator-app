@@ -14,7 +14,10 @@ import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 /// the fraction of inches it is kept as ("6000/127" for 1200 mm, which a
 /// computed length's ticks reduce to), an area in square ticks, a volume
 /// in cubic feet, a weight in hundredths of a pound, an angle in degrees
-/// with its spelling, a bare number with the decimals it shows. An entry
+/// with its spelling, a bare number with the decimals it shows. An area or
+/// a volume a unit tap wrote in another unit also names the unit it was
+/// first made in, which its cost keeps (decision tree row 624); one written
+/// without it reads as first made in the unit it is spelled in. An entry
 /// is its tokens, field for field. A JSON a value cannot be read from is a
 /// [FormatException] that names where, so a tape written by a later build
 /// or a damaged row is refused whole. So is a number the engine cannot
@@ -40,6 +43,7 @@ abstract final class TapeValueCodec {
   static const String unitKey = 'unit';
 
   static const String _spellingKey = 'spelling';
+  static const String _firstMadeInKey = 'first';
   static const String _decimalsKey = 'decimals';
   static const String _padsDecimalsKey = 'pads';
   static const String _digitsKey = 'n';
@@ -62,11 +66,15 @@ abstract final class TapeValueCodec {
       dimensionKey: value.dimension.name,
       valueKey: value.squareTicks,
       unitKey: value.unit.name,
+      if (value.firstMadeIn != value.unit)
+        _firstMadeInKey: value.firstMadeIn.name,
     },
     Volume() => {
       dimensionKey: value.dimension.name,
       valueKey: value.cubicFeet,
       unitKey: value.unit.name,
+      if (value.firstMadeIn != value.unit)
+        _firstMadeInKey: value.firstMadeIn.name,
     },
     Weight() => {
       dimensionKey: value.dimension.name,
@@ -98,10 +106,12 @@ abstract final class TapeValueCodec {
       'area' => Area(
         _real(map, where),
         unit: _unitOf(map, where, Dimension.area),
+        firstMadeIn: _firstMadeIn(map, where, Dimension.area),
       ),
       'volume' => Volume(
         _real(map, where),
         unit: _unitOf(map, where, Dimension.volume),
+        firstMadeIn: _firstMadeIn(map, where, Dimension.volume),
       ),
       'weight' => Weight(
         _real(map, where),
@@ -195,6 +205,19 @@ abstract final class TapeValueCodec {
         final power when power >= 1 && power <= _highestPower => power,
         _ => throw FormatException('Unreadable tape: $where.$_powerKey'),
       };
+
+  static Unit? _firstMadeIn(
+    Map<String, Object?> json,
+    String where,
+    Dimension dimension,
+  ) => switch (json[_firstMadeInKey]) {
+    null => null,
+    final name => _unitOf(
+      {unitKey: name},
+      '$where.$_firstMadeInKey',
+      dimension,
+    ),
+  };
 
   static Unit _unitOf(
     Map<String, Object?> json,

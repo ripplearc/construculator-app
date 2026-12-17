@@ -454,6 +454,12 @@ class QuantityFormatter extends Equatable {
       _rounded((value.cents / _centsPerDollar).abs(), resultDecimals) >
       moneyLimit;
 
+  /// [amount], zero or more, as an area or a weight is written at
+  /// [resultDecimals]: rounded half up on its shortest decimal text, where
+  /// 1.015 reads 1.02 though its double is a hair under, and read back.
+  static double roundedAsWritten(double amount) =>
+      _rounded(amount, resultDecimals);
+
   static double _rounded(double value, int decimals) =>
       double.parse(_roundDecimalText(value, decimals));
 
