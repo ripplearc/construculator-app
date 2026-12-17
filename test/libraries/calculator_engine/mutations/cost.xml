@@ -197,6 +197,15 @@
         <regex pattern="List&lt;Object\?&gt; get props =&gt; \[quantity, rate, isTyped\];" dotAll="true" id="cost.props.typed">
             <mutation text="List&lt;Object?&gt; get props =&gt; [quantity, rate];"/>
         </regex>
+
+        <!-- #1179 R1 (row 677): an area or a volume shown in cm or mm is
+             counted in its own unit against the m² or m³ rate -->
+        <regex pattern="\(Volume\(:final cubicFeet\), final unit\?\) =&gt;" dotAll="true" id="cost.amount.volume_in_shown_unit">
+            <mutation text="(Volume(:final cubicFeet, unit: final unit), _) =&gt;"/>
+        </regex>
+        <regex pattern="\(Area\(:final squareTicks\), final unit\?\) =&gt;" dotAll="true" id="cost.amount.area_in_shown_unit">
+            <mutation text="(Area(:final squareTicks, unit: final unit), _) =&gt;"/>
+        </regex>
     </rules>
 
     <commands>

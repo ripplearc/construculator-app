@@ -152,6 +152,39 @@ void main() {
       );
     });
 
+    test('an area in cm² or mm² is counted in m² and priced at the m² rate '
+        '(decision tree row 677): 10,000cm² and 1,000,000mm² are 1m², '
+        '\$132.00, never \$1,320,000.00; 2,500cm² and 250,000mm² are '
+        '\$33.00', () {
+      const squareMetre = squareTicksPerSquareFoot / 0.09290304;
+      expect(
+        priced(const Area(squareMetre, unit: Unit.centimetre)),
+        '\$132.00',
+      );
+      expect(
+        priced(const Area(squareMetre / 4, unit: Unit.centimetre)),
+        '\$33.00',
+      );
+      expect(
+        priced(const Area(squareMetre, unit: Unit.millimetre)),
+        '\$132.00',
+      );
+      expect(
+        priced(const Area(squareMetre / 4, unit: Unit.millimetre)),
+        '\$33.00',
+      );
+    });
+
+    test('a volume in cm³ or mm³ is counted in m³ and priced at the m³ rate '
+        '(row 677): 1,000,000cm³ and 10⁹mm³ are 1m³, \$196.00; half of it '
+        '\$98.00', () {
+      const cubicMetre = 1 / 0.028316846592;
+      for (final unit in [Unit.centimetre, Unit.millimetre]) {
+        expect(priced(cubicFeet(cubicMetre, unit: unit)), '\$196.00');
+        expect(priced(cubicFeet(cubicMetre / 2, unit: unit)), '\$98.00');
+      }
+    });
+
     test('a volume costs the shown amount in its unit: 20ft³ at \$6.50 is '
         '\$130.00 (row 231), 1750.7yd³ at \$150.00 is \$262,605.00 '
         '(walkthrough 20.2), 1m³ at \$196.00', () {
