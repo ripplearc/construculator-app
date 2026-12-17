@@ -217,6 +217,26 @@
             <mutation text="(tokens.last.denominator?.isNotEmpty ?? false);"/>
             <mutation text="tokens.last.typedAs == null;"/>
         </regex>
+
+        <!-- CA-1548 (rule 4.5; decision tree rows 77, 101, 337, 547): the part
+             waits for the unit one rank below, in its own system; a fraction
+             waits for nothing; only an inch part under a foot closes on = -->
+        <regex pattern="unit\.compoundRank == above\.compoundRank - 1\) \{" dotAll="true" id="entry.open_part_unit.rank_below">
+            <mutation text="unit.compoundRank == above.compoundRank) {"/>
+        </regex>
+        <regex pattern="if \(unit\.isMetric == above\.isMetric &amp;&amp;\s*unit\.compoundRank" dotAll="true" id="entry.open_part_unit.same_system">
+            <mutation text="if (unit.compoundRank"/>
+        </regex>
+        <regex pattern="if \(above == null \|\|\s*last\.unit != null \|\|\s*last\.denominator != null \|\|\s*last\.isDegreesMinutesSeconds \|\|\s*!_takesACompoundPart\(previous\)\) \{\s*return null;" dotAll="true" id="entry.open_part_unit.no_fraction">
+            <mutation text="if (above == null || last.unit != null || last.isDegreesMinutesSeconds || !_takesACompoundPart(previous)) { return null;"/>
+            <mutation text="if (above == null || last.unit != null || last.denominator != null || last.isDegreesMinutesSeconds) { return null;"/>
+        </regex>
+        <regex pattern="endsWithOpenInchPart &amp;&amp; tokens\.last\.value &lt; 12;" dotAll="true" id="entry.open_inch_part_fits_a_foot">
+            <mutation text="endsWithOpenInchPart;"/>
+            <mutation text="tokens.last.value &lt; 12;"/>
+            <mutation text="endsWithOpenInchPart &amp;&amp; tokens.last.value &lt;= 12;"/>
+            <mutation text="endsWithOpenInchPart &amp;&amp; closeWith(Unit.inch) is EntryChanged;"/>
+        </regex>
     </rules>
 
     <commands>

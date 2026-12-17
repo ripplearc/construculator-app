@@ -371,6 +371,19 @@
         <regex pattern="tape\._respelled\(chip, value, tape\.formatter\.tokens\(shown\)\)," dotAll="true" id="tape.accept_conversion.speller_text">
             <mutation text="tape._respelled(chip, value, tape.ladder.speller.spell(value)),"/>
         </regex>
+
+        <!-- CA-1548 (decision tree row 77): = on an inch part of a foot or more
+             is refused as a part too large to close, not as an unfinished
+             value -->
+        <regex pattern="if \(tape\.active case final chip\? when chip\.entry\.endsWithOpenInchPart\) \{\s*return const TapeRefused\(TapeRefusal\.partTooLargeToClose\);\s*\}" dotAll="true" id="tape.equals.part_too_large_to_close">
+            <mutation text=""/>
+            <mutation text="if (tape.active case final chip? when chip.entry.endsWithOpenInchPart) { return const TapeRefused(TapeRefusal.finishThisValueFirst); }"/>
+        </regex>
+        <!-- RULE (CA-1581, row 77 after decimal feet): = closes any open inch
+             part, or one of 12 or more, as the Inch key would -->
+        <regex pattern="if \(chip == null \|\| !chip\.entry\.openInchPartFitsAFoot\) return this;" dotAll="true" id="tape.equals.closes_only_a_part_under_a_foot">
+            <mutation text="if (chip == null || !chip.entry.endsWithOpenInchPart) return this;"/>
+        </regex>
     </rules>
 
     <commands>
