@@ -280,14 +280,10 @@ class _YourRatesRecentsSheetState extends State<YourRatesRecentsSheet> {
                             CoreSpacing.space5,
                             CoreSpacing.space1,
                           ),
-                          child: Text(
-                            (isSearching
-                                    ? l10n.yourRatesName
-                                    : l10n.yourRatesRecentsSectionHeading)
-                                .toUpperCase(),
-                            style: context.textTheme.bodySmallSemiBold.copyWith(
-                              color: colorTheme.textBody,
-                            ),
+                          child: SheetGroupHeading(
+                            isSearching
+                                ? l10n.yourRatesName
+                                : l10n.yourRatesRecentsSectionHeading,
                           ),
                         ),
                         ListView.separated(

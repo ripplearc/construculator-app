@@ -295,12 +295,7 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
   Widget _yourRatesHeading(BuildContext context) => Padding(
     key: const Key('your_rates_heading'),
     padding: const EdgeInsets.all(CoreSpacing.space2),
-    child: Text(
-      context.l10n.yourRatesName.toUpperCase(),
-      style: context.textTheme.bodySmallSemiBold.copyWith(
-        color: context.colorTheme.textBody,
-      ),
-    ),
+    child: SheetGroupHeading(context.l10n.yourRatesName),
   );
 
   Widget _results(

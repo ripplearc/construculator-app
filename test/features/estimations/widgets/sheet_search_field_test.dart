@@ -1,5 +1,6 @@
 import 'package:construculator/features/estimation/presentation/widgets/sheet_search_field.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
+import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -90,4 +91,25 @@ void main() {
           ),
     );
   });
+
+  testWidgets(
+    'SheetGroupHeading shows its text in upper case in the body text colour',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: CoreTheme.light(),
+          home: const Scaffold(body: SheetGroupHeading('Your rates')),
+        ),
+      );
+
+      final heading = tester.widget<Text>(find.text('YOUR RATES'));
+      final context = tester.element(find.byType(SheetGroupHeading));
+      expect(
+        heading.style,
+        context.textTheme.bodySmallSemiBold.copyWith(
+          color: context.colorTheme.textBody,
+        ),
+      );
+    },
+  );
 }

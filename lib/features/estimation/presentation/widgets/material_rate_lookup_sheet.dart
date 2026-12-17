@@ -190,11 +190,7 @@ class _MaterialRateLookupSheetState extends State<MaterialRateLookupSheet> {
                             padding: _textInset.copyWith(
                               bottom: CoreSpacing.space2,
                             ),
-                            child: Text(
-                              l10n.yourRatesName.toUpperCase(),
-                              style: context.textTheme.bodySmallSemiBold
-                                  .copyWith(color: context.colorTheme.textBody),
-                            ),
+                            child: SheetGroupHeading(l10n.yourRatesName),
                           ),
                         if (hasReadError)
                           Padding(

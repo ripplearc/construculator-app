@@ -51,3 +51,18 @@ class SheetSearchField extends StatelessWidget {
     );
   }
 }
+
+/// The uppercase group heading on the rate sheets, such as YOUR RATES.
+class SheetGroupHeading extends StatelessWidget {
+  /// The heading text. It is shown in upper case.
+  final String text;
+  const SheetGroupHeading(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text.toUpperCase(),
+    style: context.textTheme.bodySmallSemiBold.copyWith(
+      color: context.colorTheme.textBody,
+    ),
+  );
+}
