@@ -17,6 +17,7 @@ class UnitPill extends StatelessWidget {
   static const double _minPillHeight = CoreSpacing.space8;
   static const double _minTapHeight = CoreSpacing.space12;
   static const double _roomAroundLabel = CoreSpacing.space2;
+  static const double _borderWidth = 1;
 
   /// The picked unit, or null while none is picked.
   final Unit? unit;
@@ -43,7 +44,7 @@ class UnitPill extends StatelessWidget {
     final l10n = context.l10n;
     final unit = this.unit;
     final label = unit == null ? l10n.unitPillEmptyLabel : unit.symbol(l10n);
-    final labelStyle = textTheme.bodyLargeRegular.copyWith(
+    final labelStyle = textTheme.bodySmallRegular.copyWith(
       color: unit == null ? colorTheme.textDisable : colorTheme.textHeadline,
     );
     final pillHeight = math.max(
@@ -74,12 +75,21 @@ class UnitPill extends StatelessWidget {
               widthFactor: 1,
               child: Container(
                 height: pillHeight,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: CoreSpacing.space3,
+                // The border adds 1 dp, so the label sits 12 dp from the
+                // left edge and the arrow 8 dp from the right, as in the
+                // storyboard's unit chip (`.uchip`).
+                padding: const EdgeInsets.fromLTRB(
+                  CoreSpacing.space3 - _borderWidth,
+                  0,
+                  CoreSpacing.space2 - _borderWidth,
+                  0,
                 ),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(CoreSpacing.space5),
-                  border: Border.all(color: colorTheme.lineMid),
+                  border: Border.all(
+                    color: colorTheme.lineMid,
+                    width: _borderWidth,
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,

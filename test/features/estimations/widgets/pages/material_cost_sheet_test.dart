@@ -1137,9 +1137,8 @@ void main() {
       Size(393, 748),
       Size(393, 750),
       Size(375, 758),
-      Size(393, 766),
-      Size(393, 768),
-      Size(393, 769),
+      Size(393, 760),
+      Size(393, 761),
     ]) {
       testWidgets('on a ${size.width.toInt()} x ${size.height.toInt()} phone, '
           'too short for the rate row and 12 above the pinned card, the card '
@@ -1163,11 +1162,11 @@ void main() {
       });
     }
 
-    testWidgets('on a 393 x 770 phone, just tall enough for the rate row and '
+    testWidgets('on a 393 x 762 phone, just tall enough for the rate row and '
         '12, the card stays pinned and the rate row sits 12 above it', (
       tester,
     ) async {
-      await openSheet(tester, size: const Size(393, 770));
+      await openSheet(tester, size: const Size(393, 762));
 
       await focus(tester, rate);
 

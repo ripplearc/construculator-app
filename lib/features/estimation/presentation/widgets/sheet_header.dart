@@ -23,6 +23,8 @@ class SheetHeader extends StatelessWidget {
   /// no line is drawn.
   final String? subtitle;
 
+  static const double _titleTop = CoreSpacing.space1;
+
   const SheetHeader({super.key, required this.title, this.subtitle});
 
   @override
@@ -37,18 +39,24 @@ class SheetHeader extends StatelessWidget {
           key: backButtonKey,
           icon: CoreIcons.arrowLeft,
           color: colorTheme.textLink,
-          padding: const EdgeInsets.all(CoreSpacing.space3),
+          // The 48 dp tap area hangs below the arrow, so the arrow sits
+          // 4 dp from the top, level with the title (storyboard `.sh-back`).
+          padding: const EdgeInsets.fromLTRB(
+            CoreSpacing.space3,
+            _titleTop,
+            CoreSpacing.space3,
+            CoreSpacing.space5,
+          ),
           size: CoreIconSize.size24,
           semanticLabel: context.l10n.backLabel,
           onTap: () => Navigator.of(context).maybePop(),
         ),
         Expanded(
           child: Padding(
-            // TODO: [CA-1238] use the CoreUI sheet header and spacing tokens once they exist. https://ripplearc.youtrack.cloud/issue/CA-1238
             padding: const EdgeInsets.only(
-              top: 11,
+              top: _titleTop,
               right: CoreSpacing.space5,
-              bottom: 15,
+              bottom: CoreSpacing.space2,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

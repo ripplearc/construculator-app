@@ -22,13 +22,14 @@ void main() {
     String body = 'Interior paint has not been added.',
     bool isSecondaryDestructive = false,
     String? secondaryLabel = 'Discard',
+    ThemeData? theme,
   }) async {
     tester.view.physicalSize = Size(phoneWidth, phoneHeight);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        theme: CoreTheme.light(),
+        theme: theme ?? CoreTheme.light(),
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -306,6 +307,32 @@ void main() {
         secondaryLabelColor(tester),
         isNot(CoreTheme.light().coreColors.textError),
       );
+    });
+  });
+
+  group('scrim', () {
+    Iterable<int> barrierColors(WidgetTester tester) => tester
+        .widgetList<ModalBarrier>(find.byType(ModalBarrier))
+        .map((barrier) => barrier.color)
+        .whereType<Color>()
+        .map((color) => color.toARGB32());
+
+    testWidgets('dims the screen with Grey/900 at 45 % in light, the '
+        "storyboard's scrim", (tester) async {
+      await openDialog(tester);
+      await tester.tap(find.byKey(const Key('open_dialog')));
+      await tester.pumpAndSettle();
+
+      expect(barrierColors(tester), contains(0x73101828));
+    });
+
+    testWidgets("dims the screen with Flutter's black at 54 % in dark, as "
+        'CoreUI has no black for the storyboard 60 %', (tester) async {
+      await openDialog(tester, theme: CoreTheme.dark());
+      await tester.tap(find.byKey(const Key('open_dialog')));
+      await tester.pumpAndSettle();
+
+      expect(barrierColors(tester), contains(0x8A000000));
     });
   });
 }
