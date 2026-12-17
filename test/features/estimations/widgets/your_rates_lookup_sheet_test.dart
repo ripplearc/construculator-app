@@ -577,16 +577,16 @@ void main() {
     }
 
     for (final textScale in const [1.0, 2.0]) {
-      testWidgets('keeps the Use button 16 dp above a 360 dp keyboard on a '
+      testWidgets('keeps the Use button 16 dp above a 300 dp keyboard on a '
           '320 x 568 phone, text size $textScale', (tester) async {
         await openOnShortPhoneWithRowPicked(tester, textScale: textScale);
 
-        await openKeyboard(tester, 360);
+        await openKeyboard(tester, 300);
 
         expect(tester.takeException(), isNull);
         expect(
           tester.getBottomLeft(find.byKey(useButton)).dy,
-          screen.height - 360 - CoreSpacing.space4,
+          screen.height - 300 - CoreSpacing.space4,
         );
       });
     }
@@ -670,6 +670,136 @@ void main() {
       expect(
         tester.getTopLeft(find.text(l10n.yourRatesLookupTitle)).dy,
         titleTop,
+      );
+    });
+  });
+
+  group('YourRatesLookupSheet – what stays in place while typing', () {
+    const useButton = Key('your_rates_use_button');
+    const searchBox = Key('your_rates_search_field');
+
+    Future<void> openWithKeyboard(
+      WidgetTester tester, {
+      required Size screen,
+      required double keyboard,
+      double textScale = 1,
+      required List<YourRateEntry?> results,
+    }) async {
+      tester.view.physicalSize = screen * 3;
+      tester.view.devicePixelRatio = 3;
+      tester.view.padding = const FakeViewPadding(bottom: 34 * 3);
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openSheet(tester, results);
+      await tester.showKeyboard(find.byKey(CoreSearchBox.textFieldKey));
+      tester.view.padding = FakeViewPadding.zero;
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard * 3);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+    }
+
+    double titleTop(WidgetTester tester) =>
+        tester.getTopLeft(find.text(l10n.yourRatesLookupTitle)).dy;
+
+    testWidgets('keeps the title and the Use button in place while the rows '
+        'scroll on a 390 x 844 phone with a 360 dp keyboard', (tester) async {
+      database.seedRows([
+        for (var i = 4; i < 12; i++)
+          row('rate-$i', 'Excavator $i', savedAt: DateTime(2025, 12, i)),
+      ]);
+      await openWithKeyboard(
+        tester,
+        screen: const Size(390, 844),
+        keyboard: 360,
+        results: [],
+      );
+      final titleBefore = titleTop(tester);
+
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('your_rate_row_rate-11')),
+        100,
+        scrollable: find.ancestor(
+          of: find.byKey(searchBox),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(titleTop(tester), titleBefore);
+      expect(
+        tester.getBottomLeft(find.byKey(useButton)).dy,
+        844 - 360 - CoreSpacing.space4,
+      );
+    });
+
+    for (final textScale in const [1.0, 2.0]) {
+      testWidgets('keeps the search box in view and lets the Use button '
+          'scroll when both do not fit above a 360 dp keyboard on a '
+          '320 x 568 phone, text size $textScale', (tester) async {
+        final results = <YourRateEntry?>[];
+        await openWithKeyboard(
+          tester,
+          screen: const Size(320, 568),
+          keyboard: 360,
+          textScale: textScale,
+          results: results,
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getBottomLeft(find.byKey(searchBox)).dy,
+          lessThanOrEqualTo(568 - 360),
+        );
+        await tester.ensureVisible(find.byKey(useButton));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(useButton));
+        await tester.pumpAndSettle();
+        expect(results, [
+          isA<YourRateEntry>().having((entry) => entry.id, 'id', 'rate-0'),
+        ]);
+      });
+
+      testWidgets('opens a 170 dp keyboard on a 568 x 320 phone in landscape '
+          'with the search box in view and no overflow, text size '
+          '$textScale', (tester) async {
+        await openWithKeyboard(
+          tester,
+          screen: const Size(568, 320),
+          keyboard: 170,
+          textScale: textScale,
+          results: [],
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getBottomLeft(find.byKey(searchBox)).dy,
+          lessThanOrEqualTo(320 - 170),
+        );
+      });
+    }
+
+    testWidgets('keeps the search box in view while a 170 dp keyboard opens '
+        'in steps on a 568 x 320 phone, text size 2.0', (tester) async {
+      tester.view.physicalSize = const Size(568, 320) * 3;
+      tester.view.devicePixelRatio = 3;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.view.resetViewInsets);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openSheet(tester, []);
+      await tester.showKeyboard(find.byKey(CoreSearchBox.textFieldKey));
+      for (var i = 1; i <= 15; i++) {
+        tester.view.viewInsets = FakeViewPadding(bottom: 170 * 3 * i / 15);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getBottomLeft(find.byKey(searchBox)).dy,
+        lessThanOrEqualTo(320 - 170),
       );
     });
   });
