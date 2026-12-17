@@ -401,12 +401,13 @@ enum TapeRefusal {
   /// decision tree row 619, Case 2, which narrows row 586 to an area).
   volumeBesideHeight,
 
-  /// Length or Width pressed while the tape holds a typed area on its own
-  /// ([typedAreaOnItsOwn]; 2in² then Length): only Height goes with a typed
-  /// area, so the key is refused at once and the area stays with its
-  /// strip offers ("Last Length press did nothing" / "Only Height goes
-  /// with 2in². Press Height for a volume, or press × to multiply.";
-  /// decision tree row 597, rule 4.5).
+  /// Length, Width, Rise, Run, Radius, Diameter or Diag pressed while the
+  /// tape holds a typed area on its own ([typedAreaOnItsOwn]; 2in² then
+  /// Length): only Height goes with a typed area, so the key is refused at
+  /// once and the area stays with its strip offers ("Last Length press did
+  /// nothing" / "Only Height goes with 2in². Press Height for a volume, or
+  /// press × to multiply."; decision tree row 597, rule 4.5; row 619, Case
+  /// 3 names Rise, Run, Radius, Diameter and Diag as named sizes too).
   onlyHeightGoesWithAnArea,
 }
 
@@ -644,16 +645,16 @@ class Tape extends Equatable {
   static final Set<String> _goesBesideATypedAreaOnly = {
     DimensionKey.length.id,
     DimensionKey.width.id,
-  };
-
-  static final Set<String> _namedSizeKeys = {
-    ..._goesBesideATypedAreaOnly,
-    DimensionKey.height.id,
     DimensionKey.rise.id,
     DimensionKey.run.id,
     DimensionKey.radius.id,
     DimensionKey.diameter.id,
     DimensionKey.diagonal.id,
+  };
+
+  static final Set<String> _namedSizeKeys = {
+    ..._goesBesideATypedAreaOnly,
+    DimensionKey.height.id,
   };
 
   /// The chips, left to right, in the order they were made; at most one is
@@ -914,8 +915,8 @@ class Tape extends Equatable {
         key: chip,
   }.values.toList();
 
-  /// The typed area that Length or Width would sit beside (rule 4.5;
-  /// decision tree row 597): a finished area typed with no key, standing
+  /// The typed area that a named size other than Height would sit beside
+  /// (rule 4.5; decision tree rows 597 and 619): a finished area typed with no key, standing
   /// alone in its chain — no operator before or after it — after the last
   /// result or error on the tape. An area worked into a chain (2in² × 3)
   /// or one before a result is not on its own, since a key after a result
@@ -1526,9 +1527,10 @@ class Tape extends Equatable {
   /// plain number is an angle (rule 4.10), and on an Imperial phone a plain
   /// Pitch number from 1 to 24 is a rise per 12in of run instead
   /// ([ValueChip.plainNumberReadsRise]; product decision of 6 December
-  /// 2026). Length and Width are refused while the tape holds
-  /// [typedAreaOnItsOwn], since only Height goes with a typed area
-  /// ([TapeRefusal.onlyHeightGoesWithAnArea]; row 597).
+  /// 2026). Every named size but Height — Length, Width, Rise, Run, Radius,
+  /// Diameter and Diag — is refused while the tape holds [typedAreaOnItsOwn],
+  /// since only Height goes with a typed area
+  /// ([TapeRefusal.onlyHeightGoesWithAnArea]; rows 597 and 619, Case 3).
   ///
   /// Every key that leaves the chip — a function key, an operator, =, the
   /// bracket key — first closes a fraction typed right after whole inches as
