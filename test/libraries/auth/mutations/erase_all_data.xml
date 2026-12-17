@@ -94,19 +94,19 @@
         <regex pattern="await run\.step\(\s*\(\) =&gt;.*?\n    \);" dotAll="true" id="erase.skip_owner_record">
             <mutation text=""/>
         </regex>
-        <regex pattern="arrivingUserId == null\s*\?" id="erase.owner_always_removed">
+        <regex pattern="signedInUserId == null\s*\?" id="erase.owner_always_removed">
             <mutation text="true ?"/>
         </regex>
-        <regex pattern="arrivingUserId == null\s*\?" id="erase.owner_never_removed">
+        <regex pattern="signedInUserId == null\s*\?" id="erase.owner_never_removed">
             <mutation text="false ?"/>
         </regex>
         <regex pattern="\? _ownerRecords\.remove\(\)" id="erase.owner_remove_becomes_write">
             <mutation text="? _ownerRecords.write(OwnerRecord(userId: 'other-user'))"/>
         </regex>
-        <regex pattern=": _ownerRecords\.write\(OwnerRecord\(userId: arrivingUserId\)\)" id="erase.owner_write_becomes_remove">
+        <regex pattern=": _ownerRecords\.write\(OwnerRecord\(userId: signedInUserId\)\)" id="erase.owner_write_becomes_remove">
             <mutation text=": _ownerRecords.remove()"/>
         </regex>
-        <regex pattern="OwnerRecord\(userId: arrivingUserId\)" id="erase.owner_write_wrong_user">
+        <regex pattern="OwnerRecord\(userId: signedInUserId\)" id="erase.owner_write_wrong_user">
             <mutation text="OwnerRecord(userId: 'other-user')"/>
         </regex>
         <regex pattern="await run\.step\(_attempts\.forgetHungRuns\);" id="erase.skip_forget_hung_runs">
