@@ -10168,6 +10168,53 @@ void main() {
         );
 
         blocTest<CalculatorBloc, CalculatorState>(
+          '2 Inch Inch, then Rise: refused as Length is, with "Last Rise press '
+          'did nothing" / "Only Height goes with 2in². Press Height for a '
+          'volume, or press × to multiply." (row 619, Case 3; R2, review of '
+          '17 December)',
+          build: () => bloc,
+          act: (bloc) => pressAll(bloc, '2 in in [Rise]'),
+          verify: (bloc) {
+            const toast = CalculatorOnlyHeightGoesWithAnAreaToast(
+              key: 'Rise',
+              area: '2in²',
+            );
+            expect(bloc.state.toast, toast);
+            expect(bloc.state.tape, pressed('2 in in'));
+            expect(labels.toastTitle(toast), 'Last Rise press did nothing');
+            expect(
+              labels.toastBody(toast),
+              'Only Height goes with 2in². Press Height for a volume, or '
+              'press × to multiply.',
+            );
+          },
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'Height 9 Inch 50 Inch Inch, then Length: refused with today\'s '
+          'words, "Last Length press did nothing" / "Only Height goes with '
+          '50in². Press Height for a volume, or press × to multiply.", though '
+          'Height is already on the tape (open question; R2, review of 17 '
+          'December)',
+          build: () => bloc,
+          act: (bloc) => pressAll(bloc, '[Height] 9 in 5 0 in in [Length]'),
+          verify: (bloc) {
+            const toast = CalculatorOnlyHeightGoesWithAnAreaToast(
+              key: 'Length',
+              area: '50in²',
+            );
+            expect(bloc.state.toast, toast);
+            expect(bloc.state.tape, pressed('[Height] 9 in 5 0 in in'));
+            expect(labels.toastTitle(toast), 'Last Length press did nothing');
+            expect(
+              labels.toastBody(toast),
+              'Only Height goes with 50in². Press Height for a volume, or '
+              'press × to multiply.',
+            );
+          },
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
           'after the refused Length, Height 9 Inch goes on beside 2in² and '
           'the Alert closes (row 597)',
           build: () => bloc,

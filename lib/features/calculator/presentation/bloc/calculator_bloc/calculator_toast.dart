@@ -580,9 +580,10 @@ final class CalculatorBesideNamedSizesToast extends CalculatorToast {
 }
 
 /// "Last Length press did nothing" / "Only Height goes with 2in². Press
-/// Height for a volume, or press × to multiply.": Length or Width pressed
-/// while the tape holds a typed area on its own (decision tree row 597;
-/// rule 4.5). The area stays with its strip offers.
+/// Height for a volume, or press × to multiply.": a named size other than
+/// Height — Length, Width, Rise, Run, Radius, Diameter or Diag — pressed
+/// while the tape holds a typed area on its own (decision tree rows 597 and
+/// 619, Case 3; rule 4.5). The area stays with its strip offers.
 final class CalculatorOnlyHeightGoesWithAnAreaToast extends CalculatorToast {
   /// The id of the key that did nothing ("Length").
   final String key;
