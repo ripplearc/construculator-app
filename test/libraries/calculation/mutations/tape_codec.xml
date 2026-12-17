@@ -82,15 +82,20 @@
             <mutation text=""/>
             <mutation text="_unitAfterSpaceKey: true,"/>
         </regex>
-        <regex pattern="_readingKey: \?token\.reading," dotAll="true" id="tape_value_codec.token.reading_not_written">
+        <regex pattern="_readingKey: \?token\.reading\?\.name," dotAll="true" id="tape_value_codec.token.reading_not_written">
             <mutation text=""/>
         </regex>
         <regex pattern="unitAfterSpace: json\[_unitAfterSpaceKey\] == true," dotAll="true" id="tape_value_codec.token.space_not_read">
             <mutation text=""/>
             <mutation text="unitAfterSpace: true,"/>
         </regex>
-        <regex pattern="reading: optionalText\(json, _readingKey, where\)," dotAll="true" id="tape_value_codec.token.reading_not_read">
+        <regex pattern="reading: _reading\(json, where\)," dotAll="true" id="tape_value_codec.token.reading_not_read">
             <mutation text=""/>
+        </regex>
+        <!-- RULE (R1, review of 16 Dec): a saved ton form the app does not
+             know is read as no form instead of refused -->
+        <regex pattern="TokenReading\.values\.asNameMap\(\)\[name\] \?\?\s*\(throw FormatException\('Unreadable tape: \$where\.\$_readingKey'\)\);" dotAll="true" id="tape_value_codec.token.unknown_reading_read">
+            <mutation text="TokenReading.values.asNameMap()[name];"/>
         </regex>
 
         <!-- RULE 6: a value of the wrong type is read anyway -->

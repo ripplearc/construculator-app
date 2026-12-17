@@ -215,7 +215,7 @@ void main() {
             digits: '2.5',
             unit: Unit.ton,
             unitAfterSpace: true,
-            reading: '2.5 tons',
+            reading: TokenReading.number,
           ),
         ]);
         expect(accepted.text, '2.5 tons');
@@ -225,7 +225,7 @@ void main() {
               digits: '1',
               unit: Unit.ton,
               unitAfterSpace: true,
-              reading: '1 ton',
+              reading: TokenReading.number,
             ),
           ]).text,
           '1 ton',
@@ -236,7 +236,7 @@ void main() {
               digits: '1',
               unit: Unit.metricTon,
               unitAfterSpace: true,
-              reading: '1 m ton',
+              reading: TokenReading.number,
             ),
           ]).text,
           '1 m ton',
@@ -253,13 +253,13 @@ void main() {
             digits: '0',
             unit: Unit.ton,
             unitAfterSpace: true,
-            reading: 'Under 0.01 tons',
+            reading: TokenReading.under,
           ),
         ]);
         expect(under.text, 'Under 0.01 tons');
         expect(
           const EntryBuffer([
-            Token(digits: '0', unit: Unit.ton, reading: 'Below zero'),
+            Token(digits: '0', unit: Unit.ton, reading: TokenReading.belowZero),
           ]).text,
           'Below zero',
         );
