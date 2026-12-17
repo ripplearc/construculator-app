@@ -3988,7 +3988,7 @@ abstract class AppLocalizations {
   /// **'Update'**
   String get calculatorEqualsUpdate;
 
-  /// Text of the calculator suggestion strip when nothing applies yet
+  /// Text of the calculator suggestion strip when nothing applies yet (UX Design Doc Section 1.2, 'Placeholder'; decision tree row 122: the hint line says 'Suggestions')
   ///
   /// In en, this message translates to:
   /// **'Suggestions'**
