@@ -881,25 +881,50 @@ class _SaveAsDefaultLink extends StatelessWidget {
 
   Widget _buildLink(BuildContext context) {
     final label = context.l10n.materialSaveAsDefaultLink;
-    return Semantics(
-      button: true,
-      enabled: !isSaving,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        key: const Key('save_as_default_link'),
-        behavior: HitTestBehavior.opaque,
-        onTap: isSaving ? null : onTap,
-        child: Text(
-          label,
-          style: context.textTheme.bodyLargeSemiBold.copyWith(
-            color: isSaving
-                ? context.colorTheme.textDisable
-                : context.colorTheme.textLink,
+    final style = context.textTheme.bodyLargeSemiBold.copyWith(
+      color: isSaving
+          ? context.colorTheme.textDisable
+          : context.colorTheme.textLink,
+    );
+    final drawnSize = _textSize(context, label, style);
+    final tapAction = isSaving ? null : onTap;
+    // The link is drawn at its text height, and its screen-reader node is
+    // 48 dp tall around it, so the tap-target check measures the link.
+    return SizedBox.fromSize(
+      size: drawnSize,
+      child: OverflowBox(
+        minHeight: math.max(TapZone.minSize, drawnSize.height),
+        maxHeight: math.max(TapZone.minSize, drawnSize.height),
+        child: Semantics(
+          button: true,
+          enabled: !isSaving,
+          label: label,
+          onTap: tapAction,
+          excludeSemantics: true,
+          child: GestureDetector(
+            key: const Key('save_as_default_link'),
+            behavior: HitTestBehavior.opaque,
+            onTap: tapAction,
+            child: Center(child: Text(label, style: style)),
           ),
         ),
       ),
     );
+  }
+
+  Size _textSize(BuildContext context, String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: DefaultTextStyle.of(context).style.merge(style),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final size = painter.size;
+    painter.dispose();
+    return size;
   }
 }
 

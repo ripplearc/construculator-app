@@ -53,6 +53,7 @@ class SheetHeader extends StatelessWidget {
         ),
         Expanded(
           child: Padding(
+            // TODO: [CA-1636] replace this header with CoreUI CoreSheetHeader. https://ripplearc.youtrack.cloud/issue/CA-1636
             padding: const EdgeInsets.only(
               top: _titleTop,
               right: CoreSpacing.space5,

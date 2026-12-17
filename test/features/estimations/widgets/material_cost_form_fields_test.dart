@@ -9,6 +9,7 @@ import 'package:construculator/features/estimation/presentation/bloc/material_co
 import 'package:construculator/features/estimation/presentation/widgets/material_cost_form_fields.dart';
 import 'package:construculator/features/estimation/presentation/widgets/number_pad_session.dart';
 import 'package:construculator/features/estimation/presentation/widgets/sheet_field_row.dart';
+import 'package:construculator/features/estimation/presentation/widgets/tap_zone.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/auth/data/models/auth_credential.dart';
@@ -2811,6 +2812,52 @@ void main() {
       expect(saved.rate.amount, 52);
       expect(saved.unit, Unit.liters);
       expect(saved.entryLabel, 'liters');
+    });
+
+    testWidgets('a screen reader finds the link as a 48 dp tall button and '
+        'its tap saves the rate', (tester) async {
+      final handle = tester.ensureSemantics();
+      await openVerify(tester);
+
+      final node = tester.getSemantics(link);
+      expect(node.rect.height, TapZone.minSize);
+      expect(
+        node,
+        isSemantics(
+          label: 'Save as my default',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      tester.semantics.tap(find.semantics.byLabel('Save as my default'));
+      await tester.pumpAndSettle();
+
+      expect((await savedMaterials()).single.rate.amount, 52);
+      handle.dispose();
+    });
+
+    testWidgets('while the save runs a screen reader finds the link with no '
+        'tap action', (tester) async {
+      final handle = tester.ensureSemantics();
+      await openVerify(tester);
+      database.insertGate = Completer<void>();
+
+      await tester.tap(link);
+      await tester.pump();
+      expect(
+        tester.getSemantics(link),
+        isSemantics(
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+          hasTapAction: false,
+        ),
+      );
+      database.insertGate!.complete();
+      await tester.pumpAndSettle();
+      handle.dispose();
     });
 
     testWidgets('a tap 20 dp above the link centre saves the rate', (
