@@ -577,7 +577,6 @@ void main() {
         expect(formatter.format(const Money(19680000)), '\$196,800.00');
         expect(formatter.format(const Money(18)), '\$0.18');
         expect(formatter.format(const Money(0)), '\$0.00');
-        expect(formatter.format(const Money(-0.4)), '\$0.00');
         expect(formatter.format(const Money(-550)), '-\$5.50');
         expect(
           formatter.format(const Money(19680000), groupThousands: false),
@@ -623,11 +622,64 @@ void main() {
       test('a sum above zero and under half a cent reads "<\$0.01", never '
           '\$0.00 (rule 4.15: "a cost above zero and under one cent reads '
           'Cost: <\$0.01"; decision tree row 340); half a cent is \$0.01 '
-          'and nothing is \$0.00 (row 467)', () {
+          'and nothing above zero reads \$0.00 (row 467)', () {
         expect(formatter.format(const Money(0.13)), '<\$0.01');
         expect(formatter.format(const Money(0.4999)), '<\$0.01');
         expect(formatter.format(const Money(0.5)), '\$0.01');
         expect(formatter.format(const Money(0)), '\$0.00');
+      });
+
+      test('a sum below zero that rounds to no cent reads "Below zero", '
+          'never \$0.00 and never "-<\$0.01" (decision tree row 678)', () {
+        expect(formatter.format(const Money(-0.3)), 'Below zero');
+        expect(formatter.format(const Money(-0.4999)), 'Below zero');
+        expect(formatter.format(const Money(-0.5)), '-\$0.01');
+        expect(formatter.format(const Money(-0.0)), '\$0.00');
+      });
+
+      test('a sum past 1e21 dollars is still the short form in plain digits, '
+          'never scientific (Section 5, "Too large")', () {
+        expect(
+          formatter.format(const Money(1.5e23)),
+          '\$1,500,000,000,000.0B',
+        );
+        expect(
+          formatter.format(const Money(1.234e34)),
+          '\$123,400,000,000,000,000,000,000.0B',
+        );
+        expect(
+          formatter.format(const Money(-1.5e23)),
+          '-\$1,500,000,000,000.0B',
+        );
+      });
+
+      test('a price under a cent keeps up to four decimals with trailing '
+          'zeros dropped and two always kept: \$0.004/ft², \$0.0125/ft², '
+          '\$6.50/ft² (decision tree rows 593 and 679)', () {
+        expect(
+          formatter.formatRate(
+            const CostRate(unit: RateUnit.squareFoot, dollars: 0.004),
+          ),
+          '\$0.004/ft²',
+        );
+        expect(
+          formatter.formatRate(
+            const CostRate(unit: RateUnit.squareFoot, dollars: 0.0125),
+          ),
+          '\$0.0125/ft²',
+        );
+        expect(
+          formatter.formatRate(
+            const CostRate(unit: RateUnit.squareFoot, dollars: 0.00004),
+          ),
+          '\$0.00/ft²',
+        );
+        expect(
+          formatter.formatRate(
+            const CostRate(unit: RateUnit.squareFoot, dollars: 6.5),
+          ),
+          '\$6.50/ft²',
+        );
       });
 
       test('a rate reads as dollars per basis with two decimals: '

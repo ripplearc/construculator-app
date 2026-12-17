@@ -67,14 +67,20 @@ enum RateUnit {
   });
 
   /// The unit [value] is priced per, by the unit it is shown in; `null`
-  /// for a value no rate is quoted per. A count is only priced when the
-  /// caller says it is a sheet count ([MaterialCost.of]).
+  /// for a value no rate is quoted per. An area in cm² or mm² is priced at
+  /// the m² rate and a volume in cm³ or mm³ at the m³ rate, as there is no
+  /// price per a smaller metric unit (decision tree row 677). A count is
+  /// only priced when the caller says it is a sheet count.
   static RateUnit? of(Quantity value) {
-    final (unit, power) = switch (value) {
+    final (shownIn, power) = switch (value) {
       Area(:final unit) => (unit, 2),
       Volume(unit: Unit.boardFoot) => (Unit.boardFoot, 1),
       Volume(:final unit) => (unit, 3),
       _ => (null, 0),
+    };
+    final unit = switch (shownIn) {
+      Unit.centimetre || Unit.millimetre => Unit.metre,
+      _ => shownIn,
     };
     if (unit == null) return null;
     for (final rate in values) {
