@@ -3784,6 +3784,24 @@ abstract class AppLocalizations {
   /// **'Radius'**
   String get calculatorKeyRadius;
 
+  /// The face of the Feet unit key of the calculator keyboard, as a red Alert names the key (decision tree row 585; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Feet'**
+  String get calculatorKeyFeet;
+
+  /// The face of the Inch unit key of the calculator keyboard, as a red Alert names the key (decision tree row 585; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Inch'**
+  String get calculatorKeyInch;
+
+  /// The face of the Yards unit key of the calculator keyboard, as a red Alert names the key (decision tree row 585; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Yards'**
+  String get calculatorKeyYards;
+
   /// Calculator key label for pounds, a unit of weight
   ///
   /// In en, this message translates to:
@@ -4167,6 +4185,53 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Drag the keypad down and tap + Add size.'**
   String get calculatorToastNoSizesBody;
+
+  /// Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or next to one size other than Height (row 619), a third unit press for a volume next to Height alone (row 619), or Length or Width pressed after a typed area (row 597)
+  ///
+  /// In en, this message translates to:
+  /// **'Last {key} press did nothing'**
+  String calculatorToastLastKeyPressDidNothingTitle(String key);
+
+  /// Red Alert body when Length or Width is pressed after a typed area: only Height makes a volume with it (decision tree row 597)
+  ///
+  /// In en, this message translates to:
+  /// **'Only Height goes with {area}. Press Height for a volume, or press × to multiply.'**
+  String calculatorToastOnlyHeightGoesWithAnAreaBody(String area);
+
+  /// Red Alert body when a unit key pressed again would make a typed area next to two or more named sizes: the first two sizes, then the value that stays as typed (decision tree row 585; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'{firstKey} {firstValue} and {secondKey} {secondValue} already make an area. {number} stays {value}.'**
+  String calculatorToastAlreadyMakeAnAreaBody(
+    String firstKey,
+    String firstValue,
+    String secondKey,
+    String secondValue,
+    String number,
+    String value,
+  );
+
+  /// Red Alert body when a unit key pressed again would make a typed area next to one named size other than Height (Length, Width, Rise, Run, Radius, Diameter or Diag): the size, then the value that stays as typed (decision tree row 619, Cases 1 and 3; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'{key} {size} does not go with {number}{unit}². {number} stays {number}{unit}. Press × to multiply.'**
+  String calculatorToastDoesNotGoWithAnAreaBody(
+    String key,
+    String size,
+    String number,
+    String unit,
+  );
+
+  /// Red Alert body when a third unit press would make a typed volume next to Height alone, which goes with an area only (decision tree row 619, Case 2; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'{key} {size} goes with {number}{unit}², not {number}{unit}³. Press = for the volume.'**
+  String calculatorToastGoesWithAnAreaNotAVolumeBody(
+    String key,
+    String size,
+    String number,
+    String unit,
+  );
 
   /// Error under a field of the calculator's size editor when the field holds no size, or a size of zero
   ///

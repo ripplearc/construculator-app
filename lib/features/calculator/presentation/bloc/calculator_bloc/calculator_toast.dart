@@ -351,3 +351,74 @@ final class CalculatorNoSizesToast extends CalculatorToast {
   @override
   List<Object?> get props => [trade];
 }
+
+/// A bare value refused its raise beside the named sizes on the tape
+/// (decision tree rows 585, 586 and 619; CA-1581). The title names the unit
+/// key: "Last Inch press did nothing". Beside two or more sizes the body
+/// reads "Length 20in and Height 9in already make an area. 50 stays 50in."
+/// (row 585). Beside one size other than Height it reads "Length 3in does
+/// not go with 2in². 2 stays 2in. Press × to multiply." (row 619, Cases 1
+/// and 3). A volume next to Height alone reads "Height 9in goes with 50in²,
+/// not 50in³. Press = for the volume." (row 619, Case 2).
+final class CalculatorBesideNamedSizesToast extends CalculatorToast {
+  /// The unit key that was pressed again.
+  final Unit unit;
+
+  /// Whether the refused press would have made a volume next to Height
+  /// alone (row 619, Case 2), not an area.
+  final bool raisesToAVolume;
+
+  /// The ids of the named sizes on the tape, in tape order.
+  final List<String> sizeKeys;
+
+  /// The named sizes as the tape writes them ("20in"), in the same order.
+  final List<String> sizeValues;
+
+  /// The number of the bare value without its unit ("50").
+  final String number;
+
+  /// The bare value as the value row shows it ("50in").
+  final String value;
+
+  /// The Alert for [unit] pressed again on the bare value [value].
+  const CalculatorBesideNamedSizesToast({
+    required this.unit,
+    required this.sizeKeys,
+    required this.sizeValues,
+    required this.number,
+    required this.value,
+    this.raisesToAVolume = false,
+  });
+
+  @override
+  List<Object?> get props => [
+    unit,
+    sizeKeys,
+    sizeValues,
+    number,
+    value,
+    raisesToAVolume,
+  ];
+}
+
+/// "Last Length press did nothing" / "Only Height goes with 2in². Press
+/// Height for a volume, or press × to multiply.": a named size other than
+/// Height — Length, Width, Rise, Run, Radius, Diameter or Diag — pressed
+/// while the tape holds a typed area on its own (decision tree rows 597 and
+/// 619, Case 3; rule 4.5). The area stays with its strip offers.
+final class CalculatorOnlyHeightGoesWithAnAreaToast extends CalculatorToast {
+  /// The id of the key that did nothing ("Length").
+  final String key;
+
+  /// The typed area as the tape writes it ("2in²").
+  final String area;
+
+  /// The Alert for [key] pressed beside the typed [area].
+  const CalculatorOnlyHeightGoesWithAnAreaToast({
+    required this.key,
+    required this.area,
+  });
+
+  @override
+  List<Object?> get props => [key, area];
+}

@@ -3208,6 +3208,18 @@
   "@calculatorKeyRadius": {
     "description": "Calculator key label for the radius dimension"
   },
+  "calculatorKeyFeet": "Feet",
+  "@calculatorKeyFeet": {
+    "description": "The face of the Feet unit key of the calculator keyboard, as a red Alert names the key (decision tree row 585; CA-1581)"
+  },
+  "calculatorKeyInch": "Inch",
+  "@calculatorKeyInch": {
+    "description": "The face of the Inch unit key of the calculator keyboard, as a red Alert names the key (decision tree row 585; CA-1581)"
+  },
+  "calculatorKeyYards": "Yards",
+  "@calculatorKeyYards": {
+    "description": "The face of the Yards unit key of the calculator keyboard, as a red Alert names the key (decision tree row 585; CA-1581)"
+  },
   "calculatorKeyLbs": "Lbs",
   "@calculatorKeyLbs": {
     "description": "Calculator key label for pounds, a unit of weight"
@@ -3511,6 +3523,100 @@
   "calculatorToastNoSizesBody": "Drag the keypad down and tap + Add size.",
   "@calculatorToastNoSizesBody": {
     "description": "Red Alert body when a trade key is pressed and its store holds no size: how to add one (UX Design Doc Section 1.4)"
+  },
+  "calculatorToastLastKeyPressDidNothingTitle": "Last {key} press did nothing",
+  "@calculatorToastLastKeyPressDidNothingTitle": {
+    "description": "Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or next to one size other than Height (row 619), a third unit press for a volume next to Height alone (row 619), or Length or Width pressed after a typed area (row 597)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Inch"
+      }
+    }
+  },
+  "calculatorToastOnlyHeightGoesWithAnAreaBody": "Only Height goes with {area}. Press Height for a volume, or press × to multiply.",
+  "@calculatorToastOnlyHeightGoesWithAnAreaBody": {
+    "description": "Red Alert body when Length or Width is pressed after a typed area: only Height makes a volume with it (decision tree row 597)",
+    "placeholders": {
+      "area": {
+        "type": "String",
+        "example": "2in²"
+      }
+    }
+  },
+  "calculatorToastAlreadyMakeAnAreaBody": "{firstKey} {firstValue} and {secondKey} {secondValue} already make an area. {number} stays {value}.",
+  "@calculatorToastAlreadyMakeAnAreaBody": {
+    "description": "Red Alert body when a unit key pressed again would make a typed area next to two or more named sizes: the first two sizes, then the value that stays as typed (decision tree row 585; CA-1581)",
+    "placeholders": {
+      "firstKey": {
+        "type": "String",
+        "example": "Length"
+      },
+      "firstValue": {
+        "type": "String",
+        "example": "20in"
+      },
+      "secondKey": {
+        "type": "String",
+        "example": "Height"
+      },
+      "secondValue": {
+        "type": "String",
+        "example": "9in"
+      },
+      "number": {
+        "type": "String",
+        "example": "50"
+      },
+      "value": {
+        "type": "String",
+        "example": "50in"
+      }
+    }
+  },
+  "calculatorToastDoesNotGoWithAnAreaBody": "{key} {size} does not go with {number}{unit}². {number} stays {number}{unit}. Press × to multiply.",
+  "@calculatorToastDoesNotGoWithAnAreaBody": {
+    "description": "Red Alert body when a unit key pressed again would make a typed area next to one named size other than Height (Length, Width, Rise, Run, Radius, Diameter or Diag): the size, then the value that stays as typed (decision tree row 619, Cases 1 and 3; CA-1581)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Length"
+      },
+      "size": {
+        "type": "String",
+        "example": "3in"
+      },
+      "number": {
+        "type": "String",
+        "example": "2"
+      },
+      "unit": {
+        "type": "String",
+        "example": "in"
+      }
+    }
+  },
+  "calculatorToastGoesWithAnAreaNotAVolumeBody": "{key} {size} goes with {number}{unit}², not {number}{unit}³. Press = for the volume.",
+  "@calculatorToastGoesWithAnAreaNotAVolumeBody": {
+    "description": "Red Alert body when a third unit press would make a typed volume next to Height alone, which goes with an area only (decision tree row 619, Case 2; CA-1581)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Height"
+      },
+      "size": {
+        "type": "String",
+        "example": "9in"
+      },
+      "number": {
+        "type": "String",
+        "example": "50"
+      },
+      "unit": {
+        "type": "String",
+        "example": "in"
+      }
+    }
   },
   "calculatorSizeEditorSizeError": "Size must be more than zero.",
   "@calculatorSizeEditorSizeError": {

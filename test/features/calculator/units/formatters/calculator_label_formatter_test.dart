@@ -586,6 +586,120 @@ void main() {
       expect(labels.toastBody(noPieces), labels.toastBody(noSheets));
     });
 
+    test('a typed area refused next to named sizes says so in the tree\'s '
+        'words: two sizes name themselves and the value that stays, and the '
+        'title names the unit key by its face; one size names itself, and a '
+        'volume next to Height says Height goes with the area (rows 585 and '
+        '619)', () {
+      const twoSizes = CalculatorBesideNamedSizesToast(
+        unit: Unit.inch,
+        sizeKeys: ['Length', 'Height'],
+        sizeValues: ['20in', '9in'],
+        number: '50',
+        value: '50in',
+      );
+      const threeSizes = CalculatorBesideNamedSizesToast(
+        unit: Unit.foot,
+        sizeKeys: ['Length', 'Width', 'Height'],
+        sizeValues: ['2ft', '3ft', '4ft'],
+        number: '7.5',
+        value: '7.5ft',
+      );
+      const oneSize = CalculatorBesideNamedSizesToast(
+        unit: Unit.inch,
+        sizeKeys: ['Length'],
+        sizeValues: ['3in'],
+        number: '2',
+        value: '2in',
+      );
+      const diag = CalculatorBesideNamedSizesToast(
+        unit: Unit.foot,
+        sizeKeys: ['Diag'],
+        sizeValues: ['5ft'],
+        number: '0',
+        value: '0ft',
+      );
+      const volume = CalculatorBesideNamedSizesToast(
+        unit: Unit.inch,
+        sizeKeys: ['Height'],
+        sizeValues: ['9in'],
+        number: '50',
+        value: '50in²',
+        raisesToAVolume: true,
+      );
+      const yards = CalculatorBesideNamedSizesToast(
+        unit: Unit.yard,
+        sizeKeys: ['Length', 'Width'],
+        sizeValues: ['2yd', '3yd'],
+        number: '4',
+        value: '4yd',
+      );
+
+      expect(labels.toastTitle(twoSizes), 'Last Inch press did nothing');
+      expect(
+        labels.toastBody(twoSizes),
+        'Length 20in and Height 9in already make an area. 50 stays 50in.',
+      );
+      expect(labels.toastTitle(threeSizes), 'Last Feet press did nothing');
+      expect(
+        labels.toastBody(threeSizes),
+        'Length 2ft and Width 3ft already make an area. 7.5 stays 7.5ft.',
+      );
+      expect(labels.toastTitle(oneSize), 'Last Inch press did nothing');
+      expect(
+        labels.toastBody(oneSize),
+        'Length 3in does not go with 2in². 2 stays 2in. Press × to multiply.',
+      );
+      expect(labels.toastTitle(diag), 'Last Feet press did nothing');
+      expect(
+        labels.toastBody(diag),
+        'Diag 5ft does not go with 0ft². 0 stays 0ft. Press × to multiply.',
+      );
+      expect(labels.toastTitle(volume), 'Last Inch press did nothing');
+      expect(
+        labels.toastBody(volume),
+        'Height 9in goes with 50in², not 50in³. Press = for the volume.',
+      );
+      expect(labels.toastTitle(yards), 'Last Yards press did nothing');
+      expect(
+        labels.toastBody(
+          const CalculatorBesideNamedSizesToast(
+            unit: Unit.inch,
+            sizeKeys: [],
+            sizeValues: [],
+            number: '2',
+            value: '2in',
+          ),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('Length or Width after a typed area names the key and the area '
+        '(decision tree row 597; acceptance criterion 6)', () {
+      const length = CalculatorOnlyHeightGoesWithAnAreaToast(
+        key: 'Length',
+        area: '2in²',
+      );
+      const width = CalculatorOnlyHeightGoesWithAnAreaToast(
+        key: 'Width',
+        area: '180ft²',
+      );
+
+      expect(labels.toastTitle(length), 'Last Length press did nothing');
+      expect(
+        labels.toastBody(length),
+        'Only Height goes with 2in². Press Height for a volume, or press × '
+        'to multiply.',
+      );
+      expect(labels.toastTitle(width), 'Last Width press did nothing');
+      expect(
+        labels.toastBody(width),
+        'Only Height goes with 180ft². Press Height for a volume, or press × '
+        'to multiply.',
+      );
+    });
+
     test('"<Key> takes a length, not <kind>" names the key and the kind of '
         'the unit pressed, and its body the key to remove, then Feet or Inch '
         '(B2; product decision of 13 November 2026)', () {

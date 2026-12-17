@@ -387,7 +387,7 @@ void main() {
         for (final keys in [
           '1 2 ft × 5 ft =',
           '[Length] 2 2 ft',
-          '1 8 0 ft ft [Length]',
+          '1 8 0 ft ft [Height]',
         ]) {
           final arbitration = arbiter.arbitrate(pressed(keys), stores);
 
