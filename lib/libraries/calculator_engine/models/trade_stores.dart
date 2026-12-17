@@ -30,6 +30,16 @@ final class TradeStores extends Equatable {
     this.rates = const [],
   });
 
+  /// These stores with [sheetSizes] in place of the sheet sizes, and every
+  /// other store kept, so a deleted sheet row keeps the densities and the
+  /// rates beside it.
+  TradeStores copyWith({List<PieceSize>? sheetSizes}) => TradeStores(
+    sheetSizes: sheetSizes ?? this.sheetSizes,
+    masonrySizes: masonrySizes,
+    densities: densities,
+    rates: rates,
+  );
+
   /// The sizes [trade] counts by.
   List<PieceSize> sizesFor(Trade trade) => switch (trade) {
     Trade.drywall => sheetSizes,
