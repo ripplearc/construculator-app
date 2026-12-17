@@ -243,6 +243,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       SuggestionData(
         label: labels.suggestionLabel(suggestion),
         value: labels.suggestionText(suggestion),
+        semanticsLabel: labels.suggestionSemantics(suggestion),
         kind: switch (suggestion.kind) {
           CalculatorSuggestionKind.answer ||
           CalculatorSuggestionKind.runningTotal => SuggestionKind.deterministic,
@@ -494,7 +495,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
                               child: CoreSuggestionArea(
                                 layout: CoreSuggestionLayout.twoRows,
                                 suggestionAreaPlaceholder:
-                                    l10n.calculatorStripPlaceholder,
+                                    state.showsStripPlaceholder
+                                    ? l10n.calculatorStripPlaceholder
+                                    : '',
                                 note: labels.noteText(state.stripNote),
                                 aiSuggestions: _stripRow(
                                   labels,
@@ -518,7 +521,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                                     l10n.calculatorStripConversionsTag,
                                 conversionsRowSemanticsLabel:
                                     l10n.calculatorStripConversionsSemantics,
-                                secondRowHidden: dependentKeys.isNotEmpty,
+                                secondRowHidden: state.conversionsRowYields,
                               ),
                             ),
                             if (state.showsDetailPanel)

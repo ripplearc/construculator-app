@@ -10,6 +10,8 @@
     <files>
         <file>lib/libraries/calculator_engine/tape.dart</file>
         <file>lib/libraries/calculator_engine/models/chip.dart</file>
+        <file>lib/libraries/calculator_engine/models/quantity.dart</file>
+        <file>lib/libraries/calculator_engine/chain_evaluator.dart</file>
     </files>
 
     <rules>
@@ -344,8 +346,8 @@
 
         <!-- RULE CA-1088c: the answer lands without closing what the chip left
              open -->
-        <regex pattern="final tape = _withFractionClosedAsInches\(\)\._withFieldClosed\(\);\s*final answer = ResultChip\(key: key, value: value\);" dotAll="true" id="tape.land_answer.skips_close">
-            <mutation text="final tape = this; final answer = ResultChip(key: key, value: value);"/>
+        <regex pattern="final tape = _withFractionClosedAsInches\(\)\._withFieldClosed\(\);\s*final answer = ResultChip\(" dotAll="true" id="tape.land_answer.skips_close">
+            <mutation text="final tape = this; final answer = ResultChip("/>
         </regex>
 
         <!-- RULE CA-1088e: a second = after a result lands one more chip, or
@@ -371,6 +373,57 @@
         <regex pattern="tape\._respelled\(chip, value, tape\.formatter\.tokens\(shown\)\)," dotAll="true" id="tape.accept_conversion.speller_text">
             <mutation text="tape._respelled(chip, value, tape.ladder.speller.spell(value)),"/>
         </regex>
+
+        <!-- CA-1073 (6 December 2026, item 2): a volume answer of 27ft³ or
+             more lands in yd³ under Imperial, and is made again by the
+             same rule after an edit -->
+        <regex pattern="value: _inCubicYardsWhenLarge\(value\)," dotAll="true" id="tape.cubic_yards.not_on_landing">
+            <mutation text="value: value,"/>
+        </regex>
+        <regex pattern="_inTheReadingOf\(result, _inCubicYardsWhenLarge\(answer\.value\)\)," dotAll="true" id="tape.cubic_yards.not_after_an_edit">
+            <mutation text="_inTheReadingOf(result, answer.value),"/>
+        </regex>
+        <regex pattern="Volume\(unit: Unit\.foot, :final cubicFeet\)\s*when preferences" dotAll="true" id="tape.cubic_yards.any_unit">
+            <mutation text="Volume(:final cubicFeet) when preferences"/>
+        </regex>
+        <regex pattern="preferences\.system == MeasurementSystem\.imperial &amp;&amp;\s*cubicFeet &gt;= Volume\.cubicFeetPerCubicYard =&gt;" dotAll="true" id="tape.cubic_yards.boundary_or_system">
+            <mutation text="cubicFeet &gt;= Volume.cubicFeetPerCubicYard =&gt;"/>
+            <mutation text="preferences.system == MeasurementSystem.imperial &amp;&amp; cubicFeet &gt; Volume.cubicFeetPerCubicYard =&gt;"/>
+            <mutation text="preferences.system == MeasurementSystem.imperial &amp;&amp; cubicFeet &gt;= 0 =&gt;"/>
+        </regex>
+        <regex pattern="static const int cubicFeetPerCubicYard = 27;" dotAll="true" id="quantity.cubic_yard.wrong_size">
+            <mutation text="static const int cubicFeetPerCubicYard = 28;"/>
+            <mutation text="static const int cubicFeetPerCubicYard = 26;"/>
+        </regex>
+        <regex pattern="value\.spelledIn\(Unit\.yard\),\s*_ =&gt; value,\s*\};" dotAll="true" id="tape.cubic_yards.wrong_unit">
+            <mutation text="value.spelledIn(Unit.metre), _ =&gt; value, };"/>
+        </regex>
+
+        <!-- Decision tree row 589 Case 4 (updated 11 December 2026): a Calc
+             volume of 27ft³ or more lands in yd³ under Imperial, after an
+             edit and after a ÷ 0 mended by its divisor too -->
+        <regex pattern="ResultChip\(key: calcKey, value: _inCubicYardsWhenLarge\(value\)\)," dotAll="true" id="tape.cubic_yards.not_on_a_calc">
+            <mutation text="ResultChip(key: calcKey, value: value),"/>
+        </regex>
+        <regex pattern="isCalculation \? _inCubicYardsWhenLarge\(value\) : value," dotAll="true" id="tape.cubic_yards.not_on_a_calc_after_an_edit">
+            <mutation text="value,"/>
+            <mutation text="_inCubicYardsWhenLarge(value),"/>
+        </regex>
+        <regex pattern="value: _readIn\(_inCubicYardsWhenLarge\(value\), error\.readIn\)," dotAll="true" id="tape.cubic_yards.not_on_a_mended_error">
+            <mutation text="value: _readIn(value, error.readIn),"/>
+        </regex>
+        <!-- RULE R2a (review of 16 December): a chain that continues from a
+             yd³ result first made in feet works in yards, so 50 Feet Feet ×
+             9 Feet = ÷ 4500 = reads 0yd³; or a volume typed in yards is read
+             in feet too, so 2 Yard Yard Yard ÷ 4 = reads 13.5ft³ -->
+        <regex pattern="running = _joined\(running, operator, _asFirstMade\(value\)\);" dotAll="true" id="chain_evaluator.result.as_first_made_dropped">
+            <mutation text="running = _joined(running, operator, value);"/>
+        </regex>
+        <regex pattern="Volume\(unit: Unit\.yard, firstMadeIn: Unit\.foot\) =&gt; value\.spelledIn\(\s*Unit\.foot,\s*\)," dotAll="true" id="chain_evaluator.result.as_first_made">
+            <mutation text="Volume(unit: Unit.yard, firstMadeIn: Unit.foot) =&gt; value,"/>
+            <mutation text="Volume(unit: Unit.yard) =&gt; value.spelledIn(Unit.foot),"/>
+        </regex>
+
     </rules>
 
     <commands>

@@ -27,11 +27,11 @@ const Map<Operator, CoreIconData> operatorIcons = {
 /// The getters at the end are what the page renders, read straight off the
 /// tape with its formatter: the label and value rows, the chips, and the
 /// strip (CA-1088, S1b), which the engine's ladder chooses for the tape
-/// over the stores (G1, CA-1072; rule 4.4) — its error state, the sheet
-/// counts of the area on screen and the rule answers, with no cost or
-/// weight, no bind offers and no remembered values, which the ladder's
-/// later rungs (G2 and G3) add in the engine. T1a (CA-1092) owns the
-/// display's final shape.
+/// over the stores (G1, CA-1072; G2, CA-1073; rule 4.4) — its error state,
+/// the sheet counts of the area on screen, the rule answers, the value's
+/// conversions and the placeholder, with no cost or weight (rungs 3 and 4,
+/// held by the product owner), no bind offers and no remembered values
+/// (G3, CA-1074). T1a (CA-1092) owns the display's final shape.
 class CalculatorState extends Equatable {
   /// The label the equals key reads while a chain continues from a result
   /// (rule 4.9: "only the equals key relabels to Ans while the chain is
@@ -461,6 +461,19 @@ class CalculatorState extends Equatable {
     },
   );
 
+  /// Whether the strip shows its placeholder, "Suggestions" (Section 1.2):
+  /// no rung of the ladder answered and no note takes the strip. A silent
+  /// strip shows nothing at all ("after an error the area stays empty on
+  /// purpose"; decision tree row 122).
+  bool get showsStripPlaceholder =>
+      stripNote == null && _arbitration.showsPlaceholder;
+
+  /// Whether row 2 of the strip is not drawn, so the strip is one row and
+  /// the keypad does not move: while dependent key pills show under the
+  /// value (Section 1.2, "Row 2 comes back when the pills go"; decision
+  /// tree rows 355 and 455).
+  bool get conversionsRowYields => dependentKeys.isNotEmpty;
+
   /// The sheet table of the detail panel (Section 1.4: "sheet sizes with
   /// the count for each"; walkthrough 11.3): every count of
   /// [materialCounts], the ones already landed included, since the table
@@ -526,31 +539,15 @@ class CalculatorState extends Equatable {
 
   /// Row 2 of the strip: the value on screen in its other units (term
   /// 2.12; Section 6, "Where conversions show"), as plain values with no
-  /// label. The value being typed once it is complete, else the answer the
-  /// tape ends on; a typed angle is left to the Read-as pill (term 2.14),
-  /// so is any number under Pitch (8in under Pitch is a rise per 12in, not
-  /// a length to convert), and an angle answer offers its other spelling,
-  /// except a pitch: D:M:S
-  /// is not a pitch reading (Section 8), and row 1 lists its other two
-  /// readings. Empty while the chain holds an error and while a bracket is
-  /// open, as row 1 is, and while a note shows, since the note takes the
-  /// place of both rows (Section 1.8) and the display draws it only when
-  /// the strip has nothing else to show.
+  /// label, as the ladder reads them ([Arbiter.conversionsFor]). Empty
+  /// while the chain holds an error and while a bracket is open, as row 1
+  /// is, and while a note shows, since the note takes the place of both
+  /// rows (Section 1.8) and the display draws it only when the strip has
+  /// nothing else to show.
   List<CalculatorSuggestion> get conversions {
-    if (_stripIsSilent || stripNote != null) return const [];
-    final value = switch (_chipRead) {
-      ValueChip(key: PlainNumberKeys.pitch) => null,
-      final ValueChip chip => switch (chip.value(tape.parser)) {
-        Angle() || Scalar() || null => null,
-        final value => value,
-      },
-      ResultChip(:final key, :final value) =>
-        DeterministicRules.isPitchKey(key) ? null : value,
-      _ => null,
-    };
-    if (value == null) return const [];
+    if (stripNote != null) return const [];
     return [
-      for (final spelling in const UnitConverter().offersFor(value))
+      for (final spelling in _arbitration.conversions)
         CalculatorSuggestion(
           key: null,
           value: spelling,

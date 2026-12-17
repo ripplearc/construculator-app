@@ -18,11 +18,13 @@ void main() {
         'in' => current.pressUnit(Unit.inch),
         'yd' => current.pressUnit(Unit.yard),
         'cm' => current.pressUnit(Unit.centimetre),
+        'mm' => current.pressUnit(Unit.millimetre),
         'm' => current.pressUnit(Unit.metre),
         'lbs' => current.pressUnit(Unit.pound),
         'ton' => current.pressUnit(Unit.ton),
         'bf' => current.pressUnit(Unit.boardFoot),
         '+' => current.pressOperator(Operator.add),
+        '−' => current.pressOperator(Operator.subtract),
         '×' => current.pressOperator(Operator.multiply),
         '÷' => current.pressOperator(Operator.divide),
         '=' => current.pressEquals(),
@@ -40,6 +42,14 @@ void main() {
     }
     return current;
   }
+
+  Quantity activeValueOf(Tape tape) => switch (tape.active) {
+    final chip? => switch (chip.value(tape.parser)) {
+      final value? => value,
+      null => throw StateError('the active chip holds no value'),
+    },
+    null => throw StateError('the tape has no active chip'),
+  };
 
   List<String> texts(Tape tape) => [
     for (final chip in tape.chips)
@@ -471,7 +481,7 @@ void main() {
       test('a ft-in conversion accepted from the strip reads as the strip '
           'chip wrote it and keeps the exact value (X33; rule 4.15)', () {
         Length footInchOffer(Tape tape) => const UnitConverter()
-            .offersFor(tape.active!.value(tape.parser)!)
+            .offersFor(activeValueOf(tape), system: tape.preferences.system)
             .whereType<Length>()
             .firstWhere((length) => length.unit == Unit.footInch);
         final metre = press(const Tape(), '1 m');
@@ -508,7 +518,7 @@ void main() {
           'wrote it, a zero whole inch before a fraction included (decision '
           'tree row 201; walkthrough 21.2 step 18)', () {
         Quantity offerIn(Tape tape, Unit unit) => const UnitConverter()
-            .offersFor(tape.active!.value(tape.parser)!)
+            .offersFor(activeValueOf(tape), system: tape.preferences.system)
             .firstWhere(
               (offer) =>
                   switch (offer) {
@@ -1487,6 +1497,309 @@ void main() {
       ),
       keys,
     );
+
+    group('a box\'s Volume of 27ft³ or more lands in yd³ under Imperial '
+        '(CA-1073, product decision of 6 December 2026, item 2)', () {
+      const formatter = QuantityFormatter();
+      const metric = CalculatorPreferences(system: MeasurementSystem.metric);
+
+      Quantity landed(Tape tape, String key, Quantity value) =>
+          switch (changed(tape.landAnswer(key, value)).chips.last) {
+            ResultChip(:final value) => value,
+            final chip => throw StateError('$chip landed no result'),
+          };
+
+      final box = named('Width', '3 0 ft [Length] 4 ft [Height] 4 in');
+
+      test('Width 30ft, Length 4ft, Height 4in: 40ft³ lands as 1.48yd³ and '
+          'keeps feet as the unit it was made in, as a tap on yd³ writes '
+          'it (S383)', () {
+        final volume = landed(
+          box,
+          DeterministicRules.volumeKey,
+          const Volume(40),
+        );
+
+        expect(formatter.format(volume), '1.48yd³');
+        expect(
+          volume,
+          isA<Volume>()
+              .having((v) => v.cubicFeet, 'cubicFeet', 40)
+              .having((v) => v.unit, 'unit', Unit.yard)
+              .having((v) => v.firstMadeIn, 'firstMadeIn', Unit.foot),
+        );
+      });
+
+      test('the full value is compared: exactly 27ft³ is 1yd³, while '
+          '26.999ft³, shown as 27ft³, zero and a negative volume stay in '
+          'feet', () {
+        expect(
+          formatter.format(
+            landed(box, DeterministicRules.volumeKey, const Volume(27)),
+          ),
+          '1yd³',
+        );
+        for (final (cubicFeet, text) in const [
+          (26.999, '27ft³'),
+          (0.0, '0ft³'),
+          (-40.0, '-40ft³'),
+        ]) {
+          expect(
+            formatter.format(
+              landed(box, DeterministicRules.volumeKey, Volume(cubicFeet)),
+            ),
+            text,
+          );
+        }
+      });
+
+      test('every volume answer the strip lands follows the rule, not the box '
+          'alone: a Column of 31.42ft³ lands 1.16yd³, a Cone of 10.47ft³ '
+          'stays in feet (6 December 2026, item 2; prototype #56)', () {
+        final column = named('Height', '1 0 ft [Radius] 1 ft');
+        final offers = {
+          for (final answer in const DeterministicRules().answersFor(
+            column.namedValues,
+          ))
+            answer.key: answer.value,
+        };
+        expect(
+          [
+            for (final key in [
+              DeterministicRules.columnKey,
+              DeterministicRules.coneKey,
+            ])
+              formatter.format(landed(column, key, offers[key] as Volume)),
+          ],
+          ['1.16yd³', '10.47ft³'],
+        );
+      });
+
+      test('a side reopened under the landed volume makes it again by the '
+          'same rule: Width 90ft lands 4.44yd³, Width 3ft 4ft³, and a '
+          'volume a unit tap wrote in feet stays in feet (rule 4.8)', () {
+        final landedBox = changed(
+          box.landAnswer(DeterministicRules.volumeKey, const Volume(40)),
+        );
+        Quantity afterEdit(Tape tape, String keys) =>
+            (press(changed(tape.tapChip(0)), keys).chips.last as ResultChip)
+                .value;
+
+        expect(
+          formatter.format(afterEdit(landedBox, '⌫ ⌫ ⌫ 9 0 ft =')),
+          '4.44yd³',
+        );
+        expect(formatter.format(afterEdit(landedBox, '⌫ ⌫ ⌫ 3 ft =')), '4ft³');
+        final tappedToFeet = changed(
+          landedBox.acceptConversion(
+            const Volume(40),
+            holdsLengthOnly: false,
+            takesAGrade: false,
+          ),
+        );
+        expect(
+          formatter.format(afterEdit(tappedToFeet, '⌫ ⌫ ⌫ 9 0 ft =')),
+          '120ft³',
+        );
+      });
+
+      test('a box past the largest number the screen shows lands in yd³ '
+          'too: 300ft on every side is 27,000,000ft³, landed as '
+          '1,000,000yd³', () {
+        expect(
+          formatter.format(
+            landed(
+              named('Width', '3 0 0 ft [Length] 3 0 0 ft [Height] 3 0 0 ft'),
+              DeterministicRules.volumeKey,
+              const Volume(27000000),
+            ),
+          ),
+          '1,000,000yd³',
+        );
+      });
+
+      test('Metric and a box in metres keep the unit they were made in', () {
+        expect(
+          formatter.format(
+            landed(
+              const Tape(preferences: metric),
+              DeterministicRules.volumeKey,
+              const Volume(40),
+            ),
+          ),
+          '40ft³',
+        );
+        expect(
+          landed(
+            box,
+            DeterministicRules.volumeKey,
+            const Volume(40, unit: Unit.metre),
+          ),
+          const Volume(40, unit: Unit.metre),
+        );
+      });
+    });
+
+    group('a Calc volume of 27ft³ or more lands in yd³ under Imperial '
+        '(decision tree row 589 Case 4, updated 11 December 2026; CA-1073, '
+        'product decision of 6 December 2026, item 2)', () {
+      const formatter = QuantityFormatter();
+      const metric = CalculatorPreferences(system: MeasurementSystem.metric);
+
+      Quantity calcOf(Tape tape) => switch (tape.chips.last) {
+        ResultChip(key: Tape.calcKey, :final value) => value,
+        final chip => throw StateError('$chip is not a Calc'),
+      };
+
+      test('50 Feet Feet × 9 Feet = is Calc 450ft³ shown as 16.67yd³, made '
+          'in feet', () {
+        expect(
+          calcOf(press(const Tape(), '5 0 ft ft × 9 ft =')),
+          isA<Volume>()
+              .having((v) => v.cubicFeet, 'cubicFeet', 450)
+              .having((v) => v.unit, 'unit', Unit.yard)
+              .having((v) => v.firstMadeIn, 'firstMadeIn', Unit.foot),
+        );
+        expect(
+          formatter.format(calcOf(press(const Tape(), '9 ft × 5 0 ft ft ='))),
+          '16.67yd³',
+        );
+      });
+
+      test('3 Feet Feet × 9 Feet = is exactly 27ft³ and reads 1yd³, while 2 '
+          'Feet Feet × 13 Feet = stays 26ft³', () {
+        expect(
+          [
+            for (final keys in ['3 ft ft × 9 ft =', '2 ft ft × 1 3 ft ='])
+              formatter.format(calcOf(press(const Tape(), keys))),
+          ],
+          ['1yd³', '26ft³'],
+        );
+      });
+
+      test('a Calc that continues from a yd³ Calc made in feet works in feet '
+          'again, so a small volume is never 0yd³: 50 Feet Feet × 9 Feet = '
+          '÷ 4500 = is Calc 0.1ft³ (rule 4.15; R2, review of 16 December)', () {
+        expect(
+          formatter.format(
+            calcOf(press(const Tape(), '5 0 ft ft × 9 ft = ÷ 4 5 0 0 =')),
+          ),
+          '0.1ft³',
+        );
+      });
+
+      test('a Calc that continues from it follows the 27ft³ rule anew: − 449 '
+          'Feet Feet Feet = is 1ft³, ÷ 20 = is 22.5ft³, and ÷ 2 = is still '
+          '8.33yd³ (R2, review of 16 December)', () {
+        expect(
+          [
+            for (final rest in ['− 4 4 9 ft ft ft =', '÷ 2 0 =', '÷ 2 ='])
+              formatter.format(
+                calcOf(press(const Tape(), '5 0 ft ft × 9 ft = $rest')),
+              ),
+          ],
+          ['1ft³', '22.5ft³', '8.33yd³'],
+        );
+      });
+
+      test('a Calc made in yards stays in yards when the next Calc continues '
+          'from it: 2 Yard Yard Yard ÷ 4 = is Calc 0.5yd³, then ÷ 2 = is '
+          'Calc 0.25yd³ (Section 6: "Entries keep their typed unit")', () {
+        expect(
+          [
+            for (final keys in ['2 yd yd yd ÷ 4 =', '2 yd yd yd ÷ 4 = ÷ 2 ='])
+              formatter.format(calcOf(press(const Tape(), keys))),
+          ],
+          ['0.5yd³', '0.25yd³'],
+        );
+      });
+
+      test('Metric keeps 450ft³, and a Calc in metres stays in metres: 1 '
+          'Meter Meter × 1 Meter = is 1m³, though 35.31ft³', () {
+        expect(
+          formatter.format(
+            calcOf(
+              press(const Tape(preferences: metric), '5 0 ft ft × 9 ft ='),
+            ),
+          ),
+          '450ft³',
+        );
+        expect(
+          formatter.format(calcOf(press(const Tape(), '1 m m × 1 m ='))),
+          '1m³',
+        );
+      });
+
+      test('a side reopened under the Calc makes it again by the same rule: '
+          '2ft² × 9ft = stays 18ft³, and 9ft retyped as 20ft makes 1.48yd³; '
+          'a Calc a unit tap wrote in feet stays in feet (rule 4.8)', () {
+        final small = press(const Tape(), '2 ft ft × 9 ft =');
+        expect(formatter.format(calcOf(small)), '18ft³');
+        Tape reopened(Tape tape, String keys) =>
+            press(changed(tape.tapChip(1)), keys);
+
+        expect(
+          formatter.format(calcOf(reopened(small, '⌫ ⌫ 2 0 ft ='))),
+          '1.48yd³',
+        );
+        final large = press(const Tape(), '5 0 ft ft × 9 ft =');
+        final tappedToFeet = changed(
+          large.acceptConversion(
+            const Volume(450),
+            holdsLengthOnly: false,
+            takesAGrade: false,
+          ),
+        );
+        expect(
+          formatter.format(calcOf(reopened(tappedToFeet, '⌫ ⌫ 2 0 ft ='))),
+          '1,000ft³',
+        );
+      });
+
+      Tape pressedWithBrackets(String keys) {
+        var tape = const Tape();
+        for (final key in keys.split(' ')) {
+          tape = switch (key) {
+            '(' => changed(tape.pressBracket()),
+            _ when key.startsWith('tap:') => changed(
+              tape.tapChip(int.parse(key.substring(4))),
+            ),
+            _ => press(tape, key),
+          };
+        }
+        return tape;
+      }
+
+      test('a lone closed bracket holding a typed volume keeps its unit on = '
+          'and after a remake, while a bracket holding × lands in yd³ both '
+          'ways (Section 6: "Entries keep their typed unit")', () {
+        expect(
+          [
+            for (final keys in [
+              '( 5 0 ft ft ft ( =',
+              '( 2 + 3 ( = tap:0 ⌫ ⌫ ⌫ 5 0 ft ft ft (',
+              '( 5 0 ft ft × 9 ft ( =',
+              '( 2 + 3 ( = tap:0 ⌫ ⌫ ⌫ 5 0 ft ft × 9 ft (',
+            ])
+              formatter.format(calcOf(pressedWithBrackets(keys))),
+          ],
+          ['50ft³', '50ft³', '16.67yd³', '16.67yd³'],
+        );
+      });
+
+      test('a ÷ 0 mended by editing its divisor lands the Calc by the same '
+          'rule: 50ft² × 9ft ÷ 0 = 1 =, then the divisor retyped as 2, is '
+          '225ft³ shown as 8.33yd³', () {
+        final divided = press(const Tape(), '5 0 ft ft × 9 ft ÷ 0 = 1 =');
+        expect(divided.chips.whereType<ErrorChip>(), hasLength(1));
+
+        final retyped = press(changed(divided.tapChip(3)), '⌫ 2');
+        final mended = changed(retyped.tapChip(3));
+
+        expect(mended.chips.whereType<ErrorChip>(), isEmpty);
+        expect(formatter.format(calcOf(mended)), '8.33yd³');
+      });
+    });
 
     test('a tap while an operator waits for its number is refused as = is, '
         'and the operator stays (walkthrough 21.3; product decision of 13 '

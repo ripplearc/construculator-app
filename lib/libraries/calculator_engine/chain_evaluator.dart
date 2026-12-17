@@ -1,6 +1,7 @@
 import 'package:construculator/libraries/calculator_engine/chain_arithmetic.dart';
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
+import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_parser.dart';
 import 'package:construculator/libraries/calculator_engine/trig.dart';
@@ -235,6 +236,13 @@ typedef ArctangentDivisor = ({double number, String text});
 /// continues a chain (5 + [ATAN] 16 ÷ 12 is 58.13°, rule 4.6), the ratio is
 /// sealed into its angle, because an operator never demotes a trig chip
 /// into its digits: [ATAN] 16 ÷ 12 × 2 is 106.26°.
+///
+/// A result is worth its value in the unit it was first made in when that
+/// was feet and it is now written in yards: a chain that continues from a
+/// volume the 27ft³ rule wrote in yd³ works in feet again, so the Calc it
+/// lands follows the rule anew. 50 Feet Feet × 9 Feet = ÷ 4500 = is Calc
+/// 0.1ft³, never 0yd³ (UX Design Doc rule 4.15: a real result smaller than
+/// the rounding never shows as zero), and ÷ 20 = is Calc 22.5ft³.
 class ChainEvaluator extends Equatable {
   /// Reads each chip's value.
   final QuantityParser parser;
@@ -273,7 +281,7 @@ class ChainEvaluator extends Equatable {
             brokenOff = true;
           }
         case ResultChip(:final value, :final operator):
-          running = _joined(running, operator, value);
+          running = _joined(running, operator, _asFirstMade(value));
         case ValueChip(:final operator, :final isPercent) ||
             BracketChip(:final operator, :final isPercent):
           final reach = ArctangentReach.from(chips, index, evaluator: this);
@@ -315,6 +323,13 @@ class ChainEvaluator extends Equatable {
   }
 
   static const _RunningChain _nothing = (total: null, steps: 0, failure: null);
+
+  static Quantity _asFirstMade(Quantity value) => switch (value) {
+    Volume(unit: Unit.yard, firstMadeIn: Unit.foot) => value.spelledIn(
+      Unit.foot,
+    ),
+    _ => value,
+  };
 
   ArithmeticOutcome _percentOf(
     _RunningChain running,

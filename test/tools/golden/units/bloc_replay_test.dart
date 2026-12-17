@@ -64,6 +64,12 @@ class BlocScenarioDriver implements ScenarioDriver {
   // has as its only way (rule 4.8), so switching it on changes nothing.
   static const String _editInPlacePreference = "editStyle='recompute'";
 
+  static const String _twoRowPreference = "strip='tworow'";
+
+  static const String _viewAllSelector = '.fk-viewall';
+
+  static const String _conversionPrefix = 'Conv: ';
+
   // The prototype's "View all" key: the sheet is the page's, not the
   // bloc's, and the group a scenario then clicks is selected by its id.
   static const String _viewAllKey = 'view-all';
@@ -74,12 +80,20 @@ class BlocScenarioDriver implements ScenarioDriver {
 
   @override
   Future<bool> perform(ScenarioStep step) async {
-    if (step case JsStep(
-      :final source,
-    ) when source.contains(_editInPlacePreference)) {
+    // The two-row strip is the design's only layout (term 2.8; Appendix
+    // C), so the prototype's preference for it changes nothing either; nor
+    // does its "View all" button: the sheet is the page's, and the key a
+    // scenario then clicks is pressed by its id.
+    if (step case JsStep(:final source)
+        when source.contains(_editInPlacePreference) ||
+            source.contains(_twoRowPreference)) {
       return true;
     }
-    if (step case KeyStep(key: _viewAllKey)) return true;
+    if (step
+        case KeyStep(key: _viewAllKey) ||
+            ClickStep(selector: _viewAllSelector)) {
+      return true;
+    }
     final event = switch (step) {
       KeyStep(key: _materialsHintKey) => CalculatorGroupSelected(
         _bloc.state.groupOrder.indexOf(CalculatorGroupId.materials),
@@ -88,6 +102,8 @@ class BlocScenarioDriver implements ScenarioDriver {
       AcceptStep(:final prefix) => _acceptEventFor(prefix),
       TapChipStep(:final prefix) => _tapEventFor(prefix),
       ClickStep(:final selector) => _clickEventFor(selector),
+      CollapseStep() => const CalculatorKeypadFoldChanged(true),
+      ExpandStep() => const CalculatorKeypadFoldChanged(false),
       _ => null,
     };
     if (event == null) return false;
@@ -110,6 +126,10 @@ class BlocScenarioDriver implements ScenarioDriver {
   CalculatorEvent? _clickEventFor(String selector) {
     if (selector == _undoSelector) return const CalculatorUndoPressed();
     if (selector == _viewSelector) return const CalculatorHistoryViewPressed();
+    final functionKey = _functionKeySelector.firstMatch(selector);
+    if (functionKey != null) {
+      if (functionKey.group(1) case final key?) return _eventFor(key);
+    }
     final match = _groupSelector.firstMatch(selector);
     final groupId = switch (match?.group(1)) {
       'basic' => CalculatorGroupId.basicGeometry,
@@ -125,6 +145,10 @@ class BlocScenarioDriver implements ScenarioDriver {
 
   static final RegExp _groupSelector = RegExp(r'\[data-selgroup="(\w+)"\]');
 
+  static final RegExp _functionKeySelector = RegExp(
+    r'\[data-selfk="(fk:\w+)"\]',
+  );
+
   // The buttons of the prototype's action toast, which the design draws as
   // the "Saved to history" card (Section 1.7).
   static const String _undoSelector = '#act-toast .at-undo';
@@ -139,8 +163,13 @@ class BlocScenarioDriver implements ScenarioDriver {
         return CalculatorSuggestionAccepted(suggestion);
       }
     }
+    // the prototype labels a row 2 chip "Conv: 264in" when a scenario
+    // accepts it; the design's row 2 shows the value alone (row 329)
+    final conversion = prefix.startsWith(_conversionPrefix)
+        ? prefix.substring(_conversionPrefix.length)
+        : prefix;
     for (final suggestion in state.conversions) {
-      if (suggestion.text.startsWith(prefix)) {
+      if (suggestion.text.startsWith(conversion)) {
         return CalculatorSuggestionAccepted(suggestion);
       }
     }
@@ -576,6 +605,55 @@ void main() {
       expect(driver.snapshot().tape, isEmpty);
     });
 
+    test('the keypad folds and unfolds as the prototype collapses and expands '
+        'its sheet, a conversion is accepted by the prototype\'s "Conv:" '
+        'prefix, and the two-row preference and the View all button change '
+        'nothing (S55; S37; S38)', () async {
+      for (final key in const [
+        'd:2',
+        'd:0',
+        'd:0',
+        'unit:ft',
+        'op:×',
+        'd:8',
+        'd:0',
+        'unit:ft',
+        'equals',
+      ]) {
+        await driver.perform(KeyStep(key));
+      }
+      expect(await driver.perform(const CollapseStep()), isTrue);
+      expect(driver.bloc.state.isKeypadFolded, isTrue);
+      expect(await driver.perform(const ExpandStep()), isTrue);
+      expect(driver.bloc.state.isKeypadFolded, isFalse);
+
+      expect(
+        await driver.perform(const AcceptStep('Conv: 0.3673acre')),
+        isTrue,
+      );
+      expect(driver.snapshot().value, '0.3673acre');
+      expect(await driver.perform(const AcceptStep('Conv: 9acre')), isFalse);
+
+      expect(
+        await driver.perform(
+          const JsStep(
+            "()=>{ state.prefs.strip='tworow'; persist('proto_prefs_v1', state.prefs); render(); }",
+          ),
+        ),
+        isTrue,
+      );
+      expect(await driver.perform(const ClickStep('.fk-viewall')), isTrue);
+      expect(driver.snapshot().value, '0.3673acre');
+    });
+
+    test('a function key clicked in View all is pressed by its id', () async {
+      expect(
+        await driver.perform(const ClickStep('[data-selfk="fk:Radius"]')),
+        isTrue,
+      );
+      expect(driver.snapshot().label, 'Radius…');
+    });
+
     test('a group clicked in View all is selected by its id, and a Unit '
         'group key named unit:lbs presses that function key', () async {
       expect(
@@ -709,7 +787,7 @@ void main() {
         'empty tape', () async {
       expect(
         driver.snapshot().ladder,
-        'error: no, tradeFollowOn: no, rules: no',
+        'error: no, tradeFollowOn: no, rules: no, conversions: no',
       );
 
       for (final key in const [

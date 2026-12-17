@@ -274,6 +274,20 @@
             <mutation text=""/>
             <mutation text="(TapeRefused(reason: TapeRefusal.noPieceSizes), _, _) =&gt; const CalculatorNoSizesToast(Trade.drywall),"/>
         </regex>
+
+        <!-- G2 (CA-1073): the placeholder, row 2 yielding, row 2 under a
+             note -->
+        <regex pattern="stripNote == null &amp;&amp; _arbitration\.showsPlaceholder;" dotAll="true" id="calculator_state.placeholder.under_a_note">
+            <mutation text="_arbitration.showsPlaceholder;"/>
+        </regex>
+
+        <regex pattern="bool get conversionsRowYields =&gt; dependentKeys\.isNotEmpty;" dotAll="true" id="calculator_state.row_two.yields_wrong">
+            <mutation text="bool get conversionsRowYields =&gt; dependentKeys.isEmpty;"/>
+        </regex>
+
+        <regex pattern="if \(stripNote != null\) return const \[\];\s*return \[\s*for \(final spelling in _arbitration\.conversions\)" dotAll="true" id="calculator_state.conversions.under_a_note">
+            <mutation text="return [ for (final spelling in _arbitration.conversions)"/>
+        </regex>
     </rules>
 
     <commands>

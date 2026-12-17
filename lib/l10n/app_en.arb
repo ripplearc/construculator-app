@@ -3360,9 +3360,9 @@
   "@calculatorEqualsUpdate": {
     "description": "Face of the calculator equals key while a tape chip is reopened for edit and the tape has a result: the press finishes the edit and recomputes the result"
   },
-  "calculatorStripPlaceholder": "Here you can see smart suggestions from us",
+  "calculatorStripPlaceholder": "Suggestions",
   "@calculatorStripPlaceholder": {
-    "description": "Text of the calculator suggestion strip when nothing applies yet"
+    "description": "Text of the calculator suggestion strip when nothing applies yet (UX Design Doc Section 1.2, 'Placeholder'; decision tree row 122: the hint line says 'Suggestions')"
   },
   "calculatorBracketOpenSemantics": "Open bracket, {inside}",
   "@calculatorBracketOpenSemantics": {
@@ -3415,6 +3415,44 @@
   "calculatorStripConversionsSemantics": "Convert to other units",
   "@calculatorStripConversionsSemantics": {
     "description": "Screen reader label of the conversions row of the calculator suggestion strip"
+  },
+  "calculatorConversionSemantics": "{value}, in {unit}",
+  "@calculatorConversionSemantics": {
+    "description": "Screen reader label of one conversion on the calculator strip: the value as the chip shows it, with its unit only, then the unit in words (CA-1073, product decision of 6 December 2026: 'The screen reader label keeps the unit name in words')",
+    "placeholders": {
+      "value": {
+        "type": "String",
+        "example": "180ft²"
+      },
+      "unit": {
+        "type": "String",
+        "example": "square feet"
+      }
+    }
+  },
+  "calculatorUnitWords": "{power, select, square{square {unit}} cubic{cubic {unit}} other{{unit}}}",
+  "@calculatorUnitWords": {
+    "description": "A unit in words with its power: square for an area, cubic for a volume, nothing for a length, a weight, acres or board feet. {unit} is the unit spelled out (calculatorUnitName)",
+    "placeholders": {
+      "power": {
+        "type": "String",
+        "example": "square"
+      },
+      "unit": {
+        "type": "String",
+        "example": "feet"
+      }
+    }
+  },
+  "calculatorAngleSpellingWords": "{spelling, select, degreesMinutesSeconds{degrees, minutes and seconds} other{degrees}}",
+  "@calculatorAngleSpellingWords": {
+    "description": "How an angle conversion is written, in words, by the engine's spelling id: decimal degrees, or degrees, minutes and seconds",
+    "placeholders": {
+      "spelling": {
+        "type": "String",
+        "example": "degreesMinutesSeconds"
+      }
+    }
   },
   "calculatorDetailDimensionsTitle": "Dimensions",
   "@calculatorDetailDimensionsTitle": {

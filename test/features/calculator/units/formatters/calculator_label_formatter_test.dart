@@ -8,6 +8,108 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 void main() {
+  group('CalculatorLabelFormatter.suggestionSemantics (CA-1073, product '
+      'decision of 6 December 2026, item 1)', () {
+    final labels = CalculatorLabelFormatter(AppLocalizationsEn());
+
+    CalculatorSuggestion conversion(Quantity value, String text) =>
+        CalculatorSuggestion(
+          key: null,
+          value: value,
+          kind: CalculatorSuggestionKind.conversion,
+          text: text,
+        );
+
+    test('a conversion is read as it shows, with its unit only, then the '
+        'unit in words, its power included', () {
+      for (final (value, text, label) in [
+        (const Length(768 * 22, unit: Unit.foot), '22ft', '22ft, in feet'),
+        (
+          const Length(768 * 22, unit: Unit.footInch),
+          '22ft 0in',
+          '22ft 0in, in feet and inches',
+        ),
+        (const Area(180.0 * 4096 * 144), '180ft²', '180ft², in square feet'),
+        (
+          const Area(15.12 * 2519.685 * 2519.685, unit: Unit.metre),
+          '15.12m²',
+          '15.12m², in square meters',
+        ),
+        (
+          const Volume(40, unit: Unit.yard),
+          '1.48yd³',
+          '1.48yd³, in cubic yards',
+        ),
+        (
+          const Volume(40, unit: Unit.boardFoot),
+          '480bf',
+          '480bf, in board feet',
+        ),
+        (
+          const Area(43560.0 * 4096 * 144, unit: Unit.acre),
+          '1acre',
+          '1acre, in acres',
+        ),
+        (
+          const Weight(7800, unit: Unit.kilogram),
+          '35.38kg',
+          '35.38kg, in kilograms',
+        ),
+        (const Angle(38.5), '38.5°', '38.5°, in degrees'),
+        (
+          const Angle(38.5, spelling: AngleSpelling.degreesMinutesSeconds),
+          '38°30′00″',
+          '38°30′00″, in degrees, minutes and seconds',
+        ),
+      ]) {
+        expect(
+          labels.suggestionSemantics(conversion(value, text)),
+          label,
+          reason: text,
+        );
+      }
+    });
+
+    test('zero and a negative value are read the same way, and a scalar has '
+        'no unit to read', () {
+      expect(
+        labels.suggestionSemantics(conversion(const Volume(0), '0ft³')),
+        '0ft³, in cubic feet',
+      );
+      expect(
+        labels.suggestionSemantics(
+          conversion(const Length(-768, unit: Unit.foot), '-1ft'),
+        ),
+        '-1ft, in feet',
+      );
+      expect(
+        labels.suggestionSemantics(conversion(const Scalar(3), '3')),
+        isNull,
+      );
+    });
+
+    test('any other chip keeps the label it shows', () {
+      for (final kind in [
+        CalculatorSuggestionKind.answer,
+        CalculatorSuggestionKind.runningTotal,
+        CalculatorSuggestionKind.materialCount,
+      ]) {
+        expect(
+          labels.suggestionSemantics(
+            CalculatorSuggestion(
+              key: 'Area',
+              value: const Area(180.0 * 4096 * 144),
+              kind: kind,
+              text: '180ft²',
+            ),
+          ),
+          isNull,
+          reason: kind.name,
+        );
+      }
+    });
+  });
+
   group('CalculatorLabelFormatter.valueText', () {
     test('reads Error under an error chip and the state\'s text otherwise', () {
       final l10n = AppLocalizationsEn();
