@@ -779,6 +779,29 @@ void main() {
         );
       });
     }
+
+    testWidgets('keeps the search box in view while a 170 dp keyboard opens '
+        'in steps on a 568 x 320 phone, text size 2.0', (tester) async {
+      tester.view.physicalSize = const Size(568, 320) * 3;
+      tester.view.devicePixelRatio = 3;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.view.resetViewInsets);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openSheet(tester, []);
+      await tester.showKeyboard(find.byKey(CoreSearchBox.textFieldKey));
+      for (var i = 1; i <= 15; i++) {
+        tester.view.viewInsets = FakeViewPadding(bottom: 170 * 3 * i / 15);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getBottomLeft(find.byKey(searchBox)).dy,
+        lessThanOrEqualTo(320 - 170),
+      );
+    });
   });
 
   group('YourRatesLookupSheet – YOUR RATES heading', () {

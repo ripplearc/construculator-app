@@ -137,7 +137,7 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
   double? _headerHeight;
   double? _searchRowHeight;
   double? _footerHeight;
-  ({double height, double keyboardHeight})? _body;
+  ({double height, double keyboardHeight})? _measuredBody;
   double _keyboardHeight = 0;
 
   @override
@@ -192,26 +192,26 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
     final footer = _footerKey.currentContext?.size?.height ?? _footerHeight;
     final bodyHeight = _bodyKey.currentContext?.size?.height;
     final body = bodyHeight == null
-        ? _body
+        ? _measuredBody
         : (height: bodyHeight, keyboardHeight: _keyboardHeight);
     if (header == _headerHeight &&
         searchRow == _searchRowHeight &&
         footer == _footerHeight &&
-        body == _body) {
+        body == _measuredBody) {
       return;
     }
     setState(() {
       _headerHeight = header;
       _searchRowHeight = searchRow;
       _footerHeight = footer;
-      _body = body;
+      _measuredBody = body;
     });
   }
 
-  void _showWholeSearchBoxWhenTheKeyboardOpens(double keyboardHeight) {
-    final opened = keyboardHeight > 0 && _keyboardHeight == 0;
+  void _keepSearchBoxInViewWhileTheKeyboardMoves(double keyboardHeight) {
+    final grew = keyboardHeight > _keyboardHeight;
     _keyboardHeight = keyboardHeight;
-    if (!opened) return;
+    if (!grew) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final searchRow = _searchRowKey.currentContext;
       if (!mounted || searchRow == null) return;
@@ -224,7 +224,7 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
     required bool hasFooter,
   }) {
     if (keyboardHeight == 0) return (header: true, footer: true);
-    final body = _body;
+    final body = _measuredBody;
     final header = _headerHeight;
     final searchRow = _searchRowHeight;
     final footer = hasFooter ? _footerHeight : 0.0;
@@ -285,7 +285,7 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
             .firstOrNull;
         final keyboardHeight = MediaQuery.viewInsetsOf(context).bottom;
         WidgetsBinding.instance.addPostFrameCallback(_measurePinnableParts);
-        _showWholeSearchBoxWhenTheKeyboardOpens(keyboardHeight);
+        _keepSearchBoxInViewWhileTheKeyboardMoves(keyboardHeight);
         final header = KeyedSubtree(
           key: _headerKey,
           child: SheetHeader(title: l10n.yourRatesLookupTitle),
@@ -370,7 +370,6 @@ class _YourRatesLookupSheetState extends State<YourRatesLookupSheet> {
                 DisplayFormatter.currency.format(selected.rate.amount),
                 _unitSuffix(context, _method),
               ),
-              size: CoreButtonSize.medium,
               onPressed: () => _onConfirm(selected),
             ),
           ),
