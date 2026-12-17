@@ -439,17 +439,25 @@ class QuantityFormatter extends Equatable {
     final unit => '${_weightNumber(value, group, typed)}${unit.suffix}',
   };
 
-  String _weightNumber(Weight value, bool group, [int typed = 0]) {
-    final perUnit = value.unit.hundredthsOfPoundPer(
-      poundsPerTon: preferences.poundsPerTon,
-    );
-    return _numbers.write(
-      value.hundredthsOfPound / perUnit,
-      DecimalRules.weight,
-      typedDecimals: typed,
-      groupThousands: group,
-    );
-  }
+  String _weightNumber(Weight value, bool group, [int typed = 0]) =>
+      _numbers.write(
+        _amountInItsUnit(value),
+        DecimalRules.weight,
+        typedDecimals: typed,
+        groupThousands: group,
+      );
+
+  double _amountInItsUnit(Weight value) =>
+      value.hundredthsOfPound /
+      value.unit.hundredthsOfPoundPer(poundsPerTon: preferences.poundsPerTon);
+
+  /// Whether [value], rounded as it is written, is above 19,999,999.99
+  /// ([moneyLimit]) in its own unit, so that a weight offer that heavy reads
+  /// "Too large" (Section 5, "Too large"; decision tree row 682): the ton is
+  /// the largest weight unit, so such a weight has no larger unit to move
+  /// to.
+  bool isTooLarge(Weight value) =>
+      _shown(_amountInItsUnit(value).abs(), DecimalRules.weight) > moneyLimit;
 
   String _money(Money value, bool group) {
     // Money has two decimals always, "$196,800.00" (decision tree row 590),

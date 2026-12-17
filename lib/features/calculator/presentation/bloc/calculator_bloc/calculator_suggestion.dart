@@ -71,6 +71,12 @@ final class CalculatorSuggestion extends Equatable {
   /// $12.30/ft²; `null` when the chip states none.
   final String? basis;
 
+  /// Whether [value] is past 19,999,999.99 in its unit, so the chip reads
+  /// "Too large" in place of its number (Section 5, "Too large"; decision
+  /// tree row 682): a weight offer only, as a cost shortens instead.
+  final bool isTooLarge;
+
+  /// A chip of the strip offering [value] under [key], drawn as [kind].
   const CalculatorSuggestion({
     required this.key,
     required this.value,
@@ -80,6 +86,7 @@ final class CalculatorSuggestion extends Equatable {
     this.weight,
     this.cost,
     this.basis,
+    this.isTooLarge = false,
   });
 
   @override
@@ -92,5 +99,6 @@ final class CalculatorSuggestion extends Equatable {
     weight,
     cost,
     basis,
+    isTooLarge,
   ];
 }

@@ -61,7 +61,11 @@ void main() {
       final count? => count.trade.resultKey,
       null => offer.key,
     };
-    return switch (tape.landAnswer(key, offer.value)) {
+    final density = switch (offer.weight) {
+      final weight? => weight.density,
+      null => null,
+    };
+    return switch (tape.landAnswer(key, offer.value, density: density)) {
       TapeChanged(:final tape) => tape,
       _ => tape,
     };
@@ -491,24 +495,50 @@ void main() {
 
     group('rung 4, the implications (rule 4.4, "is there a plain result? … '
         'for a volume its weight"; term 2.10)', () {
-      test('a volume result earns a weight for every stored density, in the '
-          'store\'s order, each naming its material (Section 9, "Weight"; '
-          'walkthrough 20.1)', () {
+      test('a volume result earns the weight of the first stored material '
+          'only, naming it (Section 9, "Weight": "The first stored material '
+          'is proposed"; decision tree row 509; walkthrough 20.1)', () {
         final arbitration = arbiter.arbitrate(
           pressed('2 yd × 3 yd × 4 yd ='),
           stores,
         );
 
         expect(arbitration.rung, LadderRung.implications);
-        expect(row(arbitration), [
-          'Weight: 48.6 ton',
-          'Weight: 36 ton',
-          'Weight: 32.4 ton',
-        ]);
+        expect(row(arbitration), ['Weight: 48.6 ton']);
         expect(
-          [for (final offer in arbitration.offers) offer.weight],
+          arbitration.offers.single.weight,
+          isA<MaterialWeight>().having(
+            (weight) => weight.density.name,
+            'material',
+            'concrete',
+          ),
+        );
+        expect(arbitration.offers.single.kind, StripOfferKind.materialWeight);
+        expect(arbitration.trace, const [
+          LadderStep(LadderRung.error, applies: false),
+          LadderStep(LadderRung.tradeFollowOn, applies: false),
+          LadderStep(LadderRung.rules, applies: false),
+          LadderStep(LadderRung.implications, applies: true),
+        ]);
+      });
+
+      test('after accepting a weight every other stored material answers the '
+          'same volume, in the store\'s order, and an accepted one is not '
+          'offered again (Section 9, "Weight"; decision tree row 509)', () {
+        final volume = pressed('2 yd × 3 yd × 4 yd =');
+        final concrete = accepted(
+          volume,
+          arbiter.arbitrate(volume, stores).offers.single,
+        );
+
+        final others = arbiter.arbitrate(concrete, stores);
+
+        expect(others.rung, LadderRung.implications);
+        expect(row(others), ['Weight: 36 ton', 'Weight: 32.4 ton']);
+        expect(
+          [for (final offer in others.offers) offer.weight],
           [
-            for (final name in ['concrete', 'gravel', 'sand'])
+            for (final name in ['gravel', 'sand'])
               isA<MaterialWeight>().having(
                 (weight) => weight.density.name,
                 'material',
@@ -516,15 +546,21 @@ void main() {
               ),
           ],
         );
-        expect([
-          for (final offer in arbitration.offers) offer.kind,
-        ], everyElement(StripOfferKind.materialWeight));
-        expect(arbitration.trace, const [
-          LadderStep(LadderRung.error, applies: false),
-          LadderStep(LadderRung.tradeFollowOn, applies: false),
-          LadderStep(LadderRung.rules, applies: false),
-          LadderStep(LadderRung.implications, applies: true),
-        ]);
+        expect(formatter.format(others.weighedVolume!), '24yd³');
+
+        final gravel = accepted(concrete, others.offers.first);
+        expect(row(arbiter.arbitrate(gravel, stores)), ['Weight: 32.4 ton']);
+      });
+
+      test('board feet are lumber and earn no weight (decision tree row '
+          '680): 50 Bd Ft = offers no concrete, gravel or sand', () {
+        for (final keys in ['5 0 bf', '5 0 bf =']) {
+          expect(
+            row(arbiter.arbitrate(pressed(keys), stores)),
+            isNot(contains(startsWith('Weight'))),
+            reason: keys,
+          );
+        }
       });
 
       test('a typed volume is as good as a computed one, the one being '
@@ -555,11 +591,11 @@ void main() {
 
         expect(arbitration.rung, LadderRung.rules);
         expect(row(arbitration).first, isNot(startsWith('Weight')));
-        expect(row(arbitration).sublist(row(arbitration).length - 3), [
-          'Weight: 48.6 ton',
-          'Weight: 36 ton',
-          'Weight: 32.4 ton',
-        ]);
+        expect(row(arbitration).last, 'Weight: 48.6 ton');
+        expect(
+          row(arbitration).where((offer) => offer.startsWith('Weight')),
+          hasLength(1),
+        );
       });
 
       test('nothing but a volume on the display is weighed: a length, an '
@@ -710,7 +746,7 @@ void main() {
         );
       });
 
-      test('a typed volume offers its cost first and its weights after it '
+      test('a typed volume offers its cost first and its weight after it '
           '(row 231 case 4: 1750.7yd³ costs \$262,605.00)', () {
         final arbitration = arbiter.arbitrate(
           pressed('1 7 5 0 . 7 yd yd yd'),
@@ -718,11 +754,33 @@ void main() {
         );
 
         expect(arbitration.rung, LadderRung.implications);
-        expect(row(arbitration).first, 'Cost: \$262,605.00');
-        expect(row(arbitration).sublist(1), [
+        expect(row(arbitration), [
+          'Cost: \$262,605.00',
           'Weight: 3,545.17 ton',
-          'Weight: 2,626.05 ton',
-          'Weight: 2,363.45 ton',
+        ]);
+      });
+
+      test('after a weight is accepted the cost of the volume is still '
+          'offered, before the other materials (Section 9, "Weight"; rule '
+          '4.4 rung 2; rule 4.7): 11yd³ costs \$1,650.00', () {
+        final volume = pressed('1 1 yd yd yd');
+        final weighed = accepted(
+          volume,
+          arbiter
+              .arbitrate(volume, priced)
+              .offers
+              .firstWhere(
+                (offer) => offer.kind == StripOfferKind.materialWeight,
+              ),
+        );
+
+        final arbitration = arbiter.arbitrate(weighed, priced);
+
+        expect(arbitration.rung, LadderRung.implications);
+        expect(row(arbitration), [
+          'Cost: \$1,650.00',
+          'Weight: 16.5 ton',
+          'Weight: 14.85 ton',
         ]);
       });
 
@@ -784,19 +842,35 @@ void main() {
         expect(row(arbitration), isNot(contains(startsWith('Cost'))));
       });
 
-      test('a chip reopened for an edit that an operator leads is a step of '
-          'the chain, so + 3ft² of 2ft² + 3ft² = offers no cost, as a volume '
-          'step offers no weight', () {
-        final tape = pressed('2 ft ft + 3 ft ft =');
-        final editing = switch (tape.tapChip(1)) {
+      test('a chip of a chain reopened for an edit leaves the chain\'s answer '
+          'priced and weighed, never the chip alone: 2ft² + 3ft² = offers '
+          '\$61.50 with either chip open, never \$24.60 or \$36.90, and '
+          '2yd³ + 2yd³ = weighs 4yd³ with 2yd³ open (rule 4.4 rung 4; rule '
+          '4.7)', () {
+        Tape tapped(Tape tape, int index) => switch (tape.tapChip(index)) {
           TapeChanged(:final tape) => tape,
           _ => tape,
         };
+        final area = pressed('2 ft ft + 3 ft ft =');
+        expect(row(arbiter.arbitrate(area, priced)), ['Cost: \$61.50']);
+        for (final index in [0, 1]) {
+          final editing = tapped(area, index);
+          expect(editing.editing, isNotNull, reason: '$index');
+          expect(
+            row(
+              arbiter.arbitrate(editing, priced),
+            ).where((offer) => offer.startsWith('Cost')),
+            ['Cost: \$61.50'],
+            reason: '$index',
+          );
+        }
 
-        expect(editing.editing!.chip.operator, Operator.add);
+        final volume = tapped(pressed('2 yd yd yd + 2 yd yd yd ='), 0);
         expect(
-          row(arbiter.arbitrate(editing, priced)),
-          isNot(contains(startsWith('Cost'))),
+          row(
+            arbiter.arbitrate(volume, stores),
+          ).where((offer) => offer.startsWith('Weight')),
+          ['Weight: 8.1 ton'],
         );
       });
 
@@ -927,11 +1001,15 @@ void main() {
         expect(row(arbiter.arbitrate(calc, linked)).first, 'Cost: \$2,925.00');
       });
 
-      test('board feet are priced per thousand, behind the weights of the '
-          'volume (S54: 56bf costs \$23.07)', () {
-        final arbitration = arbiter.arbitrate(pressed('5 6 bf'), priced);
-
-        expect(row(arbitration).first, 'Cost: \$23.07');
+      test('board feet are priced per thousand and never weighed (S54: 56bf '
+          'costs \$23.07; decision tree row 680: 50 Bd Ft = offers its cost '
+          'and no weight)', () {
+        expect(row(arbiter.arbitrate(pressed('5 6 bf'), priced)), [
+          'Cost: \$23.07',
+        ]);
+        expect(row(arbiter.arbitrate(pressed('5 0 bf ='), priced)), [
+          'Cost: \$20.60',
+        ]);
       });
     });
 

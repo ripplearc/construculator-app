@@ -504,6 +504,18 @@
             <mutation text="l10n.calculatorToastAlreadyMakeAVolumeBody(area, height, volume),"/>
             <mutation text="l10n.calculatorToastAlreadyMakeAVolumeBody(height, area, area),"/>
         </regex>
+
+        <!-- E1 R1 (#1180 review of 17 December 2026; term 2.10; rows 231,
+             588 and 682): a weight or a cost chip drops what it used, or a
+             weight past the limit shows its number -->
+        <regex pattern="l10n\.calculatorOfferWeight\(\s*isTooLarge \? l10n\.calculatorErrorTooLarge : text,\s*material,\s*\)," dotAll="true" id="calculator_label_formatter.weight.material_dropped">
+            <mutation text="text,"/>
+            <mutation text="l10n.calculatorOfferWeight(text, material),"/>
+            <mutation text="l10n.calculatorOfferWeight(isTooLarge ? text : l10n.calculatorErrorTooLarge, material),"/>
+        </regex>
+        <regex pattern="l10n\.calculatorOfferCost\(text, rate\)," dotAll="true" id="calculator_label_formatter.cost.rate_dropped">
+            <mutation text="text,"/>
+        </regex>
     </rules>
 
     <commands>

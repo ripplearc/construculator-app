@@ -326,6 +326,18 @@
         <regex pattern="'money' =&gt; Money\(_real\(map, where\)\)," dotAll="true" id="tape_value_codec.money.not_read">
             <mutation text=""/>
         </regex>
+
+        <!-- E1 R1 (#1180 review of 17 December 2026; rules 4.7 and 4.8): a
+             banked weight loses the material it was weighed as -->
+        <regex pattern="if \(chip\.density case final density\?\)\s*_densityKey: \{" dotAll="true" id="tape_codec.density.not_written">
+            <mutation text="if (chip.density case final density? when false) _densityKey: {"/>
+        </regex>
+        <regex pattern="density: switch \(json\[_densityKey\]\) \{\s*null =&gt; null,\s*final density =&gt; _density\(\s*TapeValueCodec\.object\(density, '\$where\.\$_densityKey'\),\s*'\$where\.\$_densityKey',\s*\),\s*\}," dotAll="true" id="tape_codec.density.not_read">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="poundsPerCubicYard: _real\(json, _poundsPerCubicYardKey, where\)," dotAll="true" id="tape_codec.density.pounds_lost">
+            <mutation text="poundsPerCubicYard: 0,"/>
+        </regex>
     </rules>
 
     <commands>

@@ -2254,6 +2254,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String calculatorOfferWeight(String weight, String material) {
+    return '$weight ($material)';
+  }
+
+  @override
+  String calculatorOfferCost(String cost, String rate) {
+    return '$cost ($rate)';
+  }
+
+  @override
   String get calculatorEqualsAns => 'Ans';
 
   @override

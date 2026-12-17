@@ -156,9 +156,13 @@ class CalculatorLabelFormatter {
         null => '',
       };
 
-  /// The value on a strip chip: a sheet count with its size, "5.63 sheets
-  /// (48in x 96in)" (term 2.10: the assumption it used inside the chip);
-  /// every other chip its value as the tape's formatter wrote it.
+  /// The value on a strip chip with the stored fact it used inside the
+  /// chip (term 2.10; decision tree rows 231 and 588): a sheet count with
+  /// its size, "5.63 sheets (48in x 96in)", a weight with its material,
+  /// "4.05 ton (concrete)", and a cost with its rate, "\$300.00
+  /// (\$150.00/yd³)"; a weight past 19,999,999.99 reads "Too large" for its
+  /// number (row 682); every other chip its value as the tape's formatter
+  /// wrote it.
   String suggestionText(CalculatorSuggestion suggestion) =>
       switch (suggestion) {
         CalculatorSuggestion(
@@ -167,6 +171,22 @@ class CalculatorLabelFormatter {
           basis: final size?,
         ) =>
           l10n.calculatorOfferSheetCount(text, size),
+        CalculatorSuggestion(
+          kind: CalculatorSuggestionKind.materialWeight,
+          :final text,
+          :final isTooLarge,
+          basis: final material?,
+        ) =>
+          l10n.calculatorOfferWeight(
+            isTooLarge ? l10n.calculatorErrorTooLarge : text,
+            material,
+          ),
+        CalculatorSuggestion(
+          kind: CalculatorSuggestionKind.cost,
+          :final text,
+          basis: final rate?,
+        ) =>
+          l10n.calculatorOfferCost(text, rate),
         CalculatorSuggestion(:final text) => text,
       };
 
