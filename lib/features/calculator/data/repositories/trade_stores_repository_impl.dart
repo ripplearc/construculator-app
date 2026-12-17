@@ -29,10 +29,12 @@ import 'package:construculator/libraries/time/interfaces/clock.dart';
 /// name no seed, follow. The entries are then put in position order, a
 /// default's position being its place in Appendix B and an added entry
 /// taking the position after the last, so an entry keeps its place when it
-/// is edited. A row whose seed is not among the defaults shown (a changed
-/// metric sheet under Imperial, say) is left out. Two live rows for one
-/// default can exist when two phones changed it while offline; the newest
-/// write stands, which is the server's rule too.
+/// is edited. A changed default of the other unit system (a metric sheet
+/// changed, under Imperial) is the user's size, shown as a size the user
+/// added would be (decision tree row 632): after the last entry. Two live
+/// rows for one default can exist when two phones changed it while
+/// offline; the newest write stands, which is the server's rule too, in
+/// either system, and a newest row that is deleted hides the default.
 ///
 /// ## Writes
 ///
@@ -40,6 +42,9 @@ import 'package:construculator/libraries/time/interfaces/clock.dart';
 /// has no id until it is changed, so it is written by its seed: the data
 /// source rewrites the row that names the seed or inserts it, and a delete
 /// writes that row soft-deleted, which hides the default on every phone.
+/// A rewrite answers the entry as its row reads back, not as it was handed
+/// in: a size keeps one unit for both sides, so 4ft x 100in answers with
+/// both sides in feet, as the store and every later read hold it.
 /// An entry with neither is not in the store. The signed-in user's internal
 /// id is read from the JWT at every call, the claim the sync stream and the
 /// RLS policies filter on; with nobody signed in a watch shows the defaults
@@ -274,6 +279,7 @@ class TradeStoresRepositoryImpl implements TradeStoresRepository {
         rowBySeed[seed] = row;
       }
     }
+    final shownSeeds = {for (final seed in store.seeds) store.seedOf(seed)};
     final entries = <T>[
       for (final seed in store.seeds)
         if (rowBySeed[store.seedOf(seed)] case final row?) ...[
@@ -282,12 +288,20 @@ class TradeStoresRepositoryImpl implements TradeStoresRepository {
           seed,
       for (final row in added) store.fromRow(row),
     ];
-    return _inPositionOrder(entries, store.positionOf);
+    final otherSystemChanges = <T>[
+      for (final MapEntry(key: seed, value: row) in rowBySeed.entries)
+        if (!shownSeeds.contains(seed) && !row.isDeleted && store.acceptsAdded)
+          store.fromRow(row),
+    ];
+    return [
+      ..._inPositionOrder(entries, store.positionOf),
+      ..._inPositionOrder(otherSystemChanges, store.positionOf),
+    ];
   }
 
-  // A stable sort: two entries at one position keep their order, the
-  // defaults before what the user added.
   List<T> _inPositionOrder<T>(List<T> entries, int Function(T) positionOf) {
+    // A stable sort: two entries at one position keep their order, the
+    // defaults before what the user added.
     final indexed = entries.indexed.toList()
       ..sort((a, b) {
         final byPosition = positionOf(a.$2).compareTo(positionOf(b.$2));
@@ -326,7 +340,7 @@ class TradeStoresRepositoryImpl implements TradeStoresRepository {
     final row = toRow(entity, userId: userId, now: _clock.now());
     if (id != null) {
       if (!await _dataSource.updateRow(row)) throw const _NotFound();
-      return entity;
+      return fromRow(row);
     }
     if (seed == null) throw const _NotFound();
     return fromRow(await _dataSource.writeSeedRow(row));

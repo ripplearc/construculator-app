@@ -252,6 +252,68 @@ void main() {
       expect(inchesOf('4Feet6Inch1/2'), const Rational(109, 2));
     });
 
+    test('a stored size is spelled in key faces as the table writes it, and '
+        'reads back as that: 48in is 48 Inch, 47.24in is 47.24 Inch, and under '
+        'Metric 1200mm is 1200 MM (CA-1524; term 2.16, row 633)', () {
+      const sheetWidth = Length(48 * Length.ticksPerInch, unit: Unit.inch);
+      final metricSheet = parser.lengthOf('1200MM', metric)!;
+      final prototypeSheet = parser.lengthOf('47.24Inch', imperial)!;
+
+      expect(parser.facesOf(sheetWidth, imperial), '48 Inch');
+      expect(parser.facesOf(prototypeSheet, imperial), '47.24 Inch');
+      expect(parser.facesOf(metricSheet, metric), '1200 MM');
+      expect(
+        parser.lengthOf(parser.facesOf(sheetWidth, imperial), imperial)!.inches,
+        const Rational(48),
+      );
+      expect(
+        parser.lengthOf(parser.facesOf(metricSheet, metric), metric)!.inches,
+        metricSheet.inches,
+      );
+    });
+
+    test('a stored side the table writes as zero is spelled as the smallest '
+        'step it writes, so the field is never refused as zero: 0.001in is '
+        '0.01 Inch, and under Metric 0.001in and 0.01in are 1 MM '
+        '(CA-1524; row 633)', () {
+      final belowAHundredth = Length.exact(Rational(1, 1000), unit: Unit.inch);
+      final aHundredth = parser.lengthOf('0.01Inch', imperial)!;
+
+      expect(parser.facesOf(belowAHundredth, imperial), '0.01 Inch');
+      expect(parser.facesOf(belowAHundredth, metric), '1 MM');
+      expect(parser.facesOf(aHundredth, imperial), '0.01 Inch');
+      expect(parser.facesOf(aHundredth, metric), '1 MM');
+      expect(
+        parser.lengthOf(parser.facesOf(aHundredth, metric), metric),
+        isNotNull,
+      );
+    });
+
+    test('a side of zero is spelled as zero, not as the smallest step: '
+        'the editor refuses it as zero (CA-1524; term 2.16)', () {
+      const zero = Length(0, unit: Unit.inch);
+
+      expect(parser.facesOf(zero, imperial), '0 Inch');
+      expect(parser.facesOf(zero, metric), '0 MM');
+    });
+
+    test('the largest side Add keeps, 19999999.99in, is spelled as it is '
+        'and reads back under Imperial, while under Metric its '
+        '508000000 MM is refused as too large (CA-1524; row 633)', () {
+      final largest = parser.lengthOf('19999999.99Inch', imperial)!;
+
+      expect(parser.facesOf(largest, imperial), '19999999.99 Inch');
+      expect(
+        parser.lengthOf(parser.facesOf(largest, imperial), imperial)!.inches,
+        largest.inches,
+      );
+      expect(parser.facesOf(largest, metric), '508000000 MM');
+      expect(
+        parser.read(parser.facesOf(largest, metric), metric),
+        refused(SizeEntryRefusal.tooLarge),
+      );
+    });
+
     test('a decimal reads exactly', () {
       expect(inchesOf('47.25Inch'), const Rational(189, 4));
       expect(inchesOf('.5Feet'), const Rational(6));
