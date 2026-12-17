@@ -5,6 +5,7 @@ import 'package:construculator/libraries/calculator_engine/models/arbitration.da
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/trade_stores.dart';
+import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:construculator/libraries/calculator_engine/tape.dart';
 import 'package:construculator/libraries/calculator_engine/trades.dart';
 import 'package:construculator/libraries/calculator_engine/unit_converter.dart';
@@ -158,10 +159,10 @@ class Arbiter extends Equatable {
   }
 
   static Volume? _volumeOnDisplay(Tape tape) =>
-      // The volume on the display: a volume result the tape ends on, or a
-      // typed volume no operator leads, the one being typed included, as a
-      // typed area earns its counts.
-      switch (tape.beingTyped ?? tape.chips.lastOrNull) {
+      // The volume on the display: a volume result, or a typed volume no
+      // operator leads, the one being typed included, as a typed area earns
+      // its counts.
+      switch (tape.pricedChip) {
         ResultChip(value: final Volume volume) => volume,
         ValueChip(operator: null) && final chip => switch (chip.value(
           tape.parser,
@@ -173,13 +174,22 @@ class Arbiter extends Equatable {
       };
 
   List<StripOffer> _weightsOf(Volume? volume, Tape tape, TradeStores stores) {
-    if (volume == null) return const [];
+    // The first stored material is proposed; after accepting, every other
+    // stored material answers the same volume (Section 9, "Weight";
+    // decision tree row 509). Board feet are lumber, priced per thousand
+    // and never weighed (row 680).
+    if (volume == null || volume.unit == Unit.boardFoot) return const [];
+    final weighed = [for (final chip in tape.acceptedWeights) chip.density];
+    final weights = _trades.weightsFor(
+      volume,
+      stores.densities,
+      system: tape.preferences.system,
+    );
     return [
-      for (final weight in _trades.weightsFor(
-        volume,
-        stores.densities,
-        system: tape.preferences.system,
-      ))
+      for (final weight
+          in weighed.isEmpty
+              ? weights.take(1)
+              : weights.where((weight) => !weighed.contains(weight.density)))
         StripOffer(
           key: MaterialWeight.key,
           value: weight.weight,
@@ -194,7 +204,7 @@ class Arbiter extends Equatable {
     // result the tape ends on — a sheet count priced by the count it shows,
     // a cost itself priced no further — or a typed value no operator leads,
     // the one being typed included, priced as it was typed (row 624).
-    final read = tape.beingTyped ?? tape.chips.lastOrNull;
+    final read = tape.pricedChip;
     final (value, isSheetCount) = switch (read) {
       ResultChip(key: MaterialCost.key) => (null, false),
       ResultChip(:final key, :final value) => (

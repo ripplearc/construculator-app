@@ -14,13 +14,15 @@
 
     <rules>
         <!-- RULE 1: a cost lands without its rate -->
-        <regex pattern="final answer = ResultChip\(\s*key: key,\s*value: _inCubicYardsWhenLarge\(value\),\s*size: size,\s*rate: rate,\s*\);" dotAll="true" id="tape_cost.lands_without_rate">
-            <mutation text="final answer = ResultChip(key: key, value: _inCubicYardsWhenLarge(value), size: size);"/>
+        <regex pattern="final answer = ResultChip\(\s*key: key,\s*value: _inCubicYardsWhenLarge\(value\),\s*size: size,\s*rate: rate,\s*density: density,\s*\);" dotAll="true" id="tape_cost.lands_without_rate">
+            <mutation text="final answer = ResultChip(key: key, value: _inCubicYardsWhenLarge(value), size: size, density: density);"/>
+            <mutation text="final answer = ResultChip(key: key, value: _inCubicYardsWhenLarge(value), size: size, rate: rate);"/>
         </regex>
 
         <!-- RULE 2: a cost accepted during an edit lands without its rate -->
-        <regex pattern="\(tape\) =&gt; tape\.landAnswer\(key, value, size: size, rate: rate\)," dotAll="true" id="tape_cost.lands_without_rate_from_an_edit">
-            <mutation text="(tape) =&gt; tape.landAnswer(key, value, size: size),"/>
+        <regex pattern="\(tape\) =&gt; tape\.landAnswer\(\s*key,\s*value,\s*size: size,\s*rate: rate,\s*density: density,\s*\)," dotAll="true" id="tape_cost.lands_without_rate_from_an_edit">
+            <mutation text="(tape) =&gt; tape.landAnswer(key, value, size: size, density: density),"/>
+            <mutation text="(tape) =&gt; tape.landAnswer(key, value, size: size, rate: rate),"/>
         </regex>
 
         <!-- RULE 3: the pills recompute a tape that does not end on a cost -->
@@ -56,13 +58,14 @@
         </regex>
 
         <!-- RULE 9: two costs that differ by rate alone are equal -->
-        <regex pattern="namedFrom,\s*rate,\s*\];" dotAll="true" id="tape_cost.rate_not_in_equality">
-            <mutation text="namedFrom, ];"/>
+        <regex pattern="namedFrom,\s*rate,\s*density,\s*\];" dotAll="true" id="tape_cost.rate_not_in_equality">
+            <mutation text="namedFrom, density, ];"/>
+            <mutation text="namedFrom, rate, ];"/>
         </regex>
 
         <!-- RULE A1 (row 624): a typed value is priced again rounded, not
              as it was typed -->
-        <regex pattern="isTyped: chips\.lastOrNull is ValueChip," dotAll="true" id="tape_cost.recost_typed">
+        <regex pattern="isTyped: priced is ValueChip," dotAll="true" id="tape_cost.recost_typed">
             <mutation text="isTyped: false,"/>
             <mutation text="isTyped: true,"/>
         </regex>
@@ -71,6 +74,19 @@
              Imperial answer would show its volume, whatever the system -->
         <regex pattern="system: preferences\.system,\s*\)\) \{\s*final made\?" dotAll="true" id="tape_cost.recost_system">
             <mutation text=")) { final made?"/>
+        </regex>
+
+        <!-- E1 R1 (#1180 review of 17 December 2026): an accepted weight is
+             weighed again after an edit before it (rules 4.7 and 4.8) -->
+        <regex pattern="if \(result\.density case final density\?\) \{\s*return _reweighed\(result, density\);\s*\}" dotAll="true" id="tape_cost.weight_dropped_by_an_edit">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="\[final made\] =&gt; ResultChip\(\s*key: weight\.key,\s*value: made\.weight,\s*density: density,\s*\)," dotAll="true" id="tape_cost.reweighed_keeps_old_weight">
+            <mutation text="[final made] =&gt; ResultChip(key: weight.key, value: weight.value, density: density),"/>
+            <mutation text="[final made] =&gt; ResultChip(key: weight.key, value: made.weight),"/>
+        </regex>
+        <regex pattern="static bool _isAWeight\(TapeChip chip\) =&gt;\s*chip is ResultChip &amp;&amp; chip\.key == MaterialWeight\.key;" dotAll="true" id="tape_cost.weights_not_recognised">
+            <mutation text="static bool _isAWeight(TapeChip chip) =&gt; false;"/>
         </regex>
     </rules>
 

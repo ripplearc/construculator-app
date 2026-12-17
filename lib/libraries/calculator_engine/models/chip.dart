@@ -447,6 +447,12 @@ final class ResultChip extends TapeChip {
   /// from when a chip before it is edited. `null` for every other result.
   final CostRate? rate;
 
+  /// The stored material a weight was weighed as (Section 9, "Weight"; rule
+  /// 4.7): what the weight is made again from when a chip before it is
+  /// edited, and which material the strip offers no more. `null` for every
+  /// other result.
+  final NamedDensity? density;
+
   const ResultChip({
     required this.key,
     required this.value,
@@ -456,6 +462,7 @@ final class ResultChip extends TapeChip {
     this.size,
     this.namedFrom,
     this.rate,
+    this.density,
   });
 
   @override
@@ -468,6 +475,7 @@ final class ResultChip extends TapeChip {
     size,
     namedFrom,
     rate,
+    density,
   ];
 }
 

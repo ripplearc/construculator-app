@@ -3364,6 +3364,34 @@
       }
     }
   },
+  "calculatorOfferWeight": "{weight} ({material})",
+  "@calculatorOfferWeight": {
+    "description": "Value of a weight chip on the calculator's suggestion strip: the weight, or Too large past 19,999,999.99, and the stored material it was weighed as",
+    "placeholders": {
+      "weight": {
+        "type": "String",
+        "example": "4.05 ton"
+      },
+      "material": {
+        "type": "String",
+        "example": "concrete"
+      }
+    }
+  },
+  "calculatorOfferCost": "{cost} ({rate})",
+  "@calculatorOfferCost": {
+    "description": "Value of a cost chip on the calculator's suggestion strip: the cost and the stored rate it was priced at",
+    "placeholders": {
+      "cost": {
+        "type": "String",
+        "example": "$300.00"
+      },
+      "rate": {
+        "type": "String",
+        "example": "$150.00/yd³"
+      }
+    }
+  },
   "calculatorEqualsAns": "Ans",
   "@calculatorEqualsAns": {
     "description": "Face of the calculator equals key while a chain continues from a previous result"

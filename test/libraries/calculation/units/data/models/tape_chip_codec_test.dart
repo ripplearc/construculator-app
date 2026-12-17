@@ -355,6 +355,60 @@ void main() {
       );
     });
 
+    test('a weight keeps the material it was weighed as, name and pounds '
+        'per cubic yard; a weight with no material writes none, and a '
+        'material with no number is refused naming where it sits (E1, '
+        'CA-1067; rules 4.7 and 4.8)', () {
+      const concrete = NamedDensity(name: 'concrete', poundsPerCubicYard: 4050);
+      const chips = <TapeChip>[
+        ResultChip(
+          key: 'Weight',
+          value: Weight(810000, unit: Unit.ton),
+        ),
+        ResultChip(
+          key: 'Weight',
+          value: Weight(810000, unit: Unit.ton),
+          density: concrete,
+        ),
+      ];
+
+      final json = TapeChipCodec.encode(chips);
+      final written =
+          (jsonDecode(json) as Map<String, Object?>)['chips']! as List<Object?>;
+
+      expect(TapeChipCodec.decode(json), chips);
+      expect(
+        (written[0]! as Map<String, Object?>).containsKey('density'),
+        isFalse,
+      );
+      expect((written[1]! as Map<String, Object?>)['density'], {
+        'name': 'concrete',
+        'lbs_per_yd3': 4050.0,
+      });
+      expect(
+        () => TapeChipCodec.decode(
+          jsonEncode({
+            'schema_version': 1,
+            'chips': [
+              {
+                'type': 'result',
+                'key': 'Weight',
+                'value': (written[1]! as Map<String, Object?>)['value'],
+                'density': {'name': 'concrete', 'lbs_per_yd3': 'heavy'},
+              },
+            ],
+          }),
+        ),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            contains('chips[0].density.lbs_per_yd3'),
+          ),
+        ),
+      );
+    });
+
     test('a size whose side is no length, or is missing, is refused naming '
         'where it sits', () {
       final side =

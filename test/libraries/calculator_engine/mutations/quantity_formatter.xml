@@ -52,8 +52,8 @@
         </regex>
 
         <!-- RULE 11: the ton setting is ignored at display -->
-        <regex pattern="poundsPerTon:\s+preferences\.poundsPerTon,\s*\);\s*return\s+_numbers\.write" dotAll="true" id="quantity_formatter.weight.ignore_ton_setting">
-            <mutation text="poundsPerTon: 2000); return _numbers.write"/>
+        <regex pattern="value\.unit\.hundredthsOfPoundPer\(poundsPerTon: preferences\.poundsPerTon\);" dotAll="true" id="quantity_formatter.weight.ignore_ton_setting">
+            <mutation text="value.unit.hundredthsOfPoundPer(poundsPerTon: 2000);"/>
         </regex>
 
         <!-- RULE 12: a stored size under Metric is shown in inches -->
@@ -340,6 +340,14 @@
         <regex pattern="_shown\(amount, DecimalRules\.acres\);" id="quantity_formatter.acres_as_written">
             <mutation text="_shown(amount, DecimalRules.area);"/>
             <mutation text="amount;"/>
+        </regex>
+
+        <!-- RULE W4 (Section 5, "Too large"; row 682): a weight past the limit
+             is written in full, or one at the limit reads Too large -->
+        <regex pattern="_shown\(_amountInItsUnit\(value\)\.abs\(\), DecimalRules\.weight\) &gt; moneyLimit;" dotAll="true" id="quantity_formatter.weight.too_large">
+            <mutation text="_shown(_amountInItsUnit(value).abs(), DecimalRules.weight) &gt;= moneyLimit;"/>
+            <mutation text="_amountInItsUnit(value).abs() &gt; moneyLimit;"/>
+            <mutation text="false;"/>
         </regex>
     </rules>
 
