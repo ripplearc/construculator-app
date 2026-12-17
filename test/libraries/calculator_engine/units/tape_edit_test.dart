@@ -260,6 +260,76 @@ void main() {
       );
     });
 
+    test('an undefined trig value in an edit is refused when a named value '
+        'follows it, since Width does not use its answer: [ASIN] 0 . 5 '
+        '[Width] 1 0 ft, a tap on Arcsine, ⌫ ⌫ ⌫ 2, then = or a second tap '
+        'says Arcsine can\'t answer that and the chip stays open (R8, review '
+        'of 16 December; Section 5.4, rule 4.8)', () {
+      const refused = TapeRefused(TapeRefusal.trigCannotAnswer);
+      final typed = press(const Tape(), '[ASIN] 0 . 5 [Width] 1 0 ft');
+      expect(texts(typed), ['Arcsine0.5', 'Width10ft']);
+
+      final edited = press(typed, 'tap:0 ⌫ ⌫ ⌫ 2');
+      expect(texts(edited), ['Arcsine2', 'Width10ft']);
+      expect(edited.pressEquals(), refused);
+      expect(edited.tapChip(0), refused);
+      expect(
+        edited.editing,
+        isA<({int index, ValueChip chip})>().having((e) => e.index, 'index', 0),
+      );
+    });
+
+    test('an undefined trig value in an edit still closes when the Calc '
+        'right after it uses its answer, so the Calc can be removed and '
+        'named (R8; decision tree row 274)', () {
+      final edited = press(const Tape(), '2 × [ASIN] 0 . 5 = tap:1 ⌫ ⌫ ⌫ 2');
+      expect(
+        edited.editing,
+        isA<({int index, ValueChip chip})>().having((e) => e.index, 'index', 1),
+      );
+      expect(edited.tapChip(1), isA<TapeChanged>());
+    });
+
+    test('a digit typed into a reopened chip that ends in an inch fraction '
+        'is refused with "Add an operator first" and the edit stays open, '
+        'where on fresh entry it starts a chip of its own (R8, review of 16 '
+        'December; rule 4.8, rule 4.5)', () {
+      const refused = TapeRefused(TapeRefusal.addAnOperatorFirst);
+
+      final first = press(const Tape(), '3 / 4 in + 1 tap:0');
+      expect(first.typeDigit('5'), refused);
+      expect(texts(first), ['3/4in', '+1']);
+      expect(
+        first.editing,
+        isA<({int index, ValueChip chip})>().having((e) => e.index, 'index', 0),
+      );
+
+      final second = press(const Tape(), '4 × 3 / 4 in tap:1');
+      expect(second.typeDigit('5'), refused);
+      expect(texts(second), ['4', '×3/4in']);
+      expect(
+        second.editing,
+        isA<({int index, ValueChip chip})>().having((e) => e.index, 'index', 1),
+      );
+
+      final compound = press(const Tape(), '2 ft 3 / 4 in × 3 tap:0');
+      expect(compound.typeDigit('1'), refused);
+      expect(
+        texts(compound)[0],
+        texts(press(const Tape(), '2 ft 3 / 4 in'))[0],
+      );
+      expect(
+        compound.editing,
+        isA<({int index, ValueChip chip})>().having((e) => e.index, 'index', 0),
+      );
+
+      expect(
+        texts(press(const Tape(), '3 / 4 in 5')),
+        ['3/4in', '5'],
+        reason: 'on fresh entry a digit after the fraction starts its own chip',
+      );
+    });
+
     test('⌫ on the emptied first chip of a chain is refused and the empty '
         'chip stays, since a tape never starts with an operator; a value '
         'typed into it fills it (N1; rule 4.8 "Deleting the first value of '
