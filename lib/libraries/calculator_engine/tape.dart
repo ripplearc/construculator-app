@@ -359,7 +359,8 @@ final class TapeUnitRefused extends TapeOutcome {
 /// weight re-spells at, and every setting is what [formatter] renders a
 /// chip by. A setting never changes a stored value (rule 4.14): a typed
 /// ton remembers the definition it was typed under, and [withPreferences]
-/// is the same chips under new settings, which the caller re-renders.
+/// is the same values under new settings, which the caller re-renders; only
+/// a result whose unit the System of units picked is written anew.
 class Tape extends Equatable {
   /// The label of the result = lands.
   static const String calcKey = 'Calc';
@@ -406,8 +407,71 @@ class Tape extends Equatable {
   /// first tape. The text stays as
   /// typed (Appendix C: "your entries keep their typed units"); whether it
   /// should re-spell to 69.64 ton is the doc owner's call.
-  Tape withPreferences(CalculatorPreferences preferences) =>
-      Tape(chips: chips, preferences: preferences);
+  ///
+  /// A new System of units re-renders every result whose unit the setting
+  /// picked (rule 4.14; Section 6, a sum, difference, product or quotient
+  /// that mixes imperial and metric follows the System of units): 12 ft +
+  /// 1 m = reads Calc 15ft 3-3/8in under Imperial and Calc 4.66m once
+  /// Metric arrives, and 12 ft² + 1 m² reads 22.76ft² or 2.11m². The result
+  /// keeps its value and takes the unit its chain answers in under the new
+  /// setting. A result whose unit the entries decided (12 ft + 6 in), or
+  /// that a unit tap wrote in another unit, keeps the unit it has.
+  Tape withPreferences(CalculatorPreferences preferences) {
+    final next = Tape(chips: chips, preferences: preferences);
+    if (preferences.system == this.preferences.system) return next;
+    return Tape(
+      chips: _resultsFollowing(next.evaluator),
+      preferences: preferences,
+    );
+  }
+
+  List<TapeChip> _resultsFollowing(ChainEvaluator next) {
+    final followed = <TapeChip>[];
+    for (final (index, chip) in chips.indexed) {
+      followed.add(switch (chip) {
+        ResultChip(:final key, :final value, :final operator) => ResultChip(
+          key: key,
+          value: _inTheUnitTheSettingPicks(
+            value,
+            was: evaluator.fold(chips.sublist(0, index)),
+            now: next.fold(followed),
+          ),
+          operator: operator,
+        ),
+        _ => chip,
+      });
+    }
+    return followed;
+  }
+
+  static Quantity _inTheUnitTheSettingPicks(
+    Quantity stored, {
+    required ChainOutcome was,
+    required ChainOutcome now,
+  }) => switch ((stored, was, now)) {
+    (
+      final Length stored,
+      ChainValue(value: final Length was),
+      ChainValue(value: final Length now),
+    )
+        when was == stored =>
+      stored.spelledIn(now.unit),
+    (
+      final Area stored,
+      ChainValue(value: final Area was),
+      ChainValue(value: final Area now),
+    )
+        when was == stored =>
+      stored.spelledIn(now.unit),
+    (
+      final Volume stored,
+      ChainValue(value: final Volume was),
+      ChainValue(value: final Volume now),
+    )
+        when was == stored =>
+      stored.spelledIn(now.unit),
+    _ => stored,
+  };
 
   /// Converts and raises finished values.
   UnitLadder get ladder => UnitLadder(poundsPerTon: poundsPerTon);

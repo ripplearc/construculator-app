@@ -31,10 +31,11 @@
             <mutation text="true"/>
         </regex>
 
-        <!-- RULE 3 (R3, review of 18 Nov): the System of units toggle is
-             taken on a tape that holds a result or a typed value, so 12ft +
-             1m = claims Metric while Calc still reads 15ft 3-3/8in; or it is
-             refused on an empty tape too (Section 1.1) -->
+        <!-- RULE 3 (R3, review of 18 Nov; CA-1103 R1, review of #848 on 17
+             Dec): the System of units toggle or the pill is taken on a tape
+             that holds a result or a typed value, so 12ft + 1m = claims
+             Metric and saves it while Calc still reads 15ft 3-3/8in; or it
+             is refused on an empty tape too (Section 1.1) -->
         <regex pattern="if \(!state\.tape\.isEmpty\) return;" dotAll="true" id="calculator_bloc.unit_system.only_on_an_empty_tape">
             <mutation text=""/>
             <mutation text="if (state.tape.isEmpty) return;"/>
@@ -188,7 +189,7 @@
             <mutation text="currentGroupIndex, notice,"/>
         </regex>
 
-        <!-- RULE (W1 1/4, R2 blocker): a save equal to what last arrived ends
+        <!-- RULE (W1 1/4): a save equal to what last arrived ends
              only itself, so an older save stays in flight for ever and hides
              every later change from another device -->
         <regex pattern="if \(saved == _lastStreamed\) \{\s*_savesInFlight\.removeRange\(0, _savesInFlight\.indexOf\(save\) \+ 1\);" dotAll="true" id="calculator_bloc.saved.older_save_kept">

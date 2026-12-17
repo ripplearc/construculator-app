@@ -174,9 +174,51 @@
         </regex>
 
         <!-- RULE 19: new settings drop the chips, or keep the old settings -->
-        <regex pattern="Tape withPreferences\(CalculatorPreferences preferences\) =&gt;\s*Tape\(chips: chips, preferences: preferences\);" dotAll="true" id="tape.with_preferences.drops_chips">
-            <mutation text="Tape withPreferences(CalculatorPreferences preferences) =&gt; Tape(preferences: preferences);"/>
-            <mutation text="Tape withPreferences(CalculatorPreferences preferences) =&gt; Tape(chips: chips, preferences: this.preferences);"/>
+        <regex pattern="final next = Tape\(chips: chips, preferences: preferences\);" dotAll="true" id="tape.with_preferences.drops_chips">
+            <mutation text="final next = Tape(preferences: preferences);"/>
+            <mutation text="final next = Tape(chips: chips, preferences: this.preferences);"/>
+        </regex>
+
+        <!-- RULE 19a (CA-1103 R1, review of #848 on 17 Dec): a new System of
+             units re-renders no result, or re-renders on every setting -->
+        <regex pattern="if \(preferences\.system == this\.preferences\.system\) return next;" dotAll="true" id="tape.with_preferences.system_change_only">
+            <mutation text="return next;"/>
+            <mutation text="if (preferences.system != this.preferences.system) return next;"/>
+        </regex>
+
+        <!-- RULE 19b: the results keep the unit they had -->
+        <regex pattern="return Tape\(\s*chips: _resultsFollowing\(next\.evaluator\),\s*preferences: preferences,\s*\);" dotAll="true" id="tape.with_preferences.results_not_followed">
+            <mutation text="return next;"/>
+        </regex>
+
+        <!-- RULE 19c: the chain after a result is folded without the
+             result's new unit, or the old unit is read under the new
+             setting -->
+        <regex pattern="now: next\.fold\(followed\)," dotAll="true" id="tape.with_preferences.chain_reads_old_result">
+            <mutation text="now: next.fold(chips.sublist(0, index)),"/>
+        </regex>
+        <regex pattern="was: evaluator\.fold\(chips\.sublist\(0, index\)\)," dotAll="true" id="tape.with_preferences.was_read_under_new_setting">
+            <mutation text="was: next.fold(followed),"/>
+        </regex>
+
+        <!-- RULE 19d: a result a unit tap wrote in another unit, or one that
+             is not its chain's total, takes the setting's unit too -->
+        <regex pattern="ChainValue\(value: final Length now\),\s*\)\s*when was == stored =&gt;" dotAll="true" id="tape.with_preferences.length_unit_tap_overridden">
+            <mutation text="ChainValue(value: final Length now),) when true =&gt;"/>
+        </regex>
+        <regex pattern="ChainValue\(value: final Area now\),\s*\)\s*when was == stored =&gt;" dotAll="true" id="tape.with_preferences.area_unit_tap_overridden">
+            <mutation text="ChainValue(value: final Area now),) when true =&gt;"/>
+        </regex>
+
+        <!-- RULE 19e: a mixed length, area or volume keeps its old unit -->
+        <regex pattern="ChainValue\(value: final Length now\),\s*\)\s*when was == stored =&gt;\s*stored\.spelledIn\(now\.unit\)," dotAll="true" id="tape.with_preferences.length_not_followed">
+            <mutation text="ChainValue(value: final Length now),) when was == stored =&gt; stored,"/>
+        </regex>
+        <regex pattern="ChainValue\(value: final Area now\),\s*\)\s*when was == stored =&gt;\s*stored\.spelledIn\(now\.unit\)," dotAll="true" id="tape.with_preferences.area_not_followed">
+            <mutation text="ChainValue(value: final Area now),) when was == stored =&gt; stored,"/>
+        </regex>
+        <regex pattern="ChainValue\(value: final Volume now\),\s*\)\s*when was == stored =&gt;\s*stored\.spelledIn\(now\.unit\)," dotAll="true" id="tape.with_preferences.volume_not_followed">
+            <mutation text="ChainValue(value: final Volume now),) when was == stored =&gt; stored,"/>
         </regex>
 
         <!-- RULE 22: a typed ton never remembers its definition, so a new

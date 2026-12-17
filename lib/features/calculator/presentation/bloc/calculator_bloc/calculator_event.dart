@@ -131,7 +131,9 @@ class CalculatorGroupsReordered extends CalculatorEvent {
   List<Object?> get props => [oldIndex, newIndex];
 }
 
-/// The System of units toggle was switched.
+/// The System of units toggle was switched. Refused while anything is on
+/// the tape, as the pill is (Section 1.1: the toggle shows only while the
+/// tape is empty).
 class CalculatorUnitSystemChanged extends CalculatorEvent {
   /// The newly selected system.
   final UnitSystem unitSystem;
@@ -188,7 +190,8 @@ class CalculatorSettingUpdated extends CalculatorEvent {
 }
 
 /// The System of units pill was tapped (1.1): the other system takes
-/// over, with no sheet and no toast.
+/// over, with no sheet and no toast. Refused while anything is on the tape,
+/// where the pill does not show.
 class CalculatorUnitSystemToggled extends CalculatorEvent {
   const CalculatorUnitSystemToggled();
 }

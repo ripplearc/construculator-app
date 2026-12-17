@@ -1307,6 +1307,111 @@ void main() {
         expect(calc(metres), '4.66m');
       });
 
+      group('a new System of units re-renders a mixed result (rule 4.14; '
+          'Section 6)', () {
+        const metric = CalculatorPreferences(system: MeasurementSystem.metric);
+        const imperial = CalculatorPreferences();
+        List<String> calcs(Tape tape) => [
+          for (final chip in tape.chips)
+            if (chip case ResultChip(:final value))
+              tape.formatter.format(value),
+        ];
+
+        test('12 ft + 1 m = reads 15ft 3-3/8in, then 4.66m once Metric '
+            'arrives, with its value unchanged', () {
+          final tape = press(const Tape(), '1 2 ft + 1 m =');
+          final reread = tape.withPreferences(metric);
+          expect(calcs(tape), ['15ft 3-3/8in']);
+          expect(calcs(reread), ['4.66m']);
+          expect(
+            reread.chips.last,
+            isA<ResultChip>().having(
+              (result) => result.value,
+              'value',
+              isA<Length>()
+                  .having((length) => length.unit, 'unit', Unit.metre)
+                  .having(
+                    (length) => length.inches,
+                    'inches',
+                    ((tape.chips.last as ResultChip).value as Length).inches,
+                  ),
+            ),
+          );
+        });
+
+        test('12 ft² + 1 m² = reads 22.76ft², then 2.11m² once Metric '
+            'arrives', () {
+          final tape = press(const Tape(), '1 2 ft ft + 1 m m =');
+          expect(calcs(tape), ['22.76ft²']);
+          expect(calcs(tape.withPreferences(metric)), ['2.11m²']);
+        });
+
+        test('12 ft + 1 m = under Metric reads 4.66m, then 15ft 3-3/8in once '
+            'Imperial arrives', () {
+          final tape = press(const Tape(preferences: metric), '1 2 ft + 1 m =');
+          expect(calcs(tape), ['4.66m']);
+          expect(calcs(tape.withPreferences(imperial)), ['15ft 3-3/8in']);
+        });
+
+        test('a mixed volume follows too: 2 m × 3 ft × 1 ft = reads ft³, '
+            'then m³', () {
+          final tape = press(const Tape(), '2 m × 3 ft × 1 ft =');
+          expect(
+            (tape.chips.last as ResultChip).value,
+            isA<Volume>().having((volume) => volume.unit, 'unit', Unit.foot),
+          );
+          expect(
+            (tape.withPreferences(metric).chips.last as ResultChip).value,
+            isA<Volume>().having((volume) => volume.unit, 'unit', Unit.metre),
+          );
+        });
+
+        test('a chain that continues from the result follows the setting '
+            'as well: + 2 ft = after it reads metres', () {
+          final tape = press(const Tape(), '1 2 ft + 1 m = + 2 ft =');
+          expect(calcs(tape), ['15ft 3-3/8in', '17ft 3-3/8in']);
+          expect(calcs(tape.withPreferences(metric)), ['4.66m', '5.27m']);
+        });
+
+        test('a result whose unit the entries decided keeps it: 12 ft + 6 in '
+            '= and 1 m + 50 cm =', () {
+          final feet = press(const Tape(), '1 2 ft + 6 in =');
+          final centimetres = press(
+            const Tape(preferences: metric),
+            '1 m + 5 0 cm =',
+          );
+          expect(calcs(feet.withPreferences(metric)), calcs(feet));
+          expect(
+            calcs(centimetres.withPreferences(imperial)),
+            calcs(centimetres),
+          );
+        });
+
+        test('a result a unit tap wrote in another unit keeps that unit: a '
+            'length in inches, an area in yd²', () {
+          final inches = press(const Tape(), '1 2 ft + 1 m = in');
+          final squareYards = press(const Tape(), '1 2 ft ft + 1 m m = yd');
+          expect(calcs(inches).single, endsWith('in'));
+          expect(calcs(squareYards).single, endsWith('yd²'));
+          expect(calcs(inches.withPreferences(metric)), calcs(inches));
+          expect(
+            calcs(squareYards.withPreferences(metric)),
+            calcs(squareYards),
+          );
+        });
+
+        test(
+          'going back to the first System of units gives the first tape',
+          () {
+            final tape = press(const Tape(), '1 2 ft + 1 m = + 2 ft =');
+            expect(
+              tape.withPreferences(metric).withPreferences(imperial),
+              tape,
+            );
+          },
+        );
+      });
+
       test('keeps the settings through every key', () {
         final tape = press(
           const Tape(preferences: longTon),
