@@ -1,6 +1,21 @@
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:equatable/equatable.dart';
 
+/// The form a number accepted from a conversion chip in tons is written
+/// in (decision tree rows 353 and 590; UX Design Doc Section 6). A tape keeps
+/// this form, not the words, so a saved tape reads in the words of the app
+/// that shows it.
+enum TokenReading {
+  /// The number and the ton word: "2.5 tons", "1 ton", "2.5 m tons".
+  number,
+
+  /// A weight above zero too small to show as a number: "Under 0.01 tons".
+  under,
+
+  /// A weight below zero too small to show as a number: "Below zero".
+  belowZero,
+}
+
 /// One number of a value exactly as it was typed: its digits, the fraction
 /// under them if [/] was pressed, the unit key that closed it, and how many
 /// times that key was pressed.
@@ -66,13 +81,16 @@ class Token extends Equatable {
   /// or taken off it, writes the unit the typed way again.
   final bool unitAfterSpace;
 
-  /// The whole text the number reads as when the conversion chip it was
-  /// accepted from writes it in words: a weight in tons, "2.5 tons", "1 ton",
-  /// "2.5 m tons", "Under 0.01 tons" or "Below zero" (decision tree rows
-  /// 353 and 590; UX Design Doc Section 6). `null` writes the digits and the
-  /// unit's suffix, so a typed ton still reads 78ton (row 326). Any change
-  /// to the number clears it, so an edited number reads the typed way.
-  final String? reading;
+  /// The form the number is written in when the conversion chip it was
+  /// accepted from writes it in words: a weight in tons as a number, "2.5
+  /// tons", "1 ton", "2.5 m tons", as "Under 0.01 tons", or as "Below zero"
+  /// (decision tree rows 353 and 590; UX Design Doc Section 6). Only the
+  /// form is kept, never the words, which `QuantityFormatter.tonWords`
+  /// writes from it with [digits] and [unit] when the chip is drawn. `null`
+  /// writes the digits and the unit's suffix, so a typed ton still reads
+  /// 78ton (row 326). Any change to the number clears it, so an edited
+  /// number reads the typed way.
+  final TokenReading? reading;
 
   const Token({
     required this.digits,

@@ -120,7 +120,7 @@ void main() {
             digits: '0',
             unit: Unit.ton,
             unitAfterSpace: true,
-            reading: 'Under 0.01 tons',
+            reading: TokenReading.under,
           ),
         ]);
         const twoTons = Weight(2 * 2000 * 100, unit: Unit.ton);
@@ -129,7 +129,7 @@ void main() {
             digits: '2',
             unit: Unit.ton,
             unitAfterSpace: true,
-            reading: '2 tons',
+            reading: TokenReading.number,
           ),
         ]);
         const oneMetricTon = Weight(220462.262, unit: Unit.metricTon);
@@ -138,7 +138,7 @@ void main() {
             digits: '1',
             unit: Unit.metricTon,
             unitAfterSpace: true,
-            reading: '1 m ton',
+            reading: TokenReading.number,
           ),
         ]);
         expect(

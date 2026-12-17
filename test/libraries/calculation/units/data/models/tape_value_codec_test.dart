@@ -308,7 +308,7 @@ void main() {
             digits: '2.5',
             unit: Unit.ton,
             unitAfterSpace: true,
-            reading: '2.5 tons',
+            reading: TokenReading.number,
           ),
         ]),
         EntryBuffer([
@@ -316,7 +316,7 @@ void main() {
             digits: '1',
             unit: Unit.metricTon,
             unitAfterSpace: true,
-            reading: '1 m ton',
+            reading: TokenReading.number,
           ),
         ]),
         EntryBuffer([
@@ -324,7 +324,7 @@ void main() {
             digits: '0',
             unit: Unit.ton,
             unitAfterSpace: true,
-            reading: 'Under 0.01 tons',
+            reading: TokenReading.under,
           ),
         ]),
       ];
@@ -341,6 +341,48 @@ void main() {
           const EntryBuffer([Token(digits: '78', unit: Unit.ton)]),
         ).single.keys,
         isNot(anyOf(contains('r'), contains('sp'))),
+      );
+    });
+
+    test('a ton read in words is saved as its form, never as its words, so '
+        'history reads in the words of the app that shows it: "number", '
+        '"under" and "belowZero" under the key r', () {
+      const forms = {
+        TokenReading.number: ('2.5', '2.5 tons'),
+        TokenReading.under: ('0', 'Under 0.01 tons'),
+        TokenReading.belowZero: ('0', 'Below zero'),
+      };
+      for (final MapEntry(key: form, value: (digits, words)) in forms.entries) {
+        final entry = EntryBuffer([
+          Token(
+            digits: digits,
+            unit: Unit.ton,
+            unitAfterSpace: true,
+            reading: form,
+          ),
+        ]);
+        final saved = TapeValueCodec.entry(entry).single;
+        expect(saved['r'], form.name, reason: words);
+        expect(saved.values, isNot(contains(words)), reason: words);
+        final restored = TapeValueCodec.entryFrom([saved], 'tokens');
+        expect(restored, entry, reason: words);
+        expect(restored.text, words);
+      }
+    });
+
+    test('a saved ton form the app does not know is refused as an '
+        'unreadable tape, not read as words', () {
+      expect(
+        () => TapeValueCodec.entryFrom([
+          {'n': '0', 'unit': 'ton', 'r': 'Under 0.01 tons'},
+        ], 'tokens'),
+        throwsA(
+          isA<FormatException>().having(
+            (error) => error.message,
+            'message',
+            contains('tokens[0].r'),
+          ),
+        ),
       );
     });
 

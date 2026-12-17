@@ -135,7 +135,7 @@ abstract final class TapeValueCodec {
         _secondsKey: token.seconds,
         _typedAsKey: token.typedAs,
         if (token.unitAfterSpace) _unitAfterSpaceKey: true,
-        _readingKey: ?token.reading,
+        _readingKey: ?token.reading?.name,
       },
   ];
 
@@ -154,8 +154,15 @@ abstract final class TapeValueCodec {
     seconds: optionalText(json, _secondsKey, where),
     typedAs: optionalText(json, _typedAsKey, where),
     unitAfterSpace: json[_unitAfterSpaceKey] == true,
-    reading: optionalText(json, _readingKey, where),
+    reading: _reading(json, where),
   );
+
+  static TokenReading? _reading(Map<String, Object?> json, String where) {
+    final name = optionalText(json, _readingKey, where);
+    if (name == null) return null;
+    return TokenReading.values.asNameMap()[name] ??
+        (throw FormatException('Unreadable tape: $where.$_readingKey'));
+  }
 
   static String _fraction(Rational inches) =>
       '${inches.numerator}/${inches.denominator}';

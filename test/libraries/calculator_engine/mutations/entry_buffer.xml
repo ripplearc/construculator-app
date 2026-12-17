@@ -220,8 +220,13 @@
 
         <!-- RULE T1 (CA-1568): the reading a conversion chip wrote is
              dropped on the tape, or replaces the D:M:S spelling -->
-        <regex pattern="if \(token\.reading case final reading\?\) return reading;" dotAll="true" id="entry_buffer.text.drops_reading">
-            <mutation text=""/>
+        <regex pattern="if \(\(token\.reading, token\.unit\) case \(final reading\?, final unit\?\)\) \{" dotAll="true" id="entry_buffer.text.drops_reading">
+            <mutation text="if ((token.reading, token.unit) case (final reading?, final unit?) when false) {"/>
+        </regex>
+        <!-- RULE T1b (R1, review of 16 Dec): the saved form is ignored and
+             every reading is written as a number, "0 tons" -->
+        <regex pattern="return QuantityFormatter\.tonWords\(\s*reading," dotAll="true" id="entry_buffer.text.form_ignored">
+            <mutation text="return QuantityFormatter.tonWords(TokenReading.number,"/>
         </regex>
 
         <!-- RULE T2 (CA-1568): an edited number keeps the chip's reading -->

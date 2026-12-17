@@ -1,6 +1,7 @@
 import 'package:construculator/libraries/calculator_engine/models/dimension.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
+import 'package:construculator/libraries/calculator_engine/quantity_formatter.dart';
 import 'package:equatable/equatable.dart';
 
 /// Why a key could not go into the number being typed. The app turns each
@@ -318,7 +319,13 @@ class EntryBuffer extends Equatable {
 
   String _spelled(Token token) {
     if (token.isDegreesMinutesSeconds) return _degreesMinutesSeconds(token);
-    if (token.reading case final reading?) return reading;
+    if ((token.reading, token.unit) case (final reading?, final unit?)) {
+      return QuantityFormatter.tonWords(
+        reading,
+        digits: token.digits,
+        unit: unit,
+      );
+    }
     return '${token.digits}'
         '${token.denominator == null ? '' : '/${token.denominator}'}'
         '${token.unitAfterSpace ? ' ' : ''}'

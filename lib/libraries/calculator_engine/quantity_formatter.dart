@@ -300,7 +300,7 @@ class QuantityFormatter extends Equatable {
         unit: unit,
         unitAfterSpace: unit == Unit.ton || unit == Unit.metricTon,
         reading: unit == Unit.ton || unit == Unit.metricTon
-            ? _tons(value, false)
+            ? _tonReading(_weightNumber(value, false), value)
             : null,
       ),
     ],
@@ -401,13 +401,36 @@ class QuantityFormatter extends Equatable {
   /// result smaller than the rounding is written in words").
   static const String belowZero = 'Below zero';
 
+  /// The words a weight in tons reads as in the [reading] form, from its
+  /// [digits] and its ton [unit]: "2.5 tons", "1 ton", "2.5 m tons", "Under
+  /// 0.01 tons" or "Below zero". A tape keeps only the form
+  /// ([Token.reading]), so the words are always this formatter's.
+  static String tonWords(
+    TokenReading reading, {
+    required String digits,
+    required Unit unit,
+  }) => switch (reading) {
+    TokenReading.number => '$digits ${tonWord(unit, isOne: digits == '1')}',
+    TokenReading.under =>
+      '$underAHundredthOfATon ${tonWord(unit, isOne: false)}',
+    TokenReading.belowZero => belowZero,
+  };
+
   String _tons(Weight value, bool group) {
     final number = _weightNumber(value, group);
-    if (number == '0' && value.hundredthsOfPound < 0) return belowZero;
-    final tooSmall = number == '0' && value.hundredthsOfPound > 0;
-    return '${tooSmall ? underAHundredthOfATon : number} '
-        '${tonWord(value.unit, isOne: number == '1')}';
+    return tonWords(
+      _tonReading(number, value),
+      digits: number,
+      unit: value.unit,
+    );
   }
+
+  static TokenReading _tonReading(String number, Weight value) =>
+      switch (value.hundredthsOfPound) {
+        < 0 when number == '0' => TokenReading.belowZero,
+        > 0 when number == '0' => TokenReading.under,
+        _ => TokenReading.number,
+      };
 
   String _weightNumber(Weight value, bool group) {
     final perUnit = value.unit.hundredthsOfPoundPer(
