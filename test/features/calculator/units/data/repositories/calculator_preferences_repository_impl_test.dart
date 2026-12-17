@@ -852,10 +852,10 @@ void main() {
             fractionResolution: FractionResolution.quarter,
           );
           expect(saved, expected);
-          expect(authRepository.updateProfileCalls.single.userPreferences, {
-            CalculatorPreferencesDto.preferencesKey:
-                const CalculatorPreferencesDto(expected).toJson(),
-          });
+          expect(
+            authRepository.mergePreferenceCalls.single.value,
+            const CalculatorPreferencesDto(expected).toJson(),
+          );
           expect(await repository.watchPreferences().first, expected);
         },
       );
@@ -891,9 +891,8 @@ void main() {
           ]);
           expect(
             [
-              for (final user in authRepository.updateProfileCalls)
-                user.userPreferences[CalculatorPreferencesDto
-                    .preferencesKey][CalculatorPreferencesDto.systemKey],
+              for (final call in authRepository.mergePreferenceCalls)
+                call.value[CalculatorPreferencesDto.systemKey],
             ],
             ['imperial', 'metric'],
           );

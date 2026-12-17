@@ -283,11 +283,16 @@ class FakeAuthRepository implements AuthRepository {
       return null;
     }
 
-    final merged = stored.copyWith(
-      userPreferences: {...stored.userPreferences, key: Map.of(value)},
+    if (updateUserProfileGate case final gate?) await gate.future;
+    final merged = _userProfiles[credentialId]!.copyWith(
+      userPreferences: {
+        ..._userProfiles[credentialId]!.userPreferences,
+        key: Map.of(value),
+      },
       updatedAt: _clock.now(),
     );
     _userProfiles[credentialId] = merged;
+    _profileUpdates.add(merged);
     return merged;
   }
 }
