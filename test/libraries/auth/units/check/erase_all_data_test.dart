@@ -291,7 +291,8 @@ void main() {
         final reported = sentry.exceptions.singleWhere(
           (call) => '${call.contexts}'.contains('Queue item failed'),
         );
-        expect(reported.exception, StateError);
+        expect(reported.exception, isA<LoggedErrorType>());
+        expect((reported.exception as LoggedErrorType).type, 'StateError');
         expect('${reported.stackTrace}', contains('disconnectAndClose'));
         expect('${reported.stackTrace}', isNot(contains('eraseAppFiles')));
       });
