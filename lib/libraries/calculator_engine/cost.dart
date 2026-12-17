@@ -258,15 +258,20 @@ final class MaterialCost extends Equatable {
     return MaterialCost(quantity: quantity, rate: rate, isTyped: isTyped);
   }
 
-  double get _amountInRateUnit => switch (quantity) {
-    Scalar(:final value) => value,
-    Volume(unit: Unit.boardFoot) && final volume => volume.boardFeet,
-    Volume(:final unit, :final cubicFeet) =>
-      cubicFeet * _feetPer(unit) * _feetPer(unit) * _feetPer(unit),
-    Area(:final unit, :final squareTicks) =>
-      squareTicks / unit.ticksPerUnit / unit.ticksPerUnit,
-    _ => 0,
-  };
+  double get _amountInRateUnit {
+    // Measured in the rate's unit, not the one the value is shown in: an
+    // area shown in cm² or mm² is priced at the m² rate, so it is counted
+    // in m² (decision tree row 677), 10,000cm² as 1m².
+    return switch ((quantity, rate.unit.unit)) {
+      (Scalar(:final value), _) => value,
+      (Volume(unit: Unit.boardFoot) && final volume, _) => volume.boardFeet,
+      (Volume(:final cubicFeet), final unit?) =>
+        cubicFeet * _feetPer(unit) * _feetPer(unit) * _feetPer(unit),
+      (Area(:final squareTicks), final unit?) =>
+        squareTicks / unit.ticksPerUnit / unit.ticksPerUnit,
+      _ => 0,
+    };
+  }
 
   static double _feetPer(Unit unit) => Length.ticksPerFoot / unit.ticksPerUnit;
 
