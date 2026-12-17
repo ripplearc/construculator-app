@@ -30,6 +30,7 @@ void main() {
 
   setUp(() async {
     database.tables.clear();
+    database.readError = null;
     supabase.setInternalUserId('user-1');
     clock.set(today);
     Modular.init(
@@ -103,6 +104,26 @@ void main() {
 
       final heading = tester.getSemantics(find.text(l10n.calculationsDayToday));
       expect(heading.flagsCollection.isHeader, isTrue);
+    });
+
+    testWidgets('the load-failed message over the last list is a live '
+        'region, so a screen reader says the list stopped updating', (
+      tester,
+    ) async {
+      await setupA11yTest(tester);
+      await tester.pumpWidget(makeTestableWidget(createTestTheme()));
+      await tester.pump();
+      await tester.pump();
+
+      database.readError = StateError('disk gone');
+      database.notifyChanged('calculator_sessions');
+      await tester.pump();
+      await tester.pump();
+
+      final message = tester.getSemantics(
+        find.text(l10n.calculationsLoadError),
+      );
+      expect(message.flagsCollection.isLiveRegion, isTrue);
     });
   });
 }

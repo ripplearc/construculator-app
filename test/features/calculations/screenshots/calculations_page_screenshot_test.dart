@@ -47,6 +47,7 @@ void main() {
   setUp(() async {
     await loadAppFontsAll();
     database.tables.clear();
+    database.readError = null;
     supabase.setInternalUserId('user-1');
     clock.set(today);
     Modular.init(
@@ -127,6 +128,37 @@ void main() {
         find.byType(Scaffold),
         matchesGoldenFile(
           'goldens/calculations_page/${size.width}x${size.height}/calculations_page_empty$suffix.png',
+        ),
+      );
+    });
+
+    testWidgets('renders the load-failed message with no list', (tester) async {
+      database.readError = StateError('disk gone');
+      await pumpPage(tester, theme);
+
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile(
+          'goldens/calculations_page/${size.width}x${size.height}/calculations_page_error$suffix.png',
+        ),
+      );
+    });
+
+    testWidgets('renders the load-failed message over the last list', (
+      tester,
+    ) async {
+      await banked(tester, '2 + 2 =', at: yesterday);
+      await banked(tester, '5 × 5 =', at: today);
+      await pumpPage(tester, theme);
+      database.readError = StateError('disk gone');
+      database.notifyChanged('calculator_sessions');
+      await tester.pump();
+      await tester.pump();
+
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile(
+          'goldens/calculations_page/${size.width}x${size.height}/calculations_page_stale_error$suffix.png',
         ),
       );
     });
