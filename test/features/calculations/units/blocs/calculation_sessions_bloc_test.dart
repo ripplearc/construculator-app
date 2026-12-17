@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:construculator/features/calculations/presentation/bloc/calculation_sessions_bloc/calculation_sessions_bloc.dart';
 import 'package:construculator/libraries/calculation/domain/entities/calculation_session.dart';
 import 'package:construculator/libraries/calculation/domain/repositories/calculation_session_repository.dart';
+import 'package:construculator/libraries/calculation/testing/fake_calculation_session_repository.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -163,6 +167,176 @@ void main() {
         ]);
       },
     );
+  });
+
+  group('CalculationSessionsBloc – the day changes with no change to the '
+      'list', () {
+    final lateEvening = DateTime(2026, 11, 25, 23, 45);
+    final nextMorning = DateTime(2026, 11, 26, 8);
+
+    List<(DateTime, CalculationDayLabel)> headingsOf(
+      CalculationSessionsState state,
+    ) => switch (state.days) {
+      final days? => [for (final day in days) (day.day, day.label)],
+      null => const [],
+    };
+
+    ({CalculationSessionsBloc bloc, FakeCalculationSessionRepository sessions})
+    listedInsideFakeAsync(FakeAsync async) {
+      final sessions = FakeCalculationSessionRepository()..now = lateEvening;
+      sessions.bankSession(typedTape('5 × 5 ='));
+      clock.set(lateEvening);
+      // ignore: no_direct_instantiation, reason: built inside fakeAsync on the calculation library's fake repository, so its midnight timer and its watch run on the fake clock, which Modular's registration can't do
+      final bloc = CalculationSessionsBloc(repository: sessions, clock: clock);
+      bloc.add(const CalculationSessionsWatchStarted());
+      async.flushMicrotasks();
+      return (bloc: bloc, sessions: sessions);
+    }
+
+    void closeInsideFakeAsync(FakeAsync async, CalculationSessionsBloc bloc) {
+      unawaited(bloc.close());
+      async.flushMicrotasks();
+    }
+
+    test('after midnight, yesterday\'s section is headed by its date like '
+        'any older day, with no change to the list (a tape banked at 23:45, '
+        'the tab still open at 08:00)', () {
+      fakeAsync((async) {
+        final (:bloc, sessions: _) = listedInsideFakeAsync(async);
+        final beforeMidnight = headingsOf(bloc.state);
+
+        clock.set(nextMorning);
+        async.elapse(const Duration(minutes: 15));
+        final afterMidnight = headingsOf(bloc.state);
+        closeInsideFakeAsync(async, bloc);
+
+        expect(beforeMidnight, [
+          (DateTime(2026, 11, 25), CalculationDayLabel.today),
+        ]);
+        expect(afterMidnight, [
+          (DateTime(2026, 11, 25), CalculationDayLabel.date),
+        ]);
+      });
+    });
+
+    test('the check is not made before midnight: one minute before it, '
+        'the section is still headed Today', () {
+      fakeAsync((async) {
+        final (:bloc, sessions: _) = listedInsideFakeAsync(async);
+
+        clock.set(nextMorning);
+        async.elapse(const Duration(minutes: 14));
+        final beforeMidnight = headingsOf(bloc.state);
+        closeInsideFakeAsync(async, bloc);
+
+        expect(beforeMidnight, [
+          (DateTime(2026, 11, 25), CalculationDayLabel.today),
+        ]);
+      });
+    });
+
+    test('the check repeats every midnight: a session banked the next day '
+        'is headed Today that day and by its date after the next midnight', () {
+      fakeAsync((async) {
+        final (:bloc, :sessions) = listedInsideFakeAsync(async);
+        clock.set(DateTime(2026, 11, 26, 0, 0, 1));
+        async.elapse(const Duration(minutes: 15));
+        sessions.now = DateTime(2026, 11, 26, 9);
+        clock.set(DateTime(2026, 11, 26, 9));
+        sessions.bankSession(typedTape('2 + 2 ='));
+        async.flushMicrotasks();
+        final secondDay = headingsOf(bloc.state);
+
+        clock.set(DateTime(2026, 11, 27, 0, 0, 1));
+        async.elapse(const Duration(hours: 15));
+        final thirdDay = headingsOf(bloc.state);
+        closeInsideFakeAsync(async, bloc);
+
+        expect(secondDay, [
+          (DateTime(2026, 11, 26), CalculationDayLabel.today),
+          (DateTime(2026, 11, 25), CalculationDayLabel.date),
+        ]);
+        expect(thirdDay, [
+          (DateTime(2026, 11, 26), CalculationDayLabel.date),
+          (DateTime(2026, 11, 25), CalculationDayLabel.date),
+        ]);
+      });
+    });
+
+    test('the check repeats every midnight with no change to the list: a '
+        'session banked while the phone\'s clock ran a day ahead is headed '
+        'by its date, then Today on its day, then by its date again', () {
+      fakeAsync((async) {
+        final (:bloc, :sessions) = listedInsideFakeAsync(async);
+        sessions.now = DateTime(2026, 11, 26, 10);
+        sessions.bankSession(typedTape('2 + 2 ='));
+        async.flushMicrotasks();
+        final firstDay = headingsOf(bloc.state);
+
+        clock.set(DateTime(2026, 11, 26, 0, 0, 1));
+        async.elapse(const Duration(minutes: 15));
+        final secondDay = headingsOf(bloc.state);
+
+        clock.set(DateTime(2026, 11, 27, 0, 0, 1));
+        async.elapse(const Duration(days: 1));
+        final thirdDay = headingsOf(bloc.state);
+        closeInsideFakeAsync(async, bloc);
+
+        expect(firstDay, [
+          (DateTime(2026, 11, 26), CalculationDayLabel.date),
+          (DateTime(2026, 11, 25), CalculationDayLabel.today),
+        ]);
+        expect(secondDay, [
+          (DateTime(2026, 11, 26), CalculationDayLabel.today),
+          (DateTime(2026, 11, 25), CalculationDayLabel.date),
+        ]);
+        expect(thirdDay, [
+          (DateTime(2026, 11, 26), CalculationDayLabel.date),
+          (DateTime(2026, 11, 25), CalculationDayLabel.date),
+        ]);
+      });
+    });
+
+    test('a day check sent by the page re-heads the last list at once', () {
+      fakeAsync((async) {
+        final (:bloc, sessions: _) = listedInsideFakeAsync(async);
+
+        clock.set(nextMorning);
+        bloc.add(const CalculationSessionsDayChecked());
+        async.flushMicrotasks();
+        final headings = headingsOf(bloc.state);
+        closeInsideFakeAsync(async, bloc);
+
+        expect(headings, [(DateTime(2026, 11, 25), CalculationDayLabel.date)]);
+      });
+    });
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a day check before any list is loaded changes nothing',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      act: (bloc) => bloc.add(const CalculationSessionsDayChecked()),
+      expect: () => const <CalculationSessionsState>[],
+    );
+
+    test('once the bloc is closed no midnight check is left to reach it, '
+        'after two changes to the list too: the section is still headed Today '
+        'two days on', () {
+      fakeAsync((async) {
+        final (:bloc, :sessions) = listedInsideFakeAsync(async);
+        sessions.bankSession(typedTape('2 + 2 ='));
+        async.flushMicrotasks();
+        closeInsideFakeAsync(async, bloc);
+        final checksLeft = async.pendingTimers.length;
+
+        clock.set(DateTime(2026, 11, 27, 8));
+        async.elapse(const Duration(days: 2));
+
+        expect(checksLeft, 0);
+        expect(headingsOf(bloc.state), [
+          (DateTime(2026, 11, 25), CalculationDayLabel.today),
+        ]);
+      });
+    });
   });
 
   group('CalculationSessionsBloc – what a row reads', () {

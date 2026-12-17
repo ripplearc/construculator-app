@@ -34,6 +34,15 @@ final class CalculationSessionOpenEnded extends CalculationSessionsEvent {
   const CalculationSessionOpenEnded();
 }
 
+/// The local day may have changed: head the sections of the last list
+/// again, Today for the clock's day and by date for every other. The bloc
+/// sends it itself at each local midnight; the page may send it when the
+/// app comes back to the foreground. Ignored until a list is loaded.
+final class CalculationSessionsDayChecked extends CalculationSessionsEvent {
+  /// Asks for the headings of the last list again.
+  const CalculationSessionsDayChecked();
+}
+
 final class _CalculationSessionsUpdated extends CalculationSessionsEvent {
   final List<CalculationSession> sessions;
 

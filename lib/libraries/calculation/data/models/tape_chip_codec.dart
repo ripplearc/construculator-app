@@ -63,10 +63,13 @@ abstract final class TapeChipCodec {
 
   /// The tape as typed, from the `text` [encode] wrote beside each chip of
   /// [json]: the chips' texts in order, joined by spaces, with a space after
-  /// the operator that leads a chip ("12 × 5 +", decision tree row 600). An
-  /// error chip is left out, its text being the error's code rather than
-  /// words the tape shows; a chip with no text adds nothing, and a [json]
-  /// that holds no chip list reads as empty.
+  /// the operator that leads a chip ("12 × 5 +", decision tree row 600) and
+  /// around every operator inside a bracket ("2 + (3 × 4) × 5", row 576).
+  /// A value under a function key is written after its key's name, as the
+  /// tape shows it ("Length 22ft Width 18ft 8in"). An error chip is left
+  /// out, its text being the error's code rather than words the tape shows;
+  /// a chip with no text adds nothing, and a [json] that holds no chip list
+  /// reads as empty.
   static String typedText(String json) {
     final Object? decoded;
     try {
@@ -81,7 +84,19 @@ abstract final class TapeChipCodec {
             _typeKey: final type,
             _textKey: final String text,
           } when type != 'error' && text.isNotEmpty)
-            _spacedAfterOperator(text, chip[_operatorKey]),
+            switch (_spacedAfterOperator(text, chip[_operatorKey])) {
+              final spaced when type == 'bracket' => _spacedInsideBracket(
+                spaced,
+              ),
+              final spaced => switch (chip[_keyKey]) {
+                final String key when type == 'fn_key' => _namedAfterOperator(
+                  spaced,
+                  key,
+                  chip[_operatorKey],
+                ),
+                _ => spaced,
+              },
+            },
       ].join(' ');
     }
     return '';
@@ -93,6 +108,31 @@ abstract final class TapeChipCodec {
     final rest = text.substring(symbol.length);
     return rest.isEmpty ? symbol : '$symbol $rest';
   }
+
+  static String _namedAfterOperator(
+    String spaced,
+    String key,
+    Object? operatorName,
+  ) {
+    final symbol = Operator.values.asNameMap()[operatorName]?.symbol;
+    if (symbol == null || !spaced.startsWith(symbol)) return '$key $spaced';
+    final rest = spaced.substring(symbol.length).trimLeft();
+    return rest.isEmpty ? '$symbol $key' : '$symbol $key $rest';
+  }
+
+  static String _spacedInsideBracket(String spaced) {
+    final open = spaced.indexOf('(');
+    if (open < 0) return spaced;
+    final inside = spaced
+        .substring(open + 1)
+        .replaceAllMapped(_operatorSymbol, (match) => ' ${match[0]} ')
+        .trim();
+    return '${spaced.substring(0, open + 1)}$inside';
+  }
+
+  static final RegExp _operatorSymbol = RegExp(
+    '[${Operator.values.map((operator) => operator.symbol).join()}]',
+  );
 
   /// The chips [json] holds.
   static List<TapeChip> decode(String json) {

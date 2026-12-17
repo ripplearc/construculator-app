@@ -17,10 +17,12 @@ part 'calculation_sessions_state.dart';
 ///
 /// A section is headed Today when its day is the clock's local day and by
 /// its date otherwise, a session dated after today included (Section 1.6:
-/// a card is "dated Today or by day"). The headings are worked out when a
-/// list arrives, so a tab left open across midnight keeps them until the
-/// next change to the list or the next restart. Each row is handed over
-/// ready to show as a [CalculationSessionRow].
+/// a card is "dated Today or by day"). The headings are worked out from the
+/// last list again at the clock's next local midnight, and whenever
+/// [CalculationSessionsDayChecked] arrives, so a tab left open across
+/// midnight heads yesterday's section by its date with no change to the
+/// list. Each row is handed over ready to show as a
+/// [CalculationSessionRow].
 ///
 /// A tap asks the bloc to open a session: it answers
 /// [CalculationSessionsOpening] for a session the list holds, so the page
@@ -34,6 +36,8 @@ class CalculationSessionsBloc
   final Clock _clock;
   StreamSubscription<List<CalculationSession>>? _subscription;
   bool _isOpening = false;
+  List<CalculationSession> _lastSessions = const [];
+  Timer? _dayCheck;
 
   /// Creates the bloc over the history [repository], dating the sections
   /// from [clock].
@@ -42,6 +46,7 @@ class CalculationSessionsBloc
     on<CalculationSessionsWatchStarted>(_onWatchStarted);
     on<CalculationSessionOpened>(_onOpened);
     on<CalculationSessionOpenEnded>(_onOpenEnded);
+    on<CalculationSessionsDayChecked>(_onDayChecked);
     on<_CalculationSessionsUpdated>(_onUpdated);
     on<_CalculationSessionsFailed>(_onFailed);
   }
@@ -65,7 +70,28 @@ class CalculationSessionsBloc
     _CalculationSessionsUpdated event,
     Emitter<CalculationSessionsState> emit,
   ) {
-    emit(CalculationSessionsLoaded(_byDay(event.sessions)));
+    _lastSessions = event.sessions;
+    emit(CalculationSessionsLoaded(_byDay(_lastSessions)));
+    _checkTheDayAtNextMidnight();
+  }
+
+  void _onDayChecked(
+    CalculationSessionsDayChecked event,
+    Emitter<CalculationSessionsState> emit,
+  ) {
+    if (state is! CalculationSessionsLoaded) return;
+    emit(CalculationSessionsLoaded(_byDay(_lastSessions)));
+    _checkTheDayAtNextMidnight();
+  }
+
+  void _checkTheDayAtNextMidnight() {
+    _dayCheck?.cancel();
+    final now = _clock.now().toLocal();
+    final nextMidnight = DateTime(now.year, now.month, now.day + 1);
+    _dayCheck = Timer(
+      nextMidnight.difference(now),
+      () => add(const CalculationSessionsDayChecked()),
+    );
   }
 
   void _onFailed(
@@ -125,6 +151,9 @@ class CalculationSessionsBloc
           name: session.title ?? resultText,
           isNotFinished: false,
         ),
+        // TODO: [CA-1603] A tape that ended in an error reads "Not finished"
+        // until the bank stores the error words.
+        // https://ripplearc.youtrack.cloud/issue/CA-1603
         null => CalculationSessionRow(
           sessionId: session.id,
           name: switch (session.title) {
@@ -143,6 +172,7 @@ class CalculationSessionsBloc
 
   @override
   Future<void> close() async {
+    _dayCheck?.cancel();
     await _subscription?.cancel();
     return super.close();
   }
