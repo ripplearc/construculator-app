@@ -255,9 +255,11 @@
         </regex>
 
         <!-- RULE 30: a metric area under Imperial keeps in² or loses its
-             acre, or an area in feet takes its list -->
-        <regex pattern="Area\(unit: Unit\.metre \|\| Unit\.centimetre\)\s*when system == MeasurementSystem\.imperial =&gt;" dotAll="true" id="unit_converter.metric_area.wrong_list">
-            <mutation text="Area(unit: Unit.metre || Unit.centimetre) when system == MeasurementSystem.metric =&gt;"/>
+             acre, or an area in feet takes its list; an area in mm² keeps
+             in² (R2, review of 16 December) -->
+        <regex pattern="Area\(unit: Unit\.metre \|\| Unit\.centimetre \|\| Unit\.millimetre\)\s*when system == MeasurementSystem\.imperial =&gt;" dotAll="true" id="unit_converter.metric_area.wrong_list">
+            <mutation text="Area(unit: Unit.metre || Unit.centimetre || Unit.millimetre) when system == MeasurementSystem.metric =&gt;"/>
+            <mutation text="Area(unit: Unit.metre || Unit.centimetre) when system == MeasurementSystem.imperial =&gt;"/>
             <mutation text="Area(unit: Unit.metre) when system == MeasurementSystem.imperial =&gt;"/>
             <mutation text="Area() when system == MeasurementSystem.imperial =&gt;"/>
         </regex>

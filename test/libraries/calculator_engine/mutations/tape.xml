@@ -11,6 +11,7 @@
         <file>lib/libraries/calculator_engine/tape.dart</file>
         <file>lib/libraries/calculator_engine/models/chip.dart</file>
         <file>lib/libraries/calculator_engine/models/quantity.dart</file>
+        <file>lib/libraries/calculator_engine/chain_evaluator.dart</file>
     </files>
 
     <rules>
@@ -473,6 +474,18 @@
         <regex pattern="value: _readIn\(_inCubicYardsWhenLarge\(value\), error\.readIn\)," dotAll="true" id="tape.cubic_yards.not_on_a_mended_error">
             <mutation text="value: _readIn(value, error.readIn),"/>
         </regex>
+        <!-- RULE R2a (review of 16 December): a chain that continues from a
+             yd³ result first made in feet works in yards, so 50 Feet Feet ×
+             9 Feet = ÷ 4500 = reads 0yd³; or a volume typed in yards is read
+             in feet too, so 2 Yard Yard Yard ÷ 4 = reads 13.5ft³ -->
+        <regex pattern="running = _joined\(running, operator, _asFirstMade\(value\)\);" dotAll="true" id="chain_evaluator.result.as_first_made_dropped">
+            <mutation text="running = _joined(running, operator, value);"/>
+        </regex>
+        <regex pattern="Volume\(unit: Unit\.yard, firstMadeIn: Unit\.foot\) =&gt; value\.spelledIn\(\s*Unit\.foot,\s*\)," dotAll="true" id="chain_evaluator.result.as_first_made">
+            <mutation text="Volume(unit: Unit.yard, firstMadeIn: Unit.foot) =&gt; value,"/>
+            <mutation text="Volume(unit: Unit.yard) =&gt; value.spelledIn(Unit.foot),"/>
+        </regex>
+
     </rules>
 
     <commands>

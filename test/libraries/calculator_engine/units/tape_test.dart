@@ -21,12 +21,14 @@ void main() {
         'in' => current.pressUnit(Unit.inch),
         'yd' => current.pressUnit(Unit.yard),
         'cm' => current.pressUnit(Unit.centimetre),
+        'mm' => current.pressUnit(Unit.millimetre),
         'm' => current.pressUnit(Unit.metre),
         'lbs' => current.pressUnit(Unit.pound),
         'kg' => current.pressUnit(Unit.kilogram),
         'ton' => current.pressUnit(Unit.ton),
         'bf' => current.pressUnit(Unit.boardFoot),
         '+' => current.pressOperator(Operator.add),
+        '−' => current.pressOperator(Operator.subtract),
         '×' => current.pressOperator(Operator.multiply),
         '÷' => current.pressOperator(Operator.divide),
         '=' => current.pressEquals(),
@@ -1858,6 +1860,43 @@ void main() {
               formatter.format(calcOf(press(const Tape(), keys))),
           ],
           ['1yd³', '26ft³'],
+        );
+      });
+
+      test('a Calc that continues from a yd³ Calc made in feet works in feet '
+          'again, so a small volume is never 0yd³: 50 Feet Feet × 9 Feet = '
+          '÷ 4500 = is Calc 0.1ft³ (rule 4.15; R2, review of 16 December)', () {
+        expect(
+          formatter.format(
+            calcOf(press(const Tape(), '5 0 ft ft × 9 ft = ÷ 4 5 0 0 =')),
+          ),
+          '0.1ft³',
+        );
+      });
+
+      test('a Calc that continues from it follows the 27ft³ rule anew: − 449 '
+          'Feet Feet Feet = is 1ft³, ÷ 20 = is 22.5ft³, and ÷ 2 = is still '
+          '8.33yd³ (R2, review of 16 December)', () {
+        expect(
+          [
+            for (final rest in ['− 4 4 9 ft ft ft =', '÷ 2 0 =', '÷ 2 ='])
+              formatter.format(
+                calcOf(press(const Tape(), '5 0 ft ft × 9 ft = $rest')),
+              ),
+          ],
+          ['1ft³', '22.5ft³', '8.33yd³'],
+        );
+      });
+
+      test('a Calc made in yards stays in yards when the next Calc continues '
+          'from it: 2 Yard Yard Yard ÷ 4 = is Calc 0.5yd³, then ÷ 2 = is '
+          'Calc 0.25yd³ (Section 6: "Entries keep their typed unit")', () {
+        expect(
+          [
+            for (final keys in ['2 yd yd yd ÷ 4 =', '2 yd yd yd ÷ 4 = ÷ 2 ='])
+              formatter.format(calcOf(press(const Tape(), keys))),
+          ],
+          ['0.5yd³', '0.25yd³'],
         );
       });
 

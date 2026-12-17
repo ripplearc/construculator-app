@@ -92,8 +92,8 @@
         </regex>
 
         <!-- RULE 12: a result chip's operator is ignored -->
-        <regex pattern="case ResultChip\(:final value, :final operator\):\s*running = _joined\(running, operator, value\);" dotAll="true" id="chain_evaluator.fold.result_operator_ignored">
-            <mutation text="case ResultChip(:final value): running = _joined(running, null, value);"/>
+        <regex pattern="case ResultChip\(:final value, :final operator\):\s*running = _joined\(running, operator, _asFirstMade\(value\)\);" dotAll="true" id="chain_evaluator.fold.result_operator_ignored">
+            <mutation text="case ResultChip(:final value): running = _joined(running, null, _asFirstMade(value));"/>
         </regex>
 
         <!-- RULE: every ÷ 0 reopens a divisor, even one earlier in the chain
