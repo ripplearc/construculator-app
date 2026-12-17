@@ -301,10 +301,84 @@ void main() {
           {'type': 'common', 'op': 'add', 'text': '+'},
         ],
       });
-      expect(TapeChipCodec.typedText(json), '12 × 5 − (3×4) 60ft² +');
+      expect(TapeChipCodec.typedText(json), '12 × 5 − (3 × 4) 60ft² +');
       expect(TapeChipCodec.typedText('not a tape'), '');
       expect(TapeChipCodec.typedText(jsonEncode({'schema_version': 1})), '');
       expect(TapeChipCodec.typedText(jsonEncode(['12'])), '');
+    });
+
+    test('typedText spaces every operator inside a bracket, open or closed, '
+        'as the tape spells it (decision tree row 576: "2 + (3 × 4) × 5")', () {
+      String typed(List<Map<String, Object?>> chips) => TapeChipCodec.typedText(
+        jsonEncode({'schema_version': 1, 'chips': chips}),
+      );
+
+      expect(
+        typed([
+          {'type': 'common', 'text': '2'},
+          {'type': 'bracket', 'op': 'add', 'text': '+(3×4'},
+        ]),
+        '2 + (3 × 4',
+      );
+      expect(
+        typed([
+          {'type': 'common', 'text': '2'},
+          {'type': 'bracket', 'op': 'add', 'text': '+(3×4)'},
+          {'type': 'common', 'op': 'multiply', 'text': '×5'},
+        ]),
+        '2 + (3 × 4) × 5',
+      );
+      expect(
+        typed([
+          {'type': 'bracket', 'text': '(8÷2−1+3)'},
+        ]),
+        '(8 ÷ 2 − 1 + 3)',
+      );
+      expect(
+        typed([
+          {'type': 'common', 'text': '2'},
+          {'type': 'bracket', 'op': 'subtract', 'text': '−(3×'},
+        ]),
+        '2 − (3 ×',
+      );
+      expect(
+        typed([
+          {'type': 'bracket', 'text': '('},
+        ]),
+        '(',
+      );
+    });
+
+    test('typedText writes each value under a function key after its key\'s '
+        'name, after the operator that leads it, so [Length] 2 2 ft [Width] '
+        '1 8 ft 8 in reads "Length 22ft Width 18ft 8in"; a bare number and a '
+        'result keep their text alone', () {
+      String typed(List<Map<String, Object?>> chips) => TapeChipCodec.typedText(
+        jsonEncode({'schema_version': 1, 'chips': chips}),
+      );
+
+      expect(
+        typed([
+          {'type': 'fn_key', 'key': 'Length', 'text': '22ft'},
+          {'type': 'fn_key', 'key': 'Width', 'text': '18ft 8in'},
+        ]),
+        'Length 22ft Width 18ft 8in',
+      );
+      expect(
+        typed([
+          {'type': 'fn_key', 'key': 'Length', 'text': '22ft'},
+          {'type': 'fn_key', 'key': 'Width', 'op': 'multiply', 'text': '×18ft'},
+          {'type': 'result', 'key': 'Calc', 'op': 'add', 'text': '+396ft²'},
+          {'type': 'common', 'op': 'add', 'text': '+4'},
+        ]),
+        'Length 22ft × Width 18ft + 396ft² + 4',
+      );
+      expect(
+        typed([
+          {'type': 'fn_key', 'key': 'Width', 'op': 'add', 'text': '+'},
+        ]),
+        '+ Width',
+      );
     });
 
     test('the version-1 wire format of a banked rectangle is pinned', () {

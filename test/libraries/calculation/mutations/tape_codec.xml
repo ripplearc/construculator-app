@@ -204,6 +204,42 @@
         <regex pattern="if \(symbol == null \|\| !text\.startsWith\(symbol\)\) return text;" dotAll="true" id="tape_chip_codec.typed_text.operator_must_lead">
             <mutation text="if (symbol == null) return text;"/>
         </regex>
+        <!-- RULE: the operators inside a bracket run into their values -->
+        <regex pattern="_spacedInsideBracket\(\s*spaced,\s*\)" dotAll="true" id="tape_chip_codec.typed_text.bracket_spaced">
+            <mutation text="spaced"/>
+        </regex>
+
+        <!-- RULE: a bracket that opens the tape is not spaced inside -->
+        <regex pattern="if \(open &lt; 0\) return spaced;" dotAll="true" id="tape_chip_codec.typed_text.bracket_at_start">
+            <mutation text="if (open &lt;= 0) return spaced;"/>
+        </regex>
+
+        <!-- RULE: the text inside a bracket keeps its open bracket twice, an
+             operator is spaced on one side only, or a trailing space is
+             kept -->
+        <regex pattern="\.substring\(open \+ 1\)\s*\.replaceAllMapped\(_operatorSymbol, \(match\) =&gt; ' \$\{match\[0\]\} '\)\s*\.trim\(\);" dotAll="true" id="tape_chip_codec.typed_text.bracket_inside">
+            <mutation text=".substring(open).replaceAllMapped(_operatorSymbol, (match) =&gt; ' ${match[0]} ').trim();"/>
+            <mutation text=".substring(open + 1).replaceAllMapped(_operatorSymbol, (match) =&gt; '${match[0]} ').trim();"/>
+            <mutation text=".substring(open + 1).replaceAllMapped(_operatorSymbol, (match) =&gt; ' ${match[0]} ');"/>
+        </regex>
+
+        <!-- RULE: a value under a function key loses its key's name -->
+        <regex pattern="final String key when type == 'fn_key' =&gt; _namedAfterOperator\(" dotAll="true" id="tape_chip_codec.typed_text.fn_key_named">
+            <mutation text="final String key when type != 'fn_key' =&gt; _namedAfterOperator("/>
+        </regex>
+
+        <!-- RULE: a named value with no operator loses its name -->
+        <regex pattern="return '\$key \$spaced';" dotAll="true" id="tape_chip_codec.typed_text.fn_key_first">
+            <mutation text="return spaced;"/>
+        </regex>
+
+        <!-- RULE: the name is written before the operator, or a double space
+             is left after it -->
+        <regex pattern="final rest = spaced\.substring\(symbol\.length\)\.trimLeft\(\);\s*return rest\.isEmpty \? '\$symbol \$key' : '\$symbol \$key \$rest';" dotAll="true" id="tape_chip_codec.typed_text.fn_key_after_operator">
+            <mutation text="final rest = spaced.substring(symbol.length); return rest.isEmpty ? '$symbol $key' : '$symbol $key $rest';"/>
+            <mutation text="final rest = spaced.substring(symbol.length).trimLeft(); return rest.isEmpty ? '$symbol $key ' : '$symbol $key $rest';"/>
+            <mutation text="final rest = spaced.substring(symbol.length).trimLeft(); return rest.isEmpty ? '$symbol $key' : '$key $symbol $rest';"/>
+        </regex>
     </rules>
 
     <commands>

@@ -112,6 +112,44 @@
             <mutation text="emit(CalculationSessionsLoaded(days));"/>
             <mutation text=""/>
         </regex>
+        <!-- RULE 18: a day check before any list is loaded shows an empty
+             list, or every day check is dropped -->
+        <regex pattern="if \(state is! CalculationSessionsLoaded\) return;" dotAll="true" id="calculation_sessions_bloc.day_check.only_when_loaded">
+            <mutation text=""/>
+            <mutation text="if (state is CalculationSessionsLoaded) return;"/>
+        </regex>
+
+        <!-- RULE 19: a day check does not head the last list again -->
+        <regex pattern="return;\s*emit\(CalculationSessionsLoaded\(_byDay\(_lastSessions\)\)\);" dotAll="true" id="calculation_sessions_bloc.day_check.re_heads">
+            <mutation text="return;"/>
+        </regex>
+
+        <!-- RULE 20: after a day check no check waits for the next midnight -->
+        <regex pattern="_checkTheDayAtNextMidnight\(\);\s*\}\s*void _checkTheDayAtNextMidnight" dotAll="true" id="calculation_sessions_bloc.day_check.repeats">
+            <mutation text="}  void _checkTheDayAtNextMidnight"/>
+        </regex>
+
+        <!-- RULE 21: a new list leaves no check waiting for midnight -->
+        <regex pattern="emit\(CalculationSessionsLoaded\(_byDay\(_lastSessions\)\)\);\s*_checkTheDayAtNextMidnight\(\);\s*\}\s*void _onDayChecked" dotAll="true" id="calculation_sessions_bloc.day_check.armed_by_a_list">
+            <mutation text="emit(CalculationSessionsLoaded(_byDay(_lastSessions))); }  void _onDayChecked"/>
+        </regex>
+
+        <!-- RULE 22: the check is made a day late, or an hour after
+             midnight -->
+        <regex pattern="DateTime\(now\.year, now\.month, now\.day \+ 1\)" dotAll="true" id="calculation_sessions_bloc.day_check.at_next_midnight">
+            <mutation text="DateTime(now.year, now.month, now.day + 2)"/>
+            <mutation text="DateTime(now.year, now.month, now.day + 1, 1)"/>
+        </regex>
+
+        <!-- RULE 23: a new check leaves the one it replaces waiting -->
+        <regex pattern="_dayCheck\?\.cancel\(\);\s*final now" dotAll="true" id="calculation_sessions_bloc.day_check.replaced_check_cancelled">
+            <mutation text="final now"/>
+        </regex>
+
+        <!-- RULE 24: closing the bloc leaves its midnight check waiting -->
+        <regex pattern="_dayCheck\?\.cancel\(\);\s*await _subscription" dotAll="true" id="calculation_sessions_bloc.day_check.cancelled_on_close">
+            <mutation text="await _subscription"/>
+        </regex>
     </rules>
 
     <commands>
