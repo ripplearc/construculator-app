@@ -127,6 +127,7 @@ void main() {
         'in' => current.pressUnit(Unit.inch),
         'yd' => current.pressUnit(Unit.yard),
         'm' => current.pressUnit(Unit.metre),
+        'mm' => current.pressUnit(Unit.millimetre),
         'lbs' => current.pressUnit(Unit.pound),
         'bf' => current.pressUnit(Unit.boardFoot),
         'ton' => current.pressUnit(Unit.ton),
@@ -7616,6 +7617,29 @@ void main() {
           );
         },
       );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a small volume after a large Calc never reads 0yd³: 50 Feet Feet × 9 '
+        'Feet = ÷ 4500 = is Calc 0.1ft³ (rule 4.15; R2, review of 16 '
+        'December)',
+        build: () => bloc,
+        seed: () => tapeState(pressed('5 0 ft ft × 9 ft = ÷ 4 5 0 0')),
+        act: (bloc) => bloc.add(const CalculatorEqualsPressed()),
+        verify: (bloc) {
+          expect(bloc.state.labelKeyId, Tape.calcKey);
+          expect(bloc.state.valueText, '0.1ft³');
+        },
+      );
+
+      test('1000 Millimeter × 1000 Millimeter = under Imperial offers '
+          '10.76ft², 1.2yd² and 1m² on row 2, no in² (CA-1073, item 3; R2, '
+          'review of 16 December)', () {
+        expect(rowTwo(tapeState(pressed('1 0 0 0 mm × 1 0 0 0 mm ='))), [
+          '10.76ft²',
+          '1.2yd²',
+          '1m²',
+        ]);
+      });
 
       test('4.2m × 3.6m = under Imperial is 15.12m² with 162.75ft² and '
           '18.08yd² on row 2, no in² (and no acre, under 0.005 acre); under Metric the list keeps '

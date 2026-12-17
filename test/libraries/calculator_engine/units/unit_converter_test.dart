@@ -232,6 +232,23 @@ void main() {
         ]);
       });
 
+      test('an area in mm² offers ft², yd² and m² with no in², as m² and cm² '
+          'do: 1000mm × 1000mm reads 10.76ft², 1.2yd² and 1m² (R2, review '
+          'of 16 December)', () {
+        final ticksPerMillimetre = Unit.millimetre.ticksPerUnit;
+        final squareMillimetres = Area(
+          1000.0 * ticksPerMillimetre * 1000.0 * ticksPerMillimetre,
+          unit: Unit.millimetre,
+        );
+        expect(
+          [
+            for (final offer in offersFor(squareMillimetres))
+              const QuantityFormatter().format(offer),
+          ],
+          ['10.76ft²', '1.2yd²', '1m²'],
+        );
+      });
+
       test('an acre-sized metric area offers acres too, from exactly 0.005 '
           'acre (Section 6), and an imperial one keeps its list (the 18 '
           'October rule is not changed)', () {

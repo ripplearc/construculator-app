@@ -31,11 +31,11 @@ class UnitConverter {
   /// raised in, as the prototype's `areaConversions` does, so 100cm² still
   /// reads as 0.11ft² on the strip.
   ///
-  /// Under the Imperial [system] an area in m² or cm² offers ft², yd² and
-  /// m², with no in² (CA-1073, product decision of 6 December 2026, item
-  /// 3: "Row U lists ft², yd², m², with m² checked and no in²"), and acres
-  /// once the lot is acre-sized, as every area does; under Metric it keeps
-  /// the list above.
+  /// Under the Imperial [system] an area in m², cm² or mm² offers ft², yd²
+  /// and m², with no in² (CA-1073, product decision of 6 December 2026,
+  /// item 3: "Row U lists ft², yd², m², with m² checked and no in²"), and
+  /// acres once the lot is acre-sized, as every area does; under Metric it
+  /// keeps the list above.
   List<Quantity> offersFor(
     Quantity value, {
     required MeasurementSystem system,
@@ -44,7 +44,7 @@ class UnitConverter {
       (_lengthOffersByTypedUnit[value.unit] ?? const [])
           .map(value.spelledIn)
           .toList(growable: false),
-    Area(unit: Unit.metre || Unit.centimetre)
+    Area(unit: Unit.metre || Unit.centimetre || Unit.millimetre)
         when system == MeasurementSystem.imperial =>
       [
         for (final unit in const [Unit.foot, Unit.yard, Unit.metre])
