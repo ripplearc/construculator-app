@@ -2707,11 +2707,8 @@ void main() {
         ),
       );
 
-      Object? written(String key) => harness
-          .authRepository
-          .updateProfileCalls
-          .single
-          .userPreferences[CalculatorPreferencesDto.preferencesKey][key];
+      Object? written(String key) =>
+          harness.authRepository.mergePreferenceCalls.single.value[key];
 
       blocTest<CalculatorBloc, CalculatorState>(
         'the settings that arrive re-render every result on the tape and '
@@ -3141,10 +3138,8 @@ void main() {
         expect: () => [metric, const CalculatorState()],
         verify: (bloc) {
           expect(
-            harness.authRepository.updateProfileCalls.map(
-              (user) =>
-                  user.userPreferences[CalculatorPreferencesDto
-                      .preferencesKey][CalculatorPreferencesDto.systemKey],
+            harness.authRepository.mergePreferenceCalls.map(
+              (call) => call.value[CalculatorPreferencesDto.systemKey],
             ),
             ['metric', 'imperial'],
           );
@@ -3720,7 +3715,7 @@ void main() {
           const CalculatorState(),
         ],
         verify: (bloc) {
-          expect(harness.authRepository.updateProfileCalls, isEmpty);
+          expect(harness.authRepository.mergePreferenceCalls, isEmpty);
           expect(bloc.state.settingSaved, isNull);
         },
       );

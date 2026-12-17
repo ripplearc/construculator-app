@@ -54,6 +54,10 @@ class FakeAuthRepository implements AuthRepository {
   /// List of update profile calls
   final List<User> updateProfileCalls = [];
 
+  /// List of merge preference calls, each with the credential it ran for
+  final List<({String? credentialId, String key, Map<String, dynamic> value})>
+  mergePreferenceCalls = [];
+
   /// List of update email calls
   final List<String> updateEmailCalls = [];
 
@@ -82,6 +86,7 @@ class FakeAuthRepository implements AuthRepository {
     getUserProfileCalls.clear();
     createProfileCalls.clear();
     updateProfileCalls.clear();
+    mergePreferenceCalls.clear();
     updateEmailCalls.clear();
     updatePasswordCalls.clear();
     getCurrentUserCallCount = 0;
@@ -97,6 +102,10 @@ class FakeAuthRepository implements AuthRepository {
     _authShouldSucceed = succeed;
     _errorMessage = errorMessage;
   }
+
+  /// The profile the fake server holds for [credentialId], without recording
+  /// a read
+  User? storedProfileOf(String credentialId) => _userProfiles[credentialId];
 
   /// Sets up fake user profiles for testing
   void setUserProfile(User user) {
@@ -241,5 +250,47 @@ class FakeAuthRepository implements AuthRepository {
     _userProfiles[credentialId] = updatedUser;
     _profileUpdates.add(updatedUser);
     return updatedUser;
+  }
+
+  @override
+  Future<User?> mergeUserPreference(
+    String key,
+    Map<String, dynamic> value,
+  ) async {
+    final credentialId = _currentUser?.id;
+    mergePreferenceCalls.add((
+      credentialId: credentialId,
+      key: key,
+      value: value,
+    ));
+
+    if (!_authShouldSucceed && _errorMessage != null) {
+      throw ServerException(Trace.current(), Exception(_errorMessage));
+    }
+
+    if (key.trim().isEmpty) {
+      throw ServerException(
+        Trace.current(),
+        Exception('merge_user_preferences: key must not be empty'),
+      );
+    }
+
+    if (credentialId == null) {
+      return null;
+    }
+    final stored = _userProfiles[credentialId];
+    if (stored == null) {
+      return null;
+    }
+
+    if (updateUserProfileGate case final gate?) await gate.future;
+    final current = _userProfiles[credentialId] ?? stored;
+    final merged = current.copyWith(
+      userPreferences: {...current.userPreferences, key: Map.of(value)},
+      updatedAt: _clock.now(),
+    );
+    _userProfiles[credentialId] = merged;
+    _profileUpdates.add(merged);
+    return merged;
   }
 }

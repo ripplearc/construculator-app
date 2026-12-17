@@ -9,6 +9,7 @@ import 'package:construculator/libraries/auth/domain/validation/auth_validation.
 import 'package:construculator/libraries/auth/interfaces/auth_manager.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_notifier_controller.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_repository.dart';
+import 'package:construculator/libraries/auth/testing/fake_auth_repository.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
 
@@ -343,6 +344,25 @@ class FakeAuthManager implements AuthManager {
 
     final result = await _authRepository.updateUserProfile(user);
     _authNotifier.emitUserProfileChanged(result);
+    return AuthResult.success(result);
+  }
+
+  @override
+  Future<AuthResult<User?>> mergeUserPreference(
+    String key,
+    Map<String, dynamic> value,
+  ) async {
+    if (!_authShouldSucceed) {
+      return AuthResult.failure(_errorType);
+    }
+
+    final repository = _authRepository;
+    final credential = _currentCredential;
+    if (repository is FakeAuthRepository && credential != null) {
+      repository.setCurrentCredentials(credential);
+    }
+    final result = await _authRepository.mergeUserPreference(key, value);
+    if (result != null) _authNotifier.emitUserProfileChanged(result);
     return AuthResult.success(result);
   }
 

@@ -41,4 +41,13 @@ abstract class AuthRepository {
   ///
   /// Returns an [User] with the updated user profile.
   Future<User?> updateUserProfile(User user);
+
+  /// Used to set one top-level key of the signed-in user's
+  /// `user_preferences`, leaving every other key as the server holds it.
+  ///
+  /// [key] - The `user_preferences` key to set.
+  /// [value] - The JSON object stored under [key], replacing the old one.
+  ///
+  /// Returns the updated [User], or null if the signed-in user has no profile.
+  Future<User?> mergeUserPreference(String key, Map<String, dynamic> value);
 }

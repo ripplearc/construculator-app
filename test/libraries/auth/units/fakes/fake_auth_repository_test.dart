@@ -323,6 +323,73 @@ void main() {
       });
     });
 
+    group('mergeUserPreference', () {
+      setUp(() {
+        fakeRepository.setCurrentCredentials(
+          UserCredential(
+            id: 'cred-1',
+            email: 'test@example.com',
+            metadata: {},
+            createdAt: clock.now(),
+          ),
+        );
+      });
+
+      test('sets one key and keeps the others, as the server does', () async {
+        fakeRepository.setUserProfile(
+          createFakeUser(credentialId: 'cred-1').copyWith(
+            userPreferences: {
+              'theme': 'dark',
+              'calculator': {'system': 'imperial'},
+            },
+          ),
+        );
+
+        final result = await fakeRepository.mergeUserPreference('calculator', {
+          'system': 'metric',
+        });
+
+        expect(result!.userPreferences, {
+          'theme': 'dark',
+          'calculator': {'system': 'metric'},
+        });
+        expect(
+          fakeRepository.storedProfileOf('cred-1')!.userPreferences,
+          result.userPreferences,
+        );
+      });
+
+      test('keeps its own copy of the value', () async {
+        fakeRepository.setUserProfile(createFakeUser(credentialId: 'cred-1'));
+        final value = {'system': 'metric'};
+
+        await fakeRepository.mergeUserPreference('calculator', value);
+        value['system'] = 'imperial';
+
+        expect(fakeRepository.storedProfileOf('cred-1')!.userPreferences, {
+          'calculator': {'system': 'metric'},
+        });
+      });
+
+      test('answers null when the caller has no profile', () async {
+        final result = await fakeRepository.mergeUserPreference('calculator', {
+          'system': 'metric',
+        });
+
+        expect(result, isNull);
+      });
+
+      test('refuses a blank key, as the server does', () async {
+        fakeRepository.setUserProfile(createFakeUser(credentialId: 'cred-1'));
+
+        await expectLater(
+          fakeRepository.mergeUserPreference('  ', {'system': 'metric'}),
+          throwsA(isA<ServerException>()),
+        );
+        expect(fakeRepository.storedProfileOf('cred-1')!.userPreferences, {});
+      });
+    });
+
     group('Test Setup Utilities', () {
       test('allows setting up multiple test profiles', () async {
         final testUser1 = createFakeUser(
