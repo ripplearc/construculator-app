@@ -284,7 +284,10 @@ final class CalculatorPercentDividesByZeroToast extends CalculatorToast {
 
 /// "Size not added" / "This size was not added. Try again.": the store
 /// refused the size the size editor sent, for any reason but nobody being
-/// signed in, which the app answers with the sign-in screen (CA-1095 3/3).
+/// signed in, which the app answers with the sign-in screen. The editor
+/// shows it above its fields and stays open with the size as typed
+/// (decision tree rows 505 and 525; CA-1095 3/3, CA-1538). If the editor
+/// already closed, the page shows its red Alert (row 683).
 final class CalculatorSizeNotAddedToast extends CalculatorToast {
   const CalculatorSizeNotAddedToast();
 

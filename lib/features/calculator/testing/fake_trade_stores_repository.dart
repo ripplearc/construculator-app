@@ -37,6 +37,14 @@ class FakeTradeStoresRepository implements TradeStoresRepository {
   /// The failure every write answers with while set.
   Failure? writeFailure;
 
+  /// The error every write throws while set, as a store that broke
+  /// instead of answering.
+  Object? writeError;
+
+  /// What every write waits on before it answers while set, as a store
+  /// that is slow to answer.
+  Future<void>? writeGate;
+
   /// Whether a user is signed in; a write with nobody signed in is refused.
   bool signedIn = true;
 
@@ -177,6 +185,8 @@ class FakeTradeStoresRepository implements TradeStoresRepository {
     _seed();
     _hiddenKeys.clear();
     writeFailure = null;
+    writeError = null;
+    writeGate = null;
     signedIn = true;
     _notify();
   }
@@ -229,12 +239,14 @@ class FakeTradeStoresRepository implements TradeStoresRepository {
       list.where((entry) => !_hiddenKeys.contains(_keyOf(entry)));
 
   Future<Either<Failure, T>> _write<T>(T Function() write) async {
+    if (writeGate case final gate?) await gate;
     if (!signedIn) {
       return const Left(
         CalculatorFailure(errorType: CalculatorErrorType.notSignedIn),
       );
     }
     if (writeFailure case final failure?) return Left(failure);
+    if (writeError case final error?) throw error;
     try {
       final result = write();
       _notify();

@@ -76,9 +76,9 @@ class CalculatorState extends Equatable {
   /// otherwise, and cleared by the next key like [notice].
   final List<String> removedResults;
 
-  /// Whether the store refused the size the size editor sent, so the page
-  /// says it was not added (requirement N2 of CA-1095 3/3); the next key
-  /// clears it, as it does [notice] and [refusal].
+  /// Whether the store refused a size after its editor had closed, so the
+  /// page says "Size not added" in its red Alert (decision tree row 683);
+  /// the next key and "+ Add size" clear it.
   final bool sizeNotAdded;
 
   /// How many times a key has raised a message ([toast]) since the screen
