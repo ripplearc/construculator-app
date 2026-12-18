@@ -115,8 +115,8 @@
 
         <!-- RULE 8: = on an edit only seals, and never lands the Calc, or
              lands a second result over the one shown (R1, N3) -->
-        <regex pattern="if \(editing != null\) \{\s*return _leavingEdit\(\s*\(sealed\) => switch \(sealed\.pressEquals\(\)\) \{\s*final TapeChanged landed when !_hasResult => landed,\s*TapeOutcome\(\) => TapeChanged\(sealed\),\s*\},\s*\);\s*\}" dotAll="true" id="tape_edit.equals.not_a_seal">
-            <mutation text="if (editing != null) return _leavingEdit(TapeChanged.new);"/>
+        <regex pattern="return _leavingEdit\(\s*\(sealed\) => switch \(sealed\.pressEquals\(\)\) \{\s*final TapeChanged landed when !_hasResult => landed,\s*TapeOutcome\(\) => TapeChanged\(sealed\),\s*\},\s*\);" dotAll="true" id="tape_edit.equals.not_a_seal">
+            <mutation text="return _leavingEdit(TapeChanged.new);"/>
             <mutation text=""/>
         </regex>
 
@@ -148,10 +148,10 @@
         <!-- RULE 12: ⌫ on an emptied edit keeps the chip, removes the
              emptied first chip of a chain, or reads an operator chip as the
              first value of a chain (R1, N1; R5) -->
-        <regex pattern="if \(_nextStepNeedsTheChipAt\(index, hasOperator: operator != null\)\) \{\s*return const TapeRefused\(TapeRefusal\.typeANewFirstValue\);\s*\}\s*return _withChipRemoved\(index\);" dotAll="true" id="tape_edit.backspace.empty_edit_kept">
-            <mutation text="return TapeChanged(this);"/>
-            <mutation text="return _withChipRemoved(index);"/>
-            <mutation text="if (_nextStepNeedsTheChipAt(index, hasOperator: false)) { return const TapeRefused(TapeRefusal.typeANewFirstValue); } return _withChipRemoved(index);"/>
+        <regex pattern="if \(_nextStepNeedsTheChipAt\(index, hasOperator: operator != null\)\) \{\s*return const TapeRefused\(TapeRefusal\.typeANewFirstValue\);\s*\}\s*if \(_endsOnTheCalcAfter" dotAll="true" id="tape_edit.backspace.empty_edit_kept">
+            <mutation text="return TapeChanged(this); if (_endsOnTheCalcAfter"/>
+            <mutation text="if (_endsOnTheCalcAfter"/>
+            <mutation text="if (_nextStepNeedsTheChipAt(index, hasOperator: false)) { return const TapeRefused(TapeRefusal.typeANewFirstValue); } if (_endsOnTheCalcAfter"/>
         </regex>
 
         <!-- RULE 12b (R5): an emptied chip that nothing follows is kept, or
@@ -245,6 +245,41 @@
         <!-- RULE 14: the active chip is only ever the last one -->
         <regex pattern="for \(var index = chips\.length - 1; index &gt;= 0; index--\) \{\s*if \(chips\[index\] case ValueChip\(isActive: true\)\) return index;\s*\}\s*return null;" dotAll="true" id="tape_edit.active.last_only">
             <mutation text="if (chips.lastOrNull case ValueChip(isActive: true)) return chips.length - 1; return null;"/>
+        </regex>
+
+        <!-- RULE 19 (R9, review of 18 December): = over an edited trig value
+             with no answer closes the edit on a tape with no Calc, or is
+             refused over a Calc too -->
+        <regex pattern="if \(!_hasResult &amp;&amp; \(active\?\.asksAnUndefinedTrig \?\? false\)\) \{" dotAll="true" id="tape_edit.equals.trig_no_answer_not_refused">
+            <mutation text="if (false) {"/>
+            <mutation text="if (active?.asksAnUndefinedTrig ?? false) {"/>
+        </regex>
+
+        <!-- RULE 20 (R9): the second ⌫ on an emptied last step leaves the
+             Calc after it, or takes a Calc that is not the last chip -->
+        <regex pattern="if \(_endsOnTheCalcAfter\(index\)\) \{" dotAll="true" id="tape_edit.backspace.calc_after_last_step_kept">
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="index == chips\.length - 2 &amp;&amp;" dotAll="true" id="tape_edit.backspace.calc_taken_mid_tape">
+            <mutation text="index &lt; chips.length - 1 &amp;&amp;"/>
+        </regex>
+
+        <!-- RULE 21 (R9): a digit after the second tap starts a chip of its
+             own, or reopens a value that ends in an inch fraction -->
+        <regex pattern="if \(reopened\._takesTheNextDigit\) return reopened\.typeDigit\(digit\);" dotAll="true" id="tape_edit.type_digit.sealed_last_not_reopened">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="!chip\.entry\.isEmpty &amp;&amp; !chip\.entry\.endsWithClosedInchFraction," dotAll="true" id="tape_edit.type_digit.fraction_reopened">
+            <mutation text="!chip.entry.isEmpty,"/>
+        </regex>
+
+        <!-- RULE 22 (R9): a tap while + or × waits for its number is refused
+             as an unfinished value, or an emptied edit is refused this way -->
+        <regex pattern="if \(_waitsForItsNumber\(current\)\) \{" dotAll="true" id="tape_edit.tap.operator_wait_reason_dropped">
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="chip\.operator != null &amp;&amp; !chip\.isEditing &amp;&amp; chip\.entry\.isEmpty;" dotAll="true" id="tape_edit.tap.operator_wait_editing_too">
+            <mutation text="chip.operator != null &amp;&amp; chip.entry.isEmpty;"/>
         </regex>
         </rules>
 

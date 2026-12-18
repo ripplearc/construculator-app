@@ -47,8 +47,8 @@
         </regex>
 
         <!-- RULE 7: a digit after a closed bracket is appended to its value -->
-        <regex pattern="if \(editing == null &amp;&amp; _endsWithClosedBracket\) \{\s*return const TapeRefused\(TapeRefusal\.addAnOperatorFirst\);\s*\}\s*if \(active case ValueChip\(exactValue: Angle\(\)\)\) \{" dotAll="true" id="tape.type_digit.after_closed_bracket">
-            <mutation text="if (false) { return const TapeRefused(TapeRefusal.addAnOperatorFirst); } if (active case ValueChip(exactValue: Angle())) {"/>
+        <regex pattern="if \(editing == null &amp;&amp; _endsWithClosedBracket\) \{\s*return const TapeRefused\(TapeRefusal\.addAnOperatorFirst\);\s*\}\s*if \(editing == null &amp;&amp; active == null\) \{" dotAll="true" id="tape.type_digit.after_closed_bracket">
+            <mutation text="if (false) { return const TapeRefused(TapeRefusal.addAnOperatorFirst); } if (editing == null &amp;&amp; active == null) {"/>
         </regex>
 
         <!-- RULE 7b (CA-1340): a trig key after a closed bracket opens a
