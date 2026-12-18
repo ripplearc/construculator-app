@@ -236,7 +236,7 @@
         <regex pattern=":final operator,\s*isUnitTapped: false,\s*\) =&gt;" dotAll="true" id="tape.with_preferences.unit_tap_followed">
             <mutation text=":final operator,) =&gt;"/>
         </regex>
-        <regex pattern="List&lt;Object\?&gt; get props =&gt; \[key, value, operator, isUnitTapped\];" dotAll="true" id="chip.result_chip.props_drop_unit_tap">
+        <regex pattern="List&lt;Object\?&gt; get props =&gt; \[key, value, operator, isUnitTapped, readIn\];" dotAll="true" id="chip.result_chip.props_drop_unit_tap">
             <mutation text="List&lt;Object?&gt; get props =&gt; [key, value, operator];"/>
         </regex>
 
@@ -268,8 +268,8 @@
 
         <!-- RULE 25: two chips typed under different ton definitions
              compare equal -->
-        <regex pattern="poundsPerTon,\s*keyWantsUnit,\s*readsDegrees,\s*isActive,\s*isEditing,\s*\];" dotAll="true" id="chip.props.ignores_typed_ton">
-            <mutation text="keyWantsUnit, readsDegrees, isActive, isEditing, ];"/>
+        <regex pattern="poundsPerTon,\s*keyWantsUnit,\s*readsDegrees,\s*isActive,\s*isEditing,\s*followsARemovedResult,\s*\];" dotAll="true" id="chip.props.ignores_typed_ton">
+            <mutation text="keyWantsUnit, readsDegrees, isActive, isEditing, followsARemovedResult, ];"/>
         </regex>
 
         <!-- RULE 20: a key press forgets the settings -->

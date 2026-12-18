@@ -796,6 +796,19 @@ void main() {
       expect(texts(converted).last, endsWith('m'));
     });
 
+    test('a rebuilt result a unit key converted keeps that unit through a '
+        'new System of units (rule 4.14)', () {
+      const metric = CalculatorPreferences(system: MeasurementSystem.metric);
+      final yards = press(
+        const Tape(),
+        '1 0 ft + 2 ft = yd tap:0 ⌫ ⌫ ⌫ 2 0 ft tap:0',
+      );
+      final rebuilt = yards.chips.last as ResultChip;
+      expect(rebuilt.readIn, Unit.yard);
+      expect(rebuilt.isUnitTapped, isTrue);
+      expect(texts(yards.withPreferences(metric)).last, endsWith('yd'));
+    });
+
     test('a trig answer whose operand went goes with it: 0.5 [ASIN] [SIN] '
         'with the 0.5 edited to 2 removes both answers', () {
       final edited = press(const Tape(), '0 . 5 [ASIN] [SIN] tap:0 ⌫ ⌫ ⌫ 2');
