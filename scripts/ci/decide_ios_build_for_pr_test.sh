@@ -1,0 +1,161 @@
+#!/bin/bash
+#
+# Manual test harness for scripts/ci/decide_ios_build_for_pr.sh.
+#
+# Follows the repo's bash test convention (see assert_flavor_environment_test.sh):
+# no shell-test framework, non-zero exit if any case fails. curl is replaced by
+# a fake on PATH that answers each page of the changed-files list from a file,
+# and fails when a page has no file.
+#
+# Usage:
+#   scripts/ci/decide_ios_build_for_pr_test.sh
+
+set -uo pipefail
+
+unset COMMENT_BODY
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TARGET="${SCRIPT_DIR}/decide_ios_build_for_pr.sh"
+
+FAILURES=0
+
+WORK_DIR="$(mktemp -d)"
+cleanup() {
+  rm -rf "$WORK_DIR"
+}
+trap cleanup EXIT
+
+mkdir -p "${WORK_DIR}/bin" "${WORK_DIR}/pages"
+
+cat >"${WORK_DIR}/bin/curl" <<'EOF2'
+#!/bin/bash
+url="${*: -1}"
+page="${url##*page=}"
+echo "$url" >>"$FAKE_DIR/urls"
+if [ ! -f "$FAKE_DIR/pages/$page" ]; then
+  echo '{"message":"Server Error"}'
+  exit 22
+fi
+cat "$FAKE_DIR/pages/$page"
+EOF2
+chmod +x "${WORK_DIR}/bin/curl"
+
+# set_page <number> <name>...   the page lists these files, one entry each
+set_page() {
+  local page="$1" name
+  shift
+  for name in "$@"; do jq -nc --arg n "$name" '{filename: $n}'; done | jq -sc . >"${WORK_DIR}/pages/$page"
+}
+
+# set_numbered_page <number> <count>   the page lists <count> files under docs/
+set_numbered_page() {
+  seq 1 "$2" | jq -Rc '{filename: "docs/file_\(.).md"}' | jq -sc . >"${WORK_DIR}/pages/$1"
+}
+
+reset_pages() {
+  rm -f "${WORK_DIR}"/pages/* "${WORK_DIR}/urls"
+}
+
+run_target() {
+  OUTPUT="$(
+    cd "$WORK_DIR" &&
+      PATH="${WORK_DIR}/bin:${PATH}" FAKE_DIR="$WORK_DIR" \
+      GH_REPO="owner/repo" GITHUB_TOKEN="token" PR_NUMBER=7 \
+      "$TARGET" 2>&1
+  )"
+  EXIT_CODE=$?
+}
+
+assert_true() {
+  local description="$1"
+  shift
+  if "$@"; then
+    echo "✅ PASS: ${description}"
+  else
+    echo "❌ FAIL: ${description}"
+    echo "   output: ${OUTPUT}"
+    FAILURES=$((FAILURES + 1))
+  fi
+}
+
+exit_code_is() { [ "$EXIT_CODE" -eq "$1" ]; }
+answer_starts_with() { case "$OUTPUT" in "$1"*) return 0 ;; esac; return 1; }
+output_contains() { echo "$OUTPUT" | grep -Fq -- "$1"; }
+asked_for_page() { grep -Fq -- "/repos/owner/repo/pulls/7/files?per_page=100&page=$1" "${WORK_DIR}/urls"; }
+
+reset_pages
+set_page 1 lib/a.dart docs/b.md
+run_target
+assert_true "skips when only non-iOS files changed" answer_starts_with "skip: no iOS-related files changed (2 files checked)"
+assert_true "exits 0" exit_code_is 0
+assert_true "reads the files of the pull request" asked_for_page 1
+
+reset_pages
+set_page 1 lib/a.dart ios/Runner/AppDelegate.swift
+run_target
+assert_true "runs when an iOS file changed" answer_starts_with "run: ios/Runner/AppDelegate.swift matches ios/"
+
+reset_pages
+set_page 1 lib/a.dart brand_new_top_level.txt
+run_target
+assert_true "runs when a file is not listed" answer_starts_with "run: brand_new_top_level.txt is not listed"
+
+reset_pages
+printf '[{"filename":"lib/moved.dart","previous_filename":"ios/Runner/moved.dart"}]' >"${WORK_DIR}/pages/1"
+run_target
+assert_true "counts the old name of a renamed file" answer_starts_with "run: ios/Runner/moved.dart matches ios/"
+
+reset_pages
+printf '[]' >"${WORK_DIR}/pages/1"
+run_target
+assert_true "runs when the pull request lists no file" answer_starts_with "run: no file differs"
+
+reset_pages
+set_numbered_page 1 100
+set_page 2 docs/last.md
+run_target
+assert_true "reads a second page and skips when nothing is iOS" answer_starts_with "skip: no iOS-related files changed (101 files checked)"
+
+reset_pages
+set_numbered_page 1 100
+set_page 2 ios/Podfile
+run_target
+assert_true "finds an iOS file on a later page" answer_starts_with "run: ios/Podfile matches ios/"
+
+reset_pages
+set_numbered_page 1 100
+run_target
+assert_true "runs when the next page cannot be read" answer_starts_with "run: could not read page 2"
+
+reset_pages
+for page in $(seq 1 30); do set_numbered_page "$page" 100; done
+run_target
+assert_true "runs when GitHub cuts the list off at 3000 files" answer_starts_with "run: the pull request has 3000 or more changed files"
+
+reset_pages
+printf '{"message":"Not Found"}' >"${WORK_DIR}/pages/1"
+run_target
+assert_true "runs when the answer is not a list" answer_starts_with "run: the changed files on page 1 are not a list"
+
+reset_pages
+run_target
+assert_true "runs when GitHub fails" answer_starts_with "run: could not read page 1"
+assert_true "still exits 0 when GitHub fails" exit_code_is 0
+
+reset_pages
+set_page 1 docs/b.md
+COMMENT_BODY="please #RunCheck ios" run_target
+assert_true "#RunCheck ios always runs" answer_starts_with "run: the comment says #RunCheck ios"
+assert_true "#RunCheck ios does not read the files" test ! -e "${WORK_DIR}/urls"
+
+COMMENT_BODY="#RunCheck force" run_target
+assert_true "other words do not force a run" answer_starts_with "skip:"
+
+OUTPUT="$(cd "$WORK_DIR" && PATH="${WORK_DIR}/bin:${PATH}" GH_REPO='' GITHUB_TOKEN='' PR_NUMBER='' "$TARGET" 2>&1)"
+assert_true "runs when the token is missing" answer_starts_with "run: GH_REPO, GITHUB_TOKEN or PR_NUMBER is not set"
+
+if [ "$FAILURES" -gt 0 ]; then
+  echo "❌ ${FAILURES} case(s) failed"
+  exit 1
+fi
+echo "✅ All cases passed"
