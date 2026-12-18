@@ -225,7 +225,8 @@ void main() {
         },
       );
 
-      test('a digit after a sealed chip starts a bare chip', () {
+      test('a digit after a sealed last value goes on with it, as ⌫ '
+          'reopens it (review of #879, 18 December)', () {
         const sealed = Tape(
           chips: [
             ValueChip(
@@ -234,7 +235,7 @@ void main() {
             ),
           ],
         );
-        expect(texts(press(sealed, '5')), ['22ft', '5']);
+        expect(texts(press(sealed, '5')), ['22ft 5']);
       });
     });
 

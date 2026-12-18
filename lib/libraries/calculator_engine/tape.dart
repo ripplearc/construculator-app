@@ -1108,6 +1108,13 @@ class Tape extends Equatable {
     return const TapeRefused(TapeRefusal.finishThisValueFirst);
   }
 
+  bool get _takesTheNextDigit => switch (active) {
+    ValueChip(exactValue: Angle()) => false,
+    final chip? =>
+      !chip.entry.isEmpty && !chip.entry.endsWithClosedInchFraction,
+    null => false,
+  };
+
   bool get _stepsFollowTheEdit => switch (editing) {
     (:final index, chip: _) =>
       index < chips.length - 1 &&
@@ -1131,7 +1138,11 @@ class Tape extends Equatable {
   /// a digit after whole feet or whole inches goes on with the compound
   /// (12ft 5, 7in 1/2); reopened in place by a tap it has no end to start
   /// that chip at, so the digit is refused ([TapeRefusal.addAnOperatorFirst])
-  /// and the edit stays open (rule 4.8). A closed bracket at the end of the tape takes no
+  /// and the edit stays open (rule 4.8). A last value a tap sealed takes
+  /// the next digit as if it were still typed, as ⌫ reopens it: 5 + 3, a
+  /// tap on +3 twice, then 4 reads 5 | +34, and ⌫ takes the 4 back; one
+  /// that ends in an inch fraction or holds an angle still starts a chip
+  /// of its own. A closed bracket at the end of the tape takes no
   /// digit ([TapeRefusal.addAnOperatorFirst]) unless a chip before it is
   /// being edited, which the digit goes into.
   TapeOutcome typeDigit(String digit) {
@@ -1144,6 +1155,15 @@ class Tape extends Equatable {
     }
     if (editing == null && _endsWithClosedBracket) {
       return const TapeRefused(TapeRefusal.addAnOperatorFirst);
+    }
+    if (editing == null && active == null) {
+      if (chips.lastOrNull case final ValueChip sealed) {
+        final reopened = _with([
+          ...chips.sublist(0, chips.length - 1),
+          _reactivated(sealed),
+        ]);
+        if (reopened._takesTheNextDigit) return reopened.typeDigit(digit);
+      }
     }
     if (active case ValueChip(exactValue: Angle())) {
       if (editing != null) {
@@ -1816,8 +1836,15 @@ class Tape extends Equatable {
   ///
   /// During an edit = finishes the edit, and lands the Calc only when the
   /// tape has no result yet; over a result it lands nothing new (rule 4.8).
+  /// On a tape with no result yet, an edited trig value its function cannot
+  /// answer is refused ([TapeRefusal.trigCannotAnswer]) and the chip stays
+  /// open, since no later step would remove and name it: [TAN] 45 + 1, a
+  /// tap on Tangent 45, ⌫ ⌫ 9 0 = (rule 4.12).
   TapeOutcome pressEquals() {
     if (editing != null) {
+      if (!_hasResult && (active?.asksAnUndefinedTrig ?? false)) {
+        return const TapeRefused(TapeRefusal.trigCannotAnswer);
+      }
       return _leavingEdit(
         (sealed) => switch (sealed.pressEquals()) {
           final TapeChanged landed when !_hasResult => landed,
@@ -2006,7 +2033,10 @@ class Tape extends Equatable {
   /// bracket itself ("on an empty bracket it removes the bracket"), one
   /// that ⌫ reopened included: 2 + ( 3 ⌫ ⌫ removes the bracket and the +
   /// waits again, as the first ⌫ on 2 + ( does. An emptied operator chip
-  /// beside a value stays, since it still holds the operator.
+  /// beside a value stays, since it still holds the operator. An emptied
+  /// last step takes the Calc that follows it with it, as that Calc
+  /// answered the step: 5 + 3 = × 3 =, a tap on ×3, ⌫ ⌫ reads
+  /// 5 | +3 | Calc 8.
   ///
   /// A value recalled from the drawer is removed whole, exact value and
   /// all, so the chip is empty under its key again and the drawer can be
@@ -2028,6 +2058,9 @@ class Tape extends Equatable {
       }
       if (_nextStepNeedsTheChipAt(index, hasOperator: operator != null)) {
         return const TapeRefused(TapeRefusal.typeANewFirstValue);
+      }
+      if (_endsOnTheCalcAfter(index)) {
+        return TapeChanged(_with(chips.sublist(0, index)));
       }
       return _withChipRemoved(index);
     }
@@ -2164,7 +2197,9 @@ class Tape extends Equatable {
   /// answer drops it ([landAnswer]). A result, an error chip or a bracket
   /// chip is read, not edited ([TapeRefusal.chipCannotBeEdited]). While a
   /// bracket is open every other chip waits (Section 7), so a tap is
-  /// refused until it closes. The reopened chip is an edit wherever it sits
+  /// refused until it closes. A tap while an operator waits for its number
+  /// is refused for that number ([TapeRefusal.typeANumberFirst]: 12 ft +,
+  /// a tap on 12ft), as a waiting ÷ is for its divisor. The reopened chip is an edit wherever it sits
   /// ([ValueChip.isEditing]), the last chip of the tape included, so a
   /// wrong unit is refused in place rather than split into a new chip.
   TapeOutcome tapChip(int index) {
@@ -2193,6 +2228,9 @@ class Tape extends Equatable {
       if (_waitsForItsDivisor(current)) {
         return const TapeRefused(TapeRefusal.typeADivisorFirst);
       }
+      if (_waitsForItsNumber(current)) {
+        return const TapeRefused(TapeRefusal.typeANumberFirst);
+      }
       if (activeIndex == chips.length - 1 &&
           !current.isEditing &&
           current.entry.isEmpty &&
@@ -2216,6 +2254,9 @@ class Tape extends Equatable {
   static bool _waitsForItsDivisor(ValueChip chip) =>
       chip.operator == Operator.divide && chip.entry.isEmpty;
 
+  static bool _waitsForItsNumber(ValueChip chip) =>
+      chip.operator != null && !chip.isEditing && chip.entry.isEmpty;
+
   static bool _needsAValueBefore(TapeChip chip) => switch (chip) {
     ValueChip(operator: _?) || BracketChip(operator: _?) || ErrorChip() => true,
     _ => false,
@@ -2233,6 +2274,13 @@ class Tape extends Equatable {
     if (closed._unfinished case final refusal?) return refusal;
     return key(closed._sealed());
   }
+
+  bool _endsOnTheCalcAfter(int index) =>
+      index == chips.length - 2 &&
+      switch (chips.last) {
+        ResultChip(key: calcKey) => true,
+        _ => false,
+      };
 
   TapeOutcome _withChipRemoved(int index) => TapeChanged(
     _with([...chips.sublist(0, index), ...chips.sublist(index + 1)]),

@@ -411,10 +411,10 @@ void main() {
         'chip before it is not a Calc, so the next step never joins the '
         'chain before it (rule 4.8 "Deleting the first value of a chain")', () {
       const refused = TapeRefused(TapeRefusal.typeANewFirstValue);
-      final plain = press(const Tape(), '5 + 3 tap:1 tap:1 4 + 2 tap:2 ⌫');
-      expect(texts(plain), ['5', '+3', '', '+2']);
+      final plain = press(const Tape(), '5 + 3 / 4 in 4 + 2 tap:2 ⌫');
+      expect(texts(plain), ['5', '+3/4in', '', '+2']);
       expect(plain.backspace(), refused);
-      expect(texts(press(plain, '6')), ['5', '+3', '6', '+2']);
+      expect(texts(press(plain, '6')), ['5', '+3/4in', '6', '+2']);
 
       final named = press(
         const Tape(),
@@ -845,10 +845,7 @@ void main() {
         'since the operator chip is an empty value (Section 5)', () {
       final tape = press(const Tape(), '1 8 ft +');
 
-      expect(
-        tape.tapChip(0),
-        const TapeRefused(TapeRefusal.finishThisValueFirst),
-      );
+      expect(tape.tapChip(0), const TapeRefused(TapeRefusal.typeANumberFirst));
       expect(texts(tape), ['18ft', '+']);
     });
 
@@ -885,8 +882,8 @@ void main() {
       expect(texts(edited), ['10', '÷', 'Calc2.5']);
       expect(
         press(const Tape(), '1 8 ft +').tapChip(0),
-        const TapeRefused(TapeRefusal.finishThisValueFirst),
-        reason: 'only ÷ asks for a divisor',
+        const TapeRefused(TapeRefusal.typeANumberFirst),
+        reason: 'only ÷ asks for a divisor; + asks for a number',
       );
     });
 
@@ -906,6 +903,68 @@ void main() {
       expect(
         tape.tapChip(0),
         const TapeRefused(TapeRefusal.finishThisValueFirst),
+      );
+    });
+
+    test('= after an edited trig value with no answer is refused with '
+        '"Tangent can\'t answer that" on a tape with no Calc, and the chip '
+        'stays open (R9, review of 18 December, nit 3; rule 4.12)', () {
+      const refused = TapeRefused(TapeRefusal.trigCannotAnswer);
+      final tangent = press(const Tape(), '[TAN] 4 5 + 1 tap:0 ⌫ ⌫ 9 0');
+      expect(tangent.pressEquals(), refused);
+      expect(tangent.editing!.index, 0);
+      final arcsine = press(const Tape(), '[ASIN] 0 . 5 × 2 tap:0 ⌫ ⌫ ⌫ 2');
+      expect(arcsine.pressEquals(), refused);
+      expect(arcsine.editing!.index, 0);
+      expect(
+        texts(press(const Tape(), '[TAN] 4 5 + 1 tap:0 ⌫ ⌫ 3 0 =')).last,
+        startsWith('Calc'),
+        reason: 'a value the function answers still lands the Calc',
+      );
+    });
+
+    test('⌫ on an emptied last step removes the Calc that came after it '
+        '(R9, nit 4)', () {
+      final emptied = press(const Tape(), '5 + 3 = × 3 = tap:3 ⌫');
+      expect(texts(emptied), ['5', '+3', 'Calc8', '×', 'Calc24']);
+      expect(texts(press(emptied, '⌫')), ['5', '+3', 'Calc8']);
+      expect(
+        texts(press(const Tape(), '5 + 3 = × 3 = tap:1 ⌫ ⌫')),
+        ['5', 'Calc8', '×3', 'Calc24'],
+        reason:
+            'a step whose Calc is not the last chip goes alone, as '
+            'before',
+      );
+    });
+
+    test('a digit right after the second tap goes on the chip the tap '
+        'closed: 5 + 3, a tap on +3 twice, 4 reads 5 | +34, = is Calc 39 '
+        'and ⌫ takes the 4 back (R9, nit 1)', () {
+      final closed = press(const Tape(), '5 + 3 tap:1 tap:1');
+      expect(closed.active, isNull);
+      final typed = press(closed, '4');
+      expect(texts(typed), ['5', '+34']);
+      expect(texts(press(typed, '=')), ['5', '+34', 'Calc39']);
+      expect(texts(press(typed, '⌫')), ['5', '+3']);
+      expect(
+        texts(press(const Tape(), '3 / 4 in tap:0 tap:0 5')),
+        ['3/4in', '5'],
+        reason: 'a value that ends in an inch fraction still starts a chip',
+      );
+    });
+
+    test('a chip tapped while + or × waits for its number is refused with '
+        'its own reason, and the operator stays (R9, nit 2)', () {
+      const refused = TapeRefused(TapeRefusal.typeANumberFirst);
+      for (final operator in ['+', '×']) {
+        final waiting = press(const Tape(), '1 2 ft $operator');
+        expect(waiting.tapChip(0), refused, reason: operator);
+        expect(texts(waiting), ['12ft', operator]);
+      }
+      expect(
+        press(const Tape(), '1 2 ft + 5 ft tap:1 ⌫ ⌫').tapChip(0),
+        isNot(refused),
+        reason: 'an emptied step being edited keeps its own rule',
       );
     });
   });
