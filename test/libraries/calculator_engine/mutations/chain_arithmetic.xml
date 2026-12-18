@@ -181,6 +181,22 @@
         <regex pattern="b\.ticksPerUnit &lt; a\.ticksPerUnit \? b : a;" dotAll="true" id="chain_arithmetic.voted_unit.largest_wins">
             <mutation text="b.ticksPerUnit &gt; a.ticksPerUnit ? b : a;"/>
         </regex>
+
+        <!-- RULE 21 (CA-1103 R2, review of #1198 on 18 Dec, Nit 2): a weight
+             sum that mixes kg and lbs keeps its first operand's unit, picks
+             the wrong system's unit, or a one-system sum follows the setting -->
+        <regex pattern="unit: _weightSumUnit\(left\.unit, \(right as Weight\)\.unit\)," dotAll="true" id="chain_arithmetic.weight_sum.first_unit_kept">
+            <mutation text="unit: left.unit,"/>
+        </regex>
+        <regex pattern="first\.isMetric != second\.isMetric\s*\?\s*\(system" dotAll="true" id="chain_arithmetic.weight_sum.mix_inverted">
+            <mutation text="first.isMetric == second.isMetric ? (system"/>
+        </regex>
+        <regex pattern="\? Unit\.kilogram : Unit\.pound\)" dotAll="true" id="chain_arithmetic.weight_sum.system_swapped">
+            <mutation text="? Unit.pound : Unit.kilogram)"/>
+        </regex>
+        <regex pattern=": Unit\.pound\)\s*: first;" dotAll="true" id="chain_arithmetic.weight_sum.one_system_second_unit">
+            <mutation text=": Unit.pound) : second;"/>
+        </regex>
     </rules>
 
     <commands>

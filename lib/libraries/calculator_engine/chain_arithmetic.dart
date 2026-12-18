@@ -54,8 +54,9 @@ final class ArithmeticFailed extends ArithmeticOutcome {
 /// [CalculationError.outOfRange] rather than clamped to a wrong number.
 ///
 /// Which unit an answer wears follows the operands. An area, a volume or a
-/// weight scaled by a bare number, or summed, keeps the first operand's
-/// unit (500bf ÷ 4 reads 125bf; 500bf + 1yd³ = 824bf; 1yd² + 2ft² = 3yd²).
+/// weight scaled by a bare number, or summed in one system, keeps the first
+/// operand's unit (500bf ÷ 4 reads 125bf; 500bf + 1yd³ = 824bf; 1yd² + 2ft²
+/// = 3yd²).
 /// A length answer, scaled, summed or made from other quantities, is
 /// written as the trade compound, or in the smallest metric unit typed when
 /// every length that went in was metric, whatever their order (3yd × 2 =
@@ -69,9 +70,13 @@ final class ArithmeticFailed extends ArithmeticOutcome {
 /// or a quotient that mixes them follows the setting too, in either order
 /// (Section 6; owner decision of 18 November 2026): 0.55m³ ÷ 22ft reads
 /// 0.88ft² under Imperial and 0.08m² under Metric, and 2m × 3ft reads
-/// 19.69ft² or 1.83m² whichever side the metre is on. A volume sum keeps
-/// its first operand's unit (500bf + 1yd³ = 824bf, 1yd³ + 1m³ = 2.31yd³),
-/// since Section 6 decides sums of lengths and areas only. Acres and board
+/// 19.69ft² or 1.83m² whichever side the metre is on. A weight sum or
+/// difference that mixes imperial and metric follows the setting the same
+/// way, in either order (review of PR #1198): 1kg + 1lbs reads 3.2lbs
+/// under Imperial and 1.45kg under Metric, while 1lbs + 1ton keeps lbs. A
+/// volume sum keeps its first operand's unit (500bf + 1yd³ = 824bf, 1yd³ +
+/// 1m³ = 2.31yd³), since Section 6 decides sums of lengths and areas only.
+/// Acres and board
 /// feet carry no length system and do not vote, so 1 acre × 1m answers in
 /// m³.
 /// A bare number scales an area in either order, where the prototype
@@ -197,7 +202,10 @@ class ChainArithmetic extends Equatable {
         unit: _areaSumUnit(left.unit, (right as Area).unit),
       ),
       Volume() => Volume(magnitude, unit: left.unit),
-      Weight() => Weight(magnitude, unit: left.unit),
+      Weight() => Weight(
+        magnitude,
+        unit: _weightSumUnit(left.unit, (right as Weight).unit),
+      ),
       Angle() => Angle(magnitude, spelling: _sumSpelling(left, right as Angle)),
       Scalar() => Scalar(magnitude),
     };
@@ -299,6 +307,11 @@ class ChainArithmetic extends Equatable {
 
   Unit _areaSumUnit(Unit first, Unit second) =>
       _mixesSystems(first, second) ? _settingUnit(Unit.foot) : first;
+
+  Unit _weightSumUnit(Unit first, Unit second) =>
+      first.isMetric != second.isMetric
+      ? (system == MeasurementSystem.metric ? Unit.kilogram : Unit.pound)
+      : first;
 
   bool _mixesSystems(Unit first, Unit second) =>
       first.compoundRank > 0 &&
