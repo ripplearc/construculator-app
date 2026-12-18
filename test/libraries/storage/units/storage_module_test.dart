@@ -1,4 +1,6 @@
+import 'package:construculator/libraries/storage/file_app_files_eraser.dart';
 import 'package:construculator/libraries/storage/file_owner_record_storage_service.dart';
+import 'package:construculator/libraries/storage/interfaces/app_files_eraser.dart';
 import 'package:construculator/libraries/storage/interfaces/device_space_storage_service.dart';
 import 'package:construculator/libraries/storage/interfaces/owner_record_storage_service.dart';
 import 'package:construculator/libraries/storage/interfaces/storage_service.dart';
@@ -25,6 +27,10 @@ void main() {
         Modular.get<OwnerRecordStorageService>(),
         isA<FileOwnerRecordStorageService>(),
       );
+    });
+
+    test('resolves the app files eraser to the file service', () {
+      expect(Modular.get<AppFilesEraser>(), isA<FileAppFilesEraser>());
     });
 
     test('resolves the user space to the shared preferences service', () {
