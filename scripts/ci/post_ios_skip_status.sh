@@ -7,8 +7,9 @@ set -euo pipefail
 # Posts a commit status named "Ios Debug Build" with the state success, and only
 # when the decision line starts with "skip:". Any other line, including an empty
 # one, posts nothing, so a missing answer can never turn the check green. When
-# the decision is "run", Codemagic posts the real check of the same name. GitHub
-# then needs both to pass, so a failed Mac build still blocks the merge.
+# the decision is "run", Codemagic alone posts the check of this name. If a skip
+# status is already on the commit, GitHub needs it and the Codemagic check to
+# pass, so a failed Mac build still blocks the merge.
 #
 # Environment:
 #   GH_REPO, GITHUB_TOKEN   required unless DRY_RUN=true (needs statuses: write)
