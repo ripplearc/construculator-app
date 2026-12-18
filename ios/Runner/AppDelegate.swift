@@ -11,3 +11,5 @@ import UIKit
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 }
+
+// CI test: a harmless iOS-side change.
