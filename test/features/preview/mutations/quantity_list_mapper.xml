@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- QUANTITY LIST MAPPER, PRINTED QUANTITY CONVERTER MUTATION TESTING -->
+    <!-- Targets: the order line (waste, round up, shown only when more), half-up printing, category order -->
+
+    <files>
+        <file>lib/features/preview/domain/mappers/quantity_list_mapper.dart</file>
+        <file>lib/features/preview/domain/converters/printed_quantity_converter.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="line\.unit\.soldByCount \? _orderLine\(line\) : null" dotAll="false" id="order.ignores_sold_by_count">
+            <mutation text="_orderLine(line)"/>
+        </regex>
+        <regex pattern="line\.unit\.soldByCount \? _orderLine\(line\) : null" dotAll="false" id="order.sold_by_part_gets_order">
+            <mutation text="!line.unit.soldByCount ? _orderLine(line) : null"/>
+        </regex>
+        <regex pattern="_wholeBasisPoints \+ basisPoints" dotAll="false" id="order.waste_subtracted">
+            <mutation text="_wholeBasisPoints - basisPoints"/>
+        </regex>
+        <regex pattern="_wholeBasisPoints \+ basisPoints" dotAll="false" id="order.waste_ignored">
+            <mutation text="_wholeBasisPoints"/>
+        </regex>
+        <regex pattern="\(numerator \+ denominator - 1\) ~/ denominator" dotAll="false" id="order.rounds_down">
+            <mutation text="numerator ~/ denominator"/>
+        </regex>
+        <regex pattern="\(numerator \+ denominator - 1\) ~/ denominator" dotAll="false" id="order.rounds_half_up">
+            <mutation text="(numerator + denominator ~/ 2) ~/ denominator"/>
+        </regex>
+        <regex pattern="order \* PrintedQuantityConverter\.hundredthsPerUnit &gt; printed\s*\? order\s*: null" dotAll="true" id="order.shown_when_equal">
+            <mutation text="order * PrintedQuantityConverter.hundredthsPerUnit &gt;= printed ? order : null"/>
+        </regex>
+        <regex pattern="order \* PrintedQuantityConverter\.hundredthsPerUnit &gt; printed\s*\? order\s*: null" dotAll="true" id="order.shown_when_less">
+            <mutation text="order * PrintedQuantityConverter.hundredthsPerUnit &lt; printed ? order : null"/>
+        </regex>
+        <regex pattern="order \* PrintedQuantityConverter\.hundredthsPerUnit &gt; printed\s*\? order\s*: null" dotAll="true" id="order.compares_unscaled">
+            <mutation text="order &gt; printed ? order : null"/>
+        </regex>
+        <regex pattern="order \* PrintedQuantityConverter\.hundredthsPerUnit &gt; printed\s*\? order\s*: null" dotAll="true" id="order.never_shown">
+            <mutation text="null"/>
+        </regex>
+        <regex pattern="\(line\.wastePercent \* _basisPointsPerPercent\)\.round\(\)" dotAll="false" id="order.waste_truncated">
+            <mutation text="(line.wastePercent * _basisPointsPerPercent).floor()"/>
+        </regex>
+        <regex pattern="if \(lines\.any\(\(line\) =&gt; line\.category == category\)\)" dotAll="false" id="sections.empty_category_shown">
+            <mutation text="if (true)"/>
+        </regex>
+        <regex pattern="if \(lines\.any\(\(line\) =&gt; line\.category == category\)\)" dotAll="false" id="sections.only_empty_shown">
+            <mutation text="if (!lines.any((line) =&gt; line.category == category))"/>
+        </regex>
+        <regex pattern="if \(line\.category == category\) _rowOf\(line\)" dotAll="false" id="sections.rows_from_all_categories">
+            <mutation text="_rowOf(line)"/>
+        </regex>
+        <regex pattern="for \(final category in MarkupCategory\.values\)" dotAll="false" id="sections.reversed_order">
+            <mutation text="for (final category in MarkupCategory.values.reversed)"/>
+        </regex>
+        <regex pattern="\(stored \+ _storedPerHundredth ~/ 2\) ~/ _storedPerHundredth" dotAll="false" id="print.rounds_down">
+            <mutation text="stored ~/ _storedPerHundredth"/>
+        </regex>
+        <regex pattern="\(stored \+ _storedPerHundredth ~/ 2\) ~/ _storedPerHundredth" dotAll="false" id="print.rounds_up_always">
+            <mutation text="(stored + _storedPerHundredth - 1) ~/ _storedPerHundredth"/>
+        </regex>
+        <regex pattern="static const int storedDecimals = 6;" dotAll="false" id="print.fewer_stored_decimals">
+            <mutation text="static const int storedDecimals = 3;"/>
+        </regex>
+        <regex pattern="static const int _printedDecimals = 2;" dotAll="false" id="print.three_printed_decimals">
+            <mutation text="static const int _printedDecimals = 3;"/>
+        </regex>
+        <regex pattern="static const int hundredthsPerUnit = 100;" dotAll="false" id="print.hundredths_per_unit_wrong">
+            <mutation text="static const int hundredthsPerUnit = 10;"/>
+        </regex>
+    </rules>
+    <commands>
+        <command group="quantity_list" expected-return="0">fvm flutter test test/features/preview/units/domain/mappers/quantity_list_mapper_test.dart test/features/preview/units/domain/converters/printed_quantity_converter_test.dart test/features/preview/units/domain/entities/quantity_line_entity_test.dart</command>
+    </commands>
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="40" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
