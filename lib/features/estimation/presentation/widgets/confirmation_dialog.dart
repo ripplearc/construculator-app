@@ -81,7 +81,7 @@ class ConfirmationDialog extends StatelessWidget {
     ),
   );
 
-  // TODO: [CA-1315] read the scrim from a CoreUI token when this dialog moves into ripplearc_coreui. https://ripplearc.youtrack.cloud/issue/CA-1315
+  // TODO: [CA-1315] read the scrim from a CoreUI token when this dialog moves into ripplearc_coreui. Dark mode waits for a new token, black at 60 %. https://ripplearc.youtrack.cloud/issue/CA-1315
   static Color? _scrimColor(BuildContext context) {
     // Storyboard `--background-scrim`: Grey/900 at 45 % in light. Dark asks
     // for black at 60 %; CoreUI has no black, so null keeps Flutter's own

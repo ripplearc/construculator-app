@@ -1059,7 +1059,7 @@ class _EquipmentCostFormFieldsState extends State<EquipmentCostFormFields> {
       // TODO: [CA-1238] use the CoreUI spacing tokens once they exist, Figma has 14 here. https://ripplearc.youtrack.cloud/issue/CA-1238
       padding: const EdgeInsets.fromLTRB(
         CoreSpacing.space5,
-        CoreSpacing.space4,
+        CoreSpacing.space3,
         CoreSpacing.space5,
         14,
       ),
