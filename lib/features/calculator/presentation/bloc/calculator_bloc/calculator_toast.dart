@@ -114,6 +114,7 @@ final class CalculatorPitchUnitToast extends CalculatorToast {
   @override
   List<Object?> get props => [unit, value, readsRise];
 }
+
 /// "Editing this group. Press ( ) to close it. If you type nothing,
 /// everything stays as it was." — a closed bracket reopened, shown the first
 /// three times only (Section 5.6; Section 7, "Editing a bracket").
