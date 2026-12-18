@@ -561,10 +561,11 @@ class CalculatorState extends Equatable {
   /// unless an operator still waits for its number, where = says why
   /// instead of landing anything. Once the tape has a result, = lands only a
   /// running total or a trig answer, never a rule answer the named values
-  /// earned: "= still lands that suggestion. This is true only before the
-  /// tape has a result" (term 2.15). So a tape that ends on a result lands
-  /// nothing, and after Length 12 ft Width 10 ft = 5 ft the equals key
-  /// reads = and Diagonal stays a chip to tap.
+  /// earned nor a sheet count read from it: "= still lands that suggestion.
+  /// This is true only before the tape has a result" (term 2.15). So a tape
+  /// that ends on a result lands nothing, after Length 12 ft Width 10 ft =
+  /// 5 ft the equals key reads = and Diagonal stays a chip to tap, and after
+  /// an accepted Area the counts lead row 1 under the = sign.
   CalculatorSuggestion? get equalsLands {
     if (tape.endsWithOperator) return null;
     final leading = suggestions.firstOrNull;
@@ -572,8 +573,13 @@ class CalculatorState extends Equatable {
     return leading;
   }
 
+  static const Set<CalculatorSuggestionKind> _earnedByTheRules = {
+    CalculatorSuggestionKind.answer,
+    CalculatorSuggestionKind.materialCount,
+  };
+
   bool _isARuleAnswerAfterAResult(CalculatorSuggestion suggestion) =>
-      suggestion.kind == CalculatorSuggestionKind.answer &&
+      _earnedByTheRules.contains(suggestion.kind) &&
       suggestion.key != tape.trigAnswer?.key &&
       tape.chips.any((chip) => chip is ResultChip);
 
