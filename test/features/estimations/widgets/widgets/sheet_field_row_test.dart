@@ -11,8 +11,6 @@ void main() {
 
   Future<void> pumpRow(
     WidgetTester tester, {
-    double? valueGap,
-    double? bottomPadding,
     bool tappable = true,
     Widget? value,
     FocusNode? focusNode,
@@ -28,8 +26,6 @@ void main() {
           body: SheetFieldRow(
             key: const Key('row'),
             label: 'Quantity',
-            valueGap: valueGap ?? CoreSpacing.space1,
-            bottomPadding: bottomPadding ?? CoreSpacing.space3,
             onTap: tappable ? () => taps++ : null,
             focusNode: focusNode,
             child:
@@ -61,28 +57,40 @@ void main() {
     );
   });
 
-  testWidgets('is 72 dp tall with its 4 dp gap and 12 dp padding, plus the '
-      'divider', (tester) async {
-    await pumpRow(tester);
-
-    expect(
-      tester.getSize(find.byKey(const Key('row'))).height,
-      12 + 20 + 4 + 24 + 12 + 1,
-    );
-  });
-
-  testWidgets('takes its value gap and bottom padding from the caller', (
+  testWidgets('is 65 dp tall like the storyboard field: label 12 dp from the '
+      'top, 4 dp to the value, 8 dp to the divider, plus the divider', (
     tester,
   ) async {
-    await pumpRow(tester, valueGap: 3, bottomPadding: 7);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CoreTheme.light(),
+        home: Scaffold(
+          body: SheetFieldRow(
+            key: const Key('row'),
+            label: 'Quantity',
+            child: const SizedBox(key: Key('value'), height: 24),
+          ),
+        ),
+      ),
+    );
 
+    final row = tester.getRect(find.byKey(const Key('row')));
     final label = tester.getRect(find.text('Quantity'));
     final value = tester.getRect(find.byKey(const Key('value')));
-    expect(value.top - label.bottom, 3);
-    expect(
-      tester.getSize(find.byKey(const Key('row'))).height,
-      12 + 20 + 3 + 24 + 7 + 1,
-    );
+    expect(label.top - row.top, 12);
+    expect(value.top - label.bottom, 4);
+    expect(row.height, 12 + 16 + 4 + 24 + 8 + 1);
+  });
+
+  testWidgets('draws the label in Body Small, as the storyboard field does', (
+    tester,
+  ) async {
+    await pumpRow(tester);
+
+    final label = tester.widget<Text>(find.text('Quantity'));
+    final theme = CoreTheme.light().extension<AppTypographyExtension>()!;
+    expect(label.style!.fontSize, theme.bodySmallRegular.fontSize);
+    expect(label.style!.height, theme.bodySmallRegular.height);
   });
 
   testWidgets('reports a tap on the label, the empty space and the value', (
@@ -117,9 +125,8 @@ void main() {
     expect(taps, 0);
   });
 
-  testWidgets('insets the divider 20 dp and the label 22 dp from the edges', (
-    tester,
-  ) async {
+  testWidgets('insets the divider and the label 20 dp from the edges, as the '
+      'storyboard form does', (tester) async {
     await pumpRow(tester);
 
     final row = tester.getRect(find.byKey(const Key('row')));
@@ -131,7 +138,7 @@ void main() {
     );
     expect(divider.left - row.left, 20);
     expect(row.right - divider.right, 20);
-    expect(tester.getRect(find.text('Quantity')).left - row.left, 22);
+    expect(tester.getRect(find.text('Quantity')).left - row.left, 20);
   });
 
   testWidgets('draws the rule in the outline colour of the storyboard', (

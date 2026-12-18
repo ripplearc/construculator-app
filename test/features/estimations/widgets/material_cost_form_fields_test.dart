@@ -9,6 +9,7 @@ import 'package:construculator/features/estimation/presentation/bloc/material_co
 import 'package:construculator/features/estimation/presentation/widgets/material_cost_form_fields.dart';
 import 'package:construculator/features/estimation/presentation/widgets/number_pad_session.dart';
 import 'package:construculator/features/estimation/presentation/widgets/sheet_field_row.dart';
+import 'package:construculator/features/estimation/presentation/widgets/tap_zone.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/auth/data/models/auth_credential.dart';
@@ -224,24 +225,41 @@ void main() {
       });
     }
   });
+  double textEnd(WidgetTester tester) {
+    late RenderEditable editable;
+    void find(Element element) {
+      final renderObject = element.renderObject;
+      if (renderObject is RenderEditable) {
+        editable = renderObject;
+      } else {
+        element.visitChildren(find);
+      }
+    }
+
+    tester.element(rateField).visitChildren(find);
+    final text = editable.text!.toPlainText();
+    final glyphs = editable.getBoxesForSelection(
+      TextSelection(baseOffset: 0, extentOffset: text.length),
+    );
+    return editable.localToGlobal(Offset(glyphs.last.right, 0)).dx;
+  }
 
   group('layout from Figma', () {
     Size rowSize(WidgetTester tester, String field) =>
         tester.getSize(find.byKey(Key('material_${field}_row')));
 
-    testWidgets('the name row is 67 dp tall with its divider', (tester) async {
+    testWidgets('the name row is 65 dp tall with its divider, as the '
+        'storyboard field', (tester) async {
       await pumpFields(tester);
 
-      expect(rowSize(tester, 'name').height, 66 + 1);
+      expect(rowSize(tester, 'name').height, 64 + 1);
     });
 
-    testWidgets('the quantity row is 74 dp tall as in the storyboard, so the '
-        '48 dp tap area of the unit button does not stretch it', (
-      tester,
-    ) async {
+    testWidgets('the quantity row is 73 dp tall with its divider: the 32 dp '
+        'unit button with 4 dp above and 8 dp below', (tester) async {
       await pumpFields(tester);
 
-      expect(rowSize(tester, 'quantity').height, 73 + 1);
+      expect(rowSize(tester, 'quantity').height, 72 + 1);
     });
 
     testWidgets('the unit button is drawn 32 dp tall', (tester) async {
@@ -252,6 +270,91 @@ void main() {
         matching: find.byType(DecoratedBox),
       );
       expect(tester.getSize(drawn.first).height, 32);
+    });
+
+    testWidgets('the unit button writes its unit in Body Small, 12 dp from '
+        'its left edge, with the arrow 8 dp from its right edge', (
+      tester,
+    ) async {
+      await pumpFields(tester);
+      bloc.add(const MaterialUnitSelected(Unit.gallons));
+      await tester.pump();
+
+      final pill = tester.getRect(
+        find
+            .descendant(of: unitPill, matching: find.byType(DecoratedBox))
+            .first,
+      );
+      final label = find.descendant(of: unitPill, matching: find.text('gal'));
+      final arrow = tester.getRect(
+        find.descendant(of: unitPill, matching: find.byType(CoreIconWidget)),
+      );
+      final small = CoreTheme.light()
+          .extension<AppTypographyExtension>()!
+          .bodySmallRegular;
+      expect(tester.widget<Text>(label).style!.fontSize, small.fontSize);
+      expect(tester.getRect(label).left - pill.left, 12);
+      expect(pill.right - arrow.right, 8);
+    });
+
+    bool overflowsIn(WidgetTester tester, String row) {
+      final rows = find.descendant(
+        of: find.byKey(Key('material_${row}_row')),
+        matching: find.byType(Row),
+      );
+      for (final element in rows.evaluate()) {
+        final flex = element.renderObject! as RenderFlex;
+        var childrenWidth = 0.0;
+        flex.visitChildren(
+          (child) => childrenWidth += (child as RenderBox).size.width,
+        );
+        if (childrenWidth > flex.size.width + precisionErrorTolerance) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    testWidgets('at 2.0 text on a 320 dp phone the name, quantity and rate '
+        'rows fit, empty and with a typed rate', (tester) async {
+      tester.view.physicalSize = const Size(320, 917);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpFields(tester, textScale: 2);
+      // TODO: [CA-1563] expect no exception once the Waste row (CoreDetailsRow) fits at 2.0 text. https://ripplearc.youtrack.cloud/issue/CA-1563
+      tester.takeException();
+
+      for (final row in ['name', 'quantity', 'rate']) {
+        expect(overflowsIn(tester, row), isFalse, reason: row);
+      }
+      final label = tester.getRect(find.text('Rate'));
+      expect(tester.getRect(rateField).top, greaterThan(label.bottom));
+
+      bloc.add(const MaterialUnitSelected(Unit.gallons));
+      await tester.enterText(rateField, '52');
+      await tester.pump();
+      tester.takeException();
+
+      expect(overflowsIn(tester, 'rate'), isFalse);
+      expect(find.text('/gal'), findsOneWidget);
+      expect(tester.getRect(rateField).top, greaterThan(label.bottom));
+    });
+
+    testWidgets('the placeholders are drawn in the body grey, not the '
+        'disabled grey', (tester) async {
+      await pumpFields(tester);
+
+      for (final field in [nameField, quantityField, rateField]) {
+        final decoration = tester
+            .widget<TextField>(
+              find.descendant(of: field, matching: find.byType(TextField)),
+            )
+            .decoration!;
+        expect(
+          decoration.hintStyle!.color,
+          CoreTheme.light().coreColors.textBody,
+        );
+      }
     });
 
     testWidgets('the unit button follows a short quantity at 8 dp', (
@@ -266,7 +369,22 @@ void main() {
       expect(tester.getRect(unitPill).left - field.right, 8);
     });
 
-    testWidgets('the unit after the rate follows the typed rate at 4 dp', (
+    testWidgets('the unit after the rate is drawn in Body Small, as the '
+        "frame's unit after a value", (tester) async {
+      await pumpFields(tester);
+      await tester.enterText(rateField, '52');
+      bloc.add(const MaterialUnitSelected(Unit.gallons));
+      await tester.pump();
+
+      final small = CoreTheme.light()
+          .extension<AppTypographyExtension>()!
+          .bodySmallRegular;
+      final style = tester.widget<Text>(find.text('/gal')).style!;
+      expect(style.fontSize, small.fontSize);
+      expect(style.height, small.height);
+    });
+
+    testWidgets('the unit after the rate starts 4 dp after the typed rate', (
       tester,
     ) async {
       await pumpFields(tester);
@@ -274,9 +392,10 @@ void main() {
       bloc.add(const MaterialUnitSelected(Unit.gallons));
       await tester.pump();
 
-      final field = tester.getRect(rateField);
-      expect(field.width, lessThan(50));
-      expect(tester.getRect(find.text('/gal')).left - field.right, 4);
+      expect(
+        tester.getRect(find.text('/gal')).left - textEnd(tester),
+        closeTo(4, 0.5),
+      );
     });
 
     testWidgets('the name row leaves 4 dp between its label and value', (
@@ -289,34 +408,53 @@ void main() {
       expect(value.top - label.bottom, 4);
     });
 
-    testWidgets('the rate value sits in the middle of a 48 dp row, 12 dp '
-        'under its label', (tester) async {
+    Rect searchBox(WidgetTester tester) {
+      final tapArea = tester.getRect(
+        find.byKey(const Key('lookup_rate_button')),
+      );
+      return Rect.fromCenter(
+        center: tapArea.center,
+        width: CoreOutlinedIconButton.boxSize,
+        height: CoreOutlinedIconButton.boxSize,
+      );
+    }
+
+    testWidgets('the empty rate row is 77 dp tall with its divider: the 36 dp '
+        'search box 4 dp under the label and 8 dp over the divider', (
+      tester,
+    ) async {
       await pumpFields(tester);
 
       final label = tester.getRect(find.text('Rate'));
+      final box = searchBox(tester);
       final value = tester.getRect(find.text('Set your rate'));
-      final button = tester.getRect(
-        find.byKey(const Key('lookup_rate_button')),
-      );
-      expect(value.top - label.bottom, 12);
-      expect(button.height, 48);
-      expect(button.top, label.bottom);
-      expect(value.center.dy, button.center.dy);
+      expect(box.top - label.bottom, 4);
+      expect(rowSize(tester, 'rate').height, 76 + 1);
+      expect(value.center.dy, box.center.dy);
     });
 
-    testWidgets('the search button ends where the rate underline ends, and '
-        'the hint icon sits 13 dp under it with 8 dp after the icon', (
+    testWidgets('the rate row with a typed rate is 65 dp tall with its '
+        'divider, like the other fields', (tester) async {
+      await pumpFields(tester);
+      await tester.enterText(rateField, '52');
+      await tester.pump();
+
+      final label = tester.getRect(find.text('Rate'));
+      expect(tester.getRect(rateField).top - label.bottom, 4);
+      expect(rowSize(tester, 'rate').height, 64 + 1);
+    });
+
+    testWidgets('the search box ends 6 dp before the rate underline ends, and '
+        'the hint icon sits 21 dp under the box with 8 dp after the icon', (
       tester,
     ) async {
       await pumpFields(tester);
       final hint = find.byKey(const Key('material_rate_lookup_hint'));
 
-      final button = tester.getRect(
-        find.byKey(const Key('lookup_rate_button')),
-      );
+      final box = searchBox(tester);
       final screenWidth =
           tester.view.physicalSize.width / tester.view.devicePixelRatio;
-      expect(button.right, screenWidth - CoreSpacing.space5);
+      expect(box.right, screenWidth - CoreSpacing.space5 - 6);
       final icon = tester.getRect(
         find.descendant(of: hint, matching: find.byType(CoreIconWidget)),
       );
@@ -324,7 +462,7 @@ void main() {
         find.descendant(of: hint, matching: find.byType(RichText)).last,
       );
       expect(text.left - icon.right, CoreSpacing.space2);
-      expect(icon.top - button.bottom, CoreSpacing.space3 + 1);
+      expect(icon.top - box.bottom, 8 + 1 + CoreSpacing.space3);
     });
   });
 
@@ -554,7 +692,7 @@ void main() {
       expect(unit.style!.fontSize, lessThan(rate.style!.fontSize!));
     });
 
-    testWidgets('keeps the unit and the search button on a 360 dp phone', (
+    testWidgets('keeps a typed rate and its unit on a 360 dp phone', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(360, 640);
@@ -562,22 +700,21 @@ void main() {
       addTearDown(tester.view.reset);
       await pumpFields(tester);
       bloc.add(const MaterialUnitSelected(Unit.squareMeters));
+      await tester.enterText(rateField, '999999.99');
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('/sqm'), findsOneWidget);
-      expect(
-        tester.getRect(find.byKey(const Key('lookup_rate_button'))).right,
-        lessThanOrEqualTo(360),
-      );
+      expect(tester.getRect(find.text('/sqm')).right, lessThanOrEqualTo(360));
     });
 
-    testWidgets('shows the unit even before a rate is typed', (tester) async {
+    testWidgets('shows no unit while the rate is empty, as in the New '
+        'material frame', (tester) async {
       await pumpFields(tester);
       bloc.add(const MaterialUnitSelected(Unit.gallons));
       await tester.pump();
 
-      expect(find.text('/gal'), findsOneWidget);
+      expect(find.text('/gal'), findsNothing);
+      expect(find.text('Set your rate'), findsOneWidget);
     });
 
     testWidgets('shows no unit after the rate while none is picked', (
@@ -1821,16 +1958,18 @@ void main() {
       expect(tester.getSize(quantityRow).height, lessThan(rateHeight));
     });
 
-    testWidgets('at 2.0 text is the quantity row, which grows past the rate '
-        'row', (tester) async {
+    testWidgets('at 2.0 text is 105 dp, as name, quantity and rate are each '
+        'one storyboard field: 12 + 32 label + 4 + 48 value + 8 + 1 line', (
+      tester,
+    ) async {
       final tallest = tallestRow();
       await pumpFields(tester, tallestFieldRow: tallest, textScale: 2);
       await tester.pumpAndSettle();
 
-      final quantityHeight = tester.getSize(quantityRow).height;
-      expect(tallest.value, quantityHeight);
-      expect(tester.getSize(rateRow).height, lessThan(quantityHeight));
-      expect(tester.getSize(nameRow).height, lessThan(quantityHeight));
+      expect(tallest.value, 105);
+      expect(tester.getSize(nameRow).height, 105);
+      expect(tester.getSize(quantityRow).height, 105);
+      expect(tester.getSize(rateRow).height, 105);
     });
 
     testWidgets('on the quantity screen is the quantity question', (
@@ -2675,17 +2814,79 @@ void main() {
       expect(saved.entryLabel, 'liters');
     });
 
-    for (final dy in const [-20.0, 20.0]) {
-      testWidgets('a tap 20 dp ${dy < 0 ? 'above' : 'below'} the link centre '
-          'saves the rate', (tester) async {
-        await openVerify(tester);
+    testWidgets('a screen reader finds the link as a 48 dp tall button and '
+        'its tap saves the rate', (tester) async {
+      final handle = tester.ensureSemantics();
+      await openVerify(tester);
 
-        await tester.tapAt(tester.getCenter(link) + Offset(0, dy));
-        await tester.pumpAndSettle();
+      final node = tester.getSemantics(link);
+      expect(node.rect.height, TapZone.minSize);
+      expect(
+        node,
+        isSemantics(
+          label: 'Save as my default',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      tester.semantics.tap(find.semantics.byLabel('Save as my default'));
+      await tester.pumpAndSettle();
 
-        expect((await savedMaterials()).single.rate.amount, 52);
-      });
-    }
+      expect((await savedMaterials()).single.rate.amount, 52);
+      handle.dispose();
+    });
+
+    testWidgets('while the save runs a screen reader finds the link with no '
+        'tap action', (tester) async {
+      final handle = tester.ensureSemantics();
+      await openVerify(tester);
+      database.insertGate = Completer<void>();
+
+      await tester.tap(link);
+      await tester.pump();
+      expect(
+        tester.getSemantics(link),
+        isSemantics(
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+          hasTapAction: false,
+        ),
+      );
+      database.insertGate!.complete();
+      await tester.pumpAndSettle();
+      handle.dispose();
+    });
+
+    testWidgets('a tap 20 dp above the link centre saves the rate', (
+      tester,
+    ) async {
+      await openVerify(tester);
+
+      await tester.tapAt(tester.getCenter(link) + const Offset(0, -20));
+      await tester.pumpAndSettle();
+
+      expect((await savedMaterials()).single.rate.amount, 52);
+    });
+
+    testWidgets('a tap 19 dp below the link centre, just above the Rate '
+        "row's line, saves the rate", (tester) async {
+      await openVerify(tester);
+      final line = tester.getRect(
+        find.descendant(
+          of: find.byKey(const Key('material_rate_row')),
+          matching: find.byKey(SheetFieldRow.dividerKey),
+        ),
+      );
+      expect(line.top - tester.getCenter(link).dy, 20);
+
+      await tester.tapAt(tester.getCenter(link) + const Offset(0, 19));
+      await tester.pumpAndSettle();
+
+      expect((await savedMaterials()).single.rate.amount, 52);
+    });
 
     testWidgets('while the save runs, Add to estimate adds nothing; once it '
         'ends the line is added with no tag', (tester) async {

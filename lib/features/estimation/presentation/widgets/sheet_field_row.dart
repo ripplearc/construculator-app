@@ -5,7 +5,8 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 /// One labelled row of a cost sheet: the label above, the value below, and a
 /// divider under the row, inset from both screen edges as in the storyboard's
-/// "New material" frame.
+/// "New material" frame (`.field` in CUJ 4: label 12 dp from the top, 4 dp to
+/// the value, 8 dp from the value to the divider).
 ///
 /// A tap anywhere on the row calls [onTap], so a text field in the row has a
 /// tap target as tall as the row rather than as tall as its text.
@@ -17,6 +18,9 @@ class SheetFieldRow extends StatelessWidget {
   /// Key of the divider under the row, so tests can read its colour.
   static const dividerKey = Key('sheet_field_row_divider');
 
+  static const double _valueGap = CoreSpacing.space1;
+  static const double _bottomPadding = CoreSpacing.space2;
+
   /// The label shown above the value.
   final String label;
 
@@ -25,12 +29,6 @@ class SheetFieldRow extends StatelessWidget {
 
   /// Drawn right after the label, such as a status tag.
   final Widget? labelTrailing;
-
-  /// The space between the label and the value.
-  final double valueGap;
-
-  /// The space between the value and the divider.
-  final double bottomPadding;
 
   /// Called when the row is tapped outside any button inside it.
   final VoidCallback? onTap;
@@ -49,15 +47,13 @@ class SheetFieldRow extends StatelessWidget {
   /// the row leaves the screen. See [HeightReporter].
   final ValueChanged<double?>? onHeightChanged;
 
-  static const _contentInset = CoreSpacing.space5 + 2;
+  static const _contentInset = CoreSpacing.space5;
 
   const SheetFieldRow({
     super.key,
     required this.label,
     required this.child,
     this.labelTrailing,
-    this.valueGap = CoreSpacing.space1,
-    this.bottomPadding = CoreSpacing.space3,
     this.onTap,
     this.trailingInset = _contentInset,
     this.focusNode,
@@ -81,11 +77,11 @@ class SheetFieldRow extends StatelessWidget {
               _contentInset,
               CoreSpacing.space3,
               trailingInset,
-              bottomPadding,
+              _bottomPadding,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: valueGap,
+              spacing: _valueGap,
               children: [
                 Row(
                   spacing: CoreSpacing.space2,
@@ -94,7 +90,7 @@ class SheetFieldRow extends StatelessWidget {
                       child: ExcludeSemantics(
                         child: Text(
                           label,
-                          style: textTheme.bodyMediumRegular.copyWith(
+                          style: textTheme.bodySmallRegular.copyWith(
                             color: colorTheme.textBody,
                           ),
                         ),

@@ -71,6 +71,7 @@ class ConfirmationDialog extends StatelessWidget {
     bool isSecondaryDestructive = false,
   }) => showDialog<bool>(
     context: context,
+    barrierColor: _scrimColor(context),
     builder: (_) => ConfirmationDialog(
       title: title,
       body: body,
@@ -79,6 +80,18 @@ class ConfirmationDialog extends StatelessWidget {
       isSecondaryDestructive: isSecondaryDestructive,
     ),
   );
+
+  // TODO: [CA-1315] read the scrim from a CoreUI token when this dialog moves into ripplearc_coreui. Dark mode waits for a new token, black at 60 %. https://ripplearc.youtrack.cloud/issue/CA-1315
+  static Color? _scrimColor(BuildContext context) {
+    // Storyboard `--background-scrim`: Grey/900 at 45 % in light. Dark asks
+    // for black at 60 %; CoreUI has no black, so null keeps Flutter's own
+    // black at 54 %. Grey/900 there would hide the dialog's Grey/900 edge.
+    return Theme.of(context).brightness == Brightness.dark
+        ? null
+        : context.colorTheme.textHeadline.withAlpha(_lightScrimAlpha);
+  }
+
+  static const int _lightScrimAlpha = 0x73;
 
   @override
   Widget build(BuildContext context) {

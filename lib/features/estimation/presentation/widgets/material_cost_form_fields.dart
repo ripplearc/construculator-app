@@ -46,11 +46,10 @@ final _nameLengthFormatter = TextInputFormatter.withFunction((
 
 const int _maxWholeDigits = 9;
 
-const double _quantityValueGap = 3;
-const double _quantityBottomPadding = 6;
-const double _nameBottomPadding = 6;
-
 const double _lookupButtonTapSize = 48;
+
+const double _rateSuffixGap =
+    CoreSpacing.space1 - _SheetTextField._cursorAllowance;
 
 const int _pluralUnitCount = 2;
 
@@ -388,7 +387,6 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                 focusNode: _nameFocus,
                 label: l10n.materialNameLabel,
                 onHeightChanged: _reportsFieldRow(_FieldRow.name),
-                bottomPadding: _nameBottomPadding,
                 onTap: _nameFocus.requestFocus,
                 child: _SheetTextField(
                   key: const Key('material_name_field'),
@@ -410,8 +408,6 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                 focusNode: _quantityFocus,
                 label: l10n.materialQuantityLabel,
                 onHeightChanged: _reportsFieldRow(_FieldRow.quantity),
-                valueGap: _quantityValueGap,
-                bottomPadding: _quantityBottomPadding,
                 onTap: _quantityFocus.requestFocus,
                 child: Row(
                   spacing: CoreSpacing.space2,
@@ -460,68 +456,69 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                               size: CoreStatusBadgeSize.compact,
                             )
                           : null,
-                      valueGap: 0,
-                      bottomPadding: 0,
                       trailingInset: CoreSpacing.space5,
                       onTap: _rateFocus.requestFocus,
-                      child: SizedBox(
-                        height: _lookupButtonTapSize,
-                        child: Row(
-                          spacing: CoreSpacing.space1,
-                          children: [
-                            Expanded(
-                              child: Row(
-                                spacing: CoreSpacing.space1,
-                                children: [
+                      child: Row(
+                        spacing: CoreSpacing.space1,
+                        children: [
+                          Expanded(
+                            child: Row(
+                              // The field ends a cursor's width after its
+                              // text, so the suffix starts 4 dp after the
+                              // text as in the frame (`.fval .u`).
+                              spacing: _rateSuffixGap,
+                              children: [
+                                Flexible(
+                                  child: _SheetTextField(
+                                    key: const Key('material_rate_field'),
+                                    fitsText: true,
+                                    readOnly: _isSaving(state),
+                                    controller: _rateController,
+                                    focusNode: _rateFocus,
+                                    label: l10n.materialRateLabel,
+                                    hintText: l10n.materialRatePlaceholder,
+                                    keyboardType: _numberKeyboard,
+                                    onTap: _selectAll(_rateController),
+                                    inputFormatters: [_rateFormatter],
+                                    onChanged: (value) =>
+                                        bloc.add(MaterialRateUpdated(value)),
+                                  ),
+                                ),
+                                if (state.data.unit case final unit?
+                                    when _rateController.text.isNotEmpty)
                                   Flexible(
-                                    child: _SheetTextField(
-                                      key: const Key('material_rate_field'),
-                                      fitsText: true,
-                                      readOnly: _isSaving(state),
-                                      controller: _rateController,
-                                      focusNode: _rateFocus,
-                                      label: l10n.materialRateLabel,
-                                      hintText: l10n.materialRatePlaceholder,
-                                      keyboardType: _numberKeyboard,
-                                      onTap: _selectAll(_rateController),
-                                      inputFormatters: [_rateFormatter],
-                                      onChanged: (value) =>
-                                          bloc.add(MaterialRateUpdated(value)),
+                                    child: Text(
+                                      l10n.materialRatePerUnitSuffix(
+                                        unit.symbol(l10n),
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: context.textTheme.bodySmallRegular
+                                          .copyWith(
+                                            color: context.colorTheme.textBody,
+                                          ),
                                     ),
                                   ),
-                                  if (state.data.unit case final unit?)
-                                    Flexible(
-                                      child: Text(
-                                        l10n.materialRatePerUnitSuffix(
-                                          unit.symbol(l10n),
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: context
-                                            .textTheme
-                                            .bodyMediumRegular
-                                            .copyWith(
-                                              color:
-                                                  context.colorTheme.textBody,
-                                            ),
-                                      ),
-                                    ),
-                                ],
-                              ),
+                              ],
                             ),
-                            if (state.data.offersSaveAsDefault)
-                              _SaveAsDefaultLink(
-                                // Storyboard CUJ 4 "pressing a save button":
-                                // while either save runs, both stay off.
-                                isSaving:
-                                    _defaultSave == _DefaultSave.saving ||
-                                    _isSaving(state),
-                                onTap: () => _saveAsDefault(state.data),
-                              ),
-                            if (_isRateMissing(state))
-                              TapZone(
-                                child: SizedBox.square(
-                                  dimension: _lookupButtonTapSize,
+                          ),
+                          if (state.data.offersSaveAsDefault)
+                            _SaveAsDefaultLink(
+                              // Storyboard CUJ 4 "pressing a save button":
+                              // while either save runs, both stay off.
+                              isSaving:
+                                  _defaultSave == _DefaultSave.saving ||
+                                  _isSaving(state),
+                              onTap: () => _saveAsDefault(state.data),
+                            ),
+                          if (_isRateMissing(state))
+                            TapZone(
+                              child: SizedBox(
+                                width: _lookupButtonTapSize,
+                                height: CoreOutlinedIconButton.boxSize,
+                                child: OverflowBox(
+                                  maxHeight:
+                                      CoreOutlinedIconButton.tapTargetSize,
                                   child: CoreOutlinedIconButton(
                                     key: const Key('lookup_rate_button'),
                                     icon: CoreIcons.search,
@@ -530,8 +527,8 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
                                   ),
                                 ),
                               ),
-                          ],
-                        ),
+                            ),
+                        ],
                       ),
                     ),
                     if (_isRateMissing(state))
@@ -884,30 +881,50 @@ class _SaveAsDefaultLink extends StatelessWidget {
 
   Widget _buildLink(BuildContext context) {
     final label = context.l10n.materialSaveAsDefaultLink;
-    return Semantics(
-      button: true,
-      enabled: !isSaving,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        key: const Key('save_as_default_link'),
-        behavior: HitTestBehavior.opaque,
-        onTap: isSaving ? null : onTap,
-        child: SizedBox(
-          height: _lookupButtonTapSize,
-          child: Center(
-            child: Text(
-              label,
-              style: context.textTheme.bodyLargeSemiBold.copyWith(
-                color: isSaving
-                    ? context.colorTheme.textDisable
-                    : context.colorTheme.textLink,
-              ),
-            ),
+    final style = context.textTheme.bodyLargeSemiBold.copyWith(
+      color: isSaving
+          ? context.colorTheme.textDisable
+          : context.colorTheme.textLink,
+    );
+    final drawnSize = _textSize(context, label, style);
+    final tapAction = isSaving ? null : onTap;
+    // The link is drawn at its text height, and its screen-reader node is
+    // 48 dp tall around it, so the tap-target check measures the link.
+    return SizedBox.fromSize(
+      size: drawnSize,
+      child: OverflowBox(
+        minHeight: math.max(TapZone.minSize, drawnSize.height),
+        maxHeight: math.max(TapZone.minSize, drawnSize.height),
+        child: Semantics(
+          button: true,
+          enabled: !isSaving,
+          label: label,
+          onTap: tapAction,
+          excludeSemantics: true,
+          child: GestureDetector(
+            key: const Key('save_as_default_link'),
+            behavior: HitTestBehavior.opaque,
+            onTap: tapAction,
+            child: Center(child: Text(label, style: style)),
           ),
         ),
       ),
     );
+  }
+
+  Size _textSize(BuildContext context, String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: DefaultTextStyle.of(context).style.merge(style),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final size = painter.size;
+    painter.dispose();
+    return size;
   }
 }
 
@@ -1081,7 +1098,7 @@ class _SheetTextField extends StatelessWidget {
                         ),
                         hintText: hintText,
                         hintStyle: textTheme.bodyLargeRegular.copyWith(
-                          color: colorTheme.textDisable,
+                          color: colorTheme.textBody,
                         ),
                       ),
                     ),
@@ -1141,8 +1158,6 @@ class _RevealedFieldRow extends SheetFieldRow {
     super.key,
     required super.label,
     required super.child,
-    super.valueGap,
-    super.bottomPadding,
     super.onTap,
     super.focusNode,
     super.onHeightChanged,
