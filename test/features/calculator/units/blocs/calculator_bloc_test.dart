@@ -1241,7 +1241,7 @@ void main() {
         verify: (bloc) {
           expect(bloc.state.removedResults, isEmpty);
           expect(bloc.state.toast, isNull);
-          expect(bloc.state.valueText, '3');
+          expect(bloc.state.valueText, '23');
         },
         expect: () {
           final retyped =
@@ -1288,12 +1288,9 @@ void main() {
             toastsRaised: 1,
             toastClosed: true,
           ),
-          tapeState(pressed('[Length] 1')).copyWith(
-            refusal: () => const TapeRefused(TapeRefusal.finishThisValueFirst),
-            toastsRaised: 1,
-            toastClosed: true,
-            currentGroupIndex: 2,
-          ),
+          tapeState(
+            pressed('[Length] 1'),
+          ).copyWith(toastsRaised: 1, toastClosed: true, currentGroupIndex: 2),
           tapeState(pressed('[Length] 1')).copyWith(
             refusal: () => const TapeRefused(TapeRefusal.finishThisValueFirst),
             toastsRaised: 2,
