@@ -31,6 +31,7 @@ void main() {
   }) => PreviewContent(
     estimateName: estimateName,
     lines: lines,
+    quantityLines: const [],
     markupConfiguration: markupConfiguration,
     showMarkup: showMarkup,
     detailLevel: detailLevel,

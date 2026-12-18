@@ -13,6 +13,7 @@ void main() {
     content: const PreviewContent(
       estimateName: 'Bedroom 2',
       lines: [],
+      quantityLines: [],
       markupConfiguration: MarkupConfiguration(
         overallType: MarkupType.overall,
         overallValue: MarkupValue(type: MarkupValueType.percentage, value: 10),

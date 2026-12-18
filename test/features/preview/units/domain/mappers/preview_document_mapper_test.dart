@@ -4,15 +4,21 @@ import 'package:construculator/features/preview/domain/entities/markup_charge_en
 import 'package:construculator/features/preview/domain/entities/markup_line_entity.dart';
 import 'package:construculator/features/preview/domain/entities/preview_content_entity.dart';
 import 'package:construculator/features/preview/domain/entities/preview_document_entity.dart';
+import 'package:construculator/features/preview/domain/entities/quantity_line_entity.dart';
+import 'package:construculator/features/preview/domain/entities/quantity_unit.dart';
 import 'package:construculator/features/preview/domain/entities/sent_estimate_snapshot_entity.dart';
 import 'package:construculator/features/preview/domain/mappers/preview_document_mapper.dart';
+import 'package:construculator/features/preview/domain/mappers/quantity_list_mapper.dart';
 import 'package:construculator/features/preview/domain/mappers/summary_price_list_mapper.dart';
 import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
 import 'package:construculator/libraries/estimation/domain/entities/markup_configuration_entity.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  const mapper = PreviewDocumentMapper(SummaryPriceListMapper());
+  const mapper = PreviewDocumentMapper(
+    SummaryPriceListMapper(),
+    QuantityListMapper(),
+  );
   const markup = MarkupConfiguration(
     overallType: MarkupType.overall,
     overallValue: MarkupValue(type: MarkupValueType.percentage, value: 10),
@@ -39,6 +45,7 @@ void main() {
   }) => PreviewContent(
     estimateName: 'Bedroom 2',
     lines: lines,
+    quantityLines: const [],
     markupConfiguration: markup,
     showMarkup: false,
     detailLevel: level,
@@ -123,5 +130,64 @@ void main() {
     expect(showsTerms(EstimateDetailLevel.detailed), isTrue);
     expect(showsTerms(EstimateDetailLevel.summary), isTrue);
     expect(showsTerms(EstimateDetailLevel.quantities), isFalse);
+  });
+
+  group('the Quantities level', () {
+    const quantityLines = [
+      QuantityLine(
+        id: 'a',
+        category: MarkupCategory.material,
+        name: 'Drywall sheets',
+        quantity: 13.25,
+        unit: QuantityUnit.sheets,
+        wastePercent: 10,
+      ),
+    ];
+
+    PreviewDocument quantities() => mapper.map(
+      content: PreviewContent(
+        estimateName: 'Bedroom 2',
+        lines: lines,
+        quantityLines: quantityLines,
+        markupConfiguration: markup,
+        showMarkup: true,
+        detailLevel: EstimateDetailLevel.quantities,
+      ),
+      charge: charge,
+      sent: null,
+    );
+
+    test('prints the quantity list and no price list', () {
+      final document = quantities();
+
+      expect(
+        document.quantityList?.sections.single.rows.single.orderQuantity,
+        15,
+      );
+      expect(document.priceList, isNull);
+    });
+
+    test('names a scope and leaves out Valid until and Terms', () {
+      final document = quantities();
+
+      expect(document.referenceIsScope, isTrue);
+      expect(document.showsValidUntil, isFalse);
+      expect(document.showsTerms, isFalse);
+    });
+
+    test(
+      'keeps the estimate reference and Valid until at the Summary level',
+      () {
+        final document = mapper.map(
+          content: content(),
+          charge: charge,
+          sent: null,
+        );
+
+        expect(document.referenceIsScope, isFalse);
+        expect(document.showsValidUntil, isTrue);
+        expect(document.quantityList, isNull);
+      },
+    );
   });
 }

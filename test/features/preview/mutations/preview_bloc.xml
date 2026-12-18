@@ -17,11 +17,23 @@
         <regex pattern="onError: \(_, _\) =&gt; emit\(PreviewFailure\(UnexpectedFailure\(\)\)\)," dotAll="false" id="bloc.stream_error_ignored">
             <mutation text="onError: (_, _) {},"/>
         </regex>
-        <regex pattern="lines\.getLeftOrNull\(\) \?\? sent\.getLeftOrNull\(\)" dotAll="false" id="bloc.sent_failure_ignored">
-            <mutation text="lines.getLeftOrNull()"/>
+        <regex pattern="lines\.getLeftOrNull\(\) \?\?\s*quantityLines\.getLeftOrNull\(\) \?\?\s*sent\.getLeftOrNull\(\)" dotAll="true" id="bloc.sent_failure_ignored">
+            <mutation text="lines.getLeftOrNull() ?? quantityLines.getLeftOrNull()"/>
         </regex>
-        <regex pattern="lines\.getLeftOrNull\(\) \?\? sent\.getLeftOrNull\(\)" dotAll="false" id="bloc.lines_failure_ignored">
-            <mutation text="sent.getLeftOrNull()"/>
+        <regex pattern="lines\.getLeftOrNull\(\) \?\?\s*quantityLines\.getLeftOrNull\(\) \?\?\s*sent\.getLeftOrNull\(\)" dotAll="true" id="bloc.lines_failure_ignored">
+            <mutation text="quantityLines.getLeftOrNull() ?? sent.getLeftOrNull()"/>
+        </regex>
+        <regex pattern="lines\.getLeftOrNull\(\) \?\?\s*quantityLines\.getLeftOrNull\(\) \?\?\s*sent\.getLeftOrNull\(\)" dotAll="true" id="bloc.quantity_failure_ignored">
+            <mutation text="lines.getLeftOrNull() ?? sent.getLeftOrNull()"/>
+        </regex>
+        <regex pattern="_costQuantityLines = quantityLines\.getRightOrNull\(\) \?\? const \[\];" dotAll="false" id="bloc.quantity_lines_not_kept">
+            <mutation text="_costQuantityLines = const [];"/>
+        </regex>
+        <regex pattern="quantitiesNote: level == EstimateDetailLevel\.quantities" dotAll="false" id="bloc.note_on_every_level">
+            <mutation text="quantitiesNote: true"/>
+        </regex>
+        <regex pattern="quantitiesNote: level == EstimateDetailLevel\.quantities" dotAll="false" id="bloc.note_never_shown">
+            <mutation text="quantitiesNote: false"/>
         </regex>
         <regex pattern="if \(estimate == null\) return;" dotAll="false" id="bloc.early_tap_not_ignored">
             <mutation text="if (estimate == null) {}"/>
