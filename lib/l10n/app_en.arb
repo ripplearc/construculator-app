@@ -4889,5 +4889,450 @@
   "@restartRequiredBody": {
     "description": "Body of the screen that asks the user to close and reopen the app",
     "context": "No storyboard or Figma frame exists for it. The team owns the wording (CA-1297), so this is a placeholder for the team to confirm."
+  },
+  "markupSheetTitle": "Markup",
+  "@markupSheetTitle": {
+    "description": "Title of the Markup sheet on the Preview page",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupNone": "None",
+  "@markupNone": {
+    "description": "Header value of the Markup sheet when no markup is set",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupHeaderRateOwnLine": "{rate} · +{amount}",
+  "@markupHeaderRateOwnLine": {
+    "description": "Header value for a percentage markup shown as its own line, for example 15% · +$550.96",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "markupHeaderRateInPrices": "{rate} · {amount} in prices",
+  "@markupHeaderRateInPrices": {
+    "description": "Header value for a percentage markup inside the prices, for example 15% · $550.96 in prices",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "markupHeaderAmountOwnLine": "+{amount}",
+  "@markupHeaderAmountOwnLine": {
+    "description": "Header value for a dollar markup shown as its own line",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "markupHeaderAmountInPrices": "{amount} in prices",
+  "@markupHeaderAmountInPrices": {
+    "description": "Header value for a dollar markup inside the prices",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "markupHeaderPerCategoryOwnLine": "Per category · +{amount}",
+  "@markupHeaderPerCategoryOwnLine": {
+    "description": "Header value for a per-category markup shown as its own line",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "markupHeaderPerCategoryInPrices": "Per category · {amount} in prices",
+  "@markupHeaderPerCategoryInPrices": {
+    "description": "Header value for a per-category markup inside the prices",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "markupTabsLabel": "Markup type",
+  "@markupTabsLabel": {
+    "description": "Screen reader name of the Overall and Per category buttons",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupKindLabel": "Rate type, percent or dollars",
+  "@markupKindLabel": {
+    "description": "Screen reader label of the % and $ buttons beside a markup field"
+  },
+  "markupTabOverall": "Overall",
+  "@markupTabOverall": {
+    "description": "Button that applies one markup rate to the whole job",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupTabPerCategory": "Per category",
+  "@markupTabPerCategory": {
+    "description": "Button that applies one markup rate to each category",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupChipDollarAmount": "$ amount",
+  "@markupChipDollarAmount": {
+    "description": "Chip that opens the markup form to type a flat dollar amount",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupChipOtherPercent": "Other %",
+  "@markupChipOtherPercent": {
+    "description": "Chip that opens the markup form to type another percentage",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupSwitchLabel": "Show markup as its own line",
+  "@markupSwitchLabel": {
+    "description": "Label of the switch that shows the markup as its own line on the document",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupSentenceInPrices": "The markup is in the prices. Your cost is {cost}. {name} pays {total}.",
+  "@markupSentenceInPrices": {
+    "description": "Sentence under the markup switch, switch off, with the client's name",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "markupSentenceInPricesNoName": "The markup is in the prices. Your cost is {cost}. The total is {total}.",
+  "@markupSentenceInPricesNoName": {
+    "description": "Sentence under the markup switch, switch off, with no client name",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "markupSentenceOwnLine": "The markup shows as its own line. Your cost is {cost}. {name} pays {total}.",
+  "@markupSentenceOwnLine": {
+    "description": "Sentence under the markup switch, switch on, with the client's name",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "markupSentenceOwnLineNoName": "The markup shows as its own line. Your cost is {cost}. The total is {total}.",
+  "@markupSentenceOwnLineNoName": {
+    "description": "Sentence under the markup switch, switch on, with no client name",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "markupSentenceNone": "No markup. {name} pays {total}, the same as your cost.",
+  "@markupSentenceNone": {
+    "description": "Sentence under the disabled markup switch, with the client's name",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "markupSentenceNoneNoName": "No markup. The total is {total}, the same as your cost.",
+  "@markupSentenceNoneNoName": {
+    "description": "Sentence under the disabled markup switch, with no client name",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "markupSentenceDollarOwnLine": "A dollar markup is shown as its own line. Your client sees Markup {amount}.",
+  "@markupSentenceDollarOwnLine": {
+    "description": "Sentence for a dollar markup with the switch on",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "markupMessageRateAdded": "{rate} markup added to the prices.",
+  "@markupMessageRateAdded": {
+    "description": "Blue message after a percentage markup was added",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "markupMessageAmountOwnLine": "{amount} markup added as its own line.",
+  "@markupMessageAmountOwnLine": {
+    "description": "Blue message after a dollar markup was added as its own line",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "markupMessageAmountSplit": "{amount} markup split across the line prices.",
+  "@markupMessageAmountSplit": {
+    "description": "Blue message after a dollar markup was split across the line prices",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "markupMessageRemoved": "Markup removed.",
+  "@markupMessageRemoved": {
+    "description": "Blue message after the markup went back to none",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupMessagePerCategory": "Markup is per category.",
+  "@markupMessagePerCategory": {
+    "description": "Blue message after the prices switched to per-category rates",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupMessageOverallOn": "{rate} overall is on.",
+  "@markupMessageOverallOn": {
+    "description": "Blue message after the prices switched back to the Overall rate",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "markupMessageCategoryApplied": "{category} {rate} applied.",
+  "@markupMessageCategoryApplied": {
+    "description": "Blue message after one category rate was applied",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "markupMessageCategoryNotApplied": "{category} {rate} not applied.",
+  "@markupMessageCategoryNotApplied": {
+    "description": "Blue message after the form closed with a category rate that was not applied",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "markupMessageSaveFailed": "The markup could not be saved.",
+  "@markupMessageSaveFailed": {
+    "description": "Error message when a markup change could not be saved",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupLinkBackTo": "Back to {target}",
+  "@markupLinkBackTo": {
+    "description": "Link of the blue message that returns to the earlier setting",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "markupLinkTargetNone": "no markup",
+  "@markupLinkTargetNone": {
+    "description": "Name of the setting with no markup, used after Back to",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupLinkTargetPerCategory": "per category",
+  "@markupLinkTargetPerCategory": {
+    "description": "Name of the per-category setting, used after Back to",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupLinkTargetOverall": "{rate} overall",
+  "@markupLinkTargetOverall": {
+    "description": "Name of the Overall setting, used after Back to",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "markupLinkApply": "Apply",
+  "@markupLinkApply": {
+    "description": "Link of the blue message that applies a rate that was not applied",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupLinkTryAgain": "Try again",
+  "@markupLinkTryAgain": {
+    "description": "Link of the error message that tries the save again",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupCategoryMaterials": "Materials",
+  "@markupCategoryMaterials": {
+    "description": "Name of the Materials category in the markup sheet",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupCategoryLabor": "Labor",
+  "@markupCategoryLabor": {
+    "description": "Name of the Labor category in the markup sheet",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupCategoryEquipment": "Equipment",
+  "@markupCategoryEquipment": {
+    "description": "Name of the Equipment category in the markup sheet",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupFormTotal": "Total {amount}",
+  "@markupFormTotal": {
+    "description": "Total at the top of the markup form",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "markupFormCostAndMarkup": "Cost {cost} · Markup {markup}",
+  "@markupFormCostAndMarkup": {
+    "description": "Cost and markup under the total in the markup form",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      },
+      "markup": {
+        "type": "String"
+      }
+    }
+  },
+  "markupFormCostAndNoMarkup": "Cost {cost} · No markup",
+  "@markupFormCostAndNoMarkup": {
+    "description": "Cost under the total in the markup form at 0%",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      }
+    }
+  },
+  "markupFormRowCost": "Cost {cost}",
+  "@markupFormRowCost": {
+    "description": "Category cost under a row of the markup form",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      }
+    }
+  },
+  "markupFormRowMarkup": "Markup {markup}",
+  "@markupFormRowMarkup": {
+    "description": "Category markup under a row of the markup form",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "markup": {
+        "type": "String"
+      }
+    }
+  },
+  "markupFormRateLabel": "Markup rate",
+  "@markupFormRateLabel": {
+    "description": "Label of the rate field of the markup form",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupFormAmountLabel": "Markup amount",
+  "@markupFormAmountLabel": {
+    "description": "Label of the amount field of the markup form",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupFormApply": "Apply",
+  "@markupFormApply": {
+    "description": "Button that applies the markup form",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupHintRateTooLarge": "The largest markup rate is 999%.",
+  "@markupHintRateTooLarge": {
+    "description": "Hint when a key would pass the largest markup rate",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupHintRateDecimals": "A markup rate can have one decimal, like 12.5%.",
+  "@markupHintRateDecimals": {
+    "description": "Hint when a rate would get a second decimal",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupHintAmountTooLarge": "The largest markup amount is $999,999.99.",
+  "@markupHintAmountTooLarge": {
+    "description": "Hint when a key would pass the largest markup amount",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupHintAmountDecimals": "A markup amount can have two decimals, like $500.25.",
+  "@markupHintAmountDecimals": {
+    "description": "Hint when an amount would get a third decimal",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupFormSplitNote": "A dollar markup is split across the line prices. The client sees no markup line.",
+  "@markupFormSplitNote": {
+    "description": "Note in the markup form for a dollar markup with the switch off",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupFormClear": "Clear",
+  "@markupFormClear": {
+    "description": "Outlined button of the number pad in the markup form that empties the field",
+    "context": "CA-1504 Markup sheet"
+  },
+  "markupFormOwnLineNote": "A dollar markup is shown as its own line. Your client sees Markup {amount}.",
+  "@markupFormOwnLineNote": {
+    "description": "Note in the markup form for a dollar markup with the switch on",
+    "context": "CA-1504 Markup sheet",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }
