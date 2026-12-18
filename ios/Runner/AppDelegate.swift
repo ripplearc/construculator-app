@@ -11,3 +11,5 @@ import UIKit
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 }
+
+let brokenOnPurpose: Int = "not a number"
