@@ -20,6 +20,7 @@ void main() {
         'cm' => current.pressUnit(Unit.centimetre),
         'm' => current.pressUnit(Unit.metre),
         'lbs' => current.pressUnit(Unit.pound),
+        'kg' => current.pressUnit(Unit.kilogram),
         'ton' => current.pressUnit(Unit.ton),
         'bf' => current.pressUnit(Unit.boardFoot),
         '+' => current.pressOperator(Operator.add),
@@ -346,6 +347,7 @@ void main() {
             key: 'Calc',
             value: Area(squareTicks, unit: Unit.yard),
             operator: Operator.add,
+            isUnitTapped: true,
           ),
         );
         expect(converted.active, isNull);
@@ -1397,6 +1399,76 @@ void main() {
           expect(
             calcs(squareYards.withPreferences(metric)),
             calcs(squareYards),
+          );
+        });
+
+        test('a result a unit tap wrote keeps it through a round trip', () {
+          final tape = press(const Tape(), '1 2 ft + 1 m = m');
+          expect(
+            calcs(tape.withPreferences(metric).withPreferences(imperial)),
+            ['4.66m'],
+          );
+        });
+
+        test('the same under Metric first', () {
+          final tape = press(
+            const Tape(preferences: metric),
+            '1 2 ft + 1 m = ft',
+          );
+          expect(
+            calcs(tape.withPreferences(imperial).withPreferences(metric)),
+            ['15ft 3-3/8in'],
+          );
+        });
+
+        test('a result a unit tap wrote is not the same chip as the answer '
+            'the setting wrote, though both read 4.66m', () {
+          final tapped = press(const Tape(), '1 2 ft + 1 m = m');
+          final followed = press(
+            const Tape(),
+            '1 2 ft + 1 m =',
+          ).withPreferences(metric);
+          expect(calcs(tapped), calcs(followed));
+          expect(tapped.chips.last, isNot(followed.chips.last));
+        });
+
+        test('a weight that mixes kg and lbs follows the System of units', () {
+          const metric = CalculatorPreferences(
+            system: MeasurementSystem.metric,
+          );
+          for (final keys in ['1 kg + 1 lbs =', '1 lbs + 1 kg =']) {
+            expect(calcs(press(const Tape(), keys)), ['3.2lbs']);
+            expect(calcs(press(const Tape(preferences: metric), keys)), [
+              '1.45kg',
+            ]);
+            // A new System of units re-renders the result too.
+            expect(calcs(press(const Tape(), keys).withPreferences(metric)), [
+              '1.45kg',
+            ]);
+          }
+        });
+
+        test('a weight summed in one system keeps its first unit under either '
+            'setting: 2 kg + 3 kg = and 1 lbs + 1 ton =', () {
+          final kilograms = press(const Tape(), '2 kg + 3 kg =');
+          final pounds = press(
+            const Tape(preferences: metric),
+            '1 lbs + 1 ton =',
+          );
+          expect(calcs(kilograms), ['5kg']);
+          expect(calcs(kilograms.withPreferences(metric)), ['5kg']);
+          expect(calcs(pounds).single, endsWith('lbs'));
+          expect(calcs(pounds.withPreferences(imperial)), calcs(pounds));
+        });
+
+        test('a mixed weight a unit tap wrote keeps its unit: 1 kg + 1 lbs = '
+            'kg reads 1.45kg under either setting', () {
+          final tape = press(const Tape(), '1 kg + 1 lbs = kg');
+          expect(calcs(tape), ['1.45kg']);
+          expect(calcs(tape.withPreferences(metric)), ['1.45kg']);
+          expect(
+            calcs(tape.withPreferences(metric).withPreferences(imperial)),
+            ['1.45kg'],
           );
         });
 

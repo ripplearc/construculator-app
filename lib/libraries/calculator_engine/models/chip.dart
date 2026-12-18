@@ -331,10 +331,20 @@ final class ResultChip extends TapeChip {
   /// The operator that leads into this chip when it continues a chain.
   final Operator? operator;
 
-  const ResultChip({required this.key, required this.value, this.operator});
+  /// Whether a unit tap wrote the answer in the unit it has (12 ft + 1 m =
+  /// then m), so a new System of units keeps that unit, also through a
+  /// round trip to the other system and back (rule 4.14).
+  final bool isUnitTapped;
+
+  const ResultChip({
+    required this.key,
+    required this.value,
+    this.operator,
+    this.isUnitTapped = false,
+  });
 
   @override
-  List<Object?> get props => [key, value, operator];
+  List<Object?> get props => [key, value, operator, isUnitTapped];
 }
 
 /// One chip that holds a whole bracket (term 2.22): the operator before it

@@ -429,15 +429,21 @@ class Tape extends Equatable {
     final followed = <TapeChip>[];
     for (final (index, chip) in chips.indexed) {
       followed.add(switch (chip) {
-        ResultChip(:final key, :final value, :final operator) => ResultChip(
-          key: key,
-          value: _inTheUnitTheSettingPicks(
-            value,
-            was: evaluator.fold(chips.sublist(0, index)),
-            now: next.fold(followed),
+        ResultChip(
+          :final key,
+          :final value,
+          :final operator,
+          isUnitTapped: false,
+        ) =>
+          ResultChip(
+            key: key,
+            value: _inTheUnitTheSettingPicks(
+              value,
+              was: evaluator.fold(chips.sublist(0, index)),
+              now: next.fold(followed),
+            ),
+            operator: operator,
           ),
-          operator: operator,
-        ),
         _ => chip,
       });
     }
@@ -467,6 +473,13 @@ class Tape extends Equatable {
       final Volume stored,
       ChainValue(value: final Volume was),
       ChainValue(value: final Volume now),
+    )
+        when was == stored =>
+      stored.spelledIn(now.unit),
+    (
+      final Weight stored,
+      ChainValue(value: final Weight was),
+      ChainValue(value: final Weight now),
     )
         when was == stored =>
       stored.spelledIn(now.unit),
@@ -2088,7 +2101,12 @@ class Tape extends Equatable {
       UnitKeyConverted(:final value) => TapeChanged(
         _with([
           ...chips.sublist(0, chips.length - 1),
-          ResultChip(key: result.key, value: value, operator: result.operator),
+          ResultChip(
+            key: result.key,
+            value: value,
+            operator: result.operator,
+            isUnitTapped: true,
+          ),
         ]),
       ),
       UnitKeyRaised() => const TapeUnitRefused(

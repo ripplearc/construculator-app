@@ -221,6 +221,25 @@
             <mutation text="ChainValue(value: final Volume now),) when was == stored =&gt; stored,"/>
         </regex>
 
+        <!-- RULE 19f (CA-1103 R2, review of #1198 on 18 Dec, Nit 2): a mixed
+             weight keeps its old unit under a new System of units -->
+        <regex pattern="ChainValue\(value: final Weight now\),\s*\)\s*when was == stored =&gt;\s*stored\.spelledIn\(now\.unit\)," dotAll="true" id="tape.with_preferences.weight_not_followed">
+            <mutation text="ChainValue(value: final Weight now),) when was == stored =&gt; stored,"/>
+        </regex>
+
+        <!-- RULE 19g (Nit 1): a unit tap on a result is not remembered, or a
+             remembered unit tap is followed anyway, so a round trip of the
+             System of units loses the tapped unit -->
+        <regex pattern="operator: result\.operator,\s*isUnitTapped: true," dotAll="true" id="tape.convert_result.unit_tap_not_remembered">
+            <mutation text="operator: result.operator, isUnitTapped: false,"/>
+        </regex>
+        <regex pattern=":final operator,\s*isUnitTapped: false,\s*\) =&gt;" dotAll="true" id="tape.with_preferences.unit_tap_followed">
+            <mutation text=":final operator,) =&gt;"/>
+        </regex>
+        <regex pattern="List&lt;Object\?&gt; get props =&gt; \[key, value, operator, isUnitTapped\];" dotAll="true" id="chip.result_chip.props_drop_unit_tap">
+            <mutation text="List&lt;Object?&gt; get props =&gt; [key, value, operator];"/>
+        </regex>
+
         <!-- RULE 22: a typed ton never remembers its definition, so a new
              one re-reads it; or every edit re-stamps it, so ⌫ on a digit
              open after the ton re-reads it -->

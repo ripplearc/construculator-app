@@ -438,7 +438,7 @@ void main() {
           arithmetic.combine(
             const Weight(100, unit: Unit.kilogram),
             Operator.subtract,
-            const Weight(40, unit: Unit.pound),
+            const Weight(40, unit: Unit.metricTon),
           ),
           const ArithmeticValue(Weight(60, unit: Unit.kilogram)),
         );
@@ -750,6 +750,44 @@ void main() {
             '22.76ft²',
           );
           expect(text(metric.combine(left, Operator.add, right)), '2.11m²');
+        }
+      });
+
+      test('1kg + 1lbs reads 3.2lbs or 1.45kg, in either order, and so '
+          'does a difference', () {
+        const kilogram = Weight(220.46226218487757, unit: Unit.kilogram);
+        const pound = Weight(100, unit: Unit.pound);
+        for (final (left, right) in [(kilogram, pound), (pound, kilogram)]) {
+          expect(text(arithmetic.combine(left, Operator.add, right)), '3.2lbs');
+          expect(text(metric.combine(left, Operator.add, right)), '1.45kg');
+        }
+        expect(
+          text(arithmetic.combine(kilogram, Operator.subtract, pound)),
+          '1.2lbs',
+        );
+        expect(
+          text(metric.combine(pound, Operator.subtract, kilogram)),
+          '-0.55kg',
+        );
+      });
+
+      test('a weight sum in one system keeps its first unit under either '
+          'setting: lbs + ton and m tons + kg', () {
+        const pound = Weight(100, unit: Unit.pound);
+        const ton = Weight(200000, unit: Unit.ton);
+        const metricTon = Weight(220462.26218487757, unit: Unit.metricTon);
+        const kilogram = Weight(220.46226218487757, unit: Unit.kilogram);
+        for (final setting in [arithmetic, metric]) {
+          expect(
+            (value(setting.combine(pound, Operator.add, ton)) as Weight).unit,
+            Unit.pound,
+          );
+          expect(
+            (value(setting.combine(metricTon, Operator.add, kilogram))
+                    as Weight)
+                .unit,
+            Unit.metricTon,
+          );
         }
       });
 
