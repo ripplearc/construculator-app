@@ -102,20 +102,20 @@ class _RetryScreenState extends State<RetryScreen> {
       body: context.l10n.eraseConfirmBody,
       children: [
         CoreButton(
+          key: const Key('erase_cancel_button'),
+          label: context.l10n.eraseCancelButton,
+          fullWidth: true,
+          onPressed: () => _setConfirmingErase(value: false),
+        ),
+        CoreButton(
           key: const Key('erase_confirm_button'),
           label: context.l10n.eraseConfirmButton,
+          variant: CoreButtonVariant.secondary,
           fullWidth: true,
           onPressed: () {
             _setConfirmingErase(value: false);
             bloc.add(const CheckGateErasePressed());
           },
-        ),
-        CoreButton(
-          key: const Key('erase_cancel_button'),
-          label: context.l10n.eraseCancelButton,
-          variant: CoreButtonVariant.secondary,
-          fullWidth: true,
-          onPressed: () => _setConfirmingErase(value: false),
         ),
       ],
     );
@@ -151,16 +151,9 @@ class _RetryScreenState extends State<RetryScreen> {
             ),
           ),
         if (error != null)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              error,
-              key: const Key('retry_screen_sign_out_error'),
-              textAlign: TextAlign.center,
-              style: context.textTheme.bodyMediumRegular.copyWith(
-                color: context.colorTheme.textError,
-              ),
-            ),
+          CoreInlineErrorRow(
+            key: const Key('retry_screen_sign_out_error'),
+            message: error,
           ),
         const SizedBox(height: CoreSpacing.space1),
         ...children,

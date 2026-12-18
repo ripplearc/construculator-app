@@ -316,6 +316,9 @@ void main() {
         expect(find.byKey(const Key('retry_button')), findsNothing);
         recovery.eraseGate!.complete();
         await tester.pump();
+        await tester.pump();
+        expect(find.byKey(const Key('erase_confirm_button')), findsNothing);
+        expect(find.byKey(const Key('retry_button')), findsOneWidget);
       });
 
       testWidgets(
