@@ -200,7 +200,7 @@ Neither Codemagic workflow decides anything. `codemagic.yaml` has no iOS step in
 - **Safety net:** the nightly iOS build on `main` (see below). The Android build in the Comprehensive Check is not skipped. It still compiles the Dart code on every comment, which is why leaving out the iOS build is safe.
 - **New top-level paths:** `ios_build_needed_test.sh` fails until every top-level path in the repository is classified in `ios_build_paths.conf`, so a new directory cannot be forgotten.
 
-**Owner action, after the merge:** change the required check "Ios Debug Build" in the ruleset (4720367) so that its source is "Any source" instead of the Codemagic app. Until then, a status posted by the workflow is rejected, and a pull request with no iOS file cannot merge. Delete the Codemagic variable `IOS_SKIP_ENABLED` if it is still set, because nothing reads it.
+**Owner action, after the merge:** change the required check "Ios Debug Build" in the ruleset (4720367) so that its source is "Any source" instead of the Codemagic app. Until then, a status posted by the workflow does not count for the required check, and a pull request with no iOS file cannot merge. Delete the Codemagic variable `IOS_SKIP_ENABLED` if it is still set, because nothing reads it.
 
 A change to a workflow file, to `.github/CODEOWNERS`, or to another protected file needs a code owner's approval in a pull request to `main` (ruleset "Protect Config Files"). `.github/CODEOWNERS` covers all of `.github/workflows/` and `scripts/ci/`.
 
@@ -377,7 +377,7 @@ The CI builds use environment-specific configuration files generated from Codema
 **Workflow mapping:**
 
 - `comprehensive-check`, `periodic-check`, `ios-debug-build` → use `construculator_dev`
-- `pre-check` → uses `ripple_arc` and `codemagic_api`, which holds `CODEMAGIC_API_TOKEN` for the iOS build it starts
+- `pre-check` → uses `ripple_arc`
 - `dogfood-release` → uses `construculator_qa`
 
 **Adding new environment variables:**
