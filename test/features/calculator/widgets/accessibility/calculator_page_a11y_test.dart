@@ -447,7 +447,8 @@ void main() {
 
     testWidgets(
       'the close button of the editing guard\'s toast is labelled and meets '
-      'the tap target and contrast guidelines in both themes',
+      'the tap target guideline, and the toast\'s text the contrast '
+      'guideline, in both themes',
       (tester) async {
         await setupA11yTest(tester);
         // Each theme gets a tree of its own, keyed by its brightness, so the
@@ -480,7 +481,7 @@ void main() {
           await _expectLightThemeContrastOf(
             tester,
             theme,
-            find.byKey(const Key('toast_close_button')),
+            find.byKey(const ValueKey('calculator_alert')),
           );
         }
       },

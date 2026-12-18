@@ -1257,7 +1257,7 @@ void main() {
   }
 
   testWidgets('a refused key is announced to a screen reader every time it '
-      'is raised, and a state that merely still holds it, a group swipe, '
+      'is raised, and a state that merely still holds it, a group reorder, '
       'announces nothing (rule 4.12)', (tester) async {
     final announced = <String>[];
     tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
@@ -1299,7 +1299,9 @@ void main() {
       l10n.calculatorToastFinishValueBody('18'),
     ]);
 
-    blocOf(tester).add(const CalculatorGroupSelected(2));
+    blocOf(
+      tester,
+    ).add(const CalculatorGroupsReordered(oldIndex: 3, newIndex: 0));
     await settle(tester);
 
     expect(blocOf(tester).state.toast, isNotNull);
@@ -1336,7 +1338,7 @@ void main() {
   });
 
   testWidgets('a state that merely still holds the toast does not show it '
-      'again: swiping to another group after the guard shows nothing', (
+      'again: reordering the groups after the guard shows nothing', (
     tester,
   ) async {
     await pumpPage(tester);
@@ -1357,7 +1359,7 @@ void main() {
     await settle(tester);
     expect(find.text(l10n.calculatorToastFinishValueTitle), findsNothing);
 
-    bloc.add(const CalculatorGroupSelected(2));
+    bloc.add(const CalculatorGroupsReordered(oldIndex: 3, newIndex: 0));
     await settle(tester);
 
     expect(bloc.state.toast, const CalculatorFinishValueToast(value: '18'));
