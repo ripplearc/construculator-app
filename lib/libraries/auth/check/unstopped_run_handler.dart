@@ -20,10 +20,10 @@ class UnstoppedRunHandler {
   ///
   /// The queue calls it for every item it drops while the action is still
   /// running, and the run is counted only the first time.
-  Future<void> handle() async {
+  Future<void> handle() {
     _state.requireRestart();
-    if (_isCounted) return;
+    if (_isCounted) return Future<void>.value();
     _isCounted = true;
-    await _attempts.recordHungRun();
+    return _attempts.recordHungRun();
   }
 }

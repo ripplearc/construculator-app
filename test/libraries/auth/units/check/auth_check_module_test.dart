@@ -6,6 +6,7 @@ import 'package:construculator/libraries/auth/check/blocked_recovery_impl.dart';
 import 'package:construculator/libraries/auth/check/check_state.dart';
 import 'package:construculator/libraries/auth/check/interfaces/blocked_recovery.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
+import 'package:construculator/libraries/auth/check/retry_attempts.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/check/start_up_recovery.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
@@ -15,6 +16,7 @@ import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../utils/fake_app_bootstrap_factory.dart';
 
@@ -36,6 +38,7 @@ void main() {
         powerSyncDatabase: FakePowerSyncDatabase(),
         ownerRecordStorage: FakeOwnerRecordStorageService(),
       );
+      SharedPreferences.setMockInitialValues({});
       Modular.init(_TestModule(bootstrap));
       addTearDown(Modular.destroy);
     });
@@ -92,6 +95,9 @@ void main() {
       ]);
 
       expect(Modular.get<CheckFinishedState>().value, const RestartRequired());
+      final attempts = Modular.get<RetryAttempts>();
+      await Future.doWhile(() async => !await attempts.hasHungRuns());
+      expect(await attempts.hasHungRuns(), isTrue);
     });
   });
 }

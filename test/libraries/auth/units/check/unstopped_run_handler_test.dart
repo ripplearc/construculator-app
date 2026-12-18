@@ -51,6 +51,7 @@ void main() {
 
       expect(state.value, const RestartRequired());
     });
+
     test('asks for a restart before the hung run is counted', () async {
       deviceSpace.saveGate = Completer<void>();
 
