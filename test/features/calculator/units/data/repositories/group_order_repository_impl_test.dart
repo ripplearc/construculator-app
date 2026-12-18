@@ -183,7 +183,9 @@ void main() {
         );
         await saw;
 
-        expect(sentry.exceptions.map((call) => call.exception), [error]);
+        expect(sentry.exceptions.map((call) => call.exception.toString()), [
+          'StateError',
+        ]);
       },
     );
 

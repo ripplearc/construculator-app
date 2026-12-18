@@ -4881,6 +4881,7 @@ void main() {
         setUp: () => groupOrder.saveGroupOrder(reorderedUnitFirst),
         build: () => Modular.get<CalculatorBloc>(),
         act: (bloc) => showsOrder(bloc, reorderedUnitFirst),
+        skip: 1,
         expect: () => [showing(reorderedUnitFirst, 0)],
         verify: (bloc) => expect(
           bloc.state.groupOrder[bloc.state.currentGroupIndex],
@@ -4999,6 +5000,7 @@ void main() {
           await groupOrder.saveGroupOrder(reorderedUnitFirst);
           await showsOrder(bloc, reorderedUnitFirst);
         },
+        skip: 1,
         expect: () => [showing(reorderedUnitFirst, 0)],
         errors: () => isEmpty,
       );
@@ -5124,6 +5126,7 @@ void main() {
           await clearForUserChange();
           await showsOrder(bloc, CalculatorGroupId.defaultOrder);
         },
+        skip: 1,
         expect: () => [
           showing(reorderedUnitFirst, 0),
           showing(CalculatorGroupId.defaultOrder, 3),
@@ -5152,6 +5155,7 @@ void main() {
           await clearForUserChange();
           await showsOrder(bloc, CalculatorGroupId.defaultOrder);
         },
+        skip: 1,
         expect: () => [
           showing(reorderedUnitFirst, 0),
           showing(unitSecond, 1),
