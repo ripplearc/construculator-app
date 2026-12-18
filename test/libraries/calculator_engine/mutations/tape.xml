@@ -356,8 +356,8 @@
         <!-- RULE CA-1087: ⌫ on a bracket whose only chip ⌫ emptied
              (2 + ( 3 ⌫ ⌫) removes the hidden empty chip instead of the
              bracket, so nothing changes on screen -->
-        <regex pattern="if \(bracket\.inner\.every\(_holdsNothingTyped\)\) \{\s*return TapeChanged\(_removeBracket\(bracket\)\);\s*\}" dotAll="true" id="tape.backspace.emptied_group_kept">
-            <mutation text="if (bracket.inner.isEmpty) { return TapeChanged(_removeBracket(bracket)); }"/>
+        <regex pattern="if \(bracket\.inner\.every\(_holdsNothingTyped\)\) \{\s*return _bracketRemoved\(index, bracket\);\s*\}" dotAll="true" id="tape.backspace.emptied_group_kept">
+            <mutation text="if (bracket.inner.isEmpty) { return _bracketRemoved(index, bracket); }"/>
         </regex>
 
         <!-- RULE CA-1087 (Section 5.4, "Sides is a count, not an angle."): a
