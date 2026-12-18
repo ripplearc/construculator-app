@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- PREVIEW BLOC MUTATION TESTING -->
+    <!-- Targets: failure paths, the chosen level surviving estimate updates, the locked and early-tap guards, retry -->
+
+    <files>
+        <file>lib/features/preview/presentation/bloc/preview_bloc/preview_bloc.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="events\.switchMap\(mapper\)" dotAll="false" id="bloc.retry_waits_for_first_start">
+            <mutation text="events.asyncExpand(mapper)"/>
+        </regex>
+        <regex pattern="_level \?\? await _getOpeningLevel" dotAll="false" id="bloc.level_reset_on_every_estimate">
+            <mutation text="await _getOpeningLevel"/>
+        </regex>
+        <regex pattern="onError: \(_, _\) =&gt; emit\(PreviewFailure\(UnexpectedFailure\(\)\)\)," dotAll="false" id="bloc.stream_error_ignored">
+            <mutation text="onError: (_, _) {},"/>
+        </regex>
+        <regex pattern="lines\.getLeftOrNull\(\) \?\? sent\.getLeftOrNull\(\)" dotAll="false" id="bloc.sent_failure_ignored">
+            <mutation text="lines.getLeftOrNull()"/>
+        </regex>
+        <regex pattern="lines\.getLeftOrNull\(\) \?\? sent\.getLeftOrNull\(\)" dotAll="false" id="bloc.lines_failure_ignored">
+            <mutation text="sent.getLeftOrNull()"/>
+        </regex>
+        <regex pattern="if \(estimate == null\) return;" dotAll="false" id="bloc.early_tap_not_ignored">
+            <mutation text="if (estimate == null) {}"/>
+        </regex>
+        <regex pattern="if \(estimate == null \|\| level == null\) \{" dotAll="false" id="bloc.estimate_failure_ignored">
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="_level = event\.level;" dotAll="false" id="bloc.tap_level_not_kept">
+            <mutation text="_level = _level;"/>
+        </regex>
+        <regex pattern="if \(failure != null &amp;&amp; current != null\) \{" dotAll="false" id="bloc.save_failure_never_reported">
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="_sent = sent\.getRightOrNull\(\);" dotAll="false" id="bloc.sent_copy_not_kept">
+            <mutation text="_sent = null;"/>
+        </regex>
+        <regex pattern="_lines = lines\.getRightOrNull\(\) \?\? const \[\];" dotAll="false" id="bloc.lines_not_kept">
+            <mutation text="_lines = const [];"/>
+        </regex>
+        <regex pattern="events\.asyncExpand\(mapper\)" dotAll="false" id="bloc.taps_saved_at_the_same_time">
+            <mutation text="events.flatMap(mapper)"/>
+        </regex>
+        <regex pattern="if \(estimate == null\) return \(result, null\);" dotAll="false" id="bloc.estimate_kept_before_level_read">
+            <mutation text="if (estimate == null) return (result, null); _estimate = estimate;"/>
+        </regex>
+        <regex pattern="final current = _estimate;" dotAll="false" id="bloc.failed_save_uses_stale_estimate">
+            <mutation text="final current = estimate;"/>
+        </regex>
+        <regex pattern="_estimate = null;" dotAll="false" id="bloc.estimate_kept_after_failure">
+            <mutation text="// _estimate = null;"/>
+        </regex>
+    </rules>
+    <commands>
+        <command group="preview_bloc" expected-return="0">fvm flutter test test/features/preview/units/blocs/preview_bloc_test.dart</command>
+    </commands>
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="40" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
