@@ -1,26 +1,20 @@
 #!/bin/bash
 set -euo pipefail
 
-# Decide whether the Codemagic iOS debug build must run for the checked-out commit.
-# Usage: ./scripts/ci/ios_build_needed.sh
+# Decide whether the Codemagic iOS debug build must run for a list of changed files.
+# Usage: ./scripts/ci/ios_build_needed.sh < changed-files.txt
 #        ./scripts/ci/ios_build_needed.sh --classify <path>
 #
-# Prints one line on stdout: "run: <reason>" or "skip: <reason>".
-# "skip" is printed only when the commit changes at least one file compared with
-# origin/main and every changed file is listed as not iOS-related in
-# ios_build_paths.conf, next to this script. A file the list does not mention,
-# an empty diff (for example the nightly build on main) and anything else the
-# script cannot establish answers "run".
+# Reads one changed path per line from stdin and prints one line on stdout:
+# "run: <reason>" or "skip: <reason>".
+# "skip" is printed only when the list has at least one file and every file is
+# listed as not iOS-related in ios_build_paths.conf, next to this script. A file
+# the list does not mention and an empty list answer "run".
 #
 # --classify prints "ios", "other" or "unknown" for one path.
-#
-# Environment:
-#   FORCE_IOS_BUILD   "true" always answers "run" (set by #RunCheck ios)
-# No variable can make the script answer "skip".
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PATHS_FILE="$SCRIPT_DIR/ios_build_paths.conf"
-BASE_BRANCH=main
 
 # Prints "ios", "other" or "unknown", then the matching pattern.
 classify() {
@@ -53,25 +47,9 @@ run_because() {
   exit 0
 }
 
-if [ "${FORCE_IOS_BUILD:-false}" = "true" ]; then
-  run_because "FORCE_IOS_BUILD is true (#RunCheck ios)"
-fi
-
-# #RunCheck builds have no pull request destination, so the base is fetched by
-# name, as scripts/run_check.sh does.
-if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
-  git fetch --quiet --unshallow origin ||
-    run_because "could not fetch the full history"
-fi
-git fetch --quiet origin "$BASE_BRANCH:refs/remotes/origin/$BASE_BRANCH" ||
-  run_because "could not fetch $BASE_BRANCH"
-MERGE_BASE=$(git merge-base HEAD "origin/$BASE_BRANCH") ||
-  run_because "found no common commit with $BASE_BRANCH"
-CHANGED_FILES=$(git diff --name-only --no-renames "$MERGE_BASE" HEAD) ||
-  run_because "could not list the changed files"
-
+CHANGED_FILES=$(cat)
 if [ -z "$CHANGED_FILES" ]; then
-  run_because "no file differs from $BASE_BRANCH, so there is nothing to classify"
+  run_because "no file differs from main, so there is nothing to classify"
 fi
 
 TOTAL=0
