@@ -1,3 +1,4 @@
+import 'dart:async';
 
 import 'package:construculator/libraries/auth/check/testing/fake_blocked_recovery.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,17 @@ void main() {
       fake.offersErase = true;
 
       expect(await fake.shouldOfferErase(), isTrue);
+    });
+
+    test('keeps the answer it read before the gate opens', () async {
+      fake.offersErase = true;
+      fake.offerEraseGate = Completer<void>();
+
+      final answer = fake.shouldOfferErase();
+      fake.offersErase = false;
+      fake.offerEraseGate!.complete();
+
+      expect(await answer, isTrue);
     });
 
     test('fails to say whether it offers Erase when told to', () async {
