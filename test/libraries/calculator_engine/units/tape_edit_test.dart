@@ -928,12 +928,14 @@ void main() {
       final emptied = press(const Tape(), '5 + 3 = × 3 = tap:3 ⌫');
       expect(texts(emptied), ['5', '+3', 'Calc8', '×', 'Calc24']);
       expect(texts(press(emptied, '⌫')), ['5', '+3', 'Calc8']);
+      final removed = press(const Tape(), '5 + 3 = × 3 = tap:3 ⌫').backspace();
+      expect((removed as TapeChanged).removed, ['Calc']);
       expect(
         texts(press(const Tape(), '5 + 3 = × 3 = tap:1 ⌫ ⌫')),
-        ['5', 'Calc8', '×3', 'Calc24'],
+        ['5', '×3'],
         reason:
-            'a step whose Calc is not the last chip goes alone, as '
-            'before',
+            'the results after a step in the middle are worked out again, '
+            'and go when nothing is left to compute (#880)',
       );
     });
 

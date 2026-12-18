@@ -451,7 +451,11 @@ void main() {
       expect(removed, ['Arccosine', 'Calc']);
       expect(tape.pressEquals(), refused);
       expect(tape.runningTotal, const ChainEmpty());
-      expect(texts(press(tape, '7')), ['9', '÷8', 'Calc1.13', '×2', '7']);
+      expect(
+        texts(press(tape, '7')),
+        ['9', '÷8', 'Calc1.13', '×27'],
+        reason: 'a digit goes on with the sealed last step (#879 R9)',
+      );
       expect(press(tape, '7').pressEquals(), refused);
       final removedStep = press(tape, '⌫');
       expect(texts(removedStep), ['9', '÷8', 'Calc1.13']);

@@ -2133,9 +2133,9 @@ class Tape extends Equatable {
   /// that ⌫ reopened included: 2 + ( 3 ⌫ ⌫ removes the bracket and the +
   /// waits again, as the first ⌫ on 2 + ( does. An emptied operator chip
   /// beside a value stays, since it still holds the operator. An emptied
-  /// last step takes the Calc that follows it with it, as that Calc
-  /// answered the step: 5 + 3 = × 3 =, a tap on ×3, ⌫ ⌫ reads
-  /// 5 | +3 | Calc 8.
+  /// step goes and the results after it are worked out again, so a Calc
+  /// left with nothing to compute goes too and is named: 5 + 3 = × 3 =, a
+  /// tap on ×3, ⌫ ⌫ reads 5 | +3 | Calc 8.
   ///
   /// A value recalled from the drawer is removed whole, exact value and
   /// all, so the chip is empty under its key again and the drawer can be
@@ -2159,9 +2159,6 @@ class Tape extends Equatable {
       }
       if (_nextStepNeedsTheChipAt(index, hasOperator: operator != null)) {
         return const TapeRefused(TapeRefusal.typeANewFirstValue);
-      }
-      if (_endsOnTheCalcAfter(index)) {
-        return TapeChanged(_with(chips.sublist(0, index)));
       }
       return _withChipRemoved(index);
     }
@@ -2393,13 +2390,6 @@ class Tape extends Equatable {
       final outcome => outcome,
     };
   }
-
-  bool _endsOnTheCalcAfter(int index) =>
-      index == chips.length - 2 &&
-      switch (chips.last) {
-        ResultChip(key: calcKey) => true,
-        _ => false,
-      };
 
   TapeOutcome _withChipRemoved(int index) {
     final remaining = _with([

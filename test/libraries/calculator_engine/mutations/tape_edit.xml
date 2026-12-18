@@ -147,10 +147,10 @@
         <!-- RULE 12: ⌫ on an emptied edit keeps the chip, removes the
              emptied first chip of a chain, or reads an operator chip as the
              first value of a chain (R1, N1; R5) -->
-        <regex pattern="if \(_nextStepNeedsTheChipAt\(index, hasOperator: operator != null\)\) \{\s*return const TapeRefused\(TapeRefusal\.typeANewFirstValue\);\s*\}\s*if \(_endsOnTheCalcAfter" dotAll="true" id="tape_edit.backspace.empty_edit_kept">
-            <mutation text="return TapeChanged(this); if (_endsOnTheCalcAfter"/>
-            <mutation text="if (_endsOnTheCalcAfter"/>
-            <mutation text="if (_nextStepNeedsTheChipAt(index, hasOperator: false)) { return const TapeRefused(TapeRefusal.typeANewFirstValue); } if (_endsOnTheCalcAfter"/>
+        <regex pattern="if \(_nextStepNeedsTheChipAt\(index, hasOperator: operator != null\)\) \{\s*return const TapeRefused\(TapeRefusal\.typeANewFirstValue\);\s*\}\s*return _withChipRemoved\(index\);" dotAll="true" id="tape_edit.backspace.empty_edit_kept">
+            <mutation text="return TapeChanged(this);"/>
+            <mutation text="return _withChipRemoved(index);"/>
+            <mutation text="if (_nextStepNeedsTheChipAt(index, hasOperator: false)) { return const TapeRefused(TapeRefusal.typeANewFirstValue); } return _withChipRemoved(index);"/>
         </regex>
 
         <!-- RULE 12b (R5): an emptied chip that nothing follows is kept, or
@@ -252,15 +252,6 @@
         <regex pattern="if \(!_hasResult &amp;&amp; \(active\?\.asksAnUndefinedTrig \?\? false\)\) \{" dotAll="true" id="tape_edit.equals.trig_no_answer_not_refused">
             <mutation text="if (false) {"/>
             <mutation text="if (active?.asksAnUndefinedTrig ?? false) {"/>
-        </regex>
-
-        <!-- RULE 20 (R9): the second ⌫ on an emptied last step leaves the
-             Calc after it, or takes a Calc that is not the last chip -->
-        <regex pattern="if \(_endsOnTheCalcAfter\(index\)\) \{" dotAll="true" id="tape_edit.backspace.calc_after_last_step_kept">
-            <mutation text="if (false) {"/>
-        </regex>
-        <regex pattern="index == chips\.length - 2 &amp;&amp;" dotAll="true" id="tape_edit.backspace.calc_taken_mid_tape">
-            <mutation text="index &lt; chips.length - 1 &amp;&amp;"/>
         </regex>
 
         <!-- RULE 21 (R9): a digit after the second tap starts a chip of its
