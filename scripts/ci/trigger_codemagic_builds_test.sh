@@ -182,7 +182,7 @@ assert_true "an empty skip list skips nothing" requests_sent 2
 run_target ok feature/x
 assert_true "rejects a call with no workflow ids" exit_code_is 2
 
-assert_true "#RunCheck starts the iOS build only after the decision says run" \
+assert_true "the #RunCheck workflow can start the iOS build" \
   grep -Fq 'ios-debug-build' "$REPO_ROOT/.github/workflows/run_c_check.yml"
 assert_true "the nightly build still starts the iOS build, which then always builds" \
   grep -Fq "trigger_codemagic_builds.sh main ios-debug-build" "$REPO_ROOT/.github/workflows/nightly_ios_build.yml"

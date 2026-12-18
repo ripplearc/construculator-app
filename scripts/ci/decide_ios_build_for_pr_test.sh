@@ -176,6 +176,20 @@ rm "${WORK_DIR}/pages/pr"
 run_target
 assert_true "runs when the pull request cannot be read" answer_starts_with "run: could not read the pull request"
 
+for missing in GH_REPO GITHUB_TOKEN PR_NUMBER HEAD_SHA; do
+  OUTPUT="$(cd "$WORK_DIR" && env "$missing=" PATH="${WORK_DIR}/bin:${PATH}" FAKE_DIR="$WORK_DIR" \
+    GH_REPO=owner/repo GITHUB_TOKEN=token PR_NUMBER=7 HEAD_SHA=headsha "$missing=" "$TARGET" 2>&1)"
+  assert_true "runs when only $missing is missing" answer_starts_with "run: GH_REPO, GITHUB_TOKEN, PR_NUMBER or HEAD_SHA is not set"
+done
+
+reset_pages
+set_page 1 docs/b.md
+mkdir -p "${WORK_DIR}/stubbed"
+cp "$TARGET" "${SCRIPT_DIR}/runcheck_words.sh" "${WORK_DIR}/stubbed/"
+printf '#!/bin/bash\necho "maybe"\n' >"${WORK_DIR}/stubbed/ios_build_needed.sh"
+TARGET="${WORK_DIR}/stubbed/decide_ios_build_for_pr.sh" run_target
+assert_true "runs when the decision script gives no answer" answer_starts_with "run: the decision script gave no answer (maybe)"
+
 if [ "$FAILURES" -gt 0 ]; then
   echo "❌ ${FAILURES} case(s) failed"
   exit 1
