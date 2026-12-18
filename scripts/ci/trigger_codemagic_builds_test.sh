@@ -15,8 +15,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 TARGET="${SCRIPT_DIR}/trigger_codemagic_builds.sh"
 
-unset SKIP_PRECHECK
-
 FAILURES=0
 
 WORK_DIR="$(mktemp -d)"
@@ -119,22 +117,10 @@ assert_true "sends one request per workflow" requests_sent 3
 assert_true "sends the workflow id" body_field_is 2 .workflowId comprehensive-check
 assert_true "sends the app id" body_field_is 1 .appId test-app
 assert_true "disables FORCE_FAIL" body_field_is 3 .environment.variables.FORCE_FAIL false
-assert_true "does not force the iOS build without the comment word" body_field_is 3 .environment.variables.FORCE_IOS_BUILD false
-assert_true "leaves the iOS build to the Pre-check when it is on" body_field_is 3 .environment.variables.IOS_BUILD_IN_COMPREHENSIVE false
 assert_true "records each started build in the job summary" summary_contains "Started \`comprehensive-check\` on \`feature/x\`: build \`build-2\`"
 assert_true "sends the token header" args_contain 1 "x-auth-token: test-token"
 assert_true "posts to /builds" args_contain 1 "https://api.codemagic.io/builds"
 assert_true "fails on an HTTP error" args_contain 1 "--fail-with-body"
-
-for forcing in "#RunCheck ios" "please #RunCheck ios now" "#runcheck   IOS"; do
-  COMMENT_BODY="$forcing" run_target ok feature/x pre-check
-  assert_true "forces the iOS build for the comment '$forcing'" body_field_is 1 .environment.variables.FORCE_IOS_BUILD true
-done
-
-for plain in "#RunCheck" "#RunCheck iosx" "see issue#RunCheck ios" "#RunCheck force" $'#RunCheck\nios'; do
-  COMMENT_BODY="$plain" run_target ok feature/x pre-check
-  assert_true "does not force the iOS build for the comment '$plain'" body_field_is 1 .environment.variables.FORCE_IOS_BUILD false
-done
 
 # shellcheck disable=SC2016 # the shell metacharacters must stay literal
 HOSTILE_BRANCH='a";touch pwned;"$(touch pwned)'
@@ -196,19 +182,10 @@ assert_true "an empty skip list skips nothing" requests_sent 2
 run_target ok feature/x
 assert_true "rejects a call with no workflow ids" exit_code_is 2
 
-assert_true "#RunCheck does not start the iOS build itself, the Pre-check does" \
-  bash -c "! grep -q ios-debug-build '$REPO_ROOT/.github/workflows/run_c_check.yml'"
+assert_true "#RunCheck starts the iOS build only after the decision says run" \
+  grep -Fq 'ios-debug-build' "$REPO_ROOT/.github/workflows/run_c_check.yml"
 assert_true "the nightly build still starts the iOS build, which then always builds" \
   grep -Fq "trigger_codemagic_builds.sh main ios-debug-build" "$REPO_ROOT/.github/workflows/nightly_ios_build.yml"
-
-SKIP_PRECHECK=true run_target ok feature/x pre-check comprehensive-check
-assert_true "tells the builds the Comprehensive Check does iOS when the Pre-check is off" body_field_is 2 .environment.variables.IOS_BUILD_IN_COMPREHENSIVE true
-
-SKIP_PRECHECK=false run_target ok feature/x pre-check comprehensive-check
-assert_true "leaves iOS to the Pre-check when SKIP_PRECHECK is false" body_field_is 2 .environment.variables.IOS_BUILD_IN_COMPREHENSIVE false
-
-SKIP_PRECHECK=yes run_target ok feature/x pre-check comprehensive-check
-assert_true "reads only the word true as the Pre-check being off" body_field_is 2 .environment.variables.IOS_BUILD_IN_COMPREHENSIVE false
 
 if [ "$FAILURES" -gt 0 ]; then
   echo "❌ ${FAILURES} case(s) failed"
