@@ -6,6 +6,7 @@ import 'package:construculator/libraries/auth/check/blocked_recovery_impl.dart';
 import 'package:construculator/libraries/auth/check/check_state.dart';
 import 'package:construculator/libraries/auth/check/interfaces/blocked_recovery.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
+import 'package:construculator/libraries/auth/check/retry_attempts.dart';
 import 'package:construculator/libraries/auth/check/sign_in_check.dart';
 import 'package:construculator/libraries/auth/check/start_up_recovery.dart';
 import 'package:construculator/libraries/auth/queue/auth_event_queue.dart';
@@ -74,6 +75,27 @@ void main() {
       await retry;
 
       expect(retryDone, isTrue);
+    });
+
+    test('a run the queue finds still hung asks for a restart through the '
+        'handler the module wires', () async {
+      final queue = Modular.get<AuthEventQueue>();
+      final hungAction = Completer<void>();
+      addTearDown(hungAction.complete);
+      await queue.enqueueWithoutEvent(
+        item: (run) => run.step(() => hungAction.future),
+        settle: (_) async {},
+      );
+
+      await Future.wait([
+        for (var i = 0; i < 3; i++)
+          queue.enqueueWithoutEvent(item: (_) async {}, settle: (_) async {}),
+      ]);
+
+      expect(Modular.get<CheckFinishedState>().value, const RestartRequired());
+      final attempts = Modular.get<RetryAttempts>();
+      await Future.doWhile(() async => !await attempts.hasHungRuns());
+      expect(await attempts.hasHungRuns(), isTrue);
     });
   });
 }
