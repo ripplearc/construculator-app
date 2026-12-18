@@ -79,7 +79,10 @@ class AuthCheckModule extends Module {
         appBootstrap.ownerRecordStorage ?? i<OwnerRecordStorageService>();
 
     i.addSingleton<RetryAttempts>(
-      () => RetryAttempts(deviceSpace: i<DeviceSpaceStorageService>()),
+      () => RetryAttempts(
+        deviceSpace:
+            appBootstrap.deviceSpaceStorage ?? i<DeviceSpaceStorageService>(),
+      ),
     );
     i.addSingleton<UnstoppedRunHandler>(
       () => UnstoppedRunHandler(

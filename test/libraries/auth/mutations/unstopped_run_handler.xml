@@ -19,16 +19,16 @@
         <regex pattern="return _attempts\.recordHungRun\(\);" id="handler.record_not_awaited">
             <mutation text="_attempts.recordHungRun();&#10;    return Future&lt;void&gt;.value();"/>
         </regex>
-        <regex pattern="_state\.requireRestart\(\);(\s*if \(_isCounted\) return Future&lt;void&gt;\.value\(\);\s*_isCounted = true;\s*)return _attempts\.recordHungRun\(\);" dotAll="true" id="handler.restart_only_after_record">
+        <regex pattern="_state\.requireRestart\(\);(\s*if \(_isCounted\) return Future\.value\(\);\s*_isCounted = true;\s*)return _attempts\.recordHungRun\(\);" dotAll="true" id="handler.restart_only_after_record">
             <mutation text="$1return _attempts.recordHungRun().then((_) =&gt; _state.requireRestart());"/>
         </regex>
-        <regex pattern="if \(_isCounted\) return Future&lt;void&gt;\.value\(\);" id="handler.counts_every_call">
+        <regex pattern="if \(_isCounted\) return Future\.value\(\);" id="handler.counts_every_call">
             <mutation text=""/>
         </regex>
-        <regex pattern="if \(_isCounted\) return Future&lt;void&gt;\.value\(\);" id="handler.counts_only_later_calls">
+        <regex pattern="if \(_isCounted\) return Future\.value\(\);" id="handler.counts_only_later_calls">
             <mutation text="if (!_isCounted) return Future&lt;void&gt;.value();"/>
         </regex>
-        <regex pattern="if \(_isCounted\) return Future&lt;void&gt;\.value\(\);" id="handler.never_counts">
+        <regex pattern="if \(_isCounted\) return Future\.value\(\);" id="handler.never_counts">
             <mutation text="return Future&lt;void&gt;.value();"/>
         </regex>
         <regex pattern="_isCounted = true;" id="handler.forgets_counted">
