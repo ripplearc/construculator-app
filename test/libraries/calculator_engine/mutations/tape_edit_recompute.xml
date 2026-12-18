@@ -104,8 +104,14 @@
             <mutation text="return _readIn(value, _unitOf(result.value));"/>
             <mutation text="return _readIn(value, null);"/>
         </regex>
-        <regex pattern="operator: result\.operator,\s*readIn: unit,\s*\)," dotAll="true" id="tape_edit.convert_result.choice_not_kept">
-            <mutation text="operator: result.operator, ),"/>
+        <!-- RULE R6-1: a result a unit key converted keeps #1198's unit-tap flag
+             when an edit rebuilds the Calc, so a new System of units leaves
+             it in its unit -->
+        <regex pattern="value: _inTheReadingOf\(result, value\),\s*operator: result\.operator,\s*isUnitTapped: result\.isUnitTapped," dotAll="true" id="tape_edit_recompute.rebuild.unit_tap_dropped">
+            <mutation text="value: _inTheReadingOf(result, value), operator: result.operator, isUnitTapped: false,"/>
+        </regex>
+        <regex pattern="isUnitTapped: true,\s*readIn: unit,\s*\)," dotAll="true" id="tape_edit.convert_result.choice_not_kept">
+            <mutation text="isUnitTapped: true, ),"/>
         </regex>
 
         <!-- RULE 23: a trig answer whose operand result went is rebuilt on
