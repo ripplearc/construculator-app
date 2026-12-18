@@ -10,10 +10,14 @@ set -uo pipefail
 # The rules are ios_build_needed.sh and ios_build_paths.conf next to this script.
 # Anything that goes wrong answers "run": a missing token, a failed request, a
 # list that is not an array, or a list GitHub cuts off at 3000 files. A renamed
-# file counts under both its old and its new name.
+# file counts under both its old and its new name. It also answers "run" when the
+# pull request does not target main, because the file list is then measured from
+# another branch (a stacked pull request), and when the head commit is no longer
+# HEAD_SHA, because the files then belong to another commit.
 #
 # Environment:
 #   GH_REPO, GITHUB_TOKEN, PR_NUMBER   required
+#   HEAD_SHA                           the commit the answer is for, required
 #   COMMENT_BODY                       "#RunCheck ios" always answers "run"
 #   GITHUB_API_URL                     defaults to https://api.github.com
 
@@ -22,6 +26,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/runcheck_words.sh"
 
 API_URL="${GITHUB_API_URL:-https://api.github.com}"
+BASE_BRANCH=main
 FILES_PER_PAGE=100
 FILE_LIST_LIMIT=3000
 MAX_PAGES=$((FILE_LIST_LIMIT / FILES_PER_PAGE))
@@ -35,8 +40,20 @@ if comment_has_runcheck_word ios; then
   run_because "the comment says #RunCheck ios"
 fi
 
-[ -n "${GH_REPO:-}" ] && [ -n "${GITHUB_TOKEN:-}" ] && [ -n "${PR_NUMBER:-}" ] ||
-  run_because "GH_REPO, GITHUB_TOKEN or PR_NUMBER is not set"
+[ -n "${GH_REPO:-}" ] && [ -n "${GITHUB_TOKEN:-}" ] && [ -n "${PR_NUMBER:-}" ] && [ -n "${HEAD_SHA:-}" ] ||
+  run_because "GH_REPO, GITHUB_TOKEN, PR_NUMBER or HEAD_SHA is not set"
+
+PR_JSON=$(curl -sS --fail-with-body --max-time 20 \
+  -H "Authorization: Bearer $GITHUB_TOKEN" \
+  -H "Accept: application/vnd.github+json" \
+  "$API_URL/repos/$GH_REPO/pulls/$PR_NUMBER") ||
+  run_because "could not read the pull request"
+PR_BASE=$(jq -er '.base.ref' <<< "$PR_JSON") || run_because "the pull request has no base branch"
+PR_HEAD=$(jq -er '.head.sha' <<< "$PR_JSON") || run_because "the pull request has no head commit"
+[ "$PR_BASE" = "$BASE_BRANCH" ] ||
+  run_because "the pull request targets $PR_BASE, not $BASE_BRANCH, so its file list leaves out the changes of the branch below it"
+[ "$PR_HEAD" = "$HEAD_SHA" ] ||
+  run_because "the pull request head moved from $HEAD_SHA to $PR_HEAD while the files were read"
 
 CHANGED_PATHS=""
 for PAGE in $(seq 1 "$MAX_PAGES"); do

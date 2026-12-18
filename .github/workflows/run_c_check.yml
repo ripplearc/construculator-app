@@ -60,6 +60,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.issue.number || inputs.pr_number }}
+          HEAD_SHA: ${{ steps.extract-branch.outputs.head_sha }}
           COMMENT_BODY: ${{ github.event.comment.body || inputs.comment }}
         run: |
           DECISION=$(bash scripts/ci/decide_ios_build_for_pr.sh)

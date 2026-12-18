@@ -32,6 +32,7 @@ cat >"${WORK_DIR}/bin/curl" <<'EOF2'
 url="${*: -1}"
 page="${url##*page=}"
 echo "$url" >>"$FAKE_DIR/urls"
+case "$url" in */pulls/7) page=pr ;; esac
 if [ ! -f "$FAKE_DIR/pages/$page" ]; then
   echo '{"message":"Server Error"}'
   exit 22
@@ -52,15 +53,21 @@ set_numbered_page() {
   seq 1 "$2" | jq -Rc '{filename: "docs/file_\(.).md"}' | jq -sc . >"${WORK_DIR}/pages/$1"
 }
 
+# set_pull_request <base> <head sha>
+set_pull_request() {
+  printf '{"base":{"ref":"%s"},"head":{"sha":"%s"}}' "$1" "$2" >"${WORK_DIR}/pages/pr"
+}
+
 reset_pages() {
   rm -f "${WORK_DIR}"/pages/* "${WORK_DIR}/urls"
+  set_pull_request main headsha
 }
 
 run_target() {
   OUTPUT="$(
     cd "$WORK_DIR" &&
       PATH="${WORK_DIR}/bin:${PATH}" FAKE_DIR="$WORK_DIR" \
-      GH_REPO="owner/repo" GITHUB_TOKEN="token" PR_NUMBER=7 \
+      GH_REPO="owner/repo" GITHUB_TOKEN="token" PR_NUMBER=7 HEAD_SHA=headsha \
       "$TARGET" 2>&1
   )"
   EXIT_CODE=$?
@@ -151,8 +158,23 @@ assert_true "#RunCheck ios does not read the files" test ! -e "${WORK_DIR}/urls"
 COMMENT_BODY="#RunCheck force" run_target
 assert_true "other words do not force a run" answer_starts_with "skip:"
 
-OUTPUT="$(cd "$WORK_DIR" && PATH="${WORK_DIR}/bin:${PATH}" GH_REPO='' GITHUB_TOKEN='' PR_NUMBER='' "$TARGET" 2>&1)"
-assert_true "runs when the token is missing" answer_starts_with "run: GH_REPO, GITHUB_TOKEN or PR_NUMBER is not set"
+OUTPUT="$(cd "$WORK_DIR" && PATH="${WORK_DIR}/bin:${PATH}" GH_REPO='' GITHUB_TOKEN='' PR_NUMBER='' HEAD_SHA='' "$TARGET" 2>&1)"
+assert_true "runs when the token is missing" answer_starts_with "run: GH_REPO, GITHUB_TOKEN, PR_NUMBER or HEAD_SHA is not set"
+
+reset_pages
+set_page 1 docs/b.md
+set_pull_request feature/parent headsha
+run_target
+assert_true "runs for a pull request that targets another branch than main" answer_starts_with "run: the pull request targets feature/parent"
+assert_true "does not read the files of a stacked pull request" test "$(grep -c '/files?' "${WORK_DIR}/urls")" -eq 0
+
+set_pull_request main newersha
+run_target
+assert_true "runs when the head moved after the workflow read it" answer_starts_with "run: the pull request head moved from headsha to newersha"
+
+rm "${WORK_DIR}/pages/pr"
+run_target
+assert_true "runs when the pull request cannot be read" answer_starts_with "run: could not read the pull request"
 
 if [ "$FAILURES" -gt 0 ]; then
   echo "❌ ${FAILURES} case(s) failed"
