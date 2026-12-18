@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- MARKUP SHEET BLOC: opening height, taps, saving and messages -->
+
+    <files>
+        <file>lib/features/preview/presentation/bloc/markup_sheet_bloc/markup_sheet_bloc.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="height: markup\.isNone\s*\?\s*MarkupSheetHeight\.expanded" dotAll="false" id="sheet.open.height_check_negated">
+            <mutation text="height: !markup.isNone ? MarkupSheetHeight.expanded"/>
+        </regex>
+        <regex pattern="\? MarkupSheetHeight\.expanded\s*:\s*MarkupSheetHeight\.collapsed,\s*\);\s*\}\s*\n\s*void _onHeightToggled" dotAll="false" id="sheet.open.height_swapped">
+            <mutation text="? MarkupSheetHeight.collapsed&#10;          : MarkupSheetHeight.expanded,&#10;    );&#10;  }&#10;&#10;  void _onHeightToggled"/>
+        </regex>
+        <regex pattern="current\.height == MarkupSheetHeight\.expanded\s*\?\s*MarkupSheetHeight\.collapsed\s*:\s*MarkupSheetHeight\.expanded" dotAll="false" id="sheet.height.toggle_stuck">
+            <mutation text="MarkupSheetHeight.expanded"/>
+        </regex>
+        <regex pattern="emit\(current\.copyWith\(height: event\.height\)\);" dotAll="false" id="sheet.height.set_ignored">
+            <mutation text="emit(current);"/>
+        </regex>
+        <regex pattern="mode: MarkupMode\.overall,\s*lastOverall: PercentMarkupRate\(event\.percent\)," dotAll="false" id="sheet.chip.mode_not_overall">
+            <mutation text="mode: current.markup.mode, lastOverall: PercentMarkupRate(event.percent),"/>
+        </regex>
+        <regex pattern="current\.markup\.mode == MarkupMode\.overall\) \{" dotAll="false" id="sheet.tab.overall_noop_check_negated">
+            <mutation text="current.markup.mode != MarkupMode.overall) {"/>
+        </regex>
+        <regex pattern="current\.markup\.mode == MarkupMode\.perCategory\) \{" dotAll="false" id="sheet.tab.per_category_noop_check_negated">
+            <mutation text="current.markup.mode != MarkupMode.perCategory) {"/>
+        </regex>
+        <regex pattern="if \(current\.markup\.overallRateInUse == null\) \{" dotAll="false" id="sheet.tab.overall_without_rate_saves">
+            <mutation text="if (current.markup.overallRateInUse != null) {"/>
+        </regex>
+        <regex pattern="if \(!current\.markup\.hasSavedPerCategory\) \{" dotAll="false" id="sheet.tab.per_category_without_rows_saves">
+            <mutation text="if (current.markup.hasSavedPerCategory) {"/>
+        </regex>
+        <regex pattern="current is! MarkupSheetLoaded \|\| !current\.isSwitchEnabled" dotAll="false" id="sheet.switch.disabled_ignored">
+            <mutation text="current is! MarkupSheetLoaded"/>
+        </regex>
+        <regex pattern="\(_\) =&gt; const MarkupMessage\(kind: MarkupMessageKind\.saveFailed\)," dotAll="false" id="sheet.switch.failure_not_reported">
+            <mutation text="(_) =&gt; null,"/>
+        </regex>
+        <regex pattern="final target = message\.pending \?\? message\.undoTo;" dotAll="false" id="sheet.link.pending_ignored">
+            <mutation text="final target = message.undoTo;"/>
+        </regex>
+        <regex pattern="final target = message\.pending \?\? message\.undoTo;" dotAll="false" id="sheet.link.undo_ignored">
+            <mutation text="final target = message.pending;"/>
+        </regex>
+        <regex pattern="message\.kind == MarkupMessageKind\.categoryNotApplied\s*\?\s*MarkupChangeSource\.messageApply\s*:\s*MarkupChangeSource\.chip" dotAll="false" id="sheet.link.apply_source">
+            <mutation text="MarkupChangeSource.chip"/>
+        </regex>
+        <regex pattern="current\.message != event\.message" dotAll="false" id="sheet.close.any_message">
+            <mutation text="current.message == event.message"/>
+        </regex>
+        <regex pattern="loaded\.copyWith\(formRequest: null\)\);\s*\n\s*await _apply\(emit, event\.markup, MarkupChangeSource\.formApply\);" dotAll="false" id="sheet.apply.form_not_closed">
+            <mutation text="loaded) =&gt; loaded);&#10;    await _apply(emit, event.markup, MarkupChangeSource.formApply);"/>
+        </regex>
+        <regex pattern="changed\.length == 1" dotAll="false" id="sheet.dismiss.one_row_boundary">
+            <mutation text="changed.length &gt;= 1"/>
+        </regex>
+        <regex pattern="unapplied\.mode == MarkupMode\.perCategory &amp;&amp;" dotAll="false" id="sheet.dismiss.needs_per_category">
+            <mutation text="unapplied.mode == MarkupMode.overall &amp;&amp;"/>
+        </regex>
+        <regex pattern="if \(before == after\) return;" dotAll="false" id="sheet.apply.same_markup_saved">
+            <mutation text="if (before != after) return;"/>
+        </regex>
+        <regex pattern="MarkupMessage\(kind: MarkupMessageKind\.saveFailed, pending: after\)" dotAll="false" id="sheet.apply.failure_pending_dropped">
+            <mutation text="const MarkupMessage(kind: MarkupMessageKind.saveFailed)"/>
+        </regex>
+    </rules>
+    <commands>
+        <command group="markup_sheet_bloc" expected-return="0">flutter test test/features/preview/units/blocs/markup_sheet_bloc_test.dart</command>
+    </commands>
+</mutations>
