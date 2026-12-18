@@ -16,6 +16,7 @@ import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
+// ignore: forbid_direct_storage_access, reason: the real device space reads these mocked preferences
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../utils/fake_app_bootstrap_factory.dart';

@@ -22,6 +22,7 @@ class UnstoppedRunHandler {
   /// running, and the run is counted only the first time.
   Future<void> handle() {
     _state.requireRestart();
+    // ignore: no_direct_instantiation, reason: an already finished future, not a service
     if (_isCounted) return Future<void>.value();
     _isCounted = true;
     return _attempts.recordHungRun();
