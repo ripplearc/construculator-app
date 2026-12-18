@@ -35,7 +35,8 @@ void main() {
       expect(
         shell.persistenceReady,
         consentPersistenceReady,
-        reason: 'AppModule must not override the consent persistence block; '
+        reason:
+            'AppModule must not override the consent persistence block; '
             'only CA-971 flipping the const may mount ConsentGuard.',
       );
     });
@@ -55,16 +56,19 @@ void main() {
       expect(
         consent.persistenceReady,
         consentPersistenceReady,
-        reason: 'AppModule must not override the consent persistence block; '
+        reason:
+            'AppModule must not override the consent persistence block; '
             'only CA-971 flipping the const may register the gate route, '
             'whose Accept button records a consent acceptance.',
       );
     });
+  });
+
+  group('bindings', () {
+    setUp(() => Modular.init(AppModule(FakeAppBootstrapFactory.create())));
+    tearDown(Modular.destroy);
 
     test('builds a check gate bloc that can act on a blocked check', () {
-      Modular.init(AppModule(FakeAppBootstrapFactory.create()));
-      addTearDown(Modular.destroy);
-
       expect(Modular.get<CheckGateBloc>(), isA<CheckGateBloc>());
     });
   });

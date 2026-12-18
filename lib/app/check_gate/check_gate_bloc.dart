@@ -99,6 +99,7 @@ class CheckGateBloc extends Bloc<CheckGateEvent, CheckGateState> {
   final CheckFinishedState _checkFinishedState;
   final BlockedRecovery _blockedRecovery;
   final _logger = AppLogger().tag('CheckGateBloc');
+  int _eraseOfferRequest = 0;
 
   /// A gate that follows [checkFinishedState], starting from its value, and
   /// acts on a blocked check through [blockedRecovery].
@@ -136,11 +137,13 @@ class CheckGateBloc extends Bloc<CheckGateEvent, CheckGateState> {
     _CheckGateEraseOfferRequested event,
     Emitter<CheckGateState> emit,
   ) async {
+    final request = ++_eraseOfferRequest;
     final canErase = await _attempt(
       'Could not tell whether to offer Erase',
       false,
       _blockedRecovery.shouldOfferErase,
     );
+    if (request != _eraseOfferRequest) return;
     final current = state;
     final latest = _checkFinishedState.value;
     if (current is! CheckGateBlocked ||

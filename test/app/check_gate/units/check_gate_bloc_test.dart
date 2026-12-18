@@ -144,6 +144,37 @@ void main() {
     );
 
     blocTest<CheckGateBloc, CheckGateState>(
+      'ignores an old answer about Erase that arrives after a newer one',
+      setUp: () => checkState.emit(const Blocked('user-a')),
+      build: buildBloc,
+      act: (bloc) async {
+        final firstAnswer = Completer<void>();
+        final secondAnswer = Completer<void>();
+        recovery.offersErase = false;
+        recovery.offerEraseGate = firstAnswer;
+        bloc.add(const CheckGateStarted());
+        await bloc.stream.first;
+        recovery.offersErase = true;
+        recovery.offerEraseGate = secondAnswer;
+        bloc.add(const CheckGateRetryPressed());
+        await bloc.stream.firstWhere(
+          (s) => s is CheckGateBlocked && s.isWorking,
+        );
+        secondAnswer.complete();
+        await bloc.stream.firstWhere(
+          (s) => s is CheckGateBlocked && s.canErase,
+        );
+        firstAnswer.complete();
+      },
+      expect: () => [
+        const CheckGateBlocked(canErase: false),
+        const CheckGateBlocked(canErase: false, isWorking: true),
+        const CheckGateBlocked(canErase: false),
+        const CheckGateBlocked(canErase: true),
+      ],
+    );
+
+    blocTest<CheckGateBloc, CheckGateState>(
       'asks for a restart when one is required, from a blocked state too',
       setUp: () => checkState.emit(const Blocked('user-a')),
       build: buildBloc,
@@ -292,12 +323,16 @@ void main() {
         seed: () => const CheckGateBlocked(canErase: true),
         act: (bloc) async {
           recovery.eraseGate = Completer<void>();
+          bloc.add(const CheckGateStarted());
           bloc.add(const CheckGateErasePressed());
           await bloc.stream.first;
           checkState.emit(const RestartRequired());
           recovery.eraseGate!.complete();
         },
-        expect: () => [const CheckGateBlocked(canErase: true, isWorking: true)],
+        expect: () => [
+          const CheckGateBlocked(canErase: true, isWorking: true),
+          const CheckGateRestartRequired(),
+        ],
       );
 
       blocTest<CheckGateBloc, CheckGateState>(
