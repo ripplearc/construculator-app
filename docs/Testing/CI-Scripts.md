@@ -195,13 +195,13 @@ Codemagic has to start a Mac before the first step of `ios-debug-build` can run,
 
 Neither Codemagic workflow decides anything. `codemagic.yaml` has no iOS step in the Pre-check or the Comprehensive Check, and neither imports the `codemagic_api` group, so the Codemagic token is no longer readable by the builds of a branch. The workflow needs the `statuses: write` permission, which `run_c_check.yml` sets.
 
-- **Who can post "Ios Debug Build":** the required check needs the source "Any source" (owner action below), because a commit status is not a Codemagic check run. Anyone with write access to the repository can post a status with that name. They can already push code, and `scripts/ci/` and the workflows need code-owner approval (`.github/CODEOWNERS`, ruleset "Protect Config Files") before they merge.
+- **Who can post "Ios Debug Build":** the required check needs the source "Any source" once it is added (owner action below), because a commit status is not a Codemagic check run. Anyone with write access to the repository can post a status with that name. They can already push code, and `scripts/ci/` and the workflows need code-owner approval (`.github/CODEOWNERS`, ruleset "Protect Config Files") before they merge.
 - **Manual runs:** `workflow_dispatch` uses the files of the branch it is started on, not those on `main`, so use it only on a branch you trust.
 - **A run before the merge:** a `#RunCheck` comment runs `run_c_check.yml` from `main`, so a change to the workflow is shown with `gh workflow run run_c_check.yml --ref <branch> -f pr_number=<N> -f dry_run=false`. Codemagic reads `codemagic.yaml` from the branch it builds.
 - **Safety net:** the nightly iOS build on `main` (see below). The Android build in the Comprehensive Check is not skipped. It still compiles the Dart code on every comment, which is why leaving out the iOS build is safe.
 - **New top-level paths:** `ios_build_needed_test.sh` fails until every top-level path in the repository is classified in `ios_build_paths.conf`, so a new directory cannot be forgotten.
 
-**Owner action, after the merge:** change the required check "Ios Debug Build" in the ruleset (4720367) so that its source is "Any source" instead of the Codemagic app. Until then, a status posted by the workflow does not count for the required check, and a pull request with no iOS file cannot merge. Delete the Codemagic variable `IOS_SKIP_ENABLED` if it is still set, because nothing reads it.
+**Owner action, after the merge:** "Ios Debug Build" is not a required check today, so a red Mac build does not block a merge yet. Add it to the required checks with the source "Any source". A Codemagic-only source does not count the status that the workflow posts, so a pull request with no iOS file could never merge. Delete the Codemagic variable `IOS_SKIP_ENABLED` if it is still set, because nothing reads it.
 
 A change to a workflow file, to `.github/CODEOWNERS`, or to another protected file needs a code owner's approval in a pull request to `main` (ruleset "Protect Config Files"). `.github/CODEOWNERS` covers all of `.github/workflows/` and `scripts/ci/`.
 
