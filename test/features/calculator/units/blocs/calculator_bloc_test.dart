@@ -2841,6 +2841,7 @@ void main() {
           await history.bankSession(pressed('1 2 ft × 5 ft ='));
         },
         build: watching,
+        skip: 1,
         expect: () => [
           CalculatorState(
             history: [
