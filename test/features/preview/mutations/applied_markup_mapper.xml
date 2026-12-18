@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- APPLIED MARKUP MAPPER: reading and saving the markup -->
+
+    <files>
+        <file>lib/features/preview/domain/mappers/applied_markup_mapper.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="configuration\.overallType == MarkupType\.granular" dotAll="false" id="applied.read.granular_negated">
+            <mutation text="configuration.overallType != MarkupType.granular"/>
+        </regex>
+        <regex pattern="\? MarkupMode\.perCategory\s*: MarkupMode\.overall" dotAll="false" id="applied.read.mode_swapped">
+            <mutation text="? MarkupMode.overall : MarkupMode.perCategory"/>
+        </regex>
+        <regex pattern="if \(material != null\) MarkupCategory\.material: _rateOf\(material\)," dotAll="false" id="applied.read.material_dropped">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(labor != null\) MarkupCategory\.labor: _rateOf\(labor\)," dotAll="false" id="applied.read.labor_dropped">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(equipment != null\) MarkupCategory\.equipment: _rateOf\(equipment\)," dotAll="false" id="applied.read.equipment_dropped">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="MarkupCategory\.labor: _rateOf\(labor\)" dotAll="false" id="applied.read.labor_is_material">
+            <mutation text="MarkupCategory.labor: _rateOf(material ?? labor)"/>
+        </regex>
+        <regex pattern="markup\.mode == MarkupMode\.perCategory\s*\?\s*MarkupType\.granular" dotAll="false" id="applied.write.mode_negated">
+            <mutation text="markup.mode != MarkupMode.perCategory ? MarkupType.granular"/>
+        </regex>
+        <regex pattern="markup\.lastOverall \?\? PercentMarkupRate\.zero" dotAll="false" id="applied.write.overall_zero_fallback_dropped">
+            <mutation text="markup.lastOverall ?? const PercentMarkupRate(1)"/>
+        </regex>
+        <regex pattern="materialValueType: material == null \? null : MarkupType\.granular" dotAll="false" id="applied.write.material_type_always">
+            <mutation text="materialValueType: null"/>
+        </regex>
+        <regex pattern="laborValue: labor == null \? null : _valueOf\(labor\)" dotAll="false" id="applied.write.labor_value_dropped">
+            <mutation text="laborValue: null"/>
+        </regex>
+        <regex pattern="equipmentValue: equipment == null \? null : _valueOf\(equipment\)" dotAll="false" id="applied.write.equipment_value_dropped">
+            <mutation text="equipmentValue: null"/>
+        </regex>
+        <regex pattern="\(value\.value \* _centsPerDollar\)\.round\(\)" dotAll="false" id="applied.rate.cents_floor">
+            <mutation text="(value.value * _centsPerDollar).floor()"/>
+        </regex>
+        <regex pattern="static const _centsPerDollar = 100;" dotAll="false" id="applied.rate.cents_scale">
+            <mutation text="static const _centsPerDollar = 10;"/>
+        </regex>
+        <regex pattern="MarkupValueType\.percentage =&gt; PercentMarkupRate\(value\.value\)" dotAll="false" id="applied.rate.types_swapped">
+            <mutation text="MarkupValueType.percentage =&gt; AmountMarkupRate(value.value.round())"/>
+        </regex>
+        <regex pattern="value: rate\.cents / _centsPerDollar" dotAll="false" id="applied.value.amount_dollars_wrong">
+            <mutation text="value: rate.cents * 1.0"/>
+        </regex>
+        <regex pattern="!number\.isFinite" dotAll="false" id="mapper.guard.finite_dropped">
+            <mutation text="false"/>
+        </regex>
+        <regex pattern="number &lt; 0" dotAll="false" id="mapper.guard.negative_dropped">
+            <mutation text="false"/>
+            <mutation text="number &lt;= 0"/>
+        </regex>
+    </rules>
+    <commands>
+        <command group="applied_markup_mapper" expected-return="0">flutter test test/features/preview/units/domain/mappers/applied_markup_mapper_test.dart</command>
+    </commands>
+</mutations>
