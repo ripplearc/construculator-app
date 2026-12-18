@@ -1358,8 +1358,9 @@ void main() {
 
   testWidgets('the bracket key while a chip is being edited shows the '
       '"Finish the edit first" Alert and leaves the edit open; tapping the '
-      'chip again closes the edit and the key opens a bracket (Section 5.5, '
-      '"Edit cannot be abandoned"; CA-1514)', (tester) async {
+      'chip again closes the edit and the key banks the tape and opens a '
+      'bracket on a new one (Section 5.5, "Edit cannot be abandoned"; '
+      'CA-1514; row 319, case 2)', (tester) async {
     await pumpPage(tester);
     final bloc = blocOf(tester);
     final l10n = l10nOf(tester);
@@ -1397,7 +1398,7 @@ void main() {
     await settle(tester);
     expect(bloc.state.tape.editing, isNull);
     expect(bloc.state.tape.openBracket, isNotNull);
-    expect(bloc.state.toast, isNull);
+    expect(bloc.state.toast, isA<CalculatorSavedToHistoryToast>());
   });
 
   testWidgets('a strip chip tapped while an operator waits for its number '

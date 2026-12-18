@@ -146,6 +146,8 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
 
   CalculatorPreferences _lastStreamed = CalculatorPreferences.defaults;
 
+  bool _isLeaving = false;
+
   /// Creates the bloc over the settings repository it watches and the use
   /// cases that count the stored sheet sizes for an area, add a size to the
   /// store or remove one, and bank a tape to history or take it out again.
@@ -198,6 +200,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
 
   @override
   Future<void> close() async {
+    _isLeaving = true;
     if (!isClosed && state.holdsWorkToBank) await _bankSession(state.tape);
     await _preferencesSubscription.cancel();
     await _countsSubscription?.cancel();
@@ -799,7 +802,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   // taken the tape; a tape the store refused shows none.
   Future<void> _bank(Tape tape, {bool carriedForward = false}) async {
     final banked = await _bankSession(tape);
-    if (isClosed) return;
+    if (isClosed || _isLeaving) return;
     banked.fold(
       (_) {},
       (session) => add(

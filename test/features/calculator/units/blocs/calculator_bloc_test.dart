@@ -1325,8 +1325,9 @@ void main() {
       blocTest<CalculatorBloc, CalculatorState>(
         'the bracket key inside an edit is refused with "Finish the edit '
         'first", also on a complete value, and the edit stays open; a second '
-        'tap on the chip closes the edit and the key then opens a bracket '
-        '(Section 5.5, "Edit cannot be abandoned"; CA-1514)',
+        'tap on the chip closes the edit and the key then banks the tape and '
+        'opens a bracket on a new one (Section 5.5, "Edit cannot be '
+        'abandoned"; CA-1514; row 319, case 2)',
         build: () => bloc,
         seed: () => tapeState(pressed('2 + 3 × 4 =')),
         act: (bloc) => bloc
@@ -1343,14 +1344,15 @@ void main() {
           tapeState(
             pressed('2 + 3 × 4 = tap:1 tap:1'),
           ).copyWith(toastsRaised: 1),
-          tapeState(
-            pressed('2 + 3 × 4 = tap:1 tap:1 ('),
-          ).copyWith(toastsRaised: 1),
+          tapeState(pressed('(')).copyWith(toastsRaised: 1),
+          CalculatorState(
+            tape: pressed('('),
+            bankedTape: pressed('2 + 3 × 4 = tap:1 tap:1'),
+            bankedSessionId: 'session-1',
+            toastsRaised: 2,
+          ),
         ],
-        verify: (bloc) {
-          expect(bloc.state.tape.openBracket, isNotNull);
-          expect(bloc.state.toast, isNull);
-        },
+        verify: (bloc) => expect(bloc.state.tape.openBracket, isNotNull),
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
