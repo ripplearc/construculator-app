@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- PREVIEW QUANTITY FORMATTER MUTATION TESTING -->
+    <!-- Targets: the printed number, the singular only for exactly 1, which unit is a word -->
+
+    <files>
+        <file>lib/features/preview/presentation/formatters/preview_quantity_formatter.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="'#,##0\.##'" dotAll="false" id="formatter.no_thousands_separator">
+            <mutation text="'0.##'"/>
+        </regex>
+        <regex pattern="'#,##0\.##'" dotAll="false" id="formatter.trailing_zeros_kept">
+            <mutation text="'#,##0.00'"/>
+        </regex>
+        <regex pattern="'#,##0\.##'" dotAll="false" id="formatter.one_decimal_only">
+            <mutation text="'#,##0.#'"/>
+        </regex>
+        <regex pattern="PrintedQuantityConverter\.toHundredths\(quantity\) /\s*PrintedQuantityConverter\.hundredthsPerUnit;" dotAll="true" id="formatter.plural_uses_raw_quantity">
+            <mutation text="quantity;"/>
+        </regex>
+        <regex pattern="\$\{number\(quantity, l10n\.localeName\)\} \$\{_unitText" dotAll="false" id="formatter.no_space_before_unit">
+            <mutation text="${number(quantity, l10n.localeName)}${_unitText"/>
+        </regex>
+        <regex pattern="withUnit\(orderQuantity\.toDouble\(\), unit, l10n\)" dotAll="false" id="formatter.order_loses_unit_rule">
+            <mutation text="withUnit(orderQuantity.toDouble() + 0.5, unit, l10n)"/>
+        </regex>
+        <regex pattern="QuantityUnit\.hours =&gt; l10n\.previewUnitSymbolHours" dotAll="false" id="formatter.hours_is_a_word">
+            <mutation text="QuantityUnit.hours =&gt; l10n.previewUnitWordDays(printedCount)"/>
+        </regex>
+        <regex pattern="QuantityUnit\.sheets =&gt; l10n\.previewUnitWordSheets\(printedCount\)" dotAll="false" id="formatter.sheets_always_plural">
+            <mutation text="QuantityUnit.sheets =&gt; l10n.previewUnitWordSheets(2)"/>
+        </regex>
+        <regex pattern="QuantityUnit\.days =&gt; l10n\.previewUnitWordDays\(printedCount\)" dotAll="false" id="formatter.days_always_singular">
+            <mutation text="QuantityUnit.days =&gt; l10n.previewUnitWordDays(1)"/>
+        </regex>
+        <regex pattern="QuantityUnit\.gallons =&gt; l10n\.previewUnitSymbolGallons" dotAll="false" id="formatter.gallons_wrong_symbol">
+            <mutation text="QuantityUnit.gallons =&gt; l10n.previewUnitSymbolPounds"/>
+        </regex>
+    </rules>
+    <commands>
+        <command group="preview_quantity_formatter" expected-return="0">fvm flutter test test/features/preview/units/presentation/formatters/preview_quantity_formatter_test.dart</command>
+    </commands>
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="40" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

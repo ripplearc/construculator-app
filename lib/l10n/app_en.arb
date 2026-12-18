@@ -5127,5 +5127,324 @@
   "@previewLevelSaveFailed": {
     "description": "Message shown when a tap on the level switch could not be saved",
     "context": "No storyboard frame shows a failed save."
+  },
+  "previewUnitSymbolMeters": "m",
+  "@previewUnitSymbolMeters": {
+    "description": "Short form of meters on a Quantities line. It never changes with the number, for example 1 m and 3 m",
+    "context": "CA-1578 (CUJ 7 Preview, storyboard Sub-flow E)"
+  },
+  "previewUnitSymbolSquareMeters": "m²",
+  "@previewUnitSymbolSquareMeters": {
+    "description": "Short form of square meters on a Quantities line. It never changes with the number, for example 1 m² and 3 m²",
+    "context": "CA-1578. The storyboard lists only ft, ft², m, yd³, m³, lbs, gal, h and litres; this short form is the developer's choice."
+  },
+  "previewUnitSymbolCubicMeters": "m³",
+  "@previewUnitSymbolCubicMeters": {
+    "description": "Short form of cubic meters on a Quantities line. It never changes with the number, for example 1 m³ and 3 m³",
+    "context": "CA-1578 (CUJ 7 Preview, storyboard Sub-flow E)"
+  },
+  "previewUnitSymbolKilograms": "kg",
+  "@previewUnitSymbolKilograms": {
+    "description": "Short form of kilograms on a Quantities line. It never changes with the number, for example 1 kg and 3 kg",
+    "context": "CA-1578. The storyboard lists only ft, ft², m, yd³, m³, lbs, gal, h and litres; this short form is the developer's choice."
+  },
+  "previewUnitSymbolTons": "t",
+  "@previewUnitSymbolTons": {
+    "description": "Short form of metric tons on a Quantities line. It never changes with the number, for example 1 t and 3 t",
+    "context": "CA-1578. The storyboard lists only ft, ft², m, yd³, m³, lbs, gal, h and litres; this short form is the developer's choice."
+  },
+  "previewUnitSymbolLiters": "L",
+  "@previewUnitSymbolLiters": {
+    "description": "Short form of liters on a Quantities line. It never changes with the number, for example 1 L and 3 L",
+    "context": "CA-1578. The storyboard lists only ft, ft², m, yd³, m³, lbs, gal, h and litres; this short form is the developer's choice."
+  },
+  "previewUnitSymbolHours": "h",
+  "@previewUnitSymbolHours": {
+    "description": "Short form of hours on a Quantities line. It never changes with the number, for example 1 h and 3 h",
+    "context": "CA-1578 (CUJ 7 Preview, storyboard Sub-flow E)"
+  },
+  "previewUnitSymbolFeet": "ft",
+  "@previewUnitSymbolFeet": {
+    "description": "Short form of feet on a Quantities line. It never changes with the number, for example 1 ft and 3 ft",
+    "context": "CA-1578 (CUJ 7 Preview, storyboard Sub-flow E)"
+  },
+  "previewUnitSymbolInches": "in",
+  "@previewUnitSymbolInches": {
+    "description": "Short form of inches on a Quantities line. It never changes with the number, for example 1 in and 3 in",
+    "context": "CA-1578. The storyboard lists only ft, ft², m, yd³, m³, lbs, gal, h and litres; this short form is the developer's choice."
+  },
+  "previewUnitSymbolYards": "yd",
+  "@previewUnitSymbolYards": {
+    "description": "Short form of yards on a Quantities line. It never changes with the number, for example 1 yd and 3 yd",
+    "context": "CA-1578. The storyboard lists only ft, ft², m, yd³, m³, lbs, gal, h and litres; this short form is the developer's choice."
+  },
+  "previewUnitSymbolLinearFeet": "lin ft",
+  "@previewUnitSymbolLinearFeet": {
+    "description": "Short form of linear feet on a Quantities line. It never changes with the number, for example 1 lin ft and 3 lin ft",
+    "context": "CA-1578. The storyboard lists only ft, ft², m, yd³, m³, lbs, gal, h and litres; this short form is the developer's choice."
+  },
+  "previewUnitSymbolSquareFeet": "ft²",
+  "@previewUnitSymbolSquareFeet": {
+    "description": "Short form of square feet on a Quantities line. It never changes with the number, for example 1 ft² and 3 ft²",
+    "context": "CA-1578 (CUJ 7 Preview, storyboard Sub-flow E)"
+  },
+  "previewUnitSymbolSquareYards": "yd²",
+  "@previewUnitSymbolSquareYards": {
+    "description": "Short form of square yards on a Quantities line. It never changes with the number, for example 1 yd² and 3 yd²",
+    "context": "CA-1578. The storyboard lists only ft, ft², m, yd³, m³, lbs, gal, h and litres; this short form is the developer's choice."
+  },
+  "previewUnitSymbolCubicFeet": "ft³",
+  "@previewUnitSymbolCubicFeet": {
+    "description": "Short form of cubic feet on a Quantities line. It never changes with the number, for example 1 ft³ and 3 ft³",
+    "context": "CA-1578. The storyboard lists only ft, ft², m, yd³, m³, lbs, gal, h and litres; this short form is the developer's choice."
+  },
+  "previewUnitSymbolCubicYards": "yd³",
+  "@previewUnitSymbolCubicYards": {
+    "description": "Short form of cubic yards on a Quantities line. It never changes with the number, for example 1 yd³ and 3 yd³",
+    "context": "CA-1578 (CUJ 7 Preview, storyboard Sub-flow E)"
+  },
+  "previewUnitSymbolGallons": "gal",
+  "@previewUnitSymbolGallons": {
+    "description": "Short form of gallons on a Quantities line. It never changes with the number, for example 1 gal and 3 gal",
+    "context": "CA-1578 (CUJ 7 Preview, storyboard Sub-flow E)"
+  },
+  "previewUnitSymbolPounds": "lbs",
+  "@previewUnitSymbolPounds": {
+    "description": "Short form of pounds on a Quantities line. It never changes with the number, for example 1 lbs and 3 lbs",
+    "context": "CA-1578 (CUJ 7 Preview, storyboard Sub-flow E)"
+  },
+  "previewUnitSymbolShortTons": "tn",
+  "@previewUnitSymbolShortTons": {
+    "description": "Short form of short tons of 2,000 pounds on a Quantities line. It never changes with the number, for example 1 tn and 3 tn",
+    "context": "CA-1578. The storyboard lists only ft, ft², m, yd³, m³, lbs, gal, h and litres; this short form is the developer's choice."
+  },
+  "previewUnitWordPieces": "{count, plural, =1{piece} other{pieces}}",
+  "@previewUnitWordPieces": {
+    "description": "Unit word pieces on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity",
+    "context": "CA-1578. The storyboard fixes the plural rule; the unit word itself is the developer's choice.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "previewUnitWordDays": "{count, plural, =1{day} other{days}}",
+  "@previewUnitWordDays": {
+    "description": "Unit word days on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity",
+    "context": "CA-1578. The storyboard fixes the plural rule; the unit word itself is the developer's choice.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "previewUnitWordWeeks": "{count, plural, =1{week} other{weeks}}",
+  "@previewUnitWordWeeks": {
+    "description": "Unit word weeks on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity",
+    "context": "CA-1578. The storyboard fixes the plural rule; the unit word itself is the developer's choice.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "previewUnitWordBoxes": "{count, plural, =1{box} other{boxes}}",
+  "@previewUnitWordBoxes": {
+    "description": "Unit word boxes on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity",
+    "context": "CA-1578. The storyboard fixes the plural rule; the unit word itself is the developer's choice.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "previewUnitWordBags": "{count, plural, =1{bag} other{bags}}",
+  "@previewUnitWordBags": {
+    "description": "Unit word bags on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity",
+    "context": "CA-1578. The storyboard fixes the plural rule; the unit word itself is the developer's choice.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "previewUnitWordRolls": "{count, plural, =1{roll} other{rolls}}",
+  "@previewUnitWordRolls": {
+    "description": "Unit word rolls on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity",
+    "context": "CA-1578. The storyboard fixes the plural rule; the unit word itself is the developer's choice.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "previewUnitWordSheets": "{count, plural, =1{sheet} other{sheets}}",
+  "@previewUnitWordSheets": {
+    "description": "Unit word sheets on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity",
+    "context": "CA-1578. The storyboard fixes the plural rule; the unit word itself is the developer's choice.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "previewUnitWordPairs": "{count, plural, =1{pair} other{pairs}}",
+  "@previewUnitWordPairs": {
+    "description": "Unit word pairs on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity",
+    "context": "CA-1578. The storyboard fixes the plural rule; the unit word itself is the developer's choice.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "previewUnitWordDozens": "{count, plural, =1{dozen} other{dozens}}",
+  "@previewUnitWordDozens": {
+    "description": "Unit word dozens on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity",
+    "context": "CA-1578. The storyboard fixes the plural rule; the unit word itself is the developer's choice.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "previewUnitWordBundles": "{count, plural, =1{bundle} other{bundles}}",
+  "@previewUnitWordBundles": {
+    "description": "Unit word bundles on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity",
+    "context": "CA-1578. The storyboard fixes the plural rule; the unit word itself is the developer's choice.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "previewUnitWordPallets": "{count, plural, =1{pallet} other{pallets}}",
+  "@previewUnitWordPallets": {
+    "description": "Unit word pallets on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity",
+    "context": "CA-1578. The storyboard fixes the plural rule; the unit word itself is the developer's choice.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "previewUnitWordTubes": "{count, plural, =1{tube} other{tubes}}",
+  "@previewUnitWordTubes": {
+    "description": "Unit word tubes on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity",
+    "context": "CA-1578. The storyboard fixes the plural rule; the unit word itself is the developer's choice.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "previewUnitWordSquares": "{count, plural, =1{square} other{squares}}",
+  "@previewUnitWordSquares": {
+    "description": "Unit word squares on a Quantities line. It is singular only for exactly 1, so 0, 0.5 and 1.5 take the plural. {count} is the quantity",
+    "context": "CA-1578. The storyboard fixes the plural rule; the unit word itself is the developer's choice.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "previewScopeReferenceLine": "Scope #{number} · {date}",
+  "@previewScopeReferenceLine": {
+    "description": "Reference line under the estimate name on the sent Quantities copy. {number} is the scope number and {date} the send date, for example Apr 22, 2026",
+    "context": "CA-1578 (CUJ 7 Preview, storyboard Sub-flow E)",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "previewOrderLine": "order {quantity}",
+  "@previewOrderLine": {
+    "description": "Second line under a quantity that says how much to order, rounded up to whole units. {quantity} is the amount with its unit, for example 15 sheets",
+    "context": "CA-1578 (CUJ 7 Preview, storyboard Sub-flow E)",
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "previewQuantitiesNotePercentNamed": "{name} gets no prices or markup here. Your {rate}% markup is still saved.",
+  "@previewQuantitiesNotePercentNamed": {
+    "description": "Blue note above Continue to send at the Quantities level when one percentage markup is saved. {name} is the client's first name and {rate} the saved percentage",
+    "context": "CA-1578 (CUJ 7 Preview, storyboard Sub-flow E)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "previewQuantitiesNoteAmountNamed": "{name} gets no prices or markup here. Your {amount} markup is still saved.",
+  "@previewQuantitiesNoteAmountNamed": {
+    "description": "Blue note above Continue to send at the Quantities level when a dollar markup is saved. {name} is the client's first name and {amount} the saved amount, for example $500.00",
+    "context": "CA-1578 (CUJ 7 Preview, storyboard Sub-flow E)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "previewQuantitiesNotePerCategoryNamed": "{name} gets no prices or markup here. Your markup for each category is still saved.",
+  "@previewQuantitiesNotePerCategoryNamed": {
+    "description": "Blue note above Continue to send at the Quantities level when each category has its own markup. {name} is the client's first name",
+    "context": "CA-1578 (CUJ 7 Preview, storyboard Sub-flow E)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "previewQuantitiesNoteNoMarkupNamed": "{name} gets no prices here.",
+  "@previewQuantitiesNoteNoMarkupNamed": {
+    "description": "Blue note above Continue to send at the Quantities level when the estimate has no markup. {name} is the client's first name",
+    "context": "CA-1578 (CUJ 7 Preview, storyboard Sub-flow E)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "previewQuantitiesNotePercentUnnamed": "No prices or markup here. Your {rate}% markup is still saved.",
+  "@previewQuantitiesNotePercentUnnamed": {
+    "description": "Blue note at the Quantities level with a saved percentage markup and no client name. {rate} is the saved percentage",
+    "context": "No storyboard frame shows the note with no recipient name; the wording follows the unnamed help lines of Sub-flow A.",
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "previewQuantitiesNoteAmountUnnamed": "No prices or markup here. Your {amount} markup is still saved.",
+  "@previewQuantitiesNoteAmountUnnamed": {
+    "description": "Blue note at the Quantities level with a saved dollar markup and no client name. {amount} is the saved amount",
+    "context": "No storyboard frame shows the note with no recipient name; the wording follows the unnamed help lines of Sub-flow A.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "previewQuantitiesNotePerCategoryUnnamed": "No prices or markup here. Your markup for each category is still saved.",
+  "@previewQuantitiesNotePerCategoryUnnamed": {
+    "description": "Blue note at the Quantities level with a markup for each category and no client name",
+    "context": "No storyboard frame shows the note with no recipient name; the wording follows the unnamed help lines of Sub-flow A."
+  },
+  "previewQuantitiesNoteNoMarkupUnnamed": "No prices here.",
+  "@previewQuantitiesNoteNoMarkupUnnamed": {
+    "description": "Blue note at the Quantities level with no markup and no client name",
+    "context": "No storyboard frame shows the note with no recipient name; the wording follows the unnamed help lines of Sub-flow A."
   }
 }
