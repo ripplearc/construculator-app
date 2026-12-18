@@ -26,8 +26,8 @@
         <regex pattern="suggestion\.kind == CalculatorSuggestionKind\.answer &amp;&amp;" id="calculator_state.equals_lands.only_rule_answers_held_back">
             <mutation text=""/>
         </regex>
-        <regex pattern="tape\.chips\.any\(\(chip\) =&gt; chip is ResultChip\);" id="calculator_state.equals_lands.only_after_a_result">
-            <mutation text="true;"/>
+        <regex pattern="suggestion\.key != tape\.trigAnswer\?\.key &amp;&amp;\s*tape\.chips\.any\(\(chip\) =&gt; chip is ResultChip\);" dotAll="true" id="calculator_state.equals_lands.only_after_a_result">
+            <mutation text="suggestion.key != tape.trigAnswer?.key &amp;&amp; true;"/>
         </regex>
 
         <!-- RULE 2: the equals key is named by the leading suggestion whether
