@@ -449,13 +449,10 @@ void main() {
     });
 
     test('a tap while an operator still waits for its number after the '
-        'bracket is refused for the empty chip, as any tap is', () {
+        'bracket is refused for that number, as any tap is', () {
       final tape = press(const Tape(), '2 + ( 3 ( ×');
 
-      expect(
-        tape.tapChip(1),
-        const TapeRefused(TapeRefusal.finishThisValueFirst),
-      );
+      expect(tape.tapChip(1), const TapeRefused(TapeRefusal.typeANumberFirst));
     });
 
     test('with two brackets side by side a tap reopens the one tapped, and '
