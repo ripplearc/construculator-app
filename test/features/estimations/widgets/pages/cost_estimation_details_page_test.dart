@@ -37,6 +37,7 @@ import 'package:construculator/libraries/network_status/testing/fake_network_sta
 import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
 import 'package:construculator/libraries/router/routes/estimation_routes.dart';
+import 'package:construculator/libraries/router/routes/preview_routes.dart';
 import 'package:construculator/libraries/router/testing/fake_router.dart';
 import 'package:construculator/libraries/router/testing/router_test_module.dart';
 import 'package:construculator/libraries/storage/testing/fake_storage_service.dart';
@@ -368,6 +369,36 @@ void main() {
       void seedLines(List<Map<String, dynamic>> rows) {
         fakeSupabase.addTableData(DatabaseConstants.costItemsTable, rows);
       }
+
+      testWidgets(
+        'Preview opens the Preview page of the estimate once it has a '
+        'line',
+        (WidgetTester tester) async {
+          setUpAuthenticatedUser(
+            credentialId: 'test-credential-id',
+            email: 'test@example.com',
+          );
+          seedLines([
+            CostItemTestDataMapFactory.createMaterialItemData(
+              id: 'm1',
+              estimateId: testEstimationId,
+              itemName: 'Drywall sheets',
+              itemTotalCost: 100,
+            ),
+          ]);
+
+          await pumpAppAtRoute(tester, testEstimationRoute);
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(AddCostBottomBar.previewButtonKey));
+          await tester.pump();
+
+          final fakeRouter = Modular.get<AppRouter>() as FakeAppRouter;
+          expect(
+            fakeRouter.navigationHistory,
+            contains(RouteCall('$fullPreviewRoute/$testEstimationId', null)),
+          );
+        },
+      );
 
       testWidgets('shows each line in its section with the section subtotal', (
         WidgetTester tester,
