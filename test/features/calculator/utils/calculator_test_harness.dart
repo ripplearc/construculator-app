@@ -1,5 +1,7 @@
 import 'package:construculator/features/calculator/data/repositories/calculator_preferences_repository_impl.dart';
+import 'package:construculator/features/calculator/domain/usecases/watch_material_counts_usecase.dart';
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
+import 'package:construculator/features/calculator/testing/fake_trade_stores_repository.dart';
 import 'package:construculator/libraries/auth/check/testing/fake_active_user_provider.dart';
 import 'package:construculator/libraries/auth/data/models/auth_credential.dart';
 import 'package:construculator/libraries/auth/data/models/auth_user.dart';
@@ -56,9 +58,18 @@ class CalculatorTestHarness {
         activeUserProvider: activeUserProvider,
       );
 
-  /// A bloc over [repository], as the page's factory builds one.
-  CalculatorBloc createBloc() =>
-      CalculatorBloc(preferencesRepository: repository);
+  /// The trade stores, showing Appendix B's defaults until a test changes
+  /// them, behind the sheet counts.
+  final FakeTradeStoresRepository stores = FakeTradeStoresRepository();
+
+  /// A bloc over [repository] and [stores], as the page's factory builds
+  /// one.
+  // ignore: no_direct_instantiation
+  CalculatorBloc createBloc() => CalculatorBloc(
+    preferencesRepository: repository,
+    // ignore: no_direct_instantiation
+    materialCounts: WatchMaterialCountsUseCase(repository: stores),
+  );
 
   /// A signed-in profile whose calculator settings are [preferences], as
   /// the profile's `user_preferences` holds them.
@@ -96,9 +107,10 @@ class CalculatorTestHarness {
     authNotifier.emitUserProfileChanged(user);
   }
 
-  /// Ends the repository and the notifier.
+  /// Ends the repository, the stores and the notifier.
   void dispose() {
     repository.dispose();
+    stores.dispose();
     authNotifier.dispose();
   }
 }
