@@ -125,8 +125,8 @@
     </rules>
 
     <commands>
-        <command group="quantity_parser" expected-return="0">flutter test test/libraries/calculator_engine/units/quantity_parser_test.dart</command>
-        <command group="unit_converter" expected-return="0">flutter test test/libraries/calculator_engine/units/unit_converter_test.dart</command>
+        <command group="quantity_parser" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/quantity_parser_test.dart</command>
+        <command group="unit_converter" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/unit_converter_test.dart</command>
     </commands>
 
     <threshold failure="85">

@@ -38,6 +38,6 @@
     </rules>
 
     <commands>
-        <command group="wait_for_cost_line_on_server" expected-return="0">fvm flutter test test/features/estimations/units/domain/usecases/wait_for_cost_line_on_server_usecase_test.dart</command>
+        <command group="wait_for_cost_line_on_server" expected-return="0">fvm flutter test --timeout 2s test/features/estimations/units/domain/usecases/wait_for_cost_line_on_server_usecase_test.dart</command>
     </commands>
 </mutations>

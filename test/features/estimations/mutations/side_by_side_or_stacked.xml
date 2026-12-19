@@ -54,6 +54,6 @@
     </rules>
 
     <commands>
-        <command group="side_by_side_or_stacked" expected-return="0">fvm flutter test test/features/estimations/widgets/widgets/side_by_side_or_stacked_test.dart</command>
+        <command group="side_by_side_or_stacked" expected-return="0">fvm flutter test --timeout 2s test/features/estimations/widgets/widgets/side_by_side_or_stacked_test.dart</command>
     </commands>
 </mutations>

@@ -46,7 +46,7 @@
     </rules>
 
     <commands>
-        <command group="consent_error_mapper" expected-return="0">flutter test test/libraries/consent/units/data/consent_error_mapper_test.dart</command>
+        <command group="consent_error_mapper" expected-return="0">flutter test --timeout 2s test/libraries/consent/units/data/consent_error_mapper_test.dart</command>
     </commands>
 
     <threshold failure="85">

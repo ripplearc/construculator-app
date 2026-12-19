@@ -67,7 +67,7 @@
     </rules>
 
     <commands>
-        <command group="unfinished_cost_line" expected-return="0">flutter test test/features/estimations/units/domain/entities/unfinished_cost_line_entity_test.dart</command>
+        <command group="unfinished_cost_line" expected-return="0">flutter test --timeout 2s test/features/estimations/units/domain/entities/unfinished_cost_line_entity_test.dart</command>
     </commands>
 
     <threshold failure="80">

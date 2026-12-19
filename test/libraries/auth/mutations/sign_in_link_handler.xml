@@ -44,7 +44,7 @@
     </rules>
 
     <commands>
-        <command group="sign_in_link_handler" expected-return="0">flutter test test/libraries/auth/units/sign_in_links/sign_in_link_handler_test.dart</command>
+        <command group="sign_in_link_handler" expected-return="0">flutter test --timeout 2s test/libraries/auth/units/sign_in_links/sign_in_link_handler_test.dart</command>
     </commands>
 
     <threshold failure="85"/>

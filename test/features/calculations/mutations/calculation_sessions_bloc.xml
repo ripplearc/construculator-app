@@ -153,7 +153,7 @@
     </rules>
 
     <commands>
-        <command group="calculation_sessions_bloc" expected-return="0">env TZ=Pacific/Auckland flutter test test/features/calculations/units/blocs/calculation_sessions_bloc_test.dart</command>
+        <command group="calculation_sessions_bloc" expected-return="0">env TZ=Pacific/Auckland flutter test --timeout 2s test/features/calculations/units/blocs/calculation_sessions_bloc_test.dart</command>
     </commands>
 
     <threshold failure="85">

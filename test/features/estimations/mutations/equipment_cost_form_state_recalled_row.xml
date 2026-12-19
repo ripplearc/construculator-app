@@ -36,6 +36,6 @@
     </rules>
 
     <commands>
-        <command group="recalled_row" expected-return="0" timeout="120">flutter test --no-pub test/features/estimations/units/blocs/equipment_cost_form_bloc_test.dart</command>
+        <command group="recalled_row" expected-return="0" timeout="120">flutter test --timeout 2s --no-pub test/features/estimations/units/blocs/equipment_cost_form_bloc_test.dart</command>
     </commands>
 </mutations>

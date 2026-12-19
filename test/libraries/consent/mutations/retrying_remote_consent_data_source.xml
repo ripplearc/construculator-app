@@ -25,7 +25,7 @@
     </rules>
 
     <commands>
-        <command group="retrying_remote_consent_data_source" expected-return="0">flutter test test/libraries/consent/units/data/data_source/retrying_remote_consent_data_source_test.dart</command>
+        <command group="retrying_remote_consent_data_source" expected-return="0">flutter test --timeout 2s test/libraries/consent/units/data/data_source/retrying_remote_consent_data_source_test.dart</command>
     </commands>
 
     <threshold failure="85">

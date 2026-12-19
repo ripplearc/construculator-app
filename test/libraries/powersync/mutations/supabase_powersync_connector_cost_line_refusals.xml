@@ -57,6 +57,6 @@
     </rules>
 
     <commands>
-        <command group="cost_line_refusals" expected-return="0" timeout="300">flutter test test/libraries/powersync/units/connectors/supabase_powersync_connector_test.dart</command>
+        <command group="cost_line_refusals" expected-return="0" timeout="300">flutter test --timeout 2s test/libraries/powersync/units/connectors/supabase_powersync_connector_test.dart</command>
     </commands>
 </mutations>

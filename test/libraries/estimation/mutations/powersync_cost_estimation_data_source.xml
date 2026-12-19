@@ -236,7 +236,7 @@
     </rules>
 
     <commands>
-        <command group="powersync_cost_estimation_data_source" expected-return="0">flutter test test/libraries/estimation/units/data/data_source/powersync_cost_estimation_data_source_test.dart test/libraries/estimation/units/data/data_source/powersync_cost_estimation_data_source_settings_test.dart</command>
+        <command group="powersync_cost_estimation_data_source" expected-return="0">flutter test --timeout 2s test/libraries/estimation/units/data/data_source/powersync_cost_estimation_data_source_test.dart test/libraries/estimation/units/data/data_source/powersync_cost_estimation_data_source_settings_test.dart</command>
     </commands>
 
     <threshold failure="85">

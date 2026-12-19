@@ -304,7 +304,7 @@
     </rules>
 
     <commands>
-        <command group="deterministic_rules" expected-return="0">flutter test test/libraries/calculator_engine/units/deterministic_rules_test.dart</command>
+        <command group="deterministic_rules" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/deterministic_rules_test.dart</command>
     </commands>
 
     <threshold failure="85">
