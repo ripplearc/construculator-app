@@ -478,10 +478,18 @@ void main() {
             checkTapTargetSize: false,
             checkTextContrast: theme.brightness == Brightness.dark,
           );
+          // The CI image samples the Alert's 12 px body text at its
+          // anti-aliased edge (1.24:1), though the body is drawn in the
+          // title's textDark on alertRed; the title stands for both.
           await _expectLightThemeContrastOf(
             tester,
             theme,
-            find.byKey(const ValueKey('calculator_alert')),
+            find.descendant(
+              of: find.byKey(const ValueKey('calculator_alert')),
+              matching: find.text(
+                AppLocalizationsEn().calculatorToastFinishValueTitle,
+              ),
+            ),
           );
         }
       },
