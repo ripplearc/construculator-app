@@ -130,8 +130,8 @@
     </rules>
 
     <commands>
-        <command group="unit_ladder" expected-return="0">flutter test test/libraries/calculator_engine/units/unit_ladder_test.dart</command>
-        <command group="quantity_speller" expected-return="0">flutter test test/libraries/calculator_engine/units/quantity_speller_test.dart</command>
+        <command group="unit_ladder" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/unit_ladder_test.dart</command>
+        <command group="quantity_speller" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/quantity_speller_test.dart</command>
     </commands>
 
     <threshold failure="85">

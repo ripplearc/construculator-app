@@ -135,6 +135,6 @@
     </rules>
 
     <commands>
-        <command group="check_finished_state_impl" expected-return="0">flutter test test/libraries/auth/units/check/check_finished_state_impl_test.dart</command>
+        <command group="check_finished_state_impl" expected-return="0">flutter test --timeout 2s test/libraries/auth/units/check/check_finished_state_impl_test.dart</command>
     </commands>
 </mutations>

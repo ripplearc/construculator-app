@@ -41,7 +41,7 @@ Copy `test/features/estimations/mutations/add_cost_estimation_usecase.xml` as a 
 - `<files>` — single source file under test.
 - `<exclude>` — regex patterns for noise mutations (logger calls, try/catch structure).
 - `<rules>` — hand-authored `<regex pattern="..." id="..."><mutation text="..."/></regex>` entries. With `--no-builtin`, ONLY these custom rules run.
-- `<commands>` — `<command group="..." expected-return="0">flutter test <test-file></command>`. No `timeout` attribute is used.
+- `<commands>` — `<command group="..." expected-return="0">flutter test --timeout 2s <test-file></command>`. Always pass `--timeout 2s`. Some mutations make a test wait for a state that never comes. Without the flag, each such test waits for the default 30 seconds, and the CI step can time out. If one of your tests needs more than 2 seconds when nothing is mutated, use a larger value such as `--timeout 10s`, and keep the timeout.
 - `<threshold failure="N">` — score threshold inside the XML. Convention: `85` for critical paths (auth, payments, security), `70` for non-critical.
 
 Location: `test/features/{feature}/mutations/{file}.xml` or `test/libraries/{lib}/mutations/{file}.xml`.

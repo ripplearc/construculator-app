@@ -16,7 +16,7 @@
     </files>
 
     <commands>
-        <command group="test" expected-return="0" working-directory=".">fvm flutter test test/features/calculator/units/data/data_source/powersync_local_trade_stores_data_source_test.dart test/features/calculator/units/data/models/calculator_store_row_dto_test.dart test/features/calculator/units/data/models/trade_store_row_mapper_test.dart test/features/calculator/units/data/models/trade_store_seeds_test.dart</command>
+        <command group="test" expected-return="0" working-directory=".">fvm flutter test --timeout 2s test/features/calculator/units/data/data_source/powersync_local_trade_stores_data_source_test.dart test/features/calculator/units/data/models/calculator_store_row_dto_test.dart test/features/calculator/units/data/models/trade_store_row_mapper_test.dart test/features/calculator/units/data/models/trade_store_seeds_test.dart</command>
     </commands>
 
     <rules>

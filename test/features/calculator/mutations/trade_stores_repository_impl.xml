@@ -13,7 +13,7 @@
     </files>
 
     <commands>
-        <command group="test" expected-return="0" working-directory=".">fvm flutter test test/features/calculator/units/data/repositories/trade_stores_repository_impl_test.dart</command>
+        <command group="test" expected-return="0" working-directory=".">fvm flutter test --timeout 2s test/features/calculator/units/data/repositories/trade_stores_repository_impl_test.dart</command>
     </commands>
 
     <rules>

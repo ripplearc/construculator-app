@@ -155,6 +155,6 @@
     </rules>
 
     <commands>
-        <command group="auth_event_queue" expected-return="0">flutter test test/libraries/auth/units/queue/auth_event_queue_test.dart</command>
+        <command group="auth_event_queue" expected-return="0">flutter test --timeout 2s test/libraries/auth/units/queue/auth_event_queue_test.dart</command>
     </commands>
 </mutations>

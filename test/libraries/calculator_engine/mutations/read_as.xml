@@ -202,7 +202,7 @@
     </rules>
 
     <commands>
-        <command group="read_as" expected-return="0">flutter test test/libraries/calculator_engine/units/tape_read_as_test.dart test/libraries/calculator_engine/units/entry_buffer_test.dart</command>
+        <command group="read_as" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_read_as_test.dart test/libraries/calculator_engine/units/entry_buffer_test.dart</command>
     </commands>
 
     <threshold failure="85">

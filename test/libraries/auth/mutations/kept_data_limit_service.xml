@@ -13,7 +13,7 @@
     </exclude>
 
     <commands>
-        <command group="kept_data_limit_service" expected-return="0">flutter test test/libraries/auth/units/check/kept_data_limit_service_test.dart</command>
+        <command group="kept_data_limit_service" expected-return="0">flutter test --timeout 2s test/libraries/auth/units/check/kept_data_limit_service_test.dart</command>
     </commands>
 
     <rules>
