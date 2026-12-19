@@ -92,6 +92,8 @@ workflows:
           fi
       - name: Check Flutter version pins
         script: bash scripts/ci/check_flutter_version_pins.sh
+      - name: Check mutation test timeouts
+        script: bash scripts/ci/check_mutation_timeouts.sh
       - name: Block skip-checks
         script: |
           # Fail if commit message contains "[skip ci]"
