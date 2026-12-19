@@ -187,16 +187,16 @@ void main() {
       expect(valueOf(tape), const Angle(8));
     });
 
-    test('a decimal walks degrees, the rise and D:M:S, and comes back to '
-        'degrees, never the plain rise', () {
+    test('a decimal walks degrees and the rise and comes back to degrees, '
+        'never D:M:S under Pitch (decision tree row 260) and never the '
+        'plain rise', () {
       var tape = press(imperial, '[Pitch] 8 . 4 5 pill');
       expect(valueOf(tape), const Angle(8.45));
       tape = press(tape, 'pill');
       expect(valueOf(tape), typed('8.45', Unit.inch));
       tape = press(tape, 'pill');
-      expect(pitchOf(tape).entry.isDegreesMinutesSeconds, isTrue);
-      tape = press(tape, 'pill');
       expect(valueOf(tape), const Angle(8.45));
+      expect(pitchOf(tape).entry.isDegreesMinutesSeconds, isFalse);
       expect(pitchOf(tape).readsPlainNumberAsRise, isFalse);
     });
 
@@ -263,6 +263,11 @@ void main() {
       expect(
         press(imperial, '[Pitch] 2 4 . 5 [Run] 4 ft tap:0').readAsOffer,
         isNull,
+      );
+      expect(
+        press(imperial, '[Pitch] 3 0 . 4 5 . [Run] 4 ft tap:0').readAsOffer,
+        isNull,
+        reason: 'a D:M:S opened by a second point past 24 has no way back',
       );
     });
 
