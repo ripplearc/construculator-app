@@ -75,7 +75,6 @@
         <!-- RULE 3: ✕ is said as not closing -->
         <regex pattern="refusal: \(\) => null,\s*removedResults: const \[\],\s*refusedUnit: \(\) => null,\s*closesCalculator: true," dotAll="true" id="calculator_bloc.clear_active.close_not_said">
             <mutation text="refusal: () => null, removedResults: const [], refusedUnit: () => null, closesCalculator: false,"/>
-
         </regex>
 
         <!-- RULE 4: a taken key keeps the close -->
@@ -93,10 +92,7 @@
             <mutation text="refusal, openSettingSheet,"/>
         </regex>
 
-        </regex>
-
         <!-- RULE 7: no chip is ever inert -->
-
         <regex pattern="inert: waitsOnOpenBracket &amp;&amp; index &lt; tape\.chips\.length - 1," dotAll="true" id="calculator_state.chips.never_inert">
             <mutation text="inert: false,"/>
         </regex>
