@@ -268,8 +268,8 @@
 
         <!-- RULE 25: two chips typed under different ton definitions
              compare equal -->
-        <regex pattern="poundsPerTon,\s*keyWantsUnit,\s*readsDegrees,\s*isActive,\s*isEditing,\s*followsARemovedResult,\s*\];" dotAll="true" id="chip.props.ignores_typed_ton">
-            <mutation text="keyWantsUnit, readsDegrees, isActive, isEditing, followsARemovedResult, ];"/>
+        <regex pattern="poundsPerTon,\s*keyWantsUnit,\s*readsDegrees,\s*plainNumberReadsRise,\s*isActive,\s*isEditing,\s*followsARemovedResult,\s*\];" dotAll="true" id="chip.props.ignores_typed_ton">
+            <mutation text="keyWantsUnit, readsDegrees, plainNumberReadsRise, isActive, isEditing, followsARemovedResult, ];"/>
         </regex>
 
         <!-- RULE 20: a key press forgets the settings -->
