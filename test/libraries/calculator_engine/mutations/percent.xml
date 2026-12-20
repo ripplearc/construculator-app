@@ -133,7 +133,7 @@
     </exclude>
 
     <commands>
-        <command group="percent" expected-return="0">flutter test test/libraries/calculator_engine/units/tape_percent_test.dart</command>
+        <command group="percent" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_percent_test.dart</command>
     </commands>
 
     <threshold failure="85">
