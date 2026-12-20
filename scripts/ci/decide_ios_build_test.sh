@@ -182,7 +182,7 @@ assert_true "the Comprehensive Check skips when it is not told to decide" \
 assert_true "the Comprehensive Check starts the Mac build without waiting, reading the same file" \
   bash -c "$(declare -f workflow_block); CODEMAGIC_YAML='$CODEMAGIC_YAML'; workflow_block comprehensive-check | grep -F 'build_ios_when_needed.sh' | grep -F 'WAIT_FOR_IOS_BUILD=false' | grep -F 'ios_build_decision.txt' | grep -Fq '\"\${CM_BRANCH:-}\"'"
 assert_true "the Comprehensive Check starts the Mac build before the long steps" \
-  bash -c "$(declare -f workflow_block); CODEMAGIC_YAML='$CODEMAGIC_YAML'; workflow_block comprehensive-check | grep -F -- '- name:' | sed -n 5p | grep -Fq 'Start the iOS build when needed'"
+  bash -c "$(declare -f workflow_block); CODEMAGIC_YAML='$CODEMAGIC_YAML'; workflow_block comprehensive-check | grep -F -- '- name:' | sed -n '/Start the iOS build when needed/,\$p' | grep -Fq 'Install FVM'"
 assert_true "the iOS workflow does not decide for itself" \
   bash -c "$(declare -f workflow_block); CODEMAGIC_YAML='$CODEMAGIC_YAML'; ! workflow_block ios-debug-build | grep -Eq 'ios_build_needed|IOS_BUILD_DECISION'"
 
