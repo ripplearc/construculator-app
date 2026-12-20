@@ -46,6 +46,12 @@ Copy `test/features/estimations/mutations/add_cost_estimation_usecase.xml` as a 
 
 Location: `test/features/{feature}/mutations/{file}.xml` or `test/libraries/{lib}/mutations/{file}.xml`.
 
+**Keep the test files small.** The tool runs the whole test file in `<command>` for every mutant. A big test file makes every mutant slow, even when only a few of its tests can catch that mutant.
+- A test file over about 1,500 lines must not grow. Put new tests for a new topic in a new test file, named by topic.
+- A new XML file, or a new group of rules, runs only the test files that cover its rules. Do not point it at a big shared test file when a topic file would do.
+- Move shared `setUp`, fakes and helpers into a test helper file, so topic files can share them.
+- A PR review treats growth of a test file over about 1,500 lines as a blocking finding.
+
 **Step 2: Run**
 
 Direct invocation:
