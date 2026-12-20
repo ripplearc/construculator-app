@@ -85,7 +85,7 @@
     </rules>
 
     <commands>
-        <command group="stale_secure_storage_service" expected-return="0">flutter test test/libraries/secure_storage/units/stale_secure_storage_service_test.dart test/libraries/supabase/units/supabase_wrapper_impl_session_test.dart</command>
+        <command group="stale_secure_storage_service" expected-return="0">flutter test --timeout 2s test/libraries/secure_storage/units/stale_secure_storage_service_test.dart test/libraries/supabase/units/supabase_wrapper_impl_session_test.dart</command>
     </commands>
 
     <threshold failure="85"/>

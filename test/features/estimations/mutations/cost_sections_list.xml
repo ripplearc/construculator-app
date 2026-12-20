@@ -111,6 +111,6 @@
     </rules>
 
     <commands>
-        <command group="cost_sections_list" expected-return="0">fvm flutter test test/features/estimations/widgets/widgets/cost_sections_list_test.dart</command>
+        <command group="cost_sections_list" expected-return="0">fvm flutter test --timeout 2s test/features/estimations/widgets/widgets/cost_sections_list_test.dart</command>
     </commands>
 </mutations>

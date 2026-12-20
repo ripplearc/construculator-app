@@ -190,7 +190,7 @@
     </rules>
 
     <commands>
-        <command group="resolve_build_features" expected-return="0">flutter test test/tools/ci/units/resolve_build_features_test.dart</command>
+        <command group="resolve_build_features" expected-return="0">flutter test --timeout 2s test/tools/ci/units/resolve_build_features_test.dart</command>
     </commands>
 
     <threshold failure="85"/>

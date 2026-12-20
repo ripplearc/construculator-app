@@ -97,7 +97,7 @@
     </rules>
 
     <commands>
-        <command group="owner_record_storage" expected-return="0">flutter test test/libraries/storage/units</command>
+        <command group="owner_record_storage" expected-return="0">flutter test --timeout 2s test/libraries/storage/units</command>
     </commands>
 
     <threshold failure="85"/>

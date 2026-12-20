@@ -73,8 +73,8 @@
     </rules>
 
     <commands>
-        <command group="session" expected-return="0">fvm flutter test test/features/estimations/units/presentation/widgets/number_pad_session_test.dart</command>
-        <command group="label" expected-return="0">fvm flutter test test/features/estimations/units/presentation/helpers/number_pad_put_back_label_test.dart</command>
+        <command group="session" expected-return="0">fvm flutter test --timeout 2s test/features/estimations/units/presentation/widgets/number_pad_session_test.dart</command>
+        <command group="label" expected-return="0">fvm flutter test --timeout 2s test/features/estimations/units/presentation/helpers/number_pad_put_back_label_test.dart</command>
     </commands>
 
     <threshold failure="85"/>

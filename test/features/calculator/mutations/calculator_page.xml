@@ -123,7 +123,7 @@
     </rules>
 
     <commands>
-        <command group="calculator_page" expected-return="0">flutter test test/features/calculator/widgets/calculator_page_interaction_test.dart</command>
+        <command group="calculator_page" expected-return="0">flutter test --timeout 2s test/features/calculator/widgets/calculator_page_interaction_test.dart</command>
     </commands>
 
     <threshold failure="85">

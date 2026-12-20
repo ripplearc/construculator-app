@@ -91,7 +91,7 @@
     </rules>
 
     <commands>
-        <command group="connector_refusals" expected-return="0">flutter test test/features/estimations/units/data/your_rates_upload_test.dart</command>
+        <command group="connector_refusals" expected-return="0">flutter test --timeout 2s test/features/estimations/units/data/your_rates_upload_test.dart</command>
     </commands>
 
     <threshold failure="85">

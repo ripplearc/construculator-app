@@ -137,7 +137,7 @@
     </rules>
 
     <commands>
-        <command group="supabase_powersync_connector" expected-return="0">flutter test test/libraries/powersync/units/connectors/supabase_powersync_connector_test.dart</command>
+        <command group="supabase_powersync_connector" expected-return="0">flutter test --timeout 2s test/libraries/powersync/units/connectors/supabase_powersync_connector_test.dart</command>
     </commands>
 
     <threshold failure="70">

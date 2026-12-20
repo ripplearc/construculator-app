@@ -118,7 +118,7 @@
     </rules>
 
     <commands>
-        <command group="erase_all_data" expected-return="0">flutter test test/libraries/auth/units/check/erase_all_data_test.dart</command>
+        <command group="erase_all_data" expected-return="0">flutter test --timeout 2s test/libraries/auth/units/check/erase_all_data_test.dart</command>
     </commands>
 
     <threshold failure="85">

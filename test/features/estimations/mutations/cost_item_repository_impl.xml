@@ -38,6 +38,6 @@
     </rules>
 
     <commands>
-        <command group="cost_item_repository_impl" expected-return="0">fvm flutter test test/features/estimations/units/data/repositories/cost_item_repository_impl_test.dart</command>
+        <command group="cost_item_repository_impl" expected-return="0">fvm flutter test --timeout 2s test/features/estimations/units/data/repositories/cost_item_repository_impl_test.dart</command>
     </commands>
 </mutations>
