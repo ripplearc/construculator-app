@@ -32,7 +32,18 @@ cat >"${WORK_DIR}/bin/curl" <<'EOF2'
 url="${*: -1}"
 page="${url##*page=}"
 echo "$url" >>"$FAKE_DIR/urls"
-case "$url" in */pulls/7) page=pr ;; esac
+case "$url" in
+  */pulls/7)
+    page=pr
+    echo x >>"$FAKE_DIR/pr_reads"
+    if [ -f "$FAKE_DIR/second_read_fails" ] && [ "$(wc -l <"$FAKE_DIR/pr_reads")" -ge 2 ]; then
+      echo '{"message":"Server Error"}'
+      exit 22
+    fi
+    if [ -f "$FAKE_DIR/pages/pr_again" ] && [ "$(wc -l <"$FAKE_DIR/pr_reads")" -ge 2 ]; then page=pr_again; fi
+    ;;
+  */compare/*) page=compare ;;
+esac
 if [ ! -f "$FAKE_DIR/pages/$page" ]; then
   echo '{"message":"Server Error"}'
   exit 22
@@ -53,13 +64,24 @@ set_numbered_page() {
   seq 1 "$2" | jq -Rc '{filename: "docs/file_\(.).md"}' | jq -sc . >"${WORK_DIR}/pages/$1"
 }
 
+# set_compare_page <name>...   the compare answer lists these files
+set_compare_page() {
+  local name
+  for name in "$@"; do jq -nc --arg n "$name" '{filename: $n}'; done | jq -sc '{files: .}' >"${WORK_DIR}/pages/compare"
+}
+
+# set_pull_request_again <head sha>   the second read of the pull request answers this head
+set_pull_request_again() {
+  printf '{"base":{"ref":"main"},"head":{"sha":"%s"}}' "$1" >"${WORK_DIR}/pages/pr_again"
+}
+
 # set_pull_request <base> <head sha>
 set_pull_request() {
   printf '{"base":{"ref":"%s"},"head":{"sha":"%s"}}' "$1" "$2" >"${WORK_DIR}/pages/pr"
 }
 
 reset_pages() {
-  rm -f "${WORK_DIR}"/pages/* "${WORK_DIR}/urls"
+  rm -f "${WORK_DIR}"/pages/* "${WORK_DIR}/urls" "${WORK_DIR}/pr_reads" "${WORK_DIR}/second_read_fails"
   set_pull_request main headsha
 }
 
@@ -162,12 +184,57 @@ OUTPUT="$(cd "$WORK_DIR" && PATH="${WORK_DIR}/bin:${PATH}" GH_REPO='' GITHUB_TOK
 assert_true "runs when the token is missing" answer_starts_with "run: GH_REPO, GITHUB_TOKEN, PR_NUMBER or HEAD_SHA is not set"
 
 reset_pages
-set_page 1 docs/b.md
+set_page 1 lib/a.dart ios/Runner/AppDelegate.swift
+set_compare_page docs/b.md
 set_pull_request feature/parent headsha
 run_target
-assert_true "runs for a pull request that targets another branch than main" answer_starts_with "run: the pull request targets feature/parent"
+assert_true "skips a stacked pull request when its stack has no iOS file" answer_starts_with "skip: no iOS-related files changed (1 files checked)"
 assert_true "does not read the files of a stacked pull request" test "$(grep -c '/files?' "${WORK_DIR}/urls")" -eq 0
+assert_true "compares the stack with main at the head commit" grep -Fq -- "/repos/owner/repo/compare/main...headsha" "${WORK_DIR}/urls"
 
+reset_pages
+set_compare_page docs/b.md ios/Runner/AppDelegate.swift
+set_pull_request feature/parent headsha
+run_target
+assert_true "runs for a stacked pull request when a branch below it changes an iOS file" answer_starts_with "run: ios/Runner/AppDelegate.swift matches ios/"
+
+reset_pages
+seq 1 300 | jq -Rc '{filename: "docs/file_\(.).md"}' | jq -sc '{files: .}' >"${WORK_DIR}/pages/compare"
+set_pull_request feature/parent headsha
+run_target
+assert_true "runs when the stack has 300 changed files" answer_starts_with "run: the stack has 300 or more changed files"
+
+reset_pages
+set_pull_request feature/parent headsha
+run_target
+assert_true "runs when the stack cannot be compared with main" answer_starts_with "run: could not compare the stack with main"
+
+reset_pages
+set_compare_page docs/b.md
+set_pull_request feature/parent headsha
+set_pull_request_again newersha
+run_target
+assert_true "runs for a stacked pull request whose head moved before the answer" answer_starts_with "run: the pull request head moved from headsha to newersha"
+
+reset_pages
+set_page 1 docs/b.md
+set_pull_request_again newersha
+run_target
+assert_true "runs when the head moved after the files were read" answer_starts_with "run: the pull request head moved from headsha to newersha"
+
+reset_pages
+set_page 1 docs/b.md
+touch "${WORK_DIR}/second_read_fails"
+run_target
+assert_true "runs when the pull request cannot be read again" answer_starts_with "run: could not read the pull request again"
+
+reset_pages
+set_page 1 docs/b.md
+run_target
+assert_true "skips when the head is the same on the second read" answer_starts_with "skip:"
+assert_true "reads the pull request twice" test "$(wc -l <"${WORK_DIR}/pr_reads")" -eq 2
+
+reset_pages
 set_pull_request main newersha
 run_target
 assert_true "runs when the head moved after the workflow read it" answer_starts_with "run: the pull request head moved from headsha to newersha"
