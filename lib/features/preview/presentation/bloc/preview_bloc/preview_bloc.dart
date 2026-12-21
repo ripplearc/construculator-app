@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:construculator/features/preview/domain/calculators/markup_charge_calculator.dart';
 import 'package:construculator/features/preview/domain/entities/markup_line_entity.dart';
 import 'package:construculator/features/preview/domain/entities/preview_content_entity.dart';
@@ -17,6 +19,7 @@ import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
 import 'package:construculator/libraries/estimation/domain/repositories/cost_estimation_repository.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rxdart/rxdart.dart';
 
@@ -48,6 +51,7 @@ class PreviewBloc extends Bloc<PreviewEvent, PreviewState> {
   SentEstimateSnapshot? _sent;
   CostEstimate? _estimate;
   EstimateDetailLevel? _level;
+  Completer<void> _tapHandled = Completer<void>();
 
   /// Creates the bloc.
   PreviewBloc({
@@ -116,7 +120,24 @@ class PreviewBloc extends Bloc<PreviewEvent, PreviewState> {
     return (result, level);
   }
 
+  /// Completes when the next level tap has been fully handled, whether it
+  /// was saved, ignored or failed.
+  @visibleForTesting
+  Future<void> get levelTapHandled => _tapHandled.future;
+
   Future<void> _onLevelSelected(
+    PreviewDetailLevelSelected event,
+    Emitter<PreviewState> emit,
+  ) async {
+    try {
+      await _showAndSaveLevel(event, emit);
+    } finally {
+      _tapHandled.complete();
+      _tapHandled = Completer<void>();
+    }
+  }
+
+  Future<void> _showAndSaveLevel(
     PreviewDetailLevelSelected event,
     Emitter<PreviewState> emit,
   ) async {
