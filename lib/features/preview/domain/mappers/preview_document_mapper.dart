@@ -24,16 +24,24 @@ class PreviewDocumentMapper {
     required SentEstimateSnapshot? sent,
   }) {
     final level = content.detailLevel;
+    final isQuantities = level == EstimateDetailLevel.quantities;
     return PreviewDocument(
       companyName: content.companyName,
       estimateName: content.estimateName,
       preparedForName: content.preparedForName,
       reference: sent == null
           ? null
-          : PreviewReference(number: sent.referenceNumber, sentAt: sent.sentAt),
+          : PreviewReference(
+              number: sent.referenceNumber,
+              sentAt: sent.sentAt,
+              kind: isQuantities
+                  ? PreviewReferenceKind.scope
+                  : PreviewReferenceKind.estimate,
+            ),
+      showsValidUntil: !isQuantities,
       validUntil: sent?.validUntil,
       scopeOfWork: content.scopeOfWork,
-      showsTerms: level != EstimateDetailLevel.quantities,
+      showsTerms: !isQuantities,
       terms: content.terms,
       // TODO: [CA-1577] Build the price list of the Detailed level. https://ripplearc.youtrack.cloud/issue/CA-1577
       // TODO: [CA-1578] Build the quantity list of the Quantities level. https://ripplearc.youtrack.cloud/issue/CA-1578

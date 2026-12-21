@@ -86,7 +86,14 @@ void main() {
 
     final document = mapper.map(content: content(), charge: charge, sent: sent);
 
-    expect(document.reference, PreviewReference(number: 1042, sentAt: sentAt));
+    expect(
+      document.reference,
+      PreviewReference(
+        number: 1042,
+        sentAt: sentAt,
+        kind: PreviewReferenceKind.estimate,
+      ),
+    );
     expect(document.validUntil, DateTime(2026, 5, 22));
   });
 
@@ -123,5 +130,50 @@ void main() {
     expect(showsTerms(EstimateDetailLevel.detailed), isTrue);
     expect(showsTerms(EstimateDetailLevel.summary), isTrue);
     expect(showsTerms(EstimateDetailLevel.quantities), isFalse);
+  });
+
+  test('Quantities leaves "Valid until" out, the other levels print it', () {
+    bool showsValidUntil(EstimateDetailLevel level) => mapper
+        .map(
+          content: content(level: level),
+          charge: charge,
+          sent: null,
+        )
+        .showsValidUntil;
+
+    expect(showsValidUntil(EstimateDetailLevel.detailed), isTrue);
+    expect(showsValidUntil(EstimateDetailLevel.summary), isTrue);
+    expect(showsValidUntil(EstimateDetailLevel.quantities), isFalse);
+  });
+
+  test('Quantities prints "Scope", the other levels print "Estimate"', () {
+    final sentAt = DateTime(2026, 4, 22, 9, 30);
+
+    PreviewReferenceKind? kindOf(EstimateDetailLevel level) {
+      final sent = SentEstimateSnapshot(
+        referenceNumber: 1042,
+        sentAt: sentAt,
+        content: content(level: level),
+      );
+      return mapper
+          .map(content: content(level: level), charge: charge, sent: sent)
+          .reference
+          ?.kind;
+    }
+
+    expect(kindOf(EstimateDetailLevel.detailed), PreviewReferenceKind.estimate);
+    expect(kindOf(EstimateDetailLevel.summary), PreviewReferenceKind.estimate);
+    expect(kindOf(EstimateDetailLevel.quantities), PreviewReferenceKind.scope);
+  });
+
+  test('a Quantities draft has no reference and still hides "Valid until"', () {
+    final document = mapper.map(
+      content: content(level: EstimateDetailLevel.quantities),
+      charge: charge,
+      sent: null,
+    );
+
+    expect(document.reference, isNull);
+    expect(document.showsValidUntil, isFalse);
   });
 }
