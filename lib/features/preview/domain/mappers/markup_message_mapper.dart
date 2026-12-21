@@ -1,21 +1,9 @@
 import 'package:construculator/features/preview/domain/entities/applied_markup_entity.dart';
+import 'package:construculator/features/preview/domain/entities/markup_change_source.dart';
 import 'package:construculator/features/preview/domain/entities/markup_message_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_rate_entity.dart';
 
-/// What started a markup change.
-enum MarkupChangeSource {
-  /// A tap on a chip, or on a "Back to" link.
-  chip,
-
-  /// A tap on the Overall or Per category button.
-  tab,
-
-  /// Apply in the markup form.
-  formApply,
-
-  /// Apply in the "not applied" message.
-  messageApply,
-}
+export 'package:construculator/features/preview/domain/entities/markup_change_source.dart';
 
 /// Chooses the blue message that follows a markup change.
 class MarkupMessageMapper {

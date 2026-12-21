@@ -619,6 +619,14 @@ void main() {
 
     test('a tap closes the message that was showing', () async {
       await started(_fifteenPercent);
+      estimations.saveResult = Right(
+        estimate(
+          const AppliedMarkup(
+            mode: MarkupMode.overall,
+            lastOverall: PercentMarkupRate(20),
+          ),
+        ),
+      );
       await after(
         () => bloc.add(const MarkupPercentChipTapped(20)),
         (s) => s.message != null,
@@ -675,6 +683,65 @@ void main() {
 
       expect(state.message?.kind, MarkupMessageKind.saveFailed);
     });
+
+    test('two quick taps save both', () async {
+      await started(AppliedMarkup.none);
+      estimations.saveResult = Right(estimate(_fifteenPercent));
+
+      final state = await after(() {
+        bloc
+          ..add(const MarkupPercentChipTapped(15))
+          ..add(const MarkupPercentChipTapped(0));
+      }, (s) => s.message?.kind == MarkupMessageKind.removed);
+
+      expect(
+        estimations.savedMarkups.map((saved) => saved.overallValue.value),
+        [15, 0],
+      );
+      expect(state.message?.undoTo?.lastOverall, const PercentMarkupRate(15));
+    });
+
+    test('a quick second tap says Back to the first rate', () async {
+      await started(AppliedMarkup.none);
+      estimations.saveResult = Right(estimate(_fifteenPercent));
+
+      final state = await after(() {
+        bloc
+          ..add(const MarkupPercentChipTapped(15))
+          ..add(const MarkupPercentChipTapped(20));
+      }, (s) => s.message?.rate == const PercentMarkupRate(20));
+
+      expect(state.message?.undoTo?.lastOverall, const PercentMarkupRate(15));
+    });
+
+    test(
+      'Retry after a failed message Apply shows the applied message',
+      () async {
+        await started(_fifteenPercent);
+        final unapplied = _fifteenPercent.copyWith(
+          mode: MarkupMode.perCategory,
+          perCategory: const {MarkupCategory.material: PercentMarkupRate(20)},
+        );
+        await after(
+          () => bloc.add(MarkupFormDismissed(unapplied: unapplied)),
+          (s) => s.message?.kind == MarkupMessageKind.categoryNotApplied,
+        );
+        estimations.saveResult = Left(ServerFailure());
+        await after(
+          () => bloc.add(const MarkupMessageLinkTapped()),
+          (s) => s.message?.kind == MarkupMessageKind.saveFailed,
+        );
+        estimations.saveResult = Right(estimate(unapplied));
+
+        final state = await after(
+          () => bloc.add(const MarkupMessageLinkTapped()),
+          (s) => s.message?.kind == MarkupMessageKind.categoryApplied,
+        );
+
+        expect(state.message?.category, MarkupCategory.material);
+        expect(state.message?.rate, const PercentMarkupRate(20));
+      },
+    );
 
     test('Try again after a failed form Apply names the changed row', () async {
       await started(_perCategory);

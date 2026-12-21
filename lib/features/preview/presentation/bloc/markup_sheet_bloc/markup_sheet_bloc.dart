@@ -29,14 +29,15 @@ part 'markup_sheet_state.dart';
 /// message of a change appears when the save succeeds. A save that fails
 /// shows an error message with a way to try again.
 ///
-/// Saves run one after the other, whatever their event, so each reads the
-/// state the one before left. Dispose by closing the bloc: it follows the
+/// Saves run one after the other, whatever their event. Each save puts the
+/// saved estimate into the state at once, so the next save reads it. Dispose by closing the bloc: it follows the
 /// estimate stream until then, and a second start replaces the first.
 class MarkupSheetBloc extends Bloc<MarkupSheetEvent, MarkupSheetState> {
   final CostEstimationRepository _estimations;
   final MarkupLinesRepository _lines;
   final MarkupChargeCalculator _calculator;
   Future<void> _lastSave = Future.value();
+  List<MarkupLine> _loadedLines = const [];
 
   MarkupSheetBloc({
     required this._estimations,
@@ -101,6 +102,7 @@ class MarkupSheetBloc extends Bloc<MarkupSheetEvent, MarkupSheetState> {
       emit(MarkupSheetFailure(failure));
       return;
     }
+    _loadedLines = lines;
     await emit.forEach(
       _estimations.watchEstimation(event.estimationId),
       onData: (result) => result.fold<MarkupSheetState>(
@@ -230,17 +232,26 @@ class MarkupSheetBloc extends Bloc<MarkupSheetEvent, MarkupSheetState> {
       showMarkup: event.showMarkup,
       projectId: current.projectId,
     );
-    final message = saved.fold<MarkupMessage?>(
-      (_) => const MarkupMessage(kind: MarkupMessageKind.saveFailed),
-      (_) => MarkupMessageMapper.forSwitch(
-        markup: current.markup,
-        showMarkup: event.showMarkup,
-        undoTo:
-            current.message?.undoTo ??
-            current.markup.copyWith(lastOverall: PercentMarkupRate.zero),
+    saved.fold(
+      (_) => _emitLoaded(
+        emit,
+        (loaded) => loaded.copyWith(
+          message: const MarkupMessage(kind: MarkupMessageKind.saveFailed),
+        ),
+      ),
+      (estimate) => _emitLoaded(
+        emit,
+        (_) => _loadedFrom(estimate, _loadedLines).copyWith(
+          message: MarkupMessageMapper.forSwitch(
+            markup: current.markup,
+            showMarkup: event.showMarkup,
+            undoTo:
+                current.message?.undoTo ??
+                current.markup.copyWith(lastOverall: PercentMarkupRate.zero),
+          ),
+        ),
       ),
     );
-    _emitLoaded(emit, (loaded) => loaded.copyWith(message: message));
   });
 
   // TODO: [CA-1580] each Back to also puts back the rate the account keeps https://ripplearc.youtrack.cloud/issue/CA-1580
@@ -254,12 +265,19 @@ class MarkupSheetBloc extends Bloc<MarkupSheetEvent, MarkupSheetState> {
     if (message == null) return;
     final target = message.pending ?? message.undoTo;
     if (target == null) return;
-    await _apply(emit, target, switch (message.kind) {
-      MarkupMessageKind.categoryNotApplied => MarkupChangeSource.messageApply,
-      MarkupMessageKind.saveFailed when target.mode == MarkupMode.perCategory =>
-        MarkupChangeSource.formApply,
-      _ => MarkupChangeSource.chip,
-    });
+    await _apply(
+      emit,
+      target,
+      message.source ??
+          switch (message.kind) {
+            MarkupMessageKind.categoryNotApplied =>
+              MarkupChangeSource.messageApply,
+            MarkupMessageKind.saveFailed
+                when target.mode == MarkupMode.perCategory =>
+              MarkupChangeSource.formApply,
+            _ => MarkupChangeSource.chip,
+          },
+    );
   });
 
   void _onMessageClosed(
@@ -319,16 +337,29 @@ class MarkupSheetBloc extends Bloc<MarkupSheetEvent, MarkupSheetState> {
       markupConfiguration: AppliedMarkupMapper.toConfiguration(after),
       projectId: current.projectId,
     );
-    final message = saved.fold<MarkupMessage?>(
-      (_) => MarkupMessage(kind: MarkupMessageKind.saveFailed, pending: after),
-      (_) => MarkupMessageMapper.forChange(
-        before: before,
-        after: after,
-        showMarkup: current.showMarkup,
-        source: source,
+    saved.fold(
+      (_) => _emitLoaded(
+        emit,
+        (loaded) => loaded.copyWith(
+          message: MarkupMessage(
+            kind: MarkupMessageKind.saveFailed,
+            pending: after,
+            source: source,
+          ),
+        ),
+      ),
+      (estimate) => _emitLoaded(
+        emit,
+        (_) => _loadedFrom(estimate, _loadedLines).copyWith(
+          message: MarkupMessageMapper.forChange(
+            before: before,
+            after: after,
+            showMarkup: current.showMarkup,
+            source: source,
+          ),
+        ),
       ),
     );
-    _emitLoaded(emit, (loaded) => loaded.copyWith(message: message));
   }
 
   void _openForm(Emitter<MarkupSheetState> emit, MarkupFormRequest request) =>
