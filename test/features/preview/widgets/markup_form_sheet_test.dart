@@ -153,7 +153,7 @@ void main() {
     }
   }
 
-  testWidgets('a new estimate shows its cost with no markup and Apply grey', (
+  testWidgets('a new estimate shows its cost with 0% and Apply on', (
     tester,
   ) async {
     await openForm(
@@ -169,7 +169,7 @@ void main() {
     );
     await tester.tap(find.byKey(CoreNumberKeypad.confirmButtonKey));
 
-    expect(applied, isNull);
+    expect(applied?.isNone, isTrue);
   });
 
   testWidgets('typing 18 updates the total at once and turns Apply on', (
