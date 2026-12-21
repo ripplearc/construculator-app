@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- APPLIED MARKUP ENTITY: the start rate of a Per category row and the rows that changed -->
+
+    <files>
+        <file>lib/features/preview/domain/entities/applied_markup_entity.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="if \(hasSavedPerCategory\) \{" dotAll="false" id="entity.row.saved_check_negated">
+            <mutation text="if (!hasSavedPerCategory) {"/>
+        </regex>
+        <regex pattern="return overall is PercentMarkupRate \? overall : PercentMarkupRate\.zero;" dotAll="false" id="entity.row.dollar_copied">
+            <mutation text="return overall ?? PercentMarkupRate.zero;"/>
+        </regex>
+        <regex pattern="rate != rowRateOf\(category\)" dotAll="false" id="entity.changed.compare_negated">
+            <mutation text="rate == rowRateOf(category)"/>
+        </regex>
+    </rules>
+    <commands>
+        <command group="applied_markup_entity" expected-return="0">flutter test test/features/preview/units/domain/entities/applied_markup_entity_test.dart</command>
+    </commands>
+</mutations>

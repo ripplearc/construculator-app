@@ -45,6 +45,34 @@ void main() {
       );
     });
 
+    test('granular with every rate at zero reads as Overall', () {
+      const configuration = MarkupConfiguration(
+        overallType: MarkupType.granular,
+        overallValue: MarkupValue(type: MarkupValueType.percentage, value: 12),
+        materialValueType: MarkupType.granular,
+        materialValue: MarkupValue(type: MarkupValueType.percentage, value: 0),
+        laborValueType: MarkupType.granular,
+        laborValue: MarkupValue(type: MarkupValueType.amount, value: 0),
+      );
+
+      final markup = AppliedMarkupMapper.fromConfiguration(configuration);
+
+      expect(markup.mode, MarkupMode.overall);
+      expect(markup.lastOverall, const PercentMarkupRate(12));
+    });
+
+    test('granular with no per-category rate at all reads as Overall', () {
+      const configuration = MarkupConfiguration(
+        overallType: MarkupType.granular,
+        overallValue: MarkupValue(type: MarkupValueType.percentage, value: 0),
+      );
+
+      expect(
+        AppliedMarkupMapper.fromConfiguration(configuration).mode,
+        MarkupMode.overall,
+      );
+    });
+
     test('granular reads as Per category and keeps the Overall rate', () {
       const configuration = MarkupConfiguration(
         overallType: MarkupType.granular,

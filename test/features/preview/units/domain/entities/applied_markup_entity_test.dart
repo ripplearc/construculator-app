@@ -79,4 +79,110 @@ void main() {
     expect(changed.lastOverall, markup.lastOverall);
     expect(changed.perCategory, markup.perCategory);
   });
+
+  group('rowRateOf', () {
+    test('a row starts from its saved per-category rate', () {
+      const markup = AppliedMarkup(
+        mode: MarkupMode.perCategory,
+        lastOverall: PercentMarkupRate(10),
+        perCategory: {
+          MarkupCategory.material: PercentMarkupRate(20),
+          MarkupCategory.labor: AmountMarkupRate(5000),
+        },
+      );
+
+      expect(
+        markup.rowRateOf(MarkupCategory.material),
+        const PercentMarkupRate(20),
+      );
+      expect(
+        markup.rowRateOf(MarkupCategory.labor),
+        const AmountMarkupRate(5000),
+      );
+      expect(
+        markup.rowRateOf(MarkupCategory.equipment),
+        PercentMarkupRate.zero,
+      );
+    });
+
+    test('with no saved per-category rate, every row starts from the Overall '
+        'percentage', () {
+      const markup = AppliedMarkup(
+        mode: MarkupMode.overall,
+        lastOverall: PercentMarkupRate(15),
+      );
+
+      for (final category in MarkupCategory.values) {
+        expect(markup.rowRateOf(category), const PercentMarkupRate(15));
+      }
+    });
+
+    test('a dollar Overall amount is not copied into the rows. They start at '
+        '0%', () {
+      const markup = AppliedMarkup(
+        mode: MarkupMode.overall,
+        lastOverall: AmountMarkupRate(50000),
+      );
+
+      for (final category in MarkupCategory.values) {
+        expect(markup.rowRateOf(category), PercentMarkupRate.zero);
+      }
+    });
+
+    test('when every per-category rate is zero, a row starts from the Overall '
+        'percentage', () {
+      const markup = AppliedMarkup(
+        mode: MarkupMode.perCategory,
+        lastOverall: PercentMarkupRate(12),
+        perCategory: {
+          MarkupCategory.material: PercentMarkupRate.zero,
+          MarkupCategory.labor: AmountMarkupRate(0),
+        },
+      );
+
+      expect(
+        markup.rowRateOf(MarkupCategory.material),
+        const PercentMarkupRate(12),
+      );
+    });
+  });
+
+  group('categoriesChangedBy', () {
+    const before = AppliedMarkup(
+      mode: MarkupMode.perCategory,
+      lastOverall: PercentMarkupRate(10),
+      perCategory: {
+        MarkupCategory.material: PercentMarkupRate(20),
+        MarkupCategory.labor: PercentMarkupRate(30),
+        MarkupCategory.equipment: PercentMarkupRate(40),
+      },
+    );
+
+    test('lists only the rows whose rate changed', () {
+      final after = before.copyWith(
+        perCategory: const {
+          MarkupCategory.material: PercentMarkupRate(20),
+          MarkupCategory.labor: PercentMarkupRate(35),
+          MarkupCategory.equipment: AmountMarkupRate(4000),
+        },
+      );
+
+      expect(before.categoriesChangedBy(after), [
+        MarkupCategory.labor,
+        MarkupCategory.equipment,
+      ]);
+    });
+
+    test('ignores a category the new markup leaves out', () {
+      final after = before.copyWith(
+        perCategory: const {MarkupCategory.labor: PercentMarkupRate(35)},
+      );
+
+      expect(before.categoriesChangedBy(after), [MarkupCategory.labor]);
+    });
+
+    test('lists nothing when no row changed', () {
+      expect(before.categoriesChangedBy(before), isEmpty);
+    });
+  });
 }
