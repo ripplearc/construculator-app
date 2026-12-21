@@ -39,11 +39,17 @@ class DocumentTextBlock extends StatelessWidget {
     return ColoredBox(
       color: shaded ? colors.backgroundGrayLight : colors.pageBackground,
       child: Padding(
-        padding: const EdgeInsets.all(CoreSpacing.space4),
+        padding: const EdgeInsets.symmetric(
+          horizontal: CoreSpacing.space5,
+          vertical: CoreSpacing.space4,
+        ),
         child: body == null
             ? Align(
                 alignment: Alignment.centerLeft,
-                child: DocumentPlaceholder(text: placeholder),
+                child: DocumentPlaceholder(
+                  text: placeholder,
+                  style: styles.bodySmallRegular,
+                ),
               )
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

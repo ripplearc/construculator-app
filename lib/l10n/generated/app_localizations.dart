@@ -6523,6 +6523,12 @@ abstract class AppLocalizations {
   /// **'Estimate #{number} · {date}'**
   String previewReferenceLine(String number, String date);
 
+  /// Reference line under the estimate name on the sent Quantities copy. {number} is the scope number and {date} the send date, for example Apr 22, 2026
+  ///
+  /// In en, this message translates to:
+  /// **'Scope #{number} · {date}'**
+  String previewScopeReferenceLine(String number, String date);
+
   /// Label of the band that names the client
   ///
   /// In en, this message translates to:

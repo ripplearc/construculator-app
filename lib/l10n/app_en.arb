@@ -5938,6 +5938,19 @@
       }
     }
   },
+  "previewScopeReferenceLine": "Scope #{number} · {date}",
+  "@previewScopeReferenceLine": {
+    "description": "Reference line under the estimate name on the sent Quantities copy. {number} is the scope number and {date} the send date, for example Apr 22, 2026",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow E)",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "previewPreparedForLabel": "Prepared for",
   "@previewPreparedForLabel": {
     "description": "Label of the band that names the client",
