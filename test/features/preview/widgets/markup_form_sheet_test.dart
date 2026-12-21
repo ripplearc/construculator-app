@@ -2,6 +2,7 @@ import 'package:construculator/features/preview/domain/entities/applied_markup_e
 import 'package:construculator/features/preview/domain/entities/markup_category.dart';
 import 'package:construculator/features/preview/domain/entities/markup_line_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_rate_entity.dart';
+import 'package:construculator/features/preview/domain/validators/markup_field_validator.dart';
 import 'package:construculator/features/preview/presentation/bloc/markup_form_bloc/markup_form_bloc.dart';
 import 'package:construculator/features/preview/presentation/bloc/markup_sheet_bloc/markup_sheet_bloc.dart';
 import 'package:construculator/features/preview/presentation/widgets/markup_form_sheet.dart';
@@ -162,7 +163,10 @@ void main() {
       const MarkupFormRequest(mode: MarkupMode.overall),
     );
 
-    expect(find.text(l10n.markupFormTotal('\$3,658.62')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(MarkupFormSheet.totalKey)).data,
+      '\$3,658.62',
+    );
     expect(
       find.text(l10n.markupFormCostAndNoMarkup('\$3,658.62')),
       findsOneWidget,
@@ -183,7 +187,10 @@ void main() {
 
     await press(tester, '18');
 
-    expect(find.text(l10n.markupFormTotal('\$4,317.17')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(MarkupFormSheet.totalKey)).data,
+      '\$4,317.17',
+    );
     expect(
       find.text(l10n.markupFormCostAndMarkup('\$3,658.62', '\$658.55')),
       findsOneWidget,
@@ -232,7 +239,10 @@ void main() {
     await tester.tap(find.byKey(MarkupFormSheet.presetKey(15)));
     await tester.pump();
 
-    expect(find.text(l10n.markupFormTotal('\$4,209.58')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(MarkupFormSheet.totalKey)).data,
+      '\$4,209.58',
+    );
   });
 
   testWidgets('Apply hands over the markup and the X closes the form', (
@@ -308,7 +318,10 @@ void main() {
       );
       expect(find.text(l10n.markupFormRowCost('\$1,557.00')), findsOneWidget);
       expect(find.text(l10n.markupFormRowMarkup('\$199.98')), findsOneWidget);
-      expect(find.text(l10n.markupFormTotal('\$4,212.42')), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(MarkupFormSheet.totalKey)).data,
+        '\$4,212.42',
+      );
     },
   );
 
@@ -354,13 +367,165 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byKey(MarkupFormSheet.rowFieldKey(MarkupCategory.material)),
-        matching: find.byType(CoreTextField),
+        matching: find.text(l10n.markupFormRateLabel),
       ),
     );
     await tester.pump();
     await press(tester, '20');
 
-    expect(find.text(l10n.markupFormTotal('\$3,945.94')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(MarkupFormSheet.totalKey)).data,
+      '\$3,945.94',
+    );
+  });
+
+  group('the look of the form', () {
+    final colors = createTestTheme().extension<AppColorsExtension>()!;
+
+    testWidgets('shows the value in the normal text colour, % after it', (
+      tester,
+    ) async {
+      await openForm(
+        tester,
+        const AppliedMarkup(
+          mode: MarkupMode.overall,
+          lastOverall: PercentMarkupRate(20),
+        ),
+        const MarkupFormRequest(mode: MarkupMode.overall),
+      );
+
+      final value = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(MarkupFormSheet.overallFieldKey),
+          matching: find.text('20%'),
+        ),
+      );
+      expect(value.style?.color, colors.textDark);
+    });
+
+    testWidgets('shows a dollar value with the sign before the number', (
+      tester,
+    ) async {
+      await openForm(
+        tester,
+        const AppliedMarkup(
+          mode: MarkupMode.overall,
+          lastOverall: AmountMarkupRate(50000),
+        ),
+        const MarkupFormRequest(
+          mode: MarkupMode.overall,
+          fieldKind: MarkupFieldKind.amount,
+        ),
+      );
+
+      expect(
+        find.descendant(
+          of: find.byKey(MarkupFormSheet.overallFieldKey),
+          matching: find.text('\$500.00'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('puts the rate field above the presets', (tester) async {
+      await openForm(
+        tester,
+        _none,
+        const MarkupFormRequest(mode: MarkupMode.overall),
+      );
+
+      expect(
+        tester.getTopLeft(find.byKey(MarkupFormSheet.overallFieldKey)).dy,
+        lessThan(
+          tester.getTopLeft(find.byKey(MarkupFormSheet.presetKey(0))).dy,
+        ),
+      );
+    });
+
+    testWidgets('puts the title and the X on one line', (tester) async {
+      await openForm(
+        tester,
+        _none,
+        const MarkupFormRequest(mode: MarkupMode.overall),
+      );
+
+      expect(
+        tester.getCenter(find.text(l10n.markupSheetTitle)).dy,
+        closeTo(tester.getCenter(find.byKey(MarkupFormSheet.closeKey)).dy, 1),
+      );
+    });
+
+    testWidgets('puts a hint under the row that has the focus', (tester) async {
+      await openForm(
+        tester,
+        _perCategory,
+        const MarkupFormRequest(mode: MarkupMode.perCategory),
+      );
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(MarkupFormSheet.rowFieldKey(MarkupCategory.material)),
+          matching: find.text(l10n.markupFormRateLabel),
+        ),
+      );
+      await tester.pump();
+      await press(tester, '9999');
+
+      final hintTop = tester.getTopLeft(find.byKey(MarkupFormSheet.hintKey)).dy;
+      expect(
+        hintTop,
+        greaterThan(
+          tester
+              .getBottomLeft(
+                find.byKey(
+                  MarkupFormSheet.rowFieldKey(MarkupCategory.material),
+                ),
+              )
+              .dy,
+        ),
+      );
+      expect(
+        hintTop,
+        lessThan(
+          tester
+              .getTopLeft(
+                find.byKey(MarkupFormSheet.rowFieldKey(MarkupCategory.labor)),
+              )
+              .dy,
+        ),
+      );
+    });
+
+    testWidgets('puts the amount hint above the split note', (tester) async {
+      await openForm(
+        tester,
+        const AppliedMarkup(
+          mode: MarkupMode.overall,
+          lastOverall: AmountMarkupRate(50000),
+        ),
+        const MarkupFormRequest(
+          mode: MarkupMode.overall,
+          fieldKind: MarkupFieldKind.amount,
+        ),
+      );
+      await press(tester, '9999999');
+
+      expect(
+        tester.getTopLeft(find.byKey(MarkupFormSheet.hintKey)).dy,
+        lessThan(tester.getTopLeft(find.byKey(MarkupFormSheet.noteKey)).dy),
+      );
+    });
+
+    for (final mode in MarkupMode.values) {
+      testWidgets('fits a 360 dp phone on the ${mode.name} tab', (
+        tester,
+      ) async {
+        await openForm(tester, _perCategory, MarkupFormRequest(mode: mode));
+        await tester.binding.setSurfaceSize(const Size(360, 800));
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 }
 
