@@ -37,9 +37,11 @@ class PreviewTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: CoreSpacing.space2,
-        vertical: CoreSpacing.space2,
+      padding: const EdgeInsetsDirectional.only(
+        start: CoreSpacing.space2,
+        end: CoreSpacing.space4,
+        top: CoreSpacing.space2,
+        bottom: CoreSpacing.space2,
       ),
       child: Row(
         children: [
