@@ -120,13 +120,13 @@ void formTest(
 void main() {
   group('opening on Overall', () {
     formTest(
-      'with no markup the rate field is empty, focused and Apply is grey',
+      'with no markup the rate field shows 0, focused and Apply is on',
       events: [open(_none, _overallRequest)],
       verify: (state) {
         expect(state.mode, MarkupMode.overall);
-        expect(state.overall.text, '');
+        expect(state.overall.text, '0');
         expect(state.isFocusOnOverall, isTrue);
-        expect(state.canApply, isFalse);
+        expect(state.canApply, isTrue);
         expect(state.charge.markupCents, 0);
       },
     );
@@ -189,11 +189,12 @@ void main() {
     );
 
     formTest(
-      'a preset sets the rate, keeps the focus and applies as that rate',
+      'a preset sets the rate, takes the focus out of the field and applies as that rate',
       events: [open(_none, _overallRequest), const MarkupFormPresetTapped(15)],
       verify: (state) {
         expect(state.overall.text, '15');
-        expect(state.isFocusOnOverall, isTrue);
+        expect(state.isFocusOnOverall, isFalse);
+        expect(state.focus, isNull);
         expect(state.replacesOnNextKey, isTrue);
         expect(state.charge.chargeCents, 420958);
         expect(state.applied, _fifteen);
@@ -245,10 +246,11 @@ void main() {
     );
 
     formTest(
-      'a key after a preset replaces the preset',
+      'a key after a preset and a tap on the field replaces the preset',
       events: [
         open(_none, _overallRequest),
         const MarkupFormPresetTapped(10),
+        const MarkupFormFieldFocused(null),
         ...keys('5'),
       ],
       verify: (state) => expect(state.overall.text, '5'),
@@ -465,10 +467,11 @@ void main() {
     );
 
     formTest(
-      'Clear after a preset empties the field',
+      'Clear after a preset and a tap on the field empties the field',
       events: [
         open(_none, _overallRequest),
         const MarkupFormPresetTapped(10),
+        const MarkupFormFieldFocused(null),
         const MarkupFormCleared(),
       ],
       verify: (state) => expect(state.overall.text, isEmpty),
@@ -547,15 +550,36 @@ void main() {
 
   group('tabs and Apply', () {
     formTest(
-      'a tab tap puts focus on the first row with its value selected',
+      'a tab tap takes the focus out of the field',
       events: [
         open(_perCategory, _overallRequest),
         const MarkupFormTabSelected(MarkupMode.perCategory),
-        ...keys('7'),
       ],
       verify: (state) {
-        expect(state.focus, MarkupCategory.material);
-        expect(state.rows[MarkupCategory.material]?.text, '7');
+        expect(state.focus, isNull);
+        expect(state.isFocusOnOverall, isFalse);
+      },
+    );
+
+    formTest(
+      'a tab tap to Per category recomputes the Total',
+      events: [
+        open(_perCategory, _overallRequest),
+        const MarkupFormTabSelected(MarkupMode.perCategory),
+      ],
+      verify: (state) => expect(state.charge.markupCents, 55380),
+    );
+
+    formTest(
+      'a tab tap back to Overall recomputes the Total again',
+      events: [
+        open(_perCategory, _overallRequest),
+        const MarkupFormTabSelected(MarkupMode.perCategory),
+        const MarkupFormTabSelected(MarkupMode.overall),
+      ],
+      verify: (state) {
+        expect(state.charge.markupCents, 55096);
+        expect(state.charge.chargeCents, 420958);
       },
     );
 
@@ -573,7 +597,7 @@ void main() {
         expect(state.overall.text, '18');
         expect(state.rows[MarkupCategory.material]?.text, '5');
         expect(state.focus, isNull);
-        expect(state.isFocusOnOverall, isTrue);
+        expect(state.isFocusOnOverall, isFalse);
       },
     );
 
@@ -651,6 +675,59 @@ void main() {
         expect(state.applied.isNone, isTrue);
         expect(state.applied.perCategory.keys, MarkupCategory.values);
       },
+    );
+  });
+
+  group('review fixes', () {
+    formTest(
+      'a tap on % after a saved dollar amount shows 0',
+      events: [
+        open(_dollars, _overallRequest),
+        const MarkupFormKindSelected(MarkupFieldKind.percent),
+      ],
+      verify: (state) {
+        expect(state.overall.kind, MarkupFieldKind.percent);
+        expect(state.overall.text, '0');
+        expect(state.canApply, isTrue);
+      },
+    );
+
+    formTest(
+      'Other % after a saved dollar amount leaves the percent field empty',
+      events: [open(_dollars, _overallRequest)],
+      verify: (state) => expect(state.overall.percentText, ''),
+    );
+
+    formTest(
+      'a dollar tap on a row moves the focus to that row and empties it',
+      events: [
+        open(_perCategory, _perCategoryRequest),
+        const MarkupFormFieldFocused(MarkupCategory.material),
+        const MarkupFormKindSelected(
+          MarkupFieldKind.amount,
+          MarkupCategory.equipment,
+        ),
+        ...keys('5'),
+      ],
+      verify: (state) {
+        expect(state.focus, MarkupCategory.equipment);
+        expect(state.rows[MarkupCategory.equipment]?.text, '5');
+        expect(state.rows[MarkupCategory.material]?.text, '20');
+      },
+    );
+
+    formTest(
+      'a saved 8.45% opens as 8.5, rounded half up',
+      events: [
+        open(
+          const AppliedMarkup(
+            mode: MarkupMode.overall,
+            lastOverall: PercentMarkupRate(8.45),
+          ),
+          _overallRequest,
+        ),
+      ],
+      verify: (state) => expect(state.overall.text, '8.5'),
     );
   });
 }
