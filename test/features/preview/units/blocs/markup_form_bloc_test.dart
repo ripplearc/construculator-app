@@ -693,6 +693,18 @@ void main() {
     );
 
     formTest(
+      'a tap on dollars keeps the saved dollar amount, and an empty percent stays empty',
+      events: [
+        open(_dollars, _overallRequest),
+        const MarkupFormKindSelected(MarkupFieldKind.amount),
+      ],
+      verify: (state) {
+        expect(state.overall.amountText, '500.00');
+        expect(state.overall.percentText, '');
+      },
+    );
+
+    formTest(
       'Other % after a saved dollar amount leaves the percent field empty',
       events: [open(_dollars, _overallRequest)],
       verify: (state) => expect(state.overall.percentText, ''),
