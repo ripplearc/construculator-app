@@ -37,10 +37,6 @@ void main() {
           colors.textHeadline,
           colors.backgroundGrayLight,
         ),
-        'grey placeholder on the client band': (
-          colors.textGrayMid,
-          colors.backgroundGrayLight,
-        ),
         'placeholder link on the document': (
           colors.textLink,
           colors.pageBackground,

@@ -1,7 +1,7 @@
 import 'package:construculator/libraries/extensions/build_context_extensions.dart';
 import 'package:flutter/material.dart';
 
-/// Link-coloured text with a dashed underline, shown where the document has no
+/// Link-coloured text with a grey dashed underline, shown where the document has no
 /// value yet, such as "Add your company name". Only the app shows it, the sent
 /// copy leaves the spot out.
 class DocumentPlaceholder extends StatelessWidget {
@@ -23,7 +23,7 @@ class DocumentPlaceholder extends StatelessWidget {
         color: color,
         decoration: TextDecoration.underline,
         decorationStyle: TextDecorationStyle.dashed,
-        decorationColor: color,
+        decorationColor: context.colorTheme.lineLight,
       ),
     );
   }
