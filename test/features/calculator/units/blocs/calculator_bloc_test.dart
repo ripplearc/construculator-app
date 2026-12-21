@@ -6366,6 +6366,33 @@ void main() {
         expect(after.sizeTable!.rows, isEmpty);
       });
 
+      test('the same counts for the same area make an equal table, row for '
+          'row; another area or another size makes a different one', () {
+        CalculatorState countedAt(String keys, List<PieceSize> sizes) {
+          final typed = tapeState(pressed(keys));
+          return typed.copyWith(
+            materialCounts: const Trades().countsFor(
+              Trade.drywall,
+              typed.areaForCounts!,
+              sizes,
+            ),
+          );
+        }
+
+        final sheets = appendixBSheets();
+        final table = countedAt('1 8 0 ft ft', sheets).sizeTable!;
+        final again = countedAt('1 8 0 ft ft', sheets).sizeTable!;
+        expect(identical(again, table), isFalse);
+        expect(again, table);
+        expect(again.rows.first, table.rows.first);
+        expect(countedAt('4 1 0 ft ft', sheets).sizeTable, isNot(table));
+        expect(
+          countedAt('1 8 0 ft ft', sheets.take(2).toList()).sizeTable,
+          isNot(table),
+        );
+        expect(table.rows[1], isNot(table.rows.first));
+      });
+
       blocTest<CalculatorBloc, CalculatorState>(
         'a size the store holds twice gets a row each, each named by its own '
         'stored row',
