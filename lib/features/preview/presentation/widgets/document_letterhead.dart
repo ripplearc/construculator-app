@@ -2,6 +2,7 @@ import 'package:construculator/features/preview/domain/entities/preview_document
 import 'package:construculator/features/preview/domain/entities/sent_estimate_snapshot_entity.dart';
 import 'package:construculator/features/preview/presentation/formatters/preview_date_formatter.dart';
 import 'package:construculator/features/preview/presentation/widgets/document_placeholder.dart';
+import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/extensions/build_context_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -12,6 +13,12 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 // TODO: [CA-1613] Add the Edit company name and Edit name under Prepared for pencils. https://ripplearc.youtrack.cloud/issue/CA-1613
 class DocumentLetterhead extends StatelessWidget {
   static const double _ruleWidth = 2;
+
+  /// Key of the dark blue rule under the estimate name.
+  static const ruleKey = Key('preview_letterhead_rule');
+
+  /// Key of the grey band with the client's name and the valid-until date.
+  static const clientBandKey = Key('preview_client_band');
 
   /// Key of the company name.
   static const companyNameKey = Key('preview_company_name');
@@ -55,7 +62,10 @@ class DocumentLetterhead extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.all(CoreSpacing.space4),
+          padding: const EdgeInsets.symmetric(
+            horizontal: CoreSpacing.space5,
+            vertical: CoreSpacing.space4,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -63,12 +73,12 @@ class DocumentLetterhead extends StatelessWidget {
                   ? DocumentPlaceholder(
                       key: companyNamePlaceholderKey,
                       text: l10n.previewCompanyNamePlaceholder,
-                      style: text.headlineMediumSemiBold,
+                      style: text.titleLargeSemiBold,
                     )
                   : Text(
                       companyName,
                       key: companyNameKey,
-                      style: text.headlineMediumSemiBold.copyWith(
+                      style: text.titleLargeSemiBold.copyWith(
                         color: colors.textHeadline,
                       ),
                     ),
@@ -81,13 +91,7 @@ class DocumentLetterhead extends StatelessWidget {
               if (reference != null) ...[
                 const SizedBox(height: CoreSpacing.space1),
                 Text(
-                  l10n.previewReferenceLine(
-                    '${reference.number}',
-                    PreviewDateFormatter.documentDate(
-                      reference.sentAt,
-                      l10n.localeName,
-                    ),
-                  ),
+                  _referenceLine(l10n, reference),
                   key: referenceKey,
                   style: text.bodySmallRegular.copyWith(color: colors.textBody),
                 ),
@@ -96,30 +100,55 @@ class DocumentLetterhead extends StatelessWidget {
           ),
         ),
         ColoredBox(
-          color: colors.lineBlue,
+          key: ruleKey,
+          color: colors.iconDark,
           child: const SizedBox(height: _ruleWidth),
         ),
-        ColoredBox(
-          color: colors.backgroundGrayLight,
+        DecoratedBox(
+          key: clientBandKey,
+          decoration: BoxDecoration(
+            color: colors.backgroundGrayLight,
+            border: Border(bottom: BorderSide(color: colors.lineLight)),
+          ),
           child: Padding(
-            padding: const EdgeInsets.all(CoreSpacing.space4),
+            padding: const EdgeInsets.symmetric(
+              horizontal: CoreSpacing.space5,
+              vertical: CoreSpacing.space4,
+            ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(child: _preparedFor(context)),
-                const SizedBox(width: CoreSpacing.space4),
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: _validUntil(context),
+                if (document.showsValidUntil) ...[
+                  const SizedBox(width: CoreSpacing.space4),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: _validUntil(context),
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
         ),
       ],
     );
+  }
+
+  String _referenceLine(AppLocalizations l10n, PreviewReference reference) {
+    final number = '${reference.number}';
+    final date = PreviewDateFormatter.documentDate(
+      reference.sentAt,
+      l10n.localeName,
+    );
+    return switch (reference.kind) {
+      PreviewReferenceKind.estimate => l10n.previewReferenceLine(number, date),
+      PreviewReferenceKind.scope => l10n.previewScopeReferenceLine(
+        number,
+        date,
+      ),
+    };
   }
 
   Widget _preparedFor(BuildContext context) {
@@ -132,7 +161,7 @@ class DocumentLetterhead extends StatelessWidget {
       children: [
         Text(
           l10n.previewPreparedForLabel,
-          style: text.bodyMediumSemiBold.copyWith(color: colors.textHeadline),
+          style: text.bodySmallSemiBold.copyWith(color: colors.textHeadline),
         ),
         const SizedBox(height: CoreSpacing.space1),
         name == null
@@ -161,7 +190,7 @@ class DocumentLetterhead extends StatelessWidget {
       children: [
         Text(
           l10n.previewValidUntilLabel,
-          style: text.bodyMediumSemiBold.copyWith(color: colors.textHeadline),
+          style: text.bodySmallSemiBold.copyWith(color: colors.textHeadline),
         ),
         const SizedBox(height: CoreSpacing.space1),
         Text(
