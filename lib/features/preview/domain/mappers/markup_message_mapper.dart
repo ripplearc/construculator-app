@@ -35,6 +35,12 @@ class MarkupMessageMapper {
         before.mode == MarkupMode.perCategory) {
       return MarkupMessage(kind: MarkupMessageKind.removed, undoTo: before);
     }
+    if (source == MarkupChangeSource.formApply &&
+        before.mode == MarkupMode.perCategory &&
+        after.mode == MarkupMode.overall &&
+        before.lastOverall == null) {
+      return null;
+    }
     if (after.mode == MarkupMode.overall) {
       return before.mode == MarkupMode.perCategory
           ? MarkupMessage(
@@ -111,8 +117,7 @@ class MarkupMessageMapper {
       );
     }
     final hasWayBack =
-        before.mode == MarkupMode.perCategory ||
-        before.overallRateInUse != null;
+        before.mode == MarkupMode.perCategory || before.lastOverall != null;
     return MarkupMessage(
       kind: MarkupMessageKind.perCategoryOn,
       undoTo: hasWayBack ? before : null,
