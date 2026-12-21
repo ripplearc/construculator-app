@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "run_count": 19,
+  "run_count": 20,
   "runs": [
     {
       "path": "runs/cuj_v1/2026-09-14T08-46-14Z-34c5a4c.json",
@@ -279,6 +279,21 @@
       "commit": "4c29018",
       "attempt_count": 1,
       "duration_ms": 22198.0,
+      "cases": 2,
+      "ran": 2,
+      "passed": 2,
+      "flaked": 0,
+      "failed": 0,
+      "pass_rate": 1.0,
+      "flake_rate": 0.0
+    },
+    {
+      "path": "runs/cuj_v1/2026-12-21T11-57-07Z-d974161.json",
+      "suite": "cuj_v1",
+      "captured_at": "2026-12-21T11:57:07Z",
+      "commit": "d974161",
+      "attempt_count": 1,
+      "duration_ms": 42151.0,
       "cases": 2,
       "ran": 2,
       "passed": 2,
