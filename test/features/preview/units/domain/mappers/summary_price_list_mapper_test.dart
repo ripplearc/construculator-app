@@ -115,37 +115,153 @@ void main() {
 
       expect(
         list.markup,
-        const PreviewMarkupRow(ratePercent: null, amountCents: 50000),
+        const PreviewMarkupRow(
+          ratePercent: null,
+          amountCents: 50000,
+          basis: PreviewMarkupBasis.amount,
+        ),
       );
     });
 
-    test('prints no rate for a rate per category', () {
+    test('a rate for the whole job has the rate basis and no category rates', () {
       final list = mapLines(
         [material, labor, equipment],
-        MarkupConfiguration(
-          overallType: MarkupType.granular,
-          overallValue: const MarkupValue(
-            type: MarkupValueType.percentage,
-            value: 99,
-          ),
-          materialValue: const MarkupValue(
-            type: MarkupValueType.percentage,
-            value: 10,
-          ),
-          laborValue: const MarkupValue(
-            type: MarkupValueType.percentage,
-            value: 20,
-          ),
-          equipmentValue: const MarkupValue(
-            type: MarkupValueType.percentage,
-            value: 30,
-          ),
+        percent(10),
+        showMarkup: true,
+      );
+
+      expect(list.markup?.basis, PreviewMarkupBasis.rate);
+      expect(list.markup?.categoryRates, isEmpty);
+    });
+
+    MarkupConfiguration perCategory({
+      MarkupValue? material,
+      MarkupValue? labor,
+      MarkupValue? equipment,
+    }) => MarkupConfiguration(
+      overallType: MarkupType.granular,
+      overallValue: const MarkupValue(
+        type: MarkupValueType.percentage,
+        value: 99,
+      ),
+      materialValue: material,
+      laborValue: labor,
+      equipmentValue: equipment,
+    );
+
+    MarkupValue rate(double value) =>
+        MarkupValue(type: MarkupValueType.percentage, value: value);
+
+    test('carries the rate of each category for a rate per category', () {
+      final list = mapLines(
+        [material, labor, equipment],
+        perCategory(material: rate(10), labor: rate(20), equipment: rate(30)),
+        showMarkup: true,
+      );
+
+      expect(
+        list.markup,
+        const PreviewMarkupRow(
+          ratePercent: null,
+          amountCents: 10000 + 2000 + 6000,
+          basis: PreviewMarkupBasis.perCategory,
+          categoryRates: [
+            PreviewCategoryRate.percent(
+              category: MarkupCategory.material,
+              percent: 10,
+            ),
+            PreviewCategoryRate.percent(
+              category: MarkupCategory.labor,
+              percent: 20,
+            ),
+            PreviewCategoryRate.percent(
+              category: MarkupCategory.equipment,
+              percent: 30,
+            ),
+          ],
         ),
+      );
+    });
+
+    test('a dollar rate of a category prints what the category adds', () {
+      const typedCents = 10001;
+      final configuration = perCategory(
+        material: rate(20),
+        labor: const MarkupValue(
+          type: MarkupValueType.amount,
+          value: typedCents / 100,
+        ),
+        equipment: rate(10),
+      );
+      final charge = calculator.calculate(
+        lines: [material, labor, equipment],
+        configuration: configuration,
+      );
+      final laborAdds = charge.categories[1].markupCents;
+
+      final list = mapper.map(
+        charge: charge,
+        configuration: configuration,
+        showMarkup: true,
+      );
+
+      expect(laborAdds, isNot(typedCents));
+      expect(list.markup?.categoryRates, [
+        const PreviewCategoryRate.percent(
+          category: MarkupCategory.material,
+          percent: 20,
+        ),
+        PreviewCategoryRate.amount(
+          category: MarkupCategory.labor,
+          amountCents: laborAdds,
+        ),
+        const PreviewCategoryRate.percent(
+          category: MarkupCategory.equipment,
+          percent: 10,
+        ),
+      ]);
+    });
+
+    test('lists only the categories that have lines, in category order', () {
+      final list = mapLines(
+        [equipment, material],
+        perCategory(material: rate(10), labor: rate(20), equipment: rate(30)),
+        showMarkup: true,
+      );
+
+      expect(
+        list.markup?.categoryRates.map((rate) => rate.category),
+        [MarkupCategory.material, MarkupCategory.equipment],
+      );
+    });
+
+    test('a category with lines and no rate prints 0%', () {
+      final list = mapLines(
+        [material, labor],
+        perCategory(material: rate(10)),
+        showMarkup: true,
+      );
+
+      expect(list.markup?.categoryRates, [
+        const PreviewCategoryRate.percent(
+          category: MarkupCategory.material,
+          percent: 10,
+        ),
+        const PreviewCategoryRate.percent(
+          category: MarkupCategory.labor,
+          percent: 0,
+        ),
+      ]);
+    });
+
+    test('a rate per category has no single rate to print', () {
+      final list = mapLines(
+        [material, labor, equipment],
+        perCategory(material: rate(10), labor: rate(20), equipment: rate(30)),
         showMarkup: true,
       );
 
       expect(list.markup?.ratePercent, isNull);
-      expect(list.markup?.amountCents, 10000 + 2000 + 6000);
     });
 
     test('shows no subtotal and no markup line at 0%', () {

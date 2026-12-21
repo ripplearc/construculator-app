@@ -50,6 +50,36 @@
         <regex pattern="\? configuration\.overallValue\.value : null" dotAll="false" id="mapper.rate.printed_for_all">
             <mutation text="? configuration.overallValue.value : configuration.overallValue.value"/>
         </regex>
+        <regex pattern="if \(configuration\.overallType == MarkupType\.granular\) \{" dotAll="false" id="mapper.basis.granular_not_per_category">
+            <mutation text="if (configuration.overallType != MarkupType.granular) {"/>
+        </regex>
+        <regex pattern="return configuration\.overallValue\.type == MarkupValueType\.percentage" dotAll="false" id="mapper.basis.amount_reads_as_rate">
+            <mutation text="return configuration.overallValue.type != MarkupValueType.percentage"/>
+        </regex>
+        <regex pattern="\? PreviewMarkupBasis\.rate" dotAll="false" id="mapper.basis.rate_always_amount">
+            <mutation text="? PreviewMarkupBasis.amount"/>
+        </regex>
+        <regex pattern="overallType != MarkupType\.granular\) return const \[\]" dotAll="false" id="mapper.category_rates.listed_for_one_rate">
+            <mutation text="overallType == MarkupType.granular) return const []"/>
+        </regex>
+        <regex pattern="overallType != MarkupType\.granular\) return const \[\]" dotAll="false" id="mapper.category_rates.never_listed">
+            <mutation text="overallType != MarkupType.granular || true) return const []"/>
+        </regex>
+        <regex pattern="if \(category\.lines\.isNotEmpty\)\s*_rateOf" dotAll="true" id="mapper.category_rates.empty_category_listed">
+            <mutation text="if (true) _rateOf"/>
+        </regex>
+        <regex pattern="value != null &amp;&amp; value\.type == MarkupValueType\.amount" dotAll="false" id="mapper.category_rate.percent_reads_as_amount">
+            <mutation text="value != null &amp;&amp; value.type != MarkupValueType.amount"/>
+        </regex>
+        <regex pattern="amountCents: category\.markupCents," dotAll="false" id="mapper.category_rate.amount_is_charge">
+            <mutation text="amountCents: category.chargeCents,"/>
+        </regex>
+        <regex pattern="percent: value\?\.value \?\? 0," dotAll="false" id="mapper.category_rate.missing_rate_is_ten">
+            <mutation text="percent: value?.value ?? 10,"/>
+        </regex>
+        <regex pattern="MarkupCategory\.labor => configuration\.laborValue" dotAll="false" id="mapper.category_rate.labor_reads_material">
+            <mutation text="MarkupCategory.labor => configuration.materialValue"/>
+        </regex>
     </rules>
     <commands>
         <command group="summary_price_list_mapper" expected-return="0">fvm flutter test test/features/preview/units/domain/mappers/summary_price_list_mapper_test.dart</command>

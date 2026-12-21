@@ -17,25 +17,75 @@ class PreviewPriceRow extends Equatable {
   List<Object?> get props => [category, amountCents];
 }
 
+/// How the markup of the whole estimate was set.
+enum PreviewMarkupBasis {
+  /// One percentage for the whole job.
+  rate,
+
+  /// One dollar amount for the whole job.
+  amount,
+
+  /// A rate or a dollar amount for each category.
+  perCategory,
+}
+
+/// What one category adds to the price when the markup is set per category.
+class PreviewCategoryRate extends Equatable {
+  /// The category this rate belongs to.
+  final MarkupCategory category;
+
+  /// The percentage of the category, or null when the category has a dollar
+  /// rate.
+  final double? percent;
+
+  /// What the category adds in cents, or null when the category has a
+  /// percentage rate. A dollar rate prints this amount, never the one typed.
+  final int? amountCents;
+
+  /// A category with a percentage rate.
+  const PreviewCategoryRate.percent({
+    required this.category,
+    required double this.percent,
+  }) : amountCents = null;
+
+  /// A category with a dollar rate, which adds [amountCents].
+  const PreviewCategoryRate.amount({
+    required this.category,
+    required int this.amountCents,
+  }) : percent = null;
+
+  @override
+  List<Object?> get props => [category, percent, amountCents];
+}
+
 /// The markup line that sits between the Subtotal and the Total.
 class PreviewMarkupRow extends Equatable {
   /// The rate to print next to "Markup", or null to print "Markup" alone.
   ///
   /// Only one rate for the whole job can be printed, so a dollar amount or a
-  /// rate per category has none.
+  /// rate per category has none. A rate per category is in [categoryRates].
   final double? ratePercent;
 
   /// The markup on the whole estimate.
   final int amountCents;
 
+  /// How the markup was set.
+  final PreviewMarkupBasis basis;
+
+  /// The rate of each category that has lines, in category order, or empty
+  /// unless [basis] is [PreviewMarkupBasis.perCategory].
+  final List<PreviewCategoryRate> categoryRates;
+
   /// Creates a markup row.
   const PreviewMarkupRow({
     required this.ratePercent,
     required this.amountCents,
+    this.basis = PreviewMarkupBasis.rate,
+    this.categoryRates = const [],
   });
 
   @override
-  List<Object?> get props => [ratePercent, amountCents];
+  List<Object?> get props => [ratePercent, amountCents, basis, categoryRates];
 }
 
 /// The price list at the Summary level: one row per category that has lines,

@@ -1,3 +1,4 @@
+import 'package:construculator/features/preview/domain/entities/markup_category.dart';
 import 'package:construculator/features/preview/domain/entities/markup_charge_entity.dart';
 import 'package:construculator/features/preview/domain/entities/preview_price_list_entity.dart';
 import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
@@ -15,7 +16,8 @@ class SummaryPriceListMapper {
 
   /// Maps [charge] to the rows the Summary level prints.
   ///
-  /// [configuration] only supplies the rate printed next to "Markup", and
+  /// [configuration] only supplies the rate or the rates printed with
+  /// "Markup", and
   /// [showMarkup] is the estimate's "Show markup as its own line" switch.
   PreviewPriceList map({
     required MarkupCharge charge,
@@ -39,11 +41,56 @@ class SummaryPriceListMapper {
           ? PreviewMarkupRow(
               ratePercent: _printedRate(configuration),
               amountCents: charge.markupCents,
+              basis: _basisOf(configuration),
+              categoryRates: _categoryRates(charge, configuration),
             )
           : null,
       totalCents: charge.chargeCents,
     );
   }
+
+  PreviewMarkupBasis _basisOf(MarkupConfiguration configuration) {
+    if (configuration.overallType == MarkupType.granular) {
+      return PreviewMarkupBasis.perCategory;
+    }
+    return configuration.overallValue.type == MarkupValueType.percentage
+        ? PreviewMarkupBasis.rate
+        : PreviewMarkupBasis.amount;
+  }
+
+  List<PreviewCategoryRate> _categoryRates(
+    MarkupCharge charge,
+    MarkupConfiguration configuration,
+  ) {
+    if (configuration.overallType != MarkupType.granular) return const [];
+    return [
+      for (final category in charge.categories)
+        if (category.lines.isNotEmpty)
+          _rateOf(category, _valueOf(configuration, category.category)),
+    ];
+  }
+
+  PreviewCategoryRate _rateOf(
+    MarkupCategoryCharge category,
+    MarkupValue? value,
+  ) => value != null && value.type == MarkupValueType.amount
+      ? PreviewCategoryRate.amount(
+          category: category.category,
+          amountCents: category.markupCents,
+        )
+      : PreviewCategoryRate.percent(
+          category: category.category,
+          percent: value?.value ?? 0,
+        );
+
+  MarkupValue? _valueOf(
+    MarkupConfiguration configuration,
+    MarkupCategory category,
+  ) => switch (category) {
+    MarkupCategory.material => configuration.materialValue,
+    MarkupCategory.labor => configuration.laborValue,
+    MarkupCategory.equipment => configuration.equipmentValue,
+  };
 
   double? _printedRate(MarkupConfiguration configuration) {
     final isOneRateForTheJob =
