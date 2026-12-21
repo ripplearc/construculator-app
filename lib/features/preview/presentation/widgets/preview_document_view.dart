@@ -16,6 +16,9 @@ class PreviewDocumentView extends StatelessWidget {
   /// Key of the scrolling document.
   static const documentKey = Key('preview_document');
 
+  /// Key of the document sheet, which holds the white page and its border.
+  static const sheetKey = Key('preview_document_sheet');
+
   /// Key of the scope of work block.
   static const scopeKey = Key('preview_scope_block');
 
@@ -40,41 +43,43 @@ class PreviewDocumentView extends StatelessWidget {
       key: documentKey,
       padding: const EdgeInsets.all(CoreSpacing.space3),
       child: DecoratedBox(
-        decoration: BoxDecoration(
+        key: sheetKey,
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(border: Border.all(color: colors.lineLight)),
+        child: ColoredBox(
           color: colors.pageBackground,
-          border: Border.all(color: colors.lineLight),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DocumentLetterhead(document: document),
-            DocumentTextBlock(
-              key: scopeKey,
-              heading: l10n.previewScopeHeading,
-              placeholder: l10n.previewScopePlaceholder,
-              text: document.scopeOfWork,
-            ),
-            if (priceList != null) DocumentPriceList(priceList: priceList),
-            if (document.showsTerms)
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DocumentLetterhead(document: document),
               DocumentTextBlock(
-                key: termsKey,
-                heading: l10n.previewTermsHeading,
-                placeholder: l10n.previewTermsPlaceholder,
-                text: document.terms,
-                shaded: true,
+                key: scopeKey,
+                heading: l10n.previewScopeHeading,
+                placeholder: l10n.previewScopePlaceholder,
+                text: document.scopeOfWork,
               ),
-            Padding(
-              padding: const EdgeInsets.all(CoreSpacing.space4),
-              child: Text(
-                l10n.previewMadeWithMark,
-                key: markKey,
-                textAlign: TextAlign.center,
-                style: context.textTheme.bodySmallRegular.copyWith(
-                  color: colors.textGrayMid,
+              if (priceList != null) DocumentPriceList(priceList: priceList),
+              if (document.showsTerms)
+                DocumentTextBlock(
+                  key: termsKey,
+                  heading: l10n.previewTermsHeading,
+                  placeholder: l10n.previewTermsPlaceholder,
+                  text: document.terms,
+                  shaded: true,
+                ),
+              Padding(
+                padding: const EdgeInsets.all(CoreSpacing.space4),
+                child: Text(
+                  l10n.previewMadeWithMark,
+                  key: markKey,
+                  textAlign: TextAlign.center,
+                  style: context.textTheme.bodySmallRegular.copyWith(
+                    color: colors.textGrayMid,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

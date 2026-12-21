@@ -49,12 +49,17 @@ class DocumentPriceList extends StatelessWidget {
             key: subtotalKey,
             label: l10n.previewSubtotalLabel,
             amount: PreviewMoneyFormatter.format(subtotal, locale),
+            isSubtotalGroup: true,
+            greyAmount: true,
+            hasRuleAbove: true,
+            hasRuleBelow: markup == null,
           ),
         if (markup != null)
           _PriceRow(
             key: markupKey,
             label: _markupLabel(context, markup.ratePercent),
             amount: PreviewMoneyFormatter.format(markup.amountCents, locale),
+            isSubtotalGroup: true,
           ),
         _TotalBlock(
           key: totalKey,
@@ -84,48 +89,111 @@ class DocumentPriceList extends StatelessWidget {
 }
 
 class _PriceRow extends StatelessWidget {
+  static const double _subtotalRuleWidth = 2;
+
   final String label;
   final String amount;
+  final bool isSubtotalGroup;
+  final bool greyAmount;
+  final bool hasRuleAbove;
+  final bool hasRuleBelow;
 
-  const _PriceRow({super.key, required this.label, required this.amount});
+  const _PriceRow({
+    super.key,
+    required this.label,
+    required this.amount,
+    this.isSubtotalGroup = false,
+    this.greyAmount = false,
+    this.hasRuleAbove = false,
+    this.hasRuleBelow = true,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colorTheme;
     final text = context.textTheme;
+    final labelStyle =
+        (isSubtotalGroup ? text.bodyMediumRegular : text.bodyLargeRegular)
+            .copyWith(color: colors.textHeadline);
+    final amountStyle =
+        (isSubtotalGroup ? text.bodyMediumSemiBold : text.bodyLargeSemiBold)
+            .copyWith(
+              color: greyAmount ? colors.textBody : colors.textHeadline,
+            );
     return MergeSemantics(
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: colors.lineLight)),
+          border: Border(
+            top: hasRuleAbove
+                ? BorderSide(color: colors.lineLight, width: _subtotalRuleWidth)
+                : BorderSide.none,
+            bottom: hasRuleBelow
+                ? BorderSide(color: colors.lineLight)
+                : BorderSide.none,
+          ),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(CoreSpacing.space4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Text(
-                  label,
-                  style: text.titleMediumRegular.copyWith(
-                    color: colors.textHeadline,
-                  ),
-                ),
-              ),
-              const SizedBox(width: CoreSpacing.space4),
-              Flexible(
-                child: Text(
-                  amount,
-                  textAlign: TextAlign.end,
-                  style: text.titleMediumSemiBold.copyWith(
-                    color: colors.textHeadline,
-                  ),
-                ),
-              ),
-            ],
+          padding: const EdgeInsets.symmetric(
+            horizontal: CoreSpacing.space5,
+            vertical: CoreSpacing.space4,
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final amountText = Text(
+                amount,
+                softWrap: false,
+                textAlign: TextAlign.end,
+                style: amountStyle,
+              );
+              final labelText = Text(label, style: labelStyle);
+              if (_fitsOnOneLine(
+                context,
+                constraints.maxWidth,
+                labelStyle,
+                amountStyle,
+              )) {
+                return Row(
+                  children: [
+                    Expanded(child: labelText),
+                    const SizedBox(width: CoreSpacing.space4),
+                    amountText,
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  labelText,
+                  Align(alignment: Alignment.centerRight, child: amountText),
+                ],
+              );
+            },
           ),
         ),
       ),
     );
+  }
+
+  bool _fitsOnOneLine(
+    BuildContext context,
+    double maxWidth,
+    TextStyle labelStyle,
+    TextStyle amountStyle,
+  ) {
+    double widthOf(String value, TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(text: value, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      return painter.width;
+    }
+
+    return widthOf(label, labelStyle) +
+            CoreSpacing.space4 +
+            widthOf(amount, amountStyle) <=
+        maxWidth;
   }
 }
 
@@ -141,22 +209,31 @@ class _TotalBlock extends StatelessWidget {
     final colors = context.colorTheme;
     final text = context.textTheme;
     return MergeSemantics(
-      child: Padding(
-        padding: const EdgeInsets.all(CoreSpacing.space4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: text.bodyLargeRegular.copyWith(color: colors.textBody),
-            ),
-            Text(
-              amount,
-              style: text.headlineLargeSemiBold.copyWith(
-                color: colors.textHeadline,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: colors.lineLight)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: CoreSpacing.space5,
+            vertical: CoreSpacing.space4,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: text.bodyLargeRegular.copyWith(color: colors.textBody),
               ),
-            ),
-          ],
+              Text(
+                amount,
+                softWrap: false,
+                style: text.headlineMediumSemiBold.copyWith(
+                  color: colors.textHeadline,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

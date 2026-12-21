@@ -7,12 +7,15 @@ import 'package:construculator/features/preview/presentation/widgets/preview_doc
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../../../utils/screenshot/font_loader.dart';
 
 void main() {
   final l10n = AppLocalizationsEn();
+  final colors = createTestTheme().extension<AppColorsExtension>()!;
 
   setUpAll(loadAppFontsAll);
 
@@ -169,6 +172,192 @@ void main() {
     });
   });
 
+  group('the look of the document', () {
+    testWidgets('paints the border in front of the bands and the text', (
+      tester,
+    ) async {
+      await tester.pumpWidget(makeTestableWidget(document()));
+
+      final sheet = tester.widget<DecoratedBox>(
+        find.byKey(PreviewDocumentView.sheetKey),
+      );
+      expect(sheet.position, DecorationPosition.foreground);
+      expect(
+        (sheet.decoration as BoxDecoration).border,
+        Border.all(color: colors.lineLight),
+      );
+    });
+
+    testWidgets('draws the rule under the estimate name in the dark blue', (
+      tester,
+    ) async {
+      await tester.pumpWidget(makeTestableWidget(document()));
+
+      expect(
+        tester.widget<ColoredBox>(find.byKey(DocumentLetterhead.ruleKey)).color,
+        colors.iconDark,
+      );
+    });
+
+    testWidgets('closes the client band and the Total with a grey line', (
+      tester,
+    ) async {
+      await tester.pumpWidget(makeTestableWidget(document()));
+
+      final band = tester.widget<DecoratedBox>(
+        find.byKey(DocumentLetterhead.clientBandKey),
+      );
+      final total = tester.widget<DecoratedBox>(
+        find.descendant(
+          of: find.byKey(DocumentPriceList.totalKey),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      for (final box in [band, total]) {
+        expect(
+          (box.decoration as BoxDecoration).border,
+          Border(bottom: BorderSide(color: colors.lineLight)),
+        );
+      }
+    });
+
+    testWidgets('draws the dashed underline of a placeholder in grey', (
+      tester,
+    ) async {
+      await tester.pumpWidget(makeTestableWidget(document()));
+
+      final placeholder = tester.widget<Text>(
+        find.text(l10n.previewScopePlaceholder),
+      );
+      expect(placeholder.style?.decorationColor, colors.lineLight);
+      expect(placeholder.style?.decorationStyle, TextDecorationStyle.dashed);
+    });
+  });
+
+  group('the Subtotal and Markup rows', () {
+    const withMarkup = PreviewPriceList(
+      rows: [
+        PreviewPriceRow(category: MarkupCategory.material, amountCents: 100),
+      ],
+      subtotalCents: 100,
+      markup: PreviewMarkupRow(ratePercent: 10, amountCents: 10),
+      totalCents: 110,
+    );
+
+    BoxBorder? borderOf(WidgetTester tester, Key rowKey) =>
+        (tester
+                    .widget<DecoratedBox>(
+                      find.descendant(
+                        of: find.byKey(rowKey),
+                        matching: find.byType(DecoratedBox),
+                      ),
+                    )
+                    .decoration
+                as BoxDecoration)
+            .border;
+
+    testWidgets('have a thick line above Subtotal and none between the two', (
+      tester,
+    ) async {
+      await tester.pumpWidget(makeTestableWidget(document(list: withMarkup)));
+
+      final subtotal =
+          borderOf(tester, DocumentPriceList.subtotalKey)! as Border;
+      final markup = borderOf(tester, DocumentPriceList.markupKey)! as Border;
+      final category =
+          borderOf(
+                tester,
+                DocumentPriceList.categoryRowKey(MarkupCategory.material),
+              )!
+              as Border;
+      expect(subtotal.top.width, greaterThan(category.bottom.width));
+      expect(subtotal.bottom, BorderSide.none);
+      expect(markup.top, BorderSide.none);
+      expect(markup.bottom, BorderSide(color: colors.lineLight));
+    });
+
+    testWidgets('use a smaller label, and only the Subtotal amount is grey', (
+      tester,
+    ) async {
+      await tester.pumpWidget(makeTestableWidget(document(list: withMarkup)));
+
+      TextStyle? styleOf(Key rowKey, String text) => tester
+          .widget<Text>(
+            find.descendant(of: find.byKey(rowKey), matching: find.text(text)),
+          )
+          .style;
+      final categoryLabel = styleOf(
+        DocumentPriceList.categoryRowKey(MarkupCategory.material),
+        l10n.costSectionMaterials,
+      );
+      final subtotalLabel = styleOf(
+        DocumentPriceList.subtotalKey,
+        l10n.previewSubtotalLabel,
+      );
+      expect(subtotalLabel!.fontSize, lessThan(categoryLabel!.fontSize!));
+      expect(
+        styleOf(DocumentPriceList.subtotalKey, r'$1.00')?.color,
+        colors.textBody,
+      );
+      expect(
+        styleOf(DocumentPriceList.markupKey, r'$0.10')?.color,
+        colors.textHeadline,
+      );
+    });
+  });
+
+  group('the Quantities level', () {
+    final sentAt = DateTime(2026, 4, 22, 9, 30);
+
+    testWidgets('names the reference a scope and leaves Valid until out', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        makeTestableWidget(
+          document(
+            showsValidUntil: false,
+            reference: PreviewReference(
+              number: 1042,
+              sentAt: sentAt,
+              kind: PreviewReferenceKind.scope,
+            ),
+            validUntil: DateTime(2026, 5, 22),
+            list: null,
+          ),
+        ),
+      );
+
+      expect(
+        find.text(l10n.previewScopeReferenceLine('1042', 'Apr 22, 2026')),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.previewValidUntilLabel), findsNothing);
+      expect(find.byKey(DocumentLetterhead.validUntilKey), findsNothing);
+    });
+
+    testWidgets('an estimate reference keeps the word Estimate', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        makeTestableWidget(
+          document(
+            reference: PreviewReference(
+              number: 1042,
+              sentAt: sentAt,
+              kind: PreviewReferenceKind.estimate,
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.text(l10n.previewReferenceLine('1042', 'Apr 22, 2026')),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.previewValidUntilLabel), findsOneWidget);
+    });
+  });
+
   group('the price list', () {
     testWidgets('prints a row for each category and the total last', (
       tester,
@@ -273,21 +462,139 @@ void main() {
       expect(find.text(l10n.previewMarkupLabel), findsOneWidget);
     });
 
-    testWidgets('keeps every amount whole at the largest text size', (
+    testWidgets('keeps every amount on one line at the largest text size', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(390, 1600);
+      tester.view.physicalSize = const Size(390, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: makeTestableWidget(
+            document(
+              list: const PreviewPriceList(
+                rows: [
+                  PreviewPriceRow(
+                    category: MarkupCategory.material,
+                    amountCents: 165423,
+                  ),
+                  PreviewPriceRow(
+                    category: MarkupCategory.labor,
+                    amountCents: 179060,
+                  ),
+                  PreviewPriceRow(
+                    category: MarkupCategory.equipment,
+                    amountCents: 420958,
+                  ),
+                ],
+                subtotalCents: 420958,
+                markup: PreviewMarkupRow(ratePercent: 15, amountCents: 63143),
+                totalCents: 484101,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      for (final amount in [
+        r'$1,654.23',
+        r'$1,790.60',
+        r'$4,209.58',
+        r'$631.43',
+        r'$4,841.01',
+      ]) {
+        final paragraphs = find.text(amount);
+        expect(paragraphs, findsWidgets, reason: amount);
+        for (final element in paragraphs.evaluate()) {
+          final paragraph = element.renderObject! as RenderParagraph;
+          final oneLine = TextPainter(
+            text: paragraph.text,
+            textDirection: TextDirection.ltr,
+            textScaler: paragraph.textScaler,
+          )..layout();
+          expect(
+            paragraph.size.height,
+            oneLine.height,
+            reason: '$amount broke inside itself',
+          );
+        }
+      }
+    });
+
+    testWidgets('puts the amount under the label when both do not fit', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 3600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MediaQuery(
           data: const MediaQueryData(textScaler: TextScaler.linear(3)),
-          child: makeTestableWidget(document()),
+          child: makeTestableWidget(
+            document(
+              list: const PreviewPriceList(
+                rows: [
+                  PreviewPriceRow(
+                    category: MarkupCategory.equipment,
+                    amountCents: 420958,
+                  ),
+                ],
+                subtotalCents: null,
+                markup: null,
+                totalCents: 420958,
+              ),
+            ),
+          ),
         ),
       );
+      final row = find.byKey(
+        DocumentPriceList.categoryRowKey(MarkupCategory.equipment),
+      );
 
-      expect(tester.takeException(), isNull);
-      expect(find.text(r'$4,209.58'), findsOneWidget);
+      expect(
+        tester
+            .getTopLeft(
+              find.descendant(of: row, matching: find.text(r'$4,209.58')),
+            )
+            .dy,
+        greaterThanOrEqualTo(
+          tester
+              .getBottomLeft(
+                find.descendant(
+                  of: row,
+                  matching: find.text(l10n.costSectionEquipment),
+                ),
+              )
+              .dy,
+        ),
+      );
+    });
+
+    testWidgets('keeps the label and the amount side by side when they fit', (
+      tester,
+    ) async {
+      await tester.pumpWidget(makeTestableWidget(document()));
+      final row = find.byKey(
+        DocumentPriceList.categoryRowKey(MarkupCategory.equipment),
+      );
+
+      expect(
+        tester
+            .getTopLeft(
+              find.descendant(of: row, matching: find.text(r'$764.75')),
+            )
+            .dy,
+        tester
+            .getTopLeft(
+              find.descendant(
+                of: row,
+                matching: find.text(l10n.costSectionEquipment),
+              ),
+            )
+            .dy,
+      );
     });
 
     testWidgets('has no price list where none is built yet', (tester) async {

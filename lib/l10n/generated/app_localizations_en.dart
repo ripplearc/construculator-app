@@ -4552,6 +4552,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String previewScopeReferenceLine(String number, String date) {
+    return 'Scope #$number · $date';
+  }
+
+  @override
   String get previewPreparedForLabel => 'Prepared for';
 
   @override
