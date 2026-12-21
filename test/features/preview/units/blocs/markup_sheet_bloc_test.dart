@@ -701,6 +701,19 @@ void main() {
       expect(state.message?.undoTo?.lastOverall, const PercentMarkupRate(15));
     });
 
+    test('the charge after a save still uses the cost lines', () async {
+      await started(AppliedMarkup.none);
+      estimations.saveResult = Right(estimate(_fifteenPercent));
+
+      final state = await after(
+        () => bloc.add(const MarkupPercentChipTapped(15)),
+        (s) => s.message != null,
+      );
+
+      expect(state.charge.costCents, 365862);
+      expect(state.charge.markupCents, 55096);
+    });
+
     test('a quick second tap says Back to the first rate', () async {
       await started(AppliedMarkup.none);
       estimations.saveResult = Right(estimate(_fifteenPercent));
