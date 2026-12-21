@@ -115,6 +115,19 @@ void main() {
       expect(message, isNull);
     });
 
+    test('a form Apply from Overall with no old Overall rate still names the '
+        'new rate', () {
+      const never = AppliedMarkup(mode: MarkupMode.overall);
+
+      final message = change(
+        never,
+        _fifteen,
+        source: MarkupChangeSource.formApply,
+      );
+
+      expect(message?.kind, MarkupMessageKind.rateAdded);
+    });
+
     test('a form Apply with an old Overall rate of 0% names the new rate', () {
       final message = change(
         _materialsOnly.copyWith(lastOverall: PercentMarkupRate.zero),
@@ -190,6 +203,26 @@ void main() {
         held,
         held.copyWith(mode: MarkupMode.perCategory),
         source: MarkupChangeSource.tab,
+      );
+
+      expect(message?.kind, MarkupMessageKind.perCategoryOn);
+      expect(message?.undoTo, held);
+    });
+
+    test('a change of rows while on Per category keeps the way back', () {
+      const held = AppliedMarkup(
+        mode: MarkupMode.perCategory,
+        perCategory: {MarkupCategory.material: PercentMarkupRate(20)},
+      );
+
+      final message = change(
+        held,
+        held.copyWith(
+          perCategory: const {
+            MarkupCategory.material: PercentMarkupRate(25),
+            MarkupCategory.labor: PercentMarkupRate(10),
+          },
+        ),
       );
 
       expect(message?.kind, MarkupMessageKind.perCategoryOn);
