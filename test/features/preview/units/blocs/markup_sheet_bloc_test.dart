@@ -558,21 +558,24 @@ void main() {
       expect(state.message?.undoTo, _perCategory);
     });
 
-    test('Overall with no old rate opens the form on Overall', () async {
-      await started(
-        const AppliedMarkup(
-          mode: MarkupMode.perCategory,
-          perCategory: {MarkupCategory.material: PercentMarkupRate(20)},
-        ),
+    test('Overall after an old Overall rate of 0% switches in place and names '
+        '0%', () async {
+      const held = AppliedMarkup(
+        mode: MarkupMode.perCategory,
+        lastOverall: PercentMarkupRate.zero,
+        perCategory: {MarkupCategory.material: PercentMarkupRate(20)},
       );
+      await started(held);
 
       final state = await after(
         () => bloc.add(const MarkupOverallTabTapped()),
-        (s) => s.formRequest != null,
+        (s) => s.message != null,
       );
 
-      expect(state.formRequest?.mode, MarkupMode.overall);
-      expect(estimations.savedMarkups, isEmpty);
+      expect(state.formRequest, isNull);
+      expect(state.message?.kind, MarkupMessageKind.overallOn);
+      expect(state.message?.rate, PercentMarkupRate.zero);
+      expect(state.message?.undoTo, held);
     });
 
     test('a tap on the tab that is already on does nothing', () async {
