@@ -74,7 +74,7 @@ class MarkupFormBloc extends Bloc<MarkupFormEvent, MarkupFormState> {
         kind: MarkupFieldKind.amount,
         amountText: _amountText(saved.cents),
       ),
-      null => const MarkupFieldDraft(),
+      null => const MarkupFieldDraft(percentText: '0'),
     };
     return request.mode == MarkupMode.overall
         ? draft.withKind(request.fieldKind)
@@ -99,15 +99,15 @@ class MarkupFormBloc extends Bloc<MarkupFormEvent, MarkupFormState> {
     MarkupFormTabSelected event,
     Emitter<MarkupFormState> emit,
   ) {
-    final firstRow = state.rows.keys.firstOrNull;
-    final onOverall = event.mode == MarkupMode.overall;
     emit(
-      state.copyWith(
-        mode: event.mode,
-        focus: onOverall ? null : firstRow,
-        isFocusOnOverall: onOverall,
-        replacesOnNextKey: true,
-        hint: null,
+      _withCharge(
+        state.copyWith(
+          mode: event.mode,
+          focus: null,
+          isFocusOnOverall: false,
+          replacesOnNextKey: true,
+          hint: null,
+        ),
       ),
     );
   }
@@ -191,7 +191,7 @@ class MarkupFormBloc extends Bloc<MarkupFormEvent, MarkupFormState> {
         state.copyWith(
           overall: overall.withText(_percentText(event.percent.toDouble())),
           focus: null,
-          isFocusOnOverall: true,
+          isFocusOnOverall: false,
           replacesOnNextKey: true,
           hint: null,
         ),
@@ -203,18 +203,32 @@ class MarkupFormBloc extends Bloc<MarkupFormEvent, MarkupFormState> {
     MarkupFormKindSelected event,
     Emitter<MarkupFormState> emit,
   ) {
-    final base = state.copyWith(hint: null, replacesOnNextKey: false);
     final category = event.category;
+    final base = state.copyWith(
+      focus: category,
+      isFocusOnOverall: category == null,
+      hint: null,
+      replacesOnNextKey: false,
+    );
     final next = category == null
-        ? base.copyWith(overall: state.overall.withKind(event.kind))
+        ? base.copyWith(overall: _withKind(state.overall, event.kind))
         : base.copyWith(
             rows: {
               ...state.rows,
-              category: (state.rows[category] ?? const MarkupFieldDraft())
-                  .withKind(event.kind),
+              category: _withKind(
+                state.rows[category] ?? const MarkupFieldDraft(),
+                event.kind,
+              ),
             },
           );
     emit(_withCharge(next));
+  }
+
+  MarkupFieldDraft _withKind(MarkupFieldDraft field, MarkupFieldKind kind) {
+    final shown = field.withKind(kind);
+    return kind == MarkupFieldKind.percent && shown.percentText.isEmpty
+        ? shown.withText('0')
+        : shown;
   }
 
   MarkupFieldDraft? _fieldAt(MarkupFormState form, MarkupCategory? category) =>
@@ -244,8 +258,9 @@ class MarkupFormBloc extends Bloc<MarkupFormEvent, MarkupFormState> {
   );
 
   String _percentText(double percent) {
-    final text = percent.toStringAsFixed(1);
-    return text.endsWith('.0') ? text.substring(0, text.length - 2) : text;
+    final tenths = (percent * 10).round();
+    final rest = tenths % 10;
+    return rest == 0 ? '${tenths ~/ 10}' : '${tenths ~/ 10}.$rest';
   }
 
   String _amountText(int cents) =>
