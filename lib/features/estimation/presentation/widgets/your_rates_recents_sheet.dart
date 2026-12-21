@@ -70,6 +70,7 @@ class YourRatesRecentsSheet extends StatefulWidget {
   }) async {
     final result = await CoreQuickSheet.show<YourRatesRecentsResult>(
       context: context,
+      useSafeArea: true,
       backgroundColor: sheetSurface(context),
       child: BlocProvider<YourRatesBloc>(
         create: (_) => blocFactory(),
