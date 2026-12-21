@@ -97,17 +97,36 @@ void main() {
       expect(message?.undoTo, _materialsOnly);
     });
 
-    test('names 0% when the markup holds no Overall rate at all', () {
+    test('a form Apply with no old Overall rate shows no message', () {
+      const neverOverall = AppliedMarkup(
+        mode: MarkupMode.perCategory,
+        perCategory: {MarkupCategory.material: PercentMarkupRate(20)},
+      );
+
       final message = change(
-        _materialsOnly,
-        const AppliedMarkup(
+        neverOverall,
+        neverOverall.copyWith(
           mode: MarkupMode.overall,
-          perCategory: {MarkupCategory.material: PercentMarkupRate(20)},
+          lastOverall: const PercentMarkupRate(15),
         ),
+        source: MarkupChangeSource.formApply,
+      );
+
+      expect(message, isNull);
+    });
+
+    test('a form Apply with an old Overall rate of 0% names the new rate', () {
+      final message = change(
+        _materialsOnly.copyWith(lastOverall: PercentMarkupRate.zero),
+        _materialsOnly.copyWith(
+          mode: MarkupMode.overall,
+          lastOverall: const PercentMarkupRate(15),
+        ),
+        source: MarkupChangeSource.formApply,
       );
 
       expect(message?.kind, MarkupMessageKind.overallOn);
-      expect(message?.rate, PercentMarkupRate.zero);
+      expect(message?.rate, const PercentMarkupRate(15));
     });
 
     test('names 0% when the old Overall rate was zero', () {
@@ -146,7 +165,23 @@ void main() {
       expect(message?.undoTo, held);
     });
 
-    test('a tab tap with no old Overall rate has no way back', () {
+    test('a tab tap with no Overall rate at all has no way back', () {
+      const held = AppliedMarkup(
+        mode: MarkupMode.overall,
+        perCategory: {MarkupCategory.material: PercentMarkupRate(20)},
+      );
+
+      final message = change(
+        held,
+        held.copyWith(mode: MarkupMode.perCategory),
+        source: MarkupChangeSource.tab,
+      );
+
+      expect(message?.kind, MarkupMessageKind.perCategoryOn);
+      expect(message?.undoTo, isNull);
+    });
+
+    test('a tab tap after an Overall rate of 0% has the way back', () {
       final held = _none.copyWith(
         perCategory: const {MarkupCategory.material: PercentMarkupRate(20)},
       );
@@ -158,7 +193,7 @@ void main() {
       );
 
       expect(message?.kind, MarkupMessageKind.perCategoryOn);
-      expect(message?.undoTo, isNull);
+      expect(message?.undoTo, held);
     });
 
     test('Apply in the message names the one category that changed', () {
@@ -172,6 +207,36 @@ void main() {
       expect(message?.category, MarkupCategory.material);
       expect(message?.rate, const PercentMarkupRate(20));
       expect(message?.undoTo, _fifteen);
+    });
+
+    test('a form that sends every row names only the row that changed', () {
+      const edited = AppliedMarkup(
+        mode: MarkupMode.perCategory,
+        lastOverall: PercentMarkupRate(15),
+        perCategory: {
+          MarkupCategory.material: PercentMarkupRate(25),
+          MarkupCategory.labor: AmountMarkupRate(20000),
+          MarkupCategory.equipment: PercentMarkupRate.zero,
+        },
+      );
+      const before = AppliedMarkup(
+        mode: MarkupMode.perCategory,
+        lastOverall: PercentMarkupRate(15),
+        perCategory: {
+          MarkupCategory.material: PercentMarkupRate(20),
+          MarkupCategory.labor: AmountMarkupRate(20000),
+        },
+      );
+
+      final message = MarkupMessageMapper.forChange(
+        before: before,
+        after: edited,
+        showMarkup: true,
+        source: MarkupChangeSource.formApply,
+      );
+
+      expect(message?.kind, MarkupMessageKind.categoryApplied);
+      expect(message?.category, MarkupCategory.material);
     });
 
     test('a form Apply on rates that already exist names the changed row', () {
@@ -289,36 +354,6 @@ void main() {
       expect(on?.kind, MarkupMessageKind.rateAddedOwnLine);
       expect(off?.kind, MarkupMessageKind.rateSplitAcrossPrices);
       expect(off?.undoTo, _none);
-    });
-
-    test('a form that sends every row names only the row that changed', () {
-      const edited = AppliedMarkup(
-        mode: MarkupMode.perCategory,
-        lastOverall: PercentMarkupRate(15),
-        perCategory: {
-          MarkupCategory.material: PercentMarkupRate(25),
-          MarkupCategory.labor: AmountMarkupRate(20000),
-          MarkupCategory.equipment: PercentMarkupRate.zero,
-        },
-      );
-      const before = AppliedMarkup(
-        mode: MarkupMode.perCategory,
-        lastOverall: PercentMarkupRate(15),
-        perCategory: {
-          MarkupCategory.material: PercentMarkupRate(20),
-          MarkupCategory.labor: AmountMarkupRate(20000),
-        },
-      );
-
-      final message = MarkupMessageMapper.forChange(
-        before: before,
-        after: edited,
-        showMarkup: true,
-        source: MarkupChangeSource.formApply,
-      );
-
-      expect(message?.kind, MarkupMessageKind.categoryApplied);
-      expect(message?.category, MarkupCategory.material);
     });
   });
 }

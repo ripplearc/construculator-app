@@ -70,15 +70,20 @@
         <regex pattern="undoTo: hasWayBack \? before : null" dotAll="false" id="message.perCategory.way_back_always_none">
             <mutation text="undoTo: null"/>
         </regex>
-        <regex pattern="before\.mode == MarkupMode\.perCategory \|\|\s*before\.overallRateInUse != null" dotAll="false" id="message.perCategory.way_back_per_category_dropped">
-            <mutation text="before.overallRateInUse != null"/>
+        <regex pattern="before\.mode == MarkupMode\.perCategory \|\| before\.lastOverall != null" dotAll="false" id="message.perCategory.way_back_per_category_dropped">
+            <mutation text="before.lastOverall != null"/>
         </regex>
-        <regex pattern="if \(before\.perCategory\[category\] != after\.perCategory\[category\]\)" dotAll="false" id="message.changed.category_check_negated">
-            <mutation text="if (before.perCategory[category] == after.perCategory[category])"/>
+        <regex pattern="before\.lastOverall == null\) \{" dotAll="false" id="message.formApply.old_overall_check_negated">
+            <mutation text="before.lastOverall != null) {"/>
+        </regex>
+        <regex pattern="before\.mode == MarkupMode\.perCategory &amp;&amp;\s*after\.mode == MarkupMode\.overall &amp;&amp;" dotAll="false" id="message.formApply.any_mode_silenced">
+            <mutation text="after.mode == MarkupMode.overall &amp;&amp;"/>
+        </regex>
+        <regex pattern="before\.lastOverall != null" dotAll="false" id="message.perCategory.way_back_ignores_zero_rate">
+            <mutation text="before.overallRateInUse != null"/>
         </regex>
     </rules>
     <commands>
         <command group="markup_message_mapper" expected-return="0">flutter test test/features/preview/units/domain/mappers/markup_message_mapper_test.dart</command>
-        <command group="markup_message_mapper" expected-return="0">flutter test test/features/preview/units/blocs/markup_sheet_bloc_test.dart</command>
     </commands>
 </mutations>
