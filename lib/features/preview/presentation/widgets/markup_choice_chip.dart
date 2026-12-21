@@ -7,7 +7,7 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// A chip with a [detail] shows the name over the detail, as the category
 /// chips do.
 // TODO: [CA-1610] replace with the CoreUI choice chip once it exists https://ripplearc.youtrack.cloud/issue/CA-1610
-class MarkupChoiceChip extends StatelessWidget {
+class MarkupChoiceChip extends StatefulWidget {
   static const _height = 44.0;
   static const _twoLineHeight = 52.0;
 
@@ -33,45 +33,70 @@ class MarkupChoiceChip extends StatelessWidget {
   });
 
   @override
+  State<MarkupChoiceChip> createState() => _MarkupChoiceChipState();
+}
+
+class _MarkupChoiceChipState extends State<MarkupChoiceChip> {
+  bool _isPressed = false;
+  bool _hasFocus = false;
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.colorTheme;
-    final textColor = isSelected ? colors.textInverse : colors.textDark;
-    final secondLine = detail;
+    final isSelected = widget.isSelected;
+    final textColor = isSelected ? colors.textLink : colors.textDark;
+    final secondLine = widget.detail;
+    final shape = BorderRadius.circular(CoreSpacing.space7);
+    final fill = _isPressed
+        ? colors.backgroundGrayMid
+        : (isSelected ? colors.chipBlue : colors.pageBackground);
     return Semantics(
       button: true,
       selected: isSelected,
-      label: secondLine == null ? label : '$label $secondLine',
+      label: secondLine == null ? widget.label : '${widget.label} $secondLine',
       // The label and tap here replace the two text lines inside the chip.
       excludeSemantics: true,
-      onTap: onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
+      onTap: widget.onTap,
+      child: InkWell(
+        onTap: widget.onTap,
+        borderRadius: shape,
+        onHighlightChanged: (value) => setState(() => _isPressed = value),
+        onFocusChange: (value) => setState(() => _hasFocus = value),
         child: Container(
           constraints: BoxConstraints(
-            minHeight: secondLine == null ? _height : _twoLineHeight,
+            minHeight: secondLine == null
+                ? MarkupChoiceChip._height
+                : MarkupChoiceChip._twoLineHeight,
           ),
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: CoreSpacing.space2),
           decoration: BoxDecoration(
-            color: isSelected ? colors.buttonSurface : colors.chipGrey,
-            borderRadius: BorderRadius.circular(CoreRadius.radius8),
+            color: fill,
+            border: Border.all(
+              color: _hasFocus
+                  ? colors.outlineFocus
+                  : (isSelected ? colors.textLink : colors.lineMid),
+              width: _hasFocus || isSelected ? 2 : 1,
+            ),
+            borderRadius: shape,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                label,
+                widget.label,
                 textAlign: TextAlign.center,
-                style: context.textTheme.bodyMediumSemiBold.copyWith(
-                  color: textColor,
-                ),
+                style:
+                    (secondLine == null
+                            ? context.textTheme.bodyMediumSemiBold
+                            : context.textTheme.bodyMediumRegular)
+                        .copyWith(color: textColor),
               ),
               if (secondLine != null)
                 Text(
                   secondLine,
                   textAlign: TextAlign.center,
-                  style: context.textTheme.bodyMediumRegular.copyWith(
+                  style: context.textTheme.bodyLargeSemiBold.copyWith(
                     color: textColor,
                   ),
                 ),
