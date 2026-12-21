@@ -871,9 +871,7 @@ void main() {
       await tester.pumpWidget(makeTestableWidget(document(list: detailedList)));
     }
 
-    testWidgets('puts a shaded band on each category with lines', (
-      tester,
-    ) async {
+    testWidgets('puts a heading on each category with lines', (tester) async {
       await showDetailed(tester);
 
       for (final category in MarkupCategory.values) {
@@ -883,6 +881,91 @@ void main() {
           reason: category.name,
         );
       }
+    });
+
+    testWidgets('has no fill on the heading and a grey category total', (
+      tester,
+    ) async {
+      await showDetailed(tester);
+
+      final band = find.byKey(
+        DocumentPriceList.categoryBandKey(MarkupCategory.material),
+      );
+      expect(
+        find.descendant(of: band, matching: find.byType(ColoredBox)),
+        findsNothing,
+      );
+      final total = tester.widget<Text>(
+        find.descendant(of: band, matching: find.text(r'$1,026.68')),
+      );
+      expect(total.style?.color, colors.textBody);
+    });
+
+    testWidgets(
+      'prints a line with no divider, name and amount the same size',
+      (tester) async {
+        await showDetailed(tester);
+
+        final line = find.byKey(DocumentPriceList.lineRowKey('hang'));
+        expect(
+          find.descendant(of: line, matching: find.byType(DecoratedBox)),
+          findsNothing,
+        );
+        final name = tester.widget<Text>(
+          find.descendant(of: line, matching: find.text('Hang & finish')),
+        );
+        final amount = tester.widget<Text>(
+          find.descendant(of: line, matching: find.text(r'$832.00')),
+        );
+        expect(amount.style?.fontSize, name.style?.fontSize);
+        expect(amount.style?.fontWeight, FontWeight.w600);
+        expect(name.style?.fontWeight, isNot(FontWeight.w600));
+      },
+    );
+
+    testWidgets('puts the lines of a category about 82 px apart', (
+      tester,
+    ) async {
+      PreviewPriceLine line(String id) => PreviewPriceLine(
+        id: id,
+        name: 'Line $id',
+        quantity: 4,
+        quantityUnit: 'h',
+        amountCents: 6000,
+        unitPriceCents: 1500,
+        rateUnit: 'h',
+        deliveryFeeCents: null,
+      );
+      tester.view.physicalSize = const Size(390, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        makeTestableWidget(
+          document(
+            list: PreviewPriceList(
+              rows: [
+                PreviewPriceRow(
+                  category: MarkupCategory.labor,
+                  amountCents: 12000,
+                  lines: [line('first'), line('second')],
+                ),
+              ],
+              subtotalCents: null,
+              markup: null,
+              totalCents: 12000,
+            ),
+          ),
+        ),
+      );
+
+      final pitch =
+          tester
+              .getTopLeft(find.byKey(DocumentPriceList.lineRowKey('second')))
+              .dy -
+          tester
+              .getTopLeft(find.byKey(DocumentPriceList.lineRowKey('first')))
+              .dy;
+      expect(pitch, inInclusiveRange(80, 86));
     });
 
     testWidgets('marks each category band as a heading for a screen reader', (

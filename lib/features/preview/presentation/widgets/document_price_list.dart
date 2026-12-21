@@ -16,7 +16,7 @@ class DocumentPriceList extends StatelessWidget {
   static Key categoryRowKey(MarkupCategory category) =>
       Key('preview_price_row_${category.name}');
 
-  /// Key of the shaded band that opens [category] at the Detailed level.
+  /// Key of the heading that opens [category] at the Detailed level.
   static Key categoryBandKey(MarkupCategory category) =>
       Key('preview_price_band_${category.name}');
 
@@ -163,34 +163,34 @@ class _CategoryBand extends StatelessWidget {
     return MergeSemantics(
       child: Semantics(
         header: true,
-        child: ColoredBox(
+        child: Padding(
           key: bandKey,
-          color: colors.backgroundGrayLight,
-          child: Padding(
-            padding: const EdgeInsets.all(CoreSpacing.space4),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: Text(
-                    label,
-                    style: text.bodyMediumSemiBold.copyWith(
-                      color: colors.textHeadline,
-                    ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: CoreSpacing.space5,
+            vertical: CoreSpacing.space4,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  style: text.bodyMediumSemiBold.copyWith(
+                    color: colors.textHeadline,
                   ),
                 ),
-                const SizedBox(width: CoreSpacing.space4),
-                Flexible(
-                  child: Text(
-                    amount,
-                    textAlign: TextAlign.end,
-                    style: text.bodyMediumSemiBold.copyWith(
-                      color: colors.textHeadline,
-                    ),
+              ),
+              const SizedBox(width: CoreSpacing.space4),
+              Flexible(
+                child: Text(
+                  amount,
+                  textAlign: TextAlign.end,
+                  style: text.bodyMediumSemiBold.copyWith(
+                    color: colors.textBody,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -216,46 +216,42 @@ class _LineRow extends StatelessWidget {
     final colors = context.colorTheme;
     final text = context.textTheme;
     return MergeSemantics(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: colors.lineLight)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: CoreSpacing.space5,
+          vertical: CoreSpacing.space5,
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(CoreSpacing.space4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    child: Text(
-                      name,
-                      style: text.bodyMediumRegular.copyWith(
-                        color: colors.textHeadline,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: CoreSpacing.space4),
-                  Text(
-                    amount,
-                    textAlign: TextAlign.end,
-                    style: text.bodyMediumSemiBold.copyWith(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: Text(
+                    name,
+                    style: text.bodyLargeRegular.copyWith(
                       color: colors.textHeadline,
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: CoreSpacing.space1),
-              Text(
-                detail,
-                style: text.bodySmallRegular.copyWith(
-                  color: colors.textGrayMid,
                 ),
-              ),
-            ],
-          ),
+                const SizedBox(width: CoreSpacing.space4),
+                Text(
+                  amount,
+                  textAlign: TextAlign.end,
+                  style: text.bodyLargeSemiBold.copyWith(
+                    color: colors.textHeadline,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: CoreSpacing.space1),
+            Text(
+              detail,
+              style: text.bodySmallRegular.copyWith(color: colors.textGrayMid),
+            ),
+          ],
         ),
       ),
     );
