@@ -12,8 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
-import '../../../../../utils/sentry_text_expectations.dart';
 import '../../../../../utils/sentry_log_expectations.dart';
+import '../../../../../utils/sentry_text_expectations.dart';
 
 Map<String, dynamic> _fakeProjectData({
   String? id,

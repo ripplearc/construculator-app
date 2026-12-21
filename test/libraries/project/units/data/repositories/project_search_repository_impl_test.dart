@@ -992,7 +992,7 @@ void main() {
 
         expect(result.isLeft(), isTrue);
         expect(
-          sentry.messages.single.message,
+          (sentry.exceptions.single.contexts!['log'] as Map)['message'],
           '[ProjectSearchRepositoryImpl] Unexpected error deleting recent project search: ClientException',
         );
         expectNoLoggedText(sentry, searchText);
