@@ -24,7 +24,6 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 import '../../../../../libraries/estimation/helpers/estimation_test_data_map_factory.dart'
     as estimation_factory;
 import '../../../../../utils/fake_app_bootstrap_factory.dart';
-import '../../../../../utils/sentry_log_expectations.dart';
 import '../../../../../utils/sentry_text_expectations.dart';
 
 Map<String, dynamic> _fakeSearchHistoryData({
@@ -979,7 +978,7 @@ void main() {
           capturedLogMessage(),
           startsWith('$logTag Error while performing global search, error type:'),
         );
-        expectNoLoggedText(sentry, searchText);
+        expectNoTextReachedSentry(sentry, searchText);
       });
 
       test('a failed save reaches Sentry without the term', () async {
@@ -997,7 +996,7 @@ void main() {
           capturedLogMessage(),
           startsWith('$logTag Error while saving recent search, error type:'),
         );
-        expectNoLoggedText(sentry, searchText);
+        expectNoTextReachedSentry(sentry, searchText);
       });
 
       test('a failed recents fetch reaches Sentry without the echoed term', () async {
@@ -1017,7 +1016,7 @@ void main() {
           '$logTag Error while getting recent searches for scope: dashboard, '
           'error type: PostgrestException',
         );
-        expectNoLoggedText(sentry, searchText);
+        expectNoTextReachedSentry(sentry, searchText);
       });
 
       test('a failed suggestions fetch reaches Sentry without the echoed term', () async {
@@ -1035,7 +1034,7 @@ void main() {
           '$logTag Error fetching search suggestions, '
           'error type: PostgrestException',
         );
-        expectNoLoggedText(sentry, searchText);
+        expectNoTextReachedSentry(sentry, searchText);
       });
 
       test('a failed delete reaches Sentry without the term', () async {
@@ -1060,7 +1059,7 @@ void main() {
           capturedLogMessage(),
           '$logTag Error while deleting recent search, error type: ClientException',
         );
-        expectNoLoggedText(sentry, searchText);
+        expectNoTextReachedSentry(sentry, searchText);
       });
     });
   });

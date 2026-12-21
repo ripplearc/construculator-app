@@ -4,7 +4,7 @@ import 'package:construculator/libraries/url_launcher/url_launcher_impl.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../utils/sentry_log_expectations.dart';
+import '../../../utils/sentry_text_expectations.dart';
 
 void main() {
   group('UrlLauncherImpl', () {
@@ -113,7 +113,7 @@ void main() {
         await launcherThatOpens(opens: true).openExternal('legal/$privateSegment');
 
         expect(breadcrumbMessages(), ['$logTag Cannot open link: not a web URL']);
-        expectNoLoggedText(sentry, privateSegment);
+        expectNoTextReachedSentry(sentry, privateSegment);
       });
 
       test('a URL no app can open is logged without the URL', () async {
@@ -122,7 +122,7 @@ void main() {
         ).openExternal('https://example.com/$privateSegment');
 
         expect(breadcrumbMessages(), ['$logTag No app could open the link']);
-        expectNoLoggedText(sentry, privateSegment);
+        expectNoTextReachedSentry(sentry, privateSegment);
       });
 
       test('a platform failure is logged without the URL', () async {
@@ -140,7 +140,7 @@ void main() {
           '$logTag Opening link failed: ACTIVITY_NOT_FOUND',
         ]);
         expect(sentry.breadcrumbs.single.data, {'error': 'PlatformException'});
-        expectNoLoggedText(sentry, privateSegment);
+        expectNoTextReachedSentry(sentry, privateSegment);
       });
 
       test('a missing plugin is logged without the URL', () async {
@@ -156,7 +156,7 @@ void main() {
         expect(sentry.breadcrumbs.single.data, {
           'error': 'MissingPluginException',
         });
-        expectNoLoggedText(sentry, privateSegment);
+        expectNoTextReachedSentry(sentry, privateSegment);
       });
     });
   });

@@ -17,7 +17,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
-import '../../../../../utils/sentry_log_expectations.dart';
 
 import '../../../../../utils/sentry_text_expectations.dart';
 
@@ -949,7 +948,7 @@ void main() {
         );
 
         expect(result.isLeft(), isTrue);
-        expectNoLoggedText(sentry, searchText);
+        expectNoTextReachedSentry(sentry, searchText);
       });
 
       for (final code in ['PGRST116', '08006', '23514']) {
@@ -970,8 +969,8 @@ void main() {
           );
 
           expect(result.isLeft(), isTrue);
-          expect(loggedTexts(sentry), contains(contains('code=$code')));
-          expectNoLoggedText(sentry, searchText);
+          expect(everythingSentryReceived(sentry), contains('code=$code'));
+          expectNoTextReachedSentry(sentry, searchText);
         });
       }
 
@@ -995,7 +994,7 @@ void main() {
           (sentry.exceptions.single.contexts!['log'] as Map)['message'],
           '[ProjectSearchRepositoryImpl] Unexpected error deleting recent project search: ClientException',
         );
-        expectNoLoggedText(sentry, searchText);
+        expectNoTextReachedSentry(sentry, searchText);
       });
     });
   });

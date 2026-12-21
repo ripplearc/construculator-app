@@ -21,7 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../../../../utils/fake_app_bootstrap_factory.dart';
-import '../../../../utils/sentry_log_expectations.dart';
+import '../../../../utils/sentry_text_expectations.dart';
 
 // ---------------------------------------------------------------------------
 // Test data helpers
@@ -2340,7 +2340,7 @@ void main() {
               startsWith('$logTag Failed to delete recent project search:'),
             ),
           );
-          expectNoLoggedText(sentry, searchText);
+          expectNoTextReachedSentry(sentry, searchText);
         },
       );
 
@@ -2376,7 +2376,7 @@ void main() {
               startsWith('$logTag Failed to save recent project search:'),
             ),
           );
-          expectNoLoggedText(sentry, searchText);
+          expectNoTextReachedSentry(sentry, searchText);
         },
       );
     });

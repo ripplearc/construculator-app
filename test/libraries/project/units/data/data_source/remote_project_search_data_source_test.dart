@@ -12,7 +12,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
-import '../../../../../utils/sentry_log_expectations.dart';
 import '../../../../../utils/sentry_text_expectations.dart';
 
 Map<String, dynamic> _fakeProjectData({
@@ -902,7 +901,7 @@ void main() {
           firstBreadcrumb(),
           startsWith('$logTag Supabase error while searching projects, code:'),
         );
-        expectNoLoggedText(sentry, searchText);
+        expectNoTextReachedSentry(sentry, searchText);
       });
 
       test('an unexpected search failure reaches Sentry without the query', () async {
@@ -922,7 +921,7 @@ void main() {
           capturedLogMessage(),
           startsWith('$logTag Unexpected error while searching projects, error type:'),
         );
-        expectNoLoggedText(sentry, searchText);
+        expectNoTextReachedSentry(sentry, searchText);
       });
 
       test('a failed save logs the operation without the term', () async {
@@ -944,7 +943,7 @@ void main() {
             '$logTag Supabase error while saving recent project search, code:',
           ),
         );
-        expectNoLoggedText(sentry, searchText);
+        expectNoTextReachedSentry(sentry, searchText);
       });
 
       test('an unexpected save failure logs the operation without the term', () async {
@@ -966,7 +965,7 @@ void main() {
             '$logTag Unexpected error while saving recent project search, error type:',
           ),
         );
-        expectNoLoggedText(sentry, searchText);
+        expectNoTextReachedSentry(sentry, searchText);
       });
 
       test('a failed recents fetch logs the code, not the echoed term', () async {
@@ -986,7 +985,7 @@ void main() {
             '$logTag Supabase error while fetching recent project searches',
           ),
         );
-        expectNoLoggedText(sentry, searchText);
+        expectNoTextReachedSentry(sentry, searchText);
       });
 
       test('an unexpected recents fetch failure logs only the type', () async {
@@ -1003,7 +1002,7 @@ void main() {
           firstBreadcrumb(),
           endsWith(', error type: SocketException'),
         );
-        expectNoLoggedText(sentry, searchText);
+        expectNoTextReachedSentry(sentry, searchText);
       });
 
       test('a failed suggestions fetch logs the code, not the echoed term', () async {
@@ -1022,7 +1021,7 @@ void main() {
             '$logTag Supabase error while fetching project search suggestions',
           ),
         );
-        expectNoLoggedText(sentry, searchText);
+        expectNoTextReachedSentry(sentry, searchText);
       });
 
       test('an unexpected suggestions failure logs only the type', () async {
@@ -1039,7 +1038,7 @@ void main() {
           firstBreadcrumb(),
           endsWith(', error type: SocketException'),
         );
-        expectNoLoggedText(sentry, searchText);
+        expectNoTextReachedSentry(sentry, searchText);
       });
 
       test('a failed delete logs the operation without the term', () async {
@@ -1062,7 +1061,7 @@ void main() {
           firstBreadcrumb(),
           '$logTag Supabase error while deleting recent project search, code: 23503',
         );
-        expectNoLoggedText(sentry, searchText);
+        expectNoTextReachedSentry(sentry, searchText);
       });
 
       test('an unexpected delete failure logs the operation without the term', () async {
@@ -1087,7 +1086,7 @@ void main() {
           firstBreadcrumb(),
           '$logTag Unexpected error while deleting recent project search, error type: ClientException',
         );
-        expectNoLoggedText(sentry, searchText);
+        expectNoTextReachedSentry(sentry, searchText);
       });
     });
   });

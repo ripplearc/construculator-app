@@ -26,7 +26,6 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 import '../../../../../libraries/estimation/helpers/estimation_test_data_map_factory.dart'
     as estimation_factory;
 import '../../../../../utils/fake_app_bootstrap_factory.dart';
-import '../../../../../utils/sentry_log_expectations.dart';
 import '../../../../../utils/sentry_text_expectations.dart';
 
 // ---------------------------------------------------------------------------
@@ -1506,7 +1505,7 @@ void main() {
         );
 
         expect(result.isLeft(), isTrue);
-        expectNoLoggedText(sentry, searchText);
+        expectNoTextReachedSentry(sentry, searchText);
       });
 
       for (final code in ['PGRST116', '23505', '08006', '23514']) {
@@ -1527,8 +1526,8 @@ void main() {
           );
 
           expect(result.isLeft(), isTrue);
-          expect(loggedTexts(sentry), contains(contains('code=$code')));
-          expectNoLoggedText(sentry, searchText);
+          expect(everythingSentryReceived(sentry), contains('code=$code'));
+          expectNoTextReachedSentry(sentry, searchText);
         });
       }
 
@@ -1556,7 +1555,7 @@ void main() {
             '[GlobalSearchRepositoryImpl] Unexpected error deleting recent search: ClientException',
           ),
         );
-        expectNoLoggedText(sentry, searchText);
+        expectNoTextReachedSentry(sentry, searchText);
       });
     });
   });
