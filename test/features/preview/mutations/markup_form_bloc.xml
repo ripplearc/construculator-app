@@ -82,12 +82,6 @@
         <regex pattern="category == null\s*\?\s*base\.copyWith\(overall:" dotAll="false" id="formbloc.kind.overall_check_negated">
             <mutation text="category != null ? base.copyWith(overall:"/>
         </regex>
-        <regex pattern="final base = state\.copyWith\(hint: null, replacesOnNextKey: false\);" dotAll="false" id="formbloc.kind.hint_kept">
-            <mutation text="final base = state.copyWith(replacesOnNextKey: false);"/>
-        </regex>
-        <regex pattern="percent == percent\.roundToDouble\(\)" dotAll="false" id="formbloc.percent_text.whole_check_negated">
-            <mutation text="percent != percent.roundToDouble()"/>
-        </regex>
         <regex pattern="padLeft\(2, '0'\)" dotAll="false" id="formbloc.amount_text.cents_padding">
             <mutation text="padLeft(1, '0')"/>
         </regex>
@@ -96,6 +90,30 @@
         </regex>
         <regex pattern="cents % 100" dotAll="false" id="formbloc.amount_text.cents_scale">
             <mutation text="cents % 10"/>
+        </regex>
+        <regex pattern="focus: category,\s*isFocusOnOverall: category == null," dotAll="false" id="formbloc.kind.focus_not_moved">
+            <mutation text="focus: state.focus,&#10;      isFocusOnOverall: state.isFocusOnOverall,"/>
+        </regex>
+        <regex pattern="shown\.percentText\.isEmpty" dotAll="false" id="formbloc.kind.empty_percent_not_zero">
+            <mutation text="shown.percentText.isNotEmpty"/>
+        </regex>
+        <regex pattern="kind == MarkupFieldKind\.percent &amp;&amp; shown" dotAll="false" id="formbloc.kind.zero_for_any_kind">
+            <mutation text="true &amp;&amp; shown"/>
+        </regex>
+        <regex pattern="null =&gt; const MarkupFieldDraft\(percentText: '0'\)" dotAll="false" id="formbloc.overall.empty_not_zero">
+            <mutation text="null =&gt; const MarkupFieldDraft()"/>
+        </regex>
+        <regex pattern="_withCharge\(\s*state\.copyWith\(\s*mode: event\.mode," dotAll="false" id="formbloc.tab.charge_not_recomputed">
+            <mutation text="(state.copyWith(mode: event.mode,"/>
+        </regex>
+        <regex pattern="isFocusOnOverall: false,\s*replacesOnNextKey: true,\s*hint: null," dotAll="false" id="formbloc.tab_and_preset.focus_stays_on_overall">
+            <mutation text="isFocusOnOverall: true,&#10;          replacesOnNextKey: true,&#10;          hint: null,"/>
+        </regex>
+        <regex pattern="final tenths = \(percent \* 10\)\.round\(\);" dotAll="false" id="formbloc.percent_text.rounds_down">
+            <mutation text="final tenths = (percent * 10).floor();"/>
+        </regex>
+        <regex pattern="return rest == 0 \?" dotAll="false" id="formbloc.percent_text.whole_check_negated">
+            <mutation text="return rest != 0 ?"/>
         </regex>
     </rules>
     <commands>
