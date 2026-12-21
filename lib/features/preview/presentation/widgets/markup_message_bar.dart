@@ -34,6 +34,7 @@ class MarkupMessageBar extends StatelessWidget {
     void onClose() => bloc.add(MarkupMessageClosed(message));
     return KeyedSubtree(
       key: barKey,
+      // TODO: [CA-1693] Toast link must wrap https://ripplearc.youtrack.cloud/issue/CA-1693
       child: message.kind == MarkupMessageKind.saveFailed
           ? Toast.error(
               description: description,

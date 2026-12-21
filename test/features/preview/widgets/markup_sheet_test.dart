@@ -23,6 +23,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../../../utils/screenshot/font_loader.dart';
 
@@ -398,5 +399,92 @@ void main() {
 
     expect(find.text(l10n.markupMessageSaveFailed), findsOneWidget);
     expect(find.text(l10n.markupLinkTryAgain), findsOneWidget);
+  });
+
+  group('the look of the sheet', () {
+    final colors = createTestTheme().extension<AppColorsExtension>()!;
+
+    testWidgets('has round top corners and the page background', (
+      tester,
+    ) async {
+      await openSheet(tester, _none);
+
+      final box = tester.widget<DecoratedBox>(find.byKey(MarkupSheet.sheetKey));
+      final decoration = box.decoration as BoxDecoration;
+      expect(
+        decoration.borderRadius,
+        const BorderRadius.vertical(top: Radius.circular(28)),
+      );
+      expect(decoration.color, colors.pageBackground);
+    });
+
+    testWidgets('shows the header value in the link colour with an arrow', (
+      tester,
+    ) async {
+      await openSheet(tester, _none);
+
+      expect(
+        tester
+            .widget<Text>(find.byKey(MarkupSheet.headerValueKey))
+            .style
+            ?.color,
+        colors.textLink,
+      );
+      expect(
+        tester
+            .widget<CoreIconWidget>(find.byKey(MarkupSheet.headerArrowKey))
+            .icon,
+        CoreMaterialIcons.arrowDown,
+      );
+    });
+
+    testWidgets('points the arrow up when the sheet is collapsed', (
+      tester,
+    ) async {
+      await openSheet(tester, _fifteen);
+
+      expect(
+        tester
+            .widget<CoreIconWidget>(find.byKey(MarkupSheet.headerArrowKey))
+            .icon,
+        CoreMaterialIcons.arrowUp,
+      );
+    });
+
+    testWidgets('greys the switch label at 0% and darkens it otherwise', (
+      tester,
+    ) async {
+      await openSheet(tester, _none);
+      expect(
+        tester
+            .widget<Text>(find.byKey(MarkupSheet.switchLabelKey))
+            .style
+            ?.color,
+        colors.textDisable,
+      );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await openSheet(tester, _fifteen);
+      await tester.tap(find.byKey(MarkupSheet.headerValueKey));
+      await settle(tester);
+
+      expect(
+        tester
+            .widget<Text>(find.byKey(MarkupSheet.switchLabelKey))
+            .style
+            ?.color,
+        colors.textDark,
+      );
+    });
+
+    testWidgets('prints the help line in the dark text colour', (tester) async {
+      await openSheet(tester, _none);
+
+      expect(
+        tester.widget<Text>(find.byKey(MarkupSheet.sentenceKey)).style?.color,
+        colors.textDark,
+      );
+    });
   });
 }

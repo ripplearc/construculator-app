@@ -30,6 +30,18 @@ class MarkupSheet extends StatefulWidget {
   static const switchKey = Key('markup_sheet_switch');
 
   /// Key of the sentence under the switch.
+  /// Key of the sheet, which holds the white page with its round top corners.
+  static const sheetKey = Key('markup_sheet');
+
+  /// Key of the arrow in the header.
+  static const headerArrowKey = Key('markup_sheet_header_arrow');
+
+  /// Key of the header value.
+  static const headerValueKey = Key('markup_sheet_header_value');
+
+  /// Key of the label of the switch.
+  static const switchLabelKey = Key('markup_sheet_switch_label');
+
   static const sentenceKey = Key('markup_sheet_sentence');
 
   /// Key of the percentage chip that shows [percent].
@@ -73,8 +85,10 @@ class _MarkupSheetState extends State<MarkupSheet> {
         final colors = context.colorTheme;
         final footer = widget.footer;
         return DecoratedBox(
+          key: MarkupSheet.sheetKey,
           decoration: BoxDecoration(
             color: colors.pageBackground,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             boxShadow: CoreShadows.medium,
           ),
           child: SafeArea(
@@ -138,11 +152,11 @@ class _MarkupSheetState extends State<MarkupSheet> {
               ),
               const SizedBox(height: CoreSpacing.space2),
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Text(
                     l10n.markupSheetTitle,
-                    style: context.textTheme.titleMediumSemiBold.copyWith(
+                    style: context.textTheme.bodyMediumSemiBold.copyWith(
                       color: colors.textHeadline,
                     ),
                   ),
@@ -150,11 +164,21 @@ class _MarkupSheetState extends State<MarkupSheet> {
                   Expanded(
                     child: Text(
                       MarkupSheetFormatter.header(l10n, state),
+                      key: MarkupSheet.headerValueKey,
                       textAlign: TextAlign.end,
                       style: context.textTheme.bodyMediumSemiBold.copyWith(
-                        color: colors.textBody,
+                        color: colors.textLink,
                       ),
                     ),
+                  ),
+                  const SizedBox(width: CoreSpacing.space1),
+                  CoreIconWidget(
+                    key: MarkupSheet.headerArrowKey,
+                    icon: state.height == MarkupSheetHeight.expanded
+                        ? CoreMaterialIcons.arrowDown
+                        : CoreMaterialIcons.arrowUp,
+                    size: CoreIconSize.size20,
+                    color: colors.iconGrayMid,
                   ),
                 ],
               ),
@@ -179,6 +203,7 @@ class _MarkupSheetState extends State<MarkupSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // TODO: [CA-1692] full-width CoreSelectButton https://ripplearc.youtrack.cloud/issue/CA-1692
           Semantics(
             label: l10n.markupTabsLabel,
             child: CoreSelectButton(
@@ -206,8 +231,11 @@ class _MarkupSheetState extends State<MarkupSheet> {
                     child: ExcludeSemantics(
                       child: Text(
                         l10n.markupSwitchLabel,
+                        key: MarkupSheet.switchLabelKey,
                         style: context.textTheme.bodyMediumRegular.copyWith(
-                          color: colors.textDark,
+                          color: state.isSwitchEnabled
+                              ? colors.textDark
+                              : colors.textDisable,
                         ),
                       ),
                     ),
@@ -238,7 +266,7 @@ class _MarkupSheetState extends State<MarkupSheet> {
             ),
             key: MarkupSheet.sentenceKey,
             style: context.textTheme.bodyMediumRegular.copyWith(
-              color: colors.textBody,
+              color: colors.textDark,
             ),
           ),
         ],
