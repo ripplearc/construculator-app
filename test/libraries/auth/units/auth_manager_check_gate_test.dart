@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:construculator/libraries/analytics/testing/fake_analytics_repository.dart';
 import 'package:construculator/libraries/auth/auth_manager_impl.dart';
 import 'package:construculator/libraries/auth/check/check_finished_state_impl.dart';
@@ -315,6 +317,101 @@ void main() {
         await authenticated;
 
         expect(analytics.identifyCalls, hasLength(1));
+      },
+    );
+  });
+
+  group('AuthManagerImpl.isAuthenticatedOnceChecked', () {
+    test('says false at once when nobody is signed in', () async {
+      final manager = buildManager();
+      addTearDown(manager.dispose);
+
+      expect(await manager.isAuthenticatedOnceChecked(), isFalse);
+    });
+
+    test('stays pending while the check runs and says true once it finished '
+        'for the signed-in user', () async {
+      wrapper.setCurrentUser(user('user-a'));
+      final manager = buildManager();
+      addTearDown(manager.dispose);
+
+      final answers = <bool>[];
+      final answered = manager.isAuthenticatedOnceChecked().then(answers.add);
+      await Future<void>.value();
+      expect(answers, isEmpty);
+
+      checkState.settle(
+        result: const FinishedFor('user-a'),
+        isNewestEvent: true,
+      );
+      await answered;
+
+      expect(answers, [true]);
+    });
+
+    test('says true at once when the check already finished for the '
+        'signed-in user', () async {
+      wrapper.setCurrentUser(user('user-a'));
+      checkState.settle(
+        result: const FinishedFor('user-a'),
+        isNewestEvent: true,
+      );
+      final manager = buildManager();
+      addTearDown(manager.dispose);
+
+      expect(await manager.isAuthenticatedOnceChecked(), isTrue);
+    });
+
+    test('a finished value of another user does not release it', () async {
+      checkState.settle(
+        result: const FinishedFor('user-b'),
+        isNewestEvent: true,
+      );
+      wrapper.setCurrentUser(user('user-a'));
+      final manager = buildManager();
+      addTearDown(manager.dispose);
+
+      final answers = <bool>[];
+      unawaited(manager.isAuthenticatedOnceChecked().then(answers.add));
+      await Future<void>.value();
+      expect(answers, isEmpty);
+
+      checkState.settle(
+        result: const FinishedFor('user-a'),
+        isNewestEvent: true,
+      );
+      await Future<void>.value();
+      await Future<void>.value();
+
+      expect(answers, [true]);
+    });
+
+    test('says false when the check state closes before it finished', () async {
+      wrapper.setCurrentUser(user('user-a'));
+      final manager = buildManager();
+      addTearDown(manager.dispose);
+
+      final answer = manager.isAuthenticatedOnceChecked();
+      checkState.dispose();
+
+      expect(await answer, isFalse);
+    });
+
+    test(
+      'says false when the user signs out before the check finished',
+      () async {
+        wrapper.setCurrentUser(user('user-a'));
+        final manager = buildManager();
+        addTearDown(manager.dispose);
+
+        final answer = manager.isAuthenticatedOnceChecked();
+        wrapper.setCurrentUser(null);
+        checkState.settle(
+          result: const FinishedFor('user-a'),
+          isNewestEvent: true,
+        );
+
+        expect(await answer, isFalse);
       },
     );
   });

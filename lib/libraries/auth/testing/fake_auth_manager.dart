@@ -298,6 +298,16 @@ class FakeAuthManager implements AuthManager {
     return _currentCredential != null;
   }
 
+  /// While set, [isAuthenticatedOnceChecked] stays pending until this future
+  /// completes, as it does while the sign-in check runs.
+  Future<void>? checkFinished;
+
+  @override
+  Future<bool> isAuthenticatedOnceChecked() async {
+    await checkFinished;
+    return isAuthenticated();
+  }
+
   @override
   Future<AuthResult<User?>> createUserProfile(User user) async {
     if (!_authShouldSucceed) {
