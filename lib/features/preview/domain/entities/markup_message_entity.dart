@@ -1,5 +1,6 @@
 import 'package:construculator/features/preview/domain/entities/applied_markup_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_category.dart';
+import 'package:construculator/features/preview/domain/entities/markup_change_source.dart';
 import 'package:construculator/features/preview/domain/entities/markup_rate_entity.dart';
 import 'package:equatable/equatable.dart';
 
@@ -52,6 +53,10 @@ class MarkupMessage extends Equatable {
   /// The setting the "Apply" or "try again" link puts on the estimate.
   final AppliedMarkup? pending;
 
+  /// Where the failed change came from, so a retry saves it the same way, or
+  /// null when the message is not a failed change.
+  final MarkupChangeSource? source;
+
   /// Creates a message.
   const MarkupMessage({
     required this.kind,
@@ -59,8 +64,9 @@ class MarkupMessage extends Equatable {
     this.category,
     this.undoTo,
     this.pending,
+    this.source,
   });
 
   @override
-  List<Object?> get props => [kind, rate, category, undoTo, pending];
+  List<Object?> get props => [kind, rate, category, undoTo, pending, source];
 }
