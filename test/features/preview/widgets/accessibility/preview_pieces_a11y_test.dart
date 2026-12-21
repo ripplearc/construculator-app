@@ -46,7 +46,9 @@ void main() {
     reference: PreviewReference(
       number: 1042,
       sentAt: DateTime(2026, 4, 22, 9, 30),
+      kind: PreviewReferenceKind.estimate,
     ),
+    showsValidUntil: true,
     validUntil: DateTime(2026, 5, 22),
     scopeOfWork: 'Supply and install flooring and drywall.',
     showsTerms: true,
@@ -64,6 +66,7 @@ void main() {
 
   const emptyDocument = PreviewDocument(
     estimateName: 'Bedroom 2',
+    showsValidUntil: true,
     showsTerms: true,
     priceList: null,
   );

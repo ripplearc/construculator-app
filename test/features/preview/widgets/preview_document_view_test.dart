@@ -39,6 +39,7 @@ void main() {
     String? companyName,
     String? preparedForName,
     PreviewReference? reference,
+    bool showsValidUntil = true,
     DateTime? validUntil,
     String? scopeOfWork,
     bool showsTerms = true,
@@ -49,6 +50,7 @@ void main() {
     estimateName: 'Bedroom 2 — flooring & drywall',
     preparedForName: preparedForName,
     reference: reference,
+    showsValidUntil: showsValidUntil,
     validUntil: validUntil,
     scopeOfWork: scopeOfWork,
     showsTerms: showsTerms,
@@ -138,6 +140,7 @@ void main() {
             reference: PreviewReference(
               number: 1042,
               sentAt: DateTime(2026, 4, 22, 9, 30),
+              kind: PreviewReferenceKind.estimate,
             ),
             validUntil: DateTime(2026, 5, 22),
           ),
