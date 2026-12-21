@@ -72,6 +72,7 @@ void main() {
     companyName: 'Rivera Drywall & Finish',
     estimateName: 'Bedroom 2 — flooring & drywall',
     preparedForName: 'Judy Smith',
+    showsValidUntil: true,
     showsTerms: true,
     priceList: const PreviewPriceList(
       rows: [
