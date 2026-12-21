@@ -57,7 +57,8 @@ class DocumentPriceList extends StatelessWidget {
         if (markup != null)
           _PriceRow(
             key: markupKey,
-            label: _markupLabel(context, markup.ratePercent),
+            label: _markupLabel(context, markup),
+            note: _categoryRatesNote(context, markup),
             amount: PreviewMoneyFormatter.format(markup.amountCents, locale),
             isSubtotalGroup: true,
           ),
@@ -79,12 +80,40 @@ class DocumentPriceList extends StatelessWidget {
     };
   }
 
-  String _markupLabel(BuildContext context, double? ratePercent) {
+  String _markupLabel(BuildContext context, PreviewMarkupRow markup) {
     final l10n = context.l10n;
+    if (markup.basis == PreviewMarkupBasis.perCategory) {
+      return l10n.previewMarkupPerCategoryLabel;
+    }
+    final ratePercent = markup.ratePercent;
     if (ratePercent == null) return l10n.previewMarkupLabel;
     return l10n.previewMarkupWithRateLabel(
       PreviewRateFormatter.format(ratePercent, l10n.localeName),
     );
+  }
+
+  String? _categoryRatesNote(BuildContext context, PreviewMarkupRow markup) {
+    if (markup.categoryRates.isEmpty) return null;
+    final l10n = context.l10n;
+    return markup.categoryRates
+        .map((rate) {
+          final category = _labelOf(context, rate.category);
+          final percent = rate.percent;
+          if (percent != null) {
+            return l10n.previewMarkupCategoryPercent(
+              category,
+              PreviewRateFormatter.format(percent, l10n.localeName),
+            );
+          }
+          return l10n.previewMarkupCategoryAmount(
+            category,
+            PreviewMoneyFormatter.format(
+              rate.amountCents ?? 0,
+              l10n.localeName,
+            ),
+          );
+        })
+        .join(l10n.previewMarkupCategorySeparator);
   }
 }
 
@@ -93,6 +122,7 @@ class _PriceRow extends StatelessWidget {
 
   final String label;
   final String amount;
+  final String? note;
   final bool isSubtotalGroup;
   final bool greyAmount;
   final bool hasRuleAbove;
@@ -102,6 +132,7 @@ class _PriceRow extends StatelessWidget {
     super.key,
     required this.label,
     required this.amount,
+    this.note,
     this.isSubtotalGroup = false,
     this.greyAmount = false,
     this.hasRuleAbove = false,
@@ -145,7 +176,21 @@ class _PriceRow extends StatelessWidget {
                 textAlign: TextAlign.end,
                 style: amountStyle,
               );
-              final labelText = Text(label, style: labelStyle);
+              final noteText = note;
+              final labelText = noteText == null
+                  ? Text(label, style: labelStyle)
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label, style: labelStyle),
+                        Text(
+                          noteText,
+                          style: text.bodySmallRegular.copyWith(
+                            color: colors.textBody,
+                          ),
+                        ),
+                      ],
+                    );
               if (_fitsOnOneLine(
                 context,
                 constraints.maxWidth,
