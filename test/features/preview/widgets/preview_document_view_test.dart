@@ -306,6 +306,86 @@ void main() {
     });
   });
 
+  group('a markup per category', () {
+    testWidgets('prints "Markup · Per category" and the rate of each category', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        makeTestableWidget(
+          document(
+            list: const PreviewPriceList(
+              rows: [
+                PreviewPriceRow(
+                  category: MarkupCategory.material,
+                  amountCents: 100000,
+                ),
+              ],
+              subtotalCents: 100000,
+              markup: PreviewMarkupRow(
+                ratePercent: null,
+                amountCents: 39998,
+                basis: PreviewMarkupBasis.perCategory,
+                categoryRates: [
+                  PreviewCategoryRate.percent(
+                    category: MarkupCategory.material,
+                    percent: 20,
+                  ),
+                  PreviewCategoryRate.amount(
+                    category: MarkupCategory.labor,
+                    amountCents: 19998,
+                  ),
+                  PreviewCategoryRate.percent(
+                    category: MarkupCategory.equipment,
+                    percent: 10,
+                  ),
+                ],
+              ),
+              totalCents: 139998,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text(l10n.previewMarkupPerCategoryLabel), findsOneWidget);
+      expect(
+        find.text(
+          '${l10n.previewMarkupCategoryPercent(l10n.costSectionMaterials, '20')}'
+          '${l10n.previewMarkupCategorySeparator}'
+          '${l10n.previewMarkupCategoryAmount(l10n.costSectionLabor, r'$199.98')}'
+          '${l10n.previewMarkupCategorySeparator}'
+          '${l10n.previewMarkupCategoryPercent(l10n.costSectionEquipment, '10')}',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(r'$399.98'), findsOneWidget);
+    });
+
+    testWidgets('a markup of one rate has no line of category rates', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        makeTestableWidget(
+          document(
+            list: const PreviewPriceList(
+              rows: [
+                PreviewPriceRow(
+                  category: MarkupCategory.material,
+                  amountCents: 100,
+                ),
+              ],
+              subtotalCents: 100,
+              markup: PreviewMarkupRow(ratePercent: 10, amountCents: 10),
+              totalCents: 110,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text(l10n.previewMarkupPerCategoryLabel), findsNothing);
+      expect(find.text(l10n.previewMarkupWithRateLabel('10')), findsOneWidget);
+    });
+  });
+
   group('the Quantities level', () {
     final sentAt = DateTime(2026, 4, 22, 9, 30);
 

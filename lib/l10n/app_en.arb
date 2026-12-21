@@ -6021,6 +6021,42 @@
       }
     }
   },
+  "previewMarkupPerCategoryLabel": "Markup · Per category",
+  "@previewMarkupPerCategoryLabel": {
+    "description": "Label of the markup row when each category has its own rate",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow D)"
+  },
+  "previewMarkupCategoryPercent": "{category} {rate}%",
+  "@previewMarkupCategoryPercent": {
+    "description": "One category with its percentage rate in the line under the per-category markup label, for example Materials 20%",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow D)",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "previewMarkupCategoryAmount": "{category} +{amount}",
+  "@previewMarkupCategoryAmount": {
+    "description": "One category with what its dollar rate adds in the line under the per-category markup label, for example Labor +$199.98",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow D)",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "previewMarkupCategorySeparator": " · ",
+  "@previewMarkupCategorySeparator": {
+    "description": "Separator between the categories in the line under the per-category markup label",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow D)"
+  },
   "previewContinueToSend": "Continue to send",
   "@previewContinueToSend": {
     "description": "Button at the bottom of the Preview page that opens the screen that picks how to send",
