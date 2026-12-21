@@ -48,12 +48,12 @@ class PreviewStatusPill extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: context.colorTheme.backgroundBlueLight,
-          borderRadius: BorderRadius.circular(CoreSpacing.space2),
+          borderRadius: BorderRadius.circular(CoreRadius.radius6),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: CoreSpacing.space3,
-            vertical: CoreSpacing.space1,
+            vertical: 3,
           ),
           child: Text(
             l10n.previewStatusSent(
