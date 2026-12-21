@@ -41,6 +41,24 @@ void main() {
       });
     });
 
+    test('readStarted completes when a read starts, before the hold ends', () {
+      fake.holdReadsUntil = Completer<void>().future;
+      expect(fake.readStarted.isCompleted, isFalse);
+
+      unawaited(fake.getSetting<int>(DeviceSetting.hungRunCount));
+
+      expect(fake.readStarted.isCompleted, isTrue);
+    });
+
+    test('reset makes readStarted wait for the next read', () async {
+      await fake.getSetting<int>(DeviceSetting.hungRunCount);
+      expect(fake.readStarted.isCompleted, isTrue);
+
+      fake.reset();
+
+      expect(fake.readStarted.isCompleted, isFalse);
+    });
+
     test('reset releases the hold', () async {
       fake.holdReadsUntil = Completer<void>().future;
 
