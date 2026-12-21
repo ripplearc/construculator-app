@@ -4603,6 +4603,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get previewMarkupPerCategoryLabel => 'Markup · Per category';
+
+  @override
+  String previewMarkupCategoryPercent(String category, String rate) {
+    return '$category $rate%';
+  }
+
+  @override
+  String previewMarkupCategoryAmount(String category, String amount) {
+    return '$category +$amount';
+  }
+
+  @override
+  String get previewMarkupCategorySeparator => ' · ';
+
+  @override
   String get previewContinueToSend => 'Continue to send';
 
   @override
