@@ -6275,16 +6275,6 @@
       }
     }
   },
-  "markupSentenceDollarOwnLine": "A dollar markup is shown as its own line. Your client sees Markup {amount}.",
-  "@markupSentenceDollarOwnLine": {
-    "description": "Sentence for a dollar markup with the switch on",
-    "context": "CA-1504 Markup sheet",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "markupMessageRateAdded": "{rate} markup added to the prices.",
   "@markupMessageRateAdded": {
     "description": "Blue message after a percentage markup was added",

@@ -6750,12 +6750,6 @@ abstract class AppLocalizations {
   /// **'No markup. The total is {total}, the same as your cost.'**
   String markupSentenceNoneNoName(String total);
 
-  /// Sentence for a dollar markup with the switch on
-  ///
-  /// In en, this message translates to:
-  /// **'A dollar markup is shown as its own line. Your client sees Markup {amount}.'**
-  String markupSentenceDollarOwnLine(String amount);
-
   /// Blue message after a percentage markup was added
   ///
   /// In en, this message translates to:
