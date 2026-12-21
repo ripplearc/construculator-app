@@ -2,19 +2,35 @@ import 'package:construculator/features/preview/domain/entities/preview_price_li
 import 'package:construculator/features/preview/domain/entities/printed_name_extension.dart';
 import 'package:equatable/equatable.dart';
 
-/// The estimate number and send date printed under the estimate name.
+/// The word the reference line prints before the number.
+enum PreviewReferenceKind {
+  /// "Estimate #1042", on the Summary and Detailed levels.
+  estimate,
+
+  /// "Scope #1042", on the Quantities level.
+  scope,
+}
+
+/// The number and send date printed under the estimate name.
 class PreviewReference extends Equatable {
-  /// The estimate number the server gave the send.
+  /// The number the server gave the send.
   final int number;
 
   /// The moment of the send.
   final DateTime sentAt;
 
+  /// Whether the line names an estimate or a scope.
+  final PreviewReferenceKind kind;
+
   /// Creates a reference.
-  const PreviewReference({required this.number, required this.sentAt});
+  const PreviewReference({
+    required this.number,
+    required this.sentAt,
+    required this.kind,
+  });
 
   @override
-  List<Object?> get props => [number, sentAt];
+  List<Object?> get props => [number, sentAt, kind];
 }
 
 /// A photo in the document's photo section.
@@ -43,6 +59,12 @@ class PreviewDocument extends Equatable {
   /// The number and date of the last send, or null before the first send.
   final PreviewReference? reference;
 
+  /// Whether this detail level prints "Valid until".
+  ///
+  /// This is separate from [validUntil], which is null on a draft where the
+  /// page shows the default of 30 days after sending.
+  final bool showsValidUntil;
+
   /// The last day the sent estimate is valid, or null before the first send.
   final DateTime? validUntil;
 
@@ -65,6 +87,7 @@ class PreviewDocument extends Equatable {
   /// Creates a document.
   const PreviewDocument({
     required this.estimateName,
+    required this.showsValidUntil,
     required this.showsTerms,
     required this.priceList,
     this.companyName,
@@ -86,6 +109,7 @@ class PreviewDocument extends Equatable {
     estimateName,
     preparedForName,
     reference,
+    showsValidUntil,
     validUntil,
     scopeOfWork,
     showsTerms,

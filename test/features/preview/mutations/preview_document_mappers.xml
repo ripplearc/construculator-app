@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mutations version="1.0">
     <!-- PREVIEW DOCUMENT AND SEND STATUS MAPPERS MUTATION TESTING -->
-    <!-- Targets: which level builds the price list, which hide the terms, the sent state, the first name -->
+    <!-- Targets: which level builds the price list, which hide the terms and "Valid until", which name the reference "Scope", the sent state, the first name -->
 
     <files>
         <file>lib/features/preview/domain/mappers/preview_document_mapper.dart</file>
@@ -10,14 +10,35 @@
     </files>
 
     <rules>
-        <regex pattern="level != EstimateDetailLevel\.quantities" dotAll="false" id="document.terms_hidden_on_summary">
-            <mutation text="level != EstimateDetailLevel.summary"/>
+        <regex pattern="showsTerms: !isQuantities" dotAll="false" id="document.terms_hidden_on_summary">
+            <mutation text="showsTerms: level != EstimateDetailLevel.summary"/>
         </regex>
-        <regex pattern="level != EstimateDetailLevel\.quantities" dotAll="false" id="document.terms_always_shown">
-            <mutation text="true"/>
+        <regex pattern="showsTerms: !isQuantities" dotAll="false" id="document.terms_always_shown">
+            <mutation text="showsTerms: true"/>
         </regex>
-        <regex pattern="level != EstimateDetailLevel\.quantities" dotAll="false" id="document.terms_hidden_on_quantities_negated">
-            <mutation text="level == EstimateDetailLevel.quantities"/>
+        <regex pattern="showsTerms: !isQuantities" dotAll="false" id="document.terms_hidden_on_quantities_negated">
+            <mutation text="showsTerms: isQuantities"/>
+        </regex>
+        <regex pattern="showsValidUntil: !isQuantities" dotAll="false" id="document.valid_until_hidden_on_summary">
+            <mutation text="showsValidUntil: level != EstimateDetailLevel.summary"/>
+        </regex>
+        <regex pattern="showsValidUntil: !isQuantities" dotAll="false" id="document.valid_until_always_shown">
+            <mutation text="showsValidUntil: true"/>
+        </regex>
+        <regex pattern="showsValidUntil: !isQuantities" dotAll="false" id="document.valid_until_hidden_on_quantities_negated">
+            <mutation text="showsValidUntil: isQuantities"/>
+        </regex>
+        <regex pattern="\? PreviewReferenceKind\.scope" dotAll="false" id="document.reference_always_estimate">
+            <mutation text="? PreviewReferenceKind.estimate"/>
+        </regex>
+        <regex pattern=": PreviewReferenceKind\.estimate" dotAll="false" id="document.reference_always_scope">
+            <mutation text=": PreviewReferenceKind.scope"/>
+        </regex>
+        <regex pattern="final isQuantities = level == EstimateDetailLevel\.quantities" dotAll="false" id="document.quantities_never">
+            <mutation text="final isQuantities = false"/>
+        </regex>
+        <regex pattern="final isQuantities = level == EstimateDetailLevel\.quantities" dotAll="false" id="document.quantities_on_summary">
+            <mutation text="final isQuantities = level == EstimateDetailLevel.summary"/>
         </regex>
         <regex pattern="level == EstimateDetailLevel\.summary" dotAll="false" id="document.price_list_on_every_level">
             <mutation text="true"/>
