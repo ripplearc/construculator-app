@@ -56,6 +56,15 @@ jobs:
         with:
           ref: ${{ steps.extract-branch.outputs.ref || github.ref }}
 
+      # ubuntu-latest moved to 26.04 on 2026-11-16, whose default JDK is 25.
+      # The pinned Gradle 8.14 cannot read Java 25 class files, so every CUJ
+      # build died with "Unsupported class file major version 69". The app
+      # targets Java 17 (android/app/build.gradle).
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: "3.44.4"
