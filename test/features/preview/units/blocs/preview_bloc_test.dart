@@ -31,60 +31,6 @@ import '../../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../../utils/start_test_session.dart';
 import '../../preview_test_module.dart';
 
-/// An estimates fake whose level saves finish only when the test says so.
-class _HeldSaveEstimates extends FakeCostEstimationRepository {
-  final List<Completer<Either<Failure, CostEstimate>>> saves = [];
-  final List<String> log = [];
-  final Map<int, Completer<void>> _waiting = {};
-
-  /// Completes once the [count]th save has started.
-  Future<void> saveStarted(int count) => saves.length >= count
-      ? Future.value()
-      : (_waiting[count] ??= Completer<void>()).future;
-
-  @override
-  Future<Either<Failure, CostEstimate>> updateDetailLevel({
-    required String estimationId,
-    required EstimateDetailLevel detailLevel,
-    required String projectId,
-  }) {
-    final save = Completer<Either<Failure, CostEstimate>>();
-    saves.add(save);
-    log.add('start:${detailLevel.name}');
-    _waiting[saves.length]?.complete();
-    return save.future.whenComplete(() => log.add('end:${detailLevel.name}'));
-  }
-
-  void finishAllSaves() {
-    for (final save in saves.where((save) => !save.isCompleted)) {
-      save.complete(Left(ServerFailure()));
-    }
-  }
-}
-
-/// A last-level repository whose read finishes only when the test says so.
-class _HeldLastLevel implements LastDetailLevelRepository {
-  final Completer<void> release = Completer();
-
-  @override
-  Future<Either<Failure, EstimateDetailLevel>> getLastDetailLevel() async {
-    await release.future;
-    return const Right(EstimateDetailLevel.summary);
-  }
-
-  @override
-  Future<Either<Failure, void>> saveLastDetailLevel(
-    EstimateDetailLevel level,
-  ) async => const Right(null);
-}
-
-/// Lets queued bloc events reach their handlers without waiting for time.
-Future<void> settleEvents() async {
-  for (var turn = 0; turn < 20; turn++) {
-    await Future<void>.value();
-  }
-}
-
 void main() {
   const estimateId = 'test-id';
   const line = MarkupLine(
@@ -623,14 +569,11 @@ void main() {
   });
 
   group('saves that finish late', () {
-    late _HeldSaveEstimates held;
-
     PreviewBloc buildWithHeldSaves() {
-      // ignore: no_direct_instantiation, reason: a fake that holds each save until the test releases it
-      held = _HeldSaveEstimates()
-        ..watchEstimationStream = estimateStream.stream;
-      Modular.replaceInstance<CostEstimationRepository>(held);
-      addTearDown(() => held.finishAllSaves());
+      fakeEstimates.holdDetailLevelSaves();
+      addTearDown(
+        () => fakeEstimates.releaseDetailLevelSaves(Left(ServerFailure())),
+      );
       return buildBloc();
     }
 
@@ -653,8 +596,10 @@ void main() {
         );
         estimateStream.add(Left(ServerFailure()));
         await bloc.stream.firstWhere((s) => s is PreviewFailure);
-        held.finishAllSaves();
-        await settleEvents();
+        await fakeEstimates.detailLevelSaveStarted(1);
+        final handled = bloc.levelTapHandled;
+        fakeEstimates.releaseDetailLevelSaves(Left(ServerFailure()));
+        await handled;
       },
       verify: (bloc) => expect(bloc.state, isA<PreviewFailure>()),
     );
@@ -676,7 +621,8 @@ void main() {
         await bloc.stream.firstWhere(
           (s) => s is PreviewLoaded && s.document.estimateName == 'Bedroom 3',
         );
-        held.saves.first.complete(Left(ServerFailure()));
+        await fakeEstimates.detailLevelSaveStarted(1);
+        fakeEstimates.completeDetailLevelSave(1, Left(ServerFailure()));
         await bloc.stream.firstWhere(
           (s) => s is PreviewLoaded && s.levelSaveFailure != null,
         );
@@ -702,16 +648,16 @@ void main() {
         bloc.add(
           const PreviewDetailLevelSelected(EstimateDetailLevel.quantities),
         );
-        await settleEvents();
-        held.saves.first.complete(Right(estimate()));
+        await fakeEstimates.detailLevelSaveStarted(1);
+        fakeEstimates.completeDetailLevelSave(1, Right(estimate()));
         await bloc.stream.firstWhere(
           (s) =>
               s is PreviewLoaded && s.level == EstimateDetailLevel.quantities,
         );
-        await held.saveStarted(2);
-        held.saves.last.complete(Right(estimate()));
+        await fakeEstimates.detailLevelSaveStarted(2);
+        fakeEstimates.completeDetailLevelSave(2, Right(estimate()));
       },
-      verify: (bloc) => expect(held.log.take(3), [
+      verify: (bloc) => expect(fakeEstimates.detailLevelSaveLog.take(3), [
         'start:detailed',
         'end:detailed',
         'start:quantities',
@@ -720,28 +666,30 @@ void main() {
   });
 
   group('a tap while the opening level is read', () {
+    late Completer<void> releaseRead;
+
     blocTest<PreviewBloc, PreviewState>(
       'is ignored and saves nothing',
       build: () {
-        // ignore: no_direct_instantiation, reason: a fake that holds the read until the test releases it
-        final heldLevel = _HeldLastLevel();
-        Modular.replaceInstance<LastDetailLevelRepository>(heldLevel);
+        releaseRead = Completer<void>();
+        fakeDeviceSpace
+          ..readStarted = Completer<void>()
+          ..holdReadsUntil = releaseRead.future;
         addTearDown(() {
-          if (!heldLevel.release.isCompleted) heldLevel.release.complete();
+          if (!releaseRead.isCompleted) releaseRead.complete();
         });
         return buildBloc();
       },
       act: (bloc) async {
-        final heldLevel =
-            Modular.get<LastDetailLevelRepository>() as _HeldLastLevel;
         bloc.add(const PreviewStarted(estimateId));
         estimateStream.add(Right(estimate()));
-        await settleEvents();
+        await fakeDeviceSpace.readStarted.future;
+        final handled = bloc.levelTapHandled;
         bloc.add(
           const PreviewDetailLevelSelected(EstimateDetailLevel.detailed),
         );
-        await settleEvents();
-        heldLevel.release.complete();
+        await handled;
+        releaseRead.complete();
         await bloc.stream.firstWhere((s) => s is PreviewLoaded);
       },
       verify: (bloc) {

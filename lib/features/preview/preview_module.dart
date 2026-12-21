@@ -52,6 +52,7 @@ class PreviewModule extends Module {
     i.addLazySingleton<PreviewSendStatusMapper>(
       () => const PreviewSendStatusMapper(),
     );
+    // TODO: [CA-1611] Bind the real MarkupLinesRepository. https://ripplearc.youtrack.cloud/issue/CA-1611
     i.add<PreviewBloc>(
       () => PreviewBloc(
         estimates: i(),
