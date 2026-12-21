@@ -188,7 +188,7 @@ class MarkupSheetBloc extends Bloc<MarkupSheetEvent, MarkupSheetState> {
         current.markup.mode == MarkupMode.overall) {
       return;
     }
-    if (current.markup.overallRateInUse == null) {
+    if (current.markup.lastOverall == null) {
       _openForm(emit, const MarkupFormRequest(mode: MarkupMode.overall));
       return;
     }

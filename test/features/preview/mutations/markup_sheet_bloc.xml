@@ -28,8 +28,8 @@
         <regex pattern="current\.markup\.mode == MarkupMode\.perCategory\) \{" dotAll="false" id="sheet.tab.per_category_noop_check_negated">
             <mutation text="current.markup.mode != MarkupMode.perCategory) {"/>
         </regex>
-        <regex pattern="if \(current\.markup\.overallRateInUse == null\) \{" dotAll="false" id="sheet.tab.overall_without_rate_saves">
-            <mutation text="if (current.markup.overallRateInUse != null) {"/>
+        <regex pattern="if \(current\.markup\.lastOverall == null\) \{" dotAll="false" id="sheet.tab.overall_without_rate_saves">
+            <mutation text="if (current.markup.lastOverall != null) {"/>
         </regex>
         <regex pattern="if \(!current\.markup\.hasSavedPerCategory\) \{" dotAll="false" id="sheet.tab.per_category_without_rows_saves">
             <mutation text="if (current.markup.hasSavedPerCategory) {"/>
