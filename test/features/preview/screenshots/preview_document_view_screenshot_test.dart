@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../utils/screenshot/font_loader.dart';
 
 void main() {
-  const size = Size(390, 1400);
+  const size = Size(390, 840);
   const ratio = 1.0;
 
   setUpAll(loadAppFontsAll);
