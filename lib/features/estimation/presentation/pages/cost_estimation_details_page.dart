@@ -20,7 +20,6 @@ import 'package:construculator/features/estimation/presentation/widgets/your_rat
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
 import 'package:construculator/libraries/router/routes/estimation_routes.dart';
-import 'package:construculator/libraries/router/routes/preview_routes.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -426,14 +425,8 @@ class _CostEstimationDetailsPageState extends State<CostEstimationDetailsPage> {
                     : null,
                 isEstimateEmpty: costs is CostItemsLoaded && costs.holdsNoCost,
                 onAddCost: () => unawaited(_openAddCost(context)),
-                // TODO: [CA-1611] Do not ship this button before the cost lines of an estimate can be read for the Preview page. https://ripplearc.youtrack.cloud/issue/CA-1611
-                onPreview: costs is CostItemsLoaded && costs.items.isNotEmpty
-                    ? () => unawaited(
-                        widget.router.pushNamed(
-                          '$fullPreviewRoute/${widget.estimationId}',
-                        ),
-                      )
-                    : null,
+                // TODO: [CA-1611] Turn on Preview when the cost lines can be read. https://ripplearc.youtrack.cloud/issue/CA-1611
+                onPreview: null,
               ),
             ),
       ),
