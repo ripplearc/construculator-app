@@ -139,6 +139,7 @@ void main() {
         expect(breadcrumbMessages(), [
           '$logTag Opening link failed: ACTIVITY_NOT_FOUND',
         ]);
+        expect(sentry.breadcrumbs.single.data, {'error': 'PlatformException'});
         expectNoLoggedText(sentry, privateSegment);
       });
 
@@ -152,6 +153,9 @@ void main() {
         expect(breadcrumbMessages(), [
           '$logTag Opening link failed: plugin missing',
         ]);
+        expect(sentry.breadcrumbs.single.data, {
+          'error': 'MissingPluginException',
+        });
         expectNoLoggedText(sentry, privateSegment);
       });
     });
