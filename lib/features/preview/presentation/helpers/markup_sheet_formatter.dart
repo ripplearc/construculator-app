@@ -83,12 +83,6 @@ class MarkupSheetFormatter {
           ? l10n.markupSentenceNoneNoName(total)
           : l10n.markupSentenceNone(clientName, total);
     }
-    final rate = state.markup.overallRateInUse;
-    if (state.showMarkup &&
-        state.markup.mode == MarkupMode.overall &&
-        rate is AmountMarkupRate) {
-      return l10n.markupSentenceDollarOwnLine(money(rate.cents));
-    }
     if (clientName == null) {
       return state.showMarkup
           ? l10n.markupSentenceOwnLineNoName(cost, total)

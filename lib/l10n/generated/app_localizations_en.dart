@@ -4177,11 +4177,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String markupSentenceDollarOwnLine(String amount) {
-    return 'A dollar markup is shown as its own line. Your client sees Markup $amount.';
-  }
-
-  @override
   String markupMessageRateAdded(String rate) {
     return '$rate markup added to the prices.';
   }

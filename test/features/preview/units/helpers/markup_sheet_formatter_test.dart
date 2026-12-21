@@ -195,16 +195,19 @@ void main() {
       );
     });
 
-    test('a dollar amount with the switch on names what the client sees', () {
-      expect(
-        MarkupSheetFormatter.sentence(
-          l10n,
-          sheet(_dollars, showMarkup: true),
-          clientName: 'Judy',
-        ),
-        'A dollar markup is shown as its own line. Your client sees Markup \$500.00.',
-      );
-    });
+    test(
+      'a dollar amount on Overall with the switch on shows the money sentence',
+      () {
+        expect(
+          MarkupSheetFormatter.sentence(
+            l10n,
+            sheet(_dollars, showMarkup: true),
+            clientName: 'Judy',
+          ),
+          'The markup shows as its own line. Your cost is \$3,658.62. Judy pays \$4,158.62.',
+        );
+      },
+    );
 
     test('a dollar amount with the switch off is the money sentence', () {
       expect(
@@ -214,6 +217,22 @@ void main() {
           clientName: 'Judy',
         ),
         'The markup is in the prices. Your cost is \$3,658.62. Judy pays \$4,158.62.',
+      );
+    });
+  });
+
+  group('note under the dollar amount', () {
+    test('the switch off says the markup is split', () {
+      expect(
+        MarkupSheetFormatter.dollarNote(l10n, showMarkup: false, cents: 50000),
+        'A dollar markup is split across the line prices. The client sees no markup line.',
+      );
+    });
+
+    test('the switch on names the amount', () {
+      expect(
+        MarkupSheetFormatter.dollarNote(l10n, showMarkup: true, cents: 50000),
+        'A dollar markup is shown as its own line. Your client sees Markup \$500.00.',
       );
     });
   });
