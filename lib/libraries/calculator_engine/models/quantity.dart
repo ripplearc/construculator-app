@@ -296,7 +296,7 @@ final class Weight extends Quantity {
 /// How an angle is written on screen: decimal degrees (27.55°), the way a
 /// survey sheet writes it, degrees, minutes and seconds (27°33'10"), or the
 /// two ways a roofer writes a pitch, inches of rise per 12 inches of run
-/// (16in/12in) and a percent grade (133.3%).
+/// (16in/12in) and a percent grade (133.33%).
 ///
 /// Spellings of one number, not units (UX Design Doc Section 6,
 /// "Conversions offered": angle answers offer their D:M:S spelling; Section
@@ -304,19 +304,20 @@ final class Weight extends Quantity {
 /// sits beside the degrees the way a length's unit sits beside its ticks,
 /// and why re-spelling an angle never touches them (rule 4.15).
 enum AngleSpelling {
-  /// Decimal degrees, to two decimals at display.
+  /// Decimal degrees, to two decimals at display and more near 0° and 90°.
   degrees,
 
   /// Degrees, then minutes and seconds padded to two digits.
   degreesMinutesSeconds,
 
   /// The pitch as inches of rise per 12 inches of run, the trade form of
-  /// Section 8 ("Right triangle"): the tangent of the angle times 12, to
-  /// one decimal, so 53.13° reads 16in/12in.
+  /// Section 8 ("Right triangle"): the tangent of the angle times 12, at the
+  /// Fractional resolution setting, so 53.13° reads 16in/12in.
   risePerFoot,
 
   /// The pitch as a percent grade (Section 8): the tangent of the angle
-  /// times 100, to one decimal, so 53.13° reads 133.3% and 4° reads 7%.
+  /// times 100, to two decimals, so 53.13° reads 133.33% and 4.004° reads
+  /// 7%.
   grade;
 
   /// The spelling the Pitch key moves to from this one: in/12in, then

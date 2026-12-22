@@ -11,6 +11,9 @@ class DecimalRules extends Equatable {
   /// The most decimals a small length, area, volume, weight or count gets.
   static const int mostSmallDecimals = 4;
 
+  /// The most decimals an angle in degrees gets, near 0° and near 90°.
+  static const int mostDegreeDecimals = 6;
+
   /// Lengths in feet, yards, centimetres and millimetres: 6.22yd, 1.67mm,
   /// and 0.083ft for 1in.
   static const DecimalRules length = DecimalRules(
@@ -49,13 +52,23 @@ class DecimalRules extends Equatable {
     usesTypedDecimals: false,
   );
 
-  /// Angles in decimal degrees: 53.13°.
-  static const DecimalRules degrees = DecimalRules(decimals: 2);
+  /// Angles in decimal degrees, which keep the zeros of their two decimals:
+  /// 53.13°, 90.00°, and 0.0057° for the angle whose sine is 0.0001.
+  static const DecimalRules degrees = DecimalRules(
+    decimals: 2,
+    keptZeros: 2,
+    smallDecimals: mostDegreeDecimals,
+  );
 
-  /// Pitches written as a percent of slope: 133.3%. The decimals of an angle
-  /// typed in degrees say nothing about its percent, so they do not count.
-  /// A grade typed as a percent will keep its typed decimals (CA-1640).
-  static const DecimalRules grade = DecimalRules.fixed(1);
+  /// Pitches written as a percent of slope: 8.33%, 7%, and 0.052% below 1%.
+  /// The decimals of an angle typed in degrees say nothing about its
+  /// percent, so they do not count. A grade typed as a percent will keep its
+  /// typed decimals (CA-1640).
+  static const DecimalRules grade = DecimalRules(
+    decimals: 2,
+    smallDecimals: mostSmallDecimals,
+    usesTypedDecimals: false,
+  );
 
   /// Numbers with no unit: 14.29, and 0.013 for 1 ÷ 78.
   static const DecimalRules plain = DecimalRules(

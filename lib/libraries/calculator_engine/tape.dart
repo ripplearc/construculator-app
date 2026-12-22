@@ -1075,7 +1075,7 @@ class Tape extends Equatable {
   };
 
   /// The answer a trig chip still being typed offers ([SIN] 38 offers Sine
-  /// 0.615661, scenario S95; [ACOS] 0.5 offers Arccosine 60°): accepting it
+  /// 0.615661, scenario S95; [ACOS] 0.5 offers Arccosine 60.00°): accepting it
   /// is landing it as a result chip with [append], which leaves the same
   /// tape as 38 [SIN] would (rule 4.11). `null` when no trig chip is
   /// active, before its number is typed, or when its function has no value
@@ -1112,7 +1112,7 @@ class Tape extends Equatable {
   /// land (Sine · degrees 40° rebuilds Sine 0.642788), on the Calc a
   /// postfix key answered (making the 78 of 78 ÷ 89 [ATAN] a 70 rebuilds
   /// Arctangent 38.19°), or on the ratio an Arctangent builds across ÷,
-  /// named for its new digits (Arctangent(14 ÷ 12) 49.4°). `null` when the
+  /// named for its new digits (Arctangent(14 ÷ 12) 49.40°). `null` when the
   /// edit leaves no answer, and the chip is removed (Section 5.5, "A result
   /// that can no longer be computed"). Only a trig answer is rebuilt: the
   /// Calc of a chain an Arctangent continues (5 + [ATAN] 16 ÷ 12 = is Calc
@@ -1230,7 +1230,7 @@ class Tape extends Equatable {
   /// ASIN, ACOS and ATAN take a ratio and answer an angle. After a bare
   /// number they answer at once, and the number becomes the trig chip the
   /// prefix order lands, Arcsine · a ratio 0.5, so both orders land one
-  /// tape (0.5 [ASIN] is Arcsine 30°, scenario S70; rule 4.11); after
+  /// tape (0.5 [ASIN] is Arcsine 30.00°, scenario S70; rule 4.11); after
   /// a division still being typed they land its Calc first and answer from
   /// it, 12 ÷ 23 [ATAN] is Calc 0.52 then Arctangent 27.55° (walkthroughs
   /// 16.2 and 16.3); on a finished tape they take a Calc that is a ratio,
@@ -1745,7 +1745,8 @@ class Tape extends Equatable {
           if (angle.value.degrees <= 0) {
             return const TapeRefused(TapeRefusal.pitchNeedsAnAngleAboveZero);
           }
-          if (angle.value.degrees >= _degreesInARightAngle) {
+          if (DecimalNumberFormatter.clean(angle.value.degrees) >=
+              _degreesInARightAngle) {
             return const TapeRefused(
               TapeRefusal.pitchNeedsAnAngleUnderARightAngle,
             );
