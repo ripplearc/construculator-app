@@ -53,7 +53,59 @@ void main() {
     throw StateError('the tape does not end on a result: ${tape.chips}');
   }
 
+  Tape inYards(Tape tape) => changed(tape.pressUnit(Unit.yard));
+
+  Tape carryOnTimes(Tape tape, String factor) => press(tape, '× $factor =');
+
   group('Tape chain', () {
+    group('CA-1638: no shown text is read back into a value (rule B3)', () {
+      test('test row 124: 2ft³ written in yards, then × 27, is 2yd³ and not '
+          'the 1.89yd³ of its shown 0.07', () {
+        final shown = inYards(press(const Tape(), '2 ft × 1 ft × 1 ft ='));
+        expect(lastResult(shown), 'Calc 0.07yd³');
+        expect(lastResult(carryOnTimes(shown, '2 7')), 'Calc 2yd³');
+      });
+
+      test('test row 125: 12ft² written in yards as 1.333yd² and raised by '
+          'the next Yards is 36ft³, never the 35.99ft³ of those digits', () {
+        final raised = press(const Tape(), '1 2 ft ft yd yd × 1 =');
+        expect(lastResult(raised), 'Calc 1.33yd³');
+        expect(lastResult(changed(raised.pressUnit(Unit.foot))), 'Calc 36ft³');
+      });
+
+      test('test row 125 from the strip chip: 12ft² accepted as 1.33yd² and '
+          'raised by [Yards] is 36ft³, never 1.33 × 27 = 35.91ft³', () {
+        final typed = press(const Tape(), '1 2 ft ft');
+        final accepted = changed(
+          typed.acceptConversion(const Area(12.0 * 768 * 768, unit: Unit.yard)),
+        );
+        final raised = press(accepted, 'yd × 1 =');
+        expect(lastResult(changed(raised.pressUnit(Unit.foot))), 'Calc 36ft³');
+      });
+
+      test('1ft written as 0.333yd and raised by [Yards] is 3ft², also ten '
+          'times over', () {
+        final raised = press(const Tape(), '1 ft yd yd × 1 0 =');
+        expect(
+          lastResult(changed(raised.pressUnit(Unit.foot))),
+          'Calc 30ft²',
+          reason: '0.333 × 9 × 10 would read 29.97ft²',
+        );
+      });
+
+      test('a chip reopened inside a chain is raised from its stored value '
+          'too', () {
+        final product = press(const Tape(), '1 ft yd × 8 ft =');
+        final reopened = changed(product.tapChip(0));
+        final raised = changed(reopened.pressUnit(Unit.yard));
+        expect(
+          lastResult(raised),
+          'Calc 24ft³',
+          reason: '0.333 × 9 × 8 would read 23.98ft³',
+        );
+      });
+    });
+
     group('left to right, no precedence', () {
       test('2 + 3 × 4 = 20 (S99)', () {
         final tape = press(const Tape(), '2 + 3 × 4');
