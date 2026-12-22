@@ -98,6 +98,6 @@
     </rules>
 
     <commands>
-        <command group="sentry_url_scrubber" expected-return="0">flutter test test/libraries/sentry/units/sentry_url_scrubber_test.dart</command>
+        <command group="sentry_url_scrubber" expected-return="0">flutter test --timeout 2s test/libraries/sentry/units/sentry_url_scrubber_test.dart</command>
     </commands>
 </mutations>
