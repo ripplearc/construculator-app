@@ -67,5 +67,12 @@ void main() {
     test('removes the spaces at the ends and ignores case', () {
       expect(ProjectContactValidator.emailKey('  Ana@X.COM '), 'ana@x.com');
     });
+
+    test('keeps the case of letters other than A to Z', () {
+      expect(
+        ProjectContactValidator.emailKey('AZ\u00C9@x.com'),
+        'az\u00C9@x.com',
+      );
+    });
   });
 }

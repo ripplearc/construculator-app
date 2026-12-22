@@ -10,6 +10,8 @@ import 'package:construculator/libraries/project/domain/project_contact_error_ty
 abstract final class ProjectContactValidator {
   static const _serverMaxTextCodePoints = 500;
 
+  static final _asciiCapital = RegExp('[A-Z]');
+
   /// The first rule the values break, or null when they can be stored.
   ///
   /// The limits count visible characters. The server counts code points, so a
@@ -36,8 +38,14 @@ abstract final class ProjectContactValidator {
   }
 
   /// The form of [email] two contacts are compared by: the spaces at its ends
-  /// removed, and lower case.
-  static String emailKey(String email) => email.trim().toLowerCase();
+  /// removed, and the letters A to Z in lower case.
+  ///
+  /// Other letters are kept, because the phone and the server lower-case some
+  /// of them differently and the server works out the same id from this form.
+  static String emailKey(String email) => email.trim().replaceAllMapped(
+    _asciiCapital,
+    (match) => match.input.substring(match.start, match.end).toLowerCase(),
+  );
 
   static bool _isOutside(String value, int maxLength) =>
       value.isEmpty || value.characters.length > maxLength;

@@ -10,6 +10,16 @@ void main() {
       expect(id(), '0e8db987-7300-5d0a-b33d-e0714511428c');
     });
 
+    test('gives the id the database works out for a real project', () {
+      expect(
+        id(
+          projectId: '33333333-3333-3333-3333-333333333333',
+          emailKey: 'judy@example.com',
+        ),
+        'f548b421-3731-58b3-ac01-4e1b6551b22b',
+      );
+    });
+
     test('ignores the case of the project id', () {
       expect(id(projectId: 'abc'), id());
     });

@@ -47,11 +47,14 @@
         <regex pattern="value\.isEmpty \|\|" id="length.empty_allowed">
             <mutation text=""/>
         </regex>
-        <regex pattern="email\.trim\(\)\.toLowerCase\(\)" id="key.case_kept">
-            <mutation text="email.trim()"/>
+        <regex pattern="substring\(match\.start, match\.end\)\.toLowerCase\(\)" id="key.case_kept">
+            <mutation text="substring(match.start, match.end)"/>
         </regex>
-        <regex pattern="email\.trim\(\)\.toLowerCase\(\)" id="key.spaces_kept">
-            <mutation text="email.toLowerCase()"/>
+        <regex pattern="email\.trim\(\)\.replaceAllMapped" id="key.spaces_kept">
+            <mutation text="email.replaceAllMapped"/>
+        </regex>
+        <regex pattern="RegExp\(&#x27;\[A-Z\]&#x27;\)" id="key.last_letter_kept">
+            <mutation text="RegExp(&#x27;[A-Y]&#x27;)"/>
         </regex>
         <regex pattern="projectId\.toLowerCase\(\)" id="id.project_case_kept">
             <mutation text="projectId"/>
