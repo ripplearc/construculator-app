@@ -176,7 +176,7 @@
         <!-- RULES (T2b 3/3, CA-1096; Section 1.5; rows 220, 222): the pill
              opens nothing; the editor opens empty, or with the Add title or
              the Add key; what it answers is dropped on the way to the bloc -->
-        <regex pattern="final CalculatorStoredSizePill pill =&gt;\s*\(\) =&gt;\s*_editSize\(labels, state, pill\)," dotAll="true" id="calculator_page.edit_size.opens_nothing">
+        <regex pattern="final CalculatorStoredSizePill\s+pill =&gt;\s*\(\) =&gt;\s*_editSize\(\s*labels,\s*state,\s*pill,?\s*\)," dotAll="true" id="calculator_page.edit_size.opens_nothing">
             <mutation text="CalculatorStoredSizePill() =&gt; () {},"/>
         </regex>
         <regex pattern="startsOn: CoreSizeCardData\(id: pill\.id\.name, values: pill\.editorFields\)," dotAll="true" id="calculator_page.edit_size.opens_empty">
