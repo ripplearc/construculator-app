@@ -3800,6 +3800,20 @@
   "@calculatorNeedsVolumeFix": {
     "description": "The fix in the 'needs a volume' Alert (decision tree row 623)"
   },
+  "calculatorNeedsThenLengthFix": "Then type a Length, such as Length 75ft.",
+  "@calculatorNeedsThenLengthFix": {
+    "description": "The fix in the 'needs a length' Alert after a division by zero, behind 'Press C to start again.' (decision tree row 649)"
+  },
+  "calculatorNeedsStartAgain": "Press C to start again. {fix}",
+  "@calculatorNeedsStartAgain": {
+    "description": "Body of a 'needs a length / an area / a volume' Alert after a division by zero (decision tree row 649). {fix} is calculatorNeedsThenLengthFix, calculatorNeedsAreaFix or calculatorNeedsVolumeFix",
+    "placeholders": {
+      "fix": {
+        "type": "String",
+        "example": "Then type a Length, such as Length 75ft."
+      }
+    }
+  },
   "calculatorNeedsKindThenPress": "Then press {key}.",
   "@calculatorNeedsKindThenPress": {
     "description": "The last sentence of a 'needs a length / an area / a volume' Alert, dropped when the body would go over 14 words (decision tree row 623)",
@@ -5752,6 +5766,14 @@
   "calculatorToastFinishTheEditBody": "Tap the chip again to finish the edit, then press ( ).",
   "@calculatorToastFinishTheEditBody": {
     "description": "Red Alert body when the bracket key is pressed while a chip is being edited (UX Design Doc Section 5.5, row \"Edit cannot be abandoned\")"
+  },
+  "calculatorToastAddAnOperatorFirstTitle": "Add an operator first",
+  "@calculatorToastAddAnOperatorFirstTitle": {
+    "description": "Red Alert title when a digit is pressed right after a finished value that takes no more digits, such as a closed bracket (decision tree rows 47 and 574)"
+  },
+  "calculatorToastAddAnOperatorFirstBody": "Press +, −, × or ÷ first.",
+  "@calculatorToastAddAnOperatorFirstBody": {
+    "description": "Red Alert body when a digit is pressed right after a finished value that takes no more digits, such as a closed bracket (decision tree row 574)"
   },
   "calculatorToastPercentNeedsAnOperatorTitle": "% needs an operator first",
   "@calculatorToastPercentNeedsAnOperatorTitle": {

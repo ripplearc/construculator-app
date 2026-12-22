@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A CONVERTED LENGTH THAT WAS ROUNDED IS ITS OWN VALUE (CA-1625) -->
+    <!-- Targets: the digit typed after it, and the ⌫ that takes it back. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE (row 335): a digit joins the rounded number a unit key wrote,
+             so Width 18ft 8in in yards then 22ft reads 40ft 8in, or a length
+             shown exactly takes no more digits -->
+        <regex pattern="\(Length\(:final inches\), Length\(inches: final shown\)\) =&gt; inches != shown," dotAll="true" id="tape.rounded_length.takes_digits">
+            <mutation text="(Length(:final inches), Length(inches: final shown)) =&gt; false,"/>
+            <mutation text="(Length(:final inches), Length(inches: final shown)) =&gt; true,"/>
+        </regex>
+        <!-- RULE R28 (R3, B5: rule 4.5): inside a bracket a digit after a
+             finished value starts a second value the bracket then drops -->
+        <regex pattern="if \(_with\(bracket\.inner\)\.active case final chip\?\s*when _takesNoMoreDigits\(chip\)\) \{\s*return const TapeRefused\(TapeRefusal\.addAnOperatorFirst\);\s*\}" dotAll="true" id="tape.type_digit.inside_a_bracket">
+            <mutation text=""/>
+        </regex>
+        <!-- RULE R84 (decision tree row 84): a digit after a finished value
+             goes on with it, or an edit does not stay open -->
+        <regex pattern="if \(active case final chip\? when _takesNoMoreDigits\(chip\)\) \{\s*if \(editing != null\) \{\s*return chip\.entry\.endsWithClosedInchFraction\s*\? TapeDigitRefused\(digit\)\s*: const TapeRefused\(TapeRefusal\.addAnOperatorFirst\);\s*\}" dotAll="true" id="tape.type_digit.after_a_finished_value">
+            <mutation text="if (null case final ValueChip chip?) { "/>
+            <mutation text="if (active case final chip? when _takesNoMoreDigits(chip)) { "/>
+        </regex>
+        <!-- RULE R642 (decision tree row 642): in an edit, a digit after a
+             rounded length reads the words of a digit after a fraction, or
+             the other way round -->
+        <regex pattern="return chip\.entry\.endsWithClosedInchFraction\s*\? TapeDigitRefused\(digit\)\s*: const TapeRefused\(TapeRefusal\.addAnOperatorFirst\);" dotAll="true" id="tape.type_digit.words_in_an_edit">
+            <mutation text="return TapeDigitRefused(digit);"/>
+            <mutation text="return const TapeRefused(TapeRefusal.addAnOperatorFirst);"/>
+        </regex>
+        <regex pattern="!chip\.entry\.isEmpty &amp;&amp; !_takesNoMoreDigits\(chip\)," dotAll="true" id="tape_edit.type_digit.fraction_reopened.repaired">
+            <mutation text="!chip.entry.isEmpty,"/>
+        </regex>
+        <!-- RULE (row 755): ⌫ takes away a chip that is edited or that holds
+             an operator or a name, or leaves an empty chip after the length -->
+        <regex pattern="if \(editing != null \|\| chip\.operator != null \|\| chip\.key != null\) \{" dotAll="true" id="tape.finished_length_before.guards">
+            <mutation text="if (chip.operator != null || chip.key != null) {"/>
+            <mutation text="if (editing != null || chip.key != null) {"/>
+            <mutation text="if (editing != null || chip.operator != null) {"/>
+        </regex>
+        <regex pattern="\[\.\.\., final ValueChip previous, _\] when _takesNoMoreDigits\(previous\) =&gt;" dotAll="true" id="tape.finished_length_before.takes_digits">
+            <mutation text="[..., final ValueChip previous, _] when _isARoundedLength(previous) =&gt;"/>
+            <mutation text="[..., final ValueChip previous, _] when previous.entry.endsWithClosedInchFraction =&gt;"/>
+        </regex>
+        <regex pattern="EntryChanged\(buffer: EntryBuffer\(isEmpty: true\)\),\s*final previous\?," dotAll="true" id="tape.backspace.finished_length_back">
+            <mutation text="EntryChanged(), final previous?,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_converted_length" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/tape_converted_length_test.dart test/libraries/calculator_engine/units/tape_edit_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

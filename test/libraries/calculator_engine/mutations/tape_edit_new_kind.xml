@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- AN EDIT THAT GIVES A RESULT ANOTHER KIND OF VALUE (CA-1625) -->
+    <!-- Targets: the unit a key picked counts for the kind it was picked for. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+        <file>lib/libraries/calculator_engine/models/chip.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE (decision tree row 575): the unit a key picked for a length
+             is read on the area an edit made: 2,880in², not 20ft²; or a kept
+             kind loses its unit -->
+        <regex pattern="final isAnotherKind = pickedFor != null &amp;&amp; pickedFor != value\.dimension;" dotAll="true" id="tape_edit_new_kind.calc.kind_not_compared">
+            <mutation text="const isAnotherKind = false;"/>
+            <mutation text="final isAnotherKind = pickedFor != null;"/>
+            <mutation text="final isAnotherKind = pickedFor != value.dimension;"/>
+        </regex>
+        <!-- RULE (row 575): the unit is skipped once, not forgotten, so an
+             edit back to a length reads in inches again; or a value half
+             typed forgets it before the edit closes -->
+        <regex pattern="if \(isAnotherKind &amp;&amp; closesTheEdit\) \{" dotAll="true" id="tape_edit_new_kind.calc.when_forgotten">
+            <mutation text="if (false) {"/>
+            <mutation text="if (isAnotherKind) {"/>
+        </regex>
+        <!-- RULE (row 575): the open edit does not remember which kind the
+             unit was picked for -->
+        <regex pattern="readInDimension: isAnotherKind \? pickedFor : null," dotAll="true" id="tape_edit_new_kind.calc.kind_not_remembered">
+            <mutation text="readInDimension: null,"/>
+            <mutation text="readInDimension: pickedFor,"/>
+        </regex>
+        <regex pattern=": result\.readInDimension \?\? result\.value\.dimension;" dotAll="true" id="tape_edit_new_kind.kind.read_from_the_half_typed">
+            <mutation text=": result.value.dimension;"/>
+        </regex>
+        <regex pattern="result\.readIn == null\s*\? null\s*: result" dotAll="true" id="tape_edit_new_kind.kind.kept_with_no_unit">
+            <mutation text="false ? null : result"/>
+        </regex>
+        <!-- RULE (row 413): an error in the place of the result forgets the
+             kind the unit was picked for -->
+        <regex pattern="readIn: result\.readIn,\s*readInDimension: _kindReadIn\(result\)," dotAll="true" id="tape_edit_new_kind.error.kind_dropped">
+            <mutation text="readIn: result.readIn,"/>
+        </regex>
+        <regex pattern="readIn: readIn,\s*readInDimension: readInDimension," dotAll="true" id="tape_edit_new_kind.error.kind_dropped_at_a_divisor">
+            <mutation text="readIn: readIn,"/>
+        </regex>
+        <regex pattern="readIn: error\.readIn,\s*readInDimension: error\.readInDimension," dotAll="true" id="tape_edit_new_kind.error.kind_dropped_by_the_next_error">
+            <mutation text="readIn: error.readIn,"/>
+        </regex>
+        <regex pattern="pickedFor: error\.readInDimension," dotAll="true" id="tape_edit_new_kind.error.kind_not_read">
+            <mutation text="pickedFor: null,"/>
+        </regex>
+        <!-- RULE: two chips that differ only in the kind are equal -->
+        <regex pattern="readIn,\s*readInDimension,\s*size," dotAll="true" id="tape_edit_new_kind.result_chip.kind_not_in_equality">
+            <mutation text="readIn, size,"/>
+        </regex>
+        <regex pattern="trigKey,\s*readInDimension,\s*\];" dotAll="true" id="tape_edit_new_kind.error_chip.kind_not_in_equality">
+            <mutation text="trigKey, ];"/>
+        </regex>
+        <regex pattern="readInDimension: _kindReadIn\(rebuilt\)," dotAll="true" id="tape_edit_new_kind.error.kind_dropped_when_too_large">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_edit_new_kind" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_edit_new_kind_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

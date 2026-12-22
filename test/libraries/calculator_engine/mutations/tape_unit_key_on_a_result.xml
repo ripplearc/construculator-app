@@ -35,6 +35,12 @@
             <mutation text="when false =&gt;"/>
             <mutation text="when true =&gt;"/>
         </regex>
+        <!-- RULE (CA-1625; rule 4.8): an edit presses the unit key again on
+             the result it makes: 12ft 6in reads 12.5ft -->
+        <regex pattern="return ladder\.spelledAsPicked\(value, unit\);" dotAll="true" id="tape.read_in.key_pressed_again">
+            <mutation text="return switch (ladder.press(tokens: ladder.speller.spell(value), value: value, key: unit)) { UnitKeyConverted(value: final converted) =&gt; converted, _ =&gt; value };"/>
+            <mutation text="return value;"/>
+        </regex>
     </rules>
 
     <commands>

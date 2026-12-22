@@ -127,4 +127,20 @@ void main() {
       );
     }
   });
+
+  test('"Already in cubic yards" points at Feet (CA-1625; decision tree row '
+      '640)', () {
+    const toast = CalculatorAlreadyInUnitToast(
+      value: Volume(450, unit: Unit.yard),
+      valueText: '16.67yd³',
+      unit: Unit.yard,
+      otherUnit: Unit.foot,
+    );
+    expect(labels.toastTitle(toast), 'Already in cubic yards');
+    expect(
+      labels.toastBody(toast),
+      '16.67yd³ is already in cubic yards. Press Feet to see it in cubic '
+      'feet.',
+    );
+  });
 }

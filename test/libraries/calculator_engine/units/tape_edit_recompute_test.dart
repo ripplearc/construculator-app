@@ -745,8 +745,8 @@ void main() {
       ]);
     });
 
-    test('a length read in feet and inches reads in square and cubic feet '
-        'once an edit makes it an area or a volume', () {
+    test('a length read in feet and inches reads in the default unit once '
+        'an edit makes it an area or a volume (rows 575 and 710)', () {
       final read = changed(
         press(
           const Tape(),
@@ -754,8 +754,8 @@ void main() {
         ).acceptConversion(const Length(15118, unit: Unit.footInch)),
       );
       expect(texts(read).last, 'Calc19ft 8-1/4in');
-      expect(texts(press(read, 'tap:1 m')), ['3m', '×2m', 'Calc64.58ft²']);
-      expect(texts(press(read, 'tap:1 m m')).last, 'Calc211.89ft³');
+      expect(texts(press(read, 'tap:1 m')), ['3m', '×2m', 'Calc6m²']);
+      expect(texts(press(read, 'tap:1 m m')).last, 'Calc6m³');
       expect(
         texts(press(read, 'tap:1 ⌫ 3 =')).last,
         'Calc29ft 6-5/16in',

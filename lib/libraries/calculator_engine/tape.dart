@@ -292,6 +292,8 @@ enum TapeRefusal {
 
   /// A digit straight after a closed bracket ("Add an operator first"): it
   /// would join the group's value and the bracket would vanish (Section 5.1).
+  /// So is one after a closed fraction or a converted length in an open
+  /// bracket or a reopened chip ([Tape.typeDigit]).
   /// A trig key there works on the group when the bracket starts the tape,
   /// and is refused with [pressEqualsFirst] when the bracket follows an
   /// operator ([Tape.pressTrigKey]).
@@ -588,7 +590,8 @@ final class TapeEditFailed extends TapeOutcome {
 /// kind than the key takes, or nothing at all (decision tree row 623):
 /// 5 Lbs then Fence is refused with "Fence needs a length" / "5lbs is a
 /// weight. Type a Length first, such as Length 75ft.", and the tape stays
-/// as it was.
+/// as it was. After ÷ 0 the key is refused the same way, and the divisor
+/// the error reopened stays open ([afterDivisionByZero]; row 649).
 final class TapeMaterialsKeyRefused extends TapeOutcome {
   /// The key refused; its [MaterialsKey.takes] is the kind it needs.
   final MaterialsKey key;
@@ -601,12 +604,22 @@ final class TapeMaterialsKeyRefused extends TapeOutcome {
   /// screen.
   final Quantity? value;
 
-  /// The refusal of [key] on [value], shown in [shown], or on an empty
-  /// screen.
-  const TapeMaterialsKeyRefused(this.key, {this.shown, this.value});
+  /// Whether the display shows the empty divisor a ÷ 0 reopened, so there is
+  /// no value to read and the way on is to start again: 5 ÷ 0 = then Fence
+  /// (decision tree row 649).
+  final bool afterDivisionByZero;
+
+  /// The refusal of [key] on [value], shown in [shown], on an empty screen,
+  /// or [afterDivisionByZero].
+  const TapeMaterialsKeyRefused(
+    this.key, {
+    this.shown,
+    this.value,
+    this.afterDivisionByZero = false,
+  });
 
   @override
-  List<Object?> get props => [key, shown, value];
+  List<Object?> get props => [key, shown, value, afterDivisionByZero];
 }
 
 /// The key was refused by the tape and nothing changed.
@@ -1359,10 +1372,13 @@ class Tape extends Equatable {
   /// shows a finished value of another kind, or the screen is empty
   /// ([TapeMaterialsKeyRefused]; decision tree row 623): 5 Lbs then Fence,
   /// 5 Feet then Msnry or Drywal, 5 Feet Feet then Weight, ( 2 Lbs + 3 Lbs )
-  /// then Fence, a closed bracket being read as its value. A bare number,
-  /// a value behind an operator and a value of the kind the key takes
-  /// (Width 5ft then Fence, with no Length on the tape) are left to the
-  /// caller, as is Cost, whose kinds come with the cost rule.
+  /// then Fence, a closed bracket being read as its value. It is refused on
+  /// the empty divisor a ÷ 0 reopened too, which stays open: 5 ÷ 0 = then
+  /// Fence never names the divisor "÷Fence" and never starts a clean tape
+  /// (row 649), and so is Cost there. A bare number, a value behind an
+  /// operator and a value of the kind the key takes (Width 5ft then Fence,
+  /// with no Length on the tape) are left to the caller, as is Cost on any
+  /// other tape, whose kinds come with the cost rule.
   TapeOutcome? pressMaterialsKey(MaterialsKey key) {
     if (editing != null || openBracket != null) return null;
     return switch (quantityAMaterialsKeyReads(key)) {
@@ -1379,6 +1395,9 @@ class Tape extends Equatable {
   }
 
   TapeOutcome? _refusedForItsKind(MaterialsKey key) {
+    if (_endsWithTheReopenedDivisor) {
+      return TapeMaterialsKeyRefused(key, afterDivisionByZero: true);
+    }
     final takes = key.takes;
     if (takes == null) return null;
     if (chips.isEmpty) return TapeMaterialsKeyRefused(key);
@@ -2022,10 +2041,18 @@ class Tape extends Equatable {
 
   bool get _takesTheNextDigit => switch (active) {
     ValueChip(exactValue: Angle()) => false,
-    final chip? =>
-      !chip.entry.isEmpty && !chip.entry.endsWithClosedInchFraction,
+    final chip? => !chip.entry.isEmpty && !_takesNoMoreDigits(chip),
     null => false,
   };
+
+  bool _takesNoMoreDigits(ValueChip chip) =>
+      chip.entry.endsWithClosedInchFraction || _isARoundedLength(chip);
+
+  bool _isARoundedLength(ValueChip chip) =>
+      switch ((chip.exactValue, parser.parse(chip.entry.tokens))) {
+        (Length(:final inches), Length(inches: final shown)) => inches != shown,
+        _ => false,
+      };
 
   bool get _stepsFollowTheEdit => switch (editing) {
     (:final index, chip: _) =>
@@ -2050,19 +2077,25 @@ class Tape extends Equatable {
   /// too (3/4in then 5 is two chips; rule 4.5, decision tree row 84), where
   /// a digit after whole feet or whole inches goes on with the compound
   /// (12ft 5, 7in 1/2); reopened in place by a tap it has no end to start
-  /// that chip at, so the digit is refused ([TapeDigitRefused]) and the edit
-  /// stays open (rule 4.8; row 642). A last value a tap sealed takes
-  /// the next digit as if it were still typed, as ⌫ reopens it: 5 + 3, a
-  /// tap on +3 twice, then 4 reads 5 | +34, and ⌫ takes the 4 back; one
-  /// that ends in an inch fraction or holds an angle still starts a chip
-  /// of its own. A closed bracket at the end of the tape takes no
-  /// digit ([TapeRefusal.addAnOperatorFirst]) unless a chip before it is
-  /// being edited, which the digit goes into.
+  /// that chip at, so the digit is refused ([TapeDigitRefused] after an inch
+  /// fraction, [TapeRefusal.addAnOperatorFirst] after a rounded length) and
+  /// the edit stays open (rule 4.8; row 642). A digit after a converted length
+  /// that was rounded starts a chip of its own the same way, because joined
+  /// to the number on screen it would lose the stored value: Width 18 Feet
+  /// 8 Inch Yards, then 22 Feet is Width 6.222yd and 22ft, not one value of
+  /// 40ft 8in (decision tree rows 335 and 755; "Two values never combine on
+  /// their own"). A last value a tap sealed takes the
+  /// next digit as if it were still typed, as ⌫ reopens it: 5 + 3, a tap on +3
+  /// twice, then 4 reads 5 | +34, and ⌫ takes the 4 back; one that ends in an
+  /// inch fraction, was rounded or holds an angle still starts a chip of its
+  /// own. A closed bracket at the end of the tape takes no digit
+  /// ([TapeRefusal.addAnOperatorFirst]) unless a chip before it is being
+  /// edited, which the digit goes into.
   TapeOutcome typeDigit(String digit) {
     if (openBracketIndex case final index?) {
       final bracket = chips[index] as BracketChip;
       if (_with(bracket.inner).active case final chip?
-          when chip.entry.endsWithClosedInchFraction) {
+          when _takesNoMoreDigits(chip)) {
         return const TapeRefused(TapeRefusal.addAnOperatorFirst);
       }
       return _typedInside(index, (inner) => inner.typeDigit(digit));
@@ -2086,8 +2119,12 @@ class Tape extends Equatable {
       }
       return _sealed().typeDigit(digit);
     }
-    if (active case final chip? when chip.entry.endsWithClosedInchFraction) {
-      if (editing != null) return TapeDigitRefused(digit);
+    if (active case final chip? when _takesNoMoreDigits(chip)) {
+      if (editing != null) {
+        return chip.entry.endsWithClosedInchFraction
+            ? TapeDigitRefused(digit)
+            : const TapeRefused(TapeRefusal.addAnOperatorFirst);
+      }
       return _sealed().typeDigit(digit);
     }
     final chip = active ?? const ValueChip();
@@ -3364,6 +3401,9 @@ class Tape extends Equatable {
     ]);
   }
 
+  bool get _endsWithTheReopenedDivisor =>
+      (active?.entry.isEmpty ?? false) && _withDivisorRepaired != null;
+
   Tape? get _withDivisorRepaired {
     final index = _activeIndex ?? 0;
     if (index < 1 || active?.operator != Operator.divide) return null;
@@ -3435,6 +3475,12 @@ class Tape extends Equatable {
   /// offered once more: a recalled value is finished and never becomes a
   /// typed start that ⌫ edits into one digit at a time (rule 4.16).
   ///
+  /// A digit after a length that takes no more digits starts a chip of its
+  /// own ([typeDigit]), so the ⌫ that takes its last character back removes
+  /// that chip and makes the length active again: 18ft 8in reads 6.222yd
+  /// after [Yards], and 1 ⌫ × 22ft = is 410.67ft². A chip that is edited, or
+  /// holds an operator or a name, stays.
+  ///
   /// On a percent, a number or a closed bracket, ⌫ removes only the %
   /// (Section 7, "Percent": "One ⌫ removes only the %"): 50 + 10 % then ⌫
   /// reads 50 + 10.
@@ -3488,7 +3534,19 @@ class Tape extends Equatable {
       );
     }
     if (chip != null && !chip.entry.isEmpty) {
-      return _entry(chip, chip.entry.backspace());
+      final outcome = chip.entry.backspace();
+      if ((outcome, _finishedLengthBefore(chip)) case (
+        EntryChanged(buffer: EntryBuffer(isEmpty: true)),
+        final previous?,
+      )) {
+        return TapeChanged(
+          _with([
+            ...chips.sublist(0, chips.length - 2),
+            _reactivated(previous),
+          ]),
+        );
+      }
+      return _entry(chip, outcome);
     }
     if (chips.isEmpty) return const TapeRefused(TapeRefusal.nothingToDelete);
     if (_withDivisorRepaired case final repaired?) return TapeChanged(repaired);
@@ -3503,6 +3561,17 @@ class Tape extends Equatable {
         remaining,
       )._reopenedAt(remaining.length - 1, closed),
       ResultChip() || ErrorChip() => TapeChanged(_with(remaining)),
+    };
+  }
+
+  ValueChip? _finishedLengthBefore(ValueChip chip) {
+    if (editing != null || chip.operator != null || chip.key != null) {
+      return null;
+    }
+    return switch (chips) {
+      [..., final ValueChip previous, _] when _takesNoMoreDigits(previous) =>
+        previous,
+      _ => null,
     };
   }
 
@@ -3848,12 +3917,12 @@ class Tape extends Equatable {
             when removesStale && broken.contains(index - 1):
           rebuilt = null;
         case final ResultChip result:
-          rebuilt = _with(kept)._rebuilt(result, failsAsError: removesStale);
+          rebuilt = _with(kept)._rebuilt(result, closesTheEdit: removesStale);
         case final ErrorChip error
             when !_isDivisionByZeroBeforeItsDivisor(index):
           rebuilt = _with(
             kept,
-          )._rebuiltError(error, failsAsError: removesStale);
+          )._rebuiltError(error, closesTheEdit: removesStale);
         default:
           kept.add(leftWentMissing ? _markedAsLost(chip) : chip);
           leftWentMissing = false;
@@ -3862,12 +3931,19 @@ class Tape extends Equatable {
       if (rebuilt case ErrorChip(
         error: CalculationError.divisionByZero,
         :final readIn,
+        :final readInDimension,
       )) {
         if (kept.lastOrNull
             case ValueChip(operator: Operator.divide) && final divisor
             when _with(kept)._lastChainFailsOnlyAtItsEnd) {
           kept.removeLast();
-          kept.add(ErrorChip(CalculationError.divisionByZero, readIn: readIn));
+          kept.add(
+            ErrorChip(
+              CalculationError.divisionByZero,
+              readIn: readIn,
+              readInDimension: readInDimension,
+            ),
+          );
           kept.add(_reopenedEmpty(divisor));
           leftWentMissing = false;
           divisorWaits = true;
@@ -3931,42 +4007,71 @@ class Tape extends Equatable {
         TapeChip() => false,
       };
 
-  TapeChip? _rebuiltError(ErrorChip error, {required bool failsAsError}) {
+  TapeChip? _rebuiltError(ErrorChip error, {required bool closesTheEdit}) {
     if (error.trigKey case final key?) {
       return _rebuilt(
         ResultChip(key: key, value: const Scalar(0)),
-        failsAsError: failsAsError,
+        closesTheEdit: closesTheEdit,
       );
     }
-    return _withinTheEdit(_rebuiltCalcError(error), failsAsError: failsAsError);
+    return _withinTheEdit(
+      _rebuiltCalcError(error, closesTheEdit: closesTheEdit),
+      closesTheEdit: closesTheEdit,
+    );
   }
 
-  TapeChip? _rebuiltCalcError(ErrorChip error) => switch (_lastChainTotal) {
-    ChainFailed(error: final failure) => ErrorChip(
-      failure,
-      replacesAResult: true,
-      readIn: error.readIn,
-    ),
-    ChainValue(:final value, :final isCalculation)
-        when isCalculation || _lastChainIsALoneClosedBracket =>
-      _orTooLarge(
-        ResultChip(
-          key: calcKey,
-          value: _readIn(
-            isCalculation
-                ? formatter.asLanded(value)
-                : _spelledAsAnAnswer(value),
-            error.readIn,
-          ),
-          isUnitTapped: error.readIn != null,
+  TapeChip? _rebuiltCalcError(ErrorChip error, {required bool closesTheEdit}) =>
+      switch (_lastChainTotal) {
+        ChainFailed(error: final failure) => ErrorChip(
+          failure,
+          replacesAResult: true,
           readIn: error.readIn,
+          readInDimension: error.readInDimension,
         ),
-      ),
-    _ => null,
-  };
+        ChainValue(:final value, :final isCalculation)
+            when isCalculation || _lastChainIsALoneClosedBracket =>
+          _orTooLarge(
+            _calcReadIn(
+              error.readIn,
+              isCalculation
+                  ? formatter.asLanded(value)
+                  : _spelledAsAnAnswer(value),
+              pickedFor: error.readInDimension,
+              isUnitTapped: error.readIn != null,
+              closesTheEdit: closesTheEdit,
+            ),
+          ),
+        _ => null,
+      };
 
-  TapeChip? _withinTheEdit(TapeChip? rebuilt, {required bool failsAsError}) =>
-      rebuilt is ErrorChip && !failsAsError ? null : rebuilt;
+  ResultChip _calcReadIn(
+    Unit? unit,
+    Quantity value, {
+    required Dimension? pickedFor,
+    required bool isUnitTapped,
+    required bool closesTheEdit,
+    Operator? operator,
+  }) {
+    final isAnotherKind = pickedFor != null && pickedFor != value.dimension;
+    if (isAnotherKind && closesTheEdit) {
+      return ResultChip(key: calcKey, value: value, operator: operator);
+    }
+    return ResultChip(
+      key: calcKey,
+      value: isAnotherKind ? value : _readIn(value, unit),
+      operator: operator,
+      isUnitTapped: isUnitTapped,
+      readIn: unit,
+      readInDimension: isAnotherKind ? pickedFor : null,
+    );
+  }
+
+  Dimension? _kindReadIn(ResultChip result) => result.readIn == null
+      ? null
+      : result.readInDimension ?? result.value.dimension;
+
+  TapeChip? _withinTheEdit(TapeChip? rebuilt, {required bool closesTheEdit}) =>
+      rebuilt is ErrorChip && !closesTheEdit ? null : rebuilt;
 
   TapeChip _orTooLarge(ResultChip rebuilt) =>
       formatter.isTooLarge(rebuilt.value)
@@ -3975,6 +4080,7 @@ class Tape extends Equatable {
           replacesAResult: true,
           readIn: rebuilt.readIn,
           trigKey: TrigFunction.named(rebuilt.key)?.key,
+          readInDimension: _kindReadIn(rebuilt),
         )
       : rebuilt;
 
@@ -3984,11 +4090,11 @@ class Tape extends Equatable {
         _ => false,
       };
 
-  TapeChip? _rebuilt(ResultChip result, {required bool failsAsError}) {
+  TapeChip? _rebuilt(ResultChip result, {required bool closesTheEdit}) {
     if (TrigFunction.values.any((function) => _isAnswerOf(result, function))) {
       final rebuilt = rebuiltTrigAnswer(result);
       if (rebuilt == null) return null;
-      return _withinTheEdit(_orTooLarge(rebuilt), failsAsError: failsAsError);
+      return _withinTheEdit(_orTooLarge(rebuilt), closesTheEdit: closesTheEdit);
     }
     if (result.size case final size?) return _recounted(result, size);
     if (result.rate case final rate?) return _recosted(result, rate);
@@ -4001,27 +4107,29 @@ class Tape extends Equatable {
         ChainValue(:final value, :final isCalculation)
             when isCalculation || _lastChainIsALoneClosedBracket =>
           _orTooLarge(
-            ResultChip(
-              key: calcKey,
-              value: _inTheReadingOf(
+            _calcReadIn(
+              result.readIn,
+              _inTheAngleSpellingOf(
                 result,
                 isCalculation
                     ? formatter.asLanded(value)
                     : _spelledAsAnAnswer(value),
               ),
+              pickedFor: _kindReadIn(result),
               operator: result.operator,
               isUnitTapped: result.isUnitTapped,
-              readIn: result.readIn,
+              closesTheEdit: closesTheEdit,
             ),
           ),
         ChainFailed(:final error) => ErrorChip(
           error,
           replacesAResult: true,
           readIn: result.readIn,
+          readInDimension: _kindReadIn(result),
         ),
         _ => null,
       };
-      return _withinTheEdit(rebuilt, failsAsError: failsAsError);
+      return _withinTheEdit(rebuilt, closesTheEdit: closesTheEdit);
     }
 
     final answers = const DeterministicRules().answersFor(
@@ -4178,38 +4286,23 @@ class Tape extends Equatable {
     };
   }
 
-  Quantity _inTheReadingOf(ResultChip result, Quantity value) {
+  Quantity _inTheReadingOf(ResultChip result, Quantity value) =>
+      _readIn(_inTheAngleSpellingOf(result, value), result.readIn);
+
+  Quantity _inTheAngleSpellingOf(ResultChip result, Quantity value) {
     if ((value, result.value) case (
       final Angle angle,
       Angle(:final spelling),
     )) {
       return angle.spelledAs(spelling);
     }
-    return _readIn(value, result.readIn);
+    return value;
   }
 
-  Quantity _readIn(Quantity value, Unit? picked) {
-    final unit = value is! Length && picked == Unit.footInch
-        ? Unit.foot
-        : picked;
-    if (unit == null || unit == _unitOf(value)) return value;
-    return switch (ladder.press(
-      tokens: ladder.speller.spell(value),
-      value: value,
-      key: unit,
-    )) {
-      UnitKeyConverted(value: final converted) => converted,
-      UnitKeyOutcome() => value,
-    };
+  Quantity _readIn(Quantity value, Unit? unit) {
+    if (unit == null) return value;
+    return ladder.spelledAsPicked(value, unit);
   }
-
-  static Unit? _unitOf(Quantity value) => switch (value) {
-    Length(:final unit) ||
-    Area(:final unit) ||
-    Volume(:final unit) ||
-    Weight(:final unit) => unit,
-    Angle() || Scalar() || Money() => null,
-  };
 
   Tape _replaceChipAt(int index, TapeChip chip) =>
       _with([...chips.sublist(0, index), chip, ...chips.sublist(index + 1)]);
@@ -4399,7 +4492,7 @@ class Tape extends Equatable {
             ) &&
             final error) {
       final repaired = _with([...chips.sublist(0, index - 1), divisor]);
-      final landed = repaired._rebuiltError(error, failsAsError: true);
+      final landed = repaired._rebuiltError(error, closesTheEdit: true);
       if (landed case ErrorChip(error: CalculationError.divisionByZero)) {
         return (
           tape: _replaceChipAt(index, _reopenedEmpty(divisor)),

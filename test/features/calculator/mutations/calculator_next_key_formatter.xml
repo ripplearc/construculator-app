@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A KEY AFTER A FINISHED VALUE OR A DIVISION BY ZERO: THE WORDS (CA-1625) -->
+    <!-- Targets: the title and the body of each Alert. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/formatters/calculator_label_formatter.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULES (CA-1625; decision tree row 649): after ÷ 0 the body
+             drops "Press C to start again.", or names another fix -->
+        <regex pattern="if \(toast\.afterDivisionByZero\) \{" dotAll="true" id="calculator_label_formatter.needs_kind.no_start_again">
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="Dimension\.area =&gt; l10n\.calculatorNeedsStartAgain\(\s*l10n\.calculatorNeedsAreaFix,\s*\)," dotAll="true" id="calculator_label_formatter.needs_kind.start_again_area">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="Dimension\.volume =&gt; l10n\.calculatorNeedsStartAgain\(\s*l10n\.calculatorNeedsVolumeFix,\s*\)," dotAll="true" id="calculator_label_formatter.needs_kind.start_again_volume">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="key == MaterialsKey\.cost \? Dimension\.area : key\.takes;" dotAll="true" id="calculator_label_formatter.needs_kind.cost_needs_a_length">
+            <mutation text="key.takes;"/>
+            <mutation text="Dimension.area;"/>
+        </regex>
+        <!-- RULE (CA-1625; decision tree row 574): "Add an operator first"
+             has its title and its body the wrong way round -->
+        <regex pattern="CalculatorAddAnOperatorFirstToast\(\) =&gt;\s*l10n\.calculatorToastAddAnOperatorFirstTitle," dotAll="true" id="calculator_label_formatter.add_an_operator_first.title">
+            <mutation text="CalculatorAddAnOperatorFirstToast() =&gt; l10n.calculatorToastAddAnOperatorFirstBody,"/>
+        </regex>
+        <regex pattern="CalculatorAddAnOperatorFirstToast\(\) =&gt;\s*l10n\.calculatorToastAddAnOperatorFirstBody," dotAll="true" id="calculator_label_formatter.add_an_operator_first.body">
+            <mutation text="CalculatorAddAnOperatorFirstToast() =&gt; l10n.calculatorToastAddAnOperatorFirstTitle,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_next_key_formatter" expected-return="0">flutter test --timeout 2s test/features/calculator/units/formatters/calculator_next_key_formatter_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

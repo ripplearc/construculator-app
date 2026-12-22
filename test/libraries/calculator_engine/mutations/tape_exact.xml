@@ -48,8 +48,8 @@
             <mutation text="result, isCalculation ? value : _spelledAsAnAnswer(value),"/>
             <mutation text="result, formatter.asLanded(value),"/>
         </regex>
-        <regex pattern="value: _readIn\(\s*isCalculation\s*\? formatter\.asLanded\(value\)\s*: _spelledAsAnAnswer\(value\)," dotAll="true" id="tape.cubic_yards.not_on_a_mended_error.repaired">
-            <mutation text="value: _readIn( isCalculation ? value : _spelledAsAnAnswer(value),"/>
+        <regex pattern="error\.readIn,\s*isCalculation\s*\? formatter\.asLanded\(value\)\s*: _spelledAsAnAnswer\(value\)," dotAll="true" id="tape.cubic_yards.not_on_a_mended_error.repaired">
+            <mutation text="error.readIn, isCalculation ? value : _spelledAsAnAnswer(value),"/>
         </regex>
 
         <!-- RULE R2a (review of 16 December): a chain that continues from a

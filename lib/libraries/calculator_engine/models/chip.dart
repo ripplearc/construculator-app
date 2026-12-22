@@ -1,5 +1,6 @@
 import 'package:construculator/libraries/calculator_engine/cost.dart';
 import 'package:construculator/libraries/calculator_engine/entry_buffer.dart';
+import 'package:construculator/libraries/calculator_engine/models/dimension.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/read_as_offer.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
@@ -444,6 +445,14 @@ final class ResultChip extends TapeChip {
   /// rebuilds it (rule 4.8); `null` for the unit the chain answered in.
   final Unit? readIn;
 
+  /// The kind of value [readIn] was picked for, while an edit still open
+  /// gives the answer another kind: 100ft² ÷ 5ft = read in inches, with the
+  /// divisor half typed as 4, is an area, and is read in inches again once
+  /// the 4 is 4ft. An edit that closes on another kind forgets [readIn]
+  /// (decision tree rows 413 and 575). `null` when [value] is of the kind
+  /// [readIn] was picked for.
+  final Dimension? readInDimension;
+
   /// The stored size a count was made at (requirement R8; rule 4.7: "a
   /// result built on a stored fact states it"): what its Sheet size or
   /// Piece size pill shows, and what the count is made again from when a
@@ -473,6 +482,7 @@ final class ResultChip extends TapeChip {
     this.operator,
     this.isUnitTapped = false,
     this.readIn,
+    this.readInDimension,
     this.size,
     this.namedFrom,
     this.rate,
@@ -486,6 +496,7 @@ final class ResultChip extends TapeChip {
     operator,
     isUnitTapped,
     readIn,
+    readInDimension,
     size,
     namedFrom,
     rate,
@@ -605,12 +616,19 @@ final class ErrorChip extends TapeChip {
   /// reads 572ft 10-13/16in again, not 89 × 10ft.
   final String? trigKey;
 
+  /// The kind of value [readIn] was picked for, so that a repaired result
+  /// of another kind reads in the default unit for that kind (decision tree
+  /// row 413); `null` when it is not known, and [readIn] then counts for
+  /// every kind it can write.
+  final Dimension? readInDimension;
+
   /// Creates the chip of [error], which stands for no result unless told.
   const ErrorChip(
     this.error, {
     this.replacesAResult = false,
     this.readIn,
     this.trigKey,
+    this.readInDimension,
   });
 
   /// Whether this is the error chip of a ÷ 0 whose divisor can still be
@@ -621,5 +639,11 @@ final class ErrorChip extends TapeChip {
       error == CalculationError.divisionByZero && !replacesAResult;
 
   @override
-  List<Object?> get props => [error, replacesAResult, readIn, trigKey];
+  List<Object?> get props => [
+    error,
+    replacesAResult,
+    readIn,
+    trigKey,
+    readInDimension,
+  ];
 }

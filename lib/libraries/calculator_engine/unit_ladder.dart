@@ -203,6 +203,29 @@ class UnitLadder extends Equatable {
     return press(tokens: speller.spell(value), value: value, key: key);
   }
 
+  /// Spells the [value] an edit made a result again with in the unit [key]
+  /// once gave that result (rule 4.8), without pressing [key] a second time:
+  /// a press toggles, raises or refuses, and the user pressed nothing.
+  ///
+  /// [Unit.foot] writes feet and inches as it does on a result in another
+  /// unit, so 12ft 6in stays 12ft 6in and never reads 12.5ft (decision tree
+  /// row 48), and a volume takes every cubed unit from board feet too. A
+  /// value the edit gave another dimension, which [key] cannot write, comes
+  /// back as it is.
+  Quantity spelledAsPicked(Quantity value, Unit key) {
+    final isLengthKey = key.dimension == Dimension.length;
+    final hasAPower = isLengthKey && key != Unit.footInch;
+    return switch (value) {
+      Length() when isLengthKey => value.spelledIn(
+        _footInchOrKey(value, key, const []),
+      ),
+      Area() when hasAPower || key == Unit.acre => value.spelledIn(key),
+      Volume() when hasAPower || key == Unit.boardFoot => value.spelledIn(key),
+      Weight() when key.dimension == Dimension.weight => value.spelledIn(key),
+      _ => value,
+    };
+  }
+
   static bool _isReadIn(Unit unit, Unit key) =>
       unit == key || (unit == Unit.footInch && key == Unit.foot);
 

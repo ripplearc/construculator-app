@@ -293,6 +293,25 @@ void main() {
       expect(edited.tapChip(1), isA<TapeChanged>());
     });
 
+    test('row 335: a digit typed into a reopened chip whose length a unit key '
+        'converted and rounded is refused the same way and the edit stays open, and one '
+        'after the second tap starts a chip of its own', () {
+      final reopened = press(const Tape(), '5 ft yd + 1 ft tap:0');
+      expect(
+        reopened.typeDigit('2'),
+        const TapeRefused(TapeRefusal.addAnOperatorFirst),
+      );
+      expect(texts(reopened), ['1.667yd', '+1ft']);
+      expect(
+        reopened.editing,
+        isA<({int index, ValueChip chip})>().having((e) => e.index, 'index', 0),
+      );
+      expect(texts(press(const Tape(), '5 ft yd tap:0 tap:0 2 ft')), [
+        '1.667yd',
+        '2ft',
+      ]);
+    });
+
     test('a digit typed into a reopened chip that ends in an inch fraction '
         'is refused, the refusal names the digit, and the edit stays open, '
         'where on fresh entry it starts a chip of its own (rule 4.8, rule '

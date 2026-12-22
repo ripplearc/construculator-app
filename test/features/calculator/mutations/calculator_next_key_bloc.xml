@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A KEY AFTER A FINISHED VALUE OR A DIVISION BY ZERO: ITS ALERTS (CA-1625) -->
+    <!-- Targets: a refused digit is never silent, and a Materials key after ÷ 0 asks to start again. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="afterDivisionByZero: afterDivisionByZero," dotAll="true" id="calculator_state.toast.needs_kind_after_division_by_zero">
+            <mutation text=""/>
+        </regex>
+        <!-- RULE (CA-1625; decision tree row 574): a digit after a finished
+             value is refused with no Alert -->
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.addAnOperatorFirst\), _, _\) =&gt;\s*const CalculatorAddAnOperatorFirstToast\(\)," dotAll="true" id="calculator_state.toast.add_an_operator_first_silent">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_next_key_bloc" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_next_key_bloc_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

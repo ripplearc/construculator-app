@@ -1303,11 +1303,21 @@ class CalculatorState extends Equatable {
         const CalculatorLengthMoreThanZeroToast(),
       (TapeRefused(reason: TapeRefusal.volumeMustBeMoreThanZero), _, _) =>
         const CalculatorVolumeMoreThanZeroToast(),
-      (TapeMaterialsKeyRefused(:final key, :final shown, :final value), _, _) =>
+      (
+        TapeMaterialsKeyRefused(
+          :final key,
+          :final shown,
+          :final value,
+          :final afterDivisionByZero,
+        ),
+        _,
+        _,
+      ) =>
         CalculatorMaterialsKeyNeedsToast(
           key: key,
           amount: value,
           amountText: value == null ? null : _clashTextOf(shown, value),
+          afterDivisionByZero: afterDivisionByZero,
         ),
       (TapeRefused(reason: TapeRefusal.areaBesideNamedSizes), final unit?, _) =>
         _besideNamedSizes(unit),
@@ -1349,6 +1359,8 @@ class CalculatorState extends Equatable {
         const CalculatorTypeADivisorFirstToast(),
       (TapeRefused(reason: TapeRefusal.noBracketInsideAnEdit), _, _) =>
         const CalculatorFinishTheEditToast(),
+      (TapeRefused(reason: TapeRefusal.addAnOperatorFirst), _, _) =>
+        const CalculatorAddAnOperatorFirstToast(),
       (TapeRefused(reason: TapeRefusal.percentNeedsAnOperator), _, _) =>
         CalculatorPercentNeedsAnOperatorToast(
           insideABracket: tape.openBracket != null,

@@ -12,14 +12,14 @@
 
     <rules>
         <!-- RULE 2d: an error chip is never rebuilt -->
-        <regex pattern="case final ErrorChip error\s*when !_isDivisionByZeroBeforeItsDivisor\(index\):\s*rebuilt = _with\(\s*kept,?\s*\)\._rebuiltError\(error, failsAsError: removesStale\);" dotAll="true" id="tape_edit.recompute.error_chip_kept.repaired">
+        <regex pattern="case final ErrorChip error\s*when !_isDivisionByZeroBeforeItsDivisor\(index\):\s*rebuilt = _with\(\s*kept,?\s*\)\._rebuiltError\(error, closesTheEdit: removesStale\);" dotAll="true" id="tape_edit.recompute.error_chip_kept.repaired">
             <mutation text="case ErrorChip(): kept.add(chip); continue;"/>
-            <mutation text="case final ErrorChip error when !_isDivisionByZeroBeforeItsDivisor(index): rebuilt = _with(kept)._rebuiltError(error, failsAsError: true);"/>
+            <mutation text="case final ErrorChip error when !_isDivisionByZeroBeforeItsDivisor(index): rebuilt = _with(kept)._rebuiltError(error, closesTheEdit: true);"/>
         </regex>
 
         <!-- RULE 2g: a Calc whose chain fails at the seal is removed instead
              of landing its error -->
-        <regex pattern="ChainFailed\(:final error\) =&gt; ErrorChip\(\s*error,\s*replacesAResult: true,\s*readIn: result\.readIn,\s*\)," dotAll="true" id="tape_edit.recompute.failed_calc_removed_at_seal.repaired">
+        <regex pattern="ChainFailed\(:final error\) =&gt; ErrorChip\(\s*error,\s*replacesAResult: true,\s*readIn: result\.readIn,\s*readInDimension: _kindReadIn\(result\),\s*\)," dotAll="true" id="tape_edit.recompute.failed_calc_removed_at_seal.repaired">
             <mutation text=""/>
         </regex>
 
@@ -40,7 +40,7 @@
              the tape, takes the old one away while it is still open, or
              forgets the unit it was read in; or a unit key is refused for
              the limit and not for its units -->
-        <regex pattern="return _withinTheEdit\(_orTooLarge\(rebuilt\), failsAsError: failsAsError\);" id="tape_edit_recompute.trig.above_the_limit">
+        <regex pattern="return _withinTheEdit\(_orTooLarge\(rebuilt\), closesTheEdit: closesTheEdit\);" id="tape_edit_recompute.trig.above_the_limit">
             <mutation text="return rebuilt;"/>
         </regex>
         <regex pattern="trigKey: tape\._keyOfATooLargeTrigAnswer" id="tape_edit_recompute.error.prefix_trig_key_forgotten">
@@ -67,13 +67,13 @@
         <regex pattern="readIn: rebuilt\.readIn," id="tape_edit_recompute.calc.unit_forgotten_above_the_limit">
             <mutation text=""/>
         </regex>
-        <regex pattern=": _spelledAsAnAnswer\(value\),\s*error\.readIn,\s*\)," dotAll="true" id="tape_edit_recompute.error.unit_not_read_again">
-            <mutation text=": _spelledAsAnAnswer(value), null, ),"/>
+        <regex pattern="_calcReadIn\(\s*error\.readIn," dotAll="true" id="tape_edit_recompute.error.unit_not_read_again">
+            <mutation text="_calcReadIn( null,"/>
         </regex>
 
         <!-- The Calc of a lone bracket is not made again from its Too large -->
-        <regex pattern="ChainValue\(:final value, :final isCalculation\)\s*when isCalculation \|\| _lastChainIsALoneClosedBracket =&gt;\s*_orTooLarge\(\s*ResultChip\(\s*key: calcKey,\s*value: _readIn\(" dotAll="true" id="tape_edit_recompute.error.lone_bracket_forgotten">
-            <mutation text="ChainValue(:final value, :final isCalculation) when isCalculation =&gt; _orTooLarge( ResultChip( key: calcKey, value: _readIn("/>
+        <regex pattern="when isCalculation \|\| _lastChainIsALoneClosedBracket =&gt;\s*_orTooLarge\(\s*_calcReadIn\(\s*error\.readIn," dotAll="true" id="tape_edit_recompute.error.lone_bracket_forgotten">
+            <mutation text="when isCalculation =&gt; _orTooLarge( _calcReadIn( error.readIn,"/>
         </regex>
 
         <!-- CA-1236 (R13): = lands the answer of a lone bracket without the limit -->
@@ -82,16 +82,11 @@
         </regex>
 
         <!-- CA-1236 (R13): the mended Calc of a lone bracket is not read as = lands it -->
-        <regex pattern="value: _readIn\(\s*isCalculation\s*\? formatter\.asLanded\(value\)\s*: _spelledAsAnAnswer\(value\)," dotAll="true" id="tape_edit_recompute.error.lone_bracket_as_landed">
-            <mutation text="value: _readIn( formatter.asLanded(value),"/>
+        <regex pattern="error\.readIn,\s*isCalculation\s*\? formatter\.asLanded\(value\)\s*: _spelledAsAnAnswer\(value\)," dotAll="true" id="tape_edit_recompute.error.lone_bracket_as_landed">
+            <mutation text="error.readIn, formatter.asLanded(value),"/>
         </regex>
 
-        <!-- A reading in feet and inches is asked of an area -->
-        <regex pattern="final unit = value is! Length &amp;&amp; picked == Unit\.footInch\s*\? Unit\.foot\s*: picked;" dotAll="true" id="tape_edit_recompute.read_in.compound_for_an_area">
-            <mutation text="final unit = picked;"/>
-            <mutation text="final unit = picked == Unit.footInch ? Unit.foot : picked;"/>
-        </regex>
-        <regex pattern="rebuilt is ErrorChip &amp;&amp; !failsAsError \? null : rebuilt;" id="tape_edit_recompute.calc.fails_while_open">
+        <regex pattern="rebuilt is ErrorChip &amp;&amp; !closesTheEdit \? null : rebuilt;" id="tape_edit_recompute.calc.fails_while_open">
             <mutation text="rebuilt;"/>
             <mutation text="rebuilt is ErrorChip ? null : rebuilt;"/>
         </regex>
@@ -106,8 +101,8 @@
 
         <!-- RULE R6-1: a result a unit key converted loses its unit-tap flag when
              an edit rebuilds the Calc, so a new System of units changes it -->
-        <regex pattern="operator: result\.operator,\s*isUnitTapped: result\.isUnitTapped,\s*readIn: result\.readIn,\s*\),\s*\),\s*ChainFailed" dotAll="true" id="tape_edit_recompute.rebuild.unit_tap_dropped.repaired">
-            <mutation text="operator: result.operator, isUnitTapped: false, readIn: result.readIn, ), ), ChainFailed"/>
+        <regex pattern="operator: result\.operator,\s*isUnitTapped: result\.isUnitTapped,\s*closesTheEdit: closesTheEdit," dotAll="true" id="tape_edit_recompute.rebuild.unit_tap_dropped.repaired">
+            <mutation text="operator: result.operator, isUnitTapped: false, closesTheEdit: closesTheEdit,"/>
         </regex>
 
         <!-- RULE G1-6: a count lands without its size -->

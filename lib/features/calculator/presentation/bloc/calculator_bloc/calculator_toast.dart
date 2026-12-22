@@ -380,6 +380,19 @@ final class CalculatorFinishTheEditToast extends CalculatorToast {
   List<Object?> get props => const [];
 }
 
+/// "Add an operator first" / "Press +, −, × or ÷ first.": a digit right
+/// after a value that is finished and takes no more digits, so nothing is
+/// typed: a closed bracket, and in an open bracket or a reopened chip a
+/// closed fraction or a converted length that was rounded (decision tree
+/// rows 47 and 574).
+final class CalculatorAddAnOperatorFirstToast extends CalculatorToast {
+  /// The Alert, which names no value.
+  const CalculatorAddAnOperatorFirstToast();
+
+  @override
+  List<Object?> get props => const [];
+}
+
 /// The "Saved to history" card (Section 1.7, term 2.19): a session was
 /// banked; the card names the result it took ("Calc 60ft²"), or the keys
 /// and the error of a tape that ended in one ("9999999ft × 9999999 = Too
@@ -543,7 +556,8 @@ final class CalculatorVolumeMoreThanZeroToast extends CalculatorToast {
 /// a Materials key refused because the display shows another kind of value
 /// or nothing. The body names [amount] with its kind, when there is one,
 /// then the fix: "5lbs is a weight. Type a Length first, such as Length
-/// 75ft."
+/// 75ft." After ÷ 0 the body says how to go on: "Press C to start again.
+/// Then type a Length, such as Length 75ft." (row 649).
 final class CalculatorMaterialsKeyNeedsToast extends CalculatorToast {
   /// The key refused, with the kind it takes.
   final MaterialsKey key;
@@ -555,15 +569,20 @@ final class CalculatorMaterialsKeyNeedsToast extends CalculatorToast {
   /// [amount] as the display writes it ("5lbs"); `null` on an empty screen.
   final String? amountText;
 
-  /// The Alert for [key] on [amount], or on an empty screen.
+  /// Whether the display shows the divisor a ÷ 0 reopened (row 649).
+  final bool afterDivisionByZero;
+
+  /// The Alert for [key] on [amount], on an empty screen, or
+  /// [afterDivisionByZero].
   const CalculatorMaterialsKeyNeedsToast({
     required this.key,
     this.amount,
     this.amountText,
+    this.afterDivisionByZero = false,
   });
 
   @override
-  List<Object?> get props => [key, amount, amountText];
+  List<Object?> get props => [key, amount, amountText, afterDivisionByZero];
 }
 
 /// "Calculation can't be processed" over one body built from the user's
