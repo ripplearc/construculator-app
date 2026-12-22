@@ -3862,7 +3862,7 @@ abstract class AppLocalizations {
   /// **'Division by zero'**
   String get calculatorErrorDivisionByZero;
 
-  /// Title of the calculator error chip landed when an answer is above 19,999,999.99 in its unit
+  /// Title of the calculator error chip landed when an answer is above 19,999,999.99 in its unit, and of the red Alert when a digit or a unit key would take a number past it (UX Design Doc Sections 5.1 and 5.3)
   ///
   /// In en, this message translates to:
   /// **'Too large'**
@@ -4377,7 +4377,7 @@ abstract class AppLocalizations {
   /// **'Then press {key}.'**
   String calculatorNeedsKindThenPress(String key);
 
-  /// Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or next to one size other than Height (row 619), a third unit press for a volume next to Height alone (row 619), a named size other than Height pressed after a typed area (rows 597 and 619), a unit key under Sides (row 595), or a weight key or Bd Ft on a number typed after a finished length under a key that takes lengths (row 620)
+  /// Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or next to one size other than Height (row 619), a third unit press for a volume next to Height alone (row 619), a named size other than Height pressed after a typed area (rows 597 and 619), a unit key under Sides (row 595), a weight key or Bd Ft on a number typed after a finished length under a key that takes lengths (row 620), or a function, trig or D:M:S key in a bracket whose inside is above 19,999,999.99 (row 616)
   ///
   /// In en, this message translates to:
   /// **'Last {key} press did nothing'**
@@ -6249,6 +6249,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Press ⌫ until the 0 is gone. Type another number, then press ( ).'**
   String get calculatorToastBracketDividesByZeroBody;
+
+  /// Red Alert body under "Too large" when a digit or a unit key would take a number above 19,999,999.99 (UX Design Doc Section 5.1; decision tree rows 74 and 149)
+  ///
+  /// In en, this message translates to:
+  /// **'A number cannot be above 19,999,999.99. Press ⌫ to change a number, or C to start again.'**
+  String get calculatorToastTooLargeBody;
+
+  /// Red Alert title when a sixteenth digit is typed into one number (UX Design Doc Section 5.1; decision tree rows 132 and 136)
+  ///
+  /// In en, this message translates to:
+  /// **'A number can have up to 15 digits'**
+  String get calculatorToastTooManyDigitsTitle;
+
+  /// Red Alert body when a sixteenth digit is typed into one number (UX Design Doc Section 5.1; decision tree row 132)
+  ///
+  /// In en, this message translates to:
+  /// **'Press an operator or a unit key, or ⌫ to change the number.'**
+  String get calculatorToastTooManyDigitsBody;
+
+  /// Red Alert title when a key is pressed in a bracket whose inside is above 19,999,999.99 (UX Design Doc Section 5.3; decision tree row 46)
+  ///
+  /// In en, this message translates to:
+  /// **'Over 19,999,999.99'**
+  String get calculatorToastBracketTooLargeTitle;
+
+  /// Red Alert body when a key is pressed in a bracket whose inside is above 19,999,999.99 (UX Design Doc Section 5.3; decision tree row 46)
+  ///
+  /// In en, this message translates to:
+  /// **'Press ⌫ to change the numbers in the bracket.'**
+  String get calculatorToastBracketTooLargeBody;
+
+  /// Red Alert body under "Last <key> press did nothing" when a function, trig or D:M:S key is pressed in a bracket whose inside is above 19,999,999.99 (UX Design Doc Section 5.1; decision tree row 616)
+  ///
+  /// In en, this message translates to:
+  /// **'The bracket is over 19,999,999.99. Press ⌫ to change the numbers in it.'**
+  String get calculatorToastKeyInBracketTooLargeBody;
 
   /// Body of the red Alert when = is pressed while the strip note says the slope cannot be used (UX Design Doc Section 1.8)
   ///

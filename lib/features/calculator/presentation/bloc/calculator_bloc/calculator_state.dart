@@ -154,6 +154,12 @@ class CalculatorState extends Equatable {
   /// `null` when the tape took the key or the key was not a unit.
   final Unit? refusedUnit;
 
+  /// The id of the function, trig or D:M:S key the tape refused last because
+  /// the open bracket is over the limit, so that the Alert can name it
+  /// ("Last SIN press did nothing", decision tree row 616); `null` for any
+  /// other key and any other refusal.
+  final String? refusedKey;
+
   /// How many times a closed bracket has been reopened on this screen — C
   /// starts a fresh tape, not a fresh screen — so that the "Editing this
   /// group" toast shows for the first [groupEditToastsShown] of them only
@@ -206,6 +212,7 @@ class CalculatorState extends Equatable {
     this.toastsRaised = 0,
     this.toastClosed = false,
     this.refusedUnit,
+    this.refusedKey,
     this.groupEditsNoticed = 0,
     this.stores = const TradeStores(),
     this.sizeNotAdded = false,
@@ -241,6 +248,7 @@ class CalculatorState extends Equatable {
     int? toastsRaised,
     bool? toastClosed,
     Unit? Function()? refusedUnit,
+    String? Function()? refusedKey,
     int? groupEditsNoticed,
     TradeStores? stores,
     bool? sizeNotAdded,
@@ -276,6 +284,7 @@ class CalculatorState extends Equatable {
     toastsRaised: toastsRaised ?? this.toastsRaised,
     toastClosed: toastClosed ?? this.toastClosed,
     refusedUnit: refusedUnit != null ? refusedUnit() : this.refusedUnit,
+    refusedKey: refusedKey != null ? refusedKey() : this.refusedKey,
     groupEditsNoticed: groupEditsNoticed ?? this.groupEditsNoticed,
     stores: stores ?? this.stores,
     sizeNotAdded: sizeNotAdded ?? this.sizeNotAdded,
@@ -289,6 +298,7 @@ class CalculatorState extends Equatable {
   CalculatorState get silenced => copyWith(
     notice: () => null,
     refusal: () => null,
+    refusedKey: () => null,
     settingSaved: () => null,
     settingSaveFailure: () => null,
   );
@@ -358,9 +368,10 @@ class CalculatorState extends Equatable {
   /// over a finished 12ft as over a 12 still typed, term 2.6: the label
   /// shows always); the reading of a bare number (rule 4.10); the inside
   /// of a closed bracket (Section 7); and whether the value is still being
-  /// typed. `null` when there is no chip to read: an empty tape, or a
-  /// bracket just opened with nothing in it (Section 7: "Label and value
-  /// are empty").
+  /// typed. `null` when there is no chip to read: an empty tape, or an open
+  /// bracket with no value being typed in it, just opened (Section 7:
+  /// "Label and value are empty") or holding a Too large chip, whether or
+  /// not other chips follow it.
   CalculatorDisplayLabel? get displayLabel => switch (_chipRead) {
     null => null,
     ValueChip() when _readsTheReopenedDivisor => CalculatorDisplayLabel(
@@ -446,7 +457,8 @@ class CalculatorState extends Equatable {
     return null;
   }
 
-  TapeChip? get _chipRead => tape.beingTyped ?? tape.chips.lastOrNull;
+  TapeChip? get _chipRead =>
+      tape.beingTyped ?? tape.openBracket ?? tape.chips.lastOrNull;
 
   NumberReading? _readingOf(ValueChip chip) {
     if (chip.trigFunction case final function?) {
@@ -1069,6 +1081,7 @@ class CalculatorState extends Equatable {
     settingSaveFailure,
     removedResults,
     refusedUnit,
+    refusedKey,
     groupEditsNoticed,
     toastsRaised,
     toastClosed,
@@ -1199,6 +1212,9 @@ class CalculatorState extends Equatable {
   /// refused on a result stays silent here. Any other refusal has no message
   /// here yet; a result, an error and a bracket chip take no tap on the page,
   /// so the tape's refusal of one never reaches a message.
+  /// A digit or a unit key past the limit, and a sixteenth digit, say so
+  /// (Section 5.1), and so does every key a bracket over the limit refuses, a
+  /// function, trig or D:M:S key by its name (Section 5.3; rows 46 and 616).
   CalculatorToast? get toast {
     if (sizeNotAdded) return const CalculatorSizeNotAddedToast();
     if (removedResults.isNotEmpty) {
@@ -1213,6 +1229,9 @@ class CalculatorState extends Equatable {
     }
     if (tapeLeftInHistory case final left?) {
       return CalculatorStillInHistoryToast(_nameInHistory(left));
+    }
+    if (notice == TapeNotice.bracketWentTooLarge) {
+      return const CalculatorBracketTooLargeToast();
     }
     if (bankedTape case final banked?) {
       return _savedToHistoryToast(banked, carriedForward: bankedCarriedForward);
@@ -1374,6 +1393,12 @@ class CalculatorState extends Equatable {
         const CalculatorSecondsTwoDigitsToast(),
       (TapeEntryRefused(reason: EntryRefusal.angleHasThreeParts), _, _) =>
         const CalculatorAngleThreePartsToast(),
+      (TapeEntryRefused(reason: EntryRefusal.tooLarge), _, _) =>
+        const CalculatorTooLargeToast(),
+      (TapeEntryRefused(reason: EntryRefusal.tooManyDigits), _, _) =>
+        const CalculatorTooManyDigitsToast(),
+      (TapeRefused(reason: TapeRefusal.bracketHoldsTooLarge), _, _) =>
+        CalculatorBracketTooLargeToast(key: refusedKey),
       (TapeRefused(reason: TapeRefusal.nothingToCompute), _, _) =>
         _nothingToComputeToast ?? _landedClash,
       (TapeRefused(reason: TapeRefusal.areaMustBeMoreThanZero), _, _) =>

@@ -940,6 +940,12 @@ class CalculatorLabelFormatter {
     CalculatorBracketDividesByZeroToast() => errorTitle(
       CalculationError.divisionByZero,
     ),
+    CalculatorTooLargeToast() => l10n.calculatorErrorTooLarge,
+    CalculatorTooManyDigitsToast() => l10n.calculatorToastTooManyDigitsTitle,
+    CalculatorBracketTooLargeToast(:final key?) =>
+      l10n.calculatorToastLastKeyPressDidNothingTitle(keyLabel(key)),
+    CalculatorBracketTooLargeToast() =>
+      l10n.calculatorToastBracketTooLargeTitle,
   };
 
   /// The result named beside a card's message — "Calc 60ft²", or "Calc
@@ -1192,6 +1198,11 @@ class CalculatorLabelFormatter {
       l10n.calculatorToastPercentBracketIsZeroBody(bracket),
     CalculatorBracketDividesByZeroToast() =>
       l10n.calculatorToastBracketDividesByZeroBody,
+    CalculatorTooLargeToast() => l10n.calculatorToastTooLargeBody,
+    CalculatorTooManyDigitsToast() => l10n.calculatorToastTooManyDigitsBody,
+    CalculatorBracketTooLargeToast(key: _?) =>
+      l10n.calculatorToastKeyInBracketTooLargeBody,
+    CalculatorBracketTooLargeToast() => l10n.calculatorToastBracketTooLargeBody,
   };
 
   String _untranslated(String id) {
