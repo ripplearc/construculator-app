@@ -29,8 +29,8 @@ class QuantityLine extends Equatable {
   /// How much the job needs, with no waste added.
   final double quantity;
 
-  /// The unit [quantity] is counted in. Labor is in hours, and equipment is in
-  /// the unit that was entered.
+  /// The unit [quantity] is counted in. Labor is in the unit it was priced in,
+  /// hours or days, and equipment is in the unit that was entered.
   final QuantityUnit unit;
 
   /// The extra percentage the line adds for waste, 0 when it has none.

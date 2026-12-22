@@ -5,7 +5,7 @@ import 'package:construculator/features/preview/testing/fake_quantity_lines_repo
 import 'package:flutter_modular/flutter_modular.dart';
 
 /// The Preview module with the cost lines of an estimate supplied by a test,
-/// because nothing in the app builds them yet.
+/// so a test does not have to seed cost items.
 class PreviewTestModule extends PreviewModule {
   /// The markup lines every estimate reads.
   final MarkupLinesRepository markupLines;
@@ -21,8 +21,7 @@ class PreviewTestModule extends PreviewModule {
   }) : quantityLines = quantityLines ?? FakeQuantityLinesRepository();
 
   @override
-  void binds(Injector i) {
-    super.binds(i);
+  void bindCostLines(Injector i) {
     i.addInstance<MarkupLinesRepository>(markupLines);
     i.addInstance<QuantityLinesRepository>(quantityLines);
   }
