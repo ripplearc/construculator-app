@@ -19,6 +19,8 @@ set -euo pipefail
 # run is not a result. `#RunCheck force` in the comment starts a workflow again
 # after a finished run, but never while one is still running. `#RunCheck ios`
 # does the same for pre-check only, because the Pre-check starts the iOS build.
+# `#RunCheck android` does the same for comprehensive-check only, because the
+# Comprehensive Check builds Android.
 #
 # Environment:
 #   GH_REPO, GITHUB_TOKEN, PR_NUMBER, HEAD_SHA   required
@@ -65,6 +67,10 @@ FORCE_IOS=false
 if comment_has_runcheck_word ios; then
   FORCE_IOS=true
 fi
+FORCE_ANDROID=false
+if comment_has_runcheck_word android; then
+  FORCE_ANDROID=true
+fi
 
 SKIP=""
 COMMENT_LINES=""
@@ -75,6 +81,9 @@ if HEAD_RUNS=$(api_get "commits/$HEAD_SHA/check-runs?per_page=100") &&
     CHECK_NAME=$(check_name_of "$WORKFLOW_ID") || continue
     WORKFLOW_FORCE=$FORCE
     if [ "$WORKFLOW_ID" = "pre-check" ] && [ "$FORCE_IOS" = "true" ]; then
+      WORKFLOW_FORCE=true
+    fi
+    if [ "$WORKFLOW_ID" = "comprehensive-check" ] && [ "$FORCE_ANDROID" = "true" ]; then
       WORKFLOW_FORCE=true
     fi
     VERDICT=$(jq -r --arg app "$CODEMAGIC_APP_SLUG" --arg name "$CHECK_NAME" --arg force "$WORKFLOW_FORCE" '

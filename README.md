@@ -539,9 +539,9 @@ The project uses **CodeMagic** for continuous integration and deployment.
 - CI script self-tests
 - Screenshot tests
 - Mutation testing (changed configs only)
-- Android APK build (fishfood flavor)
+- Android APK build (fishfood flavor), only when the commit changes an Android-related file compared with `main`. The rules come from `main` (`scripts/ci/android_build_paths.conf`). `#RunCheck android` forces it. The log says why the build ran or was skipped
 
-**Artifacts:** APK, coverage reports, test results, mutation reports
+**Artifacts:** APK (when it was built), coverage reports, test results, mutation reports
 **Notifications:** Email + Slack
 
 #### 3. ios-debug-build
@@ -561,6 +561,19 @@ The project uses **CodeMagic** for continuous integration and deployment.
 **Trigger:** Daily at 01:17 UTC (`.github/workflows/nightly_ios_build.yml`), only when the tip of `main` has no iOS build result yet
 **Purpose:** Catch iOS breakage on `main` that no pull request check ran for. Details in `docs/Testing/CI-Scripts.md`.
 
+#### 5. android-debug-build
+
+**Trigger:** Started by the nightly Android build only
+**Instance:** linux_x2
+**Purpose:** Build the fishfood debug APK, with the same command as the Comprehensive Check
+
+**Artifacts:** APK
+
+#### 6. Nightly Android debug build
+
+**Trigger:** Daily at 01:47 UTC (`.github/workflows/nightly_android_build.yml`), only when the tip of `main` has no `Android Debug Build` result yet
+**Purpose:** Catch Android breakage on `main` that no pull request built. Details in `docs/Testing/CI-Scripts.md`.
+
 ### Triggering Manual Checks
 
 To manually trigger CI checks on a PR, add a comment with:
@@ -570,6 +583,8 @@ To manually trigger CI checks on a PR, add a comment with:
 ```
 
 This will trigger the `comprehensive-check` and `pre-check` workflows. `pre-check` is left out when `RUNCHECK_SKIP_PRECHECK` is `true`, and then no iOS build is started. The Pre-check decides on Linux whether an iOS-related file changed (`scripts/ci/decide_ios_build.sh`), and starts `ios-debug-build` and waits for it only when one did.
+
+The Comprehensive Check builds the Android APK only when an Android-related file changed (`scripts/ci/decide_platform_build.sh android`). Write `#RunCheck android` to build it anyway. To force both platforms, write `#RunCheck ios #RunCheck android`.
 
 A second `#RunCheck` on a commit that already has results starts nothing and says so in a pull request comment, and `#RunCheck force` runs it again. A new `#RunCheck` cancels builds still running on older commits of the pull request. Both are off until the repository variable `RUNCHECK_DEDUPE` is `true` (`docs/Testing/CI-Scripts.md`).
 

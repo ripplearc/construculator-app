@@ -112,6 +112,11 @@ workflows:
         script: |
           command -v jq >/dev/null || sudo apt-get install -y jq
           WAIT_FOR_IOS_BUILD=false bash scripts/ci/build_ios_when_needed.sh "${CM_BRANCH:-}" "$HOME/ios_build_decision.txt" "${CM_COMMIT:-}"
+      - name: Decide whether the Android build is needed
+        script: |
+          # Reads the rules on main. Any error answers "run". #RunCheck android
+          # sets FORCE_ANDROID_BUILD=true, which always answers "run".
+          bash scripts/ci/decide_platform_build.sh android | tee "$HOME/android_build_decision.txt"
       - name: Install FVM
         script: dart pub global activate fvm
       - name: Install Flutter version via FVM
@@ -265,6 +270,14 @@ workflows:
 
       - name: Generate env file
         script: |
+          # Only the Android build reads the env file and the flavor manifest.
+          DECISION=$(head -n 1 "$HOME/android_build_decision.txt" 2>/dev/null || true)
+          case "$DECISION" in
+            "skip: "*)
+              echo "Not needed: the Android build is skipped ($DECISION)"
+              exit 0
+              ;;
+          esac
           export PATH="$PATH":"$HOME/.pub-cache/bin":"$FCI_BUILD_DIR/.fvm/flutter_sdk/bin"
           chmod +x scripts/ci/generate_env_file.sh
           bash scripts/ci/generate_env_file.sh
@@ -272,6 +285,17 @@ workflows:
 
       - name: Build Android Debug
         script: |
+          # A missing or empty decision file builds. Only a "skip: " line skips.
+          DECISION=$(head -n 1 "$HOME/android_build_decision.txt" 2>/dev/null || true)
+          case "$DECISION" in
+            "skip: "*)
+              echo "Skipping the Android build. $DECISION"
+              echo "The nightly Android Debug Build on main still builds it."
+              echo "Write #RunCheck android to build it on this pull request."
+              exit 0
+              ;;
+          esac
+          echo "Building Android. Decision: ${DECISION:-none (no decision file)}"
           export PATH="$PATH":"$HOME/.pub-cache/bin":"$FCI_BUILD_DIR/.fvm/flutter_sdk/bin"
           bash scripts/ci/assert_flavor_environment.sh fishfood dev
           fvm flutter build apk \
@@ -453,6 +477,65 @@ workflows:
       - coverage/*
       - test-results/flutter.json
       - mutation-test-report/*
+    publishing:
+      email:
+        recipients:
+          - $EMAIL_DANIEL
+        notify:
+          success: true
+          failure: true
+      slack:
+        channel: "#build-notifications"
+        notify_on_build_start: true
+        notify:
+          success: true
+          failure: true
+  android-debug-build:
+    name: Android Debug Build
+    instance_type: linux_x2
+    max_build_duration: 60
+    environment:
+      groups:
+        - notification_emails
+        - ripple_arc
+        - construculator_dev
+    cache:
+      cache_paths:
+        - .fvm/
+        - ~/.gradle/caches
+        - ~/.pub-cache
+        - $FLUTTER_ROOT/.pub-cache
+    scripts:
+      - name: Check for FORCE_FAIL
+        script: |
+          if [ "$FORCE_FAIL" = "true" ]; then
+            echo "FORCE_FAIL is true. Failing the workflow."
+            exit 1
+          fi
+      - name: Install FVM
+        script: dart pub global activate fvm
+      - name: Install Flutter version via FVM
+        script: fvm install
+      - name: Install Dependencies
+        script: |
+          export PATH="$PATH":"$HOME/.pub-cache/bin":"$FCI_BUILD_DIR/.fvm/flutter_sdk/bin"
+          fvm flutter pub get
+      - name: Generate env file
+        script: |
+          export PATH="$PATH":"$HOME/.pub-cache/bin":"$FCI_BUILD_DIR/.fvm/flutter_sdk/bin"
+          chmod +x scripts/ci/generate_env_file.sh
+          bash scripts/ci/generate_env_file.sh
+          fvm dart run scripts/ci/resolve_build_features.dart fishfood
+      - name: Build Android Debug
+        script: |
+          export PATH="$PATH":"$HOME/.pub-cache/bin":"$FCI_BUILD_DIR/.fvm/flutter_sdk/bin"
+          bash scripts/ci/assert_flavor_environment.sh fishfood dev
+          fvm flutter build apk \
+            --flavor fishfood \
+            --dart-define=ENVIRONMENT=dev \
+            --dart-define-from-file=build/generated/flavors/fishfood.json
+    artifacts:
+      - build/app/outputs/flutter-apk/*.apk
     publishing:
       email:
         recipients:

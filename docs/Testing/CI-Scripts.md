@@ -204,7 +204,7 @@ The `ios-debug-build` workflow no longer decides anything. Whoever starts it get
 - **It builds when unsure:** a changed file that the list does not mention, a failed fetch of `main`, a missing or failing script or list on `main`, no common commit with `main`, a failed file listing, a decision other than `skip`, or no changed file at all. The last case is the nightly build, which runs on `main` itself.
 - **Force it:** `#RunCheck ios` always builds. `trigger_codemagic_builds.sh` reads the comment and sends `FORCE_IOS_BUILD=true` to the Pre-check. Every other comment sends `false`. Both scripts read the comment words through `comment_has_runcheck_word` in `scripts/ci/runcheck_words.sh`. `plan_runcheck.sh` treats `#RunCheck ios` as a force word for the Pre-check only, so the whole Pre-check (analysis and tests too, not only the iOS build) runs again on a commit that already has a Pre-check result. It never starts a second copy of a Pre-check that is still running. The nightly build starts `ios-debug-build` directly, and that workflow always builds.
 - **No variable can turn a build into a skip.** `FORCE_IOS_BUILD` can only force a build. The old `IOS_SKIP_ENABLED` switch and the `BASE_BRANCH` and `IOS_BUILD_PATHS_FILE` overrides are gone, so the decision depends on the git diff and the rules on `main` alone. To go back to always building, revert the change to `codemagic.yaml`.
-- **Safety net:** the nightly iOS build on `main` (see below). The Android build in the Comprehensive Check is not skipped. It still compiles the Dart code on every comment, which is why leaving out the iOS build is safe.
+- **Safety net:** the nightly iOS build on `main` (see below). Code analysis and the tests in the Comprehensive Check still compile the Dart code on every comment. The Android build is now skipped in the same way when no Android-related file changed (see "Skipping the Android build when no Android-related file changed").
 - **New top-level paths:** `ios_build_needed_test.sh` fails until every top-level path in the repository is classified in `ios_build_paths.conf`, so a new directory cannot be forgotten.
 
 Only Codemagic posts the `Ios Debug Build` result. No GitHub Actions workflow posts it, so a workflow pushed to a side branch cannot fake it. A pull request with no iOS-related file has no `Ios Debug Build` check at all.
@@ -223,6 +223,22 @@ Only Codemagic posts the `Ios Debug Build` result. No GitHub Actions workflow po
 **Showing it before the merge:** a `#RunCheck` comment runs `run_c_check.yml` from `main` (comment workflows use the default branch), which still starts `ios-debug-build` next to the Pre-check. Use `gh workflow run run_c_check.yml --ref <branch> -f pr_number=<N> -f dry_run=false` instead. The test branches must contain this change, because Codemagic reads `codemagic.yaml` from the branch it builds. Until this change is merged, `origin/main` still holds the old decision script, which skips only when `IOS_SKIP_ENABLED` is `true` in the build's groups. Set it in `ripple_arc` for the skip run, or show that case on the first pull request after the merge.
 
 A change to a workflow file, to `.github/CODEOWNERS`, or to another protected file needs a code owner's approval in a pull request to `main` (ruleset "Protect Config Files"). `.github/CODEOWNERS` covers all of `.github/workflows/` and `scripts/ci/`.
+
+### Skipping the Android build when no Android-related file changed
+
+The owner decided this on 2026-12-22. No test uses the APK, and most pull requests change only Dart code. Skipping the build on those pull requests saves about $10.86 a week of Linux build time. The nightly Android build on `main` still builds every day that `main` changed (see "Nightly Android debug build").
+
+1. **Decision step:** the Comprehensive Check runs `scripts/ci/decide_platform_build.sh android` before the long steps. It copies `android_build_needed.sh` and `android_build_paths.conf` from `origin/main` into a temporary folder and runs that copy on the checked-out commit, the same way as for iOS. The step keeps the one-line answer in `$HOME/android_build_decision.txt`.
+2. **"Generate env file" and "Build Android Debug":** both steps read that file. Only a line that starts with `skip: ` ends the step at once, and the step prints the reason in the log. A missing file, an empty file or any other text builds. No other step reads the env file or the flavor manifest, so "Generate env file" is skipped together with the build.
+
+The list covers `android/`, `pubspec.yaml`, `pubspec.lock`, `pubspec_overrides.yaml`, `.fvmrc`, `.fvm/`, `codemagic.yaml`, `.github/workflows/run_c_check.yml`, `.github/workflows/nightly_android_build.yml`, `assets/`, `config/`, `scripts/ci/`, `l10n.yaml`, `build.yaml`, `flutter_launcher_icons-*.yaml`, and the two Dart files that `resolve_build_features.dart` reads: `lib/libraries/config/feature_availability.dart` and `lib/libraries/config/build_features.dart`. Native plugins come from `pubspec.yaml` and `pubspec.lock`, so a plugin change builds. A file the list does not mention builds. When you are not sure, add a path as `android`. A missed build costs more than a spare one.
+
+- **Rules come from `main`:** the same as for iOS. A change to the list or to `android_build_needed.sh` only counts after it is merged. Until this change is merged, `main` has no Android rules, so every pull request builds Android.
+- **One decision script for both platforms:** `decide_platform_build.sh <ios|android>` does the work. `decide_ios_build.sh` only calls it with `ios`, so the Pre-check and `codemagic.yaml` keep the old name. An unknown platform answers "run".
+- **Force it:** `#RunCheck android` always builds Android. `trigger_codemagic_builds.sh` sends `FORCE_ANDROID_BUILD=true` to every build it starts. Every other comment sends `false`. `plan_runcheck.sh` treats `#RunCheck android` as a force word for the Comprehensive Check only, so the whole Comprehensive Check runs again on a commit that already has a result. It never starts a second copy that is still running. To force both platforms, write `#RunCheck ios #RunCheck android`. `#RunCheck ios android` forces only iOS, because each word must follow its own `#RunCheck`.
+- **No variable can turn a build into a skip.** `FORCE_ANDROID_BUILD` can only force a build.
+- **New top-level paths:** `android_build_needed_test.sh` fails until every top-level path in the repository is classified in `android_build_paths.conf`.
+- **No ruleset change:** the Android build is a step inside the Comprehensive Check, not its own required check. A skipped step still lets the Comprehensive Check pass.
 
 ### Not starting a build that already has a result, and cancelling old ones
 
@@ -351,6 +367,10 @@ resolve per flavor here; that applies once a signed iOS workflow exists.
 
 MacOS developers should always verify iOS builds pass locally before creating PR changes.
 
+### `android-debug-build` workflow (Linux)
+
+Builds the fishfood debug APK with the same command as the Comprehensive Check: install FVM, `pub get`, generate the env file, resolve the build features, then `flutter build apk --flavor fishfood --dart-define=ENVIRONMENT=dev --dart-define-from-file=build/generated/flavors/fishfood.json`. It does not decide anything. Whoever starts it gets a full build. Only the nightly Android build starts it. It posts the `Android Debug Build` check.
+
 ### Nightly iOS debug build
 
 `.github/workflows/nightly_ios_build.yml` runs at 01:17 UTC every day. It starts the `ios-debug-build` Codemagic workflow on `main` only when the tip of `main` has no `Ios Debug Build` result yet, so a day with no merge costs nothing.
@@ -361,6 +381,15 @@ MacOS developers should always verify iOS builds pass locally before creating PR
 - A failing nightly build reports through the normal Codemagic failure message to `#build-notifications`.
 - If Codemagic does not start the build (for example, an expired API token), only the GitHub run turns red. GitHub emails the person who last changed the cron line. Check the Actions tab after a token change.
 - Run it by hand with `gh workflow run nightly_ios_build.yml -f dry_run=false` (`dry_run` defaults to `true` for manual runs and prints the request without sending it).
+
+### Nightly Android debug build
+
+`.github/workflows/nightly_android_build.yml` runs at 01:47 UTC every day. It works like the nightly iOS build. It starts the `android-debug-build` Codemagic workflow on `main` only when the tip of `main` has no `Android Debug Build` result yet.
+
+- The decision lives in `scripts/ci/main_needs_android_build.sh`. It has the same rules as `main_needs_ios_build.sh`, with the check name `Android Debug Build`. Codemagic names the check after the workflow's `name:` in `codemagic.yaml`.
+- If GitHub cannot be read, the answer is "build".
+- A failing nightly build reports through the normal Codemagic failure message to `#build-notifications`.
+- Run it by hand with `gh workflow run nightly_android_build.yml -f dry_run=false`.
 
 ## Environment and Configuration
 
@@ -397,7 +426,7 @@ The CI builds use environment-specific configuration files generated from Codema
 
 **Workflow mapping:**
 
-- `comprehensive-check`, `periodic-check`, `ios-debug-build` → use `construculator_dev`
+- `comprehensive-check`, `periodic-check`, `ios-debug-build`, `android-debug-build` → use `construculator_dev`
 - `pre-check` → uses `ripple_arc` and `codemagic_api`, which holds `CODEMAGIC_API_TOKEN` for the iOS build it starts
 - `dogfood-release` → uses `construculator_qa`
 

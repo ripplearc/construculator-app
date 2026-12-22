@@ -11,7 +11,10 @@ set -euo pipefail
 #   SKIP_WORKFLOWS                         space-separated workflow ids to leave out
 #   COMMENT_BODY                           text of the #RunCheck comment; "#RunCheck ios"
 #                                          sends FORCE_IOS_BUILD=true so the Pre-check
-#                                          starts the iOS build whatever changed
+#                                          starts the iOS build whatever changed;
+#                                          "#RunCheck android" sends
+#                                          FORCE_ANDROID_BUILD=true so the Comprehensive
+#                                          Check builds Android whatever changed
 #   SKIP_PRECHECK                          "true" means the Pre-check is off, so the
 #                                          Comprehensive Check decides and starts the
 #                                          iOS build (IOS_BUILD_IN_COMPREHENSIVE=true)
@@ -49,6 +52,11 @@ if comment_has_runcheck_word ios; then
   FORCE_IOS_BUILD=true
 fi
 
+FORCE_ANDROID_BUILD=false
+if comment_has_runcheck_word android; then
+  FORCE_ANDROID_BUILD=true
+fi
+
 IOS_BUILD_IN_COMPREHENSIVE=false
 if [ "${SKIP_PRECHECK:-}" = "true" ]; then
   IOS_BUILD_IN_COMPREHENSIVE=true
@@ -76,9 +84,11 @@ for WORKFLOW_ID in "$@"; do
     --arg workflowId "$WORKFLOW_ID" \
     --arg branch "$BRANCH" \
     --arg forceIos "$FORCE_IOS_BUILD" \
+    --arg forceAndroid "$FORCE_ANDROID_BUILD" \
     --arg iosInComprehensive "$IOS_BUILD_IN_COMPREHENSIVE" \
     '{appId: $appId, workflowId: $workflowId, branch: $branch,
       environment: {variables: {FORCE_FAIL: "false", FORCE_IOS_BUILD: $forceIos,
+        FORCE_ANDROID_BUILD: $forceAndroid,
         IOS_BUILD_IN_COMPREHENSIVE: $iosInComprehensive}}}')
 
   if [ "$DRY_RUN" = "true" ]; then
