@@ -8,7 +8,8 @@ import 'package:construculator/libraries/project/domain/entities/project_contact
 /// Both reads and writes use the phone's own copy, so they need no signal. A
 /// failure is a [ProjectContactFailure].
 abstract class ProjectContactRepository {
-  /// Emits the contacts of [projectId], sorted A to Z by name with case
+  /// Emits the contacts of [projectId] in the order of
+  /// `ProjectContactNameComparator`, A to Z by name with case and accents
   /// ignored, and again each time they change.
   Stream<Either<Failure, List<ProjectContact>>> watchContacts(String projectId);
 
@@ -16,7 +17,7 @@ abstract class ProjectContactRepository {
   ///
   /// The spaces at the ends of [name], [role] and [email] are removed, and a
   /// blank [role] is stored as none. Nothing is added when the email, compared
-  /// with case ignored, already belongs to a contact of the project; the
+  /// as `ProjectContactValidator.emailKey` does, already belongs to a contact of the project; the
   /// failure then names that contact.
   Future<Either<Failure, ProjectContact>> addContact({
     required String projectId,
