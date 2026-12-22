@@ -3,6 +3,7 @@ import 'package:construculator/libraries/auth/check/check_state.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
 import 'package:construculator/libraries/session/session_module.dart';
 import 'package:construculator/libraries/session/session_service_impl.dart';
+import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 
 /// Adds the real per-user objects to the current `Modular` setup, as a sign-in
@@ -29,4 +30,13 @@ void finishTestSignInCheck(String userId) {
     result: FinishedFor(userId),
     isNewestEvent: true,
   );
+}
+
+/// Finishes the sign-in check for the user that the test's Supabase wrapper
+/// holds, and does nothing when nobody is signed in. Call it right before a
+/// route behind an `AuthGuard` is opened, after the test has set the user.
+void finishTestSignInCheckForCurrentUser() {
+  final user = Modular.get<SupabaseWrapper>().currentUser;
+  if (user == null) return;
+  finishTestSignInCheck(user.id);
 }

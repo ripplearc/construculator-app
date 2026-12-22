@@ -200,6 +200,7 @@ void main() {
     beforePump?.call();
     await tester.pumpWidget(makeApp());
     await pumpFrames(tester, settle: settle);
+    finishTestSignInCheckForCurrentUser();
     Modular.to.navigate(route);
     await pumpFrames(tester, settle: settle);
     Modular.replaceInstance<LastUsedUnitRepository>(
