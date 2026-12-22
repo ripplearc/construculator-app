@@ -247,8 +247,8 @@ class SupabasePowerSyncConnector extends PowerSyncBackendConnector {
         return;
       }
       if (_isRefusedContactChange(error, operation)) {
-        // TODO: [CA-660] Tell the user which contact the server refused.
-        // https://ripplearc.youtrack.cloud/issue/CA-660
+        // TODO: [CA-650] Tell the user which contact the server refused.
+        // https://ripplearc.youtrack.cloud/issue/CA-650
         _logger.warning(
           'The server refused a project_contacts change (code ${error.code}): '
           '${error.message}. Skipping it so the queue is not blocked.',
