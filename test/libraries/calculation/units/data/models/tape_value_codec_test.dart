@@ -594,6 +594,9 @@ void main() {
         EntryBuffer([Token(digits: '38', minutes: '30', seconds: '00')]),
         EntryBuffer([Token(digits: '38', minutes: '7')]),
         EntryBuffer([
+          Token(digits: '38', minutes: '', seconds: '', padsSeconds: true),
+        ]),
+        EntryBuffer([
           Token(digits: '6.222', unit: Unit.yard, typedAs: '18ft 8in'),
         ]),
         EntryBuffer([Token(digits: '0.65')]),
@@ -630,6 +633,41 @@ void main() {
       );
     });
 
+    test('a sealed angle reads back as it was: 38°30\'05" typed with one '
+        'digit reopens as 5, typed with two as 05, and only the first is '
+        'written with its padding (CA-1585)', () {
+      const typedOne = EntryBuffer([
+        Token(digits: '38', minutes: '30', seconds: '5'),
+      ]);
+      const typedTwo = EntryBuffer([
+        Token(digits: '38', minutes: '30', seconds: '05'),
+      ]);
+      for (final (typed, padding) in const [
+        (typedOne, true),
+        (typedTwo, null),
+      ]) {
+        final json = TapeValueCodec.entry(typed.sealed);
+        expect(json.single['ps'], padding);
+        final read = TapeValueCodec.entryFrom(json, 'tokens');
+        expect(read, typed.sealed);
+        expect(read.text, '38°30\'05"');
+        expect(read.reopened, typed);
+      }
+    });
+
+    test('an angle saved before the padding was kept reads with the seconds '
+        'it stored (CA-1585)', () {
+      final read = TapeValueCodec.entryFrom([
+        {'n': '38', 'p': 1, 'm': '30', 's': '05'},
+      ], 'tokens');
+
+      expect(
+        read,
+        const EntryBuffer([Token(digits: '38', minutes: '30', seconds: '05')]),
+      );
+      expect(read.text, '38°30\'05"');
+    });
+
     test('a token written without a power reads with the power of one', () {
       expect(
         TapeValueCodec.entryFrom([
@@ -664,6 +702,9 @@ void main() {
         ],
         [
           {'n': '3', 'm': 30},
+        ],
+        [
+          {'n': '38', 'm': '30', 's': '5', 'ps': 'yes'},
         ],
       ];
       for (final json in bad) {

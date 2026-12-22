@@ -128,6 +128,16 @@ void main() {
           const Token(digits: '38', minutes: '30'),
         );
         expect(angle.copyWith(), angle);
+        const padded = Token(
+          digits: '38',
+          minutes: '30',
+          seconds: '5',
+          padsSeconds: true,
+        );
+        expect(padded, isNot(padded.copyWith(padsSeconds: false)));
+        expect(padded.copyWith(typedAs: () => '38.30').padsSeconds, isTrue);
+        expect(padded.copyWith(seconds: () => '5').padsSeconds, isFalse);
+        expect(padded.copyWith(minutes: () => '3').padsSeconds, isFalse);
         expect(angle, isNot(const Token(digits: '38', minutes: '30')));
       });
     });

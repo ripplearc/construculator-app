@@ -22,7 +22,11 @@ import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 /// a volume the unit it was first shown in, which its cost keeps (decision
 /// tree row 624); one written without them reads as first made and first
 /// shown in the unit it is spelled in. An entry is its tokens, field for
-/// field. A JSON a value cannot be read from is a
+/// field, with the padding of an angle's seconds ([Token.padsSeconds])
+/// written only where there is any: a tape written before it was kept holds
+/// none and reads back with the digits it stored.
+///
+/// A JSON a value cannot be read from is a
 /// [FormatException] that names where, so a tape written by a later build
 /// or a damaged row is refused whole. So is a number the engine cannot
 /// hold: a fraction whose numerator or denominator passes
@@ -68,6 +72,7 @@ abstract final class TapeValueCodec {
   static const String _powerKey = 'p';
   static const String _minutesKey = 'm';
   static const String _secondsKey = 's';
+  static const String _padsSecondsKey = 'ps';
   static const String _typedAsKey = 't';
   static const String _startedWithPointKey = 'z';
   static const int _mostDecimals = 20;
@@ -181,6 +186,7 @@ abstract final class TapeValueCodec {
         _powerKey: token.power,
         _minutesKey: token.minutes,
         _secondsKey: token.seconds,
+        if (token.padsSeconds) _padsSecondsKey: true,
         _typedAsKey: token.typedAs,
         if (token.startedWithPoint) _startedWithPointKey: true,
       },
@@ -199,6 +205,7 @@ abstract final class TapeValueCodec {
     power: _power(json, where),
     minutes: optionalText(json, _minutesKey, where),
     seconds: optionalText(json, _secondsKey, where),
+    padsSeconds: optionalFlag(json, _padsSecondsKey, where),
     typedAs: optionalText(json, _typedAsKey, where),
     startedWithPoint: optionalFlag(json, _startedWithPointKey, where),
   );
