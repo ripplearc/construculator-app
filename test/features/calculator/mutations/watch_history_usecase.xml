@@ -46,7 +46,7 @@
     </rules>
 
     <commands>
-        <command group="watch_history_usecase" expected-return="0">flutter test test/features/calculator/units/domain/usecases/watch_history_usecase_test.dart</command>
+        <command group="watch_history_usecase" expected-return="0">flutter test --timeout 2s test/features/calculator/units/domain/usecases/watch_history_usecase_test.dart</command>
     </commands>
 
     <threshold failure="85">
