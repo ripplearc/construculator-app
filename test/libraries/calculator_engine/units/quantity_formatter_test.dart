@@ -1096,6 +1096,209 @@ void main() {
       });
     });
 
+    group('number display rules of 17 December 2026 (CA-1638)', () {
+      Volume cubicYards(double amount) => Volume(amount * 27, unit: Unit.yard);
+
+      test('row 15: a tie rounds the same way in a volume and in an area', () {
+        expect(formatter.format(cubicYards(1.005)), '1.01yd³');
+        expect(
+          formatter.format(const Area(1.005 * squareTicksPerSquareFoot)),
+          '1.01ft²',
+        );
+      });
+
+      test('a tie rounds away from zero below zero as well', () {
+        expect(formatter.format(cubicYards(-1.005)), '-1.01yd³');
+        expect(formatter.format(const Angle(-0.125)), '-0.13°');
+        expect(formatter.format(const Scalar(-2.345)), '-2.35');
+      });
+
+      test('row 17: 3.375ft³ in yards is a tie and reads 0.13yd³', () {
+        expect(
+          formatter.format(const Volume(3.375).spelledIn(Unit.yard)),
+          '0.13yd³',
+        );
+      });
+
+      test('row 23: 0.074yd³ in feet reads 2ft³', () {
+        expect(
+          formatter.format(cubicYards(0.074).spelledIn(Unit.foot)),
+          '2ft³',
+        );
+      });
+
+      test('row 24: ten times 2ft³ in yards reads 0.74yd³', () {
+        expect(
+          formatter.format(const Volume(20).spelledIn(Unit.yard)),
+          '0.74yd³',
+        );
+      });
+
+      test('row 84: a rise of 4.875in at 1/4 is a tie and reads 5in/12in', () {
+        const quarters = QuantityFormatter(
+          preferences: CalculatorPreferences(
+            fractionResolution: FractionResolution.quarter,
+          ),
+        );
+        final pitch = Angle(
+          math.atan(4.875 / 12) * 180 / math.pi,
+          spelling: AngleSpelling.risePerFoot,
+        );
+        expect(quarters.format(pitch), '5in/12in');
+      });
+
+      test('row 89: an angle that float math left just under 90° reads '
+          '90°', () {
+        expect(formatter.format(const Angle(89.999999999999)), '90°');
+      });
+
+      test('row 98: a ratio that float math left just under 1 reads 1', () {
+        expect(
+          formatter.format(const Scalar(0.9999999999999999, decimals: 6)),
+          '1',
+        );
+      });
+
+      test('rows 103, 108 and 110: a count keeps two decimals, a tie away '
+          'from zero', () {
+        String count(double squareFeet, Length width, Length height) =>
+            formatter.format(
+              TradeCount(
+                trade: Trade.drywall,
+                area: Area(squareFeet * squareTicksPerSquareFoot),
+                size: PieceSize(width: width, height: height),
+              ).value,
+            );
+        Length inches(int amount) =>
+            Length.exact(Rational(amount), unit: Unit.inch);
+        Length millimetres(int amount) =>
+            Length.exact(Rational(amount * 5, 127), unit: Unit.millimetre);
+        expect(count(180, inches(48), inches(96)), '5.63');
+        expect(count(180, millimetres(1200), millimetres(3000)), '4.65');
+        expect(count(560, inches(48), inches(120)), '14.00');
+      });
+
+      test('the seconds of an angle are cleaned before they are rounded', () {
+        expect(
+          formatter.format(
+            const Angle(
+              29.999999999999996,
+              spelling: AngleSpelling.degreesMinutesSeconds,
+            ),
+          ),
+          '30°00\'00"',
+        );
+        expect(
+          formatter.format(
+            const Angle(
+              57.5 / 3600,
+              spelling: AngleSpelling.degreesMinutesSeconds,
+            ),
+          ),
+          '0°00\'58"',
+          reason: '57.5 seconds is a tie that float math leaves just below',
+        );
+      });
+
+      group('typed decimals', () {
+        test('rows 20 and 21: count in the home unit and in no other', () {
+          String shown(Unit unit) => formatter.format(
+            cubicYards(3.375).spelledIn(unit),
+            typedDecimals: 3,
+            homeUnit: Unit.yard,
+          );
+          expect(shown(Unit.yard), '3.375yd³');
+          expect(shown(Unit.foot), '91.13ft³');
+        });
+
+        test('do not count when the home unit is not given', () {
+          expect(
+            formatter.format(cubicYards(3.375), typedDecimals: 3),
+            '3.38yd³',
+          );
+        });
+
+        test('reach every kind that is written in decimals', () {
+          final texts = [
+            formatter.format(
+              const Length.exact(Rational(5196, 25), unit: Unit.foot),
+              typedDecimals: 3,
+              homeUnit: Unit.foot,
+            ),
+            formatter.format(
+              const Length.exact(Rational(12345, 254), unit: Unit.metre),
+              typedDecimals: 4,
+              homeUnit: Unit.metre,
+            ),
+            formatter.format(
+              const Area(1.2345 * squareTicksPerSquareFoot),
+              typedDecimals: 4,
+              homeUnit: Unit.foot,
+            ),
+            formatter.format(
+              const Volume(1.2345 / 12, unit: Unit.boardFoot),
+              typedDecimals: 4,
+              homeUnit: Unit.boardFoot,
+            ),
+            formatter.format(
+              const Weight(123.45, unit: Unit.pound),
+              typedDecimals: 4,
+              homeUnit: Unit.pound,
+            ),
+            formatter.format(const Angle(40.125), typedDecimals: 3),
+            formatter.format(const Scalar(1.2345), typedDecimals: 4),
+          ];
+          expect(texts, [
+            '17.32ft',
+            '1.2345m',
+            '1.2345ft²',
+            '1.2345bf',
+            '1.2345lbs',
+            '40.125°',
+            '1.2345',
+          ]);
+        });
+
+        test('of an angle typed in degrees never reach its grade', () {
+          expect(
+            formatter.format(
+              const Angle(30.125, spelling: AngleSpelling.grade),
+              typedDecimals: 3,
+            ),
+            '58%',
+          );
+        });
+
+        test('never reach a fraction, a D:M:S angle or a ratio', () {
+          expect(
+            formatter.format(
+              const Length.exact(Rational(5196, 25), unit: Unit.footInch),
+              typedDecimals: 3,
+              homeUnit: Unit.footInch,
+            ),
+            '17ft 3-13/16in',
+          );
+          expect(
+            formatter.format(
+              const Angle(
+                38.501,
+                spelling: AngleSpelling.degreesMinutesSeconds,
+              ),
+              typedDecimals: 3,
+            ),
+            '38°30\'04"',
+          );
+          expect(
+            formatter.format(
+              const Scalar(5.625, decimals: 2),
+              typedDecimals: 3,
+            ),
+            '5.63',
+          );
+        });
+      });
+    });
+
     test('is equal to another formatter with equal preferences', () {
       final resolution = FractionResolution.values[int.parse('3')];
       expect(

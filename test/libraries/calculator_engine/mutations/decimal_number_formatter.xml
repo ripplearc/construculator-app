@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- DECIMAL NUMBER FORMATTER MUTATION TESTING -->
+    <!-- Targets: DecimalNumberFormatter, which writes every decimal number of
+         the calculator (number display rules of 17 December 2026, B1 to B11
+         and N2). Critical path: a tie rounded the wrong way or a lost digit
+         is a wrong amount that still looks right. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/decimal_number_formatter.dart</file>
+    </files>
+
+    <rules>
+        <!-- the decimals of an angle typed in degrees reach its grade -->
+        <regex pattern="grade\s+=\s+DecimalRules\.fixed\(1\);" dotAll="true" id="decimal_rules.grade.typed">
+            <mutation text="grade = DecimalRules(decimals: 1);"/>
+            <mutation text="grade = DecimalRules.fixed(2);"/>
+        </regex>
+
+        <!-- a number with no unit stops one decimal early or late -->
+        <regex pattern="smallDecimals:\s+20," dotAll="true" id="decimal_rules.plain.limit">
+            <mutation text="smallDecimals: 19,"/>
+            <mutation text="smallDecimals: 21,"/>
+        </regex>
+
+        <!-- float noise stays, or a digit too many or too few is kept -->
+        <regex pattern="\?\s+double\.parse\(value\.toStringAsPrecision\(cleanDigits\)\)" dotAll="true" id="decimal_number_formatter.clean.off">
+            <mutation text="? value"/>
+            <mutation text="? double.parse(value.toStringAsPrecision(cleanDigits - 1))"/>
+            <mutation text="? double.parse(value.toStringAsPrecision(cleanDigits + 1))"/>
+        </regex>
+
+        <!-- a value past ten billion loses whole digits -->
+        <regex pattern="value\.abs\(\)\s+&lt;\s+_firstUncleaned" dotAll="true" id="decimal_number_formatter.clean.large">
+            <mutation text="true"/>
+            <mutation text="value &lt; _firstUncleaned"/>
+        </regex>
+
+        <!-- a tie rounds toward zero -->
+        <regex pattern="&gt;=\s+'5'\.codeUnitAt\(0\);" dotAll="true" id="decimal_number_formatter.round.half_down">
+            <mutation text="&gt; '5'.codeUnitAt(0);"/>
+            <mutation text="&gt;= '6'.codeUnitAt(0);"/>
+        </regex>
+
+        <!-- a small number shows one or three digits, passes its limit or gets no more decimals -->
+        <regex pattern="math\.min\(leadingZeros\s+\+\s+2,\s+rules\.smallDecimals\)" dotAll="true" id="decimal_number_formatter.small.significant">
+            <mutation text="math.min(leadingZeros + 1, rules.smallDecimals)"/>
+            <mutation text="math.min(leadingZeros + 3, rules.smallDecimals)"/>
+            <mutation text="leadingZeros + 2"/>
+            <mutation text="0"/>
+        </regex>
+
+        <!-- a number of 1 or more is treated as a small one -->
+        <regex pattern="if\s+\(spelled\.whole\s+==\s+'0'\)\s+\{" dotAll="true" id="decimal_number_formatter.small.which">
+            <mutation text="if (true) {"/>
+        </regex>
+
+        <!-- typed decimals pass six, are ignored, or lower the count -->
+        <regex pattern="math\.max\(decimals,\s+math\.min\(typedDecimals,\s+mostTypedDecimals\)\)" dotAll="true" id="decimal_number_formatter.typed.limit">
+            <mutation text="math.max(decimals, typedDecimals)"/>
+            <mutation text="decimals"/>
+            <mutation text="math.min(typedDecimals, mostTypedDecimals)"/>
+        </regex>
+
+        <!-- a count takes typed decimals -->
+        <regex pattern="if\s+\(!rules\.usesTypedDecimals\)\s+return\s+decimals;" dotAll="true" id="decimal_number_formatter.typed.kind">
+            <mutation text=""/>
+        </regex>
+
+        <!-- one zero too many goes, none goes, or the kept ones go -->
+        <regex pattern="while\s+\(fraction\.length\s+&gt;\s+keptZeros\s+\&amp;\&amp;\s+fraction\.endsWith\('0'\)\)\s+\{" dotAll="true" id="decimal_number_formatter.zeros.kept">
+            <mutation text="while (fraction.length &gt;= keptZeros &amp;&amp; fraction.endsWith('0')) {"/>
+            <mutation text="while (false) {"/>
+            <mutation text="while (fraction.endsWith('0')) {"/>
+        </regex>
+
+        <!-- a zero carries a minus sign, or a negative number loses its own -->
+        <regex pattern="return\s+cleaned\s+&lt;\s+0\s+\&amp;\&amp;\s+!isZero\s+\?\s+'\-\$text'\s+:\s+text;" dotAll="true" id="decimal_number_formatter.sign">
+            <mutation text="return cleaned &lt; 0 ? '-$text' : text;"/>
+            <mutation text="return text;"/>
+        </regex>
+
+        <!-- thousands are grouped in fours, or a comma leads -->
+        <regex pattern="if\s+\(i\s+&gt;\s+0\s+\&amp;\&amp;\s+\(whole\.length\s+\-\s+i\)\s+%\s+3\s+==\s+0\)\s+buffer\.write\(','\);" dotAll="true" id="decimal_number_formatter.grouped">
+            <mutation text="if (i &gt; 0 &amp;&amp; (whole.length - i) % 4 == 0) buffer.write(',');"/>
+            <mutation text="if ((whole.length - i) % 3 == 0) buffer.write(',');"/>
+        </regex>
+
+        <!-- results lose the separator, or entries get one -->
+        <regex pattern="groupThousands\s+\?\s+_grouped\(shown\)\s+:\s+shown" dotAll="true" id="decimal_number_formatter.grouped.off">
+            <mutation text="shown"/>
+            <mutation text="_grouped(shown)"/>
+        </regex>
+
+        <!-- a number spelled with an exponent is ten times too small -->
+        <regex pattern="int\.parse\(text\.substring\(exponentAt\s+\+\s+2\)\)\s+\-\s+1" dotAll="true" id="decimal_number_formatter.exponent">
+            <mutation text="int.parse(text.substring(exponentAt + 2))"/>
+        </regex>
+        <!-- RULE: two rules differ when any one setting differs -->
+        <regex pattern="decimals,\s*keptZeros,\s*smallDecimals,\s*usesTypedDecimals,\s*\];" dotAll="true" id="decimal_rules.props">
+            <mutation text="keptZeros, smallDecimals, usesTypedDecimals, ];"/>
+            <mutation text="decimals, smallDecimals, usesTypedDecimals, ];"/>
+            <mutation text="decimals, keptZeros, usesTypedDecimals, ];"/>
+            <mutation text="decimals, keptZeros, smallDecimals, ];"/>
+        </regex>
+
+        <!-- CA-1067 (money), on the one writer since CA-1638: a sum loses its zeros or a decimal, the short form too, and a price keeps three decimals, or loses the two a whole-cent price keeps -->
+        <regex pattern="money\s*=\s*DecimalRules\.fixed\(2,\s*keptZeros:\s*2\);" dotAll="true" id="decimal_rules.money">
+            <mutation text="money = DecimalRules.fixed(2);"/>
+            <mutation text="money = DecimalRules.fixed(1, keptZeros: 1);"/>
+        </regex>
+        <regex pattern="shortMoney\s*=\s*DecimalRules\.fixed\(1,\s*keptZeros:\s*1\);" dotAll="true" id="decimal_rules.short_money">
+            <mutation text="shortMoney = DecimalRules.fixed(1);"/>
+            <mutation text="shortMoney = DecimalRules.fixed(2, keptZeros: 1);"/>
+        </regex>
+        <regex pattern="rate\s*=\s*DecimalRules\.fixed\(4,\s*keptZeros:\s*2\);" dotAll="true" id="decimal_rules.rate">
+            <mutation text="rate = DecimalRules.fixed(3, keptZeros: 2);"/>
+            <mutation text="rate = DecimalRules.fixed(4);"/>
+        </regex>
+
+        <!-- a number past 1e21 is read off its scientific spelling, or loses its zeros -->
+        <regex pattern="return\s*digits\.padRight\(int\.parse\(exponent\)\s*\+\s*1,\s*'0'\);" dotAll="true" id="decimal_number_formatter.whole_digits">
+            <mutation text="return digits;"/>
+            <mutation text="return digits.padRight(int.parse(exponent), '0');"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="decimal_number_formatter" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/decimal_number_formatter_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

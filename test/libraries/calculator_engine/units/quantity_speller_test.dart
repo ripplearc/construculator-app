@@ -137,6 +137,18 @@ void main() {
         ]);
       });
 
+      test('rounds a tie away from zero, also one float math left just '
+          'below itself', () {
+        const tie = Area(4.0005 * squareTicksPerSquareFoot, unit: Unit.foot);
+        const below = Area(1.0045 * squareTicksPerSquareFoot, unit: Unit.foot);
+        expect(speller.spell(tie), const [
+          Token(digits: '4.001', unit: Unit.foot, power: 2),
+        ]);
+        expect(speller.spell(below), const [
+          Token(digits: '1.005', unit: Unit.foot, power: 2),
+        ]);
+      });
+
       test('writes 16,000ft² in acres to four decimals', () {
         const area = Area(16000.0 * squareTicksPerSquareFoot, unit: Unit.acre);
         expect(speller.spell(area), const [
