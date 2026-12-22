@@ -405,12 +405,14 @@ sealed class CalculatorHistoryToast extends CalculatorToast {
 /// The "Saved to history" card (Section 1.7, term 2.19): a session was
 /// banked; the card names the result it took ("Calc 60ft²"), or the keys
 /// and the error of a tape that ended in one ("9999999 × 9999999 = Over
-/// 19,999,999.99", decision tree rows 35 and 153), says "carried forward" when an
+/// 19,999,999.99", decision tree rows 35 and 153), or the named answer that
+/// was Too large ("Area Over 19,999,999.99"), says "carried forward" when an
 /// operator took the result into the new tape (rule 4.9), and offers Undo
 /// and View. It has no timer: it stays until the next key press.
 final class CalculatorSavedToHistoryToast extends CalculatorHistoryToast {
-  /// The key of the banked tape's last result, or of the result an error
-  /// tape went on from; `null` for a tape banked without one.
+  /// The key of the banked tape's last result, of the named answer that was
+  /// Too large there, or of the result an error tape went on from; `null`
+  /// for a tape banked without one.
   final String? resultKey;
 
   /// The banked tape's last result as the tape rendered it ("60ft²"); for

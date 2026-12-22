@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mutations version="1.0">
     <!-- CALCULATOR LARGER UNIT (LABEL FORMATTER) MUTATION TESTING -->
-    <!-- Target: "Over 19,999,999.99" in the value row and on the card (CA-1571). Runs only their own test file. -->
+    <!-- Target: "Over 19,999,999.99" in the value row, on a chip, in the size table and on the card (CA-1571). Runs only their own test file. -->
 
     <files>
         <file>lib/features/calculator/presentation/formatters/calculator_label_formatter.dart</file>
@@ -15,14 +15,27 @@
             <mutation text="if (state.valueReadsTooLarge) { return _limitText(isBelow: false); }"/>
         </regex>
 
-        <!-- RULE CA-1571: the card says "Too large", or takes the limit words for every error -->
+        <regex pattern="row\.isTooLarge \? l10n\.calculatorValueTooLarge : row\.countText;" dotAll="true" id="calculator_label_formatter.size_row.too_large">
+            <mutation text="row.countText;"/>
+            <mutation text="l10n.calculatorValueTooLarge;"/>
+        </regex>
+
+        <!-- RULE CA-1571: the card says "Too large", or names no answer that was Too large -->
         <regex pattern="error\s+==\s+CalculationError\.outOfRange\s+\?\s+_limitText\(isBelow:\s+isBelowTheLimit\)\s+:\s+errorTitle\(error\);" dotAll="true" id="calculator_label_formatter.card.too_large">
             <mutation text="errorTitle(error);"/>
             <mutation text="_limitText(isBelow: isBelowTheLimit);"/>
             <mutation text="error == CalculationError.outOfRange ? _limitText(isBelow: false) : errorTitle(error);"/>
         </regex>
-        <!-- RULE CA-1571: the card of a failed chain loses its error, or the equals sign before it -->
-        <regex pattern="if\s+\(error\s+!=\s+null\)\s+\.\.\.\[\s*equalsSign,\s+_errorOnTheCard\(error,\s+isBelowTheLimit:\s+isBelowTheLimit\),\s*\]," dotAll="true" id="calculator_label_formatter.card.error_dropped.repaired">
+        <regex pattern="when\s+resultText\s*!=\s*null\s*\|\|\s*error\s*!=\s*null\s*=&gt;" dotAll="true" id="calculator_label_formatter.card.answer_unnamed">
+            <mutation text="when resultText != null =&gt;"/>
+        </regex>
+
+        <!-- RULE CA-1571: the card of a named answer writes an equals sign with nothing before it -->
+        <regex pattern="if\s+\(error\s+!=\s+null\)\s+\.\.\.\[\s*if\s+\(resultText\s+!=\s+null\)\s+equalsSign,\s+_errorOnTheCard\(error,\s+isBelowTheLimit:\s+isBelowTheLimit\),\s+\]," dotAll="true" id="calculator_label_formatter.card.equals_before_a_named_answer">
+            <mutation text="if (error != null) ...[ equalsSign, _errorOnTheCard(error, isBelowTheLimit: isBelowTheLimit), ],"/>
+        </regex>
+
+        <regex pattern="if\s+\(error\s+!=\s+null\)\s+\.\.\.\[\s*if\s+\(resultText\s+!=\s+null\)\s+equalsSign,\s+_errorOnTheCard\(error,\s+isBelowTheLimit:\s+isBelowTheLimit\),\s+\]," dotAll="true" id="calculator_label_formatter.card.error_dropped.repaired">
             <mutation text=""/>
             <mutation text="if (error != null) _errorOnTheCard(error, isBelowTheLimit: isBelowTheLimit),"/>
         </regex>

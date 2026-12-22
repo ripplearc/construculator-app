@@ -10,9 +10,9 @@
     </files>
 
     <rules>
-        <regex pattern="_trades\.countsFor\(\s*trade,\s*area,\s*stores\.sizesFor\(trade\),\s*\)" dotAll="true" id="arbiter.counts.other_trades_sizes.repaired">
-            <mutation text="_trades.countsFor(trade, area, stores.sizesFor(Trade.drywall))"/>
-            <mutation text="_trades.countsFor(Trade.drywall, area, stores.sizesFor(trade))"/>
+        <regex pattern="_trades\.countsFor\(trade,\s+area,\s+stores\.sizesFor\(trade\)\);" dotAll="true" id="arbiter.counts.other_trades_sizes.repaired">
+            <mutation text="_trades.countsFor(trade, area, stores.sizesFor(Trade.drywall));"/>
+            <mutation text="_trades.countsFor(Trade.drywall, area, stores.sizesFor(trade));"/>
         </regex>
 
         <!-- RULE 29: the conversions ignore the System of units -->

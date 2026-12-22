@@ -49,7 +49,7 @@
         <regex pattern="_offersATooLargeTrigAnswer &amp;&amp; !trigAnswerContinuesAChain" id="tape_edit_recompute.error.trig_key_of_a_chain">
             <mutation text="_offersATooLargeTrigAnswer"/>
         </regex>
-        <regex pattern="trigKey: TrigFunction\.named\(rebuilt\.key\)\?\.key," id="tape_edit_recompute.error.trig_key_forgotten">
+        <regex pattern="trigKey:\s+TrigFunction\.named\(answer\.key\)\?\.key," dotAll="true" id="tape_edit_recompute.error.trig_key_forgotten">
             <mutation text=""/>
         </regex>
         <regex pattern="if \(error\.trigKey case final key\?\) \{" id="tape_edit_recompute.error.trig_key_not_read">
@@ -58,13 +58,13 @@
         <regex pattern="case ErrorChip\(trigKey: _\?\)\s*when removesStale &amp;&amp; broken\.contains\(index - 1\):\s*rebuilt = null;" dotAll="true" id="tape_edit_recompute.error.trig_without_its_calc">
             <mutation text=""/>
         </regex>
-        <regex pattern="case ResultChip\(:final key\) \|\| ErrorChip\(trigKey: final key\?\)\)" id="tape_edit_recompute.error.lost_trig_unmarked">
+        <regex pattern="case\s+ResultChip\(:final\s+key\)\s+\|\|\s+ErrorChip\(answerKey:\s+final\s+key\?\)\)" dotAll="true" id="tape_edit_recompute.error.lost_trig_unmarked">
             <mutation text="case ResultChip(:final key))"/>
         </regex>
-        <regex pattern="TapeChip _orTooLarge\(ResultChip rebuilt\) =&gt;\s*formatter\.isTooLarge\(rebuilt\.value\)" dotAll="true" id="tape_edit_recompute.calc.above_the_limit_in_its_unit">
-            <mutation text="TapeChip _orTooLarge(ResultChip rebuilt) =&gt; false"/>
+        <regex pattern="TapeChip\s+_orTooLarge\(ResultChip\s+answer,\s+\{bool\s+replacesAResult\s+=\s+true\}\)\s+=&gt;\s+formatter\.isTooLarge\(answer\.value\)" dotAll="true" id="tape_edit_recompute.calc.above_the_limit_in_its_unit">
+            <mutation text="TapeChip _orTooLarge(ResultChip answer, {bool replacesAResult = true}) =&gt; false"/>
         </regex>
-        <regex pattern="readIn: rebuilt\.readIn," id="tape_edit_recompute.calc.unit_forgotten_above_the_limit">
+        <regex pattern="readIn:\s+answer\.readIn," dotAll="true" id="tape_edit_recompute.calc.unit_forgotten_above_the_limit">
             <mutation text=""/>
         </regex>
         <regex pattern="_calcReadIn\(\s*error\.readIn," dotAll="true" id="tape_edit_recompute.error.unit_not_read_again">
@@ -74,11 +74,6 @@
         <!-- The Calc of a lone bracket is not made again from its Too large -->
         <regex pattern="when isCalculation \|\| _lastChainIsALoneClosedBracket =&gt;\s*_orTooLarge\(\s*_calcReadIn\(\s*error\.readIn," dotAll="true" id="tape_edit_recompute.error.lone_bracket_forgotten">
             <mutation text="when isCalculation =&gt; _orTooLarge( _calcReadIn( error.readIn,"/>
-        </regex>
-
-        <!-- CA-1236 (R13): = lands the answer of a lone bracket without the limit -->
-        <regex pattern="_landedAnswer\(calcKey, _spelledAsAnAnswer\(value\)\)" dotAll="true" id="tape_edit_recompute.equals.lone_answer_past_the_limit">
-            <mutation text="ResultChip(key: calcKey, value: _spelledAsAnAnswer(value))"/>
         </regex>
 
         <!-- CA-1236 (R13): the mended Calc of a lone bracket is not read as = lands it -->
@@ -106,13 +101,13 @@
         </regex>
 
         <!-- RULE G1-6: a count lands without its size -->
-        <regex pattern="value: formatter\.asLanded\(value\),\s*size: size,\s*rate: rate,\s*density: density,\s*\);" dotAll="true" id="tape_edit.recount.lands_without_size.repaired">
-            <mutation text="value: formatter.asLanded(value), rate: rate, density: density, );"/>
+        <regex pattern="value:\s+formatter\.asLanded\(value\),\s+size:\s+size,\s+rate:\s+rate,\s+density:\s+density," dotAll="true" id="tape_edit.recount.lands_without_size.repaired">
+            <mutation text="value: formatter.asLanded(value), rate: rate, density: density,"/>
         </regex>
     </rules>
 
     <commands>
-        <command group="tape_edit_recompute_exact" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_edit_recompute_test.dart test/libraries/calculator_engine/units/tape_edit_test.dart</command>
+        <command group="tape_edit_recompute_exact" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_edit_recompute_test.dart test/libraries/calculator_engine/units/tape_edit_test.dart test/libraries/calculator_engine/units/tape_larger_unit_edit_test.dart</command>
     </commands>
 
     <threshold failure="85">

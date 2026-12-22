@@ -18,8 +18,8 @@
         <regex pattern="_accept\(emit, event\.suggestion, keepsTheCard: true\)" dotAll="true" id="calculator_bloc.strip.card_closed">
             <mutation text="_accept(emit, event.suggestion, keepsTheCard: false)"/>
         </regex>
-        <regex pattern="_accept\(emit, leading, keepsTheCard: false\)" dotAll="true" id="calculator_bloc.equals_lands.card_kept">
-            <mutation text="_accept(emit, leading, keepsTheCard: true)"/>
+        <regex pattern="return _accept\(emit, leading, keepsTheCard: false\)" dotAll="true" id="calculator_bloc.equals_lands.card_kept">
+            <mutation text="return _accept(emit, leading, keepsTheCard: true)"/>
         </regex>
         <regex pattern="_press\(emit, press, keepsTheCard: keepsTheCard\)" dotAll="true" id="calculator_bloc.strip.keeps_nothing">
             <mutation text="_press(emit, press)"/>
@@ -42,11 +42,11 @@
         <!-- U2 (CA-1098): the history stage reads the store back: the watch
              starts with the bloc, follows the preferences, hands every
              answer to the state, and C keeps the cards -->
-        <regex pattern="_watchEmptyStores\(state\.tape\.preferences\.system\);\s*_followThePreferences\(state\);" dotAll="true" id="calculator_bloc.history.never_watched">
-            <mutation text="_watchEmptyStores(state.tape.preferences.system);"/>
+        <regex pattern="_watchTradeStores\(state\.tape\.preferences\.system\);\s+_followThePreferences\(state\);" dotAll="true" id="calculator_bloc.history.never_watched">
+            <mutation text="_watchTradeStores(state.tape.preferences.system);"/>
         </regex>
-        <regex pattern="_watchEmptyStores\(change\.nextState\.tape\.preferences\.system\);\s*_followThePreferences\(change\.nextState\);" dotAll="true" id="calculator_bloc.history.preferences_not_followed">
-            <mutation text="_watchEmptyStores(change.nextState.tape.preferences.system);"/>
+        <regex pattern="_watchTradeStores\(change\.nextState\.tape\.preferences\.system\);\s+_followThePreferences\(change\.nextState\);" dotAll="true" id="calculator_bloc.history.preferences_not_followed">
+            <mutation text="_watchTradeStores(change.nextState.tape.preferences.system);"/>
         </regex>
         <regex pattern="\(history\) =&gt; add\(CalculatorHistoryArrived\(history\)\)," dotAll="true" id="calculator_bloc.history.answer_dropped">
             <mutation text="(history) =&gt; add(const CalculatorHistoryArrived([])),"/>

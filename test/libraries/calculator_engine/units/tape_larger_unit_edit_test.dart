@@ -82,15 +82,43 @@ void main() {
   Tape lengthWidthArea() =>
       land(press(const Tape(), '[Length] 2 2 ft [Width] 1 8 ft 8 in'), 'Area');
 
+  PieceSize sheet(int width, int height) => PieceSize(
+    width: Length(width * Length.ticksPerInch, unit: Unit.inch),
+    height: Length(height * Length.ticksPerInch, unit: Unit.inch),
+  );
+
+  /// [tape] with the count of its counted area at [size] accepted, as a
+  /// tap on the strip's chip lands it.
+  Tape count(Tape tape, PieceSize size, {Trade trade = Trade.drywall}) {
+    final made = const Trades().countsFor(trade, tape.countedArea!, [size]);
+    return changed(
+      tape.landAnswer(trade.resultKey, made.single.value, size: size),
+    );
+  }
+
   group('an answer an edit takes above 19,999,999.99 (CA-1571; rule 4.8)', () {
     test('Width 18ft 8in edited until the Area is over 19,999,999.99 in ft² '
-        'moves the landed Area to acres (CA-1571; rule 4.8; decision tree row '
-        '368)', () {
+        'moves the landed Area to acres, and one over it in acres too stays in '
+        'place as Too large (CA-1571; rule 4.8; decision tree row 368)', () {
       final acres = press(
         changed(lengthWidthArea().tapChip(0)),
         '⌫ ⌫ ⌫ 9 9 9 9 9 9 9 ft',
       );
       expect(texts(acres).last, 'Area4,285.2766acre');
+
+      final sides = press(
+        const Tape(),
+        '[Length] 9 9 9 9 9 9 9 ft [Width] 1 ft',
+      );
+      final over = press(
+        changed(land(sides, 'Area').tapChip(1)),
+        '⌫ ⌫ 9 9 9 9 9 9 9 ft =',
+      );
+      expect(texts(over).last, 'outOfRange');
+      expect(
+        texts(press(changed(over.tapChip(1)), '${'⌫ ' * 8}2 ft =')).last,
+        'Area19,999,998ft²',
+      );
     });
 
     test('a rule answer read in a smaller unit that an edit takes above the '
@@ -183,6 +211,92 @@ void main() {
       ).withTooLargeResultsMarked;
       expect(texts(saved).last, 'outOfRange');
       expect(texts(press(saved, 'tap:0 ⌫ ⌫ 3 ft =')).last, 'Calc864in²');
+    });
+
+    test('a count an edit takes above the limit stays in place as Too large, '
+        'nothing is named as removed, and the edit taken back counts again at '
+        'the same size (CA-1571; decision tree row 522)', () {
+      final counted = count(lengthWidthArea(), sheet(1, 1));
+      expect(texts(counted).last, startsWith('Number of sheets'));
+
+      final sealed =
+          press(counted, 'tap:0 ⌫ ⌫ 9 9 9 9 9 ft').tapChip(0) as TapeChanged;
+
+      expect(sealed.removed, isEmpty);
+      expect(texts(sealed.tape).last, 'outOfRange');
+      expect(sealed.tape.acceptedCounts.single.size, sheet(1, 1));
+      expect(sealed.tape.countedArea, isNotNull);
+
+      final back = press(sealed.tape, 'tap:0 ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ 2 ft tap:0');
+      expect(texts(back).last, startsWith('Number of sheets'));
+      expect((back.chips.last as ResultChip).size, sheet(1, 1));
+    });
+
+    test('a Calc an edit takes above the limit in every unit keeps the unit '
+        'picked for it, and reads in it once an edit brings it back '
+        '(CA-1571; rule 4.8)', () {
+      const clear = '⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫';
+      final large = press(
+        press(const Tape(), '2 ft × 2 ft = in'),
+        'tap:0 ⌫ ⌫ 9 9 9 9 9 9 9 ft = tap:1 ⌫ ⌫ 9 9 9 9 9 9 9 ft =',
+      );
+      expect(texts(large).last, 'outOfRange');
+
+      final back = press(large, 'tap:0 $clear 2 ft = tap:1 $clear 2 ft =');
+
+      expect(texts(back).last, 'Calc576in²');
+    });
+
+    test('a Too large Calc behind a bracket alone, which only a tape saved '
+        'before a length moved up to yards holds, reads as = lands that '
+        'bracket once it is edited, in feet and inches (CA-1571; Section '
+        '5.3)', () {
+      final saved = Tape(
+        chips: [
+          ...press(const Tape(), '( 1 9 9 9 9 9 9 9 yd (').chips,
+          const ErrorChip(CalculationError.outOfRange),
+        ],
+      );
+      expect(texts(saved), ['(19999999yd)', 'outOfRange']);
+
+      final edited = press(saved, 'tap:0 ⌫ ⌫ ⌫ yd (');
+
+      expect(texts(edited), ['(199999yd)', 'Calc599997ft 0in']);
+    });
+
+    test('= on a value above the limit in every unit, which only a tape saved '
+        'before there was one holds, lands Too large (Section 5.3)', () {
+      const saved = Tape(
+        chips: [
+          ValueChip(
+            entry: EntryBuffer([
+              Token(digits: '99999999', unit: Unit.foot),
+              Token(digits: '8'),
+            ]),
+          ),
+        ],
+      );
+
+      expect(texts(press(saved, '=')), ['99999999ft 8in', 'outOfRange']);
+    });
+
+    test('a unit key on a divisor edited to 0 is taken inside the edit: only '
+        'a clash of units is refused there, and = answers the 0 '
+        '(Section 5.1)', () {
+      final open = press(const Tape(), '6 ft ÷ 3 ft = tap:1 ⌫ ⌫ 0');
+
+      final taken = press(open, 'ft');
+
+      expect(
+        taken.editing,
+        isA<({int index, ValueChip chip})>().having(
+          (open) => open.index,
+          'index',
+          1,
+        ),
+      );
+      expect(texts(taken), ['6ft', '÷0ft', 'Calc2ft 0in']);
+      expect(texts(press(taken, '=')), ['6ft', 'divisionByZero', '÷']);
     });
 
     test('a unit key that brings the chain above the limit is no clash of '

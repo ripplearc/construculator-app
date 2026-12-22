@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mutations version="1.0">
-    <!-- TOO LARGE OFFERS MUTATION TESTING: the strip leaves out what is over the limit (CA-1571; decision tree rows 368, 427, 705 to 707, 731 and 796) -->
+    <!-- TOO LARGE OFFERS MUTATION TESTING: the strip leaves out what is over the limit, a trade key says it (CA-1571; decision tree rows 368, 427, 705 to 707, 731 and 796) -->
 
     <files>
         <file>lib/libraries/calculator_engine/arbiter.dart</file>
@@ -10,6 +10,19 @@
     <rules>
         <regex pattern="if\s+\(!tape\.formatter\.isTooLarge\(count\.value\)\)\s+count," dotAll="true" id="arbiter.counts.above_the_limit_offered">
             <mutation text="count,"/>
+        </regex>
+
+        <regex pattern="if\s+\(!answer\.isTooLarge\s+&amp;&amp;" dotAll="true" id="arbiter.rules.above_the_limit_offered">
+            <mutation text="if ("/>
+        </regex>
+
+        <regex pattern="_countAboveTheLimit\(trade,\s+area,\s+sizes\)\)\)\s+\{" dotAll="true" id="tape.trade_key.count_over_the_limit_not_said">
+            <mutation text="null as ResultChip?)) {"/>
+        </regex>
+
+        <regex pattern="if\s+\(counts\.any\(\(count\)\s+=&gt;\s+!formatter\.isTooLarge\(count\.value\)\)\)\s+return\s+null;" dotAll="true" id="tape.trade_key.said_with_a_size_that_fits">
+            <mutation text=""/>
+            <mutation text="if (counts.every((count) =&gt; !formatter.isTooLarge(count.value))) return null;"/>
         </regex>
 
         <regex pattern="final\s+area\?\s+=&gt;\s+_areaShown\(area\)," dotAll="true" id="tape.trade_key.area_kept_in_feet">

@@ -155,8 +155,9 @@ void main() {
       }
     });
 
-    test('a covered area an edit takes above the limit in acres too goes, '
-        'and the edit names it (CA-1571; Section 5.3)', () {
+    test('a covered area an edit takes above the limit in acres too stays '
+        'in its place as Too large, and nothing is named as removed '
+        '(CA-1571; Section 5.3)', () {
       final named = pressed(
         '5 ft × 5 ft = [Drywal] tap:0 ⌫ ⌫ 9 9 9 9 9 9 9 ft tap:0',
       );
@@ -166,17 +167,23 @@ void main() {
           pressed('tap:1 ⌫ ⌫ 9 9 9 9 9 9 9 ft', tape: named).tapChip(1)
               as TapeChanged;
 
-      expect(texts(sealed.tape), ['9999999ft', '×9999999ft']);
-      expect(sealed.removed, ['Drywall covered area']);
+      expect(texts(sealed.tape), ['9999999ft', '×9999999ft', 'outOfRange']);
+      expect(sealed.removed, isEmpty);
     });
 
     test('a covered area of two sides an edit widens reads in the acres that '
-        'show it (CA-1571)', () {
-      final wide = pressed(
-        'tap:0 ⌫ ⌫ 9 9 9 9 9 ft = tap:1 ⌫ ⌫ 9 9 9 9 9 ft =',
-        tape: pressed('[Length] 9 ft [Width] 2 ft [Drywal]'),
-      );
-      expect(texts(wide).last, 'Drywall covered area229,563.82acre');
+        'show it, and Too large in its place where none does (CA-1571)', () {
+      final named = pressed('[Length] 9 ft [Width] 2 ft [Drywal]');
+      for (final (side, last) in const [
+        ('9 9 9 9 9', 'Drywall covered area229,563.82acre'),
+        ('9 9 9 9 9 9 9', 'outOfRange'),
+      ]) {
+        final wide = pressed(
+          'tap:0 ⌫ ⌫ $side ft = tap:1 ⌫ ⌫ $side ft =',
+          tape: named,
+        );
+        expect(texts(wide).last, last, reason: side);
+      }
     });
 
     test('an Area the sides make above the limit in square feet is named in '

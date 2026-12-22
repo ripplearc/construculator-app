@@ -343,7 +343,8 @@ void main() {
       });
 
       test('a count above the limit is not offered, and neither is one too '
-          'large to write; the other sizes are (Section 5.3)', () {
+          'large to write; the other sizes are, and the table lists them all '
+          '(Section 5.3; decision tree rows 705 and 731)', () {
         final area = pressed('1 0 0 0 0 0 0 ft ft');
         final arbitration = arbiter.arbitrate(
           area,
@@ -359,7 +360,7 @@ void main() {
           ),
         );
 
-        expect(arbitration.counts.map((count) => count.size), [sheet(48, 96)]);
+        expect(arbitration.counts, hasLength(3));
         expect(
           arbitration.offers
               .map((offer) => offer.count)

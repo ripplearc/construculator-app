@@ -30,7 +30,14 @@ void main() {
         'yd' => changed(current.pressUnit(Unit.yard)),
         '×' => changed(current.pressOperator(Operator.multiply)),
         '=' => changed(current.pressEquals()),
-        '[Drywal]' => changed(current.pressTradeKey(Trade.drywall)!),
+        '[Drywal]' || '[Msnry]' => changed(
+          current.pressTradeKey(
+            key == '[Msnry]' ? Trade.masonry : Trade.drywall,
+            sizes: stores.sizesFor(
+              key == '[Msnry]' ? Trade.masonry : Trade.drywall,
+            ),
+          )!,
+        ),
         _ when key.startsWith('[') => changed(
           current.pressFunctionKey(key.substring(1, key.length - 1)),
         ),
@@ -47,6 +54,8 @@ void main() {
     }
     return current;
   }
+
+  Arbitration strip(Tape tape) => const Arbiter().arbitrate(tape, stores);
 
   List<String> offered(Tape tape, {TradeStores? from}) => [
     for (final offer in const Arbiter().arbitrate(tape, from ?? stores).offers)
@@ -117,6 +126,44 @@ void main() {
         offered(named, from: sizes).where((o) => o.startsWith('Drywall')),
         ['Drywall 1,250,000.00'],
       );
+    });
+
+    for (final (key, trade) in const [
+      ('[Drywal]', Trade.drywall),
+      ('[Msnry]', Trade.masonry),
+    ]) {
+      test('row 705: 99999ft × 99999ft = offers no count, and $key names the '
+          'area and lands the Too large chip with a silent strip', () {
+        final area = pressed('99999 ft × 99999 ft =');
+        expect(strip(area).offers.where((o) => o.count != null), isEmpty);
+
+        final over = pressed(key, tape: area);
+        final named = over.chips[over.chips.length - 2] as ResultChip;
+        expect(named.key, trade.coveredAreaKey);
+        expect(formatter.format(named.value), '229,563.82acre');
+        expect(
+          over.chips.last,
+          isA<ErrorChip>()
+              .having(
+                (chip) => chip.error,
+                'error',
+                CalculationError.outOfRange,
+              )
+              .having((chip) => chip.answerKey, 'key', trade.resultKey),
+        );
+        expect(over.endsBelowTheLimit, isFalse);
+        expect(strip(over).offers, isEmpty);
+      });
+    }
+
+    test('a trade key with one size that still fits lands no error chip, and '
+        'the strip offers that size alone', () {
+      final area = pressed('[Length] 7000000 ft [Width] 100 ft [Drywal]');
+      expect(area.chips.last, isA<ResultChip>());
+      expect(offered(area).take(2), [
+        'Drywall 19,444,444.44',
+        'Drywall 17,500,000.00',
+      ]);
     });
   });
 }

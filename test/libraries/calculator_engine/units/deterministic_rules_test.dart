@@ -22,7 +22,8 @@ void main() {
 
   List<String> texts(List<Answer> answers) => [
     for (final answer in answers)
-      '${answer.key}: ${formatter.format(formatter.asOffered(answer.value))}',
+      '${answer.key}: '
+          '${answer.isTooLarge ? 'Too large' : formatter.format(formatter.asOffered(answer.value))}',
   ];
 
   Tape press(Tape tape, String keys) {
@@ -124,14 +125,15 @@ void main() {
           'Width': tenMillionFeet,
         });
         expect(texts(answers), [
+          'Area: Too large',
           'Diagonal: 14,142,135.62ft',
           'Perimeter: 13,333,333.33yd',
         ]);
       });
 
       test('Length and Width of 99999ft make an Area in acres, and of '
-          '9999999ft none, only the Diagonal and the Perimeter (CA-1571; '
-          'decision tree row 368)', () {
+          '9999999ft one that is Too large with the Diagonal and the '
+          'Perimeter beside it (CA-1571; decision tree row 368)', () {
         List<String> sides(String typed) => texts(
           rules.answersFor(
             press(
@@ -146,13 +148,14 @@ void main() {
           'Perimeter: 399,996ft',
         ]);
         expect(sides('9 9 9 9 9 9 9'), [
+          'Area: Too large',
           'Diagonal: 14,142,134.21ft',
           'Perimeter: 13,333,332yd',
         ]);
       });
 
-      test('a diagonal and a perimeter past 2⁵³ ticks are left out, and so is '
-          'the area above the limit in every unit (CA-1201)', () {
+      test('a diagonal and a perimeter past 2⁵³ ticks are left out, and the '
+          'area above the limit in every unit is Too large', () {
         const twelveTrillionFeet = Length(
           12000000000000 * Length.ticksPerFoot,
           unit: Unit.foot,
@@ -161,7 +164,7 @@ void main() {
           'Length': twelveTrillionFeet,
           'Width': twelveTrillionFeet,
         });
-        expect(answers, isEmpty);
+        expect(texts(answers), ['Area: Too large']);
       });
 
       test('one named side is not a rectangle', () {
@@ -365,8 +368,9 @@ void main() {
         );
       });
 
-      test('a wall area of three 19,999,999ft sides is too large to write, '
-          'so the rules leave it out, as every answer above the limit', () {
+      test('the volume, the wall area and the area of three 19,999,999ft '
+          'sides are above the limit in their largest unit, so the rules mark '
+          'them Too large', () {
         const side = Length(19999999 * Length.ticksPerFoot, unit: Unit.foot);
         final answers = rules.answersFor({
           'Length': side,
@@ -374,15 +378,17 @@ void main() {
           'Height': side,
         });
         expect(
-          answers.map((answer) => answer.key),
-          isNot(contains(DeterministicRules.wallAreaKey)),
+          texts(answers),
+          containsAll([
+            'Volume: Too large',
+            'Wall area: Too large',
+            'Area: Too large',
+          ]),
         );
-        expect(answers.map((answer) => answer.key), isNot(contains('Area')));
-        expect(() => texts(answers), returnsNormally);
       });
 
       test(
-        'a volume is offered by the unit it lands in: 27,000,000ft³ '
+        'a volume is Too large by the unit it lands in: 27,000,000ft³ '
         'lands as 1,000,000yd³ under Imperial and under Metric (CA-1571)',
         () {
           const thousandFeet = Length(
@@ -402,6 +408,7 @@ void main() {
           for (final settings in [formatter, metric]) {
             final volume = rules.answersFor(box, formatter: settings).first;
             expect(volume.key, 'Volume');
+            expect(volume.isTooLarge, isFalse);
             expect(
               settings.format(settings.asOffered(volume.value)),
               '1,000,000yd³',
@@ -668,7 +675,7 @@ void main() {
         ]);
       });
 
-      test('a pitch over the limit is left out, beside a '
+      test('a pitch over the limit is left out, never Too large, beside a '
           'Diagonal that moves to yards', () {
         final answers = texts(
           rules.answersFor({
@@ -685,7 +692,7 @@ void main() {
       });
 
       test('a Radius of 9,999,999ft doubles to a Diameter under the limit, '
-          'and its Circumference above it in yards as well is left out; at '
+          'and its Circumference above it is Too large in yards as well; at '
           'the limit itself the Diameter moves to yards (CA-1571)', () {
         const nearLimit = Length(
           9999999 * Length.ticksPerFoot,
@@ -693,7 +700,7 @@ void main() {
         );
         final answers = texts(rules.answersFor({'Radius': nearLimit}));
         expect(answers, contains('Diameter: 19,999,998ft'));
-        expect(answers, everyElement(isNot(contains('Circumference'))));
+        expect(answers, contains('Circumference: Too large'));
         const limit = Length(19999999 * Length.ticksPerFoot, unit: Unit.foot);
         expect(
           texts(rules.answersFor({'Radius': limit})),

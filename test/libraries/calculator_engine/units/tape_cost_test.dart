@@ -67,7 +67,7 @@ void main() {
   /// [tape] with the value it ends on priced at [rate] and the cost
   /// landed, as a tap on the Cost chip lands it.
   Tape costed(Tape tape, CostRate rate, {bool isSheetCount = false}) {
-    final value = switch (tape.chips.last) {
+    final value = switch (tape.pricedChip) {
       ResultChip(:final value) => value,
       final ValueChip chip => chip.value(tape.parser)!,
       _ => throw StateError('nothing to price'),
@@ -499,6 +499,7 @@ void main() {
 
     Tape weighed(Tape tape) {
       final volume = switch (tape.chips.last) {
+        ResultChip(value: final Volume volume) => volume,
         final ValueChip chip => chip.value(tape.parser)! as Volume,
         _ => throw StateError('nothing to weigh'),
       };
@@ -507,7 +508,7 @@ void main() {
             volume,
             [concrete],
             system: tape.preferences.system,
-            isTyped: true,
+            isTyped: tape.chips.last is ValueChip,
           )
           .single;
       return changed(
@@ -634,18 +635,79 @@ void main() {
       expect((landed.chips.last as ResultChip).density, gravel);
     });
 
-    test('an edit that makes the weight pass 19,999,999.99 ton takes the '
-        'weight away and names it, so the number never lands (Section 5, '
-        '"Too large")', () {
-      final open = pressed(
-        'tap:0 ⌫ ⌫ ⌫ ⌫ 9 9 9 9 9 9 9 yd yd yd',
-        tape: weighed(pressed('2 yd yd yd')),
+    test('a weight that an edit takes above 19,999,999.99 ton stays as Too '
+        'large, nothing is named as removed, and the edit taken back brings '
+        'the number back (decision tree row 804)', () {
+      final tape = weighed(pressed('9 0 0 0 0 0 0 yd yd yd × 1 ='));
+
+      final closed =
+          pressed(
+                'tap:0 ${'⌫ ' * 10}9 9 9 9 9 9 9 yd yd yd',
+                tape: tape,
+              ).tapChip(0)
+              as TapeChanged;
+      final back = pressed(
+        'tap:0 ${'⌫ ' * 10}9 0 0 0 0 0 0 yd yd yd tap:0',
+        tape: closed.tape,
       );
 
-      final closed = open.tapChip(0) as TapeChanged;
+      expect(texts(tape).last, 'Weight18,225,000 ton');
+      expect(texts(closed.tape), [
+        '9999999yd³',
+        '×1',
+        'Calc9,999,999yd³',
+        'outOfRange',
+      ]);
+      expect(closed.removed, isEmpty);
+      expect(closed.notice, isNull);
+      expect(back.chips, tape.chips);
+    });
 
-      expect(texts(closed.tape), ['9999999yd³']);
-      expect(closed.removed, [MaterialWeight.key]);
+    test('a cost after a weight that is Too large keeps its price, and '
+        'follows the volume before the weight', () {
+      final heavy = weighed(pressed('9 0 0 0 0 0 0 yd yd yd × 1 ='));
+      final tape = costed(heavy, cubicYard);
+
+      final edited = pressed('tap:1 ⌫ 1 . 1 tap:1', tape: tape);
+
+      expect(texts(edited).skip(2), [
+        'Calc9,900,000yd³',
+        'outOfRange',
+        'Cost\$1.5B',
+      ]);
+    });
+
+    test('a weight and a cost of a value that an edit takes over the limit '
+        'are Too large with it, and come back with it at the same density '
+        'and price (rule 4.8; decision tree rows 665 and 803)', () {
+      const cheap = CostRate(
+        unit: RateUnit.cubicYard,
+        dollars: 0.01,
+        wastePercent: 7,
+      );
+      final volume = pressed('9 0 0 0 0 0 0 yd yd yd × 1 =');
+
+      for (final tape in [weighed(volume), costed(volume, cheap)]) {
+        final closed =
+            pressed('tap:1 ⌫ 3', tape: tape).tapChip(1) as TapeChanged;
+
+        expect(texts(closed.tape).skip(2), ['outOfRange', 'outOfRange']);
+        expect(closed.removed, isEmpty);
+        expect(closed.notice, isNull);
+        expect(pressed('tap:1 ⌫ 1 tap:1', tape: closed.tape).chips, tape.chips);
+      }
+    });
+
+    test('a weight that a unit key wrote in lbs comes back in lbs after it '
+        'was Too large (rule 4.8)', () {
+      final tape = pressed('lbs', tape: weighed(pressed('2 yd yd yd × 1 =')));
+
+      final large = pressed('tap:1 ⌫ 9 9 9 9 9 9 9 tap:1', tape: tape);
+      final back = pressed('tap:1 ${'⌫ ' * 7}1 tap:1', tape: large);
+
+      expect(texts(tape).last, 'Weight8,100lbs');
+      expect(texts(large).last, 'outOfRange');
+      expect(back.chips, tape.chips);
     });
 
     test('a new System of units keeps what a cost, a weight and a count were '
@@ -709,8 +771,8 @@ void main() {
     });
 
     test('a weight that only a new System of units carried above '
-        '19,999,999.99 stays when an edit changes nothing, and goes when the '
-        'edit makes another one (Section 5, "Too large")', () {
+        '19,999,999.99 stays when an edit changes nothing, and is Too large '
+        'when the edit makes another one (Section 5, "Too large")', () {
       const metric = CalculatorPreferences(system: MeasurementSystem.metric);
       final tape = weighed(
         pressed('8 0 0 0 0 0 0 m m m', tape: const Tape(preferences: metric)),
@@ -724,7 +786,7 @@ void main() {
         isTrue,
       );
       expect(untouched.chips, tape.chips);
-      expect(texts(edited), ['8000001m³']);
+      expect(texts(edited), ['8000001m³', 'outOfRange']);
     });
 
     test('an edit into board feet takes the weight away, as lumber is never '

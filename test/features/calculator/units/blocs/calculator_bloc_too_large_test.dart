@@ -187,8 +187,8 @@ void main() {
 
     blocTest<CalculatorBloc, CalculatorState>(
       'a smaller size that takes the count above the limit is stored, '
-      'and the count goes and is named, as when the area is edited '
-      '(Section 5.3)',
+      'and the count stays in place as Too large, with no Alert that it was '
+      'removed (CA-1571; decision tree row 522)',
       build: () => calculatorBlocForTests(stores: stores),
       act: (bloc) async {
         for (final digit in '4000000'.split('')) {
@@ -205,21 +205,18 @@ void main() {
         );
         bloc.add(CalculatorSuggestionAccepted(offered.suggestions.first));
         await counted;
-        final gone = bloc.stream.firstWhere(
-          (state) => state.countOnDisplay == null,
+        final over = bloc.stream.firstWhere(
+          (state) => state.valueReadsTooLarge,
         );
         bloc.add(const CalculatorSizePillEdited(['3Inch', '3Inch']));
-        await gone;
+        await over;
       },
       verify: (bloc) async {
         expect(
-          [for (final chip in bloc.state.chipsList) chip.value],
-          ['4000000ft²'],
+          [for (final chip in bloc.state.chipsList) (chip.label, chip.value)],
+          [(null, '4000000ft²'), (CalculationError.outOfRange.name, null)],
         );
-        expect(
-          bloc.state.toast,
-          CalculatorResultRemovedToast(keys: [Trade.drywall.resultKey]),
-        );
+        expect(bloc.state.toast, isNull);
         final sheets = await stores
             .watchSizes(SizeStore.sheet, MeasurementSystem.imperial)
             .first;

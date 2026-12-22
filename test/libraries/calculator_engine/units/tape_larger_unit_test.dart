@@ -64,6 +64,15 @@ void main() {
 
   String landed(Tape tape) => textOf(tape, tape.chips.lastOrNull);
 
+  Answer answerOf(Tape tape, String key) => const DeterministicRules()
+      .answersFor(tape.namedValues, formatter: tape.formatter)
+      .singleWhere((answer) => answer.key == key);
+
+  Tape accepted(Tape tape, String key) =>
+      changed(tape.landAnswer(key, answerOf(tape, key).value));
+
+  const clearSevenDigitsAndUnit = '⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫';
+
   group('a result just below, at and just above 19,999,999.99 (Section 5.3; '
       'CA-1571)', () {
     for (final (measure, below, at, above) in const [
@@ -263,23 +272,396 @@ void main() {
     });
   });
 
-  test('a tape saved before the calculator had a limit reads its results over '
-      'the limit in the larger unit, and one no unit shows is Too large '
-      '(CA-1571)', () {
-    final held = Tape(
-      chips: const [
-        ResultChip(
-          key: 'Area',
-          value: Area(9000000000000000000, unit: Unit.foot),
+  group('a named answer above the limit (decision tree rows 147 and 368)', () {
+    final huge = press(const Tape(), '[Length] 9999999 ft [Width] 9999999 ft');
+
+    test('lands in the larger unit that shows it, and as Too large where none '
+        'does', () {
+      final acres = press(const Tape(), '[Length] 99999 ft [Width] 99999 ft');
+      expect(landed(accepted(acres, 'Area')), '229,563.82acre');
+      final area = accepted(huge, 'Area');
+      expect(landed(area), tooLarge);
+      final offered = const Arbiter()
+          .arbitrate(accepted(area, 'Perimeter'), const TradeStores())
+          .offers
+          .map((offer) => offer.key);
+      expect(offered, contains('Diagonal'));
+      expect(offered, isNot(contains('Area')));
+      expect(landed(accepted(huge, 'Perimeter')), '13,333,332yd');
+    });
+
+    test('landed as Too large it is an answer of its own, not one an edit '
+        'left, and is not offered again when a new Length would make it fit, '
+        'as no landed answer is', () {
+      List<String> offered(Tape tape) => [
+        for (final offer in const Arbiter().ruleAnswersFor(tape)) offer.key,
+      ];
+      final area = accepted(huge, 'Area');
+      expect(
+        area.chips.last,
+        isA<ErrorChip>().having(
+          (chip) => chip.replacesAResult,
+          'replacesAResult',
+          isFalse,
         ),
-        ResultChip(
-          key: 'Perimeter',
-          value: Length(39999996 * Length.ticksPerFoot, unit: Unit.foot),
+      );
+      final fits = press(const Tape(), '[Length] 9 ft [Width] 9 ft');
+
+      for (final landedArea in [area, accepted(fits, 'Area')]) {
+        expect(offered(press(landedArea, '[Length] 2 ft')), [
+          'Diagonal',
+          'Perimeter',
+        ]);
+      }
+    });
+
+    test('an edit that brings it under the limit shows it again, in the unit '
+        'it was read in, and an edit above it again is Too large in place', () {
+      final area = press(
+        accepted(press(const Tape(), '[Length] 9 ft [Width] 2 ft'), 'Area'),
+        'in',
+      );
+      expect(landed(area), '2,592in²');
+      final over = press(
+        press(area, 'tap:0 ⌫ ⌫ 9999999 ft ='),
+        'tap:1 ⌫ ⌫ 9999999 ft =',
+      );
+      expect(landed(over), tooLarge);
+      expect(over.chips, hasLength(area.chips.length));
+
+      final back = press(
+        press(over, 'tap:0 $clearSevenDigitsAndUnit 9 ft ='),
+        'tap:1 $clearSevenDigitsAndUnit 2 ft =',
+      );
+      expect(landed(back), '2,592in²');
+    });
+
+    test(
+      'one read in another unit by a unit tap moves up from that unit, or '
+      'keeps the unit of its sides where no unit of that system shows it',
+      () {
+        Tape widened(String key, String unit, String length, String width) {
+          final read = press(
+            accepted(press(const Tape(), '[Length] 9 ft [Width] 2 ft'), key),
+            unit,
+          );
+          return press(
+            press(read, 'tap:0 ⌫ ⌫ $length ft ='),
+            'tap:1 ⌫ ⌫ $width ft =',
+          );
+        }
+
+        expect(
+          landed(widened('Perimeter', 'mm', '9999999', '2')),
+          '6,096,000.61m',
+        );
+        expect(
+          landed(widened('Area', 'm', '99999', '99999')),
+          '229,563.82acre',
+        );
+      },
+    );
+
+    test('a volume far above the limit is Too large in place, whatever unit '
+        'it was read in', () {
+      final read = press(
+        accepted(
+          press(const Tape(), '[Length] 2 yd [Width] 2 yd [Height] 2 yd'),
+          'Volume',
         ),
-      ],
-    ).withTooLargeResultsMarked;
-    expect(textOf(held, held.chips.firstOrNull), tooLarge);
-    expect(landed(held), '13,333,332yd');
+        'in',
+      );
+      var over = read;
+      for (final side in [0, 1, 2]) {
+        over = press(over, 'tap:$side ⌫ ⌫ 9999999 yd =');
+      }
+      expect(landed(over), tooLarge);
+      expect(over.chips, hasLength(read.chips.length));
+    });
+
+    test('the open edit keeps the last answer shown until it is finished', () {
+      final open = press(
+        accepted(
+          press(const Tape(), '[Length] 9999999 ft [Width] 2 ft'),
+          'Area',
+        ),
+        'tap:1 ⌫ ⌫ 9999999 ft',
+      );
+      expect(open.chips.last, isA<ResultChip>());
+      expect(landed(press(open, '=')), tooLarge);
+    });
+
+    test(
+      'goes and is named when an edit leaves nothing to work it out from',
+      () {
+        final emptied = press(
+          accepted(huge, 'Area'),
+          'tap:1 $clearSevenDigitsAndUnit',
+        );
+        final outcome = emptied.backspace() as TapeChanged;
+        expect(outcome.removed, ['Area']);
+        expect(outcome.tape.chips, hasLength(1));
+      },
+    );
+
+    test('a covered area a trade key named is Too large in place and comes '
+        'back, from the sides and from a chain', () {
+      final sides = changed(
+        press(
+          const Tape(),
+          '[Length] 9 ft [Width] 2 ft',
+        ).pressTradeKey(Trade.drywall),
+      );
+      final chain = changed(
+        press(const Tape(), '9 ft × 2 ft =').pressTradeKey(Trade.drywall),
+      );
+      for (final named in [sides, chain]) {
+        expect(landed(named), '18ft²');
+        final over = press(
+          press(named, 'tap:0 ⌫ ⌫ 9999999 ft ='),
+          'tap:1 ⌫ ⌫ 9999999 ft =',
+        );
+        expect(landed(over), tooLarge);
+        final back = press(over, 'tap:1 $clearSevenDigitsAndUnit 2 ft =');
+        expect(landed(back), '19,999,998ft²');
+        expect(
+          (back.chips.last as ResultChip).namedFrom,
+          (named.chips.last as ResultChip).namedFrom,
+        );
+      }
+    });
+
+    test(
+      'a covered area keeps the last answer shown while its side is open',
+      () {
+        final named = changed(
+          press(
+            const Tape(),
+            '[Length] 9999999 ft [Width] 2 ft',
+          ).pressTradeKey(Trade.drywall),
+        );
+        final open = press(named, 'tap:1 ⌫ ⌫ 9999999 ft');
+        expect(open.chips.last, isA<ResultChip>());
+        expect(landed(press(open, '=')), tooLarge);
+      },
+    );
+  });
+
+  group('a count above the limit (decision tree rows 462, 463 and 522)', () {
+    const small = PieceSize(
+      width: Length(4, unit: Unit.inch),
+      height: Length(4, unit: Unit.inch),
+    );
+    const sheet = PieceSize(
+      width: Length(48 * Length.ticksPerInch, unit: Unit.inch),
+      height: Length(96 * Length.ticksPerInch, unit: Unit.inch),
+    );
+    const stores = TradeStores(sheetSizes: [small, sheet]);
+
+    Tape counted(Tape tape, int at) {
+      final count = const Arbiter().arbitrate(tape, stores).counts[at];
+      return changed(
+        tape.landAnswer(count.trade.resultKey, count.value, size: count.size),
+      );
+    }
+
+    final area = press(const Tape(), '16000 ft ft');
+
+    test('lands as Too large with no unit, keeps the area and its table, and '
+        'the other size can still be accepted', () {
+      final over = counted(area, 0);
+      expect(landed(over), tooLarge);
+      expect(over.countedArea, isNotNull);
+      final arbitration = const Arbiter().arbitrate(over, stores);
+      expect(arbitration.silence, StripSilence.chainFailed);
+      expect(arbitration.counts, hasLength(2));
+
+      final both = counted(over, 1);
+      expect(landed(both), '500.00');
+      expect(both.countedArea, isNotNull);
+      expect(both.acceptedCounts, hasLength(2));
+      expect(
+        const Arbiter()
+            .arbitrate(both, stores)
+            .offers
+            .where((offer) => offer.count != null),
+        isEmpty,
+      );
+    });
+
+    test('keeps the last count shown while its area is open', () {
+      final open = press(
+        counted(press(const Tape(), '18 ft ft'), 0),
+        'tap:0 ⌫ ⌫ ⌫ 16000 ft ft',
+      );
+      expect(landed(open), '663,552.00');
+      expect(landed(press(open, '=')), tooLarge);
+    });
+
+    group('stays when an edit takes the area before it above the limit, and '
+        'counts again once the area is back (rule 4.8; row 665):', () {
+      const longSheet = PieceSize(
+        width: Length(48 * Length.ticksPerInch, unit: Unit.inch),
+        height: Length(108 * Length.ticksPerInch, unit: Unit.inch),
+      );
+      const over = 'tap:1 ⌫ 9999999 ft =';
+      const back = 'tap:1 $clearSevenDigitsAndUnit ⌫ 2 ft =';
+      final sides = press(const Tape(), '[Length] 9999999 ft [Width] 1 ft');
+
+      Tape countedAt(Tape tape, List<PieceSize> sizes) {
+        final counts = const Arbiter().arbitrate(
+          tape,
+          TradeStores(sheetSizes: sizes, masonrySizes: sizes),
+        );
+        return counts.counts.fold(
+          tape,
+          (landing, count) => changed(
+            landing.landAnswer(
+              count.trade.resultKey,
+              count.value,
+              size: count.size,
+            ),
+          ),
+        );
+      }
+
+      List<(String, PieceSize?)> countsOn(Tape tape) => [
+        for (final chip in tape.chips.skip(3))
+          (
+            textOf(tape, chip),
+            switch (chip) {
+              ResultChip(:final size) ||
+              ErrorChip(answer: ResultChip(:final size)) => size,
+              _ => null,
+            },
+          ),
+      ];
+
+      for (final (name, area, sizes, returned) in [
+        (
+          'one count of an Area',
+          accepted(sides, 'Area'),
+          const [sheet],
+          const ['624,999.94'],
+        ),
+        (
+          'two counts, each at its own size',
+          accepted(sides, 'Area'),
+          const [sheet, longSheet],
+          const ['624,999.94', '555,555.50'],
+        ),
+        (
+          'a count that was Too large before the edit, and the one after it',
+          accepted(sides, 'Area'),
+          const [small, sheet],
+          const [tooLarge, '624,999.94'],
+        ),
+        (
+          'a count of a Drywall covered area',
+          changed(sides.pressTradeKey(Trade.drywall)),
+          const [sheet],
+          const ['624,999.94'],
+        ),
+        (
+          'a count of a Masonry covered area',
+          changed(sides.pressTradeKey(Trade.masonry)),
+          const [sheet],
+          const ['624,999.94'],
+        ),
+      ]) {
+        test(name, () {
+          final counts = countedAt(area, sizes);
+          final edited = press(counts, over);
+          expect(textOf(edited, edited.chips[2]), tooLarge);
+          expect(countsOn(edited), [
+            for (final size in sizes) (tooLarge, size),
+          ]);
+
+          final undone = press(edited, back);
+          expect(textOf(undone, undone.chips[2]), '19,999,998ft²');
+          expect(countsOn(undone), [
+            for (final (at, size) in sizes.indexed) (returned[at], size),
+          ]);
+        });
+      }
+
+      test('at the size its pill was edited to', () {
+        final resized = changed(
+          countedAt(accepted(sides, 'Area'), const [
+            sheet,
+          ]).withLastCountAt(longSheet),
+        );
+        expect(countsOn(press(press(resized, over), back)), [
+          ('555,555.50', longSheet),
+        ]);
+      });
+
+      test('nothing is named as removed, and the count keeps the last answer '
+          'shown while the side is open', () {
+        final open = press(
+          countedAt(accepted(sides, 'Area'), const [sheet]),
+          'tap:1 ⌫ 9999999 ft',
+        );
+        expect(countsOn(open), [('312,499.97', sheet)]);
+        final closed = open.pressEquals() as TapeChanged;
+        expect(closed.removed, isEmpty);
+        expect(countsOn(closed.tape), [(tooLarge, sheet)]);
+        expect(
+          closed.tape.chips.last,
+          isA<ErrorChip>().having(
+            (chip) => chip.replacesAResult,
+            'stands for a result an edit made fail (rule 4.8)',
+            isTrue,
+          ),
+        );
+      });
+
+      test('it goes, and is named, with the side the area was made from, or '
+          'when the area comes back as zero', () {
+        final edited = press(
+          countedAt(accepted(sides, 'Area'), const [sheet]),
+          over,
+        );
+        final emptied = press(edited, 'tap:1 $clearSevenDigitsAndUnit ⌫');
+        expect((emptied.backspace() as TapeChanged).removed, [
+          'Area',
+          Trade.drywall.resultKey,
+        ]);
+        final zero = press(emptied, '0 ft').pressEquals() as TapeChanged;
+        expect(landed(zero.tape), '0ft²');
+        expect(zero.removed, [Trade.drywall.resultKey]);
+      });
+    });
+  });
+
+  group('a tape saved before the calculator had a limit (CA-1571)', () {
+    test('its results over the limit read in the larger unit, one no unit '
+        'shows is Too large, and an edit brings it back', () {
+      final value = answerOf(
+        press(const Tape(), '[Length] 9999999 ft [Width] 9999999 ft'),
+        'Area',
+      ).value;
+      final sides = press(
+        const Tape(),
+        '[Length] 9999999 ft [Width] 9999999 ft',
+      ).chips.cast<ValueChip>();
+      final held = Tape(
+        chips: [
+          for (final side in sides) side.copyWith(isActive: false),
+          ResultChip(key: 'Area', value: value),
+          const ResultChip(
+            key: 'Perimeter',
+            value: Length(39999996 * Length.ticksPerFoot, unit: Unit.foot),
+          ),
+        ],
+      ).withTooLargeResultsMarked;
+      expect(textOf(held, held.chips[2]), tooLarge);
+      expect(textOf(held, held.chips[3]), '13,333,332yd');
+
+      final edited = press(held, 'tap:1 $clearSevenDigitsAndUnit 2 ft =');
+      expect(textOf(edited, edited.chips[2]), '19,999,998ft²');
+      expect(textOf(edited, edited.chips[3]), '6,666,667.33yd');
+    });
   });
 
   test('a result that takes another value keeps everything else (CA-1571)', () {

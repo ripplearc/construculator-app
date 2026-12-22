@@ -26,8 +26,8 @@
         </regex>
 
         <!-- RULE (R1, F2): a store error on the watch is left uncaught -->
-        <regex pattern="onError: \(Object error, StackTrace stackTrace\) =&gt;\s*_logger\.warning\('The trade stores watch failed', error, stackTrace\)," dotAll="true" id="calculator_bloc.watch.error_uncaught">
-            <mutation text=""/>
+        <regex pattern="\(stores\)\s+=&gt;\s+add\(CalculatorTradeStoresArrived\(stores\)\),\s+//\s+The\s+strip\s+keeps\s+what\s+it\s+showed\.\s+Warning\s+level:\s+the\s+error-level\s+//\s+log\s+belongs\s+to\s+the\s+store's\s+own\s+boundary,\s+not\s+to\s+a\s+bloc\.\s+onError:\s+\(Object\s+error,\s+StackTrace\s+stackTrace\)\s+=&gt;\s+_logger\.warning\('The\s+trade\s+stores\s+watch\s+failed',\s+error,\s+stackTrace\)," dotAll="true" id="calculator_bloc.watch.error_uncaught">
+            <mutation text="(stores) =&gt; add(CalculatorTradeStoresArrived(stores)),"/>
         </regex>
 
         <!-- RULE (R1, F3): the stores read for an area that left the

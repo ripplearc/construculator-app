@@ -57,14 +57,6 @@ void main() {
     return current;
   }
 
-  /// Lands the rules' answer named [key], as accepting its strip chip does.
-  Tape land(Tape tape, String key) {
-    final answer = const DeterministicRules()
-        .answersFor(tape.namedValues)
-        .firstWhere((answer) => answer.key == key);
-    return changed(tape.landAnswer(key, answer.value));
-  }
-
   List<String> texts(Tape tape) => [
     for (final chip in tape.chips)
       switch (chip) {
@@ -76,10 +68,6 @@ void main() {
         BracketChip(:final expression) => expression,
       },
   ];
-
-  /// Length 22ft, Width 18ft 8in and the Area they earn (walkthrough 11.1).
-  Tape lengthWidthArea() =>
-      land(press(const Tape(), '[Length] 2 2 ft [Width] 1 8 ft 8 in'), 'Area');
 
   PieceSize sheet(int width, int height) => PieceSize(
     width: Length(width * Length.ticksPerInch, unit: Unit.inch),
@@ -182,20 +170,9 @@ void main() {
       ]);
     });
 
-    test('a count an edit takes above the limit goes, and '
-        'the edit names it (Section 5.3)', () {
-      final counted = count(lengthWidthArea(), sheet(1, 1));
-      expect(texts(counted).last, startsWith('Number of sheets'));
-
-      final sealed =
-          press(counted, 'tap:0 ⌫ ⌫ 9 9 9 9 9 ft').tapChip(0) as TapeChanged;
-
-      expect(sealed.removed, ['Number of sheets']);
-      expect(sealed.tape.acceptedCounts, isEmpty);
-    });
-
-    test('a count that a smaller size takes above the limit, or a size with '
-        'no face takes away, goes and is named, and the area stays', () {
+    test('a count that a smaller size takes above the limit stays in place as '
+        'Too large (CA-1571; decision tree row 522), and one that a size with '
+        'no face takes away goes and is named', () {
       final counted = count(
         press(const Tape(), '4 0 0 0 0 0 0 ft ft'),
         sheet(48, 96),
@@ -205,13 +182,15 @@ void main() {
       expect(texts(kept.tape).last, 'Number of sheets16,000,000.00');
       expect(kept.removed, isEmpty);
       expect(kept.notice, isNull);
-      for (final size in [sheet(3, 3), sheet(0, 100)]) {
-        final gone = counted.withLastCountAt(size)! as TapeChanged;
+      final over = counted.withLastCountAt(sheet(3, 3))! as TapeChanged;
+      expect(texts(over.tape), ['4000000ft²', 'outOfRange']);
+      expect(over.removed, isEmpty);
+      expect(over.notice, isNull);
 
-        expect(texts(gone.tape), ['4000000ft²']);
-        expect(gone.notice, TapeNotice.resultRemoved);
-        expect(gone.removed, ['Number of sheets']);
-      }
+      final gone = counted.withLastCountAt(sheet(0, 100))! as TapeChanged;
+      expect(texts(gone.tape), ['4000000ft²']);
+      expect(gone.notice, TapeNotice.resultRemoved);
+      expect(gone.removed, ['Number of sheets']);
     });
   });
 }
