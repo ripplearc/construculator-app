@@ -82,6 +82,11 @@ dev_dependencies:
   # PowerSyncDatabase's read methods return sqlite3's ResultSet, so a fake
   # database has no way to hand a data source query results without it.
   sqlite3: 2.9.4
+  # Already on the graph through flutter_modular; declared so tests may import
+  # it. Modular.destroy() leaves each test's module injector in Modular's root
+  # injector, so a file that starts Modular per test slows with every test;
+  # a test reaches the root through it to drop them.
+  auto_injector: 2.2.0
   # Held at 2.5.0: flutter_flavorizr 2.6.0 requires xml ^7.0.0, which conflicts
   # with the xml 6.6.1 pin above.
   flutter_flavorizr: 2.5.0
