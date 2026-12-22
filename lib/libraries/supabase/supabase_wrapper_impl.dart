@@ -7,8 +7,6 @@ import 'package:construculator/libraries/secure_storage/interfaces/secure_storag
 import 'package:construculator/libraries/secure_storage/stale_secure_storage_service.dart';
 import 'package:construculator/libraries/sentry/interfaces/sentry_wrapper.dart';
 import 'package:construculator/libraries/storage/interfaces/device_space_storage_service.dart';
-import 'package:construculator/libraries/storage/prefixed_preferences.dart';
-import 'package:construculator/libraries/storage/shared_pref_device_space_service.dart';
 import 'package:construculator/libraries/supabase/data/saved_session_read.dart';
 import 'package:construculator/libraries/supabase/fresh_sign_in/fresh_sign_in_marks.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
@@ -38,22 +36,15 @@ class SupabaseWrapperImpl implements SupabaseWrapper {
 
   /// The login session is kept in [secureStorage]. An unreadable saved session
   /// is reported through [sentryWrapper] while the wrapper starts, and the note
-  /// of the last report is kept in [deviceSpaceStorage] (the device space of
-  /// the storage library when omitted). [httpClient] stands in for the network
-  /// in tests; production omits it.
+  /// of the last report is kept in [deviceSpaceStorage]. [httpClient] stands in
+  /// for the network in tests; production omits it.
   SupabaseWrapperImpl({
     required this._envLoader,
     required this._secureStorage,
     required this._sentryWrapper,
-    DeviceSpaceStorageService? deviceSpaceStorage,
+    required this._deviceSpaceStorage,
     this._httpClient,
-  }) : _deviceSpaceStorage =
-           deviceSpaceStorage ??
-           SharedPrefDeviceSpaceService(
-             preferences: PrefixedPreferences(
-               prefix: SharedPrefDeviceSpaceService.keyPrefix,
-             ),
-           );
+  });
 
   Future<void> _reportSettled = Future.value();
 

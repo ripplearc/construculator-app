@@ -72,6 +72,11 @@ import 'package:powersync/powersync.dart';
 ///     envLoader: envLoader,
 ///     secureStorage: SecureStorageWrapperImpl(),
 ///     sentryWrapper: sentryWrapper,
+///     deviceSpaceStorage: SharedPrefDeviceSpaceService(
+///       preferences: PrefixedPreferences(
+///         prefix: SharedPrefDeviceSpaceService.keyPrefix,
+///       ),
+///     ),
 ///   );
 ///   await supabaseWrapper.initialize();
 ///
