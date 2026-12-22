@@ -44,17 +44,8 @@
         <regex pattern="== emailKey," id="duplicate.never_matches">
             <mutation text="!= emailKey,"/>
         </regex>
-        <regex pattern="return contacts\.\.sort\(_byNameThenEmail\);" id="sort.none">
+        <regex pattern="return contacts\.\.sort\(ProjectContactNameComparator\.compare\);" id="sort.none">
             <mutation text="return contacts;"/>
-        </regex>
-        <regex pattern="a\.name\.toLowerCase\(\)\.compareTo\(b\.name\.toLowerCase\(\)\)" id="sort.name_case">
-            <mutation text="a.name.compareTo(b.name)"/>
-        </regex>
-        <regex pattern="return byName != 0" id="sort.email_ignored">
-            <mutation text="return true"/>
-        </regex>
-        <regex pattern="a\.email\.toLowerCase\(\)\.compareTo\(b\.email\.toLowerCase\(\)\)" id="sort.email_case">
-            <mutation text="a.email.compareTo(b.email)"/>
         </regex>
         <regex pattern="role == null \|\| role\.isEmpty \? null : role" id="dto.blank_role_kept">
             <mutation text="role"/>

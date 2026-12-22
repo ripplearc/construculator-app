@@ -7,6 +7,7 @@ import 'package:construculator/libraries/project/data/data_source/interfaces/loc
 import 'package:construculator/libraries/project/data/models/project_contact_dto.dart';
 import 'package:construculator/libraries/project/domain/entities/project_contact.dart';
 import 'package:construculator/libraries/project/domain/project_contact_error_type.dart';
+import 'package:construculator/libraries/project/domain/project_contact_name_comparator.dart';
 import 'package:construculator/libraries/project/domain/repositories/project_contact_repository.dart';
 import 'package:construculator/libraries/project/domain/validators/project_contact_validator.dart';
 
@@ -103,13 +104,6 @@ class ProjectContactRepositoryImpl implements ProjectContactRepository {
 
   List<ProjectContact> _sorted(List<ProjectContactDto> rows) {
     final contacts = rows.map((row) => row.toDomain()).toList();
-    return contacts..sort(_byNameThenEmail);
-  }
-
-  int _byNameThenEmail(ProjectContact a, ProjectContact b) {
-    final byName = a.name.toLowerCase().compareTo(b.name.toLowerCase());
-    return byName != 0
-        ? byName
-        : a.email.toLowerCase().compareTo(b.email.toLowerCase());
+    return contacts..sort(ProjectContactNameComparator.compare);
   }
 }
