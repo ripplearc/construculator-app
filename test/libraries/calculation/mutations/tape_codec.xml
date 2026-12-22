@@ -55,10 +55,16 @@
         <regex pattern="spelling:\s*AngleSpelling\.values\.asNameMap\(\)\[map\[_spellingKey\]\] \?\?" dotAll="true" id="tape_value_codec.angle.spelling_dropped">
             <mutation text="spelling: AngleSpelling.degrees ??"/>
         </regex>
-        <regex pattern="decimals: _decimals\(map, where\)," dotAll="true" id="tape_value_codec.scalar.decimals_dropped">
+        <regex pattern="final decimals = _decimals\(json, where\);\s*final padsDecimals = flag\(json, _padsDecimalsKey, where\);" dotAll="true" id="tape_value_codec.scalar.count_decimals_unread">
+            <mutation text="final padsDecimals = flag(json, _padsDecimalsKey, where); final decimals = padsDecimals ? null : _decimals(json, where);"/>
+        </regex>
+        <regex pattern="decimals: padsDecimals \? null : decimals," dotAll="true" id="tape_value_codec.scalar.decimals_dropped">
             <mutation text="decimals: null,"/>
         </regex>
-        <regex pattern="padsDecimals: flag\(map, _padsDecimalsKey, where\)," dotAll="true" id="tape_value_codec.scalar.pads_dropped">
+        <regex pattern="decimals: padsDecimals \? null : decimals," dotAll="true" id="tape_value_codec.scalar.old_count_keeps_decimals">
+            <mutation text="decimals: decimals,"/>
+        </regex>
+        <regex pattern="padsDecimals: padsDecimals," dotAll="true" id="tape_value_codec.scalar.pads_dropped">
             <mutation text="padsDecimals: false,"/>
         </regex>
 

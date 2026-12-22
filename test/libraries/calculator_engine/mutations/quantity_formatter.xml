@@ -47,8 +47,8 @@
         </regex>
 
         <!-- RULE 10: the metre display setting is ignored -->
-        <regex pattern="DecimalRules\(decimals:\s+preferences\.metreDisplay\.decimals\)," dotAll="true" id="quantity_formatter.length.ignore_metre_display">
-            <mutation text="const DecimalRules(decimals: 2),"/>
+        <regex pattern="decimals:\s+preferences\.metreDisplay\.decimals," dotAll="true" id="quantity_formatter.length.ignore_metre_display">
+            <mutation text="decimals: 2,"/>
         </regex>
 
         <!-- RULE 11: the ton setting is ignored at display -->
@@ -209,8 +209,14 @@
             <mutation text="_numbers.roundExactly(value.amountIn(unit), DecimalRules.whole) * unit.inchesPer,"/>
             <mutation text="_numbers.roundExactly(value.amountIn(unit), _decimalLengthRules(unit)),"/>
         </regex>
-        <regex pattern="Unit\.millimetre =&gt; DecimalRules\.millimetres," dotAll="true" id="formatter.length.millimetres">
-            <mutation text="Unit.millimetre =&gt; DecimalRules.length,"/>
+        <!-- CA-1639: millimetres and centimetres follow the Meter setting -->
+        <regex pattern="_decimalLengthRules\(Unit unit\) =&gt; unit == Unit\.metre" dotAll="true" id="formatter.length.setting_for_metres_alone">
+            <mutation text="_decimalLengthRules(Unit unit) =&gt; unit == Unit.metre || unit == Unit.millimetre"/>
+            <mutation text="_decimalLengthRules(Unit unit) =&gt; unit == Unit.metre || unit == Unit.centimetre"/>
+        </regex>
+        <!-- CA-1639: metres below 1 keep the decimals of the setting -->
+        <regex pattern="decimals:\s+preferences\.metreDisplay\.decimals,\s*smallDecimals:\s+DecimalRules\.mostSmallDecimals," dotAll="true" id="formatter.length.small_metres">
+            <mutation text="decimals: preferences.metreDisplay.decimals,"/>
         </regex>
         <regex pattern="final nearest = \(negative \? -steps : steps\)\.round\(\);" dotAll="true" id="formatter.written.half_away_from_zero">
             <mutation text="final nearest = steps.round();"/>
@@ -277,6 +283,10 @@
         </regex>
         <regex pattern="final\s+cleanUnits\s+=\s+DecimalNumberFormatter\.clean\(\s*degrees\.abs\(\)\s+\*\s+secondsPerDegree\s+\*\s+scale,\s*\);" dotAll="true" id="quantity_formatter.dms.not_cleaned">
             <mutation text="final cleanUnits = degrees.abs() * secondsPerDegree * scale;"/>
+        </regex>
+        <regex pattern="_\s+when\s+padsDecimals\s+=&gt;\s+DecimalRules\.count," dotAll="true" id="quantity_formatter.scalar.count">
+            <mutation text="_ when padsDecimals &amp;&amp; decimals != null =&gt; DecimalRules.count,"/>
+            <mutation text="_ when padsDecimals &amp;&amp; decimals == null =&gt; DecimalRules.count,"/>
         </regex>
         <regex pattern="DecimalRules\.acres," dotAll="true" id="quantity_formatter.area.acre_decimals">
             <mutation text="DecimalRules.area,"/>

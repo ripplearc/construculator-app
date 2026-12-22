@@ -68,11 +68,10 @@ final class PieceSize extends Equatable {
 /// How many pieces of one size an area needs: the answer the strip offers
 /// and, once accepted, the result that carries its size as the Sheet size
 /// or Piece size pill (requirement R8). The count is `area ÷ (w × h)` with
-/// no rounding up (Section 9), kept exact here and rounded to two decimals
-/// at display for every size of count (0.031 reads 0.03, never the two
-/// significant digits of a ratio); a recount after the pill is edited goes
-/// through [recount],
-/// which keeps the area the count was made from.
+/// no rounding up (Section 9), kept exact here and rounded at display by
+/// [DecimalRules.count]: 5.63, and 0.031 below a tenth. A recount after the
+/// pill is edited goes through [recount], which keeps the area the count was
+/// made from.
 final class TradeCount extends Equatable {
   /// The trade the count belongs to.
   final Trade trade;
@@ -92,14 +91,10 @@ final class TradeCount extends Equatable {
   /// Pieces of [size] that cover [area], fractional pieces included.
   double get count => area.squareTicks / size.squareTicks;
 
-  /// The count as the bare number the result chip holds, written to two
-  /// decimals with the zeros kept, so a count under 0.005 reads 0.00
-  /// (Section 9; product owner, 5 November 2026).
-  Scalar get value =>
-      Scalar(count, decimals: countDecimals, padsDecimals: true);
-
-  /// The decimals a count is written with.
-  static const countDecimals = 2;
+  /// The count as the bare number the result chip holds, written by
+  /// [DecimalRules.count]: the zeros of its two decimals stay (12.50), and
+  /// a count below a tenth shows two significant digits (0.0031).
+  Scalar get value => Scalar(count, padsDecimals: true);
 
   /// The same area counted in another size, as the pill recomputes it, or
   /// `null` for a size with no face — a side of zero or less, see
@@ -154,8 +149,8 @@ final class FootingVolume extends Equatable {
   });
 
   /// The concrete: the length times the cross-section's face, both at
-  /// their precise ticks, kept exact and rounded to two decimals at
-  /// display, in the cubic unit of [system].
+  /// their precise ticks, kept exact and rounded only at display, in the
+  /// cubic unit of [system].
   Volume get volume => Volume(
     length.preciseTicks /
         Length.ticksPerFoot *
@@ -340,14 +335,14 @@ final class NamedDensity extends Equatable {
 /// [recount], which keeps the volume the weight was made from.
 ///
 /// The volume is weighed as the answer was first made, before any unit
-/// tap, at two decimals in the unit it was made in (rule 4.15: weight uses
+/// tap, as rounded in the unit it was made in (rule 4.15: weight uses
 /// the quantity shown on screen, and a unit tap does not change it): 22ft
 /// of footing shows 0.72yd³ and weighs 1.46 ton of concrete, not the 1.47
 /// ton its exact 0.7243yd³ would come to (S50), and 2ft³ weighs 0.15 ton,
-/// also once the Yards key writes it as 0.07yd³ and the Feet key writes it
+/// also once the Yards key writes it as 0.074yd³ and the Feet key writes it
 /// as 2ft³ again (CA-1517). A volume too small to show as a number is weighed at
 /// its stored value (same rule: "a result shown in words uses the stored
-/// value"), so 0.004yd³ of concrete weighs 16.2lbs and never exactly 0.
+/// value"), so 0.00004yd³ of concrete weighs 0.162lbs and never exactly 0.
 final class MaterialWeight extends Equatable {
   /// The key the strip labels the offer and the accepted weight by.
   static const String key = 'Weight';
@@ -371,10 +366,9 @@ final class MaterialWeight extends Equatable {
 
   /// The cubic yards the display showed for [volume] when it was first
   /// made: its amount in [Volume.firstMadeIn] — board feet, or the cube of
-  /// a length unit — rounded as a result is, half up to two decimals, and
-  /// read back, whatever unit a later tap writes it in. An amount that
-  /// rounds to 0.00 is shown in words, not as a number, so it is read
-  /// back as stored.
+  /// a length unit — rounded as a result is ([DecimalRules.volume]),
+  /// whatever unit a later tap writes it in. An amount that rounds to 0 is
+  /// shown in words, not as a number, so it is taken as stored.
   double get cubicYardsAsFirstMade {
     final asFirstMade = _asFirstMade;
     final stored = _amountInItsUnit(asFirstMade);

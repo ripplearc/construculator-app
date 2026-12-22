@@ -898,14 +898,14 @@ void main() {
             unit: Unit.metre,
           );
 
-          test('0.55m³ ÷ 22ft reads 0.88ft² or 0.08m²', () {
+          test('0.55m³ ÷ 22ft reads 0.88ft² or 0.082m²', () {
             expect(
               text(arithmetic.combine(litres550, Operator.divide, feet(22))),
               '0.88ft²',
             );
             expect(
               text(metric.combine(litres550, Operator.divide, feet(22))),
-              '0.08m²',
+              '0.082m²',
             );
           });
 
@@ -1070,7 +1070,7 @@ void main() {
 
           test('the metric side typed in millimetres or centimetres still '
               'answers in the setting\'s unit: 500mm × 3ft reads 0.46m², not '
-              'mm², and 1cm × 1ft reads 0.03ft²', () {
+              'mm², and 1cm × 1ft reads 0.033ft²', () {
             const fiveHundredMillimetres = Length.exact(
               Rational(2500, 127),
               unit: Unit.millimetre,
@@ -1092,7 +1092,7 @@ void main() {
               arithmetic.combine(centimetre, Operator.multiply, feet(1)),
             );
             expect((squareFeetAnswer as Area).unit, Unit.foot);
-            expect(formatter.format(squareFeetAnswer), '0.03ft²');
+            expect(formatter.format(squareFeetAnswer), '0.033ft²');
           });
 
           test('a metric area divided by an imperial length: 1m² ÷ 1ft '
