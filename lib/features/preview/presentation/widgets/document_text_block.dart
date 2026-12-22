@@ -22,6 +22,9 @@ class DocumentTextBlock extends StatelessWidget {
   /// Whether the block sits on the light grey band, as the terms do.
   final bool shaded;
 
+  /// Whether the text is set small, as the terms are, instead of body size.
+  final bool smallBody;
+
   /// Creates a block.
   const DocumentTextBlock({
     super.key,
@@ -29,6 +32,7 @@ class DocumentTextBlock extends StatelessWidget {
     required this.placeholder,
     required this.text,
     this.shaded = false,
+    this.smallBody = false,
   });
 
   @override
@@ -56,16 +60,18 @@ class DocumentTextBlock extends StatelessWidget {
                 children: [
                   Text(
                     heading,
-                    style: styles.bodyMediumSemiBold.copyWith(
+                    style: styles.bodySmallSemiBold.copyWith(
                       color: colors.textHeadline,
                     ),
                   ),
                   const SizedBox(height: CoreSpacing.space2),
                   Text(
                     body,
-                    style: styles.bodyLargeRegular.copyWith(
-                      color: colors.textBody,
-                    ),
+                    style:
+                        (smallBody
+                                ? styles.bodySmallRegular
+                                : styles.bodyMediumRegular)
+                            .copyWith(color: colors.textBody),
                   ),
                 ],
               ),

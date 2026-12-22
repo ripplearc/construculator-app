@@ -144,10 +144,10 @@ class _PriceRow extends StatelessWidget {
     final colors = context.colorTheme;
     final text = context.textTheme;
     final labelStyle =
-        (isSubtotalGroup ? text.bodyMediumRegular : text.bodyLargeRegular)
+        (isSubtotalGroup ? text.bodyMediumMedium : text.bodyLargeMedium)
             .copyWith(color: colors.textHeadline);
     final amountStyle =
-        (isSubtotalGroup ? text.bodyMediumSemiBold : text.bodyLargeSemiBold)
+        (greyAmount ? text.bodyMediumSemiBold : text.bodyLargeSemiBold)
             .copyWith(
               color: greyAmount ? colors.textBody : colors.textHeadline,
             );
@@ -268,7 +268,7 @@ class _TotalBlock extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: text.bodyLargeRegular.copyWith(color: colors.textBody),
+                style: text.bodyMediumRegular.copyWith(color: colors.textBody),
               ),
               Text(
                 amount,
