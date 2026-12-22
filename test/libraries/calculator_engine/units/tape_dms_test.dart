@@ -523,6 +523,71 @@ void main() {
         );
       });
 
+      test('⌫ keeps a 0 the user typed in the seconds: 30 . 0 5 + ⌫ reads '
+          '38°30\'05" and refuses a third digit, 0 0 keeps both zeros, and 5 '
+          'alone comes back as 5 and takes a second digit (CA-1585; Section '
+          '6; rule 4.10)', () {
+        for (final (keys, reopened) in const [
+          ('3 8 DMS 3 0 . 0 5 +', '38°30\'05"'),
+          ('3 8 DMS 3 0 . 0 0 +', '38°30\'00"'),
+          ('[Pitch] 3 8 DMS 3 0 . 0 5 +', '38°30\'05"'),
+          ('3 8 DMS 3 0 . 0 5 SIN', '38°30\'05"'),
+          ('( 3 8 . 3 0 . 0 5 +', '38°30\'05"'),
+        ]) {
+          final back = press(const Tape(), '$keys ⌫');
+          final text = switch (back.chips.last) {
+            BracketChip(:final expression) => expression.substring(1),
+            _ => activeText(back),
+          };
+          expect(text, reopened, reason: keys);
+          expect(
+            back.typeDigit('3'),
+            const TapeEntryRefused(EntryRefusal.secondsHaveTwoDigits),
+            reason: keys,
+          );
+        }
+        final one = press(const Tape(), '3 8 DMS 3 0 . 5 +');
+        expect(firstText(one), '38°30\'05"');
+        expect(activeText(press(one, '⌫')), '38°30\'5"');
+        expect(activeText(press(one, '⌫ 3')), '38°30\'53"');
+        final zero = press(const Tape(), '3 8 DMS 3 0 . 0 +');
+        expect(firstText(zero), '38°30\'00"');
+        expect(activeText(press(zero, '⌫ 5')), '38°30\'05"');
+      });
+
+      test('a chip tapped open shows the seconds as typed too: 0 5 keeps its '
+          '0 and refuses a third digit, 5 alone takes one (CA-1585; decision '
+          'tree row 658)', () {
+        final typedZero = changed(
+          press(const Tape(), 'SIN 3 8 DMS 3 0 . 0 5 + 1').tapChip(0),
+        );
+        expect((typedZero.chips.first as ValueChip).entry.text, '38°30\'05"');
+        expect(
+          typedZero.typeDigit('3'),
+          const TapeEntryRefused(EntryRefusal.secondsHaveTwoDigits),
+        );
+        final one = changed(
+          press(const Tape(), 'SIN 3 8 DMS 3 0 . 5 + 1').tapChip(0),
+        );
+        expect((one.chips.first as ValueChip).entry.text, '38°30\'5"');
+        expect(
+          (changed(one.typeDigit('3')).chips.first as ValueChip).entry.text,
+          '38°30\'53"',
+        );
+      });
+
+      test('⌫ after an = that had nothing to compute takes the digit typed, '
+          'not the padding (CA-1585; Section 6)', () {
+        final closed = press(const Tape(), '3 8 DMS 3 0 . 5 =');
+        expect(activeText(closed), '38°30\'05"');
+        expect(
+          closed.typeDigit('3'),
+          const TapeEntryRefused(EntryRefusal.secondsHaveTwoDigits),
+        );
+        expect(activeText(press(closed, '⌫')), '38°30\'00"');
+        expect(activeText(press(closed, '⌫ 7')), '38°30\'7"');
+      });
+
       test('R2 (review of 3 Dec, F5): ⌫ after the point that closed the '
           'minutes keeps every digit typed in them, a 0 included, so a third '
           'digit is still refused (Section 6; rule 4.10)', () {

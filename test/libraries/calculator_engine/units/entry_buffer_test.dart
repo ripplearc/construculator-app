@@ -919,7 +919,12 @@ void main() {
           expect(sealed.text, '38°15\'00"');
           expect(
             sealed.tokens.single,
-            const Token(digits: '38', minutes: '15', seconds: '00'),
+            const Token(
+              digits: '38',
+              minutes: '15',
+              seconds: '',
+              padsSeconds: true,
+            ),
           );
           expect(typeAngle('38:5').sealed.text, '38°05\'00"');
           expect(typeAngle('38:').sealed.text, '38°00\'00"');
@@ -942,18 +947,78 @@ void main() {
           expect(sealed.tokens.single.value, 38);
         });
 
-        test('R2 (review of 3 Dec, F5): the seal pads only the seconds in the '
-            'token; the minutes keep what was typed, none included, and the '
-            'text pads them', () {
+        test('the seal writes no padding into the token: the minutes and '
+            'the seconds keep what was typed, none included, and the text '
+            'pads them (CA-1585; Section 6)', () {
           expect(
             typeAngle('38:').sealed.tokens.single,
-            const Token(digits: '38', minutes: '', seconds: '00'),
+            const Token(
+              digits: '38',
+              minutes: '',
+              seconds: '',
+              padsSeconds: true,
+            ),
           );
           expect(
-            typeAngle('38:5').sealed.tokens.single,
-            const Token(digits: '38', minutes: '5', seconds: '00'),
+            typeAngle('38:5:9').sealed.tokens.single,
+            const Token(
+              digits: '38',
+              minutes: '5',
+              seconds: '9',
+              padsSeconds: true,
+            ),
           );
-          expect(typeAngle('38:5').sealed.text, '38°05\'00"');
+          expect(typeAngle('38:5:9').sealed.text, '38°05\'09"');
+        });
+
+        test('two typed digits need no padding, so the seal returns the '
+            'buffer itself, a 0 included (CA-1585)', () {
+          for (final keys in ['38:30:05', '38:30:00', '38:30:45']) {
+            final typed = typeAngle(keys);
+            expect(identical(typed.sealed, typed), isTrue, reason: keys);
+            expect(identical(typed.reopened, typed), isTrue, reason: keys);
+          }
+        });
+
+        test('reopened, the seconds read as typed: 05 and 00 keep their '
+            'zeros and refuse a third digit, 5 and 0 take a second one '
+            '(CA-1585; Section 6; rule 4.10)', () {
+          for (final (keys, reopened) in const [
+            ('38:30:05', '38°30\'05"'),
+            ('38:30:00', '38°30\'00"'),
+          ]) {
+            final buffer = typeAngle(keys).sealed.reopened;
+            expect(buffer.text, reopened);
+            expect(
+              buffer.typeDigit('3'),
+              const EntryRefused(EntryRefusal.secondsHaveTwoDigits),
+              reason: keys,
+            );
+          }
+          for (final (keys, reopened, next) in const [
+            ('38:30:5', '38°30\'5"', '38°30\'53"'),
+            ('38:30:0', '38°30\'0"', '38°30\'03"'),
+            ('38:30:', '38°30\'00"', '38°30\'3"'),
+          ]) {
+            final buffer = typeAngle(keys).sealed.reopened;
+            expect(buffer, isNot(typeAngle(keys).sealed));
+            expect(buffer.text, reopened);
+            expect(changed(buffer.typeDigit('3')).text, next, reason: keys);
+          }
+          expect(type('38').reopened, type('38'));
+          expect(const EntryBuffer().reopened, const EntryBuffer());
+        });
+
+        test('a digit on seconds a key closed is the third one, since the '
+            'padding fills the field: 38°30\'05" then 3 is refused (rule '
+            '4.10)', () {
+          for (final keys in ['38:30:5', '38:30:', '38:']) {
+            expect(
+              typeAngle(keys).sealed.typeDigit('3'),
+              const EntryRefused(EntryRefusal.secondsHaveTwoDigits),
+              reason: keys,
+            );
+          }
         });
 
         test('the value and the way back are what they were', () {
@@ -979,7 +1044,7 @@ void main() {
           final feet = changed(type('18').closeWith(Unit.foot));
           expect(feet.sealed, feet);
           final sealed = typeAngle('38:5:9').sealed;
-          expect(sealed.sealed, sealed);
+          expect(identical(sealed.sealed, sealed), isTrue);
         });
 
         test('past 2⁵³ seconds the fields are padded and left as typed', () {
@@ -1005,21 +1070,23 @@ void main() {
             changed(typeAngle('38:00.').backspace()).tokens.single.minutes,
             '00',
           );
-          final sealedEmpty = typeAngle('38:').sealed;
-          final emptied = changed(
-            changed(changed(sealedEmpty.backspace()).backspace()).backspace(),
-          );
+          final emptied = changed(typeAngle('38:').sealed.backspace());
           expect(emptied.tokens.single, const Token(digits: '38', minutes: ''));
           expect(typeAngle('45', emptied).text, '38°45\'00"');
         });
 
-        test('⌫ on a sealed angle steps through the closed field', () {
-          final sealed = typeAngle('38:30:5').sealed;
-          expect(changed(sealed.backspace()).text, '38°30\'0"');
+        test('⌫ on a sealed angle takes the last digit typed, never the '
+            'padding: 38°30\'05" typed with one digit is left with empty '
+            'seconds, typed with two with the 0 (CA-1585; Section 6)', () {
+          final padded = changed(typeAngle('38:30:5').sealed.backspace());
           expect(
-            changed(changed(sealed.backspace()).backspace()).text,
-            '38°30\'00"',
+            padded.tokens.single,
+            const Token(digits: '38', minutes: '30', seconds: ''),
           );
+          expect(changed(padded.typeDigit('7')).text, '38°30\'7"');
+          final typedZero = changed(typeAngle('38:30:05').sealed.backspace());
+          expect(typedZero.text, '38°30\'0"');
+          expect(changed(typedZero.typeDigit('7')).text, '38°30\'07"');
         });
       });
 

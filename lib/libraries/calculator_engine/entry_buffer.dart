@@ -415,8 +415,11 @@ class EntryBuffer extends Equatable {
           : "${token.digits}°$minutes'$_emptyField\"";
     }
     return "${token.digits}°${_twoDigits(minutes)}'"
-        '${seconds.isEmpty ? _emptyField : seconds}"';
+        '${_shownSeconds(token, seconds)}"';
   }
+
+  static String _shownSeconds(Token token, String seconds) =>
+      token.padsSeconds || seconds.isEmpty ? _twoDigits(seconds) : seconds;
 
   static const String _emptyField = '00';
 
@@ -431,34 +434,33 @@ class EntryBuffer extends Equatable {
   /// and an angle whose fields have all closed, is returned as it is, so
   /// sealing twice changes nothing and a chip keeps the exact value behind
   /// a spelling it already had.
-  /// Only the seconds are padded in the token: the minutes keep what was
-  /// typed, none included, and [text] pads them, so ⌫ that reopens them
-  /// finds exactly the typed digits. A chip ⌫ makes active again loses the
-  /// padding the seal gave its seconds ([reopened]).
+  /// No padding is written into the token: the minutes and the seconds keep
+  /// what was typed, none included, and [text] pads them, so ⌫ that reopens
+  /// either finds exactly the typed digits. The minutes are closed whenever
+  /// the seconds exist; the seconds say so themselves ([Token.padsSeconds]).
   EntryBuffer get sealed {
     if (!isDegreesMinutesSeconds) return this;
     final angle = tokens.single;
-    final token = angle.copyWith(
-      seconds: () => _twoDigits(angle.seconds ?? ''),
+    final seconds = angle.seconds ?? '';
+    if (angle.padsSeconds || seconds.length >= _partDigits) return this;
+    return EntryBuffer(
+      List.unmodifiable([
+        angle.copyWith(seconds: () => seconds, padsSeconds: true),
+      ]),
     );
-    return token == angle ? this : EntryBuffer(List.unmodifiable([token]));
   }
 
   /// The buffer as ⌫ makes its chip active again: the padding the seal gave
   /// the seconds goes, so the field shows what was typed into it and the
-  /// next digit follows that, not the padding (38 [D:M:S] 75 + ⌫ 5 reads
-  /// 39°15'5", not 39°15'005"; 38°30'05" comes back as 38°30'5"; Section 6,
-  /// a field still open shows exactly what was typed). A zero typed ahead
-  /// of a digit cannot be told from the padding and goes with it, worth the
-  /// same. Any other buffer, and a field the seal left as typed, come back
-  /// as they are.
+  /// next digit follows that, not the padding (38 [D:M:S] 30 . 5 + ⌫ reads
+  /// 38°30'5"; Section 6, a field still open shows exactly what was typed).
+  /// A 0 the user typed is no padding: 38 [D:M:S] 30 . 0 5 + ⌫ reads
+  /// 38°30'05", and a third digit is refused (rule 4.10). Any other buffer,
+  /// and a field the seal left as typed, come back as they are.
   EntryBuffer get reopened {
-    if (!isDegreesMinutesSeconds) return this;
-    final angle = tokens.single;
-    final typed = angle.seconds?.replaceFirst(_leadingZeros, '');
-    if (typed == null || typed == angle.seconds) return this;
+    if (!isDegreesMinutesSeconds || !tokens.single.padsSeconds) return this;
     return EntryBuffer(
-      List.unmodifiable([angle.copyWith(seconds: () => typed)]),
+      List.unmodifiable([tokens.single.copyWith(padsSeconds: false)]),
     );
   }
 
@@ -611,6 +613,9 @@ class EntryBuffer extends Equatable {
   }
 
   EntryOutcome _withSegmentDigit(Token angle, String digit) {
+    if (angle.padsSeconds) {
+      return const EntryRefused(EntryRefusal.secondsHaveTwoDigits);
+    }
     final isSeconds = angle.seconds != null;
     final part = '${isSeconds ? angle.seconds : angle.minutes}$digit';
     if (_partRefusal(part, isSeconds: isSeconds) case final refusal?) {
@@ -624,8 +629,6 @@ class EntryBuffer extends Equatable {
   }
 
   static const int _partDigits = 2;
-
-  static final RegExp _leadingZeros = RegExp('^0+');
 
   static EntryRefusal? _partRefusal(
     String part, {
@@ -801,10 +804,11 @@ class EntryBuffer extends Equatable {
   /// then the minutes, which leaves the whole degrees as a plain number.
   /// A minutes digit removed clears the way back ([Token.typedAs]), as a
   /// digit typed does; reopening a segment keeps the digits, so it keeps
-  /// the way back. (A seconds digit was typed, which already cleared it;
-  /// the padding the seal wrote is gone by the time ⌫ steps into the
-  /// field, [reopened].) The minutes the seconds reopen come back exactly
-  /// as typed, since the seal never writes into them ([sealed]): 38
+  /// the way back. (A seconds digit was typed, which already cleared it.)
+  /// The seconds a key closed lose their padding with the first ⌫, which
+  /// takes the last digit typed: 38°30'05" typed with one digit is left with
+  /// empty seconds. The minutes the seconds reopen come back exactly as
+  /// typed, since the seal never writes into either ([sealed]): 38
   /// [D:M:S] + ⌫ ⌫ leaves them empty, so 4 5 reads 38°45′, and 38 [D:M:S]
   /// 0 5 . ⌫ keeps 05, so a third digit is refused (Section 6; rule 4.10).
   EntryOutcome backspace() {

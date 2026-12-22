@@ -49,7 +49,14 @@ class Token extends Equatable {
   /// The seconds of such an angle: `null` until the minutes have closed,
   /// empty while open. Opening the seconds is what closes the minutes; a
   /// key that leaves the chip closes the seconds ([EntryBuffer.sealed]).
+  /// Open or closed they are exactly the digits typed, as the minutes are:
+  /// 5 where 38°30'05" was typed with one digit, 05 where it had two.
   final String? seconds;
+
+  /// Whether the seal closed [seconds] of fewer than two digits, which the
+  /// text then writes with two ([EntryBuffer.sealed]); an open field reads
+  /// as typed. A change to a segment opens the field again.
+  final bool padsSeconds;
 
   /// The digits as they were typed before the number was re-read another
   /// way (the 23.16 behind 23°16'), so that the Read-as pill can bring them
@@ -81,6 +88,7 @@ class Token extends Equatable {
     this.typedAs,
     this.unitAfterSpace = false,
     this.startedWithPoint = false,
+    this.padsSeconds = false,
   }) : assert(power >= 1 && power <= 3, 'the unit ladder stops at cubic'),
        assert(
          seconds == null || minutes != null,
@@ -126,7 +134,8 @@ class Token extends Equatable {
   /// Returns a copy with the given fields replaced. [denominator], [unit],
   /// [minutes], [seconds] and [typedAs] take a `Function()?` wrapper so that
   /// clearing them to `null` can be told apart from leaving them as they are.
-  /// A copy with another [unit] writes it the typed way ([unitAfterSpace]).
+  /// A copy with another [unit] writes it the typed way ([unitAfterSpace]),
+  /// and one with another segment is open unless [padsSeconds] is given.
   Token copyWith({
     String? digits,
     String? Function()? denominator,
@@ -136,7 +145,9 @@ class Token extends Equatable {
     String? Function()? seconds,
     String? Function()? typedAs,
     bool? startedWithPoint,
+    bool? padsSeconds,
   }) {
+    final keepsItsSegments = minutes == null && seconds == null;
     return Token(
       digits: digits ?? this.digits,
       denominator: denominator != null ? denominator() : this.denominator,
@@ -147,6 +158,7 @@ class Token extends Equatable {
       typedAs: typedAs != null ? typedAs() : this.typedAs,
       unitAfterSpace: unit == null && unitAfterSpace,
       startedWithPoint: startedWithPoint ?? this.startedWithPoint,
+      padsSeconds: padsSeconds ?? (keepsItsSegments && this.padsSeconds),
     );
   }
 
@@ -161,5 +173,6 @@ class Token extends Equatable {
     typedAs,
     unitAfterSpace,
     startedWithPoint,
+    padsSeconds,
   ];
 }
