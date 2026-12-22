@@ -34,7 +34,11 @@ import 'package:equatable/equatable.dart';
 /// resolution and reduced (8/16 reads 1/2); a remainder that rounds up to a
 /// whole inch carries instead of reading 16/16, and the sign is written once,
 /// in front (-8-3/4in). The feet of a compound are never grouped, as the
-/// prototype writes them raw ("4368ft 0in"). A volume speaks the unit the
+/// prototype writes them raw ("4368ft 0in"). The feet, the whole inches and
+/// the fraction step are split off the exact inches with whole-number
+/// arithmetic, never a [Rational] product or quotient, so a fraction
+/// whose denominator is near 2⁵³ (3in ÷ SIN 37.1) renders instead of
+/// throwing [RationalOverflow]. A volume speaks the unit the
 /// question was asked in (500bf ÷ 4 reads 125bf, not 10.42ft³), and tons take
 /// a space before the word ("0.04 ton") where lbs and kg do not.
 ///
@@ -55,8 +59,9 @@ import 'package:equatable/equatable.dart';
 /// setting show, so lengths, areas, volumes and weights (owner decision of
 /// 27 October 2026: 5lbs − 4.999lbs reads "Under 0.01lbs", in tons "Under
 /// 0.01 tons", row 590) in every unit read alike, and so does a pitch
-/// ("Under 1/16in/12in", "Under 0.1%"); a true zero still reads 0ft 0in,
-/// 0lbs or 0in/12in, and the exact value stays stored.
+/// ("Under 1/16in/12in", "Under 0.1%"). A length in metres below one
+/// millimetre reads "Under 1mm" (10m × 1 − 9.9999999m). A true zero still
+/// reads 0ft 0in, 0lbs or 0in/12in, and the exact value stays stored.
 ///
 /// The formatter is a value over its preferences: a bloc keeps one per
 /// preference state and two formatters with equal preferences render every
@@ -190,6 +195,34 @@ class QuantityFormatter extends Equatable {
   Rational _decimalStep(Unit unit, int decimals) =>
       unit.inchesPer / Rational(math.pow(10, decimals).toInt());
 
+  /// [value] in the unit an answer lands in: under Imperial a volume in feet
+  /// of [Volume.cubicFeetPerCubicYard] or more is in cubic yards (decision
+  /// tree row 589 Case 4), and any other value keeps its unit. The limit of
+  /// an answer is judged on it ([isTooLarge]), so 1000ft × 1000ft × 27ft,
+  /// which = shows as 1,000,000yd³, is an answer and not Too large.
+  Quantity asLanded(Quantity value) => switch (value) {
+    final Volume volume => volume.shownAsAnswerUnder(preferences.system),
+    _ => value,
+  };
+
+  /// Whether [value] is written as a number other than 0, so the user can
+  /// read it: 0.04m and -5/16in are, and a true zero, "Under 1mm" and
+  /// "Below zero" are not. A bare number has no smallest step on screen, so
+  /// it counts from the last of the six decimals a trig ratio shows.
+  bool isWrittenInFull(Quantity value) {
+    if (value case Scalar(value: final number)) {
+      return number.abs() >= _lastDecimalOfARatio;
+    }
+    final text = format(value);
+    return !text.startsWith(under) &&
+        text != underACent &&
+        _nonZeroDigit.hasMatch(text);
+  }
+
+  static const double _lastDecimalOfARatio = 0.000001;
+
+  static final RegExp _nonZeroDigit = RegExp('[1-9]');
+
   /// Whether [value] shows a number above [Quantity.largestShown] in the unit
   /// it is written in, so that the chain refuses it as "Too large" (Section
   /// 5): 9,999,999 × 9,999,999 is, and so is 20,000,000ft, where
@@ -296,12 +329,24 @@ class QuantityFormatter extends Equatable {
     _ => _decimalLength(value, group, typed),
   };
 
-  String _decimalLength(Length value, bool group, int typed) => _numberOrUnder(
-    _decimalLengthNumber(value, group, typed),
-    value.amountIn(value.unit),
-    _lengthRules(value.unit).decimals,
-    value.unit.suffix,
-  );
+  String _decimalLength(Length value, bool group, int typed) {
+    final amount = value.amountIn(value.unit);
+    final number = _decimalLengthNumber(value, group, typed);
+    if (value.unit == Unit.metre &&
+        number == '0' &&
+        amount > 0 &&
+        amount < _metresPerMillimetre) {
+      return _under('1${Unit.millimetre.suffix}', negative: false);
+    }
+    return _numberOrUnder(
+      number,
+      amount,
+      _lengthRules(value.unit).decimals,
+      value.unit.suffix,
+    );
+  }
+
+  static const double _metresPerMillimetre = 0.001;
 
   String _decimalLengthNumber(Length value, bool group, [int typed = 0]) =>
       _numbers.write(
@@ -339,15 +384,7 @@ class QuantityFormatter extends Equatable {
   String _feetAndInches(Rational inches) {
     final negative = inches.numerator < 0;
     final magnitude = negative ? -inches : inches;
-    var feet = (magnitude / Unit.foot.inchesPer).floor();
-    final remainder = magnitude - Rational(feet) * Unit.foot.inchesPer;
-    var wholeInches = remainder.floor();
-    final fraction = _fractionOfInch(remainder - Rational(wholeInches));
-    wholeInches += fraction.carry;
-    if (wholeInches == 12) {
-      feet += 1;
-      wholeInches = 0;
-    }
+    final (:feet, :wholeInches, :fraction) = _feetInchParts(magnitude);
     if (feet == 0 &&
         wholeInches == 0 &&
         fraction.text.isEmpty &&
@@ -356,6 +393,17 @@ class QuantityFormatter extends Equatable {
     }
     final text = '${feet}ft $wholeInches${fraction.text}in';
     return negative ? '-$text' : text;
+  }
+
+  ({int feet, int wholeInches, _InchFraction fraction}) _feetInchParts(
+    Rational magnitude,
+  ) {
+    final (:whole, :fraction) = _inchParts(magnitude);
+    return (
+      feet: whole ~/ _inchesPerFoot,
+      wholeInches: whole % _inchesPerFoot,
+      fraction: fraction,
+    );
   }
 
   String _underOneStep({required bool negative}) => _under(
@@ -378,9 +426,15 @@ class QuantityFormatter extends Equatable {
     return _under('$step${stepSuffix ?? suffix}', negative: amount < 0);
   }
 
+  static const int _inchesPerFoot = Length.ticksPerFoot ~/ Length.ticksPerInch;
+
   _InchFraction _fractionOfInch(Rational remainderInches) {
     final steps = preferences.fractionResolution.denominator;
-    var numerator = (remainderInches * Rational(steps)).round();
+    // Whole numbers only: a Rational product or quotient reduces and checks
+    // its size, and a denominator near 2⁵³ would overflow it where the number
+    // itself is small.
+    final Rational(numerator: top, denominator: bottom) = remainderInches;
+    var numerator = (2 * top * steps + bottom) ~/ (2 * bottom);
     if (numerator == 0) {
       return (text: '', carry: 0, numerator: 0, denominator: 0);
     }
@@ -465,15 +519,7 @@ class QuantityFormatter extends Equatable {
   /// the caller keeps the exact quantity beside them (rule 4.15).
   List<Token> footInchTokens(Length value) {
     final magnitude = value.inches.numerator < 0 ? -value.inches : value.inches;
-    var feet = (magnitude / Unit.foot.inchesPer).floor();
-    final remainder = magnitude - Rational(feet) * Unit.foot.inchesPer;
-    var wholeInches = remainder.floor();
-    final fraction = _fractionOfInch(remainder - Rational(wholeInches));
-    wholeInches += fraction.carry;
-    if (wholeInches == 12) {
-      feet += 1;
-      wholeInches = 0;
-    }
+    final (:feet, :wholeInches, :fraction) = _feetInchParts(magnitude);
     return [
       Token(digits: '$feet', unit: Unit.foot),
       Token(digits: '$wholeInches', unit: Unit.inch),

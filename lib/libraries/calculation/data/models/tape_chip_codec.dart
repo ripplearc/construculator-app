@@ -55,6 +55,7 @@ abstract final class TapeChipCodec {
   static const String _keyWantsUnitKey = 'wants_unit';
   static const String _readsDegreesKey = 'degrees';
   static const String _plainNumberReadsRiseKey = 'plain_rise';
+  static const String _followsARemovedResultKey = 'lost_left';
   static const String _isActiveKey = 'active';
   static const String _valueKey = 'value';
   static const String _innerKey = 'inner';
@@ -192,6 +193,7 @@ abstract final class TapeChipCodec {
         _keyWantsUnitKey: chip.keyWantsUnit,
         _readsDegreesKey: chip.readsDegrees,
         if (chip.plainNumberReadsRise) _plainNumberReadsRiseKey: true,
+        if (chip.followsARemovedResult) _followsARemovedResultKey: true,
         _isActiveKey: chip.isActive,
       },
       ResultChip() => {
@@ -223,12 +225,17 @@ abstract final class TapeChipCodec {
         _operatorKey: chip.operator?.name,
         _innerKey: [for (final inner in chip.inner) _chip(inner, null)],
         _isOpenKey: chip.isOpen,
+        if (chip.followsARemovedResult) _followsARemovedResultKey: true,
         _originalKey: switch (chip.original) {
           final original? => [for (final c in original) _chip(c, null)],
           null => null,
         },
       },
-      ErrorChip() => {_typeKey: 'error', _errorKey: chip.error.name},
+      ErrorChip() => {
+        _typeKey: 'error',
+        _errorKey: chip.error.name,
+        _keyKey: ?chip.trigKey,
+      },
     },
     if (text != null) _textKey: text(chip),
   };
@@ -265,9 +272,16 @@ abstract final class TapeChipCodec {
       poundsPerTon: _poundsPerTon(json, where),
       keyWantsUnit: TapeValueCodec.flag(json, _keyWantsUnitKey, where),
       readsDegrees: TapeValueCodec.flag(json, _readsDegreesKey, where),
-      plainNumberReadsRise:
-          json.containsKey(_plainNumberReadsRiseKey) &&
-          TapeValueCodec.flag(json, _plainNumberReadsRiseKey, where),
+      plainNumberReadsRise: TapeValueCodec.optionalFlag(
+        json,
+        _plainNumberReadsRiseKey,
+        where,
+      ),
+      followsARemovedResult: TapeValueCodec.optionalFlag(
+        json,
+        _followsARemovedResultKey,
+        where,
+      ),
       isActive: TapeValueCodec.flag(json, _isActiveKey, where),
     ),
     'result' => ResultChip(
@@ -304,6 +318,11 @@ abstract final class TapeChipCodec {
       operator: _operator(json, where),
       inner: _chips(json[_innerKey], '$where.$_innerKey', insideBracket: true),
       isOpen: TapeValueCodec.flag(json, _isOpenKey, where),
+      followsARemovedResult: TapeValueCodec.optionalFlag(
+        json,
+        _followsARemovedResultKey,
+        where,
+      ),
       original: switch (json[_originalKey]) {
         null => null,
         final original => _chips(
@@ -316,6 +335,7 @@ abstract final class TapeChipCodec {
     'error' => ErrorChip(
       CalculationError.values.asNameMap()[json[_errorKey]] ??
           (throw FormatException('Unreadable tape: $where.$_errorKey')),
+      trigKey: TapeValueCodec.optionalText(json, _keyKey, where),
     ),
     _ => throw FormatException('Unreadable tape: $where.$_typeKey'),
   };

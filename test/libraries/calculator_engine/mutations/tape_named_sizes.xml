@@ -182,8 +182,14 @@
             <mutation text="area, Operator.divide, height, )) {"/>
         </regex>
 
-        <regex pattern=":\s*_inCubicYardsWhenLarge\(volume\)," dotAll="true" id="tape_named_sizes.volume_with_height.large_in_feet">
+        <regex pattern=":\s*formatter\.asLanded\(volume\)," dotAll="true" id="tape_named_sizes.volume_with_height.large_in_feet">
             <mutation text=": volume,"/>
+        </regex>
+
+        <!-- CA-1236: a volume above the limit is named, or none is -->
+        <regex pattern="volume == null \|\| formatter\.isTooLarge\(volume\) \? null : volume;" dotAll="true" id="tape_named_sizes.volume_with_height.above_the_limit">
+            <mutation text="volume;"/>
+            <mutation text="null;"/>
         </regex>
 
         <!-- R3: a Height still half typed is finished before the area refuses the

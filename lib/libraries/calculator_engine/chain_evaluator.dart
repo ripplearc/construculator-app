@@ -1,9 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:construculator/libraries/calculator_engine/chain_arithmetic.dart';
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
+import 'package:construculator/libraries/calculator_engine/models/rational.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_parser.dart';
+import 'package:construculator/libraries/calculator_engine/tape.dart';
 import 'package:construculator/libraries/calculator_engine/trig.dart';
 import 'package:equatable/equatable.dart';
 
@@ -332,24 +336,36 @@ class ChainEvaluator extends Equatable {
             running = _nothing;
             brokenOff = true;
           }
-        case ResultChip(:final value, :final operator):
+        case ResultChip(:final key, :final value, :final operator):
           running = _joined(
             running,
             operator,
             _asFirstMade(value),
-            carried: running.totalsReached,
+            noise: operator != null
+                ? 1
+                : key == Tape.calcKey
+                ? _noiseOfCalc(value, running)
+                : _noiseOfAnswer(
+                    chip,
+                    index == 0 ? null : chips[index - 1],
+                    running,
+                  ),
           );
         case ValueChip(:final operator, :final isPercent) ||
             BracketChip(:final operator, :final isPercent):
           final reach = ArctangentReach.from(chips, index, evaluator: this);
           final _Reading? reading;
           if (reach != null && reach.end == chips.length && operator == null) {
-            reading = (value: Scalar(reach.digits), steps: 0, inside: const []);
+            reading = (
+              value: Scalar(reach.digits),
+              steps: 0,
+              noise: _doubleMathNoise,
+            );
           } else if (reach case ArctangentReach(:final angle?, :final end)) {
             reading = (
               value: angle,
               steps: reach.divisors.length,
-              inside: const [],
+              noise: _doubleMathNoise,
             );
             next = end;
           } else {
@@ -357,17 +373,17 @@ class ChainEvaluator extends Equatable {
           }
           if (reading == null) return null;
           final worth = isPercent
-              ? _percentOf(running, operator, reading.value)
-              : ArithmeticValue(reading.value);
+              ? _percentOf(running, operator, reading.value, reading.noise)
+              : ArithmeticValue(reading.value, noise: reading.noise);
           final source = reach == null ? chip : null;
           running = switch (worth) {
-            ArithmeticValue(:final value) => _joined(
+            ArithmeticValue(:final value, :final noise) => _joined(
               running,
               operator,
               value,
               stepsInside: reading.steps,
               source: source,
-              inside: reading.inside,
+              noise: noise,
             ),
             ArithmeticFailed(:final error) => _failedAt(
               running,
@@ -388,7 +404,7 @@ class ChainEvaluator extends Equatable {
     steps: 0,
     failure: null,
     typed: null,
-    totalsReached: <Quantity>[],
+    noise: 1,
   );
 
   static Quantity _asFirstMade(Quantity value) => switch (value) {
@@ -402,24 +418,36 @@ class ChainEvaluator extends Equatable {
     _RunningChain running,
     Operator? operator,
     Quantity percent,
+    double percentNoise,
   ) {
     if (percent is! Scalar) {
       return const ArithmeticFailed(CalculationError.dimensionError);
     }
-    final fraction = Scalar(percent.value / QuantityFormatter.percent);
+    final worth = arithmetic.combine(
+      percent,
+      Operator.divide,
+      _hundred,
+      leftNoise: percentNoise,
+    );
     final total = running.total;
-    if (total == null || running.failure != null) {
-      return ArithmeticValue(fraction);
-    }
+    if (total == null || running.failure != null) return worth;
+    if (worth is! ArithmeticValue) return worth;
     return switch (operator) {
       Operator.add || Operator.subtract => arithmetic.combine(
         total,
         Operator.multiply,
-        fraction,
+        worth.value,
+        leftNoise: running.noise,
+        rightNoise: worth.noise,
       ),
-      Operator.multiply || Operator.divide || null => ArithmeticValue(fraction),
+      Operator.multiply || Operator.divide || null => worth,
     };
   }
+
+  static const Scalar _hundred = Scalar(
+    100,
+    exact: Rational(QuantityFormatter.percent),
+  );
 
   _RunningChain _failedAt(
     _RunningChain running,
@@ -444,7 +472,7 @@ class ChainEvaluator extends Equatable {
         rightChip: source,
       ),
       typed: running.typed,
-      totalsReached: running.totalsReached,
+      noise: running.noise,
     );
   }
 
@@ -475,21 +503,20 @@ class ChainEvaluator extends Equatable {
     _RunningChain running,
     Operator? operator,
     Quantity value, {
+    required double noise,
     int stepsInside = 0,
     TapeChip? source,
-    List<Quantity> inside = const [],
-    List<Quantity> carried = const [],
   }) {
     if (operator != null && running.failure != null) return running;
     final total = running.total;
     if (total == null || operator == null) {
-      if (formatter.isTooLarge(value)) {
+      if (formatter.isTooLarge(formatter.asLanded(value))) {
         return (
           total: null,
           steps: stepsInside,
           failure: ChainFailed.firstValueTooLarge(value),
           typed: null,
-          totalsReached: const <Quantity>[],
+          noise: 1,
         );
       }
       return (
@@ -497,26 +524,29 @@ class ChainEvaluator extends Equatable {
         steps: stepsInside,
         failure: null,
         typed: source is ValueChip ? source : null,
-        totalsReached: [...carried, ...inside, value],
+        noise: noise,
       );
     }
     final step = switch (arithmetic.combine(
       total,
       operator,
       value,
-      earlier: [...running.totalsReached, ...inside],
+      leftNoise: running.noise,
+      rightNoise: noise,
+      isWrittenInFull: formatter.isWrittenInFull,
     )) {
-      ArithmeticValue(value: final next) when formatter.isTooLarge(next) =>
+      ArithmeticValue(value: final next)
+          when formatter.isTooLarge(formatter.asLanded(next)) =>
         const ArithmeticFailed(CalculationError.outOfRange),
       final ArithmeticOutcome outcome => outcome,
     };
     return switch (step) {
-      ArithmeticValue(value: final next) => (
+      ArithmeticValue(value: final next, noise: final nextNoise) => (
         total: next,
         steps: running.steps + 1 + stepsInside,
         failure: null,
         typed: null,
-        totalsReached: [...running.totalsReached, ...inside, next],
+        noise: nextNoise,
       ),
       ArithmeticFailed(:final error) => (
         total: total,
@@ -530,14 +560,59 @@ class ChainEvaluator extends Equatable {
           rightChip: source,
         ),
         typed: running.typed,
-        totalsReached: running.totalsReached,
+        noise: running.noise,
       ),
     };
   }
 
+  static double _noiseOfCalc(Quantity value, _RunningChain running) =>
+      running.total == null && !ChainArithmetic.isExact(value)
+      ? _doubleMathNoise
+      : running.noise;
+
+  double _noiseOfAnswer(
+    ResultChip answer,
+    TapeChip? before,
+    _RunningChain running,
+  ) {
+    final function = TrigFunction.named(answer.key);
+    if (function == null) return 1;
+    if (before is ValueChip && before.trigFunction == function) {
+      return running.noise;
+    }
+    return _trigNoise(function, running.total, operandNoise: running.noise);
+  }
+
+  static double _trigNoise(
+    TrigFunction function,
+    Quantity? operand, {
+    double operandNoise = 1,
+  }) {
+    final number = switch (operand) {
+      Angle(:final degrees) => degrees,
+      Scalar(:final value) => value,
+      _ => null,
+    };
+    if (number == null) return _doubleMathNoise;
+    return math.max(
+      _doubleMathNoise,
+      1 + function.errorGrowthAt(number) * (operandNoise - 1 + _angleNoise),
+    );
+  }
+
+  static const double _doubleMathNoise = 5000;
+
+  static const double _angleNoise = 0.5;
+
   _Reading? _readingOf(TapeChip chip) => switch (chip) {
-    ValueChip() => switch (chip.value(parser)) {
-      final value? => (value: value, steps: 0, inside: const []),
+    ValueChip(:final trigFunction, :final trigOperand) => switch (chip.value(
+      parser,
+    )) {
+      final value? => (
+        value: value,
+        steps: 0,
+        noise: trigFunction == null ? 1 : _trigNoise(trigFunction, trigOperand),
+      ),
       null => null,
     },
     BracketChip(isOpen: false, :final inner) => switch (_folded(inner)) {
@@ -546,9 +621,9 @@ class ChainEvaluator extends Equatable {
         :final steps,
         failure: null,
         typed: _,
-        :final totalsReached,
+        :final noise,
       ) =>
-        (value: value, steps: steps, inside: totalsReached),
+        (value: value, steps: steps, noise: noise),
       _ => null,
     },
     BracketChip() || ResultChip() || ErrorChip() => null,
@@ -558,12 +633,12 @@ class ChainEvaluator extends Equatable {
   List<Object?> get props => [parser, arithmetic, formatter];
 }
 
-typedef _Reading = ({Quantity value, int steps, List<Quantity> inside});
+typedef _Reading = ({Quantity value, int steps, double noise});
 
 typedef _RunningChain = ({
   Quantity? total,
   int steps,
   ChainFailed? failure,
   ValueChip? typed,
-  List<Quantity> totalsReached,
+  double noise,
 });

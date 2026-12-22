@@ -18,17 +18,28 @@
     <rules>
         <!-- RULE 1: the fold ignores the percent, reads it whole, or takes it
              off the wrong side -->
-        <regex pattern="final worth = isPercent\s*\? _percentOf\(running, operator, reading\.value\)\s*: ArithmeticValue\(reading\.value\);" dotAll="true" id="percent.fold.ignored">
+        <regex pattern="final worth = isPercent\s*\? _percentOf\(running, operator, reading\.value, reading\.noise\)\s*: ArithmeticValue\(reading\.value, noise: reading\.noise\);" dotAll="true" id="percent.fold.ignored">
             <mutation text="final worth = ArithmeticValue(reading.value);"/>
-            <mutation text="final worth = isPercent &amp;&amp; chip is ValueChip ? _percentOf(running, operator, reading.value) : ArithmeticValue(reading.value);"/>
+            <mutation text="final worth = isPercent &amp;&amp; chip is ValueChip ? _percentOf(running, operator, reading.value, reading.noise) : ArithmeticValue(reading.value, noise: reading.noise);"/>
         </regex>
-        <regex pattern="final fraction = Scalar\(percent\.value / QuantityFormatter\.percent\);" dotAll="true" id="percent.fold.not_a_hundredth">
-            <mutation text="final fraction = Scalar(percent.value);"/>
-            <mutation text="final fraction = Scalar(percent.value * QuantityFormatter.percent);"/>
+        <regex pattern="final\s*worth\s*=\s*arithmetic\.combine\(\s*percent,\s*Operator\.divide,\s*_hundred,\s*leftNoise: percentNoise,\s*\);" dotAll="true" id="percent.fold.not_a_hundredth">
+            <mutation text="final worth = ArithmeticValue(percent);"/>
+            <mutation text="final worth = arithmetic.combine(percent, Operator.multiply, _hundred);"/>
+            <mutation text="final worth = ArithmeticValue(Scalar(percent.value / 100));"/>
         </regex>
-        <regex pattern="total,\s*Operator\.multiply,\s*fraction,\s*\)," dotAll="true" id="percent.fold.of_the_total">
-            <mutation text="total, Operator.divide, fraction, ),"/>
+        <regex pattern="total,\s*Operator\.multiply,\s*worth\.value," dotAll="true" id="percent.fold.of_the_total">
+            <mutation text="total, Operator.divide, worth.value,"/>
         </regex>
+        <!-- RULE CA-1236 (R13): a percent forgets the size the rounding error of
+             its number, or of the running total, came from -->
+        <regex pattern="_hundred,\s*leftNoise: percentNoise," dotAll="true" id="percent.fold.number_noise_forgotten">
+            <mutation text="_hundred,"/>
+        </regex>
+        <regex pattern="leftNoise: running\.noise,\s*rightNoise: worth\.noise," dotAll="true" id="percent.fold.noise_forgotten">
+            <mutation text="leftNoise: running.noise,"/>
+            <mutation text="rightNoise: worth.noise,"/>
+        </regex>
+
         <!-- RULE 1b (R1, B1 and N3): a percent that is not a plain number is
              folded as it stands, or a percent step that fails joins its bare
              number and reads as a dimension error -->
@@ -36,7 +47,7 @@
             <mutation text="if (percent is! Scalar) { return ArithmeticValue(percent); }"/>
         </regex>
         <regex pattern="ArithmeticFailed\(:final error\) =&gt; _failedAt\(\s*running,\s*operator,\s*reading\.value,\s*error,\s*\)," dotAll="true" id="percent.fold.failure_reads_as_dimension">
-            <mutation text="ArithmeticFailed() =&gt; _joined(running, operator, reading.value),"/>
+            <mutation text="ArithmeticFailed() =&gt; _joined(running, operator, reading.value, noise: 1),"/>
         </regex>
 
         <!-- RULE 2: the % key marks nothing, marks a percent again, or names

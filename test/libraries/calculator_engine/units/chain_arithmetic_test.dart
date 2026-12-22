@@ -14,6 +14,10 @@ void main() {
   Area squareFeet(double squareFeet, {Unit unit = Unit.foot}) =>
       Area(squareFeet * squareTicksPerSquareFoot, unit: unit);
 
+  // The noise of a length scaled by a number with no exact value, which is
+  // read to fifteen digits.
+  const readToFifteenDigits = 4.0;
+
   double toDouble(Rational exact) => exact.toDouble();
   Quantity value(ArithmeticOutcome outcome) {
     if (outcome case ArithmeticValue(:final value)) return value;
@@ -34,12 +38,14 @@ void main() {
           arithmetic.combine(const Scalar(78), Operator.multiply, feet(56)),
           ArithmeticValue(
             Length(4368 * Length.ticksPerFoot, unit: Unit.footInch),
+            noise: readToFifteenDigits,
           ),
         );
         expect(
           arithmetic.combine(feet(56), Operator.multiply, const Scalar(78)),
           ArithmeticValue(
             Length(4368 * Length.ticksPerFoot, unit: Unit.footInch),
+            noise: readToFifteenDigits,
           ),
         );
       });
@@ -148,7 +154,10 @@ void main() {
         );
         expect(
           arithmetic.combine(millimetres, Operator.multiply, const Scalar(2)),
-          const ArithmeticValue(Length(16, unit: Unit.millimetre)),
+          const ArithmeticValue(
+            Length(16, unit: Unit.millimetre),
+            noise: readToFifteenDigits,
+          ),
         );
         expect(
           arithmetic.combine(centimetres, Operator.multiply, millimetres),
@@ -245,7 +254,7 @@ void main() {
             Operator.subtract,
             const Money(50),
           ),
-          const ArithmeticValue(Money(50)),
+          const ArithmeticValue(Money(50), noise: 2),
         );
         expect(
           arithmetic.combine(
@@ -400,6 +409,7 @@ void main() {
           arithmetic.combine(inches(10), Operator.divide, const Scalar(3)),
           const ArithmeticValue(
             Length.exact(Rational(10, 3), unit: Unit.footInch),
+            noise: readToFifteenDigits,
           ),
         );
       });
@@ -555,7 +565,10 @@ void main() {
             Operator.subtract,
             const Weight(40, unit: Unit.metricTon),
           ),
-          const ArithmeticValue(Weight(60, unit: Unit.kilogram)),
+          const ArithmeticValue(
+            Weight(60, unit: Unit.kilogram),
+            noise: 100 / 60,
+          ),
         );
         expect(
           arithmetic.combine(const Angle(30), Operator.add, const Angle(15)),
@@ -605,12 +618,14 @@ void main() {
         );
         const kept = 0.0009765625;
         expect(
-          arithmetic.combine(
-            const Area(1048576 + kept),
-            Operator.subtract,
-            const Area(1048576),
+          value(
+            arithmetic.combine(
+              const Area(1048576 + kept),
+              Operator.subtract,
+              const Area(1048576),
+            ),
           ),
-          const ArithmeticValue(Area(kept)),
+          const Area(kept),
           reason: 'one part in a billion is a real difference',
         );
         expect(
@@ -662,16 +677,16 @@ void main() {
         );
       });
 
-      test('B14: the band is measured against the largest value of the same '
-          'kind the chain reached before the step too, so the residue of an '
-          'earlier step is zero and a real small difference is kept', () {
+      test('B14: the band is measured against the size an operand\'s own '
+          'rounding error came from too, so the residue of an earlier step is '
+          'zero and a real small difference is kept', () {
         const residue = 1e-9;
         expect(
           arithmetic.combine(
             const Area(0.1 + residue),
             Operator.subtract,
             const Area(0.1),
-            earlier: const [Area(1e6), Area(0.1 + residue)],
+            leftNoise: 1e7,
           ),
           const ArithmeticValue(Area(0)),
         );
@@ -680,35 +695,35 @@ void main() {
             const Volume(0.1 + residue),
             Operator.subtract,
             const Volume(0.1),
-            earlier: const [Volume(-1e6)],
+            rightNoise: 1e7,
           ),
           const ArithmeticValue(Volume(0)),
-          reason: 'the size of a negative value counts',
+          reason: 'the second operand counts as the first one does',
         );
+        for (final (left, right, leftNoise, rightNoise) in const [
+          (-0.1 - residue, 0.1, 1e7, 1.0),
+          (0.1, -0.1 - residue, 1.0, 1e7),
+        ]) {
+          expect(
+            arithmetic.combine(
+              Weight(left),
+              Operator.add,
+              Weight(right),
+              leftNoise: leftNoise,
+              rightNoise: rightNoise,
+            ),
+            const ArithmeticValue(Weight(0)),
+            reason: 'the size of a negative value counts',
+          );
+        }
         expect(
           arithmetic.combine(
             const Weight(0.1 + residue),
             Operator.subtract,
             const Weight(0.1),
-            earlier: const [Weight(1e6)],
+            leftNoise: 1e7,
           ),
           const ArithmeticValue(Weight(0)),
-        );
-        expect(
-          value(
-            arithmetic.combine(
-              const Weight(0.1 + residue),
-              Operator.subtract,
-              const Weight(0.1),
-              earlier: const [Area(1e6), Volume(1e6)],
-            ),
-          ),
-          isA<Weight>().having(
-            (w) => w.hundredthsOfPound,
-            'hundredthsOfPound',
-            isNot(0),
-          ),
-          reason: 'a value of another kind does not widen the band',
         );
         expect(
           value(
@@ -716,7 +731,7 @@ void main() {
               const Weight(0.1 + 1e-6),
               Operator.subtract,
               const Weight(0.1),
-              earlier: const [Weight(1e6)],
+              leftNoise: 1e7,
             ),
           ),
           isA<Weight>().having(
@@ -726,6 +741,114 @@ void main() {
           ),
           reason: 'one part in 10¹² of the largest value is a real difference',
         );
+      });
+
+      test('a difference the caller can read is kept inside the band, and one '
+          'it cannot read is a true zero', () {
+        ArithmeticOutcome difference(double left, {required bool isWritten}) =>
+            arithmetic.combine(
+              Weight(left),
+              Operator.subtract,
+              const Weight(0.1),
+              leftNoise: 1e9,
+              isWrittenInFull: (_) => isWritten,
+            );
+        expect(
+          value(difference(0.1 + 1e-9, isWritten: true)),
+          isA<Weight>().having(
+            (weight) => weight.hundredthsOfPound,
+            'hundredthsOfPound',
+            closeTo(1e-9, 1e-15),
+          ),
+        );
+        expect(
+          difference(0.1 + 1e-9, isWritten: false),
+          const ArithmeticValue(Weight(0)),
+        );
+      });
+
+      test('a value carries the size its rounding error came from through a '
+          'product and a quotient, and an exact value or a zero carries '
+          'none', () {
+        const left = Weight(1000);
+        const right = Weight(999);
+        double noise(ArithmeticOutcome outcome) => switch (outcome) {
+          ArithmeticValue(:final noise) => noise,
+          ArithmeticFailed() => fail('expected a value, got $outcome'),
+        };
+        expect(noise(arithmetic.combine(left, Operator.subtract, right)), 1000);
+        expect(
+          noise(
+            arithmetic.combine(
+              left,
+              Operator.subtract,
+              right,
+              leftNoise: 3,
+              rightNoise: 7,
+            ),
+          ),
+          6993,
+        );
+        expect(
+          noise(arithmetic.combine(left, Operator.add, right)),
+          1,
+          reason: 'a sum is never less noisy than a number of its own size',
+        );
+        for (final operator in [Operator.multiply, Operator.divide]) {
+          for (final (leftNoise, rightNoise) in [(50.0, 4.0), (4.0, 50.0)]) {
+            expect(
+              noise(
+                arithmetic.combine(
+                  left,
+                  operator,
+                  const Scalar(0.1),
+                  leftNoise: leftNoise,
+                  rightNoise: rightNoise,
+                ),
+              ),
+              53,
+              reason: '${operator.symbol} adds the two errors up',
+            );
+          }
+        }
+        expect(
+          noise(
+            arithmetic.combine(left, Operator.subtract, left, leftNoise: 50),
+          ),
+          1,
+        );
+        const two = Rational(2);
+        for (final (a, b) in <(Quantity, Quantity)>[
+          (const Scalar(2, exact: two), const Scalar(1, exact: Rational(1))),
+          (inches(2), inches(1)),
+          (
+            const Area(8192, exactSquareInches: two),
+            const Area(4096, exactSquareInches: Rational(1)),
+          ),
+          (
+            const Volume(2, exactCubicFeet: two),
+            const Volume(1, exactCubicFeet: Rational(1)),
+          ),
+          (
+            const Weight(2, exactHundredthsOfPound: two),
+            const Weight(1, exactHundredthsOfPound: Rational(1)),
+          ),
+        ]) {
+          expect(
+            noise(arithmetic.combine(a, Operator.subtract, b, leftNoise: 50)),
+            1,
+            reason: '$a − $b is exact',
+          );
+        }
+        for (final marked in [
+          Length.computed(128, unit: Unit.inch),
+          Length.exact(two, unit: Unit.inch, cameThroughDoubleMath: true),
+        ]) {
+          expect(
+            noise(arithmetic.combine(marked, Operator.subtract, inches(1))),
+            2,
+          );
+        }
       });
 
       test('B4: two exact bare numbers add and subtract exactly, so a typed '
@@ -816,6 +939,16 @@ void main() {
       });
 
       test('a bare number joined to an angle can only be degrees', () {
+        for (final (left, right) in const <(Quantity, Quantity)>[
+          (Angle(30.000000000000004), Scalar(30)),
+          (Scalar(30), Angle(30.000000000000004)),
+        ]) {
+          expect(
+            arithmetic.combine(left, Operator.subtract, right),
+            const ArithmeticValue(Angle(0)),
+            reason: 'the float noise of an inverse trig answer is zero',
+          );
+        }
         expect(
           arithmetic.combine(const Angle(30), Operator.add, const Scalar(6)),
           const ArithmeticValue(Angle(36)),
@@ -826,7 +959,7 @@ void main() {
             Operator.subtract,
             const Angle(30),
           ),
-          const ArithmeticValue(Angle(-24)),
+          const ArithmeticValue(Angle(-24), noise: 1.25),
         );
       });
 
@@ -841,7 +974,7 @@ void main() {
         );
         expect(
           arithmetic.combine(thirty, Operator.subtract, fifteen),
-          const ArithmeticValue(Angle(15, spelling: dms)),
+          const ArithmeticValue(Angle(15, spelling: dms), noise: 2),
         );
         expect(
           arithmetic.combine(thirty, Operator.add, const Angle(15)),
@@ -1000,6 +1133,59 @@ void main() {
       );
     });
 
+    test('a length scaled by a number read to fifteen digits carries the '
+        'noise of that reading, once for each', () {
+      const read = Scalar(0.3);
+      const typed = Scalar(0.3, exact: Rational(3, 10));
+      double noise(ArithmeticOutcome outcome) => switch (outcome) {
+        ArithmeticValue(:final noise) => noise,
+        ArithmeticFailed() => throw StateError('no value: $outcome'),
+      };
+      final once = arithmetic.combine(inches(1), Operator.multiply, read);
+      expect(noise(once), 4);
+      expect(noise(arithmetic.combine(read, Operator.multiply, inches(1))), 4);
+      expect(noise(arithmetic.combine(inches(1), Operator.divide, read)), 4);
+      expect(
+        noise(
+          arithmetic.combine(
+            value(once),
+            Operator.divide,
+            read,
+            leftNoise: noise(once),
+          ),
+        ),
+        7,
+      );
+      expect(noise(arithmetic.combine(inches(1), Operator.multiply, typed)), 1);
+      expect(
+        noise(
+          arithmetic.combine(
+            value(once),
+            Operator.multiply,
+            typed,
+            leftNoise: noise(once),
+          ),
+        ),
+        4,
+        reason: 'an exact number adds no noise of its own',
+      );
+      expect(
+        noise(
+          arithmetic.combine(
+            Length.computed(0.3, unit: Unit.inch),
+            Operator.multiply,
+            read,
+          ),
+        ),
+        1,
+        reason: 'a length kept to part of a tick is scaled by the double',
+      );
+      expect(
+        noise(arithmetic.combine(squareFeet(2), Operator.multiply, read)),
+        1,
+      );
+    });
+
     test('a length scaled by a typed number stays exact', () {
       expect(
         arithmetic.combine(
@@ -1009,6 +1195,7 @@ void main() {
         ),
         const ArithmeticValue(
           Length.exact(Rational(1, 128), unit: Unit.footInch),
+          noise: readToFifteenDigits,
         ),
       );
       expect(
@@ -1019,6 +1206,7 @@ void main() {
         ),
         const ArithmeticValue(
           Length.exact(Rational(-1, 128), unit: Unit.footInch),
+          noise: readToFifteenDigits,
         ),
       );
     });
@@ -1056,6 +1244,7 @@ void main() {
           ),
           const ArithmeticValue(
             Length.exact(Rational(3, 128), unit: Unit.footInch),
+            noise: readToFifteenDigits,
           ),
         );
         expect(
@@ -1066,6 +1255,7 @@ void main() {
           ),
           const ArithmeticValue(
             Length.exact(Rational(25, 96), unit: Unit.footInch),
+            noise: readToFifteenDigits,
           ),
         );
         expect(
@@ -1082,6 +1272,7 @@ void main() {
               Unit.metre.inchesPer * const Rational(5),
               unit: Unit.metre,
             ),
+            noise: readToFifteenDigits,
           ),
           reason: 'sin 30° is 0.49999999999999994 as a double',
         );
@@ -1096,6 +1287,7 @@ void main() {
               Unit.metre.inchesPer * const Rational(1, 20),
               unit: Unit.metre,
             ),
+            noise: readToFifteenDigits,
           ),
           reason: 'a factor below 0.1 is read without its trailing zeros',
         );
@@ -1105,7 +1297,10 @@ void main() {
             Operator.multiply,
             const Scalar(1e14),
           ),
-          const ArithmeticValue(Length(100000000000000, unit: Unit.footInch)),
+          const ArithmeticValue(
+            Length(100000000000000, unit: Unit.footInch),
+            noise: readToFifteenDigits,
+          ),
           reason: 'a whole number keeps the zeros it ends in',
         );
         expect(
@@ -1119,6 +1314,7 @@ void main() {
               Rational(24691357802469, 200000000000000),
               unit: Unit.footInch,
             ),
+            noise: readToFifteenDigits,
           ),
           reason: 'all fifteen digits are kept',
         );
@@ -1149,8 +1345,13 @@ void main() {
       );
       expect(
         arithmetic.combine(metre, Operator.multiply, const Scalar(1e-20)),
-        ArithmeticValue(Length.computed(0, unit: Unit.metre)),
-        reason: 'a factor with no plain fifteen-digit spelling is kept too',
+        ArithmeticValue(
+          Length.computed(1e-20, unit: Unit.metre),
+          noise: readToFifteenDigits,
+        ),
+        reason:
+            'a factor with no plain fifteen-digit spelling is kept too, and a '
+            'real length is never kept as 0',
       );
     });
 
@@ -1245,6 +1446,7 @@ void main() {
         thousandMillimetres,
         const ArithmeticValue(
           Length.exact(Rational(5000, 127), unit: Unit.millimetre),
+          noise: readToFifteenDigits,
         ),
       );
       expect(text(thousandMillimetres), '1,000mm');
@@ -1283,26 +1485,11 @@ void main() {
           arithmetic.combine(huge, Operator.subtract, huge),
         );
         final area =
-            value(
-                  arithmetic.combine(
-                    cancelled,
-                    Operator.add,
-                    tiny,
-                    earlier: [huge],
-                  ),
-                )
-                as Area;
+            value(arithmetic.combine(cancelled, Operator.add, tiny)) as Area;
         expect(area.exactSquareInches, const Rational(1, 64516));
         expect(area.squareTicks, greaterThan(0));
         final below =
-            value(
-                  arithmetic.combine(
-                    cancelled,
-                    Operator.subtract,
-                    tiny,
-                    earlier: [huge],
-                  ),
-                )
+            value(arithmetic.combine(cancelled, Operator.subtract, tiny))
                 as Area;
         expect(below.squareTicks, lessThan(0));
         final heavy = kilograms(const Rational(19999999));
@@ -1312,7 +1499,6 @@ void main() {
                     value(arithmetic.combine(heavy, Operator.subtract, heavy)),
                     Operator.add,
                     kilograms(const Rational(1, 100000000)),
-                    earlier: [heavy],
                   ),
                 )
                 as Weight;
@@ -1352,7 +1538,8 @@ void main() {
       });
 
       test('an exact sum keeps the sum\'s unit: 1ft² + 1m² under Metric is '
-          'm², and a volume or weight keeps its first unit', () {
+          'm², 1kg + 1lbs follows the setting too, and a volume keeps its '
+          'first unit', () {
         const metric = ChainArithmetic(system: MeasurementSystem.metric);
         final squareFoot = Area(
           Length.ticksPerFoot * Length.ticksPerFoot * 1.0,
@@ -1374,16 +1561,22 @@ void main() {
           (squareMetre + const Rational(144)).toDouble() * 4096,
         );
         final pounds = Weight(100, exactHundredthsOfPound: const Rational(100));
-        final weight =
-            value(
-                  arithmetic.combine(
-                    kilograms(const Rational(1)),
-                    Operator.add,
-                    pounds,
-                  ),
-                )
-                as Weight;
-        expect(weight.unit, Unit.kilogram);
+        for (final (setting, unit) in [
+          (arithmetic, Unit.pound),
+          (metric, Unit.kilogram),
+        ]) {
+          final weight =
+              value(
+                    setting.combine(
+                      kilograms(const Rational(1)),
+                      Operator.add,
+                      pounds,
+                    ),
+                  )
+                  as Weight;
+          expect(weight.unit, unit);
+          expect(weight.exactHundredthsOfPound, isNotNull);
+        }
         final volume =
             value(
                   arithmetic.combine(
@@ -1676,8 +1869,8 @@ void main() {
       final metre = Length.exact(Unit.metre.inchesPer, unit: Unit.metre);
       final sine45 = Scalar(math.sin(math.pi / 4));
 
-      test('keeps the float-noise band of one kept 1/512 of a tick in a sum '
-          'or difference, so its true zero reads 0', () {
+      test('has the float-noise band in a sum or difference, so its true zero '
+          'reads 0 and one kept 1/512 of a tick is real', () {
         final scaled =
             value(arithmetic.combine(metre, Operator.multiply, sine45))
                 as Length;
@@ -1703,33 +1896,407 @@ void main() {
           expect(difference.inches, const Rational(0));
           expect(difference.cameThroughDoubleMath, isTrue);
         }
-        final stepAway = Length.exact(
-          twice.inches + const Rational(1, 64 * 512),
-          unit: Unit.metre,
-        );
+        const part = 1 / Length.partsPerTick;
+        final kept = Length.computed(1000.25, unit: Unit.metre);
+        for (final (apart, difference) in [
+          (0.0, const Rational(0)),
+          (part, const Rational(-1, 64 * 512)),
+          (-part, const Rational(1, 64 * 512)),
+          (2 * part, const Rational(-2, 64 * 512)),
+          (-2 * part, const Rational(2, 64 * 512)),
+        ]) {
+          expect(
+            (value(
+                      arithmetic.combine(
+                        kept,
+                        Operator.subtract,
+                        Length.computed(1000.25 + apart, unit: Unit.metre),
+                      ),
+                    )
+                    as Length)
+                .inches,
+            difference,
+            reason: 'the ticks before the rounding say it is real',
+          );
+        }
+        final tiny = Length.computed(part / 2, unit: Unit.metre);
+        final zero = Length.computed(0, unit: Unit.metre);
+        for (final (left, operator, right, ticks) in [
+          (tiny, Operator.add, zero, part / 2),
+          (zero, Operator.subtract, tiny, -part / 2),
+          (tiny, Operator.subtract, tiny, 0),
+        ]) {
+          expect(
+            (value(arithmetic.combine(left, operator, right)) as Length)
+                .unroundedTicks,
+            ticks,
+            reason: 'a length no bigger than the noise is not noise itself',
+          );
+        }
+      });
+
+      test('an exact product is not kept to a part of a tick, so a real '
+          'difference below 1/512 of a tick stays', () {
+        final half =
+            value(
+                  arithmetic.combine(
+                    metre,
+                    Operator.multiply,
+                    Scalar(math.sin(math.pi / 6)),
+                  ),
+                )
+                as Length;
+        expect(half.isKeptToPartOfATick, isFalse);
+        final tiny = metre.inches * const Rational(1, 100000000);
+        final difference =
+            value(
+                  arithmetic.combine(
+                    half,
+                    Operator.subtract,
+                    Length.exact(
+                      metre.inches * const Rational(1, 2) - tiny,
+                      unit: Unit.metre,
+                    ),
+                  ),
+                )
+                as Length;
+        expect(difference.inches, tiny);
+        expect(difference.isKeptToPartOfATick, isFalse);
+      });
+
+      test('a length scaled by a plain number or by a sine is not kept to a '
+          'part of a tick unless it was before', () {
+        final kept = Length.computed(100.3, unit: Unit.metre);
+        final sine30 = Scalar(math.sin(math.pi / 6));
+        for (final (operator, factor) in [
+          (Operator.multiply, const Scalar(2, exact: Rational(2))),
+          (Operator.divide, const Scalar(2, exact: Rational(2))),
+          (Operator.multiply, sine30),
+          (Operator.divide, sine30),
+        ]) {
+          for (final length in [metre, kept]) {
+            final answer =
+                value(arithmetic.combine(length, operator, factor)) as Length;
+            expect(
+              answer.isKeptToPartOfATick,
+              length.isKeptToPartOfATick,
+              reason: '$length $operator $factor',
+            );
+          }
+        }
+      });
+
+      test('a length still exact after such a scaling is a true zero against '
+          'the same length worked out from typed numbers, on either side', () {
+        final typed = inches(10);
+        const third = Scalar(1 / 3);
+        final byTyped =
+            value(
+                  arithmetic.combine(
+                    typed,
+                    Operator.divide,
+                    Scalar(3, exact: Rational(3)),
+                  ),
+                )
+                as Length;
+        final byTrig =
+            value(arithmetic.combine(typed, Operator.multiply, third))
+                as Length;
+        expect(byTrig.isKeptToPartOfATick, isFalse);
+        expect(byTrig.inches, isNot(byTyped.inches));
+        for (final (left, right) in [(byTrig, byTyped), (byTyped, byTrig)]) {
+          final difference =
+              value(arithmetic.combine(left, Operator.subtract, right))
+                  as Length;
+          expect(difference.inches, const Rational(0));
+        }
+
+        final two = Scalar(2, exact: Rational(2));
+        for (final operator in [Operator.multiply, Operator.divide]) {
+          final trigThenTyped = value(
+            arithmetic.combine(byTrig, operator, two),
+          );
+          final onlyTyped = value(arithmetic.combine(byTyped, operator, two));
+          final difference =
+              value(
+                    arithmetic.combine(
+                      trigThenTyped,
+                      Operator.subtract,
+                      onlyTyped,
+                    ),
+                  )
+                  as Length;
+          expect(difference.inches, const Rational(0), reason: '$operator 2');
+        }
+
+        final divided =
+            value(arithmetic.combine(typed, Operator.divide, Scalar(1.5)))
+                as Length;
+        final spelled =
+            value(
+                  arithmetic.combine(
+                    typed,
+                    Operator.multiply,
+                    Scalar(
+                      0.666666666666667,
+                      exact: Rational.tryParse('0.666666666666667'),
+                    ),
+                  ),
+                )
+                as Length;
+        expect(divided.isKeptToPartOfATick, isFalse);
+        expect(divided.inches, isNot(spelled.inches));
         expect(
-          (value(arithmetic.combine(twice, Operator.subtract, stepAway))
+          (value(arithmetic.combine(divided, Operator.subtract, spelled))
                   as Length)
               .inches,
           const Rational(0),
-          reason: 'one kept part of a tick is still the noise',
         );
-        final twoStepsAway = Length.exact(
-          twice.inches + const Rational(2, 64 * 512),
+      });
+
+      test('the float-noise band is two parts in 10¹⁵: a length three parts '
+          'away is a real difference', () {
+        final half = Scalar(math.sin(30 * math.pi / 180));
+        const tenInches = Length.exact(Rational(10), unit: Unit.inch);
+        const aHairUnderFive = Length.exact(
+          Rational(499999999999997, 100000000000000),
+          unit: Unit.inch,
+        );
+        final five = value(
+          arithmetic.combine(tenInches, Operator.multiply, half),
+        );
+        final difference = value(
+          arithmetic.combine(five, Operator.subtract, aHairUnderFive),
+        );
+        expect(
+          (difference as Length).inches,
+          const Rational(3, 100000000000000),
+        );
+      });
+
+      test('a length whose exact fraction is near the limit is kept: the tick '
+          'limit is read off the double', () {
+        final tenMetres = Length.exact(
+          const Rational(10) * Unit.metre.inchesPer,
           unit: Unit.metre,
         );
-        expect(
-          (value(arithmetic.combine(twice, Operator.add, twoStepsAway))
-                  as Length)
-              .inches,
-          twice.inches * const Rational(2) + const Rational(2, 64 * 512),
+        final steep = Scalar(math.tan(86.3 * math.pi / 180));
+        final short = value(
+          arithmetic.combine(tenMetres, Operator.divide, steep),
         );
+        expect((short as Length).amountIn(Unit.metre), closeTo(0.6467, 1e-4));
+        expect(short.isKeptToPartOfATick, isFalse);
+      });
+
+      test('after a true zero nothing is left to cancel, so a small number '
+          'added to it stays, whatever came earlier', () {
+        const tiny = Weight(0.01, unit: Unit.kilogram);
+        final sum = value(
+          arithmetic.combine(
+            const Weight(0, unit: Unit.kilogram),
+            Operator.add,
+            tiny,
+            leftNoise: 1e15,
+          ),
+        );
+        expect(sum, tiny);
+      });
+
+      test('a length made from an area or a volume that came through double '
+          'math carries both marks, so taking its equal away is a true '
+          'zero', () {
+        Length metres(int count) => Length.exact(
+          Rational(count) * Unit.metre.inchesPer,
+          unit: Unit.metre,
+        );
+        const oneMetreInTicks = 5000 / 127 * Length.ticksPerInch;
+        const area = Area(
+          5 * oneMetreInTicks * oneMetreInTicks,
+          unit: Unit.metre,
+        );
+        final volume = Volume(
+          10 / math.pow(Unit.foot.inchesPer.toDouble() * 127 / 5000, 3),
+          unit: Unit.metre,
+        );
+        for (final (dividend, divisor) in [
+          (area, metres(5)),
+          (
+            volume,
+            const Area(
+              10 * oneMetreInTicks * oneMetreInTicks,
+              unit: Unit.metre,
+            ),
+          ),
+        ]) {
+          final quotient =
+              value(arithmetic.combine(dividend, Operator.divide, divisor))
+                  as Length;
+          expect(quotient.cameThroughDoubleMath, isTrue, reason: '$dividend');
+          expect(quotient.isKeptToPartOfATick, isTrue, reason: '$dividend');
+          final left =
+              value(arithmetic.combine(quotient, Operator.subtract, metres(1)))
+                  as Length;
+          expect(left.inches, const Rational(0), reason: '$dividend');
+        }
+      });
+
+      test('the mark of a length kept to 1/512 of a tick stays through a '
+          'scaling, a division, a sum and a respelling', () {
+        final kept = Length.computed(1000.3, unit: Unit.metre);
+        const two = Scalar(2, exact: Rational(2));
+        for (final (operator, right) in [
+          (Operator.multiply, two),
+          (Operator.divide, two),
+          (Operator.multiply, const Scalar(0.5)),
+          (Operator.divide, const Scalar(0.5)),
+          (Operator.add, metre),
+          (Operator.subtract, metre),
+        ]) {
+          final answer =
+              value(arithmetic.combine(kept, operator, right)) as Length;
+          expect(answer.isKeptToPartOfATick, isTrue, reason: '$operator');
+        }
         expect(
-          (value(arithmetic.combine(twice, Operator.subtract, twoStepsAway))
-                  as Length)
-              .inches,
-          const Rational(-2, 64 * 512),
-          reason: 'two kept parts of a tick are a real difference',
+          (value(arithmetic.combine(metre, Operator.add, kept)) as Length)
+              .isKeptToPartOfATick,
+          isTrue,
+        );
+        expect(kept.spelledIn(Unit.foot).isKeptToPartOfATick, isTrue);
+        expect(metre.isKeptToPartOfATick, isFalse);
+      });
+
+      group('the next step goes on from the length before it was rounded', () {
+        final sine1 = Scalar(math.sin(math.pi / 180));
+        final cosine45 = Scalar(math.cos(math.pi / 4));
+        final squareMetre = value(
+          arithmetic.combine(metre, Operator.multiply, metre),
+        );
+        final cubicMetre = value(
+          arithmetic.combine(squareMetre, Operator.multiply, metre),
+        );
+        const one = Scalar(1, exact: Rational(1));
+
+        Quantity after(List<(Operator, Quantity)> steps) =>
+            steps.fold<Quantity>(
+              metre,
+              (total, step) =>
+                  value(arithmetic.combine(total, step.$1, step.$2)),
+            );
+
+        double magnitude(Quantity quantity) => switch (quantity) {
+          Length(:final preciseTicks) => preciseTicks,
+          Area(:final squareTicks) => squareTicks,
+          Volume(:final cubicFeet) => cubicFeet,
+          Scalar(:final value) => value,
+          Weight() || Angle() || Money() => double.nan,
+        };
+
+        for (final (name, back) in [
+          (
+            'rounded to a part of a tick',
+            [(Operator.multiply, sine1), (Operator.divide, sine1)],
+          ),
+          (
+            'exact, scaled by two readings of one ratio',
+            [(Operator.multiply, sine45), (Operator.divide, cosine45)],
+          ),
+        ]) {
+          test('$name: its area, volume and ratio, and the length itself, less '
+              'the same typed value are a true zero, on either side', () {
+            final length = after(back);
+            expect((length as Length).cameThroughDoubleMath, isTrue);
+            for (final (steps, typed) in [
+              (<(Operator, Quantity)>[], metre),
+              ([(Operator.multiply, metre)], squareMetre),
+              (
+                [(Operator.multiply, metre), (Operator.multiply, metre)],
+                cubicMetre,
+              ),
+              ([(Operator.multiply, squareMetre)], cubicMetre),
+              ([(Operator.divide, metre)], one),
+            ]) {
+              final answer = after([...back, ...steps]);
+              for (final (left, right) in [(answer, typed), (typed, answer)]) {
+                expect(
+                  magnitude(
+                    value(arithmetic.combine(left, Operator.subtract, right)),
+                  ),
+                  0,
+                  reason: '$left − $right',
+                );
+              }
+            }
+            for (final (dividend, typed) in [
+              (squareMetre, metre),
+              (cubicMetre, squareMetre),
+            ]) {
+              final quotient = value(
+                arithmetic.combine(dividend, Operator.divide, length),
+              );
+              expect(
+                magnitude(
+                  value(arithmetic.combine(quotient, Operator.subtract, typed)),
+                ),
+                0,
+                reason: '$dividend ÷ $length',
+              );
+            }
+          });
+        }
+
+        test('a scaling keeps the digits: 1m × SIN 1 × 1,000,000', () {
+          final millionTimes =
+              after([
+                    (Operator.multiply, sine1),
+                    (
+                      Operator.multiply,
+                      const Scalar(1000000, exact: Rational(1000000)),
+                    ),
+                  ])
+                  as Length;
+          expect(
+            millionTimes.amountIn(Unit.metre),
+            closeTo(17452.4064372835, 1e-6),
+          );
+        });
+      });
+
+      test('a ratio of two lengths that outgrows an exact fraction is taken '
+          'from the lengths and not from their whole ticks', () {
+        const left = Length.exact(
+          Rational(1, 9007199254740881),
+          unit: Unit.inch,
+        );
+        const right = Length.exact(Rational(1, 3), unit: Unit.inch);
+        const small = Length.exact(
+          Rational(10, 9007199254740847),
+          unit: Unit.inch,
+        );
+        final ratio =
+            value(arithmetic.combine(left, Operator.divide, small)) as Scalar;
+        expect(ratio.exact, isNull);
+        expect(ratio.value, closeTo(0.1, 1e-12));
+        expect(
+          (value(arithmetic.combine(left, Operator.divide, right)) as Scalar)
+              .exact,
+          const Rational(3, 9007199254740881),
+        );
+      });
+
+      test('a length of exactly 2⁵³ ticks is the last one kept', () {
+        const longest = Length.exact(Rational(1 << 47), unit: Unit.inch);
+        const one = Scalar(1, exact: Rational(1));
+        final same =
+            value(arithmetic.combine(longest, Operator.multiply, one))
+                as Length;
+        expect(same.inches, longest.inches);
+        expect(
+          arithmetic.combine(
+            longest,
+            Operator.add,
+            const Length.exact(Rational(1), unit: Unit.inch),
+          ),
+          const ArithmeticFailed(CalculationError.outOfRange),
         );
       });
 
@@ -1775,11 +2342,7 @@ void main() {
         );
         expect(scaled.spelledIn(Unit.foot).cameThroughDoubleMath, isTrue);
         expect(
-          Length.computed(
-            1,
-            unit: Unit.inch,
-            cameThroughDoubleMath: true,
-          ).cameThroughDoubleMath,
+          Length.computed(1, unit: Unit.inch).cameThroughDoubleMath,
           isTrue,
         );
       });

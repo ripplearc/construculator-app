@@ -24,13 +24,14 @@
         </regex>
 
         <!-- RULE 3: the perimeter loses its factor -->
-        <regex pattern="value: Length\(2 \* \(a \+ b\), unit: unit\)," dotAll="true" id="deterministic_rules.perimeter.no_factor">
-            <mutation text="value: Length(a + b, unit: unit),"/>
+        <regex pattern="\[\(Operator\.add,\s*b\),\s*\(Operator\.multiply,\s*_two\)\]," dotAll="true" id="deterministic_rules.perimeter.no_factor">
+            <mutation text="[(Operator.add, b)],"/>
         </regex>
 
         <!-- RULE 4: a diagonal is rounded to a whole tick before display -->
-        <regex pattern="\?_leg\(diagonalKey, _hypotenuse\(a\.toDouble\(\), b\.toDouble\(\)\), unit, sources\)," dotAll="true" id="deterministic_rules.diagonal.whole_tick">
-            <mutation text="?_leg(diagonalKey, _hypotenuse(a.toDouble(), b.toDouble()).roundToDouble(), unit, sources),"/>
+        <regex pattern="_hypotenuse\(a\.preciseTicks,\s*b\.preciseTicks\)," dotAll="true" id="deterministic_rules.diagonal.whole_tick">
+            <mutation text="_hypotenuse(a.preciseTicks, b.preciseTicks).roundToDouble(),"/>
+            <mutation text="_hypotenuse(a.ticks.toDouble(), b.ticks.toDouble()),"/>
         </regex>
         <regex pattern="_hypotenuse\(rise\.preciseTicks, run\.preciseTicks\)," dotAll="true" id="deterministic_rules.triangle.whole_tick">
             <mutation text="_hypotenuse(rise.preciseTicks, run.preciseTicks).roundToDouble(),"/>
@@ -65,8 +66,8 @@
         </regex>
 
         <!-- RULE 7: the area is the sum of the sides -->
-        <regex pattern="value: Area\(a \* b\.toDouble\(\), unit: unit\)," dotAll="true" id="deterministic_rules.area.sum">
-            <mutation text="value: Area(a + b.toDouble(), unit: unit),"/>
+        <regex pattern="\?_worked\(areaKey,\s*a,\s*\[\(Operator\.multiply,\s*b\)\],\s*unit,\s*sources\)," dotAll="true" id="deterministic_rules.area.sum">
+            <mutation text="?_worked(areaKey, a, [(Operator.add, b)], unit, sources),"/>
         </regex>
 
         <!-- RULE 8: the hypotenuse drops a side, or squares one in int math
@@ -79,8 +80,8 @@
 
         <!-- RULE 10: the rectangle votes its unit over every named length,
              so a chip no rule used changes the unit -->
-        <regex pattern="return _rectangleOf\(a\.ticks, b\.ticks, \[\s*first\.id,\s*second\.id,\s*\], _entrySystemUnit\(\[a, b\]\)\);" dotAll="true" id="deterministic_rules.unit.rectangle_whole_tape">
-            <mutation text="return _rectangleOf(a.ticks, b.ticks, [first.id, second.id], _entrySystemUnit(lengths.values));"/>
+        <regex pattern="return\s*_rectangleOf\(a,\s*b,\s*\[\s*first\.id,\s*second\.id,\s*\],\s*_entrySystemUnit\(\[a,\s*b\]\)\);" dotAll="true" id="deterministic_rules.unit.rectangle_whole_tape">
+            <mutation text="return _rectangleOf(a, b, [first.id, second.id], _entrySystemUnit(lengths.values));"/>
         </regex>
 
         <!-- RULE 11: the triangle votes its unit over every named length -->
@@ -163,15 +164,13 @@
         </regex>
 
         <!-- RULE 11: the volume forgets the height -->
-        <regex pattern="_feetOf\(length\) \* _feetOf\(width\) \* _feetOf\(height\)," dotAll="true" id="deterministic_rules.volume.two_sides">
-            <mutation text="_feetOf(length) * _feetOf(width),"/>
+        <regex pattern="\[\(Operator\.multiply,\s*width\),\s*\(Operator\.multiply,\s*height\)\]," dotAll="true" id="deterministic_rules.volume.two_sides">
+            <mutation text="[(Operator.multiply, width)],"/>
         </regex>
 
-        <!-- RULE 12: the wall area counts two walls, not four; or its product
-             is taken in int math, which wraps past 2^63 square ticks -->
-        <regex pattern="2 \* \(length\.ticks \+ width\.ticks\) \* height\.ticks\.toDouble\(\)," dotAll="true" id="deterministic_rules.wall_area.two_walls">
-            <mutation text="(length.ticks + width.ticks) * height.ticks.toDouble(),"/>
-            <mutation text="(2 * (length.ticks + width.ticks) * height.ticks).toDouble(),"/>
+        <!-- RULE 12: the wall area counts two walls, not four -->
+        <regex pattern="\(Operator\.multiply,\s*height\),\s*\(Operator\.multiply,\s*_two\),\s*\]," dotAll="true" id="deterministic_rules.wall_area.two_walls">
+            <mutation text="(Operator.multiply, height), ],"/>
         </regex>
 
         <!-- RULE 13: two sides are enough for a box -->
@@ -300,6 +299,20 @@
         <regex pattern="if \(chord\.ticks &lt;= 0 \|\| height\.ticks &lt;= 0\) return const \[\];" dotAll="true" id="deterministic_rules.arc.no_height_guard">
             <mutation text="if (chord.ticks &lt;= 0) return const [];"/>
             <mutation text="if (height.ticks &lt;= 0) return const [];"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R13): an answer loses its exact value or its unit, so
+             the same value typed and taken away is not a true zero -->
+        <regex pattern="Length\(\)\s*=&gt;\s*value\.spelledIn\(unit\)," dotAll="true" id="deterministic_rules.written_in.length">
+            <mutation text="Length() =&gt; value,"/>
+        </regex>
+        <regex pattern="squareTicks,\s*unit:\s*unit,\s*exactSquareInches:\s*exactSquareInches," dotAll="true" id="deterministic_rules.written_in.area">
+            <mutation text="squareTicks, unit: value.unit, exactSquareInches: exactSquareInches,"/>
+            <mutation text="squareTicks, unit: unit,"/>
+        </regex>
+        <regex pattern="cubicFeet,\s*unit:\s*unit,\s*exactCubicFeet:\s*exactCubicFeet," dotAll="true" id="deterministic_rules.written_in.volume">
+            <mutation text="cubicFeet, unit: value.unit, exactCubicFeet: exactCubicFeet,"/>
+            <mutation text="cubicFeet, unit: unit,"/>
         </regex>
     </rules>
 

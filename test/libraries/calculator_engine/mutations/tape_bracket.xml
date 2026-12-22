@@ -111,14 +111,14 @@
 
         <!-- RULE 14: the steps inside a closed bracket are not counted, so
              ( 2 + 3 = has nothing to compute -->
-        <regex pattern="=&gt;\s*\(value: value, steps: steps, inside: totalsReached\)," dotAll="true" id="chain_evaluator.reading_of.drop_inner_steps">
-            <mutation text="=&gt; (value: value, steps: 0, inside: totalsReached),"/>
+        <regex pattern="\(value: value, steps: steps, noise: noise\)," dotAll="true" id="chain_evaluator.reading_of.drop_inner_steps">
+            <mutation text="(value: value, steps: 0, noise: noise),"/>
         </regex>
 
         <!-- RULE CA-1236 (R10, B14): a bracket whose inside failed is
              read as the total it reached before the failing step -->
-        <regex pattern=":final steps,\s*failure: null,\s*:final totalsReached," dotAll="true" id="chain_evaluator.reading_of.failed_inside_read">
-            <mutation text=":final steps, :final totalsReached,"/>
+        <regex pattern=":final steps,\s*failure: null,\s*typed: _,\s*:final noise" dotAll="true" id="chain_evaluator.reading_of.failed_inside_read">
+            <mutation text=":final steps, failure: _, typed: _, :final noise"/>
         </regex>
 
         <!-- RULE 16: closing a reopened bracket empty throws the group
@@ -195,6 +195,12 @@
             <mutation text="if (false) {"/>
         </regex>
 
+        <!-- RULE CA-1236 (R13): the Too large chip of a bracket in the middle
+             overwrites the last chip of the tape -->
+        <regex pattern="_replaceChipAt\(\s*index,\s*bracket\.copyWith\(\s*inner: inner\s*\.append" dotAll="true" id="tape.close_bracket.too_large_in_the_wrong_place">
+            <mutation text="_replaceChipAt( chips.length - 1, bracket.copyWith( inner: inner.append"/>
+        </regex>
+
         <!-- RULE CA-1236 (R6, B8): closing again over the Too large chip
              recomputes the inside instead of saying there is nothing to
              compute -->
@@ -205,29 +211,34 @@
 
         <!-- RULE CA-1236 (R8, B10): a key typed into a bracket whose inside
              ends with the Too large chip goes in instead of being refused -->
-        <regex pattern="if \(bracket\.inner\.lastOrNull is ErrorChip\) \{\s*return const TapeRefused\(TapeRefusal\.bracketHoldsTooLarge\);\s*\}\s*return _inside\(bracket, key\);" dotAll="true" id="tape.typed_inside.error_ignored">
-            <mutation text="return _inside(bracket, key);"/>
-            <mutation text="if (bracket.inner.lastOrNull is ErrorChip) { return const TapeRefused(TapeRefusal.nothingToCompute); } return _inside(bracket, key);"/>
+        <regex pattern="if \(openBracket\?\.inner\.lastOrNull is ErrorChip\) \{\s*return const TapeRefused\(TapeRefusal\.bracketHoldsTooLarge\);\s*\}\s*return _inside\(index, key\);" dotAll="true" id="tape.typed_inside.error_ignored">
+            <mutation text="return _inside(index, key);"/>
+            <mutation text="if (openBracket?.inner.lastOrNull is ErrorChip) { return const TapeRefused(TapeRefusal.nothingToCompute); } return _inside(index, key);"/>
         </regex>
 
         <!-- RULE CA-1236 (R8, B10): one of the keys skips the guard -->
-        <regex pattern="return _typedInside\(bracket, \(inner\) =&gt; inner\.typeDigit\(digit\)\);" dotAll="true" id="tape.type_digit.inside_unguarded">
-            <mutation text="return _inside(bracket, (inner) =&gt; inner.typeDigit(digit));"/>
+        <regex pattern="return _typedInside\(index, \(inner\) =&gt; inner\.typeDigit\(digit\)\);" dotAll="true" id="tape.type_digit.inside_unguarded">
+            <mutation text="return _inside(index, (inner) =&gt; inner.typeDigit(digit));"/>
         </regex>
-        <regex pattern="return _typedInside\(bracket, \(inner\) =&gt; inner\.typeFraction\(\)\);" dotAll="true" id="tape.type_fraction.inside_unguarded">
-            <mutation text="return _inside(bracket, (inner) =&gt; inner.typeFraction());"/>
+        <regex pattern="return _typedInside\(index, \(inner\) =&gt; inner\.typeFraction\(\)\);" dotAll="true" id="tape.type_fraction.inside_unguarded">
+            <mutation text="return _inside(index, (inner) =&gt; inner.typeFraction());"/>
         </regex>
-        <regex pattern="return _typedInside\(bracket, \(inner\) =&gt; inner\.pressOperator\(operator\)\);" dotAll="true" id="tape.press_operator.inside_unguarded">
-            <mutation text="return _inside(bracket, (inner) =&gt; inner.pressOperator(operator));"/>
+        <regex pattern="return _typedInside\(index, \(inner\) =&gt; inner\.pressOperator\(operator\)\);" dotAll="true" id="tape.press_operator.inside_unguarded">
+            <mutation text="return _inside(index, (inner) =&gt; inner.pressOperator(operator));"/>
         </regex>
-        <regex pattern="return _typedInside\(\s*bracket,\s*\(inner\) =&gt; inner\.pressUnit\(" dotAll="true" id="tape.press_unit.inside_unguarded">
-            <mutation text="return _inside(bracket, (inner) =&gt; inner.pressUnit("/>
+        <regex pattern="return _typedInside\(\s*index,\s*\(inner\) =&gt; inner\.pressUnit\(" dotAll="true" id="tape.press_unit.inside_unguarded">
+            <mutation text="return _inside(index, (inner) =&gt; inner.pressUnit("/>
         </regex>
 
         <!-- RULE CA-1236 (R6, B8): = that lands the Too large chip inside a
              bracket also says there is nothing to compute -->
         <regex pattern="TapeChanged\(:final tape, notice: null\)\s*when tape\._endsOnAnErrorInsideTheBracket =&gt;" dotAll="true" id="tape.press_equals.too_large_inside_gets_notice">
             <mutation text="TapeChanged(:final tape, notice: null) when false =&gt;"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R13): % skips the guard -->
+        <regex pattern="return\s*_typedInside\(index,\s*\(inner\)\s*=&gt;\s*inner\.pressPercent\(\)\);" dotAll="true" id="tape.press_percent.inside_unguarded">
+            <mutation text="return _inside(index, (inner) =&gt; inner.pressPercent());"/>
         </regex>
     </rules>
 

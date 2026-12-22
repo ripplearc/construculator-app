@@ -23,6 +23,8 @@ void main() {
     'in' => unit(tape, Unit.inch),
     'yd' => unit(tape, Unit.yard),
     'm' => unit(tape, Unit.metre),
+    'mm' => unit(tape, Unit.millimetre),
+    'ton' => unit(tape, Unit.ton),
     'lbs' => unit(tape, Unit.pound),
     '+' => tape.pressOperator(Operator.add),
     '×' => tape.pressOperator(Operator.multiply),
@@ -32,6 +34,8 @@ void main() {
     '⌫' => tape.backspace(),
     '(' => tape.pressBracket(),
     '[SIN]' => tape.pressTrigKey(TrigFunction.sine),
+    '[COS]' => tape.pressTrigKey(TrigFunction.cosine),
+    '[TAN]' => tape.pressTrigKey(TrigFunction.tangent),
     '[ASIN]' => tape.pressTrigKey(TrigFunction.arcsine),
     '[ACOS]' => tape.pressTrigKey(TrigFunction.arccosine),
     '[DMS]' => tape.pressDmsKey(),
@@ -464,6 +468,312 @@ void main() {
             ),
       );
     });
+
+    test('a unit key that brings the chain above the limit is no clash of '
+        'units: it is taken inside the edit, and the seal lands Too large', () {
+      for (final (keys, sealed) in [
+        ('1 0 ft + 5 ft = tap:1 ⌫ ⌫', ['10ft', '+19999999ft', 'outOfRange']),
+        ('1 0 ft + 5 ft = tap:0 ⌫ ⌫ ⌫', ['19999999ft', '+5ft', 'outOfRange']),
+      ]) {
+        final edited = press(const Tape(), '$keys 1 9 9 9 9 9 9 9');
+        final read = press(edited, 'ft');
+        expect(read.editing, isNotNull, reason: keys);
+        expect(texts(press(read, '=')), sealed, reason: keys);
+      }
+    });
+
+    test('a trig answer an edit brings above the limit stands while the edit '
+        'is open, and the seal lands Too large in its place, as typing the '
+        'same angle does', () {
+      const past = '. 9 9 9 9 9 9 9 9 5';
+      expect(texts(press(const Tape(), '8 9 $past [TAN]')), [
+        'Tangent89.999999995',
+        'outOfRange',
+      ]);
+      final edited = press(const Tape(), '8 9 [TAN] tap:0 $past');
+      expect(texts(edited), [
+        'Tangent89.999999995',
+        texts(press(const Tape(), '8 9 . 9 9 9 9 9 [TAN]')).last,
+      ]);
+      expect(edited.editing!.index, 0);
+      expect(texts(press(edited, '=')), ['Tangent89.999999995', 'outOfRange']);
+      expect(texts(press(edited, 'tap:0')), [
+        'Tangent89.999999995',
+        'outOfRange',
+      ]);
+
+      final chained = press(const Tape(), '8 9 [TAN] × 2 = tap:0 $past =');
+      expect(texts(chained), ['Tangent89.999999995', 'outOfRange', '×2']);
+    });
+
+    test('a Too large trig answer reads its number again once the angle is '
+        'edited to one it can write, however the error chip came', () {
+      const past = '8 9 . 9 9 9 9 9 9 9 9 5';
+      const back = 'tap:0 ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫';
+      for (final keys in [
+        '$past [TAN]',
+        '[TAN] $past =',
+        '4 5 [TAN] tap:0 ⌫ ⌫ $past =',
+      ]) {
+        final large = press(const Tape(), keys);
+        expect(texts(large), [
+          'Tangent89.999999995',
+          'outOfRange',
+        ], reason: keys);
+        expect(texts(press(large, '$back =')), [
+          'Tangent89',
+          'Tangent57.289962',
+        ], reason: keys);
+        expect(texts(press(large, 'tap:0 ⌫ 6 =')), [
+          'Tangent89.999999996',
+          'outOfRange',
+        ], reason: '$keys: still above the limit');
+      }
+    });
+
+    test('a Too large trig answer in a chain is worked out again once the '
+        'edit is taken back, and the steps after it never go on from the '
+        'number before it', () {
+      const past = 'tap:1 . 9 9 9 9 9 9 9 9 9 =';
+      const back = 'tap:1 ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ =';
+      for (final (keys, large, result) in [
+        (
+          '8 8 + 1 = [TAN] × 1 0 ft =',
+          ['88', '+1.999999999', 'Calc90', 'outOfRange', '×10ft'],
+          'Calc572ft 10-13/16in',
+        ),
+        (
+          '4 5 + 4 4 = [TAN] × 2 =',
+          ['45', '+44.999999999', 'Calc90', 'outOfRange', '×2'],
+          'Calc114.58',
+        ),
+        (
+          '8 8 + 1 = [TAN]',
+          ['88', '+1.999999999', 'Calc90', 'outOfRange'],
+          'Tangent57.289962',
+        ),
+      ]) {
+        final before = press(const Tape(), keys);
+        expect(texts(before).last, result, reason: keys);
+        final edited = press(before, past);
+        expect(texts(edited), large, reason: keys);
+        final again = press(edited, back);
+        expect(
+          texts(keys.endsWith('=') ? press(again, '=') : again),
+          texts(before),
+          reason: keys,
+        );
+
+        final undefined =
+            press(edited, 'tap:1 9 9 9').tapChip(1) as TapeChanged;
+        expect(undefined.removed, [
+          'Tangent',
+        ], reason: '$keys: 90 has no tangent');
+        if (keys.endsWith('=')) {
+          expect(
+            undefined.tape.pressEquals(),
+            const TapeRefused(TapeRefusal.stepLostItsValue),
+            reason: keys,
+          );
+        }
+      }
+    });
+
+    test('a Too large trig answer goes with the Calc it was asked of, never '
+        'worked out from the chip before that Calc', () {
+      for (final (keys, calc, left) in [
+        ('4 4 . 9 9 9 9 9 9 9 9 9 5 × 2', 'Calc', '44.9999999995'),
+        ('8 9 . 9 9 9 9 9 9 9 9 5 × 1', 'Calc', '89.999999995'),
+        ('[ACOS] . 0 0 0 0 0 0 0 1 + 0', 'Calc', 'Arccosine0.00000001'),
+      ]) {
+        final large = press(const Tape(), '$keys = [TAN]');
+        expect(texts(large).last, 'outOfRange', reason: keys);
+        final gone = press(large, 'tap:1 ⌫').backspace() as TapeChanged;
+        expect(texts(gone.tape), [left], reason: keys);
+        expect(gone.removed, [calc, 'Tangent'], reason: keys);
+      }
+    });
+
+    test('an operator that lands a prefix trig answer as Too large keeps the '
+        'answer for the edit that brings it back', () {
+      final large = press(const Tape(), '[TAN] 8 9 . 9 9 9 9 9 9 9 9 5 ×');
+      expect(texts(large), ['Tangent89.999999995', 'outOfRange']);
+      expect(texts(press(large, 'tap:0 ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ =')), [
+        'Tangent89',
+        'Tangent57.289962',
+      ]);
+    });
+
+    test('a chain that ends on a trig chip is a Calc once the edit is taken '
+        'back, never the answer of the trig chip alone', () {
+      const past = '. 9 9 9 9 9 9 9 9 5';
+      const back = '⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫';
+      for (final (keys, edit, result) in [
+        ('2 × [TAN] 8 9 $past =', 'tap:1 $back =', 'Calc114.58'),
+        (
+          '1 9 9 9 9 9 9 9 × 8 9 × [COS] 6 0 =',
+          'tap:0 ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ =',
+          'Calc44.5',
+        ),
+      ]) {
+        final large = press(const Tape(), keys);
+        expect(texts(large).last, 'outOfRange', reason: keys);
+        expect(texts(press(large, edit)).last, result, reason: keys);
+      }
+      final gone = press(
+        const Tape(),
+        '[TAN] 8 9 . 9 9 9 9 × 8 9 × [COS] 4 5 = tap:0 9 9 9 9 9 9 9 9',
+      );
+      expect(texts(press(gone, 'tap:0')), [
+        'Tangent89.999999999999',
+        '×89',
+        '×Cosine45',
+      ], reason: 'the lost Calc is not the cosine');
+    });
+
+    test('a result read in a smaller unit is Too large when the edit brings '
+        'it above the limit in that unit, and reads in it again once the '
+        'edit is taken back', () {
+      for (final (keys, more, large, less, fits) in [
+        (
+          '1 0 0 0 m + 1 m = mm tap:0 ⌫',
+          '0 0 m',
+          ['100000m', '+1m', 'outOfRange'],
+          'tap:0 ⌫ ⌫ ⌫ m =',
+          ['1000m', '+1m', 'Calc1,001,000mm'],
+        ),
+        (
+          '1 0 0 0 ton + 1 ton = lbs tap:0 ⌫',
+          '0 0 ton',
+          ['100000ton', '+1ton', 'outOfRange'],
+          'tap:0 ⌫ ⌫ ⌫ ton =',
+          ['1000ton', '+1ton', 'Calc2,002,000lbs'],
+        ),
+        (
+          '. 1 m × . 1 m × . 1 m = mm tap:0 ⌫ ⌫ ⌫ ⌫',
+          '1 9 9 9 9 9 9 9 m',
+          ['19999999m', '×0.1m', '×0.1m', 'outOfRange'],
+          'tap:0 ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ . 1 m =',
+          ['0.1m', '×0.1m', '×0.1m', 'Calc1,000,000mm³'],
+        ),
+      ]) {
+        final open = press(const Tape(), '$keys $more');
+        expect(open.editing, isNotNull, reason: keys);
+        expect(open.chips.last, isA<ResultChip>(), reason: keys);
+        expect(
+          formatter.isTooLarge((open.chips.last as ResultChip).value),
+          isFalse,
+          reason: keys,
+        );
+        final sealed = press(open, 'tap:0');
+        expect(texts(sealed), large, reason: keys);
+        expect(texts(press(sealed, less)), fits, reason: keys);
+      }
+    });
+
+    test('the Calc of a lone bracket is Too large when feet and inches, the '
+        'reading = lands it in, are above the limit, and comes back once the '
+        'bracket is edited', () {
+      final large = press(const Tape(), '( 9 9 9 9 9 9 9 yd =');
+      expect(texts(large), ['(9999999yd)', 'outOfRange']);
+      expect(texts(press(large, 'tap:0 ⌫ ⌫ yd =')), [
+        '(999999yd)',
+        'Calc2999997ft 0in',
+      ]);
+      expect(
+        texts(press(large, 'tap:0 ⌫ ⌫ yd (')).last,
+        'Calc2999997ft 0in',
+        reason: 'it is back as soon as the bracket closes, before =',
+      );
+      expect(
+        texts(press(large, 'tap:0 ${'⌫ ' * 8}5 0 ft ft ft =')),
+        ['(50ft³)', 'Calc50ft³'],
+        reason: 'a volume alone in its bracket keeps the unit it was typed in',
+      );
+      final edited = press(const Tape(), '( 1 yd ( = tap:0 ⌫ ⌫');
+      expect(texts(press(edited, '6 yd =')), ['(6yd)', 'Calc18ft 0in']);
+      expect(texts(press(edited, '9 9 9 9 9 9 9 yd =')), [
+        '(9999999yd)',
+        'outOfRange',
+      ]);
+    });
+
+    test('a divisor edited through zero leaves the Too large after it and '
+        'the divisors behind it alone, and only the divisor that is zero is '
+        'reopened when = closes the edit', () {
+      const tiny = '. 0 0 0 0 0 0 0 1';
+      final last = press(const Tape(), '1 ÷ $tiny = tap:1 ⌫');
+      expect(texts(last), ['1', '÷0.0000000', 'outOfRange']);
+      expect(last.editing!.index, 1);
+      expect(texts(press(last, '=')), ['1', 'divisionByZero', '÷']);
+      expect(texts(press(last, '= 4 =')), ['1', '÷4', 'Calc0.25']);
+
+      final middle = press(const Tape(), '1 ÷ $tiny ÷ 2 = tap:1 ⌫');
+      expect(texts(middle), ['1', '÷0.0000000', '÷2', 'outOfRange']);
+      expect(middle.editing!.index, 1);
+      final sealed = press(middle, '=');
+      expect(texts(sealed), ['1', '÷0.0000000', '÷2', 'divisionByZero']);
+      expect(texts(press(sealed, 'tap:1 ⌫ 4 =')), [
+        '1',
+        '÷0.0000004',
+        '÷2',
+        'Calc1,250,000',
+      ]);
+    });
+
+    test('a divisor edited to zero with another one after it keeps both, and '
+        'the result reads Can\'t divide by 0 until the zero is edited', () {
+      final sealed = press(const Tape(), '6 ÷ 3 ÷ 2 = × 4 = tap:1 ⌫ 0 =');
+      expect(texts(sealed), ['6', '÷0', '÷2', 'divisionByZero', '×4']);
+      expect(texts(press(sealed, 'tap:1 ⌫ 1 =')), [
+        '6',
+        '÷1',
+        '÷2',
+        'Calc3',
+        '×4',
+      ]);
+    });
+
+    test('a length read in feet and inches reads in square and cubic feet '
+        'once an edit makes it an area or a volume', () {
+      final read = changed(
+        press(
+          const Tape(),
+          '3 m × 2 =',
+        ).acceptConversion(const Length(15118, unit: Unit.footInch)),
+      );
+      expect(texts(read).last, 'Calc19ft 8-1/4in');
+      expect(texts(press(read, 'tap:1 m')), ['3m', '×2m', 'Calc64.58ft²']);
+      expect(texts(press(read, 'tap:1 m m')).last, 'Calc211.89ft³');
+      expect(
+        texts(press(read, 'tap:1 ⌫ 3 =')).last,
+        'Calc29ft 6-5/16in',
+        reason: 'a length stays in feet and inches',
+      );
+      expect(
+        texts(press(read, 'tap:0 ⌫ ⌫ 3 ft =')).last,
+        'Calc6ft 0in',
+        reason: 'also once it is typed in feet',
+      );
+    });
+
+    test(
+      'a Too large result an edit brings back inside the limit in feet or '
+      'metres stays Too large while the unit it was read in cannot hold it',
+      () {
+        final large = press(
+          const Tape(),
+          '1 0 0 0 m + 1 m = mm tap:0 ⌫ 0 0 m =',
+        );
+        final smaller = press(large, 'tap:0 ⌫ ⌫ 0 m =');
+        expect(texts(smaller), ['100000m', '+1m', 'outOfRange']);
+        expect(texts(press(smaller, 'tap:0 ⌫ ⌫ m =')), [
+          '10000m',
+          '+1m',
+          'Calc10,001,000mm',
+        ]);
+      },
+    );
 
     test('a trig chip edited to a value it cannot answer takes only its own '
         'answer: a Calc from a separate chain stays (R2; Section 5.5)', () {
