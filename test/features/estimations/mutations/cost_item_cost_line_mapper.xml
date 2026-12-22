@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- COST ITEM COST LINE MAPPER MUTATION TESTING -->
+
+    <files>
+        <file>lib/features/estimation/domain/mappers/cost_item_cost_line_mapper.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="quantity: item\.quantity\.value," dotAll="false" id="cost_item_cost_line_mapper.material_quantity_zeroed">
+            <mutation text="quantity: 0,"/>
+        </regex>
+        <regex pattern="wastePercent: item\.wastePercent \?\? 0," dotAll="false" id="cost_item_cost_line_mapper.material_waste_ignored">
+            <mutation text="wastePercent: 0,"/>
+        </regex>
+        <regex pattern="wastePercent: item\.wastePercent \?\? 0," dotAll="false" id="cost_item_cost_line_mapper.material_waste_default_changed">
+            <mutation text="wastePercent: item.wastePercent ?? 10,"/>
+        </regex>
+        <regex pattern="unitPriceCents: _cents\(item\.unitPrice\.amount\)," dotAll="false" id="cost_item_cost_line_mapper.material_price_zeroed">
+            <mutation text="unitPriceCents: 0,"/>
+        </regex>
+        <regex pattern="CostLineUnit\.hours," dotAll="false" id="cost_item_cost_line_mapper.labor_hours_unit_becomes_days">
+            <mutation text="CostLineUnit.days,"/>
+        </regex>
+        <regex pattern="CostLineUnit\.days," dotAll="false" id="cost_item_cost_line_mapper.labor_days_unit_becomes_hours">
+            <mutation text="CostLineUnit.hours,"/>
+        </regex>
+        <regex pattern="\(1\.0, null\)," dotAll="false" id="cost_item_cost_line_mapper.labor_per_unit_quantity_changed">
+            <mutation text="(2.0, null),"/>
+        </regex>
+        <regex pattern="laborHours \?\? 0\.0," dotAll="false" id="cost_item_cost_line_mapper.labor_hours_default_changed">
+            <mutation text="laborHours ?? 1.0,"/>
+        </regex>
+        <regex pattern="laborDays \?\? 0\.0," dotAll="false" id="cost_item_cost_line_mapper.labor_days_default_changed">
+            <mutation text="laborDays ?? 1.0,"/>
+        </regex>
+        <regex pattern="quantity &gt; 0" dotAll="false" id="cost_item_cost_line_mapper.labor_quantity_negated">
+            <mutation text="quantity &lt; 0"/>
+        </regex>
+        <regex pattern="item\.itemTotalCost / quantity" dotAll="false" id="cost_item_cost_line_mapper.labor_price_multiplies">
+            <mutation text="item.itemTotalCost * quantity"/>
+        </regex>
+        <regex pattern=": item\.calculation\[_laborRateKey\] \?\? 0," dotAll="false" id="cost_item_cost_line_mapper.labor_rate_fallback_dropped">
+            <mutation text=": 0,"/>
+        </regex>
+        <regex pattern="category: CostLineCategory\.labor," dotAll="false" id="cost_item_cost_line_mapper.labor_category_changed">
+            <mutation text="category: CostLineCategory.material,"/>
+        </regex>
+        <regex pattern="category: CostLineCategory\.material," dotAll="false" id="cost_item_cost_line_mapper.material_category_changed">
+            <mutation text="category: CostLineCategory.labor,"/>
+        </regex>
+        <regex pattern="category: CostLineCategory\.equipment," dotAll="false" id="cost_item_cost_line_mapper.equipment_category_changed">
+            <mutation text="category: CostLineCategory.labor,"/>
+        </regex>
+        <regex pattern="item\.pricingMethod == EquipmentPricingMethod\.day" dotAll="false" id="cost_item_cost_line_mapper.equipment_by_day_negated">
+            <mutation text="item.pricingMethod != EquipmentPricingMethod.day"/>
+        </regex>
+        <regex pattern="item\.duration \?\? 0 : 1," dotAll="false" id="cost_item_cost_line_mapper.equipment_job_quantity_changed">
+            <mutation text="item.duration ?? 0 : 2,"/>
+        </regex>
+        <regex pattern="item\.duration \?\? 0 :" dotAll="false" id="cost_item_cost_line_mapper.equipment_duration_default_changed">
+            <mutation text="item.duration ?? 1 :"/>
+        </regex>
+        <regex pattern="unit: isByDay \? CostLineUnit\.days : null," dotAll="false" id="cost_item_cost_line_mapper.equipment_unit_dropped">
+            <mutation text="unit: null,"/>
+        </regex>
+        <regex pattern="\(isByDay \? item\.dailyRate : item\.jobAmount\)" dotAll="false" id="cost_item_cost_line_mapper.equipment_rate_swapped">
+            <mutation text="(isByDay ? item.jobAmount : item.dailyRate)"/>
+        </regex>
+        <regex pattern="_cents\(deliveryFee\.amount\) &gt; 0\)" dotAll="false" id="cost_item_cost_line_mapper.delivery_free_gets_a_line">
+            <mutation text="_cents(deliveryFee.amount) &gt;= 0)"/>
+        </regex>
+        <regex pattern="if \(deliveryFee != null &amp;&amp; _cents\(deliveryFee\.amount\) &gt; 0\)" dotAll="false" id="cost_item_cost_line_mapper.delivery_always_dropped">
+            <mutation text="if (false)"/>
+        </regex>
+        <regex pattern="unitPriceCents: _cents\(deliveryFee\.amount\)," dotAll="false" id="cost_item_cost_line_mapper.delivery_price_zeroed">
+            <mutation text="unitPriceCents: 0,"/>
+        </regex>
+        <regex pattern="id: '\$\{item\.id\}\$_deliverySuffix'," dotAll="false" id="cost_item_cost_line_mapper.delivery_id_is_the_item_id">
+            <mutation text="id: item.id,"/>
+        </regex>
+        <regex pattern="_deliverySuffix = '-delivery'" dotAll="false" id="cost_item_cost_line_mapper.delivery_suffix_changed">
+            <mutation text="_deliverySuffix = '-fee'"/>
+        </regex>
+        <regex pattern="\.round\(\);" dotAll="false" id="cost_item_cost_line_mapper.cents_floor">
+            <mutation text=".floor();"/>
+        </regex>
+        <regex pattern="amount \* _centsPerDollar" dotAll="false" id="cost_item_cost_line_mapper.cents_divides">
+            <mutation text="amount / _centsPerDollar"/>
+        </regex>
+        <regex pattern="_halfUpGuard = 1e-7" dotAll="false" id="cost_item_cost_line_mapper.cents_half_up_guard_removed">
+            <mutation text="_halfUpGuard = 0"/>
+        </regex>
+        <regex pattern="\+ _halfUpGuard" dotAll="false" id="cost_item_cost_line_mapper.cents_half_up_guard_subtracts">
+            <mutation text="- _halfUpGuard"/>
+        </regex>
+        <regex pattern="CostLineUnit\.values\.byName\(unit\.name\)" dotAll="false" id="cost_item_cost_line_mapper.unit_always_pieces">
+            <mutation text="CostLineUnit.pieces"/>
+        </regex>
+        <regex pattern="quantity &gt; 0 \?" dotAll="false" id="cost_item_cost_line_mapper.labor_quantity_boundary_gte">
+            <mutation text="quantity &gt;= 0 ?"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="cost_item_cost_line_mapper" expected-return="0">flutter test --timeout 2s test/features/estimations/units/domain/mappers/cost_item_cost_line_mapper_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="40" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
