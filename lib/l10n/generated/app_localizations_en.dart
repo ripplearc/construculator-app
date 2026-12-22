@@ -3682,6 +3682,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculatorToastEditThePitchChipBody => 'Edit the Pitch chip.';
 
   @override
+  String calculatorToastDigitNotAddedTitle(String digit, String value) {
+    return '$digit was not added to $value';
+  }
+
+  @override
+  String calculatorToastDigitNotAddedBody(String value) {
+    return 'A fraction ends the number. Press ⌫ until $value is gone, then type the new size.';
+  }
+
+  @override
+  String get calculatorToastNothingToComputeTitle => 'Nothing to compute yet';
+
+  @override
+  String calculatorToastNothingToComputeBody(String value) {
+    return '$value is a value, not a calculation. Press an operator (× ÷ + −) to start one, or name values with function keys (Length, Width…) and = answers the strip\'s top suggestion.';
+  }
+
+  @override
   String get calculatorToastTypeANumberFirstTitle => 'Type a number first';
 
   @override

@@ -2483,7 +2483,7 @@ void main() {
       );
 
       test('each warning = repeats reads as its note does, title then body, '
-          'and = with no warning on the strip raises no Alert', () {
+          'and = under the Sides note raises no Alert', () {
         final labels = CalculatorLabelFormatter(AppLocalizationsEn());
         const nothingToCompute = TapeRefused(TapeRefusal.nothingToCompute);
         final warnings = {
@@ -2554,13 +2554,6 @@ void main() {
         expect(
           CalculatorState(
             tape: pressed('[Diameter] 1 2 ft [Sides] 6 . 5'),
-            refusal: nothingToCompute,
-          ).toast,
-          isNull,
-        );
-        expect(
-          CalculatorState(
-            tape: pressed('1 2 ft'),
             refusal: nothingToCompute,
           ).toast,
           isNull,

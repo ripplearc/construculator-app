@@ -1068,6 +1068,14 @@ class CalculatorState extends Equatable {
   /// pitch it reads as: [Pitch] 6 [Inch] [Inch] and [Pitch] 6/12 [Inch]
   /// [Inch] both say "Pitch keeps 6in" and "would make this 6in²", never
   /// 6in/12in² (decision tree rows 456 and 622).
+  /// = with no operator and no suggestion says "Nothing to compute yet" and
+  /// names the value, on fresh entry (row 304) and when it closes an edit
+  /// (row 644); where the strip warns about a pitch or a slope the Alert
+  /// repeats the warning instead (row 375), and after an error chip the
+  /// Alert of that error comes back, if it has one. It stays silent on an
+  /// empty tape, under the Sides note, and when = closed a named inch part
+  /// and the strip now has an answer to land. A digit on a reopened chip
+  /// that ends in an inch fraction is named as not added (row 642).
   /// Pitch is no length: a weight or the lumber unit under it reads "Pitch
   /// cannot use a weight" (rule 4.10), with words that say the number
   /// stays a rise where an Imperial phone reads it as one (8 stays as
@@ -1105,6 +1113,9 @@ class CalculatorState extends Equatable {
       return const CalculatorEditingGroupToast();
     }
     if (bankedTape case final banked?) return _savedToHistoryToast(banked);
+    if (notice == TapeNotice.entryClosedNothingToCompute) {
+      return _nothingToComputeToast;
+    }
     final typed = tape.beingTyped;
     final partHasNoUnitYet = _partHasNoUnitYet(
       typed,
@@ -1166,6 +1177,10 @@ class CalculatorState extends Equatable {
         ),
       (TapeRefused(reason: TapeRefusal.typeANewFirstValue), _, _) =>
         const CalculatorTypeNewFirstValueToast(),
+      (TapeDigitRefused(:final digit), _, _) => CalculatorDigitNotAddedToast(
+        digit: digit,
+        value: valueText,
+      ),
       (
         TapeEntryRefused(reason: EntryRefusal.cannotAppendUnit),
         final unit?,
@@ -1237,7 +1252,7 @@ class CalculatorState extends Equatable {
       (TapeEntryRefused(reason: EntryRefusal.angleHasThreeParts), _, _) =>
         const CalculatorAngleThreePartsToast(),
       (TapeRefused(reason: TapeRefusal.nothingToCompute), _, _) =>
-        _rangeWarningOnEquals ?? _landedClash,
+        _nothingToComputeToast ?? _landedClash,
       (TapeRefused(reason: TapeRefusal.areaMustBeMoreThanZero), _, _) =>
         const CalculatorAreaMoreThanZeroToast(),
       (TapeBracketFailed(:final failure), _, _) => _clashOf(
@@ -1506,7 +1521,7 @@ class CalculatorState extends Equatable {
       typed != null &&
       typed.entry.tokens.every((token) => token.denominator == null);
 
-  CalculatorToast? get _rangeWarningOnEquals => switch (stripNote) {
+  CalculatorToast? get _nothingToComputeToast => switch (stripNote) {
     CalculatorPitchOutOfRangeNote(isAtLeastARightAngle: true) =>
       const CalculatorRangeWarningToast(
         CalculatorRangeWarning.pitchUnderRightAngle,
@@ -1520,6 +1535,10 @@ class CalculatorState extends Equatable {
     CalculatorSlopeOutOfRangeNote() => const CalculatorRangeWarningToast(
       CalculatorRangeWarning.slopeAboveZero,
     ),
+    // = closed the inch part of a named value and the strip now has an
+    // answer to land, so there is something to compute after all
+    null when valueText.isNotEmpty && equalsLands == null =>
+      CalculatorNothingToComputeToast(value: valueText),
     _ => null,
   };
 }

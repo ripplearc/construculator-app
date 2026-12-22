@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- EDITING A CHIP IN PLACE (CA-1623) -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+        <file>lib/libraries/calculator_engine/models/chip.dart</file>
+        <file>lib/libraries/calculator_engine/models/quantity.dart</file>
+        <file>lib/libraries/calculator_engine/chain_evaluator.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="if \(active case final chip\? when chip\.entry\.endsWithClosedInchFraction\) \{\s*if \(editing != null\) return TapeDigitRefused\(digit\);\s*return _sealed\(\)\.typeDigit\(digit\);\s*\}" dotAll="true" id="tape.type_digit.after_closed_fraction.repaired">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(editing != null\) return TapeDigitRefused\(digit\);\s*return _sealed\(\)\.typeDigit\(digit\);" dotAll="true" id="tape_edit.type_digit.reopened_fraction_edit_kept.repaired">
+            <mutation text="return _sealed().typeDigit(digit);"/>
+            <mutation text="if (editing == null) return TapeDigitRefused(digit); return _sealed().typeDigit(digit);"/>
+        </regex>
+        <regex pattern="return switch \(tape\.pressEquals\(\)\) \{\s*final TapeChanged landed when !_hasResult =&gt; landed,\s*TapeRefused\(reason: TapeRefusal\.nothingToCompute\) when !_hasResult =&gt;\s*TapeChanged\(tape, notice: TapeNotice\.entryClosedNothingToCompute\),\s*TapeOutcome\(\) =&gt; TapeChanged\(tape\),\s*\};" dotAll="true" id="tape_edit.equals.not_a_seal.repaired">
+            <mutation text="return TapeChanged(tape);"/>
+        </regex>
+        <!-- RULE 8c (CA-1623, decision tree row 644): = that closes an edit
+             with nothing to compute closes it without a word, or says so
+             over a result it only closed the edit on -->
+        <regex pattern="TapeRefused\(reason: TapeRefusal\.nothingToCompute\) when !_hasResult =&gt;\s*TapeChanged\(tape, notice: TapeNotice\.entryClosedNothingToCompute\)," dotAll="true" id="tape_edit.equals.closes_in_silence">
+            <mutation text="TapeRefused(reason: TapeRefusal.nothingToCompute) when !_hasResult =&gt; TapeChanged(tape),"/>
+            <mutation text="TapeRefused(reason: TapeRefusal.nothingToCompute) =&gt; TapeRefused(TapeRefusal.nothingToCompute),"/>
+            <mutation text="TapeRefused() =&gt; TapeChanged(tape, notice: TapeNotice.entryClosedNothingToCompute),"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="edit_in_place" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/tape_edit_test.dart test/libraries/calculator_engine/units/tape_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

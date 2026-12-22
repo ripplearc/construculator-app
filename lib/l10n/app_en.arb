@@ -5655,6 +5655,44 @@
   "@calculatorToastEditThePitchChipBody": {
     "description": "Body of the red Alert when = is pressed while a strip note says the pitch cannot be used (UX Design Doc Section 1.8)"
   },
+  "calculatorToastDigitNotAddedTitle": "{digit} was not added to {value}",
+  "@calculatorToastDigitNotAddedTitle": {
+    "description": "Red Alert title when a digit is pressed on a reopened chip that ends in an inch fraction (decision tree row 642; UX Design Doc rule 4.8)",
+    "placeholders": {
+      "digit": {
+        "type": "String",
+        "example": "5"
+      },
+      "value": {
+        "type": "String",
+        "example": "3/4in"
+      }
+    }
+  },
+  "calculatorToastDigitNotAddedBody": "A fraction ends the number. Press ⌫ until {value} is gone, then type the new size.",
+  "@calculatorToastDigitNotAddedBody": {
+    "description": "Red Alert body when a digit is pressed on a reopened chip that ends in an inch fraction (decision tree row 642; UX Design Doc rule 4.8)",
+    "placeholders": {
+      "value": {
+        "type": "String",
+        "example": "3/4in"
+      }
+    }
+  },
+  "calculatorToastNothingToComputeTitle": "Nothing to compute yet",
+  "@calculatorToastNothingToComputeTitle": {
+    "description": "Red Alert title when = is pressed with no operator and no suggestion, on fresh entry or to close an edit (decision tree rows 304 and 644; UX Design Doc Section 5)"
+  },
+  "calculatorToastNothingToComputeBody": "{value} is a value, not a calculation. Press an operator (× ÷ + −) to start one, or name values with function keys (Length, Width…) and = answers the strip's top suggestion.",
+  "@calculatorToastNothingToComputeBody": {
+    "description": "Red Alert body when = is pressed with no operator and no suggestion, on fresh entry or to close an edit (decision tree rows 304 and 644; UX Design Doc Section 5)",
+    "placeholders": {
+      "value": {
+        "type": "String",
+        "example": "18ft"
+      }
+    }
+  },
   "calculatorToastTypeANumberFirstTitle": "Type a number first",
   "@calculatorToastTypeANumberFirstTitle": {
     "description": "Red Alert title when % is pressed on an operator still waiting for its number (UX Design Doc rule 4.12; Section 7, \"Percent\")"

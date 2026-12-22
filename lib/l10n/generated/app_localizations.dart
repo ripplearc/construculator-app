@@ -6052,6 +6052,30 @@ abstract class AppLocalizations {
   /// **'Edit the Pitch chip.'**
   String get calculatorToastEditThePitchChipBody;
 
+  /// Red Alert title when a digit is pressed on a reopened chip that ends in an inch fraction (decision tree row 642; UX Design Doc rule 4.8)
+  ///
+  /// In en, this message translates to:
+  /// **'{digit} was not added to {value}'**
+  String calculatorToastDigitNotAddedTitle(String digit, String value);
+
+  /// Red Alert body when a digit is pressed on a reopened chip that ends in an inch fraction (decision tree row 642; UX Design Doc rule 4.8)
+  ///
+  /// In en, this message translates to:
+  /// **'A fraction ends the number. Press ⌫ until {value} is gone, then type the new size.'**
+  String calculatorToastDigitNotAddedBody(String value);
+
+  /// Red Alert title when = is pressed with no operator and no suggestion, on fresh entry or to close an edit (decision tree rows 304 and 644; UX Design Doc Section 5)
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to compute yet'**
+  String get calculatorToastNothingToComputeTitle;
+
+  /// Red Alert body when = is pressed with no operator and no suggestion, on fresh entry or to close an edit (decision tree rows 304 and 644; UX Design Doc Section 5)
+  ///
+  /// In en, this message translates to:
+  /// **'{value} is a value, not a calculation. Press an operator (× ÷ + −) to start one, or name values with function keys (Length, Width…) and = answers the strip\'s top suggestion.'**
+  String calculatorToastNothingToComputeBody(String value);
+
   /// Red Alert title when % is pressed on an operator still waiting for its number (UX Design Doc rule 4.12; Section 7, "Percent")
   ///
   /// In en, this message translates to:

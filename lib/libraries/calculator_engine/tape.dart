@@ -476,7 +476,10 @@ enum TapeNotice {
   /// 4.10) — but then found nothing to compute: the tape holds 7-1/2in, or
   /// 39°15'00" for 38 [D:M:S] 75, and the toast is the one for
   /// [TapeRefusal.nothingToCompute], in the prototype's order (close, then
-  /// refuse).
+  /// refuse). Also when = finished an edit of a tape with no result and
+  /// found nothing to compute (12 [Feet], a tap on 12ft, then =): the edit
+  /// is closed, and the notice tells the user why nothing landed (rule 4.8;
+  /// decision tree row 644).
   entryClosedNothingToCompute,
 
   /// An edit left a result with no valid answer, so that one result chip
@@ -615,6 +618,22 @@ final class TapeKeyRefused extends TapeOutcome {
 
   @override
   List<Object?> get props => [reason, key];
+}
+
+/// A digit, or the decimal point, was refused on a chip a tap reopened that
+/// ends in an inch fraction, and nothing changed: nothing can follow the
+/// fraction inside the value, and the edit has no end to start a new chip at
+/// (3/4 [Inch] + 1 [Inch], a tap on 3/4in, then 5; rule 4.8; decision tree
+/// row 642). On fresh entry the digit starts a chip of its own (row 84).
+final class TapeDigitRefused extends TapeOutcome {
+  /// The digit pressed, or `.` for the point, which the Alert names.
+  final String digit;
+
+  /// Creates the refusal of [digit].
+  const TapeDigitRefused(this.digit);
+
+  @override
+  List<Object?> get props => [digit];
 }
 
 /// The key was refused by the number being typed and nothing changed.
@@ -1995,8 +2014,8 @@ class Tape extends Equatable {
   /// too (3/4in then 5 is two chips; rule 4.5, decision tree row 84), where
   /// a digit after whole feet or whole inches goes on with the compound
   /// (12ft 5, 7in 1/2); reopened in place by a tap it has no end to start
-  /// that chip at, so the digit is refused ([TapeRefusal.addAnOperatorFirst])
-  /// and the edit stays open (rule 4.8). A last value a tap sealed takes
+  /// that chip at, so the digit is refused ([TapeDigitRefused]) and the edit
+  /// stays open (rule 4.8; row 642). A last value a tap sealed takes
   /// the next digit as if it were still typed, as ⌫ reopens it: 5 + 3, a
   /// tap on +3 twice, then 4 reads 5 | +34, and ⌫ takes the 4 back; one
   /// that ends in an inch fraction or holds an angle still starts a chip
@@ -2032,9 +2051,7 @@ class Tape extends Equatable {
       return _sealed().typeDigit(digit);
     }
     if (active case final chip? when chip.entry.endsWithClosedInchFraction) {
-      if (editing != null) {
-        return const TapeRefused(TapeRefusal.addAnOperatorFirst);
-      }
+      if (editing != null) return TapeDigitRefused(digit);
       return _sealed().typeDigit(digit);
     }
     final chip = active ?? const ValueChip();
@@ -2983,6 +3000,9 @@ class Tape extends Equatable {
   ///
   /// During an edit = finishes the edit, and lands the Calc only when the
   /// tape has no result yet; over a result it lands nothing new (rule 4.8).
+  /// With no result and nothing to compute either (12 [Feet], a tap on 12ft,
+  /// then =) the edit closes and says so, as = does on fresh entry
+  /// ([TapeNotice.entryClosedNothingToCompute]; decision tree row 644).
   /// On a tape with no result yet, an edited trig value its function cannot
   /// answer is refused ([TapeRefusal.trigCannotAnswer]) and the chip stays
   /// open, since no later step would remove and name it: [TAN] 45 + 1, a
@@ -3011,6 +3031,8 @@ class Tape extends Equatable {
       }
       return switch (tape.pressEquals()) {
         final TapeChanged landed when !_hasResult => landed,
+        TapeRefused(reason: TapeRefusal.nothingToCompute) when !_hasResult =>
+          TapeChanged(tape, notice: TapeNotice.entryClosedNothingToCompute),
         TapeOutcome() => TapeChanged(tape),
       };
     }

@@ -492,8 +492,8 @@ void main() {
 
     blocTest<CalculatorBloc, CalculatorState>(
       '= on Width 10 Feet 8 with no other size finishes Width 10ft 8in '
-      'and says nothing more, as before: no answer to land, no second = '
-      '(row 79)',
+      'and, with no answer to land, says "Nothing to compute yet" (rows 79 '
+      'and 304)',
       build: calculatorBlocForTests,
       act: (bloc) async {
         final closed = bloc.stream.firstWhere((state) => state.notice != null);
@@ -513,7 +513,11 @@ void main() {
         expect(bloc.state.tape, pressed('[Width] 1 0 ft 8 ='));
         expect(bloc.state.notice, TapeNotice.entryClosedNothingToCompute);
         expect(bloc.state.refusal, isNull);
-        expect(bloc.state.toastsRaised, 0);
+        expect(
+          bloc.state.toast,
+          const CalculatorNothingToComputeToast(value: '10ft 8in'),
+        );
+        expect(bloc.state.toastsRaised, 1);
       },
     );
 
