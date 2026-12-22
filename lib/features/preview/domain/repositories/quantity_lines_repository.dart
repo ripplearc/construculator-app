@@ -4,7 +4,6 @@ import 'package:construculator/libraries/either/interfaces/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 
 /// Reads the cost lines of an estimate as the Quantities document prints them.
-// TODO: [CA-1611] Build the implementation that turns an estimate's cost items into these lines. https://ripplearc.youtrack.cloud/issue/CA-1611
 abstract class QuantityLinesRepository {
   /// Reads the lines of [estimateId], in the order they were entered.
   ///

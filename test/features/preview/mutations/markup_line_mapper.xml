@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- MARKUP LINE MAPPER MUTATION TESTING -->
+
+    <files>
+        <file>lib/features/preview/domain/mappers/markup_line_mapper.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="if \(!lines\.every\(_validator\.isWithinLimits\)\)" dotAll="false" id="markup_line_mapper.limits_check_negated">
+            <mutation text="if (lines.every(_validator.isWithinLimits))"/>
+        </regex>
+        <regex pattern="if \(!lines\.every\(_validator\.isWithinLimits\)\)" dotAll="false" id="markup_line_mapper.limits_check_dropped">
+            <mutation text="if (false)"/>
+        </regex>
+        <regex pattern="lines\.every\(" dotAll="false" id="markup_line_mapper.limits_check_any">
+            <mutation text="lines.any("/>
+        </regex>
+        <regex pattern="EstimationErrorType\.unexpectedError" dotAll="false" id="markup_line_mapper.failure_type_changed">
+            <mutation text="EstimationErrorType.parsingError"/>
+        </regex>
+        <regex pattern="return Right\(lines\.map\(_map\)\.toList\(\)\);" dotAll="false" id="markup_line_mapper.lines_dropped">
+            <mutation text="return const Right([]);"/>
+        </regex>
+        <regex pattern="MarkupCategory\.values\.byName\(line\.category\.name\)" dotAll="false" id="markup_line_mapper.category_changed">
+            <mutation text="MarkupCategory.material"/>
+        </regex>
+        <regex pattern="id: line\.id," dotAll="false" id="markup_line_mapper.id_changed">
+            <mutation text="id: 'x',"/>
+        </regex>
+        <regex pattern="unitPriceCents: line\.unitPriceCents," dotAll="false" id="markup_line_mapper.price_zeroed">
+            <mutation text="unitPriceCents: 0,"/>
+        </regex>
+        <regex pattern="1 \+ line\.wastePercent / _wholePercent" dotAll="false" id="markup_line_mapper.waste_removed">
+            <mutation text="1 + 0"/>
+        </regex>
+        <regex pattern="\(1 \+ line\.wastePercent" dotAll="false" id="markup_line_mapper.waste_subtracted">
+            <mutation text="(1 - line.wastePercent"/>
+        </regex>
+        <regex pattern="line\.wastePercent / _wholePercent" dotAll="false" id="markup_line_mapper.waste_multiplied">
+            <mutation text="line.wastePercent * _wholePercent"/>
+        </regex>
+        <regex pattern="line\.quantity \* \(1" dotAll="false" id="markup_line_mapper.quantity_divided">
+            <mutation text="line.quantity / (1"/>
+        </regex>
+        <regex pattern="\.round\(\) / _quantityScale" dotAll="false" id="markup_line_mapper.rounding_floors">
+            <mutation text=".floor() / _quantityScale"/>
+        </regex>
+        <regex pattern="_quantityScale = 1000000" dotAll="false" id="markup_line_mapper.scale_changed">
+            <mutation text="_quantityScale = 1000"/>
+        </regex>
+        <regex pattern="\.round\(\) / _quantityScale" dotAll="false" id="markup_line_mapper.scale_multiplies">
+            <mutation text=".round() * _quantityScale"/>
+        </regex>
+        <regex pattern="_wholePercent = 100" dotAll="false" id="markup_line_mapper.percent_changed">
+            <mutation text="_wholePercent = 10"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="markup_line_mapper" expected-return="0">flutter test --timeout 2s test/features/preview/units/domain/mappers/markup_line_mapper_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="40" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
