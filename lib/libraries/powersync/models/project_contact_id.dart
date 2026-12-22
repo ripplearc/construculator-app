@@ -1,0 +1,16 @@
+import 'package:powersync/powersync.dart' show uuid;
+
+/// The id of a project contact, worked out from its project and its email.
+///
+/// Every phone gives the contact with one email on one project the same id, so
+/// two phones that add the same person with no signal end with one row on the
+/// server, and the upload received last gives its name and role.
+// TODO: [CA-1177] an edit that changes a contact's email keeps the id, so adding the old email again would overwrite the edited contact; settle that with Edit contact.
+// https://ripplearc.youtrack.cloud/issue/CA-1177
+abstract final class ProjectContactId {
+  static const _namespace = '3f6c1f0e-6a0b-4f43-9d0e-9f2a5f4b7c11';
+
+  /// The id of the contact of [projectId] whose email compares as [emailKey].
+  static String of({required String projectId, required String emailKey}) =>
+      uuid.v5(_namespace, '${projectId.toLowerCase()}|$emailKey');
+}

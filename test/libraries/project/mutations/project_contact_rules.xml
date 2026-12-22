@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- PROJECT CONTACT RULES: limits and the email two contacts are compared by -->
+
+    <files>
+        <file>lib/libraries/project/domain/validators/project_contact_validator.dart</file>
+        <file>lib/libraries/powersync/models/project_contact_id.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="_logger\.(debug|info|warning|error)\s*\(" dotAll="false"/>
+        <regex pattern="@override" dotAll="false"/>
+        <regex pattern="///.*" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="_isOutside\(name, ProjectContact\.maxNameLength\)" id="name.rule_skipped">
+            <mutation text="false"/>
+        </regex>
+        <regex pattern="_isOutside\(email, ProjectContact\.maxEmailLength\)" id="email.rule_skipped">
+            <mutation text="false"/>
+        </regex>
+        <regex pattern="if \(role != null &amp;&amp;" id="role.rule_skipped">
+            <mutation text="if (role != null &amp;&amp; role.isEmpty &amp;&amp;"/>
+        </regex>
+        <regex pattern="&gt; ProjectContact\.maxRoleLength" id="role.boundary">
+            <mutation text=" &gt;= ProjectContact.maxRoleLength"/>
+        </regex>
+        <regex pattern="role\.characters\.length" id="role.code_units">
+            <mutation text="role.length"/>
+        </regex>
+        <regex pattern="value\.characters\.length &gt; maxLength" id="length.boundary">
+            <mutation text="value.characters.length &gt;= maxLength"/>
+        </regex>
+        <regex pattern="value\.characters\.length &gt;" id="length.code_units">
+            <mutation text="value.length &gt;"/>
+        </regex>
+        <regex pattern="name\.runes\.length &gt;" id="name.code_points_boundary">
+            <mutation text="name.runes.length &gt;="/>
+        </regex>
+        <regex pattern="role\.runes\.length &gt;" id="role.code_points_boundary">
+            <mutation text="role.runes.length &gt;="/>
+        </regex>
+        <regex pattern="email\.runes\.length &gt;" id="email.code_points_boundary">
+            <mutation text="email.runes.length &gt;="/>
+        </regex>
+        <regex pattern="value\.isEmpty \|\|" id="length.empty_allowed">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="email\.trim\(\)\.toLowerCase\(\)" id="key.case_kept">
+            <mutation text="email.trim()"/>
+        </regex>
+        <regex pattern="email\.trim\(\)\.toLowerCase\(\)" id="key.spaces_kept">
+            <mutation text="email.toLowerCase()"/>
+        </regex>
+        <regex pattern="projectId\.toLowerCase\(\)" id="id.project_case_kept">
+            <mutation text="projectId"/>
+        </regex>
+        <regex pattern="\|\$emailKey&#x27;" id="id.email_dropped">
+            <mutation text="|&#x27;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="test" expected-return="0">flutter test --timeout 2s test/libraries/project/units/domain/validators/project_contact_validator_test.dart</command>
+        <command group="test" expected-return="0">flutter test --timeout 2s test/libraries/powersync/units/models/project_contact_id_test.dart</command>
+    </commands>
+</mutations>

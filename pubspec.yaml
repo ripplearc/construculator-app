@@ -29,6 +29,9 @@ dependencies:
   pinput: 6.0.2
   ripplearc_linter: 0.8.0
   async: 2.13.1
+  # Already on the graph through flutter; declared at the resolved version so
+  # lib/ may count visible characters outside widgets.
+  characters: 1.4.1
   intl: 0.20.2
   sentry_flutter: 9.24.0
   powersync: 1.18.0
