@@ -28,6 +28,13 @@ void main() {
     expect(database.rows, hasLength(1));
   });
 
+  test('refuses a read it does not emulate', () async {
+    await expectLater(
+      database.getAll('SELECT * FROM project_contacts WHERE id = ?', ['1']),
+      throwsStateError,
+    );
+  });
+
   test('refuses a statement that is not an insert', () async {
     await expectLater(database.execute(_select, ['p']), throwsStateError);
   });
