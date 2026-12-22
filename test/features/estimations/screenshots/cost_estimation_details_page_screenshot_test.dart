@@ -29,6 +29,7 @@ import '../../../libraries/estimation/helpers/estimation_test_data_map_factory.d
 import '../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../utils/fake_your_rates_database.dart';
 import '../../../utils/screenshot/font_loader.dart';
+import '../../../utils/start_test_session.dart';
 import '../helpers/cost_item_test_data_map_factory.dart';
 
 class _EstimateScreenTestModule extends Module {
@@ -146,6 +147,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    finishTestSignInCheckForCurrentUser();
     Modular.to.navigate(route);
     await tester.pumpAndSettle();
   }

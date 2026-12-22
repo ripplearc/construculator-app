@@ -128,6 +128,7 @@ void main() {
   Future<void> pumpAppAtRoute(WidgetTester tester, String route) async {
     await tester.pumpWidget(makeApp());
     await tester.pumpAndSettle();
+    finishTestSignInCheckForCurrentUser();
     Modular.to.navigate(route);
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 1));
@@ -186,6 +187,7 @@ void main() {
           (theme) => makeApp(theme: theme),
           find.text(addLabel),
           setupAfterPump: (t) async {
+            finishTestSignInCheckForCurrentUser();
             Modular.to.navigate(testEstimationRoute);
             await t.pumpAndSettle();
           },
@@ -217,6 +219,7 @@ void main() {
           (theme) => makeApp(theme: theme),
           find.text(addLabel),
           setupAfterPump: (t) async {
+            finishTestSignInCheckForCurrentUser();
             Modular.to.navigate(testEstimationRoute);
             await t.pumpAndSettle();
           },
@@ -241,6 +244,7 @@ void main() {
           (theme) => makeApp(theme: theme),
           find.byKey(const Key('toast_close_button')),
           setupAfterPump: (t) async {
+            finishTestSignInCheckForCurrentUser();
             Modular.to.navigate(testEstimationRoute);
             await t.pumpAndSettle();
           },
@@ -272,6 +276,7 @@ void main() {
           (theme) => makeApp(theme: theme),
           find.text(yesLabel),
           setupAfterPump: (t) async {
+            finishTestSignInCheckForCurrentUser();
             Modular.to.navigate(testEstimationRoute);
             await t.pumpAndSettle();
             final menuFinder = find.byKey(const Key('menuIcon'));
@@ -309,6 +314,7 @@ void main() {
           (theme) => makeApp(theme: theme),
           find.text(noLabel),
           setupAfterPump: (t) async {
+            finishTestSignInCheckForCurrentUser();
             Modular.to.navigate(testEstimationRoute);
             await t.pumpAndSettle();
             final menuFinder = find.byKey(const Key('menuIcon'));
@@ -346,6 +352,7 @@ void main() {
           find.byKey(const Key('menuIcon')),
           // checkTextContrast: false,
           setupAfterPump: (t) async {
+            finishTestSignInCheckForCurrentUser();
             Modular.to.navigate(testEstimationRoute);
             await t.pumpAndSettle();
           },
@@ -377,6 +384,7 @@ void main() {
           find.byKey(const Key('tileGestureDetector')),
           checkTextContrast: false,
           setupAfterPump: (t) async {
+            finishTestSignInCheckForCurrentUser();
             Modular.to.navigate(testEstimationRoute);
             await t.pumpAndSettle();
           },
@@ -402,6 +410,7 @@ void main() {
           checkTapTargetSize: false,
           checkLabeledTapTarget: false,
           setupAfterPump: (t) async {
+            finishTestSignInCheckForCurrentUser();
             Modular.to.navigate(testEstimationRoute);
             await t.pumpAndSettle();
             await t.pump(const Duration(seconds: 1));
