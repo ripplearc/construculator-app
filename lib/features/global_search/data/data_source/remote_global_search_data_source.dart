@@ -39,7 +39,7 @@ class RemoteGlobalSearchDataSource implements GlobalSearchDataSource {
       return _parseSearchResponse(response);
     } catch (error, stackTrace) {
       _logger.error(
-        'Error while performing global search for query: ${params.query}, error: ${error.runtimeType}',
+        'Error while performing global search, error type: ${error.runtimeType}',
         error,
         stackTrace,
       );
@@ -76,7 +76,7 @@ class RemoteGlobalSearchDataSource implements GlobalSearchDataSource {
           .toList();
     } catch (error, stackTrace) {
       _logger.error(
-        'Error while getting recent searches for scope: ${scope.name}, error: ${error.runtimeType}',
+        'Error while getting recent searches for scope: ${scope.name}, error type: ${error.runtimeType}',
         error,
         stackTrace,
       );
@@ -122,7 +122,7 @@ class RemoteGlobalSearchDataSource implements GlobalSearchDataSource {
       );
     } catch (error, stackTrace) {
       _logger.error(
-        'Error while saving recent search: $searchTerm, error: ${error.runtimeType}',
+        'Error while saving recent search, error type: ${error.runtimeType}',
         error,
         stackTrace,
       );
@@ -159,7 +159,7 @@ class RemoteGlobalSearchDataSource implements GlobalSearchDataSource {
       );
     } catch (error, stackTrace) {
       _logger.error(
-        'Error while deleting recent search: $searchTerm, error: ${error.runtimeType}',
+        'Error while deleting recent search, error type: ${error.runtimeType}',
         error,
         stackTrace,
       );
@@ -183,7 +183,7 @@ class RemoteGlobalSearchDataSource implements GlobalSearchDataSource {
       return response.whereType<String>().toList();
     } catch (error, stackTrace) {
       _logger.error(
-        'Error fetching search suggestions, error: ${error.runtimeType}',
+        'Error fetching search suggestions, error type: ${error.runtimeType}',
         error,
         stackTrace,
       );

@@ -62,12 +62,15 @@ String everythingSentryReceived(FakeSentryWrapper sentry) {
   ].join('\n');
 }
 
-/// Fails unless [sentry] received something and none of it contains [text].
+/// Fails unless [sentry] received something and none of it contains [text],
+/// in any letter case or URL-encoded, as it appears inside a request URL.
 ///
 /// The first check keeps the test from passing when the code under test never
 /// logged, which would also leave [text] out.
 void expectNoTextReachedSentry(FakeSentryWrapper sentry, String text) {
-  final received = everythingSentryReceived(sentry);
+  final received = everythingSentryReceived(sentry).toLowerCase();
   expect(received, isNotEmpty, reason: 'nothing was logged to Sentry');
-  expect(received, isNot(contains(text)));
+  for (final variant in {text, Uri.encodeComponent(text)}) {
+    expect(received, isNot(contains(variant.toLowerCase())));
+  }
 }
