@@ -122,7 +122,7 @@ void main() {
           maxScaleFactor: 2,
           child: _page(
             AddCostBottomBar(
-              total: 497311.09,
+              charge: const EstimateCharge(costCents: 49731109, markupCents: 0),
               isEstimateEmpty: false,
               onAddCost: () {},
               onPreview: () {},

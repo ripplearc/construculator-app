@@ -246,7 +246,7 @@ void main() {
           maxScaleFactor: 2,
           child: Scaffold(
             bottomNavigationBar: AddCostBottomBar(
-              total: 2097.02,
+              charge: noMarkup,
               isEstimateEmpty: false,
               onAddCost: () => addTaps++,
               onPreview: () => previewTaps++,
