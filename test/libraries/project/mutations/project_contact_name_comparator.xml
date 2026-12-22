@@ -11,8 +11,8 @@
     </exclude>
 
     <rules>
-        <regex pattern="value\.toLowerCase\(\)" id="key.case_kept">
-            <mutation text="value"/>
+        <regex pattern="\.toLowerCase\(\)" id="key.case_kept">
+            <mutation text=""/>
         </regex>
         <regex pattern="\.replaceAll\(_combiningMarks, &#x27;&#x27;\)" id="key.marks_kept">
             <mutation text=""/>
