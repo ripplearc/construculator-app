@@ -40,7 +40,7 @@
     </rules>
 
     <commands>
-        <command group="watch_trade_stores" expected-return="0">flutter test test/features/calculator/units/domain/usecases/watch_trade_stores_usecase_test.dart</command>
+        <command group="watch_trade_stores" expected-return="0">flutter test --timeout 2s test/features/calculator/units/domain/usecases/watch_trade_stores_usecase_test.dart</command>
     </commands>
 
     <threshold failure="85">
