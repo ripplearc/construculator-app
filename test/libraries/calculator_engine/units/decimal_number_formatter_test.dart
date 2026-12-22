@@ -161,6 +161,27 @@ void main() {
           '5.63',
         );
       });
+
+      test('degrees keep the zeros of their two decimals, and an angle below '
+          '1° shows two significant digits, up to six decimals (CA-1643)', () {
+        expect(writer.write(90, DecimalRules.degrees), '90.00');
+        expect(writer.write(53.1, DecimalRules.degrees), '53.10');
+        expect(writer.write(0, DecimalRules.degrees), '0.00');
+        expect(writer.write(0.00057296, DecimalRules.degrees), '0.00057');
+        expect(writer.write(0.0000057296, DecimalRules.degrees), '0.000006');
+        expect(
+          writer.write(40.125, DecimalRules.degrees, typedDecimals: 3),
+          '40.125',
+        );
+      });
+
+      test('a grade shows two decimals with no zeros at the end, and two '
+          'significant digits below 1%, up to four decimals (CA-1643)', () {
+        expect(writer.write(100 / 12, DecimalRules.grade), '8.33');
+        expect(writer.write(7, DecimalRules.grade), '7');
+        expect(writer.write(0.0521, DecimalRules.grade), '0.052');
+        expect(writer.write(0.00042, DecimalRules.grade), '0.0004');
+      });
     });
 
     group('typed decimals (rule N3)', () {
@@ -193,7 +214,7 @@ void main() {
         );
         expect(
           writer.write(58.026, DecimalRules.grade, typedDecimals: 3),
-          '58',
+          '58.03',
         );
       });
     });

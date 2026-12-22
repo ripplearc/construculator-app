@@ -11,10 +11,24 @@
     </files>
 
     <rules>
-        <!-- the decimals of an angle typed in degrees reach its grade -->
-        <regex pattern="grade\s+=\s+DecimalRules\.fixed\(1\);" dotAll="true" id="decimal_rules.grade.typed">
-            <mutation text="grade = DecimalRules(decimals: 1);"/>
-            <mutation text="grade = DecimalRules.fixed(2);"/>
+        <!-- CA-1643: a grade shows one decimal again, keeps zeros, gets no more decimals below 1%, or takes the typed decimals of an angle in degrees -->
+        <regex pattern="DecimalRules\s+grade\s+=\s+DecimalRules\(\s*decimals:\s+2,\s*smallDecimals:\s+mostSmallDecimals,\s*usesTypedDecimals:\s+false,\s*\);" dotAll="true" id="decimal_rules.grade">
+            <mutation text="DecimalRules grade = DecimalRules.fixed(1);"/>
+            <mutation text="DecimalRules grade = DecimalRules.fixed(2);"/>
+            <mutation text="DecimalRules grade = DecimalRules(decimals: 2, smallDecimals: mostSmallDecimals);"/>
+            <mutation text="DecimalRules grade = DecimalRules(decimals: 2, keptZeros: 2, smallDecimals: mostSmallDecimals, usesTypedDecimals: false);"/>
+        </regex>
+
+        <!-- CA-1643: an angle loses its zeros, gets no more decimals near 0°, takes no typed decimals, or stops one decimal early or late -->
+        <regex pattern="DecimalRules\s+degrees\s+=\s+DecimalRules\(\s*decimals:\s+2,\s*keptZeros:\s+2,\s*smallDecimals:\s+mostDegreeDecimals,\s*\);" dotAll="true" id="decimal_rules.degrees">
+            <mutation text="DecimalRules degrees = DecimalRules(decimals: 2, smallDecimals: mostDegreeDecimals);"/>
+            <mutation text="DecimalRules degrees = DecimalRules(decimals: 2, keptZeros: 1, smallDecimals: mostDegreeDecimals);"/>
+            <mutation text="DecimalRules degrees = DecimalRules(decimals: 2, keptZeros: 2);"/>
+            <mutation text="DecimalRules degrees = DecimalRules(decimals: 2, keptZeros: 2, smallDecimals: mostDegreeDecimals, usesTypedDecimals: false);"/>
+        </regex>
+        <regex pattern="mostDegreeDecimals\s+=\s+6;" dotAll="true" id="decimal_rules.degrees.limit">
+            <mutation text="mostDegreeDecimals = 5;"/>
+            <mutation text="mostDegreeDecimals = 7;"/>
         </regex>
 
         <!-- a number with no unit stops one decimal early or late -->
