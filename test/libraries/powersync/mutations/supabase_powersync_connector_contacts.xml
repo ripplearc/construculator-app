@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- SUPABASE POWERSYNC CONNECTOR: a project contact row and a refused one -->
+
+    <files>
+        <file>lib/libraries/powersync/data/connectors/supabase_powersync_connector.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="_logger\.(debug|info|warning|error)\s*\(" dotAll="false"/>
+        <regex pattern="@override" dotAll="false"/>
+        <regex pattern="///.*" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="if \(operation\.table != DatabaseConstants\.projectContactsTable\) return false;" id="contact.any_table">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="PostgresErrorCode\.checkViolation,\n      PostgresErrorCode\.uniqueViolation," id="contact.check_not_skipped">
+            <mutation text="PostgresErrorCode.uniqueViolation,"/>
+        </regex>
+        <regex pattern="PostgresErrorCode\.checkViolation,\n      PostgresErrorCode\.uniqueViolation," id="contact.duplicate_not_skipped">
+            <mutation text="PostgresErrorCode.checkViolation,"/>
+        </regex>
+        <regex pattern="if \(_isRefusedContactChange\(error, operation\)\) \{" id="contact.never_refused">
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="DatabaseConstants\.projectContactsTable,\n  \};" id="contact.nulls_left_out">
+            <mutation text="};"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="test" expected-return="0">flutter test --timeout 2s test/libraries/powersync/units/connectors/supabase_powersync_connector_contacts_test.dart</command>
+    </commands>
+</mutations>

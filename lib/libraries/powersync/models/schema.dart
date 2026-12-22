@@ -211,6 +211,23 @@ const Schema schema = Schema([
     ],
   ),
 
+  // Sent down by the on-demand `user_cost_estimates` stream, with the same
+  // `get_cost_estimations` permission as the estimates.
+  Table(
+    'project_contacts',
+    [
+      Column.text('project_id'),
+      Column.text('name'),
+      Column.text('role'),
+      Column.text('email'),
+      Column.text('created_at'),
+      Column.text('updated_at'),
+    ],
+    indexes: [
+      Index('by_project', [IndexedColumn('project_id')]),
+    ],
+  ),
+
   // Written on the phone and uploaded; no sync stream sends this table down
   // yet, so it holds only the lines written on this phone. `calculation` is
   // the line's JSON object as text here and jsonb on the server, and the

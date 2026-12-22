@@ -1,16 +1,21 @@
 import 'package:construculator/app/app_bootstrap.dart';
+import 'package:construculator/libraries/powersync/powersync_module.dart';
 import 'package:construculator/libraries/project/data/current_project_notifier_impl.dart';
+import 'package:construculator/libraries/project/data/data_source/interfaces/local_project_contact_data_source.dart';
 import 'package:construculator/libraries/project/data/data_source/interfaces/permission_data_source.dart';
 import 'package:construculator/libraries/project/data/data_source/interfaces/project_data_source.dart';
 import 'package:construculator/libraries/project/data/data_source/interfaces/project_search_data_source.dart';
 import 'package:construculator/libraries/project/data/data_source/interfaces/project_setting_data_source.dart';
 import 'package:construculator/libraries/project/data/data_source/local_jwt_project_permission_data_source.dart';
+import 'package:construculator/libraries/project/data/data_source/powersync_local_project_contact_data_source.dart';
 import 'package:construculator/libraries/project/data/data_source/remote_project_data_source.dart';
 import 'package:construculator/libraries/project/data/data_source/remote_project_search_data_source.dart';
 import 'package:construculator/libraries/project/data/data_source/remote_project_setting_data_source.dart';
+import 'package:construculator/libraries/project/data/repositories/project_contact_repository_impl.dart';
 import 'package:construculator/libraries/project/data/repositories/project_repository_impl.dart';
 import 'package:construculator/libraries/project/data/repositories/project_search_repository_impl.dart';
 import 'package:construculator/libraries/project/data/repositories/project_setting_repository_impl.dart';
+import 'package:construculator/libraries/project/domain/repositories/project_contact_repository.dart';
 import 'package:construculator/libraries/project/domain/repositories/project_repository.dart';
 import 'package:construculator/libraries/project/domain/repositories/project_search_repository.dart';
 import 'package:construculator/libraries/project/domain/repositories/project_setting_repository.dart';
@@ -26,7 +31,11 @@ class ProjectLibraryModule extends Module {
   ProjectLibraryModule(this.appBootstrap);
 
   @override
-  List<Module> get imports => [ClockModule(), SupabaseModule(appBootstrap)];
+  List<Module> get imports => [
+    ClockModule(),
+    SupabaseModule(appBootstrap),
+    PowerSyncModule(appBootstrap),
+  ];
 
   @override
   void routes(RouteManager r) {}
@@ -66,6 +75,19 @@ void _registerDependencies(Injector i) {
       permissionDataSource: Modular.get<ProjectPermissionDataSource>(),
     ),
     config: BindConfig(onDispose: (repository) => repository.dispose()),
+  );
+
+  i.addLazySingleton<LocalProjectContactDataSource>(
+    () => PowerSyncLocalProjectContactDataSource(
+      database: i.get(),
+      clock: Modular.get<Clock>(),
+    ),
+  );
+
+  i.addLazySingleton<ProjectContactRepository>(
+    () => ProjectContactRepositoryImpl(
+      dataSource: i.get<LocalProjectContactDataSource>(),
+    ),
   );
 
   i.addLazySingleton<ProjectSearchRepository>(
