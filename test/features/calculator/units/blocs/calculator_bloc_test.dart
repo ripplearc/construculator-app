@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:auto_injector/auto_injector.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:construculator/features/calculator/calculator_module.dart';
 import 'package:construculator/features/calculator/data/models/calculator_preferences_dto.dart';
@@ -34,6 +35,7 @@ void main() {
   late FakeTradeStoresRepository stores;
   late FakeCalculationSessionRepository history;
   late CalculatorBloc bloc;
+  AutoInjector? modularRoot;
 
   // The real chain from the module: the bloc over the settings repository
   // over the auth fakes, with the harness's fakes in place of the
@@ -41,6 +43,7 @@ void main() {
   setUp(() {
     harness = CalculatorTestHarness();
     Modular.init(CalculatorModule(FakeAppBootstrapFactory.create()));
+    modularRoot ??= Modular.get<AutoInjector>();
     Modular.replaceInstance<AuthNotifier>(harness.authNotifier);
     Modular.replaceInstance<AuthManager>(harness.authManager);
     Modular.replaceInstance<ActiveUserProvider>(harness.activeUserProvider);
@@ -59,6 +62,10 @@ void main() {
     stores.dispose();
     history.dispose();
     Modular.destroy();
+    // Modular.destroy() empties this test's module injector but leaves it in
+    // the root, and every later lookup walks all of them: without this the
+    // file slows with each test (104 s instead of 5 s at 325 tests).
+    (modularRoot as dynamic)?.injectorsList.clear();
     harness.dispose();
   });
 
