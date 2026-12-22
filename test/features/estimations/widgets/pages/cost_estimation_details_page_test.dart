@@ -30,7 +30,7 @@ import 'package:construculator/libraries/auth/interfaces/auth_repository.dart';
 import 'package:construculator/libraries/company/domain/current_company_resolver.dart';
 import 'package:construculator/libraries/estimation/domain/estimate_markup_provider.dart';
 import 'package:construculator/libraries/estimation/estimation_library_module.dart';
-import 'package:construculator/libraries/estimation/testing/fake_estimate_markup_provider.dart';
+import 'package:construculator/libraries/estimation/testing/testing.dart';
 import 'package:construculator/libraries/identifiers/interfaces/id_generator.dart';
 import 'package:construculator/libraries/identifiers/testing/fake_id_generator_impl.dart';
 import 'package:construculator/libraries/network_status/interfaces/network_status.dart';

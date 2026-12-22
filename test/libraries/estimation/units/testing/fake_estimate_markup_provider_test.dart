@@ -2,7 +2,7 @@ import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
 import 'package:construculator/libraries/estimation/domain/entities/markup_configuration_entity.dart';
 import 'package:construculator/libraries/estimation/domain/estimation_error_type.dart';
-import 'package:construculator/libraries/estimation/testing/fake_estimate_markup_provider.dart';
+import 'package:construculator/libraries/estimation/testing/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _fifteenPercent = MarkupConfiguration(

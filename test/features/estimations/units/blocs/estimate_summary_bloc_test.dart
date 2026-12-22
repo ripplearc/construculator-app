@@ -6,7 +6,7 @@ import 'package:construculator/features/estimation/presentation/bloc/estimate_su
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/domain/estimate_markup_provider.dart';
 import 'package:construculator/libraries/estimation/domain/estimation_error_type.dart';
-import 'package:construculator/libraries/estimation/testing/fake_estimate_markup_provider.dart';
+import 'package:construculator/libraries/estimation/testing/testing.dart';
 import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
 import 'package:construculator/libraries/supabase/database_constants.dart';
