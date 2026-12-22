@@ -2649,6 +2649,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String calculatorToastFractionHasNoUnitYetBody(String key, String value) {
+    return 'Press $key for $value. Or press ⌫, then an operator.';
+  }
+
+  @override
   String calculatorToastStaysInOneSystemBody(String key, String value) {
     return 'A value stays in one system. Press $key to finish $value.';
   }

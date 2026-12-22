@@ -660,7 +660,7 @@ void main() {
         expect(alone.pressEquals(), refused);
         expect(alone.pressFunctionKey('Width'), refused);
         expect(alone.pressBracket(), refused);
-        for (final keys in ['1 / 2', '5 ft 1 / 2', '7 . 5 in 1 / 2']) {
+        for (final keys in ['1 / 2', '7 . 5 in 1 / 2']) {
           expect(
             press(const Tape(), keys).pressOperator(Operator.add),
             refused,

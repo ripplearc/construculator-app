@@ -4468,7 +4468,7 @@ abstract class AppLocalizations {
     String unit,
   );
 
-  /// Red Alert title when a key other than the compound part's unit key is pressed on a number typed after feet, yards, metres or centimetres (rule 4.5; decision tree rows 101, 337 and 547; CA-1581); number is the part as typed
+  /// Red Alert title when a key other than the compound part's unit key is pressed on a number typed after feet, yards, metres or centimetres (rule 4.5; decision tree rows 101, 337 and 547; CA-1581), or a key would leave a fraction typed after feet (row 186; CA-1607); number is the part as typed
   ///
   /// In en, this message translates to:
   /// **'{number} has no unit yet'**
@@ -4491,6 +4491,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Press {key} for {value}.'**
   String calculatorToastPartHasNoUnitYetOnEqualsBody(String key, String value);
+
+  /// Red Alert body under "<fraction> has no unit yet" when an operator, = or any other key would leave a fraction typed after feet: the Inch key and the compound it makes (decision tree row 186; CA-1607)
+  ///
+  /// In en, this message translates to:
+  /// **'Press {key} for {value}. Or press ⌫, then an operator.'**
+  String calculatorToastFractionHasNoUnitYetBody(String key, String value);
 
   /// Red Alert body under "Can't append <unit> here" when a metric unit key is pressed on a part typed after feet: the unit key that finishes the part and the compound it makes (decision tree row 69)
   ///

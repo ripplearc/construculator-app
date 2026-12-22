@@ -828,6 +828,8 @@ class CalculatorLabelFormatter {
       ),
     CalculatorPartHasNoUnitYetToast(:final number) =>
       l10n.calculatorToastPartHasNoUnitYetTitle(number),
+    CalculatorFractionHasNoUnitYetToast(:final fraction) =>
+      l10n.calculatorToastPartHasNoUnitYetTitle(fraction),
     CalculatorPartRefusesUnitToast(
       refusedUnit: Unit(dimension: Dimension.weight),
     ) =>
@@ -1032,6 +1034,11 @@ class CalculatorLabelFormatter {
       ),
     CalculatorPartHasNoUnitYetToast(:final value, :final unit) =>
       l10n.calculatorToastPartHasNoUnitYetBody(_unitKeyName(unit), value),
+    CalculatorFractionHasNoUnitYetToast(:final value) =>
+      l10n.calculatorToastFractionHasNoUnitYetBody(
+        _unitKeyName(Unit.inch),
+        value,
+      ),
     CalculatorPartRefusesUnitToast(
       refusedUnit: Unit(dimension: Dimension.weight),
       :final typed,

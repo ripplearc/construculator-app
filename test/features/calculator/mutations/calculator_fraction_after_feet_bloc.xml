@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A FRACTION TYPED AFTER FEET: WHEN ITS ALERT IS RAISED (CA-1607) -->
+    <!-- Targets: the Alert waits for a fraction after feet and names the right value. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULES (CA-1607; row 186): the Alert on a fraction after feet is
+             silent, shows with no fraction typed, loses the editing guard, or
+             names the wrong value -->
+        <regex pattern="_fractionHasNoUnitYet\(typed\)," dotAll="true" id="calculator_state.toast.fraction_has_no_unit_yet">
+            <mutation text="null,"/>
+        </regex>
+        <regex pattern="_fractionHasNoUnitYet\(ValueChip\? typed, \{Unit\? refused\}\) \{\s*if \(typed == null\) return null;" dotAll="true" id="calculator_state.toast.fraction_no_chip_typed">
+            <mutation text="_fractionHasNoUnitYet(ValueChip? typed, {Unit? refused}) { if (typed == null) return CalculatorFinishValueToast(value: valueText);"/>
+        </regex>
+        <regex pattern="if \(typed\.isEditing\) return CalculatorFinishValueToast\(value: valueText\);" dotAll="true" id="calculator_state.toast.fraction_keeps_editing_guard">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="final value = '\$\{typed\.entry\.text\}\$\{Unit\.inch\.suffix\}';" dotAll="true" id="calculator_state.toast.fraction_value_with_its_unit">
+            <mutation text="final value = typed.entry.text;"/>
+        </regex>
+
+        <!-- RULES (CA-1607; rule 4.12, rows 69 and 73): a unit key or DMS on
+             the fraction is silent, takes the words of row 186 for a weight
+             or a metric unit, or takes the row 69 and 73 words for Feet -->
+        <regex pattern="_fractionHasNoUnitYet\(typed, refused: refusedUnit\)," dotAll="true" id="calculator_state.toast.unit_key_on_the_fraction">
+            <mutation text="null,"/>
+            <mutation text="_fractionHasNoUnitYet(typed),"/>
+        </regex>
+        <regex pattern="\(refused\.dimension == Dimension\.weight \|\| refused\.isMetric\)" dotAll="true" id="calculator_state.toast.weight_or_metric_on_the_fraction">
+            <mutation text="(refused.dimension == Dimension.weight)"/>
+            <mutation text="(refused.isMetric)"/>
+            <mutation text="(true)"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_fraction_after_feet_bloc" expected-return="0">flutter test --timeout 2s test/features/calculator/units/blocs/calculator_fraction_after_feet_bloc_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

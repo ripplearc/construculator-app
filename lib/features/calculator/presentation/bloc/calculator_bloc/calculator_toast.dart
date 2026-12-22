@@ -728,6 +728,27 @@ final class CalculatorPartHasNoUnitYetToast extends CalculatorToast {
   List<Object?> get props => [number, value, unit, offersEquals, refusedEquals];
 }
 
+/// "1/2 has no unit yet" / "Press Inch for 5ft 1/2in. Or press ⌫, then an
+/// operator.": an operator, = or any other key that would leave the chip,
+/// pressed on a fraction typed after feet (decision tree row 186; Section
+/// 6). The fraction stays typed.
+final class CalculatorFractionHasNoUnitYetToast extends CalculatorToast {
+  /// The fraction as typed ("1/2").
+  final String fraction;
+
+  /// The compound the Inch key would make ("5ft 1/2in").
+  final String value;
+
+  /// The Alert for the [fraction] that waits for the Inch key.
+  const CalculatorFractionHasNoUnitYetToast({
+    required this.fraction,
+    required this.value,
+  });
+
+  @override
+  List<Object?> get props => [fraction, value];
+}
+
 /// A weight key ("Can't add a weight here"), or a metric key after feet or
 /// yards ("Can't append meters here"), on a part waiting for its unit.
 final class CalculatorPartRefusesUnitToast extends CalculatorToast {

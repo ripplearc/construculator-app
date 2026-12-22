@@ -4016,7 +4016,7 @@
   },
   "calculatorToastPartHasNoUnitYetTitle": "{number} has no unit yet",
   "@calculatorToastPartHasNoUnitYetTitle": {
-    "description": "Red Alert title when a key other than the compound part's unit key is pressed on a number typed after feet, yards, metres or centimetres (rule 4.5; decision tree rows 101, 337 and 547; CA-1581); number is the part as typed",
+    "description": "Red Alert title when a key other than the compound part's unit key is pressed on a number typed after feet, yards, metres or centimetres (rule 4.5; decision tree rows 101, 337 and 547; CA-1581), or a key would leave a fraction typed after feet (row 186; CA-1607); number is the part as typed",
     "placeholders": {
       "number": {
         "type": "String",
@@ -4063,6 +4063,20 @@
       "value": {
         "type": "String",
         "example": "12ft 55in"
+      }
+    }
+  },
+  "calculatorToastFractionHasNoUnitYetBody": "Press {key} for {value}. Or press ⌫, then an operator.",
+  "@calculatorToastFractionHasNoUnitYetBody": {
+    "description": "Red Alert body under \"<fraction> has no unit yet\" when an operator, = or any other key would leave a fraction typed after feet: the Inch key and the compound it makes (decision tree row 186; CA-1607)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Inch"
+      },
+      "value": {
+        "type": "String",
+        "example": "5ft 1/2in"
       }
     }
   },

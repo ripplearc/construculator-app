@@ -1951,6 +1951,9 @@ class Tape extends Equatable {
       return const TapeRefused(TapeRefusal.typeANewFirstValue);
     }
     if (chip == null || chip.isReadable) return null;
+    if (chip.entry.endsWithFractionAfterFeet) {
+      return const TapeEntryRefused(EntryRefusal.fractionAfterFeetNeedsInch);
+    }
     if (chip.entry.endsWithUnitlessFraction) {
       return const TapeEntryRefused(EntryRefusal.fractionNeedsUnit);
     }

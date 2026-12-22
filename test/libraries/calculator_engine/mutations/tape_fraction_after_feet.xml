@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A FRACTION TYPED AFTER FEET: THE KEYS THAT WAIT FOR INCH (CA-1607) -->
+    <!-- Targets: the reason the tape refuses them for, and which fractions
+         count as typed after feet. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+        <file>lib/libraries/calculator_engine/entry_buffer.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE (CA-1607; decision tree row 186): a fraction after feet is
+             refused for the reason of a fraction on its own -->
+        <regex pattern="if \(chip\.entry\.endsWithFractionAfterFeet\) \{\s*return const TapeEntryRefused\(EntryRefusal\.fractionAfterFeetNeedsInch\);\s*\}" dotAll="true" id="tape.unfinished.fraction_after_feet">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULES (CA-1607; decision tree row 186): a fraction after inches,
+             yards, metres or square feet is taken for one after feet, or a
+             part with no fraction is -->
+        <regex pattern="_isUnitlessFraction\(tokens\.last\) &amp;&amp;\s*_isLinearFeet\(tokens\[tokens\.length - 2\]\);" dotAll="true" id="entry_buffer.fraction_after_feet.needs_both">
+            <mutation text="_isLinearFeet(tokens[tokens.length - 2]);"/>
+            <mutation text="_isUnitlessFraction(tokens.last);"/>
+        </regex>
+        <regex pattern="token\.unit == Unit\.foot &amp;&amp; token\.power == 1;" dotAll="true" id="entry_buffer.fraction_after_feet.linear_feet">
+            <mutation text="token.unit == Unit.foot;"/>
+        </regex>
+        <!-- RULE 11: an unfinished value under a function key is refused for
+             the wrong reason -->
+        <regex pattern="if \(chip == null \|\| chip\.isReadable\) return null;\s*if \(chip\.entry\.endsWithFractionAfterFeet\) \{\s*return const TapeEntryRefused\(EntryRefusal\.fractionAfterFeetNeedsInch\);\s*\}\s*if \(chip\.entry\.endsWithUnitlessFraction\) \{\s*return const TapeEntryRefused\(EntryRefusal\.fractionNeedsUnit\);\s*\}\s*return const TapeRefused\(TapeRefusal\.finishThisValueFirst\);" dotAll="true" id="tape.function_key.wrong_refusal.repaired">
+            <mutation text="if (chip == null) return null; if (chip.entry.endsWithFractionAfterFeet) { return const TapeEntryRefused(EntryRefusal.fractionAfterFeetNeedsInch); } if (chip.entry.endsWithUnitlessFraction) { return const TapeEntryRefused(EntryRefusal.fractionNeedsUnit); } return const TapeRefused(TapeRefusal.finishThisValueFirst);"/>
+            <mutation text="if (chip == null || chip.isReadable) return null; if (chip.entry.endsWithFractionAfterFeet) { return const TapeEntryRefused(EntryRefusal.fractionAfterFeetNeedsInch); } return const TapeRefused(TapeRefusal.finishThisValueFirst);"/>
+            <mutation text="if (chip == null || chip.isReadable) return null; if (chip.entry.endsWithFractionAfterFeet) { return const TapeEntryRefused(EntryRefusal.fractionAfterFeetNeedsInch); } if (chip.entry.endsWithUnitlessFraction) { return const TapeEntryRefused(EntryRefusal.fractionNeedsUnit); } return const TapeRefused(TapeRefusal.typeANumberFirst);"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_fraction_after_feet" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/tape_fraction_after_feet_test.dart test/libraries/calculator_engine/units/entry_buffer_fraction_after_feet_test.dart test/libraries/calculator_engine/units/tape_chain_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

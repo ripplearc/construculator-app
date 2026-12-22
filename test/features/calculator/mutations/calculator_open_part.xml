@@ -19,7 +19,7 @@
              while a chip is edited; = is offered only under a dimension key
              with an inch part under a foot; the body names the compound -->
         <regex pattern="TapeRefusal\.partTooLargeToClose,\s*\),\s*_,\s*_,\s*\)\s*when partHasNoUnitYet != null =&gt;\s*partHasNoUnitYet," dotAll="true" id="calculator_state.toast.part_has_no_unit_yet_under_any_key">
-            <mutation text=""/>
+            <mutation text="TapeRefusal.partTooLargeToClose, ), _, _, ) when partHasNoUnitYet != null &amp;&amp; false =&gt; partHasNoUnitYet,"/>
         </regex>
         <regex pattern="if \(typed == null \|\| typed\.isEditing\) return null;\s*final unit = typed\.entry\.openPartUnit;" dotAll="true" id="calculator_state.toast.part_keeps_editing_guard">
             <mutation text="if (typed == null) return null; final unit = typed.entry.openPartUnit;"/>
@@ -43,9 +43,9 @@
              weight key on a part says the value is a length, a metric key
              on a part typed after feet or yards says a value stays in one
              system, and D:M:S tells the part has no unit yet too -->
-        <regex pattern="\(refused\.dimension == Dimension\.weight \|\|" dotAll="true" id="calculator_state.toast.part_refuses_a_weight_key">
-            <mutation text="(refused.dimension != Dimension.weight ||"/>
-            <mutation text="(false ||"/>
+        <regex pattern="\(refused\.dimension == Dimension\.weight \|\|\s*refused\.isMetric &amp;&amp;" dotAll="true" id="calculator_state.toast.part_refuses_a_weight_key">
+            <mutation text="(refused.dimension != Dimension.weight || refused.isMetric &amp;&amp;"/>
+            <mutation text="(false || refused.isMetric &amp;&amp;"/>
         </regex>
         <regex pattern="typed: valueText,\s*value: partHasNoUnitYet\.value," dotAll="true" id="calculator_state.toast.part_refuses_unit_names_the_typed_value">
             <mutation text="typed: partHasNoUnitYet.value, value: partHasNoUnitYet.value,"/>
@@ -124,7 +124,7 @@
              a finished length has the words for a first number, or names the
              wrong length, number or key -->
         <regex pattern="when typed != null &amp;&amp; partHasNoUnitYet != null =&gt;" dotAll="true" id="calculator_state.toast.part_needs_its_length_unit">
-            <mutation text="when typed != null &amp;&amp; partHasNoUnitYet == null =&gt;"/>
+            <mutation text="when typed != null &amp;&amp; partHasNoUnitYet != null &amp;&amp; false =&gt;"/>
         </regex>
         <regex pattern="finished: EntryBuffer\(\s*typed\.entry\.tokens\.sublist\(0, typed\.entry\.tokens\.length - 1\),\s*\)\.text," dotAll="true" id="calculator_state.toast.finished_length">
             <mutation text="finished: typed.entry.text,"/>
