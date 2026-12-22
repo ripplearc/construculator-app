@@ -86,6 +86,21 @@
             <mutation text="static const int _intermediateLimit = 1 &lt;&lt; 62;"/>
             <mutation text="static const int _intermediateLimit = 1 &lt;&lt; 60;"/>
         </regex>
+
+        <!-- RULE CA-1236 (R13): what two sides share is not divided out first, or
+             the way to a result is cut one short -->
+        <regex pattern="final\s*shared\s*=\s*_gcd\(numerator\.abs\(\),\s*other\.denominator\);" dotAll="true" id="rational.product.shared_kept">
+            <mutation text="final shared = 1;"/>
+        </regex>
+        <regex pattern="final\s*otherShared\s*=\s*_gcd\(other\.numerator\.abs\(\),\s*denominator\);" dotAll="true" id="rational.product.other_shared_kept">
+            <mutation text="final otherShared = 1;"/>
+        </regex>
+        <regex pattern="Rational\(sign\s*\*\s*other\.denominator,\s*other\.numerator\.abs\(\)\)" dotAll="true" id="rational.quotient.sign">
+            <mutation text="Rational(other.denominator, other.numerator.abs())"/>
+        </regex>
+        <regex pattern="b\.abs\(\)\s*&gt;\s*_intermediateLimit\s*~/\s*a\.abs\(\)" dotAll="true" id="rational.product.edge">
+            <mutation text="b.abs() &gt;= _intermediateLimit ~/ a.abs()"/>
+        </regex>
     </rules>
 
     <commands>

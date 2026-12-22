@@ -3173,12 +3173,12 @@ void main() {
         );
       });
 
-      test('the card reads a length, an angle and a number above '
-          '19,999,999.99 as the tape\'s own chip does', () {
+      test('the card reads a length, an angle and the largest number, '
+          '19,999,999.99, as the tape\'s own chip does', () {
         for (final (keys, key, text) in const [
           ('5 ft + 7 ft =', 'Calc', '12ft 0in'),
           ('1 ÷ 2 = [ASIN]', 'Arcsine', '30°'),
-          ('1 9 9 9 9 9 9 9 + 1 =', 'Calc', '20,000,000'),
+          ('1 9 9 9 9 9 9 8 . 9 9 + 1 =', 'Calc', '19,999,999.99'),
         ]) {
           final banked = pressed(keys);
           expect(
@@ -3497,7 +3497,7 @@ void main() {
               '(' => const CalculatorControlActioned(ControlAction.paren),
               '⌫' => const CalculatorControlActioned(ControlAction.delete),
               'C' => const CalculatorControlActioned(ControlAction.clearAll),
-              'SIN' || 'COS' || 'ATAN' => CalculatorKeySelected(key),
+              'SIN' || 'COS' || 'TAN' || 'ATAN' => CalculatorKeySelected(key),
               _ when key.startsWith('tap:') => CalculatorChipTapped(
                 int.parse(key.substring(4)),
               ),
@@ -3643,6 +3643,21 @@ void main() {
             expect(bloc.state.suggestions.single.text, '267');
             expect(history.tapes['session-1'], pressed('3 6 ft ÷ 1 2 ft ='));
           },
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'CA-1236: a result carried forward from a trig calculation less '
+          'the number it shows is a true zero: 25lbs × TAN 1 × TAN 89 = and '
+          'then − 25lbs = reads 0lbs, not Under 0.01lbs',
+          build: () => bloc,
+          act: (bloc) => type(bloc, '2 5 lbs × TAN 1 × TAN 8 9 = − 2 5 lbs ='),
+          verify: (bloc) => expect(
+            bloc.state.tape.chips.last,
+            const ResultChip(
+              key: Tape.calcKey,
+              value: Weight(0, unit: Unit.pound),
+            ),
+          ),
         );
 
         blocTest<CalculatorBloc, CalculatorState>(
@@ -10557,18 +10572,19 @@ void main() {
         ),
         (
           '0 . 0 0 0 1 in + 0 . 0 0 0 1 in + 2 lbs =',
-          '0ft is a length and 2lbs is a weight. Tap 2lbs to change it.',
-          'a worked-out value that shows as 0',
-        ),
-        (
-          '1 9 9 9 9 9 9 9 ft + 1 9 9 9 9 9 9 9 ft + 2 lbs =',
-          '39999998ft is a length and 2lbs is a weight. Tap 2lbs to change it.',
-          'a result above 19,999,999.99 as the tape writes that result',
-        ),
-        (
-          '9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 lbs ÷ 2 ft =',
-          '999999999999999lbs is a weight and 2ft is a length. Tap 2ft to '
+          'Under 1/16in is a length and 2lbs is a weight. Tap 2lbs to '
               'change it.',
+          'a worked-out value too small for its unit, as the tape writes it',
+        ),
+        (
+          '1 0 0 0 0 0 0 0 ft + 9 9 9 9 9 9 9 ft + 2 lbs =',
+          '19999999ft is a length and 2lbs is a weight. Tap 2lbs to change it.',
+          'a result just under the limit as the tape writes that result',
+        ),
+        (
+          '1 9 9 9 9 9 9 9 . 9 9 lbs ÷ 2 ft =',
+          '19999999.99lbs is a weight and 2ft is a length. Tap 2ft to change '
+              'it.',
           'the largest number the entry takes',
         ),
         (

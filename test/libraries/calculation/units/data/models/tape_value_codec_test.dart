@@ -3,6 +3,14 @@ import 'package:construculator/libraries/calculator_engine/calculator_engine.dar
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  Matcher unreadable(String where) => throwsA(
+    isA<FormatException>().having(
+      (e) => e.message,
+      'message',
+      'Unreadable tape: $where',
+    ),
+  );
+
   group('TapeValueCodec quantities', () {
     test('every kind of quantity round-trips at full precision, in the unit '
         'it was spelled in', () {
@@ -66,6 +74,126 @@ void main() {
               as Length;
       expect(read.inches, computed.inches);
       expect(read.preciseTicks, computed.preciseTicks);
+      expect(read.unroundedTicks, 1234.5678);
+      final typed =
+          TapeValueCodec.quantityFrom(
+                TapeValueCodec.quantity(const Length(16896, unit: Unit.foot)),
+                'value',
+              )
+              as Length;
+      expect(typed.unroundedTicks, isNull);
+    });
+
+    test('an area, a volume, a weight and a bare number keep the exact value '
+        'they have, and one kept as a double has none', () {
+      const third = Rational(1, 3);
+      Rational? exactOf(Quantity value) => switch (value) {
+        Area(:final exactSquareInches) => exactSquareInches,
+        Volume(:final exactCubicFeet) => exactCubicFeet,
+        Weight(:final exactHundredthsOfPound) => exactHundredthsOfPound,
+        Scalar(:final exact) => exact,
+        Length() || Angle() || Money() => null,
+      };
+      Rational? readBack(Quantity value) => exactOf(
+        TapeValueCodec.quantityFrom(TapeValueCodec.quantity(value), 'value'),
+      );
+      for (final (exact, rounded) in const [
+        (
+          Area(4096 / 3, unit: Unit.metre, exactSquareInches: third),
+          Area(4096 / 3, unit: Unit.metre),
+        ),
+        (
+          Volume(1 / 3, unit: Unit.yard, exactCubicFeet: third),
+          Volume(1 / 3, unit: Unit.yard),
+        ),
+        (
+          Weight(1 / 3, unit: Unit.kilogram, exactHundredthsOfPound: third),
+          Weight(1 / 3, unit: Unit.kilogram),
+        ),
+        (Scalar(1 / 3, exact: third), Scalar(1 / 3)),
+      ]) {
+        expect(readBack(exact), third, reason: '$exact');
+        expect(readBack(rounded), isNull, reason: '$rounded');
+        expect(TapeValueCodec.quantity(rounded), isNot(contains('exact')));
+      }
+      expect(
+        () => TapeValueCodec.quantityFrom({
+          'dim': 'area',
+          'value': 2,
+          'exact': '1/0',
+          'unit': 'foot',
+        }, 'value'),
+        unreadable('value.exact'),
+      );
+    });
+
+    test('an exact value that is not the magnitude beside it is unreadable, '
+        'so no step divides by a zero the magnitude does not show', () {
+      Quantity read(String kind, num value, String exact) =>
+          TapeValueCodec.quantityFrom({
+            'dim': kind,
+            'value': value,
+            'exact': exact,
+            if (kind != 'scalar') 'unit': kind == 'weight' ? 'pound' : 'foot',
+            if (kind == 'scalar') ...{'decimals': null, 'pads': false},
+          }, 'value');
+      for (final (kind, value) in [
+        ('area', 4096 * 5),
+        ('volume', 5),
+        ('weight', 5),
+        ('scalar', 5),
+      ]) {
+        expect(read(kind, value, '5/1'), isA<Quantity>(), reason: kind);
+        for (final exact in ['0/1', '-5/1', '5000001/1000000']) {
+          expect(
+            () => read(kind, value, exact),
+            unreadable('value.exact'),
+            reason: '$kind $exact',
+          );
+        }
+        expect(
+          () => read(kind, 0, '1/3'),
+          unreadable('value.exact'),
+          reason: '$kind 0',
+        );
+        expect(read(kind, 0, '0/1'), isA<Quantity>(), reason: kind);
+        expect(read(kind, -value, '-5/1'), isA<Quantity>(), reason: kind);
+      }
+    });
+
+    test('a length a trig number scaled keeps its mark, and a typed one has '
+        'none', () {
+      bool readBack(Length value) =>
+          (TapeValueCodec.quantityFrom(TapeValueCodec.quantity(value), 'value')
+                  as Length)
+              .cameThroughDoubleMath;
+      const inches = Rational(10, 3);
+      expect(
+        readBack(
+          const Length.exact(
+            inches,
+            unit: Unit.metre,
+            cameThroughDoubleMath: true,
+          ),
+        ),
+        isTrue,
+      );
+      const typed = Length.exact(inches, unit: Unit.metre);
+      expect(readBack(typed), isFalse);
+      expect(TapeValueCodec.quantity(typed), isNot(contains('double')));
+      expect(
+        TapeValueCodec.quantity(Length.computed(1.5, unit: Unit.metre)),
+        isNot(contains('double')),
+      );
+      expect(
+        () => TapeValueCodec.quantityFrom({
+          'dim': 'length',
+          'inches': '1/1',
+          'double': 1,
+          'unit': 'foot',
+        }, 'value'),
+        unreadable('value.double'),
+      );
     });
 
     test('a length of nothing is written as a fraction of zero inches and '
@@ -149,14 +277,6 @@ void main() {
   });
 
   group('TapeValueCodec numbers the engine cannot hold', () {
-    Matcher unreadable(String where) => throwsA(
-      isA<FormatException>().having(
-        (e) => e.message,
-        'message',
-        'Unreadable tape: $where',
-      ),
-    );
-
     test('a length fraction whose numerator or denominator passes the '
         'engine\'s limit of 2^53 is unreadable, and one at the limit '
         'reads', () {
@@ -195,6 +315,26 @@ void main() {
           reason: inches,
         );
       }
+    });
+
+    test('the ticks of a computed length outside the limit, or not a number, '
+        'are unreadable, and the limit itself is read', () {
+      Quantity read(Object ticks) => TapeValueCodec.quantityFrom({
+        'dim': 'length',
+        'inches': '1/1',
+        'ticks': ticks,
+        'unit': 'inch',
+      }, 'value');
+      for (final ticks in [
+        double.nan,
+        double.infinity,
+        Length.maxTicks * 2.0,
+        -Length.maxTicks * 2.0,
+        '64',
+      ]) {
+        expect(() => read(ticks), unreadable('value.ticks'), reason: '$ticks');
+      }
+      expect((read(Length.maxTicks) as Length).ticks, Length.maxTicks);
     });
 
     test('a magnitude that is not finite is unreadable, whatever its '
@@ -288,6 +428,7 @@ void main() {
           Token(digits: '6.222', unit: Unit.yard, typedAs: '18ft 8in'),
         ]),
         EntryBuffer([Token(digits: '0.65')]),
+        EntryBuffer([Token(digits: '0.65', startedWithPoint: true)]),
       ];
       for (final entry in entries) {
         final json = TapeValueCodec.entry(entry);

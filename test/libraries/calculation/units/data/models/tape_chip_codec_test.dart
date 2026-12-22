@@ -89,7 +89,7 @@ void main() {
         const BracketChip(),
         const ErrorChip(CalculationError.dimensionError),
         const ErrorChip(CalculationError.divisionByZero),
-        const ErrorChip(CalculationError.outOfRange),
+        const ErrorChip(CalculationError.outOfRange, trigKey: 'Tangent'),
         const ValueChip(key: 'Height', entry: EntryBuffer([])),
         const BracketChip(inner: [two], isOpen: false),
         length,
@@ -246,6 +246,44 @@ void main() {
       expect(
         () => TapeChipCodec.decode(
           older.replaceFirst('"degrees":true', '"degrees":true,"plain_rise":1'),
+        ),
+        throwsFormatException,
+      );
+    });
+
+    test('a step whose left value was removed is still one when its tape is '
+        'read back, and a tape saved before the mark reads as it did', () {
+      const step = ValueChip(
+        operator: Operator.multiply,
+        entry: EntryBuffer([Token(digits: '10')]),
+        isActive: false,
+      );
+      const bracket = BracketChip(
+        operator: Operator.add,
+        inner: [two],
+        isOpen: false,
+      );
+      final chips = [
+        step.copyWith(followsARemovedResult: true),
+        bracket.copyWith(followsARemovedResult: true),
+        step,
+        bracket,
+      ];
+      final json = TapeChipCodec.encode(chips);
+      final saved = jsonDecode(json)['chips'] as List;
+      expect(
+        [for (final chip in saved) (chip as Map)['lost_left']],
+        [true, true, null, null],
+      );
+      final read = TapeChipCodec.decode(json);
+      expect(read, chips);
+      expect(
+        Tape(chips: read.take(1).toList()).pressEquals(),
+        const TapeRefused(TapeRefusal.stepLostItsValue),
+      );
+      expect(
+        () => TapeChipCodec.decode(
+          json.replaceFirst('"lost_left":true', '"lost_left":1'),
         ),
         throwsFormatException,
       );
@@ -674,6 +712,48 @@ void main() {
           ),
           reason: where,
         );
+      }
+    });
+
+    test('a tape saved and restored goes on to the same answers as one that '
+        'was never saved', () {
+      Tape changed(TapeOutcome outcome) {
+        if (outcome case TapeChanged(:final tape)) return tape;
+        throw StateError('expected the tape to change, got $outcome');
+      }
+
+      Tape press(Tape tape, String keys) => keys
+          .split(' ')
+          .fold(
+            tape,
+            (tape, key) => changed(switch (key) {
+              'm' => tape.pressUnit(Unit.metre),
+              '×' => tape.pressOperator(Operator.multiply),
+              '−' => tape.pressOperator(Operator.subtract),
+              '+' => tape.pressOperator(Operator.add),
+              '=' => tape.pressEquals(),
+              'SIN' => tape.pressTrigKey(TrigFunction.sine),
+              _ => tape.typeDigit(key),
+            }),
+          );
+      const formatter = QuantityFormatter();
+      String lastResult(Tape tape) =>
+          formatter.format((tape.chips.last as ResultChip).value);
+
+      const limit = '1 9 9 9 9 9 9 9';
+      const tiny = '. 0 0 0 0 0 0 0 1';
+      for (final (before, after, answer) in [
+        ('$limit + $tiny =', '− $limit =', '1e-8'),
+        ('$limit m m + $tiny m m =', '− $limit m m =', 'Under 0.01m²'),
+        ('1 0 m × SIN 3 7 =', '− 6 . 0 1 8 1 5 0 2 3 1 5 2 0 5 m =', '0m'),
+        ('. 1 2 3 4 5 6 7 8 9 0 1 2 3 4', '5 + 0 =', '0.12'),
+      ]) {
+        final tape = press(const Tape(), before);
+        final restored = Tape(
+          chips: TapeChipCodec.decode(TapeChipCodec.encode(tape.chips)),
+        );
+        expect(lastResult(press(tape, after)), answer, reason: before);
+        expect(lastResult(press(restored, after)), answer, reason: before);
       }
     });
   });

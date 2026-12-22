@@ -64,12 +64,26 @@ final class Length extends Quantity {
   final Unit unit;
 
   /// Whether a number that came through double math, such as a trig ratio,
-  /// scaled the length on its way here (30 SIN × 10m). Such a length keeps
-  /// the float-noise band in a sum or difference, as an area does (UX
-  /// Design Doc Section 6, "A true zero still reads 0"); a typed length
-  /// and exact arithmetic on it need none. Two lengths still compare by
-  /// their ticks and unit alone.
+  /// scaled the length on its way here (30 SIN × 10m), or the area or volume
+  /// it was divided out of. Such a length keeps the float-noise band in a
+  /// sum or difference, as an area does (UX Design Doc Section 6, "A true
+  /// zero still reads 0"); a typed length and exact arithmetic on it need
+  /// none. Two lengths still compare by their ticks and unit alone.
   final bool cameThroughDoubleMath;
+
+  /// The ticks of 1/64 inch the length had before [Length.computed] rounded
+  /// it, or `null` for a length that never was. The arithmetic goes on from
+  /// them, so the rounding never grows with the next step: 1m × SIN 45 ÷
+  /// SIN 45 × 1m is 1m² and not a hair less (rule 4.15). Two lengths still
+  /// compare by their kept ticks and unit alone.
+  final double? unroundedTicks;
+
+  /// Whether the length was rounded to the nearest [partsPerTick]th of a
+  /// tick on its way here, because its exact value was not known or
+  /// outgrew a [Rational] ([Length.computed]). A difference as small as
+  /// that rounding may be the rounding itself, where the same difference
+  /// between exact lengths is real (rule 4.15).
+  bool get isKeptToPartOfATick => unroundedTicks != null;
 
   /// A length of a whole number of ticks of 1/64 inch, which is every
   /// feet-inch-fraction value and the prototype's rounding points.
@@ -77,6 +91,7 @@ final class Length extends Quantity {
     : _wholeTicks = ticks,
       _exactInches = null,
       cameThroughDoubleMath = false,
+      unroundedTicks = null,
       assert(
         unit == Unit.inch ||
             unit == Unit.foot ||
@@ -95,6 +110,7 @@ final class Length extends Quantity {
     this.cameThroughDoubleMath = false,
   }) : _wholeTicks = 0,
        _exactInches = inches,
+       unroundedTicks = null,
        assert(
          unit == Unit.inch ||
              unit == Unit.foot ||
@@ -106,32 +122,35 @@ final class Length extends Quantity {
          'a length needs a length unit',
        );
 
+  const Length._kept(Rational inches, double ticks, {required this.unit})
+    : _wholeTicks = 0,
+      _exactInches = inches,
+      cameThroughDoubleMath = true,
+      unroundedTicks = ticks;
+
   /// A length a rule computed — a diagonal, a rise, a run — kept to the
   /// nearest [partsPerTick]th of a tick so that it is rounded once, at
   /// display (UX Design Doc Section 6, "Nothing is rounded until it is
   /// displayed"; Section 8, the formulas are computed exactly): 13ft by
-  /// 13ft reads 18.38ft, where a whole tick would read 18.39ft. [ticks]
-  /// must be finite and within [maxTicks]: a rule that computes a length
+  /// 13ft reads 18.38ft, where a whole tick would read 18.39ft. A real length
+  /// below half a part is kept as one part, never as 0, so that it reads
+  /// "Under 1/16in" and not 0ft 0in (Section 6, "Under 1/16in"), while
+  /// [unroundedTicks] says how small it is. [ticks] must be finite and within [maxTicks]: a rule that computes a length
   /// answers nothing for a value past either, and the assert is the
   /// backstop. The reduced fraction always fits a [Rational]: a double
   /// carries 53 significant bits, so once the power of two is divided out
   /// the numerator is at most 2⁵³.
-  factory Length.computed(
-    double ticks, {
-    required Unit unit,
-    bool cameThroughDoubleMath = false,
-  }) {
+  factory Length.computed(double ticks, {required Unit unit}) {
     assert(
       ticks.isFinite && ticks.abs() <= maxTicks,
       'a computed length is finite and within range',
     );
-    return Length.exact(
-      Rational(
-        (ticks * partsPerTick).round(),
-        ticksPerInch * partsPerTick,
-      ).reduced,
+    final nearestParts = (ticks * partsPerTick).round();
+    final parts = nearestParts == 0 ? ticks.sign.toInt() : nearestParts;
+    return Length._kept(
+      Rational(parts, ticksPerInch * partsPerTick).reduced,
+      ticks,
       unit: unit,
-      cameThroughDoubleMath: cameThroughDoubleMath,
     );
   }
 
@@ -167,6 +186,9 @@ final class Length extends Quantity {
 
   /// The same distance written in another length unit.
   Length spelledIn(Unit unit) {
+    if (unroundedTicks case final ticks?) {
+      return Length.computed(ticks, unit: unit);
+    }
     if (_exactInches case final exact?) {
       return Length.exact(
         exact,
@@ -224,6 +246,8 @@ final class Area extends Quantity {
   /// outgrew a [Rational]. Two areas compare by [squareTicks].
   final Rational? exactSquareInches;
 
+  /// An area of [squareTicks], with its exact value beside it when it was
+  /// typed or made from exact lengths.
   const Area(this.squareTicks, {this.unit = Unit.foot, this.exactSquareInches})
     : assert(
         unit == Unit.inch ||
@@ -330,6 +354,8 @@ final class Weight extends Quantity {
   /// through double math. Two weights compare by [hundredthsOfPound].
   final Rational? exactHundredthsOfPound;
 
+  /// A weight of [hundredthsOfPound], with its exact value beside it when it
+  /// was typed or made from typed weights.
   const Weight(
     this.hundredthsOfPound, {
     this.unit = Unit.pound,
@@ -463,6 +489,8 @@ final class Scalar extends Quantity {
   /// Two scalars compare by [value], so an exact 0.1 equals a double 0.1.
   final Rational? exact;
 
+  /// A bare number, with its exact value beside it when it was typed or
+  /// computed from exact numbers.
   const Scalar(
     this.value, {
     this.decimals,

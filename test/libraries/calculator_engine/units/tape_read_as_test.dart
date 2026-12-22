@@ -98,13 +98,44 @@ void main() {
         final filled = press(asRise, fourteenMore);
         expect(filled.active!.entry.text, '0.5${'1' * 14}');
         expect(filled.typeDigit('1'), tooMany);
-        final asDegrees = press(const Tape(), '[Pitch] . 5 pill pill');
-        expect(asDegrees.active!.entry.text, '0.5');
-        expect(press(asDegrees, fourteenMore).typeDigit('1'), tooMany);
+        for (final tape in [const Tape(), metric]) {
+          final asDegrees = press(tape, '[Pitch] . 5 pill pill');
+          expect(asDegrees.active!.entry.text, '0.5');
+          final filledDegrees = press(asDegrees, fourteenMore);
+          expect(filledDegrees.active!.entry.text, '0.5${'1' * 14}');
+          expect(filledDegrees.typeDigit('1'), tooMany);
+        }
         expect(
           press(const Tape(), '[Pitch] . 5 $fourteenMore').typeDigit('1'),
           tooMany,
         );
+      });
+
+      test('a number that started with a point keeps its mark under Slope, a '
+          'trig key and a Pitch in D:M:S too, there and back, and a ratio that no longer starts '
+          'with 0. takes fifteen digits, not sixteen', () {
+        const tooMany = TapeEntryRefused(EntryRefusal.tooManyDigits);
+        String ones(int count) => List.filled(count, '1').join(' ');
+        for (final keys in [
+          '[Slope] . 6 5 pill pill',
+          'SIN . 3 0 pill pill',
+          'SIN . 3 0 . pill',
+          '[Pitch] . 3 0 . pill',
+        ]) {
+          final back = press(const Tape(), keys);
+          final filled = press(back, ones(13));
+          expect(
+            filled.active!.entry.text.replaceAll(RegExp(r'\D'), ''),
+            hasLength(16),
+            reason: keys,
+          );
+          expect(filled.typeDigit('1'), tooMany, reason: keys);
+        }
+        final ratio = press(const Tape(), '[Slope] . 6 5 pill .');
+        expect(ratio.active!.entry.text, '65.');
+        final filledRatio = press(ratio, ones(13));
+        expect(filledRatio.active!.entry.text, '65.${'1' * 13}');
+        expect(filledRatio.typeDigit('1'), tooMany);
       });
 
       test('S86 (decision tree row 260): the pill offers the other reading '

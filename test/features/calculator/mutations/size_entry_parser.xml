@@ -111,14 +111,21 @@
         <!-- RULE 4 (R1, B2): a number above the limit is a size, by what was
              typed or by what the row would show; the limit moves; or the
              limit itself is refused -->
-        <regex pattern="if \(closed\.tokens\.any\(\(token\) =&gt; token\.value &gt; largestNumber\) \|\|\s*_storedNumberOf\(length, system\) &gt; largestNumber\) \{" dotAll="true" id="size_entry_parser.too_large">
-            <mutation text="if (closed.tokens.any((token) =&gt; token.value &gt; largestNumber)) {"/>
-            <mutation text="if (_storedNumberOf(length, system) &gt; largestNumber) {"/>
-            <mutation text="if (closed.tokens.any((token) =&gt; token.value &gt;= largestNumber) || _storedNumberOf(length, system) &gt; largestNumber) {"/>
-            <mutation text="if (closed.tokens.any((token) =&gt; token.value &gt; largestNumber) || _storedNumberOf(length, system) &gt;= largestNumber) {"/>
+        <regex pattern="if \(closed\.tokens\.any\(\(token\) =&gt; token\.value &gt; Quantity\.largestShown\) \|\|\s*_storedNumberOf\(length, system\) &gt; Quantity\.largestShown\) \{" dotAll="true" id="size_entry_parser.too_large">
+            <mutation text="if (closed.tokens.any((token) =&gt; token.value &gt; Quantity.largestShown)) {"/>
+            <mutation text="if (_storedNumberOf(length, system) &gt; Quantity.largestShown) {"/>
+            <mutation text="if (closed.tokens.any((token) =&gt; token.value &gt;= Quantity.largestShown) || _storedNumberOf(length, system) &gt; Quantity.largestShown) {"/>
+            <mutation text="if (closed.tokens.any((token) =&gt; token.value &gt; Quantity.largestShown) || _storedNumberOf(length, system) &gt;= Quantity.largestShown) {"/>
         </regex>
-        <regex pattern="static const double largestNumber = 19999999\.99;" dotAll="true" id="size_entry_parser.too_large.limit">
-            <mutation text="static const double largestNumber = 199999999.99;"/>
+        <regex pattern="case EntryRefused\(reason: EntryRefusal\.tooLarge\)" dotAll="true" id="size_entry_parser.too_large.digit">
+            <mutation text="case EntryRefused(reason: EntryRefusal.fractionAlreadyOpen)"/>
+        </regex>
+        <regex pattern="if\s*\(_isALeadingZero\(buffer,\s*faces,\s*index\)\)\s*continue;" dotAll="true" id="size_entry_parser.leading_zeros">
+            <mutation text=""/>
+            <mutation text="if (face == _zero) continue;"/>
+        </regex>
+        <regex pattern="case EntryRefused\(reason: EntryRefusal\.tooManyDigits\)" dotAll="true" id="size_entry_parser.sixteenth_digit">
+            <mutation text="case EntryRefused(reason: EntryRefusal.fractionAlreadyOpen)"/>
         </regex>
         <regex pattern="\(length\.inches\.toDouble\(\) \* QuantityFormatter\.millimetresPerInch\)" dotAll="true" id="size_entry_parser.too_large.metric_in_inches">
             <mutation text="(length.inches.toDouble())"/>
@@ -143,6 +150,20 @@
         </regex>
         <regex pattern="\)\.formatStoredLength\(length\)\.replaceFirst\(suffix, face\);" dotAll="true" id="size_entry_parser.faces.suffix_left_in">
             <mutation text=").formatStoredLength(length);"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R13): a zero in front is told by the number and not by
+             what follows it, or a bottom number above the limit asks for a
+             smaller size -->
+        <regex pattern="int\.tryParse\(faces\[index\s*\+\s*1\]\)\s*!=\s*null\s*&amp;&amp;" dotAll="true" id="size_entry_parser.leading_zeros.before_a_point">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="null\s*\|\|\s*Token\(unit:\s*_\?\)\s*=&gt;\s*true,\s*Token\(\)\s*=&gt;\s*false," dotAll="true" id="size_entry_parser.leading_zeros.inside_a_number">
+            <mutation text="_ =&gt; true,"/>
+            <mutation text="null =&gt; true, Token() =&gt; false,"/>
+        </regex>
+        <regex pattern="buffer\.tokens\.last\.denominator\s*==\s*null\s*\?\s*SizeEntryRefusal\.tooLarge\s*:\s*SizeEntryRefusal\.unfinished," dotAll="true" id="size_entry_parser.too_large.under_the_line">
+            <mutation text="SizeEntryRefusal.tooLarge,"/>
         </regex>
     </rules>
 

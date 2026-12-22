@@ -15,6 +15,7 @@ void main() {
     '⌫' => tape.backspace(),
     'ft' => tape.pressUnit(Unit.foot),
     'in' => tape.pressUnit(Unit.inch),
+    'kg' => tape.pressUnit(Unit.kilogram),
     'DMS' => tape.pressDmsKey(),
     '/' => tape.typeFraction(),
     'SIN' => tape.pressTrigKey(TrigFunction.sine),
@@ -65,6 +66,51 @@ void main() {
   };
 
   group('the % key (CA-1376; UX Design Doc Section 7, "Percent")', () {
+    test('a percent of a tiny value is real, and a percent carries the '
+        'rounding error of its number and of the running total', () {
+      const large = '9 9 9 9 9 9 9';
+      expect(
+        calc(
+          '1 ÷ $large ÷ $large ÷ $large + 1 0 % '
+          '× $large × $large × $large',
+        ),
+        '1.1',
+      );
+      const residue = '9 9 9 9 9 9 9 kg − 9 9 9 9 9 9 8 . 9 kg';
+      for (final keys in [
+        '$residue + 1 0 0 % − 0 . 2 kg',
+        '$residue + 1 0 0 0 0 0 % − 1 0 0 . 1 kg',
+        '1 kg × ( $residue ÷ 1 kg ) % − 0 . 0 0 1 kg',
+        '1 kg + ( $residue ÷ 1 kg ) % − 1 . 0 0 1 kg',
+      ]) {
+        expect(calc(keys), '0kg', reason: keys);
+      }
+    });
+
+    test('a percent of typed numbers stays exact, so a typed difference is '
+        'never rounded away after it (Section 6)', () {
+      expect(
+        calc('2 0 0 + 5 0 % − 2 9 9 . 9 9 9 9 9 9 9 9 9 9 9 9'),
+        calc('2 0 0 × 1 . 5 − 2 9 9 . 9 9 9 9 9 9 9 9 9 9 9 9'),
+      );
+      Scalar left(String keys) {
+        final last = press(const Tape(), '$keys =').chips.last as ResultChip;
+        return last.value as Scalar;
+      }
+
+      expect(
+        left('2 0 0 + 5 0 % − 2 9 9 . 9 9 9 9 9 9 9 9 9 9 9 9').exact,
+        const Rational(1, 1000000000000),
+      );
+      expect(
+        left(
+          '1 9 9 9 9 9 9 9 + 0 % + 0 . 0 0 0 0 0 0 0 1 − 1 9 9 9 9 9 9 9',
+        ).exact,
+        const Rational(1, 100000000),
+      );
+      expect(left('2 0 0 × 1 0 %').exact, const Rational(20));
+    });
+
     group('after + or −, a percent of the running total', () {
       test('rows 350 and 386: 50 + 10 % = is 55, 1,000 + 500 + 10 % = is '
           '1,650, and the chip reads "+10%"', () {

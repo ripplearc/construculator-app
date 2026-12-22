@@ -104,21 +104,24 @@ class Rational extends Equatable implements Comparable<Rational> {
   /// This minus [other].
   Rational operator -(Rational other) => _sum(other, sign: -1);
 
-  /// This times [other].
-  Rational operator *(Rational other) => _checked(
-    _product(numerator, other.numerator),
-    _product(denominator, other.denominator),
-  );
+  /// This times [other]. What the two share is divided out before they are
+  /// multiplied, so a product that fits never overflows on the way:
+  /// 5.00000000000001 metres are a length.
+  Rational operator *(Rational other) {
+    final shared = _gcd(numerator.abs(), other.denominator);
+    final otherShared = _gcd(other.numerator.abs(), denominator);
+    return _checked(
+      _product(numerator ~/ shared, other.numerator ~/ otherShared),
+      _product(denominator ~/ otherShared, other.denominator ~/ shared),
+    );
+  }
 
   /// This divided by [other]; dividing by zero is an [ArgumentError], the
   /// caller's to refuse before it gets here.
   Rational operator /(Rational other) {
     if (other.isZero) throw ArgumentError.value(other, 'other', 'is zero');
     final sign = other.numerator < 0 ? -1 : 1;
-    return _checked(
-      _product(numerator, other.denominator) * sign,
-      _product(denominator, other.numerator.abs()),
-    );
+    return this * Rational(sign * other.denominator, other.numerator.abs());
   }
 
   /// This number negated.

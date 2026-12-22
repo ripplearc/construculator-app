@@ -126,7 +126,8 @@ void main() {
         expect(texts(answers)[1], 'Diagonal: 14,142,135.62ft');
       });
 
-      test('a diagonal past 2⁵³ ticks is left out, the other answers stay', () {
+      test('a diagonal and a perimeter past 2⁵³ ticks are left out, the area '
+          'stays', () {
         const twelveTrillionFeet = Length(
           12000000000000 * Length.ticksPerFoot,
           unit: Unit.foot,
@@ -135,7 +136,7 @@ void main() {
           'Length': twelveTrillionFeet,
           'Width': twelveTrillionFeet,
         });
-        expect(answers.map((answer) => answer.key), ['Area', 'Perimeter']);
+        expect(answers.map((answer) => answer.key), ['Area']);
       });
 
       test('one named side is not a rectangle', () {
@@ -147,6 +148,108 @@ void main() {
         expect(
           rules.answersFor({'Length': feet22, 'Width': const Scalar(18)}),
           isEmpty,
+        );
+      });
+    });
+
+    group('an answer less the same value typed is a true zero '
+        '(CA-1236; rule 4.15)', () {
+      const arithmetic = ChainArithmetic();
+      Rational metres(int count) => Rational(count) * Unit.metre.inchesPer;
+
+      void readsZero(Map<String, Quantity> named, String key, Quantity typed) {
+        final answer = rules
+            .answersFor(named)
+            .singleWhere((answer) => answer.key == key);
+        expect(formatter.format(answer.value), formatter.format(typed));
+        final left = arithmetic.combine(answer.value, Operator.subtract, typed);
+        expect(
+          formatter.format((left as ArithmeticValue).value),
+          startsWith('0'),
+          reason: key,
+        );
+      }
+
+      Area squareMetres(int count) => Area(
+        (metres(count) * metres(1)).toDouble() * Area.squareTicksPerSquareInch,
+        unit: Unit.metre,
+        exactSquareInches: metres(count) * metres(1),
+      );
+
+      test('in metres: Area, Diagonal, Perimeter, Volume and Wall-area', () {
+        final named = {
+          'Length': Length.exact(metres(4), unit: Unit.metre),
+          'Width': Length.exact(metres(3), unit: Unit.metre),
+          'Height': Length.exact(metres(2), unit: Unit.metre),
+        };
+        readsZero(named, 'Area', squareMetres(12));
+        readsZero(named, 'Diagonal', Length.exact(metres(5), unit: Unit.metre));
+        readsZero(
+          named,
+          'Perimeter',
+          Length.exact(metres(14), unit: Unit.metre),
+        );
+        readsZero(named, DeterministicRules.wallAreaKey, squareMetres(28));
+        final volume =
+            arithmetic.combine(
+                  squareMetres(12),
+                  Operator.multiply,
+                  Length.exact(metres(2), unit: Unit.metre),
+                )
+                as ArithmeticValue;
+        readsZero(named, 'Volume', volume.value);
+      });
+
+      test('the answers carry their exact values, in the unit of the system '
+          'however the sides were typed', () {
+        final answers = {
+          for (final answer in rules.answersFor({
+            'Length': Length.exact(metres(4), unit: Unit.millimetre),
+            'Width': Length.exact(metres(3), unit: Unit.metre),
+            'Height': Length.exact(metres(2), unit: Unit.centimetre),
+          }))
+            answer.key: answer.value,
+        };
+        expect(
+          answers['Area'],
+          isA<Area>()
+              .having((area) => area.unit, 'unit', Unit.metre)
+              .having(
+                (area) => area.exactSquareInches,
+                'exact',
+                metres(4) * metres(3),
+              ),
+        );
+        expect(
+          answers['Volume'],
+          isA<Volume>()
+              .having((volume) => volume.unit, 'unit', Unit.metre)
+              .having(
+                (volume) => volume.exactCubicFeet,
+                'exact',
+                metres(4) * metres(3) * (metres(2) / const Rational(1728)),
+              ),
+        );
+        expect(
+          answers['Perimeter'],
+          isA<Length>()
+              .having((length) => length.unit, 'unit', Unit.metre)
+              .having((length) => length.inches, 'inches', metres(14)),
+        );
+      });
+
+      test('in feet with a decimal: 10.1ft × 10ft is exactly 101ft²', () {
+        readsZero(
+          {
+            'Length': const Length(7680, unit: Unit.foot),
+            'Width': const Length.exact(Rational(606, 5), unit: Unit.foot),
+          },
+          'Area',
+          const Area(
+            101 * 144 * 4096,
+            unit: Unit.foot,
+            exactSquareInches: Rational(101 * 144),
+          ),
         );
       });
     });

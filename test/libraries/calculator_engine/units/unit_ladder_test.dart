@@ -21,6 +21,31 @@ void main() {
   }
 
   group('UnitLadder', () {
+    test('[Feet] takes a length whose exact fraction is near the limit', () {
+      const lastExact = Rational.maxMagnitude - 1;
+      UnitKeyOutcome feetOf(Rational inches) => ladder.press(
+        tokens: const [Token(digits: '1', unit: Unit.yard)],
+        value: Length.exact(inches, unit: Unit.yard),
+        key: Unit.foot,
+      );
+      Unit unitOf(UnitKeyOutcome outcome) => switch (outcome) {
+        UnitKeyConverted(value: Length(:final unit)) => unit,
+        _ => throw StateError('not converted: $outcome'),
+      };
+      expect(
+        unitOf(feetOf(const Rational(lastExact, lastExact - 2))),
+        Unit.foot,
+      );
+      expect(
+        unitOf(feetOf(const Rational(lastExact, lastExact ~/ 13))),
+        Unit.footInch,
+      );
+      expect(unitOf(feetOf(const Rational(12))), Unit.foot);
+      expect(unitOf(feetOf(const Rational(25, 2))), Unit.footInch);
+      expect(unitOf(feetOf(const Rational(13))), Unit.footInch);
+      expect(unitOf(feetOf(const Rational(119, 10))), Unit.foot);
+    });
+
     group('a unit key converts a finished value in place', () {
       test('Length 22ft then [Inch] reads 264in', () {
         expect(

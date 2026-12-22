@@ -123,6 +123,24 @@ void main() {
       expect(twoToThe45 - justUnder, const Rational(1, 255));
     });
 
+    test('a product of exactly 2⁶¹ on the way to a difference is kept', () {
+      const left = Rational(1 << 53, 257);
+      const right = Rational(((1 << 61) + 32) ~/ 257 - 1, 1 << 8);
+      expect(left - right, const Rational(225, 257 << 8));
+    });
+
+    test('a product or a quotient divides out what its two sides share '
+        'first, so one that fits never overflows', () {
+      const fifteenDigits = Rational(500000000000001, 100000000000000);
+      const inchesPerMetre = Rational(5000, 127);
+      const metres = Rational(500000000000001, 2540000000000);
+      expect(fifteenDigits * inchesPerMetre, metres);
+      expect(inchesPerMetre * fifteenDigits, metres);
+      expect(metres / inchesPerMetre, fifteenDigits);
+      expect(-metres / inchesPerMetre, -fifteenDigits);
+      expect(metres / -inchesPerMetre, -fifteenDigits);
+    });
+
     test('a product of 2⁶², which would wrap when added, is refused', () {
       const overOneLess = Rational(1 << 31, (1 << 31) - 1);
       const one = Rational(1 << 31, 1 << 31);

@@ -782,11 +782,10 @@ void main() {
       }
     });
 
-    test('the largest length the entry takes, 14 digits of feet, and 14 '
-        'digits of cubic feet are read and not refused', () {
-      const digits = '9 9 9 9 9 9 9 9 9 9 9 9 9 9';
-      final length = pressed('$digits ft');
-      final volume = pressed('$digits ft ft ft');
+    test('the largest length and the largest volume the entry takes, '
+        '19999999.99ft and 19999999ft³, are read and not refused', () {
+      final length = pressed('1 9 9 9 9 9 9 9 . 9 9 ft');
+      final volume = pressed('1 9 9 9 9 9 9 9 ft ft ft');
 
       expect(
         length.quantityAMaterialsKeyReads(MaterialsKey.footing),

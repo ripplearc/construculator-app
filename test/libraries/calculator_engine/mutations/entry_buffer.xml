@@ -240,17 +240,20 @@
 
         <!-- RULE CA-1236 (R7): the 0 written for a leading point counts, the
              zeros that lead a typed number do not, or the point itself counts -->
-        <regex pattern="_digit\.allMatches\(digits\)\.length - \(startedWithPoint \? 1 : 0\);" dotAll="true" id="entry_buffer.counted_digits.leading_point">
+        <regex pattern="_digit\.allMatches\(digits\)\.length\s*-\s*\(startedWithPoint\s*&amp;&amp;\s*digits\.startsWith\('0\.'\)\s*\?\s*1\s*:\s*0\);" dotAll="true" id="entry_buffer.counted_digits.leading_point">
             <mutation text="_digit.allMatches(digits).length;"/>
-            <mutation text="_digit.allMatches(digits.replaceFirst(RegExp('^0+'), '')).length - (startedWithPoint ? 1 : 0);"/>
-            <mutation text="digits.length - (startedWithPoint ? 1 : 0);"/>
+            <mutation text="_digit.allMatches(digits).length - (startedWithPoint ? 1 : 0);"/>
+            <mutation text="_digit.allMatches(digits).length - (digits.startsWith('0.') ? 1 : 0);"/>
+            <mutation text="_digit.allMatches(digits.replaceFirst(RegExp('^0+'), '')).length - (startedWithPoint &amp;&amp; digits.startsWith('0.') ? 1 : 0);"/>
+            <mutation text="digits.length - (startedWithPoint &amp;&amp; digits.startsWith('0.') ? 1 : 0);"/>
         </regex>
 
         <!-- RULE CA-1236 (R8, B11): a carry that pushes the part above the
              limit goes through, or the check reads the wrong part -->
-        <regex pattern="if \(carried\.any\(\(part\) =&gt; _isTooLarge\(part\.digits\)\)\) \{\s*return const EntryRefused\(EntryRefusal\.tooLarge\);\s*\}" dotAll="true" id="entry_buffer.carried_up.past_the_limit">
+        <regex pattern="if\s*\(carried\.any\(\(part\)\s*=&gt;\s*_isTooLarge\(part\.digits\)\)\)\s*\{\s*return\s*const\s*EntryRefused\(EntryRefusal\.tooLarge\);\s*\}" dotAll="true" id="entry_buffer.carried_up.past_the_limit">
             <mutation text=""/>
             <mutation text="if (_isTooLarge(carried.last.digits)) { return const EntryRefused(EntryRefusal.tooLarge); }"/>
+            <mutation text="if (_isTooLarge(carried.first.digits)) { return const EntryRefused(EntryRefusal.tooLarge); }"/>
             <mutation text="if (carried.any((part) =&gt; _isTooLarge(part.digits))) { return _replaceLast(closed); }"/>
         </regex>
 

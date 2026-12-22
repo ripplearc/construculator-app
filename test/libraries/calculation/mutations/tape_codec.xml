@@ -26,10 +26,10 @@
         </regex>
 
         <!-- RULE 3: a dimension is read as another -->
-        <regex pattern="'area' =&gt; Area\(\s*_real\(map, where\),\s*unit: _unitOf\(map, where, Dimension\.area\),\s*\)," dotAll="true" id="tape_value_codec.quantity.area_as_volume">
+        <regex pattern="'area' =&gt; Area\(\s*_real\(map, where\),\s*unit: _unitOf\(map, where, Dimension\.area\),\s*exact\w+: _exact\([^)]*\),\s*\)," dotAll="true" id="tape_value_codec.quantity.area_as_volume">
             <mutation text="'area' =&gt; Volume(_real(map, where), unit: _unitOf(map, where, Dimension.area)),"/>
         </regex>
-        <regex pattern="'weight' =&gt; Weight\(\s*_real\(map, where\),\s*unit: _unitOf\(map, where, Dimension\.weight\),\s*\)," dotAll="true" id="tape_value_codec.quantity.weight_as_volume">
+        <regex pattern="'weight' =&gt; Weight\(\s*_real\(map, where\),\s*unit: _unitOf\(map, where, Dimension\.weight\),\s*exact\w+: _exact\(map, where\),\s*\)," dotAll="true" id="tape_value_codec.quantity.weight_as_volume">
             <mutation text="'weight' =&gt; Volume(_real(map, where), unit: _unitOf(map, where, Dimension.weight)),"/>
         </regex>
 
@@ -47,8 +47,8 @@
         <regex pattern="\(dimension == Dimension\.area \|\| dimension == Dimension\.volume\) &amp;&amp;" dotAll="true" id="tape_value_codec.unit.squared_for_any_dimension">
             <mutation text="true &amp;&amp;"/>
         </regex>
-        <regex pattern="unit: _unitOf\(map, where, Dimension\.length\)," dotAll="true" id="tape_value_codec.unit.length_checked_as_weight">
-            <mutation text="unit: _unitOf(map, where, Dimension.weight),"/>
+        <regex pattern="final\s*unit\s*=\s*_unitOf\(json,\s*where,\s*Dimension\.length\);" dotAll="true" id="tape_value_codec.unit.length_checked_as_weight">
+            <mutation text="final unit = _unitOf(json, where, Dimension.weight);"/>
         </regex>
 
         <!-- RULE 4: an angle loses its spelling, a bare number its decimals -->
@@ -177,6 +177,15 @@
             <mutation text="Operator.values.asNameMap()[name] ?? Operator.add ??"/>
         </regex>
 
+        <!-- RULE CA-1236 (R13): a Too large chip forgets the trig answer it
+             stands for -->
+        <regex pattern="_keyKey: \?chip\.trigKey," id="tape_chip_codec.error.trig_key_not_saved">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="trigKey: TapeValueCodec\.optionalText\(json, _keyKey, where\)," id="tape_chip_codec.error.trig_key_not_read">
+            <mutation text=""/>
+        </regex>
+
         <!-- RULE 12: the text beside a chip is read as part of it, or is
              always written -->
         <regex pattern="if \(text != null\) _textKey: text\(chip\)," dotAll="true" id="tape_chip_codec.text.always_written">
@@ -246,8 +255,17 @@
         <regex pattern="if \(chip\.plainNumberReadsRise\) _plainNumberReadsRiseKey: true," dotAll="true" id="tape_codec.plain_rise.written_when_set">
             <mutation text="_plainNumberReadsRiseKey: chip.plainNumberReadsRise,"/>
         </regex>
-        <regex pattern="json\.containsKey\(_plainNumberReadsRiseKey\) &amp;&amp;\s*TapeValueCodec\.flag" dotAll="true" id="tape_codec.plain_rise.older_tape_reads">
-            <mutation text="TapeValueCodec.flag"/>
+        <regex pattern="json\[key\] != null &amp;&amp; flag\(json, key, where\);" id="tape_codec.plain_rise.older_tape_reads">
+            <mutation text="flag(json, key, where);"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R13): a saved step forgets that its left value was
+             removed, so = answers from the number before the gap -->
+        <regex pattern="if \(chip\.followsARemovedResult\) _followsARemovedResultKey: true," id="tape_chip_codec.lost_left.not_saved">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="followsARemovedResult: TapeValueCodec\.optionalFlag\(\s*json,\s*_followsARemovedResultKey,\s*where,\s*\)," dotAll="true" id="tape_chip_codec.lost_left.not_read">
+            <mutation text=""/>
         </regex>
 
         <!-- RULE 13 (G1, CA-1072; rule 4.7): a count's stored size is
@@ -281,6 +299,61 @@
 
         <!-- RULE 15 (E1, CA-1067): money is read as nothing -->
         <regex pattern="'money' =&gt; Money\(_real\(map, where\)\)," dotAll="true" id="tape_value_codec.money.not_read">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE CA-1236 (R13): the ticks of a computed length are lost, or read
+             past the limit -->
+        <regex pattern="unroundedTicksKey:\s*\?value\.unroundedTicks," dotAll="true" id="tape_value_codec.length.ticks_not_written">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="return switch \(json\[unroundedTicksKey\]\) \{" dotAll="true" id="tape_value_codec.length.ticks_not_read">
+            <mutation text="return switch (null as Object?) {"/>
+        </regex>
+        <regex pattern="when\s*ticks\.abs\(\)\s*&lt;=\s*Length\.maxTicks" dotAll="true" id="tape_value_codec.length.ticks_unchecked">
+            <mutation text=""/>
+            <mutation text="when ticks.abs() &lt; Length.maxTicks"/>
+            <mutation text="when ticks &lt;= Length.maxTicks"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R13): the exact value, the mark of double math or the
+             leading point is lost on the way to the row or back -->
+        <regex pattern="exactKey: \?_fractionOf\(value\.exactSquareInches\)," dotAll="true" id="tape_value_codec.exact.area_not_written">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="exactKey: \?_fractionOf\(value\.exactCubicFeet\)," dotAll="true" id="tape_value_codec.exact.volume_not_written">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="exactKey: \?_fractionOf\(value\.exactHundredthsOfPound\)," dotAll="true" id="tape_value_codec.exact.weight_not_written">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="exactKey: \?_fractionOf\(value\.exact\)," dotAll="true" id="tape_value_codec.exact.scalar_not_written">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(json\[exactKey\] == null\) return null;" dotAll="true" id="tape_value_codec.exact.not_read">
+            <mutation text="if (true) return null;"/>
+        </regex>
+        <regex pattern="\(exact\.toDouble\(\) \* perUnit - value\)\.abs\(\) &gt;\s*value\.abs\(\) \* _furthestFromExact" dotAll="true" id="tape_value_codec.exact.unlike_the_magnitude">
+            <mutation text="false"/>
+            <mutation text="(exact.toDouble() - value).abs() &gt; value.abs() * _furthestFromExact"/>
+            <mutation text="(exact.toDouble() * perUnit - value) &gt; value.abs() * _furthestFromExact"/>
+            <mutation text="(exact.toDouble() * perUnit - value).abs() &gt; value * _furthestFromExact"/>
+            <mutation text="(exact.toDouble() * perUnit - value).abs() &gt; value.abs() * 1e-6"/>
+            <mutation text="(exact.toDouble() * perUnit - value).abs() &gt;= value.abs() * _furthestFromExact"/>
+        </regex>
+        <regex pattern="if \(value\.cameThroughDoubleMath &amp;&amp; !value\.isKeptToPartOfATick\)" dotAll="true" id="tape_value_codec.length.double_math_not_written">
+            <mutation text="if (false)"/>
+            <mutation text="if (true)"/>
+            <mutation text="if (value.cameThroughDoubleMath)"/>
+        </regex>
+        <regex pattern="cameThroughDoubleMath: optionalFlag\(json, doubleMathKey, where\)," dotAll="true" id="tape_value_codec.length.double_math_not_read">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(token\.startedWithPoint\) _startedWithPointKey: true," dotAll="true" id="tape_value_codec.token.point_not_written">
+            <mutation text=""/>
+            <mutation text="_startedWithPointKey: true,"/>
+        </regex>
+        <regex pattern="startedWithPoint: optionalFlag\(json, _startedWithPointKey, where\)," dotAll="true" id="tape_value_codec.token.point_not_read">
             <mutation text=""/>
         </regex>
     </rules>

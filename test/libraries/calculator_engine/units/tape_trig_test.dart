@@ -167,7 +167,11 @@ void main() {
       test('B7: an answer above 19,999,999.99 is Too large: after its number '
           'the key lands the error chip, before it nothing is offered and = '
           'lands the chip, and ⌫ reopens the number', () {
-        const tooLarge = ErrorChip(CalculationError.outOfRange);
+        final tooLarge = isA<ErrorChip>().having(
+          (chip) => chip.error,
+          'error',
+          CalculationError.outOfRange,
+        );
         final landed = press(const Tape(), '8 9 . 9 9 9 9 9 9 9 9 5 TAN');
         expect(landed.chips.last, tooLarge);
         expect(landed.chips, hasLength(2));
@@ -197,9 +201,31 @@ void main() {
         );
       });
 
+      test('a trig answer above the limit that a chain brings back under it '
+          'is no error at the operator, as = lands its Calc', () {
+        const chain = '. 0 0 1 × TAN 8 9 . 9 9 9 9 9 9';
+        expect(lastResult(press(const Tape(), '$chain =')), 'Calc 57,295.78');
+        for (final operator in ['÷', '×', '+', '−']) {
+          final tape = press(const Tape(), '$chain $operator');
+          expect(tape.chips.whereType<ErrorChip>(), isEmpty, reason: operator);
+          expect(tape.chips, hasLength(3), reason: operator);
+        }
+        expect(
+          lastResult(press(const Tape(), '$chain × 2 =')),
+          'Calc 114,591.56',
+        );
+        expect(
+          press(const Tape(), '2 × TAN 8 9 . 9 9 9 9 9 9 9 9 5 ÷').chips.last,
+          const ErrorChip(CalculationError.outOfRange),
+        );
+      });
+
       test('a trig answer above the limit that starts a chain '
           'is Too large at the operator, and is never a running total', () {
-        const tooLarge = ErrorChip(CalculationError.outOfRange);
+        const tooLarge = ErrorChip(
+          CalculationError.outOfRange,
+          trigKey: 'Tangent',
+        );
         final typed = press(const Tape(), 'TAN 8 9 . 9 9 9 9 9 9 9 9 5');
         expect(typed.trigAnswer, isNull);
         expect(
@@ -225,10 +251,80 @@ void main() {
         expect(reopened.runningTotal, isNot(isA<ChainValue>()));
         expect(reopened.trigAnswer, isNull);
         final inChain = press(const Tape(), '2 × TAN 8 9 . 9 9 9 9 9 9 9 9 5');
-        expect(press(inChain, '÷').chips.last, tooLarge);
+        expect(
+          press(inChain, '÷').chips.last,
+          const ErrorChip(CalculationError.outOfRange),
+          reason: 'the chain is Too large here, not the tangent alone',
+        );
         final fine = press(const Tape(), 'TAN 8 9 . 9 9 9 9 9');
         expect(fine.runningTotal, isA<ChainValue>());
         expect(press(fine, '÷ 1 0 0 0 =').chips.last, isA<ResultChip>());
+      });
+
+      test('a number too long to be an angle, which a tape saved before the '
+          'limit may hold, is refused, not NaN', () {
+        final digits = '9' * 310;
+        final tooLong = Tape(
+          chips: [
+            ValueChip(entry: EntryBuffer([Token(digits: digits)])),
+          ],
+        );
+        for (final function in TrigFunction.values) {
+          expect(
+            tooLong.pressTrigKey(function),
+            const TapeRefused(TapeRefusal.trigCannotAnswer),
+            reason: '$function',
+          );
+        }
+      });
+
+      test('a length kept to a part of a tick goes on unrounded, so its area, '
+          'volume and ratio read a true zero as 0, and a scaling keeps its '
+          'digits (CA-1236; rule 4.15)', () {
+        for (final (keys, answer) in [
+          ('1 m × SIN 4 5 ÷ SIN 4 5 × 1 m − 1 m m =', 'Calc 0m²'),
+          ('2 m × SIN 4 5 × SIN 4 5 × 1 m − 1 m m =', 'Calc 0m²'),
+          ('2 m × SIN 4 5 × SIN 4 5 × 1 m = − 1 m m =', 'Calc 0m²'),
+          ('3 m × SIN 4 5 ÷ SIN 4 5 × 2 m × 2 m − 1 2 m m m =', 'Calc 0m³'),
+          ('3 m × SIN 4 5 ÷ SIN 4 5 ÷ 3 m − 1 =', 'Calc 0'),
+          ('1 mm × SIN 1 × 1 0 0 0 =', 'Calc 17mm'),
+          ('SIN 1 × 1 0 0 0 × 1 mm =', 'Calc 17mm'),
+        ]) {
+          expect(lastResult(press(const Tape(), keys)), answer, reason: keys);
+        }
+      });
+
+      test('a value times a ratio that is exactly 0 is 0, in every kind, '
+          'never a real tiny value, and dividing by it is a division by zero '
+          '(Section 6, "A true zero still reads 0")', () {
+        for (final (keys, answer) in [
+          ('9 0 COS × 1 m m =', 'Calc 0m²'),
+          ('9 0 COS × 2 ft ft ft =', 'Calc 0ft³'),
+          ('1 8 0 SIN × 5 kg =', 'Calc 0kg'),
+          ('9 0 COS × 1 m =', 'Calc 0m'),
+          ('3 6 0 SIN × 1 2 ft =', 'Calc 0ft 0in'),
+          ('1 8 0 TAN × 1 2 ft =', 'Calc 0ft 0in'),
+        ]) {
+          expect(lastResult(press(const Tape(), keys)), answer, reason: keys);
+        }
+        expect(
+          lastResult(press(const Tape(), 'SIN . 0 0 0 0 1 × 1 mm =')),
+          'Calc Under 1mm',
+          reason: 'a real tiny ratio is not 0',
+        );
+        expect(
+          press(const Tape(), '1 2 ft ÷ COS 9 0 =').chips,
+          contains(const ErrorChip(CalculationError.divisionByZero)),
+        );
+      });
+
+      test('5.00000000000001m, fifteen digits, is a length', () {
+        expect(
+          lastResult(
+            press(const Tape(), '5 . 0 0 0 0 0 0 0 0 0 0 0 0 0 1 m − 5 m ='),
+          ),
+          'Calc Under 1mm',
+        );
       });
 
       test('a fraction with no unit still wants its unit key', () {
@@ -280,7 +376,7 @@ void main() {
             lastResult(
               press(const Tape(), '3 0 SIN × 1 0 m − 4 . 9 9 9 9 m ='),
             ),
-            'Calc Under 0.01m',
+            'Calc Under 1mm',
             reason: 'a real 0.1mm left over still reads in words',
           );
           expect(
@@ -292,10 +388,392 @@ void main() {
             lastResult(
               press(const Tape(), '2 m × SIN 4 5 × SIN 4 5 − 0 . 9 9 9 9 m ='),
             ),
-            'Calc Under 0.01m',
+            'Calc Under 1mm',
           );
         },
       );
+
+      test('B16: a real difference far below the rounding stays after a trig '
+          'step, because an exact product is not kept to 1/512 of a tick', () {
+        for (final (keys, text) in [
+          ('3 0 SIN × 1 0 m − 4 . 9 9 9 9 9 9 9 m =', 'Calc Under 1mm'),
+          ('1 0 m ÷ TAN 4 5 − 9 . 9 9 9 9 9 9 9 m =', 'Calc Under 1mm'),
+          ('3 0 SIN × 1 0 m × 2 − 9 . 9 9 9 9 9 9 9 m =', 'Calc Under 1mm'),
+          ('3 0 SIN × 1 0 m ÷ 2 − 2 . 4 9 9 9 9 9 9 m =', 'Calc Under 1mm'),
+          ('3 0 SIN × 1 0 in − 4 . 9 9 9 9 9 in =', 'Calc Under 1/16in'),
+          ('3 0 SIN × 1 0 m − 5 . 0 0 0 0 0 0 1 m =', 'Calc Below zero'),
+          ('3 0 SIN × 1 0 in − 5 in =', 'Calc 0ft 0in'),
+        ]) {
+          expect(lastResult(press(const Tape(), keys)), text, reason: keys);
+        }
+      });
+
+      test('a true zero reads 0 also when the trig step went through an area '
+          'or a volume', () {
+        for (final keys in [
+          '3 0 SIN × 1 0 m m ÷ 5 m − 1 m =',
+          '4 5 TAN × 6 m m ÷ 2 m − 3 m =',
+          '2 m × 2 m × SIN 3 0 ÷ 2 m − 1 m =',
+          '3 0 SIN × 1 0 m m m ÷ 5 m m − 1 m =',
+        ]) {
+          expect(
+            lastResult(press(const Tape(), keys)),
+            'Calc 0m',
+            reason: keys,
+          );
+        }
+        expect(
+          lastResult(
+            press(const Tape(), '3 0 SIN × 1 0 m m ÷ 5 m − 0 . 9 9 9 9 m ='),
+          ),
+          'Calc Under 1mm',
+        );
+      });
+
+      test('a length scaled by trig answers and taken from itself is a true '
+          'zero at every whole degree: a factor read to fifteen digits moves '
+          'the length by more than the float noise of a sum', () {
+        String keysOf(int degrees) => '$degrees'.split('').join(' ');
+        for (var degrees = 1; degrees < 90; degrees++) {
+          final angle = keysOf(degrees);
+          final other = keysOf(90 - degrees);
+          for (final (keys, zero) in [
+            ('1 0 ft × TAN $angle × TAN $other − 1 0 ft =', '0ft 0in'),
+            ('1 0 m × SIN $angle ÷ COS $other − 1 0 m =', '0m'),
+            (
+              '1 0 ft × TAN $angle × 1 0 ft ÷ TAN $angle − 1 0 0 ft ft =',
+              '0ft²',
+            ),
+            ('1 0 ft × SIN $angle ÷ 5 ft ÷ SIN $angle − 2 =', '0'),
+            (
+              '1 0 ft × SIN $angle × 1 0 ft × 1 0 ft ÷ SIN $angle '
+                  '− 1 0 0 0 ft ft ft =',
+              '0ft³',
+            ),
+          ]) {
+            expect(
+              lastResult(press(const Tape(), keys)),
+              'Calc $zero',
+              reason: keys,
+            );
+          }
+        }
+        expect(
+          lastResult(
+            press(
+              const Tape(),
+              '1 0 m × TAN 1 × TAN 8 9 − 9 . 9 9 9 9 9 9 9 9 9 m =',
+            ),
+          ),
+          'Calc Under 1mm',
+          reason: 'a real difference is kept',
+        );
+      });
+
+      test('a weight, an area or a volume scaled by the trig answers of a '
+          'steep angle and taken from itself is a true zero too: the last '
+          'digit of the angle moves such an answer a long way', () {
+        String keysOf(int tenths) => '${tenths / 10}'.split('').join(' ');
+        for (var tenths = 1; tenths < 900; tenths++) {
+          final angle = keysOf(tenths);
+          final other = keysOf(900 - tenths);
+          for (final (keys, zero) in [
+            ('2 5 kg × TAN $angle × TAN $other − 2 5 kg =', '0kg'),
+            ('2 5 kg × SIN $angle ÷ COS $other − 2 5 kg =', '0kg'),
+            ('2 5 kg × COS $angle ÷ SIN $other − 2 5 kg =', '0kg'),
+            ('$angle TAN × TAN $other × 2 5 kg − 2 5 kg =', '0kg'),
+            ('( $angle ( TAN × TAN $other × 2 5 kg − 2 5 kg =', '0kg'),
+            ('$angle + 0 = TAN × TAN $other × 2 5 kg − 2 5 kg =', '0kg'),
+            ('1 0 m × 7 m × TAN $angle × TAN $other − 7 0 m m =', '0m²'),
+          ]) {
+            expect(
+              lastResult(press(const Tape(), keys)),
+              'Calc $zero',
+              reason: keys,
+            );
+          }
+        }
+        expect(
+          lastResult(press(const Tape(), 'SIN 0 + SIN 3 0 − . 5 =')),
+          'Calc 0',
+          reason: 'an answer of 0 has no error to carry',
+        );
+        for (final keys in [
+          '2 5 kg × TAN 1 × TAN 8 9 − 2 4 . 9 9 9 9 9 9 9 9 9 kg =',
+          '8 9 . 6 8 1 6 9 TAN ÷ TAN 8 9 . 6 8 1 6 9 × 2 5 kg '
+              '− 2 4 . 9 9 9 9 9 9 9 9 9 kg =',
+          '2 5 kg × TAN . 1 × TAN 8 9 . 9 − 2 4 . 9 9 9 9 9 9 9 9 9 kg =',
+        ]) {
+          expect(
+            lastResult(press(const Tape(), keys)),
+            'Calc Under 0.01kg',
+            reason: '$keys: a real difference is kept',
+          );
+        }
+      });
+
+      test('a true zero after an angle a hair from 90° or 180° is one too, '
+          'where the last digit of the angle moves the answer the most', () {
+        for (final (angle, other) in [
+          ('. 0 0 1', '8 9 . 9 9 9'),
+          ('. 0 0 0 7', '8 9 . 9 9 9 3'),
+          ('. 0 0 0 3', '8 9 . 9 9 9 7'),
+          ('. 0 0 0 1 3', '8 9 . 9 9 9 8 7'),
+          ('. 0 0 0 1', '8 9 . 9 9 9 9'),
+        ]) {
+          final half = '1 7 9 ${other.substring(4)}';
+          for (final (keys, zero) in [
+            ('2 5 kg × TAN $angle × TAN $other − 2 5 kg =', '0kg'),
+            ('2 5 kg × COS $other ÷ SIN $angle − 2 5 kg =', '0kg'),
+            ('2 5 kg × SIN $half ÷ SIN $angle − 2 5 kg =', '0kg'),
+            ('( $other ( TAN × TAN $angle × 2 5 kg − 2 5 kg =', '0kg'),
+            ('1 0 m × 7 m × TAN $angle × TAN $other − 7 0 m m =', '0m²'),
+          ]) {
+            expect(
+              lastResult(press(const Tape(), keys)),
+              'Calc $zero',
+              reason: keys,
+            );
+          }
+        }
+      });
+
+      Tape carried(String steps) {
+        var tape = const Tape();
+        for (final keys in steps.split(' = ')) {
+          if (tape.chips.lastOrNull case ResultChip(:final value)) {
+            tape = Tape(
+              chips: [ResultChip(key: Tape.calcKey, value: value)],
+            );
+          }
+          tape = press(tape, '$keys =');
+        }
+        return tape;
+      }
+
+      test('a true zero reads 0 also when = was pressed on the way, which '
+          'opens a new tape on the Calc and leaves its steps behind', () {
+        for (final (steps, zero) in [
+          ('1 0 m × TAN 1 × TAN 8 9 = − 1 0 m', '0m'),
+          ('8 m × SIN 6 = ÷ COS 6 = ÷ TAN 6 = − 8 m', '0m'),
+          (
+            '2 5 0 0 mm × TAN 4 5 . 6 = × COS 4 5 . 6 = ÷ SIN 4 5 . 6 '
+                '= − 2 5 0 0 mm',
+            '0mm',
+          ),
+          ('2 . 4 m × TAN 8 5 = × COS 8 5 = ÷ SIN 8 5 = − 2 . 4 m', '0m'),
+          ('1 6 ft × TAN 6 = × TAN 8 4 = − 1 6 ft', '0ft 0in'),
+          ('2 5 kg × TAN 1 × TAN 8 9 = − 2 5 kg', '0kg'),
+          ('1 0 m × 7 m × TAN 1 × TAN 8 9 = − 7 0 m m', '0m²'),
+          ('7 kg × SIN 3 1 + 7 0 0 kg − 7 0 0 kg ÷ SIN 3 1 = − 7 kg', '0kg'),
+          ('3 0 SIN × 1 0 0 0 kg − 4 9 9 . 5 kg = − . 5 kg', '0kg'),
+          ('TAN 1 × TAN 8 9 = − 1', '0'),
+        ]) {
+          expect(lastResult(carried(steps)), 'Calc $zero', reason: steps);
+        }
+        expect(
+          lastResult(carried('1 0 m × TAN 1 × TAN 8 9 = − 9 . 9 9 9 9 9 m')),
+          'Calc Under 1mm',
+          reason: 'a real difference is kept',
+        );
+        expect(
+          lastResult(carried('1 0 m × 2 = − 1 9 . 9 9 9 9 9 9 9 9 9 9 9 9 m')),
+          'Calc Under 1mm',
+          reason: 'an exact Calc has no error to allow for',
+        );
+        expect(
+          lastResult(
+            carried(
+              '1 0 0 0 0 1 3 kg ÷ 9 9 9 9 8 3 = '
+              '− 1 . 0 0 0 0 3 0 0 0 0 5 0 9 kg',
+            ),
+          ),
+          'Calc Under 0.01kg',
+          reason: 'nor when the sum itself is too long to keep exactly',
+        );
+      });
+
+      test('a true zero after an inverse key reads 0, near a ratio of 1 and '
+          'after a ratio that a difference left', () {
+        for (final (keys, zero) in [
+          ('3 1 2 ÷ 3 1 3 = ACOS SIN × 3 1 3 kg − 2 5 kg =', '0kg'),
+          ('4 8 0 ft ÷ 4 8 1 ft = ACOS SIN × 4 8 1 ft − 3 1 ft =', '0ft 0in'),
+          ('4 8 0 ÷ 4 8 1 = ACOS TAN × 4 8 0 ft − 3 1 ft =', '0ft 0in'),
+          ('9 9 9 9 ÷ 1 0 0 0 1 = ACOS SIN × 1 0 0 0 1 m − 2 0 0 m =', '0m'),
+          (
+            '2 0 0 2 0 0 0 ÷ 2 0 0 2 0 0 1 = ACOS SIN × 2 0 0 2 0 0 1 kg '
+                '− 2 0 0 1 kg =',
+            '0kg',
+          ),
+          (
+            'SIN 3 0 × 1 0 0 0 − 4 9 9 . 5 = ASIN SIN × 1 0 ft − 5 ft =',
+            '0ft 0in',
+          ),
+          (
+            'SIN 3 0 × 1 0 0 0 − 4 9 9 . 5 = ASIN SIN × 2 5 kg '
+                '− 1 2 . 5 kg =',
+            '0kg',
+          ),
+          ('3 ÷ 4 ATAN TAN × 4 m − 3 m =', '0m'),
+        ]) {
+          expect(
+            lastResult(press(const Tape(), keys)),
+            'Calc $zero',
+            reason: keys,
+          );
+        }
+      });
+
+      test('a landed tangent carries the error of its steep angle into what '
+          'it goes on with', () {
+        for (final (keys, zero) in [
+          ('× TAN . 0 0 0 0 1 × 2 5 kg − 2 5 kg =', '0kg'),
+          ('× TAN . 0 0 0 0 1 − 1 =', '0'),
+        ]) {
+          final typed = press(const Tape(), 'TAN 8 9 . 9 9 9 9 9');
+          final answer = offered(typed);
+          final landed = changed(typed.landAnswer(answer.key, answer.value));
+          expect(lastResult(press(landed, keys)), 'Calc $zero', reason: keys);
+        }
+      });
+
+      test('a difference the user can read is never taken for a zero, however '
+          'steep the angle', () {
+        for (final (keys, text) in [
+          ('TAN 8 9 . 9 9 9 9 9 − 5 7 2 9 5 7 7 . 9 =', '0.041'),
+          ('TAN 8 9 . 9 9 9 9 − 5 7 2 9 5 7 . 7 9 5 =', '0.0001'),
+          ('3 0 kg × TAN 8 9 . 9 9 9 9 − 1 7 1 8 8 7 3 3 . 8 4 kg =', '0.01kg'),
+          (
+            '1 ft × TAN 8 9 . 9 9 9 9 9 − 5 7 2 9 5 7 7 ft 1 1 in =',
+            '0ft 0-5/16in',
+          ),
+        ]) {
+          expect(
+            lastResult(press(const Tape(), keys)),
+            'Calc $text',
+            reason: keys,
+          );
+        }
+      });
+
+      test('an operator after a trig answer too large to show goes on when '
+          'the chain fails for another reason, and = names that one', () {
+        const steep = 'TAN 8 9 . 9 9 9 9 9 9 9 9 5';
+        for (final (keys, error) in [
+          ('5 kg + $steep', CalculationError.dimensionError),
+          ('5 kg + 3 ft × $steep', CalculationError.dimensionError),
+          ('5 ÷ 0 × $steep', CalculationError.divisionByZero),
+        ]) {
+          final tape = press(const Tape(), '$keys ×');
+          expect(tape.chips.last, isA<ValueChip>(), reason: keys);
+          expect(
+            tape.chips.whereType<ErrorChip>().where(
+              (chip) => chip.error == CalculationError.outOfRange,
+            ),
+            isEmpty,
+            reason: keys,
+          );
+          expect(
+            press(const Tape(), '$keys =').chips.whereType<ErrorChip>().last,
+            isA<ErrorChip>().having((chip) => chip.error, 'error', error),
+            reason: keys,
+          );
+        }
+        expect(
+          press(const Tape(), '5 × $steep ×').chips.last,
+          isA<ErrorChip>().having(
+            (chip) => chip.error,
+            'error',
+            CalculationError.outOfRange,
+          ),
+        );
+      });
+
+      test('a trig answer carries the error of the angle it was asked of, '
+          'larger where that angle is what a difference left', () {
+        expect(
+          lastResult(
+            press(
+              const Tape(),
+              'ASIN . 5 × 1 0 0 0 − 2 9 9 1 0 . 1 = TAN × TAN . 1 × 2 5 kg '
+              '− 2 5 kg =',
+            ),
+          ),
+          'Calc 0kg',
+        );
+      });
+
+      test('an angle less the same degrees is exactly zero, so its sine and '
+          'its tangent are too', () {
+        for (final (keys, text) in [
+          ('ASIN . 5 − 3 0 =', 'Calc 0°'),
+          ('ASIN . 5 − 3 0 = SIN × 1 0 ft =', 'Calc 0ft 0in'),
+          ('ASIN . 5 − 3 0 = TAN × 1 0 ft =', 'Calc 0ft 0in'),
+          ('3 0 − ASIN . 5 = SIN × 1 0 ft =', 'Calc 0ft 0in'),
+          ('3 0 − ASIN . 5 = SIN × 2 5 0 0 kg =', 'Calc 0kg'),
+          ('ATAN 1 × 4 . 1 − 1 8 4 . 5 = SIN × 1 m =', 'Calc 0m'),
+          (
+            'ASIN . 5 − 2 9 . 9 9 9 9 9 9 9 = SIN × 1 9 9 9 9 9 9 9 mm =',
+            'Calc Under 1mm',
+          ),
+        ]) {
+          expect(lastResult(press(const Tape(), keys)), text, reason: keys);
+        }
+        expect(
+          press(const Tape(), 'ASIN . 5 − 3 0 =').chips.last,
+          const ResultChip(key: Tape.calcKey, value: Angle(0)),
+        );
+      });
+
+      test('a small number after a true zero is a real value, in every '
+          'kind', () {
+        const zero = '3 0 SIN × 1 9 9 9 9 9 9 9';
+        for (final (keys, text) in [
+          (
+            '$zero m − 9 9 9 9 9 9 9 . 5 m + 0 . 0 0 0 0 0 0 0 1 m =',
+            'Calc Under 1mm',
+          ),
+          (
+            '$zero kg − 9 9 9 9 9 9 9 . 5 kg + 0 . 0 0 0 0 0 0 0 1 kg =',
+            'Calc Under 0.01kg',
+          ),
+          ('$zero m − 9 9 9 9 9 9 9 . 5 m =', 'Calc 0m'),
+        ]) {
+          expect(lastResult(press(const Tape(), keys)), text, reason: keys);
+        }
+      });
+
+      test('a short length times or divided by a trig answer is an answer, '
+          'though its exact fraction is near the limit, and every unit key '
+          'converts it', () {
+        final short = press(const Tape(), '1 in × SIN 1 . 2 =');
+        expect(lastResult(short), 'Calc Under 1/16in');
+        for (final (unit, text) in [
+          (Unit.foot, 'Calc Under 0.01ft'),
+          (Unit.yard, 'Calc Under 0.01yd'),
+          (Unit.inch, 'Calc Under 1/16in'),
+          (Unit.metre, 'Calc Under 1mm'),
+        ]) {
+          expect(
+            lastResult(changed(short.pressUnit(unit))),
+            text,
+            reason: '$unit',
+          );
+        }
+        expect(
+          lastResult(press(const Tape(), '3 in ÷ SIN 3 7 . 1 =')),
+          'Calc 0ft 5in',
+        );
+        expect(calc(press(const Tape(), '3 in ÷ COS 5 2 . 9')), 'Calc 0ft 5in');
+      });
+
+      test('a length divided by a steep tangent is a length: the check of the '
+          'tick limit never outgrows the exact fraction', () {
+        expect(
+          lastResult(press(const Tape(), '1 0 m ÷ TAN 8 6 . 3 =')),
+          'Calc 0.65m',
+        );
+      });
 
       test('a length times a trig answer is scaled from its exact value, not '
           'from its whole 1/64in ticks', () {

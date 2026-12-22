@@ -223,6 +223,20 @@ void main() {
             ).closeWith(Unit.centimetre),
           );
           expect(type('10', twoLevels).closeWith(Unit.millimetre), tooLarge);
+          final afterYards = changed(
+            type(
+              '19999999',
+              changed(type('1.5').closeWith(Unit.yard)),
+            ).closeWith(Unit.foot),
+          );
+          expect(type('12', afterYards).closeWith(Unit.inch), tooLarge);
+          final afterMetres = changed(
+            type(
+              '19999999',
+              changed(type('1.5').closeWith(Unit.metre)),
+            ).closeWith(Unit.centimetre),
+          );
+          expect(type('10', afterMetres).closeWith(Unit.millimetre), tooLarge);
         },
       );
 
@@ -244,6 +258,14 @@ void main() {
           Token(digits: '0.5', unit: Unit.inch, typedAs: '0.5'),
         ]);
         expect(type('1' * 13, typedZero).typeDigit('1'), tooMany);
+        const ratio = EntryBuffer([
+          Token(digits: '65.', typedAs: '0.65', startedWithPoint: true),
+        ]);
+        expect(
+          type('1' * 13, ratio).typeDigit('1'),
+          tooMany,
+          reason: 'a slope ratio shows no 0 the tape wrote',
+        );
       });
 
       test('centimetres after metres make a compound, 1m 20cm', () {

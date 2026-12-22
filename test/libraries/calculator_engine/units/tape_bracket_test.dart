@@ -584,7 +584,7 @@ void main() {
       const holdsTooLarge = TapeRefused(TapeRefusal.bracketHoldsTooLarge);
 
       test(
-        'a digit, a fraction, a unit, an operator, = and ( ) are refused '
+        'a digit, a fraction, %, a unit, an operator, = and ( ) are refused '
         'while the inside ends with the Too large chip, and ⌫ repairs it',
         () {
           final landed = press(
@@ -594,6 +594,7 @@ void main() {
           expect(landed.typeDigit('5'), holdsTooLarge);
           expect(landed.typeDigit('.'), holdsTooLarge);
           expect(landed.typeFraction(), holdsTooLarge);
+          expect(landed.pressPercent(), holdsTooLarge);
           expect(landed.pressUnit(Unit.foot), holdsTooLarge);
           expect(landed.pressOperator(Operator.add), holdsTooLarge);
           expect(landed.pressOperator(Operator.multiply), holdsTooLarge);
@@ -629,6 +630,33 @@ void main() {
         );
         expect(chained.typeDigit('4'), holdsTooLarge);
         expect(chained.pressOperator(Operator.add), holdsTooLarge);
+      });
+
+      test('a bracket reopened before other chips lands the chip in its own '
+          'place and the +1 after it stays, on ( ), on = and on a second tap; '
+          '⌫ and a smaller number bring the total back', () {
+        final typed = press(
+          changed(press(const Tape(), '( 9 9 9 9 9 9 9 × 2 ( + 1').tapChip(0)),
+          '0 0 0 0 0 0',
+        );
+        for (final outcome in [
+          typed.pressBracket(),
+          typed.pressEquals(),
+          typed.tapChip(0),
+        ]) {
+          final landed = changed(outcome);
+          expect(landed.chips, hasLength(2));
+          expect(
+            (landed.chips.first as BracketChip).inner.last,
+            const ErrorChip(CalculationError.outOfRange),
+          );
+          expect(landed.chips.last, typed.chips.last);
+          expect(landed.typeDigit('5'), holdsTooLarge);
+          expect(
+            lastResult(press(landed, '⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ( =')),
+            'Calc 19,999,999',
+          );
+        }
       });
 
       test('a bracket whose inside ends on a value, or on nothing, still takes '
@@ -743,6 +771,29 @@ void main() {
         final tape = press(const Tape(), '2 ( 3 (');
         expect(tape.chips.length, 2);
         expect(tape.runningTotal, const ChainValue(Scalar(3), steps: 0));
+      });
+
+      test('a closed bracket whose inside is above the limit or cannot be '
+          'worked out, as a tape saved before the limit can hold, gives no '
+          'number to the chain after it', () {
+        for (final inside in ['9 9 9 9 9 9 9 × 9 9 9 9 9 9 9', '5 ÷ 0']) {
+          final saved = Tape(
+            chips: [
+              BracketChip(
+                inner: press(const Tape(), inside).chips,
+                isOpen: false,
+              ),
+            ],
+          );
+          final tape = press(saved, '+ 1');
+
+          expect(tape.runningTotal, const ChainEmpty(), reason: inside);
+          expect(
+            tape.pressEquals(),
+            const TapeRefused(TapeRefusal.nothingToCompute),
+            reason: inside,
+          );
+        }
       });
 
       test('a function key after a closed bracket starts a new named chip', () {

@@ -14,11 +14,14 @@ import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 /// the fraction of inches it is kept as ("6000/127" for 1200 mm, which a
 /// computed length's ticks reduce to), an area in square ticks, a volume
 /// in cubic feet, a weight in hundredths of a pound, an angle in degrees
-/// with its spelling, a bare number with the decimals it shows. An entry
+/// with its spelling, a bare number with the decimals it shows. A value
+/// the engine still holds exactly is written with that fraction too, and a
+/// length a trig number scaled with a mark, so a restored tape goes on to
+/// the same answers as one that was never saved. An entry
 /// is its tokens, field for field. A JSON a value cannot be read from is a
 /// [FormatException] that names where, so a tape written by a later build
 /// or a damaged row is refused whole. So is a number the engine cannot
-/// hold: a length fraction whose numerator or denominator passes
+/// hold: a fraction whose numerator or denominator passes
 /// [Rational.maxMagnitude], a magnitude that is not finite, a bare
 /// number's decimals outside 0 to 20 (the most a decimal is written to),
 /// and a token's power outside 1 to 3 (the unit ladder stops at cubic).
@@ -36,6 +39,18 @@ abstract final class TapeValueCodec {
   /// The key a length's exact inches are written under, as a fraction.
   static const String inchesKey = 'inches';
 
+  /// The key the ticks of a computed length are written under, from before
+  /// they were rounded ([Length.unroundedTicks]); a typed length has none.
+  static const String unroundedTicksKey = 'ticks';
+
+  /// The key the exact value of an area, a volume, a weight or a bare number
+  /// is written under, as a fraction; a value kept as a double has none.
+  static const String exactKey = 'exact';
+
+  /// The key that marks a length a number from double math scaled
+  /// ([Length.cameThroughDoubleMath]) while it is still an exact fraction.
+  static const String doubleMathKey = 'double';
+
   /// The key a quantity's, or a token's, unit name is written under.
   static const String unitKey = 'unit';
 
@@ -48,6 +63,7 @@ abstract final class TapeValueCodec {
   static const String _minutesKey = 'm';
   static const String _secondsKey = 's';
   static const String _typedAsKey = 't';
+  static const String _startedWithPointKey = 'z';
   static const int _mostDecimals = 20;
   static const int _highestPower = 3;
 
@@ -56,21 +72,27 @@ abstract final class TapeValueCodec {
     Length() => {
       dimensionKey: value.dimension.name,
       inchesKey: _fraction(value.inches),
+      unroundedTicksKey: ?value.unroundedTicks,
+      if (value.cameThroughDoubleMath && !value.isKeptToPartOfATick)
+        doubleMathKey: true,
       unitKey: value.unit.name,
     },
     Area() => {
       dimensionKey: value.dimension.name,
       valueKey: value.squareTicks,
+      exactKey: ?_fractionOf(value.exactSquareInches),
       unitKey: value.unit.name,
     },
     Volume() => {
       dimensionKey: value.dimension.name,
       valueKey: value.cubicFeet,
+      exactKey: ?_fractionOf(value.exactCubicFeet),
       unitKey: value.unit.name,
     },
     Weight() => {
       dimensionKey: value.dimension.name,
       valueKey: value.hundredthsOfPound,
+      exactKey: ?_fractionOf(value.exactHundredthsOfPound),
       unitKey: value.unit.name,
     },
     Angle() => {
@@ -81,6 +103,7 @@ abstract final class TapeValueCodec {
     Scalar() => {
       dimensionKey: value.dimension.name,
       valueKey: value.value,
+      exactKey: ?_fractionOf(value.exact),
       _decimalsKey: value.decimals,
       _padsDecimalsKey: value.padsDecimals,
     },
@@ -91,21 +114,25 @@ abstract final class TapeValueCodec {
   static Quantity quantityFrom(Object? json, String where) {
     final map = object(json, where);
     return switch (map[dimensionKey]) {
-      'length' => Length.exact(
-        _inches(map, where),
-        unit: _unitOf(map, where, Dimension.length),
-      ),
+      'length' => _length(map, where),
       'area' => Area(
         _real(map, where),
         unit: _unitOf(map, where, Dimension.area),
+        exactSquareInches: _exact(
+          map,
+          where,
+          perUnit: Area.squareTicksPerSquareInch,
+        ),
       ),
       'volume' => Volume(
         _real(map, where),
         unit: _unitOf(map, where, Dimension.volume),
+        exactCubicFeet: _exact(map, where),
       ),
       'weight' => Weight(
         _real(map, where),
         unit: _unitOf(map, where, Dimension.weight),
+        exactHundredthsOfPound: _exact(map, where),
       ),
       'angle' => Angle(
         _real(map, where),
@@ -117,6 +144,7 @@ abstract final class TapeValueCodec {
         _real(map, where),
         decimals: _decimals(map, where),
         padsDecimals: flag(map, _padsDecimalsKey, where),
+        exact: _exact(map, where),
       ),
       'money' => Money(_real(map, where)),
       _ => throw FormatException('Unreadable tape: $where.$dimensionKey'),
@@ -134,6 +162,7 @@ abstract final class TapeValueCodec {
         _minutesKey: token.minutes,
         _secondsKey: token.seconds,
         _typedAsKey: token.typedAs,
+        if (token.startedWithPoint) _startedWithPointKey: true,
       },
   ];
 
@@ -151,13 +180,38 @@ abstract final class TapeValueCodec {
     minutes: optionalText(json, _minutesKey, where),
     seconds: optionalText(json, _secondsKey, where),
     typedAs: optionalText(json, _typedAsKey, where),
+    startedWithPoint: optionalFlag(json, _startedWithPointKey, where),
   );
 
-  static String _fraction(Rational inches) =>
-      '${inches.numerator}/${inches.denominator}';
+  static String _fraction(Rational exact) =>
+      '${exact.numerator}/${exact.denominator}';
 
-  static Rational _inches(Map<String, Object?> json, String where) {
-    if (text(json, inchesKey, where).split('/') case [
+  static String? _fractionOf(Rational? exact) =>
+      exact == null ? null : _fraction(exact);
+
+  static Rational? _exact(
+    Map<String, Object?> json,
+    String where, {
+    num perUnit = 1,
+  }) {
+    if (json[exactKey] == null) return null;
+    final exact = _rational(json, exactKey, where);
+    final value = _real(json, where);
+    if ((exact.toDouble() * perUnit - value).abs() >
+        value.abs() * _furthestFromExact) {
+      throw FormatException('Unreadable tape: $where.$exactKey');
+    }
+    return exact;
+  }
+
+  static const double _furthestFromExact = 1e-9;
+
+  static Rational _rational(
+    Map<String, Object?> json,
+    String key,
+    String where,
+  ) {
+    if (text(json, key, where).split('/') case [
       final numerator,
       final denominator,
     ]) {
@@ -172,7 +226,24 @@ abstract final class TapeValueCodec {
         return Rational(top, bottom);
       }
     }
-    throw FormatException('Unreadable tape: $where.$inchesKey');
+    throw FormatException('Unreadable tape: $where.$key');
+  }
+
+  static Length _length(Map<String, Object?> json, String where) {
+    final inches = _rational(json, inchesKey, where);
+    final unit = _unitOf(json, where, Dimension.length);
+    return switch (json[unroundedTicksKey]) {
+      null => Length.exact(
+        inches,
+        unit: unit,
+        cameThroughDoubleMath: optionalFlag(json, doubleMathKey, where),
+      ),
+      final num ticks when ticks.abs() <= Length.maxTicks => Length.computed(
+        ticks.toDouble(),
+        unit: unit,
+      ),
+      _ => throw FormatException('Unreadable tape: $where.$unroundedTicksKey'),
+    };
   }
 
   static double _real(Map<String, Object?> json, String where) =>
@@ -230,6 +301,14 @@ abstract final class TapeValueCodec {
         final bool flag => flag,
         _ => throw FormatException('Unreadable tape: $where.$key'),
       };
+
+  /// The boolean under [key], or false when there is none, as in a tape
+  /// saved before the key was.
+  static bool optionalFlag(
+    Map<String, Object?> json,
+    String key,
+    String where,
+  ) => json[key] != null && flag(json, key, where);
 
   /// The string under [key], which must be there.
   static String text(Map<String, Object?> json, String key, String where) =>

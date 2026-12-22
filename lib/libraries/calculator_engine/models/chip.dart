@@ -574,7 +574,20 @@ final class ErrorChip extends TapeChip {
   /// decision of 13 November 2026).
   final Unit? readIn;
 
-  const ErrorChip(this.error, {this.replacesAResult = false, this.readIn});
+  /// The key of the trig answer that was Too large here (Tangent), else
+  /// `null`. An edit that brings the angle back works that answer out again,
+  /// and a step after it never goes on from the value before the answer:
+  /// 88 + 1 = [TAN] × 10ft, edited to a tangent above the limit and back,
+  /// reads 572ft 10-13/16in again, not 89 × 10ft.
+  final String? trigKey;
+
+  /// Creates the chip of [error], which stands for no result unless told.
+  const ErrorChip(
+    this.error, {
+    this.replacesAResult = false,
+    this.readIn,
+    this.trigKey,
+  });
 
   /// Whether this is the error chip of a ÷ 0 whose divisor can still be
   /// retyped (Section 5, "Division by zero"), in whatever unit the result
@@ -584,5 +597,5 @@ final class ErrorChip extends TapeChip {
       error == CalculationError.divisionByZero && !replacesAResult;
 
   @override
-  List<Object?> get props => [error, replacesAResult, readIn];
+  List<Object?> get props => [error, replacesAResult, readIn, trigKey];
 }

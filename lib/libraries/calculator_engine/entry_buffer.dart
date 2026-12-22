@@ -597,7 +597,8 @@ class EntryBuffer extends Equatable {
   }) => _countedDigits(digits, startedWithPoint: startedWithPoint) > maxDigits;
 
   static int _countedDigits(String digits, {required bool startedWithPoint}) =>
-      _digit.allMatches(digits).length - (startedWithPoint ? 1 : 0);
+      _digit.allMatches(digits).length -
+      (startedWithPoint && digits.startsWith('0.') ? 1 : 0);
 
   static final RegExp _digit = RegExp(r'\d');
 

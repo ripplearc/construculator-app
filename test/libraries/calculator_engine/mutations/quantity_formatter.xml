@@ -32,13 +32,10 @@
         </regex>
 
         <!-- RULE 4: twelve inches no longer carry into a foot -->
-        <regex pattern="wholeInches \+= fraction\.carry;\s*if \(wholeInches == 12\) \{\s*feet \+= 1;\s*wholeInches = 0;\s*\}\s*final text" dotAll="true" id="quantity_formatter.feet_and_inches.no_carry">
-            <mutation text="wholeInches += fraction.carry; if (false) { feet += 1; wholeInches = 0; } final text"/>
-        </regex>
-        <!-- RULE 4b (X33): twelve inches no longer carry into a foot in the
-             ft-in tokens -->
-        <regex pattern="wholeInches \+= fraction\.carry;\s*if \(wholeInches == 12\) \{\s*feet \+= 1;\s*wholeInches = 0;\s*\}\s*return \[" dotAll="true" id="quantity_formatter.foot_inch_tokens.no_carry">
-            <mutation text="wholeInches += fraction.carry; if (false) { feet += 1; wholeInches = 0; } return ["/>
+        <regex pattern="feet: whole ~/ _inchesPerFoot,\s*wholeInches: whole % _inchesPerFoot," dotAll="true" id="quantity_formatter.feet_and_inches.no_carry">
+            <mutation text="feet: whole ~/ (_inchesPerFoot + 1), wholeInches: whole % _inchesPerFoot,"/>
+            <mutation text="feet: whole ~/ _inchesPerFoot, wholeInches: whole,"/>
+            <mutation text="feet: (whole - 1) ~/ _inchesPerFoot, wholeInches: whole - (whole - 1) ~/ _inchesPerFoot * _inchesPerFoot,"/>
         </regex>
 
         <!-- RULE 5: a ratio below 0.1 is shown to two decimals, so 1 ÷ 78
@@ -91,10 +88,6 @@
              instead of carried -->
         <regex pattern="return \(whole: whole \+ fraction\.carry, fraction: fraction\);" dotAll="true" id="quantity_formatter.inches.carry_subtracted">
             <mutation text="return (whole: whole - fraction.carry, fraction: fraction);"/>
-        </regex>
-        <!-- the same of the feet-and-inches split (CA-1236 R7) -->
-        <regex pattern="wholeInches \+= fraction\.carry;\s*if \(wholeInches == 12\) \{" dotAll="true" id="quantity_formatter.feet_inches.carry_subtracted">
-            <mutation text="wholeInches -= fraction.carry; if (wholeInches == 12) {"/>
         </regex>
 
         <!-- RULE 15: a stored size under Metric divides by the millimetres
@@ -170,9 +163,15 @@
 
         <!-- RULE 25: a computed length's part of a tick is floored or ceiled
              instead of rounded, or kept to 1/256 of a tick instead of 1/512 -->
-        <regex pattern="\(ticks \* partsPerTick\)\.round\(\)," dotAll="true" id="quantity.length.computed_rounding">
-            <mutation text="(ticks * partsPerTick).floor(),"/>
-            <mutation text="(ticks * partsPerTick).ceil(),"/>
+        <regex pattern="\(ticks \* partsPerTick\)\.round\(\);" dotAll="true" id="quantity.length.computed_rounding">
+            <mutation text="(ticks * partsPerTick).floor();"/>
+            <mutation text="(ticks * partsPerTick).ceil();"/>
+        </regex>
+        <regex pattern="unroundedTicks\s*=\s*ticks;" dotAll="true" id="quantity.length.computed_mark">
+            <mutation text="unroundedTicks = null;"/>
+        </regex>
+        <regex pattern="if\s*\(unroundedTicks\s*case\s*final\s*ticks\?\)\s*\{\s*return\s*Length\.computed\(ticks,\s*unit:\s*unit\);\s*\}" dotAll="true" id="quantity.length.respelled_marks">
+            <mutation text=""/>
         </regex>
         <regex pattern="static const int partsPerTick = 1 &lt;&lt; 9;" dotAll="true" id="quantity.length.parts_per_tick">
             <mutation text="static const int partsPerTick = 1 &lt;&lt; 8;"/>
@@ -423,11 +422,30 @@
 
         <!-- RULE CA-1236c (R5, B5): a tiny weight reads 0 after all, or a
              ton loses the space before its word -->
-        <regex pattern="final inUnit = _weightInUnit\(value\);\s*return _numberOrUnder\(\s*_localeNumber\(inUnit, resultDecimals, group\),\s*inUnit," dotAll="true" id="quantity_formatter.weight.never_under">
-            <mutation text="final inUnit = _weightInUnit(value); return _numberOrUnder( _localeNumber(inUnit, resultDecimals, group), 0,"/>
+        <regex pattern="_weightNumber\(value, group\),\s*_weightInUnit\(value\)," dotAll="true" id="quantity_formatter.weight.never_under">
+            <mutation text="_weightNumber(value, group), 0,"/>
         </regex>
-        <regex pattern="Unit\.ton =&gt; ' \$\{Unit\.ton\.suffix\}'," dotAll="true" id="quantity_formatter.weight.ton_no_space">
-            <mutation text="Unit.ton =&gt; Unit.ton.suffix,"/>
+        <regex pattern="stepSuffix: value\.unit == Unit\.ton \? ' \$\{Unit\.ton\.suffix\}s' : null," dotAll="true" id="quantity_formatter.weight.words_say_ton">
+            <mutation text="stepSuffix: null,"/>
+        </regex>
+        <regex pattern="if \(value\.unit == Unit\.metre &amp;&amp;\s*number == '0' &amp;&amp;\s*amount &gt; 0 &amp;&amp;\s*amount &lt; _metresPerMillimetre\) \{" dotAll="true" id="quantity_formatter.metres.under_one_millimetre">
+            <mutation text="if (false) {"/>
+            <mutation text="if (number == '0' &amp;&amp; amount &gt; 0 &amp;&amp; amount &lt; _metresPerMillimetre) {"/>
+            <mutation text="if (value.unit == Unit.metre &amp;&amp; amount &gt; 0 &amp;&amp; amount &lt; _metresPerMillimetre) {"/>
+            <mutation text="if (value.unit == Unit.metre &amp;&amp; number == '0' &amp;&amp; amount &lt; _metresPerMillimetre) {"/>
+            <mutation text="if (value.unit == Unit.metre &amp;&amp; number == '0' &amp;&amp; amount &gt;= 0 &amp;&amp; amount &lt; _metresPerMillimetre) {"/>
+            <mutation text="if (value.unit == Unit.metre &amp;&amp; number == '0' &amp;&amp; amount &gt; 0 &amp;&amp; amount &lt;= _metresPerMillimetre) {"/>
+        </regex>
+        <regex pattern="amount,\s*_lengthDecimals\(value\.unit\)," dotAll="true" id="quantity_formatter.metres.words_ignore_the_setting">
+            <mutation text="amount, resultDecimals,"/>
+        </regex>
+        <regex pattern="remainderInches\.numerator \* steps / remainderInches\.denominator," dotAll="true" id="quantity_formatter.fraction.truncated_steps">
+            <mutation text="(remainderInches * Rational(steps)).toDouble(),"/>
+            <mutation text="remainderInches.numerator * steps ~/ remainderInches.denominator,"/>
+            <mutation text="remainderInches.numerator * steps / 1,"/>
+        </regex>
+        <regex pattern="value\.unit == Unit\.ton \? ' \$\{Unit\.ton\.suffix\}' : value\.unit\.suffix," dotAll="true" id="quantity_formatter.weight.ton_no_space">
+            <mutation text="value.unit.suffix,"/>
         </regex>
 
         <!-- RULE CA-1236b: Too large at the wrong edge, read off the value
@@ -458,6 +476,32 @@
         </regex>
         <regex pattern="static const double largestShown = 19999999\.99;" dotAll="true" id="quantity_formatter.too_large.limit">
             <mutation text="static const double largestShown = 99999999.99;"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R13): a respelled exact length forgets that a number
+             from double math scaled it -->
+        <regex pattern="exact,\s*unit:\s*unit,\s*cameThroughDoubleMath:\s*cameThroughDoubleMath," dotAll="true" id="quantity.length.respelled_came_through">
+            <mutation text="exact, unit: unit,"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R13): a real length below half a part is kept as 0 -->
+        <regex pattern="nearestParts == 0 \? ticks\.sign\.toInt\(\) : nearestParts;" dotAll="true" id="quantity.length.tiny_kept_as_zero">
+            <mutation text="nearestParts;"/>
+            <mutation text="nearestParts == 0 ? 1 : nearestParts;"/>
+        </regex>
+
+        <!-- CA-1236 (R13): "Under 1mm", "Below zero" or a true zero counts as a number the user can read, or a small bare number does -->
+        <regex pattern="return !text\.startsWith\(under\) &amp;&amp;\s*text != underACent &amp;&amp;\s*_nonZeroDigit\.hasMatch\(text\);" dotAll="true" id="quantity_formatter.written_in_full.words">
+            <mutation text="return text != underACent &amp;&amp; _nonZeroDigit.hasMatch(text);"/>
+            <mutation text="return !text.startsWith(under) &amp;&amp; _nonZeroDigit.hasMatch(text);"/>
+            <mutation text="return !text.startsWith(under) &amp;&amp; text != underACent;"/>
+        </regex>
+
+        <!-- a bare number has no smallest step -->
+        <regex pattern="return number\.abs\(\) &gt;= _lastDecimalOfARatio;" dotAll="true" id="quantity_formatter.written_in_full.bare_number">
+            <mutation text="return number &gt;= _lastDecimalOfARatio;"/>
+            <mutation text="return number.abs() &gt; _lastDecimalOfARatio;"/>
+            <mutation text="return true;"/>
         </regex>
     </rules>
 
