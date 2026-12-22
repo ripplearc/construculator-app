@@ -37,8 +37,9 @@
         </regex>
 
         <!-- RULE 2d: an error chip is never rebuilt -->
-        <regex pattern="case final ErrorChip error\s*when !_isDivisionByZeroBeforeItsDivisor\(index\):\s*rebuilt = _with\(kept\)\._rebuiltError\(error\);" dotAll="true" id="tape_edit.recompute.error_chip_kept">
+        <regex pattern="case final ErrorChip error\s*when !_isDivisionByZeroBeforeItsDivisor\(index\):\s*rebuilt = _with\(\s*kept,?\s*\)\._rebuiltError\(error, failsAsError: removesStale\);" dotAll="true" id="tape_edit.recompute.error_chip_kept">
             <mutation text="case ErrorChip(): kept.add(chip); continue;"/>
+            <mutation text="case final ErrorChip error when !_isDivisionByZeroBeforeItsDivisor(index): rebuilt = _with(kept)._rebuiltError(error, failsAsError: true);"/>
         </regex>
 
         <!-- RULE 2e: the error chip before a reopened divisor is rebuilt too -->
@@ -48,18 +49,13 @@
 
         <!-- RULE 2g: a Calc whose chain fails at the seal is removed instead
              of landing its error -->
-        <regex pattern="ChainFailed\(:final error\) when failsAsError =&gt; ErrorChip\(\s*error,\s*replacesAResult: true,\s*readIn: result\.readIn,\s*\)," dotAll="true" id="tape_edit.recompute.failed_calc_removed_at_seal">
+        <regex pattern="ChainFailed\(:final error\) =&gt; ErrorChip\(\s*error,\s*replacesAResult: true,\s*readIn: result\.readIn,\s*\)," dotAll="true" id="tape_edit.recompute.failed_calc_removed_at_seal">
             <mutation text=""/>
         </regex>
 
-        <!-- RULE 2h: a Calc whose chain fails lands its error mid-edit -->
-        <regex pattern="ChainFailed\(:final error\) when failsAsError =&gt; ErrorChip\(\s*error,\s*replacesAResult: true,\s*readIn: result\.readIn,\s*\)," dotAll="true" id="tape_edit.recompute.failed_calc_errors_mid_edit">
-            <mutation text="ChainFailed(:final error) =&gt; ErrorChip(error, replacesAResult: true, readIn: result.readIn),"/>
-        </regex>
-
         <!-- RULE 2f: a Calc is rebuilt from a lone operand -->
-        <regex pattern="ChainValue\(:final value, :final isCalculation\)\s*when isCalculation \|\| _lastChainIsALoneClosedBracket =&gt;\s*ResultChip\(\s*key: calcKey,\s*value: _inTheReadingOf\(result, value\),\s*operator: result\.operator," dotAll="true" id="tape_edit.recompute.calc_from_lone_operand">
-            <mutation text="ChainValue(:final value) =&gt; ResultChip(key: calcKey, value: _inTheReadingOf(result, value), operator: result.operator,"/>
+        <regex pattern="ChainValue\(:final value, :final isCalculation\)\s*when isCalculation \|\| _lastChainIsALoneClosedBracket =&gt;\s*_orTooLarge\(\s*ResultChip\(\s*key: calcKey,\s*value: _inTheReadingOf\(result, value\),\s*operator: result\.operator," dotAll="true" id="tape_edit.recompute.calc_from_lone_operand">
+            <mutation text="ChainValue(:final value) =&gt; _orTooLarge(ResultChip(key: calcKey, value: _inTheReadingOf(result, value), operator: result.operator,"/>
         </regex>
 
         <!-- RULE 3: the removed result is not named, or only the first of
@@ -126,8 +122,8 @@
 
         <!-- RULE R2-1: a Calc is rebuilt from every kept chip, so a chip with
              no reading anywhere on the tape empties a separate chain -->
-        <regex pattern="if \(result\.key == calcKey\) \{\s*return switch \(_lastChainTotal\) \{" dotAll="true" id="tape_edit_recompute.rebuilt.whole_tape">
-            <mutation text="if (result.key == calcKey) { return switch (runningTotal) {"/>
+        <regex pattern="if \(result\.key == calcKey\) \{\s*final rebuilt = switch \(_lastChainTotal\) \{" dotAll="true" id="tape_edit_recompute.rebuilt.whole_tape">
+            <mutation text="if (result.key == calcKey) { final rebuilt = switch (runningTotal) {"/>
         </regex>
 
         <!-- RULE R2-2: a step after a removed result is never marked -->
@@ -153,8 +149,9 @@
 
         <!-- RULE R2-6: an edit that makes a divisor zero keeps the ÷0 and
              lands an error where the Calc stood -->
-        <regex pattern="if \(kept\.lastOrNull\s*case ValueChip\(operator: Operator\.divide\)\s*&amp;&amp;\s*final divisor\) \{" dotAll="true" id="tape_edit_recompute.divisor.not_reopened">
-            <mutation text="if (kept.lastOrNull case ValueChip(operator: Operator.subtract) &amp;&amp; final divisor) {"/>
+        <regex pattern="case ValueChip\(operator: Operator\.divide\) &amp;&amp; final divisor\s*when _with\(kept\)\._lastChainFailsOnlyAtItsEnd\) \{" dotAll="true" id="tape_edit_recompute.divisor.not_reopened">
+            <mutation text="case ValueChip(operator: Operator.subtract) &amp;&amp; final divisor when _with(kept)._lastChainFailsOnlyAtItsEnd) {"/>
+            <mutation text="case ValueChip(operator: Operator.divide) &amp;&amp; final divisor) {"/>
         </regex>
 
         <!-- RULE R2-7: the unit the user picked is dropped when a result turns
@@ -278,6 +275,69 @@
         <regex pattern="final recount\? =&gt; _with\(\[\.\.\.chips\.sublist\(0, chips\.length - 1\), recount\]\)," dotAll="true" id="tape_edit.resize.in_place">
             <mutation text="final recount? =&gt; _with([...chips, recount]),"/>
             <mutation text="final recount? =&gt; _with([...chips.sublist(0, chips.length - 2), recount]),"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R13): an edit leaves a result above the limit on
+             the tape, takes the old one away while it is still open, or
+             forgets the unit it was read in; or a unit key is refused for
+             the limit and not for its units -->
+        <regex pattern="return _withinTheEdit\(_orTooLarge\(rebuilt\), failsAsError: failsAsError\);" id="tape_edit_recompute.trig.above_the_limit">
+            <mutation text="return rebuilt;"/>
+        </regex>
+        <regex pattern="trigKey: tape\._keyOfATooLargeTrigAnswer" id="tape_edit_recompute.error.prefix_trig_key_forgotten">
+            <mutation text="trigKey: null"/>
+        </regex>
+        <regex pattern="_offersATooLargeTrigAnswer &amp;&amp; !trigAnswerContinuesAChain" id="tape_edit_recompute.error.trig_key_of_a_chain">
+            <mutation text="_offersATooLargeTrigAnswer"/>
+        </regex>
+        <regex pattern="trigKey: TrigFunction\.named\(rebuilt\.key\)\?\.key," id="tape_edit_recompute.error.trig_key_forgotten">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(error\.trigKey case final key\?\) \{" id="tape_edit_recompute.error.trig_key_not_read">
+            <mutation text="if (null case final String key?) {"/>
+        </regex>
+        <regex pattern="case ErrorChip\(trigKey: _\?\)\s*when removesStale &amp;&amp; broken\.contains\(index - 1\):\s*rebuilt = null;" dotAll="true" id="tape_edit_recompute.error.trig_without_its_calc">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="case ResultChip\(:final key\) \|\| ErrorChip\(trigKey: final key\?\)\)" id="tape_edit_recompute.error.lost_trig_unmarked">
+            <mutation text="case ResultChip(:final key))"/>
+        </regex>
+        <regex pattern="TapeChip _orTooLarge\(ResultChip rebuilt\) =&gt;\s*formatter\.isTooLarge\(rebuilt\.value\)" dotAll="true" id="tape_edit_recompute.calc.above_the_limit_in_its_unit">
+            <mutation text="TapeChip _orTooLarge(ResultChip rebuilt) =&gt; false"/>
+        </regex>
+        <regex pattern="readIn: rebuilt\.readIn," id="tape_edit_recompute.calc.unit_forgotten_above_the_limit">
+            <mutation text=""/>
+        </regex>
+        <regex pattern=": _spelledAsAnAnswer\(value\),\s*error\.readIn,\s*\)," dotAll="true" id="tape_edit_recompute.error.unit_not_read_again">
+            <mutation text=": _spelledAsAnAnswer(value), null, ),"/>
+        </regex>
+
+        <!-- The Calc of a lone bracket is not made again from its Too large -->
+        <regex pattern="ChainValue\(:final value, :final isCalculation\)\s*when isCalculation \|\| _lastChainIsALoneClosedBracket =&gt;\s*_orTooLarge\(\s*ResultChip\(\s*key: calcKey,\s*value: _readIn\(" dotAll="true" id="tape_edit_recompute.error.lone_bracket_forgotten">
+            <mutation text="ChainValue(:final value, :final isCalculation) when isCalculation =&gt; _orTooLarge( ResultChip( key: calcKey, value: _readIn("/>
+        </regex>
+
+        <!-- CA-1236 (R13): = lands the answer of a lone bracket without the limit -->
+        <regex pattern="_landedAnswer\(calcKey, _spelledAsAnAnswer\(value\)\)" dotAll="true" id="tape_edit_recompute.equals.lone_answer_past_the_limit">
+            <mutation text="tape.append(ResultChip(key: calcKey, value: _spelledAsAnAnswer(value)))"/>
+        </regex>
+
+        <!-- CA-1236 (R13): the mended Calc of a lone bracket is not read as = lands it -->
+        <regex pattern="value: _readIn\(\s*isCalculation\s*\? formatter\.asLanded\(value\)\s*: _spelledAsAnAnswer\(value\)," dotAll="true" id="tape_edit_recompute.error.lone_bracket_as_landed">
+            <mutation text="value: _readIn( formatter.asLanded(value),"/>
+        </regex>
+
+        <!-- A reading in feet and inches is asked of an area -->
+        <regex pattern="final unit = value is! Length &amp;&amp; picked == Unit\.footInch\s*\? Unit\.foot\s*: picked;" dotAll="true" id="tape_edit_recompute.read_in.compound_for_an_area">
+            <mutation text="final unit = picked;"/>
+            <mutation text="final unit = picked == Unit.footInch ? Unit.foot : picked;"/>
+        </regex>
+        <regex pattern="rebuilt is ErrorChip &amp;&amp; !failsAsError \? null : rebuilt;" id="tape_edit_recompute.calc.fails_while_open">
+            <mutation text="rebuilt;"/>
+            <mutation text="rebuilt is ErrorChip ? null : rebuilt;"/>
+        </regex>
+        <regex pattern="if \(evaluator\.fold\(chain\)\s*case ChainFailed\(error: CalculationError\.dimensionError\) &amp;&amp;\s*final failure\) \{" dotAll="true" id="tape_edit_recompute.unit_key.refused_for_the_limit">
+            <mutation text="if (evaluator.fold(chain) case ChainFailed() &amp;&amp; final failure) {"/>
         </regex>
     </rules>
 

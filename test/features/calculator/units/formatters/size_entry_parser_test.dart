@@ -371,11 +371,67 @@ void main() {
         reason: 'the number typed is above the limit, whatever it shows as',
       );
       expect(
+        parser.read('1000000 Inch MM', imperial),
+        refused(SizeEntryRefusal.tooLarge),
+        reason: 'the second unit key turns it into 25,400,000mm',
+      );
+      expect(
         parser.read('20000M', metric),
         refused(SizeEntryRefusal.tooLarge),
         reason: 'the row would show 20,000,000mm',
       );
       expect(inchesOf('19999M', metric), isNotNull);
+    });
+
+    test('a bottom number above the limit leaves the size unfinished: such a '
+        'size is a small one, so the field never asks for a smaller size', () {
+      for (final text in [
+        '1/199999999Inch',
+        '4Feet1/20000000Inch',
+        '48Inch1/20000000Inch',
+      ]) {
+        expect(
+          parser.read(text, imperial),
+          refused(SizeEntryRefusal.unfinished),
+          reason: text,
+        );
+      }
+    });
+
+    test('a sixteenth digit changes nothing, as on the tape: a size typed '
+        'with sixteen digits is the size its first fifteen spell', () {
+      expect(
+        inchesOf('1.123456789012349Inch'),
+        inchesOf('1.12345678901234Inch'),
+      );
+      expect(
+        inchesOf('4Feet1.123456789012349Inch'),
+        inchesOf('4Feet1.12345678901234Inch'),
+      );
+    });
+
+    test('zeros in front of a number are no digits of it, so no digit is '
+        'lost to them', () {
+      expect(inchesOf('0000000000000012Inch'), const Rational(12));
+      expect(inchesOf('0000000000000001Inch'), const Rational(1));
+      expect(inchesOf('4Feet00000000000000012Inch'), const Rational(60));
+      expect(
+        inchesOf('01.23456789012345Inch'),
+        inchesOf('1.23456789012345Inch'),
+      );
+      expect(
+        inchesOf('4Feet01.23456789012345Inch'),
+        inchesOf('4Feet1.23456789012345Inch'),
+      );
+      expect(inchesOf('100Inch'), const Rational(100));
+      expect(inchesOf('0.05Feet'), const Rational(6, 10));
+      expect(inchesOf('00.05Feet'), const Rational(6, 10));
+      expect(inchesOf('1/10Inch'), const Rational(1, 10));
+      expect(inchesOf('4Feet0Inch'), const Rational(48));
+      expect(
+        parser.read('00Inch', imperial),
+        const SizeEntryRefused(SizeEntryRefusal.zero),
+      );
     });
 
     test('a field the calculator would not take as a finished value is '

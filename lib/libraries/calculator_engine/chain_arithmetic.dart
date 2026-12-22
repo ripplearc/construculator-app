@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
-import 'package:construculator/libraries/calculator_engine/models/dimension.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
@@ -18,10 +17,20 @@ final class ArithmeticValue extends ArithmeticOutcome {
   /// The running total after the step.
   final Quantity value;
 
-  const ArithmeticValue(this.value);
+  /// How many times larger than [value] the numbers were whose rounding
+  /// error it carries: 1 for a typed or an exact value and for a zero, and
+  /// 10,000 for the 0.1m² that 1,000m² − 999.9m² leaves in double math. A
+  /// product or a quotient keeps it, since it shrinks or grows the value and
+  /// its error alike: what 1 ÷ 9999999 three times leaves is a real number,
+  /// however small it is beside the 1. Where both operands carry more than
+  /// their own error, the two add up. The answer of a trig key carries what
+  /// its slope makes of the angle's error (`TrigFunction.errorGrowthAt`).
+  final double noise;
+
+  const ArithmeticValue(this.value, {this.noise = 1});
 
   @override
-  List<Object?> get props => [value];
+  List<Object?> get props => [value, noise];
 }
 
 /// The step could not be computed and the tape gets an error chip.
@@ -129,14 +138,23 @@ final class ArithmeticFailed extends ArithmeticOutcome {
 /// (Section 6, "A true zero still reads 0"). The band is two parts in 10¹⁵
 /// of the operands' size, about seven times the residue a product and a
 /// difference leave (under 3 × 10⁻¹⁶ across metric and imperial areas and
-/// volumes), or of the largest value of the same kind the chain held
-/// before the step when that is larger, since the residue of an earlier
-/// step is carried into this one, where the last two operands alone would
-/// keep it (rule 4.15). Exact values need no such rounding, and nor does a
-/// length, unless a number that came through double math scaled it
-/// ([Length.cameThroughDoubleMath]): such a length is a true zero within
-/// the same band or within one kept 1/512 of a tick, the step it was kept
-/// to, so 2m × SIN 45 × SIN 45 − 1m reads 0m.
+/// volumes), or of the size an operand's own rounding error came from
+/// ([ArithmeticValue.noise]) when that is larger, since the residue of an
+/// earlier step is carried into this one, where the last two operands alone
+/// would keep it (rule 4.15). Exact values need no such rounding, and nor
+/// does a length, unless a number that came through double math scaled it
+/// ([Length.cameThroughDoubleMath], [Length.isKeptToPartOfATick]). Such a
+/// length has the same band: 30 SIN × 10m − 5m and 2m × SIN 45 × SIN 45 −
+/// 1m read 0m, and 30 SIN × 10m − 4.9999999m keeps its real 0.0000001m.
+/// The number that scales it is read to the fifteen digits a double holds,
+/// which can move it by five parts in 10¹⁵, so each such reading makes the
+/// band six parts wider: 10ft × TAN 1 × TAN 89 − 10ft is 0ft 0in. A trig
+/// answer brings the error of its angle too, which a steep angle makes
+/// large, so 25kg × TAN 0.001 × TAN 89.999 − 25kg is 0kg. The chain counts
+/// every trig answer, and a Calc in double math that opens a new tape, as
+/// good to one part in 10¹¹ at best: the tape a Calc came from is gone, and
+/// with it the size of the error it holds, so 10m × TAN 1 × TAN 89 = and
+/// then − 10m reads 0m, as it does without the = between.
 class ChainArithmetic extends Equatable {
   /// The largest tick count a length answer may reach: 2⁵³, the last whole
   /// number a double still holds exactly, so every kept length was rounded
@@ -152,16 +170,24 @@ class ChainArithmetic extends Equatable {
 
   /// [left] `operator` [right], or why it cannot be computed.
   ///
-  /// [earlier] holds the values the chain reached before this step; a sum
-  /// or difference kept as a double measures its float-noise band against
-  /// the largest of them of [left]'s kind too, so the residue an earlier
-  /// step left reads as the true zero it is.
+  /// [leftNoise] and [rightNoise] are the [ArithmeticValue.noise] of the
+  /// steps that made the operands. A sum or difference kept as a double
+  /// measures its float-noise band against them too, so the residue an
+  /// earlier step left reads as the true zero it is. A difference
+  /// [isWrittenInFull] says yes to is one the user can read, so that band
+  /// never makes it 0: 30kg × TAN 89.9999 − 17188733.84kg is 0.01kg.
   ArithmeticOutcome combine(
     Quantity left,
     Operator operator,
     Quantity right, {
-    Iterable<Quantity> earlier = const [],
+    double leftNoise = 1,
+    double rightNoise = 1,
+    bool Function(Quantity difference)? isWrittenInFull,
   }) {
+    final noiseSize = math.max(
+      _magnitude(left).abs() * leftNoise,
+      _magnitude(right).abs() * rightNoise,
+    );
     final Quantity? value;
     try {
       value = switch (operator) {
@@ -171,7 +197,8 @@ class ChainArithmetic extends Equatable {
           left,
           right,
           sign: operator == Operator.add ? 1 : -1,
-          earlier: earlier,
+          noiseSize: noiseSize,
+          isWrittenInFull: isWrittenInFull,
         ),
       };
     } on _TicksOutOfRange {
@@ -183,7 +210,19 @@ class ChainArithmetic extends Equatable {
       if (!_magnitude(value).isFinite) {
         return const ArithmeticFailed(CalculationError.outOfRange);
       }
-      return ArithmeticValue(value);
+      return ArithmeticValue(
+        value,
+        noise: switch (operator) {
+          _ when isExact(value) || _magnitude(value) == 0 => 1,
+          Operator.multiply || Operator.divide =>
+            leftNoise +
+                rightNoise -
+                1 +
+                (_readsToFifteenDigits(left, right) ? _fifteenDigitNoise : 0),
+          Operator.add ||
+          Operator.subtract => math.max(1, noiseSize / _magnitude(value).abs()),
+        },
+      );
     }
     if (operator == Operator.divide &&
         _magnitude(right) == 0 &&
@@ -195,9 +234,9 @@ class ChainArithmetic extends Equatable {
 
   Quantity? _multiply(Quantity left, Quantity right) => switch ((left, right)) {
     (final Length a, final Length b) => Area(
-      a.inches.toDouble() * b.inches.toDouble() * Area.squareTicksPerSquareInch,
+      _magnitude(a) * _magnitude(b),
       unit: _systemUnit([a.unit, b.unit]),
-      exactSquareInches: _exactProduct(a.inches, b.inches),
+      exactSquareInches: _exactProduct(_exactOf(a), _exactOf(b)),
     ),
     (final Area area, final Length length) => _volumeOf(area, length),
     (final Length length, final Area area) => _volumeOf(area, length),
@@ -223,7 +262,7 @@ class ChainArithmetic extends Equatable {
         (length) => _dividedLength(length, divisor),
       ),
       (final Area area, final Length length) => _exactOrKeptLength(
-        _exactQuotient(area.exactSquareInches, length.inches),
+        _exactQuotient(area.exactSquareInches, _exactOf(length)),
         area.squareTicks / _magnitude(length),
         _lengthUnit([area.unit, length.unit]),
       ),
@@ -233,13 +272,9 @@ class ChainArithmetic extends Equatable {
         _lengthUnit([volume.unit, area.unit]),
       ),
       (final Volume volume, final Length length) => _areaOf(
-        _exactQuotient(_exactCubicInches(volume), length.inches),
+        _exactQuotient(_exactCubicInches(volume), _exactOf(length)),
         _cubicTicks(volume) / _magnitude(length),
         _systemUnit([volume.unit, length.unit]),
-      ),
-      (final Length dividend, final Length divisor) => _ratioOfLengths(
-        dividend,
-        divisor,
       ),
       _ when left.dimension == right.dimension => switch (_exactQuotient(
         _exactOf(left),
@@ -252,46 +287,49 @@ class ChainArithmetic extends Equatable {
     };
   }
 
-  Scalar _ratioOfLengths(Length dividend, Length divisor) {
-    try {
-      final exact = dividend.inches / divisor.inches;
-      return Scalar(exact.toDouble(), exact: exact);
-    } on RationalOverflow {
-      return Scalar(_magnitude(dividend) / _magnitude(divisor));
-    }
-  }
-
   Quantity? _addOrSubtract(
     Quantity left,
     Quantity right, {
     required int sign,
-    required Iterable<Quantity> earlier,
+    required double noiseSize,
+    required bool Function(Quantity difference)? isWrittenInFull,
   }) {
+    if (_exactSumOf(left, right, sign) case final sum?) return sum;
+    final size = _magnitude(left).abs() + _magnitude(right).abs();
+    if (isWrittenInFull != null && noiseSize > size) {
+      final difference = _inexactSum(left, right, sign: sign, noiseSize: size);
+      if (difference != null && isWrittenInFull(difference)) return difference;
+    }
+    return _inexactSum(
+      left,
+      right,
+      sign: sign,
+      noiseSize: math.max(size, noiseSize),
+    );
+  }
+
+  Quantity? _inexactSum(
+    Quantity left,
+    Quantity right, {
+    required int sign,
+    required double noiseSize,
+  }) {
+    final magnitude = _zeroWithinFloatNoise(
+      _magnitude(left) + sign * _magnitude(right),
+      of: noiseSize,
+    );
     if (left.dimension != right.dimension) {
       return switch ((left, right)) {
-        (final Angle angle, final Scalar degrees) => Angle(
-          angle.degrees + sign * degrees.value,
-        ),
-        (final Scalar degrees, final Angle angle) => Angle(
-          degrees.value + sign * angle.degrees,
-        ),
+        (Angle(), Scalar()) || (Scalar(), Angle()) => Angle(magnitude),
         _ => null,
       };
     }
-    if (_exactSumOf(left, right, sign) case final sum?) return sum;
-    final magnitude = _zeroWithinFloatNoise(
-      _magnitude(left) + sign * _magnitude(right),
-      of: math.max(
-        _magnitude(left).abs() + _magnitude(right).abs(),
-        _largestOfKind(earlier, left.dimension),
-      ),
-    );
     return switch (left) {
       Length() => _lengthSum(
         left,
         right as Length,
         sign: sign,
-        withinFloatNoise: magnitude.abs() <= _oneKeptPartOfATick,
+        ticks: magnitude,
       ),
       Area() => Area(
         magnitude,
@@ -318,23 +356,23 @@ class ChainArithmetic extends Equatable {
     Length left,
     Length right, {
     required int sign,
-    required bool withinFloatNoise,
+    required double ticks,
   }) {
     final unit = _lengthUnit([left.unit, right.unit]);
+    if (left.isKeptToPartOfATick || right.isKeptToPartOfATick) {
+      return _keptLength(ticks, unit);
+    }
     final inches = sign > 0
         ? left.inches + right.inches
         : left.inches - right.inches;
-    if (!left.cameThroughDoubleMath && !right.cameThroughDoubleMath) {
-      return _exactLength(inches, unit);
-    }
+    final cameThroughDoubleMath =
+        left.cameThroughDoubleMath || right.cameThroughDoubleMath;
     return _exactLength(
-      withinFloatNoise ? const Rational(0) : inches,
+      cameThroughDoubleMath && ticks == 0 ? const Rational(0) : inches,
       unit,
-      cameThroughDoubleMath: true,
+      cameThroughDoubleMath: cameThroughDoubleMath,
     );
   }
-
-  static const double _oneKeptPartOfATick = 1 / Length.partsPerTick;
 
   static AngleSpelling _sumSpelling(Angle left, Angle right) =>
       left.spelling == AngleSpelling.degreesMinutesSeconds &&
@@ -347,11 +385,16 @@ class ChainArithmetic extends Equatable {
 
   static const double _floatNoise = 2e-15;
 
-  double _largestOfKind(Iterable<Quantity> values, Dimension dimension) =>
-      values
-          .where((value) => value.dimension == dimension)
-          .map((value) => _magnitude(value).abs())
-          .fold(0, math.max);
+  /// Whether [quantity] holds the exact number it was typed as or worked
+  /// out to, and no rounding error of a double.
+  static bool isExact(Quantity quantity) => switch (quantity) {
+    Length() => !quantity.cameThroughDoubleMath,
+    Area() => quantity.exactSquareInches != null,
+    Volume() => quantity.exactCubicFeet != null,
+    Weight() => quantity.exactHundredthsOfPound != null,
+    Scalar() => quantity.exact != null,
+    Angle() || Money() => false,
+  };
 
   Scalar? _exactScalar(
     Scalar left,
@@ -406,10 +449,11 @@ class ChainArithmetic extends Equatable {
   };
 
   Rational? _exactOf(Quantity quantity) => switch (quantity) {
+    Length() => quantity.cameThroughDoubleMath ? null : quantity.inches,
     Area() => quantity.exactSquareInches,
     Volume() => quantity.exactCubicFeet,
     Weight() => quantity.exactHundredthsOfPound,
-    Length() || Angle() || Scalar() => null,
+    Angle() || Scalar() || Money() => null,
   };
 
   Quantity? _exactSumOf(Quantity left, Quantity right, int sign) =>
@@ -488,6 +532,8 @@ class ChainArithmetic extends Equatable {
 
   Length _scaledLength(Length length, Scalar factor) {
     final unit = _lengthUnit([length.unit]);
+    final ticks = _magnitude(length) * factor.value;
+    if (length.isKeptToPartOfATick) return _keptLength(ticks, unit);
     if (factor.exact case final exact?) {
       return _exactLength(
         length.inches * exact,
@@ -497,7 +543,7 @@ class ChainArithmetic extends Equatable {
     }
     return _exactOrKeptLength(
       _exactProduct(length.inches, _withinFloatNoise(factor.value)),
-      length.preciseTicks * factor.value,
+      ticks,
       unit,
       cameThroughDoubleMath: true,
     );
@@ -505,6 +551,8 @@ class ChainArithmetic extends Equatable {
 
   Length _dividedLength(Length length, Scalar divisor) {
     final unit = _lengthUnit([length.unit]);
+    final ticks = _magnitude(length) / divisor.value;
+    if (length.isKeptToPartOfATick) return _keptLength(ticks, unit);
     if (divisor.exact case final exact?) {
       return _exactLength(
         length.inches / exact,
@@ -514,7 +562,7 @@ class ChainArithmetic extends Equatable {
     }
     return _exactOrKeptLength(
       _exactQuotient(length.inches, _withinFloatNoise(divisor.value)),
-      length.preciseTicks / divisor.value,
+      ticks,
       unit,
       cameThroughDoubleMath: true,
     );
@@ -522,33 +570,37 @@ class ChainArithmetic extends Equatable {
 
   static Rational? _withinFloatNoise(double number) {
     final spelling = number.toStringAsPrecision(_digitsADoubleHolds);
-    if (!spelling.contains('.') || spelling.contains('e')) {
+    if (!spelling.contains('.')) {
       return Rational.tryParse(spelling);
     }
     return Rational.tryParse(spelling.replaceFirst(RegExp(r'\.?0+$'), ''));
   }
 
+  static bool _readsToFifteenDigits(Quantity left, Quantity right) => switch ((
+    left,
+    right,
+  )) {
+    (final Length length, Scalar(exact: null)) ||
+    (Scalar(exact: null), final Length length) => !length.isKeptToPartOfATick,
+    _ => false,
+  };
+
   static const int _digitsADoubleHolds = 15;
+
+  static const double _fifteenDigitNoise = 3;
 
   Length _exactOrKeptLength(
     Rational? exact,
     double ticks,
     Unit unit, {
     bool cameThroughDoubleMath = false,
-  }) {
-    if (exact != null) {
-      return _exactLength(
-        exact,
-        unit,
-        cameThroughDoubleMath: cameThroughDoubleMath,
-      );
-    }
+  }) => exact == null
+      ? _keptLength(ticks, unit)
+      : _exactLength(exact, unit, cameThroughDoubleMath: cameThroughDoubleMath);
+
+  Length _keptLength(double ticks, Unit unit) {
     _ensureWithinTicks(ticks);
-    return Length.computed(
-      ticks,
-      unit: unit,
-      cameThroughDoubleMath: cameThroughDoubleMath,
-    );
+    return Length.computed(ticks, unit: unit);
   }
 
   Area _areaOf(Rational? exactSquareInches, double squareTicks, Unit unit) =>
@@ -570,9 +622,8 @@ class ChainArithmetic extends Equatable {
     Unit unit, {
     bool cameThroughDoubleMath = false,
   }) {
-    _ensureWithinTicks(
-      (inches * const Rational(Length.ticksPerInch)).toDouble(),
-    );
+    final ticks = inches.toDouble() * Length.ticksPerInch;
+    _ensureWithinTicks(ticks);
     return Length.exact(
       inches,
       unit: unit,
@@ -581,18 +632,23 @@ class ChainArithmetic extends Equatable {
   }
 
   Volume _volumeOf(Area area, Length length) => Volume(
-    area.squareFeet * length.inches.toDouble() / Unit.foot.inchesPer.toDouble(),
+    area.squareFeet * _magnitude(length) / Length.ticksPerFoot,
     unit: _systemUnit([area.unit, length.unit]),
     exactCubicFeet: _exactProduct(
       area.exactSquareInches,
-      _exactQuotient(length.inches, const Rational(_cubicInchesPerCubicFoot)),
+      _exactQuotient(
+        _exactOf(length),
+        const Rational(_cubicInchesPerCubicFoot),
+      ),
     ),
   );
 
   static const int _cubicInchesPerCubicFoot = 1728;
 
   double _magnitude(Quantity quantity) => switch (quantity) {
-    Length() => quantity.inches.toDouble() * Length.ticksPerInch,
+    Length() =>
+      quantity.unroundedTicks ??
+          quantity.inches.toDouble() * Length.ticksPerInch,
     Area() => quantity.squareTicks,
     Volume() => quantity.cubicFeet,
     Weight() => quantity.hundredthsOfPound,

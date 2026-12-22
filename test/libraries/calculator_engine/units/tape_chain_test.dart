@@ -32,7 +32,6 @@ void main() {
         '=' => current.pressEquals(),
         '(' => current.pressBracket(),
         '⌫' => current.backspace(),
-        '(' => current.pressBracket(),
         'ATAN' => current.pressTrigKey(TrigFunction.arctangent),
         _ when key.startsWith('[') => current.pressFunctionKey(
           key.substring(1, key.length - 1),
@@ -779,11 +778,13 @@ void main() {
       final typed = press(const Tape(), '9 9 9 9 9 9 9 × 9 9 9 9 9 9 9');
       expect(
         typed.runningTotal,
-        const ChainFailed(
+        ChainFailed(
           CalculationError.outOfRange,
-          left: Scalar(9999999),
+          left: const Scalar(9999999),
           operator: Operator.multiply,
-          right: Scalar(9999999),
+          right: const Scalar(9999999),
+          leftChip: typed.chips.first as ValueChip,
+          rightChip: typed.chips.last as ValueChip,
         ),
       );
       final landed = press(typed, '=');
@@ -791,6 +792,26 @@ void main() {
       final repaired = press(landed, '⌫');
       expect(repaired.chips, typed.chips);
       expect(activeOf(repaired).entry.text, '9999999');
+    });
+
+    test('a volume answer is judged in the cubic yards it lands in, and the '
+        'chain goes on from it: 27,000,000ft³ is 1,000,000yd³ under Imperial '
+        '(row 589 Case 4) and Too large in cubic feet under Metric', () {
+      const keys = '1 0 0 0 ft × 1 0 0 0 ft × 2 7 ft =';
+      final large = press(const Tape(), keys);
+      expect(lastResult(large), 'Calc 1,000,000yd³');
+      expect(lastResult(press(large, '× 2 =')), 'Calc 2,000,000yd³');
+      expect(
+        press(large, '× 2 0 =').chips.last,
+        const ErrorChip(CalculationError.outOfRange),
+      );
+      const metric = Tape(
+        preferences: CalculatorPreferences(system: MeasurementSystem.metric),
+      );
+      expect(
+        press(metric, keys).chips.last,
+        const ErrorChip(CalculationError.outOfRange),
+      );
     });
 
     test('19,999,999.99 is shown, a cent more is Too large', () {
@@ -1026,6 +1047,87 @@ void main() {
       },
     );
 
+    test('a real value made tiny by a division is no rounding error, however '
+        'large the number it was made from', () {
+      const large = '9 9 9 9 9 9 9';
+      const dividedAway = '÷ $large ÷ $large ÷ $large';
+      const multipliedBack = '× $large × $large × $large =';
+      for (final (keys, answer) in [
+        ('1 $dividedAway + 0 $multipliedBack', '1'),
+        ('1 $dividedAway − 0 $multipliedBack', '1'),
+        ('( 1 $dividedAway + 0 ( $multipliedBack', '1'),
+        ('1 $dividedAway + ( 1 $dividedAway ( $multipliedBack', '2'),
+        ('1 lbs $dividedAway + 0 lbs $multipliedBack', '1lbs'),
+        ('( 1 lbs $dividedAway ( − 0 lbs $multipliedBack', '1lbs'),
+      ]) {
+        expect(landed(press(const Tape(), keys)), answer, reason: keys);
+      }
+    });
+
+    test('the rounding error of an earlier step still reads 0 after a '
+        'product, a quotient, a bracket or a Calc', () {
+      const residue = '9 9 9 9 9 9 9 kg − 9 9 9 9 9 9 8 . 9 kg';
+      for (final keys in [
+        '$residue × 2 − 0 . 2 kg =',
+        '$residue ÷ 2 − 0 . 0 5 kg =',
+        '( $residue ( × 2 − 0 . 2 kg =',
+        '$residue = × 2 − 0 . 2 kg =',
+      ]) {
+        expect(landed(press(const Tape(), keys)), '0kg', reason: keys);
+      }
+    });
+
+    test('an answer a rule worked out does not carry the rounding error of '
+        'the chain before it, as a Calc does', () {
+      const evaluator = ChainEvaluator();
+      const tenthOfAKilogram = Weight(22.0462262, unit: Unit.kilogram);
+      final before = press(
+        const Tape(),
+        '9 9 9 9 9 9 9 kg − 9 9 9 9 9 9 8 . 9 kg',
+      ).chips;
+      final after = press(
+        const Tape(),
+        '1 kg − 0 . 0 9 9 9 9 9 9 9 9 9 kg',
+      ).chips.last;
+      ChainOutcome lessNearlyAsMuch(String key) => evaluator.fold([
+        ...before,
+        ResultChip(key: key, value: tenthOfAKilogram),
+        after,
+      ]);
+      expect(
+        lessNearlyAsMuch(Tape.calcKey),
+        const ChainValue(Weight(0, unit: Unit.kilogram), steps: 1),
+      );
+      expect(
+        lessNearlyAsMuch('Weight'),
+        isA<ChainValue>().having(
+          (total) => (total.value as Weight).hundredthsOfPound,
+          'hundredthsOfPound',
+          greaterThan(0),
+        ),
+      );
+      final recalled = evaluator.fold([
+        ...before,
+        ResultChip(
+          key: Tape.calcKey,
+          value: Weight(
+            tenthOfAKilogram.hundredthsOfPound * 10000,
+            unit: Unit.kilogram,
+          ),
+          operator: Operator.add,
+        ),
+        press(const Tape(), '1 kg − 1 0 0 0 . 0 9 9 9 kg').chips.last,
+      ]);
+      expect(
+        recalled,
+        isA<ChainValue>().having(
+          (total) => (total.value as Weight).hundredthsOfPound,
+          'a Calc joined as a step brings no error of the chain before it',
+          greaterThan(0),
+        ),
+      );
+    });
+
     test('a real difference after a total near the limit reads in words: '
         'typed areas and weights are exact, so no float-noise band swallows '
         'it (rows 340, 353)', () {
@@ -1114,8 +1216,16 @@ void main() {
       expect(landed(press(const Tape(), '1 2 m m m ÷ 4 m − 3 m m =')), '0m²');
       expect(
         landed(press(const Tape(), '3 m × 4 m ÷ 4 m − 2 . 9 9 9 9 m =')),
-        'Under 0.01m',
+        'Under 1mm',
         reason: 'a real 0.1mm left over still reads in words',
+      );
+      expect(
+        landed(press(const Tape(), '3 m × 4 m ÷ 4 m − 2 . 9 9 9 9 9 9 9 m =')),
+        'Under 1mm',
+      );
+      expect(
+        landed(press(const Tape(), '1 0 m × 1 − 9 . 9 9 9 9 9 9 9 m =')),
+        'Under 1mm',
       );
       expect(
         landed(press(const Tape(), '3 m × 4 m ÷ 4 m − 3 . 0 0 0 1 m =')),

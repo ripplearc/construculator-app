@@ -156,7 +156,7 @@ void main() {
       for (final keys in [
         '[Height] 9 in 5 0 ft ft',
         '[Height] 9 in 0 in in',
-        '[Height] 9 in 9 9 9 9 9 9 9 9 in in',
+        '[Height] 9 in 1 9 9 9 9 9 9 9 in in',
       ]) {
         expect(
           press(pressed(keys), keys.endsWith('ft') ? 'ft' : 'in'),
@@ -370,7 +370,7 @@ void main() {
         '2 in in [Height] 9 in',
         '2 in in [Height]',
         '0 in in',
-        '9 9 9 9 9 9 9 9 ft ft',
+        '1 9 9 9 9 9 9 9 ft ft',
       ]) {
         expect(
           pressed(keys).pressFunctionKey('Length'),
@@ -379,7 +379,7 @@ void main() {
         );
       }
       expect(areaOnItsOwn(pressed('0 in in')), '0in²');
-      expect(areaOnItsOwn(pressed('9 9 9 9 9 9 9 9 ft ft')), '99999999ft²');
+      expect(areaOnItsOwn(pressed('1 9 9 9 9 9 9 9 ft ft')), '19999999ft²');
     });
 
     test('a Height still half typed is finished first: Length after 50ft² '
@@ -552,6 +552,30 @@ void main() {
         expect(volumeOf(pressed(keys)), made, reason: keys);
       }
     });
+
+    test(
+      'volumeWithHeight names a volume up to the limit, and none above it, '
+      'since no number above the limit is shown (Section 5, "Too large")',
+      () {
+        for (final (keys, made) in [
+          ('1 9 9 9 9 9 9 9 ft ft [Height] 2 7 ft', '19,999,999yd³'),
+          ('1 0 0 0 0 0 0 in in [Height] 1 9 in', '19,000,000in³'),
+        ]) {
+          final volume = pressed(keys).volumeWithHeight;
+          expect(volume, isNotNull, reason: keys);
+          if (volume != null) {
+            expect(formatter.format(volume), made, reason: keys);
+          }
+        }
+        for (final keys in [
+          '1 9 9 9 9 9 9 9 ft ft [Height] 2 8 ft',
+          '1 0 0 0 0 0 0 in in [Height] 2 0 in',
+          '1 9 9 9 9 9 9 9 m m [Height] 1 9 9 9 9 9 9 9 m',
+        ]) {
+          expect(pressed(keys).volumeWithHeight, isNull, reason: keys);
+        }
+      },
+    );
 
     test('volumeWithHeight needs a typed area on its own and a finished '
         'Height, and nothing else on the tape', () {

@@ -38,7 +38,7 @@ void main() {
       });
 
       test('a computed length is kept to 1/512 of a tick, a half rounded '
-          'away from zero', () {
+          'away from zero, and a real one never to 0', () {
         expect(Length.computed(1 / 3, unit: Unit.inch).preciseTicks, 171 / 512);
         expect(Length.computed(2 / 3, unit: Unit.inch).preciseTicks, 341 / 512);
         expect(
@@ -49,10 +49,42 @@ void main() {
           Length.computed(-1 / 1024, unit: Unit.inch).inches,
           const Rational(-1, 32768),
         );
-        expect(
-          Length.computed(1 / 1025, unit: Unit.inch).inches,
-          Rational.zero,
+        const onePart = Rational(1, 32768);
+        for (final ticks in [1 / 1025, 1e-20]) {
+          final tiny = Length.computed(ticks, unit: Unit.inch);
+          expect(tiny.inches, onePart, reason: '$ticks');
+          expect(tiny.unroundedTicks, ticks);
+          expect(
+            Length.computed(-ticks, unit: Unit.inch).inches,
+            -onePart,
+            reason: '-$ticks',
+          );
+        }
+        expect(Length.computed(0, unit: Unit.inch).inches, Rational.zero);
+      });
+
+      test('a computed length says that it was rounded, and a respelling '
+          'keeps both marks', () {
+        final computed = Length.computed(14119.3, unit: Unit.foot);
+        for (final length in [computed, computed.spelledIn(Unit.metre)]) {
+          expect(length.isKeptToPartOfATick, isTrue, reason: '${length.unit}');
+          expect(length.unroundedTicks, 14119.3, reason: '${length.unit}');
+          expect(
+            length.cameThroughDoubleMath,
+            isTrue,
+            reason: '${length.unit}',
+          );
+        }
+        const scaled = Length.exact(
+          Rational(12),
+          unit: Unit.inch,
+          cameThroughDoubleMath: true,
         );
+        expect(scaled.spelledIn(Unit.foot).cameThroughDoubleMath, isTrue);
+        expect(scaled.spelledIn(Unit.foot).isKeptToPartOfATick, isFalse);
+        final typed = Length.exact(const Rational(12), unit: Unit.inch);
+        expect(typed.spelledIn(Unit.foot).isKeptToPartOfATick, isFalse);
+        expect(typed.spelledIn(Unit.foot).cameThroughDoubleMath, isFalse);
       });
 
       test('a computed length refuses NaN, infinity and a value past the '

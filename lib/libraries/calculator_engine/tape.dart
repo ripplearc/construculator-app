@@ -991,7 +991,8 @@ class Tape extends Equatable {
   /// in yd³ under Imperial ([landAnswer]). `null` with no such area, no
   /// finished Height, or anything else on the tape, since = may then answer
   /// that and not the volume: a step (5in × 3, or 5in × still waiting), a
-  /// trig key's number, a Pitch or Sides, an earlier result.
+  /// trig key's number, a Pitch or Sides, an earlier result. `null` too when
+  /// the volume is above the limit, since no such number is shown.
   Quantity? get volumeWithHeight {
     final area = typedAreaOnItsOwn?.value(parser);
     final heightChip = namedSizes.firstOrNull;
@@ -1005,15 +1006,16 @@ class Tape extends Equatable {
     final inInches =
         area.unit == Unit.inch &&
         heightChip.entry.tokens.every((token) => token.unit == Unit.inch);
-    return switch (evaluator.arithmetic.combine(
+    final volume = switch (evaluator.arithmetic.combine(
       area,
       Operator.multiply,
       height,
     )) {
       ArithmeticValue(value: final Volume volume) =>
-        inInches ? volume.spelledIn(Unit.inch) : _inCubicYardsWhenLarge(volume),
+        inInches ? volume.spelledIn(Unit.inch) : formatter.asLanded(volume),
       _ => null,
     };
+    return volume == null || formatter.isTooLarge(volume) ? null : volume;
   }
 
   /// The typed area that a named size other than Height would sit beside
@@ -1718,8 +1720,21 @@ class Tape extends Equatable {
 
   TapeChip _landedAnswer(String key, Quantity answer) =>
       formatter.isTooLarge(answer)
-      ? const ErrorChip(CalculationError.outOfRange)
+      ? ErrorChip(
+          CalculationError.outOfRange,
+          trigKey: TrigFunction.named(key)?.key,
+        )
       : ResultChip(key: key, value: answer);
+
+  String? get _keyOfATooLargeTrigAnswer =>
+      _offersATooLargeTrigAnswer && !trigAnswerContinuesAChain
+      ? _trigQuestionAsked?.key
+      : null;
+
+  bool get _chainIsTooLarge => switch (runningTotal) {
+    ChainFailed(error: CalculationError.outOfRange) => true,
+    _ => false,
+  };
 
   bool get _offersATooLargeTrigAnswer {
     if (_trigQuestionAsked case (:final function, :final operand, key: _)) {
@@ -2260,7 +2275,7 @@ class Tape extends Equatable {
             chipIndex: index,
             from: NumberReading.degreesMinutesSeconds,
             to: NumberReading.degrees,
-            next: _plain(typed),
+            next: _plain(typed, startedWithPoint: token.startedWithPoint),
             rebuildsAnAnswer: rebuilds,
           ),
         );
@@ -2269,7 +2284,10 @@ class Tape extends Equatable {
     }
     if (token.digits.endsWith('.')) return null;
     if (_decimalsAreAllZeros(token.digits)) return null;
-    final promoted = _readAsDegreesMinutesSeconds(token.digits);
+    final promoted = _readAsDegreesMinutesSeconds(
+      token.digits,
+      startedWithPoint: token.startedWithPoint,
+    );
     if (promoted == null) return null;
     if (promoted.tokens.single.value >= _degreesInARightAngle) return null;
     return _answered(
@@ -2311,7 +2329,7 @@ class Tape extends Equatable {
         chipIndex: index,
         from: NumberReading.ratio,
         to: NumberReading.grade,
-        next: _plain(typed),
+        next: _plain(typed, startedWithPoint: token.startedWithPoint),
       );
     }
     final grade = token.value;
@@ -2325,6 +2343,7 @@ class Tape extends Equatable {
           Token(
             digits: _shiftedByAHundred(token.digits),
             typedAs: token.digits,
+            startedWithPoint: token.startedWithPoint,
           ),
         ]),
       ),
@@ -2344,7 +2363,7 @@ class Tape extends Equatable {
           chipIndex: index,
           from: NumberReading.degreesMinutesSeconds,
           to: NumberReading.degrees,
-          next: _plain(typed),
+          next: _plain(typed, startedWithPoint: token.startedWithPoint),
         );
       }
       return null;
@@ -2431,13 +2450,11 @@ class Tape extends Equatable {
 
   static EntryBuffer? _readAsDegreesMinutesSeconds(
     String digits, {
-    bool startedWithPoint = false,
+    required bool startedWithPoint,
   }) {
     if (!digits.contains('.')) return null;
-    return switch (_plain(
-      digits,
-      startedWithPoint: startedWithPoint,
-    ).typeDigit('.', readsAngles: true)) {
+    final typed = _plain(digits, startedWithPoint: startedWithPoint);
+    return switch (typed.typeDigit('.', readsAngles: true)) {
       EntryChanged(:final buffer) => buffer,
       EntryOutcome() => null,
     };
@@ -2614,7 +2631,9 @@ class Tape extends Equatable {
       if (tape.editing case (:final index, :final chip)) {
         final start = tape._chainOf(index + 1).last;
         final chain = tape._chainAround(start, index);
-        if (evaluator.fold(chain) case final ChainFailed failure) {
+        if (evaluator.fold(chain)
+            case ChainFailed(error: CalculationError.dimensionError) &&
+                final failure) {
           return TapeEditFailed(
             failure,
             edited: chip,
@@ -2744,7 +2763,7 @@ class Tape extends Equatable {
   /// ÷ 0 empties loses the mark with its number.
   TapeOutcome pressPercent() {
     if (openBracketIndex case final index?) {
-      return _inside(index, (inner) => inner.pressPercent());
+      return _typedInside(index, (inner) => inner.pressPercent());
     }
     final chip = active;
     if (chip == null) return _percentOfTheLastChip;
@@ -2834,9 +2853,14 @@ class Tape extends Equatable {
       }
       final tape = _withFractionClosedAsInches();
       if (tape._unfinished case final refusal?) return refusal;
-      if (tape._offersATooLargeTrigAnswer) {
+      if (tape._offersATooLargeTrigAnswer && tape._chainIsTooLarge) {
         return TapeChanged(
-          tape.append(const ErrorChip(CalculationError.outOfRange)),
+          tape.append(
+            ErrorChip(
+              CalculationError.outOfRange,
+              trigKey: tape._keyOfATooLargeTrigAnswer,
+            ),
+          ),
         );
       }
       return TapeChanged(tape._sealed().append(ValueChip(operator: operator)));
@@ -3013,22 +3037,20 @@ class Tape extends Equatable {
     }
     return switch (tape.runningTotal) {
       ChainValue(:final value, isCalculation: true) => TapeChanged(
-        tape.append(
-          ResultChip(key: calcKey, value: _inCubicYardsWhenLarge(value)),
-        ),
+        tape.append(ResultChip(key: calcKey, value: formatter.asLanded(value))),
       ),
       ChainValue(:final value)
           when tape._isALoneClosedBracket ||
               closedInchPart && tape._isALoneUnnamedValue =>
         TapeChanged(
-          tape.append(
-            ResultChip(key: calcKey, value: _spelledAsAnAnswer(value)),
-          ),
+          tape.append(_landedAnswer(calcKey, _spelledAsAnAnswer(value))),
         ),
       ChainFailed(error: CalculationError.divisionByZero)
           when tape._endsOnTheFailedDivisor =>
         TapeChanged(tape._withDivisorReopened()),
-      ChainFailed(:final error) => TapeChanged(tape.append(ErrorChip(error))),
+      ChainFailed(:final error) => TapeChanged(
+        tape.append(ErrorChip(error, trigKey: tape._keyOfATooLargeTrigAnswer)),
+      ),
       ChainValue() || ChainEmpty() when !identical(tape, this) => TapeChanged(
         tape,
         notice: TapeNotice.entryClosedNothingToCompute,
@@ -3127,7 +3149,7 @@ class Tape extends Equatable {
     final tape = _withFractionClosedAsInches()._withFieldClosed();
     final answer = ResultChip(
       key: key,
-      value: _inCubicYardsWhenLarge(value),
+      value: formatter.asLanded(value),
       size: size,
       rate: rate,
       density: density,
@@ -3149,11 +3171,6 @@ class Tape extends Equatable {
     }
     return TapeChanged(tape.append(answer));
   }
-
-  Quantity _inCubicYardsWhenLarge(Quantity value) => switch (value) {
-    final Volume volume => volume.shownAsAnswerUnder(preferences.system),
-    _ => value,
-  };
 
   /// The tape with the count it ends on made again at [size] (rule 4.7:
   /// "Editing the pill recomputes the result in place from the values the
@@ -3220,7 +3237,7 @@ class Tape extends Equatable {
   }
 
   bool get _hasAStepToLand {
-    if (endsWithResult) return false;
+    if (endsWithResult || openBracket != null) return false;
     for (final index in _chainOf(chips.length)) {
       if (chips[index] is ErrorChip &&
           !_isDivisionByZeroBeforeItsDivisor(index)) {
@@ -3435,11 +3452,14 @@ class Tape extends Equatable {
     if (inner._unfinished case final refusal?) return refusal;
     final total = inner.runningTotal;
     if (total case ChainFailed(error: CalculationError.outOfRange)) {
-      return _replaceLastChip(
-        bracket.copyWith(
-          inner: inner
-              .append(const ErrorChip(CalculationError.outOfRange))
-              .chips,
+      return TapeChanged(
+        _replaceChipAt(
+          index,
+          bracket.copyWith(
+            inner: inner
+                .append(const ErrorChip(CalculationError.outOfRange))
+                .chips,
+          ),
         ),
       );
     }
@@ -3670,11 +3690,16 @@ class Tape extends Equatable {
                   (function) => _isAnswerOf(result, function),
                 ):
           rebuilt = null;
+        case ErrorChip(trigKey: _?)
+            when removesStale && broken.contains(index - 1):
+          rebuilt = null;
         case final ResultChip result:
           rebuilt = _with(kept)._rebuilt(result, failsAsError: removesStale);
         case final ErrorChip error
             when !_isDivisionByZeroBeforeItsDivisor(index):
-          rebuilt = _with(kept)._rebuiltError(error);
+          rebuilt = _with(
+            kept,
+          )._rebuiltError(error, failsAsError: removesStale);
         default:
           kept.add(leftWentMissing ? _markedAsLost(chip) : chip);
           leftWentMissing = false;
@@ -3685,7 +3710,8 @@ class Tape extends Equatable {
         :final readIn,
       )) {
         if (kept.lastOrNull
-            case ValueChip(operator: Operator.divide) && final divisor) {
+            case ValueChip(operator: Operator.divide) && final divisor
+            when _with(kept)._lastChainFailsOnlyAtItsEnd) {
           kept.removeLast();
           kept.add(ErrorChip(CalculationError.divisionByZero, readIn: readIn));
           kept.add(_reopenedEmpty(divisor));
@@ -3699,7 +3725,8 @@ class Tape extends Equatable {
         leftWentMissing = false;
       } else if (!removesStale) {
         kept.add(chip);
-      } else if (chip case ResultChip(:final key)) {
+      } else if (chip
+          case ResultChip(:final key) || ErrorChip(trigKey: final key?)) {
         broken.add(index);
         removed.add(key);
         leftWentMissing = key != calcKey;
@@ -3717,10 +3744,14 @@ class Tape extends Equatable {
     isPercent: false,
   );
 
-  ChainOutcome get _lastChainTotal {
-    final start = _chainOf(chips.length).lastOrNull ?? chips.length;
-    return evaluator.fold(chips.sublist(start));
-  }
+  int get _lastChainStart => _chainOf(chips.length).lastOrNull ?? chips.length;
+
+  ChainOutcome get _lastChainTotal =>
+      evaluator.fold(chips.sublist(_lastChainStart));
+
+  bool get _lastChainFailsOnlyAtItsEnd =>
+      evaluator.fold(chips.sublist(_lastChainStart, chips.length - 1))
+          is! ChainFailed;
 
   Iterable<int> _chainOf(int index) sync* {
     for (var at = index - 1; at >= 0; at--) {
@@ -3746,20 +3777,52 @@ class Tape extends Equatable {
         TapeChip() => false,
       };
 
-  TapeChip? _rebuiltError(ErrorChip error) => switch (_lastChainTotal) {
+  TapeChip? _rebuiltError(ErrorChip error, {required bool failsAsError}) {
+    if (error.trigKey case final key?) {
+      return _rebuilt(
+        ResultChip(key: key, value: const Scalar(0)),
+        failsAsError: failsAsError,
+      );
+    }
+    return _withinTheEdit(_rebuiltCalcError(error), failsAsError: failsAsError);
+  }
+
+  TapeChip? _rebuiltCalcError(ErrorChip error) => switch (_lastChainTotal) {
     ChainFailed(error: final failure) => ErrorChip(
       failure,
       replacesAResult: true,
       readIn: error.readIn,
     ),
-    ChainValue(:final value, isCalculation: true) => ResultChip(
-      key: calcKey,
-      value: _readIn(_inCubicYardsWhenLarge(value), error.readIn),
-      isUnitTapped: error.readIn != null,
-      readIn: error.readIn,
-    ),
+    ChainValue(:final value, :final isCalculation)
+        when isCalculation || _lastChainIsALoneClosedBracket =>
+      _orTooLarge(
+        ResultChip(
+          key: calcKey,
+          value: _readIn(
+            isCalculation
+                ? formatter.asLanded(value)
+                : _spelledAsAnAnswer(value),
+            error.readIn,
+          ),
+          isUnitTapped: error.readIn != null,
+          readIn: error.readIn,
+        ),
+      ),
     _ => null,
   };
+
+  TapeChip? _withinTheEdit(TapeChip? rebuilt, {required bool failsAsError}) =>
+      rebuilt is ErrorChip && !failsAsError ? null : rebuilt;
+
+  TapeChip _orTooLarge(ResultChip rebuilt) =>
+      formatter.isTooLarge(rebuilt.value)
+      ? ErrorChip(
+          CalculationError.outOfRange,
+          replacesAResult: true,
+          readIn: rebuilt.readIn,
+          trigKey: TrigFunction.named(rebuilt.key)?.key,
+        )
+      : rebuilt;
 
   bool get _lastChainIsALoneClosedBracket =>
       switch ([for (final index in _chainOf(chips.length)) chips[index]]) {
@@ -3769,7 +3832,9 @@ class Tape extends Equatable {
 
   TapeChip? _rebuilt(ResultChip result, {required bool failsAsError}) {
     if (TrigFunction.values.any((function) => _isAnswerOf(result, function))) {
-      return rebuiltTrigAnswer(result);
+      final rebuilt = rebuiltTrigAnswer(result);
+      if (rebuilt == null) return null;
+      return _withinTheEdit(_orTooLarge(rebuilt), failsAsError: failsAsError);
     }
     if (result.size case final size?) return _recounted(result, size);
     if (result.rate case final rate?) return _recosted(result, rate);
@@ -3778,26 +3843,31 @@ class Tape extends Equatable {
     }
     if (isACoveredAreaKey(result.key)) return _coveredAgain(result);
     if (result.key == calcKey) {
-      return switch (_lastChainTotal) {
+      final rebuilt = switch (_lastChainTotal) {
         ChainValue(:final value, :final isCalculation)
             when isCalculation || _lastChainIsALoneClosedBracket =>
-          ResultChip(
-            key: calcKey,
-            value: _inTheReadingOf(
-              result,
-              isCalculation ? _inCubicYardsWhenLarge(value) : value,
+          _orTooLarge(
+            ResultChip(
+              key: calcKey,
+              value: _inTheReadingOf(
+                result,
+                isCalculation
+                    ? formatter.asLanded(value)
+                    : _spelledAsAnAnswer(value),
+              ),
+              operator: result.operator,
+              isUnitTapped: result.isUnitTapped,
+              readIn: result.readIn,
             ),
-            operator: result.operator,
-            isUnitTapped: result.isUnitTapped,
-            readIn: result.readIn,
           ),
-        ChainFailed(:final error) when failsAsError => ErrorChip(
+        ChainFailed(:final error) => ErrorChip(
           error,
           replacesAResult: true,
           readIn: result.readIn,
         ),
         _ => null,
       };
+      return _withinTheEdit(rebuilt, failsAsError: failsAsError);
     }
 
     final answers = const DeterministicRules().answersFor(namedValues);
@@ -3805,7 +3875,7 @@ class Tape extends Equatable {
       if (answer.key == result.key) {
         return ResultChip(
           key: result.key,
-          value: _inTheReadingOf(result, _inCubicYardsWhenLarge(answer.value)),
+          value: _inTheReadingOf(result, formatter.asLanded(answer.value)),
           operator: result.operator,
           isUnitTapped: result.isUnitTapped,
           readIn: result.readIn,
@@ -3949,7 +4019,10 @@ class Tape extends Equatable {
     return _readIn(value, result.readIn);
   }
 
-  Quantity _readIn(Quantity value, Unit? unit) {
+  Quantity _readIn(Quantity value, Unit? picked) {
+    final unit = value is! Length && picked == Unit.footInch
+        ? Unit.foot
+        : picked;
     if (unit == null || unit == _unitOf(value)) return value;
     return switch (ladder.press(
       tokens: ladder.speller.spell(value),
@@ -4151,7 +4224,7 @@ class Tape extends Equatable {
             ) &&
             final error) {
       final repaired = _with([...chips.sublist(0, index - 1), divisor]);
-      final landed = repaired._rebuiltError(error);
+      final landed = repaired._rebuiltError(error, failsAsError: true);
       if (landed case ErrorChip(error: CalculationError.divisionByZero)) {
         return (
           tape: _replaceChipAt(index, _reopenedEmpty(divisor)),

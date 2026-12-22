@@ -17,7 +17,8 @@ enum SizeEntryRefusal {
   noUnit,
 
   /// A value the calculator would not take as finished either: a fraction
-  /// with no number under its line, a number after metres with no unit.
+  /// with no number under its line, or one above 19,999,999.99 there, a
+  /// number after metres with no unit.
   unfinished,
 
   /// A fraction after a unit with no unit key of its own (4ft 1/2), which
@@ -141,13 +142,15 @@ final class SizeEntryRefused extends SizeEntry {
 /// while "1MM" is one millimetre. Unit letters that run on past one face are
 /// read as the shortest faces, so "1MMM", which could be 1 [MM] [M], is [M]
 /// pressed 3 times and refused, never stored as a size the user may not
-/// have typed.
+/// have typed. A digit that takes the number above 19,999,999.99 makes the
+/// size Too large, and a sixteenth digit changes nothing, as on the tape
+/// (Section 5.1). Zeros in front of a number are no digits of it: sixteen
+/// keys that spell 0000000000000012 are 12. A digit that takes the bottom
+/// number of a fraction above the limit leaves the size unfinished and not
+/// Too large, since such a size is a small one.
 class SizeEntryParser {
   /// Creates a parser.
   const SizeEntryParser();
-
-  /// The largest number the calculator writes (Section 5.3).
-  static const double largestNumber = 19999999.99;
 
   static final Map<String, Unit> _unitsByKeyFace = {
     UnitType.yards.label: Unit.yard,
@@ -159,6 +162,8 @@ class SizeEntryParser {
   };
 
   static const String _fractionKeyFace = '/';
+
+  static const String _zero = '0';
 
   static const List<List<Unit>> _largestFirst = [
     [Unit.yard, Unit.foot, Unit.inch],
@@ -216,7 +221,8 @@ class SizeEntryParser {
     }
     var buffer = const EntryBuffer();
     ({Quantity value, EntryBuffer spelled})? converted;
-    for (final face in faces) {
+    for (final (index, face) in faces.indexed) {
+      if (_isALeadingZero(buffer, faces, index)) continue;
       final unit = _unitsByKeyFace[face];
       final outcome = switch (face) {
         _fractionKeyFace => buffer.typeFraction(),
@@ -227,6 +233,16 @@ class SizeEntryParser {
           case EntryChanged(buffer: final next) ||
               EntryCarried(buffer: final next)) {
         buffer = next;
+        continue;
+      }
+      if (outcome case EntryRefused(reason: EntryRefusal.tooLarge)) {
+        return SizeEntryRefused(
+          buffer.tokens.last.denominator == null
+              ? SizeEntryRefusal.tooLarge
+              : SizeEntryRefusal.unfinished,
+        );
+      }
+      if (outcome case EntryRefused(reason: EntryRefusal.tooManyDigits)) {
         continue;
       }
       final conversion = unit == null
@@ -269,8 +285,8 @@ class SizeEntryParser {
     final writer = QuantityFormatter(
       preferences: CalculatorPreferences(system: system),
     );
-    if (closed.tokens.any((token) => token.value > largestNumber) ||
-        _storedNumberOf(length, system) > largestNumber) {
+    if (closed.tokens.any((token) => token.value > Quantity.largestShown) ||
+        _storedNumberOf(length, system) > Quantity.largestShown) {
       return const SizeEntryRefused(SizeEntryRefusal.tooLarge);
     }
     final shownAsZero = writer.formatStoredLength(Length(0, unit: length.unit));
@@ -285,6 +301,15 @@ class SizeEntryParser {
     }
     return SizeEntryLength(length);
   }
+
+  bool _isALeadingZero(EntryBuffer buffer, List<String> faces, int index) =>
+      faces[index] == _zero &&
+      index + 1 < faces.length &&
+      int.tryParse(faces[index + 1]) != null &&
+      switch (buffer.tokens.lastOrNull) {
+        null || Token(unit: _?) => true,
+        Token() => false,
+      };
 
   ({Quantity value, EntryBuffer spelled})? _convertedAsTheTapeWould(
     EntryBuffer buffer,
