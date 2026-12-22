@@ -40,6 +40,10 @@ class FakeSentrySdk implements SentrySdk {
   /// Scope callbacks recorded via [configureScope].
   final List<ScopeCallback> configureScopeCallbacks = [];
 
+  /// When true, [captureMessage] returns an empty id, like the SDK does when it
+  /// drops an event.
+  bool dropsMessages = false;
+
   /// Restores the fake to its initial state.
   void reset() {
     initCallCount = 0;
@@ -52,6 +56,7 @@ class FakeSentrySdk implements SentrySdk {
     capturedMessageLevels.clear();
     capturedMessageScopeCallbacks.clear();
     configureScopeCallbacks.clear();
+    dropsMessages = false;
   }
 
   @override
@@ -92,7 +97,7 @@ class FakeSentrySdk implements SentrySdk {
     capturedMessages.add(message);
     capturedMessageLevels.add(level);
     capturedMessageScopeCallbacks.add(withScope);
-    return SentryId.newId();
+    return dropsMessages ? SentryId.empty() : SentryId.newId();
   }
 
   @override

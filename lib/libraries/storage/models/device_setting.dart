@@ -30,4 +30,9 @@ enum DeviceSetting {
   /// The detail level the user picked last on this phone. An estimate
   /// with no saved level opens at it.
   lastEstimateDetailLevel,
+
+  /// The key names and error type of the last unreadable saved login session
+  /// reported to Sentry, never any value, so the same shape is not reported on
+  /// every start.
+  reportedUnreadableSessionShape,
 }

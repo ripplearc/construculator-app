@@ -22,8 +22,20 @@
         <regex pattern="String\? get accessToken =&gt; _session\?\.accessToken;" dotAll="true" id="access_token.always_null">
             <mutation text="String? get accessToken =&gt; null;"/>
         </regex>
-        <regex pattern="\} on Object \{" dotAll="true" id="parse.catch_only_format_errors">
-            <mutation text="} on FormatException {"/>
+        <regex pattern="\} on Object catch \(error\) \{" dotAll="true" id="parse.catch_only_format_errors">
+            <mutation text="} on FormatException catch (error) {"/>
+        </regex>
+        <regex pattern="decoded is Map" dotAll="true" id="key_names.map_check_inverted">
+            <mutation text="decoded is! Map"/>
+        </regex>
+        <regex pattern="\(decoded\.keys\.cast&lt;String&gt;\(\)\.toList\(\)\.\.sort\(\)\)" dotAll="true" id="key_names.unsorted">
+            <mutation text="decoded.keys.cast&lt;String&gt;().toList()"/>
+        </regex>
+        <regex pattern="\} on FormatException \{\s*return \[\];" dotAll="true" id="key_names.rethrow_format_error">
+            <mutation text="} on ArgumentError {&#10;      return [];"/>
+        </regex>
+        <regex pattern="_read\(\)\.error\?\.runtimeType\.toString\(\)" dotAll="true" id="error_type.always_null">
+            <mutation text="null"/>
         </regex>
         <regex pattern="bool\? get stringify =&gt; false;" dotAll="true" id="stringify.on">
             <mutation text="bool? get stringify =&gt; true;"/>

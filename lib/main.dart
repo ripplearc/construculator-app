@@ -24,6 +24,8 @@ import 'package:construculator/libraries/sentry/interfaces/sentry_wrapper.dart';
 import 'package:construculator/libraries/sentry/sentry_sdk_impl.dart';
 import 'package:construculator/libraries/sentry/sentry_wrapper_impl.dart';
 import 'package:construculator/libraries/session/session_service_impl.dart';
+import 'package:construculator/libraries/storage/prefixed_preferences.dart';
+import 'package:construculator/libraries/storage/shared_pref_device_space_service.dart';
 import 'package:construculator/libraries/supabase/supabase_wrapper_impl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_modular/flutter_modular.dart';
@@ -75,6 +77,12 @@ Future<AppBootstrap> _initializeApp({
   final wrapper = SupabaseWrapperImpl(
     envLoader: envLoader,
     secureStorage: SecureStorageWrapperImpl(),
+    sentryWrapper: sentryWrapper,
+    deviceSpaceStorage: SharedPrefDeviceSpaceService(
+      preferences: PrefixedPreferences(
+        prefix: SharedPrefDeviceSpaceService.keyPrefix,
+      ),
+    ),
   );
   await wrapper.initialize();
   final powerSyncDatabase = await openPowerSyncDatabase();
