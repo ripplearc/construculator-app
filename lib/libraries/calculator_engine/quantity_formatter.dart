@@ -82,9 +82,6 @@ import 'package:equatable/equatable.dart';
 /// preference state and two formatters with equal preferences render every
 /// quantity alike.
 class QuantityFormatter extends Equatable {
-  /// Decimals a computed result keeps: 410.67ft², 7.33yd, 0.04 ton.
-  static const int resultDecimals = 2;
-
   /// A grade is a ratio in hundredths: a rise of 0.07 per unit of run is 7%.
   static const int percent = 100;
 
@@ -190,8 +187,8 @@ class QuantityFormatter extends Equatable {
 
   /// The length [format] writes, as a length: [value] rounded to the last
   /// step the screen shows in its own unit — the fractional resolution in
-  /// inches and in feet and inches, the metre decimals of the setting,
-  /// whole millimetres, and two decimals in feet, yards and centimetres.
+  /// inches and in feet and inches, and the [DecimalRules] [format] writes
+  /// every other unit by.
   /// At 1/16, 80ft 0-1/64in is 80ft 0in; at 0.00, 24.0001m is 24m. A rule
   /// that counts over a length counts this one, so the count follows what
   /// the user reads (Section 9, "Fence": counts use the length on screen).
@@ -199,28 +196,26 @@ class QuantityFormatter extends Equatable {
   /// it is.
   Length lengthAsWritten(Length value) {
     final unit = value.unit;
-    final step = switch (unit) {
-      Unit.inch ||
-      Unit.footInch => Rational(1, preferences.fractionResolution.denominator),
-      Unit.metre => _decimalStep(unit, preferences.metreDisplay.decimals),
-      Unit.millimetre => unit.inchesPer,
-      _ => _decimalStep(unit, resultDecimals),
-    };
     try {
-      final steps = value.inches / step;
-      final negative = steps.numerator < 0;
-      final nearest = (negative ? -steps : steps).round();
-      return Length.exact(
-        step * Rational(negative ? -nearest : nearest),
-        unit: unit,
-      );
+      final inches = switch (unit) {
+        Unit.inch || Unit.footInch => _nearestFraction(value.inches),
+        _ =>
+          _numbers.roundExactly(value.amountIn(unit), _lengthRules(unit)) *
+              unit.inchesPer,
+      };
+      return Length.exact(inches, unit: unit);
     } on RationalOverflow {
       return value;
     }
   }
 
-  Rational _decimalStep(Unit unit, int decimals) =>
-      unit.inchesPer / Rational(math.pow(10, decimals).toInt());
+  Rational _nearestFraction(Rational inches) {
+    final step = Rational(1, preferences.fractionResolution.denominator);
+    final steps = inches / step;
+    final negative = steps.numerator < 0;
+    final nearest = (negative ? -steps : steps).round();
+    return step * Rational(negative ? -nearest : nearest);
+  }
 
   /// [value] in the unit an answer lands in: under Imperial a volume in feet
   /// of [Volume.cubicFeetPerCubicYard] or more is in cubic yards (decision
@@ -663,7 +658,8 @@ class QuantityFormatter extends Equatable {
           : text;
     }
     final millions = dollars / _dollarsPerMillion;
-    return _shown(millions.abs(), DecimalRules.shortMoney) < _millionsPerBillion
+    return _numbers.round(millions.abs(), DecimalRules.shortMoney) <
+            _millionsPerBillion
         ? '${_dollars(millions, group, DecimalRules.shortMoney)}M'
         : '${_dollars(millions / _millionsPerBillion, group, DecimalRules.shortMoney)}B';
   }
@@ -676,28 +672,27 @@ class QuantityFormatter extends Equatable {
   /// takes the short form of decision tree row 473 ("\$24.6M"): a chip
   /// with no rate that cannot be tapped or accepted.
   static bool isShortForm(Money value) =>
-      _shown((value.cents / _centsPerDollar).abs(), DecimalRules.money) >
+      _numbers.round(
+        (value.cents / _centsPerDollar).abs(),
+        DecimalRules.money,
+      ) >
       moneyLimit;
 
-  /// [amount], zero or more, as an area or a weight is written at
-  /// [resultDecimals], and read back: 1.015 reads 1.02 though its double is
-  /// a hair under.
+  /// [amount], zero or more, rounded as an area or a weight is written at
+  /// [resultDecimals]: 1.015 gives 1.02 though its double is a hair under.
   static double roundedAsWritten(double amount) =>
-      _shown(amount, DecimalRules.area);
+      _numbers.round(amount, DecimalRules.area);
 
-  /// [amount], zero or more, as a volume, board feet or a count is written
-  /// at [resultDecimals], and read back: the number the screen gives, which
-  /// a cost and a weight are made from (rule 4.15).
+  /// [amount], zero or more, rounded as a volume, board feet or a count is
+  /// written at [resultDecimals]: the number the screen gives, which a cost
+  /// and a weight are made from (rule 4.15).
   static double volumeOrCountAsWritten(double amount) =>
-      _shown(amount, DecimalRules.volume);
+      _numbers.round(amount, DecimalRules.volume);
 
-  /// [amount], zero or more, as an area in acres is written, at the four
-  /// decimals of [DecimalRules.acres], and read back.
+  /// [amount], zero or more, rounded as an area in acres is written, at the
+  /// four decimals of [DecimalRules.acres].
   static double acresAsWritten(double amount) =>
-      _shown(amount, DecimalRules.acres);
-
-  static double _shown(double value, DecimalRules rules) =>
-      double.parse(_sums.write(value, rules));
+      _numbers.round(amount, DecimalRules.acres);
 
   String _dollars(
     double dollars,
@@ -849,11 +844,13 @@ class _GuardedNumberFormatter extends DecimalNumberFormatter {
     DecimalRules rules, {
     int typedDecimals = 0,
     bool groupThousands = false,
+    NumberMarks marks = NumberMarks.english,
   }) => super.write(
     writable(value),
     rules,
     typedDecimals: typedDecimals,
     groupThousands: groupThousands,
+    marks: marks,
   );
 }
 

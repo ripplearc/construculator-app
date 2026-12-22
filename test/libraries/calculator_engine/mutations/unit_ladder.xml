@@ -77,9 +77,9 @@
         </regex>
 
         <!-- RULE 13: trailing zeros are kept, so 264in reads 264.000in -->
-        <regex pattern="\.write\(value,\s+DecimalRules\.fixed\(decimals\)\);" dotAll="true" id="quantity_speller.digits.keep_trailing_zeros">
-            <mutation text=".write(value, DecimalRules.fixed(decimals, keptZeros: decimals));"/>
-            <mutation text=".write(double.parse(value.toStringAsFixed(decimals)), DecimalRules.fixed(decimals));"/>
+        <regex pattern="_numbers\.write\(value,\s+DecimalRules\.fixed\(decimals\)\);" dotAll="true" id="quantity_speller.digits.keep_trailing_zeros">
+            <mutation text="_numbers.write(value, DecimalRules.fixed(decimals, keptZeros: decimals));"/>
+            <mutation text="_numbers.write(double.parse(value.toStringAsFixed(decimals)), DecimalRules.fixed(decimals));"/>
         </regex>
 
         <!-- RULE 14: a second press raises straight to cubic -->
@@ -97,12 +97,11 @@
             <mutation text="return feetPerUnit * feetPerUnit;"/>
         </regex>
 
-        <!-- RULE 17: the compound's inches are the whole length, or are not
-             rounded to their decimals before the carry is decided -->
-        <regex pattern="var leftover = _roundedTo\(\s*\(inches - Rational\(feet\) \* Unit\.foot\.inchesPer\)\.toDouble\(\),\s*compoundInchDecimals,\s*\);" dotAll="true" id="quantity_speller.compound.whole_length_as_inches">
-            <mutation text="var leftover = _roundedTo(inches.toDouble(), compoundInchDecimals);"/>
+        <!-- RULE 17: the inches of the compound are the whole length, or are not rounded to their decimals before the carry is decided -->
+        <regex pattern="var\s+leftover\s+=\s+_numbers\.round\(\s+\(inches\s+-\s+Rational\(feet\)\s+\*\s+Unit\.foot\.inchesPer\)\.toDouble\(\),\s+const\s+DecimalRules\.fixed\(compoundInchDecimals\),\s+\);" dotAll="true" id="quantity_speller.compound.whole_length_as_inches">
+            <mutation text="var leftover = _numbers.round(inches.toDouble(), const DecimalRules.fixed(compoundInchDecimals));"/>
             <mutation text="var leftover = (inches - Rational(feet) * Unit.foot.inchesPer).toDouble();"/>
-            <mutation text="var leftover = _roundedTo((inches - Rational(feet) * Unit.foot.inchesPer).toDouble(), compoundInchDecimals + 1);"/>
+            <mutation text="var leftover = _numbers.round((inches - Rational(feet) * Unit.foot.inchesPer).toDouble(), const DecimalRules.fixed(compoundInchDecimals + 1));"/>
         </regex>
 
         <!-- RULE 19: leftover inches that round up to a whole foot are not
@@ -127,6 +126,20 @@
         <regex pattern="\(isLengthKey \|\| key == Unit\.acre\)\) \{" dotAll="true" id="unit_ladder.press.area_to_acre">
             <mutation text="isLengthKey) {"/>
             <mutation text="false) {"/>
+        </regex>
+
+        <!-- CA-1638, rule B3: a raise reads the digits on the chip back (1.333yd² raises to 35.99ft³, not 36ft³) -->
+        <regex pattern="final\s+quantity\s+=\s+_raisedFrom\(value,\s+key\);" dotAll="true" id="unit_ladder.raise.from_the_stored_value">
+            <mutation text="final quantity = QuantityParser(poundsPerTon: poundsPerTon).parse([raised]);"/>
+        </regex>
+        <!-- CA-1638: a length raised from its stored value keeps one side of the square -->
+        <regex pattern="value\.amountIn\(key\)\s+\*\s+ticksPerUnit\s+\*\s+ticksPerUnit," dotAll="true" id="unit_ladder.raise.length_to_area">
+            <mutation text="value.amountIn(key) * ticksPerUnit,"/>
+        </regex>
+        <!-- CA-1638: an area raised from its stored value is read in ticks, or is cubed with a squared factor -->
+        <regex pattern="squareTicks\s+/\s+ticksPerUnit\s+/\s+ticksPerUnit\s+\*\s+feetPerUnit\s+\*\s+feetPerUnit\s+\*\s+feetPerUnit," dotAll="true" id="unit_ladder.raise.area_to_volume">
+            <mutation text="squareTicks / ticksPerUnit * feetPerUnit * feetPerUnit * feetPerUnit,"/>
+            <mutation text="squareTicks / ticksPerUnit / ticksPerUnit * feetPerUnit * feetPerUnit,"/>
         </regex>
     </rules>
 

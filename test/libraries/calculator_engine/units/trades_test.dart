@@ -994,6 +994,58 @@ void main() {
         expect(SpacingCount.resultKey, 'Quantity');
       });
 
+      group('CA-1638: a count is cleaned before it rounds up (rule B4)', () {
+        Length typedLength(String digits, Unit unit) =>
+            const QuantityParser().parse([Token(digits: digits, unit: unit)])!
+                as Length;
+
+        test('test row 111: 22ft 8.75in at 16in is 17.05 spacings, up to 18, '
+            'and one more member closes the span: 19', () {
+          final count = trades.spacingCountsFor(inchesLong(22 * 12 + 8.75), [
+            inchesLong(16),
+          ]).single;
+          expect(count.members, 19);
+        });
+
+        test('16ft at 16in is exactly 12 spacings, never 13: 12 sections of '
+            'fence, and 13 members with the one that closes the span', () {
+          final fence = trades.fenceFor(
+            feet(16),
+            onCentre: inchesLong(16),
+            railsPerSection: 1,
+          )!;
+          expect(fence.sections, 12);
+          expect(
+            trades.spacingCountsFor(feet(16), [inchesLong(16)]).single.members,
+            13,
+          );
+        });
+
+        test('two lengths too long for an exact ratio: 487.680000000005cm at '
+            '16.0000000000001in is 12 spacings, not one more from the noise '
+            'behind the twelfth digit', () {
+          final length = typedLength('487.680000000005', Unit.centimetre);
+          final spacing = typedLength('16.0000000000001', Unit.inch);
+          expect(
+            () => length.inches / spacing.inches,
+            throwsA(isA<RationalOverflow>()),
+            reason: 'the exact ratio does not fit a Rational',
+          );
+          expect(
+            length.preciseTicks / spacing.preciseTicks,
+            greaterThan(12),
+            reason: 'double math leaves the ratio just above the whole number',
+          );
+          final fence = trades.fenceFor(
+            length,
+            onCentre: spacing,
+            railsPerSection: 1,
+          )!;
+          expect(fence.sections, 12);
+          expect(trades.spacingCountsFor(length, [spacing]).single.members, 13);
+        });
+      });
+
       test('row 242: the O.C. pill set to 19.5in recomputes 15 members over '
           'the same span, and a spacing of zero or less is refused', () {
         final span = inchesLong(22 * 12 + 8.75);

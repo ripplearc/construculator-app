@@ -74,22 +74,54 @@
             <mutation text="while (fraction.endsWith('0')) {"/>
         </regex>
 
-        <!-- a zero carries a minus sign, or a negative number loses its own -->
-        <regex pattern="return\s+cleaned\s+&lt;\s+0\s+\&amp;\&amp;\s+!isZero\s+\?\s+'\-\$text'\s+:\s+text;" dotAll="true" id="decimal_number_formatter.sign">
-            <mutation text="return cleaned &lt; 0 ? '-$text' : text;"/>
+        <!-- a zero carries a minus sign, a negative number loses its own, or the sign of English stays under every language -->
+        <regex pattern="return\s+value\s+&lt;\s+0\s+&amp;&amp;\s+!_isZero\(digits\)\s+\?\s+'\$\{marks\.minus\}\$text'\s+:\s+text;" dotAll="true" id="decimal_number_formatter.sign">
+            <mutation text="return value &lt; 0 ? '${marks.minus}$text' : text;"/>
             <mutation text="return text;"/>
+            <mutation text="return value &lt; 0 &amp;&amp; !_isZero(digits) ? '-$text' : text;"/>
+        </regex>
+        <!-- the number for a plural keeps no sign, or is -0 for a value that shows as 0 -->
+        <regex pattern="return\s+value\s+&lt;\s+0\s+&amp;&amp;\s+!_isZero\(digits\)\s+\?\s+-magnitude\s+:\s+magnitude;" dotAll="true" id="decimal_number_formatter.round.sign">
+            <mutation text="return magnitude;"/>
+            <mutation text="return value &lt; 0 ? -magnitude : magnitude;"/>
+        </regex>
+        <!-- the exact fraction of a rounded number keeps no sign, or is no refusal when it is too long to keep -->
+        <regex pattern="return\s+value\s+&lt;\s+0\s+\?\s+-magnitude\s+:\s+magnitude;" dotAll="true" id="decimal_number_formatter.round_exactly.sign">
+            <mutation text="return magnitude;"/>
+        </regex>
+        <regex pattern="if\s+\(magnitude\s+==\s+null\)\s+throw\s+const\s+RationalOverflow\(\);" dotAll="true" id="decimal_number_formatter.round_exactly.too_long">
+            <mutation text="if (magnitude == null) return Rational.zero;"/>
+        </regex>
+        <!-- a value that is not finite is written -->
+        <regex pattern="assert\(value\.isFinite,\s+'only\s+a\s+finite\s+number\s+can\s+be\s+written'\);" dotAll="true" id="decimal_number_formatter.finite">
+            <mutation text=""/>
+            <mutation text="assert(!value.isNaN, 'only a finite number can be written');"/>
+        </regex>
+        <!-- the number for a plural is taken before the clean -->
+        <regex pattern="final\s+spelled\s+=\s+_spelled\(clean\(value\)\.abs\(\)\);" dotAll="true" id="decimal_number_formatter.digits.clean">
+            <mutation text="final spelled = _spelled(value.abs());"/>
         </regex>
 
-        <!-- thousands are grouped in fours, or a comma leads -->
-        <regex pattern="if\s+\(i\s+&gt;\s+0\s+\&amp;\&amp;\s+\(whole\.length\s+\-\s+i\)\s+%\s+3\s+==\s+0\)\s+buffer\.write\(','\);" dotAll="true" id="decimal_number_formatter.grouped">
-            <mutation text="if (i &gt; 0 &amp;&amp; (whole.length - i) % 4 == 0) buffer.write(',');"/>
-            <mutation text="if ((whole.length - i) % 3 == 0) buffer.write(',');"/>
+        <!-- thousands are grouped in fours, a mark leads, or the mark of English stays under every language -->
+        <regex pattern="if\s+\(i\s+&gt;\s+0\s+&amp;&amp;\s+\(whole\.length\s+-\s+i\)\s+%\s+3\s+==\s+0\)\s+buffer\.write\(mark\);" dotAll="true" id="decimal_number_formatter.grouped">
+            <mutation text="if (i &gt; 0 &amp;&amp; (whole.length - i) % 4 == 0) buffer.write(mark);"/>
+            <mutation text="if ((whole.length - i) % 3 == 0) buffer.write(mark);"/>
+            <mutation text="if (i &gt; 0 &amp;&amp; (whole.length - i) % 3 == 0) buffer.write(',');"/>
         </regex>
 
         <!-- results lose the separator, or entries get one -->
-        <regex pattern="groupThousands\s+\?\s+_grouped\(shown\)\s+:\s+shown" dotAll="true" id="decimal_number_formatter.grouped.off">
-            <mutation text="shown"/>
-            <mutation text="_grouped(shown)"/>
+        <regex pattern="groupThousands\s+\?\s+_grouped\(whole,\s+marks\.group\)\s+:\s+whole" dotAll="true" id="decimal_number_formatter.grouped.off">
+            <mutation text="whole"/>
+            <mutation text="_grouped(whole, marks.group)"/>
+        </regex>
+        <!-- the decimal mark of English stays under every language -->
+        <regex pattern="\]\.join\(marks\.decimal\);" dotAll="true" id="decimal_number_formatter.decimal_mark">
+            <mutation text="].join('.');"/>
+        </regex>
+        <!-- two languages with one mark in common are the same -->
+        <regex pattern="List&lt;Object\?&gt;\s+get\s+props\s+=&gt;\s+\[decimal,\s+group,\s+minus\];" dotAll="true" id="decimal_number_formatter.marks.equality">
+            <mutation text="List&lt;Object?&gt; get props =&gt; [group, minus];"/>
+            <mutation text="List&lt;Object?&gt; get props =&gt; [];"/>
         </regex>
 
         <!-- a number spelled with an exponent is ten times too small -->

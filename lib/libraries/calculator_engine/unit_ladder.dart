@@ -1,5 +1,6 @@
 import 'package:construculator/libraries/calculator_engine/models/dimension.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
+import 'package:construculator/libraries/calculator_engine/models/rational.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_parser.dart';
@@ -88,18 +89,19 @@ final class UnitKeyRefused extends UnitKeyOutcome {
 /// decimal feet ([Feet] on 18.67ft shows the compound) are re-spelled, not
 /// raised. Weight keys convert a weight and never raise.
 ///
+/// A raise takes the number the value holds, never the digits it is written
+/// with (number display rules of 17 December 2026, rule B3): 12ft² reads
+/// 1.333yd² after [Yards] and 36ft³ is what the next [Yards] makes of it.
+///
 /// The key's effect on a number still being typed — closing it, stepping a
 /// compound down — is the entry grammar's (A2), not the ladder's.
 class UnitLadder extends Equatable {
-  /// How many pounds make a ton, shared by the parser and the speller so
-  /// that a value read at 2,240 lb to the ton is never written back at
-  /// 2,000.
+  /// How many pounds make a ton for the speller, the same as for the parser
+  /// that read the value, so that a value read at 2,240 lb to the ton is
+  /// never written back at 2,000.
   final int poundsPerTon;
 
   const UnitLadder({this.poundsPerTon = QuantityParser.defaultPoundsPerTon});
-
-  /// Reads the raised token back as a quantity.
-  QuantityParser get parser => QuantityParser(poundsPerTon: poundsPerTon);
 
   /// Writes a converted quantity as the tape's tokens.
   QuantitySpeller get speller => QuantitySpeller(poundsPerTon: poundsPerTon);
@@ -180,7 +182,7 @@ class UnitLadder extends Equatable {
       return const UnitKeyRefused(UnitKeyRefusal.keepsLength);
     }
     final raised = token.copyWith(power: token.power + 1);
-    final quantity = parser.parse([raised]);
+    final quantity = _raisedFrom(value, key);
     if (quantity == null) {
       return const UnitKeyRefused(UnitKeyRefusal.cannotConvert);
     }
@@ -188,6 +190,49 @@ class UnitLadder extends Equatable {
   }
 
   static const int _inchesPerFoot = Length.ticksPerFoot ~/ Length.ticksPerInch;
+
+  Quantity? _raisedFrom(Quantity value, Unit key) {
+    final ticksPerUnit = key.ticksPerUnit;
+    switch (value) {
+      case Length():
+        return Area(
+          value.amountIn(key) * ticksPerUnit * ticksPerUnit,
+          unit: key,
+          exactSquareInches: value.cameThroughDoubleMath
+              ? null
+              : _exactProduct(value.inches, key.inchesPer),
+        );
+      case Area(:final squareTicks, :final exactSquareInches):
+        final feetPerUnit = ticksPerUnit / Length.ticksPerFoot;
+        return Volume(
+          squareTicks /
+              ticksPerUnit /
+              ticksPerUnit *
+              feetPerUnit *
+              feetPerUnit *
+              feetPerUnit,
+          unit: key,
+          exactCubicFeet: _exactProduct(
+            exactSquareInches,
+            key.inchesPer * const Rational(1, _cubicInchesPerCubicFoot),
+          ),
+        );
+      case Volume() || Weight() || Angle() || Scalar() || Money():
+        return null;
+    }
+  }
+
+  static const int _cubicInchesPerCubicFoot =
+      _inchesPerFoot * _inchesPerFoot * _inchesPerFoot;
+
+  static Rational? _exactProduct(Rational? value, Rational factor) {
+    if (value == null) return null;
+    try {
+      return value * factor;
+    } on RationalOverflow {
+      return null;
+    }
+  }
 
   Unit _footInchOrKey(Length value, Unit key, List<Token> tokens) {
     final wasCompound = tokens.length > 1;
