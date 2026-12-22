@@ -2530,6 +2530,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Work out a volume first, such as 18ft × 4ft × 2ft.';
 
   @override
+  String get calculatorNeedsThenLengthFix =>
+      'Then type a Length, such as Length 75ft.';
+
+  @override
+  String calculatorNeedsStartAgain(String fix) {
+    return 'Press C to start again. $fix';
+  }
+
+  @override
   String calculatorNeedsKindThenPress(String key) {
     return 'Then press $key.';
   }
@@ -3735,6 +3744,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get calculatorToastFinishTheEditBody =>
       'Tap the chip again to finish the edit, then press ( ).';
+
+  @override
+  String get calculatorToastAddAnOperatorFirstTitle => 'Add an operator first';
+
+  @override
+  String get calculatorToastAddAnOperatorFirstBody =>
+      'Press +, −, × or ÷ first.';
 
   @override
   String get calculatorToastPercentNeedsAnOperatorTitle =>

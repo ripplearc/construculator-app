@@ -228,4 +228,47 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('50 Feet Feet × 9 Feet = then Yards draws "Already in cubic '
+      'yards" and points at Feet, never that the ladder stops at cubic '
+      '(CA-1625; decision tree row 640)', (tester) async {
+    await pumpPage(tester);
+    final bloc = blocOf(tester);
+    for (final key in const [
+      'calc_key_five',
+      'calc_key_zero',
+      'calc_key_feet',
+      'calc_key_feet',
+      'calc_key_multiply',
+      'calc_key_nine',
+      'calc_key_feet',
+    ]) {
+      await press(tester, key);
+    }
+    await tester.tap(find.byKey(CoreResultButton.testKey));
+    await settle(tester);
+    final before = bloc.state.tape;
+    expect(bloc.state.valueText, '16.67yd³');
+
+    bloc.add(const CalculatorUnitSelected(Unit.yard));
+    await settle(tester);
+
+    final l10n = AppLocalizationsEn();
+    expect(
+      find.text(l10n.calculatorToastAlreadyInUnitTitle('cubic yards')),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        l10n.calculatorToastAlreadyInUnitOtherKeyBody(
+          '16.67yd³',
+          'cubic yards',
+          'Feet',
+          'cubic feet',
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(bloc.state.tape, before);
+  });
 }

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A MATERIALS KEY AFTER A DIVISION BY ZERO (CA-1625; decision tree row 649) -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULES (CA-1625; decision tree row 649): a Materials key after
+             ÷ 0 names the reopened divisor, or a divisor typed again or an
+             operator with no error before it is refused too -->
+        <regex pattern="return TapeMaterialsKeyRefused\(key, afterDivisionByZero: true\);" dotAll="true" id="tape_trade_key.after_division_by_zero.not_refused">
+            <mutation text="return null;"/>
+            <mutation text="return TapeMaterialsKeyRefused(key);"/>
+        </regex>
+        <!-- RULE (CA-1625; decision tree rows 623 and 649): Cost after ÷ 0
+             names the reopened divisor "÷Cost" -->
+        <regex pattern="if \(_endsWithTheReopenedDivisor\) \{" dotAll="true" id="tape_trade_key.after_division_by_zero.cost_names_the_divisor">
+            <mutation text="if (key.takes != null &amp;&amp; _endsWithTheReopenedDivisor) {"/>
+        </regex>
+        <regex pattern="\(active\?\.entry\.isEmpty \?\? false\) &amp;&amp; _withDivisorRepaired != null;" dotAll="true" id="tape_trade_key.after_division_by_zero.which_divisor">
+            <mutation text="_withDivisorRepaired != null;"/>
+            <mutation text="(active?.entry.isEmpty ?? false);"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_after_division_by_zero" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/tape_trade_key_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

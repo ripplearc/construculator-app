@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A RESULT AN EDIT MAKES AGAIN, IN THE UNIT ONCE PICKED (CA-1625; rule 4.8) -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/unit_ladder.dart</file>
+        <file>lib/libraries/calculator_engine/quantity_speller.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULES (CA-1625; rule 4.8; decision tree row 48): a result an edit
+             makes again reads decimal feet, an area is squared in feet and
+             inches, or a kind loses its unit or takes one it cannot have -->
+        <regex pattern="_footInchOrKey\(value, key, const \[\]\)," dotAll="true" id="unit_ladder.spelled_as_picked.decimal_feet">
+            <mutation text="key,"/>
+        </regex>
+        <regex pattern="isLengthKey &amp;&amp; key != Unit\.footInch;" dotAll="true" id="unit_ladder.spelled_as_picked.feet_inches_squared">
+            <mutation text="isLengthKey;"/>
+        </regex>
+        <regex pattern="Length\(\) when isLengthKey =&gt;" dotAll="true" id="unit_ladder.spelled_as_picked.length">
+            <mutation text="Length() =&gt;"/>
+        </regex>
+        <regex pattern="Area\(\) when hasAPower \|\| key == Unit\.acre =&gt;" dotAll="true" id="unit_ladder.spelled_as_picked.area">
+            <mutation text="Area() when hasAPower =&gt;"/>
+            <mutation text="Area() when key == Unit.acre =&gt;"/>
+            <mutation text="Area() =&gt;"/>
+        </regex>
+        <regex pattern="Volume\(\) when hasAPower \|\| key == Unit\.boardFoot =&gt;" dotAll="true" id="unit_ladder.spelled_as_picked.volume">
+            <mutation text="Volume() when hasAPower =&gt;"/>
+            <mutation text="Volume() when key == Unit.boardFoot =&gt;"/>
+            <mutation text="Volume() =&gt;"/>
+        </regex>
+        <regex pattern="Weight\(\) when key\.dimension == Dimension\.weight =&gt;" dotAll="true" id="unit_ladder.spelled_as_picked.weight">
+            <mutation text="Weight() when false =&gt;"/>
+            <mutation text="Weight() =&gt;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="unit_ladder_spelled_as_picked" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/unit_ladder_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

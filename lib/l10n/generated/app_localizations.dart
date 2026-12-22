@@ -4359,6 +4359,18 @@ abstract class AppLocalizations {
   /// **'Work out a volume first, such as 18ft × 4ft × 2ft.'**
   String get calculatorNeedsVolumeFix;
 
+  /// The fix in the 'needs a length' Alert after a division by zero, behind 'Press C to start again.' (decision tree row 649)
+  ///
+  /// In en, this message translates to:
+  /// **'Then type a Length, such as Length 75ft.'**
+  String get calculatorNeedsThenLengthFix;
+
+  /// Body of a 'needs a length / an area / a volume' Alert after a division by zero (decision tree row 649). {fix} is calculatorNeedsThenLengthFix, calculatorNeedsAreaFix or calculatorNeedsVolumeFix
+  ///
+  /// In en, this message translates to:
+  /// **'Press C to start again. {fix}'**
+  String calculatorNeedsStartAgain(String fix);
+
   /// The last sentence of a 'needs a length / an area / a volume' Alert, dropped when the body would go over 14 words (decision tree row 623)
   ///
   /// In en, this message translates to:
@@ -6129,6 +6141,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap the chip again to finish the edit, then press ( ).'**
   String get calculatorToastFinishTheEditBody;
+
+  /// Red Alert title when a digit is pressed right after a finished value that takes no more digits, such as a closed bracket (decision tree rows 47 and 574)
+  ///
+  /// In en, this message translates to:
+  /// **'Add an operator first'**
+  String get calculatorToastAddAnOperatorFirstTitle;
+
+  /// Red Alert body when a digit is pressed right after a finished value that takes no more digits, such as a closed bracket (decision tree row 574)
+  ///
+  /// In en, this message translates to:
+  /// **'Press +, −, × or ÷ first.'**
+  String get calculatorToastAddAnOperatorFirstBody;
 
   /// Red Alert title when % is pressed on a number no operator leads (UX Design Doc rule 4.12; Section 7, "Percent")
   ///

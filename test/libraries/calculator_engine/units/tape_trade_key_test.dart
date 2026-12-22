@@ -38,6 +38,7 @@ void main() {
         'yd' => current.pressUnit(Unit.yard),
         'lbs' => current.pressUnit(Unit.pound),
         '×' => current.pressOperator(Operator.multiply),
+        '÷' => current.pressOperator(Operator.divide),
         '+' => current.pressOperator(Operator.add),
         '−' => current.pressOperator(Operator.subtract),
         '=' => current.pressEquals(),
@@ -747,6 +748,47 @@ void main() {
               .having((refused) => refused.shown, 'shown', area.chips.last)
               .having((refused) => refused.value, 'value', isA<Area>()),
         );
+      });
+
+      test('row 649: 5 ÷ 0 = then a Materials key is refused after the '
+          'division by zero, never "÷Fence", and the reopened divisor still '
+          'takes a number', () {
+        final divided = pressed('5 ÷ 0 =');
+        expect(texts(divided), ['5', 'divisionByZero', '÷']);
+        for (final key in MaterialsKey.values) {
+          expect(
+            divided.pressMaterialsKey(key),
+            TapeMaterialsKeyRefused(key, afterDivisionByZero: true),
+            reason: '$key',
+          );
+        }
+        expect(texts(pressed('2 =', tape: divided)), [
+          '5',
+          'divisionByZero',
+          '÷2',
+          'Calc2.5',
+        ]);
+      });
+
+      test('row 649: the divisor emptied again by ⌫ is refused the same way, '
+          'and a divisor typed again, or an operator with no error before it, '
+          'is not', () {
+        expect(
+          pressed('5 ÷ 0 = 2 ⌫').pressMaterialsKey(MaterialsKey.fence),
+          const TapeMaterialsKeyRefused(
+            MaterialsKey.fence,
+            afterDivisionByZero: true,
+          ),
+        );
+        for (final keys in ['5 ÷ 0 = 2', '5 ÷']) {
+          for (final key in const [MaterialsKey.fence, MaterialsKey.cost]) {
+            expect(
+              pressed(keys).pressMaterialsKey(key),
+              isNull,
+              reason: '$keys, $key',
+            );
+          }
+        }
       });
 
       test('5 Feet Feet then Weight: Weight needs a volume, and a Calc of '

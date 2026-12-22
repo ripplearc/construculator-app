@@ -569,9 +569,22 @@ class CalculatorLabelFormatter {
   /// over [needsBodyMostWords] words, a sign such as × being no word:
   /// "5lbs is a weight. Type a Length first, such as Length 75ft." and, on
   /// an empty screen, "Type a Length first, such as Length 75ft. Then press
-  /// Fence."
+  /// Fence." After ÷ 0 the tape holds an error, so the body starts with the
+  /// C key: "Press C to start again. Then type a Length, such as Length
+  /// 75ft." (row 649). Cost needs an area, as row 623 words it.
   String needsBody(CalculatorMaterialsKeyNeedsToast toast) {
     final CalculatorMaterialsKeyNeedsToast(:key, :amount, :amountText) = toast;
+    if (toast.afterDivisionByZero) {
+      return switch (_kindNeededBy(key)) {
+        Dimension.area => l10n.calculatorNeedsStartAgain(
+          l10n.calculatorNeedsAreaFix,
+        ),
+        Dimension.volume => l10n.calculatorNeedsStartAgain(
+          l10n.calculatorNeedsVolumeFix,
+        ),
+        _ => l10n.calculatorNeedsStartAgain(l10n.calculatorNeedsThenLengthFix),
+      };
+    }
     final body = [
       if ((amount, amountText) case (final value?, final text?))
         l10n.calculatorNeedsKindAmount(text, clashKind(value)),
@@ -584,6 +597,19 @@ class CalculatorLabelFormatter {
     final withKey = '$body ${l10n.calculatorNeedsKindThenPress(_keyName(key))}';
     return _wordsIn(withKey) > needsBodyMostWords ? body : withKey;
   }
+
+  String _needsTitle(MaterialsKey key) => switch (_kindNeededBy(key)) {
+    Dimension.area => l10n.calculatorToastMaterialsNeedsAreaTitle(
+      _keyName(key),
+    ),
+    Dimension.volume => l10n.calculatorToastMaterialsNeedsVolumeTitle(
+      _keyName(key),
+    ),
+    _ => l10n.calculatorToastMaterialsNeedsLengthTitle(_keyName(key)),
+  };
+
+  static Dimension? _kindNeededBy(MaterialsKey key) =>
+      key == MaterialsKey.cost ? Dimension.area : key.takes;
 
   /// The most words a "needs" body keeps "Then press {Key}." within (row
   /// 623).
@@ -840,15 +866,7 @@ class CalculatorLabelFormatter {
       l10n.calculatorToastLengthMoreThanZeroTitle,
     CalculatorVolumeMoreThanZeroToast() =>
       l10n.calculatorToastVolumeMoreThanZeroTitle,
-    CalculatorMaterialsKeyNeedsToast(:final key) => switch (key.takes) {
-      Dimension.area => l10n.calculatorToastMaterialsNeedsAreaTitle(
-        _keyName(key),
-      ),
-      Dimension.volume => l10n.calculatorToastMaterialsNeedsVolumeTitle(
-        _keyName(key),
-      ),
-      _ => l10n.calculatorToastMaterialsNeedsLengthTitle(_keyName(key)),
-    },
+    CalculatorMaterialsKeyNeedsToast(:final key) => _needsTitle(key),
     CalculatorBesideNamedSizesToast(:final unit) =>
       l10n.calculatorToastLastKeyPressDidNothingTitle(_unitKeyName(unit)),
     CalculatorOnlyHeightGoesWithAnAreaToast(:final key) ||
@@ -904,6 +922,8 @@ class CalculatorLabelFormatter {
     CalculatorFinishTheEditToast() => l10n.calculatorToastFinishTheEditTitle,
     CalculatorTypeADivisorFirstToast() =>
       l10n.calculatorToastTypeADivisorFirstTitle,
+    CalculatorAddAnOperatorFirstToast() =>
+      l10n.calculatorToastAddAnOperatorFirstTitle,
     CalculatorPercentNeedsAnOperatorToast() =>
       l10n.calculatorToastPercentNeedsAnOperatorTitle,
     CalculatorAlreadyAPercentToast() =>
@@ -1136,6 +1156,8 @@ class CalculatorLabelFormatter {
     CalculatorTypeADivisorFirstToast() =>
       l10n.calculatorToastTypeADivisorFirstBody,
     CalculatorFinishTheEditToast() => l10n.calculatorToastFinishTheEditBody,
+    CalculatorAddAnOperatorFirstToast() =>
+      l10n.calculatorToastAddAnOperatorFirstBody,
     CalculatorPercentNeedsAnOperatorToast(insideABracket: true) =>
       l10n.calculatorToastPercentNeedsAnOperatorInBracketBody,
     CalculatorPercentNeedsAnOperatorToast() =>

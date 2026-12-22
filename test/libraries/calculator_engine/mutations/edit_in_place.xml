@@ -10,12 +10,12 @@
     </files>
 
     <rules>
-        <regex pattern="if \(active case final chip\? when chip\.entry\.endsWithClosedInchFraction\) \{\s*if \(editing != null\) return TapeDigitRefused\(digit\);\s*return _sealed\(\)\.typeDigit\(digit\);\s*\}" dotAll="true" id="tape.type_digit.after_closed_fraction.repaired">
+        <regex pattern="if \(active case final chip\? when _takesNoMoreDigits\(chip\)\) \{\s*if \(editing != null\) \{\s*return chip\.entry\.endsWithClosedInchFraction\s*\? TapeDigitRefused\(digit\)\s*: const TapeRefused\(TapeRefusal\.addAnOperatorFirst\);\s*\}\s*return _sealed\(\)\.typeDigit\(digit\);\s*\}" dotAll="true" id="tape.type_digit.after_closed_fraction.repaired">
             <mutation text=""/>
         </regex>
-        <regex pattern="if \(editing != null\) return TapeDigitRefused\(digit\);\s*return _sealed\(\)\.typeDigit\(digit\);" dotAll="true" id="tape_edit.type_digit.reopened_fraction_edit_kept.repaired">
+        <regex pattern="if \(editing != null\) \{\s*return chip\.entry\.endsWithClosedInchFraction\s*\? TapeDigitRefused\(digit\)\s*: const TapeRefused\(TapeRefusal\.addAnOperatorFirst\);\s*\}\s*return _sealed\(\)\.typeDigit\(digit\);" dotAll="true" id="tape_edit.type_digit.reopened_fraction_edit_kept.repaired">
             <mutation text="return _sealed().typeDigit(digit);"/>
-            <mutation text="if (editing == null) return TapeDigitRefused(digit); return _sealed().typeDigit(digit);"/>
+            <mutation text="if (editing == null) { return chip.entry.endsWithClosedInchFraction ? TapeDigitRefused(digit) : const TapeRefused(TapeRefusal.addAnOperatorFirst); } return _sealed().typeDigit(digit);"/>
         </regex>
         <regex pattern="return switch \(tape\.pressEquals\(\)\) \{\s*final TapeChanged landed when !_hasResult =&gt; landed,\s*TapeRefused\(reason: TapeRefusal\.nothingToCompute\) when !_hasResult =&gt;\s*TapeChanged\(tape, notice: TapeNotice\.entryClosedNothingToCompute\),\s*TapeRefused\(reason: TapeRefusal\.operatorNeedsANumber\)\s*when !_hasResult =&gt;\s*TapeChanged\(tape, notice: TapeNotice\.editClosedOperatorNeedsANumber\),\s*TapeOutcome\(\) =&gt; TapeChanged\(tape\),\s*\};" dotAll="true" id="tape_edit.equals.not_a_seal.repaired">
             <mutation text="return TapeChanged(tape);"/>

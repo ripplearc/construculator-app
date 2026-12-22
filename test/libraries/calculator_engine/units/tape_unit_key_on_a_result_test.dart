@@ -29,6 +29,9 @@ void main() {
         '=' => current.pressEquals(),
         '/' => current.typeFraction(),
         '⌫' => current.backspace(),
+        _ when key.startsWith('tap:') => current.tapChip(
+          int.parse(key.substring(4)),
+        ),
         _ when key.startsWith('[') => current.pressFunctionKey(
           key.substring(1, key.length - 1),
           keyWantsUnit: !PlainNumberKeys.all.contains(
@@ -180,6 +183,26 @@ void main() {
       );
     });
 
+    test('row 640: 50 Feet Feet × 9 Feet = (16.67yd³) then Yards is refused '
+        'and points at 450ft³', () {
+      expect(
+        press(const Tape(), '5 0 ft ft × 9 ft =').pressUnit(Unit.yard),
+        isA<TapeUnitRefused>().having(
+          (outcome) => outcome.refusal,
+          'refusal',
+          isA<UnitKeyRefused>()
+              .having((r) => r.reason, 'reason', UnitKeyRefusal.alreadyInUnit)
+              .having(
+                (r) => r.alternative,
+                'alternative',
+                isA<Volume>()
+                    .having((v) => v.cubicFeet, 'cubicFeet', 450)
+                    .having((v) => v.unit, 'unit', Unit.foot),
+              ),
+        ),
+      );
+    });
+
     test('another length key still converts: 120ft² then Yards then Feet is '
         '120ft² again', () {
       final area = press(const Tape(), '1 0 ft × 1 2 ft =');
@@ -304,6 +327,69 @@ void main() {
         ],
         ['50in²', '0.35ft²'],
       );
+    });
+  });
+
+  group('a result keeps the unit a key gave it when an edit makes it again '
+      '(rule 4.8; decision tree row 48)', () {
+    String shown(Tape tape) => switch (tape.chips.last) {
+      ResultChip(:final value) => tape.formatter.format(value),
+      final chip => fail('$chip is no result'),
+    };
+
+    for (final (keys, text) in const [
+      ('1 2 ft + 6 in = in ft', '12ft 6in'),
+      ('1 in + 1 in = in ft', '0.17ft'),
+      ('6 ft + 6 ft = in ft', '12ft'),
+      ('3 in + 3 in = yd in', '6in'),
+      ('1 2 ft + 6 in = m', '3.81m'),
+      ('1 0 ft × 9 ft = yd', '10yd²'),
+      ('2 2 bf ÷ 1 9 = ft in', '166.74in³'),
+      ('2 2 bf ÷ 1 9 = ft', '0.1ft³'),
+      ('5 lbs + 6 lbs = kg', '4.99kg'),
+    ]) {
+      test('$keys reads $text, and a tap on the first value and = with '
+          'nothing changed leaves the tape as it was', () {
+        final tape = press(const Tape(), keys);
+
+        expect(shown(tape), text);
+        expect(press(tape, 'tap:0 ='), tape);
+      });
+    }
+
+    test('the new answer is written as the key would write it: 12ft 6in '
+        'edited to 12ft 8in is never 12.67ft, 5in is 0.42ft and 13ft is '
+        'whole', () {
+      final tape = press(const Tape(), '1 2 ft + 6 in = in ft tap:1');
+
+      expect(shown(press(tape, '⌫ ⌫ 8 in =')), '12ft 8in');
+      expect(shown(press(tape, '⌫ ⌫ 1 2 in =')), '13ft');
+      expect(
+        shown(press(const Tape(), '4 in + 9 in = in ft tap:1 ⌫ ⌫ 1 in =')),
+        '0.42ft',
+      );
+    });
+
+    test('a result ÷ 0 broke comes back in the unit the key gave it: 10 Feet '
+        '÷ 4 in feet is 2ft 6in, never 2.5ft', () {
+      final tape = press(const Tape(), '1 0 ft ÷ 4 = in ft');
+      final mended = press(tape, 'tap:1 ⌫ 0 = 4 =');
+
+      expect(shown(tape), '2ft 6in');
+      expect(shown(mended), '2ft 6in');
+    });
+
+    test('a length the strip wrote in feet and inches is an area in square '
+        'feet once an edit makes it one', () {
+      final inches = press(const Tape(), '1 2 × 5 ft = in');
+      final tape = changed(
+        inches.acceptConversion(
+          Length.exact(const Rational(720), unit: Unit.footInch),
+        ),
+      );
+
+      expect(shown(tape), '60ft 0in');
+      expect(shown(press(tape, 'tap:0 ft =')), '60ft²');
     });
   });
 }

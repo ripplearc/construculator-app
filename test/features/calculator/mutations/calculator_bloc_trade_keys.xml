@@ -96,8 +96,8 @@
 
         <!-- RULES (K13; decision tree row 623): a Materials key refused for
              its kind raises no Alert, or the Alert loses the value shown -->
-        <regex pattern="\(TapeMaterialsKeyRefused\(:final key, :final shown, :final value\), _, _\) =&gt;" dotAll="true" id="calculator_state.toast.needs_kind_silent">
-            <mutation text="(TapeMaterialsKeyRefused(:final key, :final shown, :final value), _, _) when false =&gt;"/>
+        <regex pattern=":final afterDivisionByZero,\s*\),\s*_,\s*_,\s*\) =&gt;" dotAll="true" id="calculator_state.toast.needs_kind_silent">
+            <mutation text=":final afterDivisionByZero, ), _, _, ) when false =&gt;"/>
         </regex>
         <regex pattern="amount: value,\s*amountText: value == null \? null : _clashTextOf\(shown, value\)," dotAll="true" id="calculator_state.toast.needs_kind_amount">
             <mutation text="amount: null, amountText: value == null ? null : _clashTextOf(shown, value),"/>

@@ -639,5 +639,75 @@ void main() {
         ]),
       );
     });
+
+    group('spelledAsPicked writes the value an edit made in the unit a key '
+        'once gave the result, pressing nothing (rule 4.8; decision tree row '
+        '48; CA-1625)', () {
+      test('feet write feet and inches from 1 foot up, whole feet and less '
+          'than a foot stay in feet, and every other length unit is taken', () {
+        Quantity feet(int inches) => ladder.spelledAsPicked(
+          Length.exact(Rational(inches), unit: Unit.footInch),
+          Unit.foot,
+        );
+        Length length(int inches, Unit unit) =>
+            Length.exact(Rational(inches), unit: unit);
+
+        expect(feet(150), length(150, Unit.footInch));
+        expect(feet(144), length(144, Unit.foot));
+        expect(feet(2), length(2, Unit.foot));
+        for (final unit in const [
+          Unit.inch,
+          Unit.yard,
+          Unit.metre,
+          Unit.footInch,
+        ]) {
+          expect(
+            ladder.spelledAsPicked(length(150, Unit.footInch), unit),
+            length(150, unit),
+          );
+        }
+      });
+
+      test('an area, a volume and a weight take the units they are written '
+          'in, a volume in board feet any cubed one', () {
+        const area = Area(4096 * 144 * 9);
+        const boardFeet = Volume(2, unit: Unit.boardFoot);
+        const weight = Weight(500);
+
+        for (final unit in const [Unit.yard, Unit.inch, Unit.acre]) {
+          expect(ladder.spelledAsPicked(area, unit), area.spelledIn(unit));
+        }
+        for (final unit in const [Unit.inch, Unit.metre, Unit.millimetre]) {
+          expect(
+            ladder.spelledAsPicked(boardFeet, unit),
+            boardFeet.spelledIn(unit),
+          );
+        }
+        expect(
+          ladder.spelledAsPicked(const Volume(2), Unit.boardFoot),
+          const Volume(2).spelledIn(Unit.boardFoot),
+        );
+        expect(
+          ladder.spelledAsPicked(weight, Unit.kilogram),
+          weight.spelledIn(Unit.kilogram),
+        );
+      });
+
+      test('a value of a dimension the unit cannot write is left as it is', () {
+        final length = Length.exact(const Rational(150), unit: Unit.footInch);
+        for (final (value, unit) in [
+          (length, Unit.pound),
+          (length, Unit.boardFoot),
+          (const Area(4096), Unit.footInch),
+          (const Area(4096), Unit.boardFoot),
+          (const Volume(2), Unit.footInch),
+          (const Volume(2), Unit.acre),
+          (const Weight(500), Unit.foot),
+          (const Scalar(5), Unit.foot),
+        ]) {
+          expect(ladder.spelledAsPicked(value, unit), value);
+        }
+      });
+    });
   });
 }

@@ -206,6 +206,14 @@ void main() {
       'Already in board feet',
       '150bf is already in board feet.',
     ),
+    (
+      '50 Feet Feet × 9 Feet = then Yards (row 640)',
+      '5 0 ft ft × 9 ft =',
+      'yd',
+      'Already in cubic yards',
+      '16.67yd³ is already in cubic yards. Press Feet to see it in cubic '
+          'feet.',
+    ),
   ]) {
     blocTest<CalculatorBloc, CalculatorState>(
       '$how is refused with "$title" / "$body", and the result does not '
