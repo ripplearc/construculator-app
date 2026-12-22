@@ -6,10 +6,9 @@ import 'package:construculator/libraries/project/data/data_source/powersync_loca
 import 'package:construculator/libraries/project/data/repositories/project_contact_repository_impl.dart';
 import 'package:construculator/libraries/project/domain/entities/project_contact.dart';
 import 'package:construculator/libraries/project/domain/project_contact_error_type.dart';
+import 'package:construculator/libraries/project/testing/fake_project_contacts_database.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import '../../../../../utils/fake_project_contacts_database.dart';
 
 import '../../../../../utils/sentry_text_expectations.dart';
 
