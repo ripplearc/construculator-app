@@ -76,6 +76,9 @@ class CostItemsLoaded extends CostItemsState {
   /// How many lines in [items] the server has not received yet.
   int get notSyncedCount => notSyncedIds.length;
 
+  /// Whether the estimate has a line to preview.
+  bool get canPreview => items.isNotEmpty;
+
   /// The Materials lines, in the order of [items].
   List<CostItem> get materialLines => _linesOf(CostItemType.material);
 

@@ -864,6 +864,23 @@ void main() {
       expect(initial, isNot(loading));
     });
 
+    test('loaded state can be previewed only when it has a line', () {
+      const empty = CostItemsLoaded(
+        items: [],
+        materialsSubtotal: 0,
+        laborSubtotal: 0,
+        equipmentSubtotal: 0,
+      );
+      final withLine = CostItemsLoaded(
+        items: [materialLine(id: 'm1')],
+        materialsSubtotal: 0,
+        laborSubtotal: 0,
+        equipmentSubtotal: 0,
+      );
+
+      expect([empty.canPreview, withLine.canPreview], [false, true]);
+    });
+
     test('loaded states with the same subtotals are equal', () {
       const loaded = CostItemsLoaded(
         items: [],
