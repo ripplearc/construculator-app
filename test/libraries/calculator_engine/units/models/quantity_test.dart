@@ -239,8 +239,14 @@ void main() {
           'unit tap keeps the unit, and two volumes first shown in different '
           'units are not equal (row 624)', () {
         const made = Volume(450);
-        final landed = made.shownAsAnswerUnder(MeasurementSystem.imperial);
-        final underMetric = made.shownAsAnswerUnder(MeasurementSystem.metric);
+        final landed = made.shownAsAnswerUnder(
+          MeasurementSystem.imperial,
+          writtenCubicFeet: 450,
+        );
+        final underMetric = made.shownAsAnswerUnder(
+          MeasurementSystem.metric,
+          writtenCubicFeet: 450,
+        );
         final tapped = landed.spelledIn(Unit.foot);
 
         expect(made.firstShownIn, Unit.foot);
@@ -252,7 +258,12 @@ void main() {
         expect(tapped.firstShownIn, Unit.yard);
         expect(tapped, isNot(made));
         expect(
-          tapped.shownAsAnswerUnder(MeasurementSystem.metric).firstShownIn,
+          tapped
+              .shownAsAnswerUnder(
+                MeasurementSystem.metric,
+                writtenCubicFeet: 450,
+              )
+              .firstShownIn,
           Unit.foot,
         );
       });
@@ -263,14 +274,20 @@ void main() {
         const small = Volume(1 / 3, exactCubicFeet: third);
         expect(small.spelledIn(Unit.metre).exactCubicFeet, third);
         expect(
-          small.shownAsAnswerUnder(MeasurementSystem.imperial).exactCubicFeet,
+          small
+              .shownAsAnswerUnder(
+                MeasurementSystem.imperial,
+                writtenCubicFeet: 0.33,
+              )
+              .exactCubicFeet,
           third,
         );
         const exact = Rational(100, 3);
-        final landed = const Volume(
-          100 / 3,
-          exactCubicFeet: exact,
-        ).shownAsAnswerUnder(MeasurementSystem.imperial);
+        final landed = const Volume(100 / 3, exactCubicFeet: exact)
+            .shownAsAnswerUnder(
+              MeasurementSystem.imperial,
+              writtenCubicFeet: 100 / 3,
+            );
         expect(landed.unit, Unit.yard);
         expect(landed.exactCubicFeet, exact);
       });

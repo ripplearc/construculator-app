@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A LENGTH KEY ON A RESULT ALREADY IN ITS UNIT, AND DECIMAL FEET (CA-1624) -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/unit_ladder.dart</file>
+        <file>lib/libraries/calculator_engine/quantity_speller.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="token\.unit == key &amp;&amp; token\.denominator == null;" dotAll="true" id="unit_ladder.raises_rather_than_respells.raise_fraction.repaired">
+            <mutation text="token.unit == key;"/>
+        </regex>
+        <!-- RULE 2: decimal feet are shown as a compound instead of raised
+             (decision tree row 62) -->
+        <regex pattern="token\.unit == key &amp;&amp; token\.denominator == null;" dotAll="true" id="unit_ladder.raises_rather_than_respells.respell_decimal_feet">
+            <mutation text="token.unit == key &amp;&amp; token.denominator == null &amp;&amp; !token.digits.contains('.');"/>
+        </regex>
+        <regex pattern="key == Unit\.foot \? Unit\.yard : Unit\.foot;" dotAll="true" id="unit_ladder.raise.cubic_stop_alternative_always_yard.repaired">
+            <mutation text="Unit.yard;"/>
+            <mutation text="Unit.foot;"/>
+        </regex>
+        <!-- RULES (CA-1624; decision tree row 653): the length key an area
+             or a volume result is already in raises it, or is refused with
+             no other key to point at, or any key is refused -->
+        <regex pattern="if \(value case Area\(:final unit\) when unit == key\) \{" dotAll="true" id="unit_ladder.press_on_result.area_raises">
+            <mutation text="if (false) {"/>
+            <mutation text="if (value is Area) {"/>
+        </regex>
+        <regex pattern="if \(value case Volume\(:final unit\) when unit == key\) \{" dotAll="true" id="unit_ladder.press_on_result.volume_stops_at_cubic">
+            <mutation text="if (value case Volume() when false) {"/>
+            <mutation text="if (value is Volume) {"/>
+        </regex>
+        <regex pattern="UnitKeyRefusal\.alreadyInUnit,\s*alternative: value\.spelledIn\(_otherCubedUnit\(key\)\)," dotAll="true" id="unit_ladder.press_on_result.no_other_unit">
+            <mutation text="UnitKeyRefusal.alreadyInUnit,"/>
+        </regex>
+        <!-- RULES (CA-1624; decision tree rows 48, 59 and 141): the length
+             key a length result is already in toggles 12ft 6in to 12.5ft, or
+             any key is refused, or the refusal loses the inches it points
+             at, or points at them from metres too -->
+        <regex pattern="if \(value case Length\(:final unit\) when _isReadIn\(unit, key\)\) \{" dotAll="true" id="unit_ladder.press_on_result.length_toggles">
+            <mutation text="if (value case Length() when false) {"/>
+            <mutation text="if (value is Length) {"/>
+        </regex>
+        <regex pattern="unit == key \|\| \(unit == Unit\.footInch &amp;&amp; key == Unit\.foot\);" dotAll="true" id="unit_ladder.press_on_result.length_read_in">
+            <mutation text="unit == key;"/>
+            <mutation text="unit == Unit.footInch &amp;&amp; key == Unit.foot;"/>
+            <mutation text="unit == key || unit == Unit.footInch;"/>
+        </regex>
+        <regex pattern="alternative: key == Unit\.foot \? value\.spelledIn\(Unit\.inch\) : null," dotAll="true" id="unit_ladder.press_on_result.length_other_key">
+            <mutation text="alternative: null,"/>
+            <mutation text="alternative: value.spelledIn(Unit.inch),"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="unit_ladder_on_a_result" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/unit_ladder_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

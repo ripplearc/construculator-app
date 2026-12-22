@@ -780,12 +780,11 @@ void main() {
       });
 
       test('a short length times or divided by a trig answer is an answer, '
-          'though its exact fraction is near the limit, and every unit key '
-          'converts it', () {
+          'though its exact fraction is near the limit, and every other unit '
+          'key converts it', () {
         final short = press(const Tape(), '1 in × SIN 1 . 2 =');
         expect(lastResult(short), 'Calc Under 1/16in');
         for (final (unit, text) in [
-          (Unit.foot, 'Calc Under 0.01ft'),
           (Unit.yard, 'Calc Under 0.01yd'),
           (Unit.inch, 'Calc Under 1/16in'),
           (Unit.metre, 'Calc Under 1mm'),

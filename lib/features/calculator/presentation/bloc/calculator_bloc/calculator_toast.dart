@@ -184,6 +184,46 @@ final class CalculatorNothingToComputeToast extends CalculatorToast {
   List<Object?> get props => [value];
 }
 
+/// "Already in square feet" / "Feet does not turn 120ft² into ft³. For a
+/// volume, press ×, then type the depth.", or "Already in cubic feet" /
+/// "450ft³ is already in cubic feet. Press Yards to see it in cubic yards.",
+/// or "Already in feet" / "12ft 6in is already in feet and inches. Press Inch
+/// to see it in inches.": the length key a result is already in, since a
+/// result never raises its dimension (rule 4.15; decision tree rows 48, 59,
+/// 141 and 653). A value still being typed raises instead, and stops at cubic
+/// (row 310). Also "Already in pounds" / "6lbs is already in pounds.": the
+/// weight or board-feet key a result is already in (row 303: no key is
+/// silent). While a tap holds an earlier value or bracket open (rule 4.8)
+/// the Alert names the value that is open, "11 m tons is already in metric
+/// tons.", never the answer after it.
+final class CalculatorAlreadyInUnitToast extends CalculatorToast {
+  /// The value of the result, or of the chip a tap opened, in the unit
+  /// pressed.
+  final Quantity value;
+
+  /// [value] as the display writes it ("120ft²", "12ft 6in").
+  final String valueText;
+
+  /// The unit pressed.
+  final Unit unit;
+
+  /// The unit whose key shows a volume in another cubic unit, or a length in
+  /// feet in inches, which the body points at; `null` on an area, a weight or
+  /// board feet, and on a length in any other unit.
+  final Unit? otherUnit;
+
+  /// The Alert for [unit] pressed on [value], written as [valueText].
+  const CalculatorAlreadyInUnitToast({
+    required this.value,
+    required this.valueText,
+    required this.unit,
+    this.otherUnit,
+  });
+
+  @override
+  List<Object?> get props => [value, valueText, unit, otherUnit];
+}
+
 /// "Minutes must be under 60" / "Press ⌫ and type the minutes again.": the
 /// digit, or the point closing the minutes, that would make the minutes or
 /// the seconds of an angle 60 or more (rule 4.10; decision tree rows 172,

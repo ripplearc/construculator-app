@@ -90,6 +90,29 @@ void main() {
         expect(unitsOf(offersFor(area)), contains(Unit.acre));
       });
 
+      test('row 660: offers acres for 217.8ft² typed or worked out, though '
+          '1ft × 217.8ft is 217.79999999999998ft² as a double, and none for '
+          '217.79ft²', () {
+        for (final (squareFeet, isOffered) in const [
+          (217.8, true),
+          (217.79999999999998, true),
+          (217.79, false),
+          (217.7999, false),
+        ]) {
+          for (final unit in const [Unit.foot, Unit.metre]) {
+            expect(
+              unitsOf(
+                offersFor(
+                  Area(squareFeet * squareTicksPerSquareFoot, unit: unit),
+                ),
+              ).contains(Unit.acre),
+              isOffered,
+              reason: '$squareFeet in ${unit.name}',
+            );
+          }
+        }
+      });
+
       test('under Metric offers 100cm² the four square units, reading '
           '0.11ft² first', () {
         final ticksPerCentimetre = Unit.centimetre.ticksPerUnit;

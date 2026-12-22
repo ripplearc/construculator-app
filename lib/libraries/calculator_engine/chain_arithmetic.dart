@@ -92,7 +92,9 @@ final class ArithmeticFailed extends ArithmeticOutcome {
 /// every length that went in was metric, whatever their order (3yd × 2 =
 /// 18ft 0in; 1m + 1mm = 1,001mm, where metres would hide the millimetre);
 /// an area or a volume made from lengths answers in feet, or in that
-/// metric unit by the same vote (2cm × 3cm = 6cm²). A sum or difference of
+/// metric unit by the same vote (2cm × 3cm = 6cm²), while a volume in in³
+/// divided by a length in inches answers in in² (450in³ ÷ 9in = 50in², never
+/// 0.35ft²; decision tree row 648). A sum or difference of
 /// lengths or of areas that mixes imperial and metric follows the System of
 /// units setting, in either order (Section 6; owner decision of 3 October
 /// 2026): 12ft + 1m reads 15ft 3-3/8in under Imperial and 4.66m under
@@ -284,7 +286,7 @@ class ChainArithmetic extends Equatable {
       (final Volume volume, final Length length) => _areaOf(
         _exactQuotient(_exactCubicInches(volume), _exactOf(length)),
         _cubicTicks(volume) / _magnitude(length),
-        _systemUnit([volume.unit, length.unit]),
+        _quotientAreaUnit(volume.unit, length.unit),
       ),
       _ when left.dimension == right.dimension => switch (_exactQuotient(
         _exactOf(left),
@@ -714,6 +716,11 @@ class ChainArithmetic extends Equatable {
   Unit _lengthUnit(List<Unit> units) => _votedUnit(units, Unit.footInch);
 
   Unit _systemUnit(List<Unit> units) => _votedUnit(units, Unit.foot);
+
+  Unit _quotientAreaUnit(Unit volume, Unit length) =>
+      volume == Unit.inch && length == Unit.inch
+      ? Unit.inch
+      : _systemUnit([volume, length]);
 
   Unit _votedUnit(List<Unit> units, Unit imperial) {
     final lengths = units.where((unit) => unit.compoundRank > 0);

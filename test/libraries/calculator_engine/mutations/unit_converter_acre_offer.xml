@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- WHICH AREAS ARE OFFERED IN ACRES (CA-1624) -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/quantity_parser.dart</file>
+        <file>lib/libraries/calculator_engine/unit_converter.dart</file>
+        <file>lib/libraries/calculator_engine/arbiter.dart</file>
+        <file>lib/libraries/calculator_engine/models/arbitration.dart</file>
+        <file>lib/libraries/calculator_engine/models/trade_stores.dart</file>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="smallestAcreOffer - _acreRoundingError;" dotAll="true" id="unit_converter.area.acre_threshold_strict.repaired">
+            <mutation text="smallestAcreOffer + _acreRoundingError;"/>
+        </regex>
+        <!-- RULE (CA-1624; decision tree row 660): an area worked out to
+             217.8ft² misses its acres by the last digit of a double, or
+             217.79ft² is offered them -->
+        <regex pattern="static const double _acreRoundingError = 1e-12;" dotAll="true" id="unit_converter.area.acre_rounding_error">
+            <mutation text="static const double _acreRoundingError = 0;"/>
+            <mutation text="static const double _acreRoundingError = 1e-6;"/>
+        </regex>
+        <regex pattern="if \(_isAcreSized\(value\)\) value\.spelledIn\(Unit\.acre\)," dotAll="true" id="unit_converter.metric_area.acre_always">
+            <mutation text="value.spelledIn(Unit.acre),"/>
+        </regex>
+        <regex pattern="if \(_isAcreSized\(value\)\) value\.spelledIn\(Unit\.acre\),\s*\],\s*Area\(\) =&gt; \[" dotAll="true" id="unit_converter.metric_area.acre_dropped.repaired">
+            <mutation text="if (_isAcreSized(value)) value.spelledIn(Unit.yard), ], Area() =&gt; ["/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="unit_converter_acre_offer" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/unit_converter_test.dart test/libraries/calculator_engine/units/arbiter_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

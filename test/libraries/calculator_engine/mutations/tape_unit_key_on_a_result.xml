@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A UNIT KEY ON A RESULT, AND THE 27FT³ RULE (CA-1624) -->
+    <!-- Targets: a unit key never raises a result, and the written number is compared. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+        <file>lib/libraries/calculator_engine/quantity_formatter.dart</file>
+        <file>lib/libraries/calculator_engine/models/quantity.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE (CA-1624; decision tree row 647): the full value is
+             compared, so 26.9997ft³, written 27, reads 27ft³ -->
+        <regex pattern="\? double\.parse\(_volumeNumber\(volume\.spelledIn\(Unit\.foot\), false\)\)" id="quantity_formatter.cubic_yards.full_value">
+            <mutation text="? volume.cubicFeet"/>
+            <mutation text="? double.parse(_volumeNumber(volume.spelledIn(Unit.yard), false))"/>
+        </regex>
+        <regex pattern="final Volume volume =&gt; volume\.shownAsAnswerUnder\(\s*preferences\.system,\s*writtenCubicFeet: _writtenCubicFeet\(volume\),\s*\)," dotAll="true" id="tape.cubic_yards.not_landed.repaired">
+            <mutation text="final Volume volume =&gt; volume,"/>
+        </regex>
+        <regex pattern="system == MeasurementSystem\.imperial &amp;&amp;\s*writtenCubicFeet &gt;= cubicFeetPerCubicYard;" dotAll="true" id="tape.cubic_yards.boundary_or_system.repaired">
+            <mutation text="writtenCubicFeet &gt;= cubicFeetPerCubicYard;"/>
+            <mutation text="system == MeasurementSystem.imperial &amp;&amp; writtenCubicFeet &gt; cubicFeetPerCubicYard;"/>
+            <mutation text="system == MeasurementSystem.imperial &amp;&amp; writtenCubicFeet &gt;= 0;"/>
+        </regex>
+        <!-- RULE (CA-1624; decision tree row 653): a unit key raises a
+             result: Calc 120ft² then [Feet] reads 120ft³ -->
+        <regex pattern="final outcome = ladder\.pressOnResult\(result\.value, unit\);" dotAll="true" id="tape.convert_result.raises">
+            <mutation text="final outcome = ladder.press(tokens: ladder.speller.spell(result.value), value: result.value, key: unit);"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_unit_key_on_a_result" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_unit_key_on_a_result_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

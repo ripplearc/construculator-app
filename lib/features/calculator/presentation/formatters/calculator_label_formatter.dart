@@ -211,10 +211,13 @@ class CalculatorLabelFormatter {
     Area(unit: final unit && Unit.acre) ||
     Volume(unit: final unit && Unit.boardFoot) => unitName(unit),
     Area(:final unit) => l10n.calculatorUnitWords('square', unitName(unit)),
-    Volume(:final unit) => l10n.calculatorUnitWords('cubic', unitName(unit)),
+    Volume(:final unit) => _cubicWords(unit),
     Angle(:final spelling) => l10n.calculatorAngleSpellingWords(spelling.name),
     Scalar() || Money() => null,
   };
+
+  String _cubicWords(Unit unit) =>
+      l10n.calculatorUnitWords('cubic', unitName(unit));
 
   /// The label on a function key, of a result chip's key, or of an answer
   /// the rules compute (Section 8).
@@ -617,6 +620,36 @@ class CalculatorLabelFormatter {
     _ => unitKeyFace(unit),
   };
 
+  /// The body of "Already in {unit}" on a result: a volume names the key that
+  /// shows it in another cubic unit, "450ft³ is already in cubic feet. Press
+  /// Yards to see it in cubic yards.", and an area the way to a volume, "Feet
+  /// does not turn 120ft² into ft³. For a volume, press ×, then type the
+  /// depth." (decision tree row 653). A length in feet names Inch, "12ft 6in
+  /// is already in feet and inches. Press Inch to see it in inches." (rows 48,
+  /// 59 and 141); a length in any other unit, a weight, board feet and acres
+  /// name no key, "6m is already in meters."
+  String alreadyInUnitBody(CalculatorAlreadyInUnitToast toast) {
+    final CalculatorAlreadyInUnitToast(:value, :valueText, :unit, :otherUnit) =
+        toast;
+    if (value is Area && unit != Unit.acre) {
+      return l10n.calculatorToastAreaKeepsItsUnitBody(
+        _unitKeyName(unit),
+        valueText,
+        unit.suffix,
+      );
+    }
+    final unitWords = _unitInWords(value) ?? unitName(unit);
+    if (otherUnit == null) {
+      return l10n.calculatorToastAlreadyInUnitBody(valueText, unitWords);
+    }
+    return l10n.calculatorToastAlreadyInUnitOtherKeyBody(
+      valueText,
+      unitWords,
+      _unitKeyName(otherUnit),
+      value is Volume ? _cubicWords(otherUnit) : unitName(otherUnit),
+    );
+  }
+
   /// The longest strip note that fits two lines on a 300 px screen (UX
   /// Design Doc Section 1.8: "Each English note is about 52 characters or
   /// fewer").
@@ -840,6 +873,12 @@ class CalculatorLabelFormatter {
       l10n.calculatorToastCannotAddAWeightTitle,
     CalculatorPartRefusesUnitToast(:final refusedUnit) =>
       l10n.calculatorToastCannotAppendTitle(unitName(refusedUnit)),
+    CalculatorAlreadyInUnitToast(value: Length(), :final unit) =>
+      l10n.calculatorToastAlreadyInUnitTitle(unitName(unit)),
+    CalculatorAlreadyInUnitToast(:final value, :final unit) =>
+      l10n.calculatorToastAlreadyInUnitTitle(
+        _unitInWords(value) ?? unitName(unit),
+      ),
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyTitle,
     CalculatorMinutesTwoDigitsToast() || CalculatorMinutesThirdDigitToast() =>
       l10n.calculatorToastMinutesTwoDigitsTitle,
@@ -1074,6 +1113,7 @@ class CalculatorLabelFormatter {
         _unitKeyName(unit),
         value,
       ),
+    final CalculatorAlreadyInUnitToast toast => alreadyInUnitBody(toast),
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyBody,
     CalculatorMinutesTwoDigitsToast() =>
       l10n.calculatorToastMinutesTwoDigitsBody,

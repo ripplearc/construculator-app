@@ -16,7 +16,14 @@ import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 class UnitConverter {
   /// The smallest area, in acres, for which an acre reading is offered: a
   /// wall of 180ft² would read 0.0041acre, which is noise, not information.
+  ///
+  /// The area is compared as the number it is worth, so an area a chain
+  /// worked out is offered what the same area typed is: 1ft × 217.8ft adds up
+  /// to 217.79999999999998ft² as a double and is 0.005 acre all the same,
+  /// while 217.79ft² is under it (decision tree row 660).
   static const double smallestAcreOffer = 0.005;
+
+  static const double _acreRoundingError = 1e-12;
 
   const UnitConverter();
 
@@ -49,14 +56,12 @@ class UnitConverter {
       [
         for (final unit in const [Unit.foot, Unit.yard, Unit.metre])
           if (unit != value.unit) value.spelledIn(unit),
-        if (value.squareFeet / Area.squareFeetPerAcre >= smallestAcreOffer)
-          value.spelledIn(Unit.acre),
+        if (_isAcreSized(value)) value.spelledIn(Unit.acre),
       ],
     Area() => [
       for (final unit in const [Unit.foot, Unit.yard, Unit.inch, Unit.metre])
         if (unit != value.unit) value.spelledIn(unit),
-      if (value.squareFeet / Area.squareFeetPerAcre >= smallestAcreOffer &&
-          value.unit != Unit.acre)
+      if (_isAcreSized(value) && value.unit != Unit.acre)
         value.spelledIn(Unit.acre),
     ],
     Volume() => [
@@ -83,6 +88,10 @@ class UnitConverter {
     },
     Scalar() || Money() => const [],
   };
+
+  static bool _isAcreSized(Area area) =>
+      area.squareFeet / Area.squareFeetPerAcre >=
+      smallestAcreOffer - _acreRoundingError;
 
   static const Map<Unit, List<Unit>> _lengthOffersByTypedUnit = {
     Unit.foot: [Unit.inch, Unit.yard, Unit.metre],

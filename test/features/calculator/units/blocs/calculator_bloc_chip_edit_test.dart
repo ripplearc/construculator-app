@@ -666,36 +666,6 @@ void main() {
         ),
       );
 
-      blocTest<CalculatorBloc, CalculatorState>(
-        'a unit key on a result that would raise it is refused with no '
-        'message: the "keeps" message speaks only under a dimension key '
-        '(B1; Section 5.2)',
-        build: () => bloc,
-        act: (bloc) => bloc
-          ..add(const CalculatorDigitPressed('1'))
-          ..add(const CalculatorDigitPressed('2'))
-          ..add(const CalculatorUnitSelected(Unit.foot))
-          ..add(const CalculatorOperatorPressed(Operator.multiply))
-          ..add(const CalculatorDigitPressed('1'))
-          ..add(const CalculatorDigitPressed('0'))
-          ..add(const CalculatorUnitSelected(Unit.foot))
-          ..add(const CalculatorEqualsPressed())
-          ..add(const CalculatorUnitSelected(Unit.foot)),
-        skip: 8,
-        expect: () => [
-          tapeState(pressed('1 2 ft × 1 0 ft =')).copyWith(
-            refusal: () => const TapeUnitRefused(
-              UnitKeyRefused(UnitKeyRefusal.keepsLength),
-            ),
-            refusedUnit: () => Unit.foot,
-          ),
-        ],
-        verify: (bloc) {
-          expect(bloc.state.toast, isNull);
-          expect(bloc.state.toastsRaised, 0);
-        },
-      );
-
       test('a unit that is not a length under a dimension key is named for '
           'the unit pressed: Width 8 [Bd Ft] (B2; product decision of 13 '
           'November 2026); Width 18 [Feet] 8 [Bd Ft] has words of its own '

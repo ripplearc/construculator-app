@@ -380,15 +380,20 @@ final class Volume extends Quantity {
   );
 
   /// This volume as an answer first shows it under [system]: under Imperial
-  /// cubic feet of one cubic yard or more show in yd³, still first made in
-  /// ft³ (CA-1073, product decision of 6 December 2026, item 2); any other
-  /// volume shows as it is. The unit it shows in is the one it is
-  /// [firstShownIn] from now on.
-  Volume shownAsAnswerUnder(MeasurementSystem system) {
+  /// cubic feet written as one cubic yard or more show in yd³, still first
+  /// made in ft³ (CA-1073, product decision of 6 December 2026, item 2); any
+  /// other volume shows as it is. [writtenCubicFeet] is the number the screen
+  /// writes for it, which decides as it does for Too large: 26.9997ft³,
+  /// written 27, shows as 1yd³ and never as 27ft³ (decision tree row 647).
+  /// The unit it shows in is the one it is [firstShownIn] from now on.
+  Volume shownAsAnswerUnder(
+    MeasurementSystem system, {
+    required double writtenCubicFeet,
+  }) {
     final landsInYards =
         unit == Unit.foot &&
         system == MeasurementSystem.imperial &&
-        cubicFeet >= cubicFeetPerCubicYard;
+        writtenCubicFeet >= cubicFeetPerCubicYard;
     final shownIn = landsInYards ? Unit.yard : unit;
     return Volume(
       cubicFeet,
