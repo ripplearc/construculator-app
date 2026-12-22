@@ -3262,7 +3262,7 @@
   },
   "calculatorErrorTooLarge": "Too large",
   "@calculatorErrorTooLarge": {
-    "description": "Title of the calculator error chip landed when an answer is above 19,999,999.99 in its unit"
+    "description": "Title of the calculator error chip landed when an answer is above 19,999,999.99 in its unit, and of the red Alert when a digit or a unit key would take a number past it (UX Design Doc Sections 5.1 and 5.3)"
   },
   "calculatorErrorTooSmall": "Too small",
   "@calculatorErrorTooSmall": {
@@ -3826,7 +3826,7 @@
   },
   "calculatorToastLastKeyPressDidNothingTitle": "Last {key} press did nothing",
   "@calculatorToastLastKeyPressDidNothingTitle": {
-    "description": "Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or next to one size other than Height (row 619), a third unit press for a volume next to Height alone (row 619), a named size other than Height pressed after a typed area (rows 597 and 619), a unit key under Sides (row 595), or a weight key or Bd Ft on a number typed after a finished length under a key that takes lengths (row 620)",
+    "description": "Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or next to one size other than Height (row 619), a third unit press for a volume next to Height alone (row 619), a named size other than Height pressed after a typed area (rows 597 and 619), a unit key under Sides (row 595), a weight key or Bd Ft on a number typed after a finished length under a key that takes lengths (row 620), or a function, trig or D:M:S key in a bracket whose inside is above 19,999,999.99 (row 616)",
     "placeholders": {
       "key": {
         "type": "String",
@@ -5856,6 +5856,30 @@
   "calculatorToastBracketDividesByZeroBody": "Press ⌫ until the 0 is gone. Type another number, then press (\u00a0).",
   "@calculatorToastBracketDividesByZeroBody": {
     "description": "Red Alert body when = or the ( ) key is pressed on an open bracket that divides by zero, such as ( 1 ÷ 0. The space in ( ) does not break (UX Design Doc Section 5, \"An error inside a bracket\")"
+  },
+  "calculatorToastTooLargeBody": "A number cannot be above 19,999,999.99. Press ⌫ to change a number, or C to start again.",
+  "@calculatorToastTooLargeBody": {
+    "description": "Red Alert body under \"Too large\" when a digit or a unit key would take a number above 19,999,999.99 (UX Design Doc Section 5.1; decision tree rows 74 and 149)"
+  },
+  "calculatorToastTooManyDigitsTitle": "A number can have up to 15 digits",
+  "@calculatorToastTooManyDigitsTitle": {
+    "description": "Red Alert title when a sixteenth digit is typed into one number (UX Design Doc Section 5.1; decision tree rows 132 and 136)"
+  },
+  "calculatorToastTooManyDigitsBody": "Press an operator or a unit key, or ⌫ to change the number.",
+  "@calculatorToastTooManyDigitsBody": {
+    "description": "Red Alert body when a sixteenth digit is typed into one number (UX Design Doc Section 5.1; decision tree row 132)"
+  },
+  "calculatorToastBracketTooLargeTitle": "Over 19,999,999.99",
+  "@calculatorToastBracketTooLargeTitle": {
+    "description": "Red Alert title when a key is pressed in a bracket whose inside is above 19,999,999.99 (UX Design Doc Section 5.3; decision tree row 46)"
+  },
+  "calculatorToastBracketTooLargeBody": "Press ⌫ to change the numbers in the bracket.",
+  "@calculatorToastBracketTooLargeBody": {
+    "description": "Red Alert body when a key is pressed in a bracket whose inside is above 19,999,999.99 (UX Design Doc Section 5.3; decision tree row 46)"
+  },
+  "calculatorToastKeyInBracketTooLargeBody": "The bracket is over 19,999,999.99. Press ⌫ to change the numbers in it.",
+  "@calculatorToastKeyInBracketTooLargeBody": {
+    "description": "Red Alert body under \"Last <key> press did nothing\" when a function, trig or D:M:S key is pressed in a bracket whose inside is above 19,999,999.99 (UX Design Doc Section 5.1; decision tree row 616)"
   },
   "calculatorToastEditTheSlopeChipBody": "Edit the Slope chip.",
   "@calculatorToastEditTheSlopeChipBody": {

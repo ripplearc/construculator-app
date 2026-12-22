@@ -681,26 +681,34 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     }
     final trade = _tradeKeys[id];
     final storeIsEmpty = _emptyStores?.contains(trade) ?? false;
-    _press(emit, (tape) {
-      if (_trigKeys[id] case final function?) {
-        return tape.pressTrigKey(function);
-      }
-      if (id == _dmsKey) return tape.pressDmsKey();
-      if (trade != null) {
-        final answered = tape.pressTradeKey(trade, storeIsEmpty: storeIsEmpty);
-        if (answered != null) return answered;
-      }
-      if (_materialsKeyIds[id] case final materials?) {
-        if (tape.pressMaterialsKey(materials) case final refused?) {
-          return refused;
+    _press(
+      emit,
+      (tape) {
+        if (_trigKeys[id] case final function?) {
+          return tape.pressTrigKey(function);
         }
-      }
-      return tape.pressFunctionKey(
-        id,
-        keyWantsUnit: !PlainNumberKeys.all.contains(id),
-        readsDegrees: id == PlainNumberKeys.pitch,
-      );
-    }, goesOnWithTheTape: _materialsKeys.contains(id));
+        if (id == _dmsKey) return tape.pressDmsKey();
+        if (trade != null) {
+          final answered = tape.pressTradeKey(
+            trade,
+            storeIsEmpty: storeIsEmpty,
+          );
+          if (answered != null) return answered;
+        }
+        if (_materialsKeyIds[id] case final materials?) {
+          if (tape.pressMaterialsKey(materials) case final refused?) {
+            return refused;
+          }
+        }
+        return tape.pressFunctionKey(
+          id,
+          keyWantsUnit: !PlainNumberKeys.all.contains(id),
+          readsDegrees: id == PlainNumberKeys.pitch,
+        );
+      },
+      key: id,
+      goesOnWithTheTape: _materialsKeys.contains(id),
+    );
   }
 
   void _onDigitPressed(
@@ -750,6 +758,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   ) {
     emit(
       state.copyWith(
+        refusedKey: () => null,
         notice: () => null,
         refusal: () => null,
         removedResults: const [],
@@ -1068,12 +1077,14 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     Emitter<CalculatorState> emit,
     TapeOutcome Function(Tape tape) press, {
     Unit? unit,
+    String? key,
     bool goesOnWithTheTape = false,
     bool keepsTheCard = false,
   }) => _fold(
     emit,
     press(state.tape),
     unit: unit,
+    key: key,
     goesOnWithTheTape: goesOnWithTheTape,
     keepsTheCard: keepsTheCard,
   );
@@ -1082,6 +1093,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     Emitter<CalculatorState> emit,
     TapeOutcome outcome, {
     Unit? unit,
+    String? key,
     bool goesOnWithTheTape = false,
     bool keepsTheCard = false,
   }) {
@@ -1125,6 +1137,10 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
           emit,
           base.silenced.copyWith(
             landedAnError: false,
+            refusedKey: () =>
+                refusal == const TapeRefused(TapeRefusal.bracketHoldsTooLarge)
+                ? key
+                : null,
             refusal: () => refusal,
             closesCalculator: false,
             removedResults: const [],
