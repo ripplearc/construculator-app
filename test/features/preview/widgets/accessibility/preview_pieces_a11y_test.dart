@@ -59,7 +59,11 @@ void main() {
         PreviewPriceRow(category: MarkupCategory.labor, amountCents: 155700),
       ],
       subtotalCents: 299362,
-      markup: PreviewMarkupRow(ratePercent: 15, amountCents: 44904),
+      markup: PreviewMarkupRow(
+        ratePercent: 15,
+        amountCents: 44904,
+        basis: PreviewMarkupBasis.rate,
+      ),
       totalCents: 344266,
     ),
   );

@@ -286,7 +286,11 @@ void main() {
         PreviewPriceRow(category: MarkupCategory.material, amountCents: 100),
       ],
       subtotalCents: 100,
-      markup: PreviewMarkupRow(ratePercent: 10, amountCents: 10),
+      markup: PreviewMarkupRow(
+        ratePercent: 10,
+        amountCents: 10,
+        basis: PreviewMarkupBasis.rate,
+      ),
       totalCents: 110,
     );
 
@@ -460,7 +464,11 @@ void main() {
                 ),
               ],
               subtotalCents: 100,
-              markup: PreviewMarkupRow(ratePercent: 10, amountCents: 10),
+              markup: PreviewMarkupRow(
+                ratePercent: 10,
+                amountCents: 10,
+                basis: PreviewMarkupBasis.rate,
+              ),
               totalCents: 110,
             ),
           ),
@@ -588,7 +596,11 @@ void main() {
                 ),
               ],
               subtotalCents: 365862,
-              markup: PreviewMarkupRow(ratePercent: 15, amountCents: 55096),
+              markup: PreviewMarkupRow(
+                ratePercent: 15,
+                amountCents: 55096,
+                basis: PreviewMarkupBasis.rate,
+              ),
               totalCents: 420958,
             ),
           ),
@@ -610,7 +622,11 @@ void main() {
           PreviewPriceRow(category: MarkupCategory.material, amountCents: 100),
         ],
         subtotalCents: 100,
-        markup: PreviewMarkupRow(ratePercent: rate, amountCents: 10),
+        markup: PreviewMarkupRow(
+          ratePercent: rate,
+          amountCents: 10,
+          basis: PreviewMarkupBasis.rate,
+        ),
         totalCents: 110,
       );
 
@@ -655,7 +671,11 @@ void main() {
                   ),
                 ],
                 subtotalCents: 420958,
-                markup: PreviewMarkupRow(ratePercent: 15, amountCents: 63143),
+                markup: PreviewMarkupRow(
+                  ratePercent: 15,
+                  amountCents: 63143,
+                  basis: PreviewMarkupBasis.rate,
+                ),
                 totalCents: 484101,
               ),
             ),
