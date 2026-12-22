@@ -167,7 +167,113 @@ void main() {
       });
     });
 
+    group('round gives the number that write writes', () {
+      const twoDecimals = DecimalRules(decimals: 2);
+
+      test('with the clean first and a tie away from zero', () {
+        expect(writer.round(1.005, twoDecimals), 1.01);
+        expect(writer.round(-1.005, twoDecimals), -1.01);
+        expect(writer.round(1.0049999999999997, twoDecimals), 1.01);
+        expect(writer.round(1.00499, twoDecimals), 1);
+      });
+
+      test('zero for a value that shows as 0, on both sides, never -0', () {
+        expect(writer.round(0, twoDecimals), 0);
+        expect(writer.round(0.004, twoDecimals), 0);
+        expect(writer.round(-0.004, twoDecimals).isNegative, isFalse);
+      });
+
+      test('with the decimals of the kind and the typed ones', () {
+        expect(writer.round(0.01299, DecimalRules.plain), 0.013);
+        expect(
+          writer.round(2.2344, DecimalRules.volume, typedDecimals: 3),
+          2.234,
+        );
+      });
+
+      test('also above the largest number a result shows', () {
+        expect(writer.round(19999999.995, twoDecimals), 20000000);
+        expect(writer.round(2.5e21, twoDecimals), 2.5e21);
+      });
+    });
+
+    group('roundExactly gives the number of round as an exact fraction', () {
+      test('on both sides of zero, with the clean first', () {
+        expect(
+          writer.roundExactly(80.005, DecimalRules.length),
+          const Rational(8001, 100),
+        );
+        expect(
+          writer.roundExactly(-80.0049999999999, DecimalRules.length),
+          const Rational(-8001, 100),
+        );
+        expect(
+          writer.roundExactly(480.4, DecimalRules.whole),
+          const Rational(480),
+        );
+      });
+
+      test('zero for a value that shows as 0', () {
+        for (final value in [0.0, 0.004, -0.004]) {
+          expect(
+            writer.roundExactly(value, DecimalRules.length),
+            Rational.zero,
+          );
+        }
+      });
+
+      test('a number with more digits than a fraction keeps is refused', () {
+        expect(
+          () => writer.roundExactly(1e15, DecimalRules.length),
+          throwsA(isA<RationalOverflow>()),
+        );
+      });
+    });
+
+    test('a value that is not finite is refused', () {
+      for (final value in [
+        double.nan,
+        double.infinity,
+        double.negativeInfinity,
+      ]) {
+        expect(
+          () => writer.write(value, DecimalRules.area),
+          throwsA(isA<AssertionError>()),
+        );
+      }
+    });
+
     group('marks', () {
+      test('are those of the language and leave the digits as they are '
+          '(rule B12)', () {
+        const french = NumberMarks(decimal: ',', group: ' ', minus: '−');
+        String inFrench(double value) => writer.write(
+          value,
+          DecimalRules.volume,
+          groupThousands: true,
+          marks: french,
+        );
+        expect(inFrench(5.225), '5,23');
+        expect(inFrench(-1234567.891), '−1 234 567,89');
+        expect(inFrench(1000), '1 000');
+        expect(inFrench(-0.001), '0');
+      });
+
+      test('compare by the marks they hold', () {
+        expect(
+          NumberMarks(
+            decimal: ['.'].single,
+            group: [','].single,
+            minus: ['-'].single,
+          ),
+          NumberMarks.english,
+        );
+        expect(
+          const NumberMarks(decimal: ',', group: ',', minus: '-'),
+          isNot(NumberMarks.english),
+        );
+      });
+
       test('group the thousands of the whole part only', () {
         expect(
           writer.write(12345.678, DecimalRules.volume, groupThousands: true),

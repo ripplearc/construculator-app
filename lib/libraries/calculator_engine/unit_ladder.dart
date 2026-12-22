@@ -89,18 +89,19 @@ final class UnitKeyRefused extends UnitKeyOutcome {
 /// decimal feet ([Feet] on 18.67ft shows the compound) are re-spelled, not
 /// raised. Weight keys convert a weight and never raise.
 ///
+/// A raise takes the number the value holds, never the digits it is written
+/// with (number display rules of 17 December 2026, rule B3): 12ft² reads
+/// 1.333yd² after [Yards] and 36ft³ is what the next [Yards] makes of it.
+///
 /// The key's effect on a number still being typed — closing it, stepping a
 /// compound down — is the entry grammar's (A2), not the ladder's.
 class UnitLadder extends Equatable {
-  /// How many pounds make a ton, shared by the parser and the speller so
-  /// that a value read at 2,240 lb to the ton is never written back at
-  /// 2,000.
+  /// How many pounds make a ton for the speller, the same as for the parser
+  /// that read the value, so that a value read at 2,240 lb to the ton is
+  /// never written back at 2,000.
   final int poundsPerTon;
 
   const UnitLadder({this.poundsPerTon = QuantityParser.defaultPoundsPerTon});
-
-  /// Reads the raised token back as a quantity.
-  QuantityParser get parser => QuantityParser(poundsPerTon: poundsPerTon);
 
   /// Writes a converted quantity as the tape's tokens.
   QuantitySpeller get speller => QuantitySpeller(poundsPerTon: poundsPerTon);
@@ -181,11 +182,35 @@ class UnitLadder extends Equatable {
       return const UnitKeyRefused(UnitKeyRefusal.keepsLength);
     }
     final raised = token.copyWith(power: token.power + 1);
-    final quantity = parser.parse([raised]);
+    final quantity = _raisedFrom(value, key);
     if (quantity == null) {
       return const UnitKeyRefused(UnitKeyRefusal.cannotConvert);
     }
     return UnitKeyRaised(quantity, [raised]);
+  }
+
+  Quantity? _raisedFrom(Quantity value, Unit key) {
+    final ticksPerUnit = key.ticksPerUnit;
+    switch (value) {
+      case Length():
+        return Area(
+          value.amountIn(key) * ticksPerUnit * ticksPerUnit,
+          unit: key,
+        );
+      case Area(:final squareTicks):
+        final feetPerUnit = ticksPerUnit / Length.ticksPerFoot;
+        return Volume(
+          squareTicks /
+              ticksPerUnit /
+              ticksPerUnit *
+              feetPerUnit *
+              feetPerUnit *
+              feetPerUnit,
+          unit: key,
+        );
+      case Volume() || Weight() || Angle() || Scalar() || Money():
+        return null;
+    }
   }
 
   Unit _footInchOrKey(Length value, Unit key, List<Token> tokens) {

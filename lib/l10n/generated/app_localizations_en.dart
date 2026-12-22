@@ -3795,16 +3795,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String costLineLaborDaysMeta(num days) {
-    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
-      localeName,
-    );
-    final String daysString = daysNumberFormat.format(days);
-
+  String costLineLaborDaysMeta(num count, String days) {
     String _temp0 = intl.Intl.pluralLogic(
-      days,
+      count,
       locale: localeName,
-      other: '$daysString days',
+      other: '$days days',
       one: '1 day',
     );
     return '$_temp0';
@@ -3831,16 +3826,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String costLineEquipmentDaysDuration(num days) {
-    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
-      localeName,
-    );
-    final String daysString = daysNumberFormat.format(days);
-
+  String costLineEquipmentDaysDuration(num count, String days) {
     String _temp0 = intl.Intl.pluralLogic(
-      days,
+      count,
       locale: localeName,
-      other: '$daysString days',
+      other: '$days days',
       one: '1 day',
     );
     return '$_temp0';

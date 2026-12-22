@@ -5623,14 +5623,16 @@
       }
     }
   },
-  "costLineLaborDaysMeta": "{days, plural, =1{1 day} other{{days} days}}",
+  "costLineLaborDaysMeta": "{count, plural, =1{1 day} other{{days} days}}",
   "@costLineLaborDaysMeta": {
     "description": "Meta row of a labor line priced by the day",
     "context": "CUJ 3 screen 3 and CUJ 6 equipment frames: https://github.com/ripplearc/construculator-design-artifacts/blob/99e46f5/construculator-calc-to-estimate-storyboard.html",
     "placeholders": {
+      "count": {
+        "type": "num"
+      },
       "days": {
-        "type": "num",
-        "format": "decimalPattern"
+        "type": "String"
       }
     }
   },
@@ -5680,14 +5682,16 @@
       }
     }
   },
-  "costLineEquipmentDaysDuration": "{days, plural, =1{1 day} other{{days} days}}",
+  "costLineEquipmentDaysDuration": "{count, plural, =1{1 day} other{{days} days}}",
   "@costLineEquipmentDaysDuration": {
     "description": "How long a day-priced equipment line runs",
     "context": "CUJ 3 screen 3 and CUJ 6 equipment frames: https://github.com/ripplearc/construculator-design-artifacts/blob/99e46f5/construculator-calc-to-estimate-storyboard.html",
     "placeholders": {
+      "count": {
+        "type": "num"
+      },
       "days": {
-        "type": "num",
-        "format": "decimalPattern"
+        "type": "String"
       }
     }
   },

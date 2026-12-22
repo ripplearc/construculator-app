@@ -235,6 +235,39 @@ void main() {
         expect((cubed.value as Volume).cubicFeet, closeTo(2 / 1728, 1e-12));
       });
 
+      test('CA-1638, rule B3: a converted value is raised from what it holds '
+          'and never from its shown digits: 12ft² reads 1.333yd² and is '
+          'raised to 36ft³, 1ft reads 0.333yd and is raised to 3ft²', () {
+        const twelveSquareFeet = Area(12.0 * 768 * 768, unit: Unit.yard);
+        final volume = ladder.press(
+          tokens: const [Token(digits: '1.333', unit: Unit.yard, power: 2)],
+          value: twelveSquareFeet,
+          key: Unit.yard,
+        );
+        expect((volume as UnitKeyRaised).tokens, const [
+          Token(digits: '1.333', unit: Unit.yard, power: 3),
+        ]);
+        final cubed = volume.value as Volume;
+        expect(cubed.unit, Unit.yard);
+        expect(cubed.cubicFeet, closeTo(36, 1e-9));
+
+        final area = ladder.press(
+          tokens: const [Token(digits: '0.333', unit: Unit.yard)],
+          value: const Length(768, unit: Unit.yard),
+          key: Unit.yard,
+        );
+        final squared = (area as UnitKeyRaised).value as Area;
+        expect(squared.unit, Unit.yard);
+        expect(squared.squareFeet, closeTo(3, 1e-9));
+      });
+
+      test('zero is raised to zero', () {
+        final raised = press(const [
+          Token(digits: '0', unit: Unit.yard),
+        ], Unit.yard);
+        expect((raised as UnitKeyRaised).value, const Area(0, unit: Unit.yard));
+      });
+
       test('a fourth press stops at cubic and points at the other key', () {
         final outcome = press(const [
           Token(digits: '78', unit: Unit.yard, power: 3),
@@ -370,10 +403,10 @@ void main() {
       expect(const UnitLadder(poundsPerTon: 2240), isNot(equals(ladder)));
     });
 
-    test('reads and writes a ton by the same definition', () {
+    test('writes a ton by the definition it was read with', () {
       const longTon = UnitLadder(poundsPerTon: 2240);
       const tokens = [Token(digits: '2240', unit: Unit.pound)];
-      final value = longTon.parser.parse(tokens);
+      final value = const QuantityParser(poundsPerTon: 2240).parse(tokens);
       expect(
         longTon.press(tokens: tokens, value: value!, key: Unit.ton),
         UnitKeyConverted(const Weight(224000, unit: Unit.ton), const [

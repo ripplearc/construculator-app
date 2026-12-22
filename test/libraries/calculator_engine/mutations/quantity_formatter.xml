@@ -47,8 +47,8 @@
         </regex>
 
         <!-- RULE 10: the metre display setting is ignored -->
-        <regex pattern="decimals:\s+preferences\.metreDisplay\.decimals," dotAll="true" id="quantity_formatter.length.ignore_metre_display">
-            <mutation text="decimals: resultDecimals,"/>
+        <regex pattern="DecimalRules\(decimals:\s+preferences\.metreDisplay\.decimals\)," dotAll="true" id="quantity_formatter.length.ignore_metre_display">
+            <mutation text="const DecimalRules(decimals: 2),"/>
         </regex>
 
         <!-- RULE 11: the ton setting is ignored at display -->
@@ -196,27 +196,28 @@
              metres at the result decimals, millimetres or feet at the wrong
              step, a negative half toward zero, drops the sign, or throws on
              a length kept too finely -->
-        <regex pattern="Unit\.inch \|\|\s*Unit\.footInch =&gt; Rational\(1, preferences\.fractionResolution\.denominator\)," dotAll="true" id="formatter.written.fraction_step">
-            <mutation text="Unit.inch || Unit.footInch =&gt; const Rational(1, 16),"/>
-            <mutation text="Unit.inch || Unit.footInch =&gt; const Rational(1, 64),"/>
+        <regex pattern="final step = Rational\(1, preferences\.fractionResolution\.denominator\);" dotAll="true" id="formatter.written.fraction_step">
+            <mutation text="const step = Rational(1, 16);"/>
+            <mutation text="const step = Rational(1, 64);"/>
         </regex>
-        <regex pattern="Unit\.metre =&gt; _decimalStep\(unit, preferences\.metreDisplay\.decimals\)," dotAll="true" id="formatter.written.metre_step">
-            <mutation text="Unit.metre =&gt; _decimalStep(unit, resultDecimals),"/>
+        <regex pattern="Unit\.inch \|\| Unit\.footInch =&gt; _nearestFraction\(value\.inches\)," dotAll="true" id="formatter.written.inches_as_fractions">
+            <mutation text="Unit.inch =&gt; _nearestFraction(value.inches),"/>
+            <mutation text="Unit.footInch =&gt; _nearestFraction(value.inches),"/>
         </regex>
-        <regex pattern="Unit\.millimetre =&gt; unit\.inchesPer,\s*_ =&gt; _decimalStep\(unit, resultDecimals\)," dotAll="true" id="formatter.written.other_steps">
-            <mutation text="Unit.millimetre =&gt; _decimalStep(unit, resultDecimals), _ =&gt; _decimalStep(unit, resultDecimals),"/>
-            <mutation text="Unit.millimetre =&gt; unit.inchesPer, _ =&gt; _decimalStep(unit, 0),"/>
+        <regex pattern="_numbers\.roundExactly\(\s*value\.amountIn\(unit\),\s*_decimalLengthRules\(unit\),\s*\) \*\s*unit\.inchesPer," dotAll="true" id="formatter.written.decimals">
+            <mutation text="_numbers.roundExactly(value.amountIn(unit), DecimalRules.length) * unit.inchesPer,"/>
+            <mutation text="_numbers.roundExactly(value.amountIn(unit), DecimalRules.whole) * unit.inchesPer,"/>
+            <mutation text="_numbers.roundExactly(value.amountIn(unit), _decimalLengthRules(unit)),"/>
         </regex>
-        <regex pattern="unit\.inchesPer / Rational\(math\.pow\(10, decimals\)\.toInt\(\)\);" dotAll="true" id="formatter.written.decimal_step">
-            <mutation text="unit.inchesPer / Rational(math.pow(10, decimals + 1).toInt());"/>
-            <mutation text="unit.inchesPer * Rational(math.pow(10, decimals).toInt());"/>
+        <regex pattern="Unit\.millimetre =&gt; DecimalRules\.millimetres," dotAll="true" id="formatter.length.millimetres">
+            <mutation text="Unit.millimetre =&gt; DecimalRules.length,"/>
         </regex>
         <regex pattern="final nearest = \(negative \? -steps : steps\)\.round\(\);" dotAll="true" id="formatter.written.half_away_from_zero">
             <mutation text="final nearest = steps.round();"/>
             <mutation text="final nearest = (negative ? -steps : steps).floor();"/>
         </regex>
-        <regex pattern="step \* Rational\(negative \? -nearest : nearest\)," dotAll="true" id="formatter.written.sign">
-            <mutation text="step * Rational(nearest),"/>
+        <regex pattern="step \* Rational\(negative \? -nearest : nearest\);" dotAll="true" id="formatter.written.sign">
+            <mutation text="step * Rational(nearest);"/>
         </regex>
         <regex pattern="\} on RationalOverflow \{\s*return value;" dotAll="true" id="formatter.written.too_fine">
             <mutation text="} on FormatException { return value;"/>
@@ -284,16 +285,16 @@
         <!-- E1 (CA-1067): money (decision tree rows 473 and 590) -->
         <!-- RULE M1: the limit is not the one of row 473, is judged on the
              unrounded sum, or the short form never shows -->
-        <regex pattern="_shown\(\(value\.cents\s*/\s*_centsPerDollar\)\.abs\(\),\s*DecimalRules\.money\)\s*&gt;\s*moneyLimit;" dotAll="true" id="quantity_formatter.money.limit">
-            <mutation text="_shown((value.cents / _centsPerDollar).abs(), DecimalRules.money) &gt;= moneyLimit;"/>
+        <regex pattern="_numbers\.round\(\s*\(value\.cents\s*/\s*_centsPerDollar\)\.abs\(\),\s*DecimalRules\.money,\s*\)\s*&gt;\s*moneyLimit;" dotAll="true" id="quantity_formatter.money.limit">
+            <mutation text="_numbers.round((value.cents / _centsPerDollar).abs(), DecimalRules.money) &gt;= moneyLimit;"/>
             <mutation text="(value.cents / _centsPerDollar).abs() &gt; moneyLimit;"/>
             <mutation text="false;"/>
         </regex>
 
         <!-- RULE M2: billions start at the wrong million, or before the
              millions are rounded -->
-        <regex pattern="return\s*_shown\(millions\.abs\(\),\s*DecimalRules\.shortMoney\)\s*&lt;\s*_millionsPerBillion" dotAll="true" id="quantity_formatter.money.billions">
-            <mutation text="return _shown(millions.abs(), DecimalRules.shortMoney) &lt;= _millionsPerBillion"/>
+        <regex pattern="return\s*_numbers\.round\(millions\.abs\(\),\s*DecimalRules\.shortMoney\)\s*&lt;\s*_millionsPerBillion" dotAll="true" id="quantity_formatter.money.billions">
+            <mutation text="return _numbers.round(millions.abs(), DecimalRules.shortMoney) &lt;= _millionsPerBillion"/>
             <mutation text="return millions.abs() &lt; _millionsPerBillion"/>
             <mutation text="return true"/>
         </regex>
