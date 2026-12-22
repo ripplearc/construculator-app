@@ -221,6 +221,52 @@ void main() {
       }
     });
 
+    testWidgets(
+      'sets the letterhead and the text blocks in the storyboard sizes',
+      (tester) async {
+        await tester.pumpWidget(
+          makeTestableWidget(
+            document(
+              preparedForName: 'Judy Smith',
+              scopeOfWork: 'Supply and install flooring.',
+              terms: '50% deposit on acceptance.',
+            ),
+          ),
+        );
+
+        TextStyle? styleOf(Key key) =>
+            tester.widget<Text>(find.byKey(key)).style;
+        TextStyle? blockText(Key key, String text) => tester
+            .widget<Text>(
+              find.descendant(of: find.byKey(key), matching: find.text(text)),
+            )
+            .style;
+        final estimateName = styleOf(DocumentLetterhead.estimateNameKey)!;
+        final preparedFor = styleOf(DocumentLetterhead.preparedForNameKey)!;
+        final validUntil = styleOf(DocumentLetterhead.validUntilKey)!;
+        final scopeHeading = blockText(
+          PreviewDocumentView.scopeKey,
+          l10n.previewScopeHeading,
+        )!;
+        final scopeBody = blockText(
+          PreviewDocumentView.scopeKey,
+          'Supply and install flooring.',
+        )!;
+        final termsBody = blockText(
+          PreviewDocumentView.termsKey,
+          '50% deposit on acceptance.',
+        )!;
+        expect(estimateName.fontWeight, FontWeight.w400);
+        expect(preparedFor.fontWeight, FontWeight.w500);
+        expect(validUntil.fontWeight, FontWeight.w500);
+        expect(preparedFor.fontSize, estimateName.fontSize);
+        expect(validUntil.fontSize, estimateName.fontSize);
+        expect(scopeBody.fontSize, estimateName.fontSize);
+        expect(scopeHeading.fontSize, lessThan(scopeBody.fontSize!));
+        expect(termsBody.fontSize, scopeHeading.fontSize);
+      },
+    );
+
     testWidgets('draws the dashed underline of a placeholder in grey', (
       tester,
     ) async {
@@ -303,6 +349,46 @@ void main() {
         styleOf(DocumentPriceList.markupKey, r'$0.10')?.color,
         colors.textHeadline,
       );
+    });
+
+    testWidgets('use the storyboard sizes and weights', (tester) async {
+      await tester.pumpWidget(makeTestableWidget(document(list: withMarkup)));
+
+      TextStyle? styleOf(Key rowKey, String text) => tester
+          .widget<Text>(
+            find.descendant(of: find.byKey(rowKey), matching: find.text(text)),
+          )
+          .style;
+      final categoryKey = DocumentPriceList.categoryRowKey(
+        MarkupCategory.material,
+      );
+      final categoryLabel = styleOf(categoryKey, l10n.costSectionMaterials)!;
+      final categoryAmount = styleOf(categoryKey, r'$1.00')!;
+      final subtotalLabel = styleOf(
+        DocumentPriceList.subtotalKey,
+        l10n.previewSubtotalLabel,
+      )!;
+      final subtotalAmount = styleOf(DocumentPriceList.subtotalKey, r'$1.00')!;
+      final markupLabel = styleOf(
+        DocumentPriceList.markupKey,
+        l10n.previewMarkupWithRateLabel('10'),
+      )!;
+      final markupAmount = styleOf(DocumentPriceList.markupKey, r'$0.10')!;
+      final totalLabel = styleOf(
+        DocumentPriceList.totalKey,
+        l10n.estimateTotalLabel,
+      )!;
+      final totalAmount = styleOf(DocumentPriceList.totalKey, r'$1.10')!;
+
+      expect(categoryLabel.fontWeight, FontWeight.w500);
+      expect(subtotalLabel.fontWeight, FontWeight.w500);
+      expect(markupLabel.fontWeight, FontWeight.w500);
+      expect(subtotalLabel.fontSize, markupLabel.fontSize);
+      expect(markupAmount.fontSize, categoryAmount.fontSize);
+      expect(markupAmount.fontSize, greaterThan(subtotalAmount.fontSize!));
+      expect(totalLabel.fontWeight, FontWeight.w400);
+      expect(totalLabel.fontSize, subtotalLabel.fontSize);
+      expect(totalAmount.fontSize, greaterThan(categoryAmount.fontSize!));
     });
   });
 
