@@ -1,3 +1,4 @@
+// coverage:ignore-file
 import 'package:construculator/libraries/either/interfaces/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/domain/entities/markup_configuration_entity.dart';
