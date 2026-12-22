@@ -136,8 +136,12 @@ void main() {
           showMarkup: true,
         );
 
-        expect(list.markup?.basis, PreviewMarkupBasis.rate);
-        expect(list.markup?.categoryRates, isEmpty);
+        expect(
+          list.markup,
+          isA<PreviewMarkupRow>()
+              .having((row) => row.basis, 'basis', PreviewMarkupBasis.rate)
+              .having((row) => row.categoryRates, 'categoryRates', isEmpty),
+        );
       },
     );
 
@@ -213,20 +217,24 @@ void main() {
       );
 
       expect(laborAdds, isNot(typedCents));
-      expect(list.markup?.categoryRates, [
-        const PreviewCategoryRate.percent(
-          category: MarkupCategory.material,
-          percent: 20,
-        ),
-        PreviewCategoryRate.amount(
-          category: MarkupCategory.labor,
-          amountCents: laborAdds,
-        ),
-        const PreviewCategoryRate.percent(
-          category: MarkupCategory.equipment,
-          percent: 10,
-        ),
-      ]);
+      expect(
+        list.markup,
+        isA<PreviewMarkupRow>()
+            .having((row) => row.categoryRates, 'categoryRates', [
+              const PreviewCategoryRate.percent(
+                category: MarkupCategory.material,
+                percent: 20,
+              ),
+              PreviewCategoryRate.amount(
+                category: MarkupCategory.labor,
+                amountCents: laborAdds,
+              ),
+              const PreviewCategoryRate.percent(
+                category: MarkupCategory.equipment,
+                percent: 10,
+              ),
+            ]),
+      );
     });
 
     test('lists only the categories that have lines, in category order', () {
@@ -236,10 +244,14 @@ void main() {
         showMarkup: true,
       );
 
-      expect(list.markup?.categoryRates.map((rate) => rate.category), [
-        MarkupCategory.material,
-        MarkupCategory.equipment,
-      ]);
+      expect(
+        list.markup,
+        isA<PreviewMarkupRow>().having(
+          (row) => row.categoryRates.map((rate) => rate.category),
+          'categoryRates',
+          [MarkupCategory.material, MarkupCategory.equipment],
+        ),
+      );
     });
 
     test('a category with lines and no rate prints 0%', () {
@@ -249,16 +261,20 @@ void main() {
         showMarkup: true,
       );
 
-      expect(list.markup?.categoryRates, [
-        const PreviewCategoryRate.percent(
-          category: MarkupCategory.material,
-          percent: 10,
-        ),
-        const PreviewCategoryRate.percent(
-          category: MarkupCategory.labor,
-          percent: 0,
-        ),
-      ]);
+      expect(
+        list.markup,
+        isA<PreviewMarkupRow>()
+            .having((row) => row.categoryRates, 'categoryRates', [
+              const PreviewCategoryRate.percent(
+                category: MarkupCategory.material,
+                percent: 10,
+              ),
+              const PreviewCategoryRate.percent(
+                category: MarkupCategory.labor,
+                percent: 0,
+              ),
+            ]),
+      );
     });
 
     test('a rate per category has no single rate to print', () {
@@ -268,7 +284,14 @@ void main() {
         showMarkup: true,
       );
 
-      expect(list.markup?.ratePercent, isNull);
+      expect(
+        list.markup,
+        isA<PreviewMarkupRow>().having(
+          (row) => row.ratePercent,
+          'ratePercent',
+          isNull,
+        ),
+      );
     });
 
     test('shows no subtotal and no markup line at 0%', () {
