@@ -41,50 +41,24 @@
             <mutation text="wholeInches += fraction.carry; if (false) { feet += 1; wholeInches = 0; } return ["/>
         </regex>
 
-        <!-- RULE 5: a ratio below 0.1 is shown to two decimals, so 1 ÷ 78
-             reads 0.01 -->
-        <regex pattern="if \(value\.abs\(\) &gt;= 0\.1\) \{" dotAll="true" id="quantity_formatter.scalar.two_decimals_below_point_one">
-            <mutation text="if (true) {"/>
-        </regex>
-
-        <!-- RULE 6: three significant digits instead of two -->
-        <regex pattern="return double\.parse\(value\.toStringAsPrecision\(2\)\)\.toString\(\);" dotAll="true" id="quantity_formatter.scalar.three_significant">
-            <mutation text="return double.parse(value.toStringAsPrecision(3)).toString();"/>
-        </regex>
-
         <!-- RULE 7: Math.round becomes truncation -->
-        <regex pattern="int _jsMathRound\(double value\) =&gt; \(value \+ 0\.5\)\.floor\(\);" dotAll="true" id="quantity_formatter.js_round.truncate">
-            <mutation text="int _jsMathRound(double value) =&gt; value.floor();"/>
-        </regex>
-
-        <!-- RULE 8: half no longer rounds up -->
-        <regex pattern="final roundUp = fraction\.codeUnitAt\(decimals\) &gt;= '5'\.codeUnitAt\(0\);" dotAll="true" id="quantity_formatter.round_decimal_text.half_down">
-            <mutation text="final roundUp = fraction.codeUnitAt(decimals) &gt; '5'.codeUnitAt(0);"/>
-        </regex>
-
-        <!-- RULE 9: thousands are grouped in fours -->
-        <regex pattern="if \(i &gt; 0 &amp;&amp; \(whole\.length - i\) % 3 == 0\) buffer\.write\(','\);" dotAll="true" id="quantity_formatter.grouped.by_four">
-            <mutation text="if (i &gt; 0 &amp;&amp; (whole.length - i) % 4 == 0) buffer.write(',');"/>
+        <regex pattern="var\s+numerator\s+=\s+\(remainderInches\s+\*\s+Rational\(steps\)\)\.round\(\);" dotAll="true" id="quantity_formatter.js_round.truncate">
+            <mutation text="var numerator = (remainderInches * Rational(steps)).floor();"/>
         </regex>
 
         <!-- RULE 10: the metre display setting is ignored -->
-        <regex pattern="preferences\.metreDisplay\.decimals," dotAll="true" id="quantity_formatter.length.ignore_metre_display">
-            <mutation text="resultDecimals,"/>
+        <regex pattern="decimals:\s+preferences\.metreDisplay\.decimals," dotAll="true" id="quantity_formatter.length.ignore_metre_display">
+            <mutation text="decimals: resultDecimals,"/>
         </regex>
 
         <!-- RULE 11: the ton setting is ignored at display -->
-        <regex pattern="poundsPerTon: preferences\.poundsPerTon,\s*\);\s*return _localeNumber" dotAll="true" id="quantity_formatter.weight.ignore_ton_setting">
-            <mutation text="poundsPerTon: 2000); return _localeNumber"/>
+        <regex pattern="poundsPerTon:\s+preferences\.poundsPerTon,\s*\);\s*return\s+_numbers\.write" dotAll="true" id="quantity_formatter.weight.ignore_ton_setting">
+            <mutation text="poundsPerTon: 2000); return _numbers.write"/>
         </regex>
 
         <!-- RULE 12: a stored size under Metric is shown in inches -->
-        <regex pattern="'\$\{_jsRoundedNumber\(inches \* millimetresPerInch, 0, false\)\}'" dotAll="true" id="quantity_formatter.stored_length.metric_in_inches">
-            <mutation text="'${_localeNumber(inches, 0, false)}'"/>
-        </regex>
-
-        <!-- RULE 13: results stop grouping their thousands -->
-        <regex pattern="if \(group\) text = _grouped\(text\);" dotAll="true" id="quantity_formatter.number.never_group">
-            <mutation text="if (false) text = _grouped(text);"/>
+        <regex pattern="'\$\{_numbers\.write\(inches\s+\*\s+millimetresPerInch,\s+DecimalRules\.whole\)\}'" dotAll="true" id="quantity_formatter.stored_length.metric_in_inches">
+            <mutation text="'${_numbers.write(inches, DecimalRules.whole)}'"/>
         </regex>
 
         <!-- RULE 14: a fraction that rounds up to a whole inch is taken off
@@ -95,8 +69,8 @@
 
         <!-- RULE 15: a stored size under Metric divides by the millimetres
              in an inch -->
-        <regex pattern="inches \* millimetresPerInch, 0, false" dotAll="true" id="quantity_formatter.stored.divide_millimetres">
-            <mutation text="inches / millimetresPerInch, 0, false"/>
+        <regex pattern="inches\s+\*\s+millimetresPerInch,\s+DecimalRules\.whole" dotAll="true" id="quantity_formatter.stored.divide_millimetres">
+            <mutation text="inches / millimetresPerInch, DecimalRules.whole"/>
         </regex>
 
         <!-- RULE 16: a zero remainder carries a whole inch -->
@@ -106,14 +80,14 @@
 
         <!-- RULE 17: the angle is truncated to whole seconds instead of
              rounded, so 29.99999° reads 29°59'59" -->
-        <regex pattern="final totalUnits = \(degrees\.abs\(\) \* secondsPerDegree \* scale \+ 0\.5\)\s*\.floorToDouble\(\);" dotAll="true" id="quantity_formatter.dms.truncate_seconds">
-            <mutation text="final totalUnits = (degrees.abs() * secondsPerDegree * scale).floorToDouble();"/>
+        <regex pattern="final\s+totalUnits\s+=\s+\(cleanUnits\s+\+\s+0\.5\)\.floorToDouble\(\);" dotAll="true" id="quantity_formatter.dms.truncate_seconds">
+            <mutation text="final totalUnits = cleanUnits.floorToDouble();"/>
         </regex>
 
         <!-- RULE 17b: the seconds become an int, which clamps at 2^63, so a
              very large angle reads a different number in D:M:S -->
-        <regex pattern="final totalUnits = \(degrees\.abs\(\) \* secondsPerDegree \* scale \+ 0\.5\)\s*\.floorToDouble\(\);" dotAll="true" id="quantity_formatter.dms.int_seconds_clamp">
-            <mutation text="final totalUnits = _jsMathRound(degrees.abs() * secondsPerDegree * scale).toDouble();"/>
+        <regex pattern="final\s+totalUnits\s+=\s+\(cleanUnits\s+\+\s+0\.5\)\.floorToDouble\(\);" dotAll="true" id="quantity_formatter.dms.int_seconds_clamp">
+            <mutation text="final totalUnits = (cleanUnits + 0.5).floor().toDouble();"/>
         </regex>
 
         <!-- RULE 17c: the whole degrees keep the seconds' remainder, so
@@ -124,8 +98,8 @@
 
         <!-- RULE 17d: the degrees of a D:M:S answer never group their
              thousands -->
-        <regex pattern="\$\{_localeNumber\(wholeDegrees, 0, group\)\}" dotAll="true" id="quantity_formatter.dms.never_group">
-            <mutation text="${_localeNumber(wholeDegrees, 0, false)}"/>
+        <regex pattern="\$\{_wholeNumber\(wholeDegrees,\s+group\)\}" dotAll="true" id="quantity_formatter.dms.never_group">
+            <mutation text="${_wholeNumber(wholeDegrees, false)}"/>
         </regex>
 
         <!-- RULE 18: minutes are taken from the whole count instead of the
@@ -153,8 +127,8 @@
 
         <!-- RULE 24: a length is rounded to a tick before a decimal
              rendering, a compound rendering or a stored size reads it -->
-        <regex pattern="_localeNumber\(\s*value\.amountIn\(value\.unit\)," dotAll="true" id="quantity_formatter.length.decimal_from_whole_ticks">
-            <mutation text="_localeNumber(value.ticks / value.unit.ticksPerUnit,"/>
+        <regex pattern="_numbers\.write\(\s*value\.amountIn\(value\.unit\)," dotAll="true" id="quantity_formatter.length.decimal_from_whole_ticks">
+            <mutation text="_numbers.write(value.ticks / value.unit.ticksPerUnit,"/>
         </regex>
         <regex pattern="Unit\.inch =&gt; _wholeInchesAndFraction\(value\.inches, group\),\s*Unit\.footInch =&gt; _feetAndInches\(value\.inches\)," dotAll="true" id="quantity_formatter.length.compound_from_whole_ticks">
             <mutation text="Unit.inch =&gt; _wholeInchesAndFraction(Rational(value.ticks, Length.ticksPerInch), group), Unit.footInch =&gt; _feetAndInches(value.inches),"/>
@@ -189,8 +163,8 @@
         <regex pattern="'\$\{_riseInInches\(_rise\(value\) \* Angle\.inchesPerFootOfRun, group\)\}in/12in'," dotAll="true" id="quantity_formatter.pitch.rise_per_inch">
             <mutation text="'${_riseInInches(_rise(value), group)}in/12in',"/>
         </regex>
-        <regex pattern="'\$\{_jsRoundedNumber\(_rise\(value\) \* percent, pitchDecimals, group\)\}%'" dotAll="true" id="quantity_formatter.pitch.grade_per_foot">
-            <mutation text="'${_jsRoundedNumber(_rise(value) * Angle.inchesPerFootOfRun, pitchDecimals, group)}%'"/>
+        <regex pattern="_numbers\.write\(_rise\(value\)\s+\*\s+percent,\s+DecimalRules\.grade," dotAll="true" id="quantity_formatter.pitch.grade_per_foot">
+            <mutation text="_numbers.write(_rise(value) * Angle.inchesPerFootOfRun, DecimalRules.grade,"/>
         </regex>
         <regex pattern="double _rise\(Angle value\) =&gt; math\.tan\(value\.degrees \* math\.pi / 180\);" dotAll="true" id="quantity_formatter.pitch.sine_not_tangent">
             <mutation text="double _rise(Angle value) =&gt; math.sin(value.degrees * math.pi / 180);"/>
@@ -199,7 +173,7 @@
         <!-- RULE 22: the spelling is ignored and a D:M:S angle reads in
              degrees -->
         <regex pattern="AngleSpelling\.degreesMinutesSeconds =&gt; _degreesMinutesSeconds\(\s*value\.degrees,\s*group,?\s*\)," dotAll="true" id="quantity_formatter.angle.ignore_spelling">
-            <mutation text="AngleSpelling.degreesMinutesSeconds =&gt; '${_jsRoundedNumber(value.degrees, resultDecimals, group)}°',"/>
+            <mutation text="AngleSpelling.degreesMinutesSeconds =&gt; '${_numbers.write(value.degrees, DecimalRules.degrees, groupThousands: group)}°',"/>
         </regex>
         <!-- RULE: a length near the limit throws in a metric rendering
              instead of falling back to double math -->
@@ -294,20 +268,32 @@
         <regex pattern="'\$\{formatStoredLength\(size\.width\)\} x \$\{formatStoredLength\(size\.height\)\}'" dotAll="true" id="quantity_formatter.piece_size.height_first">
             <mutation text="'${formatStoredLength(size.height)} x ${formatStoredLength(size.width)}'"/>
         </regex>
+        <!-- CA-1638: typed decimals count in every unit, or in none; float
+             noise is not cleaned before the seconds are rounded -->
+        <regex pattern="final\s+typed\s+=\s+_unitOf\(value\)\s+==\s+homeUnit\s+\?\s+typedDecimals\s+:\s+0;" dotAll="true" id="quantity_formatter.typed.home_unit">
+            <mutation text="final typed = typedDecimals;"/>
+            <mutation text="final typed = 0;"/>
+        </regex>
+        <regex pattern="final\s+cleanUnits\s+=\s+DecimalNumberFormatter\.clean\(\s*degrees\.abs\(\)\s+\*\s+secondsPerDegree\s+\*\s+scale,\s*\);" dotAll="true" id="quantity_formatter.dms.not_cleaned">
+            <mutation text="final cleanUnits = degrees.abs() * secondsPerDegree * scale;"/>
+        </regex>
+        <regex pattern="DecimalRules\.acres," dotAll="true" id="quantity_formatter.area.acre_decimals">
+            <mutation text="DecimalRules.area,"/>
+        </regex>
 
         <!-- E1 (CA-1067): money (decision tree rows 473 and 590) -->
         <!-- RULE M1: the limit is not the one of row 473, is judged on the
              unrounded sum, or the short form never shows -->
-        <regex pattern="_rounded\(\(value\.cents / _centsPerDollar\)\.abs\(\), resultDecimals\) &gt;\s*moneyLimit;" dotAll="true" id="quantity_formatter.money.limit">
-            <mutation text="_rounded((value.cents / _centsPerDollar).abs(), resultDecimals) &gt;= moneyLimit;"/>
+        <regex pattern="_shown\(\(value\.cents\s*/\s*_centsPerDollar\)\.abs\(\),\s*DecimalRules\.money\)\s*&gt;\s*moneyLimit;" dotAll="true" id="quantity_formatter.money.limit">
+            <mutation text="_shown((value.cents / _centsPerDollar).abs(), DecimalRules.money) &gt;= moneyLimit;"/>
             <mutation text="(value.cents / _centsPerDollar).abs() &gt; moneyLimit;"/>
             <mutation text="false;"/>
         </regex>
 
         <!-- RULE M2: billions start at the wrong million, or before the
              millions are rounded -->
-        <regex pattern="return _rounded\(millions\.abs\(\), 1\) &lt; _millionsPerBillion" dotAll="true" id="quantity_formatter.money.billions">
-            <mutation text="return _rounded(millions.abs(), 1) &lt;= _millionsPerBillion"/>
+        <regex pattern="return\s*_shown\(millions\.abs\(\),\s*DecimalRules\.shortMoney\)\s*&lt;\s*_millionsPerBillion" dotAll="true" id="quantity_formatter.money.billions">
+            <mutation text="return _shown(millions.abs(), DecimalRules.shortMoney) &lt;= _millionsPerBillion"/>
             <mutation text="return millions.abs() &lt; _millionsPerBillion"/>
             <mutation text="return true"/>
         </regex>
@@ -330,44 +316,23 @@
         </regex>
 
         <!-- RULE M3: the sign is lost, or a zero reads negative -->
-        <regex pattern="return '\$\{dollars &lt; 0 &amp;&amp; text != zero \? '-' : ''\}\\\$\$text';" dotAll="true" id="quantity_formatter.money.sign">
+        <regex pattern="return\s*text\.startsWith\('-'\)\s*\?\s*'-\\\$\$\{text\.substring\(1\)\}'\s*:\s*'\\\$\$text';" dotAll="true" id="quantity_formatter.money.sign">
             <mutation text="return '\$$text';"/>
-            <mutation text="return '${dollars &lt; 0 ? '-' : ''}\$$text';"/>
-        </regex>
-
-        <!-- RULE M4: the decimals are not padded -->
-        <regex pattern="final text = _padDecimals\(\s*_localeNumber\(dollars\.abs\(\), decimals, group\),\s*decimals,\s*\);" dotAll="true" id="quantity_formatter.money.not_padded">
-            <mutation text="final text = _localeNumber(dollars.abs(), decimals, group);"/>
+            <mutation text="return dollars &lt; 0 ? '-\$${text.replaceFirst('-', '')}' : '\$$text';"/>
         </regex>
 
         <!-- RULE M5: a rate is written per nothing, keeps two decimals so
              $0.004/ft² reads $0.00/ft² (rows 593 and 679), or loses the two
              decimals a whole-cent price keeps ($6.5/ft²) -->
-        <regex pattern="'\\\$\$\{_padDecimals\(_localeNumber\(rate\.dollars, rateDecimals, true\), resultDecimals\)\}'\s*'/\$\{rate\.unit\.basis\}';" dotAll="true" id="quantity_formatter.rate.no_basis">
-            <mutation text="'\$${_padDecimals(_localeNumber(rate.dollars, rateDecimals, true), resultDecimals)}';"/>
-            <mutation text="'\$${_padDecimals(_localeNumber(rate.dollars, resultDecimals, true), resultDecimals)}/${rate.unit.basis}';"/>
-            <mutation text="'\$${_localeNumber(rate.dollars, rateDecimals, true)}/${rate.unit.basis}';"/>
-        </regex>
-
-        <!-- RULE M5a: a price keeps three decimals, so $0.0125/ft² is cut -->
-        <regex pattern="static const int rateDecimals = 4;" dotAll="true" id="quantity_formatter.rate.decimals">
-            <mutation text="static const int rateDecimals = 3;"/>
-        </regex>
-
-        <!-- RULE M5b (Section 5, "Too large"): a sum past 1e21 dollars is
-             read off its scientific spelling, or its zeros are lost -->
-        <regex pattern="if \(text\.contains\('e\+'\)\) return _wholeDigits\(text\);" dotAll="true" id="quantity_formatter.money.scientific">
-            <mutation text=""/>
-        </regex>
-        <regex pattern="return '\$whole\$fraction\$\{'0' \* \(int\.parse\(exponent\) - fraction\.length\)\}';" dotAll="true" id="quantity_formatter.money.whole_digits">
-            <mutation text="return '$whole$fraction';"/>
-            <mutation text="return '$whole${'0' * int.parse(exponent)}';"/>
-            <mutation text="return '$whole$fraction${'0' * int.parse(exponent)}';"/>
+        <regex pattern="'\\\$\$\{_numbers\.write\(rate\.dollars,\s*DecimalRules\.rate,\s*groupThousands:\s*true\)\}'\s*'/\$\{rate\.unit\.basis\}';" dotAll="true" id="quantity_formatter.rate.no_basis">
+            <mutation text="'\$${_numbers.write(rate.dollars, DecimalRules.rate, groupThousands: true)}';"/>
+            <mutation text="'\$${_numbers.write(rate.dollars, DecimalRules.money, groupThousands: true)}/${rate.unit.basis}';"/>
+            <mutation text="'\$${_numbers.write(rate.dollars, DecimalRules.rate)}/${rate.unit.basis}';"/>
         </regex>
 
         <!-- RULE M6: a waste factor is written without its sign -->
-        <regex pattern="String formatWaste\(double percent\) =&gt; '\$\{_scalar\(percent, false\)\}%';" dotAll="true" id="quantity_formatter.waste.no_sign">
-            <mutation text="String formatWaste(double percent) =&gt; _scalar(percent, false);"/>
+        <regex pattern="String\s*formatWaste\(double\s*percent\)\s*=&gt;\s*'\$\{_numbers\.write\(percent,\s*DecimalRules\.plain\)\}%';" dotAll="true" id="quantity_formatter.waste.no_sign">
+            <mutation text="String formatWaste(double percent) =&gt; _numbers.write(percent, DecimalRules.plain);"/>
         </regex>
     </rules>
 

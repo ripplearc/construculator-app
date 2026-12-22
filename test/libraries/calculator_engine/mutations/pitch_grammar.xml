@@ -55,7 +55,7 @@
              remainder is floored instead of snapped to a part of a tick, so
              4.874999… misses the tie at 4.875 -->
         <regex pattern="'\$\{_riseInInches\(_rise\(value\) \* Angle\.inchesPerFootOfRun, group\)\}in/12in'," dotAll="true" id="pitch.rise.one_decimal">
-            <mutation text="'${_jsRoundedNumber(_rise(value) * Angle.inchesPerFootOfRun, pitchDecimals, group)}in/12in',"/>
+            <mutation text="'${_numbers.write(_rise(value) * Angle.inchesPerFootOfRun, DecimalRules.grade, groupThousands: group)}in/12in',"/>
         </regex>
         <regex pattern="if \(whole == 0 &amp;&amp; fraction\.text\.isNotEmpty\) \{\s*return '\$sign\$\{fraction\.text\.substring\(1\)\}';\s*\}" dotAll="true" id="pitch.rise.leading_zero">
             <mutation text=""/>

@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
+import 'package:construculator/libraries/calculator_engine/decimal_number_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
-import 'package:construculator/libraries/calculator_engine/quantity_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_parser.dart';
 import 'package:equatable/equatable.dart';
 
@@ -116,7 +116,7 @@ class QuantitySpeller extends Equatable {
       Token(
         digits: _digitsWithoutTrailingZeros(
           value.cents / _centsPerDollar,
-          QuantityFormatter.resultDecimals,
+          DecimalRules.money.decimals,
         ),
       ),
     ],
@@ -153,11 +153,8 @@ class QuantitySpeller extends Equatable {
     return (value * scale).round() / scale;
   }
 
-  String _digitsWithoutTrailingZeros(double value, int decimals) {
-    final text = _roundedTo(value, decimals).toStringAsFixed(decimals);
-    if (!text.contains('.')) return text;
-    return text.replaceFirst(RegExp(r'\.?0+$'), '');
-  }
+  String _digitsWithoutTrailingZeros(double value, int decimals) =>
+      const DecimalNumberFormatter().write(value, DecimalRules.fixed(decimals));
 
   @override
   List<Object?> get props => [poundsPerTon];

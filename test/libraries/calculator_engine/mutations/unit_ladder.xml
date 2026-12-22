@@ -77,8 +77,9 @@
         </regex>
 
         <!-- RULE 13: trailing zeros are kept, so 264in reads 264.000in -->
-        <regex pattern="return text\.replaceFirst\(RegExp\(r'\\\.\?0\+\$'\), ''\);" dotAll="true" id="quantity_speller.digits.keep_trailing_zeros">
-            <mutation text="return text;"/>
+        <regex pattern="\.write\(value,\s+DecimalRules\.fixed\(decimals\)\);" dotAll="true" id="quantity_speller.digits.keep_trailing_zeros">
+            <mutation text=".write(value, DecimalRules.fixed(decimals, keptZeros: decimals));"/>
+            <mutation text=".write(double.parse(value.toStringAsFixed(decimals)), DecimalRules.fixed(decimals));"/>
         </regex>
 
         <!-- RULE 14: a second press raises straight to cubic -->

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:construculator/libraries/calculator_engine/decimal_number_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
@@ -473,8 +474,10 @@ const int _hundredthsPerResult = 100;
 
 double _roundedAsAResult(double amount) {
   assert(QuantityFormatter.resultDecimals == 2, 'the scale is 10^decimals');
-  return (amount * _hundredthsPerResult + 0.5).floorToDouble() /
-      _hundredthsPerResult;
+  final hundredths = DecimalNumberFormatter.clean(
+    amount * _hundredthsPerResult,
+  );
+  return (hundredths + 0.5).floorToDouble() / _hundredthsPerResult;
 }
 
 Rational _cubicYardsPerUnit(Unit unit) {
