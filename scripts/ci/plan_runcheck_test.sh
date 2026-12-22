@@ -198,6 +198,26 @@ set_runs headsha0123456 "$(run_json $CM 'Pre-check' completed success b1)"
 COMMENT_BODY="#RunCheck iosx" run_target
 assert_true "does not read #RunCheck iosx as the iOS force word" field_is .skip '["pre-check"]'
 
+set_runs headsha0123456 "$(run_json $CM 'Pre-check' completed success b1)" "$(run_json $CM 'Comprehensive Check' completed success b2)"
+COMMENT_BODY="#RunCheck android" run_target
+assert_true "#RunCheck android starts a finished Comprehensive Check again and nothing else" field_is .skip '["pre-check"]'
+
+set_runs headsha0123456 "$(run_json $CM 'Comprehensive Check' in_progress null b1)"
+COMMENT_BODY="#RunCheck android" run_target
+assert_true "#RunCheck android never starts a second copy of a running Comprehensive Check" field_is .skip '["comprehensive-check"]'
+
+set_runs headsha0123456 "$(run_json $CM 'Comprehensive Check' completed success b1)"
+COMMENT_BODY="#RunCheck androidx" run_target
+assert_true "does not read #RunCheck androidx as the Android force word" field_is .skip '["comprehensive-check"]'
+
+set_runs headsha0123456 "$(run_json $CM 'Pre-check' completed success b1)" "$(run_json $CM 'Comprehensive Check' completed success b2)"
+COMMENT_BODY="#RunCheck ios android" run_target
+assert_true "#RunCheck ios android does not force Android: each word needs its own #RunCheck" field_is .skip '["comprehensive-check"]'
+
+set_runs headsha0123456 "$(run_json $CM 'Pre-check' completed success b1)" "$(run_json $CM 'Comprehensive Check' completed success b2)"
+COMMENT_BODY="#RunCheck ios #RunCheck android" run_target
+assert_true "#RunCheck ios and #RunCheck android start both finished workflows again" field_is .skip '[]'
+
 set_runs headsha0123456 "$(run_json $CM 'Comprehensive Check' completed success b1)"
 COMMENT_BODY="#RunCheck forced" run_target
 assert_true "does not read #RunCheck forced as the force word" field_is .skip '["comprehensive-check"]'

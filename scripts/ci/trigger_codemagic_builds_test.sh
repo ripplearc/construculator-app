@@ -120,6 +120,7 @@ assert_true "sends the workflow id" body_field_is 2 .workflowId comprehensive-ch
 assert_true "sends the app id" body_field_is 1 .appId test-app
 assert_true "disables FORCE_FAIL" body_field_is 3 .environment.variables.FORCE_FAIL false
 assert_true "does not force the iOS build without the comment word" body_field_is 3 .environment.variables.FORCE_IOS_BUILD false
+assert_true "does not force the Android build without the comment word" body_field_is 3 .environment.variables.FORCE_ANDROID_BUILD false
 assert_true "leaves the iOS build to the Pre-check when it is on" body_field_is 3 .environment.variables.IOS_BUILD_IN_COMPREHENSIVE false
 assert_true "records each started build in the job summary" summary_contains "Started \`comprehensive-check\` on \`feature/x\`: build \`build-2\`"
 assert_true "sends the token header" args_contain 1 "x-auth-token: test-token"
@@ -135,6 +136,21 @@ for plain in "#RunCheck" "#RunCheck iosx" "see issue#RunCheck ios" "#RunCheck fo
   COMMENT_BODY="$plain" run_target ok feature/x pre-check
   assert_true "does not force the iOS build for the comment '$plain'" body_field_is 1 .environment.variables.FORCE_IOS_BUILD false
 done
+
+for forcing in "#RunCheck android" "please #RunCheck android now" "#runcheck   ANDROID"; do
+  COMMENT_BODY="$forcing" run_target ok feature/x comprehensive-check
+  assert_true "forces the Android build for the comment '$forcing'" body_field_is 1 .environment.variables.FORCE_ANDROID_BUILD true
+  assert_true "does not force the iOS build for the comment '$forcing'" body_field_is 1 .environment.variables.FORCE_IOS_BUILD false
+done
+
+for plain in "#RunCheck" "#RunCheck androidx" "see issue#RunCheck android" "#RunCheck ios" $'#RunCheck\nandroid'; do
+  COMMENT_BODY="$plain" run_target ok feature/x comprehensive-check
+  assert_true "does not force the Android build for the comment '$plain'" body_field_is 1 .environment.variables.FORCE_ANDROID_BUILD false
+done
+
+COMMENT_BODY="#RunCheck ios #RunCheck android" run_target ok feature/x pre-check comprehensive-check
+assert_true "forces both builds when the comment has both words" \
+  bash -c "[ \"\$(jq -r .environment.variables.FORCE_IOS_BUILD '${WORK_DIR}/calls/body.1')\" = true ] && [ \"\$(jq -r .environment.variables.FORCE_ANDROID_BUILD '${WORK_DIR}/calls/body.2')\" = true ]"
 
 # shellcheck disable=SC2016 # the shell metacharacters must stay literal
 HOSTILE_BRANCH='a";touch pwned;"$(touch pwned)'
@@ -200,6 +216,10 @@ assert_true "#RunCheck does not start the iOS build itself, the Pre-check does" 
   bash -c "! grep -q ios-debug-build '$REPO_ROOT/.github/workflows/run_c_check.yml'"
 assert_true "the nightly build still starts the iOS build, which then always builds" \
   grep -Fq "trigger_codemagic_builds.sh main ios-debug-build" "$REPO_ROOT/.github/workflows/nightly_ios_build.yml"
+assert_true "#RunCheck does not start the Android workflow, the Comprehensive Check builds Android" \
+  bash -c "! grep -q android-debug-build '$REPO_ROOT/.github/workflows/run_c_check.yml'"
+assert_true "the nightly Android build starts the Android workflow on main" \
+  grep -Fq "trigger_codemagic_builds.sh main android-debug-build" "$REPO_ROOT/.github/workflows/nightly_android_build.yml"
 
 SKIP_PRECHECK=true run_target ok feature/x pre-check comprehensive-check
 assert_true "tells the builds the Comprehensive Check does iOS when the Pre-check is off" body_field_is 2 .environment.variables.IOS_BUILD_IN_COMPREHENSIVE true
