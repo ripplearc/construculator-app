@@ -80,7 +80,7 @@ class PreviewMarkupRow extends Equatable {
   const PreviewMarkupRow({
     required this.ratePercent,
     required this.amountCents,
-    this.basis = PreviewMarkupBasis.rate,
+    required this.basis,
     this.categoryRates = const [],
   });
 

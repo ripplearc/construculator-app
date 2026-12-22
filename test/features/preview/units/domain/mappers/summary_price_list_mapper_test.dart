@@ -98,7 +98,11 @@ void main() {
       expect(list.subtotalCents, 130000);
       expect(
         list.markup,
-        const PreviewMarkupRow(ratePercent: 10, amountCents: 13000),
+        const PreviewMarkupRow(
+          ratePercent: 10,
+          amountCents: 13000,
+          basis: PreviewMarkupBasis.rate,
+        ),
       );
       expect(list.totalCents, 143000);
     });
@@ -123,16 +127,19 @@ void main() {
       );
     });
 
-    test('a rate for the whole job has the rate basis and no category rates', () {
-      final list = mapLines(
-        [material, labor, equipment],
-        percent(10),
-        showMarkup: true,
-      );
+    test(
+      'a rate for the whole job has the rate basis and no category rates',
+      () {
+        final list = mapLines(
+          [material, labor, equipment],
+          percent(10),
+          showMarkup: true,
+        );
 
-      expect(list.markup?.basis, PreviewMarkupBasis.rate);
-      expect(list.markup?.categoryRates, isEmpty);
-    });
+        expect(list.markup?.basis, PreviewMarkupBasis.rate);
+        expect(list.markup?.categoryRates, isEmpty);
+      },
+    );
 
     MarkupConfiguration perCategory({
       MarkupValue? material,
@@ -229,10 +236,10 @@ void main() {
         showMarkup: true,
       );
 
-      expect(
-        list.markup?.categoryRates.map((rate) => rate.category),
-        [MarkupCategory.material, MarkupCategory.equipment],
-      );
+      expect(list.markup?.categoryRates.map((rate) => rate.category), [
+        MarkupCategory.material,
+        MarkupCategory.equipment,
+      ]);
     });
 
     test('a category with lines and no rate prints 0%', () {
