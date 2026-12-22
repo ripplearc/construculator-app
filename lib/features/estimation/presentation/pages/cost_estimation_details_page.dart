@@ -420,8 +420,8 @@ class _CostEstimationDetailsPageState extends State<CostEstimationDetailsPage> {
                   current is EstimateSummaryLoaded ||
                   current is EstimateSummaryFailure,
               builder: (context, summary) => AddCostBottomBar(
-                total: summary is EstimateSummaryLoaded
-                    ? summary.estimate.totalCost
+                charge: summary is EstimateSummaryLoaded
+                    ? summary.charge
                     : null,
                 isEstimateEmpty: costs is CostItemsLoaded && costs.holdsNoCost,
                 onAddCost: () => unawaited(_openAddCost(context)),

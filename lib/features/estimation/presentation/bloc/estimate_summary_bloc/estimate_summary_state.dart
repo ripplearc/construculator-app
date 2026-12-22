@@ -23,13 +23,16 @@ class EstimateSummaryLoading extends EstimateSummaryState {
 
 /// The estimate loaded.
 class EstimateSummaryLoaded extends EstimateSummaryState {
-  const EstimateSummaryLoaded(this.estimate);
+  const EstimateSummaryLoaded(this.estimate, this.charge);
 
-  /// The loaded estimate.
+  /// The loaded estimate. Its `totalCost` is the cost, with no markup.
   final CostEstimate estimate;
 
+  /// The cost, markup and total of [estimate] from its saved markup.
+  final EstimateCharge charge;
+
   @override
-  List<Object?> get props => [estimate];
+  List<Object?> get props => [estimate, charge];
 }
 
 /// The estimate could not be loaded.

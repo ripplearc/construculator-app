@@ -5505,6 +5505,21 @@
     "description": "Label of the estimate total in the bar at the bottom of the estimate screen",
     "context": "CUJ 3 screens 2, 3 and 14, and CUJ 4 screen 1: https://github.com/ripplearc/construculator-design-artifacts/blob/ab7caa6d/construculator-calc-to-estimate-storyboard.html"
   },
+  "estimateCostAndMarkupNote": "Cost {cost} · Markup {markup}",
+  "@estimateCostAndMarkupNote": {
+    "description": "Small line under the estimate total in the bar at the bottom of the estimate screen, shown only when a markup adds to the cost. It is only in the app and is never printed on a document",
+    "context": "CUJ 7 sub-flow A, screen 2d: https://github.com/ripplearc/construculator-design-artifacts/blob/e434c921/construculator-calc-to-estimate-storyboard.html",
+    "placeholders": {
+      "cost": {
+        "type": "String",
+        "example": "$3,658.62"
+      },
+      "markup": {
+        "type": "String",
+        "example": "$550.96"
+      }
+    }
+  },
   "addCostButton": "Add cost",
   "@addCostButton": {
     "description": "Label of the outlined button in the bottom bar that opens the category list",

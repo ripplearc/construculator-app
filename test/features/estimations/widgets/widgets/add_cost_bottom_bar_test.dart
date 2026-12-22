@@ -1,5 +1,6 @@
 import 'package:construculator/features/estimation/presentation/widgets/add_cost_bottom_bar.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
+import 'package:construculator/libraries/estimation/domain/entities/estimate_charge_entity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,9 +16,12 @@ void main() {
     previewTaps = 0;
   });
 
+  const noMarkup = EstimateCharge(costCents: 209702, markupCents: 0);
+  const withMarkup = EstimateCharge(costCents: 365862, markupCents: 55096);
+
   Future<void> pumpBar(
     WidgetTester tester, {
-    double? total = 2097.02,
+    EstimateCharge? charge = noMarkup,
     bool previewEnabled = true,
     bool isEstimateEmpty = false,
   }) => tester.pumpWidget(
@@ -28,7 +32,7 @@ void main() {
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         bottomNavigationBar: AddCostBottomBar(
-          total: total,
+          charge: charge,
           isEstimateEmpty: isEstimateEmpty,
           onAddCost: () => addTaps++,
           onPreview: previewEnabled ? () => previewTaps++ : null,
@@ -38,7 +42,10 @@ void main() {
   );
 
   testWidgets('shows the estimate total in dollars and cents', (tester) async {
-    await pumpBar(tester, total: 497311.09);
+    await pumpBar(
+      tester,
+      charge: const EstimateCharge(costCents: 49731109, markupCents: 0),
+    );
 
     expect(
       tester.widget<Text>(find.byKey(AddCostBottomBar.totalKey)).data,
@@ -50,7 +57,7 @@ void main() {
   testWidgets('shows a dash, not zero dollars, while the total is unknown', (
     tester,
   ) async {
-    await pumpBar(tester, total: null);
+    await pumpBar(tester, charge: null);
 
     expect(
       tester.widget<Text>(find.byKey(AddCostBottomBar.totalKey)).data,
@@ -99,7 +106,7 @@ void main() {
   ) async {
     await pumpBar(
       tester,
-      total: 0,
+      charge: const EstimateCharge(costCents: 0, markupCents: 0),
       isEstimateEmpty: true,
       previewEnabled: false,
     );
@@ -114,7 +121,7 @@ void main() {
   ) async {
     await pumpBar(
       tester,
-      total: 0,
+      charge: const EstimateCharge(costCents: 0, markupCents: 0),
       isEstimateEmpty: true,
       previewEnabled: false,
     );
@@ -134,6 +141,85 @@ void main() {
         tester.getTopLeft(find.byKey(AddCostBottomBar.totalKey)).dy,
       ),
     );
+  });
+
+  group('with a markup', () {
+    testWidgets('shows the cost plus the markup as the Total', (tester) async {
+      await pumpBar(tester, charge: withMarkup);
+
+      expect(
+        tester.widget<Text>(find.byKey(AddCostBottomBar.totalKey)).data,
+        r'$4,209.58',
+      );
+      expect(find.text(l10n.estimateTotalLabel), findsOneWidget);
+    });
+
+    testWidgets('shows the cost and the markup in a small line', (
+      tester,
+    ) async {
+      await pumpBar(tester, charge: withMarkup);
+
+      expect(
+        tester
+            .widget<Text>(find.byKey(AddCostBottomBar.costAndMarkupNoteKey))
+            .data,
+        l10n.estimateCostAndMarkupNote(r'$3,658.62', r'$550.96'),
+      );
+    });
+
+    testWidgets('puts the small line below the amount', (tester) async {
+      await pumpBar(tester, charge: withMarkup);
+
+      expect(
+        tester.getTopLeft(find.byKey(AddCostBottomBar.costAndMarkupNoteKey)).dy,
+        greaterThanOrEqualTo(
+          tester.getBottomLeft(find.byKey(AddCostBottomBar.totalKey)).dy,
+        ),
+      );
+    });
+
+    testWidgets('keeps the amount the same size as without a markup', (
+      tester,
+    ) async {
+      await pumpBar(tester, charge: noMarkup);
+      final withoutNote = tester.widget<Text>(
+        find.byKey(AddCostBottomBar.totalKey),
+      );
+      await pumpBar(tester, charge: withMarkup);
+      final withNote = tester.widget<Text>(
+        find.byKey(AddCostBottomBar.totalKey),
+      );
+
+      expect(withNote.style, withoutNote.style);
+    });
+
+    testWidgets(
+      'shows the small line in the compact layout of an empty estimate too',
+      (tester) async {
+        await pumpBar(tester, charge: withMarkup, isEstimateEmpty: true);
+
+        expect(
+          find.byKey(AddCostBottomBar.costAndMarkupNoteKey),
+          findsOneWidget,
+        );
+      },
+    );
+  });
+
+  group('with no markup', () {
+    testWidgets('shows no small line', (tester) async {
+      await pumpBar(tester, charge: noMarkup);
+
+      expect(find.byKey(AddCostBottomBar.costAndMarkupNoteKey), findsNothing);
+    });
+
+    testWidgets('shows no small line while the total is unknown', (
+      tester,
+    ) async {
+      await pumpBar(tester, charge: null);
+
+      expect(find.byKey(AddCostBottomBar.costAndMarkupNoteKey), findsNothing);
+    });
   });
 
   testWidgets('leaves 12 dp between + Add cost and Preview', (tester) async {
@@ -160,7 +246,7 @@ void main() {
           maxScaleFactor: 2,
           child: Scaffold(
             bottomNavigationBar: AddCostBottomBar(
-              total: 2097.02,
+              charge: noMarkup,
               isEstimateEmpty: false,
               onAddCost: () => addTaps++,
               onPreview: () => previewTaps++,

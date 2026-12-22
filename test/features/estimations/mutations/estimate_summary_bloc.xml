@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- ESTIMATE SUMMARY BLOC MUTATION TESTING -->
+    <!-- Targets: the charge the loaded state carries: cost, markup from the provider, the estimate it is asked for -->
+
+    <files>
+        <file>lib/features/estimation/presentation/bloc/estimate_summary_bloc/estimate_summary_bloc.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="estimateId: loaded\.id," dotAll="false" id="bloc.markup_asked_for_wrong_estimate">
+            <mutation text="estimateId: &apos;&apos;,"/>
+        </regex>
+        <regex pattern="loaded\.copyWith\(totalCost: cost\)" dotAll="false" id="bloc.estimate_total_not_replaced">
+            <mutation text="loaded"/>
+        </regex>
+        <regex pattern="EstimateCharge\.fromCost\(cost: cost, markupCents: markupCents\)" dotAll="false" id="bloc.charge_markup_dropped">
+            <mutation text="EstimateCharge.fromCost(cost: cost, markupCents: 0)"/>
+        </regex>
+        <regex pattern="EstimateCharge\.fromCost\(cost: cost, markupCents: markupCents\)" dotAll="false" id="bloc.charge_cost_dropped">
+            <mutation text="EstimateCharge.fromCost(cost: 0, markupCents: markupCents)"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="estimate_summary_bloc" expected-return="0">flutter test --timeout 2s test/features/estimations/units/blocs/estimate_summary_bloc_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

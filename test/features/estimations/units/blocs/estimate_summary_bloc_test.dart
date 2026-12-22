@@ -4,7 +4,9 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:construculator/features/estimation/estimation_module.dart';
 import 'package:construculator/features/estimation/presentation/bloc/estimate_summary_bloc/estimate_summary_bloc.dart';
 import 'package:construculator/libraries/errors/failures.dart';
+import 'package:construculator/libraries/estimation/domain/estimate_markup_provider.dart';
 import 'package:construculator/libraries/estimation/domain/estimation_error_type.dart';
+import 'package:construculator/libraries/estimation/testing/testing.dart';
 import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
 import 'package:construculator/libraries/supabase/database_constants.dart';
@@ -67,6 +69,7 @@ void main() {
   group('EstimateSummaryBloc', () {
     late FakeSupabaseWrapper fakeSupabaseWrapper;
     late _PhoneWithEstimate phone;
+    late FakeEstimateMarkupProvider markupProvider;
 
     const estimateId = 'estimate-1';
 
@@ -77,6 +80,8 @@ void main() {
       Modular.init(EstimationModule(bootstrap));
       phone = _PhoneWithEstimate();
       Modular.replaceInstance<PowerSyncDatabaseWrapper>(phone);
+      markupProvider = FakeEstimateMarkupProvider();
+      Modular.replaceInstance<EstimateMarkupProvider>(markupProvider);
       fakeSupabaseWrapper =
           Modular.get<SupabaseWrapper>() as FakeSupabaseWrapper;
     });
@@ -88,6 +93,9 @@ void main() {
     setUp(() {
       fakeSupabaseWrapper.reset();
       phone.reset();
+      markupProvider
+        ..markupCentsFor = ((_, _) => 0)
+        ..failure = null;
     });
 
     void seedEstimate() {
@@ -132,6 +140,119 @@ void main() {
         final state = bloc.state as EstimateSummaryLoaded;
         expect(state.estimate.totalCost, 2993.62);
       },
+    );
+
+    blocTest<EstimateSummaryBloc, EstimateSummaryState>(
+      'carries the cost, the markup and the total of the estimate',
+      setUp: () {
+        seedEstimate();
+        markupProvider.markupCentsFor = (_, _) => 44900;
+      },
+      build: () => Modular.get<EstimateSummaryBloc>(),
+      act: (bloc) => bloc.add(const EstimateSummaryRequested(estimateId)),
+      verify: (bloc) {
+        final charge = (bloc.state as EstimateSummaryLoaded).charge;
+        expect(charge.costCents, 299362);
+        expect(charge.markupCents, 44900);
+        expect(charge.totalCents, 344262);
+      },
+    );
+
+    blocTest<EstimateSummaryBloc, EstimateSummaryState>(
+      'carries no markup when the provider reports none',
+      setUp: seedEstimate,
+      build: () => Modular.get<EstimateSummaryBloc>(),
+      act: (bloc) => bloc.add(const EstimateSummaryRequested(estimateId)),
+      verify: (bloc) {
+        final charge = (bloc.state as EstimateSummaryLoaded).charge;
+        expect(charge.hasMarkup, isFalse);
+        expect(charge.totalCents, 299362);
+      },
+    );
+
+    blocTest<EstimateSummaryBloc, EstimateSummaryState>(
+      'asks for the markup of this estimate with its saved markup',
+      setUp: () {
+        fakeSupabaseWrapper.addTableData(DatabaseConstants.costEstimatesTable, [
+          EstimationTestDataMapFactory.createFakeEstimationData(
+            id: estimateId,
+            estimateName: 'Bedroom 2',
+            totalCost: 1,
+            overallMarkupValue: 15,
+          ),
+        ]);
+        markupProvider.markupCentsFor = (id, configuration) => id == estimateId
+            ? (configuration.overallValue.value * 100).round()
+            : -1;
+      },
+      build: () => Modular.get<EstimateSummaryBloc>(),
+      act: (bloc) => bloc.add(const EstimateSummaryRequested(estimateId)),
+      verify: (bloc) {
+        expect((bloc.state as EstimateSummaryLoaded).charge.markupCents, 1500);
+      },
+    );
+
+    blocTest<EstimateSummaryBloc, EstimateSummaryState>(
+      'asks for the markup again when the saved markup changes',
+      setUp: () {
+        seedEstimate();
+        markupProvider.markupCentsFor = (_, configuration) =>
+            (configuration.overallValue.value * 100).round();
+        phone.setEstimateRow(
+          EstimationTestDataMapFactory.createFakeEstimationData(
+            id: estimateId,
+            estimateName: 'Bedroom 2',
+            totalCost: 1,
+            overallMarkupValue: 15,
+          ),
+        );
+      },
+      build: () => Modular.get<EstimateSummaryBloc>(),
+      act: (bloc) async {
+        bloc.add(const EstimateSummaryRequested(estimateId));
+        await bloc.stream.firstWhere((s) => s is EstimateSummaryLoaded);
+        phone.setEstimateRow(
+          EstimationTestDataMapFactory.createFakeEstimationData(
+            id: estimateId,
+            estimateName: 'Bedroom 2',
+            totalCost: 1,
+            overallMarkupValue: 20,
+          ),
+        );
+      },
+      expect: () => [
+        isA<EstimateSummaryLoading>(),
+        isA<EstimateSummaryLoaded>().having(
+          (s) => s.charge.markupCents,
+          'markup',
+          1500,
+        ),
+        isA<EstimateSummaryLoaded>().having(
+          (s) => s.charge.markupCents,
+          'markup',
+          2000,
+        ),
+      ],
+    );
+
+    blocTest<EstimateSummaryBloc, EstimateSummaryState>(
+      'emits the failure when the markup cannot be worked out',
+      setUp: () {
+        seedEstimate();
+        markupProvider.failure = EstimationFailure(
+          errorType: EstimationErrorType.unexpectedError,
+        );
+      },
+      build: () => Modular.get<EstimateSummaryBloc>(),
+      act: (bloc) => bloc.add(const EstimateSummaryRequested(estimateId)),
+      expect: () => [
+        isA<EstimateSummaryLoading>(),
+        isA<EstimateSummaryFailure>().having(
+          (s) => s.failure,
+          'failure',
+          EstimationFailure(errorType: EstimationErrorType.unexpectedError),
+        ),
+      ],
     );
 
     blocTest<EstimateSummaryBloc, EstimateSummaryState>(
