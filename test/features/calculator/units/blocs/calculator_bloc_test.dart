@@ -3827,12 +3827,12 @@ void main() {
 
       test('the card names the last chip of the banked tape, the answer the '
           'tape ended on, not the Calc before it: 1 ÷ 2 = [ASIN] reads '
-          'Arcsine 30°', () {
+          'Arcsine 30.00°', () {
         expect(
           CalculatorState(bankedTape: pressed('1 ÷ 2 = [ASIN]')).toast,
           const CalculatorSavedToHistoryToast(
             resultKey: 'Arcsine',
-            resultText: '30°',
+            resultText: '30.00°',
             carriedForward: false,
           ),
         );
@@ -3842,7 +3842,7 @@ void main() {
           '19,999,999.99 as the tape\'s own chip does', () {
         for (final (keys, key, text) in const [
           ('5 ft + 7 ft =', 'Calc', '12ft 0in'),
-          ('1 ÷ 2 = [ASIN]', 'Arcsine', '30°'),
+          ('1 ÷ 2 = [ASIN]', 'Arcsine', '30.00°'),
           ('1 9 9 9 9 9 9 9 + 1 =', 'Calc', '20,000,000'),
         ]) {
           final banked = pressed(keys);
@@ -5374,7 +5374,7 @@ void main() {
           'Pitch-degrees: 26.57°',
           'Pitch-grade: 50%',
           'Diagonal: 13.42ft',
-          'Arc angle: 180°',
+          'Arc angle: 180.00°',
           'Arc radius: 6ft',
           'Arc length: 18.85ft',
         ]);
@@ -5386,7 +5386,7 @@ void main() {
           'Pitch-degrees: 26.57°',
           'Pitch-grade: 50%',
           'Diagonal: 13.42ft',
-          'Arc angle: 180°',
+          'Arc angle: 180.00°',
           'Arc radius: 6ft',
           'Arc length: 18.85ft',
         ]);

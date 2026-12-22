@@ -794,26 +794,16 @@ void main() {
     });
 
     group('angles and scalars', () {
-      test('degrees keep two decimals', () {
+      test('degrees show two decimals and keep their zeros', () {
         expect(formatter.format(const Angle(26.5651)), '26.57°');
-        expect(formatter.format(const Angle(90)), '90°');
+        expect(formatter.format(const Angle(53.1)), '53.10°');
+        expect(formatter.format(const Angle(90)), '90.00°');
+        expect(formatter.format(const Angle(0)), '0.00°');
+        expect(formatter.format(const Angle(-90)), '-90.00°');
       });
 
-      test('the angle drawer asks for more decimals (rule 4.16, CA-1367): '
-          'degrees to N places, and D:M:S with the seconds to N places, a '
-          'rounding that reaches 60 seconds carrying', () {
-        expect(
-          formatter.formatDegrees(const Angle(89.99993), decimals: 4),
-          '89.9999°',
-        );
-        expect(
-          formatter.formatDegrees(const Angle(89.99993), decimals: 2),
-          '90°',
-        );
-        expect(
-          formatter.formatDegrees(const Angle(0.000573), decimals: 3),
-          '0.001°',
-        );
+      test('the angle drawer asks for more decimals of the seconds (rule '
+          '4.16, CA-1367), a rounding that reaches 60 seconds carrying', () {
         expect(
           formatter.formatDegreesMinutesSeconds(
             const Angle(0.00001),
@@ -869,10 +859,10 @@ void main() {
         );
         expect(
           formatter.format(sixteenInTwelve.spelledAs(AngleSpelling.grade)),
-          '133.3%',
+          '133.33%',
         );
         const sevenPercent = Angle(4.004362249);
-        expect(formatter.format(sevenPercent), '4°');
+        expect(formatter.format(sevenPercent), '4.00°');
         expect(
           formatter.format(sevenPercent.spelledAs(AngleSpelling.risePerFoot)),
           '13/16in/12in',
@@ -938,7 +928,7 @@ void main() {
           expect(dms(-31.448981389379565), '-31°26\'56"');
           expect(
             const QuantityFormatter().format(const Angle(-38.5)),
-            '-38.5°',
+            '-38.50°',
           );
         });
 
@@ -961,7 +951,7 @@ void main() {
             'spellings', () {
           expect(
             formatter.format(const Angle(1e16)),
-            '10,000,000,000,000,000°',
+            '10,000,000,000,000,000.00°',
           );
           expect(dms(1e16), '10,000,000,000,000,000°00\'00"');
           expect(dms(1e12 + 0.5), '1,000,000,000,000°00\'00"');
@@ -1289,8 +1279,8 @@ void main() {
       });
 
       test('row 89: an angle that float math left just under 90° reads '
-          '90°', () {
-        expect(formatter.format(const Angle(89.999999999999)), '90°');
+          '90.00°', () {
+        expect(formatter.format(const Angle(89.999999999999)), '90.00°');
       });
 
       test('row 98: a ratio that float math left just under 1 reads 1', () {
@@ -1406,7 +1396,7 @@ void main() {
               const Angle(30.125, spelling: AngleSpelling.grade),
               typedDecimals: 3,
             ),
-            '58%',
+            '58.03%',
           );
         });
 
