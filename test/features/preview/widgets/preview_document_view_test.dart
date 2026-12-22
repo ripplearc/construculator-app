@@ -1029,6 +1029,29 @@ void main() {
       );
     });
 
+    testWidgets('sets the category band and the line in the storyboard sizes', (
+      tester,
+    ) async {
+      await showDetailed(tester);
+
+      TextStyle? styleIn(Finder scope, String text) => tester
+          .widget<Text>(find.descendant(of: scope, matching: find.text(text)))
+          .style;
+      final band = find.byKey(
+        DocumentPriceList.categoryBandKey(MarkupCategory.material),
+      );
+      final line = find.byKey(DocumentPriceList.lineRowKey('flooring'));
+      final bandLabel = styleIn(band, l10n.costSectionMaterials)!;
+      final lineName = styleIn(line, 'Flooring — floor area')!;
+      final lineAmount = styleIn(line, r'$1,026.68')!;
+      final lineQuantity = styleIn(line, '410.67 ft²')!;
+
+      expect(bandLabel.fontWeight, FontWeight.w600);
+      expect(bandLabel.fontSize, lessThan(lineQuantity.fontSize!));
+      expect(lineQuantity.fontSize, lessThan(lineName.fontSize!));
+      expect(lineAmount.fontSize, lineName.fontSize);
+    });
+
     testWidgets('shows the quantity and unit price of a Labor line', (
       tester,
     ) async {
