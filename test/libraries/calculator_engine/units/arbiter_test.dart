@@ -486,8 +486,8 @@ void main() {
           'area and a result alike', () {
         for (final (keys, expected) in [
           ('[Length] 2 2 ft', ['264in', '7.33yd', '6.71m']),
-          ('2 6 4 in', ['22ft 0in', '6,706mm']),
-          ('7 8 lbs', ['35.38kg', '0.04 ton']),
+          ('2 6 4 in', ['22ft 0in', '6,705.6mm']),
+          ('7 8 lbs', ['35.38kg', '0.039 ton']),
           (
             '2 0 0 ft × 8 0 ft =',
             ['1,777.78yd²', '2,304,000in²', '1,486.45m²', '0.3673acre'],

@@ -23,6 +23,34 @@
             <mutation text="smallDecimals: 21,"/>
         </regex>
 
+        <!-- CA-1639: a kind of the settings table gets no more decimals below 1, or one too many from 1 up; a count loses its zeros or takes typed decimals -->
+        <regex pattern="DecimalRules\s+length\s+=\s+DecimalRules\(\s*decimals:\s+2,\s*smallDecimals:\s+mostSmallDecimals,\s*\);" dotAll="true" id="decimal_number_formatter.table.length">
+            <mutation text="DecimalRules length = DecimalRules(decimals: 2);"/>
+            <mutation text="DecimalRules length = DecimalRules(decimals: 3, smallDecimals: mostSmallDecimals);"/>
+        </regex>
+        <regex pattern="DecimalRules\s+area\s+=\s+DecimalRules\(\s*decimals:\s+2,\s*smallDecimals:\s+mostSmallDecimals,\s*\);" dotAll="true" id="decimal_number_formatter.table.area">
+            <mutation text="DecimalRules area = DecimalRules(decimals: 2);"/>
+            <mutation text="DecimalRules area = DecimalRules(decimals: 3, smallDecimals: mostSmallDecimals);"/>
+        </regex>
+        <regex pattern="DecimalRules\s+volume\s+=\s+DecimalRules\(\s*decimals:\s+2,\s*smallDecimals:\s+mostSmallDecimals,\s*\);" dotAll="true" id="decimal_number_formatter.table.volume">
+            <mutation text="DecimalRules volume = DecimalRules(decimals: 2);"/>
+            <mutation text="DecimalRules volume = DecimalRules(decimals: 3, smallDecimals: mostSmallDecimals);"/>
+        </regex>
+        <regex pattern="DecimalRules\s+weight\s+=\s+DecimalRules\(\s*decimals:\s+2,\s*smallDecimals:\s+mostSmallDecimals,\s*\);" dotAll="true" id="decimal_number_formatter.table.weight">
+            <mutation text="DecimalRules weight = DecimalRules(decimals: 2);"/>
+            <mutation text="DecimalRules weight = DecimalRules(decimals: 3, smallDecimals: mostSmallDecimals);"/>
+        </regex>
+        <regex pattern="mostSmallDecimals\s+=\s+4;" dotAll="true" id="decimal_number_formatter.table.limit">
+            <mutation text="mostSmallDecimals = 3;"/>
+            <mutation text="mostSmallDecimals = 5;"/>
+        </regex>
+        <regex pattern="decimals:\s+2,\s*keptZeros:\s+2,\s*smallDecimals:\s+mostSmallDecimals,\s*usesTypedDecimals:\s+false," dotAll="true" id="decimal_number_formatter.table.count">
+            <mutation text="decimals: 2, smallDecimals: mostSmallDecimals, usesTypedDecimals: false,"/>
+            <mutation text="decimals: 2, keptZeros: 1, smallDecimals: mostSmallDecimals, usesTypedDecimals: false,"/>
+            <mutation text="decimals: 2, keptZeros: 2, usesTypedDecimals: false,"/>
+            <mutation text="decimals: 2, keptZeros: 2, smallDecimals: mostSmallDecimals,"/>
+        </regex>
+
         <!-- float noise stays, or a digit too many or too few is kept -->
         <regex pattern="=&gt;\s+double\.parse\(value\.toStringAsPrecision\(cleanDigits\)\);" dotAll="true" id="decimal_number_formatter.clean.off">
             <mutation text="=&gt; value;"/>

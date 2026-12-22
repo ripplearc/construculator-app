@@ -25,10 +25,12 @@ import 'package:equatable/equatable.dart';
 /// [DecimalRules] of its kind, so a value is cleaned of float noise first
 /// and a tie rounds away from zero in every kind: 1.005yd³ and 1.005ft²
 /// both read 1.01 (number display rules of 17 December 2026, rules B1, B4
-/// and B5). A bare number below 0.1 keeps two significant digits instead of
-/// two decimals, because two decimals there hide up to a third of the value
-/// (0.0129 → 0.01) or erase a nonzero answer (rule 4.15: 1 ÷ 78 reads
-/// 0.013).
+/// and B5). A length, area, volume, weight or count below 0.1 keeps two
+/// significant digits instead of two decimals, up to four decimals, because
+/// two decimals there hide up to a third of the value (0.0129 → 0.01) or
+/// erase a nonzero answer (rule N2: 2ft³ reads 0.074yd³). A bare number
+/// keeps two significant digits as well, without the limit of four
+/// (1 ÷ 78 reads 0.013).
 ///
 /// An inch remainder is rounded to the nearest step of the fractional
 /// resolution and reduced (8/16 reads 1/2); a remainder that rounds up to a
@@ -36,7 +38,7 @@ import 'package:equatable/equatable.dart';
 /// in front (-8-3/4in). The feet of a compound are never grouped, as the
 /// prototype writes them raw ("4368ft 0in"). A volume speaks the unit the
 /// question was asked in (500bf ÷ 4 reads 125bf, not 10.42ft³), and tons take
-/// a space before the word ("0.04 ton") where lbs and kg do not.
+/// a space before the word ("0.039 ton") where lbs and kg do not.
 ///
 /// An angle reads in decimal degrees (27.55°) or, re-spelled, the way a
 /// survey sheet writes it (Section 6, "Rounding at display"; scenario
@@ -111,12 +113,11 @@ class QuantityFormatter extends Equatable {
       Angle() => _angle(value, groupThousands, typed),
       Scalar(:final decimals, :final padsDecimals) => _numbers.write(
         value.value,
-        decimals == null
-            ? DecimalRules.plain
-            : DecimalRules.fixed(
-                decimals,
-                keptZeros: padsDecimals ? decimals : 0,
-              ),
+        switch (decimals) {
+          _ when padsDecimals => DecimalRules.count,
+          null => DecimalRules.plain,
+          final kept => DecimalRules.fixed(kept),
+        },
         typedDecimals: typed,
         groupThousands: groupThousands,
       ),
@@ -134,8 +135,8 @@ class QuantityFormatter extends Equatable {
 
   /// The length [format] writes, as a length: [value] rounded to the last
   /// step the screen shows in its own unit — the fractional resolution in
-  /// inches and in feet and inches, and the [DecimalRules] [format] writes
-  /// every other unit by.
+  /// inches and in feet and inches, and the decimals [DecimalRules] gives
+  /// every other unit, more of them below 1.
   /// At 1/16, 80ft 0-1/64in is 80ft 0in; at 0.00, 24.0001m is 24m. A rule
   /// that counts over a length counts this one, so the count follows what
   /// the user reads (Section 9, "Fence": counts use the length on screen).
@@ -238,11 +239,12 @@ class QuantityFormatter extends Equatable {
         groupThousands: group,
       );
 
-  DecimalRules _decimalLengthRules(Unit unit) => switch (unit) {
-    Unit.metre => DecimalRules(decimals: preferences.metreDisplay.decimals),
-    Unit.millimetre => DecimalRules.millimetres,
-    _ => DecimalRules.length,
-  };
+  DecimalRules _decimalLengthRules(Unit unit) => unit == Unit.metre
+      ? DecimalRules(
+          decimals: preferences.metreDisplay.decimals,
+          smallDecimals: DecimalRules.mostSmallDecimals,
+        )
+      : DecimalRules.length;
 
   String _wholeInchesAndFraction(Rational inches, bool group) {
     final negative = inches.numerator < 0;

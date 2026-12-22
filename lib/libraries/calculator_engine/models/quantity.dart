@@ -376,12 +376,13 @@ final class Scalar extends Quantity {
   final double value;
 
   /// The decimals it keeps at display when it is not a plain result: six
-  /// for a trig ratio (Sine 0.615661). `null` renders it as any result.
+  /// for a trig ratio (Sine 0.615661). `null` renders it as any result, or
+  /// as a count when [padsDecimals] is set.
   final int? decimals;
 
-  /// Whether every one of [decimals] is shown, zeros included: a sheet
-  /// count always reads two decimals (0.00, 12.50; Section 9), where a trig
-  /// ratio drops the zeros after its last digit (Sine 0.5).
+  /// Whether this is a count of sheets or pieces, which keeps the zeros of
+  /// its two decimals (12.50) and takes more of them below a tenth (0.031),
+  /// where a trig ratio drops the zeros after its last digit (Sine 0.5).
   final bool padsDecimals;
 
   const Scalar(this.value, {this.decimals, this.padsDecimals = false});
