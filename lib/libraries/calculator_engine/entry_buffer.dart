@@ -136,6 +136,13 @@ enum EntryRefusal {
   /// message and its look are the caller's. The bottom number of a fraction
   /// never gets this far: it is [tooLarge] at eight digits.
   tooManyDigits,
+
+  /// A key that would leave a fraction typed right after feet with no unit
+  /// (5 [Feet] 1 [/] 2, then an operator, =, a function key, a trig key or
+  /// the bracket key): "1/2 has no unit yet" / "Press Inch for 5ft 1/2in.
+  /// Or press ⌫, then an operator." (Section 6; decision tree row 186).
+  /// Any other fraction with no unit is [fractionNeedsUnit].
+  fractionAfterFeetNeedsInch,
 }
 
 /// What a key did to the buffer.
@@ -276,6 +283,15 @@ class EntryBuffer extends Equatable {
       _isUnitlessFraction(tokens.last) &&
       _isWholeInches(tokens[tokens.length - 2]);
 
+  /// Whether the last token is a finished fraction typed right after whole
+  /// or decimal feet (5ft 1/2): it waits for the Inch key, since only a
+  /// fraction after whole inches closes by itself (Section 6; decision tree
+  /// rows 186 and 102).
+  bool get endsWithFractionAfterFeet =>
+      tokens.length > 1 &&
+      _isUnitlessFraction(tokens.last) &&
+      _isLinearFeet(tokens[tokens.length - 2]);
+
   /// The buffer with a fraction typed right after whole inches closed as
   /// inches, the way every key that leaves the chip closes it (Section 6;
   /// [endsWithFractionAfterWholeInches]): 6in 1/2 becomes 6-1/2in. Any
@@ -350,6 +366,9 @@ class EntryBuffer extends Equatable {
 
   static bool _isUnitlessFraction(Token token) =>
       token.unit == null && (token.denominator?.isNotEmpty ?? false);
+
+  static bool _isLinearFeet(Token token) =>
+      token.unit == Unit.foot && token.power == 1;
 
   static bool _isWholeInches(Token token) =>
       token.unit == Unit.inch &&

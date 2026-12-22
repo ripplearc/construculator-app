@@ -1143,6 +1143,16 @@ class CalculatorState extends Equatable {
         _,
         _,
       ) when partHasNoUnitYet != null => partHasNoUnitYet,
+      (
+        TapeEntryRefused(reason: EntryRefusal.fractionAfterFeetNeedsInch),
+        _,
+        _,
+      ) =>
+        _fractionHasNoUnitYet(typed),
+      (TapeEntryRefused(reason: EntryRefusal.compoundPartNeedsItsUnit), _, _) ||
+      (TapeRefused(reason: TapeRefusal.dmsNeedsAPlainAngle), _, _)
+          when typed != null && typed.entry.endsWithFractionAfterFeet =>
+        _fractionHasNoUnitYet(typed, refused: refusedUnit),
       (TapeRefused(reason: TapeRefusal.sidesTakesACount), final unit?, _) =>
         CalculatorSidesTakesACountToast(
           unit: unit,
@@ -1465,6 +1475,26 @@ class CalculatorState extends Equatable {
       unit: unit,
       offersEquals: typed.key != null && typed.entry.openInchPartFitsAFoot,
       refusedEquals: refusedEquals,
+    );
+  }
+
+  CalculatorToast? _fractionHasNoUnitYet(ValueChip? typed, {Unit? refused}) {
+    if (typed == null) return null;
+    if (typed.isEditing) return CalculatorFinishValueToast(value: valueText);
+    final value = '${typed.entry.text}${Unit.inch.suffix}';
+    if (refused != null &&
+        (refused.dimension == Dimension.weight || refused.isMetric)) {
+      return CalculatorPartRefusesUnitToast(
+        refusedUnit: refused,
+        typed: valueText,
+        value: value,
+        unit: Unit.inch,
+      );
+    }
+    final Token(:digits, :denominator) = typed.entry.tokens.last;
+    return CalculatorFractionHasNoUnitYetToast(
+      fraction: '$digits/$denominator',
+      value: value,
     );
   }
 

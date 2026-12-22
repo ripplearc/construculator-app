@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A FRACTION TYPED AFTER FEET: THE WORDS OF ITS ALERT (CA-1607) -->
+    <!-- Targets: the body of the Alert. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/formatters/calculator_label_formatter.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE (CA-1607; row 186): the Alert on a fraction after feet ends
+             in the words for a whole part, "then + or ×" -->
+        <regex pattern="l10n\.calculatorToastFractionHasNoUnitYetBody\(" dotAll="true" id="calculator_label_formatter.toast.fraction_has_no_unit_yet_body">
+            <mutation text="l10n.calculatorToastPartHasNoUnitYetBody("/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_fraction_after_feet_formatter" expected-return="0">flutter test --timeout 2s test/features/calculator/units/formatters/calculator_fraction_after_feet_formatter_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
