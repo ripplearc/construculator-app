@@ -10,8 +10,8 @@
     <rules>
         <!-- CA-1555 (row 600): the bloc is not told that Back or a swipe took
              the page away -->
-        <regex pattern="if \(didPop\) _bloc\.add\(const CalculatorPageLeft\(\)\);" dotAll="true" id="calculator_page.pop.leaving_unsaid">
-            <mutation text=""/>
+        <regex pattern="didPop\s*\? const CalculatorPageLeft\(\)\s*: const CalculatorHistoryStageChanged\(DisplayAreaStage\.collapsed\)," dotAll="true" id="calculator_page.pop.leaving_unsaid">
+            <mutation text="const CalculatorHistoryStageChanged(DisplayAreaStage.collapsed),"/>
         </regex>
         <!-- the ✕ of an Alert takes down the one that replaced it -->
         <regex pattern="closeLabel: l10n\.closeButton,\s*title: labels\.toastTitle\(toast\),\s*onClose: \(\) =&gt; bloc\.add\(\s*CalculatorToastClosed\(\s*raised: state\.toastsRaised,\s*\),\s*\)," dotAll="true" id="calculator_page.toast.stale_close_takes_new_alert">

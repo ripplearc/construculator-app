@@ -1557,16 +1557,15 @@ void main() {
 
     testWidgets('the placeholder text and the pill share the empty tape row: '
         'on a narrow phone and at a larger text size the text wraps before '
-        'the pill and never runs under it', (tester) async {
+        'the pill, or the pill moves below the text, and the two never '
+        'overlap', (tester) async {
       for (final (size, textScale) in const [
         (Size(360, 844), 1.0),
         (Size(320, 844), 1.0),
         (Size(390, 844), 1.3),
         (Size(360, 844), 1.5),
-        // TODO: [CA-1492] Add 320 x 844 at 2.0 once CoreDisplayArea's empty
-        // tape row grows to fit its placeholder there; today the last line is
-        // cut by 24 px. https://ripplearc.youtrack.cloud/issue/CA-1492
         (Size(360, 844), 2.0),
+        (Size(320, 844), 2.0),
       ]) {
         await pumpSignedIn(tester, size: size, textScale: textScale);
         final l10n = l10nOf(tester);
@@ -1578,9 +1577,9 @@ void main() {
         final panel = tester.getRect(find.byType(CoreDisplayArea));
 
         expect(
-          text.right,
-          lessThanOrEqualTo(pill.left),
-          reason: '$size at text size $textScale',
+          text.right <= pill.left || text.bottom <= pill.top,
+          isTrue,
+          reason: 'the pill is after or under $text at $size and $textScale',
         );
         expect(
           text.bottom,
@@ -1779,7 +1778,7 @@ void main() {
       'drawn dashed, and a second tap seals it again (rule 4.8)', (
     tester,
   ) async {
-    await pumpPage(tester);
+    await pumpPage(tester, theme: createTestTheme());
     final bloc = blocOf(tester);
     for (final key in const [
       'calc_key_Length',
@@ -1909,7 +1908,8 @@ void main() {
 
   testWidgets('a banked tape shows the "Saved to history" card with its '
       'result, Undo and View, with no timer; Undo brings the tape back and '
-      'View closes the card (Section 1.7, term 2.19; CA-1091)', (tester) async {
+      'View closes the card and opens the history (Section 1.7, term 2.19; '
+      'CA-1091)', (tester) async {
     await pumpPage(tester);
     final bloc = blocOf(tester);
     final l10n = l10nOf(tester);
@@ -1976,11 +1976,9 @@ void main() {
     );
   });
 
-  testWidgets('after View the keys stay on screen and still type, and a '
-      'swipe on the display leaves them there: the keypad and the display '
-      'are on the same stage (Section 1.7, rule 4.13; CA-1091)', (
-    tester,
-  ) async {
+  testWidgets('View opens the history full screen and slides the keypad '
+      'away, and a swipe up brings back the display and keys that still type '
+      '(Section 1.7, rule 4.13; CA-1594)', (tester) async {
     await pumpPage(tester);
     final bloc = blocOf(tester);
     final l10n = l10nOf(tester);
@@ -2003,16 +2001,18 @@ void main() {
     await settle(tester);
 
     const nine = ValueKey('calc_key_nine');
-    expect(find.byKey(nine).hitTestable(), findsOneWidget);
-    expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
+    expect(bloc.state.historyStage, DisplayAreaStage.fullScreen);
+    expect(find.text(l10n.calculatorHistoryTitle), findsOneWidget);
+    expect(find.byKey(nine).hitTestable(), findsNothing);
 
-    await tester.flingFrom(
-      tester.getTopLeft(find.byType(CoreDisplayArea)) +
-          const Offset(CoreSpacing.space10, CoreSpacing.space10),
-      const Offset(0, -CoreSpacing.space10 * 5),
+    await tester.fling(
+      find.byKey(const Key('display_area_value_section')),
+      const Offset(0, -300),
       1000,
     );
     await settle(tester);
+    expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
+    expect(find.text(l10n.calculatorHistoryTitle), findsNothing);
     expect(find.byKey(nine).hitTestable(), findsOneWidget);
 
     await tester.tap(find.byKey(nine));
@@ -3470,7 +3470,7 @@ void main() {
     });
 
     testWidgets('with nothing in history a swipe down leaves the display '
-        'collapsed: CoreUI 0.106.0 opens the peek and the list only over a '
+        'collapsed: CoreUI opens the peek and the list only over a '
         'history that has something, and no previous section is drawn', (
       tester,
     ) async {
@@ -3706,7 +3706,7 @@ void main() {
       (6, DisplayAreaStage.expandedCurrent),
     ]) {
       testWidgets('a tape of $chips chips takes ${firstStage.name} as its '
-          'first stage: CoreUI 0.106.0 counts a tape of more than five chips '
+          'first stage: CoreUI counts a tape of more than five chips '
           'as more than two rows tall (row 322)', (tester) async {
         final history = FakeCalculationSessionRepository();
         addTearDown(history.dispose);

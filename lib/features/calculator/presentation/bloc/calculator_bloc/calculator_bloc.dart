@@ -141,12 +141,14 @@ part 'calculator_toast.dart';
 /// through [WatchHistoryUseCase] under the tape's preferences — again
 /// under the new ones whenever they change, since a stored tape is
 /// rendered by the settings in force (rule 4.14) — and every answer
-/// arrives as [CalculatorHistoryArrived]. How far the display is pulled
-/// down is the display's own gesture; the bloc keeps the stage it settled
-/// on ([CalculatorHistoryStageChanged]). C, Undo and a reset put the
-/// display back to its normal, closed stage before they do their usual
-/// job, at any stage (decision tree row 607;
-/// [CalculatorState.withHistoryClosed]).
+/// arrives as [CalculatorHistoryArrived]. The bloc owns how far the
+/// display is pulled down: a swipe, a screen-reader action and the History
+/// button ask for a stage ([CalculatorHistoryStageChanged]), and View on the
+/// "Saved to history" card opens the full list (Section 1.7) — the card then
+/// waits and shows again once the display is closed with nothing changed
+/// ([CalculatorState.withTheCardBack]). C, Undo and a reset put the display
+/// back to its normal, closed stage before they do their usual job, at any
+/// stage (decision tree row 607).
 ///
 /// History can refuse either step (CA-1555; decision tree row 600). A tape
 /// it did not take raises the red Alert "Not saved to history"
@@ -442,7 +444,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   void _onHistoryArrived(
     CalculatorHistoryArrived event,
     Emitter<CalculatorState> emit,
-  ) => emit(state.copyWith(history: event.history));
+  ) => emit(state.withHistory(event.history));
 
   void _followTheMeasureOnScreen(CalculatorState next) {
     final system = next.areaForCounts == null && next.volumeForWeights == null
@@ -895,7 +897,12 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   void _onHistoryStageChanged(
     CalculatorHistoryStageChanged event,
     Emitter<CalculatorState> emit,
-  ) => emit(state.copyWith(historyStage: event.stage));
+  ) {
+    final moved = state.copyWith(historyStage: event.stage);
+    emit(
+      event.stage == DisplayAreaStage.collapsed ? moved.withTheCardBack : moved,
+    );
+  }
 
   void _onKeypadFoldChanged(
     CalculatorKeypadFoldChanged event,
@@ -937,18 +944,17 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     Emitter<CalculatorState> emit,
   ) async {
     final banked = state.bankedTape;
-    if (banked == null) return;
+    if (banked == null || state.cardWaitsBehindHistory) return;
     final sessionId = state.bankedSessionId;
     // the tape comes back under the settings in force, a units change made
     // while the card was up included (rule 4.14; row 609)
     final restored = banked.withPreferences(state.tape.preferences);
     emit(
-      state.silenced.withHistoryClosed().copyWith(
-        landedAnError: false,
+      state.withoutMessage.copyWith(
+        historyStage: DisplayAreaStage.collapsed,
         tape: restored,
-        bankedTape: () => null,
-        bankedCarriedForward: false,
-        bankedSessionId: () => null,
+        // it may be all that still names its tape (row 600)
+        unsavedTape: () => state.unsavedTape,
       ),
     );
     if (sessionId == null) return;
@@ -990,15 +996,17 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     CalculatorHistoryViewPressed event,
     Emitter<CalculatorState> emit,
   ) {
-    // TODO: [CA-1594] Open history full screen once CoreDisplayArea takes
-    // its stage from the bloc: today it keeps the stage to itself, so a
-    // stage set here would hide the keypad under a display that stays
-    // collapsed. https://ripplearc.youtrack.cloud/issue/CA-1594
+    final sessionId = state.bankedSessionId;
+    final left = sessionId == null
+        ? state.withoutMessage
+        : state.withTheCardAlone;
     emit(
-      state.copyWith(
-        bankedTape: () => null,
-        bankedCarriedForward: false,
-        bankedSessionId: () => null,
+      left.copyWith(
+        historyStage: DisplayAreaStage.fullScreen,
+        viewedSessionId: () => sessionId,
+        // history can refuse a tape between the card and the tap on it: that
+        // Alert has not been on screen yet, so it stays (row 600)
+        unsavedTape: () => state.unsavedTape,
       ),
     );
   }
@@ -1264,13 +1272,11 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     tape: Tape(preferences: state.tape.preferences),
     currentGroupIndex: state.currentGroupIndex,
     groupOrder: state.groupOrder,
-    historyStage: state.historyStage,
-    historyStageResets: state.historyStageResets,
     isKeypadFolded: state.isKeypadFolded,
     toastsRaised: state.toastsRaised,
     groupEditsNoticed: state.groupEditsNoticed,
     history: state.history,
-  ).withHistoryClosed();
+  );
 }
 
 class _SaveInFlight {

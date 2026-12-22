@@ -140,9 +140,13 @@ class CalculatorGroupSelected extends CalculatorEvent {
   List<Object?> get props => [groupIndex];
 }
 
-/// The display was pulled down or pushed back to [stage] (Section 1.6).
+/// The display was pulled down or pushed back to [stage] (Section 1.6), or
+/// moved there by a screen-reader action, or by the History button, which
+/// opens [DisplayAreaStage.fullScreen] from any stage (decision tree
+/// row 608), or by the system Back, which closes a pulled-down display
+/// first.
 class CalculatorHistoryStageChanged extends CalculatorEvent {
-  /// The stage the display settled on.
+  /// The stage the display asks for.
   final DisplayAreaStage stage;
 
   const CalculatorHistoryStageChanged(this.stage);
@@ -213,8 +217,9 @@ class CalculatorUndoPressed extends CalculatorEvent {
   const CalculatorUndoPressed();
 }
 
-/// View on the "Saved to history" card: the card closes and the display
-/// stays on the stage it is on (Section 1.7).
+/// View on the "Saved to history" card: the card closes and the history
+/// opens full screen (Section 1.7). A card with Undo shows again once the
+/// history is closed with nothing changed.
 class CalculatorHistoryViewPressed extends CalculatorEvent {
   const CalculatorHistoryViewPressed();
 }

@@ -8,11 +8,6 @@
     </files>
 
     <rules>
-        <regex pattern="tape: restored,\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false,\s*bankedSessionId: \(\) =&gt; null," dotAll="true" id="calculator_bloc.undo.tape_left.repaired">
-            <mutation text="bankedTape: () =&gt; null, bankedCarriedForward: false, bankedSessionId: () =&gt; null,"/>
-            <mutation text="tape: restored, bankedCarriedForward: false, bankedSessionId: () =&gt; null,"/>
-            <mutation text="tape: restored, bankedTape: () =&gt; null, bankedSessionId: () =&gt; null,"/>
-        </regex>
         <regex pattern="\? state\s*: state\.copyWith\(\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false,\s*bankedSessionId: \(\) =&gt; null,\s*unsavedTape: \(\) =&gt; null,\s*tapeLeftInHistory: \(\) =&gt; null,\s*\);" dotAll="true" id="calculator_bloc.key.card_kept.repaired">
             <mutation text="? state : state.copyWith(bankedCarriedForward: false, bankedSessionId: () =&gt; null, unsavedTape: () =&gt; null, tapeLeftInHistory: () =&gt; null);"/>
             <mutation text="? state : state.copyWith(bankedTape: () =&gt; null, bankedSessionId: () =&gt; null, unsavedTape: () =&gt; null, tapeLeftInHistory: () =&gt; null);"/>
@@ -53,9 +48,6 @@
         </regex>
         <regex pattern="resultText: null,\s*carriedForward: carriedForward," dotAll="true" id="calculator_state.card.unnamed_always_carried.repaired">
             <mutation text="resultText: null, carriedForward: true,"/>
-        </regex>
-        <regex pattern="landedAnError: false,\s*tape: restored," dotAll="true" id="calculator_bloc.landed_an_error.kept_by_undo.repaired">
-            <mutation text="landedAnError: true, tape: restored,"/>
         </regex>
         <!-- the "Saved to history" card never says carried forward -->
         <regex pattern="_savedToHistoryToast\(banked, carriedForward: bankedCarriedForward\);" dotAll="true" id="calculator_state.toast.card_never_carried">

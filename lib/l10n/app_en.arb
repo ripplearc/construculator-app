@@ -3168,6 +3168,34 @@
   "@calculatorHistoryToday": {
     "description": "Date label of a history card whose tape was banked today (Section 1.6)"
   },
+  "calculatorHistoryTitle": "History",
+  "@calculatorHistoryTitle": {
+    "description": "The History button on the calculator display, read by a screen reader and shown on a long press, the title of the full history list it opens, and what a screen reader hears once the 'Open history' action has opened it (decision tree row 608)"
+  },
+  "calculatorShowWholeTapeAction": "Show whole tape",
+  "@calculatorShowWholeTapeAction": {
+    "description": "Screen-reader action on the calculator display that shows every chip of the current tape (decision tree row 608)"
+  },
+  "calculatorShowEarlierSessionAction": "Show earlier session",
+  "@calculatorShowEarlierSessionAction": {
+    "description": "Screen-reader action on the calculator display that shows the last past calculation above the tape (decision tree row 608)"
+  },
+  "calculatorOpenHistoryAction": "Open history",
+  "@calculatorOpenHistoryAction": {
+    "description": "Screen-reader action on the calculator display that opens the full history list (decision tree row 608)"
+  },
+  "calculatorWholeTapeAnnouncement": "Whole tape",
+  "@calculatorWholeTapeAnnouncement": {
+    "description": "What a screen reader hears once the 'Show whole tape' action has moved the calculator display (decision tree row 608)"
+  },
+  "calculatorEarlierSessionAnnouncement": "Earlier session",
+  "@calculatorEarlierSessionAnnouncement": {
+    "description": "What a screen reader hears once the 'Show earlier session' action has moved the calculator display (decision tree row 608)"
+  },
+  "calculatorDisplayLabel": "Display",
+  "@calculatorDisplayLabel": {
+    "description": "What a screen reader calls the calculator display while its tape has chips but no title and no value to read, as after 2 + ( (decision tree row 608)"
+  },
   "calculatorKeyWidth": "Width",
   "@calculatorKeyWidth": {
     "description": "Calculator key label for the width dimension"
@@ -6587,11 +6615,11 @@
   },
   "calculationsEmptyTitle": "No calculations yet",
   "@calculationsEmptyTitle": {
-    "description": "Title of the Calculations tab's empty state, shown while the phone holds no session (decision tree row 612)"
+    "description": "Title of the empty state of the Calculations tab and of the calculator's full history list, shown while the phone holds no session (UX Design Doc Section 1.6; decision tree rows 608 and 612)"
   },
   "calculationsEmptyBody": "Your finished calculations show here.",
   "@calculationsEmptyBody": {
-    "description": "Line under the Calculations tab's empty-state title (decision tree row 612; term 2.19: every finished tape is kept as a session on this phone)"
+    "description": "Line under the empty-state title of the Calculations tab and of the calculator's full history list (UX Design Doc Section 1.6; decision tree rows 608 and 612; term 2.19: every finished tape is kept as a session on this phone)"
   },
   "calculationsLoadError": "Unable to load calculations",
   "@calculationsLoadError": {

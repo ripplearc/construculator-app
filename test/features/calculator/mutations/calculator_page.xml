@@ -44,12 +44,8 @@
             <mutation text="current.toast != null,"/>
         </regex>
 
-        <!-- RULE 4c (R3, B2): on a short phone the display never scrolls, so
-             the Alert covers the value it talks about; or the display stays
-             scrolled after the Alert closes -->
-        <regex pattern="if \(hiddenHeight &lt;= 0\) return;" dotAll="true" id="calculator_page.alert.value_stays_under_it">
-            <mutation text="return;"/>
-        </regex>
+        <!-- RULE 4c (R3, B2): on a short phone the display stays scrolled
+             after the Alert closes -->
         <regex pattern="_displayScroll\.jumpTo\(offset\);" dotAll="true" id="calculator_page.alert.display_not_scrolled_back">
             <mutation text=""/>
         </regex>

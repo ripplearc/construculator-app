@@ -66,6 +66,85 @@ void main() {
       );
     });
 
+    testWidgets(
+      'renders an empty display on a phone 320 wide with text at 200%: the '
+      'whole hint, clear of the History button (row 834)',
+      (tester) async {
+        const narrow = Size(320, 844);
+        tester.view.physicalSize = narrow;
+        tester.view.devicePixelRatio = ratio;
+        addTearDown(tester.view.reset);
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpCalculatorPage(tester: tester, theme: theme);
+
+        await expectLater(
+          find.byType(Scaffold),
+          matchesGoldenFile(
+            'goldens/calculator_page/${narrow.width}x${narrow.height}/calculator_page_initial_text_2x$suffix.png',
+          ),
+        );
+      },
+    );
+
+    testWidgets('renders the full history list the History button opens over '
+        'nothing yet: its title and its empty state (row 608; CA-1629)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = ratio;
+      addTearDown(tester.view.reset);
+      await pumpCalculatorPage(tester: tester, theme: theme);
+
+      await tester.tap(find.byKey(CalculatorPage.historyButtonKey));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(blocOf(tester).state.historyStage, DisplayAreaStage.fullScreen);
+
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile(
+          'goldens/calculator_page/${size.width}x${size.height}/calculator_page_history_list_empty$suffix.png',
+        ),
+      );
+    });
+
+    testWidgets(
+      'renders the full history list with a saved calculation under its '
+      'title, the typed number still on the display (row 608; CA-1629)',
+      (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = ratio;
+        addTearDown(tester.view.reset);
+        final history = FakeCalculationSessionRepository();
+        addTearDown(history.dispose);
+        await history.bankSession(
+          (const Tape().typeDigit('2') as TapeChanged).tape,
+        );
+        await pumpCalculatorPage(
+          tester: tester,
+          theme: theme,
+          history: history,
+        );
+        final bloc = blocOf(tester)..add(const CalculatorDigitPressed('9'));
+        await tester.pump();
+
+        await tester.tap(find.byKey(CalculatorPage.historyButtonKey));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(bloc.state.history, hasLength(1));
+
+        await expectLater(
+          find.byType(Scaffold),
+          matchesGoldenFile(
+            'goldens/calculator_page/${size.width}x${size.height}/calculator_page_history_list$suffix.png',
+          ),
+        );
+      },
+    );
+
     testWidgets('renders a tape with a result chip carried forward, a closed '
         'bracket chip, an input chip and an error chip, with the red Alert '
         'naming the two values that did not fit (Section 1.1, term 2.22; '

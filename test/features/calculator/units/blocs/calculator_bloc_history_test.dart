@@ -128,9 +128,7 @@ void main() {
           historyStage: DisplayAreaStage.expandedCurrent,
         ),
         act: (bloc) => bloc.add(const CalculatorResetRequested()),
-        expect: () => [
-          const CalculatorState(isKeypadFolded: true, historyStageResets: 1),
-        ],
+        expect: () => [const CalculatorState(isKeypadFolded: true)],
         verify: (bloc) {
           expect(bloc.state.tape.chips, isEmpty);
           expect(bloc.state.showsDetailPanel, isTrue);
@@ -246,8 +244,8 @@ void main() {
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
-        'View closes the card and leaves the display on the stage it is on; '
-        'a new bank replaces the card',
+        'View closes the card and opens the history full screen; a new bank '
+        'replaces the card',
         build: () => bloc,
         act: (bloc) => bloc
           ..add(CalculatorSessionBanked(pressed('2 + 3 =')))
@@ -262,7 +260,10 @@ void main() {
             bankedCarriedForward: true,
             toastsRaised: 2,
           ),
-          const CalculatorState(toastsRaised: 2),
+          const CalculatorState(
+            historyStage: DisplayAreaStage.fullScreen,
+            toastsRaised: 2,
+          ),
         ],
         verify: (bloc) {
           expect(bloc.state.toast, isNull);
@@ -481,8 +482,7 @@ void main() {
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
-        'View twice is one state: the next key is the next state, typed into '
-        'the display on the stage it was on',
+        'View twice is one state: the next key is the next state',
         build: () => bloc,
         act: (bloc) => bloc
           ..add(CalculatorSessionBanked(pressed('2 + 3 =')))
@@ -491,8 +491,14 @@ void main() {
           ..add(const CalculatorDigitPressed('9')),
         expect: () => [
           CalculatorState(bankedTape: pressed('2 + 3 ='), toastsRaised: 1),
-          const CalculatorState(toastsRaised: 1),
-          tapeState(pressed('9')).copyWith(toastsRaised: 1),
+          const CalculatorState(
+            historyStage: DisplayAreaStage.fullScreen,
+            toastsRaised: 1,
+          ),
+          tapeState(pressed('9')).copyWith(
+            historyStage: DisplayAreaStage.fullScreen,
+            toastsRaised: 1,
+          ),
         ],
       );
 
@@ -639,8 +645,8 @@ void main() {
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
-        'View forgets the session with the card, so an Undo after it takes '
-        'nothing out of history',
+        'an Undo after View, with the history open, takes nothing out of '
+        'history',
         build: () => bloc,
         act: (bloc) async {
           await history.bankSession(pressed('2 + 3 ='));
@@ -655,7 +661,15 @@ void main() {
             ..add(const CalculatorUndoPressed());
         },
         skip: 1,
-        expect: () => [const CalculatorState(toastsRaised: 1)],
+        expect: () => [
+          CalculatorState(
+            historyStage: DisplayAreaStage.fullScreen,
+            bankedTape: pressed('2 + 3 ='),
+            bankedSessionId: 'session-1',
+            viewedSessionId: 'session-1',
+            toastsRaised: 1,
+          ),
+        ],
         verify: (bloc) => expect(sessionIds(), contains('session-1')),
       );
 

@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE HISTORY BUTTON AND THE PLACE OF THE DISPLAY (CA-1629, CA-1594) -->
+    <!-- Kept in a file of its own: CI runs every rule of each mutation file a pull request touches -->
+
+    <files>
+        <file>lib/features/calculator/presentation/pages/calculator_page.dart</file>
+        <file>lib/features/calculator/presentation/formatters/calculator_label_formatter.dart</file>
+    </files>
+
+    <rules>
+        <!-- CA-1594: the display keeps its own stage, so C, Undo, View and the
+             History button do not move it -->
+        <regex pattern="stage: state\.historyStage," dotAll="true" id="calculator_page.history.stage_not_passed">
+            <mutation text=""/>
+        </regex>
+
+        <!-- CA-1629 (row 608): the History button is not drawn, does nothing
+             or opens another stage; the list has no title or no empty state;
+             the screen-reader actions are missing -->
+        <regex pattern="topRowTrailing: _historyButton\(labels\)," dotAll="true" id="calculator_page.history_button.not_drawn">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="const CalculatorHistoryStageChanged\(DisplayAreaStage\.fullScreen\)," dotAll="true" id="calculator_page.history_button.opens_another_stage">
+            <mutation text="const CalculatorHistoryStageChanged(DisplayAreaStage.expandedPrevious),"/>
+            <mutation text="const CalculatorHistoryStageChanged(DisplayAreaStage.collapsed),"/>
+        </regex>
+        <regex pattern="historyTitle: l10n\.calculatorHistoryTitle," dotAll="true" id="calculator_page.history_list.no_title">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="historyEmptyState:\s*const CalculatorHistoryEmptyState\(\)," dotAll="true" id="calculator_page.history_list.no_empty_state">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="stageActions: labels\.displayStageActions," dotAll="true" id="calculator_page.history.no_screen_reader_actions">
+            <mutation text=""/>
+        </regex>
+
+        <!-- CA-1629 (row 608): the focus does not follow the list the button
+             opened, goes to the wrong end, or follows a swipe too; a screen
+             reader is not told -->
+        <regex pattern="_historyButtonOpenedTheList = true;" dotAll="true" id="calculator_page.history_focus.never_moves">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(!_historyButtonOpenedTheList\) return;" dotAll="true" id="calculator_page.history_focus.follows_a_swipe">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(!isOpen\) _historyButtonOpenedTheList = false;" dotAll="true" id="calculator_page.history_focus.keeps_following">
+            <mutation text=""/>
+            <mutation text="_historyButtonOpenedTheList = false;"/>
+        </regex>
+        <regex pattern="isOpen \? _historyTitleFocus : _historyButtonFocus" dotAll="true" id="calculator_page.history_focus.wrong_end">
+            <mutation text="isOpen ? _historyButtonFocus : _historyTitleFocus"/>
+        </regex>
+        <regex pattern="target\.requestFocus\(\);" dotAll="true" id="calculator_page.history_focus.not_requested">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="target\.context\?\.findRenderObject\(\)\?\.sendSemanticsEvent\(\s*const FocusSemanticEvent\(\),\s*\);" dotAll="true" id="calculator_page.history_focus.reader_not_told">
+            <mutation text=""/>
+        </regex>
+
+        <!-- CA-1629 (row 608): the list opens scrolled down, or the card
+             scrolls it, so its title and the button leave the screen -->
+        <regex pattern="if \(isOpen &amp;&amp; _displayScroll\.hasClients\) _showTheHistoryFromItsTop\(\);" dotAll="true" id="calculator_page.history_list.opens_scrolled">
+            <mutation text=""/>
+        </regex>
+        <!-- the place the user had scrolled a long tape to is forgotten while
+             the list is open (row 322) -->
+        <regex pattern="if \(state\.historyStage == DisplayAreaStage\.fullScreen\) return;" dotAll="true" id="calculator_page.history_list.place_forgotten">
+            <mutation text="if (state.historyStage == DisplayAreaStage.fullScreen) { _beforeHistory = null; return; }"/>
+        </regex>
+        <!-- CA-1629 (rows 41, 322 and 583): the earlier session or the list
+             is scrolled away for the number over a message, the earlier
+             session stays above the top of the display, or the number stays
+             off the top after a turn to landscape and back, or after the
+             text size alone changed and changed back -->
+        <regex pattern="return _showTheHistoryFromItsTop\(\);" dotAll="true" id="calculator_page.message.earlier_session_scrolled_away">
+            <mutation text="return;"/>
+            <mutation text="_showTheHistoryFromItsTop();"/>
+        </regex>
+        <regex pattern="\);\s*_displayScroll\.jumpTo\(0\);" dotAll="true" id="calculator_page.message.history_not_at_the_top">
+            <mutation text=");"/>
+        </regex>
+        <regex pattern="if \(state\.historyStage == DisplayAreaStage\.fullScreen\) return;" dotAll="true" id="calculator_page.message.moves_under_the_history">
+            <mutation text=""/>
+        </regex>
+        <!-- CA-1629 (row 322): once the earlier session closes the display is
+             not where the user had it, or is at the place of another tape, or
+             goes back there when the user has scrolled on since -->
+        <regex pattern="_beforeHistory \?\?= \(" dotAll="true" id="calculator_page.earlier_session.place_read_again">
+            <mutation text="_beforeHistory = ("/>
+        </regex>
+        <regex pattern="offset: _displayOffsetBeforeAlert \?\? _displayScroll\.offset," dotAll="true" id="calculator_page.earlier_session.place_over_the_alert_kept">
+            <mutation text="offset: _displayScroll.offset,"/>
+        </regex>
+        <regex pattern="_beforeHistory = null;" dotAll="true" id="calculator_page.earlier_session.place_never_forgotten">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(left != null\) \{" dotAll="true" id="calculator_page.earlier_session.not_put_back">
+            <mutation text="if (left != null &amp;&amp; false) {"/>
+        </regex>
+        <regex pattern="_displayOffsetBeforeAlert = null;\s*// a key pressed" dotAll="true" id="calculator_page.earlier_session.alert_place_kept">
+            <mutation text="// a key pressed"/>
+        </regex>
+        <regex pattern="if \(left\.tape == state\.tape\) " dotAll="true" id="calculator_page.earlier_session.place_of_another_tape">
+            <mutation text=""/>
+            <mutation text="if (left.tape != state.tape) "/>
+        </regex>
+        <regex pattern="MediaQuery\.textScalerOf\(context\);" dotAll="true" id="calculator_page.message.text_size_unseen">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(hiddenHeight &lt;= 0 &amp;&amp; _displayOffsetBeforeAlert == null\) return;" dotAll="true" id="calculator_page.message.never_scrolls_back">
+            <mutation text="if (hiddenHeight &lt;= 0) return;"/>
+            <mutation text=""/>
+        </regex>
+        <regex pattern="final before = _displayOffsetBeforeAlert \?\? _displayScroll\.offset;" dotAll="true" id="calculator_page.message.first_place_lost">
+            <mutation text="final before = _displayScroll.offset;"/>
+        </regex>
+        <regex pattern="\(before \+ math\.max\(hiddenHeight, 0\)\)" dotAll="true" id="calculator_page.message.wrong_place">
+            <mutation text="(before + hiddenHeight)"/>
+            <mutation text="before"/>
+        </regex>
+        <!-- CA-1629 (row 41): the card that is back after View and Back lies
+             on the big number of a short phone -->
+        <regex pattern="onNotification: _onDisplayMoved," dotAll="true" id="calculator_page.history_list.card_covers_the_number">
+            <mutation text="onNotification: (ScrollMetricsNotification _) =&gt; false,"/>
+        </regex>
+
+        <!-- CA-1629: the system Back leaves the page under an
+             open history, or is never let through, or closes nothing; Undo
+             does nothing, leaves a screen reader where the card was, or
+             lets the History button take it -->
+        <regex pattern="canPop: isHistoryClosed," dotAll="true" id="calculator_page.back.leaves_under_the_history">
+            <mutation text="canPop: true,"/>
+            <mutation text="canPop: false,"/>
+        </regex>
+        <regex pattern="didPop\s*\? const CalculatorPageLeft\(\)\s*: const CalculatorHistoryStageChanged\(DisplayAreaStage\.collapsed\)," dotAll="true" id="calculator_page.back.unheard">
+            <mutation text="const CalculatorPageLeft(),"/>
+        </regex>
+        <regex pattern="onAction: _undoBanking," dotAll="true" id="calculator_page.saved_card.undo_unheard">
+            <mutation text="onAction: () {},"/>
+        </regex>
+        <regex pattern="_historyButtonOpenedTheList = false;\s*WidgetsBinding\.instance\.addPostFrameCallback\(\s*\(_\) =&gt; _moveReaderToTheValue\(\),\s*\);" dotAll="true" id="calculator_page.undo.reader_lost">
+            <mutation text="_historyButtonOpenedTheList = false;"/>
+            <mutation text="WidgetsBinding.instance.addPostFrameCallback((_) =&gt; _moveReaderToTheValue());"/>
+        </regex>
+
+        <!-- the display stays scrolled after the Alert closes -->
+        <regex pattern="_displayScroll\.jumpTo\(offset\);\s*_displayOffsetBeforeAlert = null;" dotAll="true" id="calculator_page.alert.display_not_scrolled_back">
+            <mutation text="_displayOffsetBeforeAlert = null;"/>
+        </regex>
+
+        <!-- each screen-reader action says its own name and its own stage -->
+        <regex pattern="showWholeTapeLabel: l10n\.calculatorShowWholeTapeAction," dotAll="true" id="calculator_label_formatter.stage_actions.showWholeTapeLabel">
+            <mutation text="showWholeTapeLabel: '',"/>
+        </regex>
+        <regex pattern="showEarlierSessionLabel: l10n\.calculatorShowEarlierSessionAction," dotAll="true" id="calculator_label_formatter.stage_actions.showEarlierSessionLabel">
+            <mutation text="showEarlierSessionLabel: '',"/>
+        </regex>
+        <regex pattern="openHistoryLabel: l10n\.calculatorOpenHistoryAction," dotAll="true" id="calculator_label_formatter.stage_actions.openHistoryLabel">
+            <mutation text="openHistoryLabel: '',"/>
+        </regex>
+        <regex pattern="wholeTapeAnnouncement: l10n\.calculatorWholeTapeAnnouncement," dotAll="true" id="calculator_label_formatter.stage_actions.wholeTapeAnnouncement">
+            <mutation text="wholeTapeAnnouncement: '',"/>
+        </regex>
+        <regex pattern="earlierSessionAnnouncement: l10n\.calculatorEarlierSessionAnnouncement," dotAll="true" id="calculator_label_formatter.stage_actions.earlierSessionAnnouncement">
+            <mutation text="earlierSessionAnnouncement: '',"/>
+        </regex>
+        <regex pattern="historyAnnouncement: l10n\.calculatorHistoryTitle," dotAll="true" id="calculator_label_formatter.stage_actions.historyAnnouncement">
+            <mutation text="historyAnnouncement: '',"/>
+        </regex>
+        <regex pattern="displayLabel: l10n\.calculatorDisplayLabel," dotAll="true" id="calculator_label_formatter.stage_actions.displayLabel">
+            <mutation text="displayLabel: '',"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_history_button_page" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/widgets/calculator_page_history_button_test.dart test/features/calculator/widgets/calculator_page_display_place_test.dart test/features/calculator/widgets/accessibility/calculator_page_history_a11y_test.dart test/features/calculator/widgets/calculator_page_interaction_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

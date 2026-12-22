@@ -512,7 +512,8 @@ void main() {
         );
 
         blocTest<CalculatorBloc, CalculatorState>(
-          'View after a bank closes the card and forgets the pending Undo',
+          'View after a bank closes the card, and an Undo that comes while the '
+          'history is open does nothing',
           build: () => bloc,
           act: (bloc) async {
             type(bloc, '2 + 3 = 9');
@@ -522,7 +523,12 @@ void main() {
               ..add(const CalculatorUndoPressed());
           },
           skip: 6,
-          expect: () => [tapeState(pressed('9')).copyWith(toastsRaised: 1)],
+          expect: () => [
+            carded(pressed('9'), pressed('2 + 3 =')).copyWith(
+              historyStage: DisplayAreaStage.fullScreen,
+              viewedSessionId: () => 'session-1',
+            ),
+          ],
           verify: (bloc) => expect(history.sessions, hasLength(1)),
         );
 

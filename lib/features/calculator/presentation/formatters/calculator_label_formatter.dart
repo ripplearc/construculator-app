@@ -713,6 +713,19 @@ class CalculatorLabelFormatter {
         : l10n.calculatorNotePercentTakesOffSoFar(tip.percent);
   }
 
+  /// The display's three screen-reader actions, what each one says once the
+  /// display has moved, and the name of the display while it has nothing else
+  /// to read, from l10n (decision tree row 608).
+  CoreDisplayStageActions get displayStageActions => CoreDisplayStageActions(
+    showWholeTapeLabel: l10n.calculatorShowWholeTapeAction,
+    showEarlierSessionLabel: l10n.calculatorShowEarlierSessionAction,
+    openHistoryLabel: l10n.calculatorOpenHistoryAction,
+    wholeTapeAnnouncement: l10n.calculatorWholeTapeAnnouncement,
+    earlierSessionAnnouncement: l10n.calculatorEarlierSessionAnnouncement,
+    historyAnnouncement: l10n.calculatorHistoryTitle,
+    displayLabel: l10n.calculatorDisplayLabel,
+  );
+
   /// The words the calculator keyboard shows that are not a key's face, from
   /// l10n (CA-1370): View all, the sheet's title, a group's header, the
   /// Measurement System row and the switch's Imperial and Metric.

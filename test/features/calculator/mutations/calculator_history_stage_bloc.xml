@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE STAGE OF THE HISTORY DISPLAY AND THE CARD THAT WAITS BEHIND IT (CA-1629, CA-1594) -->
+    <!-- Kept in a file of its own: CI runs every rule of each mutation file a pull request touches -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <!-- CA-1594: the stage the display asks for is not heard; C keeps the display open, or forgets the fold or the history (row 607) -->
+        <regex pattern="final moved = state\.copyWith\(historyStage: event\.stage\);" dotAll="true" id="calculator_bloc.history_stage.unheard">
+            <mutation text="final moved = state.copyWith(historyStage: DisplayAreaStage.collapsed);"/>
+        </regex>
+        <regex pattern="CalculatorState _cleared\(\) =&gt; CalculatorState\(" dotAll="true" id="calculator_bloc.clear.closes_the_history">
+            <mutation text="CalculatorState _cleared() =&gt; CalculatorState(historyStage: state.historyStage,"/>
+        </regex>
+        <regex pattern="groupOrder: state\.groupOrder,\s*isKeypadFolded: state\.isKeypadFolded,\s*toastsRaised: state\.toastsRaised," dotAll="true" id="calculator_bloc.cleared.fold_forgotten">
+            <mutation text="groupOrder: state.groupOrder, toastsRaised: state.toastsRaised,"/>
+        </regex>
+        <regex pattern="groupEditsNoticed: state\.groupEditsNoticed,\s*history: state\.history,\s*\);" dotAll="true" id="calculator_bloc.cleared.history_forgotten">
+            <mutation text="groupEditsNoticed: state.groupEditsNoticed,);"/>
+        </regex>
+
+        <!-- Undo leaves the tape or the open display as it is (row 607), draws an Alert again that was closed before the card came (row 457), drops the Alert that names a refused tape (row 600), or answers with no card on screen -->
+        <regex pattern="historyStage: DisplayAreaStage\.collapsed,\s*tape: restored," dotAll="true" id="calculator_bloc.undo.tape_left">
+            <mutation text="historyStage: DisplayAreaStage.collapsed,"/>
+            <mutation text="tape: restored,"/>
+        </regex>
+        <regex pattern="state\.withoutMessage\.copyWith\(\s*historyStage: DisplayAreaStage\.collapsed," dotAll="true" id="calculator_bloc.undo.message_under_the_card">
+            <mutation text="state.copyWith(historyStage: DisplayAreaStage.collapsed,"/>
+        </regex>
+        <regex pattern="tape: restored,\s*// it may be all that still names its tape \(row 600\)\s*unsavedTape: \(\) =&gt; state\.unsavedTape," dotAll="true" id="calculator_bloc.undo.waiting_alert_dropped">
+            <mutation text="tape: restored,"/>
+        </regex>
+        <regex pattern="if \(banked == null \|\| state\.cardWaitsBehindHistory\) return;" dotAll="true" id="calculator_bloc.undo.with_no_card">
+            <mutation text="if (banked == null) return;"/>
+        </regex>
+
+        <!-- CA-1629: View does not open the full list, leaves the card up, keeps or drops the wrong message -->
+        <regex pattern="historyStage: DisplayAreaStage\.fullScreen,\s*viewedSessionId: \(\) =&gt; sessionId," dotAll="true" id="calculator_bloc.view.display_left">
+            <mutation text="viewedSessionId: () =&gt; sessionId,"/>
+            <mutation text="historyStage: DisplayAreaStage.expandedPrevious, viewedSessionId: () =&gt; sessionId,"/>
+            <mutation text="historyStage: DisplayAreaStage.fullScreen,"/>
+        </regex>
+        <regex pattern="final left = sessionId == null\s*\? state\.withoutMessage\s*: state\.withTheCardAlone;" dotAll="true" id="calculator_bloc.view.message_under_the_card">
+            <mutation text="final left = state.withTheCardAlone;"/>
+            <mutation text="final left = sessionId == null ? state.withoutMessage : state;"/>
+        </regex>
+        <regex pattern="so it stays \(row 600\)\s*unsavedTape: \(\) =&gt; state\.unsavedTape," dotAll="true" id="calculator_bloc.view.unread_alert_dropped">
+            <mutation text="so it stays (row 600)&#10;"/>
+        </regex>
+
+        <!-- CA-1629: the card View closed never comes back, or comes back at a stage that still shows the history, over a changed list or over an Alert, or twice -->
+        <regex pattern="event\.stage == DisplayAreaStage\.collapsed \? moved\.withTheCardBack : moved," dotAll="true" id="calculator_bloc.card_back.stage">
+            <mutation text="moved,"/>
+            <mutation text="moved.withTheCardBack,"/>
+        </regex>
+        <regex pattern="bankedSessionId != null &amp;&amp; viewedSessionId == bankedSessionId;" dotAll="true" id="calculator_state.card_back.waits">
+            <mutation text="viewedSessionId == bankedSessionId;"/>
+            <mutation text="bankedSessionId != null &amp;&amp; false;"/>
+        </regex>
+        <regex pattern="cardWaitsBehindHistory &amp;&amp;\s*\(arrived\.firstOrNull\?\.session\.id != bankedSessionId \|\|\s*history\.any\(\(entry\) =&gt; entry\.session\.id == bankedSessionId\) &amp;&amp;\s*history\.length != arrived\.length\);" dotAll="true" id="calculator_state.card_back.changed_list">
+            <mutation text="false;"/>
+            <mutation text="cardWaitsBehindHistory;"/>
+            <mutation text="(arrived.firstOrNull?.session.id != bankedSessionId || history.any((entry) =&gt; entry.session.id == bankedSessionId) &amp;&amp; history.length != arrived.length);"/>
+            <mutation text="cardWaitsBehindHistory &amp;&amp; arrived.firstOrNull?.session.id != bankedSessionId;"/>
+            <mutation text="cardWaitsBehindHistory &amp;&amp; history.any((entry) =&gt; entry.session.id == bankedSessionId) &amp;&amp; history.length != arrived.length;"/>
+            <mutation text="cardWaitsBehindHistory &amp;&amp; (arrived.firstOrNull?.session.id != bankedSessionId || history.length != arrived.length);"/>
+        </regex>
+        <regex pattern="if \(!cardWaitsBehindHistory\) return this;" dotAll="true" id="calculator_state.card_back.comes_twice">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(toast != null\) return withoutCard;" dotAll="true" id="calculator_state.card_back.over_an_alert">
+            <mutation text=""/>
+            <mutation text="if (toast != null) return this;"/>
+        </regex>
+        <regex pattern="viewedSessionId: \(\) =&gt; null,\s*toastClosed: false,\s*toastsRaised: toastsRaised \+ 1," dotAll="true" id="calculator_state.card_back.shown">
+            <mutation text="toastClosed: false, toastsRaised: toastsRaised + 1,"/>
+            <mutation text="viewedSessionId: () =&gt; null, toastsRaised: toastsRaised + 1,"/>
+            <mutation text="viewedSessionId: () =&gt; null, toastClosed: false,"/>
+        </regex>
+        <regex pattern="bankedTape: \(\) =&gt; bankedTape,\s*bankedSessionId: \(\) =&gt; bankedSessionId,\s*bankedCarriedForward: bankedCarriedForward," dotAll="true" id="calculator_state.card_alone.card_lost">
+            <mutation text="bankedSessionId: () =&gt; bankedSessionId, bankedCarriedForward: bankedCarriedForward,"/>
+            <mutation text="bankedTape: () =&gt; bankedTape, bankedCarriedForward: bankedCarriedForward,"/>
+            <mutation text="bankedTape: () =&gt; bankedTape, bankedSessionId: () =&gt; bankedSessionId,"/>
+        </regex>
+        <regex pattern="withoutCard =&gt; copyWith\(\s*bankedTape: \(\) =&gt; null,\s*bankedSessionId: \(\) =&gt; null,\s*bankedCarriedForward: false,\s*\);" dotAll="true" id="calculator_state.without_card.left">
+            <mutation text="withoutCard =&gt; copyWith(bankedSessionId: () =&gt; null, bankedCarriedForward: false);"/>
+            <mutation text="withoutCard =&gt; copyWith(bankedTape: () =&gt; null, bankedCarriedForward: false);"/>
+            <mutation text="withoutCard =&gt; copyWith(bankedTape: () =&gt; null, bankedSessionId: () =&gt; null);"/>
+        </regex>
+        <regex pattern="final banked\? when !cardWaitsBehindHistory\)" dotAll="true" id="calculator_state.toast.card_over_its_history">
+            <mutation text="final banked?)"/>
+        </regex>
+        <regex pattern="bankedTape,\s*bankedSessionId,\s*viewedSessionId,\s*bankedCarriedForward," dotAll="true" id="calculator_state.props.session_id_ignored">
+            <mutation text="bankedTape, viewedSessionId, bankedCarriedForward,"/>
+            <mutation text="bankedTape, bankedSessionId, bankedCarriedForward,"/>
+        </regex>
+        <regex pattern="emit\(state\.withHistory\(event\.history\)\);" dotAll="true" id="calculator_bloc.history.unheard">
+            <mutation text="emit(state.withHistory(const []));"/>
+            <mutation text="emit(state.copyWith(history: event.history));"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_history_stage_bloc" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_history_stage_bloc_test.dart test/features/calculator/units/blocs/calculator_history_refusal_bloc_test.dart test/features/calculator/units/blocs/calculator_bloc_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
