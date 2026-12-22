@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A BRACKET THAT DIVIDES BY ZERO IS NEVER SILENT (CA-1600) -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+        <file>lib/libraries/calculator_engine/chain_evaluator.dart</file>
+    </files>
+
+    <rules>
+        <!-- CA-1600: a bracket whose inside divides by zero is refused with no
+             reason, or closes -->
+        <regex pattern="if \(total case final ChainFailed failure\) return TapeBracketFailed\(failure\);" dotAll="true" id="tape.close_bracket.failure_unnamed">
+            <mutation text="if (total is ChainFailed) return const TapeRefused(TapeRefusal.finishThisValueFirst);"/>
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="bracket_divides_by_zero" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/tape_bracket_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

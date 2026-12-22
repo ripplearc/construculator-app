@@ -542,6 +542,46 @@ void main() {
         );
       });
 
+      for (final (open, repair, closed, calc) in const [
+        ('( 1 ÷ 0', '⌫ 4', '(1÷4)', 'Calc 0.25'),
+        ('( 1 ÷ 0 0', '⌫ ⌫ 4', '(1÷4)', 'Calc 0.25'),
+        ('( 0 ÷ 0', '⌫ 4', '(0÷4)', 'Calc 0'),
+        ('( 1 ÷ 0 . 0', '⌫ ⌫ ⌫ 4', '(1÷4)', 'Calc 0.25'),
+        ('2 + ( 5 ÷ 0', '⌫ 5', '+(5÷5)', 'Calc 3'),
+        ('5 ÷ ( 1 ÷ 0', '⌫ 2', '÷(1÷2)', 'Calc 10'),
+        ('2 + ( 5 ft ÷ 0 ft', '⌫ ⌫ 5 ft', '+(5ft÷5ft)', 'Calc 3'),
+        ('2 + ( 5 ÷ 0 + 3', '⌫ ⌫ ⌫ 5', '+(5÷5)', 'Calc 3'),
+        ('( 4 ÷ 2 ( ⌫ ⌫ 0', '⌫ 1', '(4÷1)', 'Calc 4'),
+      ]) {
+        test('CA-1600: $open cannot close, by = or by the bracket key; '
+            '$repair changes the number inside and = lands $calc', () {
+          final tape = press(const Tape(), open);
+          for (final outcome in [tape.pressEquals(), tape.pressBracket()]) {
+            expect(
+              outcome,
+              isA<TapeBracketFailed>().having(
+                (refused) => refused.failure.error,
+                'error',
+                CalculationError.divisionByZero,
+              ),
+            );
+          }
+          final answered = press(tape, '$repair =');
+          expect(bracketText(answered), closed);
+          expect(lastResult(answered), calc);
+        });
+      }
+
+      test('CA-1600: a bracket worth 0 after ÷ closes, and = lands the '
+          'Division by zero chip: 5 ÷ ( 2 − 2 =', () {
+        final tape = press(const Tape(), '5 ÷ ( 2 − 2 =');
+        expect(bracketText(tape), '÷(2−2)');
+        expect(
+          tape.chips.last,
+          const ErrorChip(CalculationError.divisionByZero),
+        );
+      });
+
       test('B8: a step above the limit inside a bracket lands the Too large '
           'chip inside it, the strip goes silent, = and ) say the bracket '
           'holds Too large, and ⌫ reopens the number, as outside', () {

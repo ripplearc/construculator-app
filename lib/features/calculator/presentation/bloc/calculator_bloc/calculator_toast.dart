@@ -381,6 +381,18 @@ final class CalculatorPercentDividesByZeroToast extends CalculatorToast {
   List<Object?> get props => [bracket];
 }
 
+/// "Division by zero" / "Press ⌫ until the 0 is gone. Type another number,
+/// then press ( ).": = or the bracket key on an open bracket whose inside
+/// divides by zero (( 1 ÷ 0 then =; Section 5, "An error inside a bracket";
+/// decision tree row 303). The bracket stays open with everything typed.
+final class CalculatorBracketDividesByZeroToast extends CalculatorToast {
+  /// The Alert for a bracket that divides by zero.
+  const CalculatorBracketDividesByZeroToast();
+
+  @override
+  List<Object?> get props => const [];
+}
+
 /// "Size not added" / "This size was not added. Try again.": the store
 /// refused the size the size editor sent, for any reason but nobody being
 /// signed in, which the app answers with the sign-in screen (CA-1095 3/3).

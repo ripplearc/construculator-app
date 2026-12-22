@@ -869,6 +869,9 @@ class CalculatorLabelFormatter {
       l10n.calculatorToastPercentHasNoUnitTitle,
     CalculatorPercentDividesByZeroToast() =>
       l10n.calculatorToastCannotDivideByZeroTitle,
+    CalculatorBracketDividesByZeroToast() => errorTitle(
+      CalculationError.divisionByZero,
+    ),
   };
 
   /// The result named beside a card's message — "Calc 60ft²", or "Calc
@@ -1092,6 +1095,8 @@ class CalculatorLabelFormatter {
       l10n.calculatorToastPercentHasNoUnitBody,
     CalculatorPercentDividesByZeroToast(:final bracket) =>
       l10n.calculatorToastPercentBracketIsZeroBody(bracket),
+    CalculatorBracketDividesByZeroToast() =>
+      l10n.calculatorToastBracketDividesByZeroBody,
   };
 
   String _untranslated(String id) {

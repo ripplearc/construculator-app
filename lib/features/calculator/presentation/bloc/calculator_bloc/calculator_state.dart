@@ -1083,7 +1083,9 @@ class CalculatorState extends Equatable {
   /// a second = that has nothing more to land; a typed value as the tape
   /// writes it, a worked-out one with no 0in part. A tape that comes back
   /// to the error chip with no key landing it, as Undo brings one back,
-  /// raises nothing. A unit refused inside a chip edit because its chain
+  /// raises nothing. A bracket that cannot close because its inside divides
+  /// by zero (( 1 ÷ 0 then =) reads "Division by zero" and how to change the
+  /// 0. A unit refused inside a chip edit because its chain
   /// would fail names the step that would fail and ends on ⌫ for the edited
   /// chip (rows 416 and 598); a chip edit's recompute that lands the error
   /// chip has no message here yet. The key-named guards speak only while a
@@ -1366,6 +1368,8 @@ class CalculatorState extends Equatable {
             ? null
             : workedFrom.map(_spacedTextOf).join(' '),
       ),
+    ChainFailed(error: CalculationError.divisionByZero) when insideABracket =>
+      const CalculatorBracketDividesByZeroToast(),
     ChainFailed() => null,
   };
 
