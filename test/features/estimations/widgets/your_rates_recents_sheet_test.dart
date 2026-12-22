@@ -1104,4 +1104,55 @@ void main() {
       expect(find.text(l10n.yourRatesRecentsTitle), findsNothing);
     });
   });
+
+  group('YourRatesRecentsSheet – navigation bar', () {
+    const navigationBarHeight = 48.0;
+
+    void addNavigationBar(WidgetTester tester) {
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(bottom: navigationBarHeight);
+      tester.view.viewPadding = const FakeViewPadding(
+        bottom: navigationBarHeight,
+      );
+      addTearDown(tester.view.reset);
+    }
+
+    double aboveNavigationBar(WidgetTester tester) =>
+        tester.view.physicalSize.height - navigationBarHeight;
+
+    for (final category in [CostItemType.material, CostItemType.equipment]) {
+      testWidgets('the New ${category.name} cost row ends above the navigation '
+          'bar', (tester) async {
+        addNavigationBar(tester);
+        await openSheet(tester, category: category);
+
+        expect(
+          tester.getBottomLeft(find.byKey(const Key('new_cost_row'))).dy,
+          lessThanOrEqualTo(aboveNavigationBar(tester)),
+        );
+      });
+
+      testWidgets('the Create row for a typed ${category.name} name ends above '
+          'the navigation bar', (tester) async {
+        addNavigationBar(tester);
+        await openSheet(tester, category: category, searchAtOnce: true);
+
+        await tester.enterText(
+          find.descendant(
+            of: find.byKey(const Key('your_rates_search_field')),
+            matching: find.byType(EditableText),
+          ),
+          'Drywall',
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          tester
+              .getBottomLeft(find.byKey(const Key('create_typed_name_row')))
+              .dy,
+          lessThanOrEqualTo(aboveNavigationBar(tester)),
+        );
+      });
+    }
+  });
 }
