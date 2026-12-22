@@ -75,12 +75,9 @@ class FakeProjectContactsDatabase extends FakePowerSyncDatabaseWrapper {
       deliver(meanwhile);
       throw StateError('UNIQUE constraint failed');
     }
-    final columns = _insertColumns
-        .firstMatch(sql)!
-        .group(1)!
-        .split(',')
-        .map((column) => column.trim())
-        .toList();
+    final written = _insertColumns.firstMatch(sql)?.group(1);
+    if (written == null) throw StateError('Not an INSERT: $sql');
+    final columns = written.split(',').map((column) => column.trim()).toList();
     final row = Map<String, Object?>.fromIterables(columns, parameters);
     if (_rows.any((stored) => stored['id'] == row['id'])) {
       throw StateError('UNIQUE constraint failed');

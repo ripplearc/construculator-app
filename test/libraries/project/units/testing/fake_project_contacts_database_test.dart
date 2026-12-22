@@ -28,6 +28,10 @@ void main() {
     expect(database.rows, hasLength(1));
   });
 
+  test('refuses a statement that is not an insert', () async {
+    await expectLater(database.execute(_select, ['p']), throwsStateError);
+  });
+
   test('stores the row written meanwhile and fails the insert', () async {
     database.rowWrittenDuringNextInsert = {'id': '9', 'project_id': 'p'};
 
