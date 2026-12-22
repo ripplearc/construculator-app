@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A BRACKET THAT DIVIDES BY ZERO: WHEN ITS ALERT IS RAISED (CA-1600) -->
+    <!-- Targets: = inside such a bracket is never silent, and a Division by zero chip
+         outside a bracket raises no Alert. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE (CA-1600): = on a bracket that divides by zero is silent, or
+             a Division by zero chip outside a bracket raises its Alert -->
+        <regex pattern="ChainFailed\(error: CalculationError\.divisionByZero\) when insideABracket =&gt;\s*const CalculatorBracketDividesByZeroToast\(\)," dotAll="true" id="calculator_state.toast.bracket_divides_by_zero">
+            <mutation text=""/>
+            <mutation text="ChainFailed(error: CalculationError.divisionByZero) =&gt; const CalculatorBracketDividesByZeroToast(),"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_bracket_divides_by_zero_bloc" expected-return="0">flutter test --timeout 2s test/features/calculator/units/blocs/calculator_bracket_divides_by_zero_bloc_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

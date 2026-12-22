@@ -3856,7 +3856,7 @@ abstract class AppLocalizations {
   /// **'Dimension Error'**
   String get calculatorErrorDimension;
 
-  /// Title of the calculator error chip landed when a chain divides by zero
+  /// Title of the calculator error chip landed when a chain divides by zero, and of the red Alert when = or the ( ) key is pressed on an open bracket that divides by zero (UX Design Doc Section 5)
   ///
   /// In en, this message translates to:
   /// **'Division by zero'**
@@ -6159,6 +6159,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The bracket {bracket} is 0. Press ⌫ to change the bracket.'**
   String calculatorToastPercentBracketIsZeroBody(String bracket);
+
+  /// Red Alert body when = or the ( ) key is pressed on an open bracket that divides by zero, such as ( 1 ÷ 0. The space in ( ) does not break (UX Design Doc Section 5, "An error inside a bracket")
+  ///
+  /// In en, this message translates to:
+  /// **'Press ⌫ until the 0 is gone. Type another number, then press ( ).'**
+  String get calculatorToastBracketDividesByZeroBody;
 
   /// Body of the red Alert when = is pressed while the strip note says the slope cannot be used (UX Design Doc Section 1.8)
   ///

@@ -3754,6 +3754,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get calculatorToastBracketDividesByZeroBody =>
+      'Press ⌫ until the 0 is gone. Type another number, then press ( ).';
+
+  @override
   String get calculatorToastEditTheSlopeChipBody => 'Edit the Slope chip.';
 
   @override
