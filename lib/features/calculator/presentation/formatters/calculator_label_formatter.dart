@@ -790,6 +790,10 @@ class CalculatorLabelFormatter {
     ),
     CalculatorKeepsLengthToast(:final key, :final value) =>
       l10n.calculatorToastKeepsLengthTitle(displayLabel(key), value),
+    CalculatorDigitNotAddedToast(:final digit, :final value) =>
+      l10n.calculatorToastDigitNotAddedTitle(digit, value),
+    CalculatorNothingToComputeToast() =>
+      l10n.calculatorToastNothingToComputeTitle,
     CalculatorSizeNotAddedToast() => l10n.calculatorToastSizeNotAddedTitle,
     CalculatorIncompatibleKindsToast() =>
       l10n.calculatorToastIncompatibleKindsTitle,
@@ -931,6 +935,10 @@ class CalculatorLabelFormatter {
         value,
         displayLabel(key),
       ),
+    CalculatorDigitNotAddedToast(:final value) =>
+      l10n.calculatorToastDigitNotAddedBody(value),
+    CalculatorNothingToComputeToast(:final value) =>
+      l10n.calculatorToastNothingToComputeBody(value),
     CalculatorSizeNotAddedToast() => l10n.calculatorToastSizeNotAddedBody,
     final CalculatorIncompatibleKindsToast toast => clashBody(toast),
     CalculatorAreaMoreThanZeroToast() =>

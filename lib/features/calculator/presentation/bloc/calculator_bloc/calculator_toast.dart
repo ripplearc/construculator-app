@@ -148,6 +148,42 @@ final class CalculatorKeepsLengthToast extends CalculatorToast {
   List<Object?> get props => [key, unit, value];
 }
 
+/// "5 was not added to 3/4in" / "A fraction ends the number. Press ⌫ until
+/// 3/4in is gone, then type the new size.": a digit pressed on a reopened
+/// chip that ends in an inch fraction. The edit stays open on the chip (rule
+/// 4.8; decision tree row 642; CA-1623).
+final class CalculatorDigitNotAddedToast extends CalculatorToast {
+  /// The digit that was refused, or `.` for the point.
+  final String digit;
+
+  /// The reopened value as the value row shows it.
+  final String value;
+
+  /// Creates the toast for [digit] refused on [value].
+  const CalculatorDigitNotAddedToast({
+    required this.digit,
+    required this.value,
+  });
+
+  @override
+  List<Object?> get props => [digit, value];
+}
+
+/// "Nothing to compute yet" / "18ft is a value, not a calculation. …": = on
+/// [value] with no operator and no suggestion to land, on fresh entry
+/// (decision tree row 304) and as the = that closes an edit (row 644;
+/// CA-1623).
+final class CalculatorNothingToComputeToast extends CalculatorToast {
+  /// The value on the display, as the value row shows it.
+  final String value;
+
+  /// Creates the toast for = pressed on [value].
+  const CalculatorNothingToComputeToast({required this.value});
+
+  @override
+  List<Object?> get props => [value];
+}
+
 /// "Minutes must be under 60" / "Press ⌫ and type the minutes again.": the
 /// digit, or the point closing the minutes, that would make the minutes or
 /// the seconds of an angle 60 or more (rule 4.10; decision tree rows 172,

@@ -294,10 +294,10 @@ void main() {
     });
 
     test('a digit typed into a reopened chip that ends in an inch fraction '
-        'is refused with "Add an operator first" and the edit stays open, '
-        'where on fresh entry it starts a chip of its own (R8, review of 16 '
-        'December; rule 4.8, rule 4.5)', () {
-      const refused = TapeRefused(TapeRefusal.addAnOperatorFirst);
+        'is refused, the refusal names the digit, and the edit stays open, '
+        'where on fresh entry it starts a chip of its own (rule 4.8, rule '
+        '4.5; decision tree rows 84 and 642)', () {
+      const refused = TapeDigitRefused('5');
 
       final first = press(const Tape(), '3 / 4 in + 1 tap:0');
       expect(first.typeDigit('5'), refused);
@@ -316,7 +316,7 @@ void main() {
       );
 
       final compound = press(const Tape(), '2 ft 3 / 4 in × 3 tap:0');
-      expect(compound.typeDigit('1'), refused);
+      expect(compound.typeDigit('1'), const TapeDigitRefused('1'));
       expect(
         texts(compound)[0],
         texts(press(const Tape(), '2 ft 3 / 4 in'))[0],
@@ -331,6 +331,40 @@ void main() {
         ['3/4in', '5'],
         reason: 'on fresh entry a digit after the fraction starts its own chip',
       );
+    });
+
+    test('= that closes an edit of a tape with no result and nothing to '
+        'compute says so, and over a result or a sum it does not (rule 4.8; '
+        'decision tree row 644)', () {
+      expect(
+        press(const Tape(), '1 2 ft tap:0').pressEquals(),
+        TapeChanged(
+          press(const Tape(), '1 2 ft tap:0 tap:0'),
+          notice: TapeNotice.entryClosedNothingToCompute,
+        ),
+      );
+      expect(
+        press(const Tape(), '5 + 3 = tap:0').pressEquals(),
+        TapeChanged(press(const Tape(), '5 + 3 = tap:0 tap:0')),
+      );
+      expect(
+        press(const Tape(), '5 + 3 tap:0').pressEquals(),
+        TapeChanged(press(const Tape(), '5 + 3 =')),
+      );
+    });
+
+    test('⌫ on an emptied middle step takes the step and its operator and '
+        'opens no other chip (rule 4.8; decision tree row 643)', () {
+      final tape = press(const Tape(), '1 2 ft + 5 ft + 3 ft tap:1 ⌫ ⌫ ⌫');
+
+      expect(texts(tape), ['12ft', '+3ft']);
+      expect(tape.active, isNull);
+      expect(tape, press(const Tape(), '1 2 ft + 3 ft tap:1 tap:1'));
+    });
+
+    test('two refusals of different digits are different outcomes', () {
+      expect(const TapeDigitRefused('5'), const TapeDigitRefused('5'));
+      expect(const TapeDigitRefused('5'), isNot(const TapeDigitRefused('6')));
     });
 
     test('⌫ on the emptied first chip of a chain is refused and the empty '
