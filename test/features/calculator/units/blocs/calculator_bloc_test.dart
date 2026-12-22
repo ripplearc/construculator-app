@@ -2904,12 +2904,11 @@ void main() {
           expect(bloc.state.history.single.tape, pressed('2 + 3 ='));
           expect(bloc.state.history.single.session.resultText, '5');
           bloc.add(const CalculatorUndoPressed());
+          // Read before blocTest closes the bloc: leaving the calculator banks
+          // the open tape, so the tape Undo brought back joins history again.
           await historyOf(bloc, (history) => history.isEmpty);
         },
-        verify: (bloc) {
-          expect(bloc.state.tape, pressed('2 + 3 ='));
-          expect(bloc.state.history, isEmpty);
-        },
+        verify: (bloc) => expect(bloc.state.tape, pressed('2 + 3 =')),
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
@@ -3363,6 +3362,45 @@ void main() {
         expect(card.resultText, isNull);
         expect(card.chips.single.value, '12ft');
         expect(card.bankedAt, history.now);
+      });
+
+      test('two cards are the same card only when the session, its day, its '
+          'chips and its result are the same', () {
+        final chips = CalculatorState(tape: pressed('1 2 ft')).chipsList;
+        final today = history.now;
+        CalculatorHistoryCard card({
+          required DateTime bankedAt,
+          required List<CoreCalculatorChip> chips,
+          String id = 'session-1',
+          bool isToday = true,
+          String? resultText = '12ft',
+        }) => CalculatorHistoryCard(
+          id: id,
+          isToday: isToday,
+          bankedAt: bankedAt,
+          chips: chips,
+          resultText: resultText,
+        );
+        final shown = card(bankedAt: today, chips: chips);
+
+        expect(card(bankedAt: today, chips: chips), shown);
+        expect(
+          card(bankedAt: today, chips: chips, id: 'session-2'),
+          isNot(shown),
+        );
+        expect(
+          card(bankedAt: today, chips: chips, isToday: false),
+          isNot(shown),
+        );
+        expect(
+          card(bankedAt: today.add(const Duration(days: 1)), chips: chips),
+          isNot(shown),
+        );
+        expect(card(bankedAt: today, chips: const []), isNot(shown));
+        expect(
+          card(bankedAt: today, chips: chips, resultText: null),
+          isNot(shown),
+        );
       });
     });
 

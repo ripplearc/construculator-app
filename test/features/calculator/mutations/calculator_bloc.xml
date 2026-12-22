@@ -585,8 +585,8 @@
         <regex pattern="if \(!identical\(size, row\.count\.size\)\) size," dotAll="true" id="calculator_bloc.size_row_deleted.row_kept_until_store_answers">
             <mutation text="size,"/>
         </regex>
-        <regex pattern="\],\s*masonrySizes: stores\.masonrySizes,\s*\);" dotAll="true" id="calculator_bloc.size_row_deleted.other_store_emptied">
-            <mutation text="], );"/>
+        <regex pattern="row\.count\.size\)\) size,\s*\],\s*\);" dotAll="true" id="calculator_bloc.size_row_deleted.other_store_emptied">
+            <mutation text="row.count.size)) size, ], masonrySizes: const [], );"/>
         </regex>
         <regex pattern="emit\(state\.copyWith\(stores: remaining\)\);" dotAll="true" id="calculator_bloc.size_row_deleted.no_early_emit">
             <mutation text=""/>
