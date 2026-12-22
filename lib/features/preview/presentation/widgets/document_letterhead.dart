@@ -86,7 +86,7 @@ class DocumentLetterhead extends StatelessWidget {
               Text(
                 document.estimateName,
                 key: estimateNameKey,
-                style: text.bodyLargeRegular.copyWith(color: colors.textBody),
+                style: text.bodyMediumRegular.copyWith(color: colors.textBody),
               ),
               if (reference != null) ...[
                 const SizedBox(height: CoreSpacing.space1),
@@ -168,11 +168,12 @@ class DocumentLetterhead extends StatelessWidget {
             ? DocumentPlaceholder(
                 key: preparedForPlaceholderKey,
                 text: l10n.previewPreparedForPlaceholder,
+                style: text.bodyMediumMedium,
               )
             : Text(
                 name,
                 key: preparedForNameKey,
-                style: text.bodyLargeRegular.copyWith(
+                style: text.bodyMediumMedium.copyWith(
                   color: colors.textHeadline,
                 ),
               ),
@@ -200,7 +201,7 @@ class DocumentLetterhead extends StatelessWidget {
                 )
               : PreviewDateFormatter.documentDate(validUntil, l10n.localeName),
           key: validUntilKey,
-          style: text.bodyLargeRegular.copyWith(color: colors.textHeadline),
+          style: text.bodyMediumMedium.copyWith(color: colors.textHeadline),
         ),
       ],
     );
