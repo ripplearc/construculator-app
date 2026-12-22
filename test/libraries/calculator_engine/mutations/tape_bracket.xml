@@ -84,8 +84,35 @@
         </regex>
 
         <!-- RULE 8: a function key is accepted inside a bracket -->
-        <regex pattern="readsDegrees: readsDegrees,\s*\),\s*\);\s*\}\s*if \(openBracket != null\) \{\s*return const TapeRefused\(TapeRefusal\.bracketsHoldPlainArithmetic\);" dotAll="true" id="tape.function_key.inside_bracket">
-            <mutation text="readsDegrees: readsDegrees, ), ); } if (false) { return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic);"/>
+        <regex pattern="readsDegrees: readsDegrees,\s*\),\s*\);\s*\}\s*if \(openBracket != null\) return _namedKeyRefusedInABracket;" dotAll="true" id="tape.function_key.inside_bracket">
+            <mutation text="readsDegrees: readsDegrees, ), ); }"/>
+            <mutation text="readsDegrees: readsDegrees, ), ); } if (openBracket != null) { return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic); }"/>
+        </regex>
+
+        <!-- RULE CA-1236 2/2 (row 616): a trig key or D:M:S in a bracket
+             over the limit still names plain arithmetic -->
+        <regex pattern="tape\.pressTrigKey\(function\)\);\s*\}\s*if \(openBracket != null\) return _namedKeyRefusedInABracket;" dotAll="true" id="tape.trig_key.too_large_not_named">
+            <mutation text="tape.pressTrigKey(function)); } if (openBracket != null) { return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic); }"/>
+        </regex>
+        <regex pattern="TapeOutcome pressDmsKey\(\) \{\s*if \(openBracket != null\) return _namedKeyRefusedInABracket;" dotAll="true" id="tape.dms_key.too_large_not_named">
+            <mutation text="TapeOutcome pressDmsKey() { if (openBracket != null) { return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic); }"/>
+            <mutation text="TapeOutcome pressDmsKey() {"/>
+        </regex>
+
+        <!-- RULE CA-1236 2/2 (row 616): the bracket is over the limit only
+             before the chip lands, only after, or on any failure -->
+        <regex pattern="if \(inner\.lastOrNull is ErrorChip\) return true;" id="tape.open_bracket_too_large.landed_chip_missed">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="return _with\(inner\)\._chainIsTooLarge;" dotAll="true" id="tape.open_bracket_too_large.which_failure">
+            <mutation text="return false;"/>
+            <mutation text="return _with(inner).runningTotal is ChainFailed;"/>
+        </regex>
+
+        <!-- RULE CA-1236 2/2 (row 46): the chip lands in the bracket with
+             nothing said -->
+        <regex pattern="notice: TapeNotice\.bracketWentTooLarge," id="tape.close_bracket.too_large_silent">
+            <mutation text=""/>
         </regex>
 
         <!-- RULE 9: ⌫ after ) deletes the bracket instead of reopening it -->
@@ -228,12 +255,6 @@
         </regex>
         <regex pattern="return _typedInside\(\s*index,\s*\(inner\) =&gt; inner\.pressUnit\(" dotAll="true" id="tape.press_unit.inside_unguarded">
             <mutation text="return _inside(index, (inner) =&gt; inner.pressUnit("/>
-        </regex>
-
-        <!-- RULE CA-1236 (R6, B8): = that lands the Too large chip inside a
-             bracket also says there is nothing to compute -->
-        <regex pattern="TapeChanged\(:final tape, notice: null\)\s*when tape\._endsOnAnErrorInsideTheBracket =&gt;" dotAll="true" id="tape.press_equals.too_large_inside_gets_notice">
-            <mutation text="TapeChanged(:final tape, notice: null) when false =&gt;"/>
         </regex>
 
         <!-- RULE CA-1236 (R13): % skips the guard -->

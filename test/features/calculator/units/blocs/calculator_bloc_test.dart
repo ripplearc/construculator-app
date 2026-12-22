@@ -2333,6 +2333,170 @@ void main() {
       });
     });
 
+    group('CA-1236 2/2: a key refused for the limit says why (Sections 5.1 '
+        'and 5.3; decision tree rows 46, 70, 74, 132, 149, 178, 616)', () {
+      final labels = CalculatorLabelFormatter(AppLocalizationsEn());
+      const tooLarge = (
+        'Too large',
+        'A number cannot be above 19,999,999.99. Press ⌫ to change a number, '
+            'or C to start again.',
+      );
+      const bracketTooLarge = (
+        'Over 19,999,999.99',
+        'Press ⌫ to change the numbers in the bracket.',
+      );
+      const overLimit = '( 9 9 9 9 9 9 9 × 9 9 9 9 9 9 9';
+
+      CalculatorEvent eventOf(String key) => switch (key) {
+        'ft' => const CalculatorUnitSelected(Unit.foot),
+        'in' => const CalculatorUnitSelected(Unit.inch),
+        '/' => const CalculatorFractionPressed(),
+        '+' => const CalculatorOperatorPressed(Operator.add),
+        '=' => const CalculatorEqualsPressed(),
+        '(' => const CalculatorControlActioned(ControlAction.paren),
+        '⌫' => const CalculatorControlActioned(ControlAction.delete),
+        _ when key.startsWith('[') => CalculatorKeySelected(
+          key.substring(1, key.length - 1),
+        ),
+        _ => CalculatorDigitPressed(key),
+      };
+
+      final cases = <(String, String), (String, String)>{
+        ('1 9 9 9 9 9 9 9', '9'): tooLarge,
+        ('5 0 0 0 0 0 0', '0'): tooLarge,
+        ('[SIN] 1 9 9 9 9 9 9 9', '9'): tooLarge,
+        ('1 / 9 9 9 9 9 9 9', '9'): tooLarge,
+        ('1 5 0 0 0 0 0 0 ft', 'in'): tooLarge,
+        ('1 9 9 9 9 9 9 9 ft 1 2', 'in'): tooLarge,
+        ('( 1 9 9 9 9 9 9 9', '9'): tooLarge,
+        ('1 . 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5', '6'): (
+          'A number can have up to 15 digits',
+          'Press an operator or a unit key, or ⌫ to change the number.',
+        ),
+        ('[Length] 1 9 9 9 9 9 9 9 ft [Width] 2 ft', '[Drywal]'): tooLarge,
+        (overLimit, '('): bracketTooLarge,
+        (overLimit, '='): bracketTooLarge,
+        ('$overLimit (', '5'): bracketTooLarge,
+        ('$overLimit (', '/'): bracketTooLarge,
+        ('$overLimit (', 'ft'): bracketTooLarge,
+        ('$overLimit (', '+'): bracketTooLarge,
+        ('$overLimit (', '='): bracketTooLarge,
+        ('$overLimit (', '('): bracketTooLarge,
+        for (final (key, name) in [
+          ('[SIN]', 'SIN'),
+          ('[DMS]', 'D:M:S'),
+          ('[Length]', 'Length'),
+        ])
+          for (final keys in [overLimit, '$overLimit ('])
+            (keys, key): (
+              'Last $name press did nothing',
+              'The bracket is over 19,999,999.99. Press ⌫ to change the '
+                  'numbers in it.',
+            ),
+      };
+      for (final MapEntry(key: (keys, key), value: (title, body))
+          in cases.entries) {
+        blocTest<CalculatorBloc, CalculatorState>(
+          '$keys then $key reads "$title"',
+          build: () => bloc,
+          seed: () => CalculatorState(tape: pressed(keys)),
+          act: (bloc) => bloc.add(eventOf(key)),
+          verify: (bloc) {
+            final toast = bloc.state.toast!;
+            expect(labels.toastTitle(toast), title);
+            expect(labels.toastBody(toast), body);
+            expect(bloc.state.toastsRaised, 1);
+          },
+        );
+      }
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a bracket reopened before other chips that holds a Too large chip '
+        'has an empty label and value, not the number after it',
+        build: () => bloc,
+        seed: () => CalculatorState(tape: pressed('( 9 9 9 9 9 9 9 × 2 ( + 5')),
+        act: (bloc) {
+          bloc.add(const CalculatorChipTapped(0));
+          ['0', '0', '0', '0', '0', '0', '('].map(eventOf).forEach(bloc.add);
+        },
+        verify: (bloc) {
+          final state = bloc.state;
+          final inside = state.tape.openBracket!.inner;
+          expect(inside.last, const ErrorChip(CalculationError.outOfRange));
+          expect(state.tape.chips, hasLength(2));
+          expect(state.valueText, isEmpty);
+          expect(state.displayLabel, isNull);
+          expect(state.labelKeyId, isNull);
+          expect(state.valueReadsError, isFalse);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the refused digit leaves the number as typed, the same digit again '
+        'raises the Alert again, and ⌫ closes it',
+        build: () => bloc,
+        seed: () => CalculatorState(tape: pressed('1 9 9 9 9 9 9 9')),
+        act: (bloc) => ['9', '9', '⌫'].map(eventOf).forEach(bloc.add),
+        expect: () => [
+          for (final raised in [1, 2])
+            CalculatorState(
+              tape: pressed('1 9 9 9 9 9 9 9'),
+              refusal: const TapeEntryRefused(EntryRefusal.tooLarge),
+              toastsRaised: raised,
+            ),
+          CalculatorState(tape: pressed('1 9 9 9 9 9 9'), toastsRaised: 2),
+        ],
+        verify: (bloc) => expect(bloc.state.toast, isNull),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a key named by one Alert is not named by the next one: SIN, then a '
+        'digit, in a bracket over the limit',
+        build: () => bloc,
+        seed: () => CalculatorState(tape: pressed('$overLimit (')),
+        act: (bloc) => ['[SIN]', '5'].map(eventOf).forEach(bloc.add),
+        expect: () => [
+          for (final (raised, key) in [(1, 'SIN'), (2, null)])
+            CalculatorState(
+              tape: pressed('$overLimit ('),
+              refusal: const TapeRefused(TapeRefusal.bracketHoldsTooLarge),
+              refusedKey: key,
+              toastsRaised: raised,
+            ),
+        ],
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        '✕ after a named key forgets the key with the refusal',
+        build: () => bloc,
+        seed: () => CalculatorState(tape: pressed('$overLimit (')),
+        act: (bloc) => bloc
+          ..add(eventOf('[SIN]'))
+          ..add(const CalculatorCloseRequested()),
+        skip: 1,
+        expect: () => [
+          CalculatorState(
+            tape: pressed('$overLimit ('),
+            closesCalculator: true,
+            toastsRaised: 1,
+          ),
+        ],
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'after ⌫ removes the Too large chip the Alert is gone and no key is '
+        'remembered',
+        build: () => bloc,
+        seed: () => CalculatorState(tape: pressed('$overLimit (')),
+        act: (bloc) => ['[SIN]', '⌫'].map(eventOf).forEach(bloc.add),
+        skip: 1,
+        expect: () => [
+          CalculatorState(tape: pressed(overLimit), toastsRaised: 1),
+        ],
+        verify: (bloc) => expect(bloc.state.toast, isNull),
+      );
+    });
+
     group('CA-1094: strip notes (Section 1.8)', () {
       test('a Sides count no regular polygon has takes the strip with "Sides '
           'needs a whole number, 3 or more.", and a whole count of 3 or more '

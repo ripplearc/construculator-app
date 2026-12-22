@@ -97,8 +97,8 @@
 
         <!-- RULE 15 (CA-1478): a tape with nothing to name is refused for
              its empty store -->
-        <regex pattern="final area = _areaATradeKeyNames;\s*if \(area == null\) return null;" dotAll="true" id="tape_trade_key.refuses.nothing_to_name">
-            <mutation text="final area = _areaATradeKeyNames ?? const Area(1);"/>
+        <regex pattern="final area = _areaATradeKeyNames;\s*if \(area == null\) \{" dotAll="true" id="tape_trade_key.refuses.nothing_to_name">
+            <mutation text="final area = _areaATradeKeyNames ?? const Area(1); if (area == null) {"/>
         </regex>
 
         <!-- RULES 16-21 (CA-1582; Section 21.3): the Materials keys that
@@ -222,6 +222,12 @@
         <!-- RULE CA-1201 (R5): a typed area above the limit is counted -->
         <regex pattern="final Area area =&gt; _withinTheLimit\(area\)," dotAll="true" id="tape_trade_key.counted_area.above_the_limit">
             <mutation text="final Area area =&gt; area,"/>
+        </regex>
+
+        <!-- CA-1236 2/2: a trade key on an area above the limit does not say so, or says it over any key -->
+        <regex pattern="return _areaTypedOrMadeByTheSides == null\s*\? null\s*: const TapeEntryRefused\(EntryRefusal\.tooLarge\);" dotAll="true" id="tape_trade_key.names.area_above_the_limit">
+            <mutation text="return null;"/>
+            <mutation text="return const TapeEntryRefused(EntryRefusal.tooLarge);"/>
         </regex>
     </rules>
 

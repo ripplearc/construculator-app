@@ -3582,6 +3582,34 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get calculatorToastTooLargeBody =>
+      'A number cannot be above 19,999,999.99. Press ⌫ to change a number, or C to start again.';
+
+  @override
+  String get calculatorToastTooManyDigitsTitle =>
+      'A number can have up to 15 digits';
+
+  @override
+  String get calculatorToastTooManyDigitsBody =>
+      'Press an operator or a unit key, or ⌫ to change the number.';
+
+  @override
+  String get calculatorToastBracketTooLargeTitle => 'Over 19,999,999.99';
+
+  @override
+  String get calculatorToastBracketTooLargeBody =>
+      'Press ⌫ to change the numbers in the bracket.';
+
+  @override
+  String calculatorToastLastKeyPressDidNothingTitle(String key) {
+    return 'Last $key press did nothing';
+  }
+
+  @override
+  String get calculatorToastKeyInBracketTooLargeBody =>
+      'The bracket is over 19,999,999.99. Press ⌫ to change the numbers in it.';
+
+  @override
   String get calculatorToastEditTheSlopeChipBody => 'Edit the Slope chip.';
 
   @override

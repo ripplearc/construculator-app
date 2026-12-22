@@ -2248,6 +2248,30 @@ void main() {
     expect(announced, hasLength(2));
   });
 
+  testWidgets('a digit past the limit shows the red Alert "Too large" with '
+      'its body, and the next key closes it (CA-1236; decision tree row '
+      '149)', (tester) async {
+    await pumpPage(tester);
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(CoreKeyboard)),
+    )!;
+    await press(tester, 'calc_key_one');
+    for (var typed = 0; typed < 7; typed++) {
+      await press(tester, 'calc_key_nine');
+    }
+    expect(find.text(l10n.calculatorToastTooLargeBody), findsNothing);
+
+    await press(tester, 'calc_key_nine');
+    await settle(tester);
+    expect(find.text(l10n.calculatorErrorTooLarge), findsOneWidget);
+    expect(find.text(l10n.calculatorToastTooLargeBody), findsOneWidget);
+    expect(blocOf(tester).state.valueText, '19999999');
+
+    await press(tester, 'calc_key_multiply');
+    await settle(tester);
+    expect(find.text(l10n.calculatorToastTooLargeBody), findsNothing);
+  });
+
   testWidgets('the same guard raised twice shows its toast twice: a key '
       'refused the same way is never silently dead (rule 4.12)', (
     tester,

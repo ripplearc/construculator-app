@@ -452,6 +452,17 @@
             <mutation text="Angle() =&gt; null,"/>
             <mutation text="Angle() =&gt; l10n.calculatorAngleSpellingWords('degrees'),"/>
         </regex>
+        <!-- RULES (CA-1236 2/2; rows 46 and 616): the key is not named, or is
+             named by its full name, or the two bodies are swapped -->
+        <regex pattern="calculatorToastLastKeyPressDidNothingTitle\(keyLabel\(key\)\)" id="calculator_label_formatter.toast.refused_key_name">
+            <mutation text="calculatorToastLastKeyPressDidNothingTitle(key)"/>
+        </regex>
+        <regex pattern="CalculatorBracketTooLargeToast\(key: _\?\) =&gt;\s*l10n\.calculatorToastKeyInBracketTooLargeBody," dotAll="true" id="calculator_label_formatter.toast.bracket_bodies">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="CalculatorTooLargeToast\(\) =&gt; l10n\.calculatorToastTooLargeBody," id="calculator_label_formatter.toast.too_large_body">
+            <mutation text="CalculatorTooLargeToast() =&gt; l10n.calculatorToastTooManyDigitsBody,"/>
+        </regex>
     </rules>
 
     <commands>
