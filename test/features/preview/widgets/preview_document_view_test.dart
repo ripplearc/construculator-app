@@ -860,7 +860,11 @@ void main() {
         ),
       ],
       subtotalCents: 252368,
-      markup: PreviewMarkupRow(ratePercent: 15, amountCents: 37855),
+      markup: PreviewMarkupRow(
+        ratePercent: 15,
+        amountCents: 37855,
+        basis: PreviewMarkupBasis.rate,
+      ),
       totalCents: 290223,
     );
 
