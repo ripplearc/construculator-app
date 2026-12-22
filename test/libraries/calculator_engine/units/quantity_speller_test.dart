@@ -81,6 +81,14 @@ void main() {
           );
         });
 
+        test('a tie in the leftover inches rounds away from zero: 5ft '
+            '1.005in reads 5ft 1.01in (CA-1638, rule B5)', () {
+          expect(
+            compound(const Rational(61005, 1000)),
+            feetAndInches('5', '1.01'),
+          );
+        });
+
         test('the carry follows the rounding: 5ft 11.994in stays 5ft '
             '11.99in, 5ft 11.995in is 6ft 0in', () {
           expect(

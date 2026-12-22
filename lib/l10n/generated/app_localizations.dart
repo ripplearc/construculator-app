@@ -6351,8 +6351,8 @@ abstract class AppLocalizations {
   /// Meta row of a labor line priced by the day
   ///
   /// In en, this message translates to:
-  /// **'{days, plural, =1{1 day} other{{days} days}}'**
-  String costLineLaborDaysMeta(num days);
+  /// **'{count, plural, =1{1 day} other{{days} days}}'**
+  String costLineLaborDaysMeta(num count, String days);
 
   /// Regular second part of an hourly labor line's meta row for one person, for example · $52.00/h
   ///
@@ -6381,8 +6381,8 @@ abstract class AppLocalizations {
   /// How long a day-priced equipment line runs
   ///
   /// In en, this message translates to:
-  /// **'{days, plural, =1{1 day} other{{days} days}}'**
-  String costLineEquipmentDaysDuration(num days);
+  /// **'{count, plural, =1{1 day} other{{days} days}}'**
+  String costLineEquipmentDaysDuration(num count, String days);
 
   /// Regular second part of a day-priced equipment line's meta row, for example · $145.00/day
   ///

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:construculator/libraries/calculator_engine/models/rational.dart';
 import 'package:equatable/equatable.dart';
 
 /// How many decimals the numbers of one kind are written with: one row of
@@ -89,6 +90,37 @@ class DecimalRules extends Equatable {
   ];
 }
 
+/// The marks a language writes a number with. A language changes only these
+/// and never the digits or their count (rule B12): 1,234.5 in English is
+/// 1.234,5 in German.
+class NumberMarks extends Equatable {
+  /// The marks of English, which the calculator writes: -1,234.5.
+  static const NumberMarks english = NumberMarks(
+    decimal: '.',
+    group: ',',
+    minus: '-',
+  );
+
+  /// The mark between the whole part and the decimals.
+  final String decimal;
+
+  /// The mark between the thousands of the whole part.
+  final String group;
+
+  /// The sign of a number below zero.
+  final String minus;
+
+  /// The marks of one language.
+  const NumberMarks({
+    required this.decimal,
+    required this.group,
+    required this.minus,
+  });
+
+  @override
+  List<Object?> get props => [decimal, group, minus];
+}
+
 /// Writes every decimal number of the calculator, so that the same value in
 /// the same unit reads the same wherever it is shown (number display rules
 /// of 17 December 2026, rule B1). The steps, in their order:
@@ -118,26 +150,55 @@ class DecimalNumberFormatter {
   static double clean(double value) =>
       double.parse(value.toStringAsPrecision(cleanDigits));
 
-  /// The text of [value] by the [rules] of its kind.
+  /// The text of [value], a finite number, by the [rules] of its kind.
   ///
   /// [typedDecimals] is the largest count of decimals typed on the way to
   /// the value, 0 where none counts. [groupThousands] is on for results and
-  /// off for entries and stored sizes.
+  /// off for entries and stored sizes. [marks] are those of the language the
+  /// number is read in.
   String write(
     double value,
     DecimalRules rules, {
     int typedDecimals = 0,
     bool groupThousands = false,
+    NumberMarks marks = NumberMarks.english,
   }) {
-    final cleaned = clean(value);
-    final spelled = _spelled(cleaned.abs());
-    final decimals = _decimalsOf(spelled, rules, typedDecimals);
-    final rounded = _rounded(spelled, decimals);
-    final isZero = !rounded.contains(RegExp('[1-9]'));
-    final shown = _withoutEndZeros(rounded, rules.keptZeros);
-    final text = groupThousands ? _grouped(shown) : shown;
-    return cleaned < 0 && !isZero ? '-$text' : text;
+    final digits = _roundedDigits(value, rules, typedDecimals);
+    final [whole, ...rest] = digits.split('.');
+    final text = [
+      groupThousands ? _grouped(whole, marks.group) : whole,
+      ..._withoutEndZeros(rest, rules.keptZeros),
+    ].join(marks.decimal);
+    return value < 0 && !_isZero(digits) ? '${marks.minus}$text' : text;
   }
+
+  /// The number [write] writes for [value], for what follows the shown
+  /// number and not the stored one: the singular of a word (1.004 sheets
+  /// reads 1 sheet), the inches that carry into the next foot and the volume
+  /// a weight is made from. It is rounded from [value] by the same steps and
+  /// never read from a text on the screen (rule B3).
+  double round(double value, DecimalRules rules, {int typedDecimals = 0}) {
+    final digits = _roundedDigits(value, rules, typedDecimals);
+    final magnitude = double.parse(digits);
+    return value < 0 && !_isZero(digits) ? -magnitude : magnitude;
+  }
+
+  /// The number [round] gives, as the exact fraction its digits name: 80.005
+  /// to two decimals is 8001/100. It throws a [RationalOverflow] for a number
+  /// with more digits than a [Rational] keeps.
+  Rational roundExactly(double value, DecimalRules rules) {
+    final magnitude = Rational.tryParse(_roundedDigits(value, rules, 0));
+    if (magnitude == null) throw const RationalOverflow();
+    return value < 0 ? -magnitude : magnitude;
+  }
+
+  String _roundedDigits(double value, DecimalRules rules, int typedDecimals) {
+    assert(value.isFinite, 'only a finite number can be written');
+    final spelled = _spelled(clean(value).abs());
+    return _rounded(spelled, _decimalsOf(spelled, rules, typedDecimals));
+  }
+
+  bool _isZero(String digits) => !digits.contains(RegExp('[1-9]'));
 
   ({String whole, String fraction}) _spelled(double magnitude) {
     final text = magnitude.toString();
@@ -197,22 +258,20 @@ class DecimalNumberFormatter {
   String _joined(String whole, String fraction) =>
       fraction.isEmpty ? whole : '$whole.$fraction';
 
-  String _withoutEndZeros(String text, int keptZeros) {
-    final [whole, ...rest] = text.split('.');
-    var fraction = rest.join();
+  List<String> _withoutEndZeros(List<String> fractions, int keptZeros) {
+    var fraction = fractions.join();
     while (fraction.length > keptZeros && fraction.endsWith('0')) {
       fraction = fraction.substring(0, fraction.length - 1);
     }
-    return _joined(whole, fraction);
+    return [if (fraction.isNotEmpty) fraction];
   }
 
-  String _grouped(String text) {
-    final [whole, ...rest] = text.split('.');
+  String _grouped(String whole, String mark) {
     final buffer = StringBuffer();
     for (var i = 0; i < whole.length; i++) {
-      if (i > 0 && (whole.length - i) % 3 == 0) buffer.write(',');
+      if (i > 0 && (whole.length - i) % 3 == 0) buffer.write(mark);
       buffer.write(whole[i]);
     }
-    return _joined(buffer.toString(), rest.join());
+    return buffer.toString();
   }
 }

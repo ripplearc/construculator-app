@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:construculator/libraries/calculator_engine/decimal_number_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
@@ -22,10 +20,10 @@ import 'package:equatable/equatable.dart';
 /// 1ft 0.06in. Leftover inches that round up to a whole foot are carried
 /// into the feet, so 5.9999999ft reads 6ft 0in and never 5ft 12in, the
 /// same carry a fraction of an inch makes at display (Section 6: an inch
-/// part as large as a foot is carried up). Every number is rounded half up
-/// to the decimals its dimension keeps (the constants below), and written
-/// without trailing zeros or a trailing point, so 264 not 264.000 and
-/// 6.222 not 6.2220.
+/// part as large as a foot is carried up). Every number is written by
+/// [DecimalNumberFormatter] to the decimals its dimension keeps (the
+/// constants below), a tie away from zero, without trailing zeros or a
+/// trailing point, so 264 not 264.000 and 6.222 not 6.2220.
 class QuantitySpeller extends Equatable {
   /// Decimals kept when a length, an area or a weight is re-spelled; an
   /// angle or a scalar, which no key converts, is spelled the same way
@@ -41,6 +39,8 @@ class QuantitySpeller extends Equatable {
 
   /// Decimals kept for the inches of a ft-in compound.
   static const int compoundInchDecimals = 2;
+
+  static const DecimalNumberFormatter _numbers = DecimalNumberFormatter();
 
   /// How many pounds make a ton, for spelling a weight in tons.
   final int poundsPerTon;
@@ -126,9 +126,9 @@ class QuantitySpeller extends Equatable {
 
   List<Token> _wholeFeetAndDecimalInches(Rational inches) {
     var feet = (inches / Unit.foot.inchesPer).floor();
-    var leftover = _roundedTo(
+    var leftover = _numbers.round(
       (inches - Rational(feet) * Unit.foot.inchesPer).toDouble(),
-      compoundInchDecimals,
+      const DecimalRules.fixed(compoundInchDecimals),
     );
     if (leftover >= Unit.foot.inchesPer.toDouble()) {
       feet += 1;
@@ -148,13 +148,8 @@ class QuantitySpeller extends Equatable {
     return feetPerUnit * feetPerUnit * feetPerUnit;
   }
 
-  double _roundedTo(double value, int decimals) {
-    final scale = math.pow(10, decimals);
-    return (value * scale).round() / scale;
-  }
-
   String _digitsWithoutTrailingZeros(double value, int decimals) =>
-      const DecimalNumberFormatter().write(value, DecimalRules.fixed(decimals));
+      _numbers.write(value, DecimalRules.fixed(decimals));
 
   @override
   List<Object?> get props => [poundsPerTon];

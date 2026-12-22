@@ -497,6 +497,10 @@ void main() {
 
       test('the written length keeps its unit and writes the same text', () {
         for (final length in [
+          Length.exact(
+            const Rational(800049999999999, 10000000000000) * Rational(12),
+            unit: Unit.foot,
+          ),
           inchesOf(48 * 64 + 1, 64),
           metresOf(240049),
           metresOf(240050),
