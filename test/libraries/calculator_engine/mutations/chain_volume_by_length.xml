@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A VOLUME DIVIDED BY A LENGTH (CA-1624) -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/chain_arithmetic.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE (CA-1624; decision tree row 648): 450in³ ÷ 9in answers in
+             ft², or a volume in feet, or a length in feet, answers in in² -->
+        <regex pattern="volume == Unit\.inch &amp;&amp; length == Unit\.inch" dotAll="true" id="chain_arithmetic.divide.volume_in_inches">
+            <mutation text="false"/>
+            <mutation text="volume == Unit.inch"/>
+            <mutation text="length == Unit.inch"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="chain_volume_by_length" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/chain_volume_by_length_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

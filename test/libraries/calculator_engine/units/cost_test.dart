@@ -575,7 +575,7 @@ void main() {
       const feet = CostRate(unit: RateUnit.cubicFoot, dollars: 150 / 27);
       final landed = const Volume(
         450,
-      ).shownAsAnswerUnder(MeasurementSystem.imperial);
+      ).shownAsAnswerUnder(MeasurementSystem.imperial, writtenCubicFeet: 450);
       final tapped = landed.spelledIn(Unit.foot);
 
       final cost = trades.costFor(landed, const [feet, yards])!;
@@ -596,7 +596,9 @@ void main() {
       const yards = CostRate(unit: RateUnit.cubicYard, dollars: 150);
 
       final metric = trades.costFor(
-        const Volume(450).shownAsAnswerUnder(MeasurementSystem.metric),
+        const Volume(
+          450,
+        ).shownAsAnswerUnder(MeasurementSystem.metric, writtenCubicFeet: 450),
         const [feet, yards],
       )!;
       final typed = trades.costFor(const Volume(30), const [
@@ -614,18 +616,22 @@ void main() {
       const feet = CostRate(unit: RateUnit.cubicFoot, dollars: 6.5);
       const yards = CostRate(unit: RateUnit.cubicYard, dollars: 150);
 
-      Volume landed(double cubicFeet) =>
-          Volume(cubicFeet).shownAsAnswerUnder(MeasurementSystem.imperial);
+      Volume landed(double cubicFeet) => Volume(cubicFeet).shownAsAnswerUnder(
+        MeasurementSystem.imperial,
+        writtenCubicFeet: cubicFeet,
+      );
       final under = trades.costFor(landed(26), const [feet, yards])!;
       final atOne = trades.costFor(landed(27), const [feet, yards])!;
 
       expect(formatter.format(under.cost), '\$169.00');
       expect(formatter.format(atOne.cost), '\$150.00');
       expect(
-        const Volume(
-          27,
-          unit: Unit.inch,
-        ).shownAsAnswerUnder(MeasurementSystem.imperial).unit,
+        const Volume(27, unit: Unit.inch)
+            .shownAsAnswerUnder(
+              MeasurementSystem.imperial,
+              writtenCubicFeet: 27,
+            )
+            .unit,
         Unit.inch,
       );
     });

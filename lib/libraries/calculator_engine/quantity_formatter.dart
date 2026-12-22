@@ -223,14 +223,23 @@ class QuantityFormatter extends Equatable {
       unit.inchesPer / Rational(math.pow(10, decimals).toInt());
 
   /// [value] in the unit an answer lands in: under Imperial a volume in feet
-  /// of [Volume.cubicFeetPerCubicYard] or more is in cubic yards (decision
-  /// tree row 589 Case 4), and any other value keeps its unit. The limit of
+  /// written as [Volume.cubicFeetPerCubicYard] or more is in cubic yards
+  /// (decision tree rows 589 Case 4 and 647), and any other value keeps its
+  /// unit. The limit of
   /// an answer is judged on it ([isTooLarge]), so 1000ft × 1000ft × 27ft,
   /// which = shows as 1,000,000yd³, is an answer and not Too large.
   Quantity asLanded(Quantity value) => switch (value) {
-    final Volume volume => volume.shownAsAnswerUnder(preferences.system),
+    final Volume volume => volume.shownAsAnswerUnder(
+      preferences.system,
+      writtenCubicFeet: _writtenCubicFeet(volume),
+    ),
     _ => value,
   };
+
+  double _writtenCubicFeet(Volume volume) =>
+      volume.cubicFeet.abs() < _firstWholeNumberPastTheLimit
+      ? double.parse(_volumeNumber(volume.spelledIn(Unit.foot), false))
+      : volume.cubicFeet;
 
   /// [value], an answer that has not landed yet, in the unit the page writes
   /// it in: the one it lands in ([asLanded]) once its own would show a

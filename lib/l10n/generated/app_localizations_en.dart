@@ -3790,6 +3790,35 @@ class AppLocalizationsEn extends AppLocalizations {
       'Press = or an operator to finish the angle.';
 
   @override
+  String calculatorToastAlreadyInUnitTitle(String unit) {
+    return 'Already in $unit';
+  }
+
+  @override
+  String calculatorToastAreaKeepsItsUnitBody(
+    String key,
+    String value,
+    String unit,
+  ) {
+    return '$key does not turn $value into $unit³. For a volume, press ×, then type the depth.';
+  }
+
+  @override
+  String calculatorToastAlreadyInUnitBody(String value, String unit) {
+    return '$value is already in $unit.';
+  }
+
+  @override
+  String calculatorToastAlreadyInUnitOtherKeyBody(
+    String value,
+    String unit,
+    String key,
+    String otherUnit,
+  ) {
+    return '$value is already in $unit. Press $key to see it in $otherUnit.';
+  }
+
+  @override
   String calculatorToastKeepsLengthBody(String unit, String value, String key) {
     return 'Pressing $unit again would make this $value² — $key can\'t hold an area or volume.';
   }

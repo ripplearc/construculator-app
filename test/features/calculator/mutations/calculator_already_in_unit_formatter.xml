@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A RESULT ALREADY IN THE UNIT OF THE KEY: THE WORDS OF ITS ALERT (CA-1624) -->
+    <!-- Targets: the title, the body and the key each kind of result is given. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/formatters/calculator_label_formatter.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULES (CA-1624; decision tree rows 48, 59, 141 and 653): "Already
+             in {unit}" on a result says the other body, or names the wrong
+             unit or the wrong key -->
+        <regex pattern="if \(value is Area &amp;&amp; unit != Unit\.acre\) \{" dotAll="true" id="calculator_label_formatter.already_in_unit.area_body">
+            <mutation text="if (false) {"/>
+            <mutation text="if (value is! Area &amp;&amp; unit != Unit.acre) {"/>
+            <mutation text="if (value is Area) {"/>
+        </regex>
+        <regex pattern="if \(otherUnit == null\) \{\s*return l10n\.calculatorToastAlreadyInUnitBody\(valueText, unitWords\);" dotAll="true" id="calculator_label_formatter.already_in_unit.no_other_key">
+            <mutation text="if (value is Length || otherUnit == null) { return l10n.calculatorToastAlreadyInUnitBody(valueText, unitWords);"/>
+        </regex>
+        <regex pattern="unitWords,\s*_unitKeyName\(otherUnit\),\s*value is Volume \? _cubicWords\(otherUnit\) : unitName\(otherUnit\)," dotAll="true" id="calculator_label_formatter.already_in_unit.other_key_body">
+            <mutation text="unitName(unit), _unitKeyName(otherUnit), value is Volume ? _cubicWords(otherUnit) : unitName(otherUnit),"/>
+            <mutation text="unitWords, _unitKeyName(unit), value is Volume ? _cubicWords(otherUnit) : unitName(otherUnit),"/>
+            <mutation text="unitWords, _unitKeyName(otherUnit), _cubicWords(otherUnit),"/>
+            <mutation text="unitWords, _unitKeyName(otherUnit), unitName(otherUnit),"/>
+        </regex>
+        <regex pattern="CalculatorAlreadyInUnitToast\(value: Length\(\), :final unit\) =&gt;\s*l10n\.calculatorToastAlreadyInUnitTitle\(unitName\(unit\)\)," dotAll="true" id="calculator_label_formatter.already_in_unit.length_title">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="return l10n\.calculatorToastAreaKeepsItsUnitBody\(\s*_unitKeyName\(unit\)," dotAll="true" id="calculator_label_formatter.already_in_unit.key_face">
+            <mutation text="return l10n.calculatorToastAreaKeepsItsUnitBody(unitName(unit),"/>
+        </regex>
+        <regex pattern="l10n\.calculatorUnitWords\('cubic', unitName\(unit\)\);" dotAll="true" id="calculator_label_formatter.conversion_words.volume_squared.repaired">
+            <mutation text="l10n.calculatorUnitWords('square', unitName(unit));"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_already_in_unit_formatter" expected-return="0">flutter test --timeout 2s test/features/calculator/units/formatters/calculator_already_in_unit_formatter_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

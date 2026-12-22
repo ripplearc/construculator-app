@@ -2599,10 +2599,12 @@ class Tape extends Equatable {
   /// A unit key closes the number being typed, or converts and raises a
   /// finished value (rule 4.3). Straight after a result with a unit it
   /// converts the result in place, and keeps its dimension: Calc 10ft then
-  /// [Feet] is refused rather than raised. A conversion that would carry the
-  /// result above [Quantity.largestShown] in the new unit is refused as Too
-  /// large and the result keeps its unit (Section 5.1): Calc 9,007,200m³
-  /// then [mm] stays in m³. [holdsLengthOnly] is true under
+  /// [Feet] is refused rather than raised, and so is the key an area or a
+  /// volume result is already in, Calc 120ft² then [Feet]
+  /// ([UnitLadder.pressOnResult]; decision tree row 653). A conversion that
+  /// would carry the result above [Quantity.largestShown] in the new unit is
+  /// refused as Too large and the result keeps its unit (Section 5.1): Calc
+  /// 9,007,200m³ then [mm] stays in m³. [holdsLengthOnly] is true under
   /// a key that can only hold a length. [takesAGrade] is true under
   /// Slope, whose bare number is a % grade (rule 4.10), so every unit is
   /// refused there (Section 5.4, "A slope is a % grade, not a length") and
@@ -3237,11 +3239,14 @@ class Tape extends Equatable {
   /// Cone — lands in yd³, the feet it was made in kept as its first unit,
   /// as a tap on yd³ would write it: Width 30ft, Length 4ft, Height 4in,
   /// then =, lands Volume 1.48yd³ (CA-1073, product decision of 6 December
-  /// 2026, item 2). The full value is compared, so 26.999ft³ stays in
-  /// feet. A Calc follows the same rule ([pressEquals]; decision tree row
-  /// 589 Case 4), while a typed volume keeps its unit (Section 6: "Entries
-  /// keep their typed unit"). An edit before the answer makes it again by
-  /// the same rule, unless a unit tap chose its unit (rule 4.8).
+  /// 2026, item 2). The number the screen writes is compared, as for Too
+  /// large, so 26.9997ft³, written 27, lands as 1yd³ and never as 27ft³
+  /// (decision tree row 647), while a negative volume stays in feet: 10ft³ −
+  /// 50ft³ = is -40ft³ (row 646). A Calc follows the same rule
+  /// ([pressEquals]; decision tree row 589 Case 4), while a typed volume
+  /// keeps its unit (Section 6: "Entries keep their typed unit"). An edit
+  /// before the answer makes it again by the same rule, unless a unit tap
+  /// chose its unit (rule 4.8).
   TapeOutcome landAnswer(
     String key,
     Quantity value, {
@@ -4331,11 +4336,7 @@ class Tape extends Equatable {
       entry.tokens.where((token) => token.unit == Unit.ton).length;
 
   TapeOutcome _convertResult(ResultChip result, Unit unit) {
-    final outcome = ladder.press(
-      tokens: ladder.speller.spell(result.value),
-      value: result.value,
-      key: unit,
-    );
+    final outcome = ladder.pressOnResult(result.value, unit);
     return switch (outcome) {
       UnitKeyConverted(:final value) when formatter.isTooLarge(value) =>
         const TapeEntryRefused(EntryRefusal.tooLarge),

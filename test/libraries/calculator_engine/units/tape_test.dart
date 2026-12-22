@@ -279,9 +279,9 @@ void main() {
         expect(steps, ['224in', '18ft 8in', '6.222yd']);
       });
 
-      test('5.9999999 [Feet] [Feet] reads 6ft 0in, never 5ft 12in, and the '
+      test('71.9999988 [Inch] [Feet] reads 6ft 0in, never 5ft 12in, and the '
           'chip is still worth 5.9999999ft (CA-1364)', () {
-        final tape = press(const Tape(), '5 . 9 9 9 9 9 9 9 ft ft');
+        final tape = press(const Tape(), '7 1 . 9 9 9 9 9 8 8 in ft');
         expect(texts(tape), ['6ft 0in']);
         expect(
           tape.active!.value(parser),
@@ -388,7 +388,15 @@ void main() {
           );
           expect(
             tape.pressUnit(Unit.foot),
-            const TapeUnitRefused(UnitKeyRefused(UnitKeyRefusal.keepsLength)),
+            TapeUnitRefused(
+              UnitKeyRefused(
+                UnitKeyRefusal.alreadyInUnit,
+                alternative: const Length(
+                  7680,
+                  unit: Unit.foot,
+                ).spelledIn(Unit.inch),
+              ),
+            ),
           );
           expect(
             (tape.pressUnit(Unit.kilogram) as TapeUnitRefused).refusal.reason,
@@ -1912,29 +1920,6 @@ void main() {
               .having((v) => v.unit, 'unit', Unit.yard)
               .having((v) => v.firstMadeIn, 'firstMadeIn', Unit.foot),
         );
-      });
-
-      test('the full value is compared: exactly 27ft³ is 1yd³, while '
-          '26.999ft³, shown as 27ft³, zero and a negative volume stay in '
-          'feet', () {
-        expect(
-          formatter.format(
-            landed(box, DeterministicRules.volumeKey, const Volume(27)),
-          ),
-          '1yd³',
-        );
-        for (final (cubicFeet, text) in const [
-          (26.999, '27ft³'),
-          (0.0, '0ft³'),
-          (-40.0, '-40ft³'),
-        ]) {
-          expect(
-            formatter.format(
-              landed(box, DeterministicRules.volumeKey, Volume(cubicFeet)),
-            ),
-            text,
-          );
-        }
       });
 
       test('every volume answer the strip lands follows the rule, not the box '

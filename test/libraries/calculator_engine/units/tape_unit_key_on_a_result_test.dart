@@ -1,0 +1,270 @@
+import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  Tape changed(TapeOutcome outcome) {
+    if (outcome case TapeChanged(:final tape)) return tape;
+    throw StateError('expected the tape to change, got $outcome');
+  }
+
+  Tape press(Tape tape, String keys) {
+    var current = tape;
+    for (final key in keys.split(' ')) {
+      if (key.isEmpty) continue;
+      current = changed(switch (key) {
+        'ft' => current.pressUnit(Unit.foot),
+        'in' => current.pressUnit(Unit.inch),
+        'yd' => current.pressUnit(Unit.yard),
+        'cm' => current.pressUnit(Unit.centimetre),
+        'mm' => current.pressUnit(Unit.millimetre),
+        'm' => current.pressUnit(Unit.metre),
+        'lbs' => current.pressUnit(Unit.pound),
+        'kg' => current.pressUnit(Unit.kilogram),
+        'ton' => current.pressUnit(Unit.ton),
+        'bf' => current.pressUnit(Unit.boardFoot),
+        '+' => current.pressOperator(Operator.add),
+        '−' => current.pressOperator(Operator.subtract),
+        '×' => current.pressOperator(Operator.multiply),
+        '÷' => current.pressOperator(Operator.divide),
+        '=' => current.pressEquals(),
+        '/' => current.typeFraction(),
+        '⌫' => current.backspace(),
+        _ when key.startsWith('[') => current.pressFunctionKey(
+          key.substring(1, key.length - 1),
+          keyWantsUnit: !PlainNumberKeys.all.contains(
+            key.substring(1, key.length - 1),
+          ),
+          readsDegrees: key == '[${PlainNumberKeys.pitch}]',
+        ),
+        _ => current.typeDigit(key),
+      });
+    }
+    return current;
+  }
+
+  List<String> texts(Tape tape) => [
+    for (final chip in tape.chips)
+      switch (chip) {
+        ValueChip(:final key, :final entry) => '${key ?? ''}${entry.text}',
+        ResultChip(:final key) => key,
+        ErrorChip(:final error) => error.name,
+        BracketChip(:final expression) => expression,
+      },
+  ];
+
+  test('decimal feet raise like any other number: 616.5 [Feet] [Feet] '
+      'is 616.5ft², [Feet] again 616.5ft³, and [Inch] on 616.5ft still '
+      'reads 7398in (decision tree row 62)', () {
+    expect(texts(press(const Tape(), '6 1 6 . 5 ft ft')), ['616.5ft²']);
+    expect(texts(press(const Tape(), '6 1 6 . 5 ft ft ft')), ['616.5ft³']);
+    expect(texts(press(const Tape(), '6 1 6 . 5 ft in')), ['7398in']);
+  });
+
+  group('the length key a result is already in is refused, and the result '
+      'keeps its dimension (rule 4.15; decision tree row 653)', () {
+    Tape closedBracket(String keys) => changed(
+      press(changed(const Tape().pressBracket()), keys).pressBracket(),
+    );
+
+    test('10 Feet × 12 Feet = then Feet stays 120ft², never 120ft³, and 2 m × '
+        '3 m = then m stays 6m²', () {
+      for (final (keys, unit) in const [
+        ('1 0 ft × 1 2 ft =', Unit.foot),
+        ('2 m × 3 m =', Unit.metre),
+        ('4 5 0 in in in ÷ 9 in =', Unit.inch),
+      ]) {
+        expect(
+          press(const Tape(), keys).pressUnit(unit),
+          const TapeUnitRefused(UnitKeyRefused(UnitKeyRefusal.alreadyInUnit)),
+          reason: keys,
+        );
+      }
+    });
+
+    test('450ft³ then Feet is refused and points at 16.67yd³', () {
+      final result = press(closedBracket('4 5 0 ft ft ft'), '=');
+      expect(
+        (result.chips.last as ResultChip).value,
+        const Volume(450, unit: Unit.foot),
+      );
+      expect(
+        result.pressUnit(Unit.foot),
+        TapeUnitRefused(
+          UnitKeyRefused(
+            UnitKeyRefusal.alreadyInUnit,
+            alternative: const Volume(450).spelledIn(Unit.yard),
+          ),
+        ),
+      );
+    });
+
+    test('12 Feet + 6 Inch = then Feet stays 12ft 6in, never 12.5ft, and '
+        'points at 150in; so do 12ft + 300mm (row 99) and 1in − 3in (rows 48 '
+        'and 141)', () {
+      for (final keys in const [
+        '1 2 ft + 6 in =',
+        '1 2 ft + 3 0 0 mm =',
+        '1 in − 3 in =',
+        '5 ft − 5 ft =',
+      ]) {
+        final result = press(const Tape(), keys);
+        final value = (result.chips.last as ResultChip).value as Length;
+        expect(value.unit, Unit.footInch, reason: keys);
+        expect(
+          result.pressUnit(Unit.foot),
+          TapeUnitRefused(
+            UnitKeyRefused(
+              UnitKeyRefusal.alreadyInUnit,
+              alternative: value.spelledIn(Unit.inch),
+            ),
+          ),
+          reason: keys,
+        );
+      }
+    });
+
+    test('Inch then Feet still reads 12ft 6in in inches and back, and a length '
+        'result under the key of its own unit is refused', () {
+      final length = press(const Tape(), '1 2 ft + 6 in =');
+      final inches = press(length, 'in');
+      expect(
+        inches.pressUnit(Unit.inch),
+        const TapeUnitRefused(UnitKeyRefused(UnitKeyRefusal.alreadyInUnit)),
+      );
+      expect(
+        (press(inches, 'ft').chips.last as ResultChip).value,
+        (length.chips.last as ResultChip).value,
+      );
+      expect(
+        press(const Tape(), '5 m + 1 m =').pressUnit(Unit.metre),
+        const TapeUnitRefused(UnitKeyRefused(UnitKeyRefusal.alreadyInUnit)),
+      );
+    });
+
+    test('another length key still converts: 120ft² then Yards then Feet is '
+        '120ft² again', () {
+      final area = press(const Tape(), '1 0 ft × 1 2 ft =');
+      expect(
+        (press(area, 'yd ft').chips.last as ResultChip).value,
+        (area.chips.last as ResultChip).value,
+      );
+    });
+  });
+
+  group('a Volume of 27ft³ or more reads in yd³ by the number the screen '
+      'writes (decision tree rows 646, 647 and 648)', () {
+    const formatter = QuantityFormatter();
+    const metric = CalculatorPreferences(system: MeasurementSystem.metric);
+
+    Tape named(String key, String keys) => press(
+      changed(
+        const Tape().pressFunctionKey(
+          key,
+          keyWantsUnit: true,
+          readsDegrees: false,
+        ),
+      ),
+      keys,
+    );
+
+    Quantity landed(Tape tape, String key, Quantity value) =>
+        switch (changed(tape.landAnswer(key, value)).chips.last) {
+          ResultChip(:final value) => value,
+          final chip => throw StateError('$chip landed no result'),
+        };
+
+    final box = named('Width', '3 0 ft [Length] 4 ft [Height] 4 in');
+
+    Quantity calcOf(Tape tape) => switch (tape.chips.last) {
+      ResultChip(key: Tape.calcKey, :final value) => value,
+      final chip => throw StateError('$chip is not a Calc'),
+    };
+
+    test('the number the screen writes is compared: 27ft³ and 26.9997ft³, '
+        'written 27, land as 1yd³, while 26.994ft³, zero and a negative '
+        'volume stay in feet (decision tree rows 646 and 647)', () {
+      for (final (cubicFeet, text) in const [
+        (27.0, '1yd³'),
+        (26.9997, '1yd³'),
+        (26.995, '1yd³'),
+        (26.994, '26.99ft³'),
+        (0.0, '0ft³'),
+        (-40.0, '-40ft³'),
+      ]) {
+        expect(
+          formatter.format(
+            landed(box, DeterministicRules.volumeKey, Volume(cubicFeet)),
+          ),
+          text,
+        );
+      }
+    });
+
+    test('row 646: 10 Feet Feet Feet − 50 Feet Feet Feet = reads -40ft³, '
+        'never -1.48yd³: the 27ft³ rule is only for a positive volume', () {
+      expect(
+        formatter.format(
+          calcOf(press(const Tape(), '1 0 ft ft ft − 5 0 ft ft ft =')),
+        ),
+        '-40ft³',
+      );
+    });
+
+    test('row 647: 26.9997 Feet Feet Feet as an answer reads 1yd³, never '
+        '27ft³, since the number the screen writes decides; 26.995 reads '
+        '1yd³ and 26.994 stays 26.99ft³', () {
+      expect(
+        [
+          for (final digits in ['2 6 . 9 9 9 7', '2 6 . 9 9 5', '2 6 . 9 9 4'])
+            formatter.format(
+              calcOf(press(const Tape(), '$digits ft ft ft × 1 =')),
+            ),
+        ],
+        ['1yd³', '1yd³', '26.99ft³'],
+      );
+    });
+
+    test('row 647: Metric keeps 27ft³', () {
+      expect(
+        formatter.format(
+          calcOf(
+            press(
+              const Tape(preferences: metric),
+              '2 6 . 9 9 9 7 ft ft ft × 1 =',
+            ),
+          ),
+        ),
+        '27ft³',
+      );
+    });
+
+    test('row 647: an answer of 27 or more in any other unit keeps it: '
+        '150in³, 150bf and 64m³ are never read in yd³', () {
+      expect(
+        [
+          for (final keys in [
+            '1 0 0 in in in + 5 0 in in in =',
+            '1 0 0 bf + 5 0 bf =',
+            '4 m × 4 m × 4 m =',
+          ])
+            formatter.format(calcOf(press(const Tape(), keys))),
+        ],
+        ['150in³', '150bf', '64m³'],
+      );
+    });
+
+    test('row 648: 450 Inch Inch Inch ÷ 9 Inch = reads 50in², never '
+        '0.35ft², and a length in feet still answers in ft²', () {
+      expect(
+        [
+          for (final keys in [
+            '4 5 0 in in in ÷ 9 in =',
+            '4 5 0 in in in ÷ 0 . 7 5 ft =',
+          ])
+            formatter.format(calcOf(press(const Tape(), keys))),
+        ],
+        ['50in²', '0.35ft²'],
+      );
+    });
+  });
+}

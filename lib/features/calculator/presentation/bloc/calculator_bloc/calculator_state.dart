@@ -1102,12 +1102,12 @@ class CalculatorState extends Equatable {
   /// would fail names the step that would fail and ends on ⌫ for the edited
   /// chip (rows 416 and 598); a chip edit's recompute that lands the error
   /// chip has no message here yet. The key-named guards speak only while a
-  /// chip under a key is being typed: the tape refuses a unit key on a
-  /// result the same way (Section 5.2 has no message for that), and that
-  /// refusal stays silent here. Any other
-  /// refusal has no message here yet; a result, an error and a bracket chip
-  /// take no tap on the page, so the tape's refusal of one never reaches a
-  /// message.
+  /// chip under a key is being typed. On a result the unit key it is already
+  /// in reads "Already in feet", "Already in square feet" or "Already in
+  /// pounds" (decision tree rows 48, 303 and 653); a unit key of another kind
+  /// refused on a result stays silent here. Any other refusal has no message
+  /// here yet; a result, an error and a bracket chip take no tap on the page,
+  /// so the tape's refusal of one never reaches a message.
   CalculatorToast? get toast {
     if (sizeNotAdded) return const CalculatorSizeNotAddedToast();
     if (removedResults.isNotEmpty) {
@@ -1254,6 +1254,17 @@ class CalculatorState extends Equatable {
           unit: unit,
           value: key == PlainNumberKeys.pitch ? _riseOf(valueText) : valueText,
         ),
+      (
+        TapeUnitRefused(
+          refusal: UnitKeyRefused(
+            reason: UnitKeyRefusal.alreadyInUnit,
+            :final alternative,
+          ),
+        ),
+        final unit?,
+        _,
+      ) =>
+        _alreadyInUnit(unit, alternative),
       (TapeEntryRefused(reason: EntryRefusal.partOfSixtyOrMore), _, _) =>
         const CalculatorPartUnderSixtyToast(),
       (TapeEntryRefused(reason: EntryRefusal.minutesHaveTwoDigits), _, _) =>
@@ -1358,6 +1369,29 @@ class CalculatorState extends Equatable {
       _ => null,
     };
   }
+
+  CalculatorToast? _alreadyInUnit(Unit unit, Quantity? alternative) =>
+      switch (_chipRead) {
+        ResultChip(:final value) => CalculatorAlreadyInUnitToast(
+          value: value,
+          valueText: tape.formatter.format(value),
+          unit: unit,
+          otherUnit: switch (alternative) {
+            Volume(:final unit) || Length(:final unit) => unit,
+            _ => null,
+          },
+        ),
+        final ValueChip open when tape.editing != null || tape.endsWithResult =>
+          switch (open.value(tape.parser)) {
+            final value? => CalculatorAlreadyInUnitToast(
+              value: value,
+              valueText: _entryTextOf(open),
+              unit: unit,
+            ),
+            null => null,
+          },
+        _ => null,
+      };
 
   static String _riseOf(String pitch) {
     const perFootOfRun = '/${Angle.inchesPerFootOfRun}in';

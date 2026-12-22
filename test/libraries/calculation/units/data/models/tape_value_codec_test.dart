@@ -276,7 +276,7 @@ void main() {
       ];
       final landed = const Volume(
         450,
-      ).shownAsAnswerUnder(MeasurementSystem.imperial);
+      ).shownAsAnswerUnder(MeasurementSystem.imperial, writtenCubicFeet: 450);
       final backInFeet = landed.spelledIn(Unit.foot);
       final inYards = const Volume(50).spelledIn(Unit.yard);
       Volume restored(Volume value) =>

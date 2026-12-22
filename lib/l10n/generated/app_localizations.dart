@@ -6214,6 +6214,39 @@ abstract class AppLocalizations {
   /// **'Press = or an operator to finish the angle.'**
   String get calculatorToastFinishTheAngleBody;
 
+  /// Red Alert title when the unit key a result is already in is pressed on that result (decision tree rows 48, 59, 141, 303 and 653). {unit} is the unit in words, from calculatorUnitName or calculatorUnitWords
+  ///
+  /// In en, this message translates to:
+  /// **'Already in {unit}'**
+  String calculatorToastAlreadyInUnitTitle(String unit);
+
+  /// Body of 'Already in square feet' on an area result (decision tree row 653). {key} is the face of the unit key and {unit} the unit's symbol
+  ///
+  /// In en, this message translates to:
+  /// **'{key} does not turn {value} into {unit}³. For a volume, press ×, then type the depth.'**
+  String calculatorToastAreaKeepsItsUnitBody(
+    String key,
+    String value,
+    String unit,
+  );
+
+  /// Body of 'Already in meters' on a length result in any unit but feet, and of 'Already in pounds' or 'Already in board feet' on a weight or lumber result. {unit} is in words, from calculatorUnitName
+  ///
+  /// In en, this message translates to:
+  /// **'{value} is already in {unit}.'**
+  String calculatorToastAlreadyInUnitBody(String value, String unit);
+
+  /// Body of 'Already in cubic feet' on a volume result (decision tree row 653) and of 'Already in feet' on a length result (rows 48, 59 and 141). {unit} and {otherUnit} are in words, from calculatorUnitWords or calculatorUnitName, and {key} is the face of the unit key
+  ///
+  /// In en, this message translates to:
+  /// **'{value} is already in {unit}. Press {key} to see it in {otherUnit}.'**
+  String calculatorToastAlreadyInUnitOtherKeyBody(
+    String value,
+    String unit,
+    String key,
+    String otherUnit,
+  );
+
   /// Body of the '<Key> keeps <value>' toast (UX Design Doc Section 5.2)
   ///
   /// In en, this message translates to:

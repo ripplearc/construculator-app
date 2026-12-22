@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A RESULT ALREADY IN THE UNIT OF THE KEY: WHEN ITS ALERT IS RAISED (CA-1624) -->
+    <!-- Targets: every kind of result raises it, and it points at the right other unit;
+         an open chip is named in place of the answer after it. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULES (CA-1624; decision tree row 653): the length key a result
+             is already in raises no Alert, or a weight and board feet raise
+             none (row 303), or the Alert loses the other unit -->
+        <regex pattern="_alreadyInUnit\(unit, alternative\)," dotAll="true" id="calculator_state.toast.already_in_unit_silent">
+            <mutation text="null,"/>
+            <mutation text="_alreadyInUnit(unit, null),"/>
+        </regex>
+        <regex pattern="ResultChip\(:final value\) =&gt; CalculatorAlreadyInUnitToast\(" dotAll="true" id="calculator_state.toast.already_in_unit_any_kind">
+            <mutation text="ResultChip(:final value) when unit.dimension == Dimension.length =&gt; CalculatorAlreadyInUnitToast("/>
+            <mutation text="ResultChip(:final value) when unit.dimension != Dimension.volume =&gt; CalculatorAlreadyInUnitToast("/>
+        </regex>
+        <!-- RULE (CA-1624; rule 4.8): with a chip or a bracket open the Alert
+             names the answer after it, or is silent on an open chip with no
+             answer after it or on a value in a reopened bracket, or it shows
+             on a value still typed at the end of the tape -->
+        <regex pattern="switch \(_chipRead\) \{(\s*ResultChip\(:final value\) =&gt; CalculatorAlreadyInUnitToast\()" dotAll="true" id="calculator_state.toast.already_in_unit_names_the_answer">
+            <mutation text="switch (tape.chips.lastOrNull) {$1"/>
+        </regex>
+        <regex pattern="when tape\.editing != null \|\| tape\.endsWithResult =&gt;" dotAll="true" id="calculator_state.toast.already_in_unit_open_chip">
+            <mutation text="when tape.editing != null =&gt;"/>
+            <mutation text="when tape.endsWithResult =&gt;"/>
+            <mutation text="when tape.chips.isNotEmpty =&gt;"/>
+        </regex>
+        <!-- RULE (CA-1624; decision tree row 48): "Already in feet" does not
+             point at Inch, or a volume does not point at the other key -->
+        <regex pattern="Volume\(:final unit\) \|\| Length\(:final unit\) =&gt; unit," dotAll="true" id="calculator_state.toast.already_in_unit_other_key">
+            <mutation text="Volume(:final unit) =&gt; unit,"/>
+            <mutation text="Length(:final unit) =&gt; unit,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_already_in_unit_bloc" expected-return="0">flutter test --timeout 2s test/features/calculator/units/blocs/calculator_already_in_unit_bloc_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

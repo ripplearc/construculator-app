@@ -121,10 +121,12 @@ void main() {
         );
       });
 
-      test('[Feet] on 5.9999999ft shows 6ft 0in, never 5ft 12in, and the '
+      test('[Feet] on 71.9999988in shows 6ft 0in, never 5ft 12in, and the '
           'value is still 5.9999999ft (CA-1364)', () {
         expect(
-          press(const [Token(digits: '5.9999999', unit: Unit.foot)], Unit.foot),
+          press(const [
+            Token(digits: '71.9999988', unit: Unit.inch),
+          ], Unit.foot),
           const UnitKeyConverted(
             Length.exact(Rational(719999988, 10000000), unit: Unit.footInch),
             [
@@ -135,9 +137,9 @@ void main() {
         );
       });
 
-      test('[Feet] on decimal feet shows the compound instead of raising', () {
+      test('[Feet] on 224.04in shows the compound, 18ft 8.04in', () {
         expect(
-          press(const [Token(digits: '18.67', unit: Unit.foot)], Unit.foot),
+          press(const [Token(digits: '224.04', unit: Unit.inch)], Unit.foot),
           const UnitKeyConverted(
             Length.exact(Rational(5601, 25), unit: Unit.footInch),
             [
@@ -268,6 +270,36 @@ void main() {
           Token(digits: '2', unit: Unit.inch, power: 3),
         ]);
         expect((cubed.value as Volume).cubicFeet, closeTo(2 / 1728, 1e-12));
+      });
+
+      test('decimal feet raise like any other number: 616.5 [Feet] [Feet] '
+          'is 616.5ft², then 616.5ft³ (decision tree row 62)', () {
+        final squared = press(const [
+          Token(digits: '616.5', unit: Unit.foot),
+        ], Unit.foot);
+        expect(squared, isA<UnitKeyRaised>());
+        expect((squared as UnitKeyRaised).tokens, const [
+          Token(digits: '616.5', unit: Unit.foot, power: 2),
+        ]);
+        expect((squared.value as Area).squareFeet, 616.5);
+
+        final cubed = press(squared.tokens, Unit.foot);
+        expect((cubed as UnitKeyRaised).tokens, const [
+          Token(digits: '616.5', unit: Unit.foot, power: 3),
+        ]);
+        expect((cubed.value as Volume).cubicFeet, 616.5);
+      });
+
+      test('decimal feet under a key that only holds a length are kept: '
+          'Width 18.67 [Feet] [Feet]', () {
+        expect(
+          press(
+            const [Token(digits: '18.67', unit: Unit.foot)],
+            Unit.foot,
+            lengthOnly: true,
+          ),
+          const UnitKeyRefused(UnitKeyRefusal.keepsLength),
+        );
       });
 
       test('a fourth press stops at cubic and points at the other key', () {
@@ -405,6 +437,141 @@ void main() {
             key: Unit.foot,
           ),
           const UnitKeyRefused(UnitKeyRefusal.cannotConvert),
+        );
+      });
+    });
+
+    group('a unit key on a result converts it and never raises it (rule '
+        '4.15; decision tree row 653)', () {
+      const squareTicksPerSquareFoot = 144.0 * 64 * 64;
+
+      test('the length key an area is already in is refused, whatever the '
+          'unit: 120ft² [Feet], 6m² [m], 50in² [Inch]', () {
+        for (final unit in const [
+          Unit.foot,
+          Unit.inch,
+          Unit.yard,
+          Unit.metre,
+          Unit.centimetre,
+          Unit.millimetre,
+        ]) {
+          expect(
+            ladder.pressOnResult(
+              Area(120 * squareTicksPerSquareFoot, unit: unit),
+              unit,
+            ),
+            const UnitKeyRefused(UnitKeyRefusal.alreadyInUnit),
+            reason: unit.name,
+          );
+        }
+      });
+
+      test('the length key a volume is already in is refused, and points at '
+          'yards from feet and at feet from any other unit', () {
+        for (final (unit, other) in const [
+          (Unit.foot, Unit.yard),
+          (Unit.yard, Unit.foot),
+          (Unit.metre, Unit.foot),
+          (Unit.inch, Unit.foot),
+        ]) {
+          expect(
+            ladder.pressOnResult(Volume(450, unit: unit), unit),
+            UnitKeyRefused(
+              UnitKeyRefusal.alreadyInUnit,
+              alternative: Volume(450, unit: unit).spelledIn(other),
+            ),
+            reason: unit.name,
+          );
+        }
+      });
+
+      test('[Feet] on a length in feet, or in feet and inches, is refused and '
+          'points at the inches: 12ft 6in, 15ft 0in, -0ft 2in, 0ft 0in, 0.17ft '
+          '(rows 48, 59 and 141)', () {
+        for (final (inches, unit) in const [
+          (150, Unit.footInch),
+          (180, Unit.footInch),
+          (-2, Unit.footInch),
+          (0, Unit.footInch),
+          (2, Unit.foot),
+        ]) {
+          final length = Length.exact(Rational(inches), unit: unit);
+          expect(
+            ladder.pressOnResult(length, Unit.foot),
+            UnitKeyRefused(
+              UnitKeyRefusal.alreadyInUnit,
+              alternative: length.spelledIn(Unit.inch),
+            ),
+            reason: '$inches in, ${unit.name}',
+          );
+        }
+      });
+
+      test('the key of any other length unit is refused on a length in that '
+          'unit and names no other key', () {
+        for (final unit in const [
+          Unit.inch,
+          Unit.yard,
+          Unit.metre,
+          Unit.centimetre,
+          Unit.millimetre,
+        ]) {
+          expect(
+            ladder.pressOnResult(
+              Length.exact(const Rational(150), unit: unit),
+              unit,
+            ),
+            const UnitKeyRefused(UnitKeyRefusal.alreadyInUnit),
+            reason: unit.name,
+          );
+        }
+      });
+
+      test('another length key converts the length: 12ft 6in then [Inch] is '
+          '150in, and [Feet] brings 12ft 6in back', () {
+        final compound = Length.exact(const Rational(150), unit: Unit.footInch);
+        final inches =
+            ladder.pressOnResult(compound, Unit.inch) as UnitKeyConverted;
+        expect(inches.value, compound.spelledIn(Unit.inch));
+        expect(
+          (ladder.pressOnResult(inches.value, Unit.foot) as UnitKeyConverted)
+              .value,
+          compound,
+        );
+      });
+
+      test('another length key converts the area or the volume', () {
+        expect(
+          (ladder.pressOnResult(
+                    const Area(120 * squareTicksPerSquareFoot),
+                    Unit.yard,
+                  )
+                  as UnitKeyConverted)
+              .value,
+          const Area(120 * squareTicksPerSquareFoot).spelledIn(Unit.yard),
+        );
+        expect(
+          (ladder.pressOnResult(const Volume(450), Unit.yard)
+                  as UnitKeyConverted)
+              .value,
+          const Volume(450).spelledIn(Unit.yard),
+        );
+      });
+
+      test('acres on acres and board feet on board feet name no other key', () {
+        expect(
+          ladder.pressOnResult(
+            const Area(43560 * squareTicksPerSquareFoot, unit: Unit.acre),
+            Unit.acre,
+          ),
+          const UnitKeyRefused(UnitKeyRefusal.alreadyInUnit),
+        );
+        expect(
+          ladder.pressOnResult(
+            const Volume(2, unit: Unit.boardFoot),
+            Unit.boardFoot,
+          ),
+          const UnitKeyRefused(UnitKeyRefusal.alreadyInUnit),
         );
       });
     });

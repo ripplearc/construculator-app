@@ -18,7 +18,9 @@ enum UnitKeyRefusal {
   keepsLength,
 
   /// A weight or board-foot key on a value already in that unit ("Already
-  /// in pounds").
+  /// in pounds"), or the length key a result is already in on that result
+  /// ("Already in square feet", "Already in feet"; decision tree rows 48 and
+  /// 653).
   alreadyInUnit,
 
   /// A unit of one dimension on a value of another ("Can't convert to
@@ -66,8 +68,10 @@ final class UnitKeyRefused extends UnitKeyOutcome {
   /// Why the press was refused.
   final UnitKeyRefusal reason;
 
-  /// For [UnitKeyRefusal.stopsAtCubic], the reading a different length key
-  /// would give (Feet → 2,106ft³), so the toast can point at it.
+  /// For [UnitKeyRefusal.stopsAtCubic], and for [UnitKeyRefusal.alreadyInUnit]
+  /// on a volume result or on a length result in feet, the reading a
+  /// different length key would give (Feet → 2,106ft³), so the toast can
+  /// point at it.
   final Quantity? alternative;
 
   const UnitKeyRefused(this.reason, {this.alternative});
@@ -84,9 +88,15 @@ final class UnitKeyRefused extends UnitKeyOutcome {
 /// ft → ft² → ft³, and stops at cubic. [Feet] on a value with leftover
 /// inches shows the trade compound (224in → 18ft 8in) and on a compound
 /// toggles back to decimal feet; a value under a foot converts to decimal
-/// feet, never "0ft 4in". A fraction (7/16in then [Inch] reads 0.438in) and
-/// decimal feet ([Feet] on 18.67ft shows the compound) are re-spelled, not
-/// raised. Weight keys convert a weight and never raise.
+/// feet, never "0ft 4in". A fraction (7/16in then [Inch] reads 0.438in) is
+/// re-spelled, not raised, while decimal feet raise as any other number does:
+/// 616.5ft then [Feet] is 616.5ft² (decision tree rows 62, 647 and 660), and
+/// [Inch] then [Feet] gives its feet and inches. Weight keys convert a weight
+/// and never raise.
+///
+/// A result never raises its dimension (rule 4.15): [pressOnResult] refuses
+/// the length key a result is already written in, and [Feet] on a result in
+/// feet and inches never toggles it to decimal feet (decision tree row 48).
 ///
 /// The key's effect on a number still being typed — closing it, stepping a
 /// compound down — is the entry grammar's (A2), not the ladder's.
@@ -155,13 +165,48 @@ class UnitLadder extends Equatable {
     return const UnitKeyRefused(UnitKeyRefusal.cannotConvert);
   }
 
-  bool _raisesRatherThanRespells(Token token, Unit key) {
-    if (token.unit != key || token.denominator != null) return false;
-    if (key == Unit.foot && token.digits.contains('.') && token.power == 1) {
-      return false;
+  /// Applies [key] to the [value] of a result, which converts as a finished
+  /// value does and never raises (UX Design Doc rule 4.15).
+  ///
+  /// The length key an area or a volume is already written in is refused:
+  /// 10ft × 12ft = then [Feet] stays 120ft² and never reads 120ft³, 2m × 3m =
+  /// then [m] stays 6m², and 450ft³ then [Feet] stays as it is, with the
+  /// reading another key gives as the [UnitKeyRefused.alternative]
+  /// (decision tree row 653).
+  ///
+  /// So is the key a length is already in: 12ft + 6in = then [Feet] stays
+  /// 12ft 6in, never 12.5ft, and 0.17ft then [Feet] stays 0.17ft, both with
+  /// the inches as the alternative (rows 48, 59 and 141); 6m then [m] stays
+  /// 6m and names no other key.
+  UnitKeyOutcome pressOnResult(Quantity value, Unit key) {
+    if (key.dimension == Dimension.length) {
+      if (value case Length(:final unit) when _isReadIn(unit, key)) {
+        return UnitKeyRefused(
+          UnitKeyRefusal.alreadyInUnit,
+          alternative: key == Unit.foot ? value.spelledIn(Unit.inch) : null,
+        );
+      }
+      if (value case Area(:final unit) when unit == key) {
+        return const UnitKeyRefused(UnitKeyRefusal.alreadyInUnit);
+      }
+      if (value case Volume(:final unit) when unit == key) {
+        return UnitKeyRefused(
+          UnitKeyRefusal.alreadyInUnit,
+          alternative: value.spelledIn(_otherCubedUnit(key)),
+        );
+      }
     }
-    return true;
+    return press(tokens: speller.spell(value), value: value, key: key);
   }
+
+  static bool _isReadIn(Unit unit, Unit key) =>
+      unit == key || (unit == Unit.footInch && key == Unit.foot);
+
+  static Unit _otherCubedUnit(Unit key) =>
+      key == Unit.foot ? Unit.yard : Unit.foot;
+
+  bool _raisesRatherThanRespells(Token token, Unit key) =>
+      token.unit == key && token.denominator == null;
 
   UnitKeyOutcome _raise(
     Token token,
@@ -170,10 +215,11 @@ class UnitLadder extends Equatable {
     required bool holdsLengthOnly,
   }) {
     if (token.power == 3) {
-      final alternative = key == Unit.foot ? Unit.yard : Unit.foot;
       return UnitKeyRefused(
         UnitKeyRefusal.stopsAtCubic,
-        alternative: value is Volume ? value.spelledIn(alternative) : null,
+        alternative: value is Volume
+            ? value.spelledIn(_otherCubedUnit(key))
+            : null,
       );
     }
     if (holdsLengthOnly) {

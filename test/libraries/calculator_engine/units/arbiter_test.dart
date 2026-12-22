@@ -1277,6 +1277,27 @@ void main() {
 
     group('the conversions, the rung below the rules, and the placeholder '
         '(rule 4.4; terms 2.11 and 2.12)', () {
+      test('row 660: 217.8 Feet Feet, 21.78 Feet × 10 Feet = and 1 Foot × '
+          '217.8 Feet = offer 0.005acre, and 217.79ft² offers no acre', () {
+        for (final (keys, acre) in const [
+          ('2 1 7 . 8 ft ft', ['0.005acre']),
+          ('2 1 . 7 8 ft × 1 0 ft =', ['0.005acre']),
+          ('1 ft × 2 1 7 . 8 ft =', ['0.005acre']),
+          ('2 1 7 . 7 9 ft ft', <String>[]),
+          ('2 1 . 7 7 9 ft × 1 0 ft =', <String>[]),
+        ]) {
+          expect(
+            [
+              for (final value
+                  in arbiter.arbitrate(pressed(keys), stores).conversions)
+                if (value case Area(unit: Unit.acre)) formatter.format(value),
+            ],
+            acre,
+            reason: keys,
+          );
+        }
+      });
+
       test('a single finished value has its other units on row 2 and '
           'nothing on row 1 (rows 329 and 332): 22ft, 264in, a weight, an '
           'area and a result alike', () {
