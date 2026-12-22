@@ -5,6 +5,7 @@ export 'arbiter.dart';
 export 'chain_arithmetic.dart';
 export 'chain_evaluator.dart';
 export 'cost.dart';
+export 'decimal_number_formatter.dart';
 export 'deterministic_rules.dart';
 export 'entry_buffer.dart';
 export 'models/arbitration.dart';

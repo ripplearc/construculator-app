@@ -63,10 +63,9 @@
 
         <!-- RULE 8b: a padded count loses its zeros, or a whole count its
              point (12 reads 12., or 12 where it is 12.00) -->
-        <regex pattern="return '\$\{point == -1 \? '\$text\.' : text\}\$\{'0' \* \(decimals - shown\)\}';" dotAll="true" id="formatter.padded_number.zeros">
-            <mutation text="return text;"/>
-            <mutation text="return '${point == -1 ? text : text}${'0' * (decimals - shown)}';"/>
-            <mutation text="return '${point == -1 ? '$text.' : text}${'0' * (decimals - shown - 1)}';"/>
+        <regex pattern="keptZeros:\s+padsDecimals\s+\?\s+decimals\s+:\s+0," dotAll="true" id="formatter.padded_number.zeros">
+            <mutation text="keptZeros: 0,"/>
+            <mutation text="keptZeros: padsDecimals ? decimals - 1 : 0,"/>
         </regex>
 
         <!-- RULE 6: an area of zero or less, or one that is not a finite
@@ -358,10 +357,10 @@
 
         <!-- RULE 25: the display rounding is rounded down, to one decimal,
              or half down -->
-        <regex pattern="return \(amount \* _hundredthsPerResult \+ 0\.5\)\.floorToDouble\(\) /\s*_hundredthsPerResult;" dotAll="true" id="trades.weight.rounded_as_a_result">
-            <mutation text="return (amount * _hundredthsPerResult).floorToDouble() / _hundredthsPerResult;"/>
-            <mutation text="return (amount * _hundredthsPerResult / 10 + 0.5).floorToDouble() / _hundredthsPerResult * 10;"/>
-            <mutation text="return (amount * _hundredthsPerResult + 0.5).ceilToDouble() / _hundredthsPerResult;"/>
+        <regex pattern="return\s+\(hundredths\s+\+\s+0\.5\)\.floorToDouble\(\)\s+/\s+_hundredthsPerResult;" dotAll="true" id="trades.weight.rounded_as_a_result">
+            <mutation text="return hundredths.floorToDouble() / _hundredthsPerResult;"/>
+            <mutation text="return (hundredths / 10 + 0.5).floorToDouble() / _hundredthsPerResult * 10;"/>
+            <mutation text="return (hundredths + 0.5).ceilToDouble() / _hundredthsPerResult;"/>
         </regex>
         <!-- CA-1095 2/3 R1: two stored pieces of one size are one and the
              same piece, so a count cannot name the stored row it came from -->
