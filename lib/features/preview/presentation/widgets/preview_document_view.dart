@@ -66,6 +66,7 @@ class PreviewDocumentView extends StatelessWidget {
                   placeholder: l10n.previewTermsPlaceholder,
                   text: document.terms,
                   shaded: true,
+                  smallBody: true,
                 ),
               Padding(
                 padding: const EdgeInsets.all(CoreSpacing.space4),
