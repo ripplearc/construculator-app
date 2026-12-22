@@ -39,6 +39,6 @@
         </regex>
     </rules>
     <commands>
-        <command group="overall_chips_mapper" expected-return="0">flutter test test/features/preview/units/domain/mappers/overall_chips_mapper_test.dart</command>
+        <command group="overall_chips_mapper" expected-return="0">flutter test --timeout 2s test/features/preview/units/domain/mappers/overall_chips_mapper_test.dart</command>
     </commands>
 </mutations>

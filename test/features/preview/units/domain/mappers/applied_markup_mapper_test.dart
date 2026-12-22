@@ -58,7 +58,8 @@ void main() {
       final markup = AppliedMarkupMapper.fromConfiguration(configuration);
 
       expect(markup.mode, MarkupMode.overall);
-      expect(markup.lastOverall, const PercentMarkupRate(12));
+      expect(markup.lastOverall, PercentMarkupRate.zero);
+      expect(markup.isNone, isTrue);
     });
 
     test('granular with no per-category rate at all reads as Overall', () {

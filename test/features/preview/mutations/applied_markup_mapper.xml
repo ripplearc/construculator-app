@@ -10,6 +10,12 @@
         <regex pattern="configuration\.overallType == MarkupType\.granular" dotAll="false" id="applied.read.granular_negated">
             <mutation text="configuration.overallType != MarkupType.granular"/>
         </regex>
+        <regex pattern="isGranular &amp;&amp; hasPerCategoryMarkup" dotAll="false" id="applied.read.zero_rows_stay_per_category">
+            <mutation text="isGranular"/>
+        </regex>
+        <regex pattern="isGranular &amp;&amp; !hasPerCategoryMarkup" dotAll="false" id="applied.read.overall_always_zeroed">
+            <mutation text="isGranular"/>
+        </regex>
         <regex pattern="\? MarkupMode\.perCategory\s*: MarkupMode\.overall" dotAll="false" id="applied.read.mode_swapped">
             <mutation text="? MarkupMode.overall : MarkupMode.perCategory"/>
         </regex>
@@ -61,6 +67,6 @@
         </regex>
     </rules>
     <commands>
-        <command group="applied_markup_mapper" expected-return="0">flutter test test/features/preview/units/domain/mappers/applied_markup_mapper_test.dart</command>
+        <command group="applied_markup_mapper" expected-return="0">flutter test --timeout 2s test/features/preview/units/domain/mappers/applied_markup_mapper_test.dart</command>
     </commands>
 </mutations>

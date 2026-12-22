@@ -27,13 +27,14 @@ class AppliedMarkupMapper {
       if (equipment != null) MarkupCategory.equipment: _rateOf(equipment),
     };
     final hasPerCategoryMarkup = perCategory.values.any((rate) => !rate.isZero);
+    final isGranular = configuration.overallType == MarkupType.granular;
     return AppliedMarkup(
-      mode:
-          configuration.overallType == MarkupType.granular &&
-              hasPerCategoryMarkup
+      mode: isGranular && hasPerCategoryMarkup
           ? MarkupMode.perCategory
           : MarkupMode.overall,
-      lastOverall: _rateOf(configuration.overallValue),
+      lastOverall: isGranular && !hasPerCategoryMarkup
+          ? PercentMarkupRate.zero
+          : _rateOf(configuration.overallValue),
       perCategory: perCategory,
     );
   }

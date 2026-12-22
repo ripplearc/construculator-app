@@ -90,6 +90,6 @@
         </regex>
     </rules>
     <commands>
-        <command group="markup_field_validator" expected-return="0">flutter test test/features/preview/units/domain/validators/markup_field_validator_test.dart</command>
+        <command group="markup_field_validator" expected-return="0">flutter test --timeout 2s test/features/preview/units/domain/validators/markup_field_validator_test.dart</command>
     </commands>
 </mutations>
