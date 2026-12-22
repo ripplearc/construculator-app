@@ -8,8 +8,11 @@ import 'package:construculator/libraries/powersync/testing/fake_powersync_databa
 ///
 /// It emulates only the statements `PowerSyncLocalProjectContactDataSource`
 /// issues: the `SELECT` by project id, read once or watched, and the `INSERT`,
-/// which refuses a row whose id is already there, as the real table does.
+/// which refuses a row whose id is already there, as the real table does. A
+/// read of another table or by another column throws.
 class FakeProjectContactsDatabase extends FakePowerSyncDatabaseWrapper {
+  static const _selectByProject =
+      'SELECT * FROM project_contacts WHERE project_id = ?';
   static final _insertColumns = RegExp(r'\(([^)]*)\)\s*VALUES');
 
   final List<Map<String, Object?>> _rows = [];
@@ -43,6 +46,7 @@ class FakeProjectContactsDatabase extends FakePowerSyncDatabaseWrapper {
     List<Object?> parameters = const [],
   ]) async {
     await super.getAll(sql, parameters);
+    _checkRead(sql);
     return _rowsOf(parameters.single);
   }
 
@@ -53,6 +57,7 @@ class FakeProjectContactsDatabase extends FakePowerSyncDatabaseWrapper {
     Duration throttle = kDefaultWatchThrottle,
   }) {
     super.watch(sql, parameters: parameters, throttle: throttle);
+    _checkRead(sql);
     return Stream.multi((controller) {
       controller.add(_rowsOf(parameters.single));
       final subscription = _changes.stream.listen(
@@ -75,7 +80,9 @@ class FakeProjectContactsDatabase extends FakePowerSyncDatabaseWrapper {
       deliver(meanwhile);
       throw StateError('UNIQUE constraint failed');
     }
-    final written = _insertColumns.firstMatch(sql)?.group(1);
+    final written = sql.startsWith('INSERT INTO project_contacts ')
+        ? _insertColumns.firstMatch(sql)?.group(1)
+        : null;
     if (written == null) throw StateError('Not an INSERT: $sql');
     final columns = written.split(',').map((column) => column.trim()).toList();
     final row = Map<String, Object?>.fromIterables(columns, parameters);
@@ -83,6 +90,10 @@ class FakeProjectContactsDatabase extends FakePowerSyncDatabaseWrapper {
       throw StateError('UNIQUE constraint failed');
     }
     deliver(row);
+  }
+
+  void _checkRead(String sql) {
+    if (sql != _selectByProject) throw StateError('Unexpected read: $sql');
   }
 
   List<Map<String, dynamic>> _rowsOf(Object? projectId) => [
