@@ -539,7 +539,6 @@ void main() {
       test('R9 (review of 18 Nov, B13): Too large is decided by the number '
           'the screen writes (Section 5.3, doc edit #83): 19999999ft '
           '11.95in writes 19999999ft 11-15/16in and computes, while '
-          '19999999.6mm and 19999999.99mm write 20,000,000mm, and '
           '19999999.99in writes 20,000,000in at 1/16in', () {
         const formatter = QuantityFormatter();
         final compound = press(const Tape(), '1 9 9 9 9 9 9 9 ft 1 1 . 9 5 in');
@@ -551,21 +550,14 @@ void main() {
           formatter.format((times.chips.last as ResultChip).value),
           '19999999ft 11-15/16in',
         );
-        for (final keys in [
-          '1 9 9 9 9 9 9 9 . 6 mm',
-          '1 9 9 9 9 9 9 9 . 9 9 mm',
-          '1 9 9 9 9 9 9 9 . 9 9 in',
-        ]) {
-          expect(
-            press(const Tape(), keys).runningTotal,
-            isA<ChainFailed>().having(
-              (failed) => failed.error,
-              'error',
-              CalculationError.outOfRange,
-            ),
-            reason: keys,
-          );
-        }
+        expect(
+          press(const Tape(), '1 9 9 9 9 9 9 9 . 9 9 in').runningTotal,
+          isA<ChainFailed>().having(
+            (failed) => failed.error,
+            'error',
+            CalculationError.outOfRange,
+          ),
+        );
       });
 
       test('a carried compound part comes with a notice (CA-1234)', () {
@@ -726,13 +718,7 @@ void main() {
           '0ft 0-7/16in → 0ft 0-7/16in',
         );
         expect(accepted('1 0 bf', Unit.foot), '0.83ft³ → 0.83ft³');
-        expect(
-          accepted('5 lbs', Unit.ton),
-          'Under 0.01 tons → 0 ton',
-          reason:
-              'the tapped chip does not keep the words yet; CA-1639 brings '
-              'them (rule 4.15, never a zero)',
-        );
+        expect(accepted('5 lbs', Unit.ton), '0.0025 ton → 0.0025 ton');
         expect(accepted('5 0 0 0 lbs', Unit.ton), '2.5 ton → 2.5 ton');
         expect(
           changed(

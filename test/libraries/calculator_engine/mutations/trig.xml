@@ -51,8 +51,8 @@
         </regex>
 
         <!-- RULE 4: a ratio is rounded like a plain result -->
-        <regex pattern=":\s+DecimalRules\.fixed\(\s*decimals,\s*keptZeros:" dotAll="true" id="trig.ratio.two_decimals">
-            <mutation text=": DecimalRules.fixed(2, keptZeros:"/>
+        <regex pattern="final\s+kept\s+=&gt;\s+DecimalRules\.fixed\(kept\)," dotAll="true" id="trig.ratio.two_decimals">
+            <mutation text="_ =&gt; const DecimalRules.fixed(2),"/>
         </regex>
 
         <!-- RULE 5: a trig chip still wants a unit, or a forward chip does

@@ -59,17 +59,17 @@ final class ArithmeticFailed extends ArithmeticOutcome {
 /// is the double 0.49999999999999994, read as 0.5, so 30 SIN × 10m is
 /// exactly 5m. When that product outgrows a [Rational], or the number has
 /// no plain fifteen-digit spelling, the length is scaled from its precise
-/// ticks and kept to 1/512 of a tick (Section 6, "Precision and
+/// ticks and kept to 1/8192 of a tick (Section 6, "Precision and
 /// storage"), never from its whole ticks, so 89 TAN × 1000mm reads
 /// 57,290mm. Two lengths multiply as doubles, the way the design note on
 /// CA-1190 said: an area is a double, and the exact product of two
 /// fractions would outgrow a 64-bit `int` at sides of 2³² in where the
 /// double does not. A length or an area made from an area or a volume
 /// divides their exact values when both have one (3m × 4m ÷ 4m is exactly
-/// 3m), and is otherwise taken in double math, a length kept to 1/512 of a
+/// 3m), and is otherwise taken in double math, a length kept to 1/8192 of a
 /// tick. A sum, a difference or a scaling whose exact fraction outgrows
 /// what a [Rational] holds is an answer too, not an error: it is taken in
-/// double math and kept to 1/512 of a tick, so 10ft × COS 37 × 1.15 is 9ft
+/// double math and kept to 1/8192 of a tick, so 10ft × COS 37 × 1.15 is 9ft
 /// 2-3/16in. The tick limit is read off the double of the exact inches, so
 /// that the check itself never outgrows the store and 19999999ft +
 /// 1/9999973in stays exact, with its small part kept for the step that

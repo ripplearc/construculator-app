@@ -187,8 +187,25 @@ void main() {
       expect(metaText(hours(1.0049999999999997), l10n), '1.01 h');
     });
 
+    test('a quantity below a tenth shows two significant digits, up to four '
+        'decimals (CA-1639, test rows 104 and 105)', () {
+      expect(
+        metaText(materialLine(quantity: 0.03125), l10n),
+        r'0.031 sheets · $14.50/sheet',
+      );
+      expect(
+        metaText(materialLine(quantity: 0.003125), l10n),
+        r'0.0031 sheets · $14.50/sheet',
+      );
+      expect(metaText(hours(0.05), l10n), '0.05 h');
+      expect(metaText(hours(0.03125), l10n), '0.031 h');
+      expect(metaText(laborDays(0.03125), l10n), '0.031 days');
+      expect(equipmentDays(0.03125, l10n), r'0.031 days · $145.00/day');
+      expect(equipmentDays(0.0996, l10n), r'0.1 days · $145.00/day');
+    });
+
     test('zero and a quantity that rounds to it read 0, never -0', () {
-      for (final quantity in [0.0, 0.004, -0.004]) {
+      for (final quantity in [0.0, 0.00004, -0.00004]) {
         expect(
           metaText(materialLine(quantity: quantity), l10n),
           r'0 sheets · $14.50/sheet',

@@ -182,10 +182,10 @@ final class Answer extends Equatable {
 /// 10^15ft, a side that limit refuses once it lands. A diagonal past
 /// [Length.maxTicks], the 2⁵³ ticks a computed length holds, is left out
 /// and the other answers stay, until that limit refuses such a side. A
-/// volume is kept exact and rounded to two decimals only at display, as the
+/// volume is kept exact and rounded only at display, as the
 /// Full Design Doc decides where the prototype pre-rounds it, so the text is
 /// the same 960ft³. A cost prices the displayed value (rule 4.15), so the
-/// cost step must round the volume to two decimals before it prices it:
+/// cost step must round the volume as the display does before it prices it:
 /// 986.6667ft³ reads 986.67ft³ and is priced as 986.67ft³, not as the exact
 /// volume.
 class DeterministicRules extends Equatable {

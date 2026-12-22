@@ -132,6 +132,37 @@ void main() {
       });
     });
 
+    group('the settings table (part N2, CA-1639)', () {
+      test('a length, an area, a volume and a weight show two decimals from 1 '
+          'up, and two significant digits below it, up to four decimals', () {
+        for (final kind in [
+          DecimalRules.length,
+          DecimalRules.area,
+          DecimalRules.volume,
+          DecimalRules.weight,
+        ]) {
+          expect(writer.write(16.6667, kind), '16.67');
+          expect(writer.write(7.5, kind), '7.5');
+          expect(writer.write(2 / 27, kind), '0.074');
+          expect(writer.write(0.00042, kind), '0.0004');
+          expect(writer.write(0.000042, kind), '0');
+        }
+      });
+
+      test('a count does the same, keeps the zeros of its two decimals and '
+          'takes no typed decimals', () {
+        expect(writer.write(572, DecimalRules.count), '572.00');
+        expect(writer.write(643.5, DecimalRules.count), '643.50');
+        expect(writer.write(0.03125, DecimalRules.count), '0.031');
+        expect(writer.write(0.00042, DecimalRules.count), '0.0004');
+        expect(writer.write(0.0996, DecimalRules.count), '0.10');
+        expect(
+          writer.write(5.625, DecimalRules.count, typedDecimals: 3),
+          '5.63',
+        );
+      });
+    });
+
     group('typed decimals (rule N3)', () {
       test('a number never shows fewer decimals than were typed', () {
         expect(
@@ -214,12 +245,19 @@ void main() {
       });
 
       test('zero for a value that shows as 0', () {
-        for (final value in [0.0, 0.004, -0.004]) {
+        for (final value in [0.0, 0.00004, -0.00004]) {
           expect(
             writer.roundExactly(value, DecimalRules.length),
             Rational.zero,
           );
         }
+      });
+
+      test('with two significant digits below 1', () {
+        expect(
+          writer.roundExactly(-2 / 27, DecimalRules.length),
+          const Rational(-74, 1000),
+        );
       });
 
       test('a number with more digits than a fraction keeps is refused', () {
@@ -256,7 +294,8 @@ void main() {
         expect(inFrench(5.225), '5,23');
         expect(inFrench(-1234567.891), '−1 234 567,89');
         expect(inFrench(1000), '1 000');
-        expect(inFrench(-0.001), '0');
+        expect(inFrench(-0.00001), '0');
+        expect(inFrench(-0.074), '−0,074');
       });
 
       test('compare by the marks they hold', () {
@@ -291,7 +330,7 @@ void main() {
       });
 
       test('a negative number that rounds to zero has no minus sign', () {
-        expect(writer.write(-0.001, DecimalRules.area), '0');
+        expect(writer.write(-0.00001, DecimalRules.area), '0');
       });
 
       test('a number with no unit stops at twenty decimals', () {

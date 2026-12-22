@@ -205,7 +205,8 @@ void main() {
 
     test('a sheet count is priced by the count it shows, never by the stored '
         'fraction: 5.63 sheets are \$81.64 (row 468), 1.5625 sheets cost '
-        '1.56 (row 464), and 0.00 sheets cost \$0.00 (row 467)', () {
+        '1.56 (row 464), 0.0031 sheets cost \$0.04, and a count that shows 0 '
+        'costs \$0.00 (row 467)', () {
       expect(priced(const Scalar(5.625), isSheetCount: true), '\$81.64');
       final tenDollars = [const CostRate(unit: RateUnit.sheet, dollars: 10)];
       expect(
@@ -216,7 +217,8 @@ void main() {
         ),
         '\$15.60',
       );
-      expect(priced(const Scalar(0.003125), isSheetCount: true), '\$0.00');
+      expect(priced(const Scalar(0.003125), isSheetCount: true), '\$0.04');
+      expect(priced(const Scalar(0.00003), isSheetCount: true), '\$0.00');
       expect(priced(const Scalar(5.625)), 'no cost');
     });
 
@@ -346,13 +348,13 @@ void main() {
 
     test('a typed value is priced as it was typed, in every unit, with no '
         'rounding: 0.0741yd³ typed costs 0.0741 × \$150.00 = \$11.12, '
-        'never the \$10.50 of 0.07yd³; the same volume as a result is '
+        'and as a result 0.074yd³ costs \$11.10; the same volume is '
         'priced as shown (row 624: "Cost prices the amount on screen")', () {
       final volume = cubicFeet(0.0741 * 27, unit: Unit.yard);
       final typed = trades.costFor(volume, rates, isTyped: true)!;
       expect(typed.shownAmount, closeTo(0.0741, 1e-9));
       expect(formatter.format(typed.cost), '\$11.12');
-      expect(priced(volume), '\$10.50');
+      expect(priced(volume), '\$11.10');
       final area = squareFeet(2.345);
       expect(
         formatter.format(trades.costFor(area, rates, isTyped: true)!.cost),

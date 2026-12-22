@@ -52,20 +52,11 @@
             <mutation text="bool get hasFace =&gt; squareTicks &gt; 0;"/>
         </regex>
 
-        <!-- RULE 8: the count is written as any result, with other decimals,
-             or with its trailing zeros dropped (0.003 reads 0, not 0.00) -->
-        <regex pattern="Scalar get value =&gt;\s*Scalar\(count, decimals: countDecimals, padsDecimals: true\);" dotAll="true" id="trades.count.decimals">
+        <!-- RULE 8: the count is written as any result, or with its zeros
+             at the end dropped (12.5 for 12.50) -->
+        <regex pattern="Scalar get value =&gt;\s*Scalar\(count, padsDecimals: true\);" dotAll="true" id="trades.count.decimals">
             <mutation text="Scalar get value =&gt; Scalar(count);"/>
-            <mutation text="Scalar get value =&gt; Scalar(count, decimals: 3, padsDecimals: true);"/>
-            <mutation text="Scalar get value =&gt; Scalar(count, decimals: 1, padsDecimals: true);"/>
-            <mutation text="Scalar get value =&gt; Scalar(count, decimals: countDecimals);"/>
-        </regex>
-
-        <!-- RULE 8b: a padded count loses its zeros, or a whole count its
-             point (12 reads 12., or 12 where it is 12.00) -->
-        <regex pattern="keptZeros:\s+padsDecimals\s+\?\s+decimals\s+:\s+0," dotAll="true" id="formatter.padded_number.zeros">
-            <mutation text="keptZeros: 0,"/>
-            <mutation text="keptZeros: padsDecimals ? decimals - 1 : 0,"/>
+            <mutation text="Scalar get value =&gt; Scalar(count, decimals: 2);"/>
         </regex>
 
         <!-- RULE 6: an area of zero or less, or one that is not a finite
