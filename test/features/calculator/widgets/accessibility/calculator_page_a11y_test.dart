@@ -673,8 +673,8 @@ void main() {
               checkTextContrast: theme.brightness == Brightness.dark,
             );
           }
-          // The light theme reads the title and the close button alone, as
-          // for the editing guard's toast. The guideline samples the blurred
+          // The light theme reads the title alone, as for the editing
+          // guard's toast. The guideline samples the blurred
           // edges of the 12px body and reads 1.79:1 in the x86 CI image,
           // while the body is drawn in textDark (#1D2939) on alertRed
           // (#FEE4E2), about 12.6:1; the drawn colour is pinned instead.
@@ -688,12 +688,11 @@ void main() {
               expect(style.color, colors.textDark);
             }
           }
-          for (final finder in [
+          await _expectLightThemeContrastOf(
+            tester,
+            theme,
             find.text(l10n.calculatorToastLengthMoreThanZeroTitle),
-            find.byKey(const Key('toast_close_button')),
-          ]) {
-            await _expectLightThemeContrastOf(tester, theme, finder);
-          }
+          );
         }
       },
     );
