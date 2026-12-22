@@ -1,4 +1,5 @@
 import 'package:construculator/app/app_module.dart';
+import 'package:construculator/app/check_gate/check_gate_bloc.dart';
 import 'package:construculator/app/shell/shell_module.dart';
 import 'package:construculator/features/consent/consent_module.dart';
 import 'package:construculator/libraries/auth/sign_in_links/sign_in_link_module.dart';
@@ -34,7 +35,8 @@ void main() {
       expect(
         shell.persistenceReady,
         consentPersistenceReady,
-        reason: 'AppModule must not override the consent persistence block; '
+        reason:
+            'AppModule must not override the consent persistence block; '
             'only CA-971 flipping the const may mount ConsentGuard.',
       );
     });
@@ -54,10 +56,20 @@ void main() {
       expect(
         consent.persistenceReady,
         consentPersistenceReady,
-        reason: 'AppModule must not override the consent persistence block; '
+        reason:
+            'AppModule must not override the consent persistence block; '
             'only CA-971 flipping the const may register the gate route, '
             'whose Accept button records a consent acceptance.',
       );
+    });
+  });
+
+  group('bindings', () {
+    setUp(() => Modular.init(AppModule(FakeAppBootstrapFactory.create())));
+    tearDown(Modular.destroy);
+
+    test('builds a check gate bloc that can act on a blocked check', () {
+      expect(Modular.get<CheckGateBloc>(), isA<CheckGateBloc>());
     });
   });
 }
