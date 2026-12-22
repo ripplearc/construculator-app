@@ -11,9 +11,11 @@ import 'package:construculator/features/estimation/data/data_source/remote_cost_
 import 'package:construculator/features/estimation/data/data_source/remote_cost_item_data_source.dart';
 import 'package:construculator/features/estimation/data/repositories/cost_estimation_log_repository_impl.dart';
 import 'package:construculator/features/estimation/data/repositories/cost_item_repository_impl.dart';
+import 'package:construculator/features/estimation/data/repositories/estimate_cost_lines_repository_impl.dart';
 import 'package:construculator/features/estimation/data/repositories/last_used_unit_repository_impl.dart';
 import 'package:construculator/features/estimation/data/repositories/unfinished_cost_line_repository_impl.dart';
 import 'package:construculator/features/estimation/data/repositories/your_rates_repository_impl.dart';
+import 'package:construculator/features/estimation/domain/mappers/cost_item_cost_line_mapper.dart';
 import 'package:construculator/features/estimation/domain/repositories/cost_estimation_log_repository.dart';
 import 'package:construculator/features/estimation/domain/repositories/cost_item_repository.dart';
 import 'package:construculator/features/estimation/domain/repositories/last_used_unit_repository.dart';
@@ -42,6 +44,7 @@ import 'package:construculator/libraries/company/domain/current_company_resolver
 import 'package:construculator/libraries/estimation/data/estimation_tile_provider_impl.dart';
 import 'package:construculator/libraries/estimation/domain/estimation_tile_provider.dart';
 import 'package:construculator/libraries/estimation/domain/repositories/cost_estimation_repository.dart';
+import 'package:construculator/libraries/estimation/domain/repositories/estimate_cost_lines_repository.dart';
 import 'package:construculator/libraries/estimation/estimation_library_module.dart';
 import 'package:construculator/libraries/identifiers/identifiers_module.dart';
 import 'package:construculator/libraries/network_status/network_status_module.dart';
@@ -158,6 +161,13 @@ class EstimationModule extends Module {
       () => CostItemRepositoryImpl(
         dataSource: i.get<CostItemDataSource>(),
         localDataSource: i.get<LocalCostItemDataSource>(),
+      ),
+    );
+
+    i.addLazySingleton<EstimateCostLinesRepository>(
+      () => EstimateCostLinesRepositoryImpl(
+        i.get<CostItemRepository>(),
+        const CostItemCostLineMapper(),
       ),
     );
 
