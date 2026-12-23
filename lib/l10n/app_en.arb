@@ -3780,7 +3780,7 @@
   },
   "calculatorToastLastKeyPressDidNothingTitle": "Last {key} press did nothing",
   "@calculatorToastLastKeyPressDidNothingTitle": {
-    "description": "Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or next to one size other than Height (row 619), a third unit press for a volume next to Height alone (row 619), or Length or Width pressed after a typed area (row 597)",
+    "description": "Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or next to one size other than Height (row 619), a third unit press for a volume next to Height alone (row 619), or a named size other than Height pressed after a typed area (rows 597 and 619)",
     "placeholders": {
       "key": {
         "type": "String",
@@ -3790,7 +3790,7 @@
   },
   "calculatorToastOnlyHeightGoesWithAnAreaBody": "Only Height goes with {area}. Press Height for a volume, or press × to multiply.",
   "@calculatorToastOnlyHeightGoesWithAnAreaBody": {
-    "description": "Red Alert body when Length or Width is pressed after a typed area: only Height makes a volume with it (decision tree row 597)",
+    "description": "Red Alert body when a named size other than Height is pressed after a typed area with no Height on the tape: only Height makes a volume with it (decision tree rows 597 and 619)",
     "placeholders": {
       "area": {
         "type": "String",
@@ -3798,9 +3798,27 @@
       }
     }
   },
+  "calculatorToastAlreadyMakeAVolumeBody": "Height {height} and {area} already make a volume. Press = for {volume}.",
+  "@calculatorToastAlreadyMakeAVolumeBody": {
+    "description": "Red Alert body when a named size other than Height is pressed while the tape holds a typed area and Height, in either order: Height comes first, and the volume is the area times Height (review of 18 December 2026; CA-1581)",
+    "placeholders": {
+      "height": {
+        "type": "String",
+        "example": "9in"
+      },
+      "area": {
+        "type": "String",
+        "example": "50in²"
+      },
+      "volume": {
+        "type": "String",
+        "example": "450in³"
+      }
+    }
+  },
   "calculatorToastAlreadyMakeAnAreaBody": "{firstKey} {firstValue} and {secondKey} {secondValue} already make an area. {number} stays {value}.",
   "@calculatorToastAlreadyMakeAnAreaBody": {
-    "description": "Red Alert body when a unit key pressed again would make a typed area next to two or more named sizes: the first two sizes, then the value that stays as typed (decision tree row 585; CA-1581)",
+    "description": "Red Alert body when a unit key pressed again would make a typed area next to two or more of Length, Width and Height: the first two of them, then the value that stays as typed (decision tree row 585; CA-1581)",
     "placeholders": {
       "firstKey": {
         "type": "String",
@@ -3825,6 +3843,36 @@
       "value": {
         "type": "String",
         "example": "50in"
+      }
+    }
+  },
+  "calculatorToastDoNotGoWithAnAreaBody": "{firstKey} {firstValue} and {secondKey} {secondValue} do not go with {number}{unit}². Press × to multiply.",
+  "@calculatorToastDoNotGoWithAnAreaBody": {
+    "description": "Red Alert body when a unit key pressed again would make a typed area next to two or more named sizes that make no area, such as Rise and Run, or Length and Diag: the first two sizes in tape order (review of 18 December 2026; CA-1581)",
+    "placeholders": {
+      "firstKey": {
+        "type": "String",
+        "example": "Rise"
+      },
+      "firstValue": {
+        "type": "String",
+        "example": "3in"
+      },
+      "secondKey": {
+        "type": "String",
+        "example": "Run"
+      },
+      "secondValue": {
+        "type": "String",
+        "example": "4in"
+      },
+      "number": {
+        "type": "String",
+        "example": "2"
+      },
+      "unit": {
+        "type": "String",
+        "example": "in"
       }
     }
   },

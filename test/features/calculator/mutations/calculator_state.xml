@@ -541,9 +541,26 @@
 
         <!-- RULES (CA-1581; row 597): Length after a typed area raises no
              Alert, or names the value row instead of the area -->
-        <regex pattern="CalculatorOnlyHeightGoesWithAnAreaToast\(\s*key: key,\s*area: tape\.typedAreaOnItsOwn\?\.entry\.text \?\? '',\s*\)," dotAll="true" id="calculator_state.toast.only_height_goes_with_an_area">
-            <mutation text="null,"/>
-            <mutation text="CalculatorOnlyHeightGoesWithAnAreaToast(key: key, area: ''),"/>
+        <regex pattern="if\s*\(volume\s*==\s*null\s*\|\|\s*height\s*==\s*null\)\s*\{\s*return\s*CalculatorOnlyHeightGoesWithAnAreaToast\(key:\s*key,\s*area:\s*area\);\s*\}" dotAll="true" id="calculator_state.toast.only_height_goes_with_an_area">
+            <mutation text="if (volume == null || height == null) { return CalculatorOnlyHeightGoesWithAnAreaToast(key: key, area: ''); }"/>
+            <mutation text="if (height == null) { return CalculatorOnlyHeightGoesWithAnAreaToast(key: key, area: area); } if (volume == null) { return CalculatorOnlyHeightGoesWithAnAreaToast(key: height.entry.text, area: area); }"/>
+        </regex>
+
+        <!-- RULES (CA-1581; review of 18 December 2026): the Alert names every
+             size though Length, Width and Height hold two, or one as two,
+             or the wrong Height, area or volume -->
+        <regex pattern="final\s*sizesMakeAnArea\s*=\s*sides\.length\s*&gt;=\s*2;" dotAll="true" id="calculator_state.toast.sizes_make_an_area">
+            <mutation text="final sizesMakeAnArea = sides.isNotEmpty;"/>
+            <mutation text="final sizesMakeAnArea = sides.length &gt; 2;"/>
+        </regex>
+        <regex pattern="final\s*sizes\s*=\s*sizesMakeAnArea\s*\?\s*sides\s*:\s*tape\.namedSizes;" dotAll="true" id="calculator_state.toast.named_sides_only">
+            <mutation text="final sizes = tape.namedSizes;"/>
+            <mutation text="final sizes = sides;"/>
+        </regex>
+        <regex pattern="height:\s*height\.entry\.text,\s*area:\s*area,\s*volume:\s*tape\.formatter\.format\(volume\)," dotAll="true" id="calculator_state.toast.area_and_height">
+            <mutation text="height: area, area: area, volume: tape.formatter.format(volume),"/>
+            <mutation text="height: height.entry.text, area: height.entry.text, volume: tape.formatter.format(volume),"/>
+            <mutation text="height: height.entry.text, area: area, volume: area,"/>
         </regex>
     </rules>
 

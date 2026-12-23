@@ -2532,6 +2532,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String calculatorToastAlreadyMakeAVolumeBody(
+    String height,
+    String area,
+    String volume,
+  ) {
+    return 'Height $height and $area already make a volume. Press = for $volume.';
+  }
+
+  @override
   String calculatorToastAlreadyMakeAnAreaBody(
     String firstKey,
     String firstValue,
@@ -2541,6 +2550,18 @@ class AppLocalizationsEn extends AppLocalizations {
     String value,
   ) {
     return '$firstKey $firstValue and $secondKey $secondValue already make an area. $number stays $value.';
+  }
+
+  @override
+  String calculatorToastDoNotGoWithAnAreaBody(
+    String firstKey,
+    String firstValue,
+    String secondKey,
+    String secondValue,
+    String number,
+    String unit,
+  ) {
+    return '$firstKey $firstValue and $secondKey $secondValue do not go with $number$unit². Press × to multiply.';
   }
 
   @override

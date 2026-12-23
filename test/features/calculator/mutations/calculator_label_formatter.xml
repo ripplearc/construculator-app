@@ -472,14 +472,14 @@
             <mutation text="l10n.calculatorToastDoesNotGoWithAnAreaBody(displayLabel(key), size, number, unit.name,"/>
             <mutation text="l10n.calculatorToastDoesNotGoWithAnAreaBody(displayLabel(key), number, number, unit.suffix,"/>
         </regex>
-        <regex pattern="sizeKeys: \[final first, final second, \.\.\.\],\s*sizeValues: \[final firstValue, final secondValue, \.\.\.\]," dotAll="true" id="calculator_label_formatter.toast.already_make_an_area_body">
-            <mutation text="sizeKeys: [final second, final first, ...], sizeValues: [final firstValue, final secondValue, ...],"/>
+        <regex pattern="sizesMakeAnArea:\s*true,\s*sizeKeys:\s*\[final\s*first,\s*final\s*second,\s*\.\.\.\],\s*sizeValues:\s*\[final\s*firstValue,\s*final\s*secondValue,\s*\.\.\.\]," dotAll="true" id="calculator_label_formatter.toast.already_make_an_area_body">
+            <mutation text="sizesMakeAnArea: true, sizeKeys: [final second, final first, ...], sizeValues: [final firstValue, final secondValue, ...],"/>
+            <mutation text="sizesMakeAnArea: false, sizeKeys: [final first, final second, ...], sizeValues: [final firstValue, final secondValue, ...],"/>
         </regex>
         <!-- RULES (CA-1581; row 597): Length after a typed area takes the
              area-beside-sizes words, or names the key by its id -->
-        <regex pattern="CalculatorOnlyHeightGoesWithAnAreaToast\(:final key\) =&gt;\s*l10n\.calculatorToastLastKeyPressDidNothingTitle\(displayLabel\(key\)\)," dotAll="true" id="calculator_label_formatter.toast.only_height_title">
-            <mutation text=""/>
-            <mutation text="CalculatorOnlyHeightGoesWithAnAreaToast(:final key) =&gt; l10n.calculatorToastLastKeyPressDidNothingTitle(key.toLowerCase()),"/>
+        <regex pattern="CalculatorAreaAndHeightMakeAVolumeToast\(\s*:final\s*key,\s*\)\s*=&gt;\s*l10n\.calculatorToastLastKeyPressDidNothingTitle\(displayLabel\(key\)\)," dotAll="true" id="calculator_label_formatter.toast.only_height_title">
+            <mutation text="CalculatorAreaAndHeightMakeAVolumeToast(:final key) =&gt; l10n.calculatorToastLastKeyPressDidNothingTitle(key.toLowerCase()),"/>
         </regex>
         <regex pattern="CalculatorOnlyHeightGoesWithAnAreaToast\(:final area\) =&gt;\s*l10n\.calculatorToastOnlyHeightGoesWithAnAreaBody\(area\)," dotAll="true" id="calculator_label_formatter.toast.only_height_body">
             <mutation text=""/>
@@ -492,6 +492,17 @@
         </regex>
         <regex pattern="Unit\.inch =&gt; l10n\.calculatorKeyInch," dotAll="true" id="calculator_label_formatter.unit_key_name.inch">
             <mutation text="Unit.inch =&gt; unitKeyFace(unit),"/>
+        </regex>
+
+        <!-- RULES (CA-1581; review of 18 December 2026): two sizes that make no
+             area, or an area beside Height, name the wrong values -->
+        <regex pattern="l10n\.calculatorToastDoNotGoWithAnAreaBody\(\s*displayLabel\(first\),\s*firstValue,\s*displayLabel\(second\),\s*secondValue,\s*number,\s*unit\.suffix,\s*\)," dotAll="true" id="calculator_label_formatter.toast.do_not_go_with_body">
+            <mutation text="l10n.calculatorToastDoNotGoWithAnAreaBody(displayLabel(second), secondValue, displayLabel(first), firstValue, number, unit.suffix),"/>
+            <mutation text="l10n.calculatorToastDoNotGoWithAnAreaBody(displayLabel(first), firstValue, displayLabel(second), secondValue, number, unit.name),"/>
+        </regex>
+        <regex pattern="l10n\.calculatorToastAlreadyMakeAVolumeBody\(height,\s*area,\s*volume\)," dotAll="true" id="calculator_label_formatter.toast.already_make_a_volume_body">
+            <mutation text="l10n.calculatorToastAlreadyMakeAVolumeBody(area, height, volume),"/>
+            <mutation text="l10n.calculatorToastAlreadyMakeAVolumeBody(height, area, area),"/>
         </regex>
     </rules>
 

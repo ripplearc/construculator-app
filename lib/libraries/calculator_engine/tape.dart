@@ -389,7 +389,9 @@ enum TapeRefusal {
   /// row 585, which replaces rule 4.5's "2in² next to Length 3in does
   /// nothing"). Beside one size other than Height the body reads "Length
   /// 3in does not go with 2in². 2 stays 2in. Press × to multiply." (row
-  /// 619, Cases 1 and 3). Next to Height alone the area is accepted, since
+  /// 619, Cases 1 and 3). Beside two sizes that make no area it reads "Rise
+  /// 3in and Run 4in do not go with 2in². Press × to multiply." (review of
+  /// 18 December 2026). Next to Height alone the area is accepted, since
   /// the two make a volume (row 586). A value an operator leads is
   /// multiplied, not raised beside the sizes, so it is not refused.
   areaBesideNamedSizes,
@@ -407,7 +409,10 @@ enum TapeRefusal {
   /// once and the area stays with its strip offers ("Last Length press did
   /// nothing" / "Only Height goes with 2in². Press Height for a volume, or
   /// press × to multiply."; decision tree row 597, rule 4.5; row 619, Case
-  /// 3 names Rise, Run, Radius, Diameter and Diag as named sizes too).
+  /// 3 names Rise, Run, Radius, Diameter and Diag as named sizes too). With
+  /// Height already beside the area the body names the volume they make
+  /// ([volumeWithHeight]): "Height 9in and 50in² already make a volume.
+  /// Press = for 450in³."
   onlyHeightGoesWithAnArea,
 }
 
@@ -650,6 +655,12 @@ class Tape extends Equatable {
     DimensionKey.radius.id,
     DimensionKey.diameter.id,
     DimensionKey.diagonal.id,
+  };
+
+  static final Set<String> _sideKeys = {
+    DimensionKey.length.id,
+    DimensionKey.width.id,
+    DimensionKey.height.id,
   };
 
   static final Set<String> _namedSizeKeys = {
@@ -915,22 +926,58 @@ class Tape extends Equatable {
         key: chip,
   }.values.toList();
 
+  /// The [namedSizes] that make an area two by two: Length, Width and Height
+  /// (decision tree row 585). Rise and Run make a slope, and a Diag or a
+  /// Radius beside a Length makes no area.
+  List<ValueChip> get sidesOfAnArea => [
+    for (final chip in namedSizes)
+      if (_sideKeys.contains(chip.key)) chip,
+  ];
+
+  /// The volume [typedAreaOnItsOwn] makes with Height, when those two are
+  /// all the tape holds: 50in² beside Height 9in is 450in³, and 50ft²
+  /// beside Height 9in 1.39yd³. An area typed in in² with a Height typed in
+  /// inches, 9-1/2in as well as 9in, answers in in³ (decision tree row 589);
+  /// every other pair in the unit it would land in, so 27ft³ or more reads
+  /// in yd³ under Imperial ([landAnswer]). `null` with no such area, no
+  /// finished Height, or anything else on the tape, since = may then answer
+  /// that and not the volume: a step (5in × 3, or 5in × still waiting), a
+  /// trig key's number, a Pitch or Sides, an earlier result.
+  Quantity? get volumeWithHeight {
+    final area = typedAreaOnItsOwn?.value(parser);
+    final heightChip = namedSizes.firstOrNull;
+    if (heightChip == null ||
+        heightChip.key != DimensionKey.height.id ||
+        chips.length != 2) {
+      return null;
+    }
+    final height = heightChip.value(parser);
+    if (area is! Area || height is! Length) return null;
+    final inInches =
+        area.unit == Unit.inch &&
+        heightChip.entry.tokens.every((token) => token.unit == Unit.inch);
+    return switch (evaluator.arithmetic.combine(
+      area,
+      Operator.multiply,
+      height,
+    )) {
+      ArithmeticValue(value: final Volume volume) =>
+        inInches ? volume.spelledIn(Unit.inch) : _inCubicYardsWhenLarge(volume),
+      _ => null,
+    };
+  }
+
   /// The typed area that a named size other than Height would sit beside
-  /// (rule 4.5; decision tree rows 597 and 619): a finished area typed with no key, standing
-  /// alone in its chain — no operator before or after it — after the last
-  /// result or error on the tape. An area worked into a chain (2in² × 3)
-  /// or one before a result is not on its own, since a key after a result
-  /// starts a new tape. `null` when there is none.
+  /// (rule 4.5; decision tree rows 597 and 619): a finished area typed with
+  /// no key, standing alone in its chain — no operator before or after it —
+  /// after the last result or error on the tape. An area worked into a chain
+  /// (2in² × 3) or one before a result is not on its own, since a key after
+  /// a result starts a new tape. `null` when there is none.
   ValueChip? get typedAreaOnItsOwn {
     for (var index = chips.length - 1; index >= 0; index--) {
       final chip = chips[index];
       if (chip is ResultChip || chip is ErrorChip) return null;
-      final joinsTheNext = switch (index + 1 < chips.length
-          ? chips[index + 1]
-          : null) {
-        ValueChip(operator: _?) || BracketChip(operator: _?) => true,
-        _ => false,
-      };
+      final joinsTheNext = _joinsTheNext(index);
       if (chip case ValueChip(
         key: null,
         operator: null,
@@ -940,6 +987,19 @@ class Tape extends Equatable {
     }
     return null;
   }
+
+  bool _joinsTheNext(int index) =>
+      switch (index + 1 < chips.length ? chips[index + 1] : null) {
+        ValueChip(operator: _?) || BracketChip(operator: _?) => true,
+        _ => false,
+      };
+
+  /// The tape as a key that starts a new chip reads it: a fraction typed
+  /// after whole inches closed as inches (9in 1/2 is 9-1/2in) and an open
+  /// edit sealed, so a result the edit made stale is gone. What the words of
+  /// [TapeRefusal.onlyHeightGoesWithAnArea] are read from, since the key was
+  /// refused on this tape.
+  Tape get readForANewChip => _withFractionClosedAsInches()._sealed();
 
   /// The counts the tape ends on: the trade results accepted one after
   /// another from the area before them, last first (Section 9: "the other
@@ -1564,7 +1624,9 @@ class Tape extends Equatable {
       return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic);
     }
     if (_refusedOnAPercent() case final refusal?) return refusal;
-    if (_goesBesideATypedAreaOnly.contains(key) && typedAreaOnItsOwn != null) {
+    if (_goesBesideATypedAreaOnly.contains(key) &&
+        typedAreaOnItsOwn != null &&
+        !_endsOnAHalfTypedValue) {
       return TapeKeyRefused(TapeRefusal.onlyHeightGoesWithAnArea, key);
     }
     final chip = active;
@@ -1685,6 +1747,12 @@ class Tape extends Equatable {
     }
     return const TapeRefused(TapeRefusal.finishThisValueFirst);
   }
+
+  bool get _endsOnAHalfTypedValue => switch (active) {
+    final chip? when !chip.entry.isEmpty =>
+      _withFractionClosedAsInches()._unfinished != null,
+    _ => false,
+  };
 
   bool get _takesTheNextDigit => switch (active) {
     ValueChip(exactValue: Angle()) => false,
