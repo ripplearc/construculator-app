@@ -41,6 +41,9 @@ class OverallChip extends Equatable {
 ///
 /// A saved rate that is not a preset takes the place of the nearest of 10%,
 /// 15% and 20%, and a tie goes to the higher preset. 0% is never replaced.
+/// When the estimate has no such rate of its own, the rate the account keeps
+/// takes that place in the same way, but never that of the estimate's own
+/// rate. A dollar rate takes no chip.
 class OverallChipsMapper {
   const OverallChipsMapper._();
 
@@ -48,22 +51,28 @@ class OverallChipsMapper {
   static const _replaceable = [10.0, 15.0, 20.0];
   static const _tenthsPerPercent = 10;
 
-  /// The chips for [markup], in the order they are drawn.
-  static List<OverallChip> map(AppliedMarkup markup) {
+  /// The chips for [markup], in the order they are drawn, offering the
+  /// [kept] Overall rate of the account.
+  static List<OverallChip> map(AppliedMarkup markup, {MarkupRate? kept}) {
     final applied = markup.mode == MarkupMode.overall
         ? markup.overallRateInUse
         : null;
     final appliedPercent = applied is PercentMarkupRate
         ? applied.percent
         : null;
-    final custom = markup.overallRateInUse;
-    final replaced = custom is PercentMarkupRate
-        ? _presetReplacedBy(custom.percent)
+    final own = markup.overallRateInUse;
+    final ownPercent = own is PercentMarkupRate ? own.percent : null;
+    final custom = ownPercent != null && !_replaceable.contains(ownPercent)
+        ? ownPercent
+        : kept is PercentMarkupRate && !kept.isZero
+        ? kept.percent
         : null;
+    var replaced = custom == null ? null : _presetReplacedBy(custom);
+    if (replaced == ownPercent) replaced = null;
     final percents = [
       _zero,
       for (final preset in _replaceable)
-        preset == replaced ? (custom as PercentMarkupRate).percent : preset,
+        custom != null && preset == replaced ? custom : preset,
     ];
     final noneIsApplied =
         markup.mode == MarkupMode.overall && markup.overallRateInUse == null;

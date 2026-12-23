@@ -115,6 +115,9 @@
         <regex pattern="return rest == 0 \?" dotAll="false" id="formbloc.percent_text.whole_check_negated">
             <mutation text="return rest != 0 ?"/>
         </regex>
+        <regex pattern="markup\.rowRateOf\(category, kept: kept\)" dotAll="true" id="form.rows_without_kept">
+            <mutation text="markup.rowRateOf(category)"/>
+        </regex>
     </rules>
     <commands>
         <command group="markup_form_bloc" expected-return="0">flutter test --timeout 2s test/features/preview/units/blocs/markup_form_bloc_test.dart</command>

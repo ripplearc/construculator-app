@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:construculator/features/preview/domain/entities/applied_markup_entity.dart';
+import 'package:construculator/features/preview/domain/entities/kept_markup_rates_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_category.dart';
 import 'package:construculator/features/preview/domain/entities/markup_line_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_message_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_rate_entity.dart';
 import 'package:construculator/features/preview/domain/mappers/applied_markup_mapper.dart';
+import 'package:construculator/features/preview/domain/repositories/kept_markup_rates_repository.dart';
 import 'package:construculator/features/preview/domain/repositories/markup_lines_repository.dart';
 import 'package:construculator/features/preview/presentation/bloc/markup_sheet_bloc/markup_sheet_bloc.dart';
+import 'package:construculator/features/preview/testing/fake_kept_markup_rates_repository.dart';
 import 'package:construculator/features/preview/testing/fake_markup_lines_repository.dart';
 import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
@@ -111,13 +114,23 @@ class _TestModule extends Module {
   void binds(Injector i) {
     i.addSingleton<CostEstimationRepository>(FakeCostEstimationRepository.new);
     i.addSingleton<MarkupLinesRepository>(FakeMarkupLinesRepository.new);
-    i.add<MarkupSheetBloc>(() => MarkupSheetBloc(estimations: i(), lines: i()));
+    i.addSingleton<KeptMarkupRatesRepository>(
+      FakeKeptMarkupRatesRepository.new,
+    );
+    i.add<MarkupSheetBloc>(
+      () => MarkupSheetBloc(
+        estimations: i(),
+        lines: i(),
+        keptRatesRepository: i(),
+      ),
+    );
   }
 }
 
 void main() {
   late FakeCostEstimationRepository estimations;
   late FakeMarkupLinesRepository lines;
+  late FakeKeptMarkupRatesRepository keptRates;
   late StreamController<Either<Failure, CostEstimate>> row;
   late MarkupSheetBloc bloc;
 
@@ -148,6 +161,9 @@ void main() {
         Modular.get<CostEstimationRepository>() as FakeCostEstimationRepository;
     lines = Modular.get<MarkupLinesRepository>() as FakeMarkupLinesRepository
       ..lines = _storyboardLines;
+    keptRates =
+        Modular.get<KeptMarkupRatesRepository>()
+            as FakeKeptMarkupRatesRepository;
     row = StreamController<Either<Failure, CostEstimate>>();
     estimations.watchEstimationStream = row.stream;
     estimations.saveResult = Right(estimate(AppliedMarkup.none));
@@ -435,9 +451,11 @@ void main() {
         (s) => s.formRequest != null,
       );
 
+      estimations.saveResult = Right(estimate(_perCategory));
+
       final state = await after(
         () => bloc.add(const MarkupFormApplied(_perCategory)),
-        (s) => s.formRequest == null,
+        (s) => s.markup.mode == MarkupMode.perCategory,
       );
 
       expect(state.message, isNull);
@@ -851,6 +869,186 @@ void main() {
       );
 
       expect((bloc.state as MarkupSheetLoaded).message, newer.message);
+    });
+  });
+
+  group('rates the account keeps', () {
+    const kept = KeptMarkupRates(
+      overall: PercentMarkupRate(18),
+      perCategory: {MarkupCategory.material: PercentMarkupRate(20)},
+    );
+    const nothing = KeptMarkupRates();
+
+    Future<MarkupSheetLoaded> tapped(double percent) {
+      estimations.saveResult = Right(
+        estimate(
+          AppliedMarkup(
+            mode: MarkupMode.overall,
+            lastOverall: PercentMarkupRate(percent),
+          ),
+        ),
+      );
+      return after(
+        () => bloc.add(MarkupPercentChipTapped(percent)),
+        (s) => s.message != null,
+      );
+    }
+
+    Future<void> leave() {
+      bloc.add(const MarkupSheetLeft());
+      return bloc.close();
+    }
+
+    test('are offered on a new estimate and not applied', () async {
+      keptRates.rates = kept;
+
+      final state = await started(AppliedMarkup.none);
+
+      expect(state.markup, _none);
+      expect(state.overallChips[3].percent, 18);
+      expect(estimations.savedMarkups, isEmpty);
+    });
+
+    test('not yet on the account are sent when the sheet opens', () async {
+      await started(AppliedMarkup.none);
+
+      expect(keptRates.sendCallCount, 1);
+    });
+
+    test('name the one row changed from them when Apply follows', () async {
+      keptRates.rates = kept;
+      await started(AppliedMarkup.none);
+      const changed = AppliedMarkup(
+        mode: MarkupMode.perCategory,
+        perCategory: {
+          MarkupCategory.material: PercentMarkupRate(20),
+          MarkupCategory.labor: PercentMarkupRate(25),
+        },
+      );
+      await after(
+        () => bloc.add(const MarkupFormDismissed(unapplied: changed)),
+        (s) => s.message?.kind == MarkupMessageKind.categoryNotApplied,
+      );
+      estimations.saveResult = Right(estimate(changed));
+
+      final state = await after(
+        () => bloc.add(const MarkupMessageLinkTapped()),
+        (s) => s.message?.kind != MarkupMessageKind.categoryNotApplied,
+      );
+
+      expect(state.message?.kind, MarkupMessageKind.categoryApplied);
+      expect(state.message?.category, MarkupCategory.labor);
+    });
+
+    test('that cannot be read leave the sheet open with none', () async {
+      keptRates
+        ..rates = kept
+        ..failure = ServerFailure();
+
+      final state = await started(AppliedMarkup.none);
+
+      expect(state.keptRates, nothing);
+    });
+
+    test('start the per-category form', () async {
+      keptRates.rates = kept;
+      await started(AppliedMarkup.none);
+
+      final state = await after(
+        () => bloc.add(const MarkupPerCategoryTabTapped()),
+        (s) => s.formRequest != null,
+      );
+
+      expect(state.formRequest?.keptPerCategory, kept.perCategory);
+    });
+
+    test('closing the form filled from them offers no rate', () async {
+      keptRates.rates = kept;
+      await started(AppliedMarkup.none);
+      await after(
+        () => bloc.add(const MarkupPerCategoryTabTapped()),
+        (s) => s.formRequest != null,
+      );
+
+      final state = await after(
+        () => bloc.add(
+          MarkupFormDismissed(
+            unapplied: AppliedMarkup(
+              mode: MarkupMode.perCategory,
+              perCategory: kept.perCategory,
+            ),
+          ),
+        ),
+        (s) => s.formRequest == null,
+      );
+
+      expect(state.message, isNull);
+    });
+
+    test('take the applied rate only when the user leaves', () async {
+      await started(AppliedMarkup.none);
+      await tapped(15);
+      expect(keptRates.rates, nothing);
+
+      await leave();
+
+      expect(
+        keptRates.rates,
+        const KeptMarkupRates(overall: PercentMarkupRate(15)),
+      );
+    });
+
+    test('take nothing after a tap and Back to', () async {
+      await started(AppliedMarkup.none);
+      await tapped(15);
+      estimations.saveResult = Right(estimate(_none));
+      await after(
+        () => bloc.add(const MarkupMessageLinkTapped()),
+        (s) => s.markup.isNone,
+      );
+
+      await leave();
+
+      expect(keptRates.rates, nothing);
+    });
+
+    test('take nothing when the user only looks', () async {
+      keptRates.rates = kept;
+      await started(_fifteenPercent);
+
+      await leave();
+
+      expect(keptRates.rates, kept);
+    });
+
+    test('take a rate applied before the app was killed', () async {
+      keptRates.visits[_estimationId] = nothing;
+      await started(_fifteenPercent);
+
+      await leave();
+
+      expect(
+        keptRates.rates,
+        const KeptMarkupRates(overall: PercentMarkupRate(15)),
+      );
+    });
+
+    test('take nothing when the sheet closes without leaving', () async {
+      await started(AppliedMarkup.none);
+      await tapped(15);
+
+      await bloc.close();
+
+      expect(keptRates.rates, nothing);
+      expect(keptRates.visits, contains(_estimationId));
+    });
+
+    test('leaving before the sheet loaded does nothing', () async {
+      keptRates.visits[_estimationId] = nothing;
+
+      await leave();
+
+      expect(keptRates.visits, contains(_estimationId));
     });
   });
 }

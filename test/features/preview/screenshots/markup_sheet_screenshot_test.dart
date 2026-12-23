@@ -1,14 +1,17 @@
 import 'dart:async';
 
 import 'package:construculator/features/preview/domain/entities/applied_markup_entity.dart';
+import 'package:construculator/features/preview/domain/entities/kept_markup_rates_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_category.dart';
 import 'package:construculator/features/preview/domain/entities/markup_line_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_rate_entity.dart';
 import 'package:construculator/features/preview/domain/mappers/applied_markup_mapper.dart';
+import 'package:construculator/features/preview/domain/repositories/kept_markup_rates_repository.dart';
 import 'package:construculator/features/preview/domain/repositories/markup_lines_repository.dart';
 import 'package:construculator/features/preview/presentation/bloc/markup_sheet_bloc/markup_sheet_bloc.dart';
 import 'package:construculator/features/preview/presentation/widgets/markup_message_bar.dart';
 import 'package:construculator/features/preview/presentation/widgets/markup_sheet.dart';
+import 'package:construculator/features/preview/testing/fake_kept_markup_rates_repository.dart';
 import 'package:construculator/features/preview/testing/fake_markup_lines_repository.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/either/either.dart';
@@ -95,7 +98,16 @@ class _TestModule extends Module {
   void binds(Injector i) {
     i.addSingleton<CostEstimationRepository>(FakeCostEstimationRepository.new);
     i.addSingleton<MarkupLinesRepository>(FakeMarkupLinesRepository.new);
-    i.add<MarkupSheetBloc>(() => MarkupSheetBloc(estimations: i(), lines: i()));
+    i.addSingleton<KeptMarkupRatesRepository>(
+      FakeKeptMarkupRatesRepository.new,
+    );
+    i.add<MarkupSheetBloc>(
+      () => MarkupSheetBloc(
+        estimations: i(),
+        lines: i(),
+        keptRatesRepository: i(),
+      ),
+    );
   }
 }
 
@@ -190,6 +202,18 @@ void main() {
       await openSheet(tester, theme, _none);
 
       await matchesGolden(tester, 'markup_sheet_expanded_none', suffix);
+    });
+
+    testWidgets('the sheet with a rate the account keeps', (tester) async {
+      (Modular.get<KeptMarkupRatesRepository>()
+              as FakeKeptMarkupRatesRepository)
+          .rates = const KeptMarkupRates(
+        overall: PercentMarkupRate(12),
+      );
+      await openSheet(tester, theme, _none);
+      expect(find.byKey(MarkupSheet.percentChipKey(12)), findsOneWidget);
+
+      await matchesGolden(tester, 'markup_sheet_kept_rate', suffix);
     });
 
     testWidgets('the Per category sheet', (tester) async {
