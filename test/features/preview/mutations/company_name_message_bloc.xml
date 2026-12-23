@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- COMPANY NAME MESSAGE BLOC -->
+
+    <files>
+        <file>lib/features/preview/presentation/bloc/company_name_message_bloc/company_name_message_bloc.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="revision: state\.revision \+ 1," dotAll="false" id="message.no_new_showing">
+            <mutation text="revision: state.revision,"/>
+        </regex>
+        <regex pattern="state\.isUndone \|\| state\.isBusy\) return;" dotAll="false" id="message.undo_twice">
+            <mutation text="state.isBusy) return;"/>
+        </regex>
+        <regex pattern="!state\.isUndone \|\| state\.isBusy\) return;" dotAll="false" id="message.redo_before_undo">
+            <mutation text="state.isBusy) return;"/>
+        </regex>
+        <regex pattern="if \(state != busy\) return;\n    final count" dotAll="false" id="message.stale_undo_shown">
+            <mutation text="final count"/>
+        </regex>
+        <regex pattern="isUndone: count != null," dotAll="false" id="message.failed_undo_counts">
+            <mutation text="isUndone: true,"/>
+        </regex>
+        <regex pattern="hasFailed: count == null," dotAll="false" id="message.failure_hidden">
+            <mutation text="hasFailed: false,"/>
+        </regex>
+        <regex pattern="hasFailed: true," dotAll="false" id="message.redo_failure_hidden">
+            <mutation text="hasFailed: false,"/>
+        </regex>
+        <regex pattern="otherCount: redone\.changedOtherCount," dotAll="false" id="message.redo_count_all">
+            <mutation text="otherCount: redone.otherCount,"/>
+        </regex>
+        <regex pattern="state\.isBusy \|\| revision" dotAll="false" id="message.close_while_busy">
+            <mutation text="false || revision"/>
+        </regex>
+        <regex pattern="revision != state\.revision" dotAll="false" id="message.stale_close">
+            <mutation text="false"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command name="t0" group="test" expected-return="0">flutter test --timeout 2s test/features/preview/units/blocs/company_name_message_bloc_test.dart</command>
+    </commands>
+</mutations>
