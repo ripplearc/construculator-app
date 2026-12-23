@@ -201,6 +201,12 @@ void main() {
         expect(declared, unorderedEquals(_flavors));
       });
 
+      test('no two flavors share a scheme', () {
+        final schemes = _flavors.map(SignInLinkParser.callbackSchemeFor);
+
+        expect(schemes.toSet(), hasLength(_flavors.length));
+      });
+
       for (final flavor in _flavors) {
         test('$flavor registers on Android the scheme the app accepts', () {
           expect(
