@@ -62,15 +62,25 @@
             <mutation text="valueKey: value.cubicFeet, unitKey: value.unit.name,"/>
             <mutation text="valueKey: value.cubicFeet, unitKey: value.unit.name, _firstMadeInKey: value.firstMadeIn.name,"/>
         </regex>
-        <regex pattern="firstMadeIn: _firstMadeIn\(map, where, Dimension\.area\)," dotAll="true" id="tape_value_codec.area.first_made_in_not_read">
+        <regex pattern="firstMadeIn: _unitUnder\(_firstMadeInKey, map, where, Dimension\.area\)," dotAll="true" id="tape_value_codec.area.first_made_in_not_read">
             <mutation text=""/>
         </regex>
-        <regex pattern="firstMadeIn: _firstMadeIn\(map, where, Dimension\.volume\)," dotAll="true" id="tape_value_codec.volume.first_made_in_not_read">
+        <regex pattern="firstMadeIn: _unitUnder\(_firstMadeInKey, map, where, Dimension\.volume\)," dotAll="true" id="tape_value_codec.volume.first_made_in_not_read">
             <mutation text=""/>
         </regex>
-        <regex pattern="'\$where\.\$_firstMadeInKey',\s*dimension," dotAll="true" id="tape_value_codec.first_made_in.where_unnamed">
-            <mutation text="where, dimension,"/>
-            <mutation text="'$where.$_firstMadeInKey', Dimension.length,"/>
+        <regex pattern="_unitOf\(\{unitKey: name\}, '\$where\.\$key', dimension\)" dotAll="true" id="tape_value_codec.first_made_in.where_unnamed">
+            <mutation text="_unitOf({unitKey: name}, where, dimension)"/>
+            <mutation text="_unitOf({unitKey: name}, '$where.$key', Dimension.length)"/>
+        </regex>
+
+        <!-- RULE 3c (#1179 R2; row 624): a volume loses the unit it was first
+             shown in on the way to the row or back, or every one names it -->
+        <regex pattern="if \(value\.firstShownIn != value\.unit\)\s*_firstShownInKey: value\.firstShownIn\.name," dotAll="true" id="tape_value_codec.volume.first_shown_in_not_written">
+            <mutation text=""/>
+            <mutation text="_firstShownInKey: value.firstShownIn.name,"/>
+        </regex>
+        <regex pattern="firstShownIn: _unitUnder\(\s*_firstShownInKey,\s*map,\s*where,\s*Dimension\.volume,?\s*\)," dotAll="true" id="tape_value_codec.volume.first_shown_in_not_read">
+            <mutation text=""/>
         </regex>
 
         <!-- RULE 4: an angle loses its spelling, a bare number its decimals -->

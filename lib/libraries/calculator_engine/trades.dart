@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:construculator/libraries/calculator_engine/cost.dart';
-import 'package:construculator/libraries/calculator_engine/decimal_number_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
@@ -379,7 +378,7 @@ final class MaterialWeight extends Equatable {
   double get cubicYardsAsFirstMade {
     final asFirstMade = _asFirstMade;
     final stored = _amountInItsUnit(asFirstMade);
-    final shown = _roundedAsAResult(stored);
+    final shown = QuantityFormatter.volumeOrCountAsWritten(stored);
     final weighed = shown == 0 ? stored : shown;
     return weighed /
         _unitsPerCubicFoot(asFirstMade.unit) /
@@ -406,7 +405,9 @@ final class MaterialWeight extends Equatable {
 
   double get _hundredthsOfPound {
     final asFirstMade = _asFirstMade;
-    final shown = _roundedAsAResult(_amountInItsUnit(asFirstMade));
+    final shown = QuantityFormatter.volumeOrCountAsWritten(
+      _amountInItsUnit(asFirstMade),
+    );
     final poundsPerCubicYard = density.poundsPerCubicYard;
     if (shown == 0) {
       return cubicYardsAsFirstMade * poundsPerCubicYard * _hundredthsPerPound;
@@ -472,14 +473,6 @@ double _amountInItsUnit(Volume volume) {
 }
 
 const int _hundredthsPerResult = 100;
-
-double _roundedAsAResult(double amount) {
-  assert(QuantityFormatter.resultDecimals == 2, 'the scale is 10^decimals');
-  final hundredths = DecimalNumberFormatter.clean(
-    amount * _hundredthsPerResult,
-  );
-  return (hundredths + 0.5).floorToDouble() / _hundredthsPerResult;
-}
 
 Rational _cubicYardsPerUnit(Unit unit) {
   if (unit == Unit.boardFoot) {
@@ -626,7 +619,6 @@ class Trades extends Equatable {
     List<CostRate> rates, {
     bool isSheetCount = false,
     bool isTyped = false,
-    MeasurementSystem system = MeasurementSystem.imperial,
   }) {
     if (!_isPriceable(value)) return null;
     return MaterialCost.of(
@@ -634,7 +626,6 @@ class Trades extends Equatable {
       rates,
       isSheetCount: isSheetCount,
       isTyped: isTyped,
-      system: system,
     );
   }
 

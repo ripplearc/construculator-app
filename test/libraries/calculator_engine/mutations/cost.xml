@@ -6,7 +6,7 @@
          can price (RULES 5-7); the shown quantity, the formula, the waste
          and the per-thousand basis (RULES 8-13); the recount after a pill
          edit (RULES 14-15); the trades' guard (RULE 16); a typed value and
-         a volume's first unit (RULES A1-A3, row 624). -->
+         the unit a volume was first shown in (RULES A1-A8, row 624). -->
 
     <files>
         <file>lib/libraries/calculator_engine/cost.dart</file>
@@ -100,11 +100,6 @@
             <mutation text="squareTicks / Length.ticksPerFoot / Length.ticksPerFoot,"/>
         </regex>
 
-        <!-- RULE 13: the shown quantity is rounded down, not half up -->
-        <regex pattern="static double _roundedAsAResult\(double amount\) \{[^}]*return \(amount \* scale \+ 0\.5\)\.floorToDouble\(\) / scale;" dotAll="true" id="cost.shown.rounded_down">
-            <mutation text="static double _roundedAsAResult(double amount) { const scale = 100; return (amount * scale).floorToDouble() / scale;"/>
-        </regex>
-
         <!-- RULE 14: a recount takes a rate per another unit -->
         <regex pattern="if \(!rate\.isUsable \|\| rate\.unit != this\.rate\.unit\) return null;" dotAll="true" id="cost.recount.guards">
             <mutation text="if (rate.unit != this.rate.unit) return null;"/>
@@ -118,9 +113,9 @@
         </regex>
 
         <!-- RULE 16: a value that is not a number is priced -->
-        <regex pattern="if \(!_isPriceable\(value\)\) return null;\s*return MaterialCost\.of\(\s*value,\s*rates,\s*isSheetCount: isSheetCount,\s*isTyped: isTyped,\s*system: system,\s*\);" dotAll="true" id="cost.trades.infinite_priced">
-            <mutation text="return MaterialCost.of(value, rates, isSheetCount: isSheetCount, isTyped: isTyped, system: system);"/>
-            <mutation text="if (!_isPriceable(value)) return null; return MaterialCost.of(value, rates, isSheetCount: isSheetCount, system: system);"/>
+        <regex pattern="if \(!_isPriceable\(value\)\) return null;\s*return MaterialCost\.of\(\s*value,\s*rates,\s*isSheetCount: isSheetCount,\s*isTyped: isTyped,\s*\);" dotAll="true" id="cost.trades.infinite_priced">
+            <mutation text="return MaterialCost.of(value, rates, isSheetCount: isSheetCount, isTyped: isTyped);"/>
+            <mutation text="if (!_isPriceable(value)) return null; return MaterialCost.of(value, rates, isSheetCount: isSheetCount);"/>
         </regex>
 
         <!-- RULE H1 (hardening): an area or a volume of zero or less is
@@ -142,8 +137,8 @@
 
         <!-- RULE H2 (hardening): an area is priced at a binary rounding,
              not at the amount its text shows (rows 237, 464) -->
-        <regex pattern="final shown = quantity is Area\s*\?\s*QuantityFormatter\.roundedAsWritten\(stored\)\s*:\s*_roundedAsAResult\(stored\);" dotAll="true" id="cost.shown.area_as_written">
-            <mutation text="final shown = _roundedAsAResult(stored);"/>
+        <regex pattern="final shown = quantity is Area\s*\?\s*QuantityFormatter\.roundedAsWritten\(stored\)\s*:\s*QuantityFormatter\.volumeOrCountAsWritten\(stored\);" dotAll="true" id="cost.shown.area_as_written">
+            <mutation text="final shown = QuantityFormatter.volumeOrCountAsWritten(stored);"/>
             <mutation text="final shown = QuantityFormatter.roundedAsWritten(stored);"/>
         </regex>
 
@@ -152,12 +147,6 @@
         <regex pattern="if \(isTyped\) return stored;" dotAll="true" id="cost.shown.typed_as_typed">
             <mutation text=""/>
             <mutation text="if (!isTyped) return stored;"/>
-        </regex>
-
-        <!-- RULE A2 (row 624, Case 4): a volume is priced in the unit a tap
-             wrote it in, not the one it was first made in -->
-        <regex pattern="Volume\(:final firstMadeIn\) =&gt;\s*value\.spelledIn\(firstMadeIn\)\.shownAsAnswerUnder" dotAll="true" id="cost.of.first_made_in">
-            <mutation text="Volume() =&gt; value.shownAsAnswerUnder"/>
         </regex>
 
         <!-- RULE A4 (row 624): an area is priced in the unit a tap wrote it
@@ -177,20 +166,29 @@
             <mutation text="[squareTicks, unit]"/>
         </regex>
 
-        <!-- RULE A7 (rows 624 and 625): a volume that lands in yd³ is priced
-             in the ft³ it was made in, not the yd³ it was first shown in -->
-        <regex pattern="value\.spelledIn\(firstMadeIn\)\.shownAsAnswerUnder\(system\)," dotAll="true" id="cost.of.first_shown">
-            <mutation text="value.spelledIn(firstMadeIn),"/>
-        </regex>
-
-        <!-- RULE A8: a typed volume is priced as an answer would show it -->
-        <regex pattern="Volume\(:final firstMadeIn\) when isTyped =&gt; value\.spelledIn\(firstMadeIn\)," dotAll="true" id="cost.of.typed_as_made">
+        <!-- RULE A7 (rows 624 and 625): a volume is priced in the unit a tap
+             or a new System of units wrote it in, or in the ft³ it was made
+             in, not in the unit it was first shown in -->
+        <regex pattern="Volume\(:final firstShownIn\) =&gt; value\.spelledIn\(firstShownIn\)," dotAll="true" id="cost.of.first_shown">
             <mutation text=""/>
+            <mutation text="Volume(:final firstMadeIn) =&gt; value.spelledIn(firstMadeIn),"/>
         </regex>
 
-        <!-- RULE A9: the measurement system is not handed to the cost rule -->
-        <regex pattern="isTyped: isTyped,\s*system: system,\s*\);\s*\}\s*static bool _isPriceable" dotAll="true" id="cost.trades.system_dropped">
-            <mutation text="isTyped: isTyped, ); } static bool _isPriceable"/>
+        <!-- RULE A8: a volume does not keep the unit it was first shown in: a
+             unit tap forgets it, a landing in yd³ does not set it, a volume
+             made in a unit is taken as first shown in feet, or two volumes
+             first shown in different units are equal -->
+        <regex pattern="firstMadeIn: firstMadeIn,\s*firstShownIn: firstShownIn,\s*\);" dotAll="true" id="cost.volume.tap_forgets_first_shown">
+            <mutation text="firstMadeIn: firstMadeIn, );"/>
+        </regex>
+        <regex pattern="firstMadeIn: firstMadeIn,\s*firstShownIn: shownIn,\s*\);" dotAll="true" id="cost.volume.landing_not_first_shown">
+            <mutation text="firstMadeIn: firstMadeIn, firstShownIn: firstShownIn, );"/>
+        </regex>
+        <regex pattern="firstShownIn = firstShownIn \?\? unit," dotAll="true" id="cost.volume.first_shown_in_its_unit">
+            <mutation text="firstShownIn = firstShownIn ?? Unit.foot,"/>
+        </regex>
+        <regex pattern="\[cubicFeet, unit, firstMadeIn, firstShownIn\]" dotAll="true" id="cost.volume.props_first_shown">
+            <mutation text="[cubicFeet, unit, firstMadeIn]"/>
         </regex>
 
         <!-- RULE A3: the typed mark is left out of equality -->

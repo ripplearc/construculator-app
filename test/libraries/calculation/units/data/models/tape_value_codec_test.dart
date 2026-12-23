@@ -137,6 +137,72 @@ void main() {
       expect((restored.last as Volume).unit, Unit.yard);
     });
 
+    test('a volume keeps the unit it was first shown in through the row, so a '
+        'restored cost is the same: 450ft³ that landed in yd³ and that Feet '
+        'wrote back names yd³ and costs \$2,500.50, a 50ft³ first shown in '
+        'ft³ that Yards wrote in yd³ names ft³, and a row without the unit '
+        'reads as first shown in the unit it is spelled in (row 624)', () {
+      const rates = [
+        CostRate(unit: RateUnit.cubicFoot, dollars: 6.5),
+        CostRate(unit: RateUnit.cubicYard, dollars: 150),
+      ];
+      final landed = const Volume(
+        450,
+      ).shownAsAnswerUnder(MeasurementSystem.imperial);
+      final backInFeet = landed.spelledIn(Unit.foot);
+      final inYards = const Volume(50).spelledIn(Unit.yard);
+      Volume restored(Volume value) =>
+          TapeValueCodec.quantityFrom(
+                TapeValueCodec.quantity(value),
+                'chips[0].value',
+              )
+              as Volume;
+      String cost(Volume value) => const QuantityFormatter().format(
+        const Trades().costFor(value, rates)!.cost,
+      );
+
+      expect(TapeValueCodec.quantity(landed), {
+        'dim': 'volume',
+        'value': 450.0,
+        'unit': 'yard',
+        'first': 'foot',
+      });
+      expect(TapeValueCodec.quantity(backInFeet), {
+        'dim': 'volume',
+        'value': 450.0,
+        'unit': 'foot',
+        'shown': 'yard',
+      });
+      for (final value in [landed, backInFeet, inYards]) {
+        expect(restored(value), value);
+      }
+      expect(cost(restored(landed)), '\$2,500.50');
+      expect(cost(restored(backInFeet)), '\$2,500.50');
+      expect(cost(restored(inYards)), '\$325.00');
+      final older = TapeValueCodec.quantityFrom({
+        'dim': 'volume',
+        'value': 450,
+        'unit': 'yard',
+        'first': 'foot',
+      }, 'chips[0].value');
+      expect((older as Volume).firstShownIn, Unit.yard);
+      expect(
+        () => TapeValueCodec.quantityFrom({
+          'dim': 'volume',
+          'value': 1,
+          'unit': 'yard',
+          'shown': 'pound',
+        }, 'chips[0].value'),
+        throwsA(
+          isA<FormatException>().having(
+            (error) => error.message,
+            'message',
+            contains('chips[0].value.shown'),
+          ),
+        ),
+      );
+    });
+
     test('a restored 100ft² that Yards wrote as 11.11yd² is still priced at '
         'the ft² rate, \$1,230.00, never the \$1,366.67 of 11.11yd² at '
         '\$123.00/yd², and a row with no first unit reads as made in the unit '

@@ -144,7 +144,12 @@ void main() {
         const volume = Volume(2106);
         expect(
           volume.spelledIn(Unit.boardFoot),
-          const Volume(2106, unit: Unit.boardFoot, firstMadeIn: Unit.foot),
+          const Volume(
+            2106,
+            unit: Unit.boardFoot,
+            firstMadeIn: Unit.foot,
+            firstShownIn: Unit.foot,
+          ),
         );
       });
 
@@ -158,7 +163,34 @@ void main() {
         expect(tapped.unit, Unit.boardFoot);
         expect(tapped.firstMadeIn, Unit.yard);
         expect(tapped, isNot(const Volume(54, unit: Unit.boardFoot)));
+        expect(
+          const Volume(54, firstMadeIn: Unit.yard, firstShownIn: Unit.foot),
+          isNot(const Volume(54)),
+        );
         expect(tapped.spelledIn(Unit.yard), madeInYards);
+      });
+
+      test('is first shown in the unit an answer lands in, else in its own: '
+          '450ft³ lands in yd³ under Imperial and in ft³ under Metric, a '
+          'unit tap keeps the unit, and two volumes first shown in different '
+          'units are not equal (row 624)', () {
+        const made = Volume(450);
+        final landed = made.shownAsAnswerUnder(MeasurementSystem.imperial);
+        final underMetric = made.shownAsAnswerUnder(MeasurementSystem.metric);
+        final tapped = landed.spelledIn(Unit.foot);
+
+        expect(made.firstShownIn, Unit.foot);
+        expect(landed.unit, Unit.yard);
+        expect(landed.firstMadeIn, Unit.foot);
+        expect(landed.firstShownIn, Unit.yard);
+        expect(underMetric.firstShownIn, Unit.foot);
+        expect(tapped.unit, Unit.foot);
+        expect(tapped.firstShownIn, Unit.yard);
+        expect(tapped, isNot(made));
+        expect(
+          tapped.shownAsAnswerUnder(MeasurementSystem.metric).firstShownIn,
+          Unit.foot,
+        );
       });
 
       test('refuses a unit that is neither a length nor board feet', () {

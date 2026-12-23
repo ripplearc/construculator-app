@@ -1296,6 +1296,23 @@ void main() {
       });
     });
 
+    test('the number a volume, board feet or a count is written as is the '
+        'number on screen, half up at two decimals: 0.72, 0.13 and 0', () {
+      for (final amount in [0.7243, 0.125, 0.004, 16.666666666666668, 1e22]) {
+        expect(
+          QuantityFormatter.volumeOrCountAsWritten(amount),
+          double.parse(
+            formatter
+                .format(Volume(amount), groupThousands: false)
+                .replaceAll('ft³', ''),
+          ),
+        );
+      }
+      expect(QuantityFormatter.volumeOrCountAsWritten(0.7243), 0.72);
+      expect(QuantityFormatter.volumeOrCountAsWritten(0.125), 0.13);
+      expect(QuantityFormatter.volumeOrCountAsWritten(0.004), 0);
+    });
+
     test('is equal to another formatter with equal preferences', () {
       final resolution = FractionResolution.values[int.parse('3')];
       expect(
