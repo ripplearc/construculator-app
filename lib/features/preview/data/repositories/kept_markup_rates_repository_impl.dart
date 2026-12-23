@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:construculator/features/preview/data/data_source/interfaces/local_user_preferences_data_source.dart';
 import 'package:construculator/features/preview/data/mappers/kept_markup_rates_mapper.dart';
 import 'package:construculator/features/preview/domain/entities/kept_markup_rates_entity.dart';
 import 'package:construculator/features/preview/domain/repositories/kept_markup_rates_repository.dart';
@@ -14,6 +15,11 @@ import 'package:construculator/libraries/storage/interfaces/storage_service.dart
 /// [KeptMarkupRatesRepository] over the signed-in profile and the user space
 /// of the phone, which a sign-out or a change of user empties.
 ///
+/// Rates are offered from the phone's synced copy of the profile, so they
+/// show with no signal. A write reads the profile from the server first.
+/// Writes run one after the other, so an older one cannot land over a newer
+/// one or drop a rate that is not sent yet.
+///
 /// A write sends only the `markup` key and the server merges it into
 /// `user_preferences`, so the other keys cannot be overwritten. The server
 /// replaces the whole key, so a write starts from the profile read just
@@ -26,26 +32,47 @@ class KeptMarkupRatesRepositoryImpl implements KeptMarkupRatesRepository {
 
   final AuthManager _authManager;
   final StorageService _userSpace;
+  final LocalUserPreferencesDataSource _preferences;
+  Future<void>? _lastWrite;
 
-  /// Creates a repository over the [authManager]'s signed-in profile and the
-  /// [userSpace] of the phone.
-  KeptMarkupRatesRepositoryImpl(this._authManager, this._userSpace);
+  /// Creates a repository that writes through [authManager], reads the phone's
+  /// profile from [preferences] and holds unsent rates in [userSpace].
+  KeptMarkupRatesRepositoryImpl(
+    this._authManager,
+    this._userSpace,
+    this._preferences,
+  );
 
   @override
   Future<Either<Failure, KeptMarkupRates>> getKeptRates() async {
-    return (await _profile()).fold(Left.new, (user) async {
-      final stored = _ratesOf(user);
-      try {
-        final unsent = await _read(_unsentKey);
-        if (unsent == null) return Right(stored);
-        await _send(stored, unsent);
-        return Right(stored.keeping(unsent));
-      } catch (e, stack) {
-        _logger.error('Failed to read the unsent markup rates', e, stack);
-        return Right(stored);
-      }
-    });
+    try {
+      final text = await _preferences.fetchUserPreferences();
+      final json = text == null ? null : jsonDecode(text);
+      final stored = KeptMarkupRatesMapper.fromJson(
+        json is Map ? json[KeptMarkupRatesMapper.preferencesKey] : null,
+      );
+      final unsent = await _read(_unsentKey);
+      return Right(unsent == null ? stored : stored.keeping(unsent));
+    } catch (e, stack) {
+      _logger.error('Failed to read the kept markup rates', e, stack);
+      return Left(UnexpectedFailure());
+    }
   }
+
+  @override
+  Future<Either<Failure, void>> sendUnsentRates() => _inOrder(() async {
+    try {
+      final unsent = await _read(_unsentKey);
+      if (unsent == null) return const Right(null);
+      return (await _profile()).fold(
+        Left.new,
+        (user) => _send(_ratesOf(user), unsent),
+      );
+    } catch (e, stack) {
+      _logger.error('Failed to send the unsent markup rates', e, stack);
+      return Left(UnexpectedFailure());
+    }
+  });
 
   @override
   Future<Either<Failure, void>> holdVisit(
@@ -66,7 +93,7 @@ class KeptMarkupRatesRepositoryImpl implements KeptMarkupRatesRepository {
   Future<Either<Failure, void>> keepVisit(
     String estimationId,
     KeptMarkupRates applied,
-  ) async {
+  ) => _inOrder(() async {
     try {
       final key = '$_visitKeyPrefix$estimationId';
       final before = await _read(key);
@@ -86,6 +113,13 @@ class KeptMarkupRatesRepositoryImpl implements KeptMarkupRatesRepository {
       _logger.error('Failed to keep the markup rates', e, stack);
       return Left(UnexpectedFailure());
     }
+  });
+
+  Future<T> _inOrder<T>(Future<T> Function() write) {
+    final previous = _lastWrite;
+    final next = previous == null ? write() : previous.then((_) => write());
+    _lastWrite = next.then((_) {}, onError: (_) {});
+    return next;
   }
 
   Future<Either<Failure, void>> _send(

@@ -11,9 +11,14 @@ import 'package:construculator/libraries/errors/failures.dart';
 /// compares them with the rates then applied in [keepVisit]. The record is on
 /// the phone, so it outlives the app being killed.
 abstract class KeptMarkupRatesRepository {
-  /// The rates the account keeps, with any the phone has not managed to send
-  /// yet, or a [Failure] when the profile cannot be read.
+  /// The rates the account keeps, as the phone has them, with any it has not
+  /// managed to send yet, or a [Failure] when the phone cannot be read. Needs
+  /// no signal.
   Future<Either<Failure, KeptMarkupRates>> getKeptRates();
+
+  /// Sends the rates the account could not take before, or does nothing when
+  /// there are none. A [Failure] leaves them on the phone.
+  Future<Either<Failure, void>> sendUnsentRates();
 
   /// Records [applied] as the rates of [estimationId] from before this visit.
   /// A record already there is left as it is.

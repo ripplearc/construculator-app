@@ -11,6 +11,9 @@ class FakeKeptMarkupRatesRepository implements KeptMarkupRatesRepository {
   /// The rates of each estimate from before its visit, while it is recorded.
   final Map<String, KeptMarkupRates> visits = {};
 
+  /// How many times [sendUnsentRates] was called.
+  int sendCallCount = 0;
+
   /// When set, every method answers with it.
   Failure? failure;
 
@@ -18,6 +21,13 @@ class FakeKeptMarkupRatesRepository implements KeptMarkupRatesRepository {
   Future<Either<Failure, KeptMarkupRates>> getKeptRates() async {
     final error = failure;
     return error != null ? Left(error) : Right(rates);
+  }
+
+  @override
+  Future<Either<Failure, void>> sendUnsentRates() async {
+    sendCallCount++;
+    final error = failure;
+    return error != null ? Left(error) : const Right(null);
   }
 
   @override
