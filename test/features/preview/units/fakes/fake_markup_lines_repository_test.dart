@@ -1,7 +1,6 @@
 import 'package:construculator/features/preview/domain/entities/markup_category.dart';
 import 'package:construculator/features/preview/domain/entities/markup_line_entity.dart';
 import 'package:construculator/features/preview/testing/fake_markup_lines_repository.dart';
-import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:flutter_test/flutter_test.dart';
 

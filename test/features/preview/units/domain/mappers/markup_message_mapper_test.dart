@@ -49,6 +49,11 @@ void main() {
       expect(change(_fifteen, _fifteen), isNull);
     });
 
+    test('two messages for the same change are equal', () {
+      expect(change(_none, _fifteen), change(_none, _fifteen));
+      expect(change(_none, _fifteen), isNot(change(_fifteen, _none)));
+    });
+
     test('a rate gives rateAdded with the old setting as the way back', () {
       final message = change(_none, _fifteen);
 
