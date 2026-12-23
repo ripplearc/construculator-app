@@ -451,7 +451,7 @@ class AuthManagerImpl implements AuthManager {
     final user = _wrapper.currentUser;
     if (!_wrapper.isAuthenticated || user == null) return false;
     if (_activeUserProvider.activeUserId == user.id) return true;
-    final isChecked = await _activeUserProvider.whenFinishedFor(user.id);
+    final isChecked = await _activeUserProvider.whenNextFinishedFor(user.id);
     return isChecked && _wrapper.currentUser?.id == user.id;
   }
 

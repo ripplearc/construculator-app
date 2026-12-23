@@ -18,6 +18,11 @@ abstract class ActiveUserProvider {
   /// finished value for anyone else, so a value left over from an earlier user
   /// never answers for [userId].
   Future<bool> whenFinishedFor(String userId);
+
+  /// Completes with true when the next finished value is for [userId], and
+  /// with false when it is for nobody or for another user, or when the state
+  /// closes first. The value present at the call is skipped.
+  Future<bool> whenNextFinishedFor(String userId);
 }
 
 /// Owns the check-finished state and its transition rules.

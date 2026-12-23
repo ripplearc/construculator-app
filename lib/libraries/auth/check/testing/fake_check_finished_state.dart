@@ -17,8 +17,8 @@ class FakeCheckFinishedState extends CheckFinishedStateImpl {
     emit(initial);
   }
 
-  /// Completes the first time a reader calls [whenFinished] or
-  /// [whenFinishedFor], which tells a test that the reader is now holding back.
+  /// Completes the first time a reader calls [whenFinished], [whenFinishedFor]
+  /// or [whenNextFinishedFor], which tells a test that the reader is now holding back.
   Future<void> get whenFinishedAsked => _whenFinishedAsked.future;
 
   /// Sets the value, as a transition would.
@@ -34,6 +34,12 @@ class FakeCheckFinishedState extends CheckFinishedStateImpl {
   Future<bool> whenFinishedFor(String userId) {
     if (!_whenFinishedAsked.isCompleted) _whenFinishedAsked.complete();
     return super.whenFinishedFor(userId);
+  }
+
+  @override
+  Future<bool> whenNextFinishedFor(String userId) {
+    if (!_whenFinishedAsked.isCompleted) _whenFinishedAsked.complete();
+    return super.whenNextFinishedFor(userId);
   }
 
   @override

@@ -44,6 +44,17 @@ class CheckFinishedStateImpl implements CheckFinishedState, Disposable {
   }
 
   @override
+  Future<bool> whenNextFinishedFor(String userId) async {
+    final finished = await changes
+        .skip(1)
+        .firstWhere(
+          (state) => state.isFinished,
+          orElse: () => const Checking(),
+        );
+    return finished == FinishedFor(userId);
+  }
+
+  @override
   void sessionEventArrived({
     required String? userId,
     required bool sessionModuleAdded,
