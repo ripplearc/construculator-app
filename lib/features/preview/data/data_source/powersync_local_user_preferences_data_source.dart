@@ -15,7 +15,7 @@ class PowerSyncLocalUserPreferencesDataSource
   PowerSyncLocalUserPreferencesDataSource(this._database);
 
   @override
-  Future<String?> fetchUserPreferences() async {
+  Future<String?> loadUserPreferences() async {
     final rows = await _database.getAll(_selectSql);
     if (rows.isEmpty) return null;
     final text = rows.first['user_preferences'];
