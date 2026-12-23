@@ -17,10 +17,15 @@ void main() {
   TapeOutcome press(Tape tape, String key) => switch (key) {
     'ft' => tape.pressUnit(Unit.foot, holdsLengthOnly: holdsLengthOnly(tape)),
     'in' => tape.pressUnit(Unit.inch, holdsLengthOnly: holdsLengthOnly(tape)),
+    'm' => tape.pressUnit(Unit.metre, holdsLengthOnly: holdsLengthOnly(tape)),
     '×' => tape.pressOperator(Operator.multiply),
     '÷' => tape.pressOperator(Operator.divide),
+    '+' => tape.pressOperator(Operator.add),
+    '−' => tape.pressOperator(Operator.subtract),
     '=' => tape.pressEquals(),
+    '/' => tape.typeFraction(),
     '⌫' => tape.backspace(),
+    '(' => tape.pressBracket(),
     _ when key.startsWith('[') => tape.pressFunctionKey(
       key.substring(1, key.length - 1),
       keyWantsUnit: !PlainNumberKeys.all.contains(
@@ -234,6 +239,37 @@ void main() {
       expect(areaOnItsOwn(pressed('9 9 9 9 9 9 9 9 ft ft')), '99999999ft²');
     });
 
+    test('a Height still half typed is finished first: Length after 50ft² '
+        'and Height 9 Feet 5 is told what the 5 needs, as Pitch is, while '
+        'Length on an empty Height chip is refused for the area', () {
+      final halfTyped = pressed('5 0 ft ft [Height] 9 ft 5');
+
+      expect(
+        halfTyped.pressFunctionKey(DimensionKey.length.id),
+        isA<TapeOutcome>()
+            .having(
+              (outcome) => outcome,
+              'as Pitch is refused',
+              halfTyped.pressFunctionKey(PlainNumberKeys.pitch),
+            )
+            .having(
+              (outcome) => outcome,
+              'not for the area',
+              isNot(isA<TapeKeyRefused>()),
+            ),
+      );
+      expect(
+        pressed('5 0 ft ft [Height]').pressFunctionKey(DimensionKey.length.id),
+        TapeKeyRefused(onlyHeight, DimensionKey.length.id),
+      );
+      expect(
+        pressed(
+          '5 0 in in [Height] 9 in 1 / 2',
+        ).pressFunctionKey(DimensionKey.length.id),
+        TapeKeyRefused(onlyHeight, DimensionKey.length.id),
+      );
+    });
+
     test('an area worked into a chain, one before a result, one ⌫ took '
         'back to a length, and a volume are not a typed area on its own: '
         'Length goes on after each', () {
@@ -332,6 +368,106 @@ void main() {
           reason: key,
         );
       }
+    });
+
+    test('sidesOfAnArea keeps Length, Width and Height of the named sizes, '
+        'in tape order (row 585): Rise, Run, Radius, Diameter and Diag make '
+        'no area', () {
+      String sides(String keys) =>
+          pressed(keys).sidesOfAnArea.map((chip) => chip.key).join(' ');
+
+      expect(const Tape().sidesOfAnArea, isEmpty);
+      expect(
+        sides('[Rise] 3 in [Height] 9 in [Run] 4 in [Width] 2 in'),
+        'Height Width',
+      );
+      expect(sides('[Length] 2 in [Diag] 5 in'), 'Length');
+      expect(sides('[Radius] 3 in [Diameter] 5 in'), '');
+    });
+
+    test('volumeWithHeight is the typed area times Height, in either order '
+        'and in the unit it lands in: in³ from inches (row 589), ft³ when '
+        'one of the two is in feet and yd³ from 27ft³ on, m³ from metres', () {
+      String volumeOf(Tape tape) => switch (tape.volumeWithHeight) {
+        final made? => formatter.format(made),
+        null => 'none',
+      };
+
+      for (final (keys, made) in [
+        ('[Height] 9 in 5 0 in in', '450in³'),
+        ('2 in in [Height] 9 in', '18in³'),
+        ('5 0 in in [Height] 9 in 1 / 2 in', '475in³'),
+        ('5 0 in in [Height] 1 / 2 in', '25in³'),
+        ('5 0 in in [Height] 1 ft 2 in', '0.41ft³'),
+        ('5 0 ft ft [Height] 9 ft', '16.67yd³'),
+        ('[Height] 9 in 5 0 ft ft', '1.39yd³'),
+        ('2 ft ft [Height] 1 3 ft', '26ft³'),
+        ('3 ft ft [Height] 9 ft', '1yd³'),
+        ('5 0 in in [Height] 9 ft', '3.13ft³'),
+        ('2 m m [Height] 3 m', '6m³'),
+        ('0 in in [Height] 9 in', '0in³'),
+      ]) {
+        expect(volumeOf(pressed(keys)), made, reason: keys);
+      }
+    });
+
+    test('volumeWithHeight needs a typed area on its own and a finished '
+        'Height, and nothing else on the tape', () {
+      for (final keys in [
+        '[Height] 9 in',
+        '2 in in',
+        '2 in in [Height]',
+        '2 in in [Height] 9',
+        '2 in in × 3 [Height] 9 in',
+        '2 in in in [Height] 9 in',
+        '[Chord] 9 in 2 in in',
+        '2 in in [Height] 9 in × 3',
+        '[Height] 9 in + 3 in 5 0 in in',
+        '3 in − [Height] 9 in 2 in in',
+        '2 in in [Height] 9 in 5 in × 3',
+        '2 in in [Height] 9 in 5 in ×',
+        '[Height] 9 in 2 in in 7 in + 1 in',
+        '7 in in [Height] 2 0 in ( 2 + 3 (',
+        '5 0 ft ft [Height] 9 ft [SIN] 3 0',
+        '5 0 ft ft [Height] 9 ft [Pitch] 6',
+        '2 ft × 3 ft = + 1 ft ft 5 0 ft ft [Height] 9 ft',
+        '5 0 ft ft [Sides] 6 . 5 [Height] 9 ft',
+      ]) {
+        expect(pressed(keys).volumeWithHeight, isNull, reason: keys);
+      }
+      final besideASecondSize = Tape(
+        chips: [
+          ...pressed('[Height] 9 in').chips,
+          ...pressed('[Rise] 3 in').chips,
+          ...pressed('2 in in').chips,
+        ],
+      );
+      expect(areaOnItsOwn(besideASecondSize), '2in²');
+      expect(besideASecondSize.volumeWithHeight, isNull);
+      final besideRiseAlone = Tape(
+        chips: [...pressed('[Rise] 3 in').chips, ...pressed('2 in in').chips],
+      );
+      expect(areaOnItsOwn(besideRiseAlone), '2in²');
+      expect(besideRiseAlone.volumeWithHeight, isNull);
+    });
+
+    test('readForANewChip closes 9in 1/2 as 9-1/2in and seals an open edit, so '
+        'an answer the edit made stale is gone', () {
+      final halfInch = pressed('5 0 in in [Height] 9 in 1 / 2');
+      expect(halfInch.volumeWithHeight, isNull);
+      expect(texts(halfInch.readForANewChip), ['50in²', 'Height9-1/2in']);
+      expect(halfInch.readForANewChip.volumeWithHeight, isNotNull);
+
+      final waiting = pressed('2 in in [Height] 9 in 5 in ×');
+      expect(waiting.readForANewChip.volumeWithHeight, isNull);
+
+      final pitched = pressed('2 in in [Height] 9 in [Pitch] 6 [Pitch]');
+      final stale = pressed('⌫ 9 9', tape: changed(pitched.tapChip(2)));
+      expect(stale.chips.last, isA<ResultChip>());
+      expect(stale.typedAreaOnItsOwn, isNull);
+      final sealed = stale.readForANewChip;
+      expect(sealed.editing, isNull);
+      expect(areaOnItsOwn(sealed), '2in²');
     });
 
     test('namedSizes lists the finished length under each key, the last '

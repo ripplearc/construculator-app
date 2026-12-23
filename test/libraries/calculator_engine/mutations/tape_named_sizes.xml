@@ -95,9 +95,10 @@
              area, every key is refused there (Height and Sides too), or one of
              Length, Width, Rise, Run, Radius, Diameter and Diag is let in
              (row 619, Case 3; R2, review of 17 December) -->
-        <regex pattern="if \(_goesBesideATypedAreaOnly\.contains\(key\) &amp;&amp; typedAreaOnItsOwn != null\) \{" dotAll="true" id="tape_named_sizes.length_width.refused">
+        <regex pattern="if\s*\(_goesBesideATypedAreaOnly\.contains\(key\)\s*&amp;&amp;\s*typedAreaOnItsOwn\s*!=\s*null\s*&amp;&amp;\s*!_endsOnAHalfTypedValue\)\s*\{" dotAll="true" id="tape_named_sizes.length_width.refused">
             <mutation text="if (false) {"/>
-            <mutation text="if (typedAreaOnItsOwn != null) {"/>
+            <mutation text="if (typedAreaOnItsOwn != null &amp;&amp; !_endsOnAHalfTypedValue) {"/>
+            <mutation text="if (_goesBesideATypedAreaOnly.contains(key) &amp;&amp; typedAreaOnItsOwn != null) {"/>
         </regex>
         <regex pattern="DimensionKey\.length\.id,\s*DimensionKey\.width\.id,\s*DimensionKey\.rise\.id,\s*DimensionKey\.run\.id,\s*DimensionKey\.radius\.id,\s*DimensionKey\.diameter\.id,\s*DimensionKey\.diagonal\.id,\s*\};" dotAll="true" id="tape_named_sizes.only_height.keys">
             <mutation text="DimensionKey.width.id, DimensionKey.rise.id, DimensionKey.run.id, DimensionKey.radius.id, DimensionKey.diameter.id, DimensionKey.diagonal.id, };"/>
@@ -108,10 +109,61 @@
             <mutation text="DimensionKey.length.id, DimensionKey.width.id, DimensionKey.rise.id, DimensionKey.run.id, DimensionKey.radius.id, DimensionKey.diagonal.id, };"/>
             <mutation text="DimensionKey.length.id, DimensionKey.width.id, DimensionKey.rise.id, DimensionKey.run.id, DimensionKey.radius.id, DimensionKey.diameter.id, };"/>
         </regex>
+
+        <!-- RULE 13: a slope or a radius counts as a side of an area, or one of
+             Length, Width and Height does not (row 585) -->
+        <regex pattern="static\s*final\s*Set&lt;String&gt;\s*_sideKeys\s*=\s*\{\s*DimensionKey\.length\.id,\s*DimensionKey\.width\.id,\s*DimensionKey\.height\.id,\s*\};" dotAll="true" id="tape_named_sizes.sides.keys">
+            <mutation text="static final Set&lt;String&gt; _sideKeys = { DimensionKey.width.id, DimensionKey.height.id, };"/>
+            <mutation text="static final Set&lt;String&gt; _sideKeys = { DimensionKey.length.id, DimensionKey.height.id, };"/>
+            <mutation text="static final Set&lt;String&gt; _sideKeys = { DimensionKey.length.id, DimensionKey.width.id, };"/>
+        </regex>
+        <regex pattern="if\s*\(_sideKeys\.contains\(chip\.key\)\)\s*chip," dotAll="true" id="tape_named_sizes.sides.every_size">
+            <mutation text="chip,"/>
+        </regex>
+
+        <!-- RULE 14: the volume a typed area makes with Height is read with
+             another size beside it, under another key, by the wrong
+             operator, or in ft³ from inches (row 589) -->
+        <regex pattern="heightChip\.key\s*!=\s*DimensionKey\.height\.id\s*\|\|\s*chips\.length\s*!=\s*2" dotAll="true" id="tape_named_sizes.volume_with_height.height_and_area_only">
+            <mutation text="chips.length != 2"/>
+            <mutation text="heightChip.key != DimensionKey.height.id"/>
+            <mutation text="heightChip.key != DimensionKey.height.id || chips.length &lt; 2"/>
+        </regex>
+
+        <!-- RULE 15: the words of a refused size key are read from the tape
+             before the edit is closed, or before 9in 1/2 is closed as
+             9-1/2in -->
+        <regex pattern="Tape\s*get\s*readForANewChip\s*=&gt;\s*_withFractionClosedAsInches\(\)\._sealed\(\);" dotAll="true" id="tape_named_sizes.read_for_a_new_chip">
+            <mutation text="Tape get readForANewChip =&gt; this;"/>
+            <mutation text="Tape get readForANewChip =&gt; _sealed();"/>
+            <mutation text="Tape get readForANewChip =&gt; _withFractionClosedAsInches();"/>
+        </regex>
+        <regex pattern="final\s*inInches\s*=\s*area\.unit\s*==\s*Unit\.inch\s*&amp;&amp;\s*heightChip\.entry\.tokens\.every\(\(token\)\s*=&gt;\s*token\.unit\s*==\s*Unit\.inch\);" dotAll="true" id="tape_named_sizes.volume_with_height.in_inches">
+            <mutation text="final inInches = area.unit == Unit.inch;"/>
+            <mutation text="final inInches = heightChip.entry.tokens.every((token) =&gt; token.unit == Unit.inch);"/>
+            <mutation text="final inInches = false;"/>
+            <mutation text="final inInches = area.unit == Unit.inch &amp;&amp; heightChip.entry.tokens.any((token) =&gt; token.unit == Unit.inch);"/>
+            <mutation text="final inInches = area.unit == Unit.inch &amp;&amp; height.unit == Unit.inch;"/>
+        </regex>
+        <regex pattern="area,\s*Operator\.multiply,\s*height,\s*\)\)\s*\{" dotAll="true" id="tape_named_sizes.volume_with_height.multiplies">
+            <mutation text="area, Operator.divide, height, )) {"/>
+        </regex>
+
+        <regex pattern=":\s*_inCubicYardsWhenLarge\(volume\)," dotAll="true" id="tape_named_sizes.volume_with_height.large_in_feet">
+            <mutation text=": volume,"/>
+        </regex>
+
+        <!-- R3: a Height still half typed is finished before the area refuses the
+             key -->
+        <regex pattern="final\s*chip\?\s*when\s*!chip\.entry\.isEmpty\s*=&gt;\s*_withFractionClosedAsInches\(\)\._unfinished\s*!=\s*null,\s*_\s*=&gt;\s*false," dotAll="true" id="tape_named_sizes.key.half_typed">
+            <mutation text="final chip? =&gt; _withFractionClosedAsInches()._unfinished != null, _ =&gt; false,"/>
+            <mutation text="final chip? when !chip.entry.isEmpty =&gt; _unfinished != null, _ =&gt; false,"/>
+            <mutation text="_ =&gt; false,"/>
+        </regex>
     </rules>
 
     <commands>
-        <command group="tape_named_sizes" expected-return="0">flutter test test/libraries/calculator_engine/units/tape_named_sizes_test.dart test/libraries/calculator_engine/units/tape_test.dart</command>
+        <command group="tape_named_sizes" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_named_sizes_test.dart test/libraries/calculator_engine/units/tape_test.dart</command>
     </commands>
 
     <threshold failure="85">

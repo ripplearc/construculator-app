@@ -852,7 +852,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     // the tape comes back under the settings in force, a units change made
     // while the card was up included (rule 4.14; row 609)
     emit(
-      state.withHistoryClosed().copyWith(
+      state.silenced.withHistoryClosed().copyWith(
         landedAnError: false,
         tape: banked.withPreferences(state.tape.preferences),
         bankedTape: () => null,

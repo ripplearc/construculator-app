@@ -981,6 +981,7 @@ void main() {
         '619)', () {
       const twoSizes = CalculatorBesideNamedSizesToast(
         unit: Unit.inch,
+        sizesMakeAnArea: true,
         sizeKeys: ['Length', 'Height'],
         sizeValues: ['20in', '9in'],
         number: '50',
@@ -988,10 +989,18 @@ void main() {
       );
       const threeSizes = CalculatorBesideNamedSizesToast(
         unit: Unit.foot,
+        sizesMakeAnArea: true,
         sizeKeys: ['Length', 'Width', 'Height'],
         sizeValues: ['2ft', '3ft', '4ft'],
         number: '7.5',
         value: '7.5ft',
+      );
+      const riseAndRun = CalculatorBesideNamedSizesToast(
+        unit: Unit.foot,
+        sizeKeys: ['Rise', 'Run', 'Diag'],
+        sizeValues: ['3ft', '4ft', '5ft'],
+        number: '2.5',
+        value: '2.5ft',
       );
       const oneSize = CalculatorBesideNamedSizesToast(
         unit: Unit.inch,
@@ -1032,6 +1041,11 @@ void main() {
       expect(
         labels.toastBody(threeSizes),
         'Length 2ft and Width 3ft already make an area. 7.5 stays 7.5ft.',
+      );
+      expect(labels.toastTitle(riseAndRun), 'Last Feet press did nothing');
+      expect(
+        labels.toastBody(riseAndRun),
+        'Rise 3ft and Run 4ft do not go with 2.5ft². Press × to multiply.',
       );
       expect(labels.toastTitle(oneSize), 'Last Inch press did nothing');
       expect(
@@ -1085,6 +1099,22 @@ void main() {
         labels.toastBody(width),
         'Only Height goes with 180ft². Press Height for a volume, or press × '
         'to multiply.',
+      );
+    });
+
+    test('Width after a typed area and Height names the volume the two make, '
+        'Height first (review of 18 December 2026)', () {
+      const width = CalculatorAreaAndHeightMakeAVolumeToast(
+        key: 'Width',
+        height: '9ft',
+        area: '50ft²',
+        volume: '16.67yd³',
+      );
+
+      expect(labels.toastTitle(width), 'Last Width press did nothing');
+      expect(
+        labels.toastBody(width),
+        'Height 9ft and 50ft² already make a volume. Press = for 16.67yd³.',
       );
     });
 

@@ -1190,10 +1190,7 @@ class CalculatorState extends Equatable {
         _,
         _,
       ) =>
-        CalculatorOnlyHeightGoesWithAnAreaToast(
-          key: key,
-          area: tape.typedAreaOnItsOwn?.entry.text ?? '',
-        ),
+        _besideATypedArea(key),
       (TapeRefused(reason: TapeRefusal.percentNeedsANumber), _, _) =>
         CalculatorPercentNeedsANumberToast(
           operator: _lead(tape.beingTyped?.operator),
@@ -1306,14 +1303,33 @@ class CalculatorState extends Equatable {
 
   static final String _zeroInches = ' 0${Unit.inch.suffix}';
 
+  CalculatorToast _besideATypedArea(String key) {
+    final read = tape.readForANewChip;
+    final area = read.typedAreaOnItsOwn?.entry.text ?? '';
+    final volume = read.volumeWithHeight;
+    final height = read.namedSizes.firstOrNull;
+    if (volume == null || height == null) {
+      return CalculatorOnlyHeightGoesWithAnAreaToast(key: key, area: area);
+    }
+    return CalculatorAreaAndHeightMakeAVolumeToast(
+      key: key,
+      height: height.entry.text,
+      area: area,
+      volume: tape.formatter.format(volume),
+    );
+  }
+
   CalculatorBesideNamedSizesToast _besideNamedSizes(
     Unit unit, {
     bool raisesToAVolume = false,
   }) {
-    final sizes = tape.namedSizes;
+    final sides = tape.sidesOfAnArea;
+    final sizesMakeAnArea = sides.length >= 2;
+    final sizes = sizesMakeAnArea ? sides : tape.namedSizes;
     return CalculatorBesideNamedSizesToast(
       unit: unit,
       raisesToAVolume: raisesToAVolume,
+      sizesMakeAnArea: sizesMakeAnArea,
       sizeKeys: [
         for (final chip in sizes)
           if (chip case ValueChip(:final key?)) key,

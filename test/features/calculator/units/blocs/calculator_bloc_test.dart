@@ -4074,6 +4074,24 @@ void main() {
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
+        'Undo on a card that arrived behind a refusal takes the refusal away '
+        'with the tape it was about, so no Alert is left with an empty body',
+        build: () => bloc,
+        seed: () => tapeState(pressed('2 in in')),
+        act: (bloc) => bloc
+          ..add(const CalculatorKeySelected('Length'))
+          ..add(
+            CalculatorSessionBanked(pressed('2 + 3 ='), sessionId: 'session-1'),
+          )
+          ..add(const CalculatorUndoPressed()),
+        verify: (bloc) {
+          expect(bloc.state.tape, pressed('2 + 3 ='));
+          expect(bloc.state.refusal, isNull);
+          expect(bloc.state.toast, isNull);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
         'the next key forgets the session with the card, and so does a key '
         'the tape refuses',
         build: () => bloc,
@@ -9956,6 +9974,13 @@ void main() {
               'ft' => const CalculatorUnitSelected(Unit.foot),
               'in' => const CalculatorUnitSelected(Unit.inch),
               '/' => const CalculatorFractionPressed(),
+              '×' => const CalculatorOperatorPressed(Operator.multiply),
+              '+' => const CalculatorOperatorPressed(Operator.add),
+              '(' => const CalculatorControlActioned(ControlAction.paren),
+              '⌫' => const CalculatorControlActioned(ControlAction.delete),
+              _ when key.startsWith('tap:') => CalculatorChipTapped(
+                int.parse(key.substring(4)),
+              ),
               _ when key.startsWith('[') => CalculatorKeySelected(
                 key.substring(1, key.length - 1),
               ),
@@ -9978,6 +10003,7 @@ void main() {
               unit: Unit.inch,
               sizeKeys: ['Length', 'Height'],
               sizeValues: ['20in', '9in'],
+              sizesMakeAnArea: true,
               number: '50',
               value: '50in',
             );
@@ -10190,29 +10216,163 @@ void main() {
           },
         );
 
+        for (final (keys, stays, title, body) in [
+          (
+            '[Height] 9 in 5 0 in in [Length]',
+            '[Height] 9 in 5 0 in in',
+            'Last Length press did nothing',
+            'Height 9in and 50in² already make a volume. Press = for 450in³.',
+          ),
+          (
+            '2 in in [Height] 9 in [Length]',
+            '2 in in [Height] 9 in',
+            'Last Length press did nothing',
+            'Height 9in and 2in² already make a volume. Press = for 18in³.',
+          ),
+          (
+            '5 0 ft ft [Height] 9 ft [Rise]',
+            '5 0 ft ft [Height] 9 ft',
+            'Last Rise press did nothing',
+            'Height 9ft and 50ft² already make a volume. Press = for 16.67yd³.',
+          ),
+          (
+            '[Height] 9 in 5 0 ft ft [Diag]',
+            '[Height] 9 in 5 0 ft ft',
+            'Last Diag press did nothing',
+            'Height 9in and 50ft² already make a volume. Press = for 1.39yd³.',
+          ),
+          (
+            '5 0 in in [Height] 9 in 1 / 2 [Length]',
+            '5 0 in in [Height] 9 in 1 / 2',
+            'Last Length press did nothing',
+            'Height 9-1/2in and 50in² already make a volume. Press = for '
+                '475in³.',
+          ),
+        ]) {
+          blocTest<CalculatorBloc, CalculatorState>(
+            '$keys: refused with "$title" / "$body", Height first in either '
+            'order (review of 18 December)',
+            build: () => bloc,
+            act: (bloc) => pressAll(bloc, keys),
+            verify: (bloc) {
+              final toast = bloc.state.toast;
+              expect(toast, isA<CalculatorAreaAndHeightMakeAVolumeToast>());
+              expect(bloc.state.tape, pressed(stays));
+              if (toast case final CalculatorToast told) {
+                expect(labels.toastTitle(told), title);
+                expect(labels.toastBody(told), body);
+              }
+            },
+          );
+        }
+
         blocTest<CalculatorBloc, CalculatorState>(
-          'Height 9 Inch 50 Inch Inch, then Length: refused with today\'s '
-          'words, "Last Length press did nothing" / "Only Height goes with '
-          '50in². Press Height for a volume, or press × to multiply.", though '
-          'Height is already on the tape (open question; R2, review of 17 '
-          'December)',
+          'a size key refused while a value is reopened names the area the '
+          'closed edit leaves, though the answer after it is stale: Pitch 6° '
+          'changed to 99°, then Length',
           build: () => bloc,
-          act: (bloc) => pressAll(bloc, '[Height] 9 in 5 0 in in [Length]'),
-          verify: (bloc) {
-            const toast = CalculatorOnlyHeightGoesWithAnAreaToast(
+          act: (bloc) => pressAll(
+            bloc,
+            '2 in in [Height] 9 in [Pitch] 6 [Pitch] tap:2 ⌫ 9 9 [Length]',
+          ),
+          verify: (bloc) => expect(
+            bloc.state.toast,
+            const CalculatorOnlyHeightGoesWithAnAreaToast(
               key: 'Length',
-              area: '50in²',
-            );
-            expect(bloc.state.toast, toast);
-            expect(bloc.state.tape, pressed('[Height] 9 in 5 0 in in'));
-            expect(labels.toastTitle(toast), 'Last Length press did nothing');
-            expect(
-              labels.toastBody(toast),
-              'Only Height goes with 50in². Press Height for a volume, or '
-              'press × to multiply.',
-            );
-          },
+              area: '2in²',
+            ),
+          ),
         );
+
+        for (final (keys, area) in [
+          ('2 in in [Height] 9 in × 3 [Length]', '2in²'),
+          ('[Height] 9 in + 3 in 5 0 in in [Length]', '50in²'),
+          ('2 in in [Height] 9 in 5 in × 3 in [Length]', '2in²'),
+          ('2 in in [Height] 9 in 5 in × [Length]', '2in²'),
+          ('7 in in [Height] 2 0 in ( 2 + 3 ( [Length]', '7in²'),
+          ('[Height] 9 in 2 in in 7 in + 1 in [Length]', '2in²'),
+          ('5 0 ft ft [Height] 9 ft [SIN] 3 0 [Length]', '50ft²'),
+          ('5 0 ft ft [Height] 9 ft [ACOS] . 5 [Length]', '50ft²'),
+          ('5 0 ft ft [Height] 9 ft [Pitch] 9 0 [Length]', '50ft²'),
+          ('5 0 ft ft [Height] 9 ft [Slope] 0 [Length]', '50ft²'),
+          ('5 0 ft ft [Height] 9 ft [Sides] 6 . 5 [Length]', '50ft²'),
+        ]) {
+          blocTest<CalculatorBloc, CalculatorState>(
+            '$keys: = may answer what else is on the tape, so the words '
+            'promise no volume',
+            build: () => bloc,
+            act: (bloc) => pressAll(bloc, keys),
+            verify: (bloc) => expect(
+              bloc.state.toast,
+              CalculatorOnlyHeightGoesWithAnAreaToast(
+                key: 'Length',
+                area: area,
+              ),
+            ),
+          );
+        }
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          '2 Inch Inch Height, then Length: Height has no value yet, so the '
+          'words of row 597 stay',
+          build: () => bloc,
+          act: (bloc) => pressAll(bloc, '2 in in [Height] [Length]'),
+          verify: (bloc) => expect(
+            bloc.state.toast,
+            const CalculatorOnlyHeightGoesWithAnAreaToast(
+              key: 'Length',
+              area: '2in²',
+            ),
+          ),
+        );
+
+        for (final (keys, stays, body) in [
+          (
+            '[Rise] 3 in [Run] 4 in 2 in in',
+            '[Rise] 3 in [Run] 4 in 2 in',
+            'Rise 3in and Run 4in do not go with 2in². Press × to multiply.',
+          ),
+          (
+            '[Length] 2 0 in [Diag] 5 in 2 in in',
+            '[Length] 2 0 in [Diag] 5 in 2 in',
+            'Length 20in and Diag 5in do not go with 2in². Press × to '
+                'multiply.',
+          ),
+          (
+            '[Rise] 3 in [Height] 9 in 2 ft ft',
+            '[Rise] 3 in [Height] 9 in 2 ft',
+            'Rise 3in and Height 9in do not go with 2ft². Press × to '
+                'multiply.',
+          ),
+          (
+            '[Rise] 3 in [Length] 2 0 in [Run] 4 in 2 in in',
+            '[Rise] 3 in [Length] 2 0 in [Run] 4 in 2 in',
+            'Rise 3in and Length 20in do not go with 2in². Press × to '
+                'multiply.',
+          ),
+          (
+            '[Rise] 3 in [Length] 2 0 in [Height] 9 in 2 in in',
+            '[Rise] 3 in [Length] 2 0 in [Height] 9 in 2 in',
+            'Length 20in and Height 9in already make an area. 2 stays 2in.',
+          ),
+        ]) {
+          blocTest<CalculatorBloc, CalculatorState>(
+            '$keys reads "$body": two of Length, Width and Height take the '
+            'words of row 585, any other two the first two sizes (review of '
+            '18 December)',
+            build: () => bloc,
+            act: (bloc) => pressAll(bloc, keys),
+            verify: (bloc) {
+              final toast = bloc.state.toast;
+              expect(toast, isA<CalculatorBesideNamedSizesToast>());
+              expect(bloc.state.tape, pressed(stays));
+              if (toast case final CalculatorToast told) {
+                expect(labels.toastTitle(told), startsWith('Last '));
+                expect(labels.toastBody(told), body);
+              }
+            },
+          );
+        }
 
         blocTest<CalculatorBloc, CalculatorState>(
           'after the refused Length, Height 9 Inch goes on beside 2in² and '

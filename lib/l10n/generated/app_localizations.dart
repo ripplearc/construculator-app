@@ -4347,19 +4347,29 @@ abstract class AppLocalizations {
   /// **'Then press {key}.'**
   String calculatorNeedsKindThenPress(String key);
 
-  /// Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or next to one size other than Height (row 619), a third unit press for a volume next to Height alone (row 619), or Length or Width pressed after a typed area (row 597)
+  /// Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or next to one size other than Height (row 619), a third unit press for a volume next to Height alone (row 619), or a named size other than Height pressed after a typed area (rows 597 and 619)
   ///
   /// In en, this message translates to:
   /// **'Last {key} press did nothing'**
   String calculatorToastLastKeyPressDidNothingTitle(String key);
 
-  /// Red Alert body when Length or Width is pressed after a typed area: only Height makes a volume with it (decision tree row 597)
+  /// Red Alert body when a named size other than Height is pressed after a typed area with no Height on the tape: only Height makes a volume with it (decision tree rows 597 and 619)
   ///
   /// In en, this message translates to:
   /// **'Only Height goes with {area}. Press Height for a volume, or press × to multiply.'**
   String calculatorToastOnlyHeightGoesWithAnAreaBody(String area);
 
-  /// Red Alert body when a unit key pressed again would make a typed area next to two or more named sizes: the first two sizes, then the value that stays as typed (decision tree row 585; CA-1581)
+  /// Red Alert body when a named size other than Height is pressed while the tape holds a typed area and Height, in either order: Height comes first, and the volume is the area times Height (review of 18 December 2026; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Height {height} and {area} already make a volume. Press = for {volume}.'**
+  String calculatorToastAlreadyMakeAVolumeBody(
+    String height,
+    String area,
+    String volume,
+  );
+
+  /// Red Alert body when a unit key pressed again would make a typed area next to two or more of Length, Width and Height: the first two of them, then the value that stays as typed (decision tree row 585; CA-1581)
   ///
   /// In en, this message translates to:
   /// **'{firstKey} {firstValue} and {secondKey} {secondValue} already make an area. {number} stays {value}.'**
@@ -4370,6 +4380,19 @@ abstract class AppLocalizations {
     String secondValue,
     String number,
     String value,
+  );
+
+  /// Red Alert body when a unit key pressed again would make a typed area next to two or more named sizes that make no area, such as Rise and Run, or Length and Diag: the first two sizes in tape order (review of 18 December 2026; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'{firstKey} {firstValue} and {secondKey} {secondValue} do not go with {number}{unit}². Press × to multiply.'**
+  String calculatorToastDoNotGoWithAnAreaBody(
+    String firstKey,
+    String firstValue,
+    String secondKey,
+    String secondValue,
+    String number,
+    String unit,
   );
 
   /// Red Alert body when a unit key pressed again would make a typed area next to one named size other than Height (Length, Width, Rise, Run, Radius, Diameter or Diag): the size, then the value that stays as typed (decision tree row 619, Cases 1 and 3; CA-1581)
