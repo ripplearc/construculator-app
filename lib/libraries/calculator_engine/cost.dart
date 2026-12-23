@@ -1,4 +1,3 @@
-import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_formatter.dart';
@@ -148,11 +147,12 @@ final class CostRate extends Equatable {
 /// shown count: 1.56 × $10.00 = $15.60. Never $15.63, which uses the
 /// stored count"): a result at two decimals in the rate's unit, and a
 /// typed value as it was typed, so 0.0741yd³ typed costs 0.0741 × the yd³
-/// rate. A volume is priced as it was first made, before any unit tap, at
-/// the rate of that unit, as a weight is weighed
-/// ([MaterialWeight.cubicYardsAsFirstMade]; rule 4.15): 2ft³ keeps its cost
-/// once the Yards key writes it as 0.07yd³ (row 624, Case 4). A count that
-/// shows 0.00 costs $0.00 (row 467: "0.00 is a number, not words").
+/// rate. An area or a volume is priced as it was first shown, before any
+/// unit tap, at the rate of that unit (rule 4.15: "A unit tap never changes
+/// the cost"): 2ft³ keeps its cost once the Yards key writes it as 0.07yd³
+/// (row 624, Case 4), and 450ft³ that lands as 16.67yd³ is priced in yd³. A
+/// count that shows 0.00 costs $0.00 (row 467: "0.00 is a number, not
+/// words").
 final class MaterialCost extends Equatable {
   /// The key the strip labels the offer and the accepted cost by.
   static const String key = 'Cost';
@@ -180,25 +180,22 @@ final class MaterialCost extends Equatable {
   /// no rate is quoted per that unit, or the rate cannot price anything.
   /// A bare number is priced per sheet only when [isSheetCount] says it is
   /// a drywall count (the number on the display under "Number of sheets").
-  /// An area or a volume is priced in the unit it was first shown in, so a
-  /// unit tap never changes its cost (row 624: "Cost keeps the amount as it
-  /// was first shown"): an area in [Area.firstMadeIn], a volume in
-  /// [Volume.firstMadeIn] as an answer shows it under [system], so 450ft³
-  /// that lands as 16.67yd³ is priced in yd³ and 2ft³ that a tap writes as
-  /// 0.07yd³ in ft³; a typed volume shows in the unit it was typed in.
-  /// [isTyped] says [value] is shown as it was typed.
+  /// An area or a volume is priced in the unit it was first shown in, so
+  /// neither a unit tap nor a new System of units changes its cost (row 624:
+  /// "Cost keeps the amount as it was first shown"): an area in
+  /// [Area.firstMadeIn], a volume in [Volume.firstShownIn], so 450ft³ that
+  /// lands as 16.67yd³ is priced in yd³, ( 50ft³ ) = that lands as 50ft³ in
+  /// ft³, and 2ft³ that a tap writes as 0.07yd³ in ft³. [isTyped] says
+  /// [value] is shown as it was typed.
   static MaterialCost? of(
     Quantity value,
     List<CostRate> rates, {
     bool isSheetCount = false,
     bool isTyped = false,
-    MeasurementSystem system = MeasurementSystem.imperial,
   }) {
     final priced = switch (value) {
       Area(:final firstMadeIn) => value.spelledIn(firstMadeIn),
-      Volume(:final firstMadeIn) when isTyped => value.spelledIn(firstMadeIn),
-      Volume(:final firstMadeIn) =>
-        value.spelledIn(firstMadeIn).shownAsAnswerUnder(system),
+      Volume(:final firstShownIn) => value.spelledIn(firstShownIn),
       _ => value,
     };
     final unit = switch (priced) {
@@ -217,9 +214,9 @@ final class MaterialCost extends Equatable {
   }
 
   /// The quantity as the display shows it in the rate's unit: a typed value
-  /// as typed, and a result rounded as a result is, half up to two
-  /// decimals — an area on its decimal text, as the formatter writes it —
-  /// and read back. An amount that rounds to 0.00 is shown in words, not as
+  /// as typed, and a result as the formatter writes it
+  /// ([QuantityFormatter.roundedAsWritten] for an area,
+  /// [QuantityFormatter.volumeOrCountAsWritten] for the rest). An amount that rounds to 0.00 is shown in words, not as
   /// a number, so it is priced as stored — except a count, which shows 0.00
   /// and costs $0.00.
   double get shownAmount {
@@ -227,7 +224,7 @@ final class MaterialCost extends Equatable {
     if (isTyped) return stored;
     final shown = quantity is Area
         ? QuantityFormatter.roundedAsWritten(stored)
-        : _roundedAsAResult(stored);
+        : QuantityFormatter.volumeOrCountAsWritten(stored);
     return shown == 0 && quantity is! Scalar ? stored : shown;
   }
 
@@ -274,12 +271,6 @@ final class MaterialCost extends Equatable {
   }
 
   static double _feetPer(Unit unit) => Length.ticksPerFoot / unit.ticksPerUnit;
-
-  static double _roundedAsAResult(double amount) {
-    const scale = 100;
-    assert(QuantityFormatter.resultDecimals == 2, 'the scale is 10^decimals');
-    return (amount * scale + 0.5).floorToDouble() / scale;
-  }
 
   static const int _centsPerDollar = 100;
 

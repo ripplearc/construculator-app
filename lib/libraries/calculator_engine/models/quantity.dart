@@ -247,20 +247,34 @@ final class Volume extends Quantity {
   /// the answer stays as it was first made (UX Design Doc rule 4.15).
   final Unit firstMadeIn;
 
-  /// [cubicFeet] written in [unit], first made in [firstMadeIn], which is
-  /// [unit] unless a unit tap wrote the answer in another unit.
-  const Volume(this.cubicFeet, {this.unit = Unit.foot, Unit? firstMadeIn})
-    : firstMadeIn = firstMadeIn ?? unit,
-      assert(
-        unit == Unit.inch ||
-            unit == Unit.foot ||
-            unit == Unit.yard ||
-            unit == Unit.metre ||
-            unit == Unit.centimetre ||
-            unit == Unit.millimetre ||
-            unit == Unit.boardFoot,
-        'a volume is written in a cubed length unit or in board feet',
-      );
+  /// The unit the screen first showed the volume in: the unit an answer
+  /// landed in ([shownAsAnswerUnder]), 450ft³ in yd³ under Imperial, and
+  /// the unit it was written in for any other volume, so ( 50ft³ ) = is
+  /// first shown in ft³. A unit tap and a new System of units keep it, so
+  /// neither changes the cost of the answer (rules 4.14 and 4.15; row 624:
+  /// "Cost keeps the amount as it was first shown").
+  final Unit firstShownIn;
+
+  /// [cubicFeet] written in [unit], first made in [firstMadeIn] and first
+  /// shown in [firstShownIn], both [unit] unless the answer landed in
+  /// another unit or a unit tap wrote it in one.
+  const Volume(
+    this.cubicFeet, {
+    this.unit = Unit.foot,
+    Unit? firstMadeIn,
+    Unit? firstShownIn,
+  }) : firstMadeIn = firstMadeIn ?? unit,
+       firstShownIn = firstShownIn ?? unit,
+       assert(
+         unit == Unit.inch ||
+             unit == Unit.foot ||
+             unit == Unit.yard ||
+             unit == Unit.metre ||
+             unit == Unit.centimetre ||
+             unit == Unit.millimetre ||
+             unit == Unit.boardFoot,
+         'a volume is written in a cubed length unit or in board feet',
+       );
 
   @override
   Dimension get dimension => Dimension.volume;
@@ -269,23 +283,35 @@ final class Volume extends Quantity {
   double get boardFeet => cubicFeet * boardFeetPerCubicFoot;
 
   /// The same volume written in another unit, still first made in
-  /// [firstMadeIn].
-  Volume spelledIn(Unit unit) =>
-      Volume(cubicFeet, unit: unit, firstMadeIn: firstMadeIn);
+  /// [firstMadeIn] and first shown in [firstShownIn].
+  Volume spelledIn(Unit unit) => Volume(
+    cubicFeet,
+    unit: unit,
+    firstMadeIn: firstMadeIn,
+    firstShownIn: firstShownIn,
+  );
 
   /// This volume as an answer first shows it under [system]: under Imperial
   /// cubic feet of one cubic yard or more show in yd³, still first made in
   /// ft³ (CA-1073, product decision of 6 December 2026, item 2); any other
-  /// volume shows as it is.
-  Volume shownAsAnswerUnder(MeasurementSystem system) =>
-      unit == Unit.foot &&
-          system == MeasurementSystem.imperial &&
-          cubicFeet >= cubicFeetPerCubicYard
-      ? spelledIn(Unit.yard)
-      : this;
+  /// volume shows as it is. The unit it shows in is the one it is
+  /// [firstShownIn] from now on.
+  Volume shownAsAnswerUnder(MeasurementSystem system) {
+    final landsInYards =
+        unit == Unit.foot &&
+        system == MeasurementSystem.imperial &&
+        cubicFeet >= cubicFeetPerCubicYard;
+    final shownIn = landsInYards ? Unit.yard : unit;
+    return Volume(
+      cubicFeet,
+      unit: shownIn,
+      firstMadeIn: firstMadeIn,
+      firstShownIn: shownIn,
+    );
+  }
 
   @override
-  List<Object?> get props => [cubicFeet, unit, firstMadeIn];
+  List<Object?> get props => [cubicFeet, unit, firstMadeIn, firstShownIn];
 }
 
 /// A mass, kept in hundredths of a pound whatever unit it is written in.

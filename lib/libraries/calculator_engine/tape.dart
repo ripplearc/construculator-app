@@ -791,14 +791,14 @@ class Tape extends Equatable {
       ChainValue(value: final Area was),
       ChainValue(value: final Area now),
     )
-        when was == stored =>
+        when was.squareTicks == stored.squareTicks && was.unit == stored.unit =>
       stored.spelledIn(now.unit),
     (
       final Volume stored,
       ChainValue(value: final Volume was),
       ChainValue(value: final Volume now),
     )
-        when was == stored =>
+        when was.cubicFeet == stored.cubicFeet && was.unit == stored.unit =>
       stored.spelledIn(now.unit),
     (
       final Weight stored,

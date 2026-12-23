@@ -208,7 +208,7 @@
         <regex pattern="ChainValue\(value: final Length now\),\s*\)\s*when was == stored =&gt;" dotAll="true" id="tape.with_preferences.length_unit_tap_overridden">
             <mutation text="ChainValue(value: final Length now),) when true =&gt;"/>
         </regex>
-        <regex pattern="ChainValue\(value: final Area now\),\s*\)\s*when was == stored =&gt;" dotAll="true" id="tape.with_preferences.area_unit_tap_overridden">
+        <regex pattern="ChainValue\(value: final Area now\),\s*\)\s*when was\.squareTicks == stored\.squareTicks &amp;&amp;\s*was\.unit == stored\.unit =&gt;" dotAll="true" id="tape.with_preferences.area_unit_tap_overridden">
             <mutation text="ChainValue(value: final Area now),) when true =&gt;"/>
         </regex>
 
@@ -216,10 +216,10 @@
         <regex pattern="ChainValue\(value: final Length now\),\s*\)\s*when was == stored =&gt;\s*stored\.spelledIn\(now\.unit\)," dotAll="true" id="tape.with_preferences.length_not_followed">
             <mutation text="ChainValue(value: final Length now),) when was == stored =&gt; stored,"/>
         </regex>
-        <regex pattern="ChainValue\(value: final Area now\),\s*\)\s*when was == stored =&gt;\s*stored\.spelledIn\(now\.unit\)," dotAll="true" id="tape.with_preferences.area_not_followed">
+        <regex pattern="ChainValue\(value: final Area now\),\s*\)\s*when was\.squareTicks == stored\.squareTicks &amp;&amp;\s*was\.unit == stored\.unit =&gt;\s*stored\.spelledIn\(now\.unit\)," dotAll="true" id="tape.with_preferences.area_not_followed">
             <mutation text="ChainValue(value: final Area now),) when was == stored =&gt; stored,"/>
         </regex>
-        <regex pattern="ChainValue\(value: final Volume now\),\s*\)\s*when was == stored =&gt;\s*stored\.spelledIn\(now\.unit\)," dotAll="true" id="tape.with_preferences.volume_not_followed">
+        <regex pattern="ChainValue\(value: final Volume now\),\s*\)\s*when was\.cubicFeet == stored\.cubicFeet &amp;&amp; was\.unit == stored\.unit =&gt;\s*stored\.spelledIn\(now\.unit\)," dotAll="true" id="tape.with_preferences.volume_not_followed">
             <mutation text="ChainValue(value: final Volume now),) when was == stored =&gt; stored,"/>
         </regex>
 
@@ -227,6 +227,19 @@
              weight keeps its old unit under a new System of units -->
         <regex pattern="ChainValue\(value: final Weight now\),\s*\)\s*when was == stored =&gt;\s*stored\.spelledIn\(now\.unit\)," dotAll="true" id="tape.with_preferences.weight_not_followed">
             <mutation text="ChainValue(value: final Weight now),) when was == stored =&gt; stored,"/>
+        </regex>
+
+        <!-- RULE 19h (#1179 R2): a mixed area or volume the setting wrote in
+             another unit is taken for another answer, as the unit it was
+             first made in differs, so it stays in m² once Imperial comes
+             back; or a result in another unit than its chain is followed -->
+        <regex pattern="was\.squareTicks == stored\.squareTicks &amp;&amp;\s*was\.unit == stored\.unit" dotAll="true" id="tape.with_preferences.area_round_trip">
+            <mutation text="was == stored"/>
+            <mutation text="was.squareTicks == stored.squareTicks"/>
+        </regex>
+        <regex pattern="was\.cubicFeet == stored\.cubicFeet &amp;&amp; was\.unit == stored\.unit" dotAll="true" id="tape.with_preferences.volume_round_trip">
+            <mutation text="was == stored"/>
+            <mutation text="was.cubicFeet == stored.cubicFeet"/>
         </regex>
 
         <!-- RULE 19g (Nit 1): a unit tap on a result is not remembered, or a
@@ -448,17 +461,17 @@
         <regex pattern="unit == Unit\.foot &amp;&amp;\s*system == MeasurementSystem\.imperial &amp;&amp;" dotAll="true" id="tape.cubic_yards.any_unit">
             <mutation text="system == MeasurementSystem.imperial &amp;&amp;"/>
         </regex>
-        <regex pattern="system == MeasurementSystem\.imperial &amp;&amp;\s*cubicFeet &gt;= cubicFeetPerCubicYard\s*\?" dotAll="true" id="tape.cubic_yards.boundary_or_system">
-            <mutation text="cubicFeet &gt;= cubicFeetPerCubicYard ?"/>
-            <mutation text="system == MeasurementSystem.imperial &amp;&amp; cubicFeet &gt; cubicFeetPerCubicYard ?"/>
-            <mutation text="system == MeasurementSystem.imperial &amp;&amp; cubicFeet &gt;= 0 ?"/>
+        <regex pattern="system == MeasurementSystem\.imperial &amp;&amp;\s*cubicFeet &gt;= cubicFeetPerCubicYard;" dotAll="true" id="tape.cubic_yards.boundary_or_system">
+            <mutation text="cubicFeet &gt;= cubicFeetPerCubicYard;"/>
+            <mutation text="system == MeasurementSystem.imperial &amp;&amp; cubicFeet &gt; cubicFeetPerCubicYard;"/>
+            <mutation text="system == MeasurementSystem.imperial &amp;&amp; cubicFeet &gt;= 0;"/>
         </regex>
         <regex pattern="static const int cubicFeetPerCubicYard = 27;" dotAll="true" id="quantity.cubic_yard.wrong_size">
             <mutation text="static const int cubicFeetPerCubicYard = 28;"/>
             <mutation text="static const int cubicFeetPerCubicYard = 26;"/>
         </regex>
-        <regex pattern="\? spelledIn\(Unit\.yard\)\s*: this;" dotAll="true" id="tape.cubic_yards.wrong_unit">
-            <mutation text="? spelledIn(Unit.metre) : this;"/>
+        <regex pattern="landsInYards \? Unit\.yard : unit;" dotAll="true" id="tape.cubic_yards.wrong_unit">
+            <mutation text="landsInYards ? Unit.metre : unit;"/>
         </regex>
         <regex pattern="final Volume volume =&gt; volume\.shownAsAnswerUnder\(preferences\.system\)," dotAll="true" id="tape.cubic_yards.not_landed">
             <mutation text="final Volume volume =&gt; volume,"/>

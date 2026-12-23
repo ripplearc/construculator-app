@@ -173,7 +173,12 @@ void main() {
             Token(digits: '2106', unit: Unit.foot, power: 3),
           ], Unit.boardFoot),
           const UnitKeyConverted(
-            Volume(2106, unit: Unit.boardFoot, firstMadeIn: Unit.foot),
+            Volume(
+              2106,
+              unit: Unit.boardFoot,
+              firstMadeIn: Unit.foot,
+              firstShownIn: Unit.foot,
+            ),
             [Token(digits: '25272', unit: Unit.boardFoot)],
           ),
         );
@@ -185,7 +190,12 @@ void main() {
             Token(digits: '25272', unit: Unit.boardFoot),
           ], Unit.foot),
           const UnitKeyConverted(
-            Volume(2106, unit: Unit.foot, firstMadeIn: Unit.boardFoot),
+            Volume(
+              2106,
+              unit: Unit.foot,
+              firstMadeIn: Unit.boardFoot,
+              firstShownIn: Unit.boardFoot,
+            ),
             [Token(digits: '2106', unit: Unit.foot, power: 3)],
           ),
         );
@@ -255,7 +265,12 @@ void main() {
           ], Unit.foot),
           const UnitKeyRefused(
             UnitKeyRefusal.stopsAtCubic,
-            alternative: Volume(2106, unit: Unit.yard, firstMadeIn: Unit.foot),
+            alternative: Volume(
+              2106,
+              unit: Unit.yard,
+              firstMadeIn: Unit.foot,
+              firstShownIn: Unit.foot,
+            ),
           ),
         );
       });
@@ -332,7 +347,12 @@ void main() {
             Token(digits: '78', unit: Unit.yard, power: 3),
           ], Unit.inch),
           const UnitKeyConverted(
-            Volume(2106, unit: Unit.inch, firstMadeIn: Unit.yard),
+            Volume(
+              2106,
+              unit: Unit.inch,
+              firstMadeIn: Unit.yard,
+              firstShownIn: Unit.yard,
+            ),
             [Token(digits: '3639168', unit: Unit.inch, power: 3)],
           ),
         );

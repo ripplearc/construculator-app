@@ -497,6 +497,12 @@ class QuantityFormatter extends Equatable {
   static double roundedAsWritten(double amount) =>
       _shown(amount, DecimalRules.area);
 
+  /// [amount], zero or more, as a volume, board feet or a count is written
+  /// at [resultDecimals], and read back: the number the screen gives, which
+  /// a cost and a weight are made from (rule 4.15).
+  static double volumeOrCountAsWritten(double amount) =>
+      _shown(amount, DecimalRules.volume);
+
   static double _shown(double value, DecimalRules rules) =>
       double.parse(_numbers.write(value, rules));
 

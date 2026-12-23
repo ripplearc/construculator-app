@@ -453,10 +453,10 @@ void main() {
       const feet = CostRate(unit: RateUnit.cubicFoot, dollars: 6.5);
       const yards = CostRate(unit: RateUnit.cubicYard, dollars: 150);
 
-      final metric = trades.costFor(const Volume(450), const [
-        feet,
-        yards,
-      ], system: MeasurementSystem.metric)!;
+      final metric = trades.costFor(
+        const Volume(450).shownAsAnswerUnder(MeasurementSystem.metric),
+        const [feet, yards],
+      )!;
       final typed = trades.costFor(const Volume(30), const [
         feet,
       ], isTyped: true)!;
@@ -472,8 +472,10 @@ void main() {
       const feet = CostRate(unit: RateUnit.cubicFoot, dollars: 6.5);
       const yards = CostRate(unit: RateUnit.cubicYard, dollars: 150);
 
-      final under = trades.costFor(const Volume(26), const [feet, yards])!;
-      final atOne = trades.costFor(const Volume(27), const [feet, yards])!;
+      Volume landed(double cubicFeet) =>
+          Volume(cubicFeet).shownAsAnswerUnder(MeasurementSystem.imperial);
+      final under = trades.costFor(landed(26), const [feet, yards])!;
+      final atOne = trades.costFor(landed(27), const [feet, yards])!;
 
       expect(formatter.format(under.cost), '\$169.00');
       expect(formatter.format(atOne.cost), '\$150.00');
@@ -484,6 +486,104 @@ void main() {
         ).shownAsAnswerUnder(MeasurementSystem.imperial).unit,
         Unit.inch,
       );
+    });
+
+    group('the volume a tape lands, at \$6.50/ft³ and \$150.00/yd³', () {
+      const saved = [
+        CostRate(unit: RateUnit.cubicFoot, dollars: 6.5),
+        CostRate(unit: RateUnit.cubicYard, dollars: 150),
+      ];
+      const metric = CalculatorPreferences(system: MeasurementSystem.metric);
+
+      Tape press(String keys, {Tape tape = const Tape()}) {
+        var current = tape;
+        for (final key in keys.split(' ')) {
+          final outcome = switch (key) {
+            'ft' => current.pressUnit(Unit.foot),
+            'yd' => current.pressUnit(Unit.yard),
+            'm' => current.pressUnit(Unit.metre),
+            '+' => current.pressOperator(Operator.add),
+            '×' => current.pressOperator(Operator.multiply),
+            '(' => current.openNewBracket(),
+            '=' => current.pressEquals(),
+            _ => current.typeDigit(key),
+          };
+          current = switch (outcome) {
+            TapeChanged(:final tape) => tape,
+            _ => throw StateError('$key was refused: $outcome'),
+          };
+        }
+        return current;
+      }
+
+      Quantity landed(Tape tape) => (tape.chips.last as ResultChip).value;
+
+      String shownAndCost(Tape tape) =>
+          '${formatter.format(landed(tape))} '
+          '${formatter.format(trades.costFor(landed(tape), saved)!.cost)}';
+
+      test('( 50 Feet Feet Feet ) = stays 50ft³ on screen and costs 50ft³ × '
+          '\$6.50 = \$325.00, never the \$277.50 of 1.85yd³; 30ft³ costs '
+          '\$195.00', () {
+        expect(shownAndCost(press('( 5 0 ft ft ft =')), '50ft³ \$325.00');
+        expect(shownAndCost(press('( 3 0 ft ft ft =')), '30ft³ \$195.00');
+      });
+
+      test('( 50 Feet Feet Feet ) = keeps its \$325.00 once Yards writes it '
+          'as 1.85yd³', () {
+        expect(shownAndCost(press('( 5 0 ft ft ft = yd')), '1.85yd³ \$325.00');
+      });
+
+      test('50 Feet Feet × 9 Feet = lands as 16.67yd³ and costs \$2,500.50, '
+          'and still \$2,500.50 once Feet writes it as 450ft³', () {
+        expect(
+          shownAndCost(press('5 0 ft ft × 9 ft =')),
+          '16.67yd³ \$2,500.50',
+        );
+        expect(
+          shownAndCost(press('5 0 ft ft × 9 ft = ft')),
+          '450ft³ \$2,500.50',
+        );
+      });
+
+      test('a new System of units never changes the cost: 12 Feet × 12 Feet × '
+          '3.125 Feet = costs \$2,500.50 under Imperial, once Metric arrives, '
+          'and back under Imperial', () {
+        final tape = press('1 2 ft × 1 2 ft × 3 . 1 2 5 ft =');
+        final underMetric = tape.withPreferences(metric);
+
+        expect(shownAndCost(tape), '16.67yd³ \$2,500.50');
+        expect(shownAndCost(underMetric), '16.67yd³ \$2,500.50');
+        expect(
+          shownAndCost(
+            underMetric.withPreferences(CalculatorPreferences.defaults),
+          ),
+          '16.67yd³ \$2,500.50',
+        );
+      });
+
+      test('nor does it change the cost of a volume it writes in another '
+          'unit: 2 Meters × 3 Feet × 1 Foot = reads 19.69ft³, then 0.56m³ '
+          'once Metric arrives, and costs \$127.99 both times', () {
+        final tape = press('2 m × 3 ft × 1 ft =');
+
+        expect(shownAndCost(tape), '19.69ft³ \$127.99');
+        expect(shownAndCost(tape.withPreferences(metric)), '0.56m³ \$127.99');
+      });
+
+      test('the same volume landed under Metric stays in ft³ and is priced '
+          'there, also once Imperial arrives: 450ft³ costs \$2,925.00', () {
+        final tape = press(
+          '5 0 ft ft × 9 ft =',
+          tape: const Tape(preferences: metric),
+        );
+
+        expect(shownAndCost(tape), '450ft³ \$2,925.00');
+        expect(
+          shownAndCost(tape.withPreferences(CalculatorPreferences.defaults)),
+          '450ft³ \$2,925.00',
+        );
+      });
     });
 
     test('recount prices the same quantity at another rate or waste, and '

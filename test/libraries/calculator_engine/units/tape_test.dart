@@ -1371,6 +1371,25 @@ void main() {
           expect(calcs(tape.withPreferences(metric)), ['2.11m²']);
         });
 
+        test('a mixed area and a mixed volume come back as they were: 12 ft² '
+            '+ 1 m² = reads 22.76ft², 2.11m², then 22.76ft² again, and 2 m × '
+            '3 ft × 1 ft = 19.69ft³, 0.56m³, then 19.69ft³ again', () {
+          for (final (keys, underImperial, underMetric) in [
+            ('1 2 ft ft + 1 m m =', '22.76ft²', '2.11m²'),
+            ('2 m × 3 ft × 1 ft =', '19.69ft³', '0.56m³'),
+          ]) {
+            final tape = press(const Tape(), keys);
+            final reread = tape.withPreferences(metric);
+            expect(calcs(tape), [underImperial]);
+            expect(calcs(reread), [underMetric]);
+            expect(calcs(reread.withPreferences(imperial)), [underImperial]);
+            expect(
+              calcs(reread.withPreferences(imperial).withPreferences(metric)),
+              [underMetric],
+            );
+          }
+        });
+
         test('12 ft + 1 m = under Metric reads 4.66m, then 15ft 3-3/8in once '
             'Imperial arrives', () {
           final tape = press(const Tape(preferences: metric), '1 2 ft + 1 m =');
@@ -1423,6 +1442,26 @@ void main() {
             calcs(squareYards.withPreferences(metric)),
             calcs(squareYards),
           );
+        });
+
+        test('a result in another unit than its chain keeps that unit, also '
+            'when the unit tap that wrote it is not remembered, as on a '
+            'tape read back from history', () {
+          for (final (keys, reads) in [
+            ('1 2 ft ft + 1 m m = yd', '2.53yd²'),
+            ('1 2 ft ft ft + 1 cm cm cm = yd', '0.44yd³'),
+          ]) {
+            final tapped = press(const Tape(), keys);
+            final readBack = Tape(
+              chips: [
+                ...tapped.chips.take(tapped.chips.length - 1),
+                if (tapped.chips.last case ResultChip(:final key, :final value))
+                  ResultChip(key: key, value: value),
+              ],
+            );
+            expect(calcs(readBack), [reads]);
+            expect(calcs(readBack.withPreferences(metric)), [reads]);
+          }
         });
 
         test('a result a unit tap wrote keeps it through a round trip', () {
