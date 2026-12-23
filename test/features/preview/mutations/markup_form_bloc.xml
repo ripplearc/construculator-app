@@ -117,6 +117,6 @@
         </regex>
     </rules>
     <commands>
-        <command group="markup_form_bloc" expected-return="0">flutter test test/features/preview/units/blocs/markup_form_bloc_test.dart</command>
+        <command group="markup_form_bloc" expected-return="0">flutter test --timeout 2s test/features/preview/units/blocs/markup_form_bloc_test.dart</command>
     </commands>
 </mutations>
