@@ -60,6 +60,11 @@ void main() {
           showMarkup: true,
           projectId: 'p1',
         ),
+        await repository.updatePreparedForName(
+          estimationId: 'e1',
+          name: 'Judy Smith',
+          projectId: 'p1',
+        ),
       ];
 
       for (final result in results) {

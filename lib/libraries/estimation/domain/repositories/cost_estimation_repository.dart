@@ -218,6 +218,16 @@ abstract class CostEstimationRepository {
     required String projectId,
   });
 
+  /// Saves the name printed under Prepared for, or removes it when [name] is
+  /// null.
+  ///
+  /// Same rules as [updateDetailLevel].
+  Future<Either<Failure, CostEstimate>> updatePreparedForName({
+    required String estimationId,
+    required String? name,
+    required String projectId,
+  });
+
   /// Disposes of all resources used by the repository.
   ///
   /// This method should be called when the repository is no longer needed.
