@@ -49,8 +49,17 @@ void main() {
         projectId: projectId,
       );
 
-      expect(result.getRightOrNull()?.preparedForName, name);
-      expect((await queue.next).getRightOrNull()?.single.preparedForName, name);
+      expect(
+        result.fold((_) => 'failed', (saved) => saved.preparedForName),
+        name,
+      );
+      expect(
+        (await queue.next).fold(
+          (_) => 'failed',
+          (estimates) => estimates.single.preparedForName,
+        ),
+        name,
+      );
     }
     await queue.cancel();
   });
