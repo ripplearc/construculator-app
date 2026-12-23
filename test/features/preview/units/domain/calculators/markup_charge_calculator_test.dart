@@ -293,28 +293,31 @@ void main() {
         expect(charge.markupCents, 0);
       });
 
-      test('a quantity 0 line keeps its cost, and a share below half a cent per unit rounds to 0', () {
-        const freeA = MarkupLine(
-          id: 'freeA',
-          category: MarkupCategory.material,
-          quantity: 0,
-          unitPriceCents: 1000,
-        );
-        const freeB = MarkupLine(
-          id: 'freeB',
-          category: MarkupCategory.material,
-          quantity: 5,
-          unitPriceCents: 0,
-        );
+      test(
+        'a quantity 0 line keeps its cost, and a share below half a cent per unit rounds to 0',
+        () {
+          const freeA = MarkupLine(
+            id: 'freeA',
+            category: MarkupCategory.material,
+            quantity: 0,
+            unitPriceCents: 1000,
+          );
+          const freeB = MarkupLine(
+            id: 'freeB',
+            category: MarkupCategory.material,
+            quantity: 5,
+            unitPriceCents: 0,
+          );
 
-        final charge = _charge([
-          freeA,
-          freeB,
-        ], _granular(material: _dollars(0.03)));
+          final charge = _charge([
+            freeA,
+            freeB,
+          ], _granular(material: _dollars(0.03)));
 
-        expect(_amountOf(charge, 'freeA'), 0);
-        expect(_amountOf(charge, 'freeB'), 0);
-      });
+          expect(_amountOf(charge, 'freeA'), 0);
+          expect(_amountOf(charge, 'freeB'), 0);
+        },
+      );
     });
 
     group('overall flat amount', () {
