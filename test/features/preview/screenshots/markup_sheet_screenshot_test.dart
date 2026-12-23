@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:construculator/features/preview/domain/entities/applied_markup_entity.dart';
+import 'package:construculator/features/preview/domain/entities/kept_markup_rates_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_category.dart';
 import 'package:construculator/features/preview/domain/entities/markup_line_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_rate_entity.dart';
@@ -201,6 +202,18 @@ void main() {
       await openSheet(tester, theme, _none);
 
       await matchesGolden(tester, 'markup_sheet_expanded_none', suffix);
+    });
+
+    testWidgets('the sheet with a rate the account keeps', (tester) async {
+      (Modular.get<KeptMarkupRatesRepository>()
+              as FakeKeptMarkupRatesRepository)
+          .rates = const KeptMarkupRates(
+        overall: PercentMarkupRate(12),
+      );
+      await openSheet(tester, theme, _none);
+      expect(find.byKey(MarkupSheet.percentChipKey(12)), findsOneWidget);
+
+      await matchesGolden(tester, 'markup_sheet_kept_rate', suffix);
     });
 
     testWidgets('the Per category sheet', (tester) async {
