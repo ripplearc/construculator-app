@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:construculator/features/preview/domain/calculators/markup_charge_calculator.dart';
 import 'package:construculator/features/preview/domain/entities/applied_markup_entity.dart';
+import 'package:construculator/features/preview/domain/entities/kept_markup_rates_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_category.dart';
 import 'package:construculator/features/preview/domain/entities/markup_charge_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_line_entity.dart';
@@ -8,6 +11,7 @@ import 'package:construculator/features/preview/domain/entities/markup_rate_enti
 import 'package:construculator/features/preview/domain/mappers/applied_markup_mapper.dart';
 import 'package:construculator/features/preview/domain/mappers/markup_message_mapper.dart';
 import 'package:construculator/features/preview/domain/mappers/overall_chips_mapper.dart';
+import 'package:construculator/features/preview/domain/repositories/kept_markup_rates_repository.dart';
 import 'package:construculator/features/preview/domain/repositories/markup_lines_repository.dart';
 import 'package:construculator/features/preview/domain/validators/markup_field_validator.dart';
 import 'package:construculator/libraries/errors/failures.dart';
@@ -29,19 +33,29 @@ part 'markup_sheet_state.dart';
 /// message of a change appears when the save succeeds. A save that fails
 /// shows an error message with a way to try again.
 ///
+/// The rates the account keeps are offered, never applied. Each change first
+/// records the rates from before it, and [MarkupSheetLeft] keeps the rates
+/// still applied. Opening the sheet sends a kept rate that the account could
+/// not take before. Kept rates that cannot be read read as none, and a record
+/// that cannot be written does not stop the change itself.
+///
 /// Saves run one after the other, whatever their event. Each save puts the
 /// saved estimate into the state at once, so the next save reads it. Dispose by closing the bloc: it follows the
 /// estimate stream until then, and a second start replaces the first.
 class MarkupSheetBloc extends Bloc<MarkupSheetEvent, MarkupSheetState> {
   final CostEstimationRepository _estimations;
   final MarkupLinesRepository _lines;
+  final KeptMarkupRatesRepository _keptRatesRepository;
   final MarkupChargeCalculator _calculator;
+  KeptMarkupRates _keptRates = KeptMarkupRates.none;
+  AppliedMarkup? _savedMarkup;
   Future<void> _lastSave = Future.value();
   List<MarkupLine> _loadedLines = const [];
 
   MarkupSheetBloc({
     required this._estimations,
     required this._lines,
+    required this._keptRatesRepository,
     this._calculator = const MarkupChargeCalculator(),
   }) : super(const MarkupSheetInitial()) {
     on<MarkupSheetStarted>(
@@ -80,6 +94,7 @@ class MarkupSheetBloc extends Bloc<MarkupSheetEvent, MarkupSheetState> {
     on<MarkupMessageClosed>(_onMessageClosed);
     on<MarkupFormApplied>(_onFormApplied);
     on<MarkupFormDismissed>(_onFormDismissed);
+    on<MarkupSheetLeft>(_onLeft);
   }
 
   Future<void> _inOrder(Future<void> Function() save) {
@@ -103,6 +118,11 @@ class MarkupSheetBloc extends Bloc<MarkupSheetEvent, MarkupSheetState> {
       return;
     }
     _loadedLines = lines;
+    unawaited(_keptRatesRepository.sendUnsentRates());
+    _keptRates = (await _keptRatesRepository.getKeptRates()).fold(
+      (_) => KeptMarkupRates.none,
+      (kept) => kept,
+    );
     await emit.forEach(
       _estimations.watchEstimation(event.estimationId),
       onData: (result) => result.fold<MarkupSheetState>(
@@ -121,6 +141,7 @@ class MarkupSheetBloc extends Bloc<MarkupSheetEvent, MarkupSheetState> {
       lines: lines,
       configuration: estimate.markupConfiguration,
     );
+    _savedMarkup = markup;
     final current = state;
     if (current is MarkupSheetLoaded) {
       return current.copyWith(
@@ -135,6 +156,7 @@ class MarkupSheetBloc extends Bloc<MarkupSheetEvent, MarkupSheetState> {
       markup: markup,
       showMarkup: estimate.showMarkup,
       charge: charge,
+      keptRates: _keptRates,
       height: markup.isNone
           ? MarkupSheetHeight.expanded
           : MarkupSheetHeight.collapsed,
@@ -254,7 +276,6 @@ class MarkupSheetBloc extends Bloc<MarkupSheetEvent, MarkupSheetState> {
     );
   });
 
-  // TODO: [CA-1580] each Back to also puts back the rate the account keeps https://ripplearc.youtrack.cloud/issue/CA-1580
   Future<void> _onMessageLinkTapped(
     MarkupMessageLinkTapped event,
     Emitter<MarkupSheetState> emit,
@@ -308,7 +329,10 @@ class MarkupSheetBloc extends Bloc<MarkupSheetEvent, MarkupSheetState> {
     if (current is! MarkupSheetLoaded) return;
     final changed = unapplied == null
         ? <MarkupCategory>[]
-        : current.markup.categoriesChangedBy(unapplied);
+        : current.markup.categoriesChangedBy(
+            unapplied,
+            kept: current.keptRates.perCategory,
+          );
     final message =
         unapplied != null &&
             unapplied.mode == MarkupMode.perCategory &&
@@ -323,6 +347,17 @@ class MarkupSheetBloc extends Bloc<MarkupSheetEvent, MarkupSheetState> {
     emit(current.copyWith(formRequest: null, message: message));
   }
 
+  Future<void> _onLeft(MarkupSheetLeft event, Emitter<MarkupSheetState> emit) =>
+      _inOrder(() async {
+        final current = state;
+        final markup = _savedMarkup;
+        if (current is! MarkupSheetLoaded || markup == null) return;
+        await _keptRatesRepository.keepVisit(
+          current.estimationId,
+          markup.appliedRates,
+        );
+      });
+
   Future<void> _apply(
     Emitter<MarkupSheetState> emit,
     AppliedMarkup after,
@@ -332,6 +367,10 @@ class MarkupSheetBloc extends Bloc<MarkupSheetEvent, MarkupSheetState> {
     if (current is! MarkupSheetLoaded) return;
     final before = current.markup;
     if (before == after) return;
+    await _keptRatesRepository.holdVisit(
+      current.estimationId,
+      before.appliedRates,
+    );
     final saved = await _estimations.updateMarkupConfiguration(
       estimationId: current.estimationId,
       markupConfiguration: AppliedMarkupMapper.toConfiguration(after),
@@ -356,6 +395,7 @@ class MarkupSheetBloc extends Bloc<MarkupSheetEvent, MarkupSheetState> {
             after: after,
             showMarkup: current.showMarkup,
             source: source,
+            kept: current.keptRates.perCategory,
           ),
         ),
       ),
@@ -365,7 +405,10 @@ class MarkupSheetBloc extends Bloc<MarkupSheetEvent, MarkupSheetState> {
   void _openForm(Emitter<MarkupSheetState> emit, MarkupFormRequest request) =>
       _emitLoaded(
         emit,
-        (loaded) => loaded.copyWith(formRequest: request, message: null),
+        (loaded) => loaded.copyWith(
+          formRequest: request.withKept(loaded.keptRates.perCategory),
+          message: null,
+        ),
       );
 
   void _emitLoaded(

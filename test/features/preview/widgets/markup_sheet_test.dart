@@ -6,10 +6,12 @@ import 'package:construculator/features/preview/domain/entities/markup_category.
 import 'package:construculator/features/preview/domain/entities/markup_line_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_rate_entity.dart';
 import 'package:construculator/features/preview/domain/mappers/applied_markup_mapper.dart';
+import 'package:construculator/features/preview/domain/repositories/kept_markup_rates_repository.dart';
 import 'package:construculator/features/preview/domain/repositories/markup_lines_repository.dart';
 import 'package:construculator/features/preview/presentation/bloc/markup_sheet_bloc/markup_sheet_bloc.dart';
 import 'package:construculator/features/preview/presentation/widgets/markup_message_bar.dart';
 import 'package:construculator/features/preview/presentation/widgets/markup_sheet.dart';
+import 'package:construculator/features/preview/testing/fake_kept_markup_rates_repository.dart';
 import 'package:construculator/features/preview/testing/fake_markup_lines_repository.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
@@ -98,7 +100,16 @@ class _TestModule extends Module {
   void binds(Injector i) {
     i.addSingleton<CostEstimationRepository>(FakeCostEstimationRepository.new);
     i.addSingleton<MarkupLinesRepository>(FakeMarkupLinesRepository.new);
-    i.add<MarkupSheetBloc>(() => MarkupSheetBloc(estimations: i(), lines: i()));
+    i.addSingleton<KeptMarkupRatesRepository>(
+      FakeKeptMarkupRatesRepository.new,
+    );
+    i.add<MarkupSheetBloc>(
+      () => MarkupSheetBloc(
+        estimations: i(),
+        lines: i(),
+        keptRatesRepository: i(),
+      ),
+    );
   }
 }
 

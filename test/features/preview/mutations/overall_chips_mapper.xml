@@ -37,6 +37,18 @@
         <regex pattern="const OverallChip\(kind: OverallChipKind\.otherPercent\)" dotAll="false" id="chips.select.other_selected">
             <mutation text="const OverallChip(kind: OverallChipKind.otherPercent, isSelected: true)"/>
         </regex>
+        <regex pattern=": kept is PercentMarkupRate &amp;&amp; !kept\.isZero" dotAll="true" id="chips.kept_ignored">
+            <mutation text=": kept is PercentMarkupRate &amp;&amp; false"/>
+        </regex>
+        <regex pattern=" &amp;&amp; !kept\.isZero" dotAll="true" id="chips.kept_zero_offered">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(replaced == ownPercent\) replaced = null;" dotAll="true" id="chips.own_preset_replaced">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="ownPercent != null &amp;&amp; !_replaceable\.contains\(ownPercent\)" dotAll="true" id="chips.own_custom_ignored">
+            <mutation text="false"/>
+        </regex>
     </rules>
     <commands>
         <command group="overall_chips_mapper" expected-return="0">flutter test --timeout 2s test/features/preview/units/domain/mappers/overall_chips_mapper_test.dart</command>

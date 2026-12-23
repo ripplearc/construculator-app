@@ -15,6 +15,7 @@ class MarkupFormRequest extends Equatable {
     required this.mode,
     this.fieldKind = MarkupFieldKind.percent,
     this.focusCategory,
+    this.keptPerCategory = const {},
   });
 
   /// The tab to open on.
@@ -26,8 +27,20 @@ class MarkupFormRequest extends Equatable {
   /// The category row to focus when [mode] is Per category.
   final MarkupCategory? focusCategory;
 
+  /// The per-category rates the account keeps, to start the rows from.
+  final Map<MarkupCategory, MarkupRate> keptPerCategory;
+
+  /// A copy that starts the rows from [rates].
+  MarkupFormRequest withKept(Map<MarkupCategory, MarkupRate> rates) =>
+      MarkupFormRequest(
+        mode: mode,
+        fieldKind: fieldKind,
+        focusCategory: focusCategory,
+        keptPerCategory: rates,
+      );
+
   @override
-  List<Object?> get props => [mode, fieldKind, focusCategory];
+  List<Object?> get props => [mode, fieldKind, focusCategory, keptPerCategory];
 }
 
 /// Base class for [MarkupSheetBloc] states.
@@ -68,6 +81,7 @@ class MarkupSheetLoaded extends MarkupSheetState {
     required this.showMarkup,
     required this.charge,
     required this.height,
+    this.keptRates = KeptMarkupRates.none,
     this.message,
     this.formRequest,
   });
@@ -89,6 +103,9 @@ class MarkupSheetLoaded extends MarkupSheetState {
 
   /// The height of the sheet.
   final MarkupSheetHeight height;
+
+  /// The rates the account keeps.
+  final KeptMarkupRates keptRates;
 
   /// The blue message, or null when none shows.
   final MarkupMessage? message;
@@ -112,7 +129,8 @@ class MarkupSheetLoaded extends MarkupSheetState {
   bool get isSwitchEnabled => !markup.isNone;
 
   /// The chips of the Overall tab.
-  List<OverallChip> get overallChips => OverallChipsMapper.map(markup);
+  List<OverallChip> get overallChips =>
+      OverallChipsMapper.map(markup, kept: keptRates.overall);
 
   static const _keep = Object();
 
@@ -132,6 +150,7 @@ class MarkupSheetLoaded extends MarkupSheetState {
     showMarkup: showMarkup ?? this.showMarkup,
     charge: charge ?? this.charge,
     height: height ?? this.height,
+    keptRates: keptRates,
     message: identical(message, _keep)
         ? this.message
         : message as MarkupMessage?,
@@ -148,6 +167,7 @@ class MarkupSheetLoaded extends MarkupSheetState {
     showMarkup,
     charge,
     height,
+    keptRates,
     message,
     formRequest,
   ];

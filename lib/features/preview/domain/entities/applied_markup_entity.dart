@@ -1,3 +1,4 @@
+import 'package:construculator/features/preview/domain/entities/kept_markup_rates_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_category.dart';
 import 'package:construculator/features/preview/domain/entities/markup_rate_entity.dart';
 import 'package:equatable/equatable.dart';
@@ -46,23 +47,38 @@ class AppliedMarkup extends Equatable {
   bool get hasSavedPerCategory =>
       perCategory.values.any((rate) => !rate.isZero);
 
+  /// The rates the prices use: those of the applied tab only.
+  KeptMarkupRates get appliedRates => switch (mode) {
+    MarkupMode.overall => KeptMarkupRates(overall: overallRateInUse),
+    MarkupMode.perCategory => KeptMarkupRates(perCategory: perCategory),
+  };
+
   /// The rate a row of [category] starts from when the per-category form
-  /// opens: its saved rate, or, when no per-category rate is saved, the
-  /// Overall percentage, or 0%.
-  MarkupRate rowRateOf(MarkupCategory category) {
+  /// opens: its saved rate; when no per-category rate is saved, the Overall
+  /// percentage; with no Overall rate or a dollar one, the rate the account
+  /// keeps in [kept]; else 0%.
+  MarkupRate rowRateOf(
+    MarkupCategory category, {
+    Map<MarkupCategory, MarkupRate> kept = const {},
+  }) {
     if (hasSavedPerCategory) {
       return perCategory[category] ?? PercentMarkupRate.zero;
     }
     final overall = overallRateInUse;
-    return overall is PercentMarkupRate ? overall : PercentMarkupRate.zero;
+    if (overall is PercentMarkupRate) return overall;
+    return kept[category] ?? PercentMarkupRate.zero;
   }
 
   /// The categories whose rate in [after] differs from the rate their row
-  /// started from. A category [after] leaves out is unchanged.
-  List<MarkupCategory> categoriesChangedBy(AppliedMarkup after) => [
+  /// started from, given the [kept] rates the form opened with. A category
+  /// [after] leaves out is unchanged.
+  List<MarkupCategory> categoriesChangedBy(
+    AppliedMarkup after, {
+    Map<MarkupCategory, MarkupRate> kept = const {},
+  }) => [
     for (final category in MarkupCategory.values)
       if (after.perCategory[category] case final rate?
-          when rate != rowRateOf(category))
+          when rate != rowRateOf(category, kept: kept))
         category,
   ];
 
