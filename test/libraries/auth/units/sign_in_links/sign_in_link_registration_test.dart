@@ -192,6 +192,15 @@ void main() {
         ).readAsStringSync();
       });
 
+      test('every Android flavor is checked here', () {
+        final declared = RegExp(
+          r'^ {8}(\w+) \{$',
+          multiLine: true,
+        ).allMatches(flavorizrGradle).map((match) => match[1]);
+
+        expect(declared, unorderedEquals(_flavors));
+      });
+
       for (final flavor in _flavors) {
         test('$flavor registers on Android the scheme the app accepts', () {
           expect(

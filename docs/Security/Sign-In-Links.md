@@ -80,7 +80,7 @@ A link requested on another device finds no code verifier on this phone, so `exc
 
 ## QA cases
 
-The mark lives in memory and has no screen, so the cases below check that every path still signs in and that unsafe links do nothing. Cases 4 to 10 need the operating system to open the app from a link. The callback link is registered (see The callback link). Case 10 and the refusals, a cold start and a warm start were run by hand on an Android phone (fishfood debug build, 2026-12-09, when every flavor still used `construculator`). iOS was not run.
+The mark lives in memory and has no screen, so the cases below check that every path still signs in and that unsafe links do nothing. Cases 4 to 10 need the operating system to open the app from a link. The callback link is registered (see The callback link). Case 10 and the refusals, a cold start and a warm start were run by hand on an Android phone (fishfood debug build, 2026-12-09, when every flavor still used `construculator`). On 2026-12-23 the fishfood and dogfood debug builds each accepted a code on their own scheme and refused the other flavor's scheme and `construculator`, from a cold start and a warm one. iOS was not run.
 
 The app does not yet ask Supabase to send the callback link: `resetPasswordForEmail` passes no `redirectTo`, and sign-up and one-time-code mail pass no redirect either. Emailed links still go to Supabase's site URL, so cases 4 to 9 cannot receive a real link to the callback until the app asks for it. Case 8 needs a link that was really requested on another device, so it waits too.
 
