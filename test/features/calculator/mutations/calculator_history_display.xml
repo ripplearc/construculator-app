@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- HISTORY DISPLAY MUTATION TESTING (CA-1098, U2): how the page passes the past sessions to the display area, and how the formatter dates and labels their cards. Kept in a file of its own: CI runs every rule of each mutation file a pull request touches, so these few rules do not rerun the whole label formatter and page files -->
+
+    <files>
+        <file>lib/features/calculator/presentation/formatters/calculator_label_formatter.dart</file>
+        <file>lib/features/calculator/presentation/pages/calculator_page.dart</file>
+    </files>
+
+    <rules>
+        <!-- U2 (CA-1098): a history card is dated Today or by day, and reads
+             the result it was banked with -->
+        <regex pattern="dateLabel: card\.isToday\s*\? l10n\.calculatorHistoryToday\s*: _dayFormat\(\)\.format\(card\.bankedAt\.toLocal\(\)\)," dotAll="true" id="calculator_label_formatter.history.day_swapped">
+            <mutation text="dateLabel: card.isToday ? _dayFormat().format(card.bankedAt.toLocal()) : l10n.calculatorHistoryToday,"/>
+            <mutation text="dateLabel: l10n.calculatorHistoryToday,"/>
+        </regex>
+        <!-- U2 (CA-1098): the day is written in the app's locale, one
+             format kept per locale -->
+        <regex pattern="\(\) =&gt; DateFormat\.yMMMd\(l10n\.localeName\)," dotAll="true" id="calculator_label_formatter.history.day_in_default_locale">
+            <mutation text="() =&gt; DateFormat.yMMMd(),"/>
+        </regex>
+        <regex pattern="_dayFormats\.putIfAbsent\(\s*l10n\.localeName," dotAll="true" id="calculator_label_formatter.history.one_format_for_every_locale">
+            <mutation text="_dayFormats.putIfAbsent('',"/>
+        </regex>
+        <regex pattern="value: card\.resultText \?\? '',\s*\),\s*\];" dotAll="true" id="calculator_label_formatter.history.result_dropped">
+            <mutation text="value: '',),];"/>
+        </regex>
+        <!-- the same cards are labelled again on every build, or kept
+             across a change of locale -->
+        <regex pattern="if \(labelled != null &amp;&amp; labelled\.\$1 == l10n\.localeName\)" dotAll="true" id="calculator_label_formatter.history.labelled_every_build">
+            <mutation text="if (false)"/>
+            <mutation text="if (labelled != null)"/>
+        </regex>
+
+        <!-- U2 (CA-1098): the past sessions reach the display area from the
+             state -->
+        <regex pattern="previousSessions: labels\.historySessions\(\s*state\.historyCards,\s*\)," dotAll="true" id="calculator_page.history.sessions_not_passed">
+            <mutation text="previousSessions: const [],"/>
+        </regex>
+
+        <!-- U2 3/3 (CA-1098): a reset the bloc counts draws the display area
+             anew, at its closed stage (row 607) -->
+        <regex pattern="key: ValueKey\(state\.historyStageResets\)," dotAll="true" id="calculator_page.history.drawn_anew_on_reset">
+            <mutation text="key: const ValueKey(0),"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_history_display" expected-return="0">flutter test --timeout 2s test/features/calculator/units/formatters/calculator_label_formatter_test.dart</command>
+        <command group="calculator_history_display" expected-return="0">flutter test --timeout 2s test/features/calculator/widgets/calculator_page_interaction_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
