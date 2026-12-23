@@ -35,6 +35,7 @@ void main() {
           Unit.inch,
           holdsLengthOnly: LengthOnlyKeys.all.contains(current.beingTyped?.key),
         ),
+        'yd' => current.pressUnit(Unit.yard),
         'lbs' => current.pressUnit(Unit.pound),
         '×' => current.pressOperator(Operator.multiply),
         '+' => current.pressOperator(Operator.add),
@@ -358,6 +359,19 @@ void main() {
       final edited = pressed('tap:0 ⌫ ⌫ ⌫ 2 0 ft tap:0', tape: named);
 
       expect(texts(edited)[3], 'Masonry covered area200ft²');
+    });
+
+    test('a unit key keeps what it was named from, and an edit keeps the '
+        'unit it was read in: the 20yd² of a 20ft by 9ft wall follows the '
+        'wall to 30yd²', () {
+      final read = pressed('yd', tape: pressed('$wall [Drywal]'));
+
+      final untouched = pressed('tap:0 tap:0', tape: read);
+      final edited = pressed('tap:0 ⌫ ⌫ ⌫ 3 0 ft tap:0', tape: read);
+
+      expect(texts(read).last, 'Drywall covered area20yd²');
+      expect(untouched.chips, read.chips);
+      expect(texts(edited).last, 'Drywall covered area30yd²');
     });
 
     test('named from a typed area, it follows what is typed there', () {

@@ -242,6 +242,29 @@
         <regex pattern="List&lt;Object\?&gt; get props =&gt; \[quantity, rate, isTyped\];" dotAll="true" id="cost.props.typed">
             <mutation text="List&lt;Object?&gt; get props =&gt; [quantity, rate];"/>
         </regex>
+
+        <!-- #1180 R2: a value priced at a given rate -->
+        <regex pattern="\(final\s*Area\s*area,\s*2,\s*final\s*unit\?\)\s*=&gt;\s*area\.spelledIn\(unit\)," dotAll="true" id="cost.at.area_power">
+            <mutation text="(final Area area, _, final unit?) =&gt; area.spelledIn(unit),"/>
+        </regex>
+        <regex pattern="\(final\s*Volume\s*volume,\s*3,\s*final\s*unit\?\)\s*when\s*!volume\.isMadeInBoardFeet\s*=&gt;\s*volume\.spelledIn\(unit\)," dotAll="true" id="cost.at.lumber_per_cubic_unit">
+            <mutation text="(final Volume volume, 3, final unit?) =&gt; volume.spelledIn(unit),"/>
+        </regex>
+        <regex pattern="\(final\s*Volume\s*volume,\s*1,\s*final\s*unit\?\)\s*when\s*volume\.isMadeInBoardFeet\s*=&gt;\s*volume\.spelledIn\(unit\)," dotAll="true" id="cost.at.cubic_unit_per_thousand">
+            <mutation text="(final Volume volume, 1, final unit?) =&gt; volume.spelledIn(unit),"/>
+            <mutation text=""/>
+        </regex>
+        <regex pattern="\(final\s*Scalar\s*count,\s*0,\s*null\)\s*when\s*isSheetCount\s*=&gt;\s*count," dotAll="true" id="cost.at.bare_number_per_sheet">
+            <mutation text="(final Scalar count, 0, null) =&gt; count,"/>
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if\s*\(counted\s*==\s*null\s*\|\|\s*!rate\.isUsable\)\s*return\s*null;\s*return\s*MaterialCost\(quantity:\s*counted,\s*rate:\s*rate,\s*isTyped:\s*isTyped\);" dotAll="true" id="cost.at.unusable_rate">
+            <mutation text="if (counted == null) return null; return MaterialCost(quantity: counted, rate: rate, isTyped: isTyped);"/>
+            <mutation text="if (counted == null || !rate.isUsable) return null; return MaterialCost(quantity: counted, rate: rate);"/>
+        </regex>
+        <regex pattern="if\s*\(!_isPriceable\(value\)\)\s*return\s*null;\s*return\s*MaterialCost\.at\(" dotAll="true" id="cost.at.not_priceable">
+            <mutation text="return MaterialCost.at("/>
+        </regex>
     </rules>
 
     <commands>

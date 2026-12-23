@@ -237,7 +237,7 @@
 
         <!-- RULE 18: the strip's answer lands over an emptied edit, dropping
              the chip -->
-        <regex pattern="if \(editing != null\) \{\s*return _leavingEdit\(\(tape\) => tape\.landAnswer\(key, value\)\);\s*\}" dotAll="true" id="tape_edit.land_answer.guard_dropped">
+        <regex pattern="if\s*\(editing\s*!=\s*null\)\s*\{\s*return\s*_leavingEdit\(\s*\(tape\)\s*=&gt;\s*tape\.landAnswer\(\s*key,\s*value,\s*size:\s*size,\s*rate:\s*rate,\s*density:\s*density,\s*\),\s*\);\s*\}" dotAll="true" id="tape_edit.land_answer.guard_dropped">
             <mutation text=""/>
         </regex>
 

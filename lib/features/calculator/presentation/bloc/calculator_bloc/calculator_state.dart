@@ -549,10 +549,6 @@ class CalculatorState extends Equatable {
       (null, null, final cost?) => tape.formatter.formatRate(cost.rate),
       (null, null, null) => null,
     },
-    isTooLarge: switch (offer.value) {
-      final Weight weight => tape.formatter.isTooLarge(weight),
-      _ => false,
-    },
   );
 
   /// Whether the strip shows its placeholder, "Suggestions" (Section 1.2):
@@ -655,7 +651,8 @@ class CalculatorState extends Equatable {
   /// unless an operator still waits for its number, where = says why
   /// instead of landing anything. Once the tape has a result, = lands only a
   /// running total or a trig answer, never a rule answer the named values
-  /// earned nor a sheet count read from it: "= still lands that suggestion.
+  /// earned nor a sheet count, a weight or a cost read from it: "= still
+  /// lands that suggestion.
   /// This is true only before the tape has a result" (term 2.15). So a tape
   /// that ends on a result lands nothing, after Length 12 ft Width 10 ft =
   /// 5 ft the equals key reads = and Diagonal stays a chip to tap, and after
@@ -670,6 +667,8 @@ class CalculatorState extends Equatable {
   static const Set<CalculatorSuggestionKind> _earnedByTheRules = {
     CalculatorSuggestionKind.answer,
     CalculatorSuggestionKind.materialCount,
+    CalculatorSuggestionKind.materialWeight,
+    CalculatorSuggestionKind.cost,
   };
 
   bool _isARuleAnswerAfterAResult(CalculatorSuggestion suggestion) =>

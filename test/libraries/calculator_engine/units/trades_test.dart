@@ -1258,6 +1258,51 @@ void main() {
         );
       });
 
+      test('a typed volume is weighed as it was typed: 2.004yd³ of concrete '
+          'is 8,116.2lbs, 4.06 ton, where the same volume as an answer shows '
+          'and weighs 2yd³, 4.05 ton (row 624)', () {
+        const volume = Volume(2.004 * 27, unit: Unit.yard);
+        MaterialWeight typed(Volume volume, NamedDensity density) => trades
+            .weightsFor(
+              volume,
+              [density],
+              system: MeasurementSystem.imperial,
+              isTyped: true,
+            )
+            .single;
+
+        final weight = typed(volume, concrete);
+        expect(texts([weight]).single, '4.06 ton (concrete)');
+        expect(weight.weight.hundredthsOfPound, 811620);
+        expect(texts(imperial(volume)).first, '4.05 ton (concrete)');
+        expect(weight, isNot(imperial(volume).first));
+
+        final gravel = weight.recount(
+          const NamedDensity(name: 'gravel', poundsPerCubicYard: 3000),
+        )!;
+        expect(gravel.weight.hundredthsOfPound, 601200);
+        expect(gravel.isTyped, isTrue);
+      });
+
+      test('a typed 2.01yd³ of gravel lands on the same half-way value as the '
+          'answer, 3.02 ton, and a typed 0.0000000001yd³ still weighs more '
+          'than 0', () {
+        const gravel = NamedDensity(name: 'gravel', poundsPerCubicYard: 3000);
+        Weight typed(double cubicYards) => trades
+            .weightsFor(
+              Volume(cubicYards * 27, unit: Unit.yard),
+              const [gravel],
+              system: MeasurementSystem.imperial,
+              isTyped: true,
+            )
+            .single
+            .weight;
+
+        expect(typed(2.01).hundredthsOfPound, 603000);
+        expect(formatter.format(typed(2.01)), '3.02 ton');
+        expect(typed(1e-10).hundredthsOfPound, closeTo(3e-5, 1e-12));
+      });
+
       test('the smallest volume that shows weighs as shown, and 0.004yd³, '
           'which shows as 0.00, is weighed at its stored value: 16.2lbs of '
           'concrete, never 0', () {
@@ -1488,10 +1533,8 @@ void main() {
 
       // The engine returns the weight as it is. This one is above the
       // limit of 19,999,999.99 in the largest weight unit, so the user never
-      // reads this text: the strip step that offers and lands a weight
-      // (CA-1072) puts it through the Too large check of CA-1236
-      // (`QuantityFormatter.isTooLarge`), and the answer reads "Over
-      // 19,999,999.99" (Section 5.3).
+      // reads this text: the strip offers no such weight
+      // (`QuantityFormatter.isTooLarge`; Section 5, "Too large").
       test('the largest volume the parser accepts, 19,999,999.99yd³ of '
           'concrete, comes out of the engine as the raw weight '
           '40,499,999.98 ton, above the Too large limit', () {

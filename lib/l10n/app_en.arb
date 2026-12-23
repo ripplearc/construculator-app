@@ -3366,7 +3366,7 @@
   },
   "calculatorOfferWeight": "{weight} ({material})",
   "@calculatorOfferWeight": {
-    "description": "Value of a weight chip on the calculator's suggestion strip: the weight, or Too large past 19,999,999.99, and the stored material it was weighed as",
+    "description": "Value of a weight chip on the calculator's suggestion strip: the weight and the stored material it was weighed as",
     "placeholders": {
       "weight": {
         "type": "String",

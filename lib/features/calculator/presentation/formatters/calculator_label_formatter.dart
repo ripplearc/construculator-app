@@ -160,8 +160,7 @@ class CalculatorLabelFormatter {
   /// chip (term 2.10; decision tree rows 231 and 588): a sheet count with
   /// its size, "5.63 sheets (48in x 96in)", a weight with its material,
   /// "4.05 ton (concrete)", and a cost with its rate, "\$300.00
-  /// (\$150.00/yd³)"; a weight past 19,999,999.99 reads "Too large" for its
-  /// number (row 682); every other chip its value as the tape's formatter
+  /// (\$150.00/yd³)"; every other chip its value as the tape's formatter
   /// wrote it.
   String suggestionText(CalculatorSuggestion suggestion) =>
       switch (suggestion) {
@@ -174,13 +173,9 @@ class CalculatorLabelFormatter {
         CalculatorSuggestion(
           kind: CalculatorSuggestionKind.materialWeight,
           :final text,
-          :final isTooLarge,
           basis: final material?,
         ) =>
-          l10n.calculatorOfferWeight(
-            isTooLarge ? l10n.calculatorErrorTooLarge : text,
-            material,
-          ),
+          l10n.calculatorOfferWeight(text, material),
         CalculatorSuggestion(
           kind: CalculatorSuggestionKind.cost,
           :final text,

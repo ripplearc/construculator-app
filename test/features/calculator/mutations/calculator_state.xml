@@ -30,8 +30,10 @@
             <mutation text=""/>
         </regex>
         <!-- RULE 1c (S2a, R3): after an accepted Area = lands the first count -->
-        <regex pattern="CalculatorSuggestionKind\.answer,\s*CalculatorSuggestionKind\.materialCount,\s*\};" dotAll="true" id="calculator_state.equals_lands.count_after_a_result">
-            <mutation text="CalculatorSuggestionKind.answer, };"/>
+        <regex pattern="CalculatorSuggestionKind\.materialCount,\s*CalculatorSuggestionKind\.materialWeight,\s*CalculatorSuggestionKind\.cost,\s*\};" dotAll="true" id="calculator_state.equals_lands.count_after_a_result">
+            <mutation text="CalculatorSuggestionKind.materialWeight, CalculatorSuggestionKind.cost, };"/>
+            <mutation text="CalculatorSuggestionKind.materialCount, CalculatorSuggestionKind.cost, };"/>
+            <mutation text="CalculatorSuggestionKind.materialCount, CalculatorSuggestionKind.materialWeight, };"/>
         </regex>
         <regex pattern="suggestion\.key != tape\.trigAnswer\?\.key &amp;&amp;\s*tape\.chips\.any\(\(chip\) =&gt; chip is ResultChip\);" dotAll="true" id="calculator_state.equals_lands.only_after_a_result">
             <mutation text="suggestion.key != tape.trigAnswer?.key &amp;&amp; true;"/>
@@ -534,10 +536,6 @@
 
         <!-- E1 R1 (#1180 review of 17 December 2026; row 682): no weight is
              ever marked too large, or every weight is -->
-        <regex pattern="final Weight weight =&gt; tape\.formatter\.isTooLarge\(weight\)," dotAll="true" id="calculator_state.weight.too_large_never">
-            <mutation text="final Weight weight =&gt; false,"/>
-            <mutation text="final Weight weight =&gt; true,"/>
-        </regex>
     </rules>
 
     <commands>

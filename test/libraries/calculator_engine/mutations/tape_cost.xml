@@ -26,8 +26,8 @@
         </regex>
 
         <!-- RULE 3: the pills recompute a tape that does not end on a cost -->
-        <regex pattern="ResultChip\(rate: _\?\) &amp;&amp; final cost =&gt; switch \(_with\(" dotAll="true" id="tape_cost.recost.any_result">
-            <mutation text="final ResultChip cost =&gt; switch (_with("/>
+        <regex pattern="ResultChip\(rate:\s*final\s*was\?\)\s*&amp;&amp;\s*final\s*cost\s*when\s*was\.unit\s*==\s*rate\.unit\s*=&gt;\s*switch\s*\(_with\(" dotAll="true" id="tape_cost.recost.any_result">
+            <mutation text="ResultChip(rate: final was?) &amp;&amp; final cost =&gt; switch (_with("/>
         </regex>
 
         <!-- RULE 4: the recomputed cost is priced from the cost itself -->
@@ -36,8 +36,8 @@
         </regex>
 
         <!-- RULE 5: the pills' recount reads the whole tape -->
-        <regex pattern="ResultChip\(rate: _\?\) &amp;&amp; final cost =&gt; switch \(_with\(\s*chips\.sublist\(0, chips\.length - 1\),\s*\)\._recosted\(cost, rate\)\)" dotAll="true" id="tape_cost.recost.whole_tape">
-            <mutation text="ResultChip(rate: _?) &amp;&amp; final cost =&gt; switch (_recosted(cost, rate))"/>
+        <regex pattern="ResultChip\(rate:\s*final\s*was\?\)\s*&amp;&amp;\s*final\s*cost\s*when\s*was\.unit\s*==\s*rate\.unit\s*=&gt;\s*switch\s*\(_with\(\s*chips\.sublist\(0,\s*chips\.length\s*-\s*1\)\)\._recosted\(cost,\s*rate\)\)\s*\{" dotAll="true" id="tape_cost.recost.whole_tape">
+            <mutation text="ResultChip(rate: final was?) &amp;&amp; final cost when was.unit == rate.unit =&gt; switch (_recosted(cost, rate)) {"/>
         </regex>
 
         <!-- RULE 6: an edit before a cost does not price it again -->
@@ -72,26 +72,64 @@
 
         <!-- RULE A2 (rows 624 and 625): a cost is priced again as an
              Imperial answer would show its volume, whatever the system -->
-        <regex pattern="system: preferences\.system,\s*\)\) \{\s*final made\?" dotAll="true" id="tape_cost.recost_system">
-            <mutation text=")) { final made?"/>
-        </regex>
 
         <!-- E1 R1 (#1180 review of 17 December 2026): an accepted weight is
              weighed again after an edit before it (rules 4.7 and 4.8) -->
         <regex pattern="if \(result\.density case final density\?\) \{\s*return _reweighed\(result, density\);\s*\}" dotAll="true" id="tape_cost.weight_dropped_by_an_edit">
             <mutation text=""/>
         </regex>
-        <regex pattern="\[final made\] =&gt; ResultChip\(\s*key: weight\.key,\s*value: made\.weight,\s*density: density,\s*\)," dotAll="true" id="tape_cost.reweighed_keeps_old_weight">
-            <mutation text="[final made] =&gt; ResultChip(key: weight.key, value: weight.value, density: density),"/>
-            <mutation text="[final made] =&gt; ResultChip(key: weight.key, value: made.weight),"/>
+        <regex pattern="final\s*made\]\s*when\s*!formatter\.isTooLarge\(made\.weight\)\s*\|\|\s*_inTheReadingOf\(weight,\s*made\.weight\)\s*==\s*weight\.value\s*=&gt;\s*ResultChip\(\s*key:\s*weight\.key,\s*value:\s*_inTheReadingOf\(weight,\s*made\.weight\),\s*isUnitTapped:\s*weight\.isUnitTapped,\s*readIn:\s*weight\.readIn,\s*density:\s*density,\s*\)," dotAll="true" id="tape_cost.reweighed_keeps_old_weight">
+            <mutation text="final made] when !formatter.isTooLarge(made.weight) || _inTheReadingOf(weight, made.weight) == weight.value =&gt; ResultChip( key: weight.key, value: weight.value, isUnitTapped: weight.isUnitTapped, readIn: weight.readIn, density: density, ),"/>
+            <mutation text="final made] when !formatter.isTooLarge(made.weight) || _inTheReadingOf(weight, made.weight) == weight.value =&gt; ResultChip( key: weight.key, value: made.weight, isUnitTapped: weight.isUnitTapped, readIn: weight.readIn, density: density, ),"/>
+            <mutation text="final made] when !formatter.isTooLarge(made.weight) || _inTheReadingOf(weight, made.weight) == weight.value =&gt; ResultChip( key: weight.key, value: _inTheReadingOf(weight, made.weight), isUnitTapped: weight.isUnitTapped, readIn: weight.readIn, ),"/>
+            <mutation text="final made] when !formatter.isTooLarge(made.weight) || _inTheReadingOf(weight, made.weight) == weight.value =&gt; ResultChip( key: weight.key, value: _inTheReadingOf(weight, made.weight), readIn: weight.readIn, density: density, ),"/>
+            <mutation text="final made] when !formatter.isTooLarge(made.weight) || _inTheReadingOf(weight, made.weight) == weight.value =&gt; ResultChip( key: weight.key, value: _inTheReadingOf(weight, made.weight), isUnitTapped: weight.isUnitTapped, density: density, ),"/>
+            <mutation text="final made] =&gt; ResultChip( key: weight.key, value: _inTheReadingOf(weight, made.weight), isUnitTapped: weight.isUnitTapped, readIn: weight.readIn, density: density, ),"/>
+            <mutation text="final made] when !formatter.isTooLarge(made.weight) =&gt; ResultChip( key: weight.key, value: _inTheReadingOf(weight, made.weight), isUnitTapped: weight.isUnitTapped, readIn: weight.readIn, density: density, ),"/>
         </regex>
         <regex pattern="static bool _isAWeight\(TapeChip chip\) =&gt;\s*chip is ResultChip &amp;&amp; chip\.key == MaterialWeight\.key;" dotAll="true" id="tape_cost.weights_not_recognised">
             <mutation text="static bool _isAWeight(TapeChip chip) =&gt; false;"/>
         </regex>
+
+        <!-- #1180 review of 18 December 2026: one weight at a time, weighed as the
+             volume was typed -->
+        <regex pattern="isTyped:\s*weighed\s*is\s*ValueChip," dotAll="true" id="tape_cost.reweighed_as_an_answer">
+            <mutation text="isTyped: false,"/>
+            <mutation text="isTyped: true,"/>
+        </regex>
+        <regex pattern="if\s*\(key\s*==\s*MaterialWeight\.key\)\s*\{" dotAll="true" id="tape_cost.weight_stacks">
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="tape\.chips\.length\s*-\s*tape\.acceptedWeights\.length;" dotAll="true" id="tape_cost.weight_replaces_the_volume">
+            <mutation text="tape.chips.length - tape.acceptedWeights.length - 1;"/>
+            <mutation text="tape.chips.length;"/>
+        </regex>
+
+        <!-- #1180 R2: a cost, a weight and their material keep what they were made
+             from through a unit key, a new System of units and an edit -->
+        <regex pattern="if\s*\(volume\s*==\s*null\s*\|\|\s*volume\.isMadeInBoardFeet\)\s*return\s*null;" dotAll="true" id="tape_cost.reweighed_board_feet">
+            <mutation text="if (volume == null) return null;"/>
+        </regex>
+        <regex pattern="namedFrom:\s*result\.namedFrom,\s*density:\s*result\.density,\s*\)," dotAll="true" id="tape_cost.convert.density_dropped">
+            <mutation text="namedFrom: result.namedFrom, ),"/>
+        </regex>
+        <regex pattern="final\s*Weight\s*weight\s*when\s*density\s*!=\s*null\s*=&gt;\s*weight\.spelledIn\(\s*MaterialWeight\.tonUnder\(next\.arithmetic\.system\),\s*\)," dotAll="true" id="tape_cost.with_preferences.weight_keeps_old_ton">
+            <mutation text=""/>
+            <mutation text="final Weight weight when density != null =&gt; weight.spelledIn(MaterialWeight.tonUnder(preferences.system)),"/>
+        </regex>
+        <regex pattern="const\s*Trades\(\)\.costAt\(\s*rate,\s*value," dotAll="true" id="tape_cost.recost.rate_of_the_new_unit">
+            <mutation text="const Trades().costFor( value, [rate],"/>
+        </regex>
+
+        <!-- while an earlier chip is open its own value is priced instead of the
+             answer the edit makes again -->
+        <regex pattern="\(:final index, chip: _\) when index &lt; chips\.length - 1 =&gt; chips\.last," dotAll="true" id="tape_cost.priced_chip.edit_prices_the_chip">
+            <mutation text="(:final index, chip: _) when index &lt; 0 =&gt; chips.last,"/>
+        </regex>
     </rules>
 
     <commands>
-        <command group="tape_cost" expected-return="0">flutter test test/libraries/calculator_engine/units/tape_cost_test.dart test/libraries/calculator_engine/units/tape_edit_recompute_test.dart</command>
+        <command group="tape_cost" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_cost_test.dart test/libraries/calculator_engine/units/tape_edit_recompute_test.dart</command>
     </commands>
 
     <threshold failure="85">

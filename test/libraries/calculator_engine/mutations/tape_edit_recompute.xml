@@ -58,8 +58,8 @@
         </regex>
 
         <!-- RULE 2f: a Calc is rebuilt from a lone operand -->
-        <regex pattern="ChainValue\(:final value, :final isCalculation\)\s*when isCalculation \|\| _lastChainIsALoneClosedBracket =&gt;\s*ResultChip\(\s*key: calcKey,\s*value: _inTheReadingOf\(result, value\),\s*operator: result\.operator," dotAll="true" id="tape_edit.recompute.calc_from_lone_operand">
-            <mutation text="ChainValue(:final value) =&gt; ResultChip(key: calcKey, value: _inTheReadingOf(result, value), operator: result.operator,"/>
+        <regex pattern="ChainValue\(:final\s*value,\s*:final\s*isCalculation\)\s*when\s*isCalculation\s*\|\|\s*_lastChainIsALoneClosedBracket\s*=&gt;\s*ResultChip\(\s*key:\s*calcKey," dotAll="true" id="tape_edit.recompute.calc_from_lone_operand">
+            <mutation text="ChainValue(:final value, :final isCalculation) =&gt; ResultChip( key: calcKey,"/>
         </regex>
 
         <!-- RULE 3: the removed result is not named, or only the first of
@@ -111,11 +111,11 @@
         <!-- RULE R6-1: a result a unit key converted keeps #1198's unit-tap flag
              when an edit rebuilds the Calc, so a new System of units leaves
              it in its unit -->
-        <regex pattern="value: _inTheReadingOf\(result, value\),\s*operator: result\.operator,\s*isUnitTapped: result\.isUnitTapped," dotAll="true" id="tape_edit_recompute.rebuild.unit_tap_dropped">
-            <mutation text="value: _inTheReadingOf(result, value), operator: result.operator, isUnitTapped: false,"/>
+        <regex pattern="isCalculation\s*\?\s*_inCubicYardsWhenLarge\(value\)\s*:\s*value,\s*\),\s*operator:\s*result\.operator,\s*isUnitTapped:\s*result\.isUnitTapped," dotAll="true" id="tape_edit_recompute.rebuild.unit_tap_dropped">
+            <mutation text="isCalculation ? _inCubicYardsWhenLarge(value) : value, ), operator: result.operator, isUnitTapped: false,"/>
         </regex>
-        <regex pattern="isUnitTapped: true,\s*readIn: unit,\s*\)," dotAll="true" id="tape_edit.convert_result.choice_not_kept">
-            <mutation text="isUnitTapped: true, ),"/>
+        <regex pattern="isUnitTapped:\s*true,\s*readIn:\s*unit,\s*namedFrom:\s*result\.namedFrom," dotAll="true" id="tape_edit.convert_result.choice_not_kept">
+            <mutation text="isUnitTapped: true, namedFrom: result.namedFrom,"/>
         </regex>
 
         <!-- RULE 23: a trig answer whose operand result went is rebuilt on

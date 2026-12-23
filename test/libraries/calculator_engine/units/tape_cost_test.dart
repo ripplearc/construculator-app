@@ -28,6 +28,9 @@ void main() {
         ),
         'yd' => current.pressUnit(Unit.yard),
         'in' => current.pressUnit(Unit.inch),
+        'm' => current.pressUnit(Unit.metre),
+        'bf' => current.pressUnit(Unit.boardFoot),
+        'lbs' => current.pressUnit(Unit.pound),
         '×' => current.pressOperator(Operator.multiply),
         '=' => current.pressEquals(),
         '⌫' => current.backspace(),
@@ -214,6 +217,16 @@ void main() {
         ),
         isNull,
       );
+      expect(
+        costed(
+          pressed('5 0 ft ft × 9 ft ='),
+          const CostRate(unit: RateUnit.cubicYard, dollars: 150),
+        ).withLastCostAt(
+          const CostRate(unit: RateUnit.cubicFoot, dollars: 6.5),
+        ),
+        isNull,
+        reason: 'the cost states its rate per yd³, and a pill keeps the unit',
+      );
       expect(tape.withLastCostAt(squareFoot.copyWith(dollars: -1)), isNull);
       expect(
         tape.withLastCostAt(squareFoot.copyWith(wastePercent: -1)),
@@ -292,6 +305,68 @@ void main() {
       );
     });
 
+    test('an edit that carries the volume across one cubic yard keeps the '
+        'cost at the rate its pills state, counted in that rate\'s unit: '
+        '18ft³ at \$6.50/ft³ is \$117.00, and 36ft³, shown as 1.33yd³, is '
+        '\$234.00', () {
+      const cubicFoot = CostRate(unit: RateUnit.cubicFoot, dollars: 6.5);
+      final tape = costed(pressed('9 ft ft × 2 ft ='), cubicFoot);
+
+      final edited = pressed('tap:1 ⌫ ⌫ 4 ft tap:1', tape: tape);
+
+      expect(texts(tape), ['9ft²', '×2ft', 'Calc18ft³', 'Cost\$117.00']);
+      expect(texts(edited), ['9ft²', '×4ft', 'Calc1.33yd³', 'Cost\$234.00']);
+      expect(rateOf(edited), cubicFoot);
+    });
+
+    test('an edit made after a new System of units keeps the cost and its '
+        'rate: 450ft³ costs \$2,500.50 at \$150.00/yd³ and still does once '
+        'Metric writes the answer in ft³', () {
+      const cubicYard = CostRate(unit: RateUnit.cubicYard, dollars: 150);
+      const metric = CalculatorPreferences(system: MeasurementSystem.metric);
+      final tape = costed(pressed('5 0 ft ft × 9 ft ='), cubicYard);
+
+      final untouched = pressed(
+        'tap:1 tap:1',
+        tape: tape.withPreferences(metric),
+      );
+      final halved = pressed(
+        'tap:0 ⌫ ⌫ ⌫ ⌫ 2 5 ft ft tap:0',
+        tape: tape.withPreferences(metric),
+      );
+
+      expect(texts(tape).last, 'Cost\$2,500.50');
+      expect(texts(untouched).last, 'Cost\$2,500.50');
+      expect(texts(halved).last, 'Cost\$1,249.50');
+      expect(rateOf(halved), cubicYard);
+    });
+
+    test('an area edited into another unit is priced in the unit of the rate: '
+        '9ft² at \$12.30/ft² is \$110.70, and 1yd² the same', () {
+      final tape = costed(pressed('9 ft ft'), squareFoot);
+
+      final edited = pressed('tap:0 ⌫ ⌫ ⌫ 1 yd yd tap:0', tape: tape);
+
+      expect(texts(edited), ['1yd²', 'Cost\$110.70']);
+    });
+
+    test(
+      'an edit into another kind of quantity takes the cost away: a '
+      'volume, or lumber, has no price per square foot or per cubic foot',
+      () {
+        const cubicFoot = CostRate(unit: RateUnit.cubicFoot, dollars: 6.5);
+        final area = costed(pressed('9 ft ft'), squareFoot);
+        final volume = costed(pressed('9 ft ft ft'), cubicFoot);
+
+        expect(texts(pressed('tap:0 ⌫ ⌫ ⌫ 9 ft ft ft tap:0', tape: area)), [
+          '9ft³',
+        ]);
+        expect(texts(pressed('tap:0 ⌫ ⌫ ⌫ ⌫ 9 bf tap:0', tape: volume)), [
+          '9bf',
+        ]);
+      },
+    );
+
     test('a count\'s cost follows the count when the area before both is '
         'edited: 180ft² to 90ft² halves the sheets and the cost', () {
       final tape = costed(
@@ -306,6 +381,18 @@ void main() {
     });
   });
 
+  test('while an earlier chip is still open the cost follows the answer the '
+      'edit makes again, not the chip being typed: 5ft × 2ft = at \$12.30/ft² '
+      'reads \$147.60 as soon as 5ft is 6ft (rule 4.8)', () {
+    final tape = costed(pressed('5 ft × 2 ft ='), squareFoot);
+    expect(texts(tape).last, 'Cost\$123.00');
+
+    final open = pressed('tap:0 ⌫ ⌫ 6 ft', tape: tape);
+
+    expect(open.editing, isNotNull);
+    expect(texts(open), ['6ft', '×2ft', 'Calc12ft²', 'Cost\$147.60']);
+  });
+
   group('a weight after a reopened chip is weighed again, as a cost is '
       'priced again (rules 4.7 and 4.8; Section 9, "Weight")', () {
     const concrete = NamedDensity(name: 'concrete', poundsPerCubicYard: 4050);
@@ -316,9 +403,14 @@ void main() {
         final ValueChip chip => chip.value(tape.parser)! as Volume,
         _ => throw StateError('nothing to weigh'),
       };
-      final weight = trades.weightsFor(volume, [
-        concrete,
-      ], system: tape.preferences.system).single;
+      final weight = trades
+          .weightsFor(
+            volume,
+            [concrete],
+            system: tape.preferences.system,
+            isTyped: true,
+          )
+          .single;
       return changed(
         tape.landAnswer(MaterialWeight.key, weight.weight, density: concrete),
       );
@@ -378,6 +470,169 @@ void main() {
 
       expect(texts(edited), ['4yd³', 'Weight8.1 ton']);
       expect((edited.chips.last as ResultChip).density, concrete);
+    });
+
+    test('a typed volume is weighed again as it was typed: 2yd³ to 2.005yd³ '
+        'makes 4.05 ton 4.06 ton', () {
+      final tape = weighed(pressed('2 yd yd yd'));
+
+      final edited = pressed(
+        'tap:0 ⌫ ⌫ ⌫ ⌫ 2 . 0 0 5 yd yd yd tap:0',
+        tape: tape,
+      );
+
+      expect(texts(edited), ['2.005yd³', 'Weight4.06 ton']);
+    });
+
+    test('an answer is weighed again as it reads: 4yd³ × 1 = edited to '
+        '2.0049yd³ makes 8.1 ton 4.05 ton, never the 4.06 ton of the 2.0049yd³ '
+        'behind its 2yd³', () {
+      final volume = pressed('4 yd yd yd × 1 =');
+      final weight = trades.weightsFor(
+        (volume.chips.last as ResultChip).value as Volume,
+        [concrete],
+        system: volume.preferences.system,
+      ).single;
+      final landed = changed(
+        volume.landAnswer(MaterialWeight.key, weight.weight, density: concrete),
+      );
+      expect(texts(landed).last, 'Weight8.1 ton');
+
+      final edited = pressed(
+        'tap:0 ⌫ ⌫ ⌫ ⌫ 2 . 0 0 4 9 yd yd yd tap:0',
+        tape: landed,
+      );
+
+      expect(texts(edited), ['2.0049yd³', '×1', 'Calc2yd³', 'Weight4.05 ton']);
+    });
+
+    test('another material accepted right after a weight takes its place, so '
+        'the tape holds one Weight (walkthrough 20.3)', () {
+      const gravel = NamedDensity(name: 'gravel', poundsPerCubicYard: 3000);
+      final concreteFirst = weighed(pressed('1 1 yd yd yd'));
+      final weight = trades
+          .weightsFor(
+            (concreteFirst.chips.first as ValueChip).value(
+                  concreteFirst.parser,
+                )!
+                as Volume,
+            [gravel],
+            system: MeasurementSystem.imperial,
+            isTyped: true,
+          )
+          .single;
+
+      final landed = changed(
+        concreteFirst.landAnswer(
+          MaterialWeight.key,
+          weight.weight,
+          density: gravel,
+        ),
+      );
+
+      expect(texts(concreteFirst), ['11yd³', 'Weight22.28 ton']);
+      expect(texts(landed), ['11yd³', 'Weight16.5 ton']);
+      expect((landed.chips.last as ResultChip).density, gravel);
+    });
+
+    test('an edit that makes the weight pass 19,999,999.99 ton takes the '
+        'weight away and names it, so the number never lands (Section 5, '
+        '"Too large")', () {
+      final open = pressed(
+        'tap:0 ⌫ ⌫ ⌫ ⌫ 9 9 9 9 9 9 9 yd yd yd',
+        tape: weighed(pressed('2 yd yd yd')),
+      );
+
+      final closed = open.tapChip(0) as TapeChanged;
+
+      expect(texts(closed.tape), ['9999999yd³']);
+      expect(closed.removed, [MaterialWeight.key]);
+    });
+
+    test('a new System of units keeps what a cost, a weight and a count were '
+        'made from, so an edit after it makes them again', () {
+      const metric = CalculatorPreferences(system: MeasurementSystem.metric);
+      final cost = costed(pressed('2 0 0 ft × 8 0 ft ='), squareFoot);
+      final weight = weighed(pressed('2 yd yd yd'));
+      final count = counted(pressed('1 8 0 ft ft'));
+
+      expect(rateOf(cost.withPreferences(metric)), squareFoot);
+      expect(
+        texts(
+          pressed(
+            'tap:0 ⌫ ⌫ ⌫ ⌫ 1 0 0 ft tap:0',
+            tape: cost.withPreferences(metric),
+          ),
+        ).last,
+        'Cost\$98,400.00',
+      );
+      expect(
+        (weight.withPreferences(metric).chips.last as ResultChip).density,
+        concrete,
+      );
+      expect(
+        (count.withPreferences(metric).chips.last as ResultChip).size,
+        (count.chips.last as ResultChip).size,
+      );
+    });
+
+    test('a unit key keeps the material of a weight, and an edit keeps the '
+        'unit it was read in: 2yd³ of concrete is 8,100 lb, and 4yd³ '
+        '16,200 lb', () {
+      final read = pressed('lbs', tape: weighed(pressed('2 yd yd yd')));
+
+      final untouched = pressed('tap:0 tap:0', tape: read);
+      final edited = pressed('tap:0 ⌫ ⌫ ⌫ ⌫ 4 yd yd yd tap:0', tape: read);
+
+      expect(texts(read), ['2yd³', 'Weight8,100lbs']);
+      expect((read.chips.last as ResultChip).density, concrete);
+      expect(untouched.chips, read.chips);
+      expect(texts(edited), ['4yd³', 'Weight16,200lbs']);
+      expect((edited.chips.last as ResultChip).density, concrete);
+    });
+
+    test('a new System of units writes an accepted weight in its own ton, '
+        'the weight unchanged, and back (Appendix C); one a unit key read in '
+        'pounds stays in pounds', () {
+      const metric = CalculatorPreferences(system: MeasurementSystem.metric);
+      final tape = weighed(pressed('2 yd yd yd'));
+      final read = pressed('lbs', tape: tape);
+
+      final switched = tape.withPreferences(metric);
+
+      expect(texts(switched), ['2yd³', 'Weight3.67 m tons']);
+      expect(pressed('tap:0 tap:0', tape: switched).chips, switched.chips);
+      expect(
+        switched.withPreferences(CalculatorPreferences.defaults).chips,
+        tape.chips,
+      );
+      expect(texts(read.withPreferences(metric)).last, 'Weight8,100lbs');
+    });
+
+    test('a weight that only a new System of units carried above '
+        '19,999,999.99 stays when an edit changes nothing, and goes when the '
+        'edit makes another one (Section 5, "Too large")', () {
+      const metric = CalculatorPreferences(system: MeasurementSystem.metric);
+      final tape = weighed(
+        pressed('8 0 0 0 0 0 0 m m m', tape: const Tape(preferences: metric)),
+      ).withPreferences(CalculatorPreferences.defaults);
+
+      final untouched = pressed('tap:0 tap:0', tape: tape);
+      final edited = pressed('tap:0 ⌫ ⌫ ⌫ ⌫ 1 m m m tap:0', tape: tape);
+
+      expect(
+        formatter.isTooLarge((tape.chips.last as ResultChip).value as Weight),
+        isTrue,
+      );
+      expect(untouched.chips, tape.chips);
+      expect(texts(edited), ['8000001m³']);
+    });
+
+    test('an edit into board feet takes the weight away, as lumber is never '
+        'weighed (row 680)', () {
+      final tape = weighed(pressed('2 yd yd yd'));
+
+      expect(texts(pressed('tap:0 ⌫ ⌫ ⌫ ⌫ 9 bf tap:0', tape: tape)), ['9bf']);
     });
 
     test('a cost accepted after a weight is priced from the volume before '

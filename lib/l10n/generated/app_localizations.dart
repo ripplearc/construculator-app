@@ -3994,7 +3994,7 @@ abstract class AppLocalizations {
   /// **'{count} sheets ({size})'**
   String calculatorOfferSheetCount(String count, String size);
 
-  /// Value of a weight chip on the calculator's suggestion strip: the weight, or Too large past 19,999,999.99, and the stored material it was weighed as
+  /// Value of a weight chip on the calculator's suggestion strip: the weight and the stored material it was weighed as
   ///
   /// In en, this message translates to:
   /// **'{weight} ({material})'**

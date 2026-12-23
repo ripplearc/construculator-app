@@ -347,7 +347,10 @@ final class NamedDensity extends Equatable {
 /// also once the Yards key writes it as 0.07yd³ and the Feet key writes it
 /// as 2ft³ again (CA-1517). A volume too small to show as a number is weighed at
 /// its stored value (same rule: "a result shown in words uses the stored
-/// value"), so 0.004yd³ of concrete weighs 16.2lbs and never exactly 0.
+/// value"), so 0.004yd³ of concrete weighs 16.2lbs and never exactly 0. A
+/// typed volume shows as it was typed, so it is weighed as it was typed, as
+/// a cost is priced (row 624): 2.005yd³ of concrete weighs 4.06 ton, never
+/// the 4.05 ton of 2.00yd³.
 final class MaterialWeight extends Equatable {
   /// The key the strip labels the offer and the accepted weight by.
   static const String key = 'Weight';
@@ -362,24 +365,31 @@ final class MaterialWeight extends Equatable {
   /// metric tons under Metric.
   final MeasurementSystem system;
 
-  /// A [volume] of [density]'s material, weighed in the tons of [system].
+  /// Whether [volume] is a value the user typed, which the display shows as
+  /// typed, so it is weighed as stored; an answer is shown, and weighed,
+  /// rounded.
+  final bool isTyped;
+
+  /// A [volume] of [density]'s material, weighed in the tons of [system],
+  /// typed when [isTyped].
   const MaterialWeight({
     required this.volume,
     required this.density,
     required this.system,
+    this.isTyped = false,
   });
 
   /// The cubic yards the display showed for [volume] when it was first
   /// made: its amount in [Volume.firstMadeIn] — board feet, or the cube of
   /// a length unit — rounded as a result is, half up to two decimals, and
-  /// read back, whatever unit a later tap writes it in. An amount that
-  /// rounds to 0.00 is shown in words, not as a number, so it is read
-  /// back as stored.
+  /// read back, whatever unit a later tap writes it in. A typed amount is
+  /// read back as typed, and one that rounds to 0.00, shown in words and
+  /// not as a number, as stored.
   double get cubicYardsAsFirstMade {
     final asFirstMade = _asFirstMade;
     final stored = _amountInItsUnit(asFirstMade);
     final shown = QuantityFormatter.volumeOrCountAsWritten(stored);
-    final weighed = shown == 0 ? stored : shown;
+    final weighed = isTyped || shown == 0 ? stored : shown;
     return weighed /
         _unitsPerCubicFoot(asFirstMade.unit) /
         _cubicFeetPerCubicYard;
@@ -392,18 +402,28 @@ final class MaterialWeight extends Equatable {
   /// weight is: 2.01yd³ of gravel at 3,000 lb/yd³ is 6,030lbs and reads
   /// 3.02 ton, never 3.01 from a floating-point error just below the
   /// half-way value. A volume too large for the exact fraction is weighed
-  /// through [cubicYardsAsFirstMade].
-  Weight get weight => Weight(
-    _hundredthsOfPound,
-    unit: switch (system) {
-      MeasurementSystem.imperial => Unit.ton,
-      MeasurementSystem.metric => Unit.metricTon,
-    },
-  );
+  /// through [cubicYardsAsFirstMade], and so is a typed one, whose decimals
+  /// need not end at two; its product is read back at fourteen digits, so
+  /// that 2.01yd³ typed lands on the same half-way value.
+  Weight get weight => Weight(_hundredthsOfPound, unit: tonUnder(system));
+
+  /// The ton a weight is written in under [system] (Appendix C: "Weights
+  /// render in tons or in metric tons").
+  static Unit tonUnder(MeasurementSystem system) => switch (system) {
+    MeasurementSystem.imperial => Unit.ton,
+    MeasurementSystem.metric => Unit.metricTon,
+  };
 
   Volume get _asFirstMade => volume.spelledIn(volume.firstMadeIn);
 
   double get _hundredthsOfPound {
+    if (isTyped) {
+      final hundredths =
+          cubicYardsAsFirstMade *
+          density.poundsPerCubicYard *
+          _hundredthsPerPound;
+      return double.parse(hundredths.toStringAsPrecision(_exactDigits));
+    }
     final asFirstMade = _asFirstMade;
     final shown = QuantityFormatter.volumeOrCountAsWritten(
       _amountInItsUnit(asFirstMade),
@@ -433,11 +453,18 @@ final class MaterialWeight extends Equatable {
   /// which is refused so that the caller keeps the last good one.
   MaterialWeight? recount(NamedDensity density) {
     if (!density.isUsable) return null;
-    return MaterialWeight(volume: volume, density: density, system: system);
+    return MaterialWeight(
+      volume: volume,
+      density: density,
+      system: system,
+      isTyped: isTyped,
+    );
   }
 
+  static const int _exactDigits = 14;
+
   @override
-  List<Object?> get props => [volume, density, system];
+  List<Object?> get props => [volume, density, system, isTyped];
 }
 
 const int _cubicFeetPerCubicYard = 27;
@@ -587,18 +614,25 @@ class Trades extends Equatable {
   /// first being the material the strip proposes and the rest the ones
   /// that answer behind it, written in the tons of [system]. A volume of
   /// zero or less, or one that is not a finite number, weighs nothing at
-  /// all; a density that can weigh nothing is left out.
+  /// all; a density that can weigh nothing is left out. [isTyped] says
+  /// [volume] is shown as it was typed, so it is weighed as typed.
   List<MaterialWeight> weightsFor(
     Volume volume,
     List<NamedDensity> densities, {
     required MeasurementSystem system,
+    bool isTyped = false,
   }) {
     final cubicFeet = volume.cubicFeet;
     if (!cubicFeet.isFinite || cubicFeet <= 0) return const [];
     return [
       for (final density in densities)
         if (density.isUsable)
-          MaterialWeight(volume: volume, density: density, system: system),
+          MaterialWeight(
+            volume: volume,
+            density: density,
+            system: system,
+            isTyped: isTyped,
+          ),
     ];
   }
 
@@ -622,6 +656,25 @@ class Trades extends Equatable {
     return MaterialCost.of(
       value,
       rates,
+      isSheetCount: isSheetCount,
+      isTyped: isTyped,
+    );
+  }
+
+  /// The cost of [value] at [rate], whatever unit [value] is shown in, as
+  /// an accepted cost is made again after an edit ([MaterialCost.at]), or
+  /// `null` for a value of another kind than [rate] prices, one with no cost
+  /// as [costFor] says, or a rate that can price nothing.
+  MaterialCost? costAt(
+    CostRate rate,
+    Quantity value, {
+    bool isSheetCount = false,
+    bool isTyped = false,
+  }) {
+    if (!_isPriceable(value)) return null;
+    return MaterialCost.at(
+      rate,
+      value,
       isSheetCount: isSheetCount,
       isTyped: isTyped,
     );

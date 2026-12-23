@@ -748,6 +748,58 @@ void main() {
       expect(cost.recount(cost.rate.copyWith(wastePercent: -5)), isNull);
     });
 
+    test('a value is priced at a given rate in the unit of that rate, '
+        'whatever unit it is written in: 36ft³ and 1.33yd³ of it cost '
+        '\$234.00 at \$6.50/ft³, and 9ft² \$31.00 at \$31.00/yd²', () {
+      const perCubicFoot = CostRate(unit: RateUnit.cubicFoot, dollars: 6.5);
+      const perSquareYard = CostRate(unit: RateUnit.squareYard, dollars: 31);
+      String? costAt(CostRate rate, Quantity value) =>
+          switch (trades.costAt(rate, value)) {
+            final cost? => formatter.format(cost.cost),
+            null => null,
+          };
+
+      expect(costAt(perCubicFoot, const Volume(36)), '\$234.00');
+      expect(
+        costAt(perCubicFoot, const Volume(36, unit: Unit.yard)),
+        '\$234.00',
+      );
+      expect(costAt(perSquareYard, squareFeet(9)), '\$31.00');
+    });
+
+    test('a given rate prices its own kind of quantity only: no area at a '
+        'volume rate, no lumber per cubic foot nor cubic feet per thousand '
+        'board feet, no bare number, and nothing of zero or less or at a '
+        'rate below zero', () {
+      const perCubicFoot = CostRate(unit: RateUnit.cubicFoot, dollars: 6.5);
+      const perSheet = CostRate(unit: RateUnit.sheet, dollars: 14.5);
+      const perThousand = CostRate(
+        unit: RateUnit.thousandBoardFeet,
+        dollars: 412,
+      );
+      const lumber = Volume(1000 / 12, unit: Unit.boardFoot);
+
+      expect(trades.costAt(perCubicFoot, squareFeet(9)), isNull);
+      expect(trades.costAt(perCubicFoot, lumber), isNull);
+      expect(trades.costAt(perThousand, const Volume(36)), isNull);
+      expect(
+        formatter.format(trades.costAt(perThousand, lumber)!.cost),
+        '\$412.00',
+      );
+      expect(trades.costAt(perSheet, const Scalar(2)), isNull);
+      expect(
+        formatter.format(
+          trades.costAt(perSheet, const Scalar(2), isSheetCount: true)!.cost,
+        ),
+        '\$29.00',
+      );
+      expect(trades.costAt(perCubicFoot, const Volume(0)), isNull);
+      expect(
+        trades.costAt(perCubicFoot.copyWith(dollars: -1), const Volume(36)),
+        isNull,
+      );
+    });
+
     test('a cost is equal to another of the same quantity and rate, and to '
         'nothing else', () {
       final one = trades.costFor(squareFeet(16000), rates)!;
