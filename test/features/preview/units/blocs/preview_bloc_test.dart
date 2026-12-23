@@ -12,8 +12,6 @@ import 'package:construculator/features/preview/domain/repositories/sent_estimat
 import 'package:construculator/features/preview/presentation/bloc/preview_bloc/preview_bloc.dart';
 import 'package:construculator/features/preview/testing/fake_markup_lines_repository.dart';
 import 'package:construculator/features/preview/testing/fake_sent_estimate_repository.dart';
-import 'package:construculator/libraries/company/domain/repositories/company_letterhead_repository.dart';
-import 'package:construculator/libraries/company/testing/fake_company_letterhead_repository.dart';
 import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/domain/entities/cost_estimate_entity.dart';
@@ -47,7 +45,6 @@ void main() {
   );
 
   late FakeCostEstimationRepository fakeEstimates;
-  late FakeCompanyLetterheadRepository fakeCompany;
   late FakeMarkupLinesRepository fakeLines;
   late FakeSentEstimateRepository fakeSent;
   late FakeDeviceSpaceStorageService fakeDeviceSpace;
@@ -95,8 +92,6 @@ void main() {
     );
     startTestSession();
     Modular.replaceInstance<CostEstimationRepository>(fakeEstimates);
-    fakeCompany = FakeCompanyLetterheadRepository();
-    Modular.replaceInstance<CompanyLetterheadRepository>(fakeCompany);
     Modular.replaceInstance<SentEstimateRepository>(fakeSent);
     Modular.replaceInstance<DeviceSpaceStorageService>(fakeDeviceSpace);
     Modular.replaceInstance<Clock>(fakeClock);
@@ -105,20 +100,23 @@ void main() {
 
   tearDown(() {
     unawaited(estimateStream.close());
-    fakeCompany.dispose();
     Modular.destroy();
     fakeDeviceSpace.reset();
   });
 
   group('names', () {
     blocTest<PreviewBloc, PreviewState>(
-      'prints the company name and the name under Prepared for',
+      "prints the estimate's company name and the name under Prepared for",
       build: buildBloc,
       act: (bloc) {
-        fakeCompany.emit(const Right('Rivera Drywall'));
         bloc.add(const PreviewStarted(estimateId));
         estimateStream.add(
-          Right(estimate().copyWith(preparedForName: 'Judy Smith')),
+          Right(
+            estimate().copyWith(
+              companyName: 'Rivera Drywall',
+              preparedForName: 'Judy Smith',
+            ),
+          ),
         );
       },
       expect: () => [
@@ -140,7 +138,9 @@ void main() {
         bloc.add(const PreviewStarted(estimateId));
         estimateStream.add(Right(estimate()));
         await bloc.stream.firstWhere((state) => state is PreviewLoaded);
-        fakeCompany.emit(const Right('Rivera Drywall'));
+        estimateStream.add(
+          Right(estimate().copyWith(companyName: 'Rivera Drywall')),
+        );
       },
       expect: () => [
         const PreviewLoading(),
@@ -153,50 +153,6 @@ void main() {
           (s) => s.document.companyName,
           'company',
           'Rivera Drywall',
-        ),
-      ],
-    );
-
-    blocTest<PreviewBloc, PreviewState>(
-      'keeps the last company name when a later read fails',
-      build: buildBloc,
-      act: (bloc) async {
-        fakeCompany.emit(const Right('Rivera Drywall'));
-        bloc.add(const PreviewStarted(estimateId));
-        estimateStream.add(Right(estimate()));
-        await bloc.stream.firstWhere((state) => state is PreviewLoaded);
-        fakeCompany.emit(Left(UnexpectedFailure()));
-        estimateStream.add(
-          Right(estimate().copyWith(preparedForName: 'Judy Smith')),
-        );
-      },
-      expect: () => [
-        const PreviewLoading(),
-        isA<PreviewLoaded>(),
-        isA<PreviewLoaded>()
-            .having((s) => s.document.companyName, 'company', 'Rivera Drywall')
-            .having(
-              (s) => s.document.preparedForName,
-              'recipient',
-              'Judy Smith',
-            ),
-      ],
-    );
-
-    blocTest<PreviewBloc, PreviewState>(
-      'shows the document without a name when the name cannot be read',
-      build: buildBloc,
-      act: (bloc) {
-        fakeCompany.emit(Left(UnexpectedFailure()));
-        bloc.add(const PreviewStarted(estimateId));
-        estimateStream.add(Right(estimate()));
-      },
-      expect: () => [
-        const PreviewLoading(),
-        isA<PreviewLoaded>().having(
-          (s) => s.document.companyName,
-          'company',
-          isNull,
         ),
       ],
     );

@@ -156,7 +156,11 @@ void main() {
         content: content(level: level),
       );
       return mapper
-          .map(content: content(level: level), charge: charge, sent: sent)
+          .map(
+            content: content(level: level),
+            charge: charge,
+            sent: sent,
+          )
           .reference
           ?.kind;
     }

@@ -25,24 +25,6 @@ class PowerSyncLocalCompanyLetterheadDataSource
       '${DatabaseConstants.letterheadNameColumn} '
       'FROM ${DatabaseConstants.companiesTable} LIMIT 1';
 
-  static const _updateSql =
-      'UPDATE ${DatabaseConstants.companiesTable} '
-      'SET ${DatabaseConstants.letterheadNameColumn} = ? '
-      'WHERE ${DatabaseConstants.idColumn} = ?';
-
-  @override
-  Stream<String?> watchName() => _database
-      .watch(_selectSql)
-      .map(
-        (rows) =>
-            rows.firstOrNull?[DatabaseConstants.letterheadNameColumn]
-                as String?,
-      )
-      .handleError((Object error, StackTrace stack) {
-        _logger.error('Failed to watch the company name', error, stack);
-        Error.throwWithStackTrace(error, stack);
-      });
-
   @override
   Future<String?> readName() async {
     try {
@@ -51,26 +33,6 @@ class PowerSyncLocalCompanyLetterheadDataSource
           as String?;
     } catch (e, stack) {
       _logger.error('Failed to read the company name', e, stack);
-      rethrow;
-    }
-  }
-
-  @override
-  Future<bool> saveName(String name) async {
-    try {
-      final rows = await _database.getAll(_selectSql);
-      final company = rows.firstOrNull;
-      if (company == null) {
-        _logger.warning('No company on the phone, the name is not saved');
-        return false;
-      }
-      await _database.execute(_updateSql, [
-        name,
-        company[DatabaseConstants.idColumn],
-      ]);
-      return true;
-    } catch (e, stack) {
-      _logger.error('Failed to save the company name', e, stack);
       rethrow;
     }
   }

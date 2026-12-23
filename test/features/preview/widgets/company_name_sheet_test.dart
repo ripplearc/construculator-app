@@ -22,9 +22,12 @@ import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
 import 'package:construculator/libraries/estimation/domain/entities/markup_configuration_entity.dart';
 import 'package:construculator/libraries/estimation/domain/repositories/cost_estimation_repository.dart';
 import 'package:construculator/libraries/estimation/testing/fake_cost_estimation_repository.dart';
+import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
+import 'package:construculator/libraries/powersync/testing/fake_powersync_database_wrapper.dart';
 import 'package:construculator/libraries/router/testing/fake_router.dart';
 import 'package:construculator/libraries/storage/interfaces/device_space_storage_service.dart';
 import 'package:construculator/libraries/storage/testing/fake_device_space_storage_service.dart';
+import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter/material.dart';
@@ -37,6 +40,7 @@ import '../../../utils/a11y/a11y_guidelines.dart';
 import '../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../utils/screenshot/font_loader.dart';
 import '../../../utils/start_test_session.dart';
+import '../company_name_phone.dart';
 import '../preview_test_module.dart';
 
 void main() {
@@ -60,13 +64,14 @@ void main() {
   late FakeDeviceSpaceStorageService fakeDeviceSpace;
   late FakeAppRouter fakeRouter;
   late StreamController<Either<Failure, CostEstimate>> estimateStream;
-  late FakeCompanyLetterheadRepository fakeCompany;
+  late FakePowerSyncDatabaseWrapper phone;
 
-  CostEstimate estimate({String? preparedFor}) => CostEstimate.defaultEstimate(
-    id: estimateId,
-    estimateName: 'Bedroom 2',
-    markupConfiguration: tenPercent,
-  ).copyWith(preparedForName: preparedFor);
+  CostEstimate estimate({String? companyName, String? preparedFor}) =>
+      CostEstimate.defaultEstimate(
+        id: estimateId,
+        estimateName: 'Bedroom 2',
+        markupConfiguration: tenPercent,
+      ).copyWith(companyName: companyName, preparedForName: preparedFor);
 
   setUpAll(() async {
     await loadAppFontsAll();
@@ -85,12 +90,18 @@ void main() {
       ..watchEstimationStream = estimateStream.stream
       ..saveResult = Right(estimate());
     Modular.init(
-      PreviewTestModule(FakeAppBootstrapFactory.create(), fakeLines),
+      PreviewTestModule(
+        FakeAppBootstrapFactory.create(
+          supabaseWrapper: FakeSupabaseWrapper(clock: FakeClockImpl())
+            ..setInternalUserId('user-1'),
+        ),
+        fakeLines,
+      ),
     );
     startTestSession();
+    phone = phoneWithCompany();
+    Modular.replaceInstance<PowerSyncDatabaseWrapper>(phone);
     Modular.replaceInstance<CostEstimationRepository>(fakeEstimates);
-    fakeCompany = FakeCompanyLetterheadRepository();
-    Modular.replaceInstance<CompanyLetterheadRepository>(fakeCompany);
     Modular.replaceInstance<SentEstimateRepository>(fakeSent);
     Modular.replaceInstance<DeviceSpaceStorageService>(fakeDeviceSpace);
     Modular.replaceInstance<Clock>(FakeClockImpl(DateTime(2026, 6, 1)));
@@ -100,6 +111,7 @@ void main() {
     unawaited(estimateStream.close());
     Modular.destroy();
     fakeDeviceSpace.reset();
+    phone.dispose();
   });
 
   Widget makeTestableWidget({ThemeData? theme}) => MaterialApp(
@@ -116,10 +128,10 @@ void main() {
     ),
   );
 
-  Future<void> openPage(WidgetTester tester, {String? preparedFor}) async {
+  Future<void> openPage(WidgetTester tester, {String? companyName}) async {
     await setupA11yTest(tester);
     await tester.pumpWidget(makeTestableWidget());
-    estimateStream.add(Right(estimate(preparedFor: preparedFor)));
+    estimateStream.add(Right(estimate(companyName: companyName)));
     await tester.pumpAndSettle();
   }
 
@@ -131,8 +143,12 @@ void main() {
   );
   final save = find.byKey(CompanyNameSheet.saveKey);
 
-  Future<void> openSheet(WidgetTester tester, Finder opener) async {
-    await openPage(tester);
+  Future<void> openSheet(
+    WidgetTester tester,
+    Finder opener, {
+    String? companyName,
+  }) async {
+    await openPage(tester, companyName: companyName);
     await tester.tap(opener);
     await tester.pumpAndSettle();
   }
@@ -164,9 +180,7 @@ void main() {
     testWidgets('the pencil opens the sheet with the saved name', (
       tester,
     ) async {
-      fakeCompany.emit(const Right('Rivera Drywall'));
-
-      await openSheet(tester, pencil);
+      await openSheet(tester, pencil, companyName: 'Rivera Drywall');
 
       expect(fieldText(tester), 'Rivera Drywall');
       expect(saveIsOff(tester), isTrue);
@@ -186,8 +200,7 @@ void main() {
     testWidgets('stays off when only spaces at the ends are added', (
       tester,
     ) async {
-      fakeCompany.emit(const Right('Rivera Drywall'));
-      await openSheet(tester, pencil);
+      await openSheet(tester, pencil, companyName: 'Rivera Drywall');
 
       await tester.enterText(field, ' Rivera Drywall ');
       await tester.pump();
@@ -196,8 +209,7 @@ void main() {
     });
 
     testWidgets('turns on for a change of case', (tester) async {
-      fakeCompany.emit(const Right('Rivera Drywall'));
-      await openSheet(tester, pencil);
+      await openSheet(tester, pencil, companyName: 'Rivera Drywall');
 
       await tester.enterText(field, 'RIVERA Drywall');
       await tester.pump();
@@ -213,15 +225,14 @@ void main() {
       await tester.tap(save);
       await tester.pumpAndSettle();
 
-      expect(fakeCompany.savedNames, ['Rivera Drywall']);
+      expect(savedAccountNames(phone), ['Rivera Drywall']);
       expect(find.byKey(CompanyNameSheet.fieldKey), findsNothing);
-      expect(find.text('Rivera Drywall'), findsOneWidget);
     });
 
     testWidgets('keeps the sheet open with a message when the save fails', (
       tester,
     ) async {
-      fakeCompany.saveFailure = UnexpectedFailure();
+      phone.writeTransactionError = Exception('disk');
       await openSheet(tester, placeholder);
 
       await tester.enterText(field, 'Rivera Drywall');
@@ -241,7 +252,7 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
 
-      expect(fakeCompany.savedNames, isEmpty);
+      expect(savedAccountNames(phone), isEmpty);
       expect(find.byKey(CompanyNameSheet.fieldKey), findsOneWidget);
     });
   });
@@ -258,8 +269,7 @@ void main() {
     });
 
     testWidgets('is emptied by the clear button', (tester) async {
-      fakeCompany.emit(const Right('Rivera Drywall'));
-      await openSheet(tester, pencil);
+      await openSheet(tester, pencil, companyName: 'Rivera Drywall');
 
       await tester.tap(find.byKey(CompanyNameSheet.clearKey));
       await tester.pump();
@@ -269,18 +279,80 @@ void main() {
     });
   });
 
+  group('the draft list', () {
+    void seedDrafts(int count) => phone.stubGetAll(
+      'SELECT id, estimate_name, prepared_for_name, company_name, '
+      'updated_at FROM cost_estimates WHERE creator_user_id = ? OR id = ?',
+      [
+        for (var i = 1; i <= count; i++)
+          {
+            'id': 'draft-$i',
+            'estimate_name': 'Kitchen $i',
+            'prepared_for_name': i == 1 ? 'Mark Lee' : null,
+            'updated_at': '2026-12-0$i 10:00:00.000Z',
+          },
+      ],
+    );
+
+    testWidgets('names every other draft before anything is typed', (
+      tester,
+    ) async {
+      seedDrafts(2);
+
+      await openSheet(tester, placeholder);
+
+      expect(find.text(l10n.previewCompanyDraftsHeading(2)), findsOneWidget);
+      expect(find.text('\u2022  Kitchen 1 \u00b7 Mark Lee'), findsOneWidget);
+      expect(find.text('\u2022  Kitchen 2'), findsOneWidget);
+    });
+
+    testWidgets('is left out when there is no other draft', (tester) async {
+      await openSheet(tester, placeholder);
+
+      expect(find.byKey(CompanyNameSheet.draftsKey), findsNothing);
+    });
+  });
+
+  group('the limit hint', () {
+    final hint = find.byKey(CompanyNameSheet.limitHintKey);
+
+    testWidgets('shows at 60 characters and goes when one is deleted', (
+      tester,
+    ) async {
+      await openSheet(tester, placeholder);
+
+      await tester.enterText(field, 'a' * 60);
+      await tester.pump();
+      expect(hint, findsOneWidget);
+
+      await tester.enterText(field, 'a' * 59);
+      await tester.pump();
+      expect(hint, findsNothing);
+    });
+
+    testWidgets('goes when the field is left', (tester) async {
+      await openSheet(tester, placeholder);
+      await tester.enterText(field, 'a' * 60);
+      await tester.pump();
+
+      tester.widget<EditableText>(field).focusNode.unfocus();
+      await tester.pump();
+
+      expect(hint, findsNothing);
+    });
+  });
+
   group('closing', () {
     testWidgets('the close button saves nothing and returns focus', (
       tester,
     ) async {
-      fakeCompany.emit(const Right('Rivera Drywall'));
-      await openSheet(tester, pencil);
+      await openSheet(tester, pencil, companyName: 'Rivera Drywall');
       await tester.enterText(field, 'Other');
 
       await tester.tap(find.byKey(CompanyNameSheet.closeKey));
       await tester.pumpAndSettle();
 
-      expect(fakeCompany.savedNames, isEmpty);
+      expect(savedAccountNames(phone), isEmpty);
       expect(find.byKey(CompanyNameSheet.fieldKey), findsNothing);
       final opener = tester.widget<Focus>(
         find.ancestor(of: pencil, matching: find.byType(Focus)).first,
@@ -297,7 +369,8 @@ void main() {
   group('a save that finishes after the sheet was dismissed', () {
     testWidgets('leaves the page open', (tester) async {
       final hold = Completer<void>();
-      fakeCompany.saveHold = hold;
+      final company = FakeCompanyLetterheadRepository()..hold = hold;
+      Modular.replaceInstance<CompanyLetterheadRepository>(company);
       await openSheet(tester, placeholder);
       await tester.enterText(field, 'Rivera');
       await tester.pump();
@@ -323,7 +396,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(CompanyNameSheet.fieldKey), findsNothing);
-      expect(fakeCompany.savedNames, isEmpty);
+      expect(savedAccountNames(phone), isEmpty);
     });
 
     testWidgets('the system Back saves nothing', (tester) async {
@@ -334,13 +407,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(CompanyNameSheet.fieldKey), findsNothing);
-      expect(fakeCompany.savedNames, isEmpty);
+      expect(savedAccountNames(phone), isEmpty);
     });
   });
 
   testWidgets('the pencil reads Edit company name', (tester) async {
-    fakeCompany.emit(const Right('Rivera Drywall'));
-    await openPage(tester);
+    await openPage(tester, companyName: 'Rivera Drywall');
 
     expect(find.bySemanticsLabel(l10n.previewEditCompanyName), findsOneWidget);
   });

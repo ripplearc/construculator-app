@@ -6694,7 +6694,7 @@ abstract class AppLocalizations {
   /// Shown when the company name could not be saved
   ///
   /// In en, this message translates to:
-  /// **'Unable to save the name. Tap Save to try again.'**
+  /// **'The company name was not saved. Tap Save to try again.'**
   String get previewCompanySaveFailed;
 
   /// Screen reader label of the pencil beside the company name
@@ -6750,6 +6750,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unable to load the contacts.'**
   String get previewRecipientLoadFailed;
+
+  /// Hint under the company name field at its limit
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 60 characters.'**
+  String get previewCompanyLimitHint;
+
+  /// Line above the list of draft estimates in the company name sheet
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{This name also goes on your other draft estimate:} other{This name also goes on your {count} other draft estimates:}}'**
+  String previewCompanyDraftsHeading(int count);
 }
 
 class _AppLocalizationsDelegate

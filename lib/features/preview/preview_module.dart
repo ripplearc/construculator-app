@@ -84,14 +84,15 @@ class PreviewModule extends Module {
       () => const PreviewSendStatusMapper(),
     );
     // TODO: [CA-1611] Bind the real MarkupLinesRepository. https://ripplearc.youtrack.cloud/issue/CA-1611
-    i.add<CompanyNameBloc>(() => CompanyNameBloc(companyLetterhead: i()));
+    i.add<CompanyNameBloc>(
+      () => CompanyNameBloc(saveName: i(), getOtherDrafts: i()),
+    );
     i.add<PreparedForBloc>(
       () => PreparedForBloc(contacts: i(), estimates: i()),
     );
     i.add<PreviewBloc>(
       () => PreviewBloc(
         estimates: i(),
-        companyLetterhead: i(),
         markupLines: i(),
         sentEstimates: i(),
         getOpeningLevel: i(),

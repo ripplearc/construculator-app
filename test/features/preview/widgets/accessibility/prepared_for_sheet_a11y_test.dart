@@ -12,8 +12,6 @@ import 'package:construculator/features/preview/presentation/widgets/prepared_fo
 import 'package:construculator/features/preview/testing/fake_markup_lines_repository.dart';
 import 'package:construculator/features/preview/testing/fake_sent_estimate_repository.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
-import 'package:construculator/libraries/company/domain/repositories/company_letterhead_repository.dart';
-import 'package:construculator/libraries/company/testing/fake_company_letterhead_repository.dart';
 import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/domain/entities/cost_estimate_entity.dart';
@@ -88,9 +86,6 @@ void main() {
     );
     startTestSession();
     Modular.replaceInstance<CostEstimationRepository>(fakeEstimates);
-    Modular.replaceInstance<CompanyLetterheadRepository>(
-      FakeCompanyLetterheadRepository(),
-    );
     fakeContacts = FakeProjectContactRepository();
     Modular.replaceInstance<ProjectContactRepository>(fakeContacts);
     Modular.replaceInstance<SentEstimateRepository>(fakeSent);
