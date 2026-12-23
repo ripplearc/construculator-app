@@ -82,6 +82,10 @@ class FakeAuthManager implements AuthManager {
     _errorType = errorType;
   }
 
+  /// When set, [mergeUserPreference] answers with it and writes nothing, so a
+  /// test can fail the write while the reads before it succeed.
+  AuthResult<User?>? mergeUserPreferenceResult;
+
   /// Set the current user credential
   void setCurrentCredential(UserCredential? credential) {
     _currentCredential = credential;
@@ -352,6 +356,8 @@ class FakeAuthManager implements AuthManager {
     String key,
     Map<String, dynamic> value,
   ) async {
+    if (mergeUserPreferenceResult case final result?) return result;
+
     if (!_authShouldSucceed) {
       return AuthResult.failure(_errorType);
     }
