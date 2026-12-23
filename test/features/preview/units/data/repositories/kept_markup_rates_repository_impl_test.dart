@@ -333,6 +333,29 @@ void main() {
       expect(userSpace.valueOf('preview.markup_unsent'), isNull);
     });
 
+    test('records a visit on the phone while an older send hangs', () async {
+      signIn(const {});
+      authManager.getUserProfileErrorType = AuthErrorType.networkError;
+      await visit();
+      authManager.getUserProfileErrorType = null;
+      final network = Completer<void>();
+      authRepository.getUserProfileGate = network;
+      const later = KeptMarkupRates(overall: PercentMarkupRate(25));
+
+      final older = repository.sendUnsentRates();
+      await repository.holdVisit(estimationId, before);
+      final leaving = repository.keepVisit(estimationId, later);
+      await repository.holdVisit('estimate-2', before);
+
+      expect(userSpace.valueOf('preview.markup_unsent'), contains('25'));
+      network.complete();
+      await Future.wait([older, leaving]);
+      expect(markupOf(), {
+        'overall': {'percent': 25.0},
+      });
+      expect(userSpace.valueOf('preview.markup_unsent'), isNull);
+    });
+
     test('keeps the unsent rates when the profile row is gone', () async {
       signIn(const {});
       authManager.mergeUserPreferenceResult = AuthResult.success(null);
