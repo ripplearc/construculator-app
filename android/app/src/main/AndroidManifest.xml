@@ -35,12 +35,13 @@
             <!-- Only SignInLinkHandler may read links, so Flutter's own deep
                  linking is off. See docs/Security/Sign-In-Links.md. -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
-            <!-- The sign-in link, construculator://login-callback. -->
+            <!-- The sign-in link, <flavor scheme>://login-callback. The scheme
+                 is set per flavor in flavorizr.gradle. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="construculator" android:host="login-callback"/>
+                <data android:scheme="${signInLinkScheme}" android:host="login-callback"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

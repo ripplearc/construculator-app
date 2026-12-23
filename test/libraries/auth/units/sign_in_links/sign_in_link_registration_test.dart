@@ -26,6 +26,23 @@ bool _routesScheme(XmlElement filter, String scheme) => filter
     .findElements('data')
     .any((data) => _androidAttribute(data, 'scheme') == scheme);
 
+const _flavors = ['fishfood', 'dogfood', 'prod'];
+const _schemePlaceholder = r'${signInLinkScheme}';
+const _iosSchemeVariable = r'$(SIGN_IN_LINK_SCHEME)';
+
+String _androidSchemeOf(String flavorizrGradle, String flavor) => RegExp(
+  '^ {8}$flavor \\{\$(?:(?!^ {8}\\}).)*?'
+  r'^ +manifestPlaceholders = \[signInLinkScheme: "([^"]*)"\]$',
+  multiLine: true,
+  dotAll: true,
+).firstMatch(flavorizrGradle)![1]!;
+
+List<String> _iosSchemesIn(String xcconfig) =>
+    RegExp(r'^SIGN_IN_LINK_SCHEME=(.*)$', multiLine: true)
+        .allMatches(File('ios/Flutter/$xcconfig.xcconfig').readAsStringSync())
+        .map((match) => match[1]!)
+        .toList();
+
 Map<String, XmlElement> _topLevelPlistEntries(XmlDocument plist) {
   final entries = plist.rootElement
       .findElements('dict')
@@ -74,10 +91,7 @@ void main() {
         mainActivity = _mainActivity(androidManifest);
         callbackFilters = mainActivity
             .findElements('intent-filter')
-            .where(
-              (filter) =>
-                  _routesScheme(filter, SignInLinkParser.callbackScheme),
-            )
+            .where((filter) => _routesScheme(filter, _schemePlaceholder))
             .toList();
       });
 
@@ -118,7 +132,7 @@ void main() {
 
         expect(
           dataElements.map((data) => _androidAttribute(data, 'scheme')),
-          everyElement(anyOf(SignInLinkParser.callbackScheme, isEmpty)),
+          everyElement(anyOf(_schemePlaceholder, isEmpty)),
         );
         expect(
           dataElements.map((data) => _androidAttribute(data, 'host')),
@@ -169,6 +183,41 @@ void main() {
       });
     });
 
+    group('per flavor', () {
+      late String flavorizrGradle;
+
+      setUpAll(() {
+        flavorizrGradle = File(
+          'android/app/flavorizr.gradle',
+        ).readAsStringSync();
+      });
+
+      for (final flavor in _flavors) {
+        test('$flavor registers on Android the scheme the app accepts', () {
+          expect(
+            _androidSchemeOf(flavorizrGradle, flavor),
+            SignInLinkParser.callbackSchemeFor(flavor),
+          );
+        });
+
+        test('$flavor registers on iOS the scheme the app accepts', () {
+          for (final mode in ['Debug', 'Profile', 'Release']) {
+            expect(_iosSchemesIn('$flavor$mode'), [
+              SignInLinkParser.callbackSchemeFor(flavor),
+            ], reason: mode);
+          }
+        });
+      }
+
+      test('a build without a flavor registers on iOS the default scheme', () {
+        for (final mode in ['Debug', 'Release']) {
+          expect(_iosSchemesIn(mode), [
+            SignInLinkParser.callbackSchemeFor(null),
+          ], reason: mode);
+        }
+      });
+    });
+
     group('on iOS', () {
       test('declares the callback scheme as a URL type', () {
         final urlTypes = iosInfoPlist['CFBundleURLTypes']!;
@@ -176,7 +225,7 @@ void main() {
         expect(urlTypes.name.local, 'array');
         expect(
           urlTypes.findElements('dict').expand(_urlSchemesOf),
-          equals([SignInLinkParser.callbackScheme]),
+          equals([_iosSchemeVariable]),
         );
       });
 
