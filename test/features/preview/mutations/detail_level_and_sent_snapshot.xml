@@ -57,7 +57,7 @@
         </regex>
     </rules>
     <commands>
-        <command group="detail_level_and_sent_snapshot" expected-return="0">fvm flutter test test/features/preview/units/domain/entities/sent_estimate_snapshot_entity_test.dart test/features/preview/units/domain/usecases/get_opening_detail_level_usecase_test.dart test/features/preview/units/domain/usecases/save_detail_level_usecase_test.dart</command>
+        <command group="detail_level_and_sent_snapshot" expected-return="0">fvm flutter test --timeout 2s test/features/preview/units/domain/entities/sent_estimate_snapshot_entity_test.dart test/features/preview/units/domain/usecases/get_opening_detail_level_usecase_test.dart test/features/preview/units/domain/usecases/save_detail_level_usecase_test.dart</command>
     </commands>
     <threshold failure="85">
         <rating over="85" name="A"/>
