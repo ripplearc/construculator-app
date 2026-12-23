@@ -15,6 +15,9 @@ abstract class CompanyLetterheadRepository {
   /// it changes.
   Stream<Either<Failure, String?>> watchName();
 
+  /// Reads the chosen name once, or null while none is chosen.
+  Future<Either<Failure, String?>> getName();
+
   /// Saves [name], without the spaces at its ends, as the chosen name.
   ///
   /// Fails when [name] is blank or the phone does not have the company yet.

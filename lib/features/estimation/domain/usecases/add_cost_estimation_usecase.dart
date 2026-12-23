@@ -1,6 +1,7 @@
 import 'package:construculator/libraries/auth/data/models/auth_credential.dart';
 import 'package:construculator/libraries/auth/data/models/auth_user.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_repository.dart';
+import 'package:construculator/libraries/company/domain/repositories/company_letterhead_repository.dart';
 import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/domain/entities/cost_estimate_entity.dart';
@@ -18,12 +19,14 @@ import 'package:construculator/libraries/time/interfaces/clock.dart';
 /// This use case encapsulates the business logic for creating cost estimations
 /// and handles the setup of default values for new estimations. It ensures
 /// that all required fields are properly initialized with appropriate defaults.
-/// The project context is obtained from [CurrentProjectNotifier].
+/// The project context is obtained from [CurrentProjectNotifier]. A new
+/// estimate takes its own copy of the account's company name.
 class AddCostEstimationUseCase {
   final CostEstimationRepository _repository;
   final AuthRepository _authRepository;
   final Clock _clock;
   final CurrentProjectNotifier _currentProjectNotifier;
+  final CompanyLetterheadRepository _companyLetterhead;
   static final _logger = AppLogger().tag('AddCostEstimationUseCase');
 
   AddCostEstimationUseCase({
@@ -31,6 +34,7 @@ class AddCostEstimationUseCase {
     required this._authRepository,
     required this._clock,
     required this._currentProjectNotifier,
+    required this._companyLetterhead,
   });
 
   /// Creates a new cost estimation with the specified name.
@@ -93,6 +97,13 @@ class AddCostEstimationUseCase {
       );
     }
 
+    // A name the phone cannot read must not stop the estimate: it starts with
+    // none, and the data source has already logged why.
+    final companyName = (await _companyLetterhead.getName()).fold(
+      (_) => null,
+      (name) => name,
+    );
+
     final now = _clock.now();
 
     final defaultMarkupConfiguration = MarkupConfiguration(
@@ -108,6 +119,7 @@ class AddCostEstimationUseCase {
       projectId: projectId,
       estimateName: estimationName,
       creatorUserId: creatorUserId,
+      companyName: companyName,
       markupConfiguration: defaultMarkupConfiguration,
       lockStatus: const LockStatus.unlocked(),
       createdAt: now,

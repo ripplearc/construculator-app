@@ -27,6 +27,15 @@ class CompanyLetterheadRepositoryImpl implements CompanyLetterheadRepository {
       );
 
   @override
+  Future<Either<Failure, String?>> getName() async {
+    try {
+      return Right(await _dataSource.readName());
+    } catch (_) {
+      return const Left(_storageFailure);
+    }
+  }
+
+  @override
   Future<Either<Failure, void>> saveName(String name) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return const Left(_storageFailure);

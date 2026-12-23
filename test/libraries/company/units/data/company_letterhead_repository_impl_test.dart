@@ -88,6 +88,29 @@ void main() {
     });
   });
 
+  group('getName', () {
+    test('reads the chosen name', () async {
+      seedCompany(name: 'Rivera Drywall');
+
+      expect((await repository.getName()).getRightOrNull(), 'Rivera Drywall');
+    });
+
+    test('reads no name when the phone has no company', () async {
+      phone.stubGetAll(selectSql, []);
+
+      final result = await repository.getName();
+
+      expect(result.isRight(), isTrue);
+      expect(result.getRightOrNull(), isNull);
+    });
+
+    test('a failed read becomes a failure', () async {
+      phone.getAllError = Exception('disk');
+
+      expect((await repository.getName()).getLeftOrNull(), storageFailure);
+    });
+  });
+
   group('saveName', () {
     test('writes the trimmed name on the synced company', () async {
       seedCompany();
