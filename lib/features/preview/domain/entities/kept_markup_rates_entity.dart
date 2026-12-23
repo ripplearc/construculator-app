@@ -4,8 +4,8 @@ import 'package:equatable/equatable.dart';
 
 /// The markup rates the account keeps, to offer them on the next estimate.
 ///
-/// The two tabs are kept apart. A tab with no rate that adds something is
-/// empty.
+/// The two tabs are kept apart, and on the Per category tab so is each
+/// category. A rate that adds nothing is never kept over one that does.
 class KeptMarkupRates extends Equatable {
   /// The kept Overall rate, or null when none was kept.
   final MarkupRate? overall;
@@ -21,17 +21,20 @@ class KeptMarkupRates extends Equatable {
 
   /// These rates after [applied] is kept on top of them.
   ///
-  /// Each tab is replaced only when [applied] holds a rate on it that adds
-  /// something, so 0% never replaces a kept rate.
+  /// The Overall rate and each category's rate are replaced only by one that
+  /// adds something. A category [applied] leaves out, such as one the estimate
+  /// has no lines in, keeps its rate.
   KeptMarkupRates keeping(KeptMarkupRates applied) {
     final appliedOverall = applied.overall;
     return KeptMarkupRates(
       overall: appliedOverall == null || appliedOverall.isZero
           ? overall
           : appliedOverall,
-      perCategory: applied.perCategory.values.any((rate) => !rate.isZero)
-          ? applied.perCategory
-          : perCategory,
+      perCategory: {
+        ...perCategory,
+        for (final MapEntry(:key, :value) in applied.perCategory.entries)
+          if (!value.isZero) key: value,
+      },
     );
   }
 

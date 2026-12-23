@@ -14,8 +14,11 @@
         <regex pattern="appliedOverall == null \|\| appliedOverall\.isZero" id="kept.zero_replaces_overall">
             <mutation text="appliedOverall == null"/>
         </regex>
-        <regex pattern="\(rate\) =&gt; !rate\.isZero\)" id="kept.zero_replaces_categories">
-            <mutation text="(rate) =&gt; true)"/>
+        <regex pattern="if \(!value\.isZero\) key: value," id="kept.zero_replaces_categories">
+            <mutation text="key: value,"/>
+        </regex>
+        <regex pattern="\.\.\.perCategory," id="kept.left_out_categories_dropped">
+            <mutation text=""/>
         </regex>
         <regex pattern=": perCategory,\n" id="kept.categories_not_carried">
             <mutation text=": applied.perCategory,&#10;"/>
