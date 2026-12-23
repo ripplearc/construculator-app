@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- KEPT MARKUP RATES MUTATION TESTING (CA-1580) -->
+    <!-- Targets: what replaces a kept rate, the stored shape and the failure paths -->
+
+    <files>
+        <file>lib/features/preview/domain/entities/kept_markup_rates_entity.dart</file>
+        <file>lib/features/preview/data/mappers/kept_markup_rates_mapper.dart</file>
+        <file>lib/features/preview/data/repositories/kept_markup_rates_repository_impl.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="appliedOverall == null \|\| appliedOverall\.isZero" id="kept.zero_replaces_overall">
+            <mutation text="appliedOverall == null"/>
+        </regex>
+        <regex pattern="\(rate\) =&gt; !rate\.isZero\)" id="kept.zero_replaces_categories">
+            <mutation text="(rate) =&gt; true)"/>
+        </regex>
+        <regex pattern=": perCategory,\n" id="kept.categories_not_carried">
+            <mutation text=": applied.perCategory,&#10;"/>
+        </regex>
+        <regex pattern="percent &gt;= 0" id="kept_dto.zero_percent_dropped">
+            <mutation text="percent &gt; 0"/>
+        </regex>
+        <regex pattern="percent\.isFinite &amp;&amp; " id="kept_dto.infinite_percent_read">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="cents &gt;= 0" id="kept_dto.zero_cents_dropped">
+            <mutation text="cents &gt; 0"/>
+        </regex>
+        <regex pattern="if \(overall != null\) _overallKey: _jsonOf\(overall\)," id="kept_dto.overall_not_written">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(rates\.perCategory\.isNotEmpty\)" id="kept_dto.empty_categories_written">
+            <mutation text="if (true)"/>
+        </regex>
+        <regex pattern="if \(unsent == null\) return Right\(stored\);" id="kept_repo.send_without_unsent">
+            <mutation text="if (unsent == null) return Right(KeptMarkupRates.none);"/>
+        </regex>
+        <regex pattern="return Right\(stored\.keeping\(unsent\)\);" id="kept_repo.unsent_not_offered">
+            <mutation text="return Right(stored);"/>
+        </regex>
+        <regex pattern="if \(await _read\(key\) == null\) await _save\(key, applied\);" id="kept_repo.visit_moved">
+            <mutation text="await _save(key, applied);"/>
+        </regex>
+        <regex pattern="if \(before == null\) return const Right\(null\);\n" id="kept_repo.keeps_without_visit">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="before == applied \? unsent : unsent\.keeping\(applied\)" id="kept_repo.unchanged_kept">
+            <mutation text="unsent.keeping(applied)"/>
+        </regex>
+        <regex pattern="if \(next != KeptMarkupRates\.none\) await _save\(_unsentKey, next\);" id="kept_repo.unsent_not_saved">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="await _userSpace\.removeData\(key\);" id="kept_repo.visit_not_forgotten">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(next != stored\) \{" id="kept_repo.writes_unchanged">
+            <mutation text="if (true) {"/>
+        </regex>
+        <regex pattern="KeptMarkupRatesMapper\.toJson\(next\)," id="kept_repo.writes_unsent_only">
+            <mutation text="KeptMarkupRatesMapper.toJson(unsent),"/>
+        </regex>
+        <regex pattern="if \(!result\.isSuccess\) return Left\(_failureOf\(result\.errorType\)\);\s*if \(result\.data == null\) return" id="kept_repo.merge_failure_hidden">
+            <mutation text="if (result.data == null &amp;&amp; result.isSuccess) return"/>
+        </regex>
+        <regex pattern="if \(result\.data == null\) return Left\(UserNotFoundFailure\(\)\);" id="kept_repo.missing_row_hidden">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="await _userSpace\.removeData\(_unsentKey\);" id="kept_repo.sent_twice">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="kept_markup_rates" expected-return="0">flutter test --timeout 2s test/features/preview/units/domain/entities/kept_markup_rates_entity_test.dart test/features/preview/units/data/mappers/kept_markup_rates_mapper_test.dart test/features/preview/units/data/repositories/kept_markup_rates_repository_impl_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
