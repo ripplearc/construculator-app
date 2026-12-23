@@ -27,6 +27,8 @@ void main() {
         'dogfood': 'construculator-dogfood',
         'prod': 'construculator',
         null: 'construculator',
+        '': 'construculator',
+        'staging': 'construculator',
       }.entries) {
         test('gives the flavor $flavor the scheme $scheme', () {
           expect(SignInLinkParser.callbackSchemeFor(flavor), scheme);
