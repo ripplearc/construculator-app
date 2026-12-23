@@ -1199,12 +1199,14 @@ class Tape extends Equatable {
   /// read the Length on the tape instead (row 485: Fence uses the Length,
   /// never the Width). Behind an operator, a bare number, an area or a
   /// volume they read nothing, whatever Length the tape holds; Weight reads
-  /// the volume shown; Cost the area or the volume shown; Msnry the area
-  /// [pressTradeKey] would name. A value of zero or less is refused —
+  /// the volume shown; Cost the area or the volume shown; Msnry and Drywal
+  /// the area [pressTradeKey] would name, or a closed bracket worth an
+  /// area (row 641). A value of zero or less is refused —
   /// [TapeRefusal.lengthMustBeMoreThanZero],
-  /// [TapeRefusal.volumeMustBeMoreThanZero], and for Cost or Msnry on an
-  /// area [TapeRefusal.areaMustBeMoreThanZero] (Section 21.3, "Keys that
-  /// must also answer"; decision tree rows 407, 458, 459, 460 and 466).
+  /// [TapeRefusal.volumeMustBeMoreThanZero], and for Cost, Msnry or Drywal on
+  /// an area [TapeRefusal.areaMustBeMoreThanZero] (Section 21.3, "Keys that
+  /// must also answer"; decision tree rows 407, 458, 459, 460, 466
+  /// and 641).
   /// Refused, the tape stays as it was. A store with nothing to read the
   /// value by is not refused here: the cross-section, spacing and block
   /// tables its Alert points at are not built yet (Section 1.4).
@@ -1277,7 +1279,8 @@ class Tape extends Equatable {
       },
       MaterialsKey.weight => value is Volume ? value : null,
       MaterialsKey.cost => value is Area || value is Volume ? value : null,
-      MaterialsKey.masonry || MaterialsKey.drywall => _areaATradeKeyNames,
+      MaterialsKey.masonry || MaterialsKey.drywall =>
+        _areaATradeKeyNames ?? (value is Area ? value : null),
     };
   }
 

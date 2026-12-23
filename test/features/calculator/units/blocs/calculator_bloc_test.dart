@@ -9920,6 +9920,29 @@ void main() {
           },
         );
 
+        for (final key in ['Drywal', 'Msnry', 'Cost']) {
+          blocTest<CalculatorBloc, CalculatorState>(
+            '( 0 Feet Feet − 12 Feet Feet ) then $key, with no = pressed, is '
+            'refused with "Area must be more than zero" and no chip lands '
+            '(row 641)',
+            build: () => bloc,
+            act: (bloc) async {
+              final told = bloc.stream.firstWhere(
+                (state) => state.toast != null,
+              );
+              bloc.add(const CalculatorControlActioned(ControlAction.paren));
+              press(bloc, '0 ft ft − 1 2 ft ft');
+              bloc.add(const CalculatorControlActioned(ControlAction.paren));
+              press(bloc, '[$key]');
+              await told;
+            },
+            verify: (bloc) {
+              expect(bloc.state.toast, const CalculatorAreaMoreThanZeroToast());
+              expect(bloc.state.tape, pressed('( 0 ft ft − 1 2 ft ft ('));
+            },
+          );
+        }
+
         blocTest<CalculatorBloc, CalculatorState>(
           'Msnry on an area above zero, with every block size deleted or '
           'not, raises no Alert and does what it did before: the piece '

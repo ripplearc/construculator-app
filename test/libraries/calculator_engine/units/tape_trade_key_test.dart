@@ -850,6 +850,51 @@ void main() {
       }
     });
 
+    test('Drywal, Msnry and Cost on a closed bracket worth an area of zero or '
+        'less are refused with "Area must be more than zero", with no = '
+        'pressed (row 641)', () {
+      for (final keys in [
+        '( 0 ft ft − 1 2 ft ft (',
+        '( 1 2 ft ft − 1 2 ft ft (',
+        '( 0 ft × 1 0 ft (',
+      ]) {
+        final tape = pressed(keys);
+
+        expect(tape.pressTradeKey(Trade.drywall), isNull, reason: keys);
+        expect(tape.pressTradeKey(Trade.masonry), isNull, reason: keys);
+        for (final key in const [
+          MaterialsKey.drywall,
+          MaterialsKey.masonry,
+          MaterialsKey.cost,
+        ]) {
+          expect(
+            tape.pressMaterialsKey(key),
+            const TapeRefused(TapeRefusal.areaMustBeMoreThanZero),
+            reason: '$keys, $key',
+          );
+        }
+      }
+    });
+
+    test('Drywal and Msnry refuse no closed bracket worth an area above zero, '
+        'and read none that an operator leads or that is still open (row '
+        '641)', () {
+      final positive = pressed('( 1 8 ft × 1 0 ft (');
+      final led = pressed('5 ft ft + ( 0 ft ft − 1 2 ft ft (');
+      final open = pressed('( 0 ft ft − 1 2 ft ft');
+
+      for (final key in const [MaterialsKey.drywall, MaterialsKey.masonry]) {
+        expect(
+          (positive.quantityAMaterialsKeyReads(key) as Area).squareTicks,
+          180 * Length.ticksPerFoot * Length.ticksPerFoot,
+          reason: '$key',
+        );
+        expect(positive.pressMaterialsKey(key), isNull, reason: '$key');
+        expect(led.pressMaterialsKey(key), isNull, reason: '$key');
+        expect(open.pressMaterialsKey(key), isNull, reason: '$key');
+      }
+    });
+
     test('Msnry reads the area Drywal would name, and refuses nothing above '
         'zero, two sides included: what it lands there is not built here '
         '(rows 239 and 513 are held)', () {

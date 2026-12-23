@@ -169,9 +169,18 @@
         </regex>
         <!-- RULE 21 (row 458): Msnry reads no area, so a zero area is not
              refused -->
-        <regex pattern="MaterialsKey\.masonry \|\| MaterialsKey\.drywall =&gt; _areaATradeKeyNames," dotAll="true" id="tape_trade_key.materials.masonry_reads_the_area">
+        <regex pattern="MaterialsKey\.masonry \|\| MaterialsKey\.drywall =&gt;\s*_areaATradeKeyNames \?\? \(value is Area \? value : null\)," dotAll="true" id="tape_trade_key.materials.masonry_reads_the_area">
             <mutation text="MaterialsKey.masonry || MaterialsKey.drywall =&gt; null,"/>
-            <mutation text="MaterialsKey.masonry =&gt; _areaATradeKeyNames, MaterialsKey.drywall =&gt; null,"/>
+            <mutation text="MaterialsKey.masonry =&gt; _areaATradeKeyNames ?? (value is Area ? value : null), MaterialsKey.drywall =&gt; null,"/>
+        </regex>
+        <!-- RULE (row 641): a closed bracket worth an area is not read, or
+             only one of the two keys reads it, or it is read in place of
+             the area the named values make -->
+        <regex pattern="MaterialsKey\.masonry \|\| MaterialsKey\.drywall =&gt;\s*_areaATradeKeyNames \?\? \(value is Area \? value : null\)," dotAll="true" id="tape_trade_key.materials.masonry_reads_a_closed_bracket">
+            <mutation text="MaterialsKey.masonry || MaterialsKey.drywall =&gt; _areaATradeKeyNames,"/>
+            <mutation text="MaterialsKey.masonry =&gt; _areaATradeKeyNames ?? (value is Area ? value : null), MaterialsKey.drywall =&gt; _areaATradeKeyNames,"/>
+            <mutation text="MaterialsKey.drywall =&gt; _areaATradeKeyNames ?? (value is Area ? value : null), MaterialsKey.masonry =&gt; _areaATradeKeyNames,"/>
+            <mutation text="MaterialsKey.masonry || MaterialsKey.drywall =&gt; value is Area ? value : null,"/>
         </regex>
 
         <!-- RULES (K13; decision tree row 623): a key that reads nothing is
