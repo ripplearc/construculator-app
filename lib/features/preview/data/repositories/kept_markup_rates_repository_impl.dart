@@ -46,7 +46,7 @@ class KeptMarkupRatesRepositoryImpl implements KeptMarkupRatesRepository {
   @override
   Future<Either<Failure, KeptMarkupRates>> getKeptRates() async {
     try {
-      final text = await _preferences.fetchUserPreferences();
+      final text = await _preferences.loadUserPreferences();
       final json = text == null ? null : jsonDecode(text);
       final stored = KeptMarkupRatesMapper.fromJson(
         json is Map ? json[KeptMarkupRatesMapper.preferencesKey] : null,
