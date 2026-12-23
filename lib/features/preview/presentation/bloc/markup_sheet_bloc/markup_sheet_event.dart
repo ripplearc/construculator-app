@@ -128,3 +128,11 @@ class MarkupFormDismissed extends MarkupSheetEvent {
   @override
   List<Object?> get props => [unapplied];
 }
+
+// TODO: [CA-1504] Add this from the Preview page once it holds the sheet.
+// https://ripplearc.youtrack.cloud/issue/CA-1504
+/// The user left Preview, with Back or "Continue to send". A sheet over the
+/// page, the app in the background and the app being killed are not leaving.
+class MarkupSheetLeft extends MarkupSheetEvent {
+  const MarkupSheetLeft();
+}

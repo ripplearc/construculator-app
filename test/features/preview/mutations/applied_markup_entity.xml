@@ -16,6 +16,21 @@
         <regex pattern="rate != rowRateOf\(category\)" dotAll="false" id="entity.changed.compare_negated">
             <mutation text="rate == rowRateOf(category)"/>
         </regex>
+        <regex pattern="return kept\[category\] \?\? PercentMarkupRate\.zero;" dotAll="true" id="applied.kept_row_ignored">
+            <mutation text="return PercentMarkupRate.zero;"/>
+        </regex>
+        <regex pattern="if \(overall is PercentMarkupRate\) return overall;" dotAll="true" id="applied.overall_percent_ignored">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="rowRateOf\(category, kept: kept\)\)" dotAll="true" id="applied.changed_without_kept">
+            <mutation text="rowRateOf(category))"/>
+        </regex>
+        <regex pattern="KeptMarkupRates\(overall: overallRateInUse\)" dotAll="true" id="applied.applied_overall_dropped">
+            <mutation text="KeptMarkupRates()"/>
+        </regex>
+        <regex pattern="KeptMarkupRates\(perCategory: perCategory\)" dotAll="true" id="applied.applied_categories_dropped">
+            <mutation text="KeptMarkupRates()"/>
+        </regex>
     </rules>
     <commands>
         <command group="applied_markup_entity" expected-return="0">flutter test --timeout 2s test/features/preview/units/domain/entities/applied_markup_entity_test.dart</command>
