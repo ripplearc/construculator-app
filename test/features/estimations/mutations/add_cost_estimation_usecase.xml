@@ -131,6 +131,9 @@
         <regex pattern="_repository\.createEstimation\(costEstimation\)" dotAll="true" id="usecase.repo.wrong_estimation">
             <mutation text="_repository.createEstimation(CostEstimate(id: '', projectId: '', estimateName: '', creatorUserId: '', markupConfiguration: defaultMarkupConfiguration, lockStatus: const LockStatus.unlocked(), createdAt: now, updatedAt: now))"/>
         </regex>
+        <regex pattern="companyName: companyName," dotAll="false" id="company.name_dropped">
+            <mutation text="companyName: null,"/>
+        </regex>
     </rules>
 
     <commands>
