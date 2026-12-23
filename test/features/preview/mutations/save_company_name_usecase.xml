@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- SAVE COMPANY NAME -->
+
+    <files>
+        <file>lib/features/preview/domain/usecases/save_company_name_usecase.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="name\.trim\(\)" dotAll="false" id="save.no_trim">
+            <mutation text="name"/>
+        </regex>
+        <regex pattern="if \(accountFailure != null\) return Left\(accountFailure\);" dotAll="false" id="save.account_failure_ignored">
+            <mutation text=""/>
+        </regex>
+        <!-- No rule drops the readFailure check: the drafts read that follows
+             fails the same way, so the change cannot be seen. -->
+        <regex pattern="if \(draftsFailure != null\) return Left\(draftsFailure\);" dotAll="false" id="save.drafts_failure_ignored">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="estimate\.id == estimateId" dotAll="false" id="save.wrong_current">
+            <mutation text="estimate.id != estimateId"/>
+        </regex>
+        <regex pattern="previousName: current\?\.companyName," dotAll="false" id="save.previous_lost">
+            <mutation text="previousName: null,"/>
+        </regex>
+        <regex pattern="for \(final other in others\) other\.id: trimmed," dotAll="false" id="save.drafts_skipped">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="writeAccountName: true," dotAll="false" id="save.account_skipped">
+            <mutation text="writeAccountName: false,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command name="t0" group="test" expected-return="0">flutter test --timeout 2s test/features/preview/units/domain/usecases/save_company_name_usecase_test.dart</command>
+    </commands>
+</mutations>

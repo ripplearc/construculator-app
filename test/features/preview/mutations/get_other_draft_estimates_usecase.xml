@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- OTHER DRAFT ESTIMATES -->
+
+    <files>
+        <file>lib/features/preview/domain/usecases/get_other_draft_estimates_usecase.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="estimate\.id == estimateId\) continue;" dotAll="false" id="drafts.current_listed">
+            <mutation text="false) continue;"/>
+        </regex>
+        <regex pattern="sent\.getRightOrNull\(\) == null" dotAll="false" id="drafts.sent_listed">
+            <mutation text="true"/>
+        </regex>
+        <regex pattern="if \(failure != null\) return Left\(failure\);" dotAll="false" id="drafts.read_failure_ignored">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(sentFailure != null\) return Left\(sentFailure\);" dotAll="false" id="drafts.sent_failure_ignored">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command name="t0" group="test" expected-return="0">flutter test --timeout 2s test/features/preview/units/domain/usecases/get_other_draft_estimates_usecase_test.dart</command>
+    </commands>
+</mutations>
