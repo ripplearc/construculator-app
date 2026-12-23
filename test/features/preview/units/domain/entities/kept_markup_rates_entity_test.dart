@@ -35,26 +35,58 @@ void main() {
       expect(next.overall, const PercentMarkupRate(15));
     });
 
-    test('replaces the per-category rates and leaves the Overall rate', () {
+    test('replaces the rate of each category that adds something', () {
       const applied = {
-        MarkupCategory.material: PercentMarkupRate.zero,
+        MarkupCategory.material: PercentMarkupRate(12),
         MarkupCategory.labor: AmountMarkupRate(20000),
       };
 
       final next = kept.keeping(const KeptMarkupRates(perCategory: applied));
 
       expect(next.overall, const PercentMarkupRate(15));
-      expect(next.perCategory, applied);
+      expect(next.perCategory, {...kept.perCategory, ...applied});
     });
 
-    test('does not replace the per-category rates with all 0%', () {
-      final next = kept.keeping(
+    test('keeps the categories the applied rates leave out', () {
+      const account = KeptMarkupRates(
+        perCategory: {
+          MarkupCategory.material: PercentMarkupRate(10),
+          MarkupCategory.labor: PercentMarkupRate(20),
+          MarkupCategory.equipment: PercentMarkupRate(5),
+        },
+      );
+
+      final next = account.keeping(
         const KeptMarkupRates(
-          perCategory: {MarkupCategory.material: PercentMarkupRate.zero},
+          perCategory: {MarkupCategory.material: PercentMarkupRate(12)},
         ),
       );
 
-      expect(next.perCategory, kept.perCategory);
+      expect(next.perCategory, {
+        MarkupCategory.material: const PercentMarkupRate(12),
+        MarkupCategory.labor: const PercentMarkupRate(20),
+        MarkupCategory.equipment: const PercentMarkupRate(5),
+      });
+    });
+
+    test('keeps the rate of a category applied at 0%', () {
+      const account = KeptMarkupRates(
+        perCategory: {MarkupCategory.material: PercentMarkupRate(10)},
+      );
+
+      final next = account.keeping(
+        const KeptMarkupRates(
+          perCategory: {
+            MarkupCategory.material: PercentMarkupRate.zero,
+            MarkupCategory.labor: PercentMarkupRate(5),
+          },
+        ),
+      );
+
+      expect(next.perCategory, {
+        MarkupCategory.material: const PercentMarkupRate(10),
+        MarkupCategory.labor: const PercentMarkupRate(5),
+      });
     });
   });
 }
