@@ -111,6 +111,14 @@ void main() {
           projectId: 'p1',
         );
 
+        final nameResult = await repository.updatePreparedForName(
+          estimationId: 'e1',
+          name: 'Judy Smith',
+          projectId: 'p1',
+        );
+
+        expect(nameResult.getRightOrNull(), saved);
+        expect(repository.savedPreparedForNames, ['Judy Smith']);
         expect(markupResult.getRightOrNull(), saved);
         expect(levelResult.getRightOrNull(), saved);
         expect(switchResult.getRightOrNull(), saved);
@@ -148,6 +156,14 @@ void main() {
           repository.updateShowMarkup(
             estimationId: 'e1',
             showMarkup: false,
+            projectId: 'p1',
+          ),
+          throwsUnimplementedError,
+        );
+        await expectLater(
+          repository.updatePreparedForName(
+            estimationId: 'e1',
+            name: null,
             projectId: 'p1',
           ),
           throwsUnimplementedError,

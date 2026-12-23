@@ -236,6 +236,44 @@ void main() {
       expect(updated.showMarkup, isTrue);
     });
 
+    group('updateEstimationPreparedForNameById', () {
+      test('writes only the name and returns the row with it', () async {
+        final updated = await dataSource.updateEstimationPreparedForNameById(
+          id: estimateId,
+          name: 'Judy Smith',
+        );
+
+        expect(
+          fakePhone.executeCalls.single.sql,
+          'UPDATE cost_estimates SET prepared_for_name = ? WHERE id = ?',
+        );
+        expect(updated!.preparedForName, 'Judy Smith');
+      });
+
+      test('a null name removes the saved one', () async {
+        await dataSource.updateEstimationPreparedForNameById(
+          id: estimateId,
+          name: 'Judy Smith',
+        );
+
+        final updated = await dataSource.updateEstimationPreparedForNameById(
+          id: estimateId,
+          name: null,
+        );
+
+        expect(updated!.preparedForName, isNull);
+      });
+
+      test('returns null when the phone lacks the row', () async {
+        final updated = await dataSource.updateEstimationPreparedForNameById(
+          id: 'missing',
+          name: 'Judy Smith',
+        );
+
+        expect(updated, isNull);
+      });
+    });
+
     group('updateEstimationShowMarkupById', () {
       test('writes show_markup as 1 and 0', () async {
         await dataSource.updateEstimationShowMarkupById(
