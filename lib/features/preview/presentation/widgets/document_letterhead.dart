@@ -88,6 +88,21 @@ class _DocumentLetterheadState extends State<DocumentLetterhead> {
 
   PreviewDocument get document => widget.document;
 
+  // Adding or removing the company name swaps the control that holds focus, so
+  // focus is put back on the one that replaces it.
+  @override
+  void didUpdateWidget(DocumentLetterhead oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final wasSet = oldWidget.document.companyName != null;
+    if (wasSet == (document.companyName != null)) return;
+    if (!_companyFocus.hasFocus) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      (_companyFocus.traversalDescendants.firstOrNull ?? _companyFocus)
+          .requestFocus();
+    });
+  }
+
   @override
   void dispose() {
     _companyFocus.dispose();
@@ -98,7 +113,7 @@ class _DocumentLetterheadState extends State<DocumentLetterhead> {
   Future<void> _edit(AsyncCallback open, FocusNode opener) async {
     await open();
     if (!mounted) return;
-    opener.traversalDescendants.firstOrNull?.requestFocus();
+    (opener.traversalDescendants.firstOrNull ?? opener).requestFocus();
   }
 
   VoidCallback? _opening(AsyncCallback? open, FocusNode opener) =>

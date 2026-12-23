@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- COMPANY NAME MESSAGE FORMATTER -->
+
+    <files>
+        <file>lib/features/preview/presentation/formatters/company_name_message_formatter.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="change\.previousName != null" dotAll="false" id="formatter.named_inverted">
+            <mutation text="change.previousName == null"/>
+        </regex>
+        <regex pattern="if \(state\.hasFailed\)" dotAll="false" id="formatter.failure_ignored">
+            <mutation text="if (false)"/>
+        </regex>
+        <regex pattern="if \(state\.isUndone\) return" dotAll="false" id="formatter.redo_failure_lost">
+            <mutation text="if (false) return"/>
+        </regex>
+        <regex pattern="state\.estimateWasSent \? &#x27;yes&#x27; : &#x27;no&#x27;" dotAll="false" id="formatter.sent_ignored">
+            <mutation text="&#x27;no&#x27;"/>
+        </regex>
+        <regex pattern="if \(state\.isUndone\) \{" dotAll="false" id="formatter.undone_ignored">
+            <mutation text="if (false) {"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command name="t0" group="test" expected-return="0">flutter test --timeout 2s test/features/preview/widgets/company_name_message_bar_test.dart</command>
+        <command name="t1" group="test" expected-return="0">flutter test --timeout 2s test/features/preview/units/company_name_message_formatter_test.dart</command>
+    </commands>
+</mutations>

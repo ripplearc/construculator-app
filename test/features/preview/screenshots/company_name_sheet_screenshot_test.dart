@@ -4,6 +4,7 @@ import 'package:construculator/features/preview/domain/entities/markup_category.
 import 'package:construculator/features/preview/domain/entities/markup_line_entity.dart';
 import 'package:construculator/features/preview/domain/repositories/sent_estimate_repository.dart';
 import 'package:construculator/features/preview/presentation/bloc/company_name_bloc/company_name_bloc.dart';
+import 'package:construculator/features/preview/presentation/bloc/company_name_message_bloc/company_name_message_bloc.dart';
 import 'package:construculator/features/preview/presentation/bloc/prepared_for_bloc/prepared_for_bloc.dart';
 import 'package:construculator/features/preview/presentation/bloc/preview_bloc/preview_bloc.dart';
 import 'package:construculator/features/preview/presentation/pages/preview_page.dart';
@@ -12,6 +13,7 @@ import 'package:construculator/features/preview/presentation/widgets/document_le
 import 'package:construculator/features/preview/testing/fake_markup_lines_repository.dart';
 import 'package:construculator/features/preview/testing/fake_sent_estimate_repository.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
+import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/domain/entities/cost_estimate_entity.dart';
@@ -135,6 +137,8 @@ void main() {
           router: FakeAppRouter(),
           blocFactory: () => Modular.get<PreviewBloc>(),
           companyNameBlocFactory: () => Modular.get<CompanyNameBloc>(),
+          companyNameMessageBlocFactory: () =>
+              Modular.get<CompanyNameMessageBloc>(),
           preparedForBlocFactory: () => Modular.get<PreparedForBloc>(),
         ),
       ),
@@ -194,6 +198,68 @@ void main() {
         find.byType(MaterialApp),
         matchesGoldenFile(
           'goldens/$testName/${size.width}x${size.height}/$testName$suffix.png',
+        ),
+      );
+    });
+
+    testWidgets('the message after a save, and after a failed Undo', (
+      tester,
+    ) async {
+      const testName = 'company_name_message';
+      phone.stubGetAll(
+        'SELECT id, estimate_name, prepared_for_name, company_name, '
+        'updated_at FROM cost_estimates WHERE creator_user_id = ? OR id = ?',
+        [
+          for (final (id, name, client) in [
+            ('draft-1', 'Kitchen refresh', 'Mark Lee'),
+            ('draft-2', 'Garage floor', null),
+          ])
+            {
+              'id': id,
+              'estimate_name': name,
+              'prepared_for_name': client,
+              'updated_at': '2026-05-01 10:00:00.000Z',
+            },
+        ],
+      );
+      await openPage(tester, theme, estimate());
+      await tester.tap(find.byKey(DocumentLetterhead.editCompanyNameKey));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(CompanyNameSheet.fieldKey),
+          matching: find.byType(EditableText),
+        ),
+        'Rivera Drywall',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(CompanyNameSheet.saveKey));
+      await tester.pumpAndSettle();
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile(
+          'goldens/$testName/${size.width}x${size.height}/$testName$suffix.png',
+        ),
+      );
+
+      await tester.tap(find.text(AppLocalizationsEn().previewNameUndo));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile(
+          'goldens/$testName/${size.width}x${size.height}/${testName}_undone$suffix.png',
+        ),
+      );
+
+      phone.writeTransactionError = Exception('disk');
+      await tester.tap(find.text(AppLocalizationsEn().previewNameRedo));
+      await tester.pumpAndSettle();
+
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile(
+          'goldens/$testName/${size.width}x${size.height}/${testName}_failed$suffix.png',
         ),
       );
     });

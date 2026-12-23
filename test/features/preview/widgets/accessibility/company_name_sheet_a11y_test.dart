@@ -4,6 +4,7 @@ import 'package:construculator/features/preview/domain/entities/markup_category.
 import 'package:construculator/features/preview/domain/entities/markup_line_entity.dart';
 import 'package:construculator/features/preview/domain/repositories/sent_estimate_repository.dart';
 import 'package:construculator/features/preview/presentation/bloc/company_name_bloc/company_name_bloc.dart';
+import 'package:construculator/features/preview/presentation/bloc/company_name_message_bloc/company_name_message_bloc.dart';
 import 'package:construculator/features/preview/presentation/bloc/prepared_for_bloc/prepared_for_bloc.dart';
 import 'package:construculator/features/preview/presentation/bloc/preview_bloc/preview_bloc.dart';
 import 'package:construculator/features/preview/presentation/pages/preview_page.dart';
@@ -12,6 +13,7 @@ import 'package:construculator/features/preview/presentation/widgets/document_le
 import 'package:construculator/features/preview/testing/fake_markup_lines_repository.dart';
 import 'package:construculator/features/preview/testing/fake_sent_estimate_repository.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
+import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/domain/entities/cost_estimate_entity.dart';
@@ -117,6 +119,8 @@ void main() {
       router: fakeRouter,
       blocFactory: () => Modular.get<PreviewBloc>(),
       companyNameBlocFactory: () => Modular.get<CompanyNameBloc>(),
+      companyNameMessageBlocFactory: () =>
+          Modular.get<CompanyNameMessageBloc>(),
       preparedForBlocFactory: () => Modular.get<PreparedForBloc>(),
     ),
   );
@@ -175,6 +179,28 @@ void main() {
 
       await tester.tap(find.byKey(CompanyNameSheet.saveKey));
       await tester.pumpAndSettle();
+      final l10n = AppLocalizationsEn();
+      // Contrast is off from here, as in preview_page_a11y_test: the check
+      // reads the whole page, and its light placeholders fail it.
+      for (final control in [
+        find.text(l10n.previewNameUndo),
+        find.bySemanticsLabel(l10n.closeLabel),
+      ]) {
+        await expectMeetsTapTargetAndLabelGuidelines(
+          tester,
+          control,
+          checkTextContrast: false,
+        );
+      }
+
+      phone.writeTransactionError = Exception('disk');
+      await tester.tap(find.text(l10n.previewNameUndo));
+      await tester.pumpAndSettle();
+      await expectMeetsTapTargetAndLabelGuidelines(
+        tester,
+        find.text(l10n.previewNameUndo),
+        checkTextContrast: false,
+      );
     });
   }
 }

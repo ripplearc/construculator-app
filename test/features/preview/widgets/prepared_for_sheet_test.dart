@@ -4,6 +4,7 @@ import 'package:construculator/features/preview/domain/entities/markup_category.
 import 'package:construculator/features/preview/domain/entities/markup_line_entity.dart';
 import 'package:construculator/features/preview/domain/repositories/sent_estimate_repository.dart';
 import 'package:construculator/features/preview/presentation/bloc/company_name_bloc/company_name_bloc.dart';
+import 'package:construculator/features/preview/presentation/bloc/company_name_message_bloc/company_name_message_bloc.dart';
 import 'package:construculator/features/preview/presentation/bloc/prepared_for_bloc/prepared_for_bloc.dart';
 import 'package:construculator/features/preview/presentation/bloc/preview_bloc/preview_bloc.dart';
 import 'package:construculator/features/preview/presentation/pages/preview_page.dart';
@@ -112,6 +113,8 @@ void main() {
       router: fakeRouter,
       blocFactory: () => Modular.get<PreviewBloc>(),
       companyNameBlocFactory: () => Modular.get<CompanyNameBloc>(),
+      companyNameMessageBlocFactory: () =>
+          Modular.get<CompanyNameMessageBloc>(),
       preparedForBlocFactory: () => Modular.get<PreparedForBloc>(),
     ),
   );

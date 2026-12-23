@@ -1,3 +1,4 @@
+import 'package:construculator/features/preview/domain/entities/company_name_change_entity.dart';
 import 'package:construculator/features/preview/domain/entities/named_estimate_entity.dart';
 import 'package:construculator/features/preview/presentation/bloc/company_name_bloc/company_name_bloc.dart';
 import 'package:construculator/libraries/company/domain/repositories/company_letterhead_repository.dart';
@@ -28,8 +29,11 @@ class CompanyNameSheet extends StatefulWidget {
   /// Key of the line and list of draft estimates.
   static const draftsKey = Key('company_name_drafts');
 
+  /// Called after each save.
+  final ValueChanged<CompanyNameChange> onSaved;
+
   /// Creates the sheet. It reads the [CompanyNameBloc] above it.
-  const CompanyNameSheet({super.key});
+  const CompanyNameSheet({super.key, required this.onSaved});
 
   /// Opens the sheet and completes when it has closed.
   static Future<void> show({
@@ -37,13 +41,14 @@ class CompanyNameSheet extends StatefulWidget {
     required CompanyNameBloc Function() blocFactory,
     required String estimateId,
     required String? savedName,
+    required ValueChanged<CompanyNameChange> onSaved,
   }) => CoreQuickSheet.show<void>(
     context: context,
     useSafeArea: true,
     child: BlocProvider<CompanyNameBloc>(
       create: (_) => blocFactory()
         ..add(CompanyNameStarted(estimateId: estimateId, savedName: savedName)),
-      child: const CompanyNameSheet(),
+      child: CompanyNameSheet(onSaved: onSaved),
     ),
   );
 
@@ -88,6 +93,8 @@ class _CompanyNameSheetState extends State<CompanyNameSheet> {
           previous.savedName != current.savedName ||
           previous.change != current.change,
       listener: (context, state) {
+        final change = state.change;
+        if (change != null) widget.onSaved(change);
         if (state.status == CompanyNameStatus.saved) {
           if (ModalRoute.of(context)?.isCurrent ?? false) {
             Navigator.of(context).pop();
