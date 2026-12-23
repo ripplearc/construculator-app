@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart' show appFlavor;
+
 /// What the app does with a link it was opened with.
 sealed class SignInLinkReading {
   /// Creates a reading. Only the subclasses below call it.
@@ -32,19 +34,29 @@ final class NotASignInLink extends SignInLinkReading {
 /// Decides whether a link may sign the phone in.
 ///
 /// Only a link with a PKCE code that arrives on the sign-in callback
-/// (`construculator://login-callback`) is accepted. Whether the code belongs to
+/// (`<callbackScheme>://login-callback`) is accepted. Whether the code belongs to
 /// a request this phone started is settled when the code is swapped, because
 /// the code verifier is kept by Supabase. A link that carries an `access_token`
 /// is always refused: Supabase would accept its tokens and sign the phone in to
 /// whoever the link was made for.
 class SignInLinkParser {
-  /// Creates a parser.
-  const SignInLinkParser();
+  final String? _flavor;
 
-  /// The scheme the app registers on Android and iOS for sign-in links.
-  // TODO: [CA-1593] Give each flavor its own scheme.
-  // https://ripplearc.youtrack.cloud/issue/CA-1593
-  static const callbackScheme = 'construculator';
+  /// Creates a parser for the build flavor the app was built with.
+  const SignInLinkParser({this._flavor = appFlavor});
+
+  /// The scheme this build registers on Android and iOS for sign-in links.
+  String get callbackScheme => callbackSchemeFor(_flavor);
+
+  /// The sign-in link scheme of [flavor].
+  ///
+  /// Each flavor has its own, so that installed flavors do not take each
+  /// other's links. A build without a flavor uses the prod scheme.
+  static String callbackSchemeFor(String? flavor) => switch (flavor) {
+    'fishfood' => 'construculator-fishfood',
+    'dogfood' => 'construculator-dogfood',
+    _ => 'construculator',
+  };
 
   /// The host of the sign-in callback link.
   static const callbackHost = 'login-callback';

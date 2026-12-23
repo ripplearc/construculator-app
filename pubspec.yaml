@@ -123,9 +123,13 @@ flavorizr:
         name: "Construculator"
       android:
         applicationId: "com.ripplearc.construculator.fishfood"
+        customConfig:
+          manifestPlaceholders: "= [signInLinkScheme: \"construculator-fishfood\"]"
       ios:
         bundleId: "com.ripplearc.construculator.fishfood"
         variables:
+          SIGN_IN_LINK_SCHEME:
+            value: "construculator-fishfood"
           BUNDLE_NAME:
             value: "construculator"
     dogfood:
@@ -133,9 +137,13 @@ flavorizr:
         name: "Construculator"
       android:
         applicationId: "com.ripplearc.construculator.dogfood"
+        customConfig:
+          manifestPlaceholders: "= [signInLinkScheme: \"construculator-dogfood\"]"
       ios:
         bundleId: "com.ripplearc.construculator.dogfood"
         variables:
+          SIGN_IN_LINK_SCHEME:
+            value: "construculator-dogfood"
           BUNDLE_NAME:
             value: "construculator"
     prod:
@@ -143,9 +151,13 @@ flavorizr:
         name: "Construculator"
       android:
         applicationId: "com.ripplearc.construculator"
+        customConfig:
+          manifestPlaceholders: "= [signInLinkScheme: \"construculator\"]"
       ios:
         bundleId: "com.ripplearc.construculator"
         variables:
+          SIGN_IN_LINK_SCHEME:
+            value: "construculator"
           BUNDLE_NAME:
             value: "construculator"
 

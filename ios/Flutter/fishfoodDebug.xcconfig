@@ -4,3 +4,4 @@
 ASSET_PREFIX=fishfood
 BUNDLE_NAME=construculator
 BUNDLE_DISPLAY_NAME=Construculator
+SIGN_IN_LINK_SCHEME=construculator-fishfood

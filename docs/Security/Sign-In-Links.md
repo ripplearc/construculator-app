@@ -29,20 +29,30 @@ Supabase's own link handling is turned off (`detectSessionInUri: false` in `Supa
 
 ### The callback link
 
-The callback is `construculator://login-callback`. The path must be empty or `/`. A link with a user name or a port number is refused. An empty user name or port, as in `construculator://@login-callback`, is dropped by `Uri` and does not count. The names are the constants `SignInLinkParser.callbackScheme` and `callbackHost`.
+The callback is `<scheme>://login-callback`. Each flavor has its own scheme, so that installed flavors do not take each other's links:
+
+| Flavor | Callback |
+|---|---|
+| prod, and a build without a flavor | `construculator://login-callback` |
+| dogfood | `construculator-dogfood://login-callback` |
+| fishfood | `construculator-fishfood://login-callback` |
+
+The path must be empty or `/`. A link with a user name or a port number is refused. An empty user name or port, as in `construculator://@login-callback`, is dropped by `Uri` and does not count. `SignInLinkParser.callbackSchemeFor` gives the scheme of a flavor from Flutter's `appFlavor`, and `callbackHost` is the host. A link on another flavor's scheme is refused.
 
 It is a custom scheme because the app has no domain to verify an app link against. Another app could register the same scheme and receive a link, but a PKCE code is useless without the code verifier that only this phone keeps, so a stolen code signs nobody in.
 
 The operating system opens the app for the callback through:
 
-- Android: the `VIEW` intent filter with `android:scheme="construculator"` and `android:host="login-callback"` on `MainActivity` in `android/app/src/main/AndroidManifest.xml`.
-- iOS: the `construculator` entry in `CFBundleURLTypes` in `ios/Runner/Info.plist`.
+- Android: the `VIEW` intent filter with `android:scheme="${signInLinkScheme}"` and `android:host="login-callback"` on `MainActivity` in `android/app/src/main/AndroidManifest.xml`. `android/app/flavorizr.gradle` sets `signInLinkScheme` for each flavor.
+- iOS: the `$(SIGN_IN_LINK_SCHEME)` entry in `CFBundleURLTypes` in `ios/Runner/Info.plist`. Each xcconfig in `ios/Flutter/` sets `SIGN_IN_LINK_SCHEME`.
+
+The flavor values come from the `flavorizr:` block in `pubspec.yaml` (see `docs/Build-Flavors.md`). `Debug.xcconfig` and `Release.xcconfig` are not generated and are kept by hand.
 
 Flutter's own deep linking is off on both (`flutter_deeplinking_enabled` is `false` in the manifest and `FlutterDeepLinkingEnabled` is `<false/>` in `Info.plist`), so Flutter does not also route the link and the handler stays the only reader.
 
-`sign_in_link_registration_test.dart` reads the manifest and `Info.plist` as XML and fails when the intent filter, the URL type or the two deep-linking flags are missing, commented out, or in the wrong element. It does not show that a phone opens the app from a link.
+`sign_in_link_registration_test.dart` reads the manifest and `Info.plist` as XML and fails when the intent filter, the URL type or the two deep-linking flags are missing, commented out, or in the wrong element. It also fails when `flavorizr.gradle` or an xcconfig gives a flavor another scheme than the parser accepts. It does not show that a phone opens the app from a link.
 
-Supabase sends a user to a redirect link only when it is on the redirect URL allow list. The entry is `construculator://login-callback`, and a request should send exactly that text as its redirect URL. How Supabase matches a redirect URL with a different form, such as a trailing `/`, was not tested here. The parser accepts a trailing `/` either way. Locally the entry belongs in `additional_redirect_urls` in the backend repository's `supabase/config.toml`. For a hosted project it is set by hand under Authentication, URL Configuration, once for each hosted project.
+Supabase sends a user to a redirect link only when it is on the redirect URL allow list. Each of the callbacks above needs its own entry, and a request should send exactly that text as its redirect URL. How Supabase matches a redirect URL with a different form, such as a trailing `/`, was not tested here. The parser accepts a trailing `/` either way. Locally the entry belongs in `additional_redirect_urls` in the backend repository's `supabase/config.toml`. For a hosted project it is set by hand under Authentication, URL Configuration, once for each hosted project.
 
 ### What the parser decides
 
@@ -66,18 +76,18 @@ A link requested on another device finds no code verifier on this phone, so `exc
 - `test/libraries/supabase/units/fresh_sign_in_marks_test.dart`: the rules above.
 - `test/libraries/supabase/units/supabase_wrapper_impl_fresh_sign_in_test.dart`: one test per wrapper method that creates a session, the failure cases, a restored session, a token renewal, a magic link, a sign-up confirmation link and a password recovery link, a link requested on another device and that Supabase does not listen to links.
 - `test/libraries/auth/units/sign_in_links/` (`sign_in_link_parser_test.dart`, `sign_in_link_handler_test.dart`, `sign_in_link_module_test.dart`): link rules, including which scheme, host and path may carry a code, the handler against the fakes, and the start-up wiring.
-- `test/libraries/auth/units/sign_in_links/sign_in_link_registration_test.dart`: the Android manifest and `Info.plist` match the callback constants and keep Flutter's own deep linking off.
+- `test/libraries/auth/units/sign_in_links/sign_in_link_registration_test.dart`: the Android manifest, `Info.plist`, `flavorizr.gradle` and the xcconfigs agree with the parser's scheme for each flavor, and Flutter's own deep linking is off.
 
 ## QA cases
 
-The mark lives in memory and has no screen, so the cases below check that every path still signs in and that unsafe links do nothing. Cases 4 to 10 need the operating system to open the app from a link. The callback link is registered (see The callback link). Case 10 and the refusals, a cold start and a warm start were run by hand on an Android phone (fishfood debug build, 2026-12-09). iOS was not run.
+The mark lives in memory and has no screen, so the cases below check that every path still signs in and that unsafe links do nothing. Cases 4 to 10 need the operating system to open the app from a link. The callback link is registered (see The callback link). Case 10 and the refusals, a cold start and a warm start were run by hand on an Android phone (fishfood debug build, 2026-12-09, when every flavor still used `construculator`). iOS was not run.
 
 The app does not yet ask Supabase to send the callback link: `resetPasswordForEmail` passes no `redirectTo`, and sign-up and one-time-code mail pass no redirect either. Emailed links still go to Supabase's site URL, so cases 4 to 9 cannot receive a real link to the callback until the app asks for it. Case 8 needs a link that was really requested on another device, so it waits too.
 
 Case 10, and the refusals, can run now by sending a link by hand:
 
-- Android: `adb shell am start -a android.intent.action.VIEW -p <application id> -d "construculator://login-callback?code=<code>"`. Give `-p` when two flavors are installed, because they register the same link. For case 10 use `construculator://login-callback#access_token=t` as the link.
-- iOS simulator: `xcrun simctl openurl booted "construculator://login-callback?code=<code>"`.
+- Android: `adb shell am start -a android.intent.action.VIEW -p <application id> -d "<scheme>://login-callback?code=<code>"`, with the scheme of that flavor. For case 10 use `<scheme>://login-callback#access_token=t` as the link.
+- iOS simulator: `xcrun simctl openurl booted "<scheme>://login-callback?code=<code>"`.
 
 A made-up `<code>` is refused when it is exchanged, because this phone holds no matching code verifier. The result is no new session.
 
