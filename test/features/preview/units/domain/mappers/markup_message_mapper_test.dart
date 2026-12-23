@@ -52,27 +52,43 @@ void main() {
     test('a rate gives rateAdded with the old setting as the way back', () {
       final message = change(_none, _fifteen);
 
-      expect(message?.kind, MarkupMessageKind.rateAdded);
-      expect(message?.rate, const PercentMarkupRate(15));
-      expect(message?.undoTo, _none);
+      expect(
+        message,
+        isA<MarkupMessage>()
+            .having((m) => m.kind, 'kind', MarkupMessageKind.rateAdded)
+            .having((m) => m.rate, 'rate', const PercentMarkupRate(15))
+            .having((m) => m.undoTo, 'undoTo', _none),
+      );
     });
 
     test('zero gives removed', () {
-      expect(change(_fifteen, _none)?.kind, MarkupMessageKind.removed);
-      expect(change(_fifteen, _none)?.undoTo, _fifteen);
+      expect(
+        change(_fifteen, _none),
+        isA<MarkupMessage>()
+            .having((m) => m.kind, 'kind', MarkupMessageKind.removed)
+            .having((m) => m.undoTo, 'undoTo', _fifteen),
+      );
     });
 
     test('a dollar amount with the switch on is its own line', () {
       expect(
-        change(_none, _dollars, showMarkup: true)?.kind,
-        MarkupMessageKind.rateAddedOwnLine,
+        change(_none, _dollars, showMarkup: true),
+        isA<MarkupMessage>().having(
+          (m) => m.kind,
+          'kind',
+          MarkupMessageKind.rateAddedOwnLine,
+        ),
       );
     });
 
     test('a dollar amount with the switch off is split across the prices', () {
       expect(
-        change(_none, _dollars)?.kind,
-        MarkupMessageKind.rateSplitAcrossPrices,
+        change(_none, _dollars),
+        isA<MarkupMessage>().having(
+          (m) => m.kind,
+          'kind',
+          MarkupMessageKind.rateSplitAcrossPrices,
+        ),
       );
     });
   });
@@ -81,9 +97,13 @@ void main() {
     test('names the last Overall rate and offers Per category back', () {
       final message = change(_materialsOnly, _fifteen);
 
-      expect(message?.kind, MarkupMessageKind.overallOn);
-      expect(message?.rate, const PercentMarkupRate(15));
-      expect(message?.undoTo, _materialsOnly);
+      expect(
+        message,
+        isA<MarkupMessage>()
+            .having((m) => m.kind, 'kind', MarkupMessageKind.overallOn)
+            .having((m) => m.rate, 'rate', const PercentMarkupRate(15))
+            .having((m) => m.undoTo, 'undoTo', _materialsOnly),
+      );
     });
 
     test('a form Apply that leaves every row at zero says removed', () {
@@ -93,8 +113,12 @@ void main() {
         source: MarkupChangeSource.formApply,
       );
 
-      expect(message?.kind, MarkupMessageKind.removed);
-      expect(message?.undoTo, _materialsOnly);
+      expect(
+        message,
+        isA<MarkupMessage>()
+            .having((m) => m.kind, 'kind', MarkupMessageKind.removed)
+            .having((m) => m.undoTo, 'undoTo', _materialsOnly),
+      );
     });
 
     test('a form Apply with no old Overall rate shows no message', () {
@@ -125,7 +149,14 @@ void main() {
         source: MarkupChangeSource.formApply,
       );
 
-      expect(message?.kind, MarkupMessageKind.rateAdded);
+      expect(
+        message,
+        isA<MarkupMessage>().having(
+          (m) => m.kind,
+          'kind',
+          MarkupMessageKind.rateAdded,
+        ),
+      );
     });
 
     test('a form Apply with an old Overall rate of 0% names the new rate', () {
@@ -138,8 +169,12 @@ void main() {
         source: MarkupChangeSource.formApply,
       );
 
-      expect(message?.kind, MarkupMessageKind.overallOn);
-      expect(message?.rate, const PercentMarkupRate(15));
+      expect(
+        message,
+        isA<MarkupMessage>()
+            .having((m) => m.kind, 'kind', MarkupMessageKind.overallOn)
+            .having((m) => m.rate, 'rate', const PercentMarkupRate(15)),
+      );
     });
 
     test('names 0% when the old Overall rate was zero', () {
@@ -151,7 +186,14 @@ void main() {
         ),
       );
 
-      expect(message?.rate, PercentMarkupRate.zero);
+      expect(
+        message,
+        isA<MarkupMessage>().having(
+          (m) => m.rate,
+          'rate',
+          PercentMarkupRate.zero,
+        ),
+      );
     });
   });
 
@@ -174,8 +216,12 @@ void main() {
         source: MarkupChangeSource.tab,
       );
 
-      expect(message?.kind, MarkupMessageKind.perCategoryOn);
-      expect(message?.undoTo, held);
+      expect(
+        message,
+        isA<MarkupMessage>()
+            .having((m) => m.kind, 'kind', MarkupMessageKind.perCategoryOn)
+            .having((m) => m.undoTo, 'undoTo', held),
+      );
     });
 
     test('a tab tap with no Overall rate at all has no way back', () {
@@ -190,8 +236,12 @@ void main() {
         source: MarkupChangeSource.tab,
       );
 
-      expect(message?.kind, MarkupMessageKind.perCategoryOn);
-      expect(message?.undoTo, isNull);
+      expect(
+        message,
+        isA<MarkupMessage>()
+            .having((m) => m.kind, 'kind', MarkupMessageKind.perCategoryOn)
+            .having((m) => m.undoTo, 'undoTo', isNull),
+      );
     });
 
     test('a tab tap after an Overall rate of 0% has the way back', () {
@@ -205,8 +255,12 @@ void main() {
         source: MarkupChangeSource.tab,
       );
 
-      expect(message?.kind, MarkupMessageKind.perCategoryOn);
-      expect(message?.undoTo, held);
+      expect(
+        message,
+        isA<MarkupMessage>()
+            .having((m) => m.kind, 'kind', MarkupMessageKind.perCategoryOn)
+            .having((m) => m.undoTo, 'undoTo', held),
+      );
     });
 
     test('a change of rows while on Per category keeps the way back', () {
@@ -225,8 +279,12 @@ void main() {
         ),
       );
 
-      expect(message?.kind, MarkupMessageKind.perCategoryOn);
-      expect(message?.undoTo, held);
+      expect(
+        message,
+        isA<MarkupMessage>()
+            .having((m) => m.kind, 'kind', MarkupMessageKind.perCategoryOn)
+            .having((m) => m.undoTo, 'undoTo', held),
+      );
     });
 
     test('Apply in the message names the one category that changed', () {
@@ -236,10 +294,14 @@ void main() {
         source: MarkupChangeSource.messageApply,
       );
 
-      expect(message?.kind, MarkupMessageKind.categoryApplied);
-      expect(message?.category, MarkupCategory.material);
-      expect(message?.rate, const PercentMarkupRate(20));
-      expect(message?.undoTo, _fifteen);
+      expect(
+        message,
+        isA<MarkupMessage>()
+            .having((m) => m.kind, 'kind', MarkupMessageKind.categoryApplied)
+            .having((m) => m.category, 'category', MarkupCategory.material)
+            .having((m) => m.rate, 'rate', const PercentMarkupRate(20))
+            .having((m) => m.undoTo, 'undoTo', _fifteen),
+      );
     });
 
     test('a form that sends every row names only the row that changed', () {
@@ -268,8 +330,12 @@ void main() {
         source: MarkupChangeSource.formApply,
       );
 
-      expect(message?.kind, MarkupMessageKind.categoryApplied);
-      expect(message?.category, MarkupCategory.material);
+      expect(
+        message,
+        isA<MarkupMessage>()
+            .having((m) => m.kind, 'kind', MarkupMessageKind.categoryApplied)
+            .having((m) => m.category, 'category', MarkupCategory.material),
+      );
     });
 
     test('a form Apply on rates that already exist names the changed row', () {
@@ -279,8 +345,12 @@ void main() {
         source: MarkupChangeSource.formApply,
       );
 
-      expect(message?.kind, MarkupMessageKind.categoryApplied);
-      expect(message?.category, MarkupCategory.labor);
+      expect(
+        message,
+        isA<MarkupMessage>()
+            .having((m) => m.kind, 'kind', MarkupMessageKind.categoryApplied)
+            .having((m) => m.category, 'category', MarkupCategory.labor),
+      );
     });
 
     test('a chip or a Back to link never names a category', () {
@@ -293,8 +363,12 @@ void main() {
         _twoRows.copyWith(lastOverall: const PercentMarkupRate(15)),
       );
 
-      expect(message?.kind, MarkupMessageKind.perCategoryOn);
-      expect(message?.category, isNull);
+      expect(
+        message,
+        isA<MarkupMessage>()
+            .having((m) => m.kind, 'kind', MarkupMessageKind.perCategoryOn)
+            .having((m) => m.category, 'category', isNull),
+      );
     });
 
     test('a form Apply that changes no row gives the general message', () {
@@ -308,8 +382,12 @@ void main() {
         source: MarkupChangeSource.formApply,
       );
 
-      expect(message?.kind, MarkupMessageKind.perCategoryOn);
-      expect(message?.undoTo, held);
+      expect(
+        message,
+        isA<MarkupMessage>()
+            .having((m) => m.kind, 'kind', MarkupMessageKind.perCategoryOn)
+            .having((m) => m.undoTo, 'undoTo', held),
+      );
     });
 
     test('Per category to Per category with no Overall rate can go back', () {
@@ -332,8 +410,12 @@ void main() {
         source: MarkupChangeSource.formApply,
       );
 
-      expect(message?.kind, MarkupMessageKind.perCategoryOn);
-      expect(message?.undoTo, before);
+      expect(
+        message,
+        isA<MarkupMessage>()
+            .having((m) => m.kind, 'kind', MarkupMessageKind.perCategoryOn)
+            .having((m) => m.undoTo, 'undoTo', before),
+      );
     });
 
     test('two changed rows give the general message', () {
@@ -345,7 +427,14 @@ void main() {
         source: MarkupChangeSource.formApply,
       );
 
-      expect(message?.kind, MarkupMessageKind.perCategoryOn);
+      expect(
+        message,
+        isA<MarkupMessage>().having(
+          (m) => m.kind,
+          'kind',
+          MarkupMessageKind.perCategoryOn,
+        ),
+      );
     });
   });
 
@@ -384,9 +473,24 @@ void main() {
         undoTo: _none,
       );
 
-      expect(on?.kind, MarkupMessageKind.rateAddedOwnLine);
-      expect(off?.kind, MarkupMessageKind.rateSplitAcrossPrices);
-      expect(off?.undoTo, _none);
+      expect(
+        on,
+        isA<MarkupMessage>().having(
+          (m) => m.kind,
+          'kind',
+          MarkupMessageKind.rateAddedOwnLine,
+        ),
+      );
+      expect(
+        off,
+        isA<MarkupMessage>()
+            .having(
+              (m) => m.kind,
+              'kind',
+              MarkupMessageKind.rateSplitAcrossPrices,
+            )
+            .having((m) => m.undoTo, 'undoTo', _none),
+      );
     });
   });
 }
