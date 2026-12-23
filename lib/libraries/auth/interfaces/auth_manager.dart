@@ -133,8 +133,9 @@ abstract class AuthManager {
   /// says whether someone is signed in. Per-user objects may be read once it
   /// completes with true.
   ///
-  /// Completes with false at once when nobody is signed in, and when the
-  /// user signs out or the check state closes before the check finished.
+  /// Completes with false at once when nobody is signed in, and when the next
+  /// finished value is for nobody or for another user, or the check state
+  /// closes.
   /// Stays pending while the check runs or is blocked.
   Future<bool> isAuthenticatedOnceChecked();
 
