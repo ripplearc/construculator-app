@@ -139,6 +139,14 @@ void main() {
       expect(result.getLeftOrNull(), UnexpectedFailure());
     });
 
+    test('fails when the stored preferences are not JSON', () async {
+      onPhone('{"markup":');
+
+      final result = await repository.getKeptRates();
+
+      expect(result.getLeftOrNull(), UnexpectedFailure());
+    });
+
     test('fails when the unsent rates cannot be read', () async {
       userSpace.shouldThrowOnRead = true;
 
@@ -241,7 +249,7 @@ void main() {
       expect(markupOf(), twentyPercent);
     });
 
-    test('sends a rate the server refused on the next read', () async {
+    test('sends a rate the server refused on the next send', () async {
       signIn(const {});
       authManager.mergeUserPreferenceResult = AuthResult.failure(
         AuthErrorType.networkError,
@@ -358,6 +366,17 @@ void main() {
   });
 
   group('sendUnsentRates', () {
+    test('keeps the unsent rates while the profile cannot be read', () async {
+      signIn(const {});
+      authManager.getUserProfileErrorType = AuthErrorType.networkError;
+      await visit();
+
+      final result = await repository.sendUnsentRates();
+
+      expect(result.isLeft(), isTrue);
+      expect(userSpace.valueOf('preview.markup_unsent'), isNotNull);
+    });
+
     test('does nothing with nothing unsent', () async {
       final result = await repository.sendUnsentRates();
 
