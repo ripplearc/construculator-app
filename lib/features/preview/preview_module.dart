@@ -1,17 +1,41 @@
+import 'package:construculator/app/app_bootstrap.dart';
+import 'package:construculator/features/preview/data/data_source/interfaces/local_user_preferences_data_source.dart';
+import 'package:construculator/features/preview/data/data_source/powersync_local_user_preferences_data_source.dart';
+import 'package:construculator/features/preview/data/repositories/kept_markup_rates_repository_impl.dart';
 import 'package:construculator/features/preview/data/repositories/last_detail_level_repository_impl.dart';
+import 'package:construculator/features/preview/domain/repositories/kept_markup_rates_repository.dart';
 import 'package:construculator/features/preview/domain/repositories/last_detail_level_repository.dart';
+import 'package:construculator/libraries/auth/auth_library_module.dart';
+import 'package:construculator/libraries/powersync/powersync_module.dart';
 import 'package:construculator/libraries/storage/storage_module.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 
-/// The CUJ 7 Preview feature: what it keeps on the phone for itself.
+/// The CUJ 7 Preview feature: what it keeps for itself, on the phone and on
+/// the account.
 class PreviewModule extends Module {
+  /// The app's shared bootstrap, handed on to the auth library.
+  final AppBootstrap appBootstrap;
+
+  /// Creates the module over the app's [appBootstrap].
+  PreviewModule(this.appBootstrap);
+
   @override
-  List<Module> get imports => [StorageModule()];
+  List<Module> get imports => [
+    AuthLibraryModule(appBootstrap),
+    PowerSyncModule(appBootstrap),
+    StorageModule(),
+  ];
 
   @override
   void binds(Injector i) {
     i.addLazySingleton<LastDetailLevelRepository>(
       () => LastDetailLevelRepositoryImpl(i()),
+    );
+    i.addLazySingleton<LocalUserPreferencesDataSource>(
+      () => PowerSyncLocalUserPreferencesDataSource(i()),
+    );
+    i.addLazySingleton<KeptMarkupRatesRepository>(
+      () => KeptMarkupRatesRepositoryImpl(i(), i(), i()),
     );
   }
 }
