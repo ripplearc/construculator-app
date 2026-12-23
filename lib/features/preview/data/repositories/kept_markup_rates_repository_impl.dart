@@ -35,8 +35,7 @@ class KeptMarkupRatesRepositoryImpl implements KeptMarkupRatesRepository {
   final AuthManager _authManager;
   final StorageService _userSpace;
   final LocalUserPreferencesDataSource _preferences;
-  final _records = _Queue();
-  final _sends = _Queue();
+  final Map<_Lane, Future<void>> _lastInLane = {};
 
   /// Creates a repository that writes through [authManager], reads the phone's
   /// profile from [preferences] and holds unsent rates in [userSpace].
@@ -63,25 +62,26 @@ class KeptMarkupRatesRepositoryImpl implements KeptMarkupRatesRepository {
   }
 
   @override
-  Future<Either<Failure, void>> sendUnsentRates() => _sends.add(() async {
-    try {
-      final unsent = await _read(_unsentKey);
-      if (unsent == null) return const Right(null);
-      return (await _profile()).fold(
-        Left.new,
-        (user) => _send(_ratesOf(user), unsent),
-      );
-    } catch (e, stack) {
-      _logger.error('Failed to send the unsent markup rates', e, stack);
-      return Left(UnexpectedFailure());
-    }
-  });
+  Future<Either<Failure, void>> sendUnsentRates() =>
+      _inOrder(_Lane.send, () async {
+        try {
+          final unsent = await _read(_unsentKey);
+          if (unsent == null) return const Right(null);
+          return (await _profile()).fold(
+            Left.new,
+            (user) => _send(_ratesOf(user), unsent),
+          );
+        } catch (e, stack) {
+          _logger.error('Failed to send the unsent markup rates', e, stack);
+          return Left(UnexpectedFailure());
+        }
+      });
 
   @override
   Future<Either<Failure, void>> holdVisit(
     String estimationId,
     KeptMarkupRates applied,
-  ) => _records.add(() async {
+  ) => _inOrder(_Lane.record, () async {
     try {
       final key = '$_visitKeyPrefix$estimationId';
       if (await _read(key) == null) await _save(key, applied);
@@ -98,7 +98,7 @@ class KeptMarkupRatesRepositoryImpl implements KeptMarkupRatesRepository {
     KeptMarkupRates applied,
   ) async {
     try {
-      await _records.add(() => _endVisit(estimationId, applied));
+      await _inOrder(_Lane.record, () => _endVisit(estimationId, applied));
     } catch (e, stack) {
       _logger.error('Failed to keep the markup rates', e, stack);
       return Left(UnexpectedFailure());
@@ -132,12 +132,19 @@ class KeptMarkupRatesRepositoryImpl implements KeptMarkupRatesRepository {
       if (!result.isSuccess) return Left(_failureOf(result.errorType));
       if (result.data == null) return Left(UserNotFoundFailure());
     }
-    await _records.add(() async {
+    await _inOrder(_Lane.record, () async {
       if (await _read(_unsentKey) == unsent) {
         await _userSpace.removeData(_unsentKey);
       }
     });
     return const Right(null);
+  }
+
+  Future<T> _inOrder<T>(_Lane lane, Future<T> Function() task) {
+    final previous = _lastInLane[lane];
+    final next = previous == null ? task() : previous.then((_) => task());
+    _lastInLane[lane] = next.then((_) {}, onError: (_) {});
+    return next;
   }
 
   Future<KeptMarkupRates?> _read(String key) async {
@@ -168,13 +175,4 @@ class KeptMarkupRatesRepositoryImpl implements KeptMarkupRatesRepository {
   );
 }
 
-class _Queue {
-  Future<void>? _last;
-
-  Future<T> add<T>(Future<T> Function() task) {
-    final previous = _last;
-    final next = previous == null ? task() : previous.then((_) => task());
-    _last = next.then((_) {}, onError: (_) {});
-    return next;
-  }
-}
+enum _Lane { record, send }
