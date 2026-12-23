@@ -84,6 +84,6 @@
         </regex>
     </rules>
     <commands>
-        <command group="markup_message_mapper" expected-return="0">flutter test test/features/preview/units/domain/mappers/markup_message_mapper_test.dart</command>
+        <command group="markup_message_mapper" expected-return="0">flutter test --timeout 2s test/features/preview/units/domain/mappers/markup_message_mapper_test.dart</command>
     </commands>
 </mutations>
