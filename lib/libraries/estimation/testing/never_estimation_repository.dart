@@ -98,5 +98,12 @@ class NeverEstimationRepository implements CostEstimationRepository {
   }) async => Left(UnexpectedFailure());
 
   @override
+  Future<Either<Failure, CostEstimate>> updatePreparedForName({
+    required String estimationId,
+    required String? name,
+    required String projectId,
+  }) async => Left(UnexpectedFailure());
+
+  @override
   void dispose() {}
 }

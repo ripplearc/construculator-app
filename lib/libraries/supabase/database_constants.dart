@@ -142,6 +142,9 @@ class DatabaseConstants {
   static const String isLockedColumn = 'is_locked';
   static const String detailLevelColumn = 'detail_level';
   static const String showMarkupColumn = 'show_markup';
+
+  /// The name printed under Prepared for on the estimate.
+  static const String preparedForNameColumn = 'prepared_for_name';
   static const String lockedByUserIdColumn = 'locked_by_user_id';
   static const String lockedAtColumn = 'locked_at';
   static const String projectNameColumn = 'project_name';

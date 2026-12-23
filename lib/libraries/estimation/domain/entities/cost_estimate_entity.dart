@@ -53,6 +53,11 @@ class CostEstimate extends Equatable {
   /// the prices.
   final bool showMarkup;
 
+  /// The name printed under Prepared for on the document, or null when none is
+  /// chosen. The estimate holds the name itself, so it stays when the contact
+  /// is removed from the project.
+  final String? preparedForName;
+
   /// Current locking status of the estimate.
   /// Prevents concurrent editing and maintains data integrity.
   final LockStatus lockStatus;
@@ -83,6 +88,7 @@ class CostEstimate extends Equatable {
     this.totalCost,
     this.detailLevel,
     this.showMarkup = false,
+    this.preparedForName,
     required this.lockStatus,
     required this.createdAt,
     required this.updatedAt,
@@ -103,6 +109,7 @@ class CostEstimate extends Equatable {
     double? totalCost = 15000.50,
     EstimateDetailLevel? detailLevel,
     bool showMarkup = false,
+    String? preparedForName,
     LockStatus? lockStatus,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -127,6 +134,7 @@ class CostEstimate extends Equatable {
       totalCost: totalCost,
       detailLevel: detailLevel,
       showMarkup: showMarkup,
+      preparedForName: preparedForName,
       lockStatus: lockStatus ?? const UnlockedStatus(),
       createdAt: now,
       updatedAt: updatedAt ?? now,
@@ -147,6 +155,7 @@ class CostEstimate extends Equatable {
     double? totalCost,
     EstimateDetailLevel? detailLevel,
     bool? showMarkup,
+    String? preparedForName,
     LockStatus? lockStatus,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -161,6 +170,7 @@ class CostEstimate extends Equatable {
       totalCost: totalCost ?? this.totalCost,
       detailLevel: detailLevel ?? this.detailLevel,
       showMarkup: showMarkup ?? this.showMarkup,
+      preparedForName: preparedForName ?? this.preparedForName,
       lockStatus: lockStatus ?? this.lockStatus,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -178,6 +188,7 @@ class CostEstimate extends Equatable {
     totalCost,
     detailLevel,
     showMarkup,
+    preparedForName,
     lockStatus,
     createdAt,
     updatedAt,
