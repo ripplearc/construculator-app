@@ -16,9 +16,11 @@ import 'package:construculator/libraries/storage/interfaces/storage_service.dart
 /// of the phone, which a sign-out or a change of user empties.
 ///
 /// Rates are offered from the phone's synced copy of the profile, so they
-/// show with no signal. A write reads the profile from the server first.
-/// Writes run one after the other, so an older one cannot land over a newer
-/// one or drop a rate that is not sent yet.
+/// show with no signal. A send reads the profile from the server first.
+///
+/// What a visit changes is recorded on the phone without waiting for the
+/// network. Sends run one after the other, so an older one cannot land over a
+/// newer one.
 ///
 /// A write sends only the `markup` key and the server merges it into
 /// `user_preferences`, so the other keys cannot be overwritten. The server
@@ -33,7 +35,8 @@ class KeptMarkupRatesRepositoryImpl implements KeptMarkupRatesRepository {
   final AuthManager _authManager;
   final StorageService _userSpace;
   final LocalUserPreferencesDataSource _preferences;
-  Future<void>? _lastWrite;
+  final _records = _Queue();
+  final _sends = _Queue();
 
   /// Creates a repository that writes through [authManager], reads the phone's
   /// profile from [preferences] and holds unsent rates in [userSpace].
@@ -60,7 +63,7 @@ class KeptMarkupRatesRepositoryImpl implements KeptMarkupRatesRepository {
   }
 
   @override
-  Future<Either<Failure, void>> sendUnsentRates() => _inOrder(() async {
+  Future<Either<Failure, void>> sendUnsentRates() => _sends.add(() async {
     try {
       final unsent = await _read(_unsentKey);
       if (unsent == null) return const Right(null);
@@ -78,7 +81,7 @@ class KeptMarkupRatesRepositoryImpl implements KeptMarkupRatesRepository {
   Future<Either<Failure, void>> holdVisit(
     String estimationId,
     KeptMarkupRates applied,
-  ) async {
+  ) => _records.add(() async {
     try {
       final key = '$_visitKeyPrefix$estimationId';
       if (await _read(key) == null) await _save(key, applied);
@@ -87,39 +90,33 @@ class KeptMarkupRatesRepositoryImpl implements KeptMarkupRatesRepository {
       _logger.error('Failed to record the markup visit', e, stack);
       return Left(UnexpectedFailure());
     }
-  }
+  });
 
   @override
   Future<Either<Failure, void>> keepVisit(
     String estimationId,
     KeptMarkupRates applied,
-  ) => _inOrder(() async {
+  ) async {
     try {
-      final key = '$_visitKeyPrefix$estimationId';
-      final before = await _read(key);
-      if (before == null) return const Right(null);
-
-      final unsent = await _read(_unsentKey) ?? KeptMarkupRates.none;
-      final next = before == applied ? unsent : unsent.keeping(applied);
-      if (next != KeptMarkupRates.none) await _save(_unsentKey, next);
-      await _userSpace.removeData(key);
-      if (next == KeptMarkupRates.none) return const Right(null);
-
-      return (await _profile()).fold(
-        Left.new,
-        (user) => _send(_ratesOf(user), next),
-      );
+      await _records.add(() => _endVisit(estimationId, applied));
     } catch (e, stack) {
       _logger.error('Failed to keep the markup rates', e, stack);
       return Left(UnexpectedFailure());
     }
-  });
+    return sendUnsentRates();
+  }
 
-  Future<T> _inOrder<T>(Future<T> Function() write) {
-    final previous = _lastWrite;
-    final next = previous == null ? write() : previous.then((_) => write());
-    _lastWrite = next.then((_) {}, onError: (_) {});
-    return next;
+  Future<void> _endVisit(String estimationId, KeptMarkupRates applied) async {
+    final key = '$_visitKeyPrefix$estimationId';
+    final before = await _read(key);
+    if (before == null) return;
+
+    if (before != applied) {
+      final unsent = await _read(_unsentKey) ?? KeptMarkupRates.none;
+      final next = unsent.keeping(applied);
+      if (next != KeptMarkupRates.none) await _save(_unsentKey, next);
+    }
+    await _userSpace.removeData(key);
   }
 
   Future<Either<Failure, void>> _send(
@@ -135,7 +132,11 @@ class KeptMarkupRatesRepositoryImpl implements KeptMarkupRatesRepository {
       if (!result.isSuccess) return Left(_failureOf(result.errorType));
       if (result.data == null) return Left(UserNotFoundFailure());
     }
-    await _userSpace.removeData(_unsentKey);
+    await _records.add(() async {
+      if (await _read(_unsentKey) == unsent) {
+        await _userSpace.removeData(_unsentKey);
+      }
+    });
     return const Right(null);
   }
 
@@ -165,4 +166,15 @@ class KeptMarkupRatesRepositoryImpl implements KeptMarkupRatesRepository {
   static KeptMarkupRates _ratesOf(User user) => KeptMarkupRatesMapper.fromJson(
     user.userPreferences[KeptMarkupRatesMapper.preferencesKey],
   );
+}
+
+class _Queue {
+  Future<void>? _last;
+
+  Future<T> add<T>(Future<T> Function() task) {
+    final previous = _last;
+    final next = previous == null ? task() : previous.then((_) => task());
+    _last = next.then((_) {}, onError: (_) {});
+    return next;
+  }
 }

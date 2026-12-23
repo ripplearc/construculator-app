@@ -38,12 +38,6 @@
         <regex pattern="if \(await _read\(key\) == null\) await _save\(key, applied\);" id="kept_repo.visit_moved">
             <mutation text="await _save(key, applied);"/>
         </regex>
-        <regex pattern="if \(before == null\) return const Right\(null\);\n" id="kept_repo.keeps_without_visit">
-            <mutation text=""/>
-        </regex>
-        <regex pattern="before == applied \? unsent : unsent\.keeping\(applied\)" id="kept_repo.unchanged_kept">
-            <mutation text="unsent.keeping(applied)"/>
-        </regex>
         <regex pattern="if \(next != KeptMarkupRates\.none\) await _save\(_unsentKey, next\);" id="kept_repo.unsent_not_saved">
             <mutation text=""/>
         </regex>
@@ -62,9 +56,6 @@
         <regex pattern="if \(result\.data == null\) return Left\(UserNotFoundFailure\(\)\);" id="kept_repo.missing_row_hidden">
             <mutation text=""/>
         </regex>
-        <regex pattern="await _userSpace\.removeData\(_unsentKey\);" id="kept_repo.sent_twice">
-            <mutation text=""/>
-        </regex>
         <regex pattern="unsent == null \? stored : stored\.keeping\(unsent\)" id="kept_repo.unsent_not_offered">
             <mutation text="stored"/>
         </regex>
@@ -74,14 +65,29 @@
         <regex pattern="if \(unsent == null\) return const Right\(null\);" id="kept_repo.sends_with_nothing">
             <mutation text="if (unsent == null) return Left(UnexpectedFailure());"/>
         </regex>
-        <regex pattern="previous == null \? write\(\) : previous\.then\(\(_\) =&gt; write\(\)\)" id="kept_repo.writes_overlap">
-            <mutation text="write()"/>
-        </regex>
         <regex pattern="if \(rows\.isEmpty\) return null;" id="local_prefs.no_row_crash">
             <mutation text=""/>
         </regex>
         <regex pattern="return text is String \? text : null;" id="local_prefs.value_dropped">
             <mutation text="return null;"/>
+        </regex>
+        <regex pattern="previous == null \? task\(\) : previous\.then\(\(_\) =&gt; task\(\)\)" id="kept_repo.writes_overlap">
+            <mutation text="task()"/>
+        </regex>
+        <regex pattern="await _userSpace\.removeData\(_unsentKey\);" id="kept_repo.sent_twice">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(await _read\(_unsentKey\) == unsent\) \{" id="kept_repo.newer_rate_removed">
+            <mutation text="if (true) {"/>
+        </regex>
+        <regex pattern="if \(before != applied\) \{" id="kept_repo.unchanged_kept">
+            <mutation text="if (true) {"/>
+        </regex>
+        <regex pattern="if \(before == null\) return;" id="kept_repo.keeps_without_visit">
+            <mutation text="if (before == null) await _save(_unsentKey, applied);"/>
+        </regex>
+        <regex pattern="return sendUnsentRates\(\);" id="kept_repo.no_send_on_leaving">
+            <mutation text="return const Right(null);"/>
         </regex>
     </rules>
 
