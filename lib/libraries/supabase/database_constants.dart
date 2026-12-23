@@ -20,6 +20,12 @@ class DatabaseConstants {
 
   /// The people an estimate of a project can be prepared for or sent to.
   static const String projectContactsTable = 'project_contacts';
+
+  /// The companies the signed-in user belongs to.
+  static const String companiesTable = 'companies';
+
+  /// The company name a user chose for their documents.
+  static const String letterheadNameColumn = 'letterhead_name';
   static const String searchHistoryTable = 'search_history';
   static const String tagsTable = 'tags';
 
