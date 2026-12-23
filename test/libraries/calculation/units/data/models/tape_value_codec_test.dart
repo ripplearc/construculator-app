@@ -299,92 +299,57 @@ void main() {
       }
     });
 
-    test('a weight in tons accepted from the strip keeps its word and its '
-        'space through history: "2.5 tons", "1 m ton", "Under 0.01 tons" read '
-        'the same '
-        'restored, and a typed "78ton" writes neither (decision tree rows '
-        '326 and 590)', () {
-      const entries = [
-        EntryBuffer([
-          Token(
-            digits: '2.5',
-            unit: Unit.ton,
-            unitAfterSpace: true,
-            reading: TokenReading.number,
-          ),
-        ]),
-        EntryBuffer([
-          Token(
-            digits: '1',
-            unit: Unit.metricTon,
-            unitAfterSpace: true,
-            reading: TokenReading.number,
-          ),
-        ]),
-        EntryBuffer([
-          Token(
-            digits: '0',
-            unit: Unit.ton,
-            unitAfterSpace: true,
-            reading: TokenReading.under,
-          ),
-        ]),
-      ];
-      for (final entry in entries) {
-        final restored = TapeValueCodec.entryFrom(
-          TapeValueCodec.entry(entry),
-          'tokens',
-        );
-        expect(restored, entry);
-        expect(restored.text, entry.text);
-      }
+    test('a weight in tons accepted from the strip keeps the space the chip '
+        'wrote through history, so "2.5 ton" reads the same restored, and a '
+        'typed "78ton" writes no space (decision tree row 326)', () {
+      const accepted = EntryBuffer([
+        Token(digits: '2.5', unit: Unit.ton, unitAfterSpace: true),
+      ]);
+      final restored = TapeValueCodec.entryFrom(
+        TapeValueCodec.entry(accepted),
+        'tokens',
+      );
+      expect(restored, accepted);
+      expect(restored.text, '2.5 ton');
+      const typed = EntryBuffer([Token(digits: '78', unit: Unit.ton)]);
+      expect(TapeValueCodec.entry(typed).single.keys, isNot(contains('sp')));
       expect(
-        TapeValueCodec.entry(
-          const EntryBuffer([Token(digits: '78', unit: Unit.ton)]),
-        ).single.keys,
-        isNot(anyOf(contains('r'), contains('sp'))),
+        TapeValueCodec.entryFrom(TapeValueCodec.entry(typed), 'tokens').text,
+        '78ton',
       );
     });
 
-    test('a ton read in words is saved as its form, never as its words, so '
-        'history reads in the words of the app that shows it: "number", '
-        '"under" and "belowZero" under the key r', () {
-      const forms = {
-        TokenReading.number: ('2.5', '2.5 tons'),
-        TokenReading.under: ('0', 'Under 0.01 tons'),
-        TokenReading.belowZero: ('0', 'Below zero'),
-      };
-      for (final MapEntry(key: form, value: (digits, words)) in forms.entries) {
-        final entry = EntryBuffer([
-          Token(
-            digits: digits,
-            unit: Unit.ton,
-            unitAfterSpace: true,
-            reading: form,
-          ),
-        ]);
-        final saved = TapeValueCodec.entry(entry).single;
-        expect(saved['r'], form.name, reason: words);
-        expect(saved.values, isNot(contains(words)), reason: words);
-        final restored = TapeValueCodec.entryFrom([saved], 'tokens');
-        expect(restored, entry, reason: words);
-        expect(restored.text, words);
-      }
-    });
+    test('the space of a ton is refused when it is no boolean, and a token '
+        'saved without it reads with none', () {
+      final saved = TapeValueCodec.entry(
+        const EntryBuffer([
+          Token(digits: '2.5', unit: Unit.ton, unitAfterSpace: true),
+        ]),
+      ).single;
 
-    test('a saved ton form the app does not know is refused as an '
-        'unreadable tape, not read as words', () {
-      expect(
-        () => TapeValueCodec.entryFrom([
-          {'n': '0', 'unit': 'ton', 'r': 'Under 0.01 tons'},
-        ], 'tokens'),
-        throwsA(
-          isA<FormatException>().having(
-            (error) => error.message,
-            'message',
-            contains('tokens[0].r'),
+      for (final wrong in ['yes', 1, null]) {
+        expect(
+          () => TapeValueCodec.entryFrom([
+            {...saved, 'sp': wrong},
+          ], 'tokens'),
+          throwsA(
+            isA<FormatException>().having(
+              (error) => error.message,
+              'message',
+              startsWith('Unreadable tape: tokens'),
+            ),
           ),
-        ),
+          reason: '$wrong',
+        );
+      }
+      expect(
+        TapeValueCodec.entryFrom([
+          {
+            for (final MapEntry(:key, :value) in saved.entries)
+              if (key != 'sp') key: value,
+          },
+        ], 'tokens').text,
+        '2.5ton',
       );
     });
 

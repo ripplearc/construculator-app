@@ -15,6 +15,7 @@ void main() {
       if (key.isEmpty) continue;
       current = changed(switch (key) {
         'ft' => current.pressUnit(Unit.foot),
+        'yd' => current.pressUnit(Unit.yard),
         'in' => current.pressUnit(Unit.inch),
         'cm' => current.pressUnit(Unit.centimetre),
         'lbs' => current.pressUnit(Unit.pound),
@@ -155,6 +156,17 @@ void main() {
           lastResult(press(const Tape(), '2 ft + 3 / 4 in =')),
           'Calc 2ft 0-3/4in',
           reason: 'rule 4.15\'s own example',
+        );
+        for (final keys in ['( 3 yd =', '( 3 yd ( =', '( 3 yd ( × 1 =']) {
+          expect(
+            lastResult(press(const Tape(), keys)),
+            'Calc 3yd',
+            reason: '$keys: yards alone answer in yards (CA-1444)',
+          );
+        }
+        expect(
+          lastResult(press(const Tape(), '( 3 yd 1 ft ( =')),
+          'Calc 10ft 0in',
         );
         expect(lastResult(press(const Tape(), '( 1 / 3 cm =')), 'Calc 0.33cm');
         expect(

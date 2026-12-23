@@ -2650,7 +2650,8 @@ class Tape extends Equatable {
   };
 
   static Quantity _spelledAsAnAnswer(Quantity value) => switch (value) {
-    Length(:final unit) when !unit.isMetric => value.spelledIn(Unit.footInch),
+    Length(:final unit) when !unit.isMetric && unit != Unit.yard =>
+      value.spelledIn(Unit.footInch),
     _ => value,
   };
 

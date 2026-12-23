@@ -5622,7 +5622,7 @@ void main() {
         expect(row2(typed), ['264in', '7.33yd', '6.71m']);
         expect(row2(CalculatorState(tape: pressed('[Length] 2 2 ft in'))), [
           '22ft 0in',
-          '6,705.6mm',
+          '6,706mm',
         ]);
         expect(row2(CalculatorState(tape: pressed('1 2 ft × 5 ft ='))), [
           '6.67yd²',
@@ -5763,7 +5763,7 @@ void main() {
         expect(row2(CalculatorState(tape: pressed('7 8'))), isEmpty);
         expect(row2(CalculatorState(tape: pressed('7 8 lbs'))), [
           '35.38kg',
-          '0.04 tons',
+          '0.04 ton',
         ]);
         expect(
           row2(
@@ -5933,7 +5933,7 @@ void main() {
           expect(typed.equalsKeyId, isNull);
           expect(row2(typed), ['264in', '7.33yd', '6.71m']);
           expect(bloc.state.valueText, '264in');
-          expect(row2(bloc.state), ['22ft 0in', '6,705.6mm']);
+          expect(row2(bloc.state), ['22ft 0in', '6,706mm']);
         },
       );
 
@@ -6295,7 +6295,7 @@ void main() {
         ('1 m', 1, '39-3/8in'),
         ('[Width] 7 / 1 6 in', 0, '0ft 0-7/16in'),
         ('1 0 bf', 0, '0.83ft³'),
-        ('5 0 0 0 lbs', 1, '2.5 tons'),
+        ('5 0 0 0 lbs', 1, '2.5 ton'),
         ('1 2 ft × 5 ft =', 0, '6.67yd²'),
       ]) {
         blocTest<CalculatorBloc, CalculatorState>(

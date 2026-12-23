@@ -75,27 +75,16 @@
         <regex pattern="typedAs: optionalText\(json, _typedAsKey, where\)," dotAll="true" id="tape_value_codec.token.typed_as_dropped">
             <mutation text="typedAs: null,"/>
         </regex>
-        <!-- RULE (hardening, CA-1568 row 590): a ton accepted from the strip
-             loses its reading or its space in history, or every ton gains
-             them -->
+        <!-- RULE (hardening, CA-1568): a ton accepted from the strip loses its
+             space in history, or every number gains it -->
         <regex pattern="if \(token\.unitAfterSpace\) _unitAfterSpaceKey: true," dotAll="true" id="tape_value_codec.token.space_not_written">
             <mutation text=""/>
             <mutation text="_unitAfterSpaceKey: true,"/>
         </regex>
-        <regex pattern="_readingKey: \?token\.reading\?\.name," dotAll="true" id="tape_value_codec.token.reading_not_written">
-            <mutation text=""/>
-        </regex>
-        <regex pattern="unitAfterSpace: json\[_unitAfterSpaceKey\] == true," dotAll="true" id="tape_value_codec.token.space_not_read">
+        <regex pattern="unitAfterSpace:\s*json\.containsKey\(_unitAfterSpaceKey\)\s*&amp;&amp;\s*flag\(json,\s*_unitAfterSpaceKey,\s*where\)," dotAll="true" id="tape_value_codec.token.space_not_read">
             <mutation text=""/>
             <mutation text="unitAfterSpace: true,"/>
-        </regex>
-        <regex pattern="reading: _reading\(json, where\)," dotAll="true" id="tape_value_codec.token.reading_not_read">
-            <mutation text=""/>
-        </regex>
-        <!-- RULE (R1, review of 16 Dec): a saved ton form the app does not
-             know is read as no form instead of refused -->
-        <regex pattern="TokenReading\.values\.asNameMap\(\)\[name\] \?\?\s*\(throw FormatException\('Unreadable tape: \$where\.\$_readingKey'\)\);" dotAll="true" id="tape_value_codec.token.unknown_reading_read">
-            <mutation text="TokenReading.values.asNameMap()[name];"/>
+            <mutation text="unitAfterSpace: json[_unitAfterSpaceKey] == true,"/>
         </regex>
 
         <!-- RULE 6: a value of the wrong type is read anyway -->

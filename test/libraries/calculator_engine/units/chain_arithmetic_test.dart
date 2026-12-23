@@ -101,7 +101,7 @@ void main() {
               squareInches(50),
               Operator.multiply,
               inches(9),
-              bothTyped: true,
+              bothInInches: true,
             ),
           );
           expect(volume, isA<Volume>());
@@ -113,7 +113,7 @@ void main() {
                 inches(9),
                 Operator.multiply,
                 squareInches(50),
-                bothTyped: true,
+                bothInInches: true,
               ),
             ),
             volume,
@@ -146,12 +146,7 @@ void main() {
             (squareFeet(50), inches(9)),
           ]) {
             final mixed = value(
-              arithmetic.combine(
-                area,
-                Operator.multiply,
-                length,
-                bothTyped: true,
-              ),
+              arithmetic.combine(area, Operator.multiply, length),
             );
             expect(
               (mixed as Volume).unit,

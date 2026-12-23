@@ -68,7 +68,7 @@ final class ArithmeticFailed extends ArithmeticOutcome {
 /// votes (3yd × 2yd = 6yd², 3yd × 2yd × 1yd = 6yd³, 2cm × 3cm = 6cm²;
 /// 3yd × 2ft = 18ft²); a typed area in in² times a typed length in inches
 /// answers in in³, the unit of the tape, in either order (50in² × 9in =
-/// 450in³; decision tree row 589), while a worked-out in² area, a sum or a
+/// 450in³, 50in² × 9-1/2in = 475in³; decision tree row 589), while a worked-out in² area, a sum or a
 /// carried Calc, answers in ft³ as every other area × length does
 /// (50in² + 10in² = × 9in reads 0.31ft³), and an area typed in inches
 /// scaled by a bare number answers in feet (2in² × 3 = 0.04ft²; row 336).
@@ -110,19 +110,20 @@ class ChainArithmetic extends Equatable {
 
   /// [left] `operator` [right], or why it cannot be computed.
   ///
-  /// [bothTyped] says both values were read straight from chips the user
-  /// typed, neither worked out nor carried; only then does an in² area times
-  /// a length in inches answer in in³ (decision tree row 589).
+  /// [bothInInches] says both values were read straight from chips the user
+  /// typed in inches alone, neither worked out nor carried; only then does an
+  /// in² area times a length answer in in³ (decision tree row 589), 9-1/2in
+  /// as well as 9in.
   ArithmeticOutcome combine(
     Quantity left,
     Operator operator,
     Quantity right, {
-    bool bothTyped = false,
+    bool bothInInches = false,
   }) {
     final Quantity? value;
     try {
       value = switch (operator) {
-        Operator.multiply => _multiply(left, right, bothTyped: bothTyped),
+        Operator.multiply => _multiply(left, right, bothInInches: bothInInches),
         Operator.divide => _divide(left, right),
         Operator.add || Operator.subtract => _addOrSubtract(
           left,
@@ -152,7 +153,7 @@ class ChainArithmetic extends Equatable {
   Quantity? _multiply(
     Quantity left,
     Quantity right, {
-    required bool bothTyped,
+    required bool bothInInches,
   }) => switch ((left, right)) {
     (final Length a, final Length b) => Area(
       a.inches.toDouble() * b.inches.toDouble() * Area.squareTicksPerSquareInch,
@@ -161,12 +162,12 @@ class ChainArithmetic extends Equatable {
     (final Area area, final Length length) => _volumeOf(
       area,
       length,
-      bothTyped: bothTyped,
+      bothInInches: bothInInches,
     ),
     (final Length length, final Area area) => _volumeOf(
       area,
       length,
-      bothTyped: bothTyped,
+      bothInInches: bothInInches,
     ),
     (final Scalar factor, _) => _scaled(
       right,
@@ -306,18 +307,16 @@ class ChainArithmetic extends Equatable {
     return Length.exact(inches, unit: unit);
   }
 
-  Volume _volumeOf(Area area, Length length, {required bool bothTyped}) =>
+  Volume _volumeOf(Area area, Length length, {required bool bothInInches}) =>
       Volume(
         area.squareFeet *
             length.inches.toDouble() /
             Unit.foot.inchesPer.toDouble(),
-        unit: _volumeUnit(area.unit, length.unit, bothTyped: bothTyped),
+        unit: _volumeUnit(area.unit, length.unit, bothInInches: bothInInches),
       );
 
-  Unit _volumeUnit(Unit area, Unit length, {required bool bothTyped}) =>
-      bothTyped && area == Unit.inch && length == Unit.inch
-      ? Unit.inch
-      : _systemUnit([area, length]);
+  Unit _volumeUnit(Unit area, Unit length, {required bool bothInInches}) =>
+      bothInInches ? Unit.inch : _systemUnit([area, length]);
 
   Unit _scaledAreaUnit(Unit unit) => unit == Unit.inch ? Unit.foot : unit;
 

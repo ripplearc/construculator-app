@@ -30,10 +30,10 @@
              when it was, so in² × in answers in the wrong unit (decision
              tree row 589: only a typed area times a typed length is in³).
              Typed means the value chip itself, as CA-1551 keeps it. -->
-        <regex pattern="bothTyped: running\.typed != null &amp;&amp; source is ValueChip," dotAll="true" id="chain_evaluator.joined.both_typed">
-            <mutation text="bothTyped: source is ValueChip,"/>
-            <mutation text="bothTyped: running.typed != null,"/>
-            <mutation text="bothTyped: false,"/>
+        <regex pattern="bothInInches:\s*_isTypedInInches\(running\.typed\)\s*&amp;&amp;\s*_isTypedInInches\(source\)," dotAll="true" id="chain_evaluator.joined.both_typed">
+            <mutation text="bothInInches: _isTypedInInches(source),"/>
+            <mutation text="bothInInches: _isTypedInInches(running.typed),"/>
+            <mutation text="bothInInches: false,"/>
         </regex>
 
         <!-- RULE 3: an error chip empties the whole tape instead of ending
@@ -209,6 +209,14 @@
         </regex>
         <regex pattern="final left = chain\.sublist\(0, failsAt - 1\);" dotAll="true" id="tape.edit_failed.worked_from_takes_the_value">
             <mutation text="final left = chain.sublist(0, failsAt);"/>
+        </regex>
+
+        <!-- CA-1568 R2: a compound of inches and a fraction is typed in inches, and
+             feet and inches are not -->
+        <regex pattern="entry\.tokens\.every\(\s*\(token\)\s*=&gt;\s*token\.unit\s*==\s*Unit\.inch,\s*\)," dotAll="true" id="chain_evaluator.typed_in_inches">
+            <mutation text="entry.tokens.any((token) =&gt; token.unit == Unit.inch),"/>
+            <mutation text="true,"/>
+            <mutation text="entry.tokens.length == 1 &amp;&amp; entry.tokens.single.unit == Unit.inch,"/>
         </regex>
     </rules>
 

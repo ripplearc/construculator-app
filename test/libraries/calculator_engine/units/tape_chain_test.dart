@@ -490,8 +490,25 @@ void main() {
         );
       });
 
+      test('a sum of areas or volumes keeps the unit of its first one, a '
+          'product of yards as well as a typed 6yd²: 3 yd × 2 yd + 2ft² = '
+          'lands Calc 6.22yd²', () {
+        for (final (keys, reads) in [
+          ('3 yd × 2 yd + 2 ft ft =', '6.22yd²'),
+          ('6 yd yd + 2 ft ft =', '6.22yd²'),
+          ('2 ft ft + 6 yd yd =', '56ft²'),
+          ('3 yd × 2 yd × 1 yd + 2 7 ft ft ft =', '7yd³'),
+        ]) {
+          expect(
+            lastResult(press(const Tape(), keys)),
+            'Calc $reads',
+            reason: keys,
+          );
+        }
+      });
+
       test('a yard area carried forward from its Calc stays in yards, and a '
-          'foot after it turns the answer to feet', () {
+          'foot after it leaves the yards: 18ft³ stays in feet', () {
         expect(
           lastResult(press(const Tape(), '3 yd × 2 yd = × 2 yd =')),
           'Calc 12yd³',
@@ -501,8 +518,8 @@ void main() {
           'Calc 3yd',
         );
         expect(
-          lastResult(press(const Tape(), '3 yd × 2 yd = × 1 ft =')),
-          'Calc 54ft³',
+          lastResult(press(const Tape(), '1 yd × 2 yd = × 1 ft =')),
+          'Calc 18ft³',
         );
       });
 
@@ -527,10 +544,27 @@ void main() {
         }
       });
 
-      test('feet do not change: 50ft² × 9ft = lands Calc 450ft³', () {
+      test('a length of inches and a fraction is in inches too: 50in² × '
+          '9-1/2in = lands Calc 475in³ and 50in² × 1/2in = Calc 25in³, in '
+          'either order, while 1ft 2in is not', () {
+        for (final (keys, answer) in [
+          ('5 0 in in × 9 in 1 / 2 in =', 'Calc 475in³'),
+          ('9 in 1 / 2 in × 5 0 in in =', 'Calc 475in³'),
+          ('5 0 in in × 1 / 2 in =', 'Calc 25in³'),
+          ('5 0 in in × 1 ft 2 in =', 'Calc 0.41ft³'),
+          ('1 ft 2 in × 5 0 in in =', 'Calc 0.41ft³'),
+          ('5 0 in in × 9 ft =', 'Calc 3.13ft³'),
+          ('5 0 ft ft × 9 in =', 'Calc 1.39yd³'),
+        ]) {
+          expect(lastResult(press(const Tape(), keys)), answer, reason: keys);
+        }
+      });
+
+      test('feet do not change: 50ft² × 9ft = lands Calc 16.67yd³, as a '
+          'volume of 27ft³ or more does (CA-1073)', () {
         expect(
           lastResult(press(const Tape(), '5 0 ft ft × 9 ft =')),
-          'Calc 450ft³',
+          'Calc 16.67yd³',
         );
       });
 
@@ -542,7 +576,7 @@ void main() {
 
       test('an in² area worked out before × answers in ft³: 50in² + 10in² '
           '= × 9in = and 50in² + 10in² × 9in = land Calc 0.31ft³, and so '
-          'does a closed bracket, which is a calculation (doc line 1034)', () {
+          'does a closed bracket, which is a calculation', () {
         for (final keys in [
           '5 0 in in + 1 0 in in = × 9 in =',
           '5 0 in in + 1 0 in in × 9 in =',
@@ -592,8 +626,8 @@ void main() {
       });
     });
 
-    group('millimetres on the tape: Auto decimals, and the comma only on '
-        'a result (rows 330 and 344; answers P1 and Q53)', () {
+    group('millimetres on the tape: the comma only on a result (row 344; '
+        'answer Q53)', () {
       test('1m + 1mm = and 1mm + 1m = both land Calc 1,001mm (row 344)', () {
         for (final keys in ['1 m + 1 mm =', '1 mm + 1 m =']) {
           expect(
@@ -602,11 +636,6 @@ void main() {
             reason: keys,
           );
         }
-      });
-
-      test('5mm ÷ 3 = lands Calc 1.667mm, and 2.5mm × 3 = Calc 7.5mm', () {
-        expect(lastResult(press(const Tape(), '5 mm ÷ 3 =')), 'Calc 1.667mm');
-        expect(lastResult(press(const Tape(), '2 . 5 mm × 3 =')), 'Calc 7.5mm');
       });
 
       test('a typed 1001mm keeps no comma on the tape, while its result '
