@@ -107,6 +107,10 @@ const Schema schema = Schema([
     ],
   ),
 
+  // Sent down by the auto-subscribed `my_company` stream, filtered on the
+  // server to the signed-in user's own company.
+  Table('companies', [Column.text('letterhead_name')]),
+
   // Never uploaded or synced: `company_users` has no sync access, so the
   // device keeps the one company id the resolver looked up. Every save
   // replaces the single row, which is tagged with the user it was looked up
