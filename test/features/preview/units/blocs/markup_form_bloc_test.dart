@@ -742,4 +742,26 @@ void main() {
       verify: (state) => expect(state.overall.text, '8.5'),
     );
   });
+
+  group('rates the account keeps', () {
+    const request = MarkupFormRequest(
+      mode: MarkupMode.perCategory,
+      keptPerCategory: {
+        MarkupCategory.material: PercentMarkupRate(20),
+        MarkupCategory.labor: AmountMarkupRate(20000),
+      },
+    );
+
+    formTest(
+      'fill the rows of an estimate with no markup, with Apply on',
+      events: [open(_none, request)],
+      verify: (state) {
+        expect(state.rows[MarkupCategory.material]?.text, '20');
+        expect(state.rows[MarkupCategory.labor]?.kind, MarkupFieldKind.amount);
+        expect(state.rows[MarkupCategory.labor]?.text, '200.00');
+        expect(state.canApply, isTrue);
+        expect(state.applied.mode, MarkupMode.perCategory);
+      },
+    );
+  });
 }

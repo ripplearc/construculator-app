@@ -76,6 +76,33 @@
         <regex pattern="\(_\) =&gt; _loadedFrom\(estimate, _loadedLines\)\.copyWith\(\s*message: MarkupMessageMapper\.forChange" dotAll="true" id="sheet.save.state_not_updated">
             <mutation text="(loaded) =&gt; loaded.copyWith(message: MarkupMessageMapper.forChange"/>
         </regex>
+        <regex pattern="\(kept\) =&gt; kept," dotAll="true" id="sheet.kept_not_loaded">
+            <mutation text="(kept) =&gt; KeptMarkupRates.none,"/>
+        </regex>
+        <regex pattern="keptRates: _keptRates," dotAll="true" id="sheet.kept_not_in_state">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_savedMarkup = markup;" dotAll="true" id="sheet.saved_markup_not_tracked">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="await _keptRatesRepository\.holdVisit\(\s*current\.estimationId,\s*before\.appliedRates,\s*\);" dotAll="true" id="sheet.visit_not_held">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="before\.appliedRates," dotAll="true" id="sheet.visit_holds_new_rate">
+            <mutation text="after.appliedRates,"/>
+        </regex>
+        <regex pattern="await _keptRatesRepository\.keepVisit\(\s*current\.estimationId,\s*markup\.appliedRates,\s*\);" dotAll="true" id="sheet.visit_not_kept">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="request\.withKept\(loaded\.keptRates\.perCategory\)" dotAll="true" id="sheet.form_without_kept">
+            <mutation text="request"/>
+        </regex>
+        <regex pattern="kept: current\.keptRates\.perCategory," dotAll="true" id="sheet.dismiss_without_kept">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="unawaited\(_keptRatesRepository\.sendUnsentRates\(\)\);" id="sheetbloc.kept.unsent_never_sent">
+            <mutation text=""/>
+        </regex>
     </rules>
     <commands>
         <command group="markup_sheet_bloc" expected-return="0">flutter test --timeout 2s test/features/preview/units/blocs/markup_sheet_bloc_test.dart</command>

@@ -1,4 +1,5 @@
 import 'package:construculator/features/preview/domain/entities/applied_markup_entity.dart';
+import 'package:construculator/features/preview/domain/entities/kept_markup_rates_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_category.dart';
 import 'package:construculator/features/preview/domain/entities/markup_rate_entity.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -183,6 +184,82 @@ void main() {
 
     test('lists nothing when no row changed', () {
       expect(before.categoriesChangedBy(before), isEmpty);
+    });
+  });
+
+  group('rates the account keeps', () {
+    const kept = {MarkupCategory.material: PercentMarkupRate(20)};
+
+    test('a row with no rate on the estimate starts from the kept rate', () {
+      final rate = AppliedMarkup.none.rowRateOf(
+        MarkupCategory.material,
+        kept: kept,
+      );
+
+      expect(rate, const PercentMarkupRate(20));
+    });
+
+    test('a row with nothing kept starts from 0%', () {
+      final rate = AppliedMarkup.none.rowRateOf(
+        MarkupCategory.labor,
+        kept: kept,
+      );
+
+      expect(rate, PercentMarkupRate.zero);
+    });
+
+    test('the estimate Overall percentage wins over the kept rate', () {
+      const markup = AppliedMarkup(
+        mode: MarkupMode.overall,
+        lastOverall: PercentMarkupRate(15),
+      );
+
+      expect(
+        markup.rowRateOf(MarkupCategory.material, kept: kept),
+        const PercentMarkupRate(15),
+      );
+    });
+
+    test('a dollar Overall amount is not copied, so the kept rate is', () {
+      const markup = AppliedMarkup(
+        mode: MarkupMode.overall,
+        lastOverall: AmountMarkupRate(50000),
+      );
+
+      expect(
+        markup.rowRateOf(MarkupCategory.material, kept: kept),
+        const PercentMarkupRate(20),
+      );
+    });
+
+    test('rows left at the kept rate are not changed rows', () {
+      const after = AppliedMarkup(
+        mode: MarkupMode.perCategory,
+        perCategory: kept,
+      );
+
+      expect(
+        AppliedMarkup.none.categoriesChangedBy(after, kept: kept),
+        isEmpty,
+      );
+    });
+
+    test('the applied rates are those of the applied tab only', () {
+      const overall = AppliedMarkup(
+        mode: MarkupMode.overall,
+        lastOverall: PercentMarkupRate(15),
+        perCategory: kept,
+      );
+      final perCategory = overall.copyWith(mode: MarkupMode.perCategory);
+
+      expect(
+        overall.appliedRates,
+        const KeptMarkupRates(overall: PercentMarkupRate(15)),
+      );
+      expect(
+        perCategory.appliedRates,
+        const KeptMarkupRates(perCategory: kept),
+      );
     });
   });
 }

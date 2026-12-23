@@ -82,6 +82,9 @@
         <regex pattern="before\.lastOverall != null" dotAll="false" id="message.perCategory.way_back_ignores_zero_rate">
             <mutation text="before.overallRateInUse != null"/>
         </regex>
+        <regex pattern="categoriesChangedBy\(after, kept: kept\)" dotAll="false" id="message.per_category.kept_ignored">
+            <mutation text="categoriesChangedBy(after)"/>
+        </regex>
     </rules>
     <commands>
         <command group="markup_message_mapper" expected-return="0">flutter test --timeout 2s test/features/preview/units/domain/mappers/markup_message_mapper_test.dart</command>

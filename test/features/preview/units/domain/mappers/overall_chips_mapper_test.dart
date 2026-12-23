@@ -194,4 +194,62 @@ void main() {
       expect(percents(markup), [0, 10, 15, 20, null, null]);
     });
   });
+
+  group('the kept rate', () {
+    List<double?> percentsKeeping(AppliedMarkup markup, MarkupRate kept) =>
+        OverallChipsMapper.map(
+          markup,
+          kept: kept,
+        ).map((chip) => chip.percent).toList();
+
+    test('takes the place of the nearest preset on a new estimate', () {
+      final chips = OverallChipsMapper.map(
+        AppliedMarkup.none,
+        kept: const PercentMarkupRate(18),
+      );
+
+      expect(chips.map((chip) => chip.percent), [0, 10, 15, 18, null, null]);
+      expect(chips.first.isSelected, isTrue);
+      expect(chips[3].isSelected, isFalse);
+    });
+
+    test('gives way to the estimate rate that is not a preset', () {
+      final chips = percentsKeeping(
+        overall(const PercentMarkupRate(12)),
+        const PercentMarkupRate(18),
+      );
+
+      expect(chips, [0, 12, 15, 20, null, null]);
+    });
+
+    test('never takes the place of the estimate preset rate', () {
+      final chips = percentsKeeping(
+        overall(const PercentMarkupRate(20)),
+        const PercentMarkupRate(18),
+      );
+
+      expect(chips, [0, 10, 15, 20, null, null]);
+    });
+
+    test('shows beside an estimate preset it does not replace', () {
+      final chips = percentsKeeping(
+        overall(const PercentMarkupRate(10)),
+        const PercentMarkupRate(18),
+      );
+
+      expect(chips, [0, 10, 15, 18, null, null]);
+    });
+
+    test('a dollar rate or 0% takes no chip and selects nothing', () {
+      for (final kept in const <MarkupRate>[
+        AmountMarkupRate(50000),
+        PercentMarkupRate.zero,
+      ]) {
+        final chips = OverallChipsMapper.map(AppliedMarkup.none, kept: kept);
+
+        expect(chips.map((chip) => chip.percent), [0, 10, 15, 20, null, null]);
+        expect(chips[4].isSelected, isFalse);
+      }
+    });
+  });
 }

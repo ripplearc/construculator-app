@@ -44,6 +44,32 @@ MarkupMessage? change(
 );
 
 void main() {
+  group('rates the account keeps', () {
+    test('a row changed from a kept rate is named on its own', () {
+      const after = AppliedMarkup(
+        mode: MarkupMode.perCategory,
+        perCategory: {
+          MarkupCategory.material: PercentMarkupRate(10),
+          MarkupCategory.labor: PercentMarkupRate(25),
+        },
+      );
+
+      final message = MarkupMessageMapper.forChange(
+        before: _none,
+        after: after,
+        showMarkup: false,
+        source: MarkupChangeSource.messageApply,
+        kept: const {
+          MarkupCategory.material: PercentMarkupRate(10),
+          MarkupCategory.labor: PercentMarkupRate(20),
+        },
+      );
+
+      expect(message?.kind, MarkupMessageKind.categoryApplied);
+      expect(message?.category, MarkupCategory.labor);
+    });
+  });
+
   group('Overall to Overall', () {
     test('no change gives no message', () {
       expect(change(_fifteen, _fifteen), isNull);
