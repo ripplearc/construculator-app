@@ -520,8 +520,8 @@ The project uses **CodeMagic** for continuous integration and deployment.
 - Block `[skip ci]` commits
 - Analyze changed Dart files
 - Run changed tests with coverage. A new `lib/` file with no covering test fails, and new files must meet the coverage target (`scripts/ci/run_changed_tests_with_coverage.sh`)
-- Decide whether an iOS-related file changed, with the rules on `main` (first step), and when one did, start `ios-debug-build` and wait for it (last step). The Pre-check fails if the Mac build does not finish
-- Fast feedback (~5-10 min, plus the Mac build time when an iOS-related file changed)
+- No iOS step. The `#RunCheck` workflow decides and starts `ios-debug-build` (see `docs/Testing/CI-Scripts.md`)
+- Fast feedback (~5-10 min)
 
 **Notifications:** Email + Slack (#build-notifications)
 
@@ -569,7 +569,7 @@ To manually trigger CI checks on a PR, add a comment with:
 #runcheck
 ```
 
-This will trigger the `comprehensive-check` and `pre-check` workflows. `pre-check` is left out when `RUNCHECK_SKIP_PRECHECK` is `true`, and then no iOS build is started. The Pre-check decides on Linux whether an iOS-related file changed (`scripts/ci/decide_ios_build.sh`), and starts `ios-debug-build` and waits for it only when one did.
+This will trigger the `comprehensive-check` and `pre-check` workflows. `pre-check` is left out when `RUNCHECK_SKIP_PRECHECK` is `true`. The workflow also decides from the names of the changed files whether an iOS file changed. When one did, it starts `ios-debug-build`. Otherwise it posts a passing "Ios Debug Build" status itself, so no Mac build runs.
 
 A second `#RunCheck` on a commit that already has results starts nothing and says so in a pull request comment, and `#RunCheck force` runs it again. A new `#RunCheck` cancels builds still running on older commits of the pull request. Both are off until the repository variable `RUNCHECK_DEDUPE` is `true` (`docs/Testing/CI-Scripts.md`).
 
