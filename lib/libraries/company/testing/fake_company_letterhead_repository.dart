@@ -33,6 +33,9 @@ class FakeCompanyLetterheadRepository implements CompanyLetterheadRepository {
   });
 
   @override
+  Future<Either<Failure, String?>> getName() async => _current;
+
+  @override
   Future<Either<Failure, void>> saveName(String name) async {
     savedNames.add(name);
     await saveHold?.future;

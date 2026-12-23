@@ -151,6 +151,9 @@ class DatabaseConstants {
 
   /// The name printed under Prepared for on the estimate.
   static const String preparedForNameColumn = 'prepared_for_name';
+
+  /// Column of an estimate's own copy of the company name.
+  static const String companyNameColumn = 'company_name';
   static const String lockedByUserIdColumn = 'locked_by_user_id';
   static const String lockedAtColumn = 'locked_at';
   static const String projectNameColumn = 'project_name';

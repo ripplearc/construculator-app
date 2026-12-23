@@ -203,6 +203,7 @@ const Schema schema = Schema([
       // Boolean stored as integer: 0 = false (markup inside the prices), 1 = true
       Column.integer('show_markup'),
       Column.text('prepared_for_name'),
+      Column.text('company_name'),
 
       // Boolean stored as integer: 0 = false (unlocked), 1 = true (locked)
       Column.integer('is_locked'),

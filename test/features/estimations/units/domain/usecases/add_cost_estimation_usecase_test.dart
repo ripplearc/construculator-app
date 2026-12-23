@@ -1,6 +1,9 @@
 import 'package:construculator/features/estimation/domain/usecases/add_cost_estimation_usecase.dart';
 import 'package:construculator/features/estimation/estimation_module.dart';
-import 'package:construculator/libraries/either/interfaces/either.dart';
+import 'package:construculator/libraries/company/domain/repositories/company_letterhead_repository.dart';
+import 'package:construculator/libraries/company/domain/types/company_error_type.dart';
+import 'package:construculator/libraries/company/testing/fake_company_letterhead_repository.dart';
+import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/domain/entities/cost_estimate_entity.dart';
 import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
@@ -29,6 +32,7 @@ void main() {
     final fakePhoneDatabase = FakeCostEstimatesDatabase();
     late FakeClockImpl fakeClock;
     late FakeCurrentProjectNotifier fakeCurrentProjectNotifier;
+    late FakeCompanyLetterheadRepository fakeCompanyLetterhead;
 
     const testProjectId = 'test-project-123';
     const testEstimationName = 'Test Estimation';
@@ -112,6 +116,11 @@ void main() {
         fakeCurrentProjectNotifier,
       );
 
+      fakeCompanyLetterhead = FakeCompanyLetterheadRepository();
+      Modular.replaceInstance<CompanyLetterheadRepository>(
+        fakeCompanyLetterhead,
+      );
+
       useCase = Modular.get<AddCostEstimationUseCase>();
     });
 
@@ -124,6 +133,7 @@ void main() {
       fakeSupabaseWrapper.reset();
       fakePhoneDatabase.reset();
       fakeCurrentProjectNotifier.reset(projectId: testProjectId);
+      fakeCompanyLetterhead.emit(const Right(null));
     });
 
     test(
@@ -161,6 +171,36 @@ void main() {
         );
       },
     );
+
+    test('gives a new estimate the account company name', () async {
+      setCurrentUser();
+      seedUserProfile();
+      fakeCompanyLetterhead.emit(const Right('Rivera Drywall'));
+
+      final result = await useCase(estimationName: testEstimationName);
+
+      expect(
+        result.fold((failure) => fail('$failure'), (e) => e.companyName),
+        'Rivera Drywall',
+      );
+    });
+
+    test('creates the estimate with no name when it cannot be read', () async {
+      setCurrentUser();
+      seedUserProfile();
+      fakeCompanyLetterhead.emit(
+        const Left(
+          CompanyFailure(errorType: CompanyErrorType.unexpectedDatabaseError),
+        ),
+      );
+
+      final result = await useCase(estimationName: testEstimationName);
+
+      expect(
+        result.fold((failure) => fail('$failure'), (e) => e.companyName),
+        isNull,
+      );
+    });
 
     test('returns unexpected error when project ID is null', () async {
       setCurrentUser();
