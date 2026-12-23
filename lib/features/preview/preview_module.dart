@@ -11,6 +11,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 
 /// The CUJ 7 Preview feature: what it keeps on the phone for itself.
 class PreviewModule extends Module {
+  /// The bootstrap that the estimation library needs.
   final AppBootstrap appBootstrap;
 
   /// Creates the module with the bootstrap the estimation library needs.
