@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:construculator/libraries/analytics/testing/fake_analytics_repository.dart';
 import 'package:construculator/libraries/auth/auth_manager_impl.dart';
 import 'package:construculator/libraries/auth/check/check_finished_state_impl.dart';
@@ -372,7 +370,7 @@ void main() {
       addTearDown(manager.dispose);
 
       final answers = <bool>[];
-      unawaited(manager.isAuthenticatedOnceChecked().then(answers.add));
+      final answered = manager.isAuthenticatedOnceChecked().then(answers.add);
       await Future<void>.value();
       expect(answers, isEmpty);
 
@@ -380,8 +378,7 @@ void main() {
         result: const FinishedFor('user-a'),
         isNewestEvent: true,
       );
-      await Future<void>.value();
-      await Future<void>.value();
+      await answered;
 
       expect(answers, [true]);
     });
@@ -407,12 +404,43 @@ void main() {
         final answer = manager.isAuthenticatedOnceChecked();
         wrapper.setCurrentUser(null);
         checkState.settle(
-          result: const FinishedFor('user-a'),
+          result: const FinishedNobodySignedIn(),
           isNewestEvent: true,
         );
 
         expect(await answer, isFalse);
       },
     );
+
+    test('says false when another user finishes the check first', () async {
+      wrapper.setCurrentUser(user('user-a'));
+      final manager = buildManager();
+      addTearDown(manager.dispose);
+
+      final answer = manager.isAuthenticatedOnceChecked();
+      wrapper.setCurrentUser(user('user-b'));
+      checkState.settle(
+        result: const FinishedFor('user-b'),
+        isNewestEvent: true,
+      );
+
+      expect(await answer, isFalse);
+    });
+
+    test('says false when the user signs out right after the check '
+        'finished', () async {
+      wrapper.setCurrentUser(user('user-a'));
+      final manager = buildManager();
+      addTearDown(manager.dispose);
+
+      final answer = manager.isAuthenticatedOnceChecked();
+      checkState.settle(
+        result: const FinishedFor('user-a'),
+        isNewestEvent: true,
+      );
+      wrapper.setCurrentUser(null);
+
+      expect(await answer, isFalse);
+    });
   });
 }

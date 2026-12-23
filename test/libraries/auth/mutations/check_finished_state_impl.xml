@@ -53,6 +53,17 @@
             <mutation text="return false;"/>
         </regex>
 
+        <regex pattern="\.skip\(1\)" id="when_next.keeps_present_value">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="return finished == FinishedFor\(userId\);" id="when_next.result">
+            <mutation text="return finished != FinishedFor(userId);"/>
+            <mutation text="return finished.isFinished;"/>
+            <mutation text="return true;"/>
+            <mutation text="return false;"/>
+        </regex>
+
         <regex pattern="if \(current is! FinishedFor &amp;&amp; current is! FinishedNobodySignedIn\) return;" id="event.finished_guard">
             <mutation text="if (current is! FinishedFor || current is! FinishedNobodySignedIn) return;"/>
             <mutation text="if (current is FinishedFor &amp;&amp; current is FinishedNobodySignedIn) return;"/>

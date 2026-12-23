@@ -16,4 +16,8 @@ class FakeActiveUserProvider implements ActiveUserProvider {
 
   @override
   Future<bool> whenFinishedFor(String userId) async => _userIdOf() == userId;
+
+  @override
+  Future<bool> whenNextFinishedFor(String userId) async =>
+      _userIdOf() == userId;
 }

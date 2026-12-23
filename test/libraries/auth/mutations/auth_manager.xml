@@ -147,6 +147,23 @@
         </regex>
 
 
+        <!-- isAuthenticatedOnceChecked: answer only after the check finished for the signed-in user -->
+        <regex pattern="if \(!_wrapper\.isAuthenticated \|\| user == null\) return false;" dotAll="false" id="once_checked.nobody_guard">
+            <mutation text="if (!_wrapper.isAuthenticated || user == null) return true;"/>
+        </regex>
+        <regex pattern="if \(_activeUserProvider\.activeUserId == user\.id\) return true;" dotAll="false" id="once_checked.fast_path">
+            <mutation text="if (_activeUserProvider.activeUserId != user.id) return true;"/>
+            <mutation text=""/>
+        </regex>
+        <regex pattern="final isChecked = await _activeUserProvider\.whenNextFinishedFor\(user\.id\);" dotAll="false" id="once_checked.wait">
+            <mutation text="final isChecked = true;"/>
+            <mutation text="final isChecked = await _activeUserProvider.whenFinishedFor(user.id);"/>
+        </regex>
+        <regex pattern="return isChecked &amp;&amp; _wrapper\.currentUser\?\.id == user\.id;" dotAll="false" id="once_checked.result">
+            <mutation text="return isChecked;"/>
+            <mutation text="return _wrapper.currentUser?.id == user.id;"/>
+        </regex>
+
         <!-- mergeUserPreference: announce the merged profile, send the given key -->
         <regex pattern="if \(result != null\) _authNotifier\.emitUserProfileChanged\(result\);" dotAll="true" id="merge-user-preference.skip-announce">
             <mutation text=""/>
