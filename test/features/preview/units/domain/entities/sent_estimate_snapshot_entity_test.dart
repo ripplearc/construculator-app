@@ -96,6 +96,18 @@ void main() {
     });
   });
 
+  group('equality', () {
+    test('holds for two copies of the same send', () {
+      expect(snapshotOf(content()), snapshotOf(content()));
+    });
+
+    test('fails for a different send of the same content', () {
+      final later = snapshotOf(content(), sentAt: DateTime(2026, 4, 23));
+
+      expect(later, isNot(snapshotOf(content())));
+    });
+  });
+
   group('validUntil', () {
     test('is 30 days after the day of the send', () {
       final snapshot = snapshotOf(
