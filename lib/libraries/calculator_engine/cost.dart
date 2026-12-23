@@ -216,6 +216,33 @@ final class MaterialCost extends Equatable {
     return null;
   }
 
+  /// [value] priced at [rate], counted in the rate's own unit, or `null`
+  /// when [rate] prices another kind of quantity (lumber is priced per
+  /// thousand board feet only, and nothing else is) or can price nothing. An
+  /// accepted cost is made again this way after an edit (rule 4.7), so it
+  /// keeps the rate its pills state when the edit writes the value in
+  /// another unit: 36ft³ that lands as 1.33yd³ costs 36 × \$6.50. A bare
+  /// number is priced per sheet only when [isSheetCount] says so, and
+  /// [isTyped] says [value] is shown as it was typed.
+  static MaterialCost? at(
+    CostRate rate,
+    Quantity value, {
+    bool isSheetCount = false,
+    bool isTyped = false,
+  }) {
+    final counted = switch ((value, rate.unit.power, rate.unit.unit)) {
+      (final Area area, 2, final unit?) => area.spelledIn(unit),
+      (final Volume volume, 3, final unit?) when !volume.isMadeInBoardFeet =>
+        volume.spelledIn(unit),
+      (final Volume volume, 1, final unit?) when volume.isMadeInBoardFeet =>
+        volume.spelledIn(unit),
+      (final Scalar count, 0, null) when isSheetCount => count,
+      _ => null,
+    };
+    if (counted == null || !rate.isUsable) return null;
+    return MaterialCost(quantity: counted, rate: rate, isTyped: isTyped);
+  }
+
   /// The quantity as the display shows it, counted in the rate's unit: 50cm²
   /// at a rate per m² is 0.005. The number is a typed value as typed, and a
   /// result as the formatter writes it in the unit it was first shown in

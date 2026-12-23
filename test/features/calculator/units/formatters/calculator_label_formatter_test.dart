@@ -119,14 +119,12 @@ void main() {
       CalculatorSuggestionKind kind,
       String text, {
       String? basis,
-      bool isTooLarge = false,
     }) => CalculatorSuggestion(
       key: 'Weight',
       value: const Scalar(1),
       kind: kind,
       text: text,
       basis: basis,
-      isTooLarge: isTooLarge,
     );
 
     test('a weight names its material and a cost its rate, in brackets', () {
@@ -149,21 +147,6 @@ void main() {
           ),
         ),
         '\$300.00 (\$150.00/yd³)',
-      );
-    });
-
-    test('a weight past 19,999,999.99 reads "Too large" for its number, '
-        'still naming its material (Section 5; decision tree row 682)', () {
-      expect(
-        labels.suggestionText(
-          offer(
-            CalculatorSuggestionKind.materialWeight,
-            '20,249,997.98 ton',
-            basis: 'concrete',
-            isTooLarge: true,
-          ),
-        ),
-        'Too large (concrete)',
       );
     });
 

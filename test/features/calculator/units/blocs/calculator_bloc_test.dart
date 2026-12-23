@@ -8556,6 +8556,20 @@ void main() {
         stores: const TradeStores(densities: densities),
       );
 
+      test(
+        '= does not land the weight that leads the strip after a result: '
+        '2yd × 3yd × 4yd = offers Weight, and = lands nothing (term 2.15)',
+        () {
+          final state = weighed('2 yd × 3 yd × 4 yd =');
+
+          expect(
+            state.suggestions.first.kind,
+            CalculatorSuggestionKind.materialWeight,
+          );
+          expect(state.equalsLands, isNull);
+        },
+      );
+
       test('a volume on the display offers its weight in the first stored '
           'material, the chip naming the material it used, with the '
           'volume\'s conversions on row 2 (term 2.10; Section 9; decision '
@@ -8573,7 +8587,6 @@ void main() {
             ),
           ],
         );
-        expect(state.suggestions.single.isTooLarge, isFalse);
         expect(
           state.suggestions.first.weight,
           isA<MaterialWeight>().having(
@@ -8591,12 +8604,10 @@ void main() {
         expect(state.showsStripPlaceholder, isFalse);
       });
 
-      test('a weight offer past 19,999,999.99 ton is marked too large, so '
-          'the chip reads "Too large" for its number, while the cost of the '
-          'same volume is shortened (Section 5, "Too large"; decision tree '
-          'row 682)', () {
+      test('a volume whose weights pass 19,999,999.99 ton offers no weight, '
+          'while its cost is shortened (Section 5, "Too large")', () {
         final state = CalculatorState(
-          tape: pressed('9 9 9 9 9 9 9 yd yd yd'),
+          tape: pressed('9 9 9 9 9 9 9 9 yd yd yd'),
           stores: const TradeStores(
             densities: densities,
             rates: [CostRate(unit: RateUnit.cubicYard, dollars: 150)],
@@ -8604,13 +8615,16 @@ void main() {
         );
 
         expect(
-          [for (final s in state.suggestions) (s.key, s.text, s.isTooLarge)],
-          [('Cost', '\$1.5B', false), ('Weight', '20,249,997.98 ton', true)],
+          [for (final s in state.suggestions) (s.key, s.text)],
+          [('Cost', '\$15.0B')],
         );
         expect(
-          weighed('9 8 7 6 5 4 3 yd yd yd').suggestions.single.isTooLarge,
-          isFalse,
-          reason: '19,999,999.58 ton is written in full',
+          [
+            for (final s in weighed('9 8 7 6 5 4 3 yd yd yd').suggestions)
+              (s.text, s.basis),
+          ],
+          [('19,999,999.58 ton', 'concrete')],
+          reason: 'under the limit it is written in full',
         );
       });
 

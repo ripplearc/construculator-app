@@ -911,9 +911,9 @@ void main() {
   });
 
   testWidgets('a volume\'s Weight chip names its material in the chip and '
-      'to a screen reader, "Weight: 4.05 ton (concrete)", and a weight past '
-      '19,999,999.99 reads "Too large (concrete)" (term 2.10; decision '
-      'tree rows 231, 588 and 682)', (tester) async {
+      'to a screen reader, "Weight: 4.05 ton (concrete)", and a volume too '
+      'heavy in every material has no Weight chip (term 2.10; decision tree '
+      'rows 231 and 588; Section 5, "Too large")', (tester) async {
     await pumpPage(tester, size: const Size(800, 844));
     final l10n = l10nOf(tester);
     Future<void> typeVolume(List<String> digits) async {
@@ -948,20 +948,12 @@ void main() {
       'nine',
       'nine',
       'nine',
+      'nine',
     ]);
 
-    final tooLarge = l10n.calculatorOfferWeight(
-      l10n.calculatorErrorTooLarge,
-      'concrete',
-    );
-    final heavy = tester.widget<CoreSuggestionArea>(
-      find.byType(CoreSuggestionArea),
-    );
-    expect([for (final chip in heavy.aiSuggestions!) chip.value], [tooLarge]);
-    expect(
-      find.bySemanticsLabel(RegExp(RegExp.escape(tooLarge))),
-      findsWidgets,
-    );
+    expect(find.textContaining('concrete'), findsNothing);
+    expect(find.textContaining('gravel'), findsNothing);
+    expect(find.textContaining('sand'), findsNothing);
   });
 
   testWidgets('tapping a strip chip lands its answer on the tape, and the '

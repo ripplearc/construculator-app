@@ -248,11 +248,11 @@
         <regex pattern="operator: result\.operator,\s*isUnitTapped: true," dotAll="true" id="tape.convert_result.unit_tap_not_remembered">
             <mutation text="operator: result.operator, isUnitTapped: false,"/>
         </regex>
-        <regex pattern=":final operator,\s*isUnitTapped: false,\s*\) =&gt;" dotAll="true" id="tape.with_preferences.unit_tap_followed">
-            <mutation text=":final operator,) =&gt;"/>
+        <regex pattern=":final\s*density,\s*isUnitTapped:\s*false,\s*\)\s*=&gt;" dotAll="true" id="tape.with_preferences.unit_tap_followed">
+            <mutation text=":final density,) =&gt;"/>
         </regex>
-        <regex pattern="operator,\s*isUnitTapped,\s*readIn,\s*size,\s*namedFrom,\s*\];" dotAll="true" id="chip.result_chip.props_drop_unit_tap">
-            <mutation text="operator, size, namedFrom, ];"/>
+        <regex pattern="operator,\s*isUnitTapped,\s*readIn,\s*size,\s*namedFrom,\s*rate,\s*density,\s*\];" dotAll="true" id="chip.result_chip.props_drop_unit_tap">
+            <mutation text="operator, size, namedFrom, rate, density, ];"/>
         </regex>
 
         <!-- RULE 22: a typed ton never remembers its definition, so a new
@@ -414,8 +414,8 @@
         </regex>
 
         <!-- RULE CA-1088b: an unfinished chip no longer keeps the answer out -->
-        <regex pattern="if \(tape\._unfinished case final refusal\?\) return refusal;\s*return TapeChanged\(tape\.append\(answer\)\);" dotAll="true" id="tape.land_answer.lands_on_unfinished">
-            <mutation text="return TapeChanged(tape.append(answer));"/>
+        <regex pattern="if\s*\(tape\._unfinished\s*case\s*final\s*refusal\?\)\s*return\s*refusal;\s*if\s*\(key\s*==\s*MaterialWeight\.key\)\s*\{" dotAll="true" id="tape.land_answer.lands_on_unfinished">
+            <mutation text="if (key == MaterialWeight.key) {"/>
         </regex>
 
         <!-- RULE CA-1088c: the answer lands without closing what the chip left
@@ -502,6 +502,21 @@
             <mutation text="Volume(unit: Unit.yard) =&gt; value.spelledIn(Unit.foot),"/>
         </regex>
 
+
+        <!-- #1180 review of 18 December 2026: a System of units change keeps the
+             size, the source, the rate and the density of each result -->
+        <regex pattern="operator:\s*operator,\s*size:\s*size,\s*namedFrom:\s*namedFrom,\s*rate:\s*rate," dotAll="true" id="tape.results_following.size_dropped">
+            <mutation text="operator: operator, namedFrom: namedFrom, rate: rate,"/>
+        </regex>
+        <regex pattern="size:\s*size,\s*namedFrom:\s*namedFrom,\s*rate:\s*rate,\s*density:\s*density,\s*\)," dotAll="true" id="tape.results_following.named_from_dropped">
+            <mutation text="size: size, rate: rate, density: density, ),"/>
+        </regex>
+        <regex pattern="namedFrom:\s*namedFrom,\s*rate:\s*rate,\s*density:\s*density,\s*\)," dotAll="true" id="tape.results_following.rate_dropped">
+            <mutation text="namedFrom: namedFrom, density: density, ),"/>
+        </regex>
+        <regex pattern="rate:\s*rate,\s*density:\s*density,\s*\),\s*_\s*=&gt;\s*chip," dotAll="true" id="tape.results_following.density_dropped">
+            <mutation text="rate: rate, ), _ =&gt; chip,"/>
+        </regex>
     </rules>
 
     <commands>

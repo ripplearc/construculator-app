@@ -740,7 +740,9 @@ class Tape extends Equatable {
   /// Metric arrives, and 12 ft² + 1 m² reads 22.76ft² or 2.11m². The result
   /// keeps its value and takes the unit its chain answers in under the new
   /// setting. A result whose unit the entries decided (12 ft + 6 in), or
-  /// that a unit tap wrote in another unit, keeps the unit it has.
+  /// that a unit tap wrote in another unit, keeps the unit it has. A weight
+  /// accepted from the strip renders in the ton of the new system, the
+  /// weight unchanged (Appendix C).
   Tape withPreferences(CalculatorPreferences preferences) {
     final next = Tape(chips: chips, preferences: preferences);
     if (preferences.system == this.preferences.system) return next;
@@ -758,16 +760,29 @@ class Tape extends Equatable {
           :final key,
           :final value,
           :final operator,
+          :final size,
+          :final namedFrom,
+          :final rate,
+          :final density,
           isUnitTapped: false,
         ) =>
           ResultChip(
             key: key,
-            value: _inTheUnitTheSettingPicks(
-              value,
-              was: evaluator.fold(chips.sublist(0, index)),
-              now: next.fold(followed),
-            ),
+            value: switch (value) {
+              final Weight weight when density != null => weight.spelledIn(
+                MaterialWeight.tonUnder(next.arithmetic.system),
+              ),
+              _ => _inTheUnitTheSettingPicks(
+                value,
+                was: evaluator.fold(chips.sublist(0, index)),
+                now: next.fold(followed),
+              ),
+            },
             operator: operator,
+            size: size,
+            namedFrom: namedFrom,
+            rate: rate,
+            density: density,
           ),
         _ => chip,
       });
@@ -1079,9 +1094,10 @@ class Tape extends Equatable {
       chip is ResultChip &&
       Trade.values.any((trade) => trade.resultKey == chip.key);
 
-  /// The weights the tape ends on: the materials accepted one after another
-  /// for the volume before them, last first (Section 9, "Weight": "after
-  /// accepting, every other stored material answers the same volume").
+  /// The weights the tape ends on for the volume before them, last first
+  /// (Section 9, "Weight": "after accepting, every other stored material
+  /// answers the same volume"). [landAnswer] keeps one: another material
+  /// accepted right after it takes its place (walkthrough 20.3).
   List<ResultChip> get acceptedWeights => [
     for (final chip in chips.reversed.takeWhile(_isAWeight)) chip as ResultChip,
   ];
@@ -1091,11 +1107,13 @@ class Tape extends Equatable {
 
   /// The chip whose value the strip prices and weighs (rule 4.4, rung 4;
   /// Section 9, "Cost" and "Weight"): the one being typed, else the one the
-  /// tape ends on. While a chip before the end is reopened it is the end of
-  /// the tape, the chain's answer the edit makes again (rule 4.8), so
-  /// 2ft² + 3ft² = is still priced at 5ft² while 2ft² is edited. On a tape
-  /// that ends on accepted weights it is the volume before them, so the
-  /// other materials and the cost stay offered (decision tree row 509).
+  /// tape ends on. On a tape that ends on accepted weights it is the volume
+  /// before them, so the other materials and the cost stay offered (decision
+  /// tree row 509). While a chip before the end is reopened it is the end of
+  /// the tape, the chain's answer the edit makes again (rule 4.8), so a cost
+  /// or a weight already on the tape follows 2ft² + 3ft² = while 2ft² is
+  /// edited; the strip offers neither until the edit closes
+  /// ([isAnEarlierChipOpen]).
   TapeChip? get pricedChip {
     final weights = acceptedWeights.length;
     if (weights > 0) {
@@ -1107,6 +1125,14 @@ class Tape extends Equatable {
       _ => beingTyped ?? chips.lastOrNull,
     };
   }
+
+  /// Whether a tap reopened a chip that other chips follow, so the value at
+  /// the end of the tape may still change: the strip offers no Cost and no
+  /// Weight until the edit closes.
+  bool get isAnEarlierChipOpen => switch (editing) {
+    (:final index, chip: _) => index < chips.length - 1,
+    null => false,
+  };
 
   /// The area the trade follow-ons count (rule 4.4): the finished area on
   /// the display — an accepted Area or a typed 180ft², never a Calc — or,
@@ -2983,7 +3009,9 @@ class Tape extends Equatable {
   /// priced at ([ResultChip.rate]), so that its pills state it and an edit
   /// before it prices the new value at the same rate; a weight with the
   /// stored [density] it was weighed as ([ResultChip.density]), so that an
-  /// edit before it weighs the new volume as the same material.
+  /// edit before it weighs the new volume as the same material. A weight
+  /// landed right after a weight takes its place, so the tape holds one
+  /// material (walkthrough 20.3: 11yd³ | Weight 16.5 ton).
   ///
   /// Under Imperial a volume answer in feet of
   /// [Volume.cubicFeetPerCubicYard] or more — the box's Volume, a Column, a
@@ -3041,6 +3069,12 @@ class Tape extends Equatable {
       );
     }
     if (tape._unfinished case final refusal?) return refusal;
+    if (key == MaterialWeight.key) {
+      final weighed = tape.chips.length - tape.acceptedWeights.length;
+      return TapeChanged(
+        tape._with(tape.chips.sublist(0, weighed)).append(answer),
+      );
+    }
     return TapeChanged(tape.append(answer));
   }
 
@@ -3069,12 +3103,11 @@ class Tape extends Equatable {
   /// on a cost, or when the value before it has no cost at [rate] — a rate
   /// per another unit, or one that can price nothing.
   Tape? withLastCostAt(CostRate rate) => switch (chips.lastOrNull) {
-    ResultChip(rate: _?) && final cost => switch (_with(
-      chips.sublist(0, chips.length - 1),
-    )._recosted(cost, rate)) {
-      final recost? => _with([...chips.sublist(0, chips.length - 1), recost]),
-      null => null,
-    },
+    ResultChip(rate: final was?) && final cost when was.unit == rate.unit =>
+      switch (_with(chips.sublist(0, chips.length - 1))._recosted(cost, rate)) {
+        final recost? => _with([...chips.sublist(0, chips.length - 1), recost]),
+        null => null,
+      },
     _ => null,
   };
 
@@ -3727,6 +3760,7 @@ class Tape extends Equatable {
       key: covered.key,
       value: _inTheReadingOf(covered, area),
       operator: covered.operator,
+      isUnitTapped: covered.isUnitTapped,
       readIn: covered.readIn,
       namedFrom: from,
     );
@@ -3753,8 +3787,9 @@ class Tape extends Equatable {
     // A cost is made again from the value the tape ends on — the chips
     // before the cost, as the rebuild hands them — at the rate it was priced
     // at (rule 4.7: "recomputes in place"), a typed value as it was typed
-    // (row 624); with no priced value left before it there is no cost and
-    // the chip goes.
+    // (row 624), and still at that rate when the edit or a new System of
+    // units writes the value in another unit; with no priced value left
+    // before it there is no cost and the chip goes.
     final priced = pricedChip;
     final (value, isSheetCount) = switch (priced) {
       ResultChip(:final key, :final value) => (
@@ -3765,9 +3800,9 @@ class Tape extends Equatable {
       _ => (null, false),
     };
     if (value == null) return null;
-    return switch (const Trades().costFor(
+    return switch (const Trades().costAt(
+      rate,
       value,
-      [rate],
       isSheetCount: isSheetCount,
       isTyped: priced is ValueChip,
     )) {
@@ -3778,9 +3813,11 @@ class Tape extends Equatable {
 
   ResultChip? _reweighed(ResultChip weight, NamedDensity density) {
     // A weight is made again from the volume before it, as a cost is priced
-    // again (rules 4.7 and 4.8), as the material it was weighed as; with no
-    // volume left before it the chip goes.
-    final volume = switch (pricedChip) {
+    // again (rules 4.7 and 4.8), as the material it was weighed as and in
+    // the unit a unit key read it in; with no volume left before it, board
+    // feet (row 680), or a new weight above 19,999,999.99, the chip goes.
+    final weighed = pricedChip;
+    final volume = switch (weighed) {
       ResultChip(value: final Volume volume) => volume,
       final ValueChip chip => switch (chip.value(parser)) {
         final Volume volume => volume,
@@ -3788,15 +3825,23 @@ class Tape extends Equatable {
       },
       _ => null,
     };
-    if (volume == null) return null;
-    return switch (const Trades().weightsFor(volume, [
-      density,
-    ], system: preferences.system)) {
-      [final made] => ResultChip(
-        key: weight.key,
-        value: made.weight,
-        density: density,
-      ),
+    if (volume == null || volume.isMadeInBoardFeet) return null;
+    return switch (const Trades().weightsFor(
+      volume,
+      [density],
+      system: preferences.system,
+      isTyped: weighed is ValueChip,
+    )) {
+      [final made]
+          when !formatter.isTooLarge(made.weight) ||
+              _inTheReadingOf(weight, made.weight) == weight.value =>
+        ResultChip(
+          key: weight.key,
+          value: _inTheReadingOf(weight, made.weight),
+          isUnitTapped: weight.isUnitTapped,
+          readIn: weight.readIn,
+          density: density,
+        ),
       _ => null,
     };
   }
@@ -3964,6 +4009,8 @@ class Tape extends Equatable {
             operator: result.operator,
             isUnitTapped: true,
             readIn: unit,
+            namedFrom: result.namedFrom,
+            density: result.density,
           ),
         ]),
       ),

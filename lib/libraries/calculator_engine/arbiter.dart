@@ -5,7 +5,6 @@ import 'package:construculator/libraries/calculator_engine/models/arbitration.da
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/trade_stores.dart';
-import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:construculator/libraries/calculator_engine/tape.dart';
 import 'package:construculator/libraries/calculator_engine/trades.dart';
 import 'package:construculator/libraries/calculator_engine/unit_converter.dart';
@@ -68,6 +67,7 @@ class Arbiter extends Equatable {
       );
     }
     final accepted = tape.acceptedCounts;
+    final weighsAlready = tape.acceptedWeights.isNotEmpty;
     final runningTotal = switch (tape.runningTotal) {
       ChainValue(:final value, isCalculation: true) => StripOffer(
         key: Tape.calcKey,
@@ -84,7 +84,8 @@ class Arbiter extends Equatable {
     final countOffers = runningTotal != null
         ? const <StripOffer>[]
         : _notYetAccepted(counts, accepted);
-    final ruleOffers = runningTotal != null || accepted.isNotEmpty
+    final ruleOffers =
+        runningTotal != null || accepted.isNotEmpty || weighsAlready
         ? const <StripOffer>[]
         : ruleAnswersFor(tape);
     final weights = runningTotal != null || accepted.isNotEmpty
@@ -92,7 +93,8 @@ class Arbiter extends Equatable {
         : _weightsOf(volume, tape, stores);
     final cost = runningTotal != null ? null : _costOf(tape, stores);
     final conversions = conversionsFor(tape);
-    final follows = accepted.isNotEmpty || countOffers.isNotEmpty;
+    final follows =
+        accepted.isNotEmpty || weighsAlready || countOffers.isNotEmpty;
     final answers =
         trigAnswer != null || runningTotal != null || ruleOffers.isNotEmpty;
     final implies = weights.isNotEmpty || cost != null;
@@ -113,8 +115,9 @@ class Arbiter extends Equatable {
         ...countOffers,
         ...ruleOffers,
         if (trigAnswer != null && !trigLeads) trigAnswer,
-        ?cost,
+        if (!weighsAlready) ?cost,
         ...weights,
+        if (weighsAlready) ?cost,
       ],
       countedArea: area,
       counts: counts,
@@ -177,14 +180,23 @@ class Arbiter extends Equatable {
     // The first stored material is proposed; after accepting, every other
     // stored material answers the same volume (Section 9, "Weight";
     // decision tree row 509). Board feet are lumber, priced per thousand
-    // and never weighed (row 680).
-    if (volume == null || volume.unit == Unit.boardFoot) return const [];
+    // and never weighed (row 680), whatever unit a tap writes them in, and a
+    // weight above 19,999,999.99 is no offer, whatever the material
+    // (Section 5, "Too large").
+    if (volume == null ||
+        volume.isMadeInBoardFeet ||
+        tape.isAnEarlierChipOpen) {
+      return const [];
+    }
     final weighed = [for (final chip in tape.acceptedWeights) chip.density];
-    final weights = _trades.weightsFor(
-      volume,
-      stores.densities,
-      system: tape.preferences.system,
-    );
+    final weights = _trades
+        .weightsFor(
+          volume,
+          stores.densities,
+          system: tape.preferences.system,
+          isTyped: tape.pricedChip is ValueChip,
+        )
+        .where((weight) => !tape.formatter.isTooLarge(weight.weight));
     return [
       for (final weight
           in weighed.isEmpty
@@ -204,6 +216,7 @@ class Arbiter extends Equatable {
     // result the tape ends on — a sheet count priced by the count it shows,
     // a cost itself priced no further — or a typed value no operator leads,
     // the one being typed included, priced as it was typed (row 624).
+    if (tape.isAnEarlierChipOpen) return null;
     final read = tape.pricedChip;
     final (value, isSheetCount) = switch (read) {
       ResultChip(key: MaterialCost.key) => (null, false),

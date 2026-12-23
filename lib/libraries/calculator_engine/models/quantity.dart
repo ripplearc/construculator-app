@@ -282,6 +282,10 @@ final class Volume extends Quantity {
   /// The volume in board feet.
   double get boardFeet => cubicFeet * boardFeetPerCubicFoot;
 
+  /// Whether the volume is lumber counted in board feet, whatever unit a tap
+  /// writes it in: lumber is priced per thousand and never weighed.
+  bool get isMadeInBoardFeet => firstMadeIn == Unit.boardFoot;
+
   /// The same volume written in another unit, still first made in
   /// [firstMadeIn] and first shown in [firstShownIn].
   Volume spelledIn(Unit unit) => Volume(

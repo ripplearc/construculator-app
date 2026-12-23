@@ -69,9 +69,10 @@
 
         <!-- RULE 8: the rule answers stay beside the running total, or
              behind an accepted count -->
-        <regex pattern="final ruleOffers = runningTotal != null \|\| accepted\.isNotEmpty" dotAll="true" id="arbiter.rules.answers_where_the_ladder_stopped">
-            <mutation text="final ruleOffers = runningTotal != null"/>
-            <mutation text="final ruleOffers = accepted.isNotEmpty"/>
+        <regex pattern="runningTotal\s*!=\s*null\s*\|\|\s*accepted\.isNotEmpty\s*\|\|\s*weighsAlready\s*\?\s*const\s*&lt;StripOffer&gt;\[\]\s*:\s*ruleAnswersFor\(tape\);" dotAll="true" id="arbiter.rules.answers_where_the_ladder_stopped">
+            <mutation text="runningTotal != null || weighsAlready ? const &lt;StripOffer&gt;[] : ruleAnswersFor(tape);"/>
+            <mutation text="accepted.isNotEmpty || weighsAlready ? const &lt;StripOffer&gt;[] : ruleAnswersFor(tape);"/>
+            <mutation text="runningTotal != null || accepted.isNotEmpty ? const &lt;StripOffer&gt;[] : ruleAnswersFor(tape);"/>
         </regex>
 
         <!-- RULE 9: a trig chip that continues a chain is dropped from the
@@ -198,9 +199,10 @@
 
         <!-- RULE 20: the trade rung is said only while a count is still on
              offer, or only once one is accepted -->
-        <regex pattern="final follows = accepted\.isNotEmpty \|\| countOffers\.isNotEmpty;" dotAll="true" id="arbiter.rung.trade_follow_on">
-            <mutation text="final follows = accepted.isNotEmpty;"/>
-            <mutation text="final follows = countOffers.isNotEmpty;"/>
+        <regex pattern="final\s*follows\s*=\s*accepted\.isNotEmpty\s*\|\|\s*weighsAlready\s*\|\|\s*countOffers\.isNotEmpty;" dotAll="true" id="arbiter.rung.trade_follow_on">
+            <mutation text="final follows = accepted.isNotEmpty || weighsAlready;"/>
+            <mutation text="final follows = weighsAlready || countOffers.isNotEmpty;"/>
+            <mutation text="final follows = accepted.isNotEmpty || countOffers.isNotEmpty;"/>
         </regex>
 
         <!-- RULE 21: the trace asks the rules after the trade rung
@@ -300,7 +302,7 @@
         </regex>
 
         <!-- RULE 35: the weights lead the rule answers -->
-        <regex pattern="if \(trigAnswer != null &amp;&amp; !trigLeads\) trigAnswer,\s*\?cost,\s*\.\.\.weights,\s*\]," dotAll="true" id="arbiter.weights.lead_the_answers">
+        <regex pattern="if\s*\(trigAnswer\s*!=\s*null\s*&amp;&amp;\s*!trigLeads\)\s*trigAnswer,\s*if\s*\(!weighsAlready\)\s*\?cost,\s*\.\.\.weights,\s*if\s*\(weighsAlready\)\s*\?cost,\s*\]," dotAll="true" id="arbiter.weights.lead_the_answers">
             <mutation text="...weights, if (trigAnswer != null &amp;&amp; !trigLeads) trigAnswer, ?cost, ],"/>
             <mutation text="if (trigAnswer != null &amp;&amp; !trigLeads) trigAnswer, ?cost, ],"/>
         </regex>
@@ -332,8 +334,10 @@
              answer that follows the Calc is equivalent and left out: that
              answer's chip, or the ÷ chips of its ratio, ends the tape with
              an operator, so no value on the display is priced.) -->
-        <regex pattern="if \(trigAnswer != null &amp;&amp; !trigLeads\) trigAnswer,\s*\?cost,\s*\.\.\.weights,\s*\]," dotAll="true" id="arbiter.cost.out_of_order">
+        <regex pattern="if\s*\(trigAnswer\s*!=\s*null\s*&amp;&amp;\s*!trigLeads\)\s*trigAnswer,\s*if\s*\(!weighsAlready\)\s*\?cost,\s*\.\.\.weights,\s*if\s*\(weighsAlready\)\s*\?cost,\s*\]," dotAll="true" id="arbiter.cost.out_of_order">
             <mutation text="if (trigAnswer != null &amp;&amp; !trigLeads) trigAnswer, ...weights, ?cost, ],"/>
+            <mutation text="if (trigAnswer != null &amp;&amp; !trigLeads) trigAnswer, ?cost, ...weights, ],"/>
+            <mutation text="if (trigAnswer != null &amp;&amp; !trigLeads) trigAnswer, if (!weighsAlready) ?cost, ...weights, ],"/>
         </regex>
 
         <!-- RULE 41 is left out as equivalent: a cost result priced again
@@ -350,7 +354,6 @@
              is -->
         <regex pattern="ValueChip\(operator: null\) &amp;&amp; final chip =&gt; \(\s*chip\.value\(tape\.parser\),\s*false,\s*\)," dotAll="true" id="arbiter.cost.typed_not_priced">
             <mutation text="ValueChip(operator: null) =&gt; (null, false),"/>
-            <mutation text="final ValueChip chip =&gt; (chip.value(tape.parser), false),"/>
         </regex>
 
         <!-- RULE A1 (E1, row 624): a typed value is offered at a rounded
@@ -362,9 +365,6 @@
 
         <!-- RULE A2 (E1, rows 624 and 625): the offer prices a volume as an
              Imperial answer would show it, whatever the system -->
-        <regex pattern="system: tape\.preferences\.system,\s*\);\s*if \(cost == null\)" dotAll="true" id="arbiter.cost.system">
-            <mutation text="); if (cost == null)"/>
-        </regex>
 
         <!-- E1 R1 (#1180 review of 17 December 2026) -->
         <!-- RULE W1 (row 509): every stored material is offered before any
@@ -384,22 +384,43 @@
         </regex>
 
         <!-- RULE W2 (row 680): board feet are weighed -->
-        <regex pattern="if \(volume == null \|\| volume\.unit == Unit\.boardFoot\) return const \[\];" dotAll="true" id="arbiter.weights.board_feet_weighed">
-            <mutation text="if (volume == null) return const [];"/>
+        <regex pattern="if\s*\(volume\s*==\s*null\s*\|\|\s*volume\.isMadeInBoardFeet\s*\|\|\s*tape\.isAnEarlierChipOpen\)\s*\{" dotAll="true" id="arbiter.weights.board_feet_weighed">
+            <mutation text="if (volume == null || tape.isAnEarlierChipOpen) {"/>
+            <mutation text="if (volume == null || volume.unit == Unit.boardFoot || tape.isAnEarlierChipOpen) {"/>
+            <mutation text="if (volume == null || volume.isMadeInBoardFeet) {"/>
         </regex>
 
         <!-- RULE W3 (rule 4.4 rung 4; rule 4.7): an edit prices the chip
              reopened, not the chain's answer; accepted weights hide the
              volume, so the cost and the other materials go -->
-        <regex pattern="\(:final index, chip: _\) when index &lt; chips\.length - 1 =&gt; chips\.last," dotAll="true" id="arbiter.priced_chip.edit_prices_the_chip">
-            <mutation text="(:final index, chip: _) when index &lt; 0 =&gt; chips.last,"/>
-        </regex>
         <regex pattern="if \(weights &gt; 0\) \{\s*final before = chips\.length - weights - 1;" dotAll="true" id="arbiter.priced_chip.weights_hide_the_volume">
             <mutation text="if (weights &gt; 1) { final before = chips.length - weights - 1;"/>
             <mutation text="if (weights &gt; 0) { final before = chips.length - weights;"/>
         </regex>
         <regex pattern="final read = tape\.pricedChip;" dotAll="true" id="arbiter.cost.reads_the_chip_alone">
             <mutation text="final read = tape.beingTyped ?? tape.chips.lastOrNull;"/>
+        </regex>
+
+        <!-- #1180 review of 18 December 2026: no Cost and no Weight while an earlier
+             chip is open, no weight above the limit, a typed volume as typed -->
+        <regex pattern="if\s*\(tape\.isAnEarlierChipOpen\)\s*return\s*null;" dotAll="true" id="arbiter.cost.offered_during_an_edit">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="\.where\(\(weight\)\s*=&gt;\s*!tape\.formatter\.isTooLarge\(weight\.weight\)\);" dotAll="true" id="arbiter.weights.too_large_offered">
+            <mutation text=";"/>
+            <mutation text=".where((weight) =&gt; tape.formatter.isTooLarge(weight.weight));"/>
+        </regex>
+        <regex pattern="isTyped:\s*tape\.pricedChip\s*is\s*ValueChip," dotAll="true" id="arbiter.weights.typed_as_an_answer">
+            <mutation text="isTyped: false,"/>
+            <mutation text="isTyped: true,"/>
+        </regex>
+
+        <!-- the strip takes an edit of the last chip, or no edit at all, for one
+             of an earlier chip, or offers a cost while an earlier chip is open -->
+        <regex pattern="\(:final\s*index,\s*chip:\s*_\)\s*=&gt;\s*index\s*&lt;\s*chips\.length\s*-\s*1,\s*null\s*=&gt;\s*false," dotAll="true" id="arbiter.is_an_earlier_chip_open">
+            <mutation text="(:final index, chip: _) =&gt; index &lt; chips.length, null =&gt; false,"/>
+            <mutation text="(:final index, chip: _) =&gt; index &lt; chips.length - 2, null =&gt; false,"/>
+            <mutation text="(:final index, chip: _) =&gt; index &lt; chips.length - 1, null =&gt; true,"/>
         </regex>
     </rules>
 
