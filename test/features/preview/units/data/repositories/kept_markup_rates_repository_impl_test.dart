@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:construculator/features/preview/domain/entities/kept_markup_rates_entity.dart';
+import 'package:construculator/features/preview/domain/entities/markup_category.dart';
 import 'package:construculator/features/preview/domain/entities/markup_rate_entity.dart';
 import 'package:construculator/features/preview/domain/repositories/kept_markup_rates_repository.dart';
 import 'package:construculator/features/preview/preview_module.dart';
@@ -11,6 +15,8 @@ import 'package:construculator/libraries/auth/testing/fake_auth_notifier.dart';
 import 'package:construculator/libraries/auth/testing/fake_auth_repository.dart';
 import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
+import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
+import 'package:construculator/libraries/powersync/testing/fake_powersync_database_wrapper.dart';
 import 'package:construculator/libraries/storage/interfaces/storage_service.dart';
 import 'package:construculator/libraries/storage/testing/fake_storage_service.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
@@ -27,6 +33,7 @@ void main() {
   late FakeAuthRepository authRepository;
   late FakeAuthManager authManager;
   late FakeStorageService userSpace;
+  late FakePowerSyncDatabaseWrapper database;
   late KeptMarkupRatesRepository repository;
 
   User user(Map<String, dynamic> preferences) => User(
@@ -42,7 +49,14 @@ void main() {
     userPreferences: preferences,
   );
 
+  void onPhone(Object? preferences) {
+    database.stubGetAll('SELECT user_preferences FROM users LIMIT 1', [
+      {'user_preferences': preferences},
+    ]);
+  }
+
   void signIn(Map<String, dynamic> preferences) {
+    onPhone(jsonEncode(preferences));
     final credential = UserCredential(
       id: credentialId,
       email: 'jane@example.com',
@@ -71,6 +85,8 @@ void main() {
     Modular.replaceInstance<AuthManager>(authManager);
     userSpace = FakeStorageService();
     Modular.replaceInstance<StorageService>(userSpace);
+    database = FakePowerSyncDatabaseWrapper();
+    Modular.replaceInstance<PowerSyncDatabaseWrapper>(database);
     repository = Modular.get<KeptMarkupRatesRepository>();
   });
 
@@ -80,12 +96,8 @@ void main() {
   });
 
   group('getKeptRates', () {
-    test('returns the rates under the markup key', () async {
-      signIn({
-        'markup': {
-          'overall': {'percent': 18},
-        },
-      });
+    test('returns the rates the phone holds under the markup key', () async {
+      onPhone('{"markup":{"overall":{"percent":18}}}');
 
       final result = await repository.getKeptRates();
 
@@ -95,36 +107,44 @@ void main() {
       );
     });
 
-    test('returns nothing kept for a profile with no markup key', () async {
-      signIn({'theme': 'dark'});
+    test('asks the server for nothing', () async {
+      signIn(const {});
 
+      await repository.getKeptRates();
+
+      expect(authRepository.getUserProfileCalls, isEmpty);
+    });
+
+    test('returns nothing kept when the phone has no markup', () async {
+      for (final preferences in <Object?>[null, '{"theme":"dark"}', '"text"']) {
+        onPhone(preferences);
+
+        final result = await repository.getKeptRates();
+
+        expect(result.getRightOrNull(), KeptMarkupRates.none);
+      }
+    });
+
+    test('returns nothing kept when the phone has no profile', () async {
       final result = await repository.getKeptRates();
 
       expect(result.getRightOrNull(), KeptMarkupRates.none);
     });
 
-    test('fails when nobody is signed in', () async {
+    test('fails when the phone database cannot be read', () async {
+      database.getAllError = StateError('closed');
+
       final result = await repository.getKeptRates();
 
-      expect(result.getLeftOrNull(), isA<UserNotFoundFailure>());
+      expect(result.getLeftOrNull(), UnexpectedFailure());
     });
 
-    test('fails when the account has no profile', () async {
-      signIn(const {});
-      authRepository.removeUserProfile(credentialId);
+    test('fails when the unsent rates cannot be read', () async {
+      userSpace.shouldThrowOnRead = true;
 
       final result = await repository.getKeptRates();
 
-      expect(result.getLeftOrNull(), isA<UserNotFoundFailure>());
-    });
-
-    test('fails when the profile cannot be read', () async {
-      signIn(const {});
-      authManager.getUserProfileErrorType = AuthErrorType.networkError;
-
-      final result = await repository.getKeptRates();
-
-      expect(result.getLeftOrNull(), isA<AuthFailure>());
+      expect(result.getLeftOrNull(), UnexpectedFailure());
     });
   });
 
@@ -239,9 +259,9 @@ void main() {
       );
 
       authManager.mergeUserPreferenceResult = null;
-      final kept = await repository.getKeptRates();
+      final sent = await repository.sendUnsentRates();
 
-      expect(kept.getRightOrNull(), applied);
+      expect(sent.isRight(), isTrue);
       expect(markupOf(), twentyPercent);
     });
 
@@ -264,7 +284,7 @@ void main() {
       authManager.getUserProfileErrorType = AuthErrorType.networkError;
       await visit();
       authManager.getUserProfileErrorType = null;
-      await repository.getKeptRates();
+      await repository.sendUnsentRates();
       authRepository.setUserProfile(
         user({
           'markup': {
@@ -273,13 +293,36 @@ void main() {
         }),
       );
 
-      final kept = await repository.getKeptRates();
+      await repository.sendUnsentRates();
 
-      expect(
-        kept.getRightOrNull(),
-        const KeptMarkupRates(overall: PercentMarkupRate(25)),
-      );
+      expect(markupOf(), {
+        'overall': {'percent': 25},
+      });
       expect(authRepository.mergePreferenceCalls, hasLength(1));
+    });
+
+    test('keeps both tabs when two visits end at once', () async {
+      signIn(const {});
+      final read = Completer<void>();
+      authRepository.getUserProfileGate = read;
+      const rows = KeptMarkupRates(
+        perCategory: {MarkupCategory.material: PercentMarkupRate(25)},
+      );
+      await repository.holdVisit(estimationId, before);
+      await repository.holdVisit('estimate-2', before);
+
+      final first = repository.keepVisit(estimationId, applied);
+      final second = repository.keepVisit('estimate-2', rows);
+      read.complete();
+      await Future.wait([first, second]);
+
+      expect(markupOf(), {
+        'overall': {'percent': 20.0},
+        'per_category': {
+          'material': {'percent': 25.0},
+        },
+      });
+      expect(userSpace.valueOf('preview.markup_unsent'), isNull);
     });
 
     test('keeps the unsent rates when the profile row is gone', () async {
@@ -314,14 +357,20 @@ void main() {
     });
   });
 
-  group('getKeptRates with the phone unreadable', () {
-    test('answers with what the account keeps', () async {
-      signIn({'markup': twentyPercent});
+  group('sendUnsentRates', () {
+    test('does nothing with nothing unsent', () async {
+      final result = await repository.sendUnsentRates();
+
+      expect(result.isRight(), isTrue);
+      expect(authRepository.getUserProfileCalls, isEmpty);
+    });
+
+    test('fails when the phone cannot be read', () async {
       userSpace.shouldThrowOnRead = true;
 
-      final result = await repository.getKeptRates();
+      final result = await repository.sendUnsentRates();
 
-      expect(result.getRightOrNull(), applied);
+      expect(result.getLeftOrNull(), UnexpectedFailure());
     });
   });
 }
