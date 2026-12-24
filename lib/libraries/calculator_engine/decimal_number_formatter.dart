@@ -21,6 +21,13 @@ class DecimalRules extends Equatable {
     smallDecimals: mostSmallDecimals,
   );
 
+  /// Inches written as a decimal number, which the Inch key makes of a
+  /// fraction of an inch: 0.438in for 7/16in, 0.016in for 1/64in.
+  static const DecimalRules decimalInches = DecimalRules(
+    decimals: 3,
+    smallDecimals: mostSmallDecimals,
+  );
+
   /// Areas in square units: 410.67ft², and 0.042ft² for 6in².
   static const DecimalRules area = DecimalRules(
     decimals: 2,
@@ -210,9 +217,9 @@ class DecimalNumberFormatter {
 
   /// The number [write] writes for [value], for what follows the shown
   /// number and not the stored one: the singular of a word (1.004 sheets
-  /// reads 1 sheet), the inches that carry into the next foot and the volume
-  /// a weight is made from. It is rounded from [value] by the same steps and
-  /// never read from a text on the screen (rule B3).
+  /// reads 1 sheet) and the step from millions to billions. It is rounded from
+  /// [value] by the same steps and never read from a text on the screen (rule
+  /// B3).
   double round(double value, DecimalRules rules, {int typedDecimals = 0}) {
     final digits = _roundedDigits(value, rules, typedDecimals);
     final magnitude = double.parse(digits);

@@ -188,7 +188,7 @@ void main() {
       expect(texts(pressed('2 4 in ft', tape: sides)), [
         'Length20in',
         'Height9in',
-        '2ft',
+        '2ft 0in',
       ]);
       expect(
         press(pressed('[Width] 5 in', tape: sides), 'in'),

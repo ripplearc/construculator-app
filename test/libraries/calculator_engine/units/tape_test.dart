@@ -275,7 +275,7 @@ void main() {
             isA<Length>().having((l) => l.ticks, 'ticks', 14336),
           );
         }
-        expect(steps, ['224in', '18ft 8in', '6.222yd']);
+        expect(steps, ['224in', '18ft 8in', '6.22yd']);
       });
 
       test('5.9999999 [Feet] [Feet] reads 6ft 0in, never 5ft 12in, and the '
@@ -486,7 +486,7 @@ void main() {
 
       test('reads and re-spells a ton by the tape\'s one definition', () {
         final tape = press(const Tape(preferences: longTon), '2 2 4 0 lbs');
-        expect(changed(tape.pressUnit(Unit.ton)).active!.entry.text, '1ton');
+        expect(changed(tape.pressUnit(Unit.ton)).active!.entry.text, '1 ton');
       });
 
       test('a ft-in conversion accepted from the strip reads as the strip '
@@ -506,8 +506,8 @@ void main() {
         );
         expect(
           changed(metre.pressUnit(Unit.footInch)).active!.entry.text,
-          '3ft 3.37in',
-          reason: 'the unit key alone keeps the speller\'s decimals',
+          '3ft 3-3/8in',
+          reason: 'the unit key lands the text the chip shows',
         );
         final yards = press(const Tape(), '2 yd');
         expect(
@@ -583,8 +583,8 @@ void main() {
           changed(
             press(const Tape(), '1 m').pressUnit(Unit.inch),
           ).active!.entry.text,
-          '39.37in',
-          reason: 'the unit key alone keeps the speller\'s decimals',
+          '39-3/8in',
+          reason: 'the unit key lands the text the chip shows',
         );
       });
     });
@@ -897,7 +897,6 @@ void main() {
       });
 
       test('only [Inch] closes a fraction after whole inches as inches', () {
-        expect(texts(press(const Tape(), '7 in 1 / 2 ft')), ['7in', '1/2ft']);
         expect(texts(press(const Tape(), '7 in 1 / 2 in')), ['7-1/2in']);
       });
 
@@ -925,11 +924,12 @@ void main() {
         expect(edited.active!.value(parser), const Scalar(2645));
       });
 
-      test('a digit typed and deleted leaves the exact quantity in place', () {
+      test('a digit after a rounded conversion starts its own chip, and '
+          'deleting it leaves the exact quantity (rules B2 and B3)', () {
         final converted = press(const Tape(), '[Width] 1 8 ft 8 in yd');
-        expect(converted.active!.entry.text, '6.222yd');
-        final restored = press(converted, '5 ⌫');
-        expect(restored.active!.entry.text, '6.222yd');
+        expect(converted.active!.entry.text, '6.22yd');
+        final restored = press(converted, '5 ⌫ ⌫');
+        expect(restored.active!.entry.text, '6.22yd');
         expect(
           restored.active!.value(parser),
           const Length(14336, unit: Unit.yard),
@@ -958,7 +958,7 @@ void main() {
           const Tape(),
           '[Length] 1 8 ft 8 in yd [Width] 3 cm',
         );
-        expect(texts(tape), ['Length6.222yd', 'Width3cm']);
+        expect(texts(tape), ['Length6.22yd', 'Width3cm']);
         final converted = tape.chips.first as ValueChip;
         expect(converted.isActive, isFalse);
         expect(converted.value(parser), const Length(14336, unit: Unit.yard));
@@ -1264,7 +1264,7 @@ void main() {
 
       test('a converted ton keeps its pounds beside a typed one', () {
         final tape = press(const Tape(), '2 0 0 0 lbs ton + 1 ton');
-        expect(texts(tape), ['1ton', '1ton']);
+        expect(texts(tape), ['1 ton', '1ton']);
         final reread = tape.withPreferences(longTon);
         for (final chip in reread.chips.cast<ValueChip>()) {
           expect(

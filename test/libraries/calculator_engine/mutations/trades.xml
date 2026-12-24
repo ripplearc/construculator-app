@@ -219,69 +219,20 @@
         </regex>
 
         <!-- E2 (CA-1068) -->
-        <!-- RULE 19: the volume is weighed exactly instead of as first
-             shown, is not read back from its unit, is taken in cubic feet,
-             or is read back from the unit on screen -->
-        <regex pattern="final weighed = shown == 0 \? stored : shown;\s*return weighed /\s*_unitsPerCubicFoot\(asFirstMade\.unit\) /\s*_cubicFeetPerCubicYard;" dotAll="true" id="trades.weight.cubic_yards_as_first_made">
-            <mutation text="return volume.cubicFeet / _cubicFeetPerCubicYard;"/>
-            <mutation text="final weighed = shown == 0 ? stored : shown; return weighed / _cubicFeetPerCubicYard;"/>
-            <mutation text="final weighed = shown == 0 ? stored : shown; return weighed / _unitsPerCubicFoot(asFirstMade.unit);"/>
-            <mutation text="final weighed = shown == 0 ? stored : shown; return weighed / _unitsPerCubicFoot(volume.unit) / _cubicFeetPerCubicYard;"/>
+        <!-- RULE 19 (CA-1644): the number on screen is weighed instead of
+             the stored volume, the volume is taken in cubic feet, or the
+             weight is in pounds, not hundredths -->
+        <regex pattern="volume\.cubicFeet /\s*_cubicFeetPerCubicYard \*\s*density\.poundsPerCubicYard \*\s*_hundredthsPerPound," dotAll="true" id="trades.weight.stored_volume">
+            <mutation text="DecimalNumberFormatter().round(volume.cubicFeet / _cubicFeetPerCubicYard, DecimalRules.volume) * density.poundsPerCubicYard * _hundredthsPerPound,"/>
+            <mutation text="volume.cubicFeet * density.poundsPerCubicYard * _hundredthsPerPound,"/>
+            <mutation text="volume.cubicFeet / _cubicFeetPerCubicYard * density.poundsPerCubicYard,"/>
         </regex>
 
-        <!-- RULE 19a (CA-1517): the volume is weighed as the unit tap wrote
-             it, not as it was first made -->
-        <regex pattern="Volume get _asFirstMade =&gt; volume\.spelledIn\(volume\.firstMadeIn\);" dotAll="true" id="trades.weight.weighs_the_answer_as_first_made">
-            <mutation text="Volume get _asFirstMade =&gt; volume;"/>
-        </regex>
-
-        <!-- RULE 19b: a volume that shows as 0.00 weighs exactly 0 (the
-             stored-value branch is gone), or the branch is the other way
-             round -->
-        <regex pattern="final weighed = shown == 0 \? stored : shown;" dotAll="true" id="trades.weight.in_words_is_weighed_as_stored">
-            <mutation text="final weighed = shown;"/>
-            <mutation text="final weighed = shown != 0 ? stored : shown;"/>
-        </regex>
-
-        <!-- RULE 20: the weight is in pounds, not hundredths; or always in
-             tons, or always in metric tons -->
-        <regex pattern="Weight get weight =&gt; Weight\(\s*_hundredthsOfPound,\s*unit: switch \(system\) \{\s*MeasurementSystem\.imperial =&gt; Unit\.ton,\s*MeasurementSystem\.metric =&gt; Unit\.metricTon,\s*\}," dotAll="true" id="trades.weight.weight">
-            <mutation text="Weight get weight =&gt; Weight(_hundredthsOfPound / _hundredthsPerPound, unit: switch (system) { MeasurementSystem.imperial =&gt; Unit.ton, MeasurementSystem.metric =&gt; Unit.metricTon, },"/>
-            <mutation text="Weight get weight =&gt; Weight(_hundredthsOfPound, unit: Unit.ton,"/>
-            <mutation text="Weight get weight =&gt; Weight(_hundredthsOfPound, unit: Unit.metricTon,"/>
-        </regex>
-
-        <!-- RULE 20c (R3, red team of 26 Nov): a volume that shows as a
-             number is weighed through the floating-point cubic yards, so
-             2.01yd³ of gravel falls to 602,999.99... hundredths and reads
-             3.01 ton; the stored volume is weighed; the branch for a
-             volume shown in words is turned round; or a volume too large
-             for the exact fraction weighs nothing, or weighs the unit on
-             screen instead of the answer as first made -->
-        <regex pattern="return cubicYards\.numerator \*\s*poundsPerCubicYard \*\s*_hundredthsPerPound /\s*cubicYards\.denominator;" dotAll="true" id="trades.weight.exact_fraction">
-            <mutation text="return cubicYardsAsFirstMade * poundsPerCubicYard * _hundredthsPerPound;"/>
-            <mutation text="return cubicYards.toDouble() * poundsPerCubicYard * _hundredthsPerPound;"/>
-        </regex>
-        <regex pattern="_numbers\.roundExactly\(stored, DecimalRules\.volume\) \*" dotAll="true" id="trades.weight.as_shown">
-            <mutation text="_numbers.roundExactly(stored, DecimalRules.acres) *"/>
-        </regex>
-        <regex pattern="if \(_roundedAsAResult\(stored\) == 0\) \{" dotAll="true" id="trades.weight.in_words_branch">
-            <mutation text="if (_roundedAsAResult(stored) != 0) {"/>
-            <mutation text="if (false) {"/>
-        </regex>
-        <regex pattern="\} on RationalOverflow \{\s*return cubicYardsAsFirstMade \* poundsPerCubicYard \* _hundredthsPerPound;\s*\}\s*\}\s*/// The same volume" dotAll="true" id="trades.weight.too_large_for_the_fraction">
-            <mutation text="} on RationalOverflow { return 0; } } /// The same volume"/>
-            <mutation text="} on RationalOverflow { return _roundedAsAResult(_amountInItsUnit(volume)) / _unitsPerCubicFoot(volume.unit) / _cubicFeetPerCubicYard * poundsPerCubicYard * _hundredthsPerPound; } } /// The same volume"/>
-        </regex>
-
-        <!-- RULE 20d (R3): board feet are a cubic foot each, a unit is
-             measured in feet instead of yards, or the cube is a square -->
-        <regex pattern="Volume\.boardFeetPerCubicFoot \* _cubicFeetPerCubicYard\)" dotAll="true" id="trades.weight.board_foot_in_yards">
-            <mutation text="Volume.boardFeetPerCubicFoot)"/>
-        </regex>
-        <regex pattern="final yardsPerUnit = unit\.inchesPer / Unit\.yard\.inchesPer;\s*return yardsPerUnit \* yardsPerUnit \* yardsPerUnit;" dotAll="true" id="trades.weight.cubic_yards_per_unit">
-            <mutation text="final yardsPerUnit = unit.inchesPer / Unit.foot.inchesPer; return yardsPerUnit * yardsPerUnit * yardsPerUnit;"/>
-            <mutation text="final yardsPerUnit = unit.inchesPer / Unit.yard.inchesPer; return yardsPerUnit * yardsPerUnit;"/>
+        <!-- RULE 20: the weight is always in tons, or always in metric
+             tons -->
+        <regex pattern="MeasurementSystem\.imperial =&gt; Unit\.ton,\s*MeasurementSystem\.metric =&gt; Unit\.metricTon," dotAll="true" id="trades.weight.unit">
+            <mutation text="MeasurementSystem.imperial =&gt; Unit.ton, MeasurementSystem.metric =&gt; Unit.ton,"/>
+            <mutation text="MeasurementSystem.imperial =&gt; Unit.metricTon, MeasurementSystem.metric =&gt; Unit.metricTon,"/>
         </regex>
 
         <!-- RULE 20a (CA-1517): a unit tap forgets the unit the volume was
@@ -321,27 +272,6 @@
             <mutation text="if (cubicFeet &lt;= 0) return const []; return [ for (final density in densities) if (density.isUsable)"/>
         </regex>
 
-        <!-- RULE 24: board feet are read as cubic feet, or the cube of a
-             length unit is its square -->
-        <regex pattern="if \(unit == Unit\.boardFoot\) return Volume\.boardFeetPerCubicFoot\.toDouble\(\);\s*final feetPerUnit = Length\.ticksPerFoot / unit\.ticksPerUnit;\s*return feetPerUnit \* feetPerUnit \* feetPerUnit;" dotAll="true" id="trades.weight.units_per_cubic_foot">
-            <mutation text="final feetPerUnit = Length.ticksPerFoot / unit.ticksPerUnit; return feetPerUnit * feetPerUnit * feetPerUnit;"/>
-            <mutation text="if (unit == Unit.boardFoot) return Volume.boardFeetPerCubicFoot.toDouble(); final feetPerUnit = Length.ticksPerFoot / unit.ticksPerUnit; return feetPerUnit * feetPerUnit;"/>
-        </regex>
-
-        <!-- RULE 24b: board feet are read as a length unit, or the cube
-             is a square. The order of the factors has no rule: the clean to
-             12 digits takes its float noise off (CA-1638, rule B4) -->
-        <regex pattern="if \(volume\.unit == Unit\.boardFoot\) return volume\.boardFeet;\s*final feetPerUnit = Length\.ticksPerFoot / volume\.unit\.ticksPerUnit;\s*return volume\.cubicFeet \* feetPerUnit \* feetPerUnit \* feetPerUnit;" dotAll="true" id="trades.weight.amount_in_its_unit">
-            <mutation text="final feetPerUnit = Length.ticksPerFoot / volume.unit.ticksPerUnit; return volume.cubicFeet * feetPerUnit * feetPerUnit * feetPerUnit;"/>
-            <mutation text="if (volume.unit == Unit.boardFoot) return volume.boardFeet; final feetPerUnit = Length.ticksPerFoot / volume.unit.ticksPerUnit; return volume.cubicFeet * feetPerUnit * feetPerUnit;"/>
-        </regex>
-
-        <!-- RULE 25: the volume is weighed unrounded, or rounded to one decimal or to a whole -->
-        <regex pattern="_numbers\.round\(amount,\s+DecimalRules\.volume\);" dotAll="true" id="trades.weight.rounded_as_a_result">
-            <mutation text="amount;"/>
-            <mutation text="_numbers.round(amount, const DecimalRules.fixed(1));"/>
-            <mutation text="_numbers.round(amount, DecimalRules.whole);"/>
-        </regex>
         <!-- CA-1095 2/3 R1: two stored pieces of one size are one and the
              same piece, so a count cannot name the stored row it came from -->
         <regex pattern="List&lt;Object\?&gt; get props =&gt; \[width, height, id\];" dotAll="true" id="trades.piece_size.name_not_in_equality">

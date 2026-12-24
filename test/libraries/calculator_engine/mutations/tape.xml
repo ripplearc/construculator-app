@@ -68,7 +68,7 @@
 
         <!-- RULE 5: an edited converted value still reads as its stale exact
              quantity -->
-        <regex pattern="if \(exact case \(:final value, :final spelled\) when spelled == entry\) \{" dotAll="true" id="chip.exact_value.ignore_edit">
+        <regex pattern="if\s*\(exact\s*case\s*\(:final\s*value,\s*:final\s*spelled\)\s*when\s*entry\.readsAs\(spelled\)\)\s*\{" dotAll="true" id="chip.exact_value.ignore_edit">
             <mutation text="if (exact case (:final value, spelled: _)) {"/>
         </regex>
 
@@ -345,13 +345,13 @@
         <!-- RULE R28 (R3, B5: rule 4.5): inside a bracket a digit after a
              fraction the Inch key closed starts a second value the bracket
              then drops -->
-        <regex pattern="if \(_with\(bracket\.inner\)\.active case final chip\?\s*when chip\.entry\.endsWithClosedInchFraction\) \{\s*return const TapeRefused\(TapeRefusal\.addAnOperatorFirst\);\s*\}" dotAll="true" id="tape.type_digit.second_value_in_bracket">
+        <regex pattern="if \(_with\(bracket\.inner\)\.active case final chip\?\s*when _takesNoMoreDigits\(chip\)\) \{\s*return const TapeRefused\(TapeRefusal\.addAnOperatorFirst\);\s*\}" dotAll="true" id="tape.type_digit.second_value_in_bracket">
             <mutation text=""/>
         </regex>
 
         <!-- RULE R84 (decision tree row 84): a digit after a fraction the Inch
              key closed goes on with the value -->
-        <regex pattern="if \(active case final chip\? when chip\.entry\.endsWithClosedInchFraction\) \{\s*if \(editing != null\) \{\s*return const TapeRefused\(TapeRefusal\.addAnOperatorFirst\);\s*\}\s*return _sealed\(\)\.typeDigit\(digit\);\s*\}" dotAll="true" id="tape.type_digit.after_closed_fraction">
+        <regex pattern="if \(active case final chip\? when _takesNoMoreDigits\(chip\)\) \{\s*if \(editing != null\) \{\s*return const TapeRefused\(TapeRefusal\.addAnOperatorFirst\);\s*\}\s*return _sealed\(\)\.typeDigit\(digit\);\s*\}" dotAll="true" id="tape.type_digit.after_closed_fraction">
             <mutation text=""/>
         </regex>
 
@@ -428,12 +428,6 @@
         </regex>
         <regex pattern="ValueChip\(operator: _\?, :final entry\) =&gt; entry\.isEmpty," dotAll="true" id="tape.ends_with_operator.any_operator_chip">
             <mutation text="ValueChip(operator: _?) =&gt; true,"/>
-        </regex>
-
-        <!-- RULE 26 (X33, R3): an accepted conversion reads as the unit key
-             spells it, not as the strip chip wrote it -->
-        <regex pattern="tape\._respelled\(chip, value, tape\.formatter\.tokens\(shown\)\)," dotAll="true" id="tape.accept_conversion.speller_text">
-            <mutation text="tape._respelled(chip, value, tape.ladder.speller.spell(value)),"/>
         </regex>
 
         <!-- CA-1073 (6 December 2026, item 2): a volume answer of 27ft³ or

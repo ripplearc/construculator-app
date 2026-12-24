@@ -118,7 +118,7 @@ void main() {
       test('spells the suffix as the tape writes it', () {
         expect(Unit.foot.suffix, 'ft');
         expect(Unit.pound.suffix, 'lbs');
-        expect(Unit.metricTon.suffix, ' m tons');
+        expect(Unit.metricTon.suffix, ' m ton');
         expect(Unit.boardFoot.suffix, 'bf');
       });
     });
