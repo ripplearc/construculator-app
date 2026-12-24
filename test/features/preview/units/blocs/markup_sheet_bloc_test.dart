@@ -972,4 +972,66 @@ void main() {
       expect((bloc.state as MarkupSheetLoaded).message, newer.message);
     });
   });
+
+  group('equality', () {
+    final events = <String, (MarkupSheetEvent Function(int), int, int)>{
+      'start': ((i) => MarkupSheetStarted('estimate-$i'), 1, 2),
+      'height': (
+        (i) => MarkupSheetHeightSet(MarkupSheetHeight.values[i]),
+        0,
+        1,
+      ),
+      'percent chip': ((i) => MarkupPercentChipTapped(i.toDouble()), 10, 15),
+      'category chip': (
+        (i) => MarkupCategoryChipTapped(MarkupCategory.values[i]),
+        0,
+        1,
+      ),
+      'switch': ((i) => MarkupSwitchTapped(i == 1), 0, 1),
+      'closed message': (
+        (i) => MarkupMessageClosed(
+          MarkupMessage(kind: MarkupMessageKind.values[i]),
+        ),
+        0,
+        1,
+      ),
+      'applied form': (
+        (i) => MarkupFormApplied(i == 0 ? _fifteenPercent : _perCategory),
+        0,
+        1,
+      ),
+      'dismissed form': (
+        (i) => MarkupFormDismissed(unapplied: i == 0 ? null : _perCategory),
+        0,
+        1,
+      ),
+    };
+
+    events.forEach((name, event) {
+      final (build, one, other) = event;
+
+      test('the $name event is told apart by what it carries', () {
+        expect(build(one), build(one));
+        expect(build(one), isNot(build(other)));
+      });
+    });
+
+    test('an event that carries nothing has nothing to compare', () {
+      expect(const MarkupSheetHeightToggled().props, isEmpty);
+      expect(const MarkupSheetInitial().props, isEmpty);
+    });
+
+    test('a form request is told apart by the row it focuses', () {
+      MarkupFormRequest request(MarkupCategory category) => MarkupFormRequest(
+        mode: MarkupMode.perCategory,
+        focusCategory: category,
+      );
+
+      expect(request(MarkupCategory.labor), request(MarkupCategory.labor));
+      expect(
+        request(MarkupCategory.labor),
+        isNot(request(MarkupCategory.material)),
+      );
+    });
+  });
 }
