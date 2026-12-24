@@ -87,7 +87,7 @@ void main() {
         (theme) => host(theme, MarkupMode.overall),
         find.byType(MarkupFormSheet),
         // TODO: [CA-1696] Skip the contrast check for the % and $ buttons only. The checker reads their one-glyph labels as 1.35 against the highlight. https://ripplearc.youtrack.cloud/issue/CA-1696
-        // The form's own text pairs are checked in preview_colors_contrast_test.dart.
+        // The form's own text pairs are checked in markup_form_colors_contrast_test.dart.
         checkTextContrast: false,
       );
     });
@@ -101,7 +101,7 @@ void main() {
         (theme) => host(theme, MarkupMode.perCategory),
         find.byType(MarkupFormSheet),
         // TODO: [CA-1696] Skip the contrast check for the % and $ buttons only. The checker reads their one-glyph labels as 1.35 against the highlight. https://ripplearc.youtrack.cloud/issue/CA-1696
-        // The form's own text pairs are checked in preview_colors_contrast_test.dart.
+        // The form's own text pairs are checked in markup_form_colors_contrast_test.dart.
         checkTextContrast: false,
       );
     });

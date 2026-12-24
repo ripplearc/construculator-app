@@ -173,7 +173,7 @@ void main() {
     );
     await tester.tap(find.byKey(CoreNumberKeypad.confirmButtonKey));
 
-    expect(applied?.isNone, isTrue);
+    expect(applied!.isNone, isTrue);
   });
 
   testWidgets('typing 18 updates the total at once and turns Apply on', (
@@ -197,7 +197,7 @@ void main() {
     );
     await tester.tap(find.byKey(CoreNumberKeypad.confirmButtonKey));
 
-    expect(applied?.lastOverall, const PercentMarkupRate(18));
+    expect(applied!.lastOverall, const PercentMarkupRate(18));
   });
 
   testWidgets('a key past 999 shows the hint and keeps the value', (
@@ -259,7 +259,7 @@ void main() {
     await tester.tap(find.byKey(CoreNumberKeypad.confirmButtonKey));
     await tester.tap(find.byKey(MarkupFormSheet.closeKey));
 
-    expect(applied?.lastOverall, const PercentMarkupRate(15));
+    expect(applied!.lastOverall, const PercentMarkupRate(15));
     expect(closed, isTrue);
   });
 
@@ -367,7 +367,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byKey(MarkupFormSheet.rowFieldKey(MarkupCategory.material)),
-        matching: find.text(l10n.markupFormRateLabel),
+        matching: find.text(l10n.markupCategoryMaterials),
       ),
     );
     await tester.pump();
@@ -400,7 +400,7 @@ void main() {
           matching: find.text('20%'),
         ),
       );
-      expect(value.style?.color, colors.textDark);
+      expect(value.style!.color, colors.textDark);
     });
 
     testWidgets('shows a dollar value with the sign before the number', (
@@ -455,6 +455,31 @@ void main() {
       );
     });
 
+    testWidgets('fills the box of the focused row only', (tester) async {
+      await openForm(
+        tester,
+        _perCategory,
+        const MarkupFormRequest(mode: MarkupMode.perCategory),
+      );
+      await tester.tap(find.text(l10n.markupCategoryLabor));
+      await tester.pump();
+
+      Color? fillOf(MarkupCategory category) {
+        final box = tester.widget<DecoratedBox>(
+          find
+              .ancestor(
+                of: find.byKey(MarkupFormSheet.rowFieldKey(category)),
+                matching: find.byType(DecoratedBox),
+              )
+              .first,
+        );
+        return (box.decoration as BoxDecoration).color;
+      }
+
+      expect(fillOf(MarkupCategory.labor), colors.backgroundBlueLight);
+      expect(fillOf(MarkupCategory.material), isNull);
+    });
+
     testWidgets('puts a hint under the row that has the focus', (tester) async {
       await openForm(
         tester,
@@ -464,7 +489,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byKey(MarkupFormSheet.rowFieldKey(MarkupCategory.material)),
-          matching: find.text(l10n.markupFormRateLabel),
+          matching: find.text(l10n.markupCategoryMaterials),
         ),
       );
       await tester.pump();
@@ -526,6 +551,28 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    testWidgets('shows the \$ button inside every row at 360 dp', (
+      tester,
+    ) async {
+      await openForm(
+        tester,
+        _perCategory,
+        const MarkupFormRequest(mode: MarkupMode.perCategory),
+      );
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      await tester.pump();
+
+      for (final category in MarkupCategory.values) {
+        final row = find.byKey(MarkupFormSheet.rowFieldKey(category));
+        final button = tester.getRect(
+          find.descendant(of: row, matching: find.text(r'$')),
+        );
+        final bounds = tester.getRect(row);
+        expect(button.left, greaterThanOrEqualTo(bounds.left));
+        expect(button.right, lessThanOrEqualTo(bounds.right));
+      }
+    });
   });
 }
 
