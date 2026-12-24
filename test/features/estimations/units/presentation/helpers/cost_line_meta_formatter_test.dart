@@ -1,6 +1,7 @@
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
 import 'package:construculator/features/estimation/presentation/helpers/cost_line_meta_formatter.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
+import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -140,6 +141,102 @@ void main() {
         ),
         r'3 L · $52.00/L',
       );
+    });
+  });
+
+  group('CA-1638: written by the calculator\'s one number formatter', () {
+    LaborCostItem hours(double value) =>
+        laborLine(value: LaborValue(laborHours: value));
+    LaborCostItem laborDays(double value) => laborLine(
+      method: LaborCalculationMethodType.perDay,
+      value: LaborValue(laborDays: value),
+    );
+    String unfinished(double quantity, AppLocalizations l10n) =>
+        CostLineMetaFormatter.formatUnfinished(
+          unfinishedLine(
+            quantity: quantity,
+            unit: Unit.sheets,
+            rate: null,
+            wastePercent: null,
+          ),
+          l10n,
+        ).tail;
+    String? equipmentDays(double value, AppLocalizations l10n) =>
+        metaText(equipmentLine(duration: value, deliveryFee: null), l10n);
+
+    test('a tie rounds away from zero in every quantity of a line '
+        '(rule B5)', () {
+      expect(
+        metaText(materialLine(quantity: 1.005), l10n),
+        r'1.01 sheets · $14.50/sheet',
+      );
+      expect(metaText(hours(1.005), l10n), '1.01 h');
+      expect(metaText(laborDays(1.005), l10n), '1.01 days');
+      expect(equipmentDays(1.005, l10n), r'1.01 days · $145.00/day');
+      expect(unfinished(1.005, l10n), ' · 1.01 sheets. Tap to finish it.');
+    });
+
+    test('an unfinished quantity that reads 1 takes the singular', () {
+      expect(unfinished(1.004, l10n), ' · 1 sheet. Tap to finish it.');
+      expect(unfinished(1, l10n), ' · 1 sheet. Tap to finish it.');
+    });
+
+    test('float noise is cleaned first: 0.1 + 0.2 hours read 0.3 h, and a '
+        'hair under 1.005 reads 1.01 (rule B4)', () {
+      expect(metaText(hours(0.1 + 0.2), l10n), '0.3 h');
+      expect(metaText(hours(1.0049999999999997), l10n), '1.01 h');
+    });
+
+    test('a quantity below a tenth shows two significant digits, up to four '
+        'decimals (CA-1639, test rows 104 and 105)', () {
+      expect(
+        metaText(materialLine(quantity: 0.03125), l10n),
+        r'0.031 sheets · $14.50/sheet',
+      );
+      expect(
+        metaText(materialLine(quantity: 0.003125), l10n),
+        r'0.0031 sheets · $14.50/sheet',
+      );
+      expect(metaText(hours(0.05), l10n), '0.05 h');
+      expect(metaText(hours(0.03125), l10n), '0.031 h');
+      expect(metaText(laborDays(0.03125), l10n), '0.031 days');
+      expect(equipmentDays(0.03125, l10n), r'0.031 days · $145.00/day');
+      expect(equipmentDays(0.0996, l10n), r'0.1 days · $145.00/day');
+    });
+
+    test('zero and a quantity that rounds to it read 0, never -0', () {
+      for (final quantity in [0.0, 0.00004, -0.00004]) {
+        expect(
+          metaText(materialLine(quantity: quantity), l10n),
+          r'0 sheets · $14.50/sheet',
+          reason: '$quantity',
+        );
+      }
+      expect(metaText(laborDays(0), l10n), '0 days');
+      expect(equipmentDays(0, l10n), r'0 days · $145.00/day');
+    });
+
+    test('a quantity above 19,999,999.99 is still grouped, with its '
+        'decimals', () {
+      expect(
+        metaText(materialLine(quantity: 123456789.125), l10n),
+        r'123,456,789.13 sheets · $14.50/sheet',
+      );
+      expect(metaText(laborDays(1234.5), l10n), '1,234.5 days');
+      expect(equipmentDays(1234.5, l10n), r'1,234.5 days · $145.00/day');
+    });
+
+    test('a language changes the marks and never the digits: 5.2249 under '
+        'French (test row 126, rule B12)', () {
+      final french = AppLocalizationsEn('fr');
+      expect(unfinished(5.2249, french), ' · 5,22 sheets. Tap to finish it.');
+      expect(metaText(hours(5.2249), french), '5,22 h');
+      expect(metaText(laborDays(5.2249), french), '5,22 days');
+      expect(equipmentDays(5.2249, french), r'5,22 days · $145.00/day');
+      final german = AppLocalizationsEn('de');
+      expect(metaText(hours(-1234.5), german), '-1.234,5 h');
+      final swedish = AppLocalizationsEn('sv');
+      expect(metaText(hours(-5.2249), swedish), '\u22125,22 h');
     });
   });
 

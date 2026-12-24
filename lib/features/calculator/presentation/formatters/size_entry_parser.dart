@@ -31,8 +31,10 @@ enum SizeEntryRefusal {
   /// 4in."; term 2.16).
   unitUsedTwice,
 
-  /// A unit of the other system after the first ("Use feet and inches, or
-  /// m and cm.").
+  /// A unit of the other system after the first, or a number after a
+  /// conversion that was rounded (1219 [MM] [Inch] 1/2), which the size could
+  /// only take by losing its stored value ("Use feet and inches, or m and
+  /// cm.").
   otherSystem,
 
   /// A larger unit after a smaller one of its system ("Type feet first,
@@ -224,6 +226,9 @@ class SizeEntryParser {
     for (final (index, face) in faces.indexed) {
       if (_isALeadingZero(buffer, faces, index)) continue;
       final unit = _unitsByKeyFace[face];
+      if (unit == null && _isRounded(buffer, converted)) {
+        return const SizeEntryRefused(SizeEntryRefusal.otherSystem);
+      }
       final outcome = switch (face) {
         _fractionKeyFace => buffer.typeFraction(),
         _ when unit != null => buffer.closeWith(unit, holdsLengthOnly: true),
@@ -317,7 +322,7 @@ class SizeEntryParser {
     ({Quantity value, EntryBuffer spelled})? before,
   ) {
     final value = _valueOf(buffer, before);
-    if (value == null) return null;
+    if (value == null || _isInInchesAlready(buffer, unit, before)) return null;
     return switch (const UnitLadder().press(
       tokens: buffer.tokens,
       value: value,
@@ -326,11 +331,30 @@ class SizeEntryParser {
     )) {
       UnitKeyConverted(:final value, :final tokens) => (
         value: value,
-        spelled: EntryBuffer(tokens),
+        spelled: EntryBuffer(tokens).withoutZeroInches,
       ),
       UnitKeyRaised() || UnitKeyRefused() => null,
     };
   }
+
+  bool _isInInchesAlready(
+    EntryBuffer buffer,
+    Unit unit,
+    ({Quantity value, EntryBuffer spelled})? before,
+  ) =>
+      unit == Unit.inch &&
+      before?.spelled == buffer &&
+      buffer.tokens.every((token) => token.unit == Unit.inch);
+
+  bool _isRounded(
+    EntryBuffer buffer,
+    ({Quantity value, EntryBuffer spelled})? converted,
+  ) =>
+      converted?.spelled == buffer &&
+      switch ((converted?.value, const QuantityParser().parse(buffer.tokens))) {
+        (Length(:final inches), Length(inches: final shown)) => inches != shown,
+        _ => false,
+      };
 
   Quantity? _valueOf(
     EntryBuffer buffer,

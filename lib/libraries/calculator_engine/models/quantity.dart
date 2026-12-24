@@ -9,7 +9,7 @@ import 'package:equatable/equatable.dart';
 /// unit, plus the unit it is spelled in on screen.
 ///
 /// Values are stored once, in canonical units, and only the display changes
-/// (UX Design Doc rule 4.14): re-spelling 18ft 8in as 6.222yd keeps the same
+/// (UX Design Doc rule 4.14): re-spelling 18ft 8in as 6.22yd keeps the same
 /// [Length.ticks], so the area it belongs to stays 410.67ft² (rule 4.15).
 /// The subclasses are sealed so that arithmetic and formatting can switch
 /// over every dimension exhaustively.
@@ -32,7 +32,7 @@ sealed class Quantity extends Equatable {
 /// inch is exactly 25.4 mm. Nothing is rounded until it is displayed, so
 /// 17.32 ft × 1 still reads 17.32ft and 2 cm × 3 cm is exactly 6cm². A
 /// length a rule computed ([Length.computed]) is kept the same way, to the
-/// nearest 1/512 of a tick, until it is displayed.
+/// nearest 1/8192 of a tick, until it is displayed.
 ///
 /// [ticks], the whole number of 1/64 in nearest the length, is the view
 /// the fraction formatter, the tick limit and the prototype's rounding
@@ -52,9 +52,15 @@ final class Length extends Quantity {
   static const int ticksPerFoot = 768;
 
   /// Parts of a tick a computed length ([Length.computed]) is kept to:
-  /// 1/512, far below any rounding a display applies and the resolution a
-  /// quotient of lengths is kept to.
-  static const int partsPerTick = 1 << 9;
+  /// 1/8192, the resolution a quotient of lengths is kept to. One part is
+  /// 0.000048mm, the largest power of two below the half of 0.0001mm that
+  /// a millimetre is rounded at, so the one part a smaller length is kept
+  /// as reads "Under 0.0001mm" and never as a number.
+  static const int partsPerTick = 1 << 13;
+
+  static const int _partsOfALongLength = 1 << 9;
+
+  static const int _longLengthTicks = 1 << 44;
 
   final int _wholeTicks;
   final Rational? _exactInches;
@@ -139,16 +145,21 @@ final class Length extends Quantity {
   /// answers nothing for a value past either, and the assert is the
   /// backstop. The reduced fraction always fits a [Rational]: a double
   /// carries 53 significant bits, so once the power of two is divided out
-  /// the numerator is at most 2⁵³.
+  /// the numerator is at most 2⁵³. From 2⁴⁴ ticks on, a double holds no more
+  /// than 512 parts of a tick, so the count is taken in those and still fits
+  /// an `int`.
   factory Length.computed(double ticks, {required Unit unit}) {
     assert(
       ticks.isFinite && ticks.abs() <= maxTicks,
       'a computed length is finite and within range',
     );
-    final nearestParts = (ticks * partsPerTick).round();
-    final parts = nearestParts == 0 ? ticks.sign.toInt() : nearestParts;
+    final parts = ticks.abs() < _longLengthTicks
+        ? partsPerTick
+        : _partsOfALongLength;
+    final nearestParts = (ticks * parts).round();
+    final keptParts = nearestParts == 0 ? ticks.sign.toInt() : nearestParts;
     return Length._kept(
-      Rational(parts, ticksPerInch * partsPerTick).reduced,
+      Rational(keptParts, ticksPerInch * parts).reduced,
       ticks,
       unit: unit,
     );
@@ -294,8 +305,8 @@ final class Volume extends Quantity {
   final Unit unit;
 
   /// The unit the answer was first made in, before any unit tap. A unit tap
-  /// ([spelledIn]) changes [unit] only and keeps this one, so the weight of
-  /// the answer stays as it was first made (UX Design Doc rule 4.15).
+  /// ([spelledIn]) changes [unit] only and keeps this one, so that a rule
+  /// which counts on the answer as the screen first showed it still can.
   final Unit firstMadeIn;
 
   /// The volume exactly, in cubic feet, as it was typed or as exact
@@ -385,7 +396,7 @@ final class Weight extends Quantity {
 /// How an angle is written on screen: decimal degrees (27.55°), the way a
 /// survey sheet writes it, degrees, minutes and seconds (27°33'10"), or the
 /// two ways a roofer writes a pitch, inches of rise per 12 inches of run
-/// (16in/12in) and a percent grade (133.3%).
+/// (16in/12in) and a percent grade (133.33%).
 ///
 /// Spellings of one number, not units (UX Design Doc Section 6,
 /// "Conversions offered": angle answers offer their D:M:S spelling; Section
@@ -393,19 +404,20 @@ final class Weight extends Quantity {
 /// sits beside the degrees the way a length's unit sits beside its ticks,
 /// and why re-spelling an angle never touches them (rule 4.15).
 enum AngleSpelling {
-  /// Decimal degrees, to two decimals at display.
+  /// Decimal degrees, to two decimals at display and more near 0° and 90°.
   degrees,
 
   /// Degrees, then minutes and seconds padded to two digits.
   degreesMinutesSeconds,
 
   /// The pitch as inches of rise per 12 inches of run, the trade form of
-  /// Section 8 ("Right triangle"): the tangent of the angle times 12, to
-  /// one decimal, so 53.13° reads 16in/12in.
+  /// Section 8 ("Right triangle"): the tangent of the angle times 12, at the
+  /// Fractional resolution setting, so 53.13° reads 16in/12in.
   risePerFoot,
 
   /// The pitch as a percent grade (Section 8): the tangent of the angle
-  /// times 100, to one decimal, so 53.13° reads 133.3% and 4° reads 7%.
+  /// times 100, to two decimals, so 53.13° reads 133.33% and 4.004° reads
+  /// 7%.
   grade;
 
   /// The spelling the Pitch key moves to from this one: in/12in, then
@@ -476,12 +488,13 @@ final class Scalar extends Quantity {
   final double value;
 
   /// The decimals it keeps at display when it is not a plain result: six
-  /// for a trig ratio (Sine 0.615661). `null` renders it as any result.
+  /// for a trig ratio (Sine 0.615661). `null` renders it as any result, or
+  /// as a count when [padsDecimals] is set.
   final int? decimals;
 
-  /// Whether every one of [decimals] is shown, zeros included: a sheet
-  /// count always reads two decimals (0.00, 12.50; Section 9), where a trig
-  /// ratio drops the zeros after its last digit (Sine 0.5).
+  /// Whether this is a count of sheets or pieces, which keeps the zeros of
+  /// its two decimals (12.50) and takes more of them below a tenth (0.031),
+  /// where a trig ratio drops the zeros after its last digit (Sine 0.5).
   final bool padsDecimals;
 
   /// The number exactly, as it was typed or as exact arithmetic on typed

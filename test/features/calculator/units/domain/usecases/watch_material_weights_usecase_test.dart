@@ -70,7 +70,7 @@ void main() {
       ).first;
       expect(
         [for (final weight in weights) formatter.format(weight.weight)],
-        ['20.21 m tons', '14.97 m tons', '13.47 m tons'],
+        ['20.21 m ton', '14.97 m ton', '13.47 m ton'],
       );
     });
 

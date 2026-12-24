@@ -1,6 +1,7 @@
 import 'package:construculator/libraries/calculator_engine/angle_memory.dart';
 import 'package:construculator/libraries/calculator_engine/chain_arithmetic.dart';
 import 'package:construculator/libraries/calculator_engine/chain_evaluator.dart';
+import 'package:construculator/libraries/calculator_engine/decimal_number_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/deterministic_rules.dart';
 import 'package:construculator/libraries/calculator_engine/entry_buffer.dart';
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
@@ -574,7 +575,7 @@ final class TapeUnitRefused extends TapeOutcome {
 /// A new number typed straight after a finished value seals the chip on
 /// its typed value and starts the new one beside it (rule 4.5). A converted
 /// chip keeps its exact quantity for as long as its digits are still the
-/// conversion's spelling, so 6.222yd stays 14,336 ticks through that split,
+/// conversion's spelling, so 6.22yd stays 14,336 ticks through that split,
 /// or through a digit typed and deleted again (rule 4.15).
 ///
 /// Operators chain left to right (rule 4.6): an operator seals the active
@@ -641,7 +642,7 @@ class Tape extends Equatable {
   /// 5 then [Ton] stamps the 5ton with the setting it was typed under). A
   /// ton converted from pounds keeps its exact weight while its digits are
   /// still the conversion's spelling (rule 4.15): 2000lbs then [Ton] reads
-  /// 1ton worth 2,000 lb, and ⌫ then [Ton] after a change to the long ton
+  /// 1 ton worth 2,000 lb, and ⌫ then [Ton] after a change to the long ton
   /// still reads 2,000 lb, because the chip is still that conversion; a
   /// digit typed into it makes it a typed ton under the new setting. The
   /// chips are untouched, so going back to the first setting gives the
@@ -728,7 +729,7 @@ class Tape extends Equatable {
   };
 
   /// Converts and raises finished values.
-  UnitLadder get ladder => UnitLadder(poundsPerTon: poundsPerTon);
+  UnitLadder get ladder => UnitLadder(preferences: preferences);
 
   /// Folds the chips into the running total, refusing an answer that shows
   /// a number above the limit under the tape's own ton: 19,000,000 long
@@ -1087,7 +1088,7 @@ class Tape extends Equatable {
   };
 
   /// The answer a trig chip still being typed offers ([SIN] 38 offers Sine
-  /// 0.615661, scenario S95; [ACOS] 0.5 offers Arccosine 60°): accepting it
+  /// 0.615661, scenario S95; [ACOS] 0.5 offers Arccosine 60.00°): accepting it
   /// is landing it as a result chip with [append], which leaves the same
   /// tape as 38 [SIN] would (rule 4.11). `null` when no trig chip is
   /// active, before its number is typed, or when its function has no value
@@ -1124,7 +1125,7 @@ class Tape extends Equatable {
   /// land (Sine · degrees 40° rebuilds Sine 0.642788), on the Calc a
   /// postfix key answered (making the 78 of 78 ÷ 89 [ATAN] a 70 rebuilds
   /// Arctangent 38.19°), or on the ratio an Arctangent builds across ÷,
-  /// named for its new digits (Arctangent(14 ÷ 12) 49.4°). `null` when the
+  /// named for its new digits (Arctangent(14 ÷ 12) 49.40°). `null` when the
   /// edit leaves no answer, and the chip is removed (Section 5.5, "A result
   /// that can no longer be computed"). Only a trig answer is rebuilt: the
   /// Calc of a chain an Arctangent continues (5 + [ATAN] 16 ÷ 12 = is Calc
@@ -1242,7 +1243,7 @@ class Tape extends Equatable {
   /// ASIN, ACOS and ATAN take a ratio and answer an angle. After a bare
   /// number they answer at once, and the number becomes the trig chip the
   /// prefix order lands, Arcsine · a ratio 0.5, so both orders land one
-  /// tape (0.5 [ASIN] is Arcsine 30°, scenario S70; rule 4.11); after
+  /// tape (0.5 [ASIN] is Arcsine 30.00°, scenario S70; rule 4.11); after
   /// a division still being typed they land its Calc first and answer from
   /// it, 12 ÷ 23 [ATAN] is Calc 0.52 then Arctangent 27.55° (walkthroughs
   /// 16.2 and 16.3); on a finished tape they take a Calc that is a ratio,
@@ -1624,10 +1625,18 @@ class Tape extends Equatable {
 
   bool get _takesTheNextDigit => switch (active) {
     ValueChip(exactValue: Angle()) => false,
-    final chip? =>
-      !chip.entry.isEmpty && !chip.entry.endsWithClosedInchFraction,
+    final chip? => !chip.entry.isEmpty && !_takesNoMoreDigits(chip),
     null => false,
   };
+
+  bool _takesNoMoreDigits(ValueChip chip) =>
+      chip.entry.endsWithClosedInchFraction || _isARoundedLength(chip);
+
+  bool _isARoundedLength(ValueChip chip) =>
+      switch ((chip.exactValue, parser.parse(chip.entry.tokens))) {
+        (Length(:final inches), Length(inches: final shown)) => inches != shown,
+        _ => false,
+      };
 
   bool get _stepsFollowTheEdit => switch (editing) {
     (:final index, chip: _) =>
@@ -1652,18 +1661,23 @@ class Tape extends Equatable {
   /// a digit after whole feet or whole inches goes on with the compound
   /// (12ft 5, 7in 1/2); reopened in place by a tap it has no end to start
   /// that chip at, so the digit is refused ([TapeRefusal.addAnOperatorFirst])
-  /// and the edit stays open (rule 4.8). A last value a tap sealed takes
-  /// the next digit as if it were still typed, as ⌫ reopens it: 5 + 3, a
-  /// tap on +3 twice, then 4 reads 5 | +34, and ⌫ takes the 4 back; one
-  /// that ends in an inch fraction or holds an angle still starts a chip
-  /// of its own. A closed bracket at the end of the tape takes no
-  /// digit ([TapeRefusal.addAnOperatorFirst]) unless a chip before it is
-  /// being edited, which the digit goes into.
+  /// and the edit stays open (rule 4.8). A digit after a converted length
+  /// that was rounded (1,219mm shown as 48in) starts a chip of its own the
+  /// same way: joined to the number on screen it would lose the stored value
+  /// (number display rules of 17 December 2026, rules B2 and B3). Inches typed
+  /// after feet a conversion wrote with 0in take the place of the 0in
+  /// ([EntryBuffer.withoutZeroInches]). A last value a tap sealed takes the
+  /// next digit as if it were still typed, as ⌫ reopens it: 5 + 3, a tap on +3
+  /// twice, then 4 reads 5 | +34, and ⌫ takes the 4 back; one that ends in an
+  /// inch fraction, was rounded or holds an angle still starts a chip of its
+  /// own. A closed bracket at the end of the tape takes no digit
+  /// ([TapeRefusal.addAnOperatorFirst]) unless a chip before it is being
+  /// edited, which the digit goes into.
   TapeOutcome typeDigit(String digit) {
     if (openBracketIndex case final index?) {
       final bracket = chips[index] as BracketChip;
       if (_with(bracket.inner).active case final chip?
-          when chip.entry.endsWithClosedInchFraction) {
+          when _takesNoMoreDigits(chip)) {
         return const TapeRefused(TapeRefusal.addAnOperatorFirst);
       }
       return _typedInside(index, (inner) => inner.typeDigit(digit));
@@ -1687,17 +1701,17 @@ class Tape extends Equatable {
       }
       return _sealed().typeDigit(digit);
     }
-    if (active case final chip? when chip.entry.endsWithClosedInchFraction) {
+    if (active case final chip? when _takesNoMoreDigits(chip)) {
       if (editing != null) {
         return const TapeRefused(TapeRefusal.addAnOperatorFirst);
       }
       return _sealed().typeDigit(digit);
     }
     final chip = active ?? const ValueChip();
-    return _entry(
-      chip,
-      chip.entry.typeDigit(digit, readsAngles: chip.takesAnAngle),
-    );
+    final entry = chip.exactValue == null
+        ? chip.entry
+        : chip.entry.withoutZeroInches;
+    return _entry(chip, entry.typeDigit(digit, readsAngles: chip.takesAnAngle));
   }
 
   /// The D:M:S key (Section 3.5), one segment per press: 38 [D:M:S] 30
@@ -1788,7 +1802,8 @@ class Tape extends Equatable {
           if (angle.value.degrees <= 0) {
             return const TapeRefused(TapeRefusal.pitchNeedsAnAngleAboveZero);
           }
-          if (angle.value.degrees >= _degreesInARightAngle) {
+          if (DecimalNumberFormatter.clean(angle.value.degrees) >=
+              _degreesInARightAngle) {
             return const TapeRefused(
               TapeRefusal.pitchNeedsAnAngleUnderARightAngle,
             );
@@ -2363,15 +2378,15 @@ class Tape extends Equatable {
   };
 
   /// A conversion accepted from the strip (term 2.14; walkthrough 14.2)
-  /// presses [shown]'s unit key and then reads the chip the way the strip
-  /// chip was written ([QuantityFormatter.tokens]): 1m accepted as
-  /// 3ft 3-3/8in reads 3ft 3-3/8in, accepted as 39-3/8in reads 39-3/8in,
-  /// and 10bf accepted as 0.83ft³ reads 0.83ft³, where the unit key alone
-  /// would read them as 3ft 3.37in, 39.37in and 0.8333ft³
-  /// ([QuantitySpeller]; decision tree row 201; walkthrough 14.2: tapping
+  /// presses [shown]'s unit key and reads the chip the way the strip chip was
+  /// written ([QuantityFormatter.tokens]): 1m accepted as 3ft 3-3/8in reads
+  /// 3ft 3-3/8in, accepted as 39-3/8in reads 39-3/8in, and 10bf accepted as
+  /// 0.83ft³ reads 0.83ft³ (decision tree row 201; walkthrough 14.2: tapping
   /// "264in" turns the active chip into Length 264in, the text the chip
-  /// showed, never a respelling of the same value). The exact value stays
-  /// beside the reading (rule 4.15).
+  /// showed, never a respelling of the same value). The unit key alone lands
+  /// the same text, except in inches: it writes 39-3/8in typed as such, and
+  /// a length too small for a fraction, as a decimal (39.375in, 0.012in).
+  /// The exact value stays beside the reading (rule 4.15).
   TapeOutcome acceptConversion(
     Quantity shown, {
     bool holdsLengthOnly = false,
@@ -2923,6 +2938,10 @@ class Tape extends Equatable {
   /// offered once more: a recalled value is finished and never becomes a
   /// typed start that ⌫ edits into one digit at a time (rule 4.16).
   ///
+  /// On a raised value a unit key wrote, ⌫ takes the power off the stored
+  /// value too, so 36ft³ that reads 1.333yd³ is 12ft² that reads 1.333yd²,
+  /// and not the 11.997ft² of those digits (rule B3).
+  ///
   /// On a percent, a number or a closed bracket, ⌫ removes only the %
   /// (Section 7, "Percent": "One ⌫ removes only the %"): 50 + 10 % then ⌫
   /// reads 50 + 10.
@@ -2976,7 +2995,14 @@ class Tape extends Equatable {
       );
     }
     if (chip != null && !chip.entry.isEmpty) {
-      return _entry(chip, chip.entry.backspace());
+      final outcome = chip.entry.backspace();
+      if ((outcome, _loweredValueOf(chip)) case (
+        EntryChanged(:final buffer),
+        final lowered?,
+      )) {
+        return _replaceLast(_respelled(chip, lowered, buffer.tokens));
+      }
+      return _entry(chip, outcome);
     }
     if (chips.isEmpty) return const TapeRefused(TapeRefusal.nothingToDelete);
     if (_withDivisorRepaired case final repaired?) return TapeChanged(repaired);
@@ -3582,7 +3608,7 @@ class Tape extends Equatable {
         : picked;
     if (unit == null || unit == _unitOf(value)) return value;
     return switch (ladder.press(
-      tokens: ladder.speller.spell(value),
+      tokens: ladder.spell(value),
       value: value,
       key: unit,
     )) {
@@ -3705,6 +3731,23 @@ class Tape extends Equatable {
     EntryRefused(:final reason) => TapeEntryRefused(reason),
   };
 
+  Quantity? _loweredValueOf(ValueChip chip) {
+    final value = chip.exactValue;
+    if (value == null || chip.entry.tokens.last.power == 1) return null;
+    final typed = chip.copyWith(exact: () => null).value(parser);
+    return _isSameAmount(typed, value) ? null : ladder.lowered(value);
+  }
+
+  bool _isSameAmount(Quantity? typed, Quantity stored) =>
+      switch ((typed, stored)) {
+        (Area(squareTicks: final a), Area(squareTicks: final b)) ||
+        (
+          Volume(cubicFeet: final a),
+          Volume(cubicFeet: final b),
+        ) => DecimalNumberFormatter.clean(a) == DecimalNumberFormatter.clean(b),
+        _ => false,
+      };
+
   ValueChip _respelled(ValueChip chip, Quantity value, List<Token> tokens) {
     final spelled = EntryBuffer(List.unmodifiable(tokens));
     return chip.copyWith(
@@ -3725,7 +3768,7 @@ class Tape extends Equatable {
 
   TapeOutcome _convertResult(ResultChip result, Unit unit) {
     final outcome = ladder.press(
-      tokens: ladder.speller.spell(result.value),
+      tokens: ladder.spell(result.value),
       value: result.value,
       key: unit,
     );

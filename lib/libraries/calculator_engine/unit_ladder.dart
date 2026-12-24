@@ -1,9 +1,11 @@
+import 'package:construculator/libraries/calculator_engine/decimal_number_formatter.dart';
+import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/dimension.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
+import 'package:construculator/libraries/calculator_engine/models/rational.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
-import 'package:construculator/libraries/calculator_engine/quantity_parser.dart';
-import 'package:construculator/libraries/calculator_engine/quantity_speller.dart';
+import 'package:construculator/libraries/calculator_engine/quantity_formatter.dart';
 import 'package:equatable/equatable.dart';
 
 /// Why a unit key was refused on a finished value. The app turns each into
@@ -81,28 +83,50 @@ final class UnitKeyRefused extends UnitKeyOutcome {
 ///
 /// A unit key on a finished value converts it in place: 22ft then [Inch]
 /// reads 264in. The same length key pressed again raises the dimension,
-/// ft → ft² → ft³, and stops at cubic. [Feet] on a value with leftover
-/// inches shows the trade compound (224in → 18ft 8in) and on a compound
-/// toggles back to decimal feet; a value under a foot converts to decimal
-/// feet, never "0ft 4in". A fraction (7/16in then [Inch] reads 0.438in) and
-/// decimal feet ([Feet] on 18.67ft shows the compound) are re-spelled, not
-/// raised. Weight keys convert a weight and never raise.
+/// ft → ft² → ft³, and stops at cubic. [Feet] on a value of a foot or more
+/// shows the trade compound (224in → 18ft 8in, 24in → 2ft 0in, part N5;
+/// decision tree row 201) and on a compound toggles back to decimal feet; a
+/// value under a foot converts to decimal feet, never "0ft 4in". A fraction
+/// (7/16in then [Inch] reads 0.438in) and decimal feet ([Feet] on 18.67ft shows
+/// the compound) are re-spelled, not raised. Weight keys convert a weight and
+/// never raise.
+///
+/// A converted value is written as the conversion chip on the strip writes
+/// it ([QuantityFormatter.tokens]), so the key and the chip land the same
+/// text: 18ft 8in reads 6.22yd after [Yards], 1m reads 39-3/8in after [Inch]
+/// (number display rules of 17 December 2026).
+///
+/// A raise takes the number the value holds, never the digits it is written
+/// with (number display rules of 17 December 2026, rule B3): 12ft² reads
+/// 1.33yd² after [Yards] and 36ft³ is what the next [Yards] makes of it. A ⌫
+/// that takes the power off again takes the same step back ([lowered]).
+/// Typed digits stay as typed (1.375ft²); digits that were rounded are
+/// written anew by the rule of an area or a volume.
 ///
 /// The key's effect on a number still being typed — closing it, stepping a
 /// compound down — is the entry grammar's (A2), not the ladder's.
 class UnitLadder extends Equatable {
-  /// How many pounds make a ton, shared by the parser and the speller so
-  /// that a value read at 2,240 lb to the ton is never written back at
-  /// 2,000.
-  final int poundsPerTon;
+  static const DecimalNumberFormatter _numbers = DecimalNumberFormatter();
 
-  const UnitLadder({this.poundsPerTon = QuantityParser.defaultPoundsPerTon});
+  /// The settings a converted value is written by: the fractional resolution,
+  /// the decimals of a metre and the pounds in a ton, the same ones the chips
+  /// on the strip are written by.
+  final CalculatorPreferences preferences;
 
-  /// Reads the raised token back as a quantity.
-  QuantityParser get parser => QuantityParser(poundsPerTon: poundsPerTon);
+  /// The ladder that writes converted values by [preferences].
+  const UnitLadder({this.preferences = CalculatorPreferences.defaults});
 
-  /// Writes a converted quantity as the tape's tokens.
-  QuantitySpeller get speller => QuantitySpeller(poundsPerTon: poundsPerTon);
+  /// Writes a converted value as the strip writes its conversion chips.
+  QuantityFormatter get formatter =>
+      QuantityFormatter(preferences: preferences);
+
+  /// The tokens a finished [value] is read by before a key is pressed on it:
+  /// inches as one decimal number (39.37in), everything else as the strip
+  /// writes it.
+  List<Token> spell(Quantity value) => switch (value) {
+    Length(unit: Unit.inch) => _decimalInches(value),
+    _ => formatter.tokens(value),
+  };
 
   /// Applies [key] to the finished [value] whose tape spelling is [tokens].
   ///
@@ -126,7 +150,7 @@ class UnitLadder extends Equatable {
     final single = tokens.length == 1 ? tokens.first : null;
     if (single != null &&
         isLengthKey &&
-        _raisesRatherThanRespells(single, key)) {
+        _raisesRatherThanRespells(single, value, key)) {
       return _raise(single, value, key, holdsLengthOnly: holdsLengthOnly);
     }
     if (single != null && single.power > 1 && isLengthKey) {
@@ -139,7 +163,10 @@ class UnitLadder extends Equatable {
       return _convert(value.spelledIn(key));
     }
     if (isLengthKey && value is Length) {
-      return _convert(value.spelledIn(_footInchOrKey(value, key, tokens)));
+      final converted = value.spelledIn(_footInchOrKey(value, key, tokens));
+      return _readsInDecimalInches(converted, tokens)
+          ? UnitKeyConverted(converted, _decimalInches(converted))
+          : _convert(converted);
     }
     if (value is Volume && _isCubedOrBoardFootKey(key) && key != value.unit) {
       return _convert(value.spelledIn(key));
@@ -155,13 +182,16 @@ class UnitLadder extends Equatable {
     return const UnitKeyRefused(UnitKeyRefusal.cannotConvert);
   }
 
-  bool _raisesRatherThanRespells(Token token, Unit key) {
+  bool _raisesRatherThanRespells(Token token, Quantity value, Unit key) {
     if (token.unit != key || token.denominator != null) return false;
-    if (key == Unit.foot && token.digits.contains('.') && token.power == 1) {
-      return false;
+    if (key == Unit.foot && token.power == 1) {
+      return !token.digits.contains('.') && _isWholeFeet(value);
     }
     return true;
   }
+
+  bool _isWholeFeet(Quantity value) =>
+      value is! Length || (value.inches / Unit.foot.inchesPer).isWhole;
 
   UnitKeyOutcome _raise(
     Token token,
@@ -179,26 +209,78 @@ class UnitLadder extends Equatable {
     if (holdsLengthOnly) {
       return const UnitKeyRefused(UnitKeyRefusal.keepsLength);
     }
-    final raised = token.copyWith(power: token.power + 1);
-    final quantity = parser.parse([raised]);
+    final quantity = _raisedFrom(value, key);
     if (quantity == null) {
       return const UnitKeyRefused(UnitKeyRefusal.cannotConvert);
     }
-    return UnitKeyRaised(quantity, [raised]);
+    return UnitKeyRaised(quantity, [
+      if (_readsExactly(token, value, key))
+        token.copyWith(power: token.power + 1)
+      else
+        ...formatter.tokens(quantity),
+    ]);
   }
+
+  bool _readsExactly(Token token, Quantity value, Unit key) {
+    final amount = switch (value) {
+      Length() => value.amountIn(key),
+      Area(:final squareTicks) =>
+        squareTicks / key.ticksPerUnit / key.ticksPerUnit,
+      _ => token.value,
+    };
+    return DecimalNumberFormatter.clean(amount) ==
+        DecimalNumberFormatter.clean(token.value);
+  }
+
+  Quantity? _raisedFrom(Quantity value, Unit key) {
+    final ticksPerUnit = key.ticksPerUnit;
+    switch (value) {
+      case Length():
+        return Area(
+          value.amountIn(key) * ticksPerUnit * ticksPerUnit,
+          unit: key,
+          exactSquareInches: value.cameThroughDoubleMath
+              ? null
+              : _exactProduct(value.inches, key.inchesPer),
+        );
+      case Area(:final squareTicks, :final exactSquareInches):
+        final feetPerUnit = ticksPerUnit / Length.ticksPerFoot;
+        return Volume(
+          squareTicks /
+              ticksPerUnit /
+              ticksPerUnit *
+              feetPerUnit *
+              feetPerUnit *
+              feetPerUnit,
+          unit: key,
+          exactCubicFeet: _exactProduct(
+            exactSquareInches,
+            key.inchesPer * const Rational(1, _cubicInchesPerCubicFoot),
+          ),
+        );
+      case Volume() || Weight() || Angle() || Scalar() || Money():
+        return null;
+    }
+  }
+
+  static Rational? _exactProduct(Rational? value, Rational factor) {
+    if (value == null) return null;
+    try {
+      return value * factor;
+    } on RationalOverflow {
+      return null;
+    }
+  }
+
+  static const int _cubicInchesPerCubicFoot = 1728;
 
   static const int _inchesPerFoot = Length.ticksPerFoot ~/ Length.ticksPerInch;
 
   Unit _footInchOrKey(Length value, Unit key, List<Token> tokens) {
-    final wasCompound = tokens.length > 1;
-    final wholeInches = value.inches.floor();
-    final isAFootOrMore = wholeInches >= _inchesPerFoot;
-    final hasLeftoverInches =
-        !value.inches.isWhole || wholeInches % _inchesPerFoot != 0;
-    if (key == Unit.foot &&
-        !wasCompound &&
-        isAFootOrMore &&
-        hasLeftoverInches) {
+    final wasCompound =
+        tokens.length > 1 && tokens.any((token) => token.unit == Unit.foot);
+    final isAFootOrMore = value.inches.floor() >= _inchesPerFoot;
+    if (key == Unit.foot && !wasCompound && isAFootOrMore) {
       return Unit.footInch;
     }
     return key;
@@ -210,9 +292,54 @@ class UnitLadder extends Equatable {
       key == Unit.metre ||
       key == Unit.boardFoot;
 
+  bool _readsInDecimalInches(Length converted, List<Token> tokens) {
+    if (converted.unit != Unit.inch) return false;
+    final wasInInches = tokens.every((token) => token.unit == Unit.inch);
+    return wasInInches ||
+        formatter.lengthAsWritten(converted).inches.numerator == 0;
+  }
+
+  List<Token> _decimalInches(Length value) => [
+    Token(
+      digits: _numbers.write(
+        value.amountIn(Unit.inch),
+        DecimalRules.decimalInches,
+      ),
+      unit: Unit.inch,
+    ),
+  ];
+
   UnitKeyConverted _convert(Quantity value) =>
-      UnitKeyConverted(value, speller.spell(value));
+      UnitKeyConverted(value, formatter.tokens(value));
+
+  /// The step a raise took, taken back: [value], an area or a volume in a
+  /// length unit, with one power less and as many of its unit as before. So
+  /// 36ft³ written as 1.333yd³ is 12ft² written as 1.333yd² again. `null`
+  /// for a value no unit key raises, and for an area whose length would pass
+  /// [Length.maxTicks].
+  Quantity? lowered(Quantity value) {
+    switch (value) {
+      case Volume(:final cubicFeet, :final unit):
+        final ticksPerUnit = unit.ticksPerUnit;
+        final feetPerUnit = ticksPerUnit / Length.ticksPerFoot;
+        return Area(
+          cubicFeet /
+              feetPerUnit /
+              feetPerUnit /
+              feetPerUnit *
+              ticksPerUnit *
+              ticksPerUnit,
+          unit: unit,
+        );
+      case Area(:final squareTicks, :final unit):
+        final ticks = squareTicks / unit.ticksPerUnit;
+        if (ticks.abs() > Length.maxTicks) return null;
+        return Length.computed(ticks, unit: unit);
+      case Length() || Weight() || Angle() || Scalar() || Money():
+        return null;
+    }
+  }
 
   @override
-  List<Object?> get props => [poundsPerTon];
+  List<Object?> get props => [preferences];
 }

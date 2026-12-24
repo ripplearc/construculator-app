@@ -74,8 +74,8 @@ void main() {
     test('typed numbers alone outgrow the fraction the same way, times, '
         'divided by, plus and minus', () {
       expectAnswers({
-        '307.19 ÷ 8.62 × 3.14159265 × 96.36 ft =': 'Calc 10788ft 1-5/8in',
-        '2.8439916 yd × 2652.892517 =': 'Calc 22634ft 4-15/16in',
+        '307.19 ÷ 8.62 × 3.14159265 × 96.36 ft =': 'Calc 10,788ft 1-5/8in',
+        '2.8439916 yd × 2652.892517 =': 'Calc 7,544.8yd',
         '12.03621 ft ÷ 8.5238084798 ÷ 7.819444 =': 'Calc 0ft 2-3/16in',
         '5 in 1 / 9999999 in + 1.2345678901 m =': 'Calc 4ft 5-5/8in',
         '5 in 1 / 9999999 in − 1.2345678901 m =': 'Calc -3ft 7-5/8in',
@@ -186,11 +186,13 @@ void main() {
     test('and just under it the same steps are answers, by ×, + and −', () {
       final tooLarge = CalculationError.outOfRange.name;
       expectAnswers({
-        '19999999.99 ft ÷ 7.7777777 × 7.654321 =': 'Calc 19682539ft 10-13/16in',
+        '19999999.99 ft ÷ 7.7777777 × 7.654321 =':
+            'Calc 19,682,539ft 10-13/16in',
         '19999999.99 ft ÷ 7.7777777 × 7.854321 =': tooLarge,
-        '19999999.99 ft ÷ 7.7777777 + 1.12345678 m =': 'Calc 2571432ft 3-3/8in',
+        '19999999.99 ft ÷ 7.7777777 + 1.12345678 m =':
+            'Calc 2,571,432ft 3-3/8in',
         '19999999.99 ft ÷ 7.7777777 + 17654321.12 ft =': tooLarge,
-        '0.1 in ÷ 7.7777777 − 6095999.12 m =': 'Calc -19999997ft 1-5/16in',
+        '0.1 in ÷ 7.7777777 − 6095999.12 m =': 'Calc -19,999,997ft 1-5/16in',
         '0.1 in ÷ 7.7777777 − 6096012.12 m =': tooLarge,
       });
     });

@@ -349,7 +349,7 @@ void main() {
         });
         expect(
           texts(answers).singleWhere((text) => text.startsWith('Wall area')),
-          'Wall area: 1,599,999,840,000,004ft²',
+          'Wall area: 1,599,999,840,000,000ft²',
         );
       });
 
@@ -595,7 +595,7 @@ void main() {
           'Polygon area: 93.53ft²',
           'Side length: 6ft',
           'Perimeter: 36ft',
-          'Corner angle: 120°',
+          'Corner angle: 120.00°',
         ]);
         expect(
           answers.map((answer) => answer.sources),
@@ -633,7 +633,7 @@ void main() {
             'Polygon area: 72ft²',
             'Side length: 8.49ft',
             'Perimeter: 33.94ft',
-            'Corner angle: 90°',
+            'Corner angle: 90.00°',
           ]);
           expect(answers.first.sources, ['Radius', 'Sides']);
         },
@@ -648,7 +648,7 @@ void main() {
           'Polygon area: 0.65m²',
           'Side length: 0.5m',
           'Perimeter: 3m',
-          'Corner angle: 120°',
+          'Corner angle: 120.00°',
         ]);
       });
 
@@ -686,7 +686,7 @@ void main() {
           final answers = texts(
             rules.answersFor({'Diameter': feet12, 'Sides': const Scalar(1e17)}),
           );
-          expect(answers.last, 'Corner angle: 180°');
+          expect(answers.last, 'Corner angle: 180.00°');
         },
       );
 
@@ -791,7 +791,7 @@ void main() {
         const rise = Length(94908649, unit: Unit.foot);
         expect(
           texts(rules.answersFor({'Chord': chord, 'Rise': rise})).first,
-          'Arc angle: 180°',
+          'Arc angle: 180.00°',
         );
       });
 
@@ -837,7 +837,7 @@ void main() {
         const chord4 = Length(4 * Length.ticksPerFoot, unit: Unit.foot);
         const rise2 = Length(2 * Length.ticksPerFoot, unit: Unit.foot);
         expect(texts(rules.answersFor({'Chord': chord4, 'Rise': rise2})), [
-          'Arc angle: 180°',
+          'Arc angle: 180.00°',
           'Arc radius: 2ft',
           'Arc length: 6.28ft',
         ]);
@@ -887,11 +887,11 @@ void main() {
       const feet10 = Length(10 * Length.ticksPerFoot, unit: Unit.foot);
       const feet13 = Length(13 * Length.ticksPerFoot, unit: Unit.foot);
 
-      test('S39: Rise 8ft and Run 6ft give 16in/12in, 53.13°, 133.3%', () {
+      test('S39: Rise 8ft and Run 6ft give 16in/12in, 53.13°, 133.33%', () {
         expect(texts(rules.answersFor({'Rise': feet8, 'Run': feet6})).take(4), [
           'Pitch-rise per 12in run: 16in/12in',
           'Pitch-degrees: 53.13°',
-          'Pitch-grade: 133.3%',
+          'Pitch-grade: 133.33%',
           'Diagonal: 10ft',
         ]);
       });
@@ -922,7 +922,7 @@ void main() {
         final answers = rules.answersFor({'Slope': const Scalar(7)});
         expect(texts(answers), [
           'Pitch-rise per 12in run: 13/16in/12in',
-          'Pitch-degrees: 4°',
+          'Pitch-degrees: 4.00°',
         ]);
         expect(answers.first.sources, ['Slope']);
       });
@@ -931,12 +931,12 @@ void main() {
         expect(texts(rules.answersFor({'Pitch': eightInches})), [
           'Pitch-degrees: 33.69°',
           'Pitch-rise per 12in run: 8in/12in',
-          'Pitch-grade: 66.7%',
+          'Pitch-grade: 66.67%',
         ]);
         expect(texts(rules.answersFor({'Pitch': const Scalar(6)})), [
-          'Pitch-degrees: 6°',
+          'Pitch-degrees: 6.00°',
           'Pitch-rise per 12in run: 1-1/4in/12in',
-          'Pitch-grade: 10.5%',
+          'Pitch-grade: 10.51%',
         ]);
         expect(rules.answersFor({'Pitch': const Scalar(30)}).first.sources, [
           'Pitch',
@@ -960,7 +960,7 @@ void main() {
           'Run: 12ft',
           'Pitch-rise per 12in run: 5in/12in',
           'Pitch-degrees: 22.62°',
-          'Pitch-grade: 41.7%',
+          'Pitch-grade: 41.67%',
         ]);
         expect(fromRise.first.sources, ['Rise', 'Diag']);
         expect(
@@ -976,7 +976,7 @@ void main() {
           texts(rules.answersFor({'Rise': nothing, 'Run': feet6})).take(4),
           [
             'Pitch-rise per 12in run: 0in/12in',
-            'Pitch-degrees: 0°',
+            'Pitch-degrees: 0.00°',
             'Pitch-grade: 0%',
             'Diagonal: 6ft',
           ],
@@ -984,7 +984,7 @@ void main() {
         expect(texts(rules.answersFor({'Run': feet5, 'Diag': feet5})), [
           'Rise: 0ft',
           'Pitch-rise per 12in run: 0in/12in',
-          'Pitch-degrees: 0°',
+          'Pitch-degrees: 0.00°',
           'Pitch-grade: 0%',
         ]);
         expect(rules.answersFor({'Rise': feet5, 'Diag': feet5}), isEmpty);

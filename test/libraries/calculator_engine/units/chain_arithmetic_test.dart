@@ -474,19 +474,19 @@ void main() {
         );
       });
 
-      test('an area ÷ length quotient is kept to 1/512 of a tick: '
-          '1 tick² ÷ 512 ticks', () {
+      test('an area ÷ length quotient is kept to 1/8192 of a tick: '
+          '1 tick² ÷ 8192 ticks', () {
         final sliver =
             value(
                   arithmetic.combine(
                     const Area(1),
                     Operator.divide,
-                    const Length(512, unit: Unit.inch),
+                    const Length(8192, unit: Unit.inch),
                   ),
                 )
                 as Length;
-        expect(sliver.inches, const Rational(1, 32768));
-        expect(sliver.preciseTicks, 1 / 512);
+        expect(sliver.inches, const Rational(1, 524288));
+        expect(sliver.preciseTicks, 1 / 8192);
       });
 
       test('volume ÷ area is a length and volume ÷ length an area', () {
@@ -1435,7 +1435,7 @@ void main() {
     );
 
     test('a factor whose fifteen digits outgrow a Rational with the length '
-        'scales the length kept to 1/512 of a tick, never from its whole '
+        'scales the length kept to 1/8192 of a tick, never from its whole '
         'ticks', () {
       final metre = Length.exact(Unit.metre.inchesPer, unit: Unit.metre);
       final tangent = math.tan(89 * math.pi / 180);
@@ -1517,12 +1517,12 @@ void main() {
             .value,
       );
       const twoToThe32Inches = Length.exact(Rational(1 << 32), unit: Unit.inch);
-      expect(area(twoToThe32Inches), '128,102,389,400,760,770ft²');
+      expect(area(twoToThe32Inches), '128,102,389,401,000,000ft²');
       const squareRootOfMaxInt = Length.exact(
         Rational(3037000500),
         unit: Unit.inch,
       );
-      expect(area(squareRootOfMaxInt), '64,051,194,701,390,620ft²');
+      expect(area(squareRootOfMaxInt), '64,051,194,701,400,000ft²');
     });
 
     test('CA-1190: typed lengths stay exact through the arithmetic', () {
@@ -1983,7 +1983,7 @@ void main() {
       final sine45 = Scalar(math.sin(math.pi / 4));
 
       test('has the float-noise band in a sum or difference, so its true zero '
-          'reads 0 and one kept 1/512 of a tick is real', () {
+          'reads 0 and one kept 1/8192 of a tick is real', () {
         final scaled =
             value(arithmetic.combine(metre, Operator.multiply, sine45))
                 as Length;
@@ -2013,10 +2013,10 @@ void main() {
         final kept = Length.computed(1000.25, unit: Unit.metre);
         for (final (apart, difference) in [
           (0.0, const Rational(0)),
-          (part, const Rational(-1, 64 * 512)),
-          (-part, const Rational(1, 64 * 512)),
-          (2 * part, const Rational(-2, 64 * 512)),
-          (-2 * part, const Rational(2, 64 * 512)),
+          (part, const Rational(-1, 64 * 8192)),
+          (-part, const Rational(1, 64 * 8192)),
+          (2 * part, const Rational(-2, 64 * 8192)),
+          (-2 * part, const Rational(2, 64 * 8192)),
         ]) {
           expect(
             (value(
@@ -2049,7 +2049,7 @@ void main() {
       });
 
       test('an exact product is not kept to a part of a tick, so a real '
-          'difference below 1/512 of a tick stays', () {
+          'difference below 1/8192 of a tick stays', () {
         final half =
             value(
                   arithmetic.combine(
@@ -2253,7 +2253,7 @@ void main() {
         }
       });
 
-      test('the mark of a length kept to 1/512 of a tick stays through a '
+      test('the mark of a length kept to 1/8192 of a tick stays through a '
           'scaling, a division, a sum and a respelling', () {
         final kept = Length.computed(1000.3, unit: Unit.metre);
         const two = Scalar(2, exact: Rational(2));
@@ -2415,13 +2415,13 @@ void main() {
 
       test('a typed length keeps every part of a tick, without the band', () {
         final stepAway = Length.exact(
-          metre.inches + const Rational(1, 64 * 512),
+          metre.inches + const Rational(1, 64 * 8192),
           unit: Unit.metre,
         );
         final difference =
             value(arithmetic.combine(stepAway, Operator.subtract, metre))
                 as Length;
-        expect(difference.inches, const Rational(1, 64 * 512));
+        expect(difference.inches, const Rational(1, 64 * 8192));
         expect(difference.cameThroughDoubleMath, isFalse);
         expect(
           (value(
@@ -2515,7 +2515,7 @@ void main() {
       });
 
       test('a weight sum in one system keeps its first unit under either '
-          'setting: lbs + ton and m tons + kg', () {
+          'setting: lbs + ton and m ton + kg', () {
         const pound = Weight(100, unit: Unit.pound);
         const ton = Weight(200000, unit: Unit.ton);
         const metricTon = Weight(220462.26218487757, unit: Unit.metricTon);
@@ -2555,14 +2555,14 @@ void main() {
             unit: Unit.metre,
           );
 
-          test('0.55m³ ÷ 22ft reads 0.88ft² or 0.08m²', () {
+          test('0.55m³ ÷ 22ft reads 0.88ft² or 0.082m²', () {
             expect(
               text(arithmetic.combine(litres550, Operator.divide, feet(22))),
               '0.88ft²',
             );
             expect(
               text(metric.combine(litres550, Operator.divide, feet(22))),
-              '0.08m²',
+              '0.082m²',
             );
           });
 
@@ -2727,7 +2727,7 @@ void main() {
 
           test('the metric side typed in millimetres or centimetres still '
               'answers in the setting\'s unit: 500mm × 3ft reads 0.46m², not '
-              'mm², and 1cm × 1ft reads 0.03ft²', () {
+              'mm², and 1cm × 1ft reads 0.033ft²', () {
             const fiveHundredMillimetres = Length.exact(
               Rational(2500, 127),
               unit: Unit.millimetre,
@@ -2749,7 +2749,7 @@ void main() {
               arithmetic.combine(centimetre, Operator.multiply, feet(1)),
             );
             expect((squareFeetAnswer as Area).unit, Unit.foot);
-            expect(formatter.format(squareFeetAnswer), '0.03ft²');
+            expect(formatter.format(squareFeetAnswer), '0.033ft²');
           });
 
           test('a metric area divided by an imperial length: 1m² ÷ 1ft '

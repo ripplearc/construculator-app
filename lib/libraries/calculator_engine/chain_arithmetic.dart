@@ -59,17 +59,17 @@ final class ArithmeticFailed extends ArithmeticOutcome {
 /// is the double 0.49999999999999994, read as 0.5, so 30 SIN × 10m is
 /// exactly 5m. When that product outgrows a [Rational], or the number has
 /// no plain fifteen-digit spelling, the length is scaled from its precise
-/// ticks and kept to 1/512 of a tick (Section 6, "Precision and
+/// ticks and kept to 1/8192 of a tick (Section 6, "Precision and
 /// storage"), never from its whole ticks, so 89 TAN × 1000mm reads
 /// 57,290mm. Two lengths multiply as doubles, the way the design note on
 /// CA-1190 said: an area is a double, and the exact product of two
 /// fractions would outgrow a 64-bit `int` at sides of 2³² in where the
 /// double does not. A length or an area made from an area or a volume
 /// divides their exact values when both have one (3m × 4m ÷ 4m is exactly
-/// 3m), and is otherwise taken in double math, a length kept to 1/512 of a
+/// 3m), and is otherwise taken in double math, a length kept to 1/8192 of a
 /// tick. A sum, a difference or a scaling whose exact fraction outgrows
 /// what a [Rational] holds is an answer too, not an error: it is taken in
-/// double math and kept to 1/512 of a tick, so 10ft × COS 37 × 1.15 is 9ft
+/// double math and kept to 1/8192 of a tick, so 10ft × COS 37 × 1.15 is 9ft
 /// 2-3/16in. Only a length answer beyond [maxTicks] in either direction, or
 /// any answer that overflowed to infinity, is refused as
 /// [CalculationError.outOfRange] rather than clamped to a wrong number.
@@ -141,13 +141,13 @@ final class ArithmeticFailed extends ArithmeticOutcome {
 /// scaling by an exact number (Section 6, "Every typed length is stored
 /// exactly as typed"): 100m² − 99.9m² − 0.1m² is exactly 0, (100m² −
 /// 99.9m²) ÷ 0.1m² is exactly 1, and 19999999m² − 19999999m² + 0.00000001m²
-/// is the 0.00000001m² that reads "Under 0.01m²" (rows 340 and 353).
+/// is the 0.00000001m² that reads "Under 0.0001m²" (rows 340 and 353).
 ///
 /// A sum or difference with an operand kept as a double only (an angle, a
 /// rule's answer, a bare number that came through double math such as a
 /// trig ratio, or a step whose exact value outgrew a [Rational]) that is
 /// zero within the floating-point error of its operands is zero: a residue
-/// of a few ulps would otherwise read "Under 0.01m²" for a true zero
+/// of a few ulps would otherwise read "Under 0.0001m²" for a true zero
 /// (Section 6, "A true zero still reads 0"). The band is two parts in 10¹⁵
 /// of the operands' size, about seven times the residue a product and a
 /// difference leave (under 3 × 10⁻¹⁶ across metric and imperial areas and

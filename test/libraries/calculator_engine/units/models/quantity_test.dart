@@ -37,20 +37,26 @@ void main() {
         expect(computed, isNot(const Length(14120, unit: Unit.foot)));
       });
 
-      test('a computed length is kept to 1/512 of a tick, a half rounded '
+      test('a computed length is kept to 1/8192 of a tick, a half rounded '
           'away from zero, and a real one never to 0', () {
-        expect(Length.computed(1 / 3, unit: Unit.inch).preciseTicks, 171 / 512);
-        expect(Length.computed(2 / 3, unit: Unit.inch).preciseTicks, 341 / 512);
         expect(
-          Length.computed(1 / 1024, unit: Unit.inch).inches,
-          const Rational(1, 32768),
+          Length.computed(1 / 3, unit: Unit.inch).preciseTicks,
+          2731 / 8192,
         );
         expect(
-          Length.computed(-1 / 1024, unit: Unit.inch).inches,
-          const Rational(-1, 32768),
+          Length.computed(2 / 3, unit: Unit.inch).preciseTicks,
+          5461 / 8192,
         );
-        const onePart = Rational(1, 32768);
-        for (final ticks in [1 / 1025, 1e-20]) {
+        expect(
+          Length.computed(1 / 16384, unit: Unit.inch).inches,
+          const Rational(1, 524288),
+        );
+        expect(
+          Length.computed(-1 / 16384, unit: Unit.inch).inches,
+          const Rational(-1, 524288),
+        );
+        const onePart = Rational(1, 524288);
+        for (final ticks in [1 / 16385, 1e-20]) {
           final tiny = Length.computed(ticks, unit: Unit.inch);
           expect(tiny.inches, onePart, reason: '$ticks');
           expect(tiny.unroundedTicks, ticks);
@@ -61,6 +67,24 @@ void main() {
           );
         }
         expect(Length.computed(0, unit: Unit.inch).inches, Rational.zero);
+      });
+
+      test('a length too long to count in parts of a tick keeps every digit '
+          'its double holds, on both sides of zero', () {
+        const longest = Length.maxTicks;
+        for (final ticks in [
+          longest.toDouble(),
+          -longest.toDouble(),
+          (1 << 44) + 1 / 256,
+          -(1 << 44) - 1 / 256,
+          (1 << 44) - 1 / 512,
+        ]) {
+          expect(
+            Length.computed(ticks, unit: Unit.inch).preciseTicks,
+            ticks,
+            reason: '$ticks',
+          );
+        }
       });
 
       test('a computed length says that it was rounded, and a respelling '

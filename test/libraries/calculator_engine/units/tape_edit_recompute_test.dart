@@ -231,12 +231,12 @@ void main() {
         'is open, and is removed and named once the edit is sealed (Section '
         '5.5, "Arcsine removed")', () {
       final reopened = press(const Tape(), '0 . 5 [ASIN] tap:0');
-      expect(texts(reopened), ['Arcsine0.5', 'Arcsine30°']);
+      expect(texts(reopened), ['Arcsine0.5', 'Arcsine30.00°']);
 
       final emptied = press(reopened, '⌫ ⌫ ⌫');
       expect(
         texts(emptied),
-        ['Arcsine', 'Arcsine0°'],
+        ['Arcsine', 'Arcsine0.00°'],
         reason:
             'the answer followed the 0 the first ⌫ left, and stands '
             'while the chip is empty',
@@ -245,7 +245,7 @@ void main() {
       final retyped = press(emptied, '2');
       expect(
         texts(retyped),
-        ['Arcsine2', 'Arcsine0°'],
+        ['Arcsine2', 'Arcsine0.00°'],
         reason: 'no answer for 2, so the old one stands while the edit is open',
       );
       final sealed = retyped.tapChip(0);
@@ -671,18 +671,17 @@ void main() {
       }
     });
 
-    test('the Calc of a lone bracket is Too large when feet and inches, the '
-        'reading = lands it in, are above the limit, and comes back once the '
-        'bracket is edited', () {
+    test('the Calc of a lone bracket keeps the unit it was typed in, before '
+        'and after the bracket is edited', () {
       final large = press(const Tape(), '( 9 9 9 9 9 9 9 yd =');
-      expect(texts(large), ['(9999999yd)', 'outOfRange']);
+      expect(texts(large), ['(9999999yd)', 'Calc9,999,999yd']);
       expect(texts(press(large, 'tap:0 ⌫ ⌫ yd =')), [
         '(999999yd)',
-        'Calc2999997ft 0in',
+        'Calc999,999yd',
       ]);
       expect(
         texts(press(large, 'tap:0 ⌫ ⌫ yd (')).last,
-        'Calc2999997ft 0in',
+        'Calc999,999yd',
         reason: 'it is back as soon as the bracket closes, before =',
       );
       expect(
@@ -691,10 +690,10 @@ void main() {
         reason: 'a volume alone in its bracket keeps the unit it was typed in',
       );
       final edited = press(const Tape(), '( 1 yd ( = tap:0 ⌫ ⌫');
-      expect(texts(press(edited, '6 yd =')), ['(6yd)', 'Calc18ft 0in']);
+      expect(texts(press(edited, '6 yd =')), ['(6yd)', 'Calc6yd']);
       expect(texts(press(edited, '9 9 9 9 9 9 9 yd =')), [
         '(9999999yd)',
-        'outOfRange',
+        'Calc9,999,999yd',
       ]);
     });
 
@@ -1235,7 +1234,7 @@ void main() {
             .having((c) => c.notice, 'notice', isNull),
       );
       final waiting = (sealed as TapeChanged).tape;
-      expect(texts(waiting), ['1', 'divisionByZero', '÷', 'Arcsine30°']);
+      expect(texts(waiting), ['1', 'divisionByZero', '÷', 'Arcsine30.00°']);
       expect(texts(press(waiting, '4 tap:2')), [
         '1',
         '÷4',
@@ -1307,7 +1306,7 @@ void main() {
         'alone, and stands while the chain gives it no answer (rule 4.8, '
         'Section 5.5)', () {
       final waiting = press(const Tape(), '2 ÷ 4 = [ASIN] tap:1 ⌫ 0 tap:1');
-      expect(texts(waiting), ['2', 'divisionByZero', '÷', 'Arcsine30°']);
+      expect(texts(waiting), ['2', 'divisionByZero', '÷', 'Arcsine30.00°']);
 
       expect(
         texts(press(waiting, '8')).last,
@@ -1322,12 +1321,12 @@ void main() {
       ]);
       expect(
         texts(press(waiting, '0')).last,
-        'Arcsine30°',
+        'Arcsine30.00°',
         reason: '2 ÷ 0 has no answer yet, so the result stands',
       );
       expect(
         texts(press(waiting, '0 . 2')).last,
-        'Arcsine30°',
+        'Arcsine30.00°',
         reason: '2 ÷ 0.2 is 10, which has no arcsine: never asin(0.2)',
       );
       final sealed = pressOnce(press(waiting, '0 . 2'), '=');
@@ -1339,7 +1338,7 @@ void main() {
       );
       expect(
         texts(press(const Tape(), '1 ÷ 2 = [ASIN] tap:1 ⌫ 0 tap:1 0 . 5')).last,
-        'Arcsine30°',
+        'Arcsine30.00°',
         reason: '1 ÷ 0.5 is 2, which has no arcsine: never asin(0.5)',
       );
     });

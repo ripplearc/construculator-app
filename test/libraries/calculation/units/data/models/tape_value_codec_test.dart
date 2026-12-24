@@ -31,7 +31,7 @@ void main() {
         const Angle(-0.5),
         const Scalar(13.25),
         const Scalar(0.013, decimals: 3),
-        const Scalar(12, decimals: 2, padsDecimals: true),
+        const Scalar(12, padsDecimals: true),
         const Scalar(0),
         const Length(0, unit: Unit.inch),
         const Money(19680000),
@@ -250,6 +250,7 @@ void main() {
         {'dim': 'angle', 'value': 1, 'spelling': 'radians'},
         {'dim': 'scalar', 'value': 1, 'decimals': 'two', 'pads': false},
         {'dim': 'scalar', 'value': 1, 'pads': 'no'},
+        {'dim': 'scalar', 'value': 1, 'decimals': 21, 'pads': true},
         {'dim': 'length', 'inches': '9007199254740993/1', 'unit': 'foot'},
         {'dim': 'length', 'inches': '9223372036854775807/1', 'unit': 'foot'},
         {'dim': 'length', 'inches': '12/1', 'unit': 'pound'},
@@ -360,6 +361,17 @@ void main() {
       }
     });
 
+    test('a count saved with decimals of its own reads as the same count '
+        'made today (CA-1639)', () {
+      final read = TapeValueCodec.quantityFrom({
+        'dim': 'scalar',
+        'value': 5.625,
+        'decimals': 2,
+        'pads': true,
+      }, 'value');
+      expect(read, const Scalar(5.625, padsDecimals: true));
+    });
+
     test('a bare number\'s decimals outside 0 to 20 are unreadable, and '
         'both ends read', () {
       for (final decimals in [-1, 21, 9223372036854775807]) {
@@ -429,6 +441,8 @@ void main() {
         ]),
         EntryBuffer([Token(digits: '0.65')]),
         EntryBuffer([Token(digits: '0.65', startedWithPoint: true)]),
+        EntryBuffer([Token(digits: '1', unit: Unit.ton, unitAfterSpace: true)]),
+        EntryBuffer([Token(digits: '1', unit: Unit.ton)]),
       ];
       for (final entry in entries) {
         final json = TapeValueCodec.entry(entry);
@@ -515,6 +529,27 @@ void main() {
       );
     });
 
+    test('the space of "1 ton" is written as sp, and a ton typed without it '
+        'writes nothing', () {
+      expect(
+        [
+          for (final spaced in [true, false])
+            TapeValueCodec.entry(
+              EntryBuffer([
+                Token(digits: '1', unit: Unit.ton, unitAfterSpace: spaced),
+              ]),
+            ).single['sp'],
+        ],
+        [true, null],
+      );
+      expect(
+        TapeValueCodec.entry(
+          const EntryBuffer([Token(digits: '1', unit: Unit.ton)]),
+        ).single.containsKey('sp'),
+        isFalse,
+      );
+    });
+
     test('a token written without a power reads with the power of one', () {
       expect(
         TapeValueCodec.entryFrom([
@@ -549,6 +584,12 @@ void main() {
         ],
         [
           {'n': '3', 'm': 30},
+        ],
+        [
+          {'n': '1', 'unit': 'ton', 'sp': 7},
+        ],
+        [
+          {'n': '1', 'unit': 'ton', 'sp': null},
         ],
       ];
       for (final json in bad) {

@@ -55,7 +55,7 @@
              remainder is floored instead of snapped to a part of a tick, so
              4.874999… misses the tie at 4.875 -->
         <regex pattern="final rise = _riseInInches\(inches, group\);" dotAll="true" id="pitch.rise.one_decimal">
-            <mutation text="final rise = _jsRoundedNumber(inches, pitchDecimals, group);"/>
+            <mutation text="final rise = _numbers.write(inches, DecimalRules.grade, groupThousands: group);"/>
         </regex>
         <regex pattern="if \(whole == 0 &amp;&amp; fraction\.text\.isNotEmpty\) \{\s*return '\$sign\$\{fraction\.text\.substring\(1\)\}';\s*\}" dotAll="true" id="pitch.rise.leading_zero">
             <mutation text=""/>
@@ -66,8 +66,8 @@
         <regex pattern="final fraction = _fractionOfInch\(\s*Length\.computed\(ticks % Length\.ticksPerInch, unit: Unit\.inch\)\.inches,\s*\);\s*whole \+= fraction\.carry;" dotAll="true" id="pitch.rise.no_fraction">
             <mutation text="final fraction = (text: '', carry: 0);"/>
         </regex>
-        <regex pattern="\(ticks \* partsPerTick\)\.round\(\);" dotAll="true" id="pitch.rise.float_noise_breaks_the_tie">
-            <mutation text="(ticks * partsPerTick).floor();"/>
+        <regex pattern="\(ticks \* parts\)\.round\(\);" dotAll="true" id="pitch.rise.float_noise_breaks_the_tie">
+            <mutation text="(ticks * parts).floor();"/>
         </regex>
 
         <!-- RULE 5: the refusal never fires, or misses the slope's edge

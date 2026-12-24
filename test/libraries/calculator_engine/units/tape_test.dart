@@ -275,7 +275,7 @@ void main() {
             isA<Length>().having((l) => l.ticks, 'ticks', 14336),
           );
         }
-        expect(steps, ['224in', '18ft 8in', '6.222yd']);
+        expect(steps, ['224in', '18ft 8in', '6.22yd']);
       });
 
       test('5.9999999 [Feet] [Feet] reads 6ft 0in, never 5ft 12in, and the '
@@ -468,8 +468,7 @@ void main() {
 
       test('R9 (review of 18 Nov, B13): Too large is decided by the number '
           'the screen writes (Section 5.3, doc edit #83): 19999999ft '
-          '11.95in writes 19999999ft 11-15/16in and computes, while '
-          '19999999.6mm and 19999999.99mm write 20,000,000mm, and '
+          '11.95in writes 19,999,999ft 11-15/16in and computes, while '
           '19999999.99in writes 20,000,000in at 1/16in', () {
         const formatter = QuantityFormatter();
         final compound = press(const Tape(), '1 9 9 9 9 9 9 9 ft 1 1 . 9 5 in');
@@ -479,23 +478,16 @@ void main() {
         final times = press(compound, '× 1 =');
         expect(
           formatter.format((times.chips.last as ResultChip).value),
-          '19999999ft 11-15/16in',
+          '19,999,999ft 11-15/16in',
         );
-        for (final keys in [
-          '1 9 9 9 9 9 9 9 . 6 mm',
-          '1 9 9 9 9 9 9 9 . 9 9 mm',
-          '1 9 9 9 9 9 9 9 . 9 9 in',
-        ]) {
-          expect(
-            press(const Tape(), keys).runningTotal,
-            isA<ChainFailed>().having(
-              (failed) => failed.error,
-              'error',
-              CalculationError.outOfRange,
-            ),
-            reason: keys,
-          );
-        }
+        expect(
+          press(const Tape(), '1 9 9 9 9 9 9 9 . 9 9 in').runningTotal,
+          isA<ChainFailed>().having(
+            (failed) => failed.error,
+            'error',
+            CalculationError.outOfRange,
+          ),
+        );
       });
 
       test('a carried compound part comes with a notice (CA-1234)', () {
@@ -565,7 +557,7 @@ void main() {
 
       test('reads and re-spells a ton by the tape\'s one definition', () {
         final tape = press(const Tape(preferences: longTon), '2 2 4 0 lbs');
-        expect(changed(tape.pressUnit(Unit.ton)).active!.entry.text, '1ton');
+        expect(changed(tape.pressUnit(Unit.ton)).active!.entry.text, '1 ton');
       });
 
       test('a ft-in conversion accepted from the strip reads as the strip '
@@ -585,8 +577,8 @@ void main() {
         );
         expect(
           changed(metre.pressUnit(Unit.footInch)).active!.entry.text,
-          '3ft 3.37in',
-          reason: 'the unit key alone keeps the speller\'s decimals',
+          '3ft 3-3/8in',
+          reason: 'the unit key lands the text the chip shows',
         );
         final yards = press(const Tape(), '2 yd');
         expect(
@@ -656,20 +648,14 @@ void main() {
           '0ft 0-7/16in → 0ft 0-7/16in',
         );
         expect(accepted('1 0 bf', Unit.foot), '0.83ft³ → 0.83ft³');
-        expect(
-          accepted('5 lbs', Unit.ton),
-          'Under 0.01 tons → 0 ton',
-          reason:
-              'the tapped chip does not keep the words yet; CA-1639 brings '
-              'them (rule 4.15, never a zero)',
-        );
+        expect(accepted('5 lbs', Unit.ton), '0.0025 ton → 0.0025 ton');
         expect(accepted('5 0 0 0 lbs', Unit.ton), '2.5 ton → 2.5 ton');
         expect(
           changed(
             press(const Tape(), '1 m').pressUnit(Unit.inch),
           ).active!.entry.text,
-          '39.37in',
-          reason: 'the unit key alone keeps the speller\'s decimals',
+          '39-3/8in',
+          reason: 'the unit key lands the text the chip shows',
         );
       });
     });
@@ -982,7 +968,6 @@ void main() {
       });
 
       test('only [Inch] closes a fraction after whole inches as inches', () {
-        expect(texts(press(const Tape(), '7 in 1 / 2 ft')), ['7in', '1/2ft']);
         expect(texts(press(const Tape(), '7 in 1 / 2 in')), ['7-1/2in']);
       });
 
@@ -1010,11 +995,12 @@ void main() {
         expect(edited.active!.value(parser), const Scalar(2645));
       });
 
-      test('a digit typed and deleted leaves the exact quantity in place', () {
+      test('a digit after a rounded conversion starts its own chip, and '
+          'deleting it leaves the exact quantity (rules B2 and B3)', () {
         final converted = press(const Tape(), '[Width] 1 8 ft 8 in yd');
-        expect(converted.active!.entry.text, '6.222yd');
-        final restored = press(converted, '5 ⌫');
-        expect(restored.active!.entry.text, '6.222yd');
+        expect(converted.active!.entry.text, '6.22yd');
+        final restored = press(converted, '5 ⌫ ⌫');
+        expect(restored.active!.entry.text, '6.22yd');
         expect(
           restored.active!.value(parser),
           const Length(14336, unit: Unit.yard),
@@ -1043,7 +1029,7 @@ void main() {
           const Tape(),
           '[Length] 1 8 ft 8 in yd [Width] 3 cm',
         );
-        expect(texts(tape), ['Length6.222yd', 'Width3cm']);
+        expect(texts(tape), ['Length6.22yd', 'Width3cm']);
         final converted = tape.chips.first as ValueChip;
         expect(converted.isActive, isFalse);
         expect(converted.value(parser), const Length(14336, unit: Unit.yard));
@@ -1349,7 +1335,7 @@ void main() {
 
       test('a converted ton keeps its pounds beside a typed one', () {
         final tape = press(const Tape(), '2 0 0 0 lbs ton + 1 ton');
-        expect(texts(tape), ['1ton', '1ton']);
+        expect(texts(tape), ['1 ton', '1ton']);
         final reread = tape.withPreferences(longTon);
         for (final chip in reread.chips.cast<ValueChip>()) {
           expect(

@@ -141,12 +141,7 @@ abstract final class TapeValueCodec {
             AngleSpelling.values.asNameMap()[map[_spellingKey]] ??
             (throw FormatException('Unreadable tape: $where.$_spellingKey')),
       ),
-      'scalar' => Scalar(
-        _real(map, where),
-        decimals: _decimals(map, where),
-        padsDecimals: flag(map, _padsDecimalsKey, where),
-        exact: _exact(map, where),
-      ),
+      'scalar' => _scalar(map, where),
       'money' => Money(_real(map, where)),
       _ => throw FormatException('Unreadable tape: $where.$dimensionKey'),
     };
@@ -183,7 +178,9 @@ abstract final class TapeValueCodec {
     seconds: optionalText(json, _secondsKey, where),
     typedAs: optionalText(json, _typedAsKey, where),
     startedWithPoint: optionalFlag(json, _startedWithPointKey, where),
-    unitAfterSpace: optionalFlag(json, _unitAfterSpaceKey, where),
+    unitAfterSpace:
+        json.containsKey(_unitAfterSpaceKey) &&
+        flag(json, _unitAfterSpaceKey, where),
   );
 
   static String _fraction(Rational exact) =>
@@ -254,6 +251,21 @@ abstract final class TapeValueCodec {
         final num value when value.isFinite => value.toDouble(),
         _ => throw FormatException('Unreadable tape: $where.$valueKey'),
       };
+
+  static Scalar _scalar(Map<String, Object?> json, String where) {
+    final value = _real(json, where);
+    final decimals = _decimals(json, where);
+    final padsDecimals = flag(json, _padsDecimalsKey, where);
+    return Scalar(
+      value,
+      // A count saved before the decimals table carries decimals of its own.
+      // Without them it equals the same count made today, so the strip does
+      // not offer it again.
+      decimals: padsDecimals ? null : decimals,
+      padsDecimals: padsDecimals,
+      exact: _exact(json, where),
+    );
+  }
 
   static int? _decimals(Map<String, Object?> json, String where) =>
       switch (optionalInteger(json, _decimalsKey, where)) {

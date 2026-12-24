@@ -216,9 +216,9 @@
             <mutation text="chip.copyWith(entry: entry, exact: () =&gt; null),"/>
             <mutation text="chip.copyWith(entry: entry),"/>
         </regex>
-        <regex pattern="if \(angle\.value\.degrees &gt;= _degreesInARightAngle\) \{\s*return const TapeRefused\(\s*TapeRefusal\.pitchNeedsAnAngleUnderARightAngle,\s*\);\s*\}" dotAll="true" id="tape.recall.pitch_takes_right_angle">
+        <regex pattern="if \(DecimalNumberFormatter\.clean\(angle\.value\.degrees\) &gt;=\s*_degreesInARightAngle\) \{\s*return const TapeRefused\(\s*TapeRefusal\.pitchNeedsAnAngleUnderARightAngle,\s*\);\s*\}" dotAll="true" id="tape.recall.pitch_takes_right_angle">
             <mutation text=""/>
-            <mutation text="if (angle.value.degrees &gt; _degreesInARightAngle) { return const TapeRefused(TapeRefusal.pitchNeedsAnAngleUnderARightAngle); }"/>
+            <mutation text="if (DecimalNumberFormatter.clean(angle.value.degrees) &gt; _degreesInARightAngle) { return const TapeRefused(TapeRefusal.pitchNeedsAnAngleUnderARightAngle); }"/>
         </regex>
 
         <!-- RULE 11 (R2): a unit key joins a recalled angle, or ⌫ edits a
@@ -257,33 +257,30 @@
             <mutation text="ValueChip _reactivated(ValueChip chip) =&gt; chip.copyWith(entry: chip.entry.reopened, isActive: true);"/>
         </regex>
 
-        <!-- RULES (CA-1367, rule 4.16): the drawer's decimals — it starts
-             at the display's two for a D:M:S answer too, or at zero for
-             degrees; it stops a decimal short; an angle that is 0 or 90
-             gets decimals it does not need, or every angle is taken as
-             exact; the limit names the wrong end; 90 is not a limit;
-             decimal seconds are not read back; R1 (review of 19 Nov, nit
-             4): an angle a billionth off 0 or 90 is taken as exact again,
-             0 is not exact, or -90 is not a right angle -->
-        <regex pattern="var decimals = isDegreesMinutesSeconds \? 0 : drawerDecimals;" dotAll="true" id="angle_memory.drawer.start_decimals">
-            <mutation text="var decimals = drawerDecimals;"/>
-            <mutation text="var decimals = 0;"/>
+        <!-- RULES (CA-1367 and CA-1643, rule 4.16): an angle that is 0 or 90
+             names a limit or gets decimals it does not need, or every angle
+             is taken as exact; the limit names the wrong end; 90 is not a
+             limit; decimal seconds are not read back; R1 (review of 19 Nov,
+             nit 4): an angle a billionth off 0 or 90 is taken as exact
+             again, 0 is not exact, or -90 is not a right angle. The decimals
+             of the seconds and float noise near 90 are in angle_digits.xml -->
+        <regex pattern="if \(entry == null \|\|\s*_isZeroOrRightAngle\(angle\.degrees\) \|\|\s*!_readsZeroOrRightAngle\(entry\)\) \{" dotAll="true" id="angle_memory.drawer.seconds_exact">
+            <mutation text="if (entry == null || !_readsZeroOrRightAngle(entry)) {"/>
+            <mutation text="if (entry == null || _isZeroOrRightAngle(angle.degrees)) {"/>
         </regex>
-        <regex pattern="decimals &lt;= drawerMostDecimals;" dotAll="true" id="angle_memory.drawer.stops_short">
-            <mutation text="decimals &lt; drawerMostDecimals;"/>
-        </regex>
-        <regex pattern="if \(exact \|\| !_isZeroOrRightAngle\(entry\.tokens\.single\.value\)\) \{" dotAll="true" id="angle_memory.drawer.exact_exemption">
-            <mutation text="if (!_isZeroOrRightAngle(entry.tokens.single.value)) {"/>
+        <regex pattern="if \(_isZeroOrRightAngle\(angle\.degrees\) \|\| !_readsZeroOrRightAngle\(entry\)\) \{" dotAll="true" id="angle_memory.drawer.exact_exemption">
+            <mutation text="if (!_readsZeroOrRightAngle(entry)) {"/>
+            <mutation text="if (_isZeroOrRightAngle(angle.degrees)) {"/>
             <mutation text="if (true) {"/>
         </regex>
         <regex pattern="limit: angle\.degrees\.abs\(\) &lt; _halfOfARightAngle" dotAll="true" id="angle_memory.drawer.limit_end">
             <mutation text="limit: angle.degrees.abs() &gt; _halfOfARightAngle"/>
         </regex>
-        <regex pattern="degrees == 0 \|\| degrees\.abs\(\) == 90;" dotAll="true" id="angle_memory.drawer.ninety_not_a_limit">
-            <mutation text="degrees == 0;"/>
-            <mutation text="degrees.abs() == 90;"/>
-            <mutation text="degrees == 0 || degrees == 90;"/>
-            <mutation text="degrees.abs() &lt;= sameAngleTolerance || (degrees.abs() - 90).abs() &lt;= sameAngleTolerance;"/>
+        <regex pattern="final size = DecimalNumberFormatter\.clean\(degrees\)\.abs\(\);\s*return size == 0 \|\| size == QuantityFormatter\.rightAngle;" dotAll="true" id="angle_memory.drawer.ninety_not_a_limit">
+            <mutation text="final size = DecimalNumberFormatter.clean(degrees); return size == 0 || size == QuantityFormatter.rightAngle;"/>
+            <mutation text="return degrees == 0;"/>
+            <mutation text="return degrees.abs() == QuantityFormatter.rightAngle;"/>
+            <mutation text="return degrees.abs() &lt;= sameAngleTolerance || (degrees.abs() - 90).abs() &lt;= sameAngleTolerance;"/>
         </regex>
         <regex pattern="'\^\(-\?\\\\d\+\)°\(\\\\d\+\)\\'\(\\\\d\+\(\?:\\\\\.\\\\d\+\)\?\)&quot;\\\$'," dotAll="true" id="angle_memory.spelled.whole_seconds_only">
             <mutation text="'^(-?\\d+)°(\\d+)\'(\\d+)&quot;\$',"/>

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:construculator/libraries/calculator_engine/decimal_number_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
@@ -67,11 +68,10 @@ final class PieceSize extends Equatable {
 /// How many pieces of one size an area needs: the answer the strip offers
 /// and, once accepted, the result that carries its size as the Sheet size
 /// or Piece size pill (requirement R8). The count is `area ÷ (w × h)` with
-/// no rounding up (Section 9), kept exact here and rounded to two decimals
-/// at display for every size of count (0.031 reads 0.03, never the two
-/// significant digits of a ratio); a recount after the pill is edited goes
-/// through [recount],
-/// which keeps the area the count was made from.
+/// no rounding up (Section 9), kept exact here and rounded at display by
+/// [DecimalRules.count]: 5.63, and 0.031 below a tenth. A recount after the
+/// pill is edited goes through [recount], which keeps the area the count was
+/// made from.
 final class TradeCount extends Equatable {
   /// The trade the count belongs to.
   final Trade trade;
@@ -91,14 +91,10 @@ final class TradeCount extends Equatable {
   /// Pieces of [size] that cover [area], fractional pieces included.
   double get count => area.squareTicks / size.squareTicks;
 
-  /// The count as the bare number the result chip holds, written to two
-  /// decimals with the zeros kept, so a count under 0.005 reads 0.00
-  /// (Section 9; product owner, 5 November 2026).
-  Scalar get value =>
-      Scalar(count, decimals: countDecimals, padsDecimals: true);
-
-  /// The decimals a count is written with.
-  static const countDecimals = 2;
+  /// The count as the bare number the result chip holds, written by
+  /// [DecimalRules.count]: the zeros of its two decimals stay (12.50), and
+  /// a count below a tenth shows two significant digits (0.0031).
+  Scalar get value => Scalar(count, padsDecimals: true);
 
   /// The same area counted in another size, as the pill recomputes it, or
   /// `null` for a size with no face — a side of zero or less, see
@@ -153,8 +149,8 @@ final class FootingVolume extends Equatable {
   });
 
   /// The concrete: the length times the cross-section's face, both at
-  /// their precise ticks, kept exact and rounded to two decimals at
-  /// display, in the cubic unit of [system].
+  /// their precise ticks, kept exact and rounded only at display, in the
+  /// cubic unit of [system].
   Volume get volume => Volume(
     length.preciseTicks /
         Length.ticksPerFoot *
@@ -338,15 +334,12 @@ final class NamedDensity extends Equatable {
 /// Density pill. A recount after the pill is edited goes through
 /// [recount], which keeps the volume the weight was made from.
 ///
-/// The volume is weighed as the answer was first made, before any unit
-/// tap, at two decimals in the unit it was made in (rule 4.15: weight uses
-/// the quantity shown on screen, and a unit tap does not change it): 22ft
-/// of footing shows 0.72yd³ and weighs 1.46 ton of concrete, not the 1.47
-/// ton its exact 0.7243yd³ would come to (S50), and 2ft³ weighs 0.15 ton,
-/// also once the Yards key writes it as 0.07yd³ and the Feet key writes it
-/// as 2ft³ again (CA-1517). A volume too small to show as a number is weighed at
-/// its stored value (same rule: "a result shown in words uses the stored
-/// value"), so 0.004yd³ of concrete weighs 16.2lbs and never exactly 0.
+/// The stored volume is weighed, never the rounded number on screen, so a
+/// unit tap cannot change a weight (number display rules of 17 December
+/// 2026, part N11): 22ft of footing is 0.7243yd³, shows 0.72yd³ and weighs
+/// 1.47 ton of concrete, and 2ft³ weighs 0.15 ton, also once the Yards key
+/// writes it as 0.074yd³. A volume too small to show as a number has a
+/// weight as well: 2in³ of concrete is 0.0001 ton, never 0 ton.
 final class MaterialWeight extends Equatable {
   /// The key the strip labels the offer and the accepted weight by.
   static const String key = 'Weight';
@@ -368,62 +361,17 @@ final class MaterialWeight extends Equatable {
     required this.system,
   });
 
-  /// The cubic yards the display showed for [volume] when it was first
-  /// made: its amount in [Volume.firstMadeIn] — board feet, or the cube of
-  /// a length unit — rounded as a result is, half up to two decimals, and
-  /// read back, whatever unit a later tap writes it in. An amount that
-  /// rounds to 0.00 is shown in words, not as a number, so it is read
-  /// back as stored.
-  double get cubicYardsAsFirstMade {
-    final asFirstMade = _asFirstMade;
-    final stored = _amountInItsUnit(asFirstMade);
-    final shown = _roundedAsAResult(stored);
-    final weighed = shown == 0 ? stored : shown;
-    return weighed /
-        _unitsPerCubicFoot(asFirstMade.unit) /
-        _cubicFeetPerCubicYard;
-  }
-
-  /// The weight, kept exact in hundredths of a pound and rounded at
-  /// display. The shown volume is carried as a fraction of a cubic yard
-  /// up to the one division at the end, so a weight that lands on a
-  /// half-way value stays on it and is rounded at display as a typed
-  /// weight is: 2.01yd³ of gravel at 3,000 lb/yd³ is 6,030lbs and reads
-  /// 3.02 ton, never 3.01 from a floating-point error just below the
-  /// half-way value. A volume too large for the exact fraction is weighed
-  /// through [cubicYardsAsFirstMade].
+  /// The weight, kept in hundredths of a pound and rounded only at display.
   Weight get weight => Weight(
-    _hundredthsOfPound,
+    volume.cubicFeet /
+        _cubicFeetPerCubicYard *
+        density.poundsPerCubicYard *
+        _hundredthsPerPound,
     unit: switch (system) {
       MeasurementSystem.imperial => Unit.ton,
       MeasurementSystem.metric => Unit.metricTon,
     },
   );
-
-  Volume get _asFirstMade => volume.spelledIn(volume.firstMadeIn);
-
-  double get _hundredthsOfPound {
-    final asFirstMade = _asFirstMade;
-    final shown = _roundedAsAResult(_amountInItsUnit(asFirstMade));
-    final poundsPerCubicYard = density.poundsPerCubicYard;
-    if (shown == 0) {
-      return cubicYardsAsFirstMade * poundsPerCubicYard * _hundredthsPerPound;
-    }
-    try {
-      final cubicYards =
-          Rational(
-            (shown * _hundredthsPerResult).round(),
-            _hundredthsPerResult,
-          ) *
-          _cubicYardsPerUnit(asFirstMade.unit);
-      return cubicYards.numerator *
-          poundsPerCubicYard *
-          _hundredthsPerPound /
-          cubicYards.denominator;
-    } on RationalOverflow {
-      return cubicYardsAsFirstMade * poundsPerCubicYard * _hundredthsPerPound;
-    }
-  }
 
   /// The same volume of another material, as the pill recomputes it, or
   /// `null` for a density that can weigh nothing ([NamedDensity.isUsable]),
@@ -453,36 +401,9 @@ int _spacingsIn(Length length, Length spacing) {
     final ratio = length.inches / spacing.inches;
     return max(1, ratio.isWhole ? ratio.floor() : ratio.floor() + 1);
   } on RationalOverflow {
-    return max(1, (length.preciseTicks / spacing.preciseTicks).ceil());
+    final ratio = length.preciseTicks / spacing.preciseTicks;
+    return max(1, DecimalNumberFormatter.clean(ratio).ceil());
   }
-}
-
-double _unitsPerCubicFoot(Unit unit) {
-  if (unit == Unit.boardFoot) return Volume.boardFeetPerCubicFoot.toDouble();
-  final feetPerUnit = Length.ticksPerFoot / unit.ticksPerUnit;
-  return feetPerUnit * feetPerUnit * feetPerUnit;
-}
-
-double _amountInItsUnit(Volume volume) {
-  if (volume.unit == Unit.boardFoot) return volume.boardFeet;
-  final feetPerUnit = Length.ticksPerFoot / volume.unit.ticksPerUnit;
-  return volume.cubicFeet * feetPerUnit * feetPerUnit * feetPerUnit;
-}
-
-const int _hundredthsPerResult = 100;
-
-double _roundedAsAResult(double amount) {
-  assert(QuantityFormatter.resultDecimals == 2, 'the scale is 10^decimals');
-  return (amount * _hundredthsPerResult + 0.5).floorToDouble() /
-      _hundredthsPerResult;
-}
-
-Rational _cubicYardsPerUnit(Unit unit) {
-  if (unit == Unit.boardFoot) {
-    return Rational(1, Volume.boardFeetPerCubicFoot * _cubicFeetPerCubicYard);
-  }
-  final yardsPerUnit = unit.inchesPer / Unit.yard.inchesPer;
-  return yardsPerUnit * yardsPerUnit * yardsPerUnit;
 }
 
 /// The material rules of UX Design Doc Section 9: an area on the tape

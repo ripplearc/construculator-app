@@ -51,8 +51,8 @@
         </regex>
 
         <!-- RULE 4: a ratio is rounded like a plain result -->
-        <regex pattern="Scalar\(:final decimals\?\) =&gt; _jsRoundedNumber\(\s*value\.value,\s*decimals," dotAll="true" id="trig.ratio.two_decimals">
-            <mutation text="Scalar(:final decimals?) =&gt; _jsRoundedNumber(value.value, resultDecimals,"/>
+        <regex pattern="final\s+kept\s+=&gt;\s+DecimalRules\.fixed\(kept\)," dotAll="true" id="trig.ratio.two_decimals">
+            <mutation text="_ =&gt; const DecimalRules.fixed(2),"/>
         </regex>
 
         <!-- RULE 5: a trig chip still wants a unit, or a forward chip does
@@ -345,7 +345,7 @@
 
         <!-- RULE CA-1236 (R13): a trig answer forgets how much of its angle's
              rounding error it carries, so 25kg × TAN 1 × TAN 89 − 25kg reads
-             Under 0.01kg, or widens the band past a real difference -->
+             Under 0.0001kg, or widens the band past a real difference -->
         <regex pattern="sine =&gt; radians / math\.tan\(radians\)," dotAll="true" id="trig.error_growth.sine">
             <mutation text="sine =&gt; 1,"/>
         </regex>

@@ -40,7 +40,7 @@ void main() {
         unitOf(feetOf(const Rational(lastExact, lastExact ~/ 13))),
         Unit.footInch,
       );
-      expect(unitOf(feetOf(const Rational(12))), Unit.foot);
+      expect(unitOf(feetOf(const Rational(12))), Unit.footInch);
       expect(unitOf(feetOf(const Rational(25, 2))), Unit.footInch);
       expect(unitOf(feetOf(const Rational(13))), Unit.footInch);
       expect(unitOf(feetOf(const Rational(119, 10))), Unit.foot);
@@ -86,19 +86,19 @@ void main() {
         expect(
           outcome,
           const UnitKeyConverted(Length(14336, unit: Unit.foot), [
-            Token(digits: '18.667', unit: Unit.foot),
+            Token(digits: '18.67', unit: Unit.foot),
           ]),
         );
       });
 
-      test('[Yards], which has no compound, shows 6.222yd', () {
+      test('[Yards], which has no compound, shows 6.22yd', () {
         expect(
           press(const [
             Token(digits: '18', unit: Unit.foot),
             Token(digits: '8', unit: Unit.inch),
           ], Unit.yard),
           const UnitKeyConverted(Length(14336, unit: Unit.yard), [
-            Token(digits: '6.222', unit: Unit.yard),
+            Token(digits: '6.22', unit: Unit.yard),
           ]),
         );
       });
@@ -107,17 +107,84 @@ void main() {
         expect(
           press(const [Token(digits: '4', unit: Unit.inch)], Unit.foot),
           const UnitKeyConverted(Length(256, unit: Unit.foot), [
-            Token(digits: '0.333', unit: Unit.foot),
+            Token(digits: '0.33', unit: Unit.foot),
           ]),
         );
       });
 
-      test('[Feet] on a whole number of inches stays decimal feet', () {
+      test('[Feet] on a whole number of feet in inches shows 2ft 0in, the text '
+          'of the chip (part N5; decision tree row 201)', () {
         expect(
           press(const [Token(digits: '24', unit: Unit.inch)], Unit.foot),
-          const UnitKeyConverted(Length(1536, unit: Unit.foot), [
+          const UnitKeyConverted(Length(1536, unit: Unit.footInch), [
             Token(digits: '2', unit: Unit.foot),
+            Token(digits: '0', unit: Unit.inch),
           ]),
+        );
+      });
+
+      test('[Feet] on exactly one foot and on a typed 2.0ft shows feet and '
+          'inches, and 2.0ft is not raised', () {
+        for (final (token, feet) in const [
+          (Token(digits: '12', unit: Unit.inch), '1'),
+          (Token(digits: '2.0', unit: Unit.foot), '2'),
+        ]) {
+          expect(
+            press([token], Unit.foot),
+            isA<UnitKeyConverted>()
+                .having((converted) => converted.tokens, 'tokens', [
+                  Token(digits: feet, unit: Unit.foot),
+                  const Token(digits: '0', unit: Unit.inch),
+                ]),
+            reason: '$token',
+          );
+        }
+      });
+
+      test('[Feet] on a length shown as 12ft that holds a little more is not '
+          'raised', () {
+        expect(
+          ladder.press(
+            tokens: const [Token(digits: '12', unit: Unit.foot)],
+            value: Length.exact(const Rational(2881, 20), unit: Unit.foot),
+            key: Unit.foot,
+          ),
+          isA<UnitKeyConverted>().having(
+            (converted) => EntryBuffer(converted.tokens).text,
+            'text',
+            '12ft 0-1/16in',
+          ),
+        );
+      });
+
+      test('a raise keeps typed digits and writes rounded ones by the rule of '
+          'an area or a volume', () {
+        String raised(Token token, Quantity value, Unit key) =>
+            switch (ladder.press(tokens: [token], value: value, key: key)) {
+              UnitKeyRaised(:final tokens) => EntryBuffer(tokens).text,
+              final other => '$other',
+            };
+        const typed = Token(digits: '1.375', unit: Unit.yard);
+        expect(
+          raised(
+            typed,
+            const QuantityParser().parse(const [typed])!,
+            Unit.yard,
+          ),
+          '1.375yd²',
+        );
+        final area = typed.copyWith(power: 2);
+        expect(
+          raised(area, const QuantityParser().parse([area])!, Unit.yard),
+          '1.375yd³',
+        );
+        expect(
+          raised(
+            const Token(digits: '0.438', unit: Unit.inch),
+            Length.exact(const Rational(7, 16), unit: Unit.inch),
+            Unit.inch,
+          ),
+          '0.44in²',
         );
       });
 
@@ -142,7 +209,8 @@ void main() {
             Length.exact(Rational(5601, 25), unit: Unit.footInch),
             [
               Token(digits: '18', unit: Unit.foot),
-              Token(digits: '8.04', unit: Unit.inch),
+              Token(digits: '8', unit: Unit.inch),
+              Token(digits: '1', denominator: '16', unit: Unit.inch),
             ],
           ),
         );
@@ -258,6 +326,127 @@ void main() {
           Token(digits: '2', unit: Unit.inch, power: 3),
         ]);
         expect((cubed.value as Volume).cubicFeet, closeTo(2 / 1728, 1e-12));
+      });
+
+      test('CA-1638, rule B3: a raise taken back leaves as many of the unit '
+          'with one power less: 36ft³ in yards is 12ft², and 3ft² is 1ft', () {
+        final area = ladder.lowered(const Volume(36, unit: Unit.yard))! as Area;
+        expect(area.unit, Unit.yard);
+        expect(area.squareFeet, closeTo(12, 1e-9));
+        expect(
+          ladder.lowered(const Area(3.0 * 768 * 768, unit: Unit.yard)),
+          const Length(768, unit: Unit.yard),
+        );
+      });
+
+      test('a value no unit key raises has no step to take back, and nor has '
+          'an area whose length would be too long to keep', () {
+        for (final value in [
+          const Length(768, unit: Unit.foot),
+          const Weight(500, unit: Unit.pound),
+          const Angle(30),
+          const Scalar(2),
+        ]) {
+          expect(ladder.lowered(value), isNull);
+        }
+        double squareTicksOver(double ticks) => ticks * Unit.foot.ticksPerUnit;
+        expect(
+          ladder.lowered(Area(squareTicksOver(Length.maxTicks.toDouble()))),
+          const Length(Length.maxTicks, unit: Unit.foot),
+        );
+        for (final sign in [1, -1]) {
+          expect(
+            ladder.lowered(Area(squareTicksOver(sign * Length.maxTicks * 2.0))),
+            isNull,
+          );
+        }
+      });
+
+      test('CA-1638, rule B3: a converted value is raised from what it holds '
+          'and never from its shown digits: 12ft² reads 1.33yd² and is '
+          'raised to 36ft³, 1ft reads 0.33yd and is raised to 3ft²', () {
+        const twelveSquareFeet = Area(12.0 * 768 * 768, unit: Unit.yard);
+        final volume = ladder.press(
+          tokens: const [Token(digits: '1.33', unit: Unit.yard, power: 2)],
+          value: twelveSquareFeet,
+          key: Unit.yard,
+        );
+        expect((volume as UnitKeyRaised).tokens, const [
+          Token(digits: '1.33', unit: Unit.yard, power: 3),
+        ]);
+        final cubed = volume.value as Volume;
+        expect(cubed.unit, Unit.yard);
+        expect(cubed.cubicFeet, closeTo(36, 1e-9));
+
+        final area = ladder.press(
+          tokens: const [Token(digits: '0.33', unit: Unit.yard)],
+          value: const Length(768, unit: Unit.yard),
+          key: Unit.yard,
+        );
+        final squared = (area as UnitKeyRaised).value as Area;
+        expect(squared.unit, Unit.yard);
+        expect(squared.squareFeet, closeTo(3, 1e-9));
+      });
+
+      test('a raised value keeps its exact amount: 1/3yd raised to yd² and '
+          'then to yd³, in square inches and in cubic feet', () {
+        final area = ladder.press(
+          tokens: const [Token(digits: '0.33', unit: Unit.yard)],
+          value: const Length.exact(Rational(12), unit: Unit.yard),
+          key: Unit.yard,
+        );
+        final squared = (area as UnitKeyRaised).value as Area;
+        expect(squared.exactSquareInches, const Rational(432));
+
+        final volume = ladder.press(
+          tokens: const [Token(digits: '0.33', unit: Unit.yard, power: 2)],
+          value: squared,
+          key: Unit.yard,
+        );
+        final cubed = (volume as UnitKeyRaised).value as Volume;
+        expect(cubed.exactCubicFeet, const Rational(9));
+      });
+
+      test('a value with no exact amount is raised without one: a length '
+          'made with a trig key, and an area that has none', () {
+        final area = ladder.press(
+          tokens: const [Token(digits: '5', unit: Unit.foot)],
+          value: Length.computed(5.0 * Length.ticksPerFoot, unit: Unit.foot),
+          key: Unit.foot,
+        );
+        final squared = (area as UnitKeyRaised).value as Area;
+        expect(squared.exactSquareInches, isNull);
+
+        final volume = ladder.press(
+          tokens: const [Token(digits: '5', unit: Unit.foot, power: 2)],
+          value: squared,
+          key: Unit.foot,
+        );
+        final cubed = (volume as UnitKeyRaised).value as Volume;
+        expect(cubed.exactCubicFeet, isNull);
+      });
+
+      test('a raise whose exact amount outgrows the fraction keeps the '
+          'amount without it', () {
+        const lastExact = Rational.maxMagnitude - 1;
+        final area = ladder.press(
+          tokens: const [Token(digits: '0.03', unit: Unit.yard)],
+          value: const Length.exact(
+            Rational(lastExact, lastExact - 2),
+            unit: Unit.yard,
+          ),
+          key: Unit.yard,
+        );
+        final squared = (area as UnitKeyRaised).value as Area;
+        expect(squared.exactSquareInches, isNull);
+        expect(squared.squareFeet, closeTo(0.25, 1e-9));
+      });
+
+      test('zero is raised to zero', () {
+        final raised = press(const [
+          Token(digits: '0', unit: Unit.yard),
+        ], Unit.yard);
+        expect((raised as UnitKeyRaised).value, const Area(0, unit: Unit.yard));
       });
 
       test('a fourth press stops at cubic and points at the other key', () {
@@ -389,20 +578,182 @@ void main() {
       });
     });
 
-    test('is equal to another ladder with the same ton definition', () {
-      final poundsPerTon = int.parse('2000');
-      expect(UnitLadder(poundsPerTon: poundsPerTon), ladder);
-      expect(const UnitLadder(poundsPerTon: 2240), isNot(equals(ladder)));
+    group('a converted value is written as its chip on the strip is '
+        '(CA-1644)', () {
+      const formatter = QuantityFormatter();
+
+      Quantity valueOf(List<Token> tokens) {
+        final value = parser.parse(tokens);
+        if (value == null) throw StateError('test tokens must be finished');
+        return value;
+      }
+
+      List<Token> tokensAfter(List<Token> tokens, Unit key) =>
+          (press(tokens, key) as UnitKeyConverted).tokens;
+
+      test('1m reads 39-3/8in after [Inch] and 3ft 3-3/8in after [Feet]', () {
+        const metre = [Token(digits: '1', unit: Unit.metre)];
+        expect(tokensAfter(metre, Unit.inch), const [
+          Token(digits: '39', unit: Unit.inch),
+          Token(digits: '3', denominator: '8', unit: Unit.inch),
+        ]);
+        expect(tokensAfter(metre, Unit.foot), const [
+          Token(digits: '3', unit: Unit.foot),
+          Token(digits: '3', unit: Unit.inch),
+          Token(digits: '3', denominator: '8', unit: Unit.inch),
+        ]);
+      });
+
+      test('39-3/8in made from 1m reads 39.37in after [Inch], and 3ft 3-3/8in '
+          'after [Feet], never 3.28ft', () {
+        const tokens = [
+          Token(digits: '39', unit: Unit.inch),
+          Token(digits: '3', denominator: '8', unit: Unit.inch),
+        ];
+        final value = valueOf(const [Token(digits: '1', unit: Unit.metre)]);
+        final inches = (value as Length).spelledIn(Unit.inch);
+        expect(
+          ladder.press(tokens: tokens, value: inches, key: Unit.inch),
+          UnitKeyConverted(inches, const [
+            Token(digits: '39.37', unit: Unit.inch),
+          ]),
+        );
+        expect(
+          ladder.press(tokens: tokens, value: inches, key: Unit.foot),
+          UnitKeyConverted(inches.spelledIn(Unit.footInch), const [
+            Token(digits: '3', unit: Unit.foot),
+            Token(digits: '3', unit: Unit.inch),
+            Token(digits: '3', denominator: '8', unit: Unit.inch),
+          ]),
+        );
+      });
+
+      test('[Inch] on 1/64in reads 0.016in', () {
+        expect(
+          tokensAfter(const [
+            Token(digits: '1', denominator: '64', unit: Unit.inch),
+          ], Unit.inch),
+          const [Token(digits: '0.016', unit: Unit.inch)],
+        );
+      });
+
+      test('[Inch] on a length no fraction can show reads decimal inches, '
+          'never 0in: 0.5mm reads 0.02in', () {
+        expect(
+          tokensAfter(const [
+            Token(digits: '0.5', unit: Unit.millimetre),
+          ], Unit.inch),
+          const [Token(digits: '0.02', unit: Unit.inch)],
+        );
+      });
+
+      test('a small volume keeps two digits: 2ft³ reads 0.074yd³, 3.375ft³ '
+          'reads 0.13yd³ (row 17), and 10bf reads 0.83ft³', () {
+        expect(
+          tokensAfter(const [
+            Token(digits: '3.375', unit: Unit.foot, power: 3),
+          ], Unit.yard),
+          const [Token(digits: '0.13', unit: Unit.yard, power: 3)],
+        );
+        expect(
+          tokensAfter(const [
+            Token(digits: '2', unit: Unit.foot, power: 3),
+          ], Unit.yard),
+          const [Token(digits: '0.074', unit: Unit.yard, power: 3)],
+        );
+        expect(
+          tokensAfter(const [
+            Token(digits: '10', unit: Unit.boardFoot),
+          ], Unit.foot),
+          const [Token(digits: '0.83', unit: Unit.foot, power: 3)],
+        );
+      });
+
+      test('a weight reads as its chip: 78lbs is 0.039 ton', () {
+        final value =
+            valueOf(const [Token(digits: '78', unit: Unit.pound)]) as Weight;
+        final tokens = tokensAfter(const [
+          Token(digits: '78', unit: Unit.pound),
+        ], Unit.ton);
+        expect(tokens, const [
+          Token(digits: '0.039', unit: Unit.ton, unitAfterSpace: true),
+        ]);
+        expect(
+          EntryBuffer(tokens).text,
+          formatter.format(value.spelledIn(Unit.ton)),
+        );
+      });
+
+      test('the fraction and the metre follow the settings', () {
+        const halves = UnitLadder(
+          preferences: CalculatorPreferences(
+            fractionResolution: FractionResolution.half,
+            metreDisplay: MetreDisplay.threeDecimals,
+          ),
+        );
+        const metre = [Token(digits: '1', unit: Unit.metre)];
+        const foot = [Token(digits: '1', unit: Unit.foot)];
+        final inches = halves.press(
+          tokens: metre,
+          value: valueOf(metre),
+          key: Unit.inch,
+        );
+        final metres = halves.press(
+          tokens: foot,
+          value: valueOf(foot),
+          key: Unit.metre,
+        );
+        expect((inches as UnitKeyConverted).tokens, const [
+          Token(digits: '39', unit: Unit.inch),
+          Token(digits: '1', denominator: '2', unit: Unit.inch),
+        ]);
+        expect((metres as UnitKeyConverted).tokens, const [
+          Token(digits: '0.305', unit: Unit.metre),
+        ]);
+      });
     });
 
-    test('reads and writes a ton by the same definition', () {
-      const longTon = UnitLadder(poundsPerTon: 2240);
+    group('spell', () {
+      test('reads inches as one decimal number and the rest as the strip '
+          'does', () {
+        final inches = Length.exact(const Rational(5000, 127), unit: Unit.inch);
+        expect(ladder.spell(inches), const [
+          Token(digits: '39.37', unit: Unit.inch),
+        ]);
+        expect(ladder.spell(const Length(14336, unit: Unit.yard)), const [
+          Token(digits: '6.22', unit: Unit.yard),
+        ]);
+      });
+    });
+
+    test('is equal to another ladder with the same settings', () {
+      final system = MeasurementSystem.values.byName('imperial');
+      expect(
+        UnitLadder(preferences: CalculatorPreferences(system: system)),
+        ladder,
+      );
+      expect(
+        const UnitLadder(
+          preferences: CalculatorPreferences(
+            tonDefinition: TonDefinition.longTon,
+          ),
+        ),
+        isNot(equals(ladder)),
+      );
+    });
+
+    test('writes a ton by the definition it was read with', () {
+      const longTon = UnitLadder(
+        preferences: CalculatorPreferences(
+          tonDefinition: TonDefinition.longTon,
+        ),
+      );
       const tokens = [Token(digits: '2240', unit: Unit.pound)];
-      final value = longTon.parser.parse(tokens);
+      final value = const QuantityParser(poundsPerTon: 2240).parse(tokens);
       expect(
         longTon.press(tokens: tokens, value: value!, key: Unit.ton),
         UnitKeyConverted(const Weight(224000, unit: Unit.ton), const [
-          Token(digits: '1', unit: Unit.ton),
+          Token(digits: '1', unit: Unit.ton, unitAfterSpace: true),
         ]),
       );
     });

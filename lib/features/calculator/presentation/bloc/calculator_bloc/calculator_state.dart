@@ -472,7 +472,11 @@ class CalculatorState extends Equatable {
       switch (reading) {
         NumberReading.degrees || NumberReading.grade => chip.bareNumber != null,
         NumberReading.risePerFoot => switch (chip.entry.tokens) {
-          [Token(unit: Unit.inch)] => true,
+          [Token(unit: Unit.inch)] ||
+          [
+            Token(unit: Unit.inch, denominator: null),
+            Token(unit: Unit.inch, denominator: _?),
+          ] => true,
           _ => false,
         },
         NumberReading.ratio || NumberReading.degreesMinutesSeconds => false,

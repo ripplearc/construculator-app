@@ -101,7 +101,7 @@ void main() {
         expect(operand.key, 'Cosine');
         expect(operand.readsDegrees, isTrue);
         expect(operand.entry.text, '98');
-        expect(text(operand.trigOperand), '98°');
+        expect(operand.trigOperand, const Angle(98));
         expect(lastResult(tape), 'Cosine -0.139173');
         expect(tape.active, isNull);
       });
@@ -196,7 +196,7 @@ void main() {
           isA<Answer>().having(
             (a) => formatter.format(a.value),
             'text',
-            '5,729,577.941222',
+            '5,729,577.94122',
           ),
         );
       });
@@ -287,8 +287,8 @@ void main() {
           ('2 m × SIN 4 5 × SIN 4 5 × 1 m = − 1 m m =', 'Calc 0m²'),
           ('3 m × SIN 4 5 ÷ SIN 4 5 × 2 m × 2 m − 1 2 m m m =', 'Calc 0m³'),
           ('3 m × SIN 4 5 ÷ SIN 4 5 ÷ 3 m − 1 =', 'Calc 0'),
-          ('1 mm × SIN 1 × 1 0 0 0 =', 'Calc 17mm'),
-          ('SIN 1 × 1 0 0 0 × 1 mm =', 'Calc 17mm'),
+          ('1 mm × SIN 1 × 1 0 0 0 =', 'Calc 17.45mm'),
+          ('SIN 1 × 1 0 0 0 × 1 mm =', 'Calc 17.45mm'),
         ]) {
           expect(lastResult(press(const Tape(), keys)), answer, reason: keys);
         }
@@ -309,7 +309,7 @@ void main() {
         }
         expect(
           lastResult(press(const Tape(), 'SIN . 0 0 0 0 1 × 1 mm =')),
-          'Calc Under 1mm',
+          'Calc Under 0.0001mm',
           reason: 'a real tiny ratio is not 0',
         );
         expect(
@@ -323,7 +323,7 @@ void main() {
           lastResult(
             press(const Tape(), '5 . 0 0 0 0 0 0 0 0 0 0 0 0 0 1 m − 5 m ='),
           ),
-          'Calc Under 1mm',
+          'Calc Under 0.0001m',
         );
       });
 
@@ -376,8 +376,8 @@ void main() {
             lastResult(
               press(const Tape(), '3 0 SIN × 1 0 m − 4 . 9 9 9 9 m ='),
             ),
-            'Calc Under 1mm',
-            reason: 'a real 0.1mm left over still reads in words',
+            'Calc 0.0001m',
+            reason: 'a real 0.1mm left over is a number',
           );
           expect(
             lastResult(press(const Tape(), '2 m × SIN 4 5 × SIN 4 5 − 1 m =')),
@@ -388,18 +388,18 @@ void main() {
             lastResult(
               press(const Tape(), '2 m × SIN 4 5 × SIN 4 5 − 0 . 9 9 9 9 m ='),
             ),
-            'Calc Under 1mm',
+            'Calc 0.0001m',
           );
         },
       );
 
       test('B16: a real difference far below the rounding stays after a trig '
-          'step, because an exact product is not kept to 1/512 of a tick', () {
+          'step, because an exact product is not kept to 1/8192 of a tick', () {
         for (final (keys, text) in [
-          ('3 0 SIN × 1 0 m − 4 . 9 9 9 9 9 9 9 m =', 'Calc Under 1mm'),
-          ('1 0 m ÷ TAN 4 5 − 9 . 9 9 9 9 9 9 9 m =', 'Calc Under 1mm'),
-          ('3 0 SIN × 1 0 m × 2 − 9 . 9 9 9 9 9 9 9 m =', 'Calc Under 1mm'),
-          ('3 0 SIN × 1 0 m ÷ 2 − 2 . 4 9 9 9 9 9 9 m =', 'Calc Under 1mm'),
+          ('3 0 SIN × 1 0 m − 4 . 9 9 9 9 9 9 9 m =', 'Calc Under 0.0001m'),
+          ('1 0 m ÷ TAN 4 5 − 9 . 9 9 9 9 9 9 9 m =', 'Calc Under 0.0001m'),
+          ('3 0 SIN × 1 0 m × 2 − 9 . 9 9 9 9 9 9 9 m =', 'Calc Under 0.0001m'),
+          ('3 0 SIN × 1 0 m ÷ 2 − 2 . 4 9 9 9 9 9 9 m =', 'Calc Under 0.0001m'),
           ('3 0 SIN × 1 0 in − 4 . 9 9 9 9 9 in =', 'Calc Under 1/16in'),
           ('3 0 SIN × 1 0 m − 5 . 0 0 0 0 0 0 1 m =', 'Calc Below zero'),
           ('3 0 SIN × 1 0 in − 5 in =', 'Calc 0ft 0in'),
@@ -426,7 +426,7 @@ void main() {
           lastResult(
             press(const Tape(), '3 0 SIN × 1 0 m m ÷ 5 m − 0 . 9 9 9 9 m ='),
           ),
-          'Calc Under 1mm',
+          'Calc 0.0001m',
         );
       });
 
@@ -465,7 +465,7 @@ void main() {
               '1 0 m × TAN 1 × TAN 8 9 − 9 . 9 9 9 9 9 9 9 9 9 m =',
             ),
           ),
-          'Calc Under 1mm',
+          'Calc Under 0.0001m',
           reason: 'a real difference is kept',
         );
       });
@@ -506,7 +506,7 @@ void main() {
         ]) {
           expect(
             lastResult(press(const Tape(), keys)),
-            'Calc Under 0.01kg',
+            'Calc Under 0.0001kg',
             reason: '$keys: a real difference is kept',
           );
         }
@@ -573,12 +573,12 @@ void main() {
         }
         expect(
           lastResult(carried('1 0 m × TAN 1 × TAN 8 9 = − 9 . 9 9 9 9 9 m')),
-          'Calc Under 1mm',
+          'Calc Under 0.0001m',
           reason: 'a real difference is kept',
         );
         expect(
           lastResult(carried('1 0 m × 2 = − 1 9 . 9 9 9 9 9 9 9 9 9 9 9 9 m')),
-          'Calc Under 1mm',
+          'Calc Under 0.0001m',
           reason: 'an exact Calc has no error to allow for',
         );
         expect(
@@ -588,7 +588,7 @@ void main() {
               '− 1 . 0 0 0 0 3 0 0 0 0 5 0 9 kg',
             ),
           ),
-          'Calc Under 0.01kg',
+          'Calc Under 0.0001kg',
           reason: 'nor when the sum itself is too long to keep exactly',
         );
       });
@@ -642,7 +642,10 @@ void main() {
         for (final (keys, text) in [
           ('TAN 8 9 . 9 9 9 9 9 − 5 7 2 9 5 7 7 . 9 =', '0.041'),
           ('TAN 8 9 . 9 9 9 9 − 5 7 2 9 5 7 . 7 9 5 =', '0.0001'),
-          ('3 0 kg × TAN 8 9 . 9 9 9 9 − 1 7 1 8 8 7 3 3 . 8 4 kg =', '0.01kg'),
+          (
+            '3 0 kg × TAN 8 9 . 9 9 9 9 − 1 7 1 8 8 7 3 3 . 8 4 kg =',
+            '0.013kg',
+          ),
           (
             '1 ft × TAN 8 9 . 9 9 9 9 9 − 5 7 2 9 5 7 7 ft 1 1 in =',
             '0ft 0-5/16in',
@@ -706,7 +709,7 @@ void main() {
       test('an angle less the same degrees is exactly zero, so its sine and '
           'its tangent are too', () {
         for (final (keys, text) in [
-          ('ASIN . 5 − 3 0 =', 'Calc 0°'),
+          ('ASIN . 5 − 3 0 =', 'Calc 0.00°'),
           ('ASIN . 5 − 3 0 = SIN × 1 0 ft =', 'Calc 0ft 0in'),
           ('ASIN . 5 − 3 0 = TAN × 1 0 ft =', 'Calc 0ft 0in'),
           ('3 0 − ASIN . 5 = SIN × 1 0 ft =', 'Calc 0ft 0in'),
@@ -714,7 +717,7 @@ void main() {
           ('ATAN 1 × 4 . 1 − 1 8 4 . 5 = SIN × 1 m =', 'Calc 0m'),
           (
             'ASIN . 5 − 2 9 . 9 9 9 9 9 9 9 = SIN × 1 9 9 9 9 9 9 9 mm =',
-            'Calc Under 1mm',
+            'Calc 0.035mm',
           ),
         ]) {
           expect(lastResult(press(const Tape(), keys)), text, reason: keys);
@@ -731,11 +734,11 @@ void main() {
         for (final (keys, text) in [
           (
             '$zero m − 9 9 9 9 9 9 9 . 5 m + 0 . 0 0 0 0 0 0 0 1 m =',
-            'Calc Under 1mm',
+            'Calc Under 0.0001m',
           ),
           (
             '$zero kg − 9 9 9 9 9 9 9 . 5 kg + 0 . 0 0 0 0 0 0 0 1 kg =',
-            'Calc Under 0.01kg',
+            'Calc Under 0.0001kg',
           ),
           ('$zero m − 9 9 9 9 9 9 9 . 5 m =', 'Calc 0m'),
         ]) {
@@ -749,10 +752,10 @@ void main() {
         final short = press(const Tape(), '1 in × SIN 1 . 2 =');
         expect(lastResult(short), 'Calc Under 1/16in');
         for (final (unit, text) in [
-          (Unit.foot, 'Calc Under 0.01ft'),
-          (Unit.yard, 'Calc Under 0.01yd'),
+          (Unit.foot, 'Calc 0.0017ft'),
+          (Unit.yard, 'Calc 0.0006yd'),
           (Unit.inch, 'Calc Under 1/16in'),
-          (Unit.metre, 'Calc Under 1mm'),
+          (Unit.metre, 'Calc 0.0005m'),
         ]) {
           expect(
             lastResult(changed(short.pressUnit(unit))),
@@ -779,7 +782,7 @@ void main() {
           'from its whole 1/64in ticks', () {
         expect(
           lastResult(press(const Tape(), '8 9 TAN × 1 0 0 0 mm =')),
-          'Calc 57,290mm',
+          'Calc 57,289.96mm',
         );
         expect(
           lastResult(press(const Tape(), '8 9 TAN × 1 0 . 3 in =')),
@@ -826,7 +829,7 @@ void main() {
             isActive: false,
           ),
         );
-        expect(text((postfix.chips.first as ValueChip).trigOperand), '38°');
+        expect((postfix.chips.first as ValueChip).trigOperand, const Angle(38));
         expect(lastResult(postfix), 'Sine 0.615661');
       });
 
@@ -952,20 +955,20 @@ void main() {
         );
       });
 
-      test('S70: 2 [ASIN] is refused, 0.5 [ASIN] is Arcsine 30°', () {
+      test('S70: 2 [ASIN] is refused, 0.5 [ASIN] is Arcsine 30.00°', () {
         final two = press(const Tape(), '2');
         expect(two.pressTrigKey(TrigFunction.arcsine), outOfRange);
         expect(two.pressTrigKey(TrigFunction.arccosine), outOfRange);
         expect(lastResult(press(two, 'ATAN')), 'Arctangent 63.43°');
         final half = press(const Tape(), '0 . 5 ASIN');
-        expect(lastResult(half), 'Arcsine 30°');
+        expect(lastResult(half), 'Arcsine 30.00°');
         final operand = half.chips.first as ValueChip;
         expect(operand.isActive, isFalse);
         expect(operand.key, 'Arcsine');
         expect(operand.readsDegrees, isFalse);
         expect(operand.trigOperand, const Scalar(0.5));
-        expect(lastResult(press(const Tape(), '1 ASIN')), 'Arcsine 90°');
-        expect(lastResult(press(const Tape(), '1 ACOS')), 'Arccosine 0°');
+        expect(lastResult(press(const Tape(), '1 ASIN')), 'Arcsine 90.00°');
+        expect(lastResult(press(const Tape(), '1 ACOS')), 'Arccosine 0.00°');
       });
 
       test('rule 4.11: both orders land one tape, Arcsine · a ratio 0.5 and '
@@ -983,7 +986,7 @@ void main() {
       test('a ratio a hair past 1 in floating point is 1', () {
         expect(
           lastResult(press(const Tape(), '0 . 1 + 0 . 2 ÷ 0 . 3 ASIN')),
-          'Arcsine 90°',
+          'Arcsine 90.00°',
         );
         expect(
           press(
@@ -1118,14 +1121,17 @@ void main() {
 
       test('S106: a trig answer is not the next trig key\'s operand', () {
         final cosine = press(const Tape(), '1 8 0 0 COS');
-        expect(text((cosine.chips.first as ValueChip).trigOperand), '1,800°');
+        expect(
+          text((cosine.chips.first as ValueChip).trigOperand),
+          '1,800.00°',
+        );
         expect(lastResult(cosine), 'Cosine 1');
         expect(activeOf(press(cosine, 'ACOS')).key, 'Arccosine');
         expect(press(cosine, 'ACOS').chips.last, isA<ValueChip>());
         expect(activeOf(press(const Tape(), '8 9 SIN ASIN')).key, 'Arcsine');
         final chained = press(const Tape(), '0 . 5 ASIN SIN');
         expect(chained.chips.length, 3);
-        expect(result(chained.chips[1]), 'Arcsine 30°');
+        expect(result(chained.chips[1]), 'Arcsine 30.00°');
         expect(lastResult(chained), 'Sine 0.5');
       });
 
@@ -1174,7 +1180,10 @@ void main() {
           arctangent.pressEquals(),
           const TapeRefused(TapeRefusal.nothingToCompute),
         );
-        expect(answerText(press(const Tape(), 'ACOS 0 . 5')), 'Arccosine 60°');
+        expect(
+          answerText(press(const Tape(), 'ACOS 0 . 5')),
+          'Arccosine 60.00°',
+        );
         const rules = DeterministicRules();
         final pitch = rules
             .answersFor(
@@ -1206,7 +1215,10 @@ void main() {
           answerText(press(const Tape(), 'ATAN 3 2 ÷ 2 ÷ 1 2')),
           'Arctangent(32 ÷ 2 ÷ 12) 53.13°',
         );
-        expect(answerText(press(const Tape(), 'ACOS 0 . 5')), 'Arccosine 60°');
+        expect(
+          answerText(press(const Tape(), 'ACOS 0 . 5')),
+          'Arccosine 60.00°',
+        );
       });
 
       test('S112: × seals the function, ÷ reaches only for [ATAN]', () {
@@ -1217,10 +1229,10 @@ void main() {
         expect(calc(sealed), 'Calc 221.22°');
         expect(lastResult(press(sealed, '=')), 'Calc 221.22°');
         expect(calc(press(const Tape(), 'SIN 3 0 × 6')), 'Calc 3');
-        expect(calc(press(const Tape(), 'ATAN 1 × 2')), 'Calc 90°');
+        expect(calc(press(const Tape(), 'ATAN 1 × 2')), 'Calc 90.00°');
         final halved = press(const Tape(), 'ASIN 0 . 5 ÷ 2');
         expect(halved.trigAnswer, isNull);
-        expect(calc(halved), 'Calc 15°');
+        expect(calc(halved), 'Calc 15.00°');
         expect(calc(press(const Tape(), 'SIN 3 0 ÷ 2')), 'Calc 0.25');
       });
 
@@ -1252,7 +1264,7 @@ void main() {
         expect(lastResult(press(sum, '=')), 'Calc 58.13°');
         expect(
           lastResult(press(const Tape(), '5 × ATAN 1 ÷ 1 =')),
-          'Calc 225°',
+          'Calc 225.00°',
         );
         expect(
           lastResult(press(const Tape(), '2 × 3 = × ATAN 1 6 ÷ 1 2 =')),
@@ -1398,7 +1410,7 @@ void main() {
         final reach = press(const Tape(), 'ATAN 1 6 ÷ 1 2 =');
         expect(
           rebuilt(press(const Tape(), 'ATAN 1 4 ÷ 1 2'), reach.chips.last),
-          'Arctangent(14 ÷ 12) 49.4°',
+          'Arctangent(14 ÷ 12) 49.40°',
         );
         final chain = press(const Tape(), '5 + ATAN 1 6 ÷ 1 2 =');
         expect(
@@ -1419,6 +1431,44 @@ void main() {
         );
         expect(activeOf(tape).entry.text, '0.5');
       });
+    });
+  });
+
+  group('CA-1643: an angle result keeps the zeros of its two decimals, and '
+      'an angle near 0° or 90° shows more (number display rules, part N8)', () {
+    test('rows 134 to 137: 45° + 45 is 90.00°, 50° + 3.1 is 53.10°, ATAN 1 '
+        'is 45.00° and 45° − 45 is 0.00°', () {
+      for (final (keys, text) in const [
+        ('[Pitch] 4 5 + 4 5 =', 'Calc 90.00°'),
+        ('[Pitch] 5 0 + 3 . 1 =', 'Calc 53.10°'),
+        ('1 ATAN', 'Arctangent 45.00°'),
+        ('[Pitch] 4 5 − 4 5 =', 'Calc 0.00°'),
+      ]) {
+        expect(lastResult(press(const Tape(), keys)), text, reason: keys);
+      }
+    });
+
+    test('rows 91, 147 and 148: the arcsine of 0.00001 is 0.00057°, of '
+        '0.0001 is 0.0057° and of -0.0001 is -0.0057°', () {
+      for (final (keys, text) in const [
+        ('0 . 0 0 0 0 1 ASIN', 'Arcsine 0.00057°'),
+        ('0 . 0 0 0 1 ASIN', 'Arcsine 0.0057°'),
+        ('1 − 1 . 0 0 0 1 = ASIN', 'Arcsine -0.0057°'),
+      ]) {
+        expect(lastResult(press(const Tape(), keys)), text, reason: keys);
+      }
+    });
+
+    test('the arccosine of 0.00001 is 89.999°, and never reads 90.00°', () {
+      expect(
+        lastResult(press(const Tape(), '0 . 0 0 0 0 1 ACOS')),
+        'Arccosine 89.999°',
+      );
+    });
+
+    test('a typed angle stays as typed: 38.5 [SIN] keeps 38.5 on its chip', () {
+      final tape = press(const Tape(), '3 8 . 5 SIN');
+      expect((tape.chips.first as ValueChip).entry.text, '38.5');
     });
   });
 }

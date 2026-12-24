@@ -596,6 +596,34 @@ void main() {
       );
     });
 
+    test('after a tape saved before CA-1639 is opened, the strip does not '
+        'offer its accepted sheet count again', () {
+      const wire =
+          '{"schema_version":1,"chips":['
+          '{"type":"common","key":null,"op":null,'
+          '"tokens":[{"n":"180","d":null,"unit":"foot","p":2,"m":null,"s":null,"t":null}],'
+          '"exact":null,"lbs_per_ton":null,"wants_unit":true,"degrees":false,"active":false},'
+          '{"type":"result","key":"Number of sheets","op":null,'
+          '"value":{"dim":"scalar","value":5.625,"decimals":2,"pads":true}}]}';
+      final stores = TradeStores(
+        sheetSizes: [
+          for (final height in [96, 108, 120])
+            PieceSize(
+              width: const Length(48 * 64, unit: Unit.inch),
+              height: Length(height * 64, unit: Unit.inch),
+            ),
+        ],
+      );
+      final offers = const Arbiter()
+          .arbitrate(Tape(chips: TapeChipCodec.decode(wire)), stores)
+          .offers;
+
+      expect(
+        [for (final offer in offers) offer.value],
+        const [Scalar(5, padsDecimals: true), Scalar(4.5, padsDecimals: true)],
+      );
+    });
+
     test('a tape of another schema version, or no JSON, is refused whole', () {
       for (final json in [
         '{"schema_version":2,"chips":[]}',
@@ -743,8 +771,8 @@ void main() {
       const limit = '1 9 9 9 9 9 9 9';
       const tiny = '. 0 0 0 0 0 0 0 1';
       for (final (before, after, answer) in [
-        ('$limit + $tiny =', '− $limit =', '1e-8'),
-        ('$limit m m + $tiny m m =', '− $limit m m =', 'Under 0.01m²'),
+        ('$limit + $tiny =', '− $limit =', '0.00000001'),
+        ('$limit m m + $tiny m m =', '− $limit m m =', 'Under 0.0001m²'),
         ('1 0 m × SIN 3 7 =', '− 6 . 0 1 8 1 5 0 2 3 1 5 2 0 5 m =', '0m'),
         ('. 1 2 3 4 5 6 7 8 9 0 1 2 3 4', '5 + 0 =', '0.12'),
       ]) {

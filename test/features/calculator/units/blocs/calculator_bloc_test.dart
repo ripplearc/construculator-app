@@ -3844,12 +3844,12 @@ void main() {
 
       test('the card names the last chip of the banked tape, the answer the '
           'tape ended on, not the Calc before it: 1 ÷ 2 = [ASIN] reads '
-          'Arcsine 30°', () {
+          'Arcsine 30.00°', () {
         expect(
           CalculatorState(bankedTape: pressed('1 ÷ 2 = [ASIN]')).toast,
           const CalculatorSavedToHistoryToast(
             resultKey: 'Arcsine',
-            resultText: '30°',
+            resultText: '30.00°',
             carriedForward: false,
           ),
         );
@@ -3859,7 +3859,7 @@ void main() {
           '19,999,999.99, as the tape\'s own chip does', () {
         for (final (keys, key, text) in const [
           ('5 ft + 7 ft =', 'Calc', '12ft 0in'),
-          ('1 ÷ 2 = [ASIN]', 'Arcsine', '30°'),
+          ('1 ÷ 2 = [ASIN]', 'Arcsine', '30.00°'),
           ('1 9 9 9 9 9 9 8 . 9 9 + 1 =', 'Calc', '19,999,999.99'),
         ]) {
           final banked = pressed(keys);
@@ -4330,7 +4330,7 @@ void main() {
         blocTest<CalculatorBloc, CalculatorState>(
           'CA-1236: a result carried forward from a trig calculation less '
           'the number it shows is a true zero: 25lbs × TAN 1 × TAN 89 = and '
-          'then − 25lbs = reads 0lbs, not Under 0.01lbs',
+          'then − 25lbs = reads 0lbs, not Under 0.0001lbs',
           build: () => bloc,
           act: (bloc) => type(bloc, '2 5 lbs × TAN 1 × TAN 8 9 = − 2 5 lbs ='),
           verify: (bloc) => expect(
@@ -5388,7 +5388,7 @@ void main() {
           'Pitch-degrees: 26.57°',
           'Pitch-grade: 50%',
           'Diagonal: 13.42ft',
-          'Arc angle: 180°',
+          'Arc angle: 180.00°',
           'Arc radius: 6ft',
           'Arc length: 18.85ft',
         ]);
@@ -5400,7 +5400,7 @@ void main() {
           'Pitch-degrees: 26.57°',
           'Pitch-grade: 50%',
           'Diagonal: 13.42ft',
-          'Arc angle: 180°',
+          'Arc angle: 180.00°',
           'Arc radius: 6ft',
           'Arc length: 18.85ft',
         ]);
@@ -5618,11 +5618,11 @@ void main() {
         expect(open.equalsKeyId, isNull);
       });
 
-      test('2 Inch Inch × 3 = reads 0.04ft² with 6in² on row 2, and '
+      test('2 Inch Inch × 3 = reads 0.042ft² with 6in² on row 2, and '
           '50 Inch Inch × 9 Inch = reads 450in³ with 0.26ft³ on row 2 '
           '(rows 336 and 589)', () {
         final scaled = CalculatorState(tape: pressed('2 in in × 3 ='));
-        expect(scaled.valueText, '0.04ft²');
+        expect(scaled.valueText, '0.042ft²');
         expect(row2(scaled), contains('6in²'));
         final volume = CalculatorState(tape: pressed('5 0 in in × 9 in ='));
         expect(volume.valueText, '450in³');
@@ -5637,7 +5637,7 @@ void main() {
         expect(row2(typed), ['264in', '7.33yd', '6.71m']);
         expect(row2(CalculatorState(tape: pressed('[Length] 2 2 ft in'))), [
           '22ft 0in',
-          '6,706mm',
+          '6,705.6mm',
         ]);
         expect(row2(CalculatorState(tape: pressed('1 2 ft × 5 ft ='))), [
           '6.67yd²',
@@ -5664,14 +5664,14 @@ void main() {
         ],
         verify: (bloc) {
           final before = CalculatorState(tape: pressed('7 8 × 5 6 ft'));
-          expect(row1(before), ['Calc: 4368ft 0in']);
+          expect(row1(before), ['Calc: 4,368ft 0in']);
           expect(
             before.suggestions.single.kind,
             CalculatorSuggestionKind.runningTotal,
           );
           expect(before.equalsKeyId, Tape.calcKey);
           expect(row2(before), ['672in', '18.67yd', '17.07m']);
-          expect(bloc.state.valueText, '4368ft 0in');
+          expect(bloc.state.valueText, '4,368ft 0in');
           expect(row1(bloc.state), isEmpty);
         },
       );
@@ -5778,7 +5778,7 @@ void main() {
         expect(row2(CalculatorState(tape: pressed('7 8'))), isEmpty);
         expect(row2(CalculatorState(tape: pressed('7 8 lbs'))), [
           '35.38kg',
-          '0.04 ton',
+          '0.039 ton',
         ]);
         expect(
           row2(
@@ -5948,7 +5948,7 @@ void main() {
           expect(typed.equalsKeyId, isNull);
           expect(row2(typed), ['264in', '7.33yd', '6.71m']);
           expect(bloc.state.valueText, '264in');
-          expect(row2(bloc.state), ['22ft 0in', '6,706mm']);
+          expect(row2(bloc.state), ['22ft 0in', '6,705.6mm']);
         },
       );
 
@@ -11647,7 +11647,8 @@ void main() {
         ),
         (
           '1 0 0 0 0 0 0 0 ft + 9 9 9 9 9 9 9 ft + 2 lbs =',
-          '19999999ft is a length and 2lbs is a weight. Tap 2lbs to change it.',
+          '19,999,999ft is a length and 2lbs is a weight. Tap 2lbs to change '
+              'it.',
           'a result just under the limit as the tape writes that result',
         ),
         (

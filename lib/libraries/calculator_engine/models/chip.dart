@@ -47,8 +47,8 @@ enum CalculationError {
 
 /// The exact quantity a conversion re-spelled an entry from, with the entry
 /// it produced. It is read only while the chip's entry still equals
-/// [spelled]: 18ft 8in shown as 6.222yd is still 14,336 ticks (rule 4.15),
-/// and 6.222yd with a digit typed after it is the digits again.
+/// [spelled]: 18ft 8in shown as 6.22yd is still 14,336 ticks (rule 4.15),
+/// and 6.22yd whose digits are edited is the digits again.
 typedef ExactSpelling = ({Quantity value, EntryBuffer spelled});
 
 /// One chip on the tape (term 2.1): a value the user typed, an answer the
@@ -264,7 +264,7 @@ final class ValueChip extends TapeChip {
   /// spelling the conversion produced; `null` once it is edited, or when
   /// the entry was typed.
   Quantity? get exactValue {
-    if (exact case (:final value, :final spelled) when spelled == entry) {
+    if (exact case (:final value, :final spelled) when entry.readsAs(spelled)) {
       return value;
     }
     return null;

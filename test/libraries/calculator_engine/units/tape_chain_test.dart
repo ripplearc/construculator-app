@@ -23,6 +23,7 @@ void main() {
         'cm' => current.pressUnit(Unit.centimetre),
         'mm' => current.pressUnit(Unit.millimetre),
         'ton' => current.pressUnit(Unit.ton),
+        'acre' => current.pressUnit(Unit.acre),
         'bf' => current.pressUnit(Unit.boardFoot),
         '×' => current.pressOperator(Operator.multiply),
         '÷' => current.pressOperator(Operator.divide),
@@ -62,7 +63,166 @@ void main() {
     throw StateError('the tape does not end on a result: ${tape.chips}');
   }
 
+  Quantity? storedOf(Tape tape) =>
+      (tape.chips.last as ValueChip).value(tape.parser);
+
+  String textOf(Tape tape) => (tape.chips.last as ValueChip).entry.text;
+
+  Tape inYards(Tape tape) => changed(tape.pressUnit(Unit.yard));
+
+  Tape carryOnTimes(Tape tape, String factor) => press(tape, '× $factor =');
+
   group('Tape chain', () {
+    group('CA-1638: no shown text is read back into a value (rule B3)', () {
+      test('test row 124: 2ft³ written in yards, then × 27, is 2yd³ and not '
+          'the 1.998yd³ of its shown 0.074', () {
+        final shown = inYards(press(const Tape(), '2 ft × 1 ft × 1 ft ='));
+        expect(lastResult(shown), 'Calc 0.074yd³');
+        expect(lastResult(carryOnTimes(shown, '2 7')), 'Calc 2yd³');
+        expect(
+          lastResult(carryOnTimes(shown, '2 7 0')),
+          'Calc 20yd³',
+          reason: '0.074 × 270 would read 19.98yd³',
+        );
+      });
+
+      test('test row 125: 12ft² written in yards as 1.33yd² and raised by '
+          'the next Yards is 36ft³, never the 35.91ft³ of those digits', () {
+        final raised = press(const Tape(), '1 2 ft ft yd yd × 1 =');
+        expect(lastResult(raised), 'Calc 1.33yd³');
+        expect(lastResult(changed(raised.pressUnit(Unit.foot))), 'Calc 36ft³');
+      });
+
+      test('test row 125 from the strip chip: 12ft² accepted as 1.33yd² and '
+          'raised by [Yards] is 36ft³, never 1.33 × 27 = 35.91ft³', () {
+        final typed = press(const Tape(), '1 2 ft ft');
+        final accepted = changed(
+          typed.acceptConversion(const Area(12.0 * 768 * 768, unit: Unit.yard)),
+        );
+        final raised = press(accepted, 'yd × 1 =');
+        expect(lastResult(changed(raised.pressUnit(Unit.foot))), 'Calc 36ft³');
+      });
+
+      test('1ft written as 0.33yd and raised by [Yards] is 3ft², also ten '
+          'times over', () {
+        final raised = press(const Tape(), '1 ft yd yd × 1 0 =');
+        expect(
+          lastResult(changed(raised.pressUnit(Unit.foot))),
+          'Calc 30ft²',
+          reason: '0.33 × 9 × 10 would read 29.7ft²',
+        );
+      });
+
+      test('⌫ on a raised chip takes the power off the stored value too: '
+          '12ft² raised in yards to 36ft³ is 12ft² again, never the '
+          '11.997ft² of 1.333yd²', () {
+        final area = press(const Tape(), '1 2 ft ft yd');
+        final volume = press(area, 'yd');
+        final lowered = changed(volume.backspace());
+        expect((storedOf(volume)! as Volume).cubicFeet, closeTo(36, 1e-9));
+        expect((storedOf(lowered)! as Area).squareFeet, closeTo(12, 1e-9));
+        expect(textOf(lowered), textOf(area));
+        final raisedAgain = press(lowered, 'yd × 1 =');
+        expect(
+          lastResult(changed(raisedAgain.pressUnit(Unit.foot))),
+          'Calc 36ft³',
+          reason: 'the digits 1.333 would read 35.99ft³',
+        );
+      });
+
+      test('⌫ on a raised length gives the length back: 1ft raised in yards '
+          'to 3ft² is 1ft again, never the 0.999ft of 0.333yd', () {
+        final raised = press(const Tape(), '1 ft yd yd');
+        final lowered = changed(raised.backspace());
+        expect(storedOf(lowered), const Length(768, unit: Unit.yard));
+        expect(lastResult(press(lowered, '× 3 0 =')), 'Calc 10yd');
+      });
+
+      test('⌫ on a chip that was typed and not converted reads its digits, as '
+          'before: 12ft³ is 12ft², 12ft and 12', () {
+        final cubed = press(const Tape(), '1 2 ft ft ft');
+        final squared = changed(cubed.backspace());
+        expect((storedOf(squared)! as Area).squareFeet, closeTo(12, 1e-9));
+        final feet = changed(squared.backspace());
+        expect(storedOf(feet), const Length(12 * 768, unit: Unit.foot));
+        expect(storedOf(changed(feet.backspace())), const Scalar(12));
+      });
+
+      test('⌫ on a typed chip keeps what was typed to the last part, though '
+          'a raise stores its value: 0.1m, 3mm and 0.1in are no whole number '
+          'of ticks', () {
+        for (final (keys, amount) in [
+          ('. 1 m m ⌫', '. 1 m'),
+          ('3 mm mm ⌫', '3 mm'),
+          ('. 1 in in ⌫', '. 1 in'),
+          ('. 1 m m m ⌫ ⌫', '. 1 m'),
+          ('. 0 0 0 0 0 1 mm mm mm ⌫ ⌫', '. 0 0 0 0 0 1 mm'),
+          ('. 1 m m m ⌫', '. 1 m m'),
+          ('4 cm cm cm ⌫ ⌫', '4 cm'),
+        ]) {
+          expect(
+            storedOf(press(const Tape(), keys)),
+            storedOf(press(const Tape(), amount)),
+            reason: keys,
+          );
+        }
+        final left = press(const Tape(), '. 1 m m ⌫ − . 1 m =');
+        expect(
+          left.chips.last,
+          isA<ResultChip>().having(
+            (result) => result.value,
+            'value',
+            isA<Length>().having((length) => length.preciseTicks, 'ticks', 0),
+          ),
+        );
+      });
+
+      test('a unit key pressed again after ⌫ puts back the power with the '
+          'value it had: 12ft² in yards raises to 36ft³ after ⌫, and a typed '
+          '0.1m² is 0.1m by 0.1m again', () {
+        final converted = press(const Tape(), '1 2 ft ft yd ⌫ yd yd');
+        expect((storedOf(converted)! as Volume).cubicFeet, closeTo(36, 1e-9));
+        expect(
+          storedOf(press(const Tape(), '. 1 m m ⌫ m')),
+          storedOf(press(const Tape(), '. 1 m m')),
+        );
+      });
+
+      test('⌫ on a converted chip lowered to a part of a tick keeps the part: '
+          '0.1in² read in feet is about half a tick, not a whole one', () {
+        final area = press(const Tape(), '. 1 in in ft');
+        final lowered = press(area, '⌫');
+        final stored = storedOf(lowered)! as Length;
+        final expected = (storedOf(area)! as Area).squareTicks / 768;
+        expect(stored.preciseTicks, closeTo(expected, 1 / 512));
+        expect(stored.preciseTicks, isNot(stored.ticks));
+      });
+
+      test('⌫ that takes off a unit with no power reads the digits: 0.0003 '
+          'of 12ft² in acres, 144 of 12ft³ in board feet', () {
+        expect(
+          storedOf(press(const Tape(), '1 2 ft ft acre ⌫')),
+          const Scalar(0.0003),
+        );
+        expect(
+          storedOf(press(const Tape(), '1 2 ft ft ft bf ⌫')),
+          const Scalar(144),
+        );
+      });
+
+      test('a chip reopened inside a chain is raised from its stored value '
+          'too', () {
+        final product = press(const Tape(), '1 ft yd × 8 ft =');
+        final reopened = changed(product.tapChip(0));
+        final raised = changed(reopened.pressUnit(Unit.yard));
+        expect(
+          lastResult(raised),
+          'Calc 24ft³',
+          reason: '0.33 × 9 × 8 would read 23.76ft³',
+        );
+      });
+    });
+
     group('left to right, no precedence', () {
       test('2 + 3 × 4 = 20 (S99)', () {
         final tape = press(const Tape(), '2 + 3 × 4');
@@ -82,10 +242,10 @@ void main() {
         expect(lastResult(press(const Tape(), '7 8 × 5 6 =')), 'Calc 4,368');
       });
 
-      test('scalar × length: 78 × 56ft = 4368ft 0in (S14)', () {
+      test('scalar × length: 78 × 56ft = 4,368ft 0in (S14)', () {
         final tape = press(const Tape(), '7 8 × 5 6 ft');
-        expect(calc(tape), '4368ft 0in');
-        expect(lastResult(press(tape, '=')), 'Calc 4368ft 0in');
+        expect(calc(tape), '4,368ft 0in');
+        expect(lastResult(press(tape, '=')), 'Calc 4,368ft 0in');
       });
 
       test('length ÷ length: 36ft ÷ 12ft = 3 (S15)', () {
@@ -94,7 +254,7 @@ void main() {
 
       test('the Calc is offered as soon as both sides have a value', () {
         final tape = press(const Tape(), '2 0 0 ft × 8 0');
-        expect(calc(tape), '16000ft 0in');
+        expect(calc(tape), '16,000ft 0in');
         expect(calc(press(tape, 'ft')), '16,000ft²');
       });
 
@@ -576,10 +736,10 @@ void main() {
         );
       });
 
-      test('2in² × 3 = lands Calc 0.04ft² (row 336)', () {
+      test('2in² × 3 = lands Calc 0.042ft² (row 336)', () {
         final tape = press(const Tape(), '2 in in × 3');
-        expect(calc(tape), '0.04ft²');
-        expect(lastResult(press(tape, '=')), 'Calc 0.04ft²');
+        expect(calc(tape), '0.042ft²');
+        expect(lastResult(press(tape, '=')), 'Calc 0.042ft²');
       });
 
       test('an in² area worked out before × answers in ft³: 50in² + 10in² '
@@ -626,11 +786,11 @@ void main() {
         );
       });
 
-      test('0.5in² × 1 = reads Calc 0ft² until CA-1236 brings the words '
-          '"Under 0.01ft²" (row 336 writes a scaled in² area in ft²)', () {
+      test('0.5in² × 1 = reads Calc 0.0035ft² (row 336 writes a scaled in² '
+          'area in ft²)', () {
         final tape = press(const Tape(), '0 . 5 in in × 1');
-        expect(calc(tape), '0ft²');
-        expect(lastResult(press(tape, '=')), 'Calc 0ft²');
+        expect(calc(tape), '0.0035ft²');
+        expect(lastResult(press(tape, '=')), 'Calc 0.0035ft²');
       });
     });
 
@@ -1027,12 +1187,15 @@ void main() {
     test('the limit is the number the answer shows', () {
       String typed(String number) => number.split('').join(' ');
       expect(
-        press(const Tape(), '${typed('19999999')} mm + 0 . 6 mm =').chips.last,
+        press(
+          const Tape(),
+          '${typed('19999999')} mm + 0 . 9 9 6 mm =',
+        ).chips.last,
         const ErrorChip(CalculationError.outOfRange),
       );
       expect(
         landed(
-          press(const Tape(), '0 − ${typed('19999999.99')} − 0 . 0 0 5 ='),
+          press(const Tape(), '0 − ${typed('19999999.99')} − 0 . 0 0 4 ='),
         ),
         '-19,999,999.99',
       );
@@ -1064,7 +1227,7 @@ void main() {
       );
       expect(
         landed(press(const Tape(), '9 9 9 9 9 9 9 ft × 2 =')),
-        '19999998ft 0in',
+        '19,999,998ft 0in',
       );
       expect(
         press(const Tape(), '5 0 0 0 0 0 0 yd × 4 =').chips.last,
@@ -1113,7 +1276,7 @@ void main() {
           landed(
             press(const Tape(), '2 . 5 m × 2 . 5 m − 6 . 2 4 9 9 9 9 m m ='),
           ),
-          'Under 0.01m²',
+          'Under 0.0001m²',
           reason: 'a real tiny difference still reads in words',
         );
       },
@@ -1152,11 +1315,11 @@ void main() {
         );
         expect(
           landed(press(const Tape(), '0 . 0 2 m × 0 . 0 2 m =')),
-          'Under 0.01m²',
+          '0.0004m²',
         );
         expect(
           landed(press(const Tape(), '1 0 0 0 kg − 9 9 9 . 9 9 9 kg =')),
-          'Under 0.01kg',
+          '0.001kg',
         );
         expect(
           landed(
@@ -1171,7 +1334,7 @@ void main() {
               '1 0 0 0 kg − 9 9 9 . 9 kg − 0 . 0 9 9 9 9 kg =',
             ),
           ),
-          'Under 0.01kg',
+          'Under 0.0001kg',
           reason: '0.00001kg after a 1,000kg step is far above the noise',
         );
         expect(
@@ -1231,7 +1394,7 @@ void main() {
         );
         expect(
           landed(press(const Tape(), '( 0 . 0 2 m × 0 . 0 2 m ( =')),
-          'Under 0.01m²',
+          '0.0004m²',
         );
         expect(
           landed(
@@ -1340,7 +1503,7 @@ void main() {
             '+ 0 . 0 0 0 0 0 0 0 1 m m =',
           ),
         ),
-        'Under 0.01m²',
+        'Under 0.0001m²',
       );
       expect(
         landed(
@@ -1360,7 +1523,7 @@ void main() {
             '+ 0 . 0 0 0 0 0 0 0 1 kg =',
           ),
         ),
-        'Under 0.01kg',
+        'Under 0.0001kg',
       );
       expect(
         landed(
@@ -1417,19 +1580,23 @@ void main() {
       expect(landed(press(const Tape(), '1 2 m m m ÷ 4 m − 3 m m =')), '0m²');
       expect(
         landed(press(const Tape(), '3 m × 4 m ÷ 4 m − 2 . 9 9 9 9 m =')),
-        'Under 1mm',
-        reason: 'a real 0.1mm left over still reads in words',
+        '0.0001m',
+        reason: 'a real 0.1mm left over is a number',
       );
       expect(
         landed(press(const Tape(), '3 m × 4 m ÷ 4 m − 2 . 9 9 9 9 9 9 9 m =')),
-        'Under 1mm',
+        'Under 0.0001m',
       );
       expect(
         landed(press(const Tape(), '1 0 m × 1 − 9 . 9 9 9 9 9 9 9 m =')),
-        'Under 1mm',
+        'Under 0.0001m',
       );
       expect(
         landed(press(const Tape(), '3 m × 4 m ÷ 4 m − 3 . 0 0 0 1 m =')),
+        '-0.0001m',
+      );
+      expect(
+        landed(press(const Tape(), '3 m × 4 m ÷ 4 m − 3 . 0 0 0 0 1 m =')),
         'Below zero',
       );
     });
@@ -1497,10 +1664,7 @@ void main() {
     });
 
     test('an area under the rounding reads in words', () {
-      expect(
-        landed(press(const Tape(), '1 / 8 in × 1 / 8 in =')),
-        'Under 0.01ft²',
-      );
+      expect(landed(press(const Tape(), '1 / 8 in × 1 / 8 in =')), '0.0001ft²');
     });
 
     test('rule 4.15: a typed difference is never rounded away: 9999999 − '
@@ -1519,7 +1683,7 @@ void main() {
             '9 9 9 9 9 9 9 m m − 9 9 9 9 9 9 8 . 9 9 9 9 9 m m =',
           ),
         ),
-        'Under 0.01m²',
+        'Under 0.0001m²',
       );
       final thirteenth = press(
         const Tape(),
@@ -1544,7 +1708,7 @@ void main() {
             '9 9 9 9 9 9 9 m m − 9 9 9 9 9 9 8 . 9 9 9 9 9 9 9 m m =',
           ),
         ),
-        'Under 0.01m²',
+        'Under 0.0001m²',
       );
       final fifteenth = press(
         const Tape(),
@@ -1619,25 +1783,36 @@ void main() {
     });
 
     test('B5: a weight under the rounding reads in words, in tons "Under '
-        '0.01 tons" (row 590), a true zero does not, and the band leaves the '
-        'real difference alone', () {
+        '0.0001 ton", a true zero does not, and the band leaves the real '
+        'difference alone', () {
       expect(
         landed(press(const Tape(), '5 lbs − 4 . 9 9 9 lbs =')),
-        'Under 0.01lbs',
+        '0.001lbs',
       );
       expect(
         landed(press(const Tape(), '4 . 9 9 9 lbs − 5 lbs =')),
-        'Below zero',
+        '-0.001lbs',
       );
+      for (final (unit, written) in [
+        ('lbs', 'lbs'),
+        ('kg', 'kg'),
+        ('ton', ' ton'),
+      ]) {
+        expect(
+          landed(press(const Tape(), '5 $unit − 4 . 9 9 9 9 9 $unit =')),
+          'Under 0.0001$written',
+        );
+        expect(
+          landed(press(const Tape(), '4 . 9 9 9 9 9 $unit − 5 $unit =')),
+          'Below zero',
+        );
+      }
       expect(landed(press(const Tape(), '5 lbs − 5 lbs =')), '0lbs');
       expect(
         landed(press(const Tape(), '5 ton − 4 . 9 9 9 ton =')),
-        'Under 0.01 tons',
+        '0.001 ton',
       );
-      expect(
-        landed(press(const Tape(), '5 kg − 4 . 9 9 9 kg =')),
-        'Under 0.01kg',
-      );
+      expect(landed(press(const Tape(), '5 kg − 4 . 9 9 9 kg =')), '0.001kg');
     });
 
     test('1 mm + 1 mm = is still 2mm', () {

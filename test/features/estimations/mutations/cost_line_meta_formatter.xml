@@ -12,32 +12,47 @@
     </exclude>
 
     <rules>
-        <regex pattern="(_amount\(l10n\)\.format\(quantity\))" dotAll="true" id="meta.material.quantity_uses_price">
-            <mutation text="_amount(l10n).format(item.unitPrice.amount)"/>
+        <regex pattern="_amount\(quantity,\s+l10n\),\s+unit\.countName\(l10n,\s+_shown\(quantity\)\),\s+\)," dotAll="true" id="meta.material.quantity_uses_price">
+            <mutation text="_amount(item.unitPrice.amount, l10n), unit.countName(l10n, _shown(quantity)), ),"/>
+            <mutation text="_amount(quantity, l10n), unit.countName(l10n, 1), ),"/>
+            <mutation text="_amount(quantity, l10n), unit.countName(l10n, quantity), ),"/>
         </regex>
 
-        <regex pattern="(unit\.countName\(l10n, quantity\))" dotAll="true" id="meta.material.quantity_unit_always_singular">
-            <mutation text="unit.countName(l10n, 1)"/>
+
+        <regex pattern="DisplayFormatter\.formatCurrency\(item\.unitPrice\.amount\),\s+unit\.countName\(l10n,\s+1\)," dotAll="true" id="meta.material.rate_unit_follows_quantity">
+            <mutation text="DisplayFormatter.formatCurrency(item.unitPrice.amount), unit.countName(l10n, quantity),"/>
+        </regex>
+        <regex pattern="groupThousands:\s+true," dotAll="true" id="meta.amount.not_grouped">
+            <mutation text="groupThousands: false,"/>
+        </regex>
+        <regex pattern="marks:\s+_marks\(l10n\)," dotAll="true" id="meta.amount.english_marks">
+            <mutation text="marks: NumberMarks.english,"/>
+        </regex>
+        <regex pattern="decimal:\s+symbols\.DECIMAL_SEP,\s+group:\s+symbols\.GROUP_SEP," dotAll="true" id="meta.amount.marks_swapped">
+            <mutation text="decimal: symbols.GROUP_SEP, group: symbols.DECIMAL_SEP,"/>
+        </regex>
+        <regex pattern="minus:\s+symbols\.MINUS_SIGN," dotAll="true" id="meta.amount.english_minus">
+            <mutation text="minus: '-',"/>
+        </regex>
+        <regex pattern="unit\.countName\(l10n,\s+_shown\(quantity\)\),\s+\),\s+\);\s+\}" dotAll="true" id="meta.unfinished.plural">
+            <mutation text="unit.countName(l10n, quantity), ), ); }"/>
+            <mutation text="unit.countName(l10n, 1), ), ); }"/>
+        </regex>
+        <regex pattern="final\s+amount\s+=\s+_amount\(quantity,\s+l10n\);" dotAll="true" id="meta.unfinished.unit_not_rounded">
+            <mutation text="final amount = '$quantity';"/>
         </regex>
 
-        <regex pattern="(unit\.countName\(l10n, 1\))" dotAll="true" id="meta.material.rate_unit_follows_quantity">
-            <mutation text="unit.countName(l10n, quantity)"/>
+        <regex pattern="static\s+const\s+_amountRules\s+=\s+DecimalRules\(\s*decimals:\s+2,\s*smallDecimals:\s+DecimalRules\.mostSmallDecimals,\s*\);" dotAll="true" id="meta.shown.three_decimals">
+            <mutation text="static const _amountRules = DecimalRules(decimals: 3, smallDecimals: DecimalRules.mostSmallDecimals);"/>
+            <mutation text="static const _amountRules = DecimalRules(decimals: 1, smallDecimals: DecimalRules.mostSmallDecimals);"/>
+            <mutation text="static const _amountRules = DecimalRules.fixed(2);"/>
         </regex>
 
-        <regex pattern="(static const _shownDecimals = 2;)" dotAll="true" id="meta.shown.three_decimals">
-            <mutation text="static const _shownDecimals = 3;"/>
-        </regex>
 
-        <regex pattern="(double\.parse\(value\.toStringAsFixed\(_shownDecimals\)\))" dotAll="true" id="meta.shown.not_rounded">
-            <mutation text="value.toDouble()"/>
-        </regex>
 
-        <regex pattern="(final quantity = _shown\(item\.quantity\.value\);)" dotAll="true" id="meta.material.quantity_not_rounded">
-            <mutation text="final quantity = item.quantity.value.toDouble();"/>
-        </regex>
-
-        <regex pattern="(l10n\.costLineLaborDaysMeta\(_shown\(days\)\))" dotAll="true" id="meta.labor.days_not_rounded">
-            <mutation text="l10n.costLineLaborDaysMeta(days)"/>
+        <regex pattern="l10n\.costLineLaborDaysMeta\(_shown\(days\),\s+_amount\(days,\s+l10n\)\)" dotAll="true" id="meta.labor.days_not_rounded">
+            <mutation text="l10n.costLineLaborDaysMeta(days, _amount(days, l10n))"/>
+            <mutation text="l10n.costLineLaborDaysMeta(_shown(days), '$days')"/>
         </regex>
 
         <regex pattern="(lead: l10n\.costLineMaterialQuantity)" dotAll="true" id="meta.material.lead_becomes_tail">
@@ -48,16 +63,16 @@
             <mutation text="DisplayFormatter.formatCurrency(0)"/>
         </regex>
 
-        <regex pattern="(when item\.laborValue\.laborHours != null)" dotAll="true" id="meta.labor.negate_hours_guard">
-            <mutation text="when item.laborValue.laborHours == null"/>
+        <regex pattern="when\s+hours\s+!=\s+null\s+=&gt;" dotAll="true" id="meta.labor.negate_hours_guard">
+            <mutation text="when hours == null =&gt;"/>
         </regex>
 
         <regex pattern="(when days != null)" dotAll="true" id="meta.labor.negate_days_guard">
             <mutation text="when days == null"/>
         </regex>
 
-        <regex pattern="(_amount\(l10n\)\.format\(item\.laborValue\.laborHours\))" dotAll="true" id="meta.labor.hours_uses_days">
-            <mutation text="_amount(l10n).format(item.laborValue.laborDays)"/>
+        <regex pattern="_amount\(hours,\s+l10n\)" dotAll="true" id="meta.labor.hours_uses_days">
+            <mutation text="_amount(days ?? 0, l10n)"/>
         </regex>
 
         <regex pattern="(EquipmentPricingMethod\.day =&gt; _dayMeta\(item, l10n\))" dotAll="true" id="meta.equipment.day_uses_job">
@@ -92,12 +107,13 @@
             <mutation text="if (false) return null;"/>
         </regex>
 
-        <regex pattern="(l10n\.costLineEquipmentDaysDuration\(_shown\(duration\)\))" dotAll="true" id="meta.equipment.duration_is_zero">
-            <mutation text="l10n.costLineEquipmentDaysDuration(0)"/>
+        <regex pattern="_shown\(duration\),\s+_amount\(duration,\s+l10n\)," dotAll="true" id="meta.equipment.duration_is_zero">
+            <mutation text="_shown(duration), _amount(0, l10n),"/>
         </regex>
 
-        <regex pattern="(l10n\.costLineEquipmentDaysDuration\(_shown\(duration\)\))" dotAll="true" id="meta.equipment.duration_not_rounded">
-            <mutation text="l10n.costLineEquipmentDaysDuration(duration)"/>
+        <regex pattern="_shown\(duration\),\s+_amount\(duration,\s+l10n\)," dotAll="true" id="meta.equipment.duration_not_rounded">
+            <mutation text="duration, _amount(duration, l10n),"/>
+            <mutation text="_shown(duration), '$duration',"/>
         </regex>
 
         <regex pattern="(DisplayFormatter\.formatCurrency\(rate\.amount\))" dotAll="true" id="meta.equipment.rate_uses_zero">
@@ -128,8 +144,8 @@
             <mutation text="String get text =&gt; lead;"/>
         </regex>
 
-        <regex pattern="(NumberFormat\('#,##0\.##', l10n\.localeName\))" dotAll="true" id="meta.amount.fixed_two_decimals">
-            <mutation text="NumberFormat('#,##0.00', l10n.localeName)"/>
+        <regex pattern="static\s+const\s+_amountRules\s+=\s+DecimalRules\(\s*decimals:\s+2,\s*smallDecimals:\s+DecimalRules\.mostSmallDecimals,\s*\);" dotAll="true" id="meta.amount.fixed_two_decimals">
+            <mutation text="static const _amountRules = DecimalRules(decimals: 2, keptZeros: 2, smallDecimals: DecimalRules.mostSmallDecimals);"/>
         </regex>
 
 
