@@ -1,3 +1,4 @@
+// coverage:ignore-file
 /// What started a markup change.
 enum MarkupChangeSource {
   /// A tap on a chip, or on a "Back to" link.
