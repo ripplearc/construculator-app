@@ -1,5 +1,6 @@
 import 'package:construculator/app/app_bootstrap.dart';
 import 'package:construculator/features/preview/presentation/bloc/company_name_bloc/company_name_bloc.dart';
+import 'package:construculator/features/preview/presentation/bloc/prepared_for_bloc/prepared_for_bloc.dart';
 import 'package:construculator/features/preview/presentation/bloc/preview_bloc/preview_bloc.dart';
 import 'package:construculator/features/preview/presentation/pages/preview_page.dart';
 import 'package:construculator/features/preview/preview_module.dart';
@@ -43,6 +44,7 @@ class PreviewRoutesModule extends Module {
           router: Modular.get<AppRouter>(),
           blocFactory: () => Modular.get<PreviewBloc>(),
           companyNameBlocFactory: () => Modular.get<CompanyNameBloc>(),
+          preparedForBlocFactory: () => Modular.get<PreparedForBloc>(),
         );
       },
     );
