@@ -29,7 +29,8 @@ if [ -z "${ENVIRONMENT:-}" ]; then
   exit 1
 fi
 
-if [ -z "${SENTRY_DSN:-}" ]; then
+sentry_dsn="${SENTRY_DSN:-}"
+if [ -z "${sentry_dsn//[[:space:]]/}" ]; then
   case "${ENVIRONMENT}" in
     qa | prod)
       echo "❌ ERROR: SENTRY_DSN is not set; a ${ENVIRONMENT} build must report errors to Sentry"

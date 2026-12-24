@@ -72,6 +72,15 @@ void main() {
         expect(output, contains('Sentry is off: SENTRY_DSN is empty'));
       });
 
+      test('stays off when DSN is only spaces', () async {
+        fakeEnvLoader.setEnvVar(sentryDsnKey, '   ');
+
+        final output = await consoleOutputOfInitialize();
+
+        expect(output, contains('Sentry is off: SENTRY_DSN is empty'));
+        expect(fakeSentrySdk.initCallCount, 0);
+      });
+
       test('stays off for the empty DSN line that CI writes', () async {
         dotenv.loadFromString(envString: 'SENTRY_DSN=""');
         addTearDown(dotenv.clean);

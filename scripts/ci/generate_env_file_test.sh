@@ -31,6 +31,14 @@ run_target() {
   EXIT_CODE=$?
 }
 
+# run_target_without_dsn <environment>
+run_target_without_dsn() {
+  rm -rf "${WORK_DIR}/repo"
+  mkdir -p "${WORK_DIR}/repo"
+  OUTPUT="$(cd "${WORK_DIR}/repo" && env -i PATH="$PATH" ENVIRONMENT="$1" bash "$TARGET" 2>&1)"
+  EXIT_CODE=$?
+}
+
 assert_true() {
   local description="$1"
   shift
@@ -56,6 +64,15 @@ for environment in qa prod; do
   assert_true "${environment} names the variable and environment" \
     output_contains "SENTRY_DSN is not set; a ${environment} build"
   assert_true "${environment} writes no env file" env_file_missing ".env.${environment}"
+done
+
+echo "--- A DSN of only spaces, or no variable at all, also stops the build ---"
+for environment in qa prod; do
+  run_target "$environment" "   "
+  assert_true "${environment} with only spaces fails" exit_code_is 1
+
+  run_target_without_dsn "$environment"
+  assert_true "${environment} with no SENTRY_DSN fails" exit_code_is 1
 done
 
 echo "--- An empty DSN is allowed for dev and perf ---"
