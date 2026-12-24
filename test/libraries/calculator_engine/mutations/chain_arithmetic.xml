@@ -345,8 +345,8 @@
         <regex pattern="unit: unit,\s*exactSquareInches: exactSquareInches,\s*\);" dotAll="true" id="chain_arithmetic.b15.area_of_loses_exact">
             <mutation text="unit: unit);"/>
         </regex>
-        <regex pattern="=&gt;\s*exact\s*==\s*null" dotAll="true" id="chain_arithmetic.b15.kept_ignores_exact">
-            <mutation text="=&gt; true"/>
+        <regex pattern="if \(exact\(\) case final inches\?\) \{" id="chain_arithmetic.b15.kept_ignores_exact">
+            <mutation text="if (null case final Rational inches?) {"/>
         </regex>
 
         <!-- RULE: a number that came through double math scales a length by
@@ -370,11 +370,11 @@
         <regex pattern="ticks,\s*unit,\s*cameThroughDoubleMath:\s*true,\s*\);\s*\}\s*static\s*Rational\?\s*_withinFloatNoise" dotAll="true" id="chain_arithmetic.mark.divided">
             <mutation text="ticks, unit, cameThroughDoubleMath: false, ); } static Rational? _withinFloatNoise"/>
         </regex>
-        <regex pattern="length\.inches \* exact,\s*unit,\s*cameThroughDoubleMath: length\.cameThroughDoubleMath," dotAll="true" id="chain_arithmetic.mark.scaled_exactly">
-            <mutation text="length.inches * exact, unit, cameThroughDoubleMath: false,"/>
+        <regex pattern="length\.inches \* exact,\s*ticks,\s*unit,\s*cameThroughDoubleMath: length\.cameThroughDoubleMath," dotAll="true" id="chain_arithmetic.mark.scaled_exactly">
+            <mutation text="length.inches * exact, ticks, unit, cameThroughDoubleMath: false,"/>
         </regex>
-        <regex pattern="length\.inches / exact,\s*unit,\s*cameThroughDoubleMath: length\.cameThroughDoubleMath," dotAll="true" id="chain_arithmetic.mark.divided_exactly">
-            <mutation text="length.inches / exact, unit, cameThroughDoubleMath: false,"/>
+        <regex pattern="length\.inches / exact,\s*ticks,\s*unit,\s*cameThroughDoubleMath: length\.cameThroughDoubleMath," dotAll="true" id="chain_arithmetic.mark.divided_exactly">
+            <mutation text="length.inches / exact, ticks, unit, cameThroughDoubleMath: false,"/>
         </regex>
         <regex pattern="left\.cameThroughDoubleMath\s*\|\|\s*right\.cameThroughDoubleMath;" dotAll="true" id="chain_arithmetic.mark.band_skipped">
             <mutation text="false;"/>
@@ -383,8 +383,8 @@
             <mutation text="left.cameThroughDoubleMath;"/>
             <mutation text="right.cameThroughDoubleMath;"/>
         </regex>
-        <regex pattern="cameThroughDoubleMath\s*&amp;&amp;\s*ticks\s*==\s*0\s*\?\s*const\s*Rational\(0\)\s*:\s*inches," dotAll="true" id="chain_arithmetic.mark.band_ignored">
-            <mutation text="inches,"/>
+        <regex pattern="cameThroughDoubleMath\s*&amp;&amp;\s*ticks\s*==\s*0\s*\?\s*const\s*Rational\(0\)\s*:\s*inches\(\)," dotAll="true" id="chain_arithmetic.mark.band_ignored">
+            <mutation text="inches(),"/>
         </regex>
         <regex pattern="if\s*\(left\.isKeptToPartOfATick\s*\|\|\s*right\.isKeptToPartOfATick\)\s*\{" dotAll="true" id="chain_arithmetic.mark.kept_from_one_side">
             <mutation text="if (left.isKeptToPartOfATick) {"/>
