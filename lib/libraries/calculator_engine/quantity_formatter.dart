@@ -503,6 +503,11 @@ class QuantityFormatter extends Equatable {
   static double volumeOrCountAsWritten(double amount) =>
       _shown(amount, DecimalRules.volume);
 
+  /// [amount], zero or more, as an area in acres is written, at the four
+  /// decimals of [DecimalRules.acres], and read back.
+  static double acresAsWritten(double amount) =>
+      _shown(amount, DecimalRules.acres);
+
   static double _shown(double value, DecimalRules rules) =>
       double.parse(_numbers.write(value, rules));
 

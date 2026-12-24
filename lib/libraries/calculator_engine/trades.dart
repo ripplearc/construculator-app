@@ -611,9 +611,7 @@ class Trades extends Equatable {
   /// a count of zero or less, as it has no weight or count (rows 407, 457
   /// and 460: such a value "must be more than zero"); a count above zero
   /// that shows 0.00 costs $0.00 (row 467). [isTyped] says [value] is shown
-  /// as it was typed, so it is priced as typed (row 624). [system] says the
-  /// unit a volume was first shown in (row 624: the amount "as it was first
-  /// shown").
+  /// as it was typed, so it is priced as typed (row 624).
   MaterialCost? costFor(
     Quantity value,
     List<CostRate> rates, {

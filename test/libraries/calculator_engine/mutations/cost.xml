@@ -22,8 +22,8 @@
         </regex>
 
         <!-- RULE 2: an area is matched by its unit with the wrong power -->
-        <regex pattern="Area\(:final unit\) =&gt; \(unit, 2\)," dotAll="true" id="cost.unit.area_power">
-            <mutation text="Area(:final unit) =&gt; (unit, 3),"/>
+        <regex pattern="Area\(:final unit\) =&gt; \(unit, 2\),\s*Volume\(unit: Unit\.boardFoot\)" dotAll="true" id="cost.unit.area_power">
+            <mutation text="Area(:final unit) =&gt; (unit, 3), Volume(unit: Unit.boardFoot)"/>
         </regex>
 
         <!-- RULE 3: a rate matches by unit alone, so an in³ takes the in²
@@ -74,20 +74,69 @@
         </regex>
 
         <!-- RULE 9: the waste is a factor, not a percent, or is dropped -->
-        <regex pattern="\(1 \+ rate\.wastePercent / QuantityFormatter\.percent\) /" dotAll="true" id="cost.formula.waste">
-            <mutation text="(1 + rate.wastePercent) /"/>
-            <mutation text="1 /"/>
+        <regex pattern="QuantityFormatter\.percent \+ rate\.wastePercent," dotAll="true" id="cost.formula.waste">
+            <mutation text="QuantityFormatter.percent * (1 + rate.wastePercent),"/>
+            <mutation text="QuantityFormatter.percent.toDouble(),"/>
         </regex>
 
         <!-- RULE 10: the per-thousand basis is dropped -->
-        <regex pattern="rate\.unit\.quantityPer \*" dotAll="true" id="cost.formula.quantity_per">
-            <mutation text="1 *"/>
+        <regex pattern="BigInt\.from\(conversion\.denominator\) \*\s*BigInt\.from\(rate\.unit\.quantityPer\);" dotAll="true" id="cost.formula.quantity_per">
+            <mutation text="BigInt.from(conversion.denominator);"/>
         </regex>
 
-        <!-- RULE 10a: the cents are rounded from the binary product, a hair
-             under a half cent, not half up from the exact one -->
-        <regex pattern="_centsPerDollar \*\s*_partsPerCent\)\s*\.roundToDouble\(\) /\s*_partsPerCent," dotAll="true" id="cost.formula.half_cent">
-            <mutation text="_centsPerDollar),"/>
+        <!-- RULE 10a (row 722): the cents are rounded on the way, or taken
+             from the binary product, a hair off the exact one -->
+        <regex pattern="return Money\(\(numerator ~/ divisor\) / \(denominator ~/ divisor\)\);" dotAll="true" id="cost.formula.rounded_twice">
+            <mutation text="return Money(((numerator ~/ divisor) / (denominator ~/ divisor) * 10000).roundToDouble() / 10000);"/>
+            <mutation text="return Money(((numerator ~/ divisor) / (denominator ~/ divisor)).roundToDouble());"/>
+            <mutation text="return Money(shownAmount * rate.dollars * (100 + rate.wastePercent) / rate.unit.quantityPer);"/>
+        </regex>
+
+        <!-- RULE 10b: a number is cut to fewer digits than a typed number
+             holds, keeps the float noise after them, or loses the zeros of a
+             number of sixteen digits -->
+        <regex pattern="_significantDigits = 15;" dotAll="true" id="cost.decimal.digits">
+            <mutation text="_significantDigits = 6;"/>
+            <mutation text="_significantDigits = 12;"/>
+            <mutation text="_significantDigits = 14;"/>
+            <mutation text="_significantDigits = 18;"/>
+        </regex>
+        <regex pattern=": \(digits: digits \* scale, scale: BigInt\.one\);" dotAll="true" id="cost.decimal.large_number">
+            <mutation text=": (digits: digits, scale: BigInt.one);"/>
+            <mutation text=": (digits: digits, scale: scale);"/>
+        </regex>
+
+        <!-- RULE 10c (row 677): the amount on screen is not counted in the
+             unit of the rate, or is with the wrong power or the wrong way
+             round -->
+        <regex pattern="return _inchesIn\(onScreen, power\) / _inchesIn\(priced, power\);" dotAll="true" id="cost.conversion.ratio">
+            <mutation text="return const Rational(1);"/>
+            <mutation text="return _inchesIn(priced, power) / _inchesIn(onScreen, power);"/>
+        </regex>
+        <regex pattern="Area\(:final unit\) =&gt; \(unit, 2\),\s*Volume\(:final unit\) =&gt; \(unit, 3\),\s*_ =&gt; \(null, 0\)," dotAll="true" id="cost.conversion.power">
+            <mutation text="Area(:final unit) =&gt; (unit, 1), Volume(:final unit) =&gt; (unit, 3), _ =&gt; (null, 0),"/>
+            <mutation text="Area(:final unit) =&gt; (unit, 2), Volume(:final unit) =&gt; (unit, 2), _ =&gt; (null, 0),"/>
+        </regex>
+        <regex pattern="var numerator = BigInt\.from\(conversion\.numerator\);" dotAll="true" id="cost.conversion.not_in_the_cost">
+            <mutation text="var numerator = BigInt.from(conversion.denominator);"/>
+        </regex>
+        <regex pattern="return _amountOnScreen \* conversion\.numerator / conversion\.denominator;" dotAll="true" id="cost.conversion.not_in_the_amount">
+            <mutation text="return _amountOnScreen;"/>
+        </regex>
+        <regex pattern="Area\.squareFeetPerAcre \* Area\.squareInchesPerSquareFoot," dotAll="true" id="cost.conversion.acre">
+            <mutation text="Area.squareFeetPerAcre,"/>
+        </regex>
+        <regex pattern="_inchesIn\(Unit\.foot, power\) /\s*const Rational\(Volume\.boardFeetPerCubicFoot\)," dotAll="true" id="cost.conversion.board_feet">
+            <mutation text="_inchesIn(Unit.foot, power),"/>
+        </regex>
+
+        <!-- RULE 10d: an area in acres is rounded at two decimals, or read as
+             square feet -->
+        <regex pattern="Area\(unit: Unit\.acre\) =&gt; QuantityFormatter\.acresAsWritten\(stored\)," dotAll="true" id="cost.shown.acres">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="area\.squareFeet / Area\.squareFeetPerAcre," dotAll="true" id="cost.amount.acres">
+            <mutation text="area.squareFeet,"/>
         </regex>
 
         <!-- RULE 11: a volume is priced as cubic feet whatever its unit -->
@@ -98,6 +147,11 @@
         <!-- RULE 12: an area is priced as square feet whatever its unit -->
         <regex pattern="squareTicks / unit\.ticksPerUnit / unit\.ticksPerUnit," dotAll="true" id="cost.amount.area_in_feet">
             <mutation text="squareTicks / Length.ticksPerFoot / Length.ticksPerFoot,"/>
+        </regex>
+
+        <!-- RULE 13: board feet are counted as a volume -->
+        <regex pattern="volume\.boardFeet," dotAll="true" id="cost.amount.board_feet">
+            <mutation text="volume.cubicFeet,"/>
         </regex>
 
         <!-- RULE 14: a recount takes a rate per another unit -->
@@ -136,10 +190,11 @@
         </regex>
 
         <!-- RULE H2 (hardening): an area is priced at a binary rounding,
-             not at the amount its text shows (rows 237, 464) -->
-        <regex pattern="final shown = quantity is Area\s*\?\s*QuantityFormatter\.roundedAsWritten\(stored\)\s*:\s*QuantityFormatter\.volumeOrCountAsWritten\(stored\);" dotAll="true" id="cost.shown.area_as_written">
-            <mutation text="final shown = QuantityFormatter.volumeOrCountAsWritten(stored);"/>
-            <mutation text="final shown = QuantityFormatter.roundedAsWritten(stored);"/>
+             not at the amount its text shows, or the rest is not (rows 237,
+             464) -->
+        <regex pattern="Area\(\) =&gt; QuantityFormatter\.roundedAsWritten\(stored\),\s*_ =&gt; QuantityFormatter\.volumeOrCountAsWritten\(stored\)," dotAll="true" id="cost.shown.area_as_written">
+            <mutation text="_ =&gt; QuantityFormatter.volumeOrCountAsWritten(stored),"/>
+            <mutation text="_ =&gt; QuantityFormatter.roundedAsWritten(stored),"/>
         </regex>
 
         <!-- RULE A1 (row 624): a typed value is priced rounded as a result
@@ -194,15 +249,6 @@
         <!-- RULE A3: the typed mark is left out of equality -->
         <regex pattern="List&lt;Object\?&gt; get props =&gt; \[quantity, rate, isTyped\];" dotAll="true" id="cost.props.typed">
             <mutation text="List&lt;Object?&gt; get props =&gt; [quantity, rate];"/>
-        </regex>
-
-        <!-- #1179 R1 (row 677): an area or a volume shown in cm or mm is
-             counted in its own unit against the m² or m³ rate -->
-        <regex pattern="\(Volume\(:final cubicFeet\), final unit\?\) =&gt;" dotAll="true" id="cost.amount.volume_in_shown_unit">
-            <mutation text="(Volume(:final cubicFeet, unit: final unit), _) =&gt;"/>
-        </regex>
-        <regex pattern="\(Area\(:final squareTicks\), final unit\?\) =&gt;" dotAll="true" id="cost.amount.area_in_shown_unit">
-            <mutation text="(Area(:final squareTicks, unit: final unit), _) =&gt;"/>
         </regex>
     </rules>
 

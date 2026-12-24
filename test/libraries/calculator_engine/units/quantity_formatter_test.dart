@@ -1313,6 +1313,16 @@ void main() {
       expect(QuantityFormatter.volumeOrCountAsWritten(0.004), 0);
     });
 
+    test('the number an area in acres is written as is the one a cost reads: '
+        'four decimals, as the screen writes it, so the tie 0.00015 is '
+        '0.0002', () {
+      expect(QuantityFormatter.acresAsWritten(0.254821), 0.2548);
+      expect(QuantityFormatter.acresAsWritten(0.36731), 0.3673);
+      expect(QuantityFormatter.acresAsWritten(0.00006), 0.0001);
+      expect(QuantityFormatter.acresAsWritten(0.00004), 0);
+      expect(QuantityFormatter.acresAsWritten(0.00015), 0.0002);
+    });
+
     test('is equal to another formatter with equal preferences', () {
       final resolution = FractionResolution.values[int.parse('3')];
       expect(

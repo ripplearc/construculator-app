@@ -331,7 +331,7 @@ void main() {
     });
 
     test('the quantity is priced as the display shows it, at two decimals '
-        'in the rate\'s unit, half up (rows 237 and 238: 113.1ft² is '
+        'in the unit on screen, half up (rows 237 and 238: 113.1ft² is '
         '\$1,391.13, 0.72yd³ is \$108.00); a volume that shows 0.00 is '
         'priced as stored', () {
       expect(priced(squareFeet(113.097335529)), '\$1,391.13');
@@ -359,6 +359,148 @@ void main() {
         '\$28.84',
       );
       expect(priced(area), '\$28.91');
+    });
+
+    test('an area in cm² or mm² is rounded as the screen shows it and then '
+        'counted in m²: 50cm² costs 0.005 × \$132.00 = \$0.66, never the '
+        '\$1.32 of 0.01m² (rule 4.15: "Cost prices the amount on screen")', () {
+      const squareMetre = squareTicksPerSquareFoot / 0.09290304;
+      MaterialCost costOf(double squareMetres, Unit unit) =>
+          trades.costFor(Area(squareMetres * squareMetre, unit: unit), rates)!;
+
+      final small = costOf(0.005, Unit.centimetre);
+      expect(formatter.format(small.quantity), '50cm²');
+      expect(small.shownAmount, 0.005);
+      expect(formatter.format(small.cost), '\$0.66');
+
+      final larger = costOf(0.135, Unit.centimetre);
+      expect(formatter.format(larger.quantity), '1,350cm²');
+      expect(formatter.format(larger.cost), '\$17.82');
+
+      final third = costOf(1 / 300, Unit.centimetre);
+      expect(formatter.format(third.quantity), '33.33cm²');
+      expect(third.shownAmount, 0.003333);
+
+      final inMillimetres = costOf(0.0006, Unit.millimetre);
+      expect(formatter.format(inMillimetres.quantity), '600mm²');
+      expect(formatter.format(inMillimetres.cost), '\$0.08');
+    });
+
+    test('a volume in cm³ or mm³ is rounded as the screen shows it and then '
+        'counted in m³: 14,400cm³ costs 0.0144 × \$196.00 = \$2.82 and '
+        '12,000,000mm³ \$2.35, never the \$1.96 of 0.01m³', () {
+      const cubicMetre = 1 / 0.028316846592;
+      MaterialCost costOf(double cubicMetres, Unit unit) => trades.costFor(
+        cubicFeet(cubicMetres * cubicMetre, unit: unit),
+        rates,
+      )!;
+
+      final inCentimetres = costOf(0.0144, Unit.centimetre);
+      expect(formatter.format(inCentimetres.quantity), '14,400cm³');
+      expect(inCentimetres.shownAmount, 0.0144);
+      expect(formatter.format(inCentimetres.cost), '\$2.82');
+
+      final inMillimetres = costOf(0.012, Unit.millimetre);
+      expect(formatter.format(inMillimetres.quantity), '12,000,000mm³');
+      expect(formatter.format(inMillimetres.cost), '\$2.35');
+    });
+
+    test('a typed cm² is priced as it was typed, counted in m²: 50.125cm² is '
+        '0.0050125m²', () {
+      const squareMetre = squareTicksPerSquareFoot / 0.09290304;
+      final typed = trades.costFor(
+        const Area(0.0050125 * squareMetre, unit: Unit.centimetre),
+        rates,
+        isTyped: true,
+      )!;
+      expect(typed.shownAmount, closeTo(0.0050125, 1e-15));
+      expect(formatter.format(typed.cost), '\$0.66');
+    });
+
+    test('a quantity in acres or board feet at the rate of another unit is '
+        'priced by the number on screen: 0.2548acre costs 0.2548 × 43,560 × '
+        '\$12.30 = \$136,518.78, never the \$136,530.00 of 11,100ft², 10bf '
+        '10 ÷ 12 × \$6.50 = \$5.42, never the \$5.40 of 0.83ft³, and '
+        '0.83ft³ of lumber 0.83 × 12 ÷ 1,000 × \$412.00 = \$4.10', () {
+      final inAcres = MaterialCost(
+        quantity: squareFeet(11100, unit: Unit.acre),
+        rate: const CostRate(unit: RateUnit.squareFoot, dollars: 12.3),
+      );
+      final inBoardFeet = MaterialCost(
+        quantity: cubicFeet(10 / 12, unit: Unit.boardFoot),
+        rate: const CostRate(unit: RateUnit.cubicFoot, dollars: 6.5),
+      );
+      final lumber = MaterialCost(
+        quantity: cubicFeet(10 / 12),
+        rate: const CostRate(unit: RateUnit.thousandBoardFeet, dollars: 412),
+      );
+
+      expect(formatter.format(inAcres.quantity), '0.2548acre');
+      expect(inAcres.shownAmount, closeTo(11099.088, 1e-9));
+      expect(formatter.format(inAcres.cost), '\$136,518.78');
+      expect(formatter.format(inBoardFeet.quantity), '10bf');
+      expect(formatter.format(inBoardFeet.cost), '\$5.42');
+      expect(formatter.format(lumber.quantity), '0.83ft³');
+      expect(formatter.format(lumber.cost), '\$4.10');
+    });
+
+    test('the cost is worked out exactly and rounded to the cent one time, on '
+        'the screen (decision tree row 722): 33.036yd³ at \$17.23 with 7% '
+        'waste is 60,905.49996 cents and reads \$609.05, never \$609.06', () {
+      const rate = CostRate(
+        unit: RateUnit.cubicYard,
+        dollars: 17.23,
+        wastePercent: 7,
+      );
+      final cost = trades.costFor(cubicFeet(33.036 * 27, unit: Unit.yard), [
+        rate,
+      ], isTyped: true)!;
+      expect(cost.cost.cents, 60905.49996);
+      expect(formatter.format(cost.cost), '\$609.05');
+    });
+
+    test('a half cent still rounds up: 2.81 sheets at \$14.50 is 4,074.5 '
+        'cents and reads \$40.75', () {
+      final cost = trades.costFor(
+        const Scalar(2.8125),
+        rates,
+        isSheetCount: true,
+      )!;
+      expect(cost.cost.cents, 4074.5);
+      expect(formatter.format(cost.cost), '\$40.75');
+    });
+
+    test('a long product stays exact: 123,456.78yd³ at \$98.765 with 7.125% '
+        'waste is 1,306,197,500.9164875 cents, and 2 × 10¹⁵ sheets cost '
+        '2.9 × 10¹⁸ cents', () {
+      const rate = CostRate(
+        unit: RateUnit.cubicYard,
+        dollars: 98.765,
+        wastePercent: 7.125,
+      );
+      final cost = trades.costFor(cubicFeet(123456.78 * 27, unit: Unit.yard), [
+        rate,
+      ])!;
+      expect(cost.cost.cents, 1306197500.9164875);
+      expect(formatter.format(cost.cost), '\$13,061,975.01');
+      final sheets = trades.costFor(
+        const Scalar(2e15),
+        rates,
+        isSheetCount: true,
+      )!;
+      expect(sheets.cost.cents, 2.9e18);
+    });
+
+    test('every one of the fifteen digits a number can have counts: a typed '
+        'count of 1,234,567.89012345 at \$1.00 a sheet is 123,456,789.012345 '
+        'cents', () {
+      final cost = trades.costFor(
+        const Scalar(1234567.89012345),
+        const [CostRate(unit: RateUnit.sheet, dollars: 1)],
+        isSheetCount: true,
+        isTyped: true,
+      )!;
+      expect(cost.cost.cents, 123456789.012345);
     });
 
     test('a volume is priced in the unit it was first made in, so a unit tap '
