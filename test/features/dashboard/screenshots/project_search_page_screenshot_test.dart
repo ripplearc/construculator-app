@@ -300,7 +300,7 @@ void main() {
             DatabaseConstants.exportStorageProviderColumn: null,
             DatabaseConstants.createdAtColumn: '2024-01-01T10:00:00.000Z',
             DatabaseConstants.updatedAtColumn: '2024-01-01T10:00:00.000Z',
-            DatabaseConstants.statusColumn: 'active',
+            DatabaseConstants.globalSearchProjectStatusKey: 'active',
           },
           {
             DatabaseConstants.idColumn: 'project-golden-2',
@@ -312,7 +312,7 @@ void main() {
             DatabaseConstants.exportStorageProviderColumn: null,
             DatabaseConstants.createdAtColumn: '2024-02-15T14:30:00.000Z',
             DatabaseConstants.updatedAtColumn: '2024-02-15T14:30:00.000Z',
-            DatabaseConstants.statusColumn: 'active',
+            DatabaseConstants.globalSearchProjectStatusKey: 'active',
           },
         ],
         'estimations': <Map<String, dynamic>>[],

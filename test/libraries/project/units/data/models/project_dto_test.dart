@@ -20,7 +20,7 @@ void main() {
         DatabaseConstants.exportStorageProviderColumn: 'google_drive',
         DatabaseConstants.createdAtColumn: createdAt.toIso8601String(),
         DatabaseConstants.updatedAtColumn: updatedAt.toIso8601String(),
-        DatabaseConstants.statusColumn: 'archived',
+        DatabaseConstants.projectStatusColumn: 'archived',
       };
 
       final dto = ProjectDto.fromJson(json);
@@ -37,6 +37,28 @@ void main() {
       expect(dto.status, ProjectStatus.archived);
     });
 
+    test('reads the status from the key the search function returns', () {
+      final dto = ProjectDto.fromJson(<String, dynamic>{
+        DatabaseConstants.idColumn: 'project-123',
+        DatabaseConstants.projectNameColumn: 'My Project',
+        DatabaseConstants.creatorUserIdColumn: 'creator-1',
+        'status': 'archived',
+      });
+
+      expect(dto.status, ProjectStatus.archived);
+    });
+
+    test('reads the status from the project_status column', () {
+      final dto = ProjectDto.fromJson(<String, dynamic>{
+        DatabaseConstants.idColumn: 'project-123',
+        DatabaseConstants.projectNameColumn: 'My Project',
+        DatabaseConstants.creatorUserIdColumn: 'creator-1',
+        'project_status': 'archived',
+      });
+
+      expect(dto.status, ProjectStatus.archived);
+    });
+
     test('handles nullable fields when absent', () {
       final createdAt = DateTime(2025, 1, 1, 10, 30);
       final updatedAt = DateTime(2025, 1, 2, 11, 45);
@@ -47,7 +69,7 @@ void main() {
         DatabaseConstants.creatorUserIdColumn: 'creator-1',
         DatabaseConstants.createdAtColumn: createdAt.toIso8601String(),
         DatabaseConstants.updatedAtColumn: updatedAt.toIso8601String(),
-        DatabaseConstants.statusColumn: 'active',
+        DatabaseConstants.projectStatusColumn: 'active',
       };
 
       final dto = ProjectDto.fromJson(json);
@@ -66,7 +88,7 @@ void main() {
         DatabaseConstants.creatorUserIdColumn: 'creator-1',
         DatabaseConstants.createdAtColumn: 'not-a-date',
         DatabaseConstants.updatedAtColumn: 'also-not-a-date',
-        DatabaseConstants.statusColumn: 'active',
+        DatabaseConstants.projectStatusColumn: 'active',
       };
 
       final dto = ProjectDto.fromJson(json);
@@ -83,7 +105,7 @@ void main() {
         DatabaseConstants.creatorUserIdColumn: 'creator-1',
         DatabaseConstants.createdAtColumn: '',
         DatabaseConstants.updatedAtColumn: '',
-        DatabaseConstants.statusColumn: 'active',
+        DatabaseConstants.projectStatusColumn: 'active',
       };
 
       final dto = ProjectDto.fromJson(json);
@@ -100,7 +122,7 @@ void main() {
         DatabaseConstants.creatorUserIdColumn: 'creator-1',
         DatabaseConstants.createdAtColumn: null,
         DatabaseConstants.updatedAtColumn: null,
-        DatabaseConstants.statusColumn: 'active',
+        DatabaseConstants.projectStatusColumn: 'active',
       };
 
       final dto = ProjectDto.fromJson(json);
@@ -120,7 +142,7 @@ void main() {
         DatabaseConstants.creatorUserIdColumn: 'creator-1',
         DatabaseConstants.createdAtColumn: createdAt,
         DatabaseConstants.updatedAtColumn: updatedAt,
-        DatabaseConstants.statusColumn: 'active',
+        DatabaseConstants.projectStatusColumn: 'active',
       };
 
       final dto = ProjectDto.fromJson(json);
@@ -152,19 +174,19 @@ void main() {
 
       final archived = ProjectDto.fromJson({
         ...baseJson,
-        DatabaseConstants.statusColumn: 'archived',
+        DatabaseConstants.projectStatusColumn: 'archived',
       });
       final active = ProjectDto.fromJson({
         ...baseJson,
-        DatabaseConstants.statusColumn: 'active',
+        DatabaseConstants.projectStatusColumn: 'active',
       });
       final unknown = ProjectDto.fromJson({
         ...baseJson,
-        DatabaseConstants.statusColumn: 'something-else',
+        DatabaseConstants.projectStatusColumn: 'something-else',
       });
       final nullStatus = ProjectDto.fromJson({
         ...baseJson,
-        DatabaseConstants.statusColumn: null,
+        DatabaseConstants.projectStatusColumn: null,
       });
 
       expect(archived.status, ProjectStatus.archived);
@@ -192,7 +214,7 @@ void main() {
           11,
           45,
         ).toIso8601String(),
-        DatabaseConstants.statusColumn: 'active',
+        DatabaseConstants.projectStatusColumn: 'active',
       };
 
       final googleDriveSnake = ProjectDto.fromJson({

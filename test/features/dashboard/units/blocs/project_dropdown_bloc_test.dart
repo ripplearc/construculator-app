@@ -95,7 +95,7 @@ void main() {
           1,
         ).toIso8601String(),
         DatabaseConstants.descriptionColumn: description,
-        DatabaseConstants.statusColumn: status,
+        DatabaseConstants.projectStatusColumn: status,
       };
     }
 

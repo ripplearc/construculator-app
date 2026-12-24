@@ -53,7 +53,8 @@ class ProjectDto extends Equatable {
       createdAt: _parseDateTime(json[DatabaseConstants.createdAtColumn]),
       updatedAt: _parseDateTime(json[DatabaseConstants.updatedAtColumn]),
       status: _parseProjectStatus(
-        json[DatabaseConstants.statusColumn],
+        json[DatabaseConstants.projectStatusColumn] ??
+            json[DatabaseConstants.globalSearchProjectStatusKey],
       ),
     );
   }

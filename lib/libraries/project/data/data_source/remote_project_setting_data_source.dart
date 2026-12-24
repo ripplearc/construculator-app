@@ -40,9 +40,10 @@ class RemoteProjectSettingDataSource implements ProjectSettingDataSource {
         DatabaseConstants.exportFolderLinkColumn: projectDto.exportFolderLink,
         DatabaseConstants.exportStorageProviderColumn:
             projectDto.exportStorageProvider,
-        DatabaseConstants.statusColumn: projectDto.status.name,
+        DatabaseConstants.projectStatusColumn: projectDto.status.name,
       };
 
+      // TODO: [CA-815] the server refuses to return the new row because the creator is not yet a member; create through create_project_with_members. https://ripplearc.youtrack.cloud/issue/CA-815
       final result = await _supabaseWrapper.insert(
         table: DatabaseConstants.projectsTable,
         data: data,
