@@ -102,6 +102,9 @@ pre_check() {
   bash scripts/ci/check_flutter_version_pins_test.sh
   bash scripts/ci/check_flutter_version_pins.sh
 
+  # CA-1415: self-test the env file script's missing-DSN rule
+  bash scripts/ci/generate_env_file_test.sh
+
   # CA-1240: self-test the changed-tests coverage gate against real git repos
   bash scripts/ci/run_changed_tests_with_coverage_test.sh
 

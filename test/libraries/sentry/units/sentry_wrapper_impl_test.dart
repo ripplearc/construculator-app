@@ -43,6 +43,41 @@ void main() {
     }
 
     group('initialize', () {
+      Future<String> consoleOutputOfInitialize() async {
+        final lines = <String>[];
+        await runZoned(
+          () => sentryWrapper.initialize(() {}),
+          zoneSpecification: ZoneSpecification(
+            print: (self, parent, zone, line) => lines.add(line),
+          ),
+        );
+        return lines.join('\n');
+      }
+
+      test('says on the console that Sentry is off when DSN is missing',
+          () async {
+        final output = await consoleOutputOfInitialize();
+
+        expect(output, contains('Sentry is off: SENTRY_DSN is empty'));
+      });
+
+      test('says on the console that Sentry is off when DSN is empty',
+          () async {
+        fakeEnvLoader.setEnvVar(sentryDsnKey, '');
+
+        final output = await consoleOutputOfInitialize();
+
+        expect(output, contains('Sentry is off: SENTRY_DSN is empty'));
+      });
+
+      test('does not say Sentry is off when DSN is configured', () async {
+        fakeEnvLoader.setEnvVar(sentryDsnKey, testDsn);
+
+        final output = await consoleOutputOfInitialize();
+
+        expect(output, isNot(contains('Sentry is off')));
+      });
+
       test('removes URL query strings from breadcrumbs and events', () async {
         await initializeWithDsn();
         final options = fakeSentrySdk.lastConfiguredOptions;

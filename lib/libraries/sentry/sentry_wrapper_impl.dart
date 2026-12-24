@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:construculator/libraries/config/env_constants.dart';
 import 'package:construculator/libraries/config/interfaces/config.dart';
 import 'package:construculator/libraries/config/interfaces/env_loader.dart';
+import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/sentry/interfaces/sentry_sdk.dart';
 import 'package:construculator/libraries/sentry/interfaces/sentry_wrapper.dart';
 import 'package:construculator/libraries/sentry/sentry_url_scrubber.dart';
@@ -15,6 +16,7 @@ class SentryWrapperImpl implements SentryWrapper {
   final EnvLoader _envLoader;
   final Config _config;
   final SentrySdk _sentrySdk;
+  final AppLogger _logger = AppLogger().tag('SentryWrapperImpl');
   // Guarded by _isInitialized; all callers are expected to call initialize() first.
   bool _isInitialized = false;
 
@@ -32,6 +34,9 @@ class SentryWrapperImpl implements SentryWrapper {
     // This prevents silent no-op scenarios where Sentry accepts empty DSN
     // but drops all events without indication
     if (dsn.isEmpty) {
+      _logger.warning(
+        'Sentry is off: $sentryDsnKey is empty, so no errors are reported',
+      );
       await appRunner();
       return;
     }

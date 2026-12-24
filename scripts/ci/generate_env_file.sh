@@ -7,7 +7,8 @@
 #
 # Required environment variables (set in Codemagic environment groups):
 #   - ENVIRONMENT: The environment name (dev, qa, prod)
-#   - SENTRY_DSN: The Sentry Data Source Name for error tracking
+#   - SENTRY_DSN: The Sentry Data Source Name for error tracking (required for
+#     qa and prod)
 #   - SUPABASE_URL: The Supabase project URL
 #   - SUPABASE_ANON_KEY: The Supabase anonymous/public key
 #   - POWERSYNC_URL: The PowerSync service URL
@@ -29,7 +30,15 @@ if [ -z "${ENVIRONMENT:-}" ]; then
 fi
 
 if [ -z "${SENTRY_DSN:-}" ]; then
-  echo "⚠️  WARNING: SENTRY_DSN is not set (Sentry will be disabled)"
+  case "${ENVIRONMENT}" in
+    qa | prod)
+      echo "❌ ERROR: SENTRY_DSN is not set; a ${ENVIRONMENT} build must report errors to Sentry"
+      exit 1
+      ;;
+    *)
+      echo "⚠️  WARNING: SENTRY_DSN is not set (Sentry will be disabled)"
+      ;;
+  esac
 fi
 
 if [ -z "${POSTHOG_API_KEY:-}" ]; then
