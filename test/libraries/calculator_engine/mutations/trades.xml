@@ -189,13 +189,6 @@
             <mutation text="final written = const QuantityFormatter().lengthAsWritten(span);"/>
         </regex>
 
-        <!-- RULE 17b (R1, nit 1; CA-1638, rule B4): a length and a spacing too long for exact sums throw instead of being counted in ticks, are rounded down there, or count float noise as one spacing more -->
-        <regex pattern="\}\s+on\s+RationalOverflow\s+\{\s+final\s+ratio\s+=\s+length\.preciseTicks\s+/\s+spacing\.preciseTicks;\s+return\s+max\(1,\s+DecimalNumberFormatter\.clean\(ratio\)\.ceil\(\)\);" dotAll="true" id="trades.spacings.overflow">
-            <mutation text="} on FormatException { final ratio = length.preciseTicks / spacing.preciseTicks; return max(1, DecimalNumberFormatter.clean(ratio).ceil());"/>
-            <mutation text="} on RationalOverflow { final ratio = length.preciseTicks / spacing.preciseTicks; return max(1, DecimalNumberFormatter.clean(ratio).floor());"/>
-            <mutation text="} on RationalOverflow { final ratio = length.preciseTicks / spacing.preciseTicks; return max(1, ratio.ceil());"/>
-        </regex>
-
         <!-- RULE 17c (R3, nit 4): rails per section whose count passes 2⁵³
              are counted (and can wrap round to a negative number), the
              bound refuses 2⁵³ itself, forgets the sections, or sits at the

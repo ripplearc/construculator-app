@@ -20,6 +20,8 @@ void main() {
         'lbs' => current.pressUnit(Unit.pound),
         'cm' => current.pressUnit(Unit.centimetre),
         'm' => current.pressUnit(Unit.metre),
+        'mm' => current.pressUnit(Unit.millimetre),
+        'acre' => current.pressUnit(Unit.acre),
         'bf' => current.pressUnit(Unit.boardFoot),
         '×' => current.pressOperator(Operator.multiply),
         '÷' => current.pressOperator(Operator.divide),
@@ -52,6 +54,11 @@ void main() {
     }
     throw StateError('the tape does not end on a result: ${tape.chips}');
   }
+
+  Quantity? storedOf(Tape tape) =>
+      (tape.chips.last as ValueChip).value(tape.parser);
+
+  String textOf(Tape tape) => (tape.chips.last as ValueChip).entry.text;
 
   Tape inYards(Tape tape) => changed(tape.pressUnit(Unit.yard));
 
@@ -90,6 +97,92 @@ void main() {
           lastResult(changed(raised.pressUnit(Unit.foot))),
           'Calc 30ft²',
           reason: '0.333 × 9 × 10 would read 29.97ft²',
+        );
+      });
+
+      test('⌫ on a raised chip takes the power off the stored value too: '
+          '12ft² raised in yards to 36ft³ is 12ft² again, never the '
+          '11.997ft² of 1.333yd²', () {
+        final area = press(const Tape(), '1 2 ft ft yd');
+        final volume = press(area, 'yd');
+        final lowered = changed(volume.backspace());
+        expect((storedOf(volume)! as Volume).cubicFeet, closeTo(36, 1e-9));
+        expect((storedOf(lowered)! as Area).squareFeet, closeTo(12, 1e-9));
+        expect(textOf(lowered), textOf(area));
+        final raisedAgain = press(lowered, 'yd × 1 =');
+        expect(
+          lastResult(changed(raisedAgain.pressUnit(Unit.foot))),
+          'Calc 36ft³',
+          reason: 'the digits 1.333 would read 35.99ft³',
+        );
+      });
+
+      test('⌫ on a raised length gives the length back: 1ft raised in yards '
+          'to 3ft² is 1ft again, never the 0.999ft of 0.333yd', () {
+        final raised = press(const Tape(), '1 ft yd yd');
+        final lowered = changed(raised.backspace());
+        expect(storedOf(lowered), const Length(768, unit: Unit.yard));
+        expect(lastResult(press(lowered, '× 3 0 =')), 'Calc 30ft 0in');
+      });
+
+      test('⌫ on a chip that was typed and not converted reads its digits, as '
+          'before: 12ft³ is 12ft², 12ft and 12', () {
+        final cubed = press(const Tape(), '1 2 ft ft ft');
+        final squared = changed(cubed.backspace());
+        expect((storedOf(squared)! as Area).squareFeet, closeTo(12, 1e-9));
+        final feet = changed(squared.backspace());
+        expect(storedOf(feet), const Length(12 * 768, unit: Unit.foot));
+        expect(storedOf(changed(feet.backspace())), const Scalar(12));
+      });
+
+      test('⌫ on a typed chip keeps what was typed to the last part, though '
+          'a raise stores its value: 0.1m, 3mm and 0.1in are no whole number '
+          'of ticks', () {
+        for (final (keys, amount) in [
+          ('. 1 m m ⌫', '. 1 m'),
+          ('3 mm mm ⌫', '3 mm'),
+          ('. 1 in in ⌫', '. 1 in'),
+          ('. 1 m m m ⌫ ⌫', '. 1 m'),
+          ('. 0 0 0 0 0 1 mm mm mm ⌫ ⌫', '. 0 0 0 0 0 1 mm'),
+          ('. 1 m m m ⌫', '. 1 m m'),
+          ('4 cm cm cm ⌫ ⌫', '4 cm'),
+        ]) {
+          expect(
+            storedOf(press(const Tape(), keys)),
+            storedOf(press(const Tape(), amount)),
+            reason: keys,
+          );
+        }
+        final left = press(const Tape(), '. 1 m m ⌫ − . 1 m =');
+        expect(
+          left.chips.last,
+          isA<ResultChip>().having(
+            (result) => result.value,
+            'value',
+            isA<Length>().having((length) => length.preciseTicks, 'ticks', 0),
+          ),
+        );
+      });
+
+      test('⌫ on a converted chip lowered to a part of a tick keeps the part: '
+          '0.1in² read in feet is about half a tick, not a whole one', () {
+        final area = press(const Tape(), '. 1 in in ft');
+        final lowered = press(area, '⌫');
+        final stored = storedOf(lowered)! as Length;
+        final expected = (storedOf(area)! as Area).squareTicks / 768;
+        expect(stored.preciseTicks, closeTo(expected, 1 / 512));
+        expect(stored.preciseTicks, isNot(stored.ticks));
+      });
+
+      test('⌫ that takes off a unit with no power reads the digits: 0.0003 '
+          'of 12ft² in acres, 144 of 12ft³ in board feet', () {
+        expect(
+          storedOf(press(const Tape(), '1 2 ft ft acre ⌫')),
+          const Scalar(0.0003),
+        );
+        expect(
+          storedOf(press(const Tape(), '1 2 ft ft ft bf ⌫')),
+          const Scalar(144),
         );
       });
 
