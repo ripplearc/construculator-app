@@ -25,9 +25,8 @@
 
         <!-- RULE: only a count with a count of decimals of its own keeps the
              zeros of its two decimals, or only one without -->
-        <regex pattern="_\s+when\s+padsDecimals\s+=&gt;\s+DecimalRules\.count," dotAll="true" id="quantity_formatter.scalar.count">
-            <mutation text="_ when padsDecimals &amp;&amp; decimals != null =&gt; DecimalRules.count,"/>
-            <mutation text="_ when padsDecimals &amp;&amp; decimals == null =&gt; DecimalRules.count,"/>
+        <regex pattern="decimals\s*==\s*null\s*\|\|\s*padsDecimals\s*\?\s*DecimalRules\.count" dotAll="true" id="quantity_formatter.scalar.count">
+            <mutation text="decimals == null ? DecimalRules.count"/>
         </regex>
 
         <!-- RULE: a value typed with more decimals than its unit shows is
