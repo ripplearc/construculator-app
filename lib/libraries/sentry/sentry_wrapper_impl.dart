@@ -28,12 +28,12 @@ class SentryWrapperImpl implements SentryWrapper {
 
   @override
   Future<void> initialize(FutureOr<void> Function() appRunner) async {
-    final dsn = _envLoader.get(sentryDsnKey) ?? '';
+    final dsn = (_envLoader.get(sentryDsnKey) ?? '').trim();
 
     // Skip Sentry initialization if DSN is not configured
     // This prevents silent no-op scenarios where Sentry accepts empty DSN
     // but drops all events without indication
-    if (dsn.trim().isEmpty) {
+    if (dsn.isEmpty) {
       _logger.warning(
         'Sentry is off: $sentryDsnKey is empty, so no errors are reported',
       );

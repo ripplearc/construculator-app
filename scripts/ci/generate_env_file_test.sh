@@ -85,6 +85,9 @@ run_target perf ""
 assert_true "perf passes" exit_code_is 0
 assert_true "perf writes .env.dev" env_file_exists .env.dev
 
+run_target dev "   "
+assert_true "dev with only spaces reports Sentry as disabled" output_contains "Sentry: Disabled"
+
 echo "--- A configured DSN reaches the env file ---"
 for environment in qa prod; do
   run_target "$environment" "$TEST_DSN"
