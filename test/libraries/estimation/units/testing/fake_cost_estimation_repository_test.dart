@@ -67,7 +67,7 @@ void main() {
         repository.completeDetailLevelSave(1, Right(estimate));
         await pending;
 
-        expect(answer?.getRightOrNull(), estimate);
+        expect(answer!.getRightOrNull(), estimate);
         expect(repository.detailLevelSaveLog, [
           'start:detailed',
           'end:detailed',

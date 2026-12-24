@@ -290,7 +290,7 @@ void main() {
         );
       },
       verify: (bloc) => expect(
-        (bloc.state as PreviewLoaded).document.priceList?.totalCents,
+        (bloc.state as PreviewLoaded).document.priceList!.totalCents,
         120000,
       ),
     );
@@ -321,7 +321,7 @@ void main() {
         final state = bloc.state as PreviewLoaded;
         expect(state.sendStatus.sentAt, sentAt);
         expect(state.sendStatus.hasChangesSinceSend, isFalse);
-        expect(state.document.reference?.number, 1042);
+        expect(state.document.reference!.number, 1042);
         expect(state.document.validUntil, DateTime(2026, 5, 22));
       },
     );
@@ -341,7 +341,7 @@ void main() {
         final state = bloc.state as PreviewLoaded;
         expect(state.sendStatus.hasChangesSinceSend, isTrue);
         expect(state.sendStatus.linkRecipientFirstName, 'Judy');
-        expect(state.document.reference?.number, 1042);
+        expect(state.document.reference!.number, 1042);
       },
     );
 
@@ -561,8 +561,8 @@ void main() {
           66500,
         ]);
         expect(list.subtotalCents, 365862);
-        expect(list.markup?.amountCents, 55096);
-        expect(list.markup?.ratePercent, 15);
+        expect(list.markup!.amountCents, 55096);
+        expect(list.markup!.ratePercent, 15);
         expect(list.totalCents, 420958);
       },
     );
