@@ -339,7 +339,7 @@ void main() {
         );
 
         blocTest<ProjectDropdownBloc, ProjectDropdownState>(
-          'emits an empty list and watches nothing when the profile id is empty',
+          'emits an empty list and reads no project when the profile id is empty',
           build: () {
             fakeSupabaseWrapper.clearTableData('users');
             signInWithProfile(
@@ -355,10 +355,8 @@ void main() {
               (s) => s is ProjectDropdownLoadSuccess,
             );
           },
-          verify: (_) => expect(
-            fakeSupabaseWrapper.getMethodCallsFor('watchTableFiltered'),
-            isEmpty,
-          ),
+          verify: (_) =>
+              expect(fakeSupabaseWrapper.getMethodCallsFor('select'), isEmpty),
         );
 
         blocTest<ProjectDropdownBloc, ProjectDropdownState>(
