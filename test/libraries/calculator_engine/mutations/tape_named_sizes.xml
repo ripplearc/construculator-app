@@ -27,11 +27,11 @@
 
         <!-- RULE 3: a named value, or one an operator leads, is refused its
              raise too, or the guard is gone -->
-        <regex pattern="\) when chip\.key == null &amp;&amp; chip\.operator == null &amp;&amp; editing == null\) \{\s*if \(_refusedBesideNamedSizes\(value\) case final refusal\?\) return refusal;\s*\}" dotAll="true" id="tape_named_sizes.guard.named_or_gone">
+        <regex pattern="\)\s*when\s*chip\.key\s*==\s*null\s*&amp;&amp;\s*chip\.operator\s*==\s*null\)\s*\{\s*if \(_refusedBesideNamedSizes\(value\) case final refusal\?\) return refusal;\s*\}" dotAll="true" id="tape_named_sizes.guard.named_or_gone">
             <mutation text=") when false) { }"/>
-            <mutation text=") when chip.operator == null &amp;&amp; editing == null) { if (_refusedBesideNamedSizes(value) case final refusal?) return refusal; }"/>
-            <mutation text=") when chip.key == null &amp;&amp; editing == null) { if (_refusedBesideNamedSizes(value) case final refusal?) return refusal; }"/>
-            <mutation text=") when chip.key == null &amp;&amp; chip.operator == null) { if (_refusedBesideNamedSizes(value) case final refusal?) return refusal; }"/>
+            <mutation text=") when chip.operator == null) { if (_refusedBesideNamedSizes(value) case final refusal?) return refusal; }"/>
+            <mutation text=") when chip.key == null) { if (_refusedBesideNamedSizes(value) case final refusal?) return refusal; }"/>
+            <mutation text=") when chip.key == null &amp;&amp; chip.operator == null &amp;&amp; editing == null) { if (_refusedBesideNamedSizes(value) case final refusal?) return refusal; }"/>
         </regex>
 
         <!-- RULE 4: any lone size, or the first of two, reads as Height
@@ -67,11 +67,12 @@
             <mutation text="'$key${chips.indexOf(chip)}': chip, }.values.toList();"/>
         </regex>
 
-        <!-- RULE 8: an area before a result or an error is still read -->
-        <regex pattern="if \(chip is ResultChip \|\| chip is ErrorChip\) return null;" dotAll="true" id="tape_named_sizes.area_alone.stops_at_an_answer">
+        <!-- RULE 8: an area or a volume before a result or an error is still
+             read -->
+        <regex pattern="if\s*\(chip\s*is\s*ResultChip\s*\|\|\s*chip\s*is\s*ErrorChip\)\s*return;" dotAll="true" id="tape_named_sizes.standing_alone.stops_at_an_answer">
             <mutation text=""/>
-            <mutation text="if (chip is ResultChip) return null;"/>
-            <mutation text="if (chip is ErrorChip) return null;"/>
+            <mutation text="if (chip is ResultChip) return;"/>
+            <mutation text="if (chip is ErrorChip) return;"/>
         </regex>
 
         <!-- RULE 9: an area worked into a chain counts as on its own -->
@@ -79,16 +80,48 @@
             <mutation text="ValueChip(operator: _?) || BracketChip(operator: _?) =&gt; false,"/>
         </regex>
 
-        <!-- RULE 10: a named or an operator-led area counts as on its own -->
-        <regex pattern="if \(chip case ValueChip\(\s*key: null,\s*operator: null,\s*\) when" dotAll="true" id="tape_named_sizes.area_alone.bare">
-            <mutation text="if (chip case ValueChip(operator: null) when"/>
-            <mutation text="if (chip case ValueChip(key: null) when"/>
+        <!-- RULE 10: a named or an operator-led area or volume, or a bracket
+             an operator leads, counts as on its own, or a bracket never does -->
+        <regex pattern="if\s*\(chip\s*case\s*ValueChip\(key:\s*null,\s*operator:\s*null\)\s*\|\|\s*BracketChip\(operator:\s*null\)\)\s*\{" dotAll="true" id="tape_named_sizes.standing_alone.bare">
+            <mutation text="if (chip case ValueChip(operator: null) || BracketChip(operator: null)) {"/>
+            <mutation text="if (chip case ValueChip(key: null) || BracketChip(operator: null)) {"/>
+            <mutation text="if (chip case ValueChip(key: null, operator: null)) {"/>
+            <mutation text="if (chip case ValueChip(key: null, operator: null) || BracketChip()) {"/>
         </regex>
 
-        <!-- RULE 11: a volume or any value counts as a typed area -->
-        <regex pattern="when !joinsTheNext &amp;&amp; chip\.value\(parser\) is Area\)" dotAll="true" id="tape_named_sizes.area_alone.an_area">
-            <mutation text="when !joinsTheNext &amp;&amp; chip.value(parser) is Quantity)"/>
-            <mutation text="when chip.value(parser) is Area)"/>
+        <!-- RULE 11: a volume or any value counts as a typed area, one that a
+             step follows counts as on its own, or an area counts as a volume -->
+        <regex pattern="when\s*chip\.value\(parser\)\s*is\s*Area\)" dotAll="true" id="tape_named_sizes.area_alone.an_area">
+            <mutation text="when chip.value(parser) is Quantity)"/>
+        </regex>
+        <regex pattern="if\s*\(_joinsTheNext\(index\)\)\s*continue;" dotAll="true" id="tape_named_sizes.standing_alone.followed_by_a_step">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 16 (review of 24 December): a named size goes on beside a
+             volume, every key is refused there, or a value half typed is not
+             finished first -->
+        <regex pattern="if\s*\(_namedSizeKeys\.contains\(key\)\s*&amp;&amp;\s*volumeOnItsOwn\s*!=\s*null\s*&amp;&amp;\s*!_endsOnAHalfTypedValue\)\s*\{" dotAll="true" id="tape_named_sizes.volume.refused">
+            <mutation text="if (false) {"/>
+            <mutation text="if (volumeOnItsOwn != null &amp;&amp; !_endsOnAHalfTypedValue) {"/>
+            <mutation text="if (_goesBesideATypedAreaOnly.contains(key) &amp;&amp; volumeOnItsOwn != null &amp;&amp; !_endsOnAHalfTypedValue) {"/>
+            <mutation text="if (_namedSizeKeys.contains(key) &amp;&amp; volumeOnItsOwn != null) {"/>
+        </regex>
+
+        <!-- RULE 17: the area one backspace away is read from another chip, not
+             from a last chip a tap closed, or from a converted volume, or while another volume still stands on
+             its own -->
+        <regex pattern="if\s*\(found\s*==\s*null\s*\|\|\s*found\.index\s*!=\s*\(_activeIndex\s*\?\?\s*chips\.length\s*-\s*1\)\)\s*\{" dotAll="true" id="tape_named_sizes.one_backspace_away.this_chip">
+            <mutation text="if (found == null) {"/>
+            <mutation text="if (found == null || found.index != _activeIndex) {"/>
+            <mutation text="if (found == null || found.index != chips.length - 1) {"/>
+        </regex>
+        <regex pattern="if\s*\(found\.volume\.firstMadeIn\s*!=\s*found\.volume\.unit\)\s*return\s*null;" dotAll="true" id="tape_named_sizes.one_backspace_away.converted">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if\s*\(lowered\.value\(parser\)\s*is\s*Area\s*&amp;&amp;\s*after\.volumeOnItsOwn\s*==\s*null\)\s*\{" dotAll="true" id="tape_named_sizes.one_backspace_away.an_area">
+            <mutation text="if (after.volumeOnItsOwn == null) {"/>
+            <mutation text="if (lowered.value(parser) is Area) {"/>
         </regex>
 
         <!-- RULE 12: every named size but Height is let in beside a typed

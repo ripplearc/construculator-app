@@ -18,6 +18,8 @@ void main() {
     'ft' => tape.pressUnit(Unit.foot, holdsLengthOnly: holdsLengthOnly(tape)),
     'in' => tape.pressUnit(Unit.inch, holdsLengthOnly: holdsLengthOnly(tape)),
     'm' => tape.pressUnit(Unit.metre, holdsLengthOnly: holdsLengthOnly(tape)),
+    'yd' => tape.pressUnit(Unit.yard, holdsLengthOnly: holdsLengthOnly(tape)),
+    'bf' => tape.pressUnit(Unit.boardFoot),
     '×' => tape.pressOperator(Operator.multiply),
     '÷' => tape.pressOperator(Operator.divide),
     '+' => tape.pressOperator(Operator.add),
@@ -68,9 +70,13 @@ void main() {
     null => 'none',
   };
 
+  TypeMatcher<ValueChip> readsAs(String text) =>
+      isA<ValueChip>().having((chip) => chip.entry.text, 'entry.text', text);
+
   const area = TapeRefused(TapeRefusal.areaBesideNamedSizes);
   const volume = TapeRefused(TapeRefusal.volumeBesideHeight);
   const onlyHeight = TapeRefusal.onlyHeightGoesWithAnArea;
+  const noSize = TapeRefusal.noSizeGoesWithAVolume;
 
   group('Tape: a typed area or volume does not sit next to named sizes '
       '(rule 4.5; decision tree rows 585, 586, 597 and 619; CA-1581)', () {
@@ -190,16 +196,153 @@ void main() {
       );
     });
 
-    test('a reopened bare chip beside named sizes keeps the editing guards '
-        'of Section 5.5 and is not refused here, as in the prototype', () {
-      final tape = pressed('[Length] 2 0 in [Height] 9 in 5 0 in');
-      final reopened = changed(tape.tapChip(2));
+    test('a bare chip reopened by a tap is refused as a fresh one is (rule '
+        '4.5; review of 24 December): 2in beside Length, 50in beside Length '
+        'and Height, 50in² beside Height, and 2in before Length', () {
+      for (final (keys, index, refused) in [
+        ('[Length] 3 in 2 in', 1, area),
+        ('[Length] 2 0 in [Height] 9 in 5 0 in', 2, area),
+        ('[Height] 9 in 5 0 in in', 1, volume),
+        ('2 in [Length] 3 in', 0, area),
+      ]) {
+        final reopened = changed(pressed(keys).tapChip(index));
 
-      expect(texts(changed(press(reopened, 'in'))), [
-        'Length20in',
-        'Height9in',
+        expect(press(reopened, 'in'), refused, reason: keys);
+      }
+    });
+
+    test('a reopened chip still goes on where a fresh one does: 50in beside '
+        'Height alone becomes 50in², and 2in beside no size 2in²', () {
+      for (final (keys, index, after) in [
+        ('[Height] 9 in 5 0 in', 1, ['Height9in', '50in²']),
+        ('2 in', 0, ['2in²']),
+      ]) {
+        final reopened = changed(pressed(keys).tapChip(index));
+
+        expect(texts(changed(press(reopened, 'in'))), after, reason: keys);
+      }
+    });
+
+    test('no named size goes with a volume on its own (rule 4.5; review of '
+        '24 December): typed, converted, in board feet or from a bracket, '
+        'and each of the eight keys is refused', () {
+      for (final keys in [
+        '2 in in in',
+        '0 in in in',
+        '2 in in in ft',
+        '2 bf',
+        '( 2 in in in (',
+        '( 2 in × 2 in × 2 in (',
+        '2 in in in 3 in in',
+        '2 in in in 5 in × 3',
+      ]) {
+        expect(
+          pressed(keys).pressFunctionKey('Length'),
+          const TapeKeyRefused(noSize, 'Length'),
+          reason: keys,
+        );
+      }
+      for (final key in [
+        'Length',
+        'Width',
+        'Height',
+        'Rise',
+        'Run',
+        'Radius',
+        'Diameter',
+        'Diag',
+      ]) {
+        final volume = pressed('2 in in in');
+
+        expect(volume.pressFunctionKey(key), TapeKeyRefused(noSize, key));
+      }
+    });
+
+    test('a volume worked into a chain or before a result, one under a key, '
+        'and a key that names no size go on', () {
+      for (final (keys, key) in [
+        ('2 in in in × 3', 'Length'),
+        ('5 × 2 in in in', 'Length'),
+        ('2 in in in × 3 =', 'Height'),
+        ('[Cost] 2 in in in', 'Length'),
+        ('2 in in in', 'Sides'),
+        ('2 in in in', 'Chord'),
+        ('( 2 + 3 (', 'Length'),
+        ('5 × ( 2 in × 2 in × 2 in (', 'Length'),
+      ]) {
+        final outcome = switch (press(pressed(keys), '[$key]')) {
+          TapeChanged() => 'goes on',
+          final refusal => '$refusal',
+        };
+        expect(outcome, 'goes on', reason: '$keys, then $key');
+      }
+    });
+
+    test('a value half typed after a volume is finished first: Length after '
+        '2in³ and 5 Feet 3 is told what the 3 needs', () {
+      expect(
+        pressed('2 in in in 5 ft 3').pressFunctionKey('Length'),
+        isNot(isA<TapeKeyRefused>()),
+      );
+    });
+
+    test('areaOneBackspaceAway is the area ⌫ makes of the volume on its own, '
+        'and Height goes on after that ⌫', () {
+      for (final (keys, area) in [
+        ('5 0 in in in', '50in²'),
+        ('2 ft ft ft', '2ft²'),
+        ('2 in in in × 3 = 5 0 in in in', '50in²'),
+      ]) {
+        final tape = pressed(keys);
+        expect(tape.areaOneBackspaceAway, readsAs(area), reason: keys);
+      }
+      final lowered = pressed('5 0 in in in ⌫');
+      expect(texts(lowered), ['50in²']);
+      expect(texts(pressed('[Height] 9 in', tape: lowered)), [
         '50in²',
+        'Height9in',
       ]);
+    });
+
+    test('areaOneBackspaceAway is null for a volume from a bracket or a '
+        'converted unit, for board feet, when ⌫ reaches another chip, and when '
+        'another volume stands on its own', () {
+      for (final keys in [
+        '( 5 0 in in in (',
+        '2 7 ft ft ft yd',
+        '2 bf',
+        '5 0 in in in 2 in in',
+        '5 0 in in',
+        '5 0 in in in × 3',
+        '[Cost] 5 0 in in in',
+        '2 in in in 5 0 in in in',
+        '2 in in in [Cost] 5 0 in in in',
+      ]) {
+        expect(pressed(keys).areaOneBackspaceAway, isNull, reason: keys);
+      }
+      expect(const Tape().areaOneBackspaceAway, isNull);
+      final two = pressed('2 in in in 5 0 in in in');
+      expect(changed(two.tapChip(0)).areaOneBackspaceAway, isNull);
+      final areaFirst = pressed('5 0 in in 2 in in in');
+      expect(areaFirst.areaOneBackspaceAway, readsAs('2in²'));
+      expect(changed(areaFirst.tapChip(0)).areaOneBackspaceAway, isNull);
+      final reopened = changed(pressed('5 0 in in in').tapChip(0));
+      expect(reopened.areaOneBackspaceAway, readsAs('50in²'));
+    });
+
+    test('areaOneBackspaceAway reads a last chip that a tap closed, since ⌫ '
+        'opens it again, and Height goes on after that ⌫', () {
+      Tape closed(String keys, int index) =>
+          changed(changed(pressed(keys).tapChip(index)).tapChip(index));
+
+      final volume = closed('5 0 in in in', 0);
+      expect(volume.active, isNull);
+      expect(volume.areaOneBackspaceAway, readsAs('50in²'));
+      expect(texts(pressed('⌫ [Height] 9 in', tape: volume)), [
+        '50in²',
+        'Height9in',
+      ]);
+      expect(closed('5 0 in in in 2 in in', 0).areaOneBackspaceAway, isNull);
     });
 
     test('2 Inch Inch, then Length or Width: refused at once and 2in² '
@@ -270,14 +413,13 @@ void main() {
       );
     });
 
-    test('an area worked into a chain, one before a result, one ⌫ took '
-        'back to a length, and a volume are not a typed area on its own: '
-        'Length goes on after each', () {
+    test('an area worked into a chain, one before a result, and one ⌫ took '
+        'back to a length are not a typed area on its own: Length goes on '
+        'after each', () {
       for (final keys in [
         '2 in in × 3 =',
         '2 in in × 3',
         '2 in in ⌫',
-        '2 in in in',
         '5 × 3 =',
         '2 in in 5 in × 3 =',
         '2 in in 5 in ÷ 0 =',
@@ -419,7 +561,6 @@ void main() {
         '2 in in [Height]',
         '2 in in [Height] 9',
         '2 in in × 3 [Height] 9 in',
-        '2 in in in [Height] 9 in',
         '[Chord] 9 in 2 in in',
         '2 in in [Height] 9 in × 3',
         '[Height] 9 in + 3 in 5 0 in in',

@@ -10277,7 +10277,7 @@ void main() {
           ),
           verify: (bloc) => expect(
             bloc.state.toast,
-            const CalculatorOnlyHeightGoesWithAnAreaToast(
+            const CalculatorSizeDoesNotGoWithAnAreaToast(
               key: 'Length',
               area: '2in²',
             ),
@@ -10304,10 +10304,7 @@ void main() {
             act: (bloc) => pressAll(bloc, keys),
             verify: (bloc) => expect(
               bloc.state.toast,
-              CalculatorOnlyHeightGoesWithAnAreaToast(
-                key: 'Length',
-                area: area,
-              ),
+              CalculatorSizeDoesNotGoWithAnAreaToast(key: 'Length', area: area),
             ),
           );
         }

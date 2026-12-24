@@ -541,9 +541,8 @@
 
         <!-- RULES (CA-1581; row 597): Length after a typed area raises no
              Alert, or names the value row instead of the area -->
-        <regex pattern="if\s*\(volume\s*==\s*null\s*\|\|\s*height\s*==\s*null\)\s*\{\s*return\s*CalculatorOnlyHeightGoesWithAnAreaToast\(key:\s*key,\s*area:\s*area\);\s*\}" dotAll="true" id="calculator_state.toast.only_height_goes_with_an_area">
-            <mutation text="if (volume == null || height == null) { return CalculatorOnlyHeightGoesWithAnAreaToast(key: key, area: ''); }"/>
-            <mutation text="if (height == null) { return CalculatorOnlyHeightGoesWithAnAreaToast(key: key, area: area); } if (volume == null) { return CalculatorOnlyHeightGoesWithAnAreaToast(key: height.entry.text, area: area); }"/>
+        <regex pattern="if\s*\(height\s*==\s*null\)\s*\{\s*return\s*CalculatorOnlyHeightGoesWithAnAreaToast\(key:\s*key,\s*area:\s*area\);\s*\}" dotAll="true" id="calculator_state.toast.only_height_goes_with_an_area">
+            <mutation text="if (height == null) { return CalculatorOnlyHeightGoesWithAnAreaToast(key: key, area: ''); }"/>
         </regex>
 
         <!-- RULES (CA-1581; review of 18 December 2026): the Alert names every

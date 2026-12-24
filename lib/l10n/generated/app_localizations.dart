@@ -4369,6 +4369,27 @@ abstract class AppLocalizations {
     String volume,
   );
 
+  /// Red Alert body when a named size other than Height is pressed while the tape holds a typed area, Height and something else, such as × 3 or a second area (review of 24 December 2026; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'{key} does not go with {area}. Press × to multiply, or C to start again.'**
+  String calculatorToastSizeDoesNotGoWithAnAreaBody(String key, String area);
+
+  /// Red Alert body when a named size is pressed after a volume that has no key: no named size goes with a volume (rule 4.5; review of 24 December 2026; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'{key} does not go with {volume}. To use {key}, press C first.'**
+  String calculatorToastSizeDoesNotGoWithAVolumeBody(String key, String volume);
+
+  /// Red Alert body when Height is pressed after a typed volume: one backspace makes it the area Height goes with (rule 4.5; review of 24 December 2026; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Height goes with {area}, not {volume}. Press ⌫ for {area}, then press Height.'**
+  String calculatorToastHeightGoesWithAnAreaNotAVolumeBody(
+    String area,
+    String volume,
+  );
+
   /// Red Alert body when a unit key pressed again would make a typed area next to two or more of Length, Width and Height: the first two of them, then the value that stays as typed (decision tree row 585; CA-1581)
   ///
   /// In en, this message translates to:
