@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- SENTRY WRAPPER START-UP MUTATION TESTING -->
+    <!-- Targets: the empty DSN branch of initialize -->
+
+    <files>
+        <file>lib/libraries/sentry/sentry_wrapper_impl.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="^import\s" dotAll="false"/>
+        <regex pattern="^\s*//" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="if \(dsn\.isEmpty\)" dotAll="true" id="wrapper.dsn.negated">
+            <mutation text="if (dsn.isNotEmpty)"/>
+        </regex>
+        <regex pattern="\?\? '';" dotAll="true" id="wrapper.dsn.missing_default">
+            <mutation text="?? 'unset';"/>
+        </regex>
+        <regex pattern="_logger\.warning\(\s*'Sentry is off[^;]*;" dotAll="true" id="wrapper.dsn.no_warning">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="(reported',\s*\);\s*)await appRunner\(\);" dotAll="true" id="wrapper.dsn.app_not_run">
+            <mutation text="$1"/>
+        </regex>
+        <regex pattern="await appRunner\(\);(\s*)return;" dotAll="true" id="wrapper.dsn.no_early_return">
+            <mutation text="await appRunner();$1"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="test" expected-return="0">flutter test --timeout 2s test/libraries/sentry/units/sentry_wrapper_impl_test.dart</command>
+    </commands>
+</mutations>
