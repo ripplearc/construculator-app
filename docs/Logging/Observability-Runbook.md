@@ -130,6 +130,11 @@ each unresolved issue, or file a ticket and accept it, before the release.
 5. In PostHog, open Activity and look for `screen_viewed`.
 6. Remove the line from `lib/main.dart`.
 
+If the Sentry event does not appear, try an emulator or another phone. On an
+Infinix X6816 debug build, events were saved on the phone and not sent. The
+cause is not known yet:
+[CA-1712](https://ripplearc.youtrack.cloud/issue/CA-1712).
+
 ## Set up a new flavor or a second PostHog project
 
 1. Create the project in Sentry or PostHog and copy its DSN, or its API key and
