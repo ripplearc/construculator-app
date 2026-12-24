@@ -133,7 +133,7 @@ echo "📋 Configuration:"
 echo "   Environment: ${ENVIRONMENT}"
 echo "   Debug Mode: ${DEBUG_MODE}"
 echo "   Analytics: ${ANALYTICS_ENABLED}"
-echo "   Sentry: $([ -n "${SENTRY_DSN}" ] && echo "Enabled" || echo "Disabled")"
+echo "   Sentry: $([ -n "${SENTRY_DSN//[[:space:]]/}" ] && echo "Enabled" || echo "Disabled")"
 echo "   PostHog: $([ -n "${POSTHOG_API_KEY}" ] && echo "Enabled" || echo "Disabled")"
 echo ""
 

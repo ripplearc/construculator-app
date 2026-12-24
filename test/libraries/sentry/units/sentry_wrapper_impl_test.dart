@@ -96,6 +96,14 @@ void main() {
         expect(fakeSentrySdk.initCallCount, 0);
       });
 
+      test('passes the DSN to the SDK without spaces around it', () async {
+        fakeEnvLoader.setEnvVar(sentryDsnKey, ' $testDsn\n');
+
+        await sentryWrapper.initialize(() {});
+
+        expect(fakeSentrySdk.lastConfiguredOptions?.dsn, testDsn);
+      });
+
       test('does not say Sentry is off when DSN is configured', () async {
         fakeEnvLoader.setEnvVar(sentryDsnKey, testDsn);
 

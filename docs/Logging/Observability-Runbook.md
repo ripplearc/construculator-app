@@ -33,8 +33,10 @@ built, see [Sentry](Sentry.md) and [PostHog](Posthog-Integration.md).
    pick a date range.
 3. Sort by users affected, or by number of events.
 4. Open an issue and read it in this order:
-   - **Title.** For errors logged by the app it is `LoggedErrorType: <type>`.
-     The app sends the type of an error, never its text.
+   - **Title.** For errors logged with an error object it is
+     `LoggedErrorType: <type>`, and the text of the error is not sent. Errors
+     logged without one are titled with the logged message. Never put user data
+     or error text into a log message.
    - **`log` context.** The message the code logged.
    - **Breadcrumbs.** The `info` and `warning` logs and the screens before the
      error.
@@ -59,7 +61,7 @@ The app sends these events:
 
 | Event | Sent when |
 |-------|-----------|
-| `screen_viewed` | A screen is opened. Going back does not send it |
+| `screen_viewed` | A screen is opened. Going back, switching tabs and screens opened inside a tab do not send it |
 | `user_registered` | An account is created |
 | `user_registration_failed` | Creating an account fails (`reason`) |
 | `user_logged_in` | A password sign-in succeeds |
