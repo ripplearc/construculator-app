@@ -91,7 +91,8 @@ final class UnitKeyRefused extends UnitKeyOutcome {
 ///
 /// A raise takes the number the value holds, never the digits it is written
 /// with (number display rules of 17 December 2026, rule B3): 12ft² reads
-/// 1.333yd² after [Yards] and 36ft³ is what the next [Yards] makes of it.
+/// 1.333yd² after [Yards] and 36ft³ is what the next [Yards] makes of it. A
+/// ⌫ that takes the power off again takes the same step back ([lowered]).
 ///
 /// The key's effect on a number still being typed — closing it, stepping a
 /// compound down — is the entry grammar's (A2), not the ladder's.
@@ -234,6 +235,34 @@ class UnitLadder extends Equatable {
 
   UnitKeyConverted _convert(Quantity value) =>
       UnitKeyConverted(value, speller.spell(value));
+
+  /// The step a raise took, taken back: [value], an area or a volume in a
+  /// length unit, with one power less and as many of its unit as before. So
+  /// 36ft³ written as 1.333yd³ is 12ft² written as 1.333yd² again. `null`
+  /// for a value no unit key raises, and for an area whose length would pass
+  /// [Length.maxTicks].
+  Quantity? lowered(Quantity value) {
+    switch (value) {
+      case Volume(:final cubicFeet, :final unit):
+        final ticksPerUnit = unit.ticksPerUnit;
+        final feetPerUnit = ticksPerUnit / Length.ticksPerFoot;
+        return Area(
+          cubicFeet /
+              feetPerUnit /
+              feetPerUnit /
+              feetPerUnit *
+              ticksPerUnit *
+              ticksPerUnit,
+          unit: unit,
+        );
+      case Area(:final squareTicks, :final unit):
+        final ticks = squareTicks / unit.ticksPerUnit;
+        if (ticks.abs() > Length.maxTicks) return null;
+        return Length.computed(ticks, unit: unit);
+      case Length() || Weight() || Angle() || Scalar() || Money():
+        return null;
+    }
+  }
 
   @override
   List<Object?> get props => [poundsPerTon];
