@@ -6,6 +6,7 @@ import 'package:construculator/libraries/auth/check/testing/fake_active_user_pro
 import 'package:construculator/libraries/auth/interfaces/auth_manager.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_notifier_controller.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_repository.dart';
+import 'package:construculator/libraries/auth/repositories/supabase_repository_impl.dart';
 import 'package:construculator/libraries/auth/testing/fake_auth_notifier.dart';
 import 'package:construculator/libraries/auth/testing/fake_auth_repository.dart';
 import 'package:construculator/libraries/company/data/current_company_resolver_impl.dart';
@@ -24,12 +25,21 @@ import 'package:flutter_modular/flutter_modular.dart';
 
 /// The auth manager over fakes, shared by the auth manager test files.
 class AuthManagerTestModule extends Module {
+  /// Runs the real profile repository over the fake database when true.
+  final bool realRepository;
+
+  AuthManagerTestModule({this.realRepository = false});
+
   @override
   List<Module> get imports => [ClockTestModule()];
   @override
   void binds(Injector i) {
     i.addSingleton<AuthNotifierController>(() => FakeAuthNotifier());
-    i.addSingleton<AuthRepository>(() => FakeAuthRepository(clock: i()));
+    i.addSingleton<AuthRepository>(
+      () => realRepository
+          ? SupabaseRepositoryImpl(supabaseWrapper: i())
+          : FakeAuthRepository(clock: i()),
+    );
     i.addSingleton<SupabaseWrapper>(() => FakeSupabaseWrapper(clock: i()));
     i.addSingleton<SentryWrapper>(() => FakeSentryWrapper());
     i.addSingleton<AnalyticsRepository>(() => FakeAnalyticsRepository());

@@ -494,8 +494,14 @@ class AuthManagerImpl implements AuthManager {
       if (credentialId == null) return AuthResult.success(null);
       final profile = await _authRepository.getUserProfile(credentialId);
       return AuthResult.success(profile?.id);
-    } catch (e) {
-      return _handleException(e, 'Get current profile id');
+    } on TimeoutException {
+      return AuthResult.failure(AuthErrorType.timeout);
+    } on supabase.PostgrestException catch (e) {
+      final code = PostgresErrorCode.fromCode(e.code ?? 'unknown');
+      return AuthResult.failure(code.toAuthErrorType());
+    } catch (_) {
+      // The repository already reported it; logging again would send it twice.
+      return AuthResult.failure(AuthErrorType.serverError);
     }
   }
 

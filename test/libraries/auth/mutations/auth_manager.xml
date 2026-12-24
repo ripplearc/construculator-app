@@ -164,6 +164,12 @@
         <literal text="if (credentialId == null) return AuthResult.success(null);" id="profile-id-signed-out">
             <mutation text="if (credentialId == null) return AuthResult.success('');"/>
         </literal>
+        <literal text="return AuthResult.failure(AuthErrorType.timeout);" id="profile-id-timeout">
+            <mutation text="return AuthResult.failure(AuthErrorType.serverError);"/>
+        </literal>
+        <literal text="return AuthResult.failure(code.toAuthErrorType());" id="profile-id-postgrest-code">
+            <mutation text="return AuthResult.failure(AuthErrorType.serverError);"/>
+        </literal>
     </rules>
 
     <commands>
