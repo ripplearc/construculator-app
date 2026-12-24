@@ -1,4 +1,6 @@
+import 'package:construculator/features/preview/presentation/bloc/company_name_bloc/company_name_bloc.dart';
 import 'package:construculator/features/preview/presentation/bloc/preview_bloc/preview_bloc.dart';
+import 'package:construculator/features/preview/presentation/widgets/company_name_sheet.dart';
 import 'package:construculator/features/preview/presentation/widgets/detail_level_switch.dart';
 import 'package:construculator/features/preview/presentation/widgets/preview_bottom_bar.dart';
 import 'package:construculator/features/preview/presentation/widgets/preview_document_view.dart';
@@ -6,6 +8,7 @@ import 'package:construculator/features/preview/presentation/widgets/preview_top
 import 'package:construculator/features/preview/presentation/widgets/send_status_notice.dart';
 import 'package:construculator/libraries/extensions/build_context_extensions.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -34,6 +37,9 @@ class PreviewPage extends StatefulWidget {
   /// Creates the bloc the page reads. The page closes it.
   final PreviewBloc Function() blocFactory;
 
+  /// Creates the bloc of the company name sheet.
+  final CompanyNameBloc Function() companyNameBlocFactory;
+
   /// The Markup sheet above "Continue to send", or null while it is not built.
   final Widget? markupSheet;
 
@@ -43,6 +49,7 @@ class PreviewPage extends StatefulWidget {
     required this.estimateId,
     required this.router,
     required this.blocFactory,
+    required this.companyNameBlocFactory,
     this.markupSheet,
   });
 
@@ -99,6 +106,11 @@ class _PreviewPageState extends State<PreviewPage> {
                   state: state,
                   onBack: widget.router.pop,
                   markupSheet: widget.markupSheet,
+                  onEditCompanyName: () => CompanyNameSheet.show(
+                    context: context,
+                    blocFactory: widget.companyNameBlocFactory,
+                    savedName: state.document.companyName,
+                  ),
                 ),
               },
             ),
@@ -135,7 +147,10 @@ class _LoadedView extends StatelessWidget {
   final VoidCallback onBack;
   final Widget? markupSheet;
 
+  final AsyncCallback onEditCompanyName;
+
   const _LoadedView({
+    required this.onEditCompanyName,
     required this.state,
     required this.onBack,
     required this.markupSheet,
@@ -173,7 +188,12 @@ class _LoadedView extends StatelessWidget {
             ],
           ),
         ),
-        Expanded(child: PreviewDocumentView(document: state.document)),
+        Expanded(
+          child: PreviewDocumentView(
+            document: state.document,
+            onEditCompanyName: onEditCompanyName,
+          ),
+        ),
         PreviewBottomBar(
           markupSheet: markupSheet,
           // TODO: [CA-1177] Open the screen that picks how to send. https://ripplearc.youtrack.cloud/issue/CA-1177
