@@ -61,11 +61,14 @@ enum CalculationError {
 /// it produced and the decimals typed before the conversion. It is read only
 /// while the chip's entry still equals [spelled]: 18ft 8in shown as 6.22yd is
 /// still 14,336 ticks (rule 4.15), and 6.22yd whose digits are edited is the
-/// digits again.
+/// digits again. [typedDegrees] is the text of an angle the user typed in
+/// degrees, which it reads as again after D:M:S and back (decision tree row
+/// 772); it is `null` for every other value.
 typedef ExactSpelling = ({
   Quantity value,
   EntryBuffer spelled,
   TypedDecimals typed,
+  EntryBuffer? typedDegrees,
 });
 
 /// One chip on the tape (term 2.1): a value the user typed, an answer the
@@ -291,6 +294,16 @@ final class ValueChip extends TapeChip {
   ExactSpelling? get _exactSpelling => switch (exact) {
     final exact? when entry.readsAs(exact.spelled) => exact,
     _ => null,
+  };
+
+  /// The entry of an angle the user typed in degrees, 38.5, while the chip
+  /// reads it in degrees or in D:M:S; `null` for an angle that was worked
+  /// out or typed in D:M:S, which reads 38.50 in degrees (decision tree row
+  /// 772).
+  EntryBuffer? get typedDegrees => switch (_exactSpelling) {
+    final exact? => exact.typedDegrees,
+    null =>
+      _isBareNumber && entry.tokens.first.minutes == null ? entry.sealed : null,
   };
 
   @override

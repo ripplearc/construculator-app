@@ -1,29 +1,71 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mutations version="1.0">
-    <!-- CA-1640: a converted chip keeps its exact value beside the decimals the user typed. The rules follow the changed code; the old ones stay in angle_memory.xml. -->
+    <!-- CA-1640: the angle drawer and the D:M:S key with the decimals the user typed. The rules that end with .repaired follow the changed code; the old ones stay in angle_memory.xml. -->
 
     <files>
+        <file>lib/libraries/calculator_engine/angle_memory.dart</file>
         <file>lib/libraries/calculator_engine/tape.dart</file>
+        <file>lib/libraries/calculator_engine/models/chip.dart</file>
     </files>
 
     <rules>
-        <regex pattern="value:\s*angle\.value,\s*spelled:\s*angle\.entry,\s*typed:\s*TypedDecimals\.none," dotAll="true" id="tape.recall.loses_precision.repaired">
-            <mutation text="value: Angle(angle.entry.tokens.single.value, spelling: angle.value.spelling), spelled: angle.entry, typed: TypedDecimals.none,"/>
+        <regex pattern="if\s*\(angle\.spelling\s*==\s*AngleSpelling\.risePerFoot\)\s*\{\s*return\s*filedAnswer\(angle,\s*formatter:\s*formatter,\s*typed:\s*chip\.typed\);\s*\}" dotAll="true" id="angle_memory.filed.rise_spelling.repaired">
+            <mutation text=""/>
+            <mutation text="if (angle.spelling != AngleSpelling.degreesMinutesSeconds) { return filedAnswer(angle, formatter: formatter, typed: chip.typed); }"/>
         </regex>
 
-        <regex pattern="entry:\s*entry,\s*exact:\s*\(\)\s*=&gt;\s*\(value:\s*angle,\s*spelled:\s*entry,\s*typed:\s*typed\)," dotAll="true" id="tape.dms_key.recalled_loses_exact.repaired">
+        <regex pattern="value:\s*angle,\s*limit:\s*spelled\.limit,\s*typed:\s*typed," dotAll="true" id="angle_memory.answer.two_decimals.repaired">
+            <mutation text="value: Angle(spelled.entry.tokens.single.value, spelling: angle.spelling), limit: spelled.limit, typed: typed,"/>
+            <mutation text="value: angle, typed: typed,"/>
+        </regex>
+
+        <regex pattern="groupThousands:\s*false,\s*typed:\s*typed\)" dotAll="true" id="angle_memory.answer.grouped.repaired">
+            <mutation text="groupThousands: true, typed: typed)"/>
+        </regex>
+
+        <regex pattern="exact:\s*\(\)\s*=&gt;\s*\(\s*value:\s*angle\.value,\s*spelled:\s*angle\.entry,\s*typed:\s*angle\.typed,\s*typedDegrees:\s*angle\.typedDegrees,\s*\)," dotAll="true" id="tape.recall.loses_precision.repaired">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="entry:\s*entry,\s*exact:\s*\(\)\s*=&gt;\s*\(\s*value:\s*angle,\s*spelled:\s*entry,\s*typed:\s*typed,\s*typedDegrees:\s*typedDegrees,\s*\)," dotAll="true" id="tape.dms_key.recalled_loses_exact.repaired">
             <mutation text="entry: entry, exact: () =&gt; null,"/>
             <mutation text="entry: entry,"/>
         </regex>
 
-        <regex pattern="exact:\s*switch\s*\(chip\.exactValue\)\s*\{\s*final\s*value\?\s*=&gt;\s*\(\)\s*=&gt;\s*\(\s*value:\s*value,\s*spelled:\s*entry,\s*typed:\s*chip\.typed,?\s*\),\s*null\s*=&gt;\s*null,\s*\}," dotAll="true" id="tape.sealed.exact_value.repaired">
+        <regex pattern="entry:\s*chip\.entry\.sealed,\s*value:\s*angle," dotAll="true" id="angle_memory.filed.unsealed_entry.repaired">
+            <mutation text="entry: chip.entry, value: angle,"/>
+        </regex>
+
+        <regex pattern="exact:\s*switch\s*\(chip\.exactValue\)\s*\{\s*final\s*value\?\s*=&gt;\s*\(\)\s*=&gt;\s*\(\s*value:\s*value,\s*spelled:\s*entry,\s*typed:\s*chip\.typed,\s*typedDegrees:\s*chip\.typedDegrees,\s*\),\s*null\s*=&gt;\s*null,\s*\}," dotAll="true" id="tape.sealed.exact_value.repaired">
             <mutation text=""/>
-            <mutation text="exact: switch (chip.exactValue) { final value? =&gt; () =&gt; (value: value, spelled: chip.entry, typed: chip.typed), null =&gt; null, },"/>
+            <mutation text="exact: switch (chip.exactValue) { final value? =&gt; () =&gt; ( value: value, spelled: chip.entry, typed: chip.typed, typedDegrees: chip.typedDegrees, ), null =&gt; null, },"/>
+        </regex>
+
+        <!-- CA-1640, row 772: the text of an angle the user typed in degrees -->
+        <regex pattern="typedDegrees:\s*chip\.typedDegrees,\s*\),\s*\);" dotAll="true" id="typed_degrees.drawer_forgets">
+            <mutation text="), );"/>
+        </regex>
+
+        <regex pattern="\?\s*typedDegrees\s*\?\?\s*_angleEntry\(angle,\s*typed\)" dotAll="true" id="typed_degrees.not_shown_again">
+            <mutation text="? _angleEntry(angle, typed)"/>
+        </regex>
+
+        <regex pattern="final\s*entry\s*=\s*angle\.spelling\s*==\s*AngleSpelling\.degrees" dotAll="true" id="typed_degrees.shown_as_seconds">
+            <mutation text="final entry = true"/>
+        </regex>
+
+        <regex pattern="_isBareNumber\s*&amp;&amp;\s*entry\.tokens\.first\.minutes\s*==\s*null\s*\?\s*entry\.sealed\s*:\s*null," dotAll="true" id="typed_degrees.from_seconds">
+            <mutation text="_isBareNumber ? entry.sealed : null,"/>
+            <mutation text="null,"/>
+        </regex>
+
+        <regex pattern="final\s*exact\?\s*=&gt;\s*exact\.typedDegrees," dotAll="true" id="typed_degrees.of_an_answer">
+            <mutation text="final exact? =&gt; exact.typedDegrees ?? entry,"/>
         </regex>
     </rules>
 
     <commands>
-        <command group="typed_degrees" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/angle_memory_test.dart test/libraries/calculator_engine/units/tape_dms_test.dart test/libraries/calculator_engine/units/tape_typed_decimals_test.dart</command>
+        <command group="typed_degrees" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/angle_memory_test.dart test/libraries/calculator_engine/units/angle_memory_typed_decimals_test.dart test/libraries/calculator_engine/units/tape_dms_test.dart test/libraries/calculator_engine/units/tape_typed_decimals_test.dart</command>
     </commands>
 
     <threshold failure="85">

@@ -12,6 +12,7 @@ void main() {
           value: Length(16896, unit: Unit.foot),
           spelled: EntryBuffer([Token(digits: '22', unit: Unit.foot)]),
           typed: TypedDecimals.none,
+          typedDegrees: null,
         ),
       );
       final cleared = chip.copyWith(

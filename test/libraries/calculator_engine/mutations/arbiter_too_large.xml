@@ -15,13 +15,13 @@
         </regex>
 
         <!-- RULE CA-1201 (R4): the running total is offered in a unit it is above the limit in -->
-        <regex pattern="value: tape\.formatter\.asOffered\(value\)," dotAll="true" id="arbiter.running_total.above_the_limit">
+        <regex pattern="value: tape\.formatter\.asOffered\(value, typed: typed\)," dotAll="true" id="arbiter.running_total.above_the_limit">
             <mutation text="value: value,"/>
             <mutation text="value: tape.formatter.asLanded(value),"/>
         </regex>
 
         <!-- RULE CA-1201 (R4): so is a rule answer -->
-        <regex pattern="value: formatter\.asOffered\(answer\.value\)," dotAll="true" id="arbiter.rules.answer_above_the_limit">
+        <regex pattern="value: tape\.formatter\.asOffered\(\s*answer\.value,\s*typed: tape\.typedBehind\(answer\.key, answer\.value\),\s*\)," dotAll="true" id="arbiter.rules.answer_above_the_limit">
             <mutation text="value: answer.value,"/>
         </regex>
 

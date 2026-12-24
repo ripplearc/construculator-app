@@ -136,6 +136,7 @@ void main() {
                 exact: (
                   spelled: EntryBuffer([Token(digits: '-5')]),
                   typed: TypedDecimals.none,
+                  typedDegrees: null,
                   value: Angle(-5),
                 ),
                 readsDegrees: true,

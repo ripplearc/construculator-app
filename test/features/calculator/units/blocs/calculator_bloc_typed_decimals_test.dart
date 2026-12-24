@@ -132,6 +132,29 @@ void main() {
       expect(table!.areaText, '0.3995yd²');
     });
 
+    test('in the "Saved to history" card, for a result and for a step '
+        'after one', () {
+      CalculatorToast? cardOf(String keys) =>
+          CalculatorState(bankedTape: pressed(keys)).toast;
+
+      expect(
+        cardOf('1 . 1 2 5 m × 3 ='),
+        const CalculatorSavedToHistoryToast(
+          resultKey: 'Calc',
+          resultText: '3.375m',
+          carriedForward: false,
+        ),
+      );
+      expect(
+        cardOf('1 . 1 2 5 m × 3 = × 9 9 9 9 9 9 9 × 9 9 9 9 9 9 9 ='),
+        isA<CalculatorSavedToHistoryToast>().having(
+          (card) => card.resultText,
+          'resultText',
+          '3.375m × 9999999 × 9999999',
+        ),
+      );
+    });
+
     blocTest<CalculatorBloc, CalculatorState>(
       'in the Alert about two kinds of value that do not go together',
       build: () => bloc,
@@ -145,6 +168,68 @@ void main() {
           '3.375m',
         ),
       ),
+    );
+
+    for (final (keys, volume) in [
+      ('( 1 . 1 2 5 yd yd yd × 3 (', '3.375yd³'),
+      ('( 1 . 1 2 5 m m m × 3 (', '3.375m³'),
+      ('( 1 . 5 yd yd yd × 3 (', '4.5yd³'),
+      ('( 1 9 9 9 9 9 9 9 ft ft ft × 1 . 1 2 5 (', '833,333.292yd³'),
+    ]) {
+      blocTest<CalculatorBloc, CalculatorState>(
+        'in the Alert about a named size beside a volume from a bracket: '
+        '$keys then Length names $volume',
+        build: () => bloc,
+        seed: () => stateOf(keys),
+        act: (bloc) => bloc.add(const CalculatorKeySelected('Length')),
+        verify: (bloc) => expect(
+          bloc.state.toast,
+          isA<CalculatorSizeDoesNotGoWithAVolumeToast>().having(
+            (alert) => alert.volume,
+            'volume',
+            volume,
+          ),
+        ),
+      );
+    }
+
+    for (final (keys, volume) in [
+      ('1 m m [Height] 1 . 1 2 5 m', '1.125m³'),
+      ('1 . 1 2 5 m m [Height] 3 m', '3.375m³'),
+      ('1 ft ft [Height] 1 . 1 2 5 ft', '1.125ft³'),
+      ('5 0 ft ft [Height] 1 . 1 2 5 ft', '2.083yd³'),
+      ('5 0 . 1 2 5 in in [Height] 9 in', '451.125in³'),
+      ('5 0 in in [Height] 9 in', '450in³'),
+    ]) {
+      blocTest<CalculatorBloc, CalculatorState>(
+        'in the Alert about an area and a Height that already make a volume: '
+        '$keys then Length names $volume',
+        build: () => bloc,
+        seed: () => stateOf(keys),
+        act: (bloc) => bloc.add(const CalculatorKeySelected('Length')),
+        verify: (bloc) => expect(
+          bloc.state.toast,
+          isA<CalculatorAreaAndHeightMakeAVolumeToast>().having(
+            (alert) => alert.volume,
+            'volume',
+            volume,
+          ),
+        ),
+      );
+    }
+
+    blocTest<CalculatorBloc, CalculatorState>(
+      'and a result carried into a new tape brings them along',
+      build: () => bloc,
+      seed: () => stateOf('1 . 1 2 5 m × 3 ='),
+      act: (bloc) => bloc
+        ..add(const CalculatorOperatorPressed(Operator.multiply))
+        ..add(const CalculatorDigitPressed('1'))
+        ..add(const CalculatorEqualsPressed()),
+      verify: (bloc) {
+        expect(bloc.state.tape.chips, hasLength(3));
+        expect(bloc.state.valueText, '3.375m');
+      },
     );
   });
 }

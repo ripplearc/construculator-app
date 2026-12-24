@@ -816,7 +816,7 @@ class CalculatorState extends Equatable {
     Quantity value, [
     TypedDecimals typed = TypedDecimals.none,
   ]) {
-    final offered = tape.formatter.asOffered(value);
+    final offered = tape.formatter.asOffered(value, typed: typed);
     return tape.formatter.format(
       offered,
       typed: typed.withUnitChanged(value.unit, offered.unit),
@@ -907,10 +907,10 @@ class CalculatorState extends Equatable {
   CalculatorSavedToHistoryToast _savedToHistoryToast(Tape banked) {
     final chips = banked.chips;
     switch (chips.lastOrNull) {
-      case ResultChip(:final key, :final value):
+      case ResultChip(:final key, :final value, :final typed):
         return CalculatorSavedToHistoryToast(
           resultKey: key,
-          resultText: banked.formatter.format(value),
+          resultText: banked.formatter.format(value, typed: typed),
           carriedForward: bankedCarriedForward,
         );
       case ErrorChip(:final error):
@@ -922,7 +922,8 @@ class CalculatorState extends Equatable {
         return CalculatorSavedToHistoryToast(
           resultKey: from?.key,
           resultText: [
-            if (from != null) banked.formatter.format(from.value),
+            if (from != null)
+              banked.formatter.format(from.value, typed: from.typed),
             for (final chip in chips.sublist(start + 1, chips.length - 1))
               _typedStepOf(chip),
           ].join(' '),
@@ -1414,21 +1415,21 @@ class CalculatorState extends Equatable {
   CalculatorToast _besideATypedArea(String key) {
     final read = tape.readForANewChip;
     final area = read.typedAreaOnItsOwn?.entry.text ?? '';
-    final volume = read.volumeWithHeight;
+    final made = read.volumeWithHeight;
     final height = read.namedSizes
         .where((chip) => chip.key == DimensionKey.height.id)
         .firstOrNull;
     if (height == null) {
       return CalculatorOnlyHeightGoesWithAnAreaToast(key: key, area: area);
     }
-    if (volume == null) {
+    if (made == null) {
       return CalculatorSizeDoesNotGoWithAnAreaToast(key: key, area: area);
     }
     return CalculatorAreaAndHeightMakeAVolumeToast(
       key: key,
       height: height.entry.text,
       area: area,
-      volume: tape.formatter.format(volume),
+      volume: tape.formatter.format(made.volume, typed: made.typed),
     );
   }
 
@@ -1438,10 +1439,11 @@ class CalculatorState extends Equatable {
     return CalculatorSizeDoesNotGoWithAVolumeToast(
       key: key,
       volume: switch (found) {
-        (:final index, :final volume) => switch (read.chips[index]) {
-          final ValueChip chip => chip.entry.text,
-          _ => tape.formatter.format(volume),
-        },
+        (:final index, :final volume, :final typed) =>
+          switch (read.chips[index]) {
+            final ValueChip chip => chip.entry.text,
+            _ => _offeredText(volume, typed),
+          },
         null => '',
       },
       area: key == DimensionKey.height.id

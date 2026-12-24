@@ -54,7 +54,7 @@
         </regex>
 
         <!-- RULE CA-1201 (R4): an answer still to land keeps its own unit above the limit, or leaves it below -->
-        <regex pattern="isTooLarge\(value\) \? asLanded\(value\) : value;" dotAll="true" id="quantity_formatter.as_offered.unit">
+        <regex pattern="isTooLarge\(value, typed: typed\) \? asLanded\(value\) : value;" dotAll="true" id="quantity_formatter.as_offered.unit">
             <mutation text="value;"/>
             <mutation text="asLanded(value);"/>
         </regex>

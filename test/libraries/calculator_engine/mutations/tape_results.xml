@@ -15,14 +15,14 @@
         <regex pattern="operator:\s*operator,\s*size:\s*size,\s*namedFrom:\s*namedFrom,\s*rate:\s*rate," dotAll="true" id="tape.results_following.size_dropped">
             <mutation text="operator: operator, namedFrom: namedFrom, rate: rate,"/>
         </regex>
-        <regex pattern="size:\s*size,\s*namedFrom:\s*namedFrom,\s*rate:\s*rate,\s*density:\s*density,\s*\)," dotAll="true" id="tape.results_following.named_from_dropped">
-            <mutation text="size: size, rate: rate, density: density, ),"/>
+        <regex pattern="size:\s*size,\s*namedFrom:\s*namedFrom,\s*rate:\s*rate,\s*density:\s*density,\s*typed:\s*typed,\s*\),\s*_\s*=&gt;\s*chip," dotAll="true" id="tape.results_following.named_from_dropped">
+            <mutation text="size: size, rate: rate, density: density, typed: typed, ), _ =&gt; chip,"/>
         </regex>
-        <regex pattern="namedFrom:\s*namedFrom,\s*rate:\s*rate,\s*density:\s*density,\s*\)," dotAll="true" id="tape.results_following.rate_dropped">
-            <mutation text="namedFrom: namedFrom, density: density, ),"/>
+        <regex pattern="size:\s*size,\s*namedFrom:\s*namedFrom,\s*rate:\s*rate,\s*density:\s*density,\s*typed:\s*typed,\s*\),\s*_\s*=&gt;\s*chip," dotAll="true" id="tape.results_following.rate_dropped">
+            <mutation text="size: size, namedFrom: namedFrom, density: density, typed: typed, ), _ =&gt; chip,"/>
         </regex>
-        <regex pattern="rate:\s*rate,\s*density:\s*density,\s*\),\s*_\s*=&gt;\s*chip," dotAll="true" id="tape.results_following.density_dropped">
-            <mutation text="rate: rate, ), _ =&gt; chip,"/>
+        <regex pattern="size:\s*size,\s*namedFrom:\s*namedFrom,\s*rate:\s*rate,\s*density:\s*density,\s*typed:\s*typed,\s*\),\s*_\s*=&gt;\s*chip," dotAll="true" id="tape.results_following.density_dropped">
+            <mutation text="size: size, namedFrom: namedFrom, rate: rate, typed: typed, ), _ =&gt; chip,"/>
         </regex>
 
         <!-- A covered area a unit key wrote in another unit is still the

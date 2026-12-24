@@ -52,6 +52,7 @@ abstract final class TapeChipCodec {
   static const String _operatorKey = 'op';
   static const String _tokensKey = 'tokens';
   static const String _exactKey = 'exact';
+  static const String _typedDegreesKey = 'typedDegrees';
   static const String _poundsPerTonKey = 'lbs_per_ton';
   static const String _keyWantsUnitKey = 'wants_unit';
   static const String _readsDegreesKey = 'degrees';
@@ -75,6 +76,8 @@ abstract final class TapeChipCodec {
   static const String _densityKey = 'density';
   static const String _nameKey = 'name';
   static const String _poundsPerCubicYardKey = 'lbs_per_yd3';
+  static const String _typedKey = 'typed';
+  static const String _countKey = 'count';
 
   /// The JSON text of [chips]; [text] renders a chip for its `text`.
   static String encode(
@@ -187,6 +190,9 @@ abstract final class TapeChipCodec {
           final exact? => {
             _valueKey: TapeValueCodec.quantity(exact.value),
             _tokensKey: TapeValueCodec.entry(exact.spelled),
+            ..._typed(exact.typed),
+            if (exact.typedDegrees case final typed?)
+              _typedDegreesKey: TapeValueCodec.entry(typed),
           },
           null => null,
         },
@@ -220,6 +226,7 @@ abstract final class TapeChipCodec {
             _nameKey: density.name,
             _poundsPerCubicYardKey: density.poundsPerCubicYard,
           },
+        ..._typed(chip.typed),
       },
       BracketChip() => {
         _typeKey: 'bracket',
@@ -240,6 +247,29 @@ abstract final class TapeChipCodec {
     },
     if (text != null) _textKey: text(chip),
   };
+
+  static Map<String, Object?> _typed(TypedDecimals typed) => {
+    if (typed != TypedDecimals.none)
+      _typedKey: {
+        _countKey: typed.count,
+        TapeValueCodec.unitKey: ?typed.homeUnit?.name,
+        TapeValueCodec.spellingKey: ?typed.homeSpelling?.name,
+      },
+  };
+
+  static TypedDecimals _typedFrom(Map<String, Object?> json, String where) {
+    final typed = json[_typedKey];
+    if (typed == null) return TypedDecimals.none;
+    final path = '$where.$_typedKey';
+    final object = TapeValueCodec.object(typed, path);
+    final count = TapeValueCodec.optionalInteger(object, _countKey, path) ?? 0;
+    if (count < 0) throw FormatException('Unreadable tape: $path.$_countKey');
+    return TypedDecimals(
+      count,
+      unit: TapeValueCodec.optionalUnit(object, path),
+      spelling: TapeValueCodec.optionalSpelling(object, path),
+    );
+  }
 
   static List<TapeChip> _chips(
     Object? json,
@@ -311,6 +341,7 @@ abstract final class TapeChipCodec {
           '$where.$_densityKey',
         ),
       },
+      typed: _typedFrom(json, where),
     ),
     'bracket' when insideBracket => throw FormatException(
       'Unreadable tape: $where.$_typeKey',
@@ -376,7 +407,14 @@ abstract final class TapeChipCodec {
   static ExactSpelling _exact(Map<String, Object?> json, String where) => (
     value: TapeValueCodec.quantityFrom(json[_valueKey], '$where.$_valueKey'),
     spelled: TapeValueCodec.entryFrom(json[_tokensKey], '$where.$_tokensKey'),
-    typed: TypedDecimals.none,
+    typed: _typedFrom(json, where),
+    typedDegrees: switch (json[_typedDegreesKey]) {
+      null => null,
+      final typed => TapeValueCodec.entryFrom(
+        typed,
+        '$where.$_typedDegreesKey',
+      ),
+    },
   );
 
   static int? _poundsPerTon(Map<String, Object?> json, String where) =>

@@ -6,7 +6,6 @@ import 'package:construculator/libraries/calculator_engine/models/chip.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/trade_stores.dart';
 import 'package:construculator/libraries/calculator_engine/models/typed_decimals.dart';
-import 'package:construculator/libraries/calculator_engine/quantity_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/tape.dart';
 import 'package:construculator/libraries/calculator_engine/trades.dart';
 import 'package:construculator/libraries/calculator_engine/unit_converter.dart';
@@ -78,15 +77,15 @@ class Arbiter extends Equatable {
     final accepted = tape.acceptedCounts;
     final weighsAlready = tape.acceptedWeights.isNotEmpty;
     final runningTotal = switch (tape.runningTotal) {
-      ChainValue(:final value, isCalculation: true) => StripOffer(
+      ChainValue(:final value, :final typed, isCalculation: true) => StripOffer(
         key: Tape.calcKey,
-        value: tape.formatter.asOffered(value),
+        value: tape.formatter.asOffered(value, typed: typed),
         kind: StripOfferKind.runningTotal,
       ),
       _ => null,
     };
     final trigAnswer = switch (tape.trigAnswer) {
-      final answer? => _answer(answer, tape.formatter),
+      final answer? => _answer(answer, tape),
       null => null,
     };
     final trigLeads = trigAnswer != null && !tape.trigAnswerContinuesAChain;
@@ -275,7 +274,7 @@ class Arbiter extends Equatable {
             answer.key,
             tape.formatter.asLanded(answer.value),
           ))
-        _answer(answer, tape.formatter),
+        _answer(answer, tape),
   ];
 
   static bool _showsTooLarge(Tape tape, String key, Quantity value) =>
@@ -285,12 +284,14 @@ class Arbiter extends Equatable {
   static bool _lands(ResultChip chip, String key) =>
       chip.key == key || chip.namedFrom == key;
 
-  static StripOffer _answer(Answer answer, QuantityFormatter formatter) =>
-      StripOffer(
-        key: answer.key,
-        value: formatter.asOffered(answer.value),
-        kind: StripOfferKind.answer,
-      );
+  static StripOffer _answer(Answer answer, Tape tape) => StripOffer(
+    key: answer.key,
+    value: tape.formatter.asOffered(
+      answer.value,
+      typed: tape.typedBehind(answer.key, answer.value),
+    ),
+    kind: StripOfferKind.answer,
+  );
 
   static StripSilence? _silenceOf(Tape tape) {
     if (tape.openBracket != null) return StripSilence.openBracket;
