@@ -51,6 +51,12 @@
         <regex pattern="Scalar\(\) =&gt; quantity\.exact != null \|\| quantity\.wideExact != null," id="wide_fraction.counts_as_exact">
             <mutation text="Scalar() =&gt; quantity.exact != null,"/>
         </regex>
+
+        <!-- RULE CA-1339 (R4): the longest fraction kept is shorter than the
+             product of three numbers typed to the last digit -->
+        <regex pattern="static const int _widestBits = 1000;" id="wide_fraction.widest_too_short">
+            <mutation text="static const int _widestBits = 120;"/>
+        </regex>
     </rules>
 
     <commands>
