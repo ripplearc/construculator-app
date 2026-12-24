@@ -141,6 +141,19 @@
             <mutation text="squareTicks / ticksPerUnit * feetPerUnit * feetPerUnit * feetPerUnit,"/>
             <mutation text="squareTicks / ticksPerUnit / ticksPerUnit * feetPerUnit * feetPerUnit,"/>
         </regex>
+        <!-- CA-1638: a raise taken back leaves the wrong power, or a length too long to keep throws -->
+        <regex pattern="feetPerUnit\s+/\s+feetPerUnit\s+/\s+feetPerUnit\s+\*\s+ticksPerUnit\s+\*\s+ticksPerUnit," dotAll="true" id="unit_ladder.lowered.volume_to_area">
+            <mutation text="feetPerUnit / feetPerUnit * ticksPerUnit * ticksPerUnit,"/>
+            <mutation text="feetPerUnit / feetPerUnit / feetPerUnit * ticksPerUnit,"/>
+        </regex>
+        <regex pattern="final\s+ticks\s+=\s+squareTicks\s+/\s+unit\.ticksPerUnit;" dotAll="true" id="unit_ladder.lowered.area_to_length">
+            <mutation text="final ticks = squareTicks / Unit.foot.ticksPerUnit;"/>
+        </regex>
+        <regex pattern="if\s+\(ticks\.abs\(\)\s+&gt;\s+Length\.maxTicks\)\s+return\s+null;" dotAll="true" id="unit_ladder.lowered.too_long">
+            <mutation text=""/>
+            <mutation text="if (ticks &gt; Length.maxTicks) return null;"/>
+            <mutation text="if (ticks.abs() &gt;= Length.maxTicks) return null;"/>
+        </regex>
     </rules>
 
     <commands>

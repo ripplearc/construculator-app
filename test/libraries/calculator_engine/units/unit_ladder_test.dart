@@ -235,6 +235,40 @@ void main() {
         expect((cubed.value as Volume).cubicFeet, closeTo(2 / 1728, 1e-12));
       });
 
+      test('CA-1638, rule B3: a raise taken back leaves as many of the unit '
+          'with one power less: 36ft³ in yards is 12ft², and 3ft² is 1ft', () {
+        final area = ladder.lowered(const Volume(36, unit: Unit.yard))! as Area;
+        expect(area.unit, Unit.yard);
+        expect(area.squareFeet, closeTo(12, 1e-9));
+        expect(
+          ladder.lowered(const Area(3.0 * 768 * 768, unit: Unit.yard)),
+          const Length(768, unit: Unit.yard),
+        );
+      });
+
+      test('a value no unit key raises has no step to take back, and nor has '
+          'an area whose length would be too long to keep', () {
+        for (final value in [
+          const Length(768, unit: Unit.foot),
+          const Weight(500, unit: Unit.pound),
+          const Angle(30),
+          const Scalar(2),
+        ]) {
+          expect(ladder.lowered(value), isNull);
+        }
+        double squareTicksOver(double ticks) => ticks * Unit.foot.ticksPerUnit;
+        expect(
+          ladder.lowered(Area(squareTicksOver(Length.maxTicks.toDouble()))),
+          const Length(Length.maxTicks, unit: Unit.foot),
+        );
+        for (final sign in [1, -1]) {
+          expect(
+            ladder.lowered(Area(squareTicksOver(sign * Length.maxTicks * 2.0))),
+            isNull,
+          );
+        }
+      });
+
       test('CA-1638, rule B3: a converted value is raised from what it holds '
           'and never from its shown digits: 12ft² reads 1.333yd² and is '
           'raised to 36ft³, 1ft reads 0.333yd and is raised to 3ft²', () {
