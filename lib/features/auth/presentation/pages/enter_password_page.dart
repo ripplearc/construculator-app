@@ -93,8 +93,6 @@ class _EnterPasswordPageState extends State<EnterPasswordPage> {
           if (state is EnterPasswordSubmitSuccess) {
             _passwordController.clear();
             _passwordErrorList = null;
-            // TODO: [CA-1700] the modal's button sits under the navigation bar.
-            // https://ripplearc.youtrack.cloud/issue/CA-1700
             SuccessModal.show(
               context,
               message: l10n.loginSuccessMessage,
