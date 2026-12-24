@@ -478,8 +478,8 @@
         </regex>
         <!-- RULES (CA-1581; row 597): Length after a typed area takes the
              area-beside-sizes words, or names the key by its id -->
-        <regex pattern="CalculatorAreaAndHeightMakeAVolumeToast\(\s*:final\s*key,\s*\)\s*=&gt;\s*l10n\.calculatorToastLastKeyPressDidNothingTitle\(displayLabel\(key\)\)," dotAll="true" id="calculator_label_formatter.toast.only_height_title">
-            <mutation text="CalculatorAreaAndHeightMakeAVolumeToast(:final key) =&gt; l10n.calculatorToastLastKeyPressDidNothingTitle(key.toLowerCase()),"/>
+        <regex pattern="CalculatorSizeDoesNotGoWithAVolumeToast\(\s*:final\s*key,\s*\)\s*=&gt;\s*l10n\.calculatorToastLastKeyPressDidNothingTitle\(displayLabel\(key\)\)," dotAll="true" id="calculator_label_formatter.toast.only_height_title">
+            <mutation text="CalculatorSizeDoesNotGoWithAVolumeToast(:final key) =&gt; l10n.calculatorToastLastKeyPressDidNothingTitle(key.toLowerCase()),"/>
         </regex>
         <regex pattern="CalculatorOnlyHeightGoesWithAnAreaToast\(:final area\) =&gt;\s*l10n\.calculatorToastOnlyHeightGoesWithAnAreaBody\(area\)," dotAll="true" id="calculator_label_formatter.toast.only_height_body">
             <mutation text=""/>

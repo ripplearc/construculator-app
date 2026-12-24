@@ -799,7 +799,9 @@ class CalculatorLabelFormatter {
     CalculatorBesideNamedSizesToast(:final unit) =>
       l10n.calculatorToastLastKeyPressDidNothingTitle(_unitKeyName(unit)),
     CalculatorOnlyHeightGoesWithAnAreaToast(:final key) ||
-    CalculatorAreaAndHeightMakeAVolumeToast(
+    CalculatorAreaAndHeightMakeAVolumeToast(:final key) ||
+    CalculatorSizeDoesNotGoWithAnAreaToast(:final key) ||
+    CalculatorSizeDoesNotGoWithAVolumeToast(
       :final key,
     ) => l10n.calculatorToastLastKeyPressDidNothingTitle(displayLabel(key)),
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyTitle,
@@ -967,6 +969,15 @@ class CalculatorLabelFormatter {
       :final volume,
     ) =>
       l10n.calculatorToastAlreadyMakeAVolumeBody(height, area, volume),
+    CalculatorSizeDoesNotGoWithAnAreaToast(:final key, :final area) =>
+      l10n.calculatorToastSizeDoesNotGoWithAnAreaBody(displayLabel(key), area),
+    CalculatorSizeDoesNotGoWithAVolumeToast(:final area?, :final volume) =>
+      l10n.calculatorToastHeightGoesWithAnAreaNotAVolumeBody(area, volume),
+    CalculatorSizeDoesNotGoWithAVolumeToast(:final key, :final volume) =>
+      l10n.calculatorToastSizeDoesNotGoWithAVolumeBody(
+        displayLabel(key),
+        volume,
+      ),
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyBody,
     CalculatorMinutesTwoDigitsToast() =>
       l10n.calculatorToastMinutesTwoDigitsBody,

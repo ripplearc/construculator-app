@@ -393,7 +393,9 @@ enum TapeRefusal {
   /// 3in and Run 4in do not go with 2in². Press × to multiply." (review of
   /// 18 December 2026). Next to Height alone the area is accepted, since
   /// the two make a volume (row 586). A value an operator leads is
-  /// multiplied, not raised beside the sizes, so it is not refused.
+  /// multiplied, not raised beside the sizes, so it is not refused. A value
+  /// reopened by a tap is refused as a fresh one is (review of 24 December
+  /// 2026).
   areaBesideNamedSizes,
 
   /// A unit key pressed a third time on a typed area next to Height alone
@@ -412,8 +414,19 @@ enum TapeRefusal {
   /// 3 names Rise, Run, Radius, Diameter and Diag as named sizes too). With
   /// Height already beside the area the body names the volume they make
   /// ([volumeWithHeight]): "Height 9in and 50in² already make a volume.
-  /// Press = for 450in³."
+  /// Press = for 450in³." With Height and something else on the tape it
+  /// reads "Length does not go with 2in². Press × to multiply, or C to start
+  /// again." (review of 24 December 2026).
   onlyHeightGoesWithAnArea,
+
+  /// A named size, Height too, pressed while the tape holds a volume on its
+  /// own ([volumeOnItsOwn]; 2in³ then Length): no named size goes with a
+  /// volume, so the key is refused and the volume stays ("Last Length press
+  /// did nothing" / "Length does not go with 2in³. To use Length, press C
+  /// first."; rule 4.5; review of 24 December 2026). After Height the body
+  /// names the area one ⌫ away ([areaOneBackspaceAway]): "Height goes with
+  /// 50in², not 50in³. Press ⌫ for 50in², then press Height."
+  noSizeGoesWithAVolume,
 }
 
 /// Something the tape did that the user should be told about, though
@@ -974,18 +987,63 @@ class Tape extends Equatable {
   /// (2in² × 3) or one before a result is not on its own, since a key after
   /// a result starts a new tape. `null` when there is none.
   ValueChip? get typedAreaOnItsOwn {
-    for (var index = chips.length - 1; index >= 0; index--) {
-      final chip = chips[index];
-      if (chip is ResultChip || chip is ErrorChip) return null;
-      final joinsTheNext = _joinsTheNext(index);
-      if (chip case ValueChip(
-        key: null,
-        operator: null,
-      ) when !joinsTheNext && chip.value(parser) is Area) {
+    for (final (:index, chip: _) in _standingAlone) {
+      if (chips[index] case final ValueChip chip
+          when chip.value(parser) is Area) {
         return chip;
       }
     }
     return null;
+  }
+
+  /// The volume that no named size goes with (rule 4.5; review of 24
+  /// December 2026), and where its chip sits on the tape: a finished volume
+  /// with no key, typed, converted (0.074yd³) or worked out in a bracket,
+  /// standing alone as [typedAreaOnItsOwn] does. `null` when there is none.
+  ({int index, Volume volume})? get volumeOnItsOwn {
+    for (final (:index, :chip) in _standingAlone) {
+      if (evaluator.fold([chip]) case ChainValue(value: final Volume volume)) {
+        return (index: index, volume: volume);
+      }
+    }
+    return null;
+  }
+
+  /// The area one ⌫ makes of [volumeOnItsOwn], as its chip would hold it:
+  /// 50in² for a typed 50in³, also when a tap closed its chip, since ⌫ opens
+  /// the last chip again. `null` when ⌫ does not reach that volume, when
+  /// another volume still stands on its own after it (2in³ then 3in³), and
+  /// for a volume from a bracket, one a unit key converted and one in board
+  /// feet, where ⌫ leaves no such area.
+  ValueChip? get areaOneBackspaceAway {
+    final found = readForANewChip.volumeOnItsOwn;
+    if (found == null || found.index != (_activeIndex ?? chips.length - 1)) {
+      return null;
+    }
+    if (found.volume.firstMadeIn != found.volume.unit) return null;
+    if (chips[found.index] case final ValueChip chip) {
+      if (chip.entry.backspace() case EntryChanged(:final buffer)) {
+        final lowered = chip.copyWith(entry: buffer);
+        final after = _replaceChipAt(found.index, lowered).readForANewChip;
+        if (lowered.value(parser) is Area && after.volumeOnItsOwn == null) {
+          return lowered;
+        }
+      }
+    }
+    return null;
+  }
+
+  Iterable<({int index, TapeChip chip})> get _standingAlone sync* {
+    for (var index = chips.length - 1; index >= 0; index--) {
+      final chip = chips[index];
+      if (chip is ResultChip || chip is ErrorChip) return;
+      if (_joinsTheNext(index)) continue;
+      if (chip
+          case ValueChip(key: null, operator: null) ||
+              BracketChip(operator: null)) {
+        yield (index: index, chip: chip);
+      }
+    }
   }
 
   bool _joinsTheNext(int index) =>
@@ -997,7 +1055,8 @@ class Tape extends Equatable {
   /// The tape as a key that starts a new chip reads it: a fraction typed
   /// after whole inches closed as inches (9in 1/2 is 9-1/2in) and an open
   /// edit sealed, so a result the edit made stale is gone. What the words of
-  /// [TapeRefusal.onlyHeightGoesWithAnArea] are read from, since the key was
+  /// [TapeRefusal.onlyHeightGoesWithAnArea] and of
+  /// [TapeRefusal.noSizeGoesWithAVolume] are read from, since the key was
   /// refused on this tape.
   Tape get readForANewChip => _withFractionClosedAsInches()._sealed();
 
@@ -1591,6 +1650,8 @@ class Tape extends Equatable {
   /// Diameter and Diag — is refused while the tape holds [typedAreaOnItsOwn],
   /// since only Height goes with a typed area
   /// ([TapeRefusal.onlyHeightGoesWithAnArea]; rows 597 and 619, Case 3).
+  /// Every named size, Height too, is refused while the tape holds a
+  /// [volumeOnItsOwn] ([TapeRefusal.noSizeGoesWithAVolume]).
   ///
   /// Every key that leaves the chip — a function key, an operator, =, the
   /// bracket key — first closes a fraction typed right after whole inches as
@@ -1624,6 +1685,11 @@ class Tape extends Equatable {
       return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic);
     }
     if (_refusedOnAPercent() case final refusal?) return refusal;
+    if (_namedSizeKeys.contains(key) &&
+        volumeOnItsOwn != null &&
+        !_endsOnAHalfTypedValue) {
+      return TapeKeyRefused(TapeRefusal.noSizeGoesWithAVolume, key);
+    }
     if (_goesBesideATypedAreaOnly.contains(key) &&
         typedAreaOnItsOwn != null &&
         !_endsOnAHalfTypedValue) {
@@ -2389,7 +2455,7 @@ class Tape extends Equatable {
     );
     if (outcome case UnitKeyRaised(
       :final value,
-    ) when chip.key == null && chip.operator == null && editing == null) {
+    ) when chip.key == null && chip.operator == null) {
       if (_refusedBesideNamedSizes(value) case final refusal?) return refusal;
     }
     return switch (outcome) {

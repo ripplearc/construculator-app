@@ -2541,6 +2541,27 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String calculatorToastSizeDoesNotGoWithAnAreaBody(String key, String area) {
+    return '$key does not go with $area. Press × to multiply, or C to start again.';
+  }
+
+  @override
+  String calculatorToastSizeDoesNotGoWithAVolumeBody(
+    String key,
+    String volume,
+  ) {
+    return '$key does not go with $volume. To use $key, press C first.';
+  }
+
+  @override
+  String calculatorToastHeightGoesWithAnAreaNotAVolumeBody(
+    String area,
+    String volume,
+  ) {
+    return 'Height goes with $area, not $volume. Press ⌫ for $area, then press Height.';
+  }
+
+  @override
   String calculatorToastAlreadyMakeAnAreaBody(
     String firstKey,
     String firstValue,

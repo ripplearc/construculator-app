@@ -639,3 +639,52 @@ final class CalculatorAreaAndHeightMakeAVolumeToast extends CalculatorToast {
   @override
   List<Object?> get props => [key, height, area, volume];
 }
+
+/// "Last Length press did nothing" / "Length does not go with 2in². Press ×
+/// to multiply, or C to start again.": a named size other than Height pressed
+/// while the tape holds a typed area, Height and something else, a step or a
+/// second area, so Height is taken and the two make no volume alone (review
+/// of #1160, 24 December 2026).
+final class CalculatorSizeDoesNotGoWithAnAreaToast extends CalculatorToast {
+  /// The id of the key that did nothing ("Length").
+  final String key;
+
+  /// The typed area as the tape writes it ("2in²").
+  final String area;
+
+  /// The Alert for [key] pressed beside the typed [area] and Height.
+  const CalculatorSizeDoesNotGoWithAnAreaToast({
+    required this.key,
+    required this.area,
+  });
+
+  @override
+  List<Object?> get props => [key, area];
+}
+
+/// "Last Length press did nothing" / "Length does not go with 2in³. To use
+/// Length, press C first.": a named size pressed while the tape holds a
+/// volume on its own (rule 4.5; review of #1160, 24 December 2026). After
+/// Height on a typed volume the body is "Height goes with 50in², not 50in³.
+/// Press ⌫ for 50in², then press Height."
+final class CalculatorSizeDoesNotGoWithAVolumeToast extends CalculatorToast {
+  /// The id of the key that did nothing ("Length").
+  final String key;
+
+  /// The volume as the tape writes it ("2in³").
+  final String volume;
+
+  /// The area one ⌫ makes of [volume] ("2in²"), given when [key] is Height
+  /// and ⌫ leaves an area it goes with; else `null`.
+  final String? area;
+
+  /// The Alert for [key] pressed beside [volume].
+  const CalculatorSizeDoesNotGoWithAVolumeToast({
+    required this.key,
+    required this.volume,
+    this.area,
+  });
+
+  @override
+  List<Object?> get props => [key, volume, area];
+}

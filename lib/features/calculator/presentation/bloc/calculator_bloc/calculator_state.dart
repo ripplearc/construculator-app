@@ -1191,6 +1191,12 @@ class CalculatorState extends Equatable {
         _,
       ) =>
         _besideATypedArea(key),
+      (
+        TapeKeyRefused(reason: TapeRefusal.noSizeGoesWithAVolume, :final key),
+        _,
+        _,
+      ) =>
+        _besideAVolume(key),
       (TapeRefused(reason: TapeRefusal.percentNeedsANumber), _, _) =>
         CalculatorPercentNeedsANumberToast(
           operator: _lead(tape.beingTyped?.operator),
@@ -1307,15 +1313,38 @@ class CalculatorState extends Equatable {
     final read = tape.readForANewChip;
     final area = read.typedAreaOnItsOwn?.entry.text ?? '';
     final volume = read.volumeWithHeight;
-    final height = read.namedSizes.firstOrNull;
-    if (volume == null || height == null) {
+    final height = read.namedSizes
+        .where((chip) => chip.key == DimensionKey.height.id)
+        .firstOrNull;
+    if (height == null) {
       return CalculatorOnlyHeightGoesWithAnAreaToast(key: key, area: area);
+    }
+    if (volume == null) {
+      return CalculatorSizeDoesNotGoWithAnAreaToast(key: key, area: area);
     }
     return CalculatorAreaAndHeightMakeAVolumeToast(
       key: key,
       height: height.entry.text,
       area: area,
       volume: tape.formatter.format(volume),
+    );
+  }
+
+  CalculatorSizeDoesNotGoWithAVolumeToast _besideAVolume(String key) {
+    final read = tape.readForANewChip;
+    final found = read.volumeOnItsOwn;
+    return CalculatorSizeDoesNotGoWithAVolumeToast(
+      key: key,
+      volume: switch (found) {
+        (:final index, :final volume) => switch (read.chips[index]) {
+          final ValueChip chip => chip.entry.text,
+          _ => tape.formatter.format(volume),
+        },
+        null => '',
+      },
+      area: key == DimensionKey.height.id
+          ? tape.areaOneBackspaceAway?.entry.text
+          : null,
     );
   }
 
