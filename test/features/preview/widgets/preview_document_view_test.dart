@@ -902,7 +902,7 @@ void main() {
       final total = tester.widget<Text>(
         find.descendant(of: band, matching: find.text(r'$1,026.68')),
       );
-      expect(total.style?.color, colors.textBody);
+      expect(total.style!.color, colors.textBody);
     });
 
     testWidgets(
@@ -921,9 +921,9 @@ void main() {
         final amount = tester.widget<Text>(
           find.descendant(of: line, matching: find.text(r'$832.00')),
         );
-        expect(amount.style?.fontSize, name.style?.fontSize);
-        expect(amount.style?.fontWeight, FontWeight.w600);
-        expect(name.style?.fontWeight, isNot(FontWeight.w600));
+        expect(amount.style!.fontSize, name.style!.fontSize);
+        expect(amount.style!.fontWeight, FontWeight.w600);
+        expect(name.style!.fontWeight, isNot(FontWeight.w600));
       },
     );
 

@@ -225,7 +225,7 @@ void main() {
           ),
         );
         await bloc.stream.firstWhere(
-          (s) => s is PreviewLoaded && s.document.priceList?.markup != null,
+          (s) => s is PreviewLoaded && s.document.priceList!.markup != null,
         );
       },
       verify: (bloc) {
@@ -239,7 +239,7 @@ void main() {
               .amountCents,
           102668,
         );
-        expect(list.markup?.amountCents, 28085);
+        expect(list.markup!.amountCents, 28085);
       },
     );
   });
