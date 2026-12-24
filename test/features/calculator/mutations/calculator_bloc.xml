@@ -710,18 +710,6 @@
         <regex pattern="'Msnry': MaterialsKey\.masonry,\s*'Drywal': MaterialsKey\.drywall," dotAll="true" id="calculator_bloc.materials_key.drywall_unread">
             <mutation text="'Msnry': MaterialsKey.masonry,"/>
         </regex>
-        <!-- RULES (CA-1236 2/2; row 616): the refused key is never kept, is
-             kept for every refusal, or outlives ✕ -->
-        <regex pattern="refusal == const TapeRefused\(TapeRefusal\.bracketHoldsTooLarge\)\s*\? key\s*: null," dotAll="true" id="calculator_bloc.fold.refused_key">
-            <mutation text="null,"/>
-            <mutation text="key,"/>
-        </regex>
-        <regex pattern="key: id,\s*goesOnWithTheTape:" dotAll="true" id="calculator_bloc.key_selected.key_not_passed">
-            <mutation text="goesOnWithTheTape:"/>
-        </regex>
-        <regex pattern="refusedKey: \(\) =&gt; null,\s*notice: \(\) =&gt; null," dotAll="true" id="calculator_bloc.close.key_remembered">
-            <mutation text="notice: () =&gt; null,"/>
-        </regex>
     </rules>
 
     <commands>

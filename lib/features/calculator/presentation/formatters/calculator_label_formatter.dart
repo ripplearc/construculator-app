@@ -792,6 +792,8 @@ class CalculatorLabelFormatter {
     CalculatorTooManyDigitsToast() => l10n.calculatorToastTooManyDigitsTitle,
     CalculatorBracketTooLargeToast(:final key?) =>
       l10n.calculatorToastLastKeyPressDidNothingTitle(keyLabel(key)),
+    CalculatorBracketTooLargeToast(isBelow: true) =>
+      l10n.calculatorToastBracketBelowTheLimitTitle,
     CalculatorBracketTooLargeToast() =>
       l10n.calculatorToastBracketTooLargeTitle,
   };
@@ -896,6 +898,8 @@ class CalculatorLabelFormatter {
       l10n.calculatorToastPercentBracketIsZeroBody(bracket),
     CalculatorTooLargeToast() => l10n.calculatorToastTooLargeBody,
     CalculatorTooManyDigitsToast() => l10n.calculatorToastTooManyDigitsBody,
+    CalculatorBracketTooLargeToast(key: _?, isBelow: true) =>
+      l10n.calculatorToastKeyInBracketBelowTheLimitBody,
     CalculatorBracketTooLargeToast(key: _?) =>
       l10n.calculatorToastKeyInBracketTooLargeBody,
     CalculatorBracketTooLargeToast() => l10n.calculatorToastBracketTooLargeBody,

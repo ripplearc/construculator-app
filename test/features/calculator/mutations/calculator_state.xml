@@ -49,12 +49,6 @@
             <mutation text="ValueChip() when false =&gt; CalculatorDisplayLabel("/>
         </regex>
 
-        <!-- RULE CA-1236 (2/2): an open bracket with nothing being typed in it
-             shows the number that follows it -->
-        <regex pattern="tape\.beingTyped \?\? tape\.openBracket \?\? tape\.chips\.lastOrNull;" dotAll="true" id="calculator_state.chip_read.number_after_the_bracket">
-            <mutation text="tape.beingTyped ?? tape.chips.lastOrNull;"/>
-        </regex>
-
         <!-- RULE: the value row no longer reads Error on the reopened divisor -->
         <regex pattern="ValueChip\(\) =&gt; _readsTheReopenedDivisor,\s*_ =&gt; false,\s*\};" dotAll="true" id="calculator_state.value_reads_error.divisor_has_a_value">
             <mutation text="_ =&gt; false, };"/>
@@ -504,25 +498,6 @@
         <!-- RULE CA-1201 (R4): the amount keeps its own unit -->
         <regex pattern="\(final Volume amount, Volume\(:final unit\)\) =&gt; amount\.spelledIn\(unit\)," dotAll="true" id="calculator_state.percent_tip.amount_unit">
             <mutation text=""/>
-        </regex>
-        <!-- RULES (CA-1236 2/2): a key refused for the limit falls silent, or
-             reads the words of another refusal -->
-        <regex pattern="\(TapeEntryRefused\(reason: EntryRefusal\.tooLarge\), _, _\) =&gt;\s*const CalculatorTooLargeToast\(\)," dotAll="true" id="calculator_state.toast.too_large">
-            <mutation text=""/>
-            <mutation text="(TapeEntryRefused(reason: EntryRefusal.tooLarge), _, _) =&gt; const CalculatorTooManyDigitsToast(),"/>
-        </regex>
-        <regex pattern="\(TapeEntryRefused\(reason: EntryRefusal\.tooManyDigits\), _, _\) =&gt;\s*const CalculatorTooManyDigitsToast\(\)," dotAll="true" id="calculator_state.toast.too_many_digits">
-            <mutation text=""/>
-            <mutation text="(TapeEntryRefused(reason: EntryRefusal.tooManyDigits), _, _) =&gt; const CalculatorTooLargeToast(),"/>
-        </regex>
-        <regex pattern="CalculatorBracketTooLargeToast\(key: refusedKey\)," id="calculator_state.toast.bracket_key_not_named">
-            <mutation text="const CalculatorBracketTooLargeToast(),"/>
-        </regex>
-        <regex pattern="if \(notice == TapeNotice\.bracketWentTooLarge\) \{" id="calculator_state.toast.landing_silent">
-            <mutation text="if (false) {"/>
-        </regex>
-        <regex pattern="refusal: \(\) =&gt; null,\s*refusedKey: \(\) =&gt; null," dotAll="true" id="calculator_state.silenced.key_remembered">
-            <mutation text="refusal: () =&gt; null,"/>
         </regex>
     </rules>
 

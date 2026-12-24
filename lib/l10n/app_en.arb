@@ -5415,6 +5415,14 @@
   "@calculatorToastKeyInBracketTooLargeBody": {
     "description": "Red Alert body under \"Last <key> press did nothing\" when a function, trig or D:M:S key is pressed in a bracket whose inside is above 19,999,999.99 (UX Design Doc Section 5.1; decision tree row 616)"
   },
+  "calculatorToastBracketBelowTheLimitTitle": "Below -19,999,999.99",
+  "@calculatorToastBracketBelowTheLimitTitle": {
+    "description": "Red Alert title when a key is pressed in a bracket whose inside is below -19,999,999.99; the body is calculatorToastBracketTooLargeBody (decision tree row 734)"
+  },
+  "calculatorToastKeyInBracketBelowTheLimitBody": "The bracket is below -19,999,999.99. Press ⌫ to change the numbers in it.",
+  "@calculatorToastKeyInBracketBelowTheLimitBody": {
+    "description": "Red Alert body under \"Last <key> press did nothing\" when a function, trig or D:M:S key is pressed in a bracket whose inside is below -19,999,999.99 (decision tree row 734)"
+  },
   "calculatorToastEditTheSlopeChipBody": "Edit the Slope chip.",
   "@calculatorToastEditTheSlopeChipBody": {
     "description": "Body of the red Alert when = is pressed while the strip note says the slope cannot be used (UX Design Doc Section 1.8)"

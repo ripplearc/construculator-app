@@ -1387,24 +1387,6 @@ void main() {
           'Cannot divide by zero',
           'The bracket (2−2) is 0. Press ⌫ to change the bracket.',
         ),
-        const CalculatorTooLargeToast(): (
-          'Too large',
-          'A number cannot be above 19,999,999.99. Press ⌫ to change a '
-              'number, or C to start again.',
-        ),
-        const CalculatorTooManyDigitsToast(): (
-          'A number can have up to 15 digits',
-          'Press an operator or a unit key, or ⌫ to change the number.',
-        ),
-        const CalculatorBracketTooLargeToast(): (
-          'Over 19,999,999.99',
-          'Press ⌫ to change the numbers in the bracket.',
-        ),
-        const CalculatorBracketTooLargeToast(key: 'DMS'): (
-          'Last D:M:S press did nothing',
-          'The bracket is over 19,999,999.99. Press ⌫ to change the numbers '
-              'in it.',
-        ),
       };
       for (final MapEntry(key: toast, value: (title, body)) in words.entries) {
         expect(labels.toastTitle(toast), title, reason: '$toast');

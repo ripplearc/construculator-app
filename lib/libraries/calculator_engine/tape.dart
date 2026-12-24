@@ -325,7 +325,10 @@ enum TapeRefusal {
   /// tape). ⌫ repairs the inside. A function key, a trig key or D:M:S is
   /// refused with it too, before [bracketsHoldPlainArithmetic], as soon as a
   /// step inside is above the limit, the chip landed or not (Section 5.1,
-  /// "Too large"; decision tree row 616).
+  /// "Too large"; decision tree row 616). [( )] and = are refused with it
+  /// before [operatorNeedsANumber] when the bracket ends on an operator
+  /// (row 742). Below zero the words are "Below -19,999,999.99"
+  /// ([Tape.openBracketIsBelowTheLimit]; row 734).
   bracketHoldsTooLarge,
 
   /// The D:M:S key on a pitch answer, in any of its three spellings
@@ -925,7 +928,8 @@ class Tape extends Equatable {
   /// tape stays as it was.
   ///
   /// An Area the named values make above the limit is refused with
-  /// [EntryRefusal.tooLarge] (Section 5.3): 19999999ft by 2ft.
+  /// [EntryRefusal.tooLarge]: 19999999ft by 2ft. This is temporary, until
+  /// CA-1571 moves it to the next larger unit (Section 5.3).
   ///
   /// `null` when the key has nothing to name: no area, more than one the
   /// named values could mean (a room has a floor and walls), a chip
@@ -2727,6 +2731,9 @@ class Tape extends Equatable {
         operator: _?,
         :final entry,
       ) when entry.isEmpty) {
+        if (_openBracketIsTooLarge) {
+          return const TapeRefused(TapeRefusal.bracketHoldsTooLarge);
+        }
         return const TapeRefused(TapeRefusal.operatorNeedsANumber);
       }
       return switch (closeBracket()) {
@@ -2893,10 +2900,25 @@ class Tape extends Equatable {
         : TapeRefusal.bracketsHoldPlainArithmetic,
   );
 
-  bool get _openBracketIsTooLarge {
+  bool get _openBracketIsTooLarge =>
+      _with(_openBracketAsFarAsTyped)._chainIsTooLarge;
+
+  /// Whether the open bracket is past the limit on the side below zero, so
+  /// that the Alert reads "Below -19,999,999.99" and not "Over
+  /// 19,999,999.99" (decision tree row 734).
+  bool get openBracketIsBelowTheLimit =>
+      evaluator.isBelowTheLimit(_openBracketAsFarAsTyped);
+
+  List<TapeChip> get _openBracketAsFarAsTyped {
     final inner = openBracket?.inner ?? const [];
-    if (inner.lastOrNull is ErrorChip) return true;
-    return _with(inner)._chainIsTooLarge;
+    return switch (inner.lastOrNull) {
+      ErrorChip() => inner.sublist(0, inner.length - 1),
+      ValueChip(operator: _?, :final entry) when entry.isEmpty => inner.sublist(
+        0,
+        inner.length - 1,
+      ),
+      _ => inner,
+    };
   }
 
   bool get _endsOnTheFailedDivisor {
@@ -3108,7 +3130,10 @@ class Tape extends Equatable {
   /// dimension it comes to, and the chip turns solid. An operator left
   /// without its number at the end is never dropped: the close is refused
   /// with "Type a number first" and the × stays, whether [( )] or = asked
-  /// for it (Section 7; team decision of 1 November 2026). Nothing between ( and ) removes
+  /// for it (Section 7; team decision of 1 November 2026). When what is
+  /// before that operator is above the limit, the refusal is
+  /// [TapeRefusal.bracketHoldsTooLarge] instead (decision tree row 742).
+  /// Nothing between ( and ) removes
   /// the bracket with a notice, and the tape is what it was before ( was
   /// pressed: the operator before it waits again as an empty operator
   /// chip, and a value before it is active again, so a digit continues it.
@@ -3131,6 +3156,9 @@ class Tape extends Equatable {
     var inner = _with(bracket.inner)._withFractionClosedAsInches();
     if (inner.active case final chip? when chip.entry.isEmpty) {
       if (chip.operator != null) {
+        if (_openBracketIsTooLarge) {
+          return const TapeRefused(TapeRefusal.bracketHoldsTooLarge);
+        }
         return const TapeRefused(TapeRefusal.operatorNeedsANumber);
       }
       inner = _with(inner.chips.sublist(0, inner.chips.length - 1));

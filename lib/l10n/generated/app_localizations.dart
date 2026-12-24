@@ -5996,6 +5996,18 @@ abstract class AppLocalizations {
   /// **'The bracket is over 19,999,999.99. Press ⌫ to change the numbers in it.'**
   String get calculatorToastKeyInBracketTooLargeBody;
 
+  /// Red Alert title when a key is pressed in a bracket whose inside is below -19,999,999.99; the body is calculatorToastBracketTooLargeBody (decision tree row 734)
+  ///
+  /// In en, this message translates to:
+  /// **'Below -19,999,999.99'**
+  String get calculatorToastBracketBelowTheLimitTitle;
+
+  /// Red Alert body under "Last <key> press did nothing" when a function, trig or D:M:S key is pressed in a bracket whose inside is below -19,999,999.99 (decision tree row 734)
+  ///
+  /// In en, this message translates to:
+  /// **'The bracket is below -19,999,999.99. Press ⌫ to change the numbers in it.'**
+  String get calculatorToastKeyInBracketBelowTheLimitBody;
+
   /// Body of the red Alert when = is pressed while the strip note says the slope cannot be used (UX Design Doc Section 1.8)
   ///
   /// In en, this message translates to:

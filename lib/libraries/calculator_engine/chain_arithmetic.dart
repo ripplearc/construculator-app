@@ -693,6 +693,20 @@ class ChainArithmetic extends Equatable {
 
   static const int _cubicInchesPerCubicFoot = 1728;
 
+  /// Whether the step [left] [operator] [right] comes to less than zero. It
+  /// reads the two values and not an answer, since a step past the limit
+  /// has none. [right] is a typed value, which no key makes negative, so ×
+  /// and ÷ keep the side [left] is on.
+  bool isBelowZero(Quantity left, Operator operator, Quantity right) {
+    final from = _magnitude(left);
+    final by = _magnitude(right);
+    return switch (operator) {
+      Operator.add => from + by < 0,
+      Operator.subtract => from - by < 0,
+      Operator.multiply || Operator.divide => from < 0,
+    };
+  }
+
   double _magnitude(Quantity quantity) => switch (quantity) {
     Length() =>
       quantity.unroundedTicks ??

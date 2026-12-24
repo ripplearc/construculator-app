@@ -3610,6 +3610,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'The bracket is over 19,999,999.99. Press ⌫ to change the numbers in it.';
 
   @override
+  String get calculatorToastBracketBelowTheLimitTitle => 'Below -19,999,999.99';
+
+  @override
+  String get calculatorToastKeyInBracketBelowTheLimitBody =>
+      'The bracket is below -19,999,999.99. Press ⌫ to change the numbers in it.';
+
+  @override
   String get calculatorToastEditTheSlopeChipBody => 'Edit the Slope chip.';
 
   @override
