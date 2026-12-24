@@ -115,8 +115,9 @@ final class ArithmeticFailed extends ArithmeticOutcome {
 /// 0.00000000000001, 19999999 + 0.00000001 − 19999999 is 0.00000001, and
 /// 0.1 + 0.2 − 0.3 is 0 (rule 4.15). A typed number has at most fifteen
 /// digits ([EntryBuffer.maxDigits]; Section 5.1), so it always fits a
-/// [Rational]; only a step whose exact result outgrows one is taken in
-/// double math instead. A ratio of two lengths is exact too (Section 6;
+/// [Rational]; a step whose exact result outgrows one keeps it as a
+/// [WideFraction], so 9.9999999 × 9.9999999 − 99.999998 is
+/// 0.00000000000001 and not 0. A ratio of two lengths is exact too (Section 6;
 /// owner decision of 28 October 2026): 36ft ÷ 12ft is exactly 3, so 36ft ÷
 /// 12ft = − 3.00000000000001 = is −0.00000000000001 and 10ft ÷ 3ft × 3ft =
 /// is exactly 10ft, with the same fallback to doubles when the fraction
@@ -341,13 +342,12 @@ class ChainArithmetic extends Equatable {
         unit: _weightSumUnit(left.unit, (right as Weight).unit),
       ),
       Angle() => Angle(magnitude, spelling: _sumSpelling(left, right as Angle)),
-      Scalar() =>
-        _exactScalar(
-              left,
-              right as Scalar,
-              (x, y) => sign > 0 ? x + y : x - y,
-            ) ??
-            Scalar(magnitude),
+      Scalar() => _number(
+        left,
+        right as Scalar,
+        (a, b) => (a.$1 * b.$2 + BigInt.from(sign) * b.$1 * a.$2, a.$2 * b.$2),
+        inDoubleMath: magnitude,
+      ),
       Money() => Money(magnitude),
     };
   }
@@ -392,25 +392,43 @@ class ChainArithmetic extends Equatable {
     Area() => quantity.exactSquareInches != null,
     Volume() => quantity.exactCubicFeet != null,
     Weight() => quantity.exactHundredthsOfPound != null,
-    Scalar() => quantity.exact != null,
+    Scalar() => quantity.exact != null || quantity.wideExact != null,
     Angle() || Money() => false,
   };
 
-  Scalar? _exactScalar(
+  static Scalar _number(
     Scalar left,
     Scalar right,
-    Rational Function(Rational, Rational) compute,
-  ) {
-    if ((left.exact, right.exact) case (final a?, final b?)) {
-      try {
-        final exact = compute(a, b);
-        return Scalar(exact.toDouble(), exact: exact);
-      } on RationalOverflow {
-        return null;
-      }
+    WideFraction Function(WideFraction, WideFraction) compute, {
+    required double inDoubleMath,
+  }) {
+    final (a, b) = (_fractionOf(left), _fractionOf(right));
+    if (a == null || b == null) return Scalar(inDoubleMath);
+    final (top, bottom) = compute(a, b);
+    final shared = top.gcd(bottom) * BigInt.from(bottom.sign);
+    final (numerator, denominator) = (top ~/ shared, bottom ~/ shared);
+    if (numerator.abs() <= _longestInRational &&
+        denominator <= _longestInRational) {
+      final exact = Rational(numerator.toInt(), denominator.toInt());
+      return Scalar(exact.toDouble(), exact: exact);
     }
-    return null;
+    if (math.max(numerator.bitLength, denominator.bitLength) > _widestBits) {
+      return Scalar(inDoubleMath);
+    }
+    return Scalar(numerator / denominator, wideExact: (numerator, denominator));
   }
+
+  static WideFraction? _fractionOf(Scalar number) => switch (number.exact) {
+    Rational(:final numerator, :final denominator) => (
+      BigInt.from(numerator),
+      BigInt.from(denominator),
+    ),
+    null => number.wideExact,
+  };
+
+  static final BigInt _longestInRational = BigInt.from(Rational.maxMagnitude);
+
+  static const int _widestBits = 1000;
 
   bool _canDivide(Quantity left, Quantity right) => switch ((left, right)) {
     (_, Scalar()) ||
@@ -524,11 +542,19 @@ class ChainArithmetic extends Equatable {
     }
   }
 
-  Scalar _timesNumber(Scalar a, Scalar b) =>
-      _exactScalar(a, b, (x, y) => x * y) ?? Scalar(a.value * b.value);
+  Scalar _timesNumber(Scalar a, Scalar b) => _number(
+    a,
+    b,
+    (a, b) => (a.$1 * b.$1, a.$2 * b.$2),
+    inDoubleMath: a.value * b.value,
+  );
 
-  Scalar _overNumber(Scalar a, Scalar b) =>
-      _exactScalar(a, b, (x, y) => x / y) ?? Scalar(a.value / b.value);
+  Scalar _overNumber(Scalar a, Scalar b) => _number(
+    a,
+    b,
+    (a, b) => (a.$1 * b.$2, a.$2 * b.$1),
+    inDoubleMath: a.value / b.value,
+  );
 
   Length _scaledLength(Length length, Scalar factor) {
     final unit = _lengthUnit([length.unit]);

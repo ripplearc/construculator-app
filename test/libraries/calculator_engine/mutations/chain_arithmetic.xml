@@ -276,41 +276,37 @@
             <mutation text="Length() =&gt; true,"/>
             <mutation text="Length() =&gt; false,"/>
         </regex>
-        <regex pattern="quantity\.exactSquareInches != null,\s*Volume\(\) =&gt; quantity\.exactCubicFeet != null,\s*Weight\(\) =&gt; quantity\.exactHundredthsOfPound != null,\s*Scalar\(\) =&gt; quantity\.exact != null," dotAll="true" id="chain_arithmetic.noise.exact_kinds">
-            <mutation text="false, Volume() =&gt; quantity.exactCubicFeet != null, Weight() =&gt; quantity.exactHundredthsOfPound != null, Scalar() =&gt; quantity.exact != null,"/>
-            <mutation text="quantity.exactSquareInches != null, Volume() =&gt; false, Weight() =&gt; quantity.exactHundredthsOfPound != null, Scalar() =&gt; quantity.exact != null,"/>
-            <mutation text="quantity.exactSquareInches != null, Volume() =&gt; quantity.exactCubicFeet != null, Weight() =&gt; false, Scalar() =&gt; quantity.exact != null,"/>
+        <regex pattern="quantity\.exactSquareInches != null,\s*Volume\(\) =&gt; quantity\.exactCubicFeet != null,\s*Weight\(\) =&gt; quantity\.exactHundredthsOfPound != null,\s*Scalar\(\) =&gt; quantity\.exact != null \|\| quantity\.wideExact != null," dotAll="true" id="chain_arithmetic.noise.exact_kinds">
+            <mutation text="false, Volume() =&gt; quantity.exactCubicFeet != null, Weight() =&gt; quantity.exactHundredthsOfPound != null, Scalar() =&gt; quantity.exact != null || quantity.wideExact != null,"/>
+            <mutation text="quantity.exactSquareInches != null, Volume() =&gt; false, Weight() =&gt; quantity.exactHundredthsOfPound != null, Scalar() =&gt; quantity.exact != null || quantity.wideExact != null,"/>
+            <mutation text="quantity.exactSquareInches != null, Volume() =&gt; quantity.exactCubicFeet != null, Weight() =&gt; false, Scalar() =&gt; quantity.exact != null || quantity.wideExact != null,"/>
             <mutation text="quantity.exactSquareInches != null, Volume() =&gt; quantity.exactCubicFeet != null, Weight() =&gt; quantity.exactHundredthsOfPound != null, Scalar() =&gt; false,"/>
         </regex>
 
         <!-- RULE CA-1236 (R5, B4): two exact bare numbers are summed in
              doubles after all, a difference adds, or the fallback for a
              number that came through double math is gone -->
-        <regex pattern="Scalar\(\) =&gt;\s*_exactScalar\(\s*left,\s*right as Scalar,\s*\(x, y\) =&gt; sign &gt; 0 \? x \+ y : x - y,\s*\) \?\?\s*Scalar\(magnitude\)," dotAll="true" id="chain_arithmetic.add.exact_scalars">
+        <regex pattern="Scalar\(\) =&gt; _number\(\s*left,\s*right as Scalar,\s*\(a, b\) =&gt; \(a\.(\$1) \* b\.(\$2) \+ BigInt\.from\(sign\) \* b\.\$1 \* a\.\$2, a\.\$2 \* b\.\$2\),\s*inDoubleMath: magnitude,\s*\)," dotAll="true" id="chain_arithmetic.add.exact_scalars">
             <mutation text="Scalar() =&gt; Scalar(magnitude),"/>
-            <mutation text="Scalar() =&gt; _exactScalar(left, right as Scalar, (x, y) =&gt; x + y) ?? Scalar(magnitude),"/>
-            <mutation text="Scalar() =&gt; _exactScalar(left, right as Scalar, (x, y) =&gt; sign &gt; 0 ? x + y : x - y)!,"/>
+            <mutation text="Scalar() =&gt; _number(left, right as Scalar, (a, b) =&gt; (a.$1 * b.$2 + b.$1 * a.$2, a.$2 * b.$2), inDoubleMath: magnitude),"/>
+            <mutation text="Scalar() =&gt; _number(left, right as Scalar, (a, b) =&gt; (a.$1 * b.$2 + BigInt.from(sign) * b.$1 * a.$2, a.$2 * b.$2), inDoubleMath: 0),"/>
         </regex>
 
         <!-- RULE CA-1236 (R5, B4): an exact product or quotient is taken in
              doubles, divides where it should multiply, or the number arm of
              the scaling skips the exact path -->
-        <regex pattern="Scalar _timesNumber\(Scalar a, Scalar b\) =&gt;\s*_exactScalar\(a, b, \(x, y\) =&gt; x \* y\) \?\? Scalar\(a\.value \* b\.value\);" dotAll="true" id="chain_arithmetic.multiply.exact_scalars">
+        <regex pattern="Scalar _timesNumber\(Scalar a, Scalar b\) =&gt; _number\(\s*a,\s*b,\s*\(a, b\) =&gt; \(a\.(\$1) \* b\.\$1, a\.(\$2) \* b\.\$2\),\s*inDoubleMath: a\.value \* b\.value,\s*\);" dotAll="true" id="chain_arithmetic.multiply.exact_scalars">
             <mutation text="Scalar _timesNumber(Scalar a, Scalar b) =&gt; Scalar(a.value * b.value);"/>
-            <mutation text="Scalar _timesNumber(Scalar a, Scalar b) =&gt; _exactScalar(a, b, (x, y) =&gt; x / y) ?? Scalar(a.value * b.value);"/>
+            <mutation text="Scalar _timesNumber(Scalar a, Scalar b) =&gt; _number(a, b, (a, b) =&gt; (a.$1 * b.$2, a.$2 * b.$1), inDoubleMath: a.value * b.value);"/>
+            <mutation text="Scalar _timesNumber(Scalar a, Scalar b) =&gt; _number(a, b, (a, b) =&gt; (a.$1 * b.$1, a.$2 * b.$2), inDoubleMath: 0);"/>
         </regex>
-        <regex pattern="Scalar _overNumber\(Scalar a, Scalar b\) =&gt;\s*_exactScalar\(a, b, \(x, y\) =&gt; x / y\) \?\? Scalar\(a\.value / b\.value\);" dotAll="true" id="chain_arithmetic.divide.exact_scalars">
+        <regex pattern="Scalar _overNumber\(Scalar a, Scalar b\) =&gt; _number\(\s*a,\s*b,\s*\(a, b\) =&gt; \(a\.(\$1) \* b\.(\$2), a\.\$2 \* b\.\$1\),\s*inDoubleMath: a\.value / b\.value,\s*\);" dotAll="true" id="chain_arithmetic.divide.exact_scalars">
             <mutation text="Scalar _overNumber(Scalar a, Scalar b) =&gt; Scalar(a.value / b.value);"/>
-            <mutation text="Scalar _overNumber(Scalar a, Scalar b) =&gt; _exactScalar(a, b, (x, y) =&gt; x * y) ?? Scalar(a.value / b.value);"/>
+            <mutation text="Scalar _overNumber(Scalar a, Scalar b) =&gt; _number(a, b, (a, b) =&gt; (a.$1 * b.$1, a.$2 * b.$2), inDoubleMath: a.value / b.value);"/>
+            <mutation text="Scalar _overNumber(Scalar a, Scalar b) =&gt; _number(a, b, (a, b) =&gt; (a.$1 * b.$2, a.$2 * b.$1), inDoubleMath: 0);"/>
         </regex>
         <regex pattern="final Scalar number =&gt; scaleNumber\(number\)," dotAll="true" id="chain_arithmetic.scaled.number_in_doubles">
             <mutation text="final Scalar number =&gt; Scalar(scale(number.value)),"/>
-        </regex>
-
-        <!-- RULE CA-1236 (R5, B4): an exact result that outgrows a Rational
-             is refused instead of taken in doubles -->
-        <regex pattern="\} on RationalOverflow \{\s*return null;\s*\}\s*\}\s*return null;" dotAll="true" id="chain_arithmetic.exact_scalar.overflow_refused">
-            <mutation text="} on RationalOverflow { rethrow; } } return null;"/>
         </regex>
 
         <!-- RULE CA-1236 (R5, B4): a length is scaled by the double and not
