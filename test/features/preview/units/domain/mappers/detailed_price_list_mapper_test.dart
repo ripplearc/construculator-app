@@ -164,8 +164,8 @@ void main() {
 
     test('the Subtotal, the Markup row and the Total follow', () {
       expect(list.subtotalCents, 365862);
-      expect(list.markup?.amountCents, 55096);
-      expect(list.markup?.ratePercent, 15);
+      expect(list.markup!.amountCents, 55096);
+      expect(list.markup!.ratePercent, 15);
       expect(list.totalCents, 420958);
     });
   });
@@ -247,8 +247,8 @@ void main() {
       expect(_line(list, 'flooring').amountCents, 102668);
       expect(_line(list, 'hangAndFinish').unitPriceCents, 5200);
       expect(list.subtotalCents, 365862);
-      expect(list.markup?.ratePercent, isNull);
-      expect(list.markup?.amountCents, 50000);
+      expect(list.markup!.ratePercent, isNull);
+      expect(list.markup!.amountCents, 50000);
       expect(list.totalCents, 415862);
     });
   });
@@ -619,8 +619,8 @@ void main() {
       expect(_line(list, 'hangAndFinish').unitPriceCents, 5200);
       expect(_line(list, 'hangAndFinish').amountCents, 83200);
       expect(list.subtotalCents, 365862);
-      expect(list.markup?.ratePercent, isNull);
-      expect(list.markup?.amountCents, 55380);
+      expect(list.markup!.ratePercent, isNull);
+      expect(list.markup!.amountCents, 55380);
     });
   });
 

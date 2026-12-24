@@ -110,7 +110,7 @@ void main() {
   test('Summary rows carry no lines', () {
     final document = mapper.map(content: content(), charge: charge, sent: null);
 
-    expect(document.priceList?.rows.single.lines, isEmpty);
+    expect(document.priceList!.rows.single.lines, isEmpty);
   });
 
   test('Detailed builds the price list with the lines of each category', () {
@@ -121,7 +121,7 @@ void main() {
     );
 
     final row = document.priceList!.rows.single;
-    expect(document.priceList?.totalCents, 110000);
+    expect(document.priceList!.totalCents, 110000);
     expect(row.lines.map((line) => line.id), ['line-1']);
     expect(row.lines.single.amountCents, 110000);
   });
