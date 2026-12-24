@@ -337,10 +337,20 @@ void main() {
       events: [open(_perCategory, _perCategoryRequest)],
       verify: (state) {
         expect(state.categories, MarkupCategory.values);
-        expect(state.rows[MarkupCategory.material]?.text, '20');
-        expect(state.rows[MarkupCategory.labor]?.kind, MarkupFieldKind.amount);
-        expect(state.rows[MarkupCategory.labor]?.text, '200.00');
-        expect(state.rows[MarkupCategory.equipment]?.text, '10');
+        expect(
+          state.rows[MarkupCategory.material],
+          isA<MarkupFieldDraft>().having((d) => d.text, 'text', '20'),
+        );
+        expect(
+          state.rows[MarkupCategory.labor],
+          isA<MarkupFieldDraft>()
+              .having((d) => d.kind, 'kind', MarkupFieldKind.amount)
+              .having((d) => d.text, 'text', '200.00'),
+        );
+        expect(
+          state.rows[MarkupCategory.equipment],
+          isA<MarkupFieldDraft>().having((d) => d.text, 'text', '10'),
+        );
         expect(state.charge.markupCents, 55380);
         expect(state.charge.chargeCents, 421242);
       },
@@ -404,7 +414,10 @@ void main() {
       ],
       verify: (state) {
         expect(state.focus, MarkupCategory.labor);
-        expect(state.rows[MarkupCategory.labor]?.text, '3');
+        expect(
+          state.rows[MarkupCategory.labor],
+          isA<MarkupFieldDraft>().having((d) => d.text, 'text', '3'),
+        );
       },
     );
 
@@ -416,7 +429,10 @@ void main() {
         ...keys('20'),
       ],
       verify: (state) {
-        expect(state.rows[MarkupCategory.material]?.text, '20');
+        expect(
+          state.rows[MarkupCategory.material],
+          isA<MarkupFieldDraft>().having((d) => d.text, 'text', '20'),
+        );
         expect(state.charge.markupCents, 28732);
         expect(state.charge.chargeCents, 394594);
         expect(state.charge.categories.first.markupCents, 28732);
@@ -435,7 +451,14 @@ void main() {
         ...keys('200'),
       ],
       verify: (state) {
-        expect(state.rows[MarkupCategory.labor]?.kind, MarkupFieldKind.amount);
+        expect(
+          state.rows[MarkupCategory.labor],
+          isA<MarkupFieldDraft>().having(
+            (d) => d.kind,
+            'kind',
+            MarkupFieldKind.amount,
+          ),
+        );
         expect(state.charge.categories[1].markupCents, 19998);
       },
     );
@@ -541,9 +564,18 @@ void main() {
         ),
       ],
       verify: (state) {
-        expect(state.rows[MarkupCategory.material]?.text, '20');
-        expect(state.rows[MarkupCategory.labor]?.text, '0');
-        expect(state.rows[MarkupCategory.equipment]?.text, '0');
+        expect(
+          state.rows[MarkupCategory.material],
+          isA<MarkupFieldDraft>().having((d) => d.text, 'text', '20'),
+        );
+        expect(
+          state.rows[MarkupCategory.labor],
+          isA<MarkupFieldDraft>().having((d) => d.text, 'text', '0'),
+        );
+        expect(
+          state.rows[MarkupCategory.equipment],
+          isA<MarkupFieldDraft>().having((d) => d.text, 'text', '0'),
+        );
       },
     );
   });
@@ -595,7 +627,10 @@ void main() {
       ],
       verify: (state) {
         expect(state.overall.text, '18');
-        expect(state.rows[MarkupCategory.material]?.text, '5');
+        expect(
+          state.rows[MarkupCategory.material],
+          isA<MarkupFieldDraft>().having((d) => d.text, 'text', '5'),
+        );
         expect(state.focus, isNull);
         expect(state.isFocusOnOverall, isFalse);
       },
@@ -643,8 +678,12 @@ void main() {
       ],
       verify: (state) {
         expect(
-          state.rows[MarkupCategory.labor]?.rate,
-          const AmountMarkupRate(0),
+          state.rows[MarkupCategory.labor],
+          isA<MarkupFieldDraft>().having(
+            (d) => d.rate,
+            'rate',
+            const AmountMarkupRate(0),
+          ),
         );
         expect(state.canApply, isFalse);
       },
@@ -723,8 +762,14 @@ void main() {
       ],
       verify: (state) {
         expect(state.focus, MarkupCategory.equipment);
-        expect(state.rows[MarkupCategory.equipment]?.text, '5');
-        expect(state.rows[MarkupCategory.material]?.text, '20');
+        expect(
+          state.rows[MarkupCategory.equipment],
+          isA<MarkupFieldDraft>().having((d) => d.text, 'text', '5'),
+        );
+        expect(
+          state.rows[MarkupCategory.material],
+          isA<MarkupFieldDraft>().having((d) => d.text, 'text', '20'),
+        );
       },
     );
 
@@ -741,5 +786,41 @@ void main() {
       ],
       verify: (state) => expect(state.overall.text, '8.5'),
     );
+  });
+
+  group('equality', () {
+    final events = <String, (MarkupFormEvent Function(int), int, int)>{
+      'start': (
+        (i) => MarkupFormStarted(
+          markup: i == 0 ? _perCategory : AppliedMarkup.none,
+          request: _perCategoryRequest,
+          lines: const [],
+        ),
+        0,
+        1,
+      ),
+      'tab': ((i) => MarkupFormTabSelected(MarkupMode.values[i]), 0, 1),
+      'field focus': (
+        (i) => MarkupFormFieldFocused(MarkupCategory.values[i]),
+        0,
+        1,
+      ),
+      'key': ((i) => MarkupFormKeyPressed('$i'), 1, 2),
+      'preset': ((i) => MarkupFormPresetTapped(i), 10, 15),
+      'kind': ((i) => MarkupFormKindSelected(MarkupFieldKind.values[i]), 0, 1),
+    };
+
+    events.forEach((name, event) {
+      final (build, one, other) = event;
+
+      test('the $name event is told apart by what it carries', () {
+        expect(build(one), build(one));
+        expect(build(one), isNot(build(other)));
+      });
+    });
+
+    test('an event that carries nothing has nothing to compare', () {
+      expect(const MarkupFormCleared().props, isEmpty);
+    });
   });
 }
