@@ -347,6 +347,19 @@
         <regex pattern="exactKey: \?_fractionOf\(value\.exact\)," dotAll="true" id="tape_value_codec.exact.scalar_not_written">
             <mutation text=""/>
         </regex>
+        <regex pattern="wideExactKey: \?_wideFractionOf\(value\.wideExact\)," dotAll="true" id="tape_value_codec.wide_exact.not_written">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="wideExact: _wideExact\(json, where\)," dotAll="true" id="tape_value_codec.wide_exact.not_read">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="when denominator &gt; BigInt\.zero\) \{" dotAll="true" id="tape_value_codec.wide_exact.over_zero">
+            <mutation text=") {"/>
+        </regex>
+        <regex pattern="if \(\(numerator / denominator - value\)\.abs\(\) &lt;=\s*value\.abs\(\) \* _furthestFromExact\) \{" dotAll="true" id="tape_value_codec.wide_exact.unlike_the_magnitude">
+            <mutation text="if (true) {"/>
+            <mutation text="if (numerator / denominator - value &lt;= value.abs() * _furthestFromExact) {"/>
+        </regex>
         <regex pattern="if \(json\[exactKey\] == null\) return null;" dotAll="true" id="tape_value_codec.exact.not_read">
             <mutation text="if (true) return null;"/>
         </regex>

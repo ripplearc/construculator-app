@@ -80,7 +80,7 @@ void main() {
           lastResult(
             press(const Tape(), '( 8 ft + 4 ft ( × 9 ft ÷ 3 2 ft ft ='),
           ),
-          'Calc 3.38',
+          'Calc 3.375',
         );
       });
 

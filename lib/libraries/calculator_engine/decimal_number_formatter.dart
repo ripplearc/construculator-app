@@ -73,10 +73,12 @@ class DecimalRules extends Equatable {
     smallDecimals: mostSmallDecimals,
   );
 
-  /// Numbers with no unit: 14.29, and 0.013 for 1 ÷ 78.
+  /// Numbers with no unit whose decimals do not end soon enough to be shown
+  /// in full ([DecimalNumberFormatter.writeInFull]): 14.29, and 0.013 for
+  /// 1 ÷ 78.
   static const DecimalRules plain = DecimalRules(
     decimals: 2,
-    smallDecimals: 20,
+    smallDecimals: mostSmallDecimals,
   );
 
   /// Sums of money, which always keep their two decimals: \$196,800.00.
@@ -192,6 +194,10 @@ class DecimalNumberFormatter {
   /// The significant digits a value keeps when it is cleaned.
   static const int cleanDigits = 12;
 
+  /// The most decimals an exact plain number shows in full: six, so that
+  /// every 64th of an inch does (1/64 is 0.015625).
+  static const int mostExactDecimals = 6;
+
   /// The most decimals a typed number asks of its result.
   static const int mostTypedDecimals = 6;
 
@@ -217,12 +223,54 @@ class DecimalNumberFormatter {
     NumberMarks marks = NumberMarks.english,
   }) {
     final digits = _roundedDigits(value, rules, typedDecimals);
+    return _written(
+      digits,
+      keptZeros: rules.keptZeros,
+      isNegative: value < 0 && !_isZero(digits),
+      groupThousands: groupThousands,
+      marks: marks,
+    );
+  }
+
+  /// The text of an exact [value] with all its decimals, or `null` when they
+  /// do not end within [mostExactDecimals]: 0.015625 for 1/64, and `null` for
+  /// 1/3 and for 1/128, which has seven (number display rules of 17 December
+  /// 2026, part N4). Every digit is the value's own, 12345678.123456 too.
+  String? writeInFull(
+    Rational value, {
+    bool groupThousands = false,
+    NumberMarks marks = NumberMarks.english,
+  }) {
+    final Rational(:numerator, :denominator) = value.reduced;
+    if (_exactSteps % denominator != 0) return null;
+    final steps =
+        BigInt.from(numerator.abs()) * BigInt.from(_exactSteps ~/ denominator);
+    final digits = steps.toString().padLeft(mostExactDecimals + 1, '0');
+    final point = digits.length - mostExactDecimals;
+    return _written(
+      _joined(digits.substring(0, point), digits.substring(point)),
+      keptZeros: 0,
+      isNegative: numerator < 0,
+      groupThousands: groupThousands,
+      marks: marks,
+    );
+  }
+
+  static const int _exactSteps = 1000000;
+
+  String _written(
+    String digits, {
+    required int keptZeros,
+    required bool isNegative,
+    required bool groupThousands,
+    required NumberMarks marks,
+  }) {
     final [whole, ...rest] = digits.split('.');
     final text = [
       groupThousands ? _grouped(whole, marks.group) : whole,
-      ..._withoutEndZeros(rest, rules.keptZeros),
+      ..._withoutEndZeros(rest, keptZeros),
     ].join(marks.decimal);
-    return value < 0 && !_isZero(digits) ? '${marks.minus}$text' : text;
+    return isNegative ? '${marks.minus}$text' : text;
   }
 
   /// The number [write] writes for [value], for what follows the shown

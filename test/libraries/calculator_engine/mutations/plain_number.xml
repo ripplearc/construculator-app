@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CA-1641: a plain number shows its full decimals, else the step list, else words (number display rules of 17 December 2026, part N4) -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/quantity_formatter.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="Scalar\(decimals:\s*null,\s*padsDecimals:\s*false\)\s*=&gt;\s*_plainNumber\(" dotAll="true" id="quantity_formatter.plain.takes_a_count">
+            <mutation text="Scalar(decimals: null) =&gt; _plainNumber("/>
+        </regex>
+
+        <regex pattern="return\s*inFull\s*\?\?\s*_numberOrWords\(" dotAll="true" id="quantity_formatter.plain.never_in_full">
+            <mutation text="return _numberOrWords("/>
+        </regex>
+
+        <regex pattern="_numbers\.writeInFull\(exact,\s*groupThousands:\s*group\)" dotAll="true" id="quantity_formatter.plain.in_full_group">
+            <mutation text="_numbers.writeInFull(exact)"/>
+        </regex>
+
+        <regex pattern="typed:\s*isExact\s*\?\s*0\s*:\s*typed,\s*group:\s*group," dotAll="true" id="quantity_formatter.plain.typed_and_group">
+            <mutation text="typed: typed, group: group,"/>
+            <mutation text="typed: 0, group: group,"/>
+            <mutation text="typed: isExact ? 0 : typed, group: false,"/>
+        </regex>
+
+        <regex pattern="final\s*isExact\s*=\s*number\.exact\s*!=\s*null\s*\|\|\s*number\.wideExact\s*!=\s*null;" dotAll="true" id="quantity_formatter.plain.long_fraction_not_exact">
+            <mutation text="final isExact = number.exact != null;"/>
+            <mutation text="final isExact = number.wideExact != null;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="plain_number" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/plain_number_test.dart test/libraries/calculator_engine/units/quantity_formatter_test.dart test/libraries/calculator_engine/units/trades_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

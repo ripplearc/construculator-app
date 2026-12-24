@@ -47,6 +47,10 @@ abstract final class TapeValueCodec {
   /// is written under, as a fraction; a value kept as a double has none.
   static const String exactKey = 'exact';
 
+  /// The key the exact value of a bare number is written under, as a fraction,
+  /// when it is too long for a [Rational] ([Scalar.wideExact]).
+  static const String wideExactKey = 'wideExact';
+
   /// The key that marks a length a number from double math scaled
   /// ([Length.cameThroughDoubleMath]) while it is still an exact fraction.
   static const String doubleMathKey = 'double';
@@ -107,6 +111,7 @@ abstract final class TapeValueCodec {
       dimensionKey: value.dimension.name,
       valueKey: value.value,
       exactKey: ?_fractionOf(value.exact),
+      wideExactKey: ?_wideFractionOf(value.wideExact),
       _decimalsKey: value.decimals,
       _padsDecimalsKey: value.padsDecimals,
     },
@@ -208,6 +213,27 @@ abstract final class TapeValueCodec {
 
   static const double _furthestFromExact = 1e-9;
 
+  static String? _wideFractionOf(WideFraction? exact) => switch (exact) {
+    (final numerator, final denominator) => '$numerator/$denominator',
+    null => null,
+  };
+
+  static WideFraction? _wideExact(Map<String, Object?> json, String where) {
+    if (json[wideExactKey] == null) return null;
+    final parts = text(json, wideExactKey, where).split('/');
+    if (parts.map(BigInt.tryParse).toList() case [
+      final numerator?,
+      final denominator?,
+    ] when denominator > BigInt.zero) {
+      final value = _real(json, where);
+      if ((numerator / denominator - value).abs() <=
+          value.abs() * _furthestFromExact) {
+        return (numerator, denominator);
+      }
+    }
+    throw FormatException('Unreadable tape: $where.$wideExactKey');
+  }
+
   static Rational _rational(
     Map<String, Object?> json,
     String key,
@@ -266,6 +292,7 @@ abstract final class TapeValueCodec {
       decimals: padsDecimals ? null : decimals,
       padsDecimals: padsDecimals,
       exact: _exact(json, where),
+      wideExact: _wideExact(json, where),
     );
   }
 

@@ -1185,17 +1185,16 @@ void main() {
     });
 
     test('the limit is the number the answer shows', () {
-      String typed(String number) => number.split('').join(' ');
       expect(
-        press(
-          const Tape(),
-          '${typed('19999999')} mm + 0 . 9 9 6 mm =',
-        ).chips.last,
+        press(const Tape(), '1 9 9 9 9 9 9 9 mm + 0 . 9 9 6 mm =').chips.last,
         const ErrorChip(CalculationError.outOfRange),
       );
       expect(
         landed(
-          press(const Tape(), '0 − ${typed('19999999.99')} − 0 . 0 0 4 ='),
+          press(
+            const Tape(),
+            '0 − 1 9 9 9 9 9 9 9 . 9 9 − 0 . 0 0 4 0 0 0 1 =',
+          ),
         ),
         '-19,999,999.99',
       );

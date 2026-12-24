@@ -1311,6 +1311,26 @@ void main() {
         expect(calc(landed), 'Calc 26.57°');
       });
 
+      test('row 100: [SIN] 89 × 56 is float math, 55.99 (number display rules '
+          'of 17 December 2026)', () {
+        expect(
+          lastResult(press(const Tape(), 'SIN 8 9 × 5 6 =')),
+          'Calc 55.99',
+        );
+      });
+
+      test('a bracket that divides is named with all its decimals', () {
+        expect(
+          lastResult(press(const Tape(), 'ATAN 1 6 ÷ ( 1 ÷ 8 ( =')),
+          'Arctangent(16 ÷ 0.125) 89.55°',
+        );
+        expect(
+          lastResult(press(const Tape(), 'ATAN 1 6 ÷ ( 1 0 0 0 × 2 ( =')),
+          'Arctangent(16 ÷ 2000) 0.46°',
+          reason: 'without a separator, as a typed divisor',
+        );
+      });
+
       test('the divisor ÷ 0 reopened still joins the ratio (rule 4.11)', () {
         final retyped = press(const Tape(), 'ATAN 1 6 ÷ 0 = 1 2');
         expect(

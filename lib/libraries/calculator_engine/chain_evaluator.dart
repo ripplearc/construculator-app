@@ -210,10 +210,10 @@ final class ArctangentReach {
       (number: bareNumber, text: entry.text),
     BracketChip(operator: Operator.divide, isOpen: false, :final inner) =>
       switch (evaluator.fold(inner)) {
-        ChainValue(value: Scalar(:final value)) => (
-          number: value,
+        ChainValue(value: final Scalar divisor) => (
+          number: divisor.value,
           text: const QuantityFormatter().format(
-            Scalar(value),
+            divisor,
             groupThousands: false,
           ),
         ),

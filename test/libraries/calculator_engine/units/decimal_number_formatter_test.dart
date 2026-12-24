@@ -357,20 +357,16 @@ void main() {
         expect(writer.write(-0.00001, DecimalRules.area), '0');
       });
 
-      test('a number with no unit stops at twenty decimals', () {
-        expect(
-          writer.write(3.3e-19, DecimalRules.plain),
-          '0.00000000000000000033',
-        );
-        expect(
-          writer.write(3.3e-20, DecimalRules.plain),
-          '0.00000000000000000003',
-        );
+      test('a number with no unit stops at four decimals', () {
+        expect(writer.write(1 / 78, DecimalRules.plain), '0.013');
+        expect(writer.write(1 / 128, DecimalRules.plain), '0.0078');
+        expect(writer.write(0.00005, DecimalRules.plain), '0.0001');
+        expect(writer.write(0.00004, DecimalRules.plain), '0');
       });
 
       test('no number is written in the scientific form (rule B11)', () {
-        expect(writer.write(3.3e-7, DecimalRules.plain), '0.00000033');
-        expect(writer.write(1e-7, DecimalRules.plain), '0.0000001');
+        expect(writer.write(3.3e-7, DecimalRules.rate), '0.00000033');
+        expect(writer.write(1e-7, DecimalRules.rate), '0.0000001');
         expect(
           writer.write(2.5e21, DecimalRules.area),
           '2500000000000000000000',
@@ -378,6 +374,59 @@ void main() {
         expect(
           writer.write(1.234e23, DecimalRules.area),
           '123400000000000000000000',
+        );
+      });
+    });
+
+    group('writeInFull', () {
+      test('writes an exact number whose decimals end within six', () {
+        for (final (value, text) in const [
+          (Rational(1, 8), '0.125'),
+          (Rational(1, 64), '0.015625'),
+          (Rational(25, 16), '1.5625'),
+          (Rational(13, 2), '6.5'),
+          (Rational(8, 8), '1'),
+          (Rational(0), '0'),
+          (Rational(120), '120'),
+          (Rational(1, 1000000), '0.000001'),
+          (Rational(-1, 8), '-0.125'),
+          (Rational(3, 24), '0.125'),
+        ]) {
+          expect(writer.writeInFull(value), text);
+        }
+      });
+
+      test('and no other', () {
+        for (final value in const [
+          Rational(1, 3),
+          Rational(1, 128),
+          Rational(100, 7),
+          Rational(1, 10000000),
+        ]) {
+          expect(writer.writeInFull(value), isNull, reason: '$value');
+        }
+      });
+
+      test('writes every digit of a long number, and one past the size a '
+          'whole number of a double holds', () {
+        expect(
+          writer.writeInFull(const Rational(12345678123456, 1000000)),
+          '12345678.123456',
+        );
+        expect(
+          writer.writeInFull(const Rational(Rational.maxMagnitude)),
+          '9007199254740992',
+        );
+      });
+
+      test('with the marks of a language', () {
+        expect(
+          writer.writeInFull(
+            const Rational(-12345125, 1000),
+            groupThousands: true,
+            marks: const NumberMarks(decimal: ',', group: '.', minus: '−'),
+          ),
+          '−12.345,125',
         );
       });
     });

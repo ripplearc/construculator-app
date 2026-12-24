@@ -305,9 +305,8 @@
         <regex pattern="final\s+cleanUnits\s+=\s+DecimalNumberFormatter\.clean\(\s*degrees\.abs\(\)\s+\*\s+secondsPerDegree\s+\*\s+scale,\s*\);" dotAll="true" id="quantity_formatter.dms.not_cleaned">
             <mutation text="final cleanUnits = degrees.abs() * secondsPerDegree * scale;"/>
         </regex>
-        <regex pattern="_\s+when\s+padsDecimals\s+=&gt;\s+DecimalRules\.count," dotAll="true" id="quantity_formatter.scalar.count">
-            <mutation text="_ when padsDecimals &amp;&amp; decimals != null =&gt; DecimalRules.count,"/>
-            <mutation text="_ when padsDecimals &amp;&amp; decimals == null =&gt; DecimalRules.count,"/>
+        <regex pattern="decimals\s*==\s*null\s*\|\|\s*padsDecimals\s*\?\s*DecimalRules\.count" dotAll="true" id="quantity_formatter.scalar.count">
+            <mutation text="decimals == null ? DecimalRules.count"/>
         </regex>
         <regex pattern="unit == Unit\.acre \? DecimalRules\.acres : DecimalRules\.area;" dotAll="true" id="quantity_formatter.area.acre_decimals">
             <mutation text="DecimalRules.area;"/>
@@ -448,6 +447,7 @@
             <mutation text="return number.abs() &gt; _lastDecimalOfARatio;"/>
             <mutation text="return true;"/>
         </regex>
+
     </rules>
 
     <commands>

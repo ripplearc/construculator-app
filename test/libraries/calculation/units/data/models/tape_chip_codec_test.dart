@@ -866,7 +866,7 @@ void main() {
       const limit = '1 9 9 9 9 9 9 9';
       const tiny = '. 0 0 0 0 0 0 0 1';
       for (final (before, after, answer) in [
-        ('$limit + $tiny =', '− $limit =', '0.00000001'),
+        ('$limit + . 0 0 0 0 0 1 =', '− $limit =', '0.000001'),
         ('$limit m m + $tiny m m =', '− $limit m m =', 'Under 0.0001m²'),
         ('1 0 m × SIN 3 7 =', '− 6 . 0 1 8 1 5 0 2 3 1 5 2 0 5 m =', '0m'),
         ('. 1 2 3 4 5 6 7 8 9 0 1 2 3 4', '5 + 0 =', '0.12'),

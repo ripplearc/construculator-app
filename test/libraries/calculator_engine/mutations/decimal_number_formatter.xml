@@ -32,9 +32,10 @@
         </regex>
 
         <!-- a number with no unit stops one decimal early or late -->
-        <regex pattern="smallDecimals:\s+20," dotAll="true" id="decimal_rules.plain.limit">
-            <mutation text="smallDecimals: 19,"/>
-            <mutation text="smallDecimals: 21,"/>
+        <regex pattern="DecimalRules\s*plain\s*=\s*DecimalRules\(\s*decimals:\s*2,\s*smallDecimals:\s*mostSmallDecimals,\s*\);" dotAll="true" id="decimal_rules.plain.limit">
+            <mutation text="DecimalRules plain = DecimalRules(decimals: 2, smallDecimals: 20);"/>
+            <mutation text="DecimalRules plain = DecimalRules.fixed(2);"/>
+            <mutation text="DecimalRules plain = DecimalRules(decimals: 2, keptZeros: 2, smallDecimals: mostSmallDecimals);"/>
         </regex>
 
         <!-- CA-1639: a kind of the settings table gets no more decimals below 1, or one too many from 1 up; a count loses its zeros or takes typed decimals -->
@@ -117,10 +118,9 @@
         </regex>
 
         <!-- a zero carries a minus sign, a negative number loses its own, or the sign of English stays under every language -->
-        <regex pattern="return\s+value\s+&lt;\s+0\s+&amp;&amp;\s+!_isZero\(digits\)\s+\?\s+'\$\{marks\.minus\}\$text'\s+:\s+text;" dotAll="true" id="decimal_number_formatter.sign">
-            <mutation text="return value &lt; 0 ? '${marks.minus}$text' : text;"/>
+        <regex pattern="return\s*isNegative\s*\?\s*'\$\{marks\.minus\}\$text'\s*:\s*text;" dotAll="true" id="decimal_number_formatter.sign">
             <mutation text="return text;"/>
-            <mutation text="return value &lt; 0 &amp;&amp; !_isZero(digits) ? '-$text' : text;"/>
+            <mutation text="return isNegative ? '-$text' : text;"/>
         </regex>
         <!-- the number for a plural keeps no sign, or is -0 for a value that shows as 0 -->
         <regex pattern="return\s+value\s+&lt;\s+0\s+&amp;&amp;\s+!_isZero\(digits\)\s+\?\s+-magnitude\s+:\s+magnitude;" dotAll="true" id="decimal_number_formatter.round.sign">
@@ -200,6 +200,35 @@
         <regex pattern="return\s*digits\.padRight\(int\.parse\(exponent\)\s*\+\s*1,\s*'0'\);" dotAll="true" id="decimal_number_formatter.whole_digits">
             <mutation text="return digits;"/>
             <mutation text="return digits.padRight(int.parse(exponent), '0');"/>
+        </regex>
+
+        <!-- RULE N4 (CA-1641): an exact plain number shows all its decimals when they end within six -->
+        <regex pattern="isNegative:\s*value\s*&lt;\s*0\s*&amp;&amp;\s*!_isZero\(digits\)," dotAll="true" id="decimal_number_formatter.sign.of_a_zero">
+            <mutation text="isNegative: value &lt; 0,"/>
+        </regex>
+        <regex pattern="if\s*\(_exactSteps\s*%\s*denominator\s*!=\s*0\)\s*return\s*null;" dotAll="true" id="decimal_number_formatter.in_full.endless">
+            <mutation text=""/>
+            <mutation text="if (_exactSteps &lt; denominator) return null;"/>
+        </regex>
+        <regex pattern="mostExactDecimals\s*=\s*6;" dotAll="true" id="decimal_number_formatter.in_full.limit">
+            <mutation text="mostExactDecimals = 5;"/>
+            <mutation text="mostExactDecimals = 7;"/>
+        </regex>
+        <regex pattern="=\s*value\.reduced;" dotAll="true" id="decimal_number_formatter.in_full.unreduced">
+            <mutation text="= value;"/>
+        </regex>
+        <regex pattern="BigInt\.from\(numerator\.abs\(\)\)\s*\*\s*BigInt\.from\(_exactSteps\s*~/\s*denominator\);" dotAll="true" id="decimal_number_formatter.in_full.digits_lost">
+            <mutation text="BigInt.from(numerator.abs() * (_exactSteps ~/ denominator));"/>
+            <mutation text="BigInt.from(numerator) * BigInt.from(_exactSteps ~/ denominator);"/>
+        </regex>
+        <regex pattern="\.padLeft\(mostExactDecimals\s*\+\s*1," dotAll="true" id="decimal_number_formatter.in_full.below_one">
+            <mutation text=".padLeft(mostExactDecimals,"/>
+        </regex>
+        <regex pattern="keptZeros:\s*0,\s*isNegative:\s*numerator\s*&lt;\s*0,\s*groupThousands:\s*groupThousands,\s*marks:\s*marks," dotAll="true" id="decimal_number_formatter.in_full.sign_and_marks">
+            <mutation text="keptZeros: 2, isNegative: numerator &lt; 0, groupThousands: groupThousands, marks: marks,"/>
+            <mutation text="keptZeros: 0, isNegative: false, groupThousands: groupThousands, marks: marks,"/>
+            <mutation text="keptZeros: 0, isNegative: numerator &lt; 0, groupThousands: false, marks: marks,"/>
+            <mutation text="keptZeros: 0, isNegative: numerator &lt; 0, groupThousands: groupThousands, marks: NumberMarks.english,"/>
         </regex>
     </rules>
 

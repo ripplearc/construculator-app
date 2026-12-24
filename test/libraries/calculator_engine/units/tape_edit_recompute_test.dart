@@ -814,18 +814,18 @@ void main() {
         '5 ÷ 8 = [ACOS] × 2 = tap:0 ⌫ 9',
       ).tapChip(0);
       final TapeChanged(:tape, :removed) = sealed as TapeChanged;
-      expect(texts(tape), ['9', '÷8', 'Calc1.13', '×2']);
+      expect(texts(tape), ['9', '÷8', 'Calc1.125', '×2']);
       expect(removed, ['Arccosine', 'Calc']);
       expect(tape.pressEquals(), refused);
       expect(tape.runningTotal, const ChainEmpty());
       expect(
         texts(press(tape, '7')),
-        ['9', '÷8', 'Calc1.13', '×27'],
+        ['9', '÷8', 'Calc1.125', '×27'],
         reason: 'a digit goes on with the sealed last step (#879 R9)',
       );
       expect(press(tape, '7').pressEquals(), refused);
       final removedStep = press(tape, '⌫');
-      expect(texts(removedStep), ['9', '÷8', 'Calc1.13']);
+      expect(texts(removedStep), ['9', '÷8', 'Calc1.125']);
       expect(
         removedStep.pressEquals(),
         const TapeRefused(TapeRefusal.resultAlreadyShown),
@@ -847,7 +847,7 @@ void main() {
         const Tape(),
         '5 ÷ 8 = [ACOS] × 2 = tap:0 ⌫ 9 tap:4',
       );
-      expect(texts(sealedByTheTap), ['9', '÷8', 'Calc1.13', '×2']);
+      expect(texts(sealedByTheTap), ['9', '÷8', 'Calc1.125', '×2']);
       expect(sealedByTheTap.editing, isNotNull);
       expect(
         sealedByTheTap.editing!.index,

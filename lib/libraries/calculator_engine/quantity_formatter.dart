@@ -30,8 +30,9 @@ import 'package:equatable/equatable.dart';
 /// significant digits instead of two decimals, up to four decimals, because
 /// two decimals there hide up to a third of the value (0.0129 → 0.01) or
 /// erase a nonzero answer (rule N2: 2ft³ reads 0.074yd³). A bare number
-/// keeps two significant digits as well, without the limit of four
-/// (1 ÷ 78 reads 0.013).
+/// whose decimals end within six shows them all (1 ÷ 8 reads 0.125), and any
+/// other follows the same steps, with the same limit of four (1 ÷ 78 reads
+/// 0.013).
 ///
 /// An inch remainder is rounded to the nearest step of the fractional
 /// resolution and reduced (8/16 reads 1/2); a remainder that rounds up to a
@@ -133,6 +134,11 @@ class QuantityFormatter extends Equatable {
   /// with decimals of its own never take typed decimals, and an exact
   /// [Scalar] takes none either (number display rules of 17 December 2026,
   /// part N2: "covered by N4").
+  ///
+  /// An exact [Scalar] shows all its decimals when they end within six, so
+  /// 1 ÷ 8 is 0.125, and any other plain number two, or more of them below
+  /// 1: 1 ÷ 3 is 0.33 and 1 ÷ 78 is 0.013. One too small for four decimals
+  /// reads "Under 0.0001", and below zero "Below zero" (part N4).
   String format(
     Quantity value, {
     bool groupThousands = true,
@@ -145,19 +151,36 @@ class QuantityFormatter extends Equatable {
       Volume() => _volume(value, groupThousands, count),
       Weight() => _weight(value, groupThousands, count),
       Angle() => _angle(value, groupThousands, count),
-      Scalar(:final decimals, :final padsDecimals, :final exact) =>
-        _numbers.write(
-          value.value,
-          switch (decimals) {
-            _ when padsDecimals => DecimalRules.count,
-            null => DecimalRules.plain,
-            final kept => DecimalRules.fixed(kept),
-          },
-          typedDecimals: exact == null ? count : 0,
-          groupThousands: groupThousands,
-        ),
+      Scalar(decimals: null, padsDecimals: false) => _plainNumber(
+        value,
+        groupThousands,
+        count,
+      ),
+      Scalar(:final decimals, :final padsDecimals) => _numbers.write(
+        value.value,
+        decimals == null || padsDecimals
+            ? DecimalRules.count
+            : DecimalRules.fixed(decimals),
+        groupThousands: groupThousands,
+      ),
       Money() => _money(value, groupThousands),
     };
+  }
+
+  String _plainNumber(Scalar number, bool group, int typed) {
+    final inFull = switch (number.exact) {
+      final exact? => _numbers.writeInFull(exact, groupThousands: group),
+      null => null,
+    };
+    final isExact = number.exact != null || number.wideExact != null;
+    return inFull ??
+        _numberOrWords(
+          number.value,
+          DecimalRules.plain,
+          '',
+          typed: isExact ? 0 : typed,
+          group: group,
+        );
   }
 
   /// The length [format] writes, as a length: [value] rounded to the last
@@ -210,8 +233,9 @@ class QuantityFormatter extends Equatable {
 
   /// Whether [value] is written as a number other than 0, so the user can
   /// read it: 0.04m and -5/16in are, and a true zero, "Under 0.0001m" and
-  /// "Below zero" are not. A bare number has no smallest step on screen, so
-  /// it counts from the last of the six decimals a trig ratio shows.
+  /// "Below zero" are not. A bare number counts from the last of the six
+  /// decimals a trig ratio shows, so that a real difference smaller than a
+  /// plain number's own four reads "Under 0.0001" and not 0.
   bool isWrittenInFull(Quantity value) {
     if (value case Scalar(value: final number)) {
       return number.abs() >= _lastDecimalOfARatio;

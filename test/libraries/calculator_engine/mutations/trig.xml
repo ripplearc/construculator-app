@@ -51,8 +51,8 @@
         </regex>
 
         <!-- RULE 4: a ratio is rounded like a plain result -->
-        <regex pattern="final\s+kept\s+=&gt;\s+DecimalRules\.fixed\(kept\)," dotAll="true" id="trig.ratio.two_decimals">
-            <mutation text="_ =&gt; const DecimalRules.fixed(2),"/>
+        <regex pattern=":\s*DecimalRules\.fixed\(decimals\)," dotAll="true" id="trig.ratio.two_decimals">
+            <mutation text=": const DecimalRules.fixed(2),"/>
         </regex>
 
         <!-- RULE 5: a trig chip still wants a unit, or a forward chip does
@@ -259,8 +259,10 @@
         <regex pattern="BracketChip\(operator: Operator\.divide, isOpen: false, :final inner\) =&gt;" dotAll="true" id="trig.reach.bracket_without_divide">
             <mutation text="BracketChip(isOpen: false, :final inner) =&gt;"/>
         </regex>
-        <regex pattern="text: const QuantityFormatter\(\)\.format\(\s*Scalar\(value\),\s*groupThousands: false,\s*\)," dotAll="true" id="trig.reach.bracket_named_raw">
-            <mutation text="text: '$value',"/>
+        <regex pattern="text:\s*const\s*QuantityFormatter\(\)\.format\(\s*divisor,\s*groupThousands:\s*false,\s*\)," dotAll="true" id="trig.reach.bracket_named_raw">
+            <mutation text="text: '${divisor.value}',"/>
+            <mutation text="text: const QuantityFormatter().format(Scalar(divisor.value), groupThousands: false),"/>
+            <mutation text="text: const QuantityFormatter().format(divisor),"/>
         </regex>
         <regex pattern="if \(active == null &amp;&amp; chips\.lastOrNull is! BracketChip\) return null;" dotAll="true" id="trig.answer.silent_on_bracket">
             <mutation text="if (active == null) return null;"/>
