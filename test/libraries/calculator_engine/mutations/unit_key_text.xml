@@ -16,9 +16,8 @@
         <!-- RULE 26 (X33, R3): an accepted conversion reads as the ladder
              reads a finished value (39.37in), or keeps the text the unit
              key landed, not the one the strip chip wrote -->
-        <regex pattern="tape\._respelled\(chip, value, tape\.formatter\.tokens\(shown\)\)," dotAll="true" id="tape.accept_conversion.unit_key_text">
-            <mutation text="tape._respelled(chip, value, tape.ladder.spell(shown)),"/>
-            <mutation text="chip,"/>
+        <regex pattern="tape\.formatter\.tokens\(shown,\s*typed:\s*typed\)," dotAll="true" id="tape.accept_conversion.unit_key_text">
+            <mutation text="tape.ladder.spell(shown),"/>
         </regex>
 
         <!-- CA-1644 (B2, B13): inches typed after a converted length no
@@ -47,8 +46,8 @@
 
         <!-- CA-1644 (B13): a ton whose unit was deleted and pressed again is
              read from its digits -->
-        <regex pattern="if\s*\(exact\s*case\s*\(:final\s*value,\s*:final\s*spelled\)\s*when\s*entry\.readsAs\(spelled\)\)\s*\{" dotAll="true" id="chip.exact_value.same_text">
-            <mutation text="if (exact case (:final value, :final spelled) when entry == spelled) {"/>
+        <regex pattern="final\s*exact\?\s*when\s*entry\.readsAs\(exact\.spelled\)\s*=&gt;\s*exact," dotAll="true" id="chip.exact_value.same_text">
+            <mutation text="final exact? when entry == exact.spelled =&gt; exact,"/>
         </regex>
 
         <!-- CA-1644 (B4): the last bits of a double tell a typed 224.149m from

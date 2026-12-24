@@ -71,9 +71,9 @@
         </regex>
         <!-- RULE 3e: a rise is filed in its rise spelling, as typed, or every
              typed angle is re-spelled by the formatter -->
-        <regex pattern="if \(angle\.spelling == AngleSpelling\.risePerFoot\) \{\s*return filedAnswer\(angle, formatter: formatter\);\s*\}" dotAll="true" id="angle_memory.filed.rise_spelling">
+        <regex pattern="if\s*\(angle\.spelling\s*==\s*AngleSpelling\.risePerFoot\)\s*\{\s*return\s*filedAnswer\(angle,\s*formatter:\s*formatter,\s*typed:\s*chip\.typed\);\s*\}" dotAll="true" id="angle_memory.filed.rise_spelling">
             <mutation text=""/>
-            <mutation text="if (angle.spelling != AngleSpelling.degreesMinutesSeconds) { return filedAnswer(angle, formatter: formatter); }"/>
+            <mutation text="if (angle.spelling != AngleSpelling.degreesMinutesSeconds) { return filedAnswer(angle, formatter: formatter, typed: chip.typed); }"/>
         </regex>
         <regex pattern="_isPlainNumber &amp;&amp; \(readsDegrees \|\| entry\.isDegreesMinutesSeconds\)\s*\? _typedAngle\s*: null;" dotAll="true" id="chip.typed_angle">
             <mutation text="_isPlainNumber ? _typedAngle : null;"/>
@@ -137,9 +137,9 @@
 
         <!-- RULE 5: an answer is filed at its two decimals, or a D:M:S
              answer as decimal degrees, or its seconds are kept at zero -->
-        <regex pattern="return _withFront\(\s*RememberedAngle\(entry: spelled\.entry, value: angle, limit: spelled\.limit\),\s*\);" dotAll="true" id="angle_memory.answer.two_decimals">
-            <mutation text="return _withFront(RememberedAngle(entry: spelled.entry, value: Angle(spelled.entry.tokens.single.value, spelling: angle.spelling), limit: spelled.limit));"/>
-            <mutation text="return _withFront(RememberedAngle(entry: spelled.entry, value: angle));"/>
+        <regex pattern="value:\s*angle,\s*limit:\s*spelled\.limit,\s*typed:\s*typed," dotAll="true" id="angle_memory.answer.two_decimals">
+            <mutation text="value: Angle(spelled.entry.tokens.single.value, spelling: angle.spelling), limit: spelled.limit, typed: typed,"/>
+            <mutation text="value: angle, typed: typed,"/>
         </regex>
         <regex pattern="Token\(digits: degrees, minutes: minutes, seconds: seconds\)," dotAll="true" id="angle_memory.answer.seconds_dropped">
             <mutation text="Token(digits: degrees, minutes: minutes, seconds: ''),"/>
@@ -147,8 +147,8 @@
         <regex pattern="if \(_degreesMinutesSeconds\.firstMatch\(rendered\) case final match\?\) \{" dotAll="true" id="angle_memory.answer.dms_as_degrees">
             <mutation text="if (false case final match?) {"/>
         </regex>
-        <regex pattern="groupThousands: false\)" dotAll="true" id="angle_memory.answer.grouped">
-            <mutation text="groupThousands: true)"/>
+        <regex pattern="groupThousands:\s*false,\s*typed:\s*typed\)" dotAll="true" id="angle_memory.answer.grouped">
+            <mutation text="groupThousands: true, typed: typed)"/>
         </regex>
         <regex pattern="AngleSpelling\.risePerFoot \|\|\s*AngleSpelling\.grade =&gt; answer\.spelledAs\(AngleSpelling\.degrees\)," dotAll="true" id="angle_memory.answer.pitch_spelling_kept">
             <mutation text="AngleSpelling.risePerFoot || AngleSpelling.grade =&gt; answer,"/>
@@ -173,7 +173,7 @@
             <mutation text="if (chip != null) { if (chip.key case final key? when AngleMemory.keyTakesAnAngle(key)) {"/>
             <mutation text="if (chip != null &amp;&amp; chip.entry.isEmpty) { if (chip.key case final key?) {"/>
         </regex>
-        <regex pattern="exact: \(\) =&gt; \(value: angle\.value, spelled: angle\.entry\)," dotAll="true" id="tape.recall.loses_precision">
+        <regex pattern="exact:\s*\(\)\s*=&gt;\s*\(value:\s*angle\.value,\s*spelled:\s*angle\.entry,\s*typed:\s*angle\.typed\)," dotAll="true" id="tape.recall.loses_precision">
             <mutation text=""/>
         </regex>
         <regex pattern="final operand = switch \(chip\.trigOperand\) \{\s*final Angle angle =&gt; angle\.degrees,\s*Scalar\(:final value\) =&gt; value,\s*_ =&gt; number,\s*\};" dotAll="true" id="tape.trig_answer.recalled_at_digits">
@@ -212,9 +212,9 @@
         <regex pattern="final angle = _respelledAngle\(recalled\);" dotAll="true" id="tape.dms_key.recalled_not_converted">
             <mutation text="final angle = recalled;"/>
         </regex>
-        <regex pattern="chip\.copyWith\(\s*entry: entry,\s*exact: \(\) =&gt; \(value: angle, spelled: entry\),\s*\)," dotAll="true" id="tape.dms_key.recalled_loses_exact">
-            <mutation text="chip.copyWith(entry: entry, exact: () =&gt; null),"/>
-            <mutation text="chip.copyWith(entry: entry),"/>
+        <regex pattern="entry:\s*entry,\s*exact:\s*\(\)\s*=&gt;\s*\(value:\s*angle,\s*spelled:\s*entry,\s*typed:\s*typed\)," dotAll="true" id="tape.dms_key.recalled_loses_exact">
+            <mutation text="entry: entry, exact: () =&gt; null,"/>
+            <mutation text="entry: entry,"/>
         </regex>
         <regex pattern="if \(DecimalNumberFormatter\.clean\(angle\.value\.degrees\) &gt;=\s*_degreesInARightAngle\) \{\s*return const TapeRefused\(\s*TapeRefusal\.pitchNeedsAnAngleUnderARightAngle,\s*\);\s*\}" dotAll="true" id="tape.recall.pitch_takes_right_angle">
             <mutation text=""/>
@@ -238,8 +238,8 @@
 
         <!-- RULE 11 (CA-1070 2/2): a chip filed while active is filed with
              its field left open -->
-        <regex pattern="RememberedAngle\(entry: chip\.entry\.sealed, value: angle\)" dotAll="true" id="angle_memory.filed.unsealed_entry">
-            <mutation text="RememberedAngle(entry: chip.entry, value: angle)"/>
+        <regex pattern="entry:\s*chip\.entry\.sealed,\s*value:\s*angle,\s*typed:\s*chip\.typed," dotAll="true" id="angle_memory.filed.unsealed_entry">
+            <mutation text="entry: chip.entry, value: angle, typed: chip.typed,"/>
         </regex>
 
         <!-- RULE 10 (CA-1070 2/2): the seal loses the exact value behind a
@@ -249,9 +249,9 @@
              re-pointed only when the spelling changed, which only an angle's
              seal or reopen does, and an angle chip never carries a stale
              exact -->
-        <regex pattern="exact: switch \(chip\.exactValue\) \{\s*final value\? =&gt; \(\) =&gt; \(value: value, spelled: entry\),\s*null =&gt; null,\s*\}," dotAll="true" id="tape.sealed.exact_value">
+        <regex pattern="exact:\s*switch\s*\(chip\.exactValue\)\s*\{\s*final\s*value\?\s*=&gt;\s*\(\)\s*=&gt;\s*\(value:\s*value,\s*spelled:\s*entry,\s*typed:\s*chip\.typed\),\s*null\s*=&gt;\s*null,\s*\}," dotAll="true" id="tape.sealed.exact_value">
             <mutation text=""/>
-            <mutation text="exact: switch (chip.exactValue) { final value? =&gt; () =&gt; (value: value, spelled: chip.entry), null =&gt; null, },"/>
+            <mutation text="exact: switch (chip.exactValue) { final value? =&gt; () =&gt; (value: value, spelled: chip.entry, typed: chip.typed), null =&gt; null, },"/>
         </regex>
         <regex pattern="ValueChip _reactivated\(ValueChip chip\) =&gt;\s*_withEntry\(chip, chip\.entry\.reopened\)\.copyWith\(isActive: true\);" dotAll="true" id="tape.reactivated.exact_dropped">
             <mutation text="ValueChip _reactivated(ValueChip chip) =&gt; chip.copyWith(entry: chip.entry.reopened, isActive: true);"/>

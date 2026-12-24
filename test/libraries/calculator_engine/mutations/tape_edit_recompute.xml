@@ -73,8 +73,8 @@
 
         <!-- RULE 8 (R1, B5): a rebuilt result loses the unit or the spelling
              it was given -->
-        <regex pattern="if \(unit == null \|\| unit == _unitOf\(value\)\) return value;" dotAll="true" id="tape_edit.rebuilt.unit_lost">
-            <mutation text="return value;"/>
+        <regex pattern="if\s*\(unit\s*==\s*null\s*\|\|\s*unit\s*==\s*value\.unit\)\s*return\s*value;" dotAll="true" id="tape_edit.rebuilt.unit_lost">
+            <mutation text="if (unit == null || unit != value.unit) return value;"/>
         </regex>
         <regex pattern="if \(\(value, result\.value\) case \(\s*final Angle angle,\s*Angle\(:final spelling\),?\s*\)\) \{\s*return angle\.spelledAs\(spelling\);\s*\}" dotAll="true" id="tape_edit.rebuilt.spelling_lost">
             <mutation text=""/>
@@ -110,8 +110,8 @@
         <regex pattern="value: _inTheReadingOf\(result, value\),\s*operator: result\.operator,\s*isUnitTapped: result\.isUnitTapped," dotAll="true" id="tape_edit_recompute.rebuild.unit_tap_dropped">
             <mutation text="value: _inTheReadingOf(result, value), operator: result.operator, isUnitTapped: false,"/>
         </regex>
-        <regex pattern="isUnitTapped: true,\s*readIn: unit,\s*\)," dotAll="true" id="tape_edit.convert_result.choice_not_kept">
-            <mutation text="isUnitTapped: true, ),"/>
+        <regex pattern="isUnitTapped:\s*true,\s*readIn:\s*unit,\s*typed:\s*result\.typed," dotAll="true" id="tape_edit.convert_result.choice_not_kept">
+            <mutation text="isUnitTapped: true, typed: result.typed,"/>
         </regex>
 
         <!-- RULE 23: a trig answer whose operand result went is rebuilt on
@@ -302,19 +302,14 @@
         <regex pattern="case ResultChip\(:final key\) \|\| ErrorChip\(trigKey: final key\?\)\)" id="tape_edit_recompute.error.lost_trig_unmarked">
             <mutation text="case ResultChip(:final key))"/>
         </regex>
-        <regex pattern="TapeChip _orTooLarge\(ResultChip rebuilt\) =&gt;\s*formatter\.isTooLarge\(rebuilt\.value\)" dotAll="true" id="tape_edit_recompute.calc.above_the_limit_in_its_unit">
+        <regex pattern="TapeChip\s*_orTooLarge\(ResultChip\s*rebuilt\)\s*=&gt;\s*formatter\.isTooLarge\(rebuilt\.value,\s*typed:\s*rebuilt\.typed\)" dotAll="true" id="tape_edit_recompute.calc.above_the_limit_in_its_unit">
             <mutation text="TapeChip _orTooLarge(ResultChip rebuilt) =&gt; false"/>
         </regex>
         <regex pattern="readIn: rebuilt\.readIn," id="tape_edit_recompute.calc.unit_forgotten_above_the_limit">
             <mutation text=""/>
         </regex>
-        <regex pattern=": _spelledAsAnAnswer\(value\),\s*error\.readIn,\s*\)," dotAll="true" id="tape_edit_recompute.error.unit_not_read_again">
-            <mutation text=": _spelledAsAnAnswer(value), null, ),"/>
-        </regex>
-
-        <!-- The Calc of a lone bracket is not made again from its Too large -->
-        <regex pattern="ChainValue\(:final value, :final isCalculation\)\s*when isCalculation \|\| _lastChainIsALoneClosedBracket =&gt;\s*_orTooLarge\(\s*ResultChip\(\s*key: calcKey,\s*value: _readIn\(" dotAll="true" id="tape_edit_recompute.error.lone_bracket_forgotten">
-            <mutation text="ChainValue(:final value, :final isCalculation) when isCalculation =&gt; _orTooLarge( ResultChip( key: calcKey, value: _readIn("/>
+        <regex pattern="isUnitTapped:\s*error\.readIn\s*!=\s*null,\s*readIn:\s*error\.readIn,\s*\),\s*_landedCalc\(" dotAll="true" id="tape_edit_recompute.error.unit_not_read_again">
+            <mutation text="isUnitTapped: error.readIn != null, ), _landedCalc("/>
         </regex>
 
         <!-- CA-1236 (R13): = lands the answer of a lone bracket without the limit -->
@@ -323,8 +318,8 @@
         </regex>
 
         <!-- CA-1236 (R13): the mended Calc of a lone bracket is not read as = lands it -->
-        <regex pattern="value: _readIn\(\s*isCalculation\s*\? formatter\.asLanded\(value\)\s*: _spelledAsAnAnswer\(value\)," dotAll="true" id="tape_edit_recompute.error.lone_bracket_as_landed">
-            <mutation text="value: _readIn( formatter.asLanded(value),"/>
+        <regex pattern="isCalculation\s*\?\s*formatter\.asLanded\(value\)\s*:\s*_spelledAsAnAnswer\(value\);" dotAll="true" id="tape_edit_recompute.error.lone_bracket_as_landed">
+            <mutation text="formatter.asLanded(value);"/>
         </regex>
 
         <!-- A reading in feet and inches is asked of an area -->

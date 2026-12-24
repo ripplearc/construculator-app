@@ -49,6 +49,7 @@ void main() {
         exact: (
           value: Length(14336, unit: Unit.footInch),
           spelled: EntryBuffer([Token(digits: '6.222', unit: Unit.yard)]),
+          typed: TypedDecimals.none,
         ),
         isActive: false,
       );
@@ -622,6 +623,100 @@ void main() {
         [for (final offer in offers) offer.value],
         const [Scalar(5, padsDecimals: true), Scalar(4.5, padsDecimals: true)],
       );
+    });
+
+    group('the decimals typed on the way', () {
+      const volume = Volume(91.125, unit: Unit.yard);
+      final typed = TypedDecimals(3, unit: Unit.yard);
+      const spelled = EntryBuffer([
+        Token(digits: '91.13', unit: Unit.foot, power: 3),
+      ]);
+
+      test('are kept with a result and with a converted number', () {
+        final chips = [
+          ValueChip(
+            entry: spelled,
+            exact: (
+              value: const Volume(91.125),
+              spelled: spelled,
+              typed: typed,
+            ),
+            isActive: false,
+          ),
+          ResultChip(key: Tape.calcKey, value: volume, typed: typed),
+          ResultChip(
+            key: Tape.calcKey,
+            value: const Angle(40.125),
+            typed: TypedDecimals(3),
+          ),
+          ResultChip(
+            key: DeterministicRules.pitchDegreesKey,
+            value: const Angle(30.125),
+            typed: TypedDecimals(3, spelling: AngleSpelling.degrees),
+          ),
+        ];
+        expect(TapeChipCodec.decode(TapeChipCodec.encode(chips)), chips);
+      });
+
+      test(
+        'are written as the count and the first unit or spelling, and not at all when '
+        'there are none',
+        () {
+          Object? typedOf(TypedDecimals typed) =>
+              (jsonDecode(
+                        TapeChipCodec.encode([
+                          ResultChip(key: 'Calc', value: volume, typed: typed),
+                        ]),
+                      )['chips']
+                      as List)
+                  .cast<Map<String, Object?>>()
+                  .single['typed'];
+
+          expect(typedOf(typed), {'count': 3, 'unit': 'yard'});
+          expect(typedOf(TypedDecimals(3)), {'count': 3});
+          expect(typedOf(TypedDecimals(3, spelling: AngleSpelling.grade)), {
+            'count': 3,
+            'spelling': 'grade',
+          });
+          expect(typedOf(TypedDecimals.none), isNull);
+        },
+      );
+
+      test('are none for a tape saved before they were kept', () {
+        const wire =
+            '{"schema_version":1,"chips":['
+            '{"type":"result","key":"Calc","op":null,'
+            '"value":{"dim":"scalar","value":5.625,"decimals":2,"pads":true}}]}';
+        expect(TapeChipCodec.decode(wire).single.typed, TypedDecimals.none);
+      });
+
+      test('cannot be fewer than none, or anything but a count, a unit and '
+          'a spelling', () {
+        for (final (typed, where) in [
+          ('{"count":-1}', 'chips[0].typed.count'),
+          ('{"count":"3"}', 'chips[0].typed.count'),
+          ('{"count":3,"unit":"league"}', 'chips[0].typed.unit'),
+          ('{"count":3,"spelling":"slope"}', 'chips[0].typed.spelling'),
+          ('3', 'chips[0].typed'),
+        ]) {
+          expect(
+            () => TapeChipCodec.decode(
+              '{"schema_version":1,"chips":['
+              '{"type":"result","key":"Calc","op":null,'
+              '"value":{"dim":"scalar","value":5.625,"decimals":2,'
+              '"pads":true},"typed":$typed}]}',
+            ),
+            throwsA(
+              isA<FormatException>().having(
+                (e) => e.message,
+                'message',
+                'Unreadable tape: $where',
+              ),
+            ),
+            reason: typed,
+          );
+        }
+      });
     });
 
     test('a tape of another schema version, or no JSON, is refused whole', () {

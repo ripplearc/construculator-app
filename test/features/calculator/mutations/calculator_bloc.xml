@@ -271,8 +271,8 @@
             <mutation text="(ResultChip(), ValueChip() || BracketChip(isOpen: true)) =&gt; true,"/>
             <mutation text="(ResultChip() || ErrorChip(), ValueChip()) =&gt; true,"/>
         </regex>
-        <regex pattern="\(ResultChip\(:final value\), ValueChip\(operator: _\?\)\) =&gt; ResultChip\(" dotAll="true" id="calculator_bloc.session.every_key_carries">
-            <mutation text="(ResultChip(:final value), ValueChip()) =&gt; ResultChip("/>
+        <regex pattern="\(ResultChip\(:final\s*value,\s*:final\s*typed\),\s*ValueChip\(operator:\s*_\?\)\)\s*=&gt;" dotAll="true" id="calculator_bloc.session.every_key_carries">
+            <mutation text="(ResultChip(:final value, :final typed), ValueChip()) =&gt;"/>
         </regex>
         <regex pattern="fresh: Tape\(chips: \[\?carried, opened\]," dotAll="true" id="calculator_bloc.session.result_not_carried">
             <mutation text="fresh: Tape(chips: [opened],"/>
@@ -827,6 +827,8 @@
         <regex pattern="historyStageResets: state\.historyStageResets," dotAll="true" id="calculator_bloc.clear.keeps_the_reset_count">
             <mutation text=""/>
         </regex>
+
+        <!-- CA-1640: a result carried into a new tape forgets the decimals typed for it -->
     </rules>
 
     <commands>

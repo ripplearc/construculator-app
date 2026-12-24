@@ -228,8 +228,8 @@
         <!-- RULE 15 (R1): an angle answer is not converted, or is converted
              one way only, or a pitch answer is converted or changed in
              silence -->
-        <regex pattern="=&gt;\s*_replaceLastChip\(\s*ResultChip\(\s*key: key,\s*value: _respelledAngle\(angle\),\s*operator: operator,\s*\),\s*\)," dotAll="true" id="tape.dms_key.answer_not_converted">
-            <mutation text="=&gt; TapeChanged(this),"/>
+        <regex pattern="_replaceLastChip\(\s*ResultChip\(\s*key:\s*key,\s*value:\s*_respelledAngle\(angle\),\s*operator:\s*operator,\s*typed:\s*typed,\s*\),\s*\)," dotAll="true" id="tape.dms_key.answer_not_converted">
+            <mutation text="TapeChanged(this),"/>
         </regex>
         <regex pattern="AngleSpelling\.degrees \|\|\s*AngleSpelling\.risePerFoot \|\|\s*AngleSpelling\.grade =&gt; angle\.spelledAs\(\s*AngleSpelling\.degreesMinutesSeconds,?\s*\)," dotAll="true" id="tape.respell.degrees_stay">
             <mutation text="AngleSpelling.degrees || AngleSpelling.risePerFoot || AngleSpelling.grade =&gt; angle,"/>

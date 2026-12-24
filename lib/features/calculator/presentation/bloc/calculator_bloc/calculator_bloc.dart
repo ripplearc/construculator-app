@@ -1040,10 +1040,8 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     };
     if (!opensAfresh) return null;
     final carried = switch ((finished.last, opened)) {
-      (ResultChip(:final value), ValueChip(operator: _?)) => ResultChip(
-        key: Tape.calcKey,
-        value: value,
-      ),
+      (ResultChip(:final value, :final typed), ValueChip(operator: _?)) =>
+        ResultChip(key: Tape.calcKey, value: value, typed: typed),
       _ => null,
     };
     return (

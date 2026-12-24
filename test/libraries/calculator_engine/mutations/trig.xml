@@ -426,9 +426,9 @@
         <!-- RULE CA-1236 (R8, B7): the first value of a chain is taken without
              the Too large check, so a Tangent answer above the limit becomes
              the running total -->
-        <regex pattern="if\s*\(formatter\.isTooLarge\(formatter\.asLanded\(value\)\)\)\s*\{\s*return\s*\(\s*total:\s*null,\s*steps:\s*stepsInside,\s*failure:\s*ChainFailed\.firstValueTooLarge\(value\),\s*typed:\s*null,\s*decimals:\s*decimals,\s*noise:\s*1,\s*\);\s*\}" dotAll="true" id="chain_evaluator.joined.first_value_unchecked">
+        <regex pattern="if\s*\(_isTooLarge\(value,\s*decimals\)\)\s*\{\s*return\s*\(\s*total:\s*null,\s*steps:\s*stepsInside,\s*failure:\s*ChainFailed\.firstValueTooLarge\(value\),\s*typed:\s*null,\s*decimals:\s*decimals,\s*noise:\s*1,\s*\);\s*\}" dotAll="true" id="chain_evaluator.joined.first_value_unchecked">
             <mutation text=""/>
-            <mutation text="if (formatter.isTooLarge(formatter.asLanded(value))) { return ( total: value, steps: stepsInside, failure: null, typed: null, decimals: decimals, noise: 1, ); }"/>
+            <mutation text="if (_isTooLarge(value, decimals)) { return (total: value, steps: stepsInside, failure: null, typed: null, decimals: decimals, noise: 1); }"/>
         </regex>
 
         <!-- RULE CA-1236 (R13): a ratio that is exactly 0 keeps the noise of

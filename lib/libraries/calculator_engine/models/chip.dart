@@ -47,10 +47,15 @@ enum CalculationError {
 }
 
 /// The exact quantity a conversion re-spelled an entry from, with the entry
-/// it produced. It is read only while the chip's entry still equals
-/// [spelled]: 18ft 8in shown as 6.22yd is still 14,336 ticks (rule 4.15),
-/// and 6.22yd whose digits are edited is the digits again.
-typedef ExactSpelling = ({Quantity value, EntryBuffer spelled});
+/// it produced and the decimals typed before the conversion. It is read only
+/// while the chip's entry still equals [spelled]: 18ft 8in shown as 6.22yd is
+/// still 14,336 ticks (rule 4.15), and 6.22yd whose digits are edited is the
+/// digits again.
+typedef ExactSpelling = ({
+  Quantity value,
+  EntryBuffer spelled,
+  TypedDecimals typed,
+});
 
 /// One chip on the tape (term 2.1): a value the user typed, an answer the
 /// app produced, or the place a step failed. Named so that a widget can
@@ -270,15 +275,16 @@ final class ValueChip extends TapeChip {
   /// The exact quantity behind the entry while the entry is still the
   /// spelling the conversion produced; `null` once it is edited, or when
   /// the entry was typed.
-  Quantity? get exactValue {
-    if (exact case (:final value, :final spelled) when entry.readsAs(spelled)) {
-      return value;
-    }
-    return null;
-  }
+  Quantity? get exactValue => _exactSpelling?.value;
+
+  ExactSpelling? get _exactSpelling => switch (exact) {
+    final exact? when entry.readsAs(exact.spelled) => exact,
+    _ => null,
+  };
 
   @override
   TypedDecimals get typed =>
+      _exactSpelling?.typed ??
       TypedDecimals(entry.typedDecimals, unit: entry.tokens.singleOrNull?.unit);
 
   /// Whether the chip holds a value that can be sealed: a finished entry, a
@@ -469,6 +475,18 @@ final class ResultChip extends TapeChip {
     this.namedFrom,
     this.typed = TypedDecimals.none,
   });
+
+  /// The same answer with [typed] decimals behind it.
+  ResultChip withTyped(TypedDecimals typed) => ResultChip(
+    key: key,
+    value: value,
+    operator: operator,
+    isUnitTapped: isUnitTapped,
+    readIn: readIn,
+    size: size,
+    namedFrom: namedFrom,
+    typed: typed,
+  );
 
   @override
   List<Object?> get props => [

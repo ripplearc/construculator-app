@@ -11,6 +11,8 @@ void main() {
 
   TapeOutcome pressOnce(Tape tape, String key) => switch (key) {
     'ft' => tape.pressUnit(Unit.foot),
+    'in' => tape.pressUnit(Unit.inch),
+    'yd' => tape.pressUnit(Unit.yard),
     'lbs' => tape.pressUnit(Unit.pound),
     '+' => tape.pressOperator(Operator.add),
     '×' => tape.pressOperator(Operator.multiply),
@@ -541,6 +543,19 @@ void main() {
 
       final repaired = press(tape, 'tap:0 ⌫ lbs (');
       expect(texts(repaired), ['(5lbs)', '+3lbs', 'Calc8lbs']);
+    });
+
+    test('a Too large after a lone bracket becomes its Calc again, in the '
+        'unit it was read in, when the bracket is edited to fit', () {
+      final tooLarge = press(
+        const Tape(),
+        '( 9 yd ( = in tap:0 ⌫ 9 9 9 9 9 9 yd =',
+      );
+      expect(texts(tooLarge), ['(9999999yd)', 'outOfRange']);
+      expect(texts(press(tooLarge, 'tap:0 ⌫ ⌫ ⌫ yd =')), [
+        '(99999yd)',
+        'Calc3,599,964in',
+      ]);
     });
   });
 }

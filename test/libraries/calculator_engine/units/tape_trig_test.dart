@@ -724,7 +724,11 @@ void main() {
         }
         expect(
           press(const Tape(), 'ASIN . 5 − 3 0 =').chips.last,
-          const ResultChip(key: Tape.calcKey, value: Angle(0)),
+          ResultChip(
+            key: Tape.calcKey,
+            value: const Angle(0),
+            typed: TypedDecimals(1),
+          ),
         );
       });
 

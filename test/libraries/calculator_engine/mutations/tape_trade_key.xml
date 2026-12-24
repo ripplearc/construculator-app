@@ -34,8 +34,8 @@
         </regex>
 
         <!-- RULE 3a: the Area two sides make lands without its answer -->
-        <regex pattern="_ =&gt; _landedNaming\(named, area, DeterministicRules\.areaKey\)," dotAll="true" id="tape_trade_key.lands.answer_forgotten">
-            <mutation text="_ =&gt; landAnswer(named, area),"/>
+        <regex pattern="from:\s*DeterministicRules\.areaKey,\s*typed:" dotAll="true" id="tape_trade_key.lands.answer_forgotten">
+            <mutation text="typed:"/>
         </regex>
 
         <!-- RULE 4: the area keeps its old name -->

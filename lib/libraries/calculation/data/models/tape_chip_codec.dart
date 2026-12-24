@@ -4,6 +4,7 @@ import 'package:construculator/libraries/calculation/data/models/tape_value_code
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
+import 'package:construculator/libraries/calculator_engine/models/typed_decimals.dart';
 import 'package:construculator/libraries/calculator_engine/trades.dart';
 
 /// Writes a tape's chip list as the `computation` JSON of a
@@ -66,6 +67,8 @@ abstract final class TapeChipCodec {
   static const String _heightKey = 'height';
   static const String _idKey = 'id';
   static const String _namedFromKey = 'named_from';
+  static const String _typedKey = 'typed';
+  static const String _countKey = 'count';
 
   /// The JSON text of [chips]; [text] renders a chip for its `text`.
   static String encode(
@@ -178,6 +181,7 @@ abstract final class TapeChipCodec {
           final exact? => {
             _valueKey: TapeValueCodec.quantity(exact.value),
             _tokensKey: TapeValueCodec.entry(exact.spelled),
+            ..._typed(exact.typed),
           },
           null => null,
         },
@@ -200,6 +204,7 @@ abstract final class TapeChipCodec {
             _idKey: size.id,
           },
         _namedFromKey: ?chip.namedFrom,
+        ..._typed(chip.typed),
       },
       BracketChip() => {
         _typeKey: 'bracket',
@@ -220,6 +225,29 @@ abstract final class TapeChipCodec {
     },
     if (text != null) _textKey: text(chip),
   };
+
+  static Map<String, Object?> _typed(TypedDecimals typed) => {
+    if (typed != TypedDecimals.none)
+      _typedKey: {
+        _countKey: typed.count,
+        TapeValueCodec.unitKey: ?typed.homeUnit?.name,
+        TapeValueCodec.spellingKey: ?typed.homeSpelling?.name,
+      },
+  };
+
+  static TypedDecimals _typedFrom(Map<String, Object?> json, String where) {
+    final typed = json[_typedKey];
+    if (typed == null) return TypedDecimals.none;
+    final path = '$where.$_typedKey';
+    final object = TapeValueCodec.object(typed, path);
+    final count = TapeValueCodec.optionalInteger(object, _countKey, path) ?? 0;
+    if (count < 0) throw FormatException('Unreadable tape: $path.$_countKey');
+    return TypedDecimals(
+      count,
+      unit: TapeValueCodec.optionalUnit(object, path),
+      spelling: TapeValueCodec.optionalSpelling(object, path),
+    );
+  }
 
   static List<TapeChip> _chips(
     Object? json,
@@ -277,6 +305,7 @@ abstract final class TapeChipCodec {
         ),
       },
       namedFrom: TapeValueCodec.optionalText(json, _namedFromKey, where),
+      typed: _typedFrom(json, where),
     ),
     'bracket' when insideBracket => throw FormatException(
       'Unreadable tape: $where.$_typeKey',
@@ -322,6 +351,7 @@ abstract final class TapeChipCodec {
   static ExactSpelling _exact(Map<String, Object?> json, String where) => (
     value: TapeValueCodec.quantityFrom(json[_valueKey], '$where.$_valueKey'),
     spelled: TapeValueCodec.entryFrom(json[_tokensKey], '$where.$_tokensKey'),
+    typed: _typedFrom(json, where),
   );
 
   static int? _poundsPerTon(Map<String, Object?> json, String where) =>

@@ -52,7 +52,7 @@
         </regex>
 
         <!-- RULE 4: an angle loses its spelling, a bare number its decimals -->
-        <regex pattern="spelling:\s*AngleSpelling\.values\.asNameMap\(\)\[map\[_spellingKey\]\] \?\?" dotAll="true" id="tape_value_codec.angle.spelling_dropped">
+        <regex pattern="spelling:\s*optionalSpelling\(map,\s*where\)\s*\?\?" dotAll="true" id="tape_value_codec.angle.spelling_dropped">
             <mutation text="spelling: AngleSpelling.degrees ??"/>
         </regex>
         <regex pattern="final decimals = _decimals\(json, where\);\s*final padsDecimals = flag\(json, _padsDecimalsKey, where\);" dotAll="true" id="tape_value_codec.scalar.count_decimals_unread">
@@ -371,6 +371,36 @@
             <mutation text="_startedWithPointKey: true,"/>
         </regex>
         <regex pattern="startedWithPoint: optionalFlag\(json, _startedWithPointKey, where\)," dotAll="true" id="tape_value_codec.token.point_not_read">
+            <mutation text=""/>
+        </regex>
+
+        <!-- CA-1640: the decimals typed on the way are lost, or read from a broken tape -->
+        <regex pattern="if\s*\(typed\s*!=\s*TypedDecimals\.none\)" dotAll="true" id="tape_chip_codec.typed.not_saved">
+            <mutation text="if (false)"/>
+            <mutation text="if (true)"/>
+        </regex>
+        <regex pattern="TapeValueCodec\.unitKey:\s*\?typed\.homeUnit\?\.name," dotAll="true" id="tape_chip_codec.typed.unit_not_saved">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if\s*\(count\s*&lt;\s*0\)\s*throw" dotAll="true" id="tape_chip_codec.typed.negative_count">
+            <mutation text="if (false) throw"/>
+            <mutation text="if (count &lt;= 3) throw"/>
+        </regex>
+        <regex pattern="if\s*\(typed\s*==\s*null\)\s*return\s*TypedDecimals\.none;" dotAll="true" id="tape_chip_codec.typed.old_tape_refused">
+            <mutation text=""/>
+        </regex>
+
+        <!-- CA-1640: the spelling an angle was typed in, and the decimals of a converted number -->
+        <regex pattern="TapeValueCodec\.spellingKey:\s*\?typed\.homeSpelling\?\.name," dotAll="true" id="tape_chip_codec.typed.spelling_not_saved">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="spelling:\s*TapeValueCodec\.optionalSpelling\(object,\s*path\)," dotAll="true" id="tape_chip_codec.typed.spelling_not_read">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="AngleSpelling\.values\.asNameMap\(\)\[name\]\s*\?\?\s*\(throw\s*FormatException\('Unreadable\s*tape:\s*\$where\.\$spellingKey'\)\)," dotAll="true" id="tape_value_codec.spelling.unknown">
+            <mutation text="AngleSpelling.values.asNameMap()[name],"/>
+        </regex>
+        <regex pattern="\.\.\._typed\(exact\.typed\)," dotAll="true" id="tape_chip_codec.typed.converted_not_saved">
             <mutation text=""/>
         </regex>
     </rules>

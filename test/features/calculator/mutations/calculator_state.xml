@@ -220,9 +220,9 @@
         </regex>
         <!-- S2b 2/2 (CA-1091): the card forgets its result, or says carried
              forward for every bank -->
-        <regex pattern="resultKey: key,\s*resultText: banked\.formatter\.format\(value\),\s*carriedForward: bankedCarriedForward," dotAll="true" id="calculator_state.card.result_forgotten">
+        <regex pattern="resultKey:\s*key,\s*resultText:\s*banked\.formatter\.format\(value,\s*typed:\s*typed\),\s*carriedForward:\s*bankedCarriedForward," dotAll="true" id="calculator_state.card.result_forgotten">
             <mutation text="resultKey: null, resultText: null, carriedForward: bankedCarriedForward,"/>
-            <mutation text="resultKey: key, resultText: banked.formatter.format(value), carriedForward: true,"/>
+            <mutation text="resultKey: key, resultText: banked.formatter.format(value, typed: typed), carriedForward: true,"/>
         </regex>
         <regex pattern="error: error,\s*carriedForward: bankedCarriedForward," dotAll="true" id="calculator_state.card.always_carried">
             <mutation text="error: error, carriedForward: true,"/>
@@ -239,7 +239,7 @@
             <mutation text="final start = chips.indexWhere((chip) =&gt; chip is ResultChip);"/>
             <mutation text="final start = -1;"/>
         </regex>
-        <regex pattern="if \(from != null\) banked\.formatter\.format\(from\.value\)," dotAll="true" id="calculator_state.error_card.result_dropped">
+        <regex pattern="if\s*\(from\s*!=\s*null\)\s*banked\.formatter\.format\(from\.value,\s*typed:\s*from\.typed\)," dotAll="true" id="calculator_state.error_card.result_dropped">
             <mutation text=""/>
         </regex>
         <regex pattern="chips\.sublist\(start \+ 1, chips\.length - 1\)" dotAll="true" id="calculator_state.error_card.steps_range">
@@ -399,9 +399,9 @@
         <regex pattern="ChainFailed\(\s*error: CalculationError\.dimensionError,\s*:final left\?,\s*:final leftChip," dotAll="true" id="calculator_state.toast.clash_of_any_error">
             <mutation text="ChainFailed( :final left?, :final leftChip,"/>
         </regex>
-        <regex pattern="leftText: _clashTextOf\(leftChip, left\)," dotAll="true" id="calculator_state.toast.clash_left_text">
-            <mutation text="leftText: _clashTextOf(null, left),"/>
-            <mutation text="leftText: _clashTextOf(rightChip, right),"/>
+        <regex pattern="leftText:\s*_clashTextOf\(leftChip,\s*left,\s*leftTyped\)," dotAll="true" id="calculator_state.toast.clash_left_text">
+            <mutation text="leftText: _clashTextOf(null, left, leftTyped),"/>
+            <mutation text="leftText: _clashTextOf(rightChip, right, leftTyped),"/>
         </regex>
         <regex pattern="rightText: _clashTextOf\(rightChip, right\)," dotAll="true" id="calculator_state.toast.clash_right_text">
             <mutation text="rightText: _clashTextOf(null, right),"/>
@@ -472,8 +472,8 @@
             <mutation text="bool get conversionsRowYields =&gt; dependentKeys.isEmpty;"/>
         </regex>
 
-        <regex pattern="if \(stripNote != null\) return const \[\];\s*return \[\s*for \(final spelling in _arbitration\.conversions\)" dotAll="true" id="calculator_state.conversions.under_a_note">
-            <mutation text="return [ for (final spelling in _arbitration.conversions)"/>
+        <regex pattern="if\s*\(stripNote\s*!=\s*null\)\s*return\s*const\s*\[\];\s*final\s*typed\s*=" dotAll="true" id="calculator_state.conversions.under_a_note">
+            <mutation text="final typed ="/>
         </regex>
 
         <!-- U2 (CA-1098): two states that differ in their history are not

@@ -125,6 +125,19 @@ void main() {
       expect(TapeChipCodec.decode(row['computation'] as String), tape.chips);
     });
 
+    test('a result is written with the decimals typed on the way to it, in '
+        'the history and on the tape', () async {
+      final session = right(
+        await repository.bankSession(
+          pressed('0 . 3 9 9 5 ft × 0 . 3 9 9 5 ft ='),
+        ),
+      );
+      expect(session.resultText, '0.1596ft²');
+      final row = database.tables['calculator_tapes']!.single;
+      final json = jsonDecode(row['computation'] as String);
+      expect((json['chips'] as List).last['text'], '0.1596ft²');
+    });
+
     test('a tape banked without a result, or ending on an operator, a '
         'bracket or an error, has no result text (term 2.19, "Not '
         'finished"), and every chip still carries its text', () async {

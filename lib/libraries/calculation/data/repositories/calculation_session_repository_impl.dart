@@ -95,16 +95,18 @@ class CalculationSessionRepositoryImpl implements CalculationSessionRepository {
     final userId = _signedInUserId();
     final now = _clock.now().toUtc();
     final formatter = tape.formatter;
-    final result = switch (tape.chips.lastOrNull) {
-      ResultChip(:final value) => value,
+    final answer = switch (tape.chips.lastOrNull) {
+      final ResultChip answer => answer,
       _ => null,
     };
     final session = CalculationSessionDto(
       id: uuid.v4(),
       creatorUserId: userId,
       title: title,
-      resultText: result == null ? null : formatter.format(result),
-      result: result,
+      resultText: answer == null
+          ? null
+          : formatter.format(answer.value, typed: answer.typed),
+      result: answer?.value,
       createdAt: now,
       updatedAt: now,
       lastCalculationAt: now,
@@ -228,8 +230,8 @@ class CalculationSessionRepositoryImpl implements CalculationSessionRepository {
       switch (chip) {
         ValueChip(:final operator, :final entry) =>
           '${operator?.symbol ?? ''}${entry.text}',
-        ResultChip(:final operator, :final value) =>
-          '${operator?.symbol ?? ''}${formatter.format(value)}',
+        ResultChip(:final operator, :final value, :final typed) =>
+          '${operator?.symbol ?? ''}${formatter.format(value, typed: typed)}',
         BracketChip() => chip.expression,
         ErrorChip(:final error) => error.name,
       };

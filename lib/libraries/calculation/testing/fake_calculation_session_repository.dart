@@ -98,16 +98,18 @@ class FakeCalculationSessionRepository implements CalculationSessionRepository {
     bankCallCount++;
     if (!signedIn) return _notSignedIn();
     if (writeFailure case final failure?) return Left(failure);
-    final result = switch (tape.chips.lastOrNull) {
-      ResultChip(:final value) => value,
+    final answer = switch (tape.chips.lastOrNull) {
+      final ResultChip answer => answer,
       _ => null,
     };
     final session = CalculationSession(
       id: 'session-${++_nextId}',
       creatorUserId: creatorUserId,
       title: title,
-      resultText: result == null ? null : tape.formatter.format(result),
-      result: result,
+      resultText: answer == null
+          ? null
+          : tape.formatter.format(answer.value, typed: answer.typed),
+      result: answer?.value,
       createdAt: now,
       updatedAt: now,
       lastCalculationAt: now,

@@ -3,6 +3,7 @@ import 'package:construculator/libraries/calculator_engine/entry_buffer.dart';
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
+import 'package:construculator/libraries/calculator_engine/models/typed_decimals.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_parser.dart';
 import 'package:construculator/libraries/calculator_engine/tape.dart';
@@ -41,7 +42,18 @@ final class RememberedAngle extends Equatable {
   /// angle the [entry] reads as it is.
   final AngleDrawerLimit? limit;
 
-  const RememberedAngle({required this.entry, required this.value, this.limit});
+  /// The decimals typed on the way to the angle, which count in the result
+  /// it is recalled into (number display rules of 17 December 2026, part
+  /// N3: "a value from the memory drawer").
+  final TypedDecimals typed;
+
+  /// An angle remembered as [entry], worth [value].
+  const RememberedAngle({
+    required this.entry,
+    required this.value,
+    this.limit,
+    this.typed = TypedDecimals.none,
+  });
 
   /// Whether [other] is the same drawer entry: it reads as the same angle in
   /// any spelling, or it is worth the same angle (rule 4.16, "filed by what
@@ -71,7 +83,7 @@ final class RememberedAngle extends Equatable {
       (degrees - otherDegrees).abs() <= AngleMemory.sameAngleTolerance;
 
   @override
-  List<Object?> get props => [entry, value, limit];
+  List<Object?> get props => [entry, value, limit, typed];
 }
 
 /// The shared angle drawer of UX Design Doc rule 4.16: a value enters it
@@ -168,9 +180,15 @@ class AngleMemory extends Equatable {
     final angle = chip.filedAngle(parser);
     if (angle == null) return this;
     if (angle.spelling == AngleSpelling.risePerFoot) {
-      return filedAnswer(angle, formatter: formatter);
+      return filedAnswer(angle, formatter: formatter, typed: chip.typed);
     }
-    return _withFront(RememberedAngle(entry: chip.entry.sealed, value: angle));
+    return _withFront(
+      RememberedAngle(
+        entry: chip.entry.sealed,
+        value: angle,
+        typed: chip.typed,
+      ),
+    );
   }
 
   /// The drawer with an angle answer filed, as the entry [formatter] renders
@@ -181,20 +199,27 @@ class AngleMemory extends Equatable {
   /// answer is filed in degrees, the spelling every angle key reads
   /// (16in/12in comes back as 53.13°); a negative answer keeps its hyphen.
   /// An answer that reads 0 or 90 and is not 0 or 90 is filed with the
-  /// limit it fell past ([spelledForDrawer]; rule 4.16).
+  /// limit it fell past ([spelledForDrawer]; rule 4.16). [typed] is what was
+  /// typed on the way to the answer, [ResultChip.typed].
   AngleMemory filedAnswer(
     Angle answer, {
     required QuantityFormatter formatter,
+    TypedDecimals typed = TypedDecimals.none,
   }) {
     final angle = switch (answer.spelling) {
       AngleSpelling.risePerFoot ||
       AngleSpelling.grade => answer.spelledAs(AngleSpelling.degrees),
       AngleSpelling.degrees || AngleSpelling.degreesMinutesSeconds => answer,
     };
-    final spelled = spelledForDrawer(angle, formatter: formatter);
+    final spelled = spelledForDrawer(angle, formatter: formatter, typed: typed);
     if (spelled == null) return this;
     return _withFront(
-      RememberedAngle(entry: spelled.entry, value: angle, limit: spelled.limit),
+      RememberedAngle(
+        entry: spelled.entry,
+        value: angle,
+        limit: spelled.limit,
+        typed: typed,
+      ),
     );
   }
 
@@ -218,6 +243,7 @@ class AngleMemory extends Equatable {
   static ({EntryBuffer entry, AngleDrawerLimit? limit})? spelledForDrawer(
     Angle angle, {
     required QuantityFormatter formatter,
+    TypedDecimals typed = TypedDecimals.none,
   }) {
     final entry = switch (angle.spelling) {
       AngleSpelling.degreesMinutesSeconds => _spelledToTheSecond(
@@ -226,7 +252,11 @@ class AngleMemory extends Equatable {
       ),
       AngleSpelling.degrees ||
       AngleSpelling.risePerFoot ||
-      AngleSpelling.grade => spelledAnswer(angle, formatter: formatter),
+      AngleSpelling.grade => spelledAnswer(
+        angle,
+        formatter: formatter,
+        typed: typed,
+      ),
     };
     if (entry == null) return null;
     if (_isZeroOrRightAngle(angle.degrees) || !_readsZeroOrRightAngle(entry)) {
@@ -277,7 +307,8 @@ class AngleMemory extends Equatable {
   static EntryBuffer? spelledAnswer(
     Angle angle, {
     required QuantityFormatter formatter,
-  }) => _spelled(formatter.format(angle, groupThousands: false));
+    TypedDecimals typed = TypedDecimals.none,
+  }) => _spelled(formatter.format(angle, groupThousands: false, typed: typed));
 
   AngleMemory _withFront(RememberedAngle angle) =>
       AngleMemory.of([angle, ...remembered]);

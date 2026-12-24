@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:construculator/libraries/calculator_engine/angle_memory.dart';
 import 'package:construculator/libraries/calculator_engine/chain_arithmetic.dart';
 import 'package:construculator/libraries/calculator_engine/chain_evaluator.dart';
@@ -10,6 +12,7 @@ import 'package:construculator/libraries/calculator_engine/models/dimension.dart
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/read_as_offer.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
+import 'package:construculator/libraries/calculator_engine/models/typed_decimals.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_parser.dart';
@@ -676,21 +679,30 @@ class Tape extends Equatable {
           :final value,
           :final operator,
           isUnitTapped: false,
+          :final typed,
         ) =>
-          ResultChip(
-            key: key,
-            value: _inTheUnitTheSettingPicks(
+          _resultReadIn(
+            _inTheUnitTheSettingPicks(
               value,
               was: evaluator.fold(chips.sublist(0, index)),
               now: next.fold(followed),
             ),
+            key: key,
             operator: operator,
+            typed: typed,
           ),
         _ => chip,
       });
     }
     return followed;
   }
+
+  static ResultChip _resultReadIn(
+    Quantity value, {
+    required String key,
+    required Operator? operator,
+    required TypedDecimals typed,
+  }) => ResultChip(key: key, value: value, operator: operator, typed: typed);
 
   static Quantity _inTheUnitTheSettingPicks(
     Quantity stored, {
@@ -871,6 +883,10 @@ class Tape extends Equatable {
   /// area leaves with it; `null` when nothing on the display is an area.
   Area? get countedArea => _finishedAreaIn(_countedChip);
 
+  /// The decimals typed on the way to [countedArea], which its text keeps.
+  TypedDecimals get countedAreaTyped =>
+      _countedChip?.typed ?? TypedDecimals.none;
+
   /// The trade [countedArea] is counted for: masonry for an area the Msnry
   /// key named ([Trade.coveredAreaKey]), drywall for any other (Section 9:
   /// a finished area gets its sheet counts).
@@ -930,13 +946,17 @@ class Tape extends Equatable {
           operator: shown.operator,
           readIn: shown.readIn,
           namedFrom: shown.namedFrom ?? shown.key,
+          typed: shown.typed,
         ),
       ),
-      ValueChip(:final value) when value(parser) is Area => landAnswer(
+      ValueChip(:final value, :final typed) when value(parser) is Area =>
+        _landedNaming(named, area, typed: typed),
+      _ => _landedNaming(
         named,
         area,
+        from: DeterministicRules.areaKey,
+        typed: typedBehind(DeterministicRules.areaKey, area),
       ),
-      _ => _landedNaming(named, area, DeterministicRules.areaKey),
     };
   }
 
@@ -958,19 +978,21 @@ class Tape extends Equatable {
     return null;
   }
 
-  // [named] landed as the answer [from] of the named values, which it
-  // keeps so that an edit before it finds that answer again.
-  TapeOutcome _landedNaming(String named, Quantity value, String from) =>
-      switch (landAnswer(named, value)) {
-        TapeChanged(:final tape, :final notice, :final removed) => TapeChanged(
-          tape._replaceLastWith(
-            ResultChip(key: named, value: value, namedFrom: from),
-          ),
-          notice: notice,
-          removed: removed,
-        ),
-        final refused => refused,
-      };
+  TapeOutcome _landedNaming(
+    String named,
+    Quantity value, {
+    required TypedDecimals typed,
+    String? from,
+  }) => switch (landAnswer(named, value)) {
+    TapeChanged(:final tape, :final notice, :final removed) => TapeChanged(
+      tape._replaceLastWith(
+        ResultChip(key: named, value: value, namedFrom: from, typed: typed),
+      ),
+      notice: notice,
+      removed: removed,
+    ),
+    final refused => refused,
+  };
 
   /// Whether [key] is the name a trade key gave an area
   /// ([Trade.coveredAreaKey]).
@@ -1154,6 +1176,7 @@ class Tape extends Equatable {
         key: key,
         value: rebuilt.value,
         operator: rebuilt.operator,
+        typed: typedBehind(key, rebuilt.value),
       );
     }
     final operand = switch (chips.lastOrNull) {
@@ -1167,7 +1190,72 @@ class Tape extends Equatable {
       _ => null,
     };
     if (operand == null) return null;
-    return TrigFunction.rebuilt(answer, operand);
+    final rebuilt = TrigFunction.rebuilt(answer, operand);
+    return rebuilt?.withTyped(typedBehind(rebuilt.key, rebuilt.value));
+  }
+
+  /// The decimals typed on the way to [value], the answer [key] of this
+  /// tape, landed or still on the strip (number display rules of 17 December
+  /// 2026, part N3): those of the named values a rule answer is computed
+  /// from, those of the number a trig key answers, and for any other answer
+  /// those of the chain the tape ends on. [value] is in the unit the answer
+  /// first appears in; a name given to a value that is there already, such as
+  /// a covered area, keeps that value's home unit.
+  ///
+  /// A count of pieces has none, so what is computed from it has none of the
+  /// area's either.
+  TypedDecimals typedBehind(String key, Quantity value) {
+    if (value case Scalar(padsDecimals: true)) return TypedDecimals.none;
+    final sources = key == calcKey
+        ? null
+        : const DeterministicRules()
+              .answersFor(namedValues)
+              .where((answer) => answer.key == key)
+              .firstOrNull
+              ?.sources;
+    return switch (sources) {
+      final sources? => TypedDecimals(
+        sources.map((key) => _typedUnder(key).count).fold(0, math.max),
+        unit: value.unit,
+        spelling: value is Angle ? _spellingTypedUnder(sources) : null,
+      ),
+      null => _typedInTheChainBehind(key, value),
+    };
+  }
+
+  AngleSpelling? _spellingTypedUnder(List<String> sources) => switch (sources) {
+    [PlainNumberKeys.slope] => AngleSpelling.grade,
+    [PlainNumberKeys.pitch] =>
+      _typedUnder(PlainNumberKeys.pitch).homeSpelling ??
+          switch (namedValues[PlainNumberKeys.pitch]) {
+            Length() => AngleSpelling.risePerFoot,
+            _ => AngleSpelling.degrees,
+          },
+    _ => null,
+  };
+
+  TypedDecimals _typedUnder(String key) =>
+      chips.reversed
+          .whereType<ValueChip>()
+          .where((chip) => chip.key == key && chip.value(parser) != null)
+          .firstOrNull
+          ?.typed ??
+      TypedDecimals.none;
+
+  TypedDecimals _typedInTheChainBehind(String key, Quantity answer) {
+    final asked = chips.lastIndexWhere(
+      (chip) => chip is ValueChip && chip.trigFunction != null,
+    );
+    final start = key != calcKey && asked > _lastChainStart
+        ? asked
+        : _lastChainStart;
+    return switch (evaluator.fold(chips.sublist(start))) {
+      ChainValue(:final value, :final typed) => typed.withUnitChanged(
+        value.unit,
+        answer.unit,
+      ),
+      ChainFailed() || ChainEmpty() => TypedDecimals.none,
+    };
   }
 
   static bool _isAnswerOf(ResultChip answer, TrigFunction function) =>
@@ -1557,6 +1645,7 @@ class Tape extends Equatable {
       :final key,
       value: final Angle pitch,
       :final operator,
+      :final typed,
     ) when DeterministicRules.isPitchKey(key)) {
       final spelling = pitch.spelling.nextPitchSpelling;
       return _replaceLastChip(
@@ -1564,6 +1653,7 @@ class Tape extends Equatable {
           key: DeterministicRules.pitchKeyFor(spelling),
           value: pitch.spelledAs(spelling),
           operator: operator,
+          typed: typed,
         ),
       );
     }
@@ -1740,12 +1830,18 @@ class Tape extends Equatable {
       return switch (chips.lastOrNull) {
         ResultChip(:final key) when DeterministicRules.isPitchKey(key) =>
           const TapeRefused(TapeRefusal.pitchHasNoDms),
-        ResultChip(value: final Angle angle, :final key, :final operator) =>
+        ResultChip(
+          value: final Angle angle,
+          :final key,
+          :final operator,
+          :final typed,
+        ) =>
           _replaceLastChip(
             ResultChip(
               key: key,
               value: _respelledAngle(angle),
               operator: operator,
+              typed: typed,
             ),
           ),
         _ => const TapeRefused(TapeRefusal.typeANumberFirst),
@@ -1756,12 +1852,17 @@ class Tape extends Equatable {
     }
     if (chip.exactValue case final Angle recalled) {
       final angle = _respelledAngle(recalled);
-      final entry = AngleMemory.spelledAnswer(angle, formatter: formatter);
+      final typed = chip.typed;
+      final entry = AngleMemory.spelledAnswer(
+        angle,
+        formatter: formatter,
+        typed: typed,
+      );
       if (entry == null) return TapeChanged(this);
       return _replaceLast(
         chip.copyWith(
           entry: entry,
-          exact: () => (value: angle, spelled: entry),
+          exact: () => (value: angle, spelled: entry, typed: typed),
         ),
       );
     }
@@ -1812,7 +1913,8 @@ class Tape extends Equatable {
         return _replaceLast(
           chip.copyWith(
             entry: angle.entry,
-            exact: () => (value: angle.value, spelled: angle.entry),
+            exact: () =>
+                (value: angle.value, spelled: angle.entry, typed: angle.typed),
           ),
         );
       }
@@ -2300,11 +2402,12 @@ class Tape extends Equatable {
       value: value,
       key: unit,
       holdsLengthOnly: holdsLengthOnly,
+      typed: chip.typed,
     );
     return switch (outcome) {
       UnitKeyConverted(:final value, :final tokens) ||
       UnitKeyRaised(:final value, :final tokens) => _keptWhileTheChainHolds(
-        _replaceLast(_respelled(chip, value, tokens)),
+        _replaceLast(_respelled(chip, value, tokens, typed: chip.typed)),
       ),
       UnitKeyRefused() => TapeUnitRefused(outcome),
     };
@@ -2392,13 +2495,7 @@ class Tape extends Equatable {
     bool holdsLengthOnly = false,
     bool takesAGrade = false,
   }) {
-    final unit = switch (shown) {
-      Length(:final unit) ||
-      Area(:final unit) ||
-      Volume(:final unit) ||
-      Weight(:final unit) => unit,
-      Scalar() || Angle() || Money() => null,
-    };
+    final unit = shown.unit;
     if (unit == null) return TapeChanged(this);
     final outcome = pressUnit(
       unit,
@@ -2407,11 +2504,17 @@ class Tape extends Equatable {
     );
     if (outcome case TapeChanged(:final tape, :final notice)) {
       if (tape.active
-          case ValueChip(exact: (value: final value, spelled: _)) &&
+          case ValueChip(exact: (value: final value, spelled: _, typed: _)) &&
               final chip) {
+        final typed = chip.typed;
         return TapeChanged(
           tape._replaceActive(
-            tape._respelled(chip, value, tape.formatter.tokens(shown)),
+            tape._respelled(
+              chip,
+              value,
+              tape.formatter.tokens(shown, typed: typed),
+              typed: typed,
+            ),
           ),
           notice: notice,
         );
@@ -2802,11 +2905,16 @@ class Tape extends Equatable {
       return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic);
     }
     if (chips.lastOrNull
-        case ResultChip(key: final answered, value: Angle(), :final operator)
+        case ResultChip(
+          key: final answered,
+          value: Angle(),
+          :final operator,
+          :final typed,
+        )
         when DeterministicRules.isPitchKey(answered) &&
             DeterministicRules.isPitchKey(key)) {
       return _replaceLastChip(
-        ResultChip(key: key, value: value, operator: operator),
+        ResultChip(key: key, value: value, operator: operator, typed: typed),
       );
     }
     final tape = _withFractionClosedAsInches()._withFieldClosed();
@@ -3000,7 +3108,9 @@ class Tape extends Equatable {
         EntryChanged(:final buffer),
         final lowered?,
       )) {
-        return _replaceLast(_respelled(chip, lowered, buffer.tokens));
+        return _replaceLast(
+          _respelled(chip, lowered, buffer.tokens, typed: chip.typed),
+        );
       }
       return _entry(chip, outcome);
     }
@@ -3447,26 +3557,36 @@ class Tape extends Equatable {
     ChainValue(:final value, :final isCalculation)
         when isCalculation || _lastChainIsALoneClosedBracket =>
       _orTooLarge(
-        ResultChip(
-          key: calcKey,
-          value: _readIn(
-            isCalculation
-                ? formatter.asLanded(value)
-                : _spelledAsAnAnswer(value),
-            error.readIn,
+        _madeAgain(
+          ResultChip(
+            key: calcKey,
+            value: value,
+            isUnitTapped: error.readIn != null,
+            readIn: error.readIn,
           ),
-          isUnitTapped: error.readIn != null,
-          readIn: error.readIn,
+          _landedCalc(value, isCalculation: isCalculation),
         ),
       ),
     _ => null,
   };
 
+  Quantity _landedCalc(Quantity value, {required bool isCalculation}) =>
+      isCalculation ? formatter.asLanded(value) : _spelledAsAnAnswer(value);
+
+  ResultChip _madeAgain(ResultChip result, Quantity landed) => ResultChip(
+    key: result.key,
+    value: _inTheReadingOf(result, landed),
+    operator: result.operator,
+    isUnitTapped: result.isUnitTapped,
+    readIn: result.readIn,
+    typed: typedBehind(result.key, landed),
+  );
+
   TapeChip? _withinTheEdit(TapeChip? rebuilt, {required bool failsAsError}) =>
       rebuilt is ErrorChip && !failsAsError ? null : rebuilt;
 
   TapeChip _orTooLarge(ResultChip rebuilt) =>
-      formatter.isTooLarge(rebuilt.value)
+      formatter.isTooLarge(rebuilt.value, typed: rebuilt.typed)
       ? ErrorChip(
           CalculationError.outOfRange,
           replacesAResult: true,
@@ -3494,17 +3614,9 @@ class Tape extends Equatable {
         ChainValue(:final value, :final isCalculation)
             when isCalculation || _lastChainIsALoneClosedBracket =>
           _orTooLarge(
-            ResultChip(
-              key: calcKey,
-              value: _inTheReadingOf(
-                result,
-                isCalculation
-                    ? formatter.asLanded(value)
-                    : _spelledAsAnAnswer(value),
-              ),
-              operator: result.operator,
-              isUnitTapped: result.isUnitTapped,
-              readIn: result.readIn,
+            _madeAgain(
+              result,
+              _landedCalc(value, isCalculation: isCalculation),
             ),
           ),
         ChainFailed(:final error) => ErrorChip(
@@ -3520,13 +3632,7 @@ class Tape extends Equatable {
     final answers = const DeterministicRules().answersFor(namedValues);
     for (final answer in answers) {
       if (answer.key == result.key) {
-        return ResultChip(
-          key: result.key,
-          value: _inTheReadingOf(result, formatter.asLanded(answer.value)),
-          operator: result.operator,
-          isUnitTapped: result.isUnitTapped,
-          readIn: result.readIn,
-        );
+        return _madeAgain(result, formatter.asLanded(answer.value));
       }
     }
     if (DeterministicRules.isPitchKey(result.key)) {
@@ -3540,6 +3646,7 @@ class Tape extends Equatable {
               key: result.key,
               value: pitch.spelledAs(spelling),
               operator: result.operator,
+              typed: typedBehind(answer.key, pitch),
             );
           }
         }
@@ -3572,6 +3679,7 @@ class Tape extends Equatable {
       operator: covered.operator,
       readIn: covered.readIn,
       namedFrom: from,
+      typed: typedBehind(from ?? calcKey, area),
     );
   }
 
@@ -3606,7 +3714,7 @@ class Tape extends Equatable {
     final unit = value is! Length && picked == Unit.footInch
         ? Unit.foot
         : picked;
-    if (unit == null || unit == _unitOf(value)) return value;
+    if (unit == null || unit == value.unit) return value;
     return switch (ladder.press(
       tokens: ladder.spell(value),
       value: value,
@@ -3617,23 +3725,22 @@ class Tape extends Equatable {
     };
   }
 
-  static Unit? _unitOf(Quantity value) => switch (value) {
-    Length(:final unit) ||
-    Area(:final unit) ||
-    Volume(:final unit) ||
-    Weight(:final unit) => unit,
-    Angle() || Scalar() || Money() => null,
-  };
-
   Tape _replaceChipAt(int index, TapeChip chip) =>
       _with([...chips.sublist(0, index), chip, ...chips.sublist(index + 1)]);
 
   /// The tape with a chip added at the end. The active chip, if any, is
   /// sealed first, wherever it sits, so that the new chip is the one the
-  /// keys write into.
+  /// keys write into. An answer lands with the decimals typed on the way to
+  /// it ([typedBehind]).
   Tape append(TapeChip chip) {
     final sealed = _sealed();
-    return sealed._with([...sealed.chips, chip]);
+    return sealed._with([
+      ...sealed.chips,
+      if (chip case ResultChip(:final key, :final value))
+        chip.withTyped(sealed.typedBehind(key, value))
+      else
+        chip,
+    ]);
   }
 
   TapeOutcome _typedInside(int index, TapeOutcome Function(Tape inner) key) {
@@ -3748,11 +3855,16 @@ class Tape extends Equatable {
         _ => false,
       };
 
-  ValueChip _respelled(ValueChip chip, Quantity value, List<Token> tokens) {
+  ValueChip _respelled(
+    ValueChip chip,
+    Quantity value,
+    List<Token> tokens, {
+    required TypedDecimals typed,
+  }) {
     final spelled = EntryBuffer(List.unmodifiable(tokens));
     return chip.copyWith(
       entry: spelled,
-      exact: () => (value: value, spelled: spelled),
+      exact: () => (value: value, spelled: spelled, typed: typed),
       poundsPerTon: () => _tonTypedUnder(chip, spelled),
     );
   }
@@ -3782,6 +3894,7 @@ class Tape extends Equatable {
             operator: result.operator,
             isUnitTapped: true,
             readIn: unit,
+            typed: result.typed,
           ),
         ]),
       ),
@@ -3852,7 +3965,7 @@ class Tape extends Equatable {
   ValueChip _withEntry(ValueChip chip, EntryBuffer entry) => chip.copyWith(
     entry: entry,
     exact: switch (chip.exactValue) {
-      final value? => () => (value: value, spelled: entry),
+      final value? => () => (value: value, spelled: entry, typed: chip.typed),
       null => null,
     },
   );

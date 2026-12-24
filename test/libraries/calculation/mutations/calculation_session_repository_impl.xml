@@ -45,15 +45,16 @@
 
         <!-- RULE 2: a tape that does not end on a result keeps one anyway,
              or a result is never kept -->
-        <regex pattern="final result = switch \(tape\.chips\.lastOrNull\) \{\s*ResultChip\(:final value\) =&gt; value,\s*_ =&gt; null,\s*\};" dotAll="true" id="session_repository.bank.result">
-            <mutation text="final result = switch (tape.chips.lastOrNull) { _ =&gt; null, };"/>
-            <mutation text="final result = tape.chips.whereType&lt;ResultChip&gt;().lastOrNull?.value;"/>
+        <regex pattern="final\s*answer\s*=\s*switch\s*\(tape\.chips\.lastOrNull\)\s*\{\s*final\s*ResultChip\s*answer\s*=&gt;\s*answer,\s*_\s*=&gt;\s*null,\s*\};" dotAll="true" id="session_repository.bank.result">
+            <mutation text="final answer = null as ResultChip?;"/>
+            <mutation text="final answer = tape.chips.whereType&lt;ResultChip&gt;().lastOrNull;"/>
         </regex>
 
         <!-- RULE 3: the result text is dropped, or the chips are written
              without their text -->
-        <regex pattern="resultText: result == null \? null : formatter\.format\(result\)," dotAll="true" id="session_repository.bank.result_text">
+        <regex pattern="resultText:\s*answer\s*==\s*null\s*\?\s*null\s*:\s*formatter\.format\(answer\.value,\s*typed:\s*answer\.typed\)," dotAll="true" id="session_repository.bank.result_text">
             <mutation text="resultText: null,"/>
+            <mutation text="resultText: answer == null ? null : formatter.format(answer.value),"/>
         </regex>
         <regex pattern="text: \(chip\) =&gt; _textOf\(chip, formatter\)," dotAll="true" id="session_repository.bank.chip_text">
             <mutation text=""/>
@@ -141,6 +142,11 @@
         <!-- RULE: a session whose tape is gone reads something as typed -->
         <regex pattern="typedTape: typed\[row\.id\] \?\? ''" dotAll="true" id="session_repository.typed_tape.no_tape">
             <mutation text="typedTape: typed[row.id] ?? '?'"/>
+        </regex>
+
+        <!-- CA-1640: the text saved on the tape without the decimals typed on the way -->
+        <regex pattern="\$\{formatter\.format\(value,\s*typed:\s*typed\)\}" dotAll="true" id="session_repository.chip_text.typed">
+            <mutation text="${formatter.format(value)}"/>
         </regex>
     </rules>
 

@@ -216,10 +216,9 @@
 
         <!-- RULE CA-1236: an answer above 19,999,999.99 is offered, or fails
              as the wrong error -->
-        <regex pattern="ArithmeticValue\(value: final next\)\s*when formatter\.isTooLarge\(formatter\.asLanded\(next\)\) =&gt;\s*const ArithmeticFailed\(CalculationError\.outOfRange\)," dotAll="true" id="chain_evaluator.fold.too_large">
+        <regex pattern="ArithmeticValue\(value:\s*final\s*next\)\s*when\s*_isTooLarge\(\s*next,\s*TypedDecimals\(mostDecimals,\s*unit:\s*next\.unit\),\s*\)\s*=&gt;\s*const\s*ArithmeticFailed\(CalculationError\.outOfRange\)," dotAll="true" id="chain_evaluator.fold.too_large">
             <mutation text="ArithmeticValue(value: final next) when false =&gt; const ArithmeticFailed(CalculationError.outOfRange),"/>
-            <mutation text="ArithmeticValue(value: final next) when formatter.isTooLarge(formatter.asLanded(next)) =&gt; const ArithmeticFailed(CalculationError.dimensionError),"/>
-            <mutation text="ArithmeticValue(value: final next) when formatter.isTooLarge(next) =&gt; const ArithmeticFailed(CalculationError.outOfRange),"/>
+            <mutation text="ArithmeticValue(value: final next) when _isTooLarge( next, TypedDecimals(mostDecimals, unit: next.unit), ) =&gt; const ArithmeticFailed(CalculationError.dimensionError),"/>
         </regex>
 
         <!-- RULE CA-1236 (R10, B14): a step's float-noise band forgets the
@@ -236,8 +235,8 @@
         </regex>
 
         <!-- CA-1236 (R13): the first value is measured in the unit it was typed in, not the one it lands in -->
-        <regex pattern="if \(formatter\.isTooLarge\(formatter\.asLanded\(value\)\)\) \{" dotAll="true" id="chain_evaluator.joined.first_value_in_its_landed_unit">
-            <mutation text="if (formatter.isTooLarge(value)) {"/>
+        <regex pattern="final\s*landed\s*=\s*formatter\.asLanded\(value\);" dotAll="true" id="chain_evaluator.joined.first_value_in_its_landed_unit">
+            <mutation text="final landed = value;"/>
         </regex>
         <regex pattern="noise: nextNoise," dotAll="true" id="chain_evaluator.fold.step_total_not_reached">
             <mutation text="noise: 1,"/>

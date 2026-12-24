@@ -2540,6 +2540,7 @@ void main() {
                 entry: EntryBuffer([Token(digits: '-5')]),
                 exact: (
                   spelled: EntryBuffer([Token(digits: '-5')]),
+                  typed: TypedDecimals.none,
                   value: Angle(-5),
                 ),
                 readsDegrees: true,
@@ -2561,20 +2562,13 @@ void main() {
         expect(recalledBelowZero.toast, belowZero);
         expect(labels.toastTitle(belowZero), 'A pitch must be 0° or more');
         expect(labels.toastBody(belowZero), 'Edit the Pitch chip.');
-        expect(
-          CalculatorState(
-            tape: pressed('[Diameter] 1 2 ft [Sides] 6 . 5'),
+        for (final keys in ['[Diameter] 1 2 ft [Sides] 6 . 5', '1 2 ft']) {
+          final state = CalculatorState(
+            tape: pressed(keys),
             refusal: nothingToCompute,
-          ).toast,
-          isNull,
-        );
-        expect(
-          CalculatorState(
-            tape: pressed('1 2 ft'),
-            refusal: nothingToCompute,
-          ).toast,
-          isNull,
-        );
+          );
+          expect(state.toast, isNull, reason: keys);
+        }
       });
     });
 
