@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE EXACT VALUE OF A RAISE (CA-1638 over CA-1236; rule 4.15). A raise
+         and the step back carry the exact value the engine keeps beside the
+         double. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/unit_ladder.dart</file>
+    </files>
+
+    <rules>
+        <!-- a length raised to an area loses its exact value, or a length that
+             came through double math is taken for an exact one -->
+        <regex pattern="exactSquareInches: value\.cameThroughDoubleMath\s*\?\s*null\s*:\s*_exactProduct\(value\.inches, key\.inchesPer\)," dotAll="true" id="unit_ladder.raise.exact_area">
+            <mutation text="exactSquareInches: null,"/>
+            <mutation text="exactSquareInches: _exactProduct(value.inches, key.inchesPer),"/>
+            <mutation text="exactSquareInches: value.cameThroughDoubleMath ? null : value.inches,"/>
+        </regex>
+        <!-- an area raised to a volume loses its exact value or the unit -->
+        <regex pattern="key\.inchesPer \* const Rational\(1, _cubicInchesPerCubicFoot\)," dotAll="true" id="unit_ladder.raise.exact_volume">
+            <mutation text="const Rational(1, _cubicInchesPerCubicFoot),"/>
+            <mutation text="key.inchesPer,"/>
+        </regex>
+        <!-- the step back from a volume or an area loses the exact value -->
+        <regex pattern="const Rational\(_cubicInchesPerCubicFoot\) / unit\.inchesPer," dotAll="true" id="unit_ladder.lowered.exact_area">
+            <mutation text="const Rational(_cubicInchesPerCubicFoot),"/>
+            <mutation text="const Rational(1) / unit.inchesPer,"/>
+        </regex>
+        <regex pattern="return exactInches == null\s*\?\s*Length\.computed\(ticks, unit: unit\)\s*:\s*Length\.exact\(exactInches, unit: unit\);" dotAll="true" id="unit_ladder.lowered.exact_length">
+            <mutation text="return Length.computed(ticks, unit: unit);"/>
+        </regex>
+        <!-- an exact value too long to keep throws -->
+        <regex pattern="\} on RationalOverflow \{\s*return null;\s*\}" dotAll="true" id="unit_ladder.exact_too_long">
+            <mutation text="} on FormatException { return null; }"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="unit_ladder_raise_exact" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_raised_value_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

@@ -204,10 +204,12 @@
             <mutation text="Unit.inch =&gt; _nearestFraction(value.inches),"/>
             <mutation text="Unit.footInch =&gt; _nearestFraction(value.inches),"/>
         </regex>
-        <regex pattern="_numbers\.roundExactly\(\s*value\.amountIn\(unit\),\s*_decimalLengthRules\(unit\),\s*\) \*\s*unit\.inchesPer," dotAll="true" id="formatter.written.decimals">
+        <regex pattern="_numbers\.roundExactly\(\s*value\.amountIn\(unit\),\s*(_decimalLengthRules|_lengthRules)\(unit\),?\s*\) \*\s*unit\.inchesPer," dotAll="true" id="formatter.written.decimals">
             <mutation text="_numbers.roundExactly(value.amountIn(unit), DecimalRules.length) * unit.inchesPer,"/>
             <mutation text="_numbers.roundExactly(value.amountIn(unit), DecimalRules.whole) * unit.inchesPer,"/>
-            <mutation text="_numbers.roundExactly(value.amountIn(unit), _decimalLengthRules(unit)),"/>
+        </regex>
+        <regex pattern="\) \*\s*unit\.inchesPer," dotAll="true" id="formatter.written.not_in_inches">
+            <mutation text="),"/>
         </regex>
         <regex pattern="Unit\.millimetre =&gt; DecimalRules\.millimetres," dotAll="true" id="formatter.length.millimetres">
             <mutation text="Unit.millimetre =&gt; DecimalRules.length,"/>
