@@ -147,8 +147,9 @@
         <regex pattern="if \(_degreesMinutesSeconds\.firstMatch\(rendered\) case final match\?\) \{" dotAll="true" id="angle_memory.answer.dms_as_degrees">
             <mutation text="if (false case final match?) {"/>
         </regex>
-        <regex pattern="groupThousands:\s*false,\s*typed:\s*typed\)" dotAll="true" id="angle_memory.answer.grouped">
-            <mutation text="groupThousands: true, typed: typed)"/>
+        <regex pattern="_spelled\(formatter\.formatAngleNumber\(angle,\s*typed:\s*typed\)\);" dotAll="true" id="angle_memory.answer.grouped">
+            <mutation text="_spelled(formatter.format(angle, groupThousands: false, typed: typed));"/>
+            <mutation text="_spelled(formatter.formatAngleNumber(angle));"/>
         </regex>
         <regex pattern="AngleSpelling\.risePerFoot \|\|\s*AngleSpelling\.grade =&gt; answer\.spelledAs\(AngleSpelling\.degrees\)," dotAll="true" id="angle_memory.answer.pitch_spelling_kept">
             <mutation text="AngleSpelling.risePerFoot || AngleSpelling.grade =&gt; answer,"/>

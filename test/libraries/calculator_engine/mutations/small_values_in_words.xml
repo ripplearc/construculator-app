@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CA-1639 and CA-1643: a tiny count, ratio and angle, and an angle a hair off 90°, read as words (number display rules of 17 December 2026, parts N8 and N9) -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/quantity_formatter.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="=&gt;\s*_numberOrWords\(\s*value\.value,\s*decimals\s*==\s*null\s*\|\|\s*padsDecimals\s*\?\s*DecimalRules\.count\s*:\s*DecimalRules\.fixed\(decimals\),\s*'',\s*typed:\s*0,\s*group:\s*groupThousands,\s*\)," dotAll="true" id="quantity_formatter.words.scalar">
+            <mutation text="=&gt; _numbers.write( value.value, decimals == null || padsDecimals ? DecimalRules.count : DecimalRules.fixed(decimals), groupThousands: groupThousands, ),"/>
+            <mutation text="=&gt; _numberOrWords( value.value, decimals == null || padsDecimals ? DecimalRules.count : DecimalRules.fixed(decimals), '', typed: 0, group: false, ),"/>
+        </regex>
+
+        <regex pattern="if\s*\(degrees\s*&gt;\s*0\s*&amp;&amp;\s*isNotRightAngle\s*&amp;&amp;\s*_readsRightAngle\(degrees,\s*decimals\)\)\s*\{" dotAll="true" id="quantity_formatter.words.over_a_right_angle">
+            <mutation text="if (isNotRightAngle &amp;&amp; _readsRightAngle(degrees, decimals)) {"/>
+            <mutation text="if (degrees &gt; 0 &amp;&amp; _readsRightAngle(degrees, decimals)) {"/>
+            <mutation text="if (degrees &gt; 0 &amp;&amp; isNotRightAngle &amp;&amp; degrees &lt; rightAngle &amp;&amp; _readsRightAngle(degrees, decimals)) {"/>
+            <mutation text="if (false) {"/>
+        </regex>
+
+        <regex pattern="DecimalNumberFormatter\.clean\(degrees\)\s*!=\s*rightAngle;" dotAll="true" id="quantity_formatter.words.float_noise">
+            <mutation text="degrees != rightAngle;"/>
+        </regex>
+
+        <regex pattern="if\s*\(degrees\s*!=\s*0\s*&amp;&amp;\s*_roundedDegrees\(degrees,\s*decimals\)\s*==\s*0\)\s*\{" dotAll="true" id="quantity_formatter.words.tiny_angle">
+            <mutation text="if (_roundedDegrees(degrees, decimals) == 0) {"/>
+            <mutation text="if (degrees &gt; 0 &amp;&amp; _roundedDegrees(degrees, decimals) == 0) {"/>
+            <mutation text="if (false) {"/>
+        </regex>
+
+        <regex pattern="'\$\{DecimalRules\.degrees\.smallestStep\}°',\s*negative:\s*degrees\s*&lt;\s*0," dotAll="true" id="quantity_formatter.words.tiny_angle_sign">
+            <mutation text="'${DecimalRules.degrees.smallestStep}°', negative: false,"/>
+        </regex>
+
+        <regex pattern="angle\.degrees,\s*false,\s*_degreeDecimals\(angle\.degrees,\s*typed\.countFor\(angle\)\)," dotAll="true" id="quantity_formatter.angle_number">
+            <mutation text="angle.degrees, true, _degreeDecimals(angle.degrees, typed.countFor(angle)),"/>
+            <mutation text="angle.degrees, false, _degreeDecimals(angle.degrees, typed.count),"/>
+            <mutation text="angle.degrees, false, _degreeDecimals(angle.degrees, 0),"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="small_values_in_words" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/small_values_in_words_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

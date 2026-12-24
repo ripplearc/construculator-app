@@ -114,6 +114,10 @@ class QuantityFormatter extends Equatable {
   /// \$0.00 and never "-<\$0.01" (decision tree row 678).
   static const String belowZero = 'Below zero';
 
+  /// The words an angle reads as that is not 90° and still reads 90.00° at
+  /// six decimals (number display rules of 17 December 2026, part N8).
+  static const String overLargestAngle = 'Over 89.999999°';
+
   /// The settings this formatter renders by.
   final CalculatorPreferences preferences;
 
@@ -138,7 +142,13 @@ class QuantityFormatter extends Equatable {
   /// An exact [Scalar] shows all its decimals when they end within six, so
   /// 1 ÷ 8 is 0.125, and any other plain number two, or more of them below
   /// 1: 1 ÷ 3 is 0.33 and 1 ÷ 78 is 0.013. One too small for four decimals
-  /// reads "Under 0.0001", and below zero "Below zero" (part N4).
+  /// reads "Under 0.0001", and below zero "Below zero" (part N4). So does a
+  /// count of sheets, and a trig ratio too small for its six decimals reads
+  /// "Under 0.000001" (parts N8 and N9).
+  ///
+  /// An angle in degrees too small for six decimals reads "Under 0.000001°",
+  /// and one that still reads 90 there without being 90 reads
+  /// [overLargestAngle] (part N8). [formatAngleNumber] writes the number.
   String format(
     Quantity value, {
     bool groupThousands = true,
@@ -156,12 +166,14 @@ class QuantityFormatter extends Equatable {
         groupThousands,
         count,
       ),
-      Scalar(:final decimals, :final padsDecimals) => _numbers.write(
+      Scalar(:final decimals, :final padsDecimals) => _numberOrWords(
         value.value,
         decimals == null || padsDecimals
             ? DecimalRules.count
             : DecimalRules.fixed(decimals),
-        groupThousands: groupThousands,
+        '',
+        typed: 0,
+        group: groupThousands,
       ),
       Money() => _money(value, groupThousands),
     };
@@ -685,7 +697,7 @@ class QuantityFormatter extends Equatable {
   }
 
   String _angle(Angle value, bool group, int typed) => switch (value.spelling) {
-    AngleSpelling.degrees => '${_decimalDegrees(value.degrees, group, typed)}°',
+    AngleSpelling.degrees => _degreesOrWords(value.degrees, group, typed),
     AngleSpelling.degreesMinutesSeconds => _degreesMinutesSeconds(
       value.degrees,
       group,
@@ -716,25 +728,62 @@ class QuantityFormatter extends Equatable {
 
   static final RegExp _roundsToZero = RegExp(r'^-?0$');
 
-  String _decimalDegrees(double degrees, bool group, int typed) {
+  /// [angle] as [format] writes it, but always as a number: 0.00° and 90.00°
+  /// where [format] reads "Under 0.000001°" and [overLargestAngle]. The
+  /// angle drawer files this one beside the limit it fell past (rule 4.16).
+  String formatAngleNumber(
+    Angle angle, {
+    TypedDecimals typed = TypedDecimals.none,
+  }) => switch (angle.spelling) {
+    AngleSpelling.degrees => _degreesNumber(
+      angle.degrees,
+      false,
+      _degreeDecimals(angle.degrees, typed.countFor(angle)),
+    ),
+    AngleSpelling.degreesMinutesSeconds ||
+    AngleSpelling.risePerFoot ||
+    AngleSpelling.grade => format(angle, groupThousands: false, typed: typed),
+  };
+
+  String _degreesOrWords(double degrees, bool group, int typed) {
+    final decimals = _degreeDecimals(degrees, typed);
+    final isNotRightAngle = DecimalNumberFormatter.clean(degrees) != rightAngle;
+    if (degrees > 0 && isNotRightAngle && _readsRightAngle(degrees, decimals)) {
+      return overLargestAngle;
+    }
+    if (degrees != 0 && _roundedDegrees(degrees, decimals) == 0) {
+      return _under(
+        '${DecimalRules.degrees.smallestStep}°',
+        negative: degrees < 0,
+      );
+    }
+    return _degreesNumber(degrees, group, decimals);
+  }
+
+  int _degreeDecimals(double degrees, int typed) {
     var decimals = math.max(typed, DecimalRules.degrees.decimals);
     while (decimals < DecimalRules.mostDegreeDecimals &&
         _readsRightAngle(degrees, decimals)) {
       decimals++;
     }
-    return _numbers.write(
+    return decimals;
+  }
+
+  String _degreesNumber(double degrees, bool group, int decimals) {
+    final number = _numbers.write(
       degrees,
       DecimalRules.degrees,
       typedDecimals: decimals,
       groupThousands: group,
     );
+    return '$number°';
   }
 
   bool _readsRightAngle(double degrees, int decimals) =>
-      _numbers
-          .round(degrees, DecimalRules.degrees, typedDecimals: decimals)
-          .abs() ==
-      rightAngle;
+      _roundedDegrees(degrees, decimals).abs() == rightAngle;
+
+  double _roundedDegrees(double degrees, int decimals) =>
+      _numbers.round(degrees, DecimalRules.degrees, typedDecimals: decimals);
 
   double _rise(Angle value) => math.tan(value.degrees * math.pi / 180);
 

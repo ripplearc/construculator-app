@@ -448,10 +448,16 @@
             <mutation text="return true;"/>
         </regex>
 
+
+
+        <!-- The decimals an angle gets near 90° are those its rounding is tested with -->
+        <regex pattern="_numbers\.round\(degrees,\s*DecimalRules\.degrees,\s*typedDecimals:\s*decimals\);" dotAll="true" id="quantity_formatter.degrees.rounded_at_two">
+            <mutation text="_numbers.round(degrees, DecimalRules.degrees);"/>
+        </regex>
     </rules>
 
     <commands>
-        <command group="quantity_formatter" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/quantity_formatter_test.dart test/libraries/calculator_engine/units/models/quantity_test.dart test/libraries/calculator_engine/units/unit_ladder_test.dart</command>
+        <command group="quantity_formatter" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/quantity_formatter_test.dart test/libraries/calculator_engine/units/models/quantity_test.dart test/libraries/calculator_engine/units/unit_ladder_test.dart test/libraries/calculator_engine/units/angle_digits_test.dart</command>
     </commands>
 
     <threshold failure="85">
