@@ -103,7 +103,7 @@ void main() {
     Modular.destroy();
   });
 
-  Widget host(ThemeData theme) {
+  Widget host(ThemeData theme, {bool showSheet = true}) {
     row = StreamController<Either<Failure, CostEstimate>>();
     estimations.watchEstimationStream = row.stream;
     bloc = Modular.get<MarkupSheetBloc>();
@@ -124,7 +124,7 @@ void main() {
                     : const SizedBox.shrink(),
               ),
               const Spacer(),
-              const MarkupSheet(clientName: 'Judy'),
+              if (showSheet) const MarkupSheet(clientName: 'Judy'),
             ],
           ),
         ),
@@ -174,7 +174,7 @@ void main() {
       await setupA11yTest(tester);
       await expectMeetsTapTargetAndLabelGuidelinesForEachTheme(
         tester,
-        host,
+        (theme) => host(theme, showSheet: false),
         find.byKey(MarkupMessageBar.barKey),
         // CoreUI 0.99.0 Toast: the InkWell node of the link and of the X is
         // tappable and the label sits on a child node, so the check fails.

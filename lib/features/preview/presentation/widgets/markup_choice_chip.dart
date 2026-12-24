@@ -87,7 +87,9 @@ class _MarkupChoiceChipState extends State<MarkupChoiceChip> {
                 widget.label,
                 textAlign: TextAlign.center,
                 style:
-                    (secondLine == null
+                    (secondLine != null
+                            ? context.textTheme.bodyMediumRegular
+                            : isSelected
                             ? context.textTheme.bodyMediumSemiBold
                             : context.textTheme.bodyMediumRegular)
                         .copyWith(color: textColor),

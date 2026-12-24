@@ -29,7 +29,6 @@ class MarkupSheet extends StatefulWidget {
   /// Key of the switch "Show markup as its own line".
   static const switchKey = Key('markup_sheet_switch');
 
-  /// Key of the sentence under the switch.
   /// Key of the sheet, which holds the white page with its round top corners.
   static const sheetKey = Key('markup_sheet');
 
@@ -42,6 +41,7 @@ class MarkupSheet extends StatefulWidget {
   /// Key of the label of the switch.
   static const switchLabelKey = Key('markup_sheet_switch_label');
 
+  /// Key of the sentence under the switch.
   static const sentenceKey = Key('markup_sheet_sentence');
 
   /// Key of the percentage chip that shows [percent].

@@ -300,7 +300,7 @@ void main() {
     await tester.pump();
 
     final state = bloc.state as MarkupSheetLoaded;
-    expect(state.formRequest?.mode, MarkupMode.overall);
+    expect(state.formRequest!.mode, MarkupMode.overall);
   });
 
   testWidgets('Per category shows one chip per category with its rate', (
@@ -327,7 +327,7 @@ void main() {
     await tester.pump();
 
     final state = bloc.state as MarkupSheetLoaded;
-    expect(state.formRequest?.focusCategory, MarkupCategory.labor);
+    expect(state.formRequest!.focusCategory, MarkupCategory.labor);
   });
 
   testWidgets('at 0% a tap on the switch saves nothing', (tester) async {
@@ -426,8 +426,8 @@ void main() {
       expect(
         tester
             .widget<Text>(find.byKey(MarkupSheet.headerValueKey))
-            .style
-            ?.color,
+            .style!
+            .color,
         colors.textLink,
       );
       expect(
@@ -458,8 +458,8 @@ void main() {
       expect(
         tester
             .widget<Text>(find.byKey(MarkupSheet.switchLabelKey))
-            .style
-            ?.color,
+            .style!
+            .color,
         colors.textDisable,
       );
 
@@ -472,8 +472,8 @@ void main() {
       expect(
         tester
             .widget<Text>(find.byKey(MarkupSheet.switchLabelKey))
-            .style
-            ?.color,
+            .style!
+            .color,
         colors.textDark,
       );
     });
@@ -482,7 +482,7 @@ void main() {
       await openSheet(tester, _none);
 
       expect(
-        tester.widget<Text>(find.byKey(MarkupSheet.sentenceKey)).style?.color,
+        tester.widget<Text>(find.byKey(MarkupSheet.sentenceKey)).style!.color,
         colors.textDark,
       );
     });

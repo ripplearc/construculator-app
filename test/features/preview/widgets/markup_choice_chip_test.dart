@@ -80,8 +80,21 @@ void main() {
     expect(rate.fontSize, greaterThan(name.fontSize!));
   });
 
-  testWidgets('a chip with no detail keeps a semibold label', (tester) async {
+  testWidgets('an unselected chip with no detail has a regular label', (
+    tester,
+  ) async {
     await tester.pumpWidget(makeTestableWidget(isSelected: false));
+
+    expect(
+      tester.widget<Text>(find.text('Materials')).style!.fontWeight,
+      FontWeight.w400,
+    );
+  });
+
+  testWidgets('a selected chip with no detail has a semibold label', (
+    tester,
+  ) async {
+    await tester.pumpWidget(makeTestableWidget(isSelected: true));
 
     expect(
       tester.widget<Text>(find.text('Materials')).style!.fontWeight,
