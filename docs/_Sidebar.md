@@ -25,6 +25,7 @@
 ## Logs And Monitoring
 - [Sentry](Sentry)
 - [Posthog Integration](Posthog-Integration)
+- [Observability Runbook](Observability-Runbook)
 
 ## Testing
 - [Directories](Directories)

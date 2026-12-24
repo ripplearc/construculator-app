@@ -55,7 +55,7 @@ PostHog Feature Flags — the subject of this doc — is exactly that "opposite 
 
 `posthog_flutter`'s flag-read APIs (`getFeatureFlag`, `isFeatureEnabled`, `getFeatureFlagPayload`) read from a **client-side cache** populated by `reloadFeatureFlags()`; there is no synchronous per-call server evaluation mode in this SDK (that would require hitting PostHog's `/decide` endpoint directly on every read, bypassing the SDK — out of scope). This also matches the best practice already documented in the [Integration Guide](Posthog-Integration.md#feature-flag-best-practices): cache flag values, never evaluate inside `build()`.
 
-**Reload triggers:**
+**Reload triggers** (only the first is in the code today: flags load once at start-up, see [CA-1417](https://ripplearc.youtrack.cloud/issue/CA-1417)):
 1. App start, after `PosthogWrapper` initialization (i.e. after the existing `_isEnabled` single-gate is set — see [Wrapper Boundary](#wrapper-boundary)).
 2. Immediately after every `identify()` call (login, registration, OTP verify — see [Targeting Model](#targeting-model)), since flags are evaluated against the current `distinct_id` and identifying a new person can change flag results.
 3. Immediately after every `reset()` call (logout), for the same reason in the anonymous direction.
