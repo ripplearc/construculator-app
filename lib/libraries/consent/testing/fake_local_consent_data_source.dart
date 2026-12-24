@@ -66,6 +66,9 @@ class FakeLocalConsentDataSource implements LocalConsentDataSource {
   /// otherwise unreachable through this fake.
   Object? watchError;
 
+  /// Error emitted by [watchPublishedVersionChanges].
+  Object? publishedVersionWatchError;
+
   /// Error thrown by [dispose].
   Object? disposeError;
 
@@ -90,6 +93,29 @@ class FakeLocalConsentDataSource implements LocalConsentDataSource {
   /// [watchLatestUserConsent] the way a real prior write would.
   Future<void> seedLatestConsent(UserConsentDto record) async {
     _append(record);
+  }
+
+  /// Publishes [version] the way a sync would, so
+  /// [watchPublishedVersionChanges] emits. Setting [publishedVersions]
+  /// directly notifies nobody.
+  void publishVersion(ConsentVersionDto version) {
+    publishedVersions[version.consentType] = version;
+    _changes.add(null);
+  }
+
+  @override
+  Stream<void> watchPublishedVersionChanges(ConsentType type) {
+    final error = publishedVersionWatchError;
+    if (error != null) return Stream.error(error);
+
+    return Stream<ConsentVersionDto?>.multi((controller) {
+      controller.add(publishedVersions[type]);
+      final subscription = _changes.stream.listen(
+        (_) => controller.add(publishedVersions[type]),
+        onDone: controller.close,
+      );
+      controller.onCancel = subscription.cancel;
+    }).distinct();
   }
 
   @override

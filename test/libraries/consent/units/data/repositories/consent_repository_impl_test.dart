@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:async/async.dart';
 import 'package:construculator/libraries/consent/data/models/consent_version_dto.dart';
 import 'package:construculator/libraries/consent/data/models/user_consent_dto.dart';
 import 'package:construculator/libraries/consent/data/repositories/consent_repository_impl.dart';
@@ -538,6 +539,30 @@ void main() {
       await local.seedLatestConsent(record(2, ConsentAction.accepted));
       await expectation;
     });
+
+    test('emits a new status when a version is published mid-watch', () async {
+      await local.seedLatestConsent(record(1, ConsentAction.accepted));
+      // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async
+      final statuses = StreamQueue(repository.watchConsentStatus(type));
+
+      await expectLater(statuses, emits(const ConsentIndeterminate(type)));
+      local.publishVersion(version(1));
+      await expectLater(statuses, emits(const ConsentSatisfied(1)));
+      local.publishVersion(version(2));
+      await expectLater(statuses, emits(isA<ConsentOutdated>()));
+      await statuses.cancel();
+    });
+
+    test(
+      'resolves a failed published-version watch to indeterminate',
+      () async {
+        local.publishedVersionWatchError = const FormatException('broke');
+
+        final statuses = repository.watchConsentStatus(type);
+
+        await expectLater(statuses, emits(const ConsentIndeterminate(type)));
+      },
+    );
 
     test(
       'resolves a watch failure to unverified when a prior acceptance exists',
