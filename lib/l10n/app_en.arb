@@ -6089,6 +6089,26 @@
     "description": "Message shown when a tap on the level switch could not be saved",
     "context": "No storyboard frame shows a failed save."
   },
+  "previewCompanySheetTitle": "Your company name",
+  "@previewCompanySheetTitle": {
+    "description": "Title and hint of the company name sheet"
+  },
+  "previewCompanyFieldLabel": "Company name",
+  "@previewCompanyFieldLabel": {
+    "description": "Label of the company name field"
+  },
+  "previewCompanySaveButton": "Save",
+  "@previewCompanySaveButton": {
+    "description": "Button that saves the company name"
+  },
+  "previewCompanyClearLabel": "Clear company name",
+  "@previewCompanyClearLabel": {
+    "description": "Screen reader label of the button that empties the company name field"
+  },
+  "previewCompanySaveFailed": "Unable to save the name. Tap Save to try again.",
+  "@previewCompanySaveFailed": {
+    "description": "Shown when the company name could not be saved"
+  },
   "previewEditCompanyName": "Edit company name",
   "@previewEditCompanyName": {
     "description": "Screen reader label of the pencil beside the company name"

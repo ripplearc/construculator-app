@@ -6667,6 +6667,36 @@ abstract class AppLocalizations {
   /// **'Couldn\'t save the detail level.'**
   String get previewLevelSaveFailed;
 
+  /// Title and hint of the company name sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Your company name'**
+  String get previewCompanySheetTitle;
+
+  /// Label of the company name field
+  ///
+  /// In en, this message translates to:
+  /// **'Company name'**
+  String get previewCompanyFieldLabel;
+
+  /// Button that saves the company name
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get previewCompanySaveButton;
+
+  /// Screen reader label of the button that empties the company name field
+  ///
+  /// In en, this message translates to:
+  /// **'Clear company name'**
+  String get previewCompanyClearLabel;
+
+  /// Shown when the company name could not be saved
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to save the name. Tap Save to try again.'**
+  String get previewCompanySaveFailed;
+
   /// Screen reader label of the pencil beside the company name
   ///
   /// In en, this message translates to:

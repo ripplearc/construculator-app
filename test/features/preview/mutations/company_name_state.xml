@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- COMPANY NAME STATE -->
+
+    <files>
+        <file>lib/features/preview/presentation/bloc/company_name_bloc/company_name_state.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="text\.trim\(\)" dotAll="false" id="state.no_trim">
+            <mutation text="text"/>
+        </regex>
+        <regex pattern="name\.isNotEmpty \&amp;\&amp;" dotAll="false" id="state.blank_allowed">
+            <mutation text="true &amp;&amp;"/>
+        </regex>
+        <regex pattern="name != savedName \&amp;\&amp;" dotAll="false" id="state.unchanged_allowed">
+            <mutation text="true &amp;&amp;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command name="test" group="test" expected-return="0">flutter test --timeout 2s test/features/preview/widgets/company_name_sheet_test.dart</command>
+    </commands>
+</mutations>
