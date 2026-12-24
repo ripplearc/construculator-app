@@ -47,8 +47,10 @@ class QuantityParser extends Equatable {
 
   /// The quantity the tokens spell, or `null` while any token is still open
   /// or the tokens cannot be one value (a length beside a weight, a raised
-  /// unit inside a compound, a fraction over zero, a length too long to keep
-  /// exactly), so that the caller shows the error it already has. A
+  /// unit inside a compound, a fraction over zero, a length past
+  /// [Length.maxTicks]), so that the caller shows the error it already has.
+  /// A compound whose exact sum outgrows a [Rational] (8ft
+  /// 1.23456789012341in) is kept to 1/512 of a tick ([Length.computed]). A
   /// weight, an area and a volume carry their exact value beside the double
   /// ([Weight.exactHundredthsOfPound], [Area.exactSquareInches],
   /// [Volume.exactCubicFeet]) when it fits a [Rational], and stay a value
@@ -84,7 +86,8 @@ class QuantityParser extends Equatable {
         unit.dimension != Dimension.weight) {
       return null;
     }
-    var inches = Rational.zero;
+    Rational? inches = Rational.zero;
+    var ticks = 0.0;
     var hundredthsOfPound = 0.0;
     Rational? exactHundredthsOfPound = Rational.zero;
     try {
@@ -97,7 +100,8 @@ class QuantityParser extends Equatable {
         }
         if (unit.dimension == Dimension.length) {
           if (exactValueOf(token) == null) return null;
-          inches += inchesOf(token);
+          inches = _exactSum(inches, inchesOf(token));
+          ticks += token.value * tokenUnit.ticksPerUnit;
         } else {
           final perUnit = tokenUnit.hundredthsOfPoundPer(
             poundsPerTon: poundsPerTon,
@@ -119,17 +123,18 @@ class QuantityParser extends Equatable {
         exactHundredthsOfPound: exactHundredthsOfPound,
       );
     }
-    return Length.exact(
-      inches,
-      unit: _footInchForImperialCompound(tokens, unit),
-    );
+    final lengthUnit = _footInchForImperialCompound(tokens, unit);
+    if (inches != null) return Length.exact(inches, unit: lengthUnit);
+    if (ticks > Length.maxTicks) return null;
+    return Length.computed(ticks, unit: lengthUnit);
   }
 
   /// The number [token] spells, exactly: its digits over the fraction's
   /// bottom number when [/] was pressed, so "0.1" is 1/10 and "7/8" is 7/8.
   /// `null` when it cannot be kept exactly: a fraction over zero, a fraction
   /// still open, or more digits than a [Rational] holds, which a typed
-  /// number never has ([EntryBuffer.maxDigits]). This is what a
+  /// number never has ([EntryBuffer.maxDigits]) but a damaged saved tape
+  /// may, a long decimal over a fraction line included. This is what a
   /// bare number carries as [Scalar.exact], and what a length token is made
   /// of.
   Rational? exactValueOf(Token token) {
@@ -139,7 +144,11 @@ class QuantityParser extends Equatable {
     if (denominator == null) return numerator;
     final divisor = Rational.tryParse(denominator);
     if (divisor == null || divisor.isZero) return null;
-    return numerator / divisor;
+    try {
+      return numerator / divisor;
+    } on RationalOverflow {
+      return null;
+    }
   }
 
   Quantity? _raised(Token token, Unit unit) {

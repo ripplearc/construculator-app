@@ -1,11 +1,11 @@
 import 'package:equatable/equatable.dart';
 
 /// Thrown when a rational would need more than [Rational.maxMagnitude] in
-/// its numerator or denominator, which is the engine's "too large to keep"
-/// (the same refusal as a length beyond the tick limit).
+/// its numerator or denominator: the exact fraction is too long to keep,
+/// whatever the size of the number.
 class RationalOverflow implements Exception {
   /// The refusal carries nothing: the caller knows which operation it
-  /// refused and answers with its own out-of-range error.
+  /// refused and takes that one step in double math.
   const RationalOverflow();
 }
 
