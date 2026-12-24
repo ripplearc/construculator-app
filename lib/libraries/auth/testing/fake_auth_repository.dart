@@ -24,6 +24,9 @@ class FakeAuthRepository implements AuthRepository {
   /// Flag to control if a null user profile should be returned
   bool returnNullUserProfile = false;
 
+  /// Flag to control if reading the current credentials should throw
+  bool shouldThrowOnGetCurrentCredentials = false;
+
   /// Flag to control if a get user profile should throw an exception
   bool shouldThrowOnGetUserProfile = false;
 
@@ -79,6 +82,7 @@ class FakeAuthRepository implements AuthRepository {
     _errorMessage = null;
     _authShouldSucceed = true;
     returnNullUserProfile = false;
+    shouldThrowOnGetCurrentCredentials = false;
     shouldThrowOnGetUserProfile = false;
     exceptionMessage = 'Test exception';
     getUserProfileGate = null;
@@ -127,6 +131,9 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   UserCredential? getCurrentCredentials() {
+    if (shouldThrowOnGetCurrentCredentials) {
+      throw ServerException(Trace.current(), Exception(exceptionMessage));
+    }
     if (!_authShouldSucceed) {
       throw ServerException(Trace.current(), Exception(exceptionMessage));
     }

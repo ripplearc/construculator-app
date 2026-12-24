@@ -489,8 +489,14 @@ class AuthManagerImpl implements AuthManager {
 
   @override
   Future<AuthResult<String?>> getCurrentProfileId() async {
+    final credentials = getCurrentCredentials();
+    if (!credentials.isSuccess) {
+      return AuthResult.failure(
+        credentials.errorType ?? AuthErrorType.serverError,
+      );
+    }
     try {
-      final credentialId = _authRepository.getCurrentCredentials()?.id;
+      final credentialId = credentials.data?.id;
       if (credentialId == null) return AuthResult.success(null);
       final profile = await _authRepository.getUserProfile(credentialId);
       return AuthResult.success(profile?.id);

@@ -98,6 +98,17 @@ void main() {
       expect(result.data, isNull);
     });
 
+    test('reports a failure to read the credentials', () async {
+      final sentry = Modular.get<SentryWrapper>() as FakeSentryWrapper;
+      AppLogger.setSentryWrapper(sentry);
+      authRepository.shouldThrowOnGetCurrentCredentials = true;
+
+      final result = await authManager.getCurrentProfileId();
+
+      expect(result.errorType, AuthErrorType.serverError);
+      expect(sentry.exceptions, hasLength(1));
+    });
+
     test('returns a failure when the lookup throws', () async {
       signIn();
       authRepository.shouldThrowOnGetUserProfile = true;

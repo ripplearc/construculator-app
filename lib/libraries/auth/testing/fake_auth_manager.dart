@@ -347,8 +347,12 @@ class FakeAuthManager implements AuthManager {
 
     final credentialId = _currentCredential?.id;
     if (credentialId == null) return AuthResult.success(null);
-    final profile = await _authRepository.getUserProfile(credentialId);
-    return AuthResult.success(profile?.id);
+    try {
+      final profile = await _authRepository.getUserProfile(credentialId);
+      return AuthResult.success(profile?.id);
+    } catch (_) {
+      return AuthResult.failure(AuthErrorType.serverError);
+    }
   }
 
   @override

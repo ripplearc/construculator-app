@@ -170,6 +170,9 @@
         <literal text="return AuthResult.failure(code.toAuthErrorType());" id="profile-id-postgrest-code">
             <mutation text="return AuthResult.failure(AuthErrorType.serverError);"/>
         </literal>
+        <literal text="if (!credentials.isSuccess) {" id="profile-id-credentials-failure">
+            <mutation text="if (credentials.isSuccess) {"/>
+        </literal>
     </rules>
 
     <commands>

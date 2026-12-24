@@ -742,6 +742,15 @@ void main() {
         expect(result.errorType, AuthErrorType.serverError);
       });
 
+      test('fails when the repository lookup throws', () async {
+        authManager.setCurrentCredential(createTestCredentials());
+        authRepository.shouldThrowOnGetUserProfile = true;
+
+        final result = await authManager.getCurrentProfileId();
+
+        expect(result.errorType, AuthErrorType.serverError);
+      });
+
       test('fails with the profile lookup error', () async {
         authManager.getUserProfileErrorType = AuthErrorType.connectionError;
 
