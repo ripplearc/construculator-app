@@ -29,8 +29,8 @@ class DecimalRules extends Equatable {
   static const DecimalRules degrees = DecimalRules(decimals: 2);
 
   /// Pitches written as a percent of slope: 133.3%. The decimals of an angle
-  /// typed in degrees say nothing about its percent, so typed ones do not
-  /// count.
+  /// typed in degrees say nothing about its percent, so they do not count.
+  /// A grade typed as a percent will keep its typed decimals (CA-1640).
   static const DecimalRules grade = DecimalRules.fixed(1);
 
   /// Numbers with no unit: 14.29, and 0.013 for 1 ÷ 78.
@@ -110,20 +110,13 @@ class DecimalNumberFormatter {
   /// The most decimals a typed number asks of its result.
   static const int mostTypedDecimals = 6;
 
-  static const double _firstUncleaned = 1e10;
-
   /// Writes numbers; it holds no state.
   const DecimalNumberFormatter();
 
   /// [value] without the noise float math leaves on it: rounded to
   /// [cleanDigits] significant digits, so 89.999999999999986 is 90.
-  ///
-  /// A value of ten billion or more is returned as it is. It is far past the
-  /// largest number a result shows, and twelve digits would no longer hold
-  /// its two decimals.
-  static double clean(double value) => value.abs() < _firstUncleaned
-      ? double.parse(value.toStringAsPrecision(cleanDigits))
-      : value;
+  static double clean(double value) =>
+      double.parse(value.toStringAsPrecision(cleanDigits));
 
   /// The text of [value] by the [rules] of its kind.
   ///

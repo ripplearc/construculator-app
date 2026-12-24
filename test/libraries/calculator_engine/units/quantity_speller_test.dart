@@ -10,10 +10,10 @@ void main() {
           'throwing', () {
         const huge = Length.exact(Rational(99999999999999), unit: Unit.inch);
         expect(speller.spell(huge.spelledIn(Unit.metre)), const [
-          Token(digits: '2539999999999.975', unit: Unit.metre),
+          Token(digits: '2540000000000', unit: Unit.metre),
         ]);
         expect(speller.spell(huge.spelledIn(Unit.millimetre)), const [
-          Token(digits: '2539999999999974.5', unit: Unit.millimetre),
+          Token(digits: '2540000000000000', unit: Unit.millimetre),
         ]);
       });
 
