@@ -37,8 +37,8 @@
         <regex pattern="current is! MarkupSheetLoaded \|\| !current\.isSwitchEnabled" dotAll="false" id="sheet.switch.disabled_ignored">
             <mutation text="current is! MarkupSheetLoaded"/>
         </regex>
-        <regex pattern="\(_\) =&gt; const MarkupMessage\(kind: MarkupMessageKind\.saveFailed\)," dotAll="false" id="sheet.switch.failure_not_reported">
-            <mutation text="(_) =&gt; null,"/>
+        <regex pattern="message: const MarkupMessage\(kind: MarkupMessageKind\.saveFailed\)," dotAll="false" id="sheet.switch.failure_not_reported">
+            <mutation text="message: null,"/>
         </regex>
         <regex pattern="final target = message\.pending \?\? message\.undoTo;" dotAll="false" id="sheet.link.pending_ignored">
             <mutation text="final target = message.undoTo;"/>
@@ -46,8 +46,8 @@
         <regex pattern="final target = message\.pending \?\? message\.undoTo;" dotAll="false" id="sheet.link.undo_ignored">
             <mutation text="final target = message.pending;"/>
         </regex>
-        <regex pattern="message\.kind == MarkupMessageKind\.categoryNotApplied\s*\?\s*MarkupChangeSource\.messageApply\s*:\s*MarkupChangeSource\.chip" dotAll="false" id="sheet.link.apply_source">
-            <mutation text="MarkupChangeSource.chip"/>
+        <regex pattern="MarkupMessageKind\.categoryNotApplied =&gt;\s*MarkupChangeSource\.messageApply," dotAll="true" id="sheet.link.apply_source">
+            <mutation text="MarkupMessageKind.categoryNotApplied =&gt; MarkupChangeSource.chip,"/>
         </regex>
         <regex pattern="current\.message != event\.message" dotAll="false" id="sheet.close.any_message">
             <mutation text="current.message == event.message"/>
@@ -64,8 +64,8 @@
         <regex pattern="if \(before == after\) return;" dotAll="false" id="sheet.apply.same_markup_saved">
             <mutation text="if (before != after) return;"/>
         </regex>
-        <regex pattern="MarkupMessage\(kind: MarkupMessageKind\.saveFailed, pending: after\)" dotAll="false" id="sheet.apply.failure_pending_dropped">
-            <mutation text="const MarkupMessage(kind: MarkupMessageKind.saveFailed)"/>
+        <regex pattern="kind: MarkupMessageKind\.saveFailed,\s*pending: after," dotAll="true" id="sheet.apply.failure_pending_dropped">
+            <mutation text="kind: MarkupMessageKind.saveFailed,"/>
         </regex>
         <regex pattern="message\.source \?\?\s*switch" dotAll="true" id="sheet.retry.source_ignored">
             <mutation text="switch"/>
