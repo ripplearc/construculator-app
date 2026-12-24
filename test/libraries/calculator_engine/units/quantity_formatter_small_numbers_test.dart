@@ -139,5 +139,15 @@ void main() {
         expect(count(1 / 32), '0.031', reason: '$decimals');
       }
     });
+
+    test('a value typed with more decimals than its unit shows is a number '
+        'in its home unit, and in words in another', () {
+      final typed = cubicYards(0.00001);
+      String shown(Volume value) =>
+          formatter.format(value, typedDecimals: 5, homeUnit: Unit.yard);
+      expect(shown(typed), '0.00001yd³');
+      expect(shown(cubicYards(0.000001)), 'Under 0.0001yd³');
+      expect(shown(typed.spelledIn(Unit.metre)), 'Under 0.0001m³');
+    });
   });
 }

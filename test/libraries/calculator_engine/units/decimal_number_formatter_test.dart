@@ -370,5 +370,13 @@ void main() {
       expect(write(0.0125, DecimalRules.rate), '0.0125');
       expect(write(0.004, DecimalRules.rate), '0.004');
     });
+
+    test('the smallest number a kind writes is the last of its decimals for '
+        'a small number, and 1 for whole numbers (rule B8)', () {
+      expect(DecimalRules.length.smallestStep, '0.0001');
+      expect(DecimalRules.acres.smallestStep, '0.0001');
+      expect(DecimalRules.shortMoney.smallestStep, '0.1');
+      expect(DecimalRules.whole.smallestStep, '1');
+    });
   });
 }

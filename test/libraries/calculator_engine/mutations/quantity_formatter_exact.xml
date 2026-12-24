@@ -24,10 +24,6 @@
             <mutation text="var numerator = top * steps ~/ bottom;"/>
         </regex>
 
-        <!-- RULE 10: the metre display setting is ignored -->
-        <regex pattern="decimals:\s+preferences\.metreDisplay\.decimals\)" dotAll="true" id="quantity_formatter.length.ignore_metre_display.repaired">
-            <mutation text="decimals: resultDecimals)"/>
-        </regex>
 
         <!-- RULE 11: the ton setting is ignored at display -->
         <regex pattern="value\.unit\.hundredthsOfPoundPer\(poundsPerTon: preferences\.poundsPerTon\);" dotAll="true" id="quantity_formatter.weight.ignore_ton_setting.repaired">
@@ -35,10 +31,19 @@
         </regex>
 
         <!-- RULE 25: a computed length's part of a tick is floored or ceiled
-             instead of rounded, or kept to 1/256 of a tick instead of 1/512 -->
-        <regex pattern="\(ticks \* partsPerTick\)\.round\(\);" dotAll="true" id="quantity.length.computed_rounding.repaired">
-            <mutation text="(ticks * partsPerTick).floor();"/>
-            <mutation text="(ticks * partsPerTick).ceil();"/>
+             instead of rounded, or kept to 1/4096 of a tick instead of 1/8192,
+             or a long one is counted in parts an int cannot hold -->
+        <regex pattern="\(ticks \* parts\)\.round\(\);" dotAll="true" id="quantity.length.computed_rounding.repaired">
+            <mutation text="(ticks * parts).floor();"/>
+            <mutation text="(ticks * parts).ceil();"/>
+        </regex>
+        <regex pattern="static const int partsPerTick = 1 &lt;&lt; 13;" dotAll="true" id="quantity.length.parts_per_tick.repaired">
+            <mutation text="static const int partsPerTick = 1 &lt;&lt; 12;"/>
+        </regex>
+        <regex pattern="ticks\.abs\(\) &lt; _longLengthTicks\s*\?\s*partsPerTick\s*:\s*_partsOfALongLength;" dotAll="true" id="quantity.length.parts_of_a_long_length">
+            <mutation text="ticks.abs() &lt; _longLengthTicks ? partsPerTick : partsPerTick;"/>
+            <mutation text="ticks.abs() &lt; _longLengthTicks ? partsPerTick : 1;"/>
+            <mutation text="ticks &lt; _longLengthTicks ? partsPerTick : _partsOfALongLength;"/>
         </regex>
         <regex pattern="unroundedTicks\s*=\s*ticks;" dotAll="true" id="quantity.length.computed_mark">
             <mutation text="unroundedTicks = null;"/>
@@ -70,9 +75,6 @@
         <regex pattern="final words = _underOneStep\(negative: inches &lt; 0\);" dotAll="true" id="quantity_formatter.pitch.tiny_rise_sign">
             <mutation text="final words = _underOneStep(negative: false);"/>
         </regex>
-        <regex pattern="groupThousands: group,\s*\),\s*grade," dotAll="true" id="quantity_formatter.pitch.tiny_grade">
-            <mutation text="groupThousands: group, ), 0,"/>
-        </regex>
 
         <!-- CA-1638: typed decimals count in every unit, or in none; float
              noise is not cleaned before the seconds are rounded -->
@@ -82,21 +84,15 @@
 
         <!-- RULE CA-1236a: a real value under the rounding reads 0, a true
              zero reads in words, or the words and the step are wrong -->
-        <regex pattern="if \(number != '0' \|\| amount == 0\) return '\$number\$suffix';" dotAll="true" id="quantity_formatter.under.never_or_zero">
-            <mutation text="if (true) return '$number$suffix';"/>
-            <mutation text="if (number != '0') return '$number$suffix';"/>
+        <regex pattern="amount != 0 &amp;&amp; _numbers\.round\(amount, rules, typedDecimals: typed\) == 0;" dotAll="true" id="quantity_formatter.under.never_or_zero">
+            <mutation text="false;"/>
+            <mutation text="_numbers.round(amount, rules, typedDecimals: typed) == 0;"/>
+            <mutation text="amount != 0 &amp;&amp; _numbers.round(amount, rules) == 0;"/>
         </regex>
-        <regex pattern="final step = decimals == 0 \? '1' : '0\.\$\{'0' \* \(decimals - 1\)\}1';" dotAll="true" id="quantity_formatter.under.step_off_by_one">
-            <mutation text="final step = decimals == 0 ? '1' : '0.${'0' * decimals}1';"/>
-            <mutation text="final step = '0.01';"/>
-        </regex>
-        <regex pattern="return _under\('\$step\$\{stepSuffix \?\? suffix\}', negative: amount &lt; 0\);" dotAll="true" id="quantity_formatter.under.sign">
-            <mutation text="return _under('$step${stepSuffix ?? suffix}', negative: amount &gt; 0);"/>
-            <mutation text="return _under('$step$suffix', negative: amount &lt; 0);"/>
-        </regex>
-        <regex pattern="stepSuffix: value\.unit == Unit\.ton \? ' \$\{Unit\.ton\.suffix\}s' : null," dotAll="true" id="quantity_formatter.under.ton_singular">
-            <mutation text="stepSuffix: null,"/>
-            <mutation text="stepSuffix: ' ${Unit.ton.suffix}s',"/>
+        <regex pattern="return _under\('\$\{rules\.smallestStep\}\$suffix', negative: amount &lt; 0\);" dotAll="true" id="quantity_formatter.under.sign">
+            <mutation text="return _under('${rules.smallestStep}$suffix', negative: amount &gt; 0);"/>
+            <mutation text="return _under('0.01$suffix', negative: amount &lt; 0);"/>
+            <mutation text="return _under(rules.smallestStep, negative: amount &lt; 0);"/>
         </regex>
         <regex pattern="negative \? belowZero : '\$under \$step';" dotAll="true" id="quantity_formatter.under.words_swapped">
             <mutation text="negative ? '$under $step' : belowZero;"/>
@@ -114,35 +110,18 @@
         <regex pattern="'1/\$\{preferences\.fractionResolution\.denominator\}\$\{Unit\.inch\.suffix\}'," dotAll="true" id="quantity_formatter.under.ignore_resolution">
             <mutation text="'1/16${Unit.inch.suffix}',"/>
         </regex>
-        <regex pattern="_areaRules\(value\.unit\)\.decimals," dotAll="true" id="quantity_formatter.under.acre_step">
-            <mutation text="DecimalRules.area.decimals,"/>
-        </regex>
 
-        <!-- RULE CA-1236c (R5, B5): a tiny weight reads 0 after all, or a
-             ton loses the space before its word -->
-        <regex pattern="_weightNumber\(value, group, typed\),\s*_weightInUnit\(value\)," dotAll="true" id="quantity_formatter.weight.never_under">
-            <mutation text="_weightNumber(value, group, typed), 0,"/>
-        </regex>
-        <regex pattern="stepSuffix: value\.unit == Unit\.ton \? ' \$\{Unit\.ton\.suffix\}s' : null," dotAll="true" id="quantity_formatter.weight.words_say_ton">
-            <mutation text="stepSuffix: null,"/>
-        </regex>
-        <regex pattern="if \(value\.unit == Unit\.metre &amp;&amp;\s*number == '0' &amp;&amp;\s*amount &gt; 0 &amp;&amp;\s*amount &lt; _metresPerMillimetre\) \{" dotAll="true" id="quantity_formatter.metres.under_one_millimetre">
-            <mutation text="if (false) {"/>
-            <mutation text="if (number == '0' &amp;&amp; amount &gt; 0 &amp;&amp; amount &lt; _metresPerMillimetre) {"/>
-            <mutation text="if (value.unit == Unit.metre &amp;&amp; amount &gt; 0 &amp;&amp; amount &lt; _metresPerMillimetre) {"/>
-            <mutation text="if (value.unit == Unit.metre &amp;&amp; number == '0' &amp;&amp; amount &lt; _metresPerMillimetre) {"/>
-            <mutation text="if (value.unit == Unit.metre &amp;&amp; number == '0' &amp;&amp; amount &gt;= 0 &amp;&amp; amount &lt; _metresPerMillimetre) {"/>
-            <mutation text="if (value.unit == Unit.metre &amp;&amp; number == '0' &amp;&amp; amount &gt; 0 &amp;&amp; amount &lt;= _metresPerMillimetre) {"/>
-        </regex>
-        <regex pattern="amount,\s*_lengthRules\(value\.unit\)\.decimals," dotAll="true" id="quantity_formatter.metres.words_ignore_the_setting">
-            <mutation text="amount, resultDecimals,"/>
-        </regex>
         <regex pattern="\(2 \* top \* steps \+ bottom\) ~/ \(2 \* bottom\);" dotAll="true" id="quantity_formatter.fraction.truncated_steps">
             <mutation text="(remainderInches * Rational(steps)).round();"/>
             <mutation text="(2 * top * steps + bottom) ~/ 2;"/>
         </regex>
         <regex pattern="value\.unit == Unit\.ton \? ' \$\{Unit\.ton\.suffix\}' : value\.unit\.suffix," dotAll="true" id="quantity_formatter.weight.ton_no_space">
             <mutation text="value.unit.suffix,"/>
+        </regex>
+
+        <!-- RULE R3c: a token is written grouped, as the strip chip is -->
+        <regex pattern="Token\(digits: _decimalLengthNumber\(value\), unit: unit\)," dotAll="true" id="formatter.tokens.grouped_length.repaired">
+            <mutation text="Token(digits: _numbers.write(value.amountIn(unit), _decimalLengthRules(unit), groupThousands: true), unit: unit),"/>
         </regex>
 
         <!-- RULE CA-1236b: Too large at the wrong edge, read off the value
@@ -212,7 +191,7 @@
     </rules>
 
     <commands>
-        <command group="quantity_formatter_exact" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/quantity_formatter_test.dart test/libraries/calculator_engine/units/models/quantity_test.dart</command>
+        <command group="quantity_formatter_exact" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/quantity_formatter_test.dart test/libraries/calculator_engine/units/quantity_formatter_small_numbers_test.dart test/libraries/calculator_engine/units/models/quantity_test.dart</command>
     </commands>
 
     <threshold failure="85">

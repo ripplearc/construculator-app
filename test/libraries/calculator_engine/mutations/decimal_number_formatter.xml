@@ -50,6 +50,11 @@
             <mutation text="decimals: 2, keptZeros: 2, usesTypedDecimals: false,"/>
             <mutation text="decimals: 2, keptZeros: 2, smallDecimals: mostSmallDecimals,"/>
         </regex>
+        <regex pattern="smallDecimals == 0 \? '1' : '0\.\$\{'0' \* \(smallDecimals - 1\)\}1';" dotAll="true" id="decimal_number_formatter.smallest_step">
+            <mutation text="'0.${'0' * (smallDecimals - 1)}1';"/>
+            <mutation text="smallDecimals == 0 ? '1' : '0.${'0' * smallDecimals}1';"/>
+            <mutation text="decimals == 0 ? '1' : '0.${'0' * (decimals - 1)}1';"/>
+        </regex>
 
         <!-- float noise stays, or a digit too many or too few is kept -->
         <regex pattern="=&gt;\s+double\.parse\(value\.toStringAsPrecision\(cleanDigits\)\);" dotAll="true" id="decimal_number_formatter.clean.off">
