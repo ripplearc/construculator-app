@@ -101,7 +101,7 @@ void main() {
 
         await sentryWrapper.initialize(() {});
 
-        expect(fakeSentrySdk.lastConfiguredOptions?.dsn, testDsn);
+        expect(fakeSentrySdk.lastConfiguredOptions!.dsn, testDsn);
       });
 
       test('does not say Sentry is off when DSN is configured', () async {
