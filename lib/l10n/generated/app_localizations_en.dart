@@ -3910,4 +3910,164 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eraseCancelButton => 'Cancel';
+
+  @override
+  String previewTitleNamed(String name) {
+    return 'What $name gets';
+  }
+
+  @override
+  String get previewTitleUnnamed => 'What you send';
+
+  @override
+  String get previewStatusDraft => 'Draft';
+
+  @override
+  String previewStatusSent(String date) {
+    return 'Sent $date';
+  }
+
+  @override
+  String previewStatusSentSemantics(String date) {
+    return 'Sent $date';
+  }
+
+  @override
+  String get previewLevelSwitchLabel => 'How much detail to send';
+
+  @override
+  String get previewLevelDetailed => 'Detailed';
+
+  @override
+  String get previewLevelSummary => 'Summary';
+
+  @override
+  String get previewLevelQuantities => 'Quantities';
+
+  @override
+  String previewLevelLineDetailedNamed(String name) {
+    return '$name gets each line with its quantity and price.';
+  }
+
+  @override
+  String previewLevelLineSummaryNamed(String name) {
+    return '$name gets one total for each category.';
+  }
+
+  @override
+  String previewLevelLineQuantitiesNamed(String name) {
+    return 'No prices. $name gets each line and its quantity.';
+  }
+
+  @override
+  String get previewLevelLineDetailedUnnamed =>
+      'Each line shows its quantity and price.';
+
+  @override
+  String get previewLevelLineSummaryUnnamed => 'Each category shows one total.';
+
+  @override
+  String get previewLevelLineQuantitiesUnnamed =>
+      'No prices. Each line shows its quantity.';
+
+  @override
+  String previewNoChangesSinceSend(String date) {
+    return 'No changes since you sent it on $date.';
+  }
+
+  @override
+  String previewChangedAfterSendNamed(String name) {
+    return 'You changed this after you sent it. $name gets the changes only when you send again.';
+  }
+
+  @override
+  String get previewChangedAfterSendNoOne =>
+      'You changed this after you sent it. No one gets the changes until you send again.';
+
+  @override
+  String get previewCompanyNamePlaceholder => 'Add your company name';
+
+  @override
+  String previewReferenceLine(String number, String date) {
+    return 'Estimate #$number · $date';
+  }
+
+  @override
+  String previewScopeReferenceLine(String number, String date) {
+    return 'Scope #$number · $date';
+  }
+
+  @override
+  String get previewPreparedForLabel => 'Prepared for';
+
+  @override
+  String get previewPreparedForPlaceholder => 'Add a name';
+
+  @override
+  String get previewValidUntilLabel => 'Valid until';
+
+  @override
+  String previewValidUntilBeforeSend(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days after sending',
+      one: '$days day after sending',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get previewScopeHeading => 'Scope of work';
+
+  @override
+  String get previewScopePlaceholder => 'Add the scope of work';
+
+  @override
+  String get previewTermsHeading => 'Terms';
+
+  @override
+  String get previewTermsPlaceholder => 'Add terms';
+
+  @override
+  String get previewMadeWithMark => 'Made with Construculator';
+
+  @override
+  String get previewSubtotalLabel => 'Subtotal';
+
+  @override
+  String get previewMarkupLabel => 'Markup';
+
+  @override
+  String previewMarkupWithRateLabel(String rate) {
+    return 'Markup $rate%';
+  }
+
+  @override
+  String get previewMarkupPerCategoryLabel => 'Markup · Per category';
+
+  @override
+  String previewMarkupCategoryPercent(String category, String rate) {
+    return '$category $rate%';
+  }
+
+  @override
+  String previewMarkupCategoryAmount(String category, String amount) {
+    return '$category +$amount';
+  }
+
+  @override
+  String get previewMarkupCategorySeparator => ' · ';
+
+  @override
+  String get previewContinueToSend => 'Continue to send';
+
+  @override
+  String get previewLoadFailed => 'Couldn\'t load the preview.';
+
+  @override
+  String get previewRetryButton => 'Try again';
+
+  @override
+  String get previewLevelSaveFailed => 'Couldn\'t save the detail level.';
 }

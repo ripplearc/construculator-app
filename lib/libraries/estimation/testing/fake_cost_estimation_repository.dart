@@ -51,6 +51,9 @@ class FakeCostEstimationRepository implements CostEstimationRepository {
 
   /// The levels passed to [updateDetailLevel], in call order.
   final List<EstimateDetailLevel> savedDetailLevels = [];
+
+  /// The estimation id of each call to [updateDetailLevel], in call order.
+  final List<String> savedDetailLevelEstimationIds = [];
   /// The switch values passed to [updateShowMarkup], in call order.
   final List<bool> savedShowMarkups = [];
 
@@ -68,6 +71,40 @@ class FakeCostEstimationRepository implements CostEstimationRepository {
     return saveResult ?? (throw UnimplementedError());
   }
 
+  final List<Completer<Either<Failure, CostEstimate>>> _heldDetailLevelSaves =
+      [];
+  final Map<int, Completer<void>> _detailLevelSaveWaiters = {};
+  bool _holdsDetailLevelSaves = false;
+
+  /// Each held detail level save, as `start:<level>` when it is called and
+  /// `end:<level>` when the test completes it, in the order they happened.
+  final List<String> detailLevelSaveLog = [];
+
+  /// Makes every later [updateDetailLevel] wait until the test completes it
+  /// with [completeDetailLevelSave] or [releaseDetailLevelSaves].
+  void holdDetailLevelSaves() => _holdsDetailLevelSaves = true;
+
+  /// Completes once the [count]th held [updateDetailLevel] has started.
+  Future<void> detailLevelSaveStarted(int count) =>
+      _heldDetailLevelSaves.length >= count
+      ? Future.value()
+      : (_detailLevelSaveWaiters[count] ??= Completer<void>()).future;
+
+  /// Finishes the [number]th held [updateDetailLevel] (the first is 1) with
+  /// [result].
+  void completeDetailLevelSave(
+    int number,
+    Either<Failure, CostEstimate> result,
+  ) => _heldDetailLevelSaves[number - 1].complete(result);
+
+  /// Finishes every held [updateDetailLevel] that is still waiting with
+  /// [result].
+  void releaseDetailLevelSaves(Either<Failure, CostEstimate> result) {
+    for (final save in _heldDetailLevelSaves.where((s) => !s.isCompleted)) {
+      save.complete(result);
+    }
+  }
+
   @override
   Future<Either<Failure, CostEstimate>> updateDetailLevel({
     required String estimationId,
@@ -75,7 +112,17 @@ class FakeCostEstimationRepository implements CostEstimationRepository {
     required String projectId,
   }) async {
     savedDetailLevels.add(detailLevel);
-    return saveResult ?? (throw UnimplementedError());
+    savedDetailLevelEstimationIds.add(estimationId);
+    if (!_holdsDetailLevelSaves) {
+      return saveResult ?? (throw UnimplementedError());
+    }
+    final save = Completer<Either<Failure, CostEstimate>>();
+    _heldDetailLevelSaves.add(save);
+    detailLevelSaveLog.add('start:${detailLevel.name}');
+    _detailLevelSaveWaiters[_heldDetailLevelSaves.length]?.complete();
+    final result = await save.future;
+    detailLevelSaveLog.add('end:${detailLevel.name}');
+    return result;
   }
 
   @override

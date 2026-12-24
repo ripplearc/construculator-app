@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- PREVIEW DOCUMENT AND SEND STATUS MAPPERS MUTATION TESTING -->
+    <!-- Targets: which level builds the price list, which hide the terms and "Valid until", which name the reference "Scope", the sent state, the first name -->
+
+    <files>
+        <file>lib/features/preview/domain/mappers/preview_document_mapper.dart</file>
+        <file>lib/features/preview/domain/mappers/preview_send_status_mapper.dart</file>
+        <file>lib/features/preview/domain/entities/printed_name_extension.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="showsTerms: !isQuantities" dotAll="false" id="document.terms_hidden_on_summary">
+            <mutation text="showsTerms: level != EstimateDetailLevel.summary"/>
+        </regex>
+        <regex pattern="showsTerms: !isQuantities" dotAll="false" id="document.terms_always_shown">
+            <mutation text="showsTerms: true"/>
+        </regex>
+        <regex pattern="showsTerms: !isQuantities" dotAll="false" id="document.terms_hidden_on_quantities_negated">
+            <mutation text="showsTerms: isQuantities"/>
+        </regex>
+        <regex pattern="showsValidUntil: !isQuantities" dotAll="false" id="document.valid_until_hidden_on_summary">
+            <mutation text="showsValidUntil: level != EstimateDetailLevel.summary"/>
+        </regex>
+        <regex pattern="showsValidUntil: !isQuantities" dotAll="false" id="document.valid_until_always_shown">
+            <mutation text="showsValidUntil: true"/>
+        </regex>
+        <regex pattern="showsValidUntil: !isQuantities" dotAll="false" id="document.valid_until_hidden_on_quantities_negated">
+            <mutation text="showsValidUntil: isQuantities"/>
+        </regex>
+        <regex pattern="\? PreviewReferenceKind\.scope" dotAll="false" id="document.reference_always_estimate">
+            <mutation text="? PreviewReferenceKind.estimate"/>
+        </regex>
+        <regex pattern=": PreviewReferenceKind\.estimate" dotAll="false" id="document.reference_always_scope">
+            <mutation text=": PreviewReferenceKind.scope"/>
+        </regex>
+        <regex pattern="final isQuantities = level == EstimateDetailLevel\.quantities" dotAll="false" id="document.quantities_never">
+            <mutation text="final isQuantities = false"/>
+        </regex>
+        <regex pattern="final isQuantities = level == EstimateDetailLevel\.quantities" dotAll="false" id="document.quantities_on_summary">
+            <mutation text="final isQuantities = level == EstimateDetailLevel.summary"/>
+        </regex>
+        <regex pattern="level == EstimateDetailLevel\.summary" dotAll="false" id="document.price_list_on_every_level">
+            <mutation text="true"/>
+        </regex>
+        <regex pattern="level == EstimateDetailLevel\.summary" dotAll="false" id="document.price_list_on_detailed">
+            <mutation text="level == EstimateDetailLevel.detailed"/>
+        </regex>
+        <regex pattern="number: sent\.referenceNumber" dotAll="false" id="document.reference_number_wrong">
+            <mutation text="number: 0"/>
+        </regex>
+        <regex pattern="validUntil: sent\?\.validUntil," dotAll="false" id="document.valid_until_dropped">
+            <mutation text="validUntil: null,"/>
+        </regex>
+        <regex pattern="sent == null\) return const PreviewSendStatus\.draft\(\)" dotAll="false" id="status.never_a_draft">
+            <mutation text="sent != null) return const PreviewSendStatus.draft()"/>
+        </regex>
+        <regex pattern="sent\.sentAt\.toLocal\(\)\.year &lt; now\.toLocal\(\)\.year" dotAll="false" id="status.earlier_year_boundary">
+            <mutation text="sent.sentAt.toLocal().year &lt;= now.toLocal().year"/>
+        </regex>
+        <regex pattern="sent\.sentAt\.toLocal\(\)\.year &lt; now\.toLocal\(\)\.year" dotAll="false" id="status.earlier_year_reversed">
+            <mutation text="sent.sentAt.toLocal().year &gt; now.toLocal().year"/>
+        </regex>
+        <regex pattern="hasChangesSinceSend: sent\.isChangedBy\(content\)" dotAll="false" id="status.changes_negated">
+            <mutation text="hasChangesSinceSend: !sent.isChangedBy(content)"/>
+        </regex>
+        <regex pattern="hasChangesSinceSend: sent\.isChangedBy\(content\)" dotAll="false" id="status.changes_never">
+            <mutation text="hasChangesSinceSend: false"/>
+        </regex>
+        <regex pattern="linkRecipientFirstName: sent\.linkRecipientName\.firstWord" dotAll="false" id="status.recipient_dropped">
+            <mutation text="linkRecipientFirstName: null"/>
+        </regex>
+        <regex pattern="words\.isEmpty \|\| words\.first\.isEmpty \? null : words\.first" dotAll="false" id="name.blank_returns_empty">
+            <mutation text="words.isEmpty ? null : words.first"/>
+        </regex>
+        <regex pattern="words\.isEmpty \|\| words\.first\.isEmpty \? null : words\.first" dotAll="false" id="name.returns_last_word">
+            <mutation text="words.isEmpty || words.first.isEmpty ? null : words.last"/>
+        </regex>
+        <regex pattern="this\?\.trim\(\)" dotAll="false" id="name.not_trimmed">
+            <mutation text="this"/>
+        </regex>
+    </rules>
+    <commands>
+        <command group="preview_document_mappers" expected-return="0">fvm flutter test test/features/preview/units/domain/mappers/preview_document_mapper_test.dart test/features/preview/units/domain/mappers/preview_send_status_mapper_test.dart test/features/preview/units/domain/entities/printed_name_extension_test.dart</command>
+    </commands>
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="40" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

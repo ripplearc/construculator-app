@@ -5801,5 +5801,292 @@
   "@eraseCancelButton": {
     "description": "Button that closes the erase confirmation without erasing",
     "context": "No storyboard or Figma frame exists for the retry screen. The sign-out design (CA-1297) says the team owns the wording, so this is a placeholder for the team to confirm."
+  },
+  "previewTitleNamed": "What {name} gets",
+  "@previewTitleNamed": {
+    "description": "Title of the Preview page when the estimate has a name under Prepared for. {name} is the first word of that name",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "previewTitleUnnamed": "What you send",
+  "@previewTitleUnnamed": {
+    "description": "Title of the Preview page when no name is set under Prepared for",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewStatusDraft": "Draft",
+  "@previewStatusDraft": {
+    "description": "Pill at the right of the Preview top bar before the first send",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewStatusSent": "Sent {date}",
+  "@previewStatusSent": {
+    "description": "Pill at the right of the Preview top bar after a send. {date} is the short send date, for example Apr 22",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "previewStatusSentSemantics": "Sent {date}",
+  "@previewStatusSentSemantics": {
+    "description": "What a screen reader says for the sent pill. {date} is the long send date, for example April 22",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "previewLevelSwitchLabel": "How much detail to send",
+  "@previewLevelSwitchLabel": {
+    "description": "Name of the level switch for screen readers",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewLevelDetailed": "Detailed",
+  "@previewLevelDetailed": {
+    "description": "Level switch option that sends each line with its quantity and price",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewLevelSummary": "Summary",
+  "@previewLevelSummary": {
+    "description": "Level switch option that sends one total for each category",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewLevelQuantities": "Quantities",
+  "@previewLevelQuantities": {
+    "description": "Level switch option that sends each line with its quantity and no prices",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewLevelLineDetailedNamed": "{name} gets each line with its quantity and price.",
+  "@previewLevelLineDetailedNamed": {
+    "description": "Line under the level switch at the Detailed level, with a name under Prepared for",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "previewLevelLineSummaryNamed": "{name} gets one total for each category.",
+  "@previewLevelLineSummaryNamed": {
+    "description": "Line under the level switch at the Summary level, with a name under Prepared for",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "previewLevelLineQuantitiesNamed": "No prices. {name} gets each line and its quantity.",
+  "@previewLevelLineQuantitiesNamed": {
+    "description": "Line under the level switch at the Quantities level, with a name under Prepared for",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "previewLevelLineDetailedUnnamed": "Each line shows its quantity and price.",
+  "@previewLevelLineDetailedUnnamed": {
+    "description": "Line under the level switch at the Detailed level, with no name under Prepared for",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewLevelLineSummaryUnnamed": "Each category shows one total.",
+  "@previewLevelLineSummaryUnnamed": {
+    "description": "Line under the level switch at the Summary level, with no name under Prepared for",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewLevelLineQuantitiesUnnamed": "No prices. Each line shows its quantity.",
+  "@previewLevelLineQuantitiesUnnamed": {
+    "description": "Line under the level switch at the Quantities level, with no name under Prepared for",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewNoChangesSinceSend": "No changes since you sent it on {date}.",
+  "@previewNoChangesSinceSend": {
+    "description": "Line under the level switch when the estimate matches its last send. {date} is the send date, for example Apr 22",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "previewChangedAfterSendNamed": "You changed this after you sent it. {name} gets the changes only when you send again.",
+  "@previewChangedAfterSendNamed": {
+    "description": "Line under the level switch when the estimate changed after a link was sent to one person. {name} is that person's first name",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "previewChangedAfterSendNoOne": "You changed this after you sent it. No one gets the changes until you send again.",
+  "@previewChangedAfterSendNoOne": {
+    "description": "Line under the level switch when the estimate changed after a PDF send or a send to two or more people",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewCompanyNamePlaceholder": "Add your company name",
+  "@previewCompanyNamePlaceholder": {
+    "description": "Dashed placeholder for the company name in the letterhead",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewReferenceLine": "Estimate #{number} · {date}",
+  "@previewReferenceLine": {
+    "description": "Reference line under the estimate name after a send. {number} is the estimate number and {date} the send date, for example Apr 22, 2026",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "previewScopeReferenceLine": "Scope #{number} · {date}",
+  "@previewScopeReferenceLine": {
+    "description": "Reference line under the estimate name on the sent Quantities copy. {number} is the scope number and {date} the send date, for example Apr 22, 2026",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow E)",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "previewPreparedForLabel": "Prepared for",
+  "@previewPreparedForLabel": {
+    "description": "Label of the band that names the client",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewPreparedForPlaceholder": "Add a name",
+  "@previewPreparedForPlaceholder": {
+    "description": "Dashed placeholder for the client name under Prepared for",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewValidUntilLabel": "Valid until",
+  "@previewValidUntilLabel": {
+    "description": "Label of the date the sent estimate stays valid",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewValidUntilBeforeSend": "{days, plural, one{{days} day after sending} other{{days} days after sending}}",
+  "@previewValidUntilBeforeSend": {
+    "description": "Text under Valid until before the first send. {days} is how many days after the send the estimate stays valid",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "previewScopeHeading": "Scope of work",
+  "@previewScopeHeading": {
+    "description": "Heading of the scope of work block",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewScopePlaceholder": "Add the scope of work",
+  "@previewScopePlaceholder": {
+    "description": "Dashed placeholder shown while the scope of work is empty",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewTermsHeading": "Terms",
+  "@previewTermsHeading": {
+    "description": "Heading of the terms block",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewTermsPlaceholder": "Add terms",
+  "@previewTermsPlaceholder": {
+    "description": "Dashed placeholder shown while the terms are empty",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewMadeWithMark": "Made with Construculator",
+  "@previewMadeWithMark": {
+    "description": "Mark at the end of the document",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewSubtotalLabel": "Subtotal",
+  "@previewSubtotalLabel": {
+    "description": "Label of the sum of the category rows when the markup is its own line",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewMarkupLabel": "Markup",
+  "@previewMarkupLabel": {
+    "description": "Label of the markup row when it prints no rate",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewMarkupWithRateLabel": "Markup {rate}%",
+  "@previewMarkupWithRateLabel": {
+    "description": "Label of the markup row when one rate applies to the whole job. {rate} is the rate, for example 15",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "previewMarkupPerCategoryLabel": "Markup · Per category",
+  "@previewMarkupPerCategoryLabel": {
+    "description": "Label of the markup row when each category has its own rate",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow D)"
+  },
+  "previewMarkupCategoryPercent": "{category} {rate}%",
+  "@previewMarkupCategoryPercent": {
+    "description": "One category with its percentage rate in the line under the per-category markup label, for example Materials 20%",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow D)",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "previewMarkupCategoryAmount": "{category} +{amount}",
+  "@previewMarkupCategoryAmount": {
+    "description": "One category with what its dollar rate adds in the line under the per-category markup label, for example Labor +$199.98",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow D)",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "previewMarkupCategorySeparator": " · ",
+  "@previewMarkupCategorySeparator": {
+    "description": "Separator between the categories in the line under the per-category markup label",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow D)"
+  },
+  "previewContinueToSend": "Continue to send",
+  "@previewContinueToSend": {
+    "description": "Button at the bottom of the Preview page that opens the screen that picks how to send",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewLoadFailed": "Couldn't load the preview.",
+  "@previewLoadFailed": {
+    "description": "Message on the Preview page when the document could not be built",
+    "context": "No storyboard frame shows a failed load. This keeps a failed load from looking like an empty document."
+  },
+  "previewRetryButton": "Try again",
+  "@previewRetryButton": {
+    "description": "Button on the Preview page that loads the document again after a failed load",
+    "context": "No storyboard frame shows a failed load."
+  },
+  "previewLevelSaveFailed": "Couldn't save the detail level.",
+  "@previewLevelSaveFailed": {
+    "description": "Message shown when a tap on the level switch could not be saved",
+    "context": "No storyboard frame shows a failed save."
   }
 }
