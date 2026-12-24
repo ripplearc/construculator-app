@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A KEY REFUSED FOR THE LIMIT (CA-1236 2/2; Sections 5.1 and 5.3) -->
+    <!-- Targets: what a bracket over the limit answers to every key, on which
+         side of zero it is, and a trade key on an area above the limit. A
+         rule whose id ends in .repaired is the copy of the rule of that id in
+         tape_bracket.xml, tape_trade_key.xml or trig.xml, whose pattern no
+         longer fits the code. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+        <file>lib/libraries/calculator_engine/chain_evaluator.dart</file>
+        <file>lib/libraries/calculator_engine/chain_arithmetic.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 8: a function key is accepted inside a bracket -->
+        <regex pattern="readsDegrees: readsDegrees,\s*\),\s*\);\s*\}\s*if \(openBracket != null\) return _namedKeyRefusedInABracket;" dotAll="true" id="tape.function_key.inside_bracket.repaired">
+            <mutation text="readsDegrees: readsDegrees, ), ); }"/>
+            <mutation text="readsDegrees: readsDegrees, ), ); } if (openBracket != null) { return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic); }"/>
+        </regex>
+
+        <!-- RULE 10b: a trig key is accepted inside a bracket -->
+        <regex pattern="return _leavingEdit\(\(tape\) =&gt; tape\.pressTrigKey\(function\)\);\s*\}\s*if \(openBracket != null\) return _namedKeyRefusedInABracket;" dotAll="true" id="trig.key.inside_bracket.repaired">
+            <mutation text="return _leavingEdit((tape) =&gt; tape.pressTrigKey(function)); }"/>
+        </regex>
+
+        <!-- RULE R108 (B2, decision tree row 108): = on a bracket whose
+             operator waits for its number closes the bracket, drops the
+             operator and lands Calc 12, or refuses the bracket with a number -->
+        <regex pattern="if \(_with\(bracket\.inner\)\.active case ValueChip\(\s*operator: _\?,\s*:final entry,\s*\) when entry\.isEmpty\) \{\s*if \(_openBracketIsTooLarge\) \{\s*return const TapeRefused\(TapeRefusal\.bracketHoldsTooLarge\);\s*\}\s*return const TapeRefused\(TapeRefusal\.operatorNeedsANumber\);\s*\}" dotAll="true" id="tape.equals.bracket_operator_dropped.repaired">
+            <mutation text=""/>
+            <mutation text="if (_with(bracket.inner).active case ValueChip(operator: _?, :final entry) when !entry.isEmpty) { return const TapeRefused(TapeRefusal.operatorNeedsANumber); }"/>
+        </regex>
+
+        <!-- RULE 19 (X33 round, Section 7): an operator left at the end of a
+             bracket is dropped when the bracket closes -->
+        <regex pattern="if \(chip\.operator != null\) \{\s*if \(_openBracketIsTooLarge\) \{\s*return const TapeRefused\(TapeRefusal\.bracketHoldsTooLarge\);\s*\}\s*return const TapeRefused\(TapeRefusal\.operatorNeedsANumber\);\s*\}\s*inner = _with\(inner\.chips\.sublist\(0, inner\.chips\.length - 1\)\);" dotAll="true" id="tape.close_bracket.drops_operator.repaired">
+            <mutation text="inner = _with(inner.chips.sublist(0, inner.chips.length - 1));"/>
+        </regex>
+
+        <!-- RULE 15 (CA-1478): a tape with nothing to name is refused for
+             its empty store -->
+        <regex pattern="final area = _areaATradeKeyNames;\s*if \(area == null\) \{" dotAll="true" id="tape_trade_key.refuses.nothing_to_name.repaired">
+            <mutation text="final area = _areaATradeKeyNames ?? const Area(1); if (area == null) {"/>
+        </regex>
+
+        <!-- RULE CA-1236 2/2 (row 616): a trig key or D:M:S in a bracket
+             over the limit still names plain arithmetic -->
+        <regex pattern="tape\.pressTrigKey\(function\)\);\s*\}\s*if \(openBracket != null\) return _namedKeyRefusedInABracket;" dotAll="true" id="tape.trig_key.too_large_not_named">
+            <mutation text="tape.pressTrigKey(function)); } if (openBracket != null) { return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic); }"/>
+        </regex>
+        <regex pattern="TapeOutcome pressDmsKey\(\) \{\s*if \(openBracket != null\) return _namedKeyRefusedInABracket;" dotAll="true" id="tape.dms_key.too_large_not_named">
+            <mutation text="TapeOutcome pressDmsKey() { if (openBracket != null) { return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic); }"/>
+            <mutation text="TapeOutcome pressDmsKey() {"/>
+        </regex>
+
+        <!-- RULE CA-1236 2/2 (row 616): the bracket is over the limit only
+             before the chip lands, only after, or on any failure -->
+        <regex pattern="=&gt;\s*_with\(_openBracketAsFarAsTyped\)\._chainIsTooLarge;" dotAll="true" id="tape.open_bracket_too_large.which_failure">
+            <mutation text="=&gt; false;"/>
+            <mutation text="=&gt; _with(_openBracketAsFarAsTyped).runningTotal is ChainFailed;"/>
+        </regex>
+
+        <!-- RULES CA-1236 2/2 (rows 734 and 742): the operator the bracket
+             ends on hides the limit, [( )] or = asks for a number first, or
+             the side of zero is lost -->
+        <regex pattern="ErrorChip\(\) =&gt; inner\.sublist\(0, inner\.length - 1\)," dotAll="true" id="tape.open_bracket.landed_chip_kept">
+            <mutation text="ErrorChip() =&gt; inner,"/>
+        </regex>
+        <regex pattern="ValueChip\(operator: _\?, :final entry\) when entry\.isEmpty =&gt;\s*inner\.sublist\(\s*0,\s*inner\.length - 1,\s*\)," dotAll="true" id="tape.open_bracket.operator_kept">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(_openBracketIsTooLarge\) \{\s*return const TapeRefused\(TapeRefusal\.bracketHoldsTooLarge\);\s*\}\s*return const TapeRefused\(TapeRefusal\.operatorNeedsANumber\);\s*\}\s*return switch \(closeBracket\(\)\)" dotAll="true" id="tape.equals.number_first">
+            <mutation text="return const TapeRefused(TapeRefusal.operatorNeedsANumber); } return switch (closeBracket())"/>
+            <mutation text="return const TapeRefused(TapeRefusal.bracketHoldsTooLarge); } return switch (closeBracket())"/>
+        </regex>
+        <regex pattern="if \(_openBracketIsTooLarge\) \{\s*return const TapeRefused\(TapeRefusal\.bracketHoldsTooLarge\);\s*\}\s*return const TapeRefused\(TapeRefusal\.operatorNeedsANumber\);\s*\}\s*inner =" dotAll="true" id="tape.close_bracket.number_first">
+            <mutation text="return const TapeRefused(TapeRefusal.operatorNeedsANumber); } inner ="/>
+            <mutation text="return const TapeRefused(TapeRefusal.bracketHoldsTooLarge); } inner ="/>
+        </regex>
+        <regex pattern="arithmetic\.isBelowZero\(left, operator, right\)," id="evaluator.below_the_limit.step">
+            <mutation text="true,"/>
+            <mutation text="false,"/>
+        </regex>
+        <regex pattern="Operator\.add =&gt; from \+ by &lt; 0," id="arithmetic.below_zero.add">
+            <mutation text="Operator.add =&gt; from - by &lt; 0,"/>
+            <mutation text="Operator.add =&gt; from &lt; 0,"/>
+        </regex>
+        <regex pattern="Operator\.subtract =&gt; from - by &lt; 0," id="arithmetic.below_zero.subtract">
+            <mutation text="Operator.subtract =&gt; from + by &lt; 0,"/>
+            <mutation text="Operator.subtract =&gt; from &lt; 0,"/>
+        </regex>
+        <regex pattern="Operator\.multiply \|\| Operator\.divide =&gt; from &lt; 0," id="arithmetic.below_zero.scale">
+            <mutation text="Operator.multiply || Operator.divide =&gt; true,"/>
+            <mutation text="Operator.multiply || Operator.divide =&gt; false,"/>
+        </regex>
+
+        <!-- RULE CA-1236 2/2 (row 46): the chip lands in the bracket with
+             nothing said -->
+        <regex pattern="notice: TapeNotice\.bracketWentTooLarge," id="tape.close_bracket.too_large_silent">
+            <mutation text=""/>
+        </regex>
+
+        <!-- CA-1236 2/2: a trade key on an area above the limit does not say so, or says it over any key -->
+        <regex pattern="return _areaTypedOrMadeByTheSides == null\s*\? null\s*: const TapeEntryRefused\(EntryRefusal\.tooLarge\);" dotAll="true" id="tape_trade_key.names.area_above_the_limit">
+            <mutation text="return null;"/>
+            <mutation text="return const TapeEntryRefused(EntryRefusal.tooLarge);"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_limit_alerts_bracket" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/tape_bracket_test.dart</command>
+        <command group="tape_limit_alerts_trade_key" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/tape_trade_key_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

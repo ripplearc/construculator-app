@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR LIMIT ALERTS (WORDS) MUTATION TESTING -->
+    <!-- Target: the words of a key refused for the limit (CA-1236 2/2). Runs only their own test file. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/formatters/calculator_label_formatter.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULES (CA-1236 2/2; rows 46 and 616): the key is not named, or is
+             named by its full name, or the two bodies are swapped -->
+        <regex pattern="calculatorToastLastKeyPressDidNothingTitle\(keyLabel\(key\)\)" id="calculator_label_formatter.toast.refused_key_name">
+            <mutation text="calculatorToastLastKeyPressDidNothingTitle(key)"/>
+        </regex>
+        <regex pattern="CalculatorBracketTooLargeToast\(key: _\?\) =&gt;\s*l10n\.calculatorToastKeyInBracketTooLargeBody," dotAll="true" id="calculator_label_formatter.toast.bracket_bodies">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="CalculatorTooLargeToast\(\) =&gt; l10n\.calculatorToastTooLargeBody," id="calculator_label_formatter.toast.too_large_body">
+            <mutation text="CalculatorTooLargeToast() =&gt; l10n.calculatorToastTooManyDigitsBody,"/>
+        </regex>
+        <!-- RULES (row 734): a bracket below zero reads the words of one
+             above the limit -->
+        <regex pattern="CalculatorBracketTooLargeToast\(isBelow: true\) =&gt;\s*l10n\.calculatorToastBracketBelowTheLimitTitle," dotAll="true" id="calculator_label_formatter.toast.below_title">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="CalculatorBracketTooLargeToast\(key: _\?, isBelow: true\) =&gt;\s*l10n\.calculatorToastKeyInBracketBelowTheLimitBody," dotAll="true" id="calculator_label_formatter.toast.below_body">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_limit_alerts_formatter" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/formatters/calculator_limit_alerts_formatter_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
