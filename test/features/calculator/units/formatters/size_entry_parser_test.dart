@@ -142,6 +142,65 @@ void main() {
       expect(inchesOf('4FeetInch1/2'), const Rational(97, 2));
     });
 
+    test('a number typed after a rounded conversion is refused, never added to '
+        'the number shown: 1219 [MM] [Inch] shows 48in and is 47.99in', () {
+      for (final text in [
+        '1219 MM Inch 1/2 Inch',
+        '304 MM Feet 6 Inch',
+        '3 M Feet 3 M',
+        '18 Feet 8 Inch Yards 1',
+      ]) {
+        expect(
+          parser.read(text, imperial),
+          const SizeEntryRefused(SizeEntryRefusal.otherSystem),
+          reason: text,
+        );
+      }
+      expect(inchesOf('1219 MM Inch'), const Rational(6095, 127));
+    });
+
+    test('inches typed after whole feet of a conversion are its inches, and '
+        'Feet pressed again is refused (rows 501 and 596)', () {
+      expect(inchesOf('48 Inch Feet 3 Inch'), const Rational(51));
+      expect(inchesOf('3 Yards Feet 3 Inch'), const Rational(111));
+      expect(inchesOf('48 Inch Feet 3'), const Rational(51));
+      expect(inchesOf('48 Inch Feet 1/2 Inch'), const Rational(97, 2));
+      expect(inchesOf('48 Inch Feet'), const Rational(48));
+      for (final text in ['48 Inch Feet 3 Feet', '48 Inch Feet Feet']) {
+        expect(
+          parser.read(text, imperial),
+          isA<SizeEntryRefused>()
+              .having(
+                (refused) => refused.reason,
+                'reason',
+                SizeEntryRefusal.unitUsedTwice,
+              )
+              .having((refused) => refused.unit, 'unit', Unit.foot)
+              .having((refused) => refused.timesPressed, 'timesPressed', 2),
+          reason: text,
+        );
+      }
+    });
+
+    test('a length converted to inches still takes another unit key', () {
+      expect(inchesOf('1/2 CM Inch Feet'), const Rational(25, 127));
+    });
+
+    test('a second Inch on a length in inches is refused, also when the first '
+        'one converted it (row 596)', () {
+      for (final text in ['1200 MM Inch Inch', '1 M Inch Inch']) {
+        expect(
+          parser.read(text, imperial),
+          isA<SizeEntryRefused>().having(
+            (refused) => refused.reason,
+            'reason',
+            SizeEntryRefusal.unitUsedTwice,
+          ),
+          reason: text,
+        );
+      }
+    });
+
     test('a space ends a key, so 1 [M] [M] written "1 M M" is M pressed '
         'twice and is refused, while "1MM" with no space is one millimetre '
         '(B6; term 2.16)', () {

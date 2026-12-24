@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- UNIT KEY TEXT MUTATION TESTING -->
+    <!-- Target: the text a unit key lands and what the next key does with it
+         (CA-1644). Runs only unit_key_text_test.dart, because tape_test.dart
+         and quantity_formatter_test.dart are too long to grow. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+        <file>lib/libraries/calculator_engine/models/chip.dart</file>
+        <file>lib/libraries/calculator_engine/quantity_formatter.dart</file>
+        <file>lib/libraries/calculator_engine/unit_ladder.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 26 (X33, R3): an accepted conversion reads as the ladder
+             reads a finished value (39.37in), or keeps the text the unit
+             key landed, not the one the strip chip wrote -->
+        <regex pattern="tape\._respelled\(chip, value, tape\.formatter\.tokens\(shown\)\)," dotAll="true" id="tape.accept_conversion.unit_key_text">
+            <mutation text="tape._respelled(chip, value, tape.ladder.spell(shown)),"/>
+            <mutation text="chip,"/>
+        </regex>
+
+        <!-- CA-1644 (B2, B13): inches typed after a converted length no
+             longer take the place of its 0in -->
+        <regex pattern="final entry = chip\.exactValue == null\s*\? chip\.entry\s*: chip\.entry\.withoutZeroInches;" dotAll="true" id="tape.type_digit.zero_inches">
+            <mutation text="final entry = chip.entry;"/>
+            <mutation text="final entry = chip.entry.withoutZeroInches;"/>
+        </regex>
+
+        <!-- CA-1644 (B2, B3): a digit joins the rounded number a unit key
+             left on screen, or an exact one no longer takes any -->
+        <regex pattern="\(Length\(:final inches\), Length\(inches: final shown\)\) =&gt; inches != shown," dotAll="true" id="tape.rounded_length.takes_digits">
+            <mutation text="(Length(:final inches), Length(inches: final shown)) =&gt; false,"/>
+            <mutation text="(Length(:final inches), Length(inches: final shown)) =&gt; true,"/>
+        </regex>
+
+        <!-- CA-1644: the feet of a compound are never grouped or always grouped, or a zero stands before a fraction of an inch (0-1/4in), or a whole number of inches has no token -->
+        <regex pattern="'\$\{_wholeNumber\(feet\.toDouble\(\),\s*group\)\}ft\s*'" dotAll="true" id="quantity_formatter.length.feet_grouped">
+            <mutation text="'${_wholeNumber(feet.toDouble(), false)}ft '"/>
+            <mutation text="'${_wholeNumber(feet.toDouble(), true)}ft '"/>
+        </regex>
+        <regex pattern="if\s*\(whole\s*!=\s*0\s*\|\|\s*fraction\.denominator\s*==\s*0\)\s*Token\(" dotAll="true" id="quantity_formatter.inch_tokens.zero_whole">
+            <mutation text="Token("/>
+            <mutation text="if (whole != 0) Token("/>
+        </regex>
+
+        <!-- CA-1644 (B13): a ton whose unit was deleted and pressed again is
+             read from its digits -->
+        <regex pattern="if\s*\(exact\s*case\s*\(:final\s*value,\s*:final\s*spelled\)\s*when\s*entry\.readsAs\(spelled\)\)\s*\{" dotAll="true" id="chip.exact_value.same_text">
+            <mutation text="if (exact case (:final value, :final spelled) when entry == spelled) {"/>
+        </regex>
+
+        <!-- CA-1644 (B4): the last bits of a double tell a typed 224.149m from
+             its own digits, so a raise writes it anew -->
+        <regex pattern="DecimalNumberFormatter\.clean\(amount\)\s*==\s*DecimalNumberFormatter\.clean\(token\.value\);" dotAll="true" id="unit_ladder.reads_exactly.cleaned">
+            <mutation text="amount == token.value;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="unit_key_text" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/unit_key_text_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

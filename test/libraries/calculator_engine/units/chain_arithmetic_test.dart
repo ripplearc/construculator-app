@@ -858,7 +858,7 @@ void main() {
       });
 
       test('a weight sum in one system keeps its first unit under either '
-          'setting: lbs + ton and m tons + kg', () {
+          'setting: lbs + ton and m ton + kg', () {
         const pound = Weight(100, unit: Unit.pound);
         const ton = Weight(200000, unit: Unit.ton);
         const metricTon = Weight(220462.26218487757, unit: Unit.metricTon);

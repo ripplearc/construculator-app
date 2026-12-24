@@ -300,6 +300,8 @@ void main() {
           Token(digits: '6.222', unit: Unit.yard, typedAs: '18ft 8in'),
         ]),
         EntryBuffer([Token(digits: '0.65')]),
+        EntryBuffer([Token(digits: '1', unit: Unit.ton, unitAfterSpace: true)]),
+        EntryBuffer([Token(digits: '1', unit: Unit.ton)]),
       ];
       for (final entry in entries) {
         final json = TapeValueCodec.entry(entry);
@@ -329,6 +331,27 @@ void main() {
             't': null,
           },
         ],
+      );
+    });
+
+    test('the space of "1 ton" is written as sp, and a ton typed without it '
+        'writes nothing', () {
+      expect(
+        [
+          for (final spaced in [true, false])
+            TapeValueCodec.entry(
+              EntryBuffer([
+                Token(digits: '1', unit: Unit.ton, unitAfterSpace: spaced),
+              ]),
+            ).single['sp'],
+        ],
+        [true, null],
+      );
+      expect(
+        TapeValueCodec.entry(
+          const EntryBuffer([Token(digits: '1', unit: Unit.ton)]),
+        ).single.containsKey('sp'),
+        isFalse,
       );
     });
 
@@ -366,6 +389,12 @@ void main() {
         ],
         [
           {'n': '3', 'm': 30},
+        ],
+        [
+          {'n': '1', 'unit': 'ton', 'sp': 7},
+        ],
+        [
+          {'n': '1', 'unit': 'ton', 'sp': null},
         ],
       ];
       for (final json in bad) {

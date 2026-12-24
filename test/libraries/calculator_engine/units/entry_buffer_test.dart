@@ -228,17 +228,40 @@ void main() {
         expect(zeroInches.text, '0in');
       });
 
-      test('only [Inch] closes a fraction after whole inches as inches', () {
-        final half = type('1/2', changed(type('7').closeWith(Unit.inch)));
+      test('only feet with zero inches lose their inches for the next '
+          'number', () {
+        EntryBuffer feet(String inches, {String? denominator}) => EntryBuffer([
+          const Token(digits: '15', unit: Unit.foot),
+          Token(digits: inches, denominator: denominator, unit: Unit.inch),
+        ]);
         expect(
-          half.closeWith(Unit.foot),
-          const EntrySplit(
-            finished: EntryBuffer([Token(digits: '7', unit: Unit.inch)]),
-            started: EntryBuffer([
-              Token(digits: '1', denominator: '2', unit: Unit.foot),
-            ]),
-          ),
+          feet('0').withoutZeroInches,
+          const EntryBuffer([Token(digits: '15', unit: Unit.foot)]),
         );
+        for (final other in [
+          feet('2'),
+          feet('0', denominator: '2'),
+          const EntryBuffer([Token(digits: '0', unit: Unit.inch)]),
+          const EntryBuffer([
+            Token(digits: '1', unit: Unit.yard),
+            Token(digits: '0', unit: Unit.inch),
+          ]),
+          const EntryBuffer(),
+        ]) {
+          expect(other.withoutZeroInches, other, reason: other.text);
+        }
+      });
+
+      test('only [Inch] closes a fraction after whole inches; every other '
+          'unit is refused', () {
+        final half = type('1/2', changed(type('7').closeWith(Unit.inch)));
+        for (final unit in [Unit.foot, Unit.yard, Unit.metre, Unit.pound]) {
+          expect(
+            half.closeWith(unit),
+            const EntryRefused(EntryRefusal.compoundPartNeedsItsUnit),
+            reason: unit.suffix,
+          );
+        }
       });
 
       test('a fraction closed as inches after whole inches reads 7-1/2in', () {
@@ -1033,10 +1056,32 @@ void main() {
 
     test('echoes every spelling the tape shows', () {
       const buffer = EntryBuffer([Token(digits: '12', unit: Unit.metricTon)]);
-      expect(buffer.text, '12 m tons');
+      expect(buffer.text, '12 m ton');
       expect(
         const EntryBuffer([Token(digits: '4', unit: Unit.yard, power: 2)]).text,
         '4yd²',
+      );
+    });
+
+    test('a ton reads as the same ton with or without its space, and as no '
+        'other number or unit (CA-1644)', () {
+      const spaced = EntryBuffer([
+        Token(digits: '2.5', unit: Unit.ton, unitAfterSpace: true),
+      ]);
+      const typed = EntryBuffer([Token(digits: '2.5', unit: Unit.ton)]);
+      expect(spaced.readsAs(typed), isTrue);
+      expect(typed.readsAs(spaced), isTrue);
+      expect(
+        spaced.readsAs(
+          const EntryBuffer([Token(digits: '2.6', unit: Unit.ton)]),
+        ),
+        isFalse,
+      );
+      expect(
+        spaced.readsAs(
+          const EntryBuffer([Token(digits: '2.5', unit: Unit.pound)]),
+        ),
+        isFalse,
       );
     });
 
