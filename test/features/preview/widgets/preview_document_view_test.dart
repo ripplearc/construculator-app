@@ -275,8 +275,8 @@ void main() {
       final placeholder = tester.widget<Text>(
         find.text(l10n.previewScopePlaceholder),
       );
-      expect(placeholder.style?.decorationColor, colors.lineLight);
-      expect(placeholder.style?.decorationStyle, TextDecorationStyle.dashed);
+      expect(placeholder.style!.decorationColor, colors.lineLight);
+      expect(placeholder.style!.decorationStyle, TextDecorationStyle.dashed);
     });
   });
 
@@ -346,11 +346,11 @@ void main() {
       );
       expect(subtotalLabel!.fontSize, lessThan(categoryLabel!.fontSize!));
       expect(
-        styleOf(DocumentPriceList.subtotalKey, r'$1.00')?.color,
+        styleOf(DocumentPriceList.subtotalKey, r'$1.00')!.color,
         colors.textBody,
       );
       expect(
-        styleOf(DocumentPriceList.markupKey, r'$0.10')?.color,
+        styleOf(DocumentPriceList.markupKey, r'$0.10')!.color,
         colors.textHeadline,
       );
     });
