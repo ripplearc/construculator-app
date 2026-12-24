@@ -421,6 +421,8 @@ POSTHOG_API_KEY=      (empty - PostHog is dev-only for now)
 POSTHOG_HOST=         (empty - PostHog is dev-only for now)
 ```
 
+`SENTRY_DSN` is required in `construculator_qa` and `construculator_prod`: the script fails the build when it is empty.
+
 `ANALYTICS_ENABLED` is the single kill switch for analytics — it currently gates PostHog and is reused rather than adding a parallel `POSTHOG_ENABLED` flag. `POSTHOG_DEBUG` follows `DEBUG_MODE` per environment (`true` in dev, `false` in qa/prod) and doesn't need to be set explicitly in Codemagic; the script defaults it per `ENVIRONMENT`.
 
 `KEPT_DATA_DAYS` is optional. It sets how many days kept data may stay on the phone after a sign-out. When the variable is unset or empty the script writes an empty value and the app uses 30 days. A value that is not a whole number from 1 to 3650 also means 30.
