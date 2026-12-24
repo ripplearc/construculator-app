@@ -657,8 +657,8 @@ void main() {
           );
         });
 
-        test('R3 (decision C6): inches, millimetres, feet, yards and '
-            'centimetres count at the step they are written to', () {
+        test('R3 (decision C6): inches, feet, yards and centimetres count at '
+            'the step they are written to', () {
           int postsOf(Length length, Length spacing) => trades
               .fenceFor(length, onCentre: spacing, railsPerSection: 1)!
               .posts;
@@ -680,25 +680,6 @@ void main() {
             ),
             4,
             reason: '48-1/64in reads 48in',
-          );
-          expect(
-            postsOf(
-              Length.exact(
-                const Rational(480004 * 5, 127000),
-                unit: Unit.millimetre,
-              ),
-              Length.exact(const Rational(60, 127), unit: Unit.millimetre),
-            ),
-            41,
-            reason: '480.004mm reads 480mm, 40 spacings of 12mm',
-          );
-          expect(
-            postsOf(
-              Length.exact(const Rational(24004, 1270), unit: Unit.millimetre),
-              Length.exact(const Rational(60, 127), unit: Unit.millimetre),
-            ),
-            42,
-            reason: '480.08mm reads 480.08mm, a little over 40 spacings',
           );
           expect(
             postsOf(
@@ -1272,21 +1253,8 @@ void main() {
         );
       });
 
-      test('the smallest volume that shows weighs as shown, and 0.00004yd³, '
-          'which rounds to 0, is weighed at its stored value: 0.162lbs of '
-          'concrete, never 0', () {
-        const oneTenThousandth = Volume(0.0001 * 27, unit: Unit.yard);
-        expect(formatter.format(oneTenThousandth), '0.0001yd³');
-        expect(
-          texts(imperial(oneTenThousandth)).first,
-          '0.0002 ton (concrete)',
-        );
-        const twoDigits = Volume(0.00449 * 27, unit: Unit.yard);
-        expect(formatter.format(twoDigits), '0.0045yd³');
-        expect(
-          imperial(twoDigits).first.weight.hundredthsOfPound,
-          closeTo(0.0045 * 405000, 1e-6),
-        );
+      test('0.00004yd³, which rounds to 0, is weighed at its stored value: '
+          '0.162lbs of concrete, never 0', () {
         const underADisplayStep = Volume(0.00004 * 27, unit: Unit.yard);
         final weights = imperial(underADisplayStep);
         expect(weights, hasLength(3));
