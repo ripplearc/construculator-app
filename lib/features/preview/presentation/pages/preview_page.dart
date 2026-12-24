@@ -1,6 +1,9 @@
+import 'package:construculator/features/preview/domain/entities/company_name_change_entity.dart';
 import 'package:construculator/features/preview/presentation/bloc/company_name_bloc/company_name_bloc.dart';
+import 'package:construculator/features/preview/presentation/bloc/company_name_message_bloc/company_name_message_bloc.dart';
 import 'package:construculator/features/preview/presentation/bloc/prepared_for_bloc/prepared_for_bloc.dart';
 import 'package:construculator/features/preview/presentation/bloc/preview_bloc/preview_bloc.dart';
+import 'package:construculator/features/preview/presentation/widgets/company_name_message_bar.dart';
 import 'package:construculator/features/preview/presentation/widgets/company_name_sheet.dart';
 import 'package:construculator/features/preview/presentation/widgets/detail_level_switch.dart';
 import 'package:construculator/features/preview/presentation/widgets/prepared_for_sheet.dart';
@@ -42,6 +45,10 @@ class PreviewPage extends StatefulWidget {
   /// Creates the bloc of the company name sheet.
   final CompanyNameBloc Function() companyNameBlocFactory;
 
+  /// Creates the bloc of the message about the company name. The page closes
+  /// it.
+  final CompanyNameMessageBloc Function() companyNameMessageBlocFactory;
+
   /// Creates the bloc of the Prepared for sheet.
   final PreparedForBloc Function() preparedForBlocFactory;
 
@@ -55,6 +62,7 @@ class PreviewPage extends StatefulWidget {
     required this.router,
     required this.blocFactory,
     required this.companyNameBlocFactory,
+    required this.companyNameMessageBlocFactory,
     required this.preparedForBlocFactory,
     this.markupSheet,
   });
@@ -65,23 +73,53 @@ class PreviewPage extends StatefulWidget {
 
 class _PreviewPageState extends State<PreviewPage> {
   late final PreviewBloc _bloc;
+  late final CompanyNameMessageBloc _messageBloc;
+  final _documentScroll = ScrollController();
 
   @override
   void initState() {
     super.initState();
     _bloc = widget.blocFactory()..add(PreviewStarted(widget.estimateId));
+    _messageBloc = widget.companyNameMessageBlocFactory();
   }
 
   @override
   void dispose() {
     _bloc.close();
+    _messageBloc.close();
+    _documentScroll.dispose();
     super.dispose();
   }
 
+  void _nameSaved(CompanyNameChange change, {required bool estimateWasSent}) {
+    _messageBloc.add(
+      CompanyNameSaved(change, estimateWasSent: estimateWasSent),
+    );
+    if (_documentScroll.hasClients) _documentScroll.jumpTo(0);
+  }
+
+  // Another printed name is a new change, which ends the message.
+  bool _isNewPreparedForName(PreviewState previous, PreviewState current) =>
+      previous is PreviewLoaded &&
+      current is PreviewLoaded &&
+      previous.document.preparedForName != current.document.preparedForName;
+
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<PreviewBloc>.value(
-      value: _bloc,
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<PreviewBloc>.value(value: _bloc),
+        BlocProvider<CompanyNameMessageBloc>.value(value: _messageBloc),
+      ],
+      child: _listeners(context),
+    );
+  }
+
+  Widget _listeners(BuildContext context) {
+    return BlocListener<PreviewBloc, PreviewState>(
+      listenWhen: _isNewPreparedForName,
+      listener: (context, _) =>
+          _messageBloc.add(const CompanyNameMessageClosed()),
       child: BlocListener<PreviewBloc, PreviewState>(
         listenWhen: (_, current) =>
             current is PreviewLoaded && current.levelSaveFailure != null,
@@ -112,11 +150,16 @@ class _PreviewPageState extends State<PreviewPage> {
                   state: state,
                   onBack: widget.router.pop,
                   markupSheet: widget.markupSheet,
+                  documentScroll: _documentScroll,
                   onEditCompanyName: () => CompanyNameSheet.show(
                     context: context,
                     blocFactory: widget.companyNameBlocFactory,
                     estimateId: widget.estimateId,
                     savedName: state.document.companyName,
+                    onSaved: (change) => _nameSaved(
+                      change,
+                      estimateWasSent: state.sendStatus.isSent,
+                    ),
                   ),
                   onEditPreparedFor: () => PreparedForSheet.show(
                     context: context,
@@ -165,8 +208,10 @@ class _LoadedView extends StatelessWidget {
 
   final AsyncCallback onEditCompanyName;
   final AsyncCallback onEditPreparedFor;
+  final ScrollController documentScroll;
 
   const _LoadedView({
+    required this.documentScroll,
     required this.onEditCompanyName,
     required this.onEditPreparedFor,
     required this.state,
@@ -207,10 +252,23 @@ class _LoadedView extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: PreviewDocumentView(
-            document: state.document,
-            onEditCompanyName: onEditCompanyName,
-            onEditPreparedFor: onEditPreparedFor,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: PreviewDocumentView(
+                  document: state.document,
+                  scrollController: documentScroll,
+                  onEditCompanyName: onEditCompanyName,
+                  onEditPreparedFor: onEditPreparedFor,
+                ),
+              ),
+              const Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: CompanyNameMessageBar(),
+              ),
+            ],
           ),
         ),
         PreviewBottomBar(

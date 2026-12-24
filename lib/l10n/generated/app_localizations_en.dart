@@ -4117,6 +4117,104 @@ class AppLocalizationsEn extends AppLocalizations {
   String get previewRecipientLoadFailed => 'Unable to load the contacts.';
 
   @override
+  String previewNameAdded(int count, String sent) {
+    String _temp0 = intl.Intl.selectLogic(sent, {
+      'yes': 'draft estimates',
+      'other': 'other draft estimates',
+    });
+    String _temp1 = intl.Intl.selectLogic(sent, {
+      'yes': 'draft estimate',
+      'other': 'other draft estimate',
+    });
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Name added here and on $count $_temp0.',
+      one: 'Name added here and on 1 $_temp1.',
+      zero: 'Name added to this estimate.',
+    );
+    return '$_temp2';
+  }
+
+  @override
+  String previewNameChanged(int count, String sent) {
+    String _temp0 = intl.Intl.selectLogic(sent, {
+      'yes': 'draft estimates',
+      'other': 'other draft estimates',
+    });
+    String _temp1 = intl.Intl.selectLogic(sent, {
+      'yes': 'draft estimate',
+      'other': 'other draft estimate',
+    });
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Name changed here and on $count $_temp0.',
+      one: 'Name changed here and on 1 $_temp1.',
+      zero: 'Name changed on this estimate.',
+    );
+    return '$_temp2';
+  }
+
+  @override
+  String previewNameRemoved(int count, String sent) {
+    String _temp0 = intl.Intl.selectLogic(sent, {
+      'yes': 'draft estimates',
+      'other': 'other draft estimates',
+    });
+    String _temp1 = intl.Intl.selectLogic(sent, {
+      'yes': 'draft estimate',
+      'other': 'other draft estimate',
+    });
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Name removed here and on $count $_temp0.',
+      one: 'Name removed here and on 1 $_temp1.',
+      zero: 'Name removed from this estimate.',
+    );
+    return '$_temp2';
+  }
+
+  @override
+  String previewNameRestored(int count, String sent) {
+    String _temp0 = intl.Intl.selectLogic(sent, {
+      'yes': 'draft estimates',
+      'other': 'other draft estimates',
+    });
+    String _temp1 = intl.Intl.selectLogic(sent, {
+      'yes': 'draft estimate',
+      'other': 'other draft estimate',
+    });
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Old name back here and on $count $_temp0.',
+      one: 'Old name back here and on 1 $_temp1.',
+      zero: 'Old name back on this estimate.',
+    );
+    return '$_temp2';
+  }
+
+  @override
+  String get previewNameUndo => 'Undo';
+
+  @override
+  String get previewNameRedo => 'Redo';
+
+  @override
+  String get previewNameRemoveFailed =>
+      'Unable to remove the name. Tap Undo to try again.';
+
+  @override
+  String get previewNameRestoreFailed =>
+      'Unable to put the old name back. Tap Undo to try again.';
+
+  @override
+  String get previewNameRedoFailed =>
+      'Unable to save the name again. Tap Redo to try again.';
+
+  @override
   String get previewCompanyLimitHint => 'Up to 60 characters.';
 
   @override

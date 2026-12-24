@@ -6751,6 +6751,60 @@ abstract class AppLocalizations {
   /// **'Unable to load the contacts.'**
   String get previewRecipientLoadFailed;
 
+  /// Message after the company name changed; count is the other draft estimates, sent is yes when this estimate was sent before
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Name added to this estimate.} =1{Name added here and on 1 {sent, select, yes{draft estimate} other{other draft estimate}}.} other{Name added here and on {count} {sent, select, yes{draft estimates} other{other draft estimates}}.}}'**
+  String previewNameAdded(int count, String sent);
+
+  /// Message after the company name changed; count is the other draft estimates, sent is yes when this estimate was sent before
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Name changed on this estimate.} =1{Name changed here and on 1 {sent, select, yes{draft estimate} other{other draft estimate}}.} other{Name changed here and on {count} {sent, select, yes{draft estimates} other{other draft estimates}}.}}'**
+  String previewNameChanged(int count, String sent);
+
+  /// Message after the company name changed; count is the other draft estimates, sent is yes when this estimate was sent before
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Name removed from this estimate.} =1{Name removed here and on 1 {sent, select, yes{draft estimate} other{other draft estimate}}.} other{Name removed here and on {count} {sent, select, yes{draft estimates} other{other draft estimates}}.}}'**
+  String previewNameRemoved(int count, String sent);
+
+  /// Message after the company name changed; count is the other draft estimates, sent is yes when this estimate was sent before
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Old name back on this estimate.} =1{Old name back here and on 1 {sent, select, yes{draft estimate} other{other draft estimate}}.} other{Old name back here and on {count} {sent, select, yes{draft estimates} other{other draft estimates}}.}}'**
+  String previewNameRestored(int count, String sent);
+
+  /// Link that puts the old company name back
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get previewNameUndo;
+
+  /// Link that saves the company name again
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get previewNameRedo;
+
+  /// Undo of the first company name failed
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to remove the name. Tap Undo to try again.'**
+  String get previewNameRemoveFailed;
+
+  /// Undo of a company name change failed
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to put the old name back. Tap Undo to try again.'**
+  String get previewNameRestoreFailed;
+
+  /// Redo of a company name failed
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to save the name again. Tap Redo to try again.'**
+  String get previewNameRedoFailed;
+
   /// Hint under the company name field at its limit
   ///
   /// In en, this message translates to:

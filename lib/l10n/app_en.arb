@@ -6145,6 +6145,74 @@
   "@previewRecipientLoadFailed": {
     "description": "Shown when the contacts could not be read"
   },
+  "previewNameAdded": "{count, plural, =0{Name added to this estimate.} =1{Name added here and on 1 {sent, select, yes{draft estimate} other{other draft estimate}}.} other{Name added here and on {count} {sent, select, yes{draft estimates} other{other draft estimates}}.}}",
+  "@previewNameAdded": {
+    "description": "Message after the company name changed; count is the other draft estimates, sent is yes when this estimate was sent before",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "sent": {
+        "type": "String"
+      }
+    }
+  },
+  "previewNameChanged": "{count, plural, =0{Name changed on this estimate.} =1{Name changed here and on 1 {sent, select, yes{draft estimate} other{other draft estimate}}.} other{Name changed here and on {count} {sent, select, yes{draft estimates} other{other draft estimates}}.}}",
+  "@previewNameChanged": {
+    "description": "Message after the company name changed; count is the other draft estimates, sent is yes when this estimate was sent before",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "sent": {
+        "type": "String"
+      }
+    }
+  },
+  "previewNameRemoved": "{count, plural, =0{Name removed from this estimate.} =1{Name removed here and on 1 {sent, select, yes{draft estimate} other{other draft estimate}}.} other{Name removed here and on {count} {sent, select, yes{draft estimates} other{other draft estimates}}.}}",
+  "@previewNameRemoved": {
+    "description": "Message after the company name changed; count is the other draft estimates, sent is yes when this estimate was sent before",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "sent": {
+        "type": "String"
+      }
+    }
+  },
+  "previewNameRestored": "{count, plural, =0{Old name back on this estimate.} =1{Old name back here and on 1 {sent, select, yes{draft estimate} other{other draft estimate}}.} other{Old name back here and on {count} {sent, select, yes{draft estimates} other{other draft estimates}}.}}",
+  "@previewNameRestored": {
+    "description": "Message after the company name changed; count is the other draft estimates, sent is yes when this estimate was sent before",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "sent": {
+        "type": "String"
+      }
+    }
+  },
+  "previewNameUndo": "Undo",
+  "@previewNameUndo": {
+    "description": "Link that puts the old company name back"
+  },
+  "previewNameRedo": "Redo",
+  "@previewNameRedo": {
+    "description": "Link that saves the company name again"
+  },
+  "previewNameRemoveFailed": "Unable to remove the name. Tap Undo to try again.",
+  "@previewNameRemoveFailed": {
+    "description": "Undo of the first company name failed"
+  },
+  "previewNameRestoreFailed": "Unable to put the old name back. Tap Undo to try again.",
+  "@previewNameRestoreFailed": {
+    "description": "Undo of a company name change failed"
+  },
+  "previewNameRedoFailed": "Unable to save the name again. Tap Redo to try again.",
+  "@previewNameRedoFailed": {
+    "description": "Redo of a company name failed"
+  },
   "previewCompanyLimitHint": "Up to 60 characters.",
   "@previewCompanyLimitHint": {
     "description": "Hint under the company name field at its limit"
