@@ -5,6 +5,12 @@
     </files>
 
     <rules>
+        <literal text="if (isClosed || generation" id="closed-during-lookup">
+            <mutation text="if (generation"/>
+        </literal>
+        <literal text=" || userId.isEmpty) {" id="empty-profile-id">
+            <mutation text=") {"/>
+        </literal>
         <literal text="generation != _startGeneration) return;" id="superseded-start">
             <mutation text="false) return;"/>
         </literal>

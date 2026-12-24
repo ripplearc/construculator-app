@@ -339,6 +339,54 @@ void main() {
         );
 
         blocTest<ProjectDropdownBloc, ProjectDropdownState>(
+          'emits an empty list and watches nothing when the profile id is empty',
+          build: () {
+            fakeSupabaseWrapper.clearTableData('users');
+            signInWithProfile(
+              fakeSupabaseWrapper,
+              signInId: testSignInId,
+              profileId: '',
+            );
+            return Modular.get<ProjectDropdownBloc>();
+          },
+          act: (bloc) async {
+            bloc.add(const ProjectDropdownStarted());
+            await bloc.stream.firstWhere(
+              (s) => s is ProjectDropdownLoadSuccess,
+            );
+          },
+          verify: (_) => expect(
+            fakeSupabaseWrapper.getMethodCallsFor('watchTableFiltered'),
+            isEmpty,
+          ),
+        );
+
+        blocTest<ProjectDropdownBloc, ProjectDropdownState>(
+          'watches nothing when closed during the lookup',
+          build: () {
+            fakeSupabaseWrapper.shouldDelayOperations = true;
+            fakeSupabaseWrapper.completer = Completer<void>();
+            return Modular.get<ProjectDropdownBloc>();
+          },
+          act: (bloc) async {
+            final started = bloc.stream.firstWhere(
+              (s) => s is ProjectDropdownLoadInProgress,
+            );
+            bloc.add(const ProjectDropdownStarted());
+            await started;
+            final closed = bloc.close();
+            fakeSupabaseWrapper.shouldDelayOperations = false;
+            fakeSupabaseWrapper.completer!.complete();
+            await closed;
+          },
+          expect: () => [const ProjectDropdownLoadInProgress()],
+          verify: (_) => expect(
+            fakeSupabaseWrapper.getMethodCallsFor('watchTableFiltered'),
+            isEmpty,
+          ),
+        );
+
+        blocTest<ProjectDropdownBloc, ProjectDropdownState>(
           'watches once when started again during the lookup',
           build: () {
             fakeSupabaseWrapper.shouldDelayOperations = true;

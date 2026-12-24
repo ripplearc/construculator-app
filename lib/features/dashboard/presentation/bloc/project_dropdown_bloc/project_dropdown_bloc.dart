@@ -65,7 +65,7 @@ class ProjectDropdownBloc
     await _projectsSubscription?.cancel();
 
     final profileId = await _authManager.getCurrentProfileId();
-    if (emit.isDone || generation != _startGeneration) return;
+    if (isClosed || generation != _startGeneration) return;
     if (!profileId.isSuccess) {
       emit(
         ProjectDropdownLoadFailure(
