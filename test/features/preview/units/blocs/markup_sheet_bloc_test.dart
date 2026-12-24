@@ -106,6 +106,12 @@ CostEstimate estimate(AppliedMarkup markup, {bool showMarkup = false}) =>
       updatedAt: DateTime(2026, 12, 1),
     );
 
+bool says(MarkupSheetLoaded state, MarkupMessageKind kind) =>
+    state.message?.kind == kind;
+
+bool namesRate(MarkupSheetLoaded state, MarkupRate rate) =>
+    state.message?.rate == rate;
+
 class _TestModule extends Module {
   @override
   void binds(Injector i) {
@@ -290,8 +296,12 @@ void main() {
           (s) => s.message != null,
         );
 
-        expect(state.message?.kind, MarkupMessageKind.removed);
-        expect(state.message?.undoTo, _fifteenPercent);
+        expect(
+          state.message,
+          isA<MarkupMessage>()
+              .having((m) => m.kind, 'kind', MarkupMessageKind.removed)
+              .having((m) => m.undoTo, 'undoTo', _fifteenPercent),
+        );
       },
     );
 
@@ -322,7 +332,7 @@ void main() {
 
         final state = await after(
           () => bloc.add(const MarkupMessageLinkTapped()),
-          (s) => s.message?.kind == MarkupMessageKind.removed,
+          (s) => says(s, MarkupMessageKind.removed),
         );
 
         expect(
@@ -332,7 +342,14 @@ void main() {
             lastOverall: PercentMarkupRate(15),
           ).copyWith(lastOverall: PercentMarkupRate.zero),
         );
-        expect(state.message?.undoTo, _fifteenPercent);
+        expect(
+          state.message,
+          isA<MarkupMessage>().having(
+            (m) => m.undoTo,
+            'undoTo',
+            _fifteenPercent,
+          ),
+        );
       },
     );
 
@@ -347,8 +364,12 @@ void main() {
           (s) => s.message != null,
         );
 
-        expect(state.message?.kind, MarkupMessageKind.saveFailed);
-        expect(state.message?.pending, _fifteenPercent);
+        expect(
+          state.message,
+          isA<MarkupMessage>()
+              .having((m) => m.kind, 'kind', MarkupMessageKind.saveFailed)
+              .having((m) => m.pending, 'pending', _fifteenPercent),
+        );
       },
     );
   });
@@ -362,8 +383,12 @@ void main() {
         (s) => s.formRequest != null,
       );
 
-      expect(state.formRequest?.mode, MarkupMode.overall);
-      expect(state.formRequest?.fieldKind.name, 'amount');
+      expect(
+        state.formRequest,
+        isA<MarkupFormRequest>()
+            .having((r) => r.mode, 'mode', MarkupMode.overall)
+            .having((r) => r.fieldKind.name, 'fieldKind', 'amount'),
+      );
     });
 
     test('the Other % chip opens the form on %', () async {
@@ -374,7 +399,14 @@ void main() {
         (s) => s.formRequest != null,
       );
 
-      expect(state.formRequest?.fieldKind.name, 'percent');
+      expect(
+        state.formRequest,
+        isA<MarkupFormRequest>().having(
+          (r) => r.fieldKind.name,
+          'fieldKind',
+          'percent',
+        ),
+      );
     });
 
     test('a category chip opens the form at that category', () async {
@@ -385,8 +417,16 @@ void main() {
         (s) => s.formRequest != null,
       );
 
-      expect(state.formRequest?.mode, MarkupMode.perCategory);
-      expect(state.formRequest?.focusCategory, MarkupCategory.labor);
+      expect(
+        state.formRequest,
+        isA<MarkupFormRequest>()
+            .having((r) => r.mode, 'mode', MarkupMode.perCategory)
+            .having(
+              (r) => r.focusCategory,
+              'focusCategory',
+              MarkupCategory.labor,
+            ),
+      );
     });
 
     test('opening a form closes the message', () async {
@@ -424,8 +464,12 @@ void main() {
       );
 
       expect(state.formRequest, isNull);
-      expect(state.message?.kind, MarkupMessageKind.rateAdded);
-      expect(state.message?.rate, const PercentMarkupRate(18));
+      expect(
+        state.message,
+        isA<MarkupMessage>()
+            .having((m) => m.kind, 'kind', MarkupMessageKind.rateAdded)
+            .having((m) => m.rate, 'rate', const PercentMarkupRate(18)),
+      );
     });
 
     test('the first Per category Apply shows no message', () async {
@@ -463,8 +507,16 @@ void main() {
           (s) => s.message != null,
         );
 
-        expect(state.message?.kind, MarkupMessageKind.categoryNotApplied);
-        expect(state.message?.category, MarkupCategory.material);
+        expect(
+          state.message,
+          isA<MarkupMessage>()
+              .having(
+                (m) => m.kind,
+                'kind',
+                MarkupMessageKind.categoryNotApplied,
+              )
+              .having((m) => m.category, 'category', MarkupCategory.material),
+        );
         expect(estimations.savedMarkups, isEmpty);
       },
     );
@@ -497,11 +549,15 @@ void main() {
 
       final state = await after(
         () => bloc.add(const MarkupMessageLinkTapped()),
-        (s) => s.message?.kind == MarkupMessageKind.categoryApplied,
+        (s) => says(s, MarkupMessageKind.categoryApplied),
       );
 
-      expect(state.message?.category, MarkupCategory.material);
-      expect(state.message?.undoTo, _fifteenPercent);
+      expect(
+        state.message,
+        isA<MarkupMessage>()
+            .having((m) => m.category, 'category', MarkupCategory.material)
+            .having((m) => m.undoTo, 'undoTo', _fifteenPercent),
+      );
     });
   });
 
@@ -516,7 +572,14 @@ void main() {
           (s) => s.formRequest != null,
         );
 
-        expect(state.formRequest?.mode, MarkupMode.perCategory);
+        expect(
+          state.formRequest,
+          isA<MarkupFormRequest>().having(
+            (r) => r.mode,
+            'mode',
+            MarkupMode.perCategory,
+          ),
+        );
         expect(estimations.savedMarkups, isEmpty);
       },
     );
@@ -536,8 +599,12 @@ void main() {
           (s) => s.message != null,
         );
 
-        expect(state.message?.kind, MarkupMessageKind.perCategoryOn);
-        expect(state.message?.undoTo, held);
+        expect(
+          state.message,
+          isA<MarkupMessage>()
+              .having((m) => m.kind, 'kind', MarkupMessageKind.perCategoryOn)
+              .having((m) => m.undoTo, 'undoTo', held),
+        );
         expect(
           estimations.savedMarkups.single.overallType,
           MarkupType.granular,
@@ -553,9 +620,13 @@ void main() {
         (s) => s.message != null,
       );
 
-      expect(state.message?.kind, MarkupMessageKind.overallOn);
-      expect(state.message?.rate, const PercentMarkupRate(15));
-      expect(state.message?.undoTo, _perCategory);
+      expect(
+        state.message,
+        isA<MarkupMessage>()
+            .having((m) => m.kind, 'kind', MarkupMessageKind.overallOn)
+            .having((m) => m.rate, 'rate', const PercentMarkupRate(15))
+            .having((m) => m.undoTo, 'undoTo', _perCategory),
+      );
     });
 
     test('Overall after an old Overall rate of 0% switches in place and names '
@@ -573,9 +644,13 @@ void main() {
       );
 
       expect(state.formRequest, isNull);
-      expect(state.message?.kind, MarkupMessageKind.overallOn);
-      expect(state.message?.rate, PercentMarkupRate.zero);
-      expect(state.message?.undoTo, held);
+      expect(
+        state.message,
+        isA<MarkupMessage>()
+            .having((m) => m.kind, 'kind', MarkupMessageKind.overallOn)
+            .having((m) => m.rate, 'rate', PercentMarkupRate.zero)
+            .having((m) => m.undoTo, 'undoTo', held),
+      );
     });
 
     test('a tap on the tab that is already on does nothing', () async {
@@ -652,8 +727,12 @@ void main() {
         (s) => s.message != null,
       );
 
-      expect(state.message?.kind, MarkupMessageKind.rateAddedOwnLine);
-      expect(state.message?.rate, const AmountMarkupRate(50000));
+      expect(
+        state.message,
+        isA<MarkupMessage>()
+            .having((m) => m.kind, 'kind', MarkupMessageKind.rateAddedOwnLine)
+            .having((m) => m.rate, 'rate', const AmountMarkupRate(50000)),
+      );
     });
   });
 
@@ -681,7 +760,14 @@ void main() {
         (s) => s.message != null,
       );
 
-      expect(state.message?.kind, MarkupMessageKind.saveFailed);
+      expect(
+        state.message,
+        isA<MarkupMessage>().having(
+          (m) => m.kind,
+          'kind',
+          MarkupMessageKind.saveFailed,
+        ),
+      );
     });
 
     test('two quick taps save both', () async {
@@ -692,13 +778,24 @@ void main() {
         bloc
           ..add(const MarkupPercentChipTapped(15))
           ..add(const MarkupPercentChipTapped(0));
-      }, (s) => s.message?.kind == MarkupMessageKind.removed);
+      }, (s) => says(s, MarkupMessageKind.removed));
 
       expect(
         estimations.savedMarkups.map((saved) => saved.overallValue.value),
         [15, 0],
       );
-      expect(state.message?.undoTo?.lastOverall, const PercentMarkupRate(15));
+      expect(
+        state.message,
+        isA<MarkupMessage>().having(
+          (m) => m.undoTo,
+          'undoTo',
+          isA<AppliedMarkup>().having(
+            (a) => a.lastOverall,
+            'lastOverall',
+            const PercentMarkupRate(15),
+          ),
+        ),
+      );
     });
 
     test('the charge after a save still uses the cost lines', () async {
@@ -722,9 +819,20 @@ void main() {
         bloc
           ..add(const MarkupPercentChipTapped(15))
           ..add(const MarkupPercentChipTapped(20));
-      }, (s) => s.message?.rate == const PercentMarkupRate(20));
+      }, (s) => namesRate(s, const PercentMarkupRate(20)));
 
-      expect(state.message?.undoTo?.lastOverall, const PercentMarkupRate(15));
+      expect(
+        state.message,
+        isA<MarkupMessage>().having(
+          (m) => m.undoTo,
+          'undoTo',
+          isA<AppliedMarkup>().having(
+            (a) => a.lastOverall,
+            'lastOverall',
+            const PercentMarkupRate(15),
+          ),
+        ),
+      );
     });
 
     test(
@@ -737,22 +845,26 @@ void main() {
         );
         await after(
           () => bloc.add(MarkupFormDismissed(unapplied: unapplied)),
-          (s) => s.message?.kind == MarkupMessageKind.categoryNotApplied,
+          (s) => says(s, MarkupMessageKind.categoryNotApplied),
         );
         estimations.saveResult = Left(ServerFailure());
         await after(
           () => bloc.add(const MarkupMessageLinkTapped()),
-          (s) => s.message?.kind == MarkupMessageKind.saveFailed,
+          (s) => says(s, MarkupMessageKind.saveFailed),
         );
         estimations.saveResult = Right(estimate(unapplied));
 
         final state = await after(
           () => bloc.add(const MarkupMessageLinkTapped()),
-          (s) => s.message?.kind == MarkupMessageKind.categoryApplied,
+          (s) => says(s, MarkupMessageKind.categoryApplied),
         );
 
-        expect(state.message?.category, MarkupCategory.material);
-        expect(state.message?.rate, const PercentMarkupRate(20));
+        expect(
+          state.message,
+          isA<MarkupMessage>()
+              .having((m) => m.category, 'category', MarkupCategory.material)
+              .having((m) => m.rate, 'rate', const PercentMarkupRate(20)),
+        );
       },
     );
 
@@ -767,16 +879,23 @@ void main() {
       estimations.saveResult = Left(ServerFailure());
       await after(
         () => bloc.add(MarkupFormApplied(edited)),
-        (s) => s.message?.kind == MarkupMessageKind.saveFailed,
+        (s) => says(s, MarkupMessageKind.saveFailed),
       );
       estimations.saveResult = Right(estimate(edited));
 
       final state = await after(
         () => bloc.add(const MarkupMessageLinkTapped()),
-        (s) => s.message?.kind == MarkupMessageKind.categoryApplied,
+        (s) => says(s, MarkupMessageKind.categoryApplied),
       );
 
-      expect(state.message?.category, MarkupCategory.material);
+      expect(
+        state.message,
+        isA<MarkupMessage>().having(
+          (m) => m.category,
+          'category',
+          MarkupCategory.material,
+        ),
+      );
     });
 
     test(
