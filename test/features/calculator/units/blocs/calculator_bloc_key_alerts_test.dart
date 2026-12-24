@@ -513,7 +513,7 @@ void main() {
         ),
         (
           '1 0 0 0 0 0 0 0 ft + 9 9 9 9 9 9 9 ft + 2 lbs =',
-          '19999999ft is a length and 2lbs is a weight. Tap 2lbs to change it.',
+          '19,999,999ft is a length and 2lbs is a weight. Tap 2lbs to change it.',
           'a result just under the limit as the tape writes that result',
         ),
         (

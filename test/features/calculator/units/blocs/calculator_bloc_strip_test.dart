@@ -348,14 +348,14 @@ void main() {
         ],
         verify: (bloc) {
           final before = CalculatorState(tape: pressed('7 8 × 5 6 ft'));
-          expect(row1(before), ['Calc: 4368ft 0in']);
+          expect(row1(before), ['Calc: 4,368ft 0in']);
           expect(
             before.suggestions.single.kind,
             CalculatorSuggestionKind.runningTotal,
           );
           expect(before.equalsKeyId, Tape.calcKey);
           expect(row2(before), ['672in', '18.67yd', '17.07m']);
-          expect(bloc.state.valueText, '4368ft 0in');
+          expect(bloc.state.valueText, '4,368ft 0in');
           expect(row1(bloc.state), isEmpty);
         },
       );

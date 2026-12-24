@@ -299,7 +299,7 @@ void main() {
 
       final edited = changed(pressed('tap:1 ⌫ ⌫ ⌫ 8 0', tape: tape).tapChip(1));
 
-      expect(texts(edited), ['200ft', '×80', 'Calc16000ft 0in']);
+      expect(texts(edited), ['200ft', '×80', 'Calc16,000ft 0in']);
       expect(
         edited.chips.whereType<ResultChip>().map((c) => c.key),
         isNot(contains(MaterialCost.key)),
@@ -436,14 +436,9 @@ void main() {
         final ValueChip chip => chip.value(tape.parser)! as Volume,
         _ => throw StateError('nothing to weigh'),
       };
-      final weight = trades
-          .weightsFor(
-            volume,
-            [concrete],
-            system: tape.preferences.system,
-            isTyped: true,
-          )
-          .single;
+      final weight = trades.weightsFor(volume, [
+        concrete,
+      ], system: tape.preferences.system).single;
       return changed(
         tape.landAnswer(MaterialWeight.key, weight.weight, density: concrete),
       );
@@ -517,9 +512,9 @@ void main() {
       expect(texts(edited), ['2.005yd³', 'Weight4.06 ton']);
     });
 
-    test('an answer is weighed again as it reads: 4yd³ × 1 = edited to '
-        '2.0049yd³ makes 8.1 ton 4.05 ton, never the 4.06 ton of the 2.0049yd³ '
-        'behind its 2yd³', () {
+    test('an answer is weighed again as stored: 4yd³ × 1 = edited to '
+        '2.0049yd³ reads 2yd³ and makes 8.1 ton 4.06 ton, never the 4.05 ton '
+        'of 2yd³ (number display rules, part N11)', () {
       final volume = pressed('4 yd yd yd × 1 =');
       final weight = trades.weightsFor(
         (volume.chips.last as ResultChip).value as Volume,
@@ -536,24 +531,19 @@ void main() {
         tape: landed,
       );
 
-      expect(texts(edited), ['2.0049yd³', '×1', 'Calc2yd³', 'Weight4.05 ton']);
+      expect(texts(edited), ['2.0049yd³', '×1', 'Calc2yd³', 'Weight4.06 ton']);
     });
 
     test('another material accepted right after a weight takes its place, so '
         'the tape holds one Weight (walkthrough 20.3)', () {
       const gravel = NamedDensity(name: 'gravel', poundsPerCubicYard: 3000);
       final concreteFirst = weighed(pressed('1 1 yd yd yd'));
-      final weight = trades
-          .weightsFor(
-            (concreteFirst.chips.first as ValueChip).value(
-                  concreteFirst.parser,
-                )!
-                as Volume,
-            [gravel],
-            system: MeasurementSystem.imperial,
-            isTyped: true,
-          )
-          .single;
+      final weight = trades.weightsFor(
+        (concreteFirst.chips.first as ValueChip).value(concreteFirst.parser)!
+            as Volume,
+        [gravel],
+        system: MeasurementSystem.imperial,
+      ).single;
 
       final landed = changed(
         concreteFirst.landAnswer(
@@ -633,7 +623,7 @@ void main() {
 
       final switched = tape.withPreferences(metric);
 
-      expect(texts(switched), ['2yd³', 'Weight3.67 m tons']);
+      expect(texts(switched), ['2yd³', 'Weight3.67 m ton']);
       expect(pressed('tap:0 tap:0', tape: switched).chips, switched.chips);
       expect(
         switched.withPreferences(CalculatorPreferences.defaults).chips,

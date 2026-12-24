@@ -47,13 +47,13 @@ enum Unit {
   ton('ton', Dimension.weight),
 
   /// Metric tons of 1,000 kg.
-  metricTon(' m tons', Dimension.weight),
+  metricTon(' m ton', Dimension.weight),
 
   /// Board feet: 1/12 of a cubic foot, a spelling of volume.
   boardFoot('bf', Dimension.volume);
 
   /// The text written straight after the number, as the tape spells it
-  /// ("22ft", "78lbs", "12 m tons").
+  /// ("22ft", "78lbs", "12 m ton").
   final String suffix;
 
   /// The dimension a bare number takes when this unit closes it.

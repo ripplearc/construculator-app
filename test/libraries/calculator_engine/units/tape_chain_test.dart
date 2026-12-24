@@ -83,10 +83,10 @@ void main() {
         expect(lastResult(press(const Tape(), '7 8 × 5 6 =')), 'Calc 4,368');
       });
 
-      test('scalar × length: 78 × 56ft = 4368ft 0in (S14)', () {
+      test('scalar × length: 78 × 56ft = 4,368ft 0in (S14)', () {
         final tape = press(const Tape(), '7 8 × 5 6 ft');
-        expect(calc(tape), '4368ft 0in');
-        expect(lastResult(press(tape, '=')), 'Calc 4368ft 0in');
+        expect(calc(tape), '4,368ft 0in');
+        expect(lastResult(press(tape, '=')), 'Calc 4,368ft 0in');
       });
 
       test('length ÷ length: 36ft ÷ 12ft = 3 (S15)', () {
@@ -95,7 +95,7 @@ void main() {
 
       test('the Calc is offered as soon as both sides have a value', () {
         final tape = press(const Tape(), '2 0 0 ft × 8 0');
-        expect(calc(tape), '16000ft 0in');
+        expect(calc(tape), '16,000ft 0in');
         expect(calc(press(tape, 'ft')), '16,000ft²');
       });
 
@@ -1008,7 +1008,7 @@ void main() {
       );
       expect(
         landed(press(const Tape(), '9 9 9 9 9 9 9 ft × 2 =')),
-        '19999998ft 0in',
+        '19,999,998ft 0in',
       );
       expect(
         press(const Tape(), '5 0 0 0 0 0 0 yd × 4 =').chips.last,

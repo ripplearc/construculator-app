@@ -61,9 +61,9 @@ class Token extends Equatable {
 
   /// Whether the unit is written after a space, the way the formatter
   /// writes a ton (2.5 ton, where a typed ton reads 78ton): `true` only on
-  /// the number of a conversion accepted from the strip, so that the tape
-  /// reads as the chip did (Section 1.2). A unit key pressed on the number,
-  /// or taken off it, writes the unit the typed way again.
+  /// the number of a conversion, accepted from the strip or made by the Ton
+  /// key, so that the tape reads as the chip does (Section 1.2). A unit
+  /// that closes a number being typed is written the typed way.
   final bool unitAfterSpace;
 
   /// Whether the number was begun with the decimal point, so that the 0 in

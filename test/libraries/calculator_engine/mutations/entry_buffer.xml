@@ -194,7 +194,7 @@
 
         <!-- RULE R101 (decision tree row 101): a wrong unit on the part of a
              compound splits off a new value instead of being refused -->
-        <regex pattern="if \(_takesACompoundPart\(previous\)\) \{\s*return const EntryRefused\(EntryRefusal\.compoundPartNeedsItsUnit\);\s*\}" dotAll="true" id="entry.close_with.part_splits">
+        <regex pattern="if \(_takesACompoundPart\(previous\) \|\| endsWithFractionAfterWholeInches\) \{\s*return const EntryRefused\(EntryRefusal\.compoundPartNeedsItsUnit\);\s*\}" dotAll="true" id="entry.close_with.part_splits">
             <mutation text=""/>
         </regex>
         <regex pattern="previous\.power == 1 &amp;&amp; \(previous\.unit\?\.compoundRank \?\? 0\) &gt; 1;" dotAll="true" id="entry.takes_part.any_unit">
@@ -216,6 +216,27 @@
         <regex pattern="tokens\.last\.typedAs == null &amp;&amp;\s*\(tokens\.last\.denominator\?\.isNotEmpty \?\? false\);" dotAll="true" id="entry.closed_fraction.typed_as">
             <mutation text="(tokens.last.denominator?.isNotEmpty ?? false);"/>
             <mutation text="tokens.last.typedAs == null;"/>
+        </regex>
+
+        <!-- CA-1644: a ton written with a space is another reading than one without, or every reading is the same -->
+        <regex pattern="_asTyped\s*==\s*other\._asTyped;" dotAll="true" id="entry_buffer.reads_as">
+            <mutation text="this == other;"/>
+            <mutation text="true;"/>
+        </regex>
+
+        <!-- CA-1644 (rows 101 and 547): a unit key other than Inch on a
+             fraction after whole inches splits the value -->
+        <regex pattern="if \(_takesACompoundPart\(previous\) \|\| endsWithFractionAfterWholeInches\) \{" dotAll="true" id="entry_buffer.close_with.fraction_after_inches_other_key">
+            <mutation text="if (_takesACompoundPart(previous)) {"/>
+            <mutation text="if (endsWithFractionAfterWholeInches) {"/>
+        </regex>
+
+        <!-- CA-1644: feet lose inches that are not zero, or yards lose
+             theirs -->
+        <regex pattern="\[final feet, Token\(digits: '0', unit: Unit\.inch, denominator: null\)\]\s*when feet\.unit == Unit\.foot =&gt;" dotAll="true" id="entry_buffer.without_zero_inches.any_inches">
+            <mutation text="[final feet, Token(unit: Unit.inch, denominator: null)] when feet.unit == Unit.foot =&gt;"/>
+            <mutation text="[final feet, Token(digits: '0', unit: Unit.inch)] when feet.unit == Unit.foot =&gt;"/>
+            <mutation text="[final feet, Token(digits: '0', unit: Unit.inch, denominator: null)] when feet.unit != null =&gt;"/>
         </regex>
     </rules>
 

@@ -259,7 +259,7 @@
         <regex pattern="if \(reopened\._takesTheNextDigit\) return reopened\.typeDigit\(digit\);" dotAll="true" id="tape_edit.type_digit.sealed_last_not_reopened">
             <mutation text=""/>
         </regex>
-        <regex pattern="!chip\.entry\.isEmpty &amp;&amp; !chip\.entry\.endsWithClosedInchFraction," dotAll="true" id="tape_edit.type_digit.fraction_reopened">
+        <regex pattern="!chip\.entry\.isEmpty &amp;&amp; !_takesNoMoreDigits\(chip\)," dotAll="true" id="tape_edit.type_digit.fraction_reopened">
             <mutation text="!chip.entry.isEmpty,"/>
         </regex>
 

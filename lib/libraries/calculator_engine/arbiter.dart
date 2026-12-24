@@ -203,12 +203,7 @@ class Arbiter extends Equatable {
     }
     final weighed = [for (final chip in tape.acceptedWeights) chip.density];
     final weights = _trades
-        .weightsFor(
-          volume,
-          stores.densities,
-          system: tape.preferences.system,
-          isTyped: tape.pricedChip is ValueChip,
-        )
+        .weightsFor(volume, stores.densities, system: tape.preferences.system)
         .where((weight) => !tape.formatter.isTooLarge(weight.weight));
     return [
       for (final weight

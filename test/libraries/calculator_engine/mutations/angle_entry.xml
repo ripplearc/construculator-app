@@ -209,8 +209,8 @@
             <mutation text="bool get takesAnAngle =&gt; key == null;"/>
             <mutation text="bool get takesAnAngle =&gt; readsDegrees;"/>
         </regex>
-        <regex pattern="chip\.entry\.typeDigit\(digit, readsAngles: chip\.takesAnAngle\)," dotAll="true" id="tape.type_digit.ignores_gate">
-            <mutation text="chip.entry.typeDigit(digit, readsAngles: true),"/>
+        <regex pattern="entry\.typeDigit\(digit, readsAngles: chip\.takesAnAngle\)\);" dotAll="true" id="tape.type_digit.ignores_gate">
+            <mutation text="entry.typeDigit(digit, readsAngles: true));"/>
         </regex>
 
         <!-- RULE 14: the D:M:S key on a length, under Width, or with nothing

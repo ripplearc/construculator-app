@@ -91,12 +91,6 @@
             <mutation text="static bool _isAWeight(TapeChip chip) =&gt; false;"/>
         </regex>
 
-        <!-- #1180 review of 18 December 2026: one weight at a time, weighed as the
-             volume was typed -->
-        <regex pattern="isTyped:\s*weighed\s*is\s*ValueChip," dotAll="true" id="tape_cost.reweighed_as_an_answer">
-            <mutation text="isTyped: false,"/>
-            <mutation text="isTyped: true,"/>
-        </regex>
         <regex pattern="if\s*\(key\s*==\s*MaterialWeight\.key\)\s*\{" dotAll="true" id="tape_cost.weight_stacks">
             <mutation text="if (false) {"/>
         </regex>

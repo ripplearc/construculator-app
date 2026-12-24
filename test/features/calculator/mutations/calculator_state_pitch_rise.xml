@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR STATE PITCH RISE MUTATION TESTING -->
+    <!-- Target: the reading of a rise the Inch key wrote (CA-1644). Runs only
+         calculator_state_pitch_rise_test.dart, because
+         calculator_bloc_test.dart is too long to grow. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <!-- CA-1644: a rise written with whole inches and a fraction (7-7/8in) loses its "/12in" -->
+        <regex pattern="\[Token\(unit: Unit\.inch\)\] \|\|\s*\[\s*Token\(unit: Unit\.inch, denominator: null\),\s*Token\(unit: Unit\.inch, denominator: _\?\),\s*\] =&gt; true," dotAll="true" id="calculator_state.rise.whole_inches_and_a_fraction">
+            <mutation text="[Token(unit: Unit.inch)] =&gt; true,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_state_pitch_rise" expected-return="0">flutter test --timeout 2s test/features/calculator/units/blocs/calculator_state_pitch_rise_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
