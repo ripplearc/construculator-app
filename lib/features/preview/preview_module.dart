@@ -9,6 +9,7 @@ import 'package:construculator/features/preview/domain/repositories/last_detail_
 import 'package:construculator/features/preview/domain/repositories/sent_estimate_repository.dart';
 import 'package:construculator/features/preview/domain/usecases/get_opening_detail_level_usecase.dart';
 import 'package:construculator/features/preview/domain/usecases/save_detail_level_usecase.dart';
+import 'package:construculator/features/preview/presentation/bloc/company_name_bloc/company_name_bloc.dart';
 import 'package:construculator/features/preview/presentation/bloc/preview_bloc/preview_bloc.dart';
 import 'package:construculator/libraries/company/company_library_module.dart';
 import 'package:construculator/libraries/estimation/estimation_library_module.dart';
@@ -54,6 +55,7 @@ class PreviewModule extends Module {
       () => const PreviewSendStatusMapper(),
     );
     // TODO: [CA-1611] Bind the real MarkupLinesRepository. https://ripplearc.youtrack.cloud/issue/CA-1611
+    i.add<CompanyNameBloc>(() => CompanyNameBloc(companyLetterhead: i()));
     i.add<PreviewBloc>(
       () => PreviewBloc(
         estimates: i(),

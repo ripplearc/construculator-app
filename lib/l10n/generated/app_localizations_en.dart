@@ -4072,6 +4072,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get previewLevelSaveFailed => 'Couldn\'t save the detail level.';
 
   @override
+  String get previewCompanySheetTitle => 'Your company name';
+
+  @override
+  String get previewCompanyFieldLabel => 'Company name';
+
+  @override
+  String get previewCompanySaveButton => 'Save';
+
+  @override
+  String get previewCompanyClearLabel => 'Clear company name';
+
+  @override
+  String get previewCompanySaveFailed =>
+      'Unable to save the name. Tap Save to try again.';
+
+  @override
   String get previewEditCompanyName => 'Edit company name';
 
   @override
