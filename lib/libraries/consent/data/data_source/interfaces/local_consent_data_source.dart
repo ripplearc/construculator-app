@@ -51,13 +51,17 @@ abstract class LocalConsentDataSource {
     ConsentType type,
   );
 
+  /// Emits once on subscribe, then again whenever the published versions held
+  /// for [type] change.
+  Stream<void> watchPublishedVersionChanges(ConsentType type);
+
   /// Appends [dto] to the user's consent history and returns the stored
   /// record.
   Future<UserConsentDto> insertUserConsent(UserConsentDto dto);
 
   /// Releases any resources held by the data source.
   ///
-  /// Implementations backing [watchLatestUserConsent] with a controller must
-  /// close it here; the repository that owns this source is what calls it.
+  /// Implementations backing a watch stream with a controller must close it
+  /// here; the repository that owns this source is what calls it.
   Future<void> dispose();
 }

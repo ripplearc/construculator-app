@@ -1,3 +1,4 @@
+import 'package:async/async.dart';
 import 'package:construculator/libraries/consent/data/models/consent_version_dto.dart';
 import 'package:construculator/libraries/consent/data/models/user_consent_dto.dart';
 import 'package:construculator/libraries/consent/domain/types/consent_types.dart';
@@ -347,6 +348,46 @@ void main() {
         );
 
         await expectation;
+      });
+    });
+
+    group('watchPublishedVersionChanges', () {
+      test(
+        'emits on subscribe and again when a version is published',
+        () async {
+          // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async
+          final changes = StreamQueue(fake.watchPublishedVersionChanges(type));
+
+          await expectLater(changes, emits(anything));
+          fake.publishVersion(version(2));
+          await expectLater(changes, emits(anything));
+
+          expect(await fake.fetchPublishedVersion(type), version(2));
+          await changes.cancel();
+        },
+      );
+
+      test('stays quiet for a write that publishes nothing', () async {
+        // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async
+        final changes = StreamQueue(fake.watchPublishedVersionChanges(type));
+        await expectLater(changes, emits(anything));
+
+        await fake.insertUserConsent(
+          record(userId, type, 1, ConsentAction.accepted),
+        );
+        final done = expectLater(changes, emitsDone);
+        await fake.dispose();
+
+        await done;
+      });
+
+      test('emits the configured publishedVersionWatchError', () async {
+        fake.publishedVersionWatchError = const FormatException('broke');
+
+        await expectLater(
+          fake.watchPublishedVersionChanges(type),
+          emitsError(isA<FormatException>()),
+        );
       });
     });
 
