@@ -33,7 +33,7 @@ class SentryWrapperImpl implements SentryWrapper {
     // Skip Sentry initialization if DSN is not configured
     // This prevents silent no-op scenarios where Sentry accepts empty DSN
     // but drops all events without indication
-    if (dsn.isEmpty) {
+    if (dsn.trim().isEmpty) {
       _logger.warning(
         'Sentry is off: $sentryDsnKey is empty, so no errors are reported',
       );

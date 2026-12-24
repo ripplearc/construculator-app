@@ -13,8 +13,11 @@
     </exclude>
 
     <rules>
-        <regex pattern="if \(dsn\.isEmpty\)" dotAll="true" id="wrapper.dsn.negated">
-            <mutation text="if (dsn.isNotEmpty)"/>
+        <regex pattern="if \(dsn\.trim\(\)\.isEmpty\)" dotAll="true" id="wrapper.dsn.negated">
+            <mutation text="if (dsn.trim().isNotEmpty)"/>
+        </regex>
+        <regex pattern="dsn\.trim\(\)\.isEmpty" dotAll="true" id="wrapper.dsn.spaces_kept">
+            <mutation text="dsn.isEmpty"/>
         </regex>
         <regex pattern="\?\? '';" dotAll="true" id="wrapper.dsn.missing_default">
             <mutation text="?? 'unset';"/>
