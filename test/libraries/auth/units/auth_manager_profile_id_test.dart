@@ -10,7 +10,7 @@ import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'auth_manager_test_module.dart';
+import '../../../utils/auth_manager_test_module.dart';
 
 void main() {
   late FakeAuthNotifier authNotifier;

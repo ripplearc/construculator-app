@@ -1,6 +1,5 @@
 import 'dart:async';
 
-
 import 'package:construculator/libraries/analytics/domain/entities/analytics_event.dart';
 import 'package:construculator/libraries/analytics/domain/entities/analytics_user_properties.dart';
 import 'package:construculator/libraries/analytics/domain/repositories/analytics_repository.dart';
@@ -33,8 +32,9 @@ import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
+
+import '../../../utils/auth_manager_test_module.dart';
 import '../../../utils/sentry_text_expectations.dart';
-import 'auth_manager_test_module.dart';
 
 void main() {
   late FakeAuthNotifier authNotifier;
