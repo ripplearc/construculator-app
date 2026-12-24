@@ -385,8 +385,8 @@
         <regex pattern="landedAnError: false,\s*refusal: \(\) =&gt; refusal," dotAll="true" id="calculator_bloc.landed_an_error.kept_by_a_refusal">
             <mutation text="refusal: () =&gt; refusal,"/>
         </regex>
-        <regex pattern="landedAnError: false,\s*tape: banked," dotAll="true" id="calculator_bloc.landed_an_error.kept_by_undo">
-            <mutation text="landedAnError: true, tape: banked,"/>
+        <regex pattern="landedAnError: false,\s*tape: banked\.withPreferences\(" dotAll="true" id="calculator_bloc.landed_an_error.kept_by_undo">
+            <mutation text="landedAnError: true, tape: banked.withPreferences("/>
         </regex>
         <regex pattern="isKeypadFolded,\s*landedAnError,\s*bankedTape," dotAll="true" id="calculator_state.landed_an_error.not_in_equality">
             <mutation text="isKeypadFolded, bankedTape,"/>
@@ -474,6 +474,48 @@
 
         <regex pattern="if \(stripNote != null\) return const \[\];\s*return \[\s*for \(final spelling in _arbitration\.conversions\)" dotAll="true" id="calculator_state.conversions.under_a_note">
             <mutation text="return [ for (final spelling in _arbitration.conversions)"/>
+        </regex>
+
+        <!-- U2 (CA-1098): two states that differ in their history are not
+             equal -->
+        <regex pattern="toastClosed,\s*stores,\s*history,\s*\];" dotAll="true" id="calculator_state.props.drop_history">
+            <mutation text="toastClosed, stores,];"/>
+        </regex>
+        <!-- U2 (CA-1098): the cards go oldest first, so the display area
+             peeks at the newest and lists it beside the tape (row 322) -->
+        <regex pattern="for \(final entry in history\.reversed\)" dotAll="true" id="calculator_state.history_card.oldest_first">
+            <mutation text="for (final entry in history)"/>
+        </regex>
+        <!-- U2 2/2 (CA-1098): the history cards read the entries -->
+        <!-- the cards are built again on every read -->
+        <regex pattern="_cards\[history\] \?\?= _cardsOf\(history\);" dotAll="true" id="calculator_state.history_card.built_every_read">
+            <mutation text="_cardsOf(history);"/>
+        </regex>
+        <regex pattern="isToday: entry\.isToday," dotAll="true" id="calculator_state.history_card.today_inverted">
+            <mutation text="isToday: !entry.isToday,"/>
+        </regex>
+        <regex pattern="chips: CalculatorState\(tape: entry\.tape\)\.chipsList," dotAll="true" id="calculator_state.history_card.no_chips">
+            <mutation text="chips: const [],"/>
+        </regex>
+        <regex pattern="resultText: entry\.session\.resultText," dotAll="true" id="calculator_state.history_card.no_result">
+            <mutation text="resultText: null,"/>
+        </regex>
+
+        <!-- U2 3/3 (CA-1098): C and Undo close the history only when the
+             display is pulled down, one more reset each time (row 607) -->
+        <regex pattern="historyStage == DisplayAreaStage\.collapsed\s*\? this" dotAll="true" id="calculator_state.history_closed.only_when_pulled_down">
+            <mutation text="historyStage != DisplayAreaStage.collapsed ? this"/>
+            <mutation text="false ? this"/>
+        </regex>
+        <regex pattern="historyStageResets: historyStageResets \+ 1," dotAll="true" id="calculator_state.history_closed.counts_the_reset">
+            <mutation text="historyStageResets: historyStageResets,"/>
+            <mutation text="historyStageResets: historyStageResets - 1,"/>
+        </regex>
+        <regex pattern="historyStageResets: historyStageResets \?\? this\.historyStageResets," dotAll="true" id="calculator_state.copy_with.history_stage_resets">
+            <mutation text="historyStageResets: this.historyStageResets,"/>
+        </regex>
+        <regex pattern="historyStage,\n    historyStageResets,\n" dotAll="true" id="calculator_state.props.history_stage_resets">
+            <mutation text="historyStage,\n"/>
         </regex>
     </rules>
 

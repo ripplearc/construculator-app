@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- WATCH HISTORY USE CASE MUTATION TESTING (CA-1098, U2): the past sessions the history stage reads, newest first, each with its tape restored under the preferences in force and dated Today by the clock -->
+
+    <files>
+        <file>lib/features/calculator/domain/usecases/watch_history_usecase.dart</file>
+    </files>
+
+    <rules>
+        <!-- a session whose tape the store cannot give back is left out, not
+             drawn with an empty tape -->
+        <regex pattern="\(_\) =&gt; null," dotAll="true" id="watch_history.restore_failed.drawn_empty">
+            <mutation text="(_) =&gt; const Tape(),"/>
+        </regex>
+        <!-- the tape is restored under the preferences asked for -->
+        <regex pattern="\.restoreTape\(\s*session\.id,\s*preferences: preferences,\s*\)" dotAll="true" id="watch_history.restore.under_default_preferences">
+            <mutation text=".restoreTape(session.id, preferences: const CalculatorPreferences())"/>
+        </regex>
+        <!-- Today is the day the session was banked, by the clock -->
+        <regex pattern="isToday: _isSameDay\(session\.lastCalculationAt, today\)," dotAll="true" id="watch_history.today.always_or_never">
+            <mutation text="isToday: true,"/>
+            <mutation text="isToday: false,"/>
+        </regex>
+        <regex pattern="return local\.year == now\.year &amp;&amp;\s*local\.month == now\.month &amp;&amp;\s*local\.day == now\.day;" dotAll="true" id="watch_history.same_day.part_ignored">
+            <mutation text="return local.month == now.month &amp;&amp; local.day == now.day;"/>
+            <mutation text="return local.year == now.year &amp;&amp; local.day == now.day;"/>
+            <mutation text="return local.year == now.year &amp;&amp; local.month == now.month;"/>
+        </regex>
+        <!-- a watch reads each tape once: a session already read is read
+             again on every change, read once and never again though it is
+             banked again, never kept, or kept after it left history -->
+        <regex pattern="if \(known != null &amp;&amp; known\.bankedAt == session\.lastCalculationAt\)" dotAll="true" id="watch_history.cache.stamp">
+            <mutation text="if (false)"/>
+            <mutation text="if (known != null)"/>
+        </regex>
+        <regex pattern="restored\[session\.id\] = \(bankedAt: session\.lastCalculationAt, tape: tape\);" dotAll="true" id="watch_history.cache.never_kept">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="restored\.removeWhere\(\(id, _\) =&gt; !listed\.contains\(id\)\);" dotAll="true" id="watch_history.cache.never_forgotten">
+            <mutation text=""/>
+        </regex>
+        <!-- the day is read from the clock, not from the session -->
+        <regex pattern="final today = _clock\.now\(\);" dotAll="true" id="watch_history.today.not_the_clock">
+            <mutation text="final today = sessions.firstOrNull?.lastCalculationAt ?? _clock.now();"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="watch_history_usecase" expected-return="0">flutter test --timeout 2s test/features/calculator/units/domain/usecases/watch_history_usecase_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

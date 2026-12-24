@@ -440,6 +440,60 @@ void main() {
       }
     });
 
+    test('a weight in tons accepted from the strip keeps the space the chip '
+        'wrote through history, so "2.5 ton" reads the same restored, and a '
+        'typed "78ton" writes no space (decision tree row 326)', () {
+      const accepted = EntryBuffer([
+        Token(digits: '2.5', unit: Unit.ton, unitAfterSpace: true),
+      ]);
+      final restored = TapeValueCodec.entryFrom(
+        TapeValueCodec.entry(accepted),
+        'tokens',
+      );
+      expect(restored, accepted);
+      expect(restored.text, '2.5 ton');
+      const typed = EntryBuffer([Token(digits: '78', unit: Unit.ton)]);
+      expect(TapeValueCodec.entry(typed).single.keys, isNot(contains('sp')));
+      expect(
+        TapeValueCodec.entryFrom(TapeValueCodec.entry(typed), 'tokens').text,
+        '78ton',
+      );
+    });
+
+    test('the space of a ton is refused when it is no boolean, and a token '
+        'saved without it reads with none', () {
+      final saved = TapeValueCodec.entry(
+        const EntryBuffer([
+          Token(digits: '2.5', unit: Unit.ton, unitAfterSpace: true),
+        ]),
+      ).single;
+
+      for (final wrong in ['yes', 1, null]) {
+        expect(
+          () => TapeValueCodec.entryFrom([
+            {...saved, 'sp': wrong},
+          ], 'tokens'),
+          throwsA(
+            isA<FormatException>().having(
+              (error) => error.message,
+              'message',
+              startsWith('Unreadable tape: tokens'),
+            ),
+          ),
+          reason: '$wrong',
+        );
+      }
+      expect(
+        TapeValueCodec.entryFrom([
+          {
+            for (final MapEntry(:key, :value) in saved.entries)
+              if (key != 'sp') key: value,
+          },
+        ], 'tokens').text,
+        '2.5ton',
+      );
+    });
+
     test('a token is written field for field, with its power', () {
       expect(
         TapeValueCodec.entry(

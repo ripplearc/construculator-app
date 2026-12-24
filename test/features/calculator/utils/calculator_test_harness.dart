@@ -1,9 +1,14 @@
+import 'dart:async';
+
+import 'package:construculator/features/calculator/data/data_source/powersync_local_group_order_data_source.dart';
 import 'package:construculator/features/calculator/data/repositories/calculator_preferences_repository_impl.dart';
+import 'package:construculator/features/calculator/data/repositories/group_order_repository_impl.dart';
 import 'package:construculator/features/calculator/domain/usecases/add_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/bank_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/update_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/watch_history_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_trade_stores_usecase.dart';
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/features/calculator/testing/fake_trade_stores_repository.dart';
@@ -18,6 +23,8 @@ import 'package:construculator/libraries/calculation/testing/fake_calculation_se
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/fake_trade_stores_database.dart';
 
 /// The calculator's real chain over the auth fakes, for the page and bloc
 /// tests: the settings repository reads the signed-in profile from
@@ -80,12 +87,31 @@ class CalculatorTestHarness {
   final FakeTradeStoresRepository stores;
 
   /// History, the calculation library's fake, that a finished tape is banked
-  /// to and Undo takes it out of again.
+  /// to and Undo takes it out of again, and that the history stage reads
+  /// back dated by the fake's write stamp, so a banked tape's card reads
+  /// "Today".
   final FakeCalculationSessionRepository history;
 
   final bool _ownsHistory;
 
   final bool _ownsStores;
+
+  /// The fake database behind [groupOrder], empty until the bloc saves a
+  /// drag.
+  final FakeTradeStoresDatabase groupOrderDatabase = FakeTradeStoresDatabase();
+
+  /// The real repository of the order of the function-key groups this phone
+  /// keeps, over [groupOrderDatabase], so the keyboard opens in Appendix B's
+  /// order.
+  // ignore: no_direct_instantiation
+  late final GroupOrderRepositoryImpl groupOrder = GroupOrderRepositoryImpl(
+    // ignore: no_direct_instantiation
+    dataSource: PowerSyncLocalGroupOrderDataSource(
+      database: groupOrderDatabase,
+    ),
+    clock: clock,
+    defaultOrder: CalculatorGroupId.defaultOrder,
+  );
 
   /// A bloc over [repository] and [stores], as the page's factory builds
   /// one.
@@ -104,6 +130,12 @@ class CalculatorTestHarness {
     bankSession: BankCalculationSessionUseCase(repository: history),
     // ignore: no_direct_instantiation
     deleteSession: DeleteCalculationSessionUseCase(repository: history),
+    // ignore: no_direct_instantiation
+    watchHistory: WatchHistoryUseCase(
+      repository: history,
+      clock: FakeClockImpl(history.now),
+    ),
+    groupOrder: groupOrder,
   );
 
   /// A signed-in profile whose calculator settings are [preferences], as
@@ -142,9 +174,11 @@ class CalculatorTestHarness {
     authNotifier.emitUserProfileChanged(user);
   }
 
-  /// Ends the repository, the stores, history and the notifier.
+  /// Ends the repositories, the stores, history and the notifier.
   void dispose() {
     repository.dispose();
+    groupOrder.dispose();
+    unawaited(groupOrderDatabase.closeChanges());
     if (_ownsStores) stores.dispose();
     if (_ownsHistory) history.dispose();
     authNotifier.dispose();

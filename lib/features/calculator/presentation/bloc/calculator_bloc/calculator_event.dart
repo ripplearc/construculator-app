@@ -194,6 +194,18 @@ class CalculatorHistoryViewPressed extends CalculatorEvent {
   const CalculatorHistoryViewPressed();
 }
 
+/// The order of the function-key groups this phone keeps arrived from the
+/// store, at the start and after every change (L3).
+class CalculatorGroupOrderArrived extends CalculatorEvent {
+  /// The five group ids in the order to show.
+  final List<String> order;
+
+  const CalculatorGroupOrderArrived(this.order);
+
+  @override
+  List<Object?> get props => [order];
+}
+
 /// A group was dragged to a new place in the "View all" sheet (Section 1.5:
 /// "The ⠿ handle drags a group into a new order").
 class CalculatorGroupsReordered extends CalculatorEvent {
@@ -300,6 +312,20 @@ class CalculatorTradeStoresArrived extends CalculatorEvent {
 
   @override
   List<Object?> get props => [stores];
+}
+
+/// History answered, or changed (Section 1.6): the signed-in user's past
+/// sessions with their tapes, newest first, under the preferences the bloc
+/// watches them by. Not a key: what the last key said stays.
+class CalculatorHistoryArrived extends CalculatorEvent {
+  /// The past sessions, newest first.
+  final List<HistoryEntry> history;
+
+  /// Creates the event of the [history] the store answered.
+  const CalculatorHistoryArrived(this.history);
+
+  @override
+  List<Object?> get props => [history];
 }
 
 /// A row of the detail panel's sheet table was deleted, by its trash

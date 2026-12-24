@@ -2,6 +2,7 @@ import 'package:construculator/features/calculator/presentation/bloc/calculator_
 import 'package:construculator/features/calculator/presentation/pages/calculator_page.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
+import 'package:construculator/libraries/calculation/testing/fake_calculation_session_repository.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
 import 'package:construculator/libraries/router/testing/fake_router.dart';
 import 'package:flutter/material.dart';
@@ -21,6 +22,7 @@ void main() {
   Future<void> pumpCalculatorPage({
     required WidgetTester tester,
     required ThemeData theme,
+    FakeCalculationSessionRepository? history,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -31,7 +33,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: CalculatorPage(
           router: FakeAppRouter(),
-          calculatorBlocFactory: calculatorBlocForTests,
+          calculatorBlocFactory: () => calculatorBlocForTests(history: history),
         ),
       ),
     );
@@ -276,6 +278,127 @@ void main() {
         find.byType(Scaffold),
         matchesGoldenFile(
           'goldens/calculator_page/${size.width}x${size.height}/calculator_page_saved_to_history$suffix.png',
+        ),
+      );
+    });
+
+    testWidgets('renders the earlier session peeking above the current tape '
+        'after one swipe down on a short tape, and the full-screen history '
+        'after a second (Section 1.6, rule 4.13; walkthrough 13.3; U2)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = ratio;
+      addTearDown(tester.view.reset);
+      final history = FakeCalculationSessionRepository();
+      addTearDown(history.dispose);
+      await pumpCalculatorPage(tester: tester, theme: theme, history: history);
+
+      final bloc = blocOf(tester)
+        ..add(const CalculatorDigitPressed('1'))
+        ..add(const CalculatorDigitPressed('2'))
+        ..add(const CalculatorUnitSelected(Unit.foot))
+        ..add(const CalculatorOperatorPressed(Operator.multiply))
+        ..add(const CalculatorDigitPressed('5'))
+        ..add(const CalculatorUnitSelected(Unit.foot))
+        ..add(const CalculatorEqualsPressed())
+        ..add(const CalculatorDigitPressed('9'));
+      if (bloc.state.history.isEmpty) {
+        await tester.runAsync(
+          () => bloc.stream.firstWhere((state) => state.history.isNotEmpty),
+        );
+      }
+      // the card the bank raised is closed, so the stages are drawn alone
+      bloc.add(const CalculatorToastClosed());
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      await tester.fling(
+        find.byType(CoreDisplayArea),
+        const Offset(0, 300),
+        1000,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(bloc.state.historyStage, DisplayAreaStage.expandedPrevious);
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile(
+          'goldens/calculator_page/${size.width}x${size.height}/calculator_page_history_peek$suffix.png',
+        ),
+      );
+
+      await tester.fling(
+        find.byType(CoreDisplayArea),
+        const Offset(0, 300),
+        1000,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(bloc.state.historyStage, DisplayAreaStage.fullScreen);
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile(
+          'goldens/calculator_page/${size.width}x${size.height}/calculator_page_history_full_screen$suffix.png',
+        ),
+      );
+    });
+
+    testWidgets('renders the whole tape after one swipe down on a tape over '
+        'two rows tall (Section 1.6, rule 4.13; walkthrough 13.3; U2)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = ratio;
+      addTearDown(tester.view.reset);
+      final history = FakeCalculationSessionRepository();
+      addTearDown(history.dispose);
+      await pumpCalculatorPage(tester: tester, theme: theme, history: history);
+
+      final bloc = blocOf(tester)
+        ..add(const CalculatorDigitPressed('2'))
+        ..add(const CalculatorOperatorPressed(Operator.add))
+        ..add(const CalculatorDigitPressed('3'))
+        ..add(const CalculatorEqualsPressed());
+      for (final value in const [
+        '1250',
+        '2500',
+        '3750',
+        '5000',
+        '6250',
+        '7500',
+        '8750',
+        '9999',
+        '1125',
+      ]) {
+        for (final digit in value.split('')) {
+          bloc.add(CalculatorDigitPressed(digit));
+        }
+        bloc.add(const CalculatorOperatorPressed(Operator.add));
+      }
+      bloc.add(const CalculatorDigitPressed('6'));
+      if (bloc.state.history.isEmpty) {
+        await tester.runAsync(
+          () => bloc.stream.firstWhere((state) => state.history.isNotEmpty),
+        );
+      }
+      // the card the bank raised is closed, so the stage is drawn alone
+      bloc.add(const CalculatorToastClosed());
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      await tester.fling(
+        find.byType(CoreDisplayArea),
+        const Offset(0, 300),
+        1000,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(bloc.state.historyStage, DisplayAreaStage.expandedCurrent);
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile(
+          'goldens/calculator_page/${size.width}x${size.height}/calculator_page_history_whole_tape$suffix.png',
         ),
       );
     });

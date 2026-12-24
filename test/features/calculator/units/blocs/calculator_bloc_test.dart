@@ -3,10 +3,14 @@ import 'dart:async';
 import 'package:auto_injector/auto_injector.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:construculator/features/calculator/calculator_module.dart';
+import 'package:construculator/features/calculator/data/data_source/powersync_local_group_order_data_source.dart';
 import 'package:construculator/features/calculator/data/models/calculator_preferences_dto.dart';
 import 'package:construculator/features/calculator/data/models/trade_store_seeds.dart';
+import 'package:construculator/features/calculator/data/repositories/group_order_repository_impl.dart';
 import 'package:construculator/features/calculator/data/repositories/trade_stores_repository_impl.dart';
+import 'package:construculator/features/calculator/domain/entities/history_entry.dart';
 import 'package:construculator/features/calculator/domain/entities/trade_store_entities.dart';
+import 'package:construculator/features/calculator/domain/repositories/group_order_repository.dart';
 import 'package:construculator/features/calculator/domain/repositories/trade_stores_repository.dart';
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/features/calculator/presentation/formatters/calculator_label_formatter.dart';
@@ -23,6 +27,10 @@ import 'package:construculator/libraries/calculator_engine/calculator_engine.dar
 import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/calculator_error_type.dart';
 import 'package:construculator/libraries/errors/failures.dart';
+import 'package:construculator/libraries/supabase/database_constants.dart';
+import 'package:construculator/libraries/time/interfaces/clock.dart';
+import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -37,6 +45,46 @@ import '../../utils/calculator_test_harness.dart';
 /// the calculator, before the store has answered.
 class _GatedHistory extends FakeCalculationSessionRepository {
   Completer<void>? gate;
+
+  /// Whether the watch reports every bank and delete, as the real store
+  /// does; off for the key tests, whose state lists are about the keys,
+  /// and on for the history stage's own group (U2).
+  bool watchesChanges = false;
+
+  /// An error the watch raises after its first answer, when set.
+  Object? watchError;
+
+  /// How many watches that report every change are listened to now.
+  int liveWatches = 0;
+
+  @override
+  Stream<List<CalculationSession>> watchSessions() {
+    if (!watchesChanges) return Stream.value(List.unmodifiable(sessions));
+    final error = watchError;
+    if (error == null) {
+      return Stream.multi((controller) {
+        liveWatches++;
+        final subscription = super.watchSessions().listen(
+          controller.add,
+          onError: controller.addError,
+          onDone: controller.close,
+        );
+        controller.onCancel = () {
+          liveWatches--;
+          return subscription.cancel();
+        };
+      });
+    }
+    return super
+        .watchSessions()
+        .take(1)
+        .asyncExpand(
+          (first) => Stream.fromFutures([
+            Future.value(first),
+            Future<List<CalculationSession>>.error(error),
+          ]),
+        );
+  }
 
   @override
   Future<Either<Failure, CalculationSession>> bankSession(
@@ -80,6 +128,9 @@ void main() {
   );
   late _GatedStores stores;
   late _GatedHistory history;
+  late FakeClockImpl clock;
+  late FakeTradeStoresDatabase groupOrderDatabase;
+  late GroupOrderRepositoryImpl groupOrder;
   late CalculatorBloc bloc;
   AutoInjector? modularRoot;
 
@@ -100,6 +151,19 @@ void main() {
     Modular.replaceInstance<TradeStoresRepository>(stores);
     history = _GatedHistory();
     Modular.replaceInstance<CalculationSessionRepository>(history);
+    clock = FakeClockImpl(history.now);
+    Modular.replaceInstance<Clock>(clock);
+    groupOrderDatabase = FakeTradeStoresDatabase();
+    // ignore: no_direct_instantiation
+    groupOrder = GroupOrderRepositoryImpl(
+      // ignore: no_direct_instantiation
+      dataSource: PowerSyncLocalGroupOrderDataSource(
+        database: groupOrderDatabase,
+      ),
+      clock: FakeClockImpl(DateTime.utc(2026, 12, 7, 9)),
+      defaultOrder: CalculatorGroupId.defaultOrder,
+    );
+    Modular.replaceInstance<GroupOrderRepository>(groupOrder);
     bloc = Modular.get<CalculatorBloc>();
   });
 
@@ -108,6 +172,8 @@ void main() {
     await bloc.close();
     stores.dispose();
     history.dispose();
+    groupOrder.dispose();
+    await groupOrderDatabase.closeChanges();
     Modular.destroy();
     // Modular.destroy() empties this test's module injector but leaves it in
     // the root, and every later lookup walks all of them: without this the
@@ -1123,6 +1189,23 @@ void main() {
         build: () => bloc,
         act: (bloc) => bloc.add(const CalculatorGroupSelected(2)),
         expect: () => [const CalculatorState(currentGroupIndex: 2)],
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'CA-1444: a chain of yards alone answers in yards on the value row '
+        '(product manager decision of 6 November 2026)',
+        build: () => bloc,
+        act: (bloc) => bloc
+          ..add(const CalculatorDigitPressed('3'))
+          ..add(const CalculatorUnitSelected(Unit.yard))
+          ..add(const CalculatorOperatorPressed(Operator.add))
+          ..add(const CalculatorDigitPressed('2'))
+          ..add(const CalculatorUnitSelected(Unit.yard))
+          ..add(const CalculatorEqualsPressed()),
+        verify: (bloc) {
+          expect(bloc.state.valueText, '5yd');
+          expect(bloc.state.tape, pressed('3 yd + 2 yd ='));
+        },
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
@@ -2758,6 +2841,606 @@ void main() {
       });
     });
 
+    group('U2 (CA-1098): the history stage reads the store back (Section '
+        '1.6, rule 4.13)', () {
+      CalculatorBloc watching() {
+        history.watchesChanges = true;
+        return Modular.get<CalculatorBloc>();
+      }
+
+      Future<CalculatorState> historyOf(
+        CalculatorBloc bloc,
+        bool Function(List<HistoryEntry> history) test,
+      ) => bloc.stream.firstWhere((state) => test(state.history));
+
+      void type(CalculatorBloc bloc, String keys) {
+        for (final key in keys.split(' ')) {
+          bloc.add(switch (key) {
+            'ft' => const CalculatorUnitSelected(Unit.foot),
+            '×' => const CalculatorOperatorPressed(Operator.multiply),
+            '+' => const CalculatorOperatorPressed(Operator.add),
+            '=' => const CalculatorEqualsPressed(),
+            'C' => const CalculatorControlActioned(ControlAction.clearAll),
+            _ when key.startsWith('[') => CalculatorKeySelected(
+              key.substring(1, key.length - 1),
+            ),
+            _ => CalculatorDigitPressed(key),
+          });
+        }
+      }
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the sessions history holds arrive newest first with their tapes '
+        'restored, dated Today when banked on the day they are read '
+        '(walkthrough 13.3)',
+        setUp: () async {
+          await history.bankSession(pressed('1 + 1 ='));
+          await history.bankSession(pressed('1 2 ft × 5 ft ='));
+        },
+        build: watching,
+        skip: 1,
+        expect: () => [
+          CalculatorState(
+            history: [
+              HistoryEntry(
+                session: history.sessions[0],
+                tape: pressed('1 2 ft × 5 ft ='),
+                isToday: true,
+              ),
+              HistoryEntry(
+                session: history.sessions[1],
+                tape: pressed('1 + 1 ='),
+                isToday: true,
+              ),
+            ],
+          ),
+        ],
+        verify: (bloc) {
+          final entries = bloc.state.history;
+          expect(
+            [for (final entry in entries) entry.session.id],
+            ['session-2', 'session-1'],
+          );
+          expect(entries.first.session.resultText, '60ft²');
+          expect(entries.first.isToday, isTrue);
+          expect(entries.first.session.lastCalculationAt, history.now);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a tape banked on another day is dated by day, not Today',
+        build: () {
+          clock.set(DateTime.utc(2026, 1, 2, 9));
+          return watching();
+        },
+        act: (bloc) async {
+          await history.bankSession(pressed('2 + 3 ='));
+          await historyOf(bloc, (history) => history.isNotEmpty);
+        },
+        verify: (bloc) {
+          expect(bloc.state.history.single.isToday, isFalse);
+          expect(
+            bloc.state.history.single.session.lastCalculationAt,
+            history.now,
+          );
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a tape a key banks joins the history behind its card, and Undo takes '
+        'it out of the history again (walkthrough 13.2)',
+        build: watching,
+        act: (bloc) async {
+          final arrived = historyOf(bloc, (history) => history.isNotEmpty);
+          final carded = bloc.stream.firstWhere(
+            (state) => state.bankedTape != null,
+          );
+          type(bloc, '2 + 3 = 9');
+          await arrived;
+          await carded;
+          expect(bloc.state.history.single.tape, pressed('2 + 3 ='));
+          expect(bloc.state.history.single.session.resultText, '5');
+          bloc.add(const CalculatorUndoPressed());
+          // Read before blocTest closes the bloc: leaving the calculator banks
+          // the open tape, so the tape Undo brought back joins history again.
+          await historyOf(bloc, (history) => history.isEmpty);
+        },
+        verify: (bloc) => expect(bloc.state.tape, pressed('2 + 3 =')),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'C keeps the cards: the history stage shows the past sessions above '
+        'the empty tape',
+        setUp: () async {
+          await history.bankSession(pressed('2 + 3 ='));
+        },
+        build: watching,
+        act: (bloc) async {
+          await historyOf(bloc, (history) => history.isNotEmpty);
+          type(bloc, '7 C');
+        },
+        verify: (bloc) {
+          expect(bloc.state.tape, const Tape());
+          expect(bloc.state.history, hasLength(1));
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the history is read again under the preferences in force: Metric '
+        'chosen on the empty tape restores every stored tape under Metric '
+        '(rule 4.14)',
+        setUp: () async {
+          await history.bankSession(pressed('1 2 ft × 1 ft ='));
+        },
+        build: watching,
+        act: (bloc) async {
+          await historyOf(bloc, (history) => history.isNotEmpty);
+          expect(
+            bloc.state.history.single.tape.preferences.system,
+            MeasurementSystem.imperial,
+          );
+          bloc.add(const CalculatorUnitSystemChanged(UnitSystem.metric));
+          await historyOf(
+            bloc,
+            (history) =>
+                history.isNotEmpty &&
+                history.single.tape.preferences.system ==
+                    MeasurementSystem.metric,
+          );
+        },
+        verify: (bloc) => expect(
+          bloc.state.history.single.tape.preferences,
+          bloc.state.tape.preferences,
+        ),
+      );
+
+      test('a change of the preferences leaves one watch open, the one '
+          'under the preferences in force, and closing the bloc closes it '
+          '(rule 4.14)', () async {
+        await history.bankSession(pressed('1 2 ft × 1 ft ='));
+        final watched = watching();
+        await historyOf(watched, (history) => history.isNotEmpty);
+        expect(history.liveWatches, 1);
+
+        watched.add(const CalculatorUnitSystemChanged(UnitSystem.metric));
+        await historyOf(
+          watched,
+          (history) =>
+              history.isNotEmpty &&
+              history.single.tape.preferences.system ==
+                  MeasurementSystem.metric,
+        );
+        expect(history.liveWatches, 1);
+
+        await watched.close();
+        expect(history.liveWatches, 0);
+      });
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'an error on the watch is not thrown, and the stage keeps the cards '
+        'it showed',
+        setUp: () async {
+          await history.bankSession(pressed('2 + 3 ='));
+          history.watchError = StateError('the store went away');
+        },
+        build: watching,
+        act: (bloc) async {
+          await historyOf(bloc, (history) => history.isNotEmpty);
+          type(bloc, '4');
+          await bloc.stream.firstWhere((state) => state.valueText == '4');
+        },
+        verify: (bloc) => expect(bloc.state.history, hasLength(1)),
+      );
+
+      test('two states that differ only in their history are not equal, so '
+          'the stage redraws when a session comes or goes', () async {
+        await history.bankSession(pressed('2 + 3 ='));
+        final entry = HistoryEntry(
+          session: history.sessions.single,
+          tape: pressed('2 + 3 ='),
+          isToday: true,
+        );
+        expect(
+          CalculatorState(history: [entry]),
+          isNot(equals(const CalculatorState())),
+        );
+      });
+
+      for (final stage in const [
+        DisplayAreaStage.expandedCurrent,
+        DisplayAreaStage.expandedPrevious,
+        DisplayAreaStage.fullScreen,
+      ]) {
+        blocTest<CalculatorBloc, CalculatorState>(
+          'C at the ${stage.name} stage puts the display back to its closed '
+          'stage, then banks the finished tape and clears it as it always '
+          'does (row 607)',
+          build: watching,
+          act: (bloc) async {
+            bloc.add(CalculatorHistoryStageChanged(stage));
+            type(bloc, '2 + 3 = C');
+            await bloc.stream.firstWhere((state) => state.bankedTape != null);
+          },
+          verify: (bloc) {
+            expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
+            expect(bloc.state.historyStageResets, 1);
+            expect(bloc.state.tape, const Tape());
+            expect(bloc.state.bankedTape, pressed('2 + 3 ='));
+            expect(bloc.state.toast, isA<CalculatorSavedToHistoryToast>());
+          },
+        );
+      }
+
+      for (final stage in const [
+        DisplayAreaStage.expandedCurrent,
+        DisplayAreaStage.expandedPrevious,
+        DisplayAreaStage.fullScreen,
+      ]) {
+        blocTest<CalculatorBloc, CalculatorState>(
+          'Undo on the "Saved to history" card at the ${stage.name} stage '
+          'puts the display back to its closed stage, then brings the tape '
+          'back and takes it out of history (row 607)',
+          build: watching,
+          act: (bloc) async {
+            type(bloc, '2 + 3 = 9');
+            await bloc.stream.firstWhere(
+              (state) => state.bankedTape != null && state.history.isNotEmpty,
+            );
+            bloc
+              ..add(CalculatorHistoryStageChanged(stage))
+              ..add(const CalculatorUndoPressed());
+            await historyOf(bloc, (history) => history.isEmpty);
+          },
+          verify: (bloc) {
+            expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
+            expect(bloc.state.historyStageResets, 1);
+            expect(bloc.state.tape, pressed('2 + 3 ='));
+            expect(bloc.state.bankedTape, isNull);
+          },
+        );
+      }
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a reset at the fullScreen stage puts the display back to its closed '
+        'stage with the empty tape, as C does (row 607)',
+        build: watching,
+        act: (bloc) async {
+          bloc.add(
+            const CalculatorHistoryStageChanged(DisplayAreaStage.fullScreen),
+          );
+          type(bloc, '2');
+          await bloc.stream.firstWhere((state) => !state.tape.isEmpty);
+          bloc.add(const CalculatorResetRequested());
+          await bloc.stream.firstWhere((state) => state.tape.isEmpty);
+        },
+        verify: (bloc) {
+          expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
+          expect(bloc.state.historyStageResets, 1);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'every close counts: C at a stage, a pull down again and C again '
+        'leave two resets, so the display is drawn anew each time (row 607)',
+        build: watching,
+        act: (bloc) async {
+          bloc.add(
+            const CalculatorHistoryStageChanged(
+              DisplayAreaStage.expandedCurrent,
+            ),
+          );
+          type(bloc, '2 C');
+          await bloc.stream.firstWhere(
+            (state) => state.historyStageResets == 1,
+          );
+          bloc.add(
+            const CalculatorHistoryStageChanged(
+              DisplayAreaStage.expandedPrevious,
+            ),
+          );
+          type(bloc, '3 C');
+          await bloc.stream.firstWhere(
+            (state) => state.historyStageResets == 2,
+          );
+        },
+        verify: (bloc) =>
+            expect(bloc.state.historyStage, DisplayAreaStage.collapsed),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'C on the closed display leaves the stage and its count as they '
+        'were: there is nothing pulled down to close (row 607)',
+        build: watching,
+        act: (bloc) async {
+          type(bloc, '2');
+          await bloc.stream.firstWhere((state) => !state.tape.isEmpty);
+          type(bloc, 'C');
+          await bloc.stream.firstWhere((state) => state.tape.isEmpty);
+        },
+        verify: (bloc) {
+          expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
+          expect(bloc.state.historyStageResets, 0);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a session banked while the earlier session peeks leaves the stage '
+        'where it was: C, Undo and reset close it (row 607)',
+        setUp: () async {
+          await history.bankSession(pressed('1 + 1 ='));
+        },
+        build: watching,
+        act: (bloc) async {
+          await historyOf(bloc, (history) => history.isNotEmpty);
+          bloc.add(
+            const CalculatorHistoryStageChanged(
+              DisplayAreaStage.expandedPrevious,
+            ),
+          );
+          type(bloc, '2 + 3 = 9');
+          await historyOf(bloc, (history) => history.length == 2);
+        },
+        verify: (bloc) {
+          expect(bloc.state.historyStage, DisplayAreaStage.expandedPrevious);
+          expect(bloc.state.historyStageResets, 0);
+          expect(bloc.state.toast, isA<CalculatorSavedToHistoryToast>());
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a tap on the System of units switch leaves the "Saved to history" '
+        'card up: only a keypad key closes it (row 609)',
+        build: watching,
+        act: (bloc) async {
+          type(bloc, '1 2 ft × 5 ft = 9');
+          await bloc.stream.firstWhere((state) => state.bankedTape != null);
+          bloc
+            ..add(const CalculatorUnitSystemChanged(UnitSystem.metric))
+            ..add(const CalculatorGroupSelected(1));
+          await bloc.stream.firstWhere((state) => state.currentGroupIndex == 1);
+          expect(bloc.state.toast, isA<CalculatorSavedToHistoryToast>());
+          type(bloc, '8');
+          await bloc.stream.firstWhere((state) => state.valueText == '98');
+        },
+        verify: (bloc) => expect(bloc.state.toast, isNull),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a strip chip lands on the new tape and leaves the "Saved to '
+        'history" card up, and the keypad key after it closes the card '
+        '(rows 56 and 609)',
+        build: watching,
+        act: (bloc) async {
+          type(bloc, '1 2 ft × 5 ft = 9 ft');
+          await bloc.stream.firstWhere((state) => state.bankedTape != null);
+          final raised = bloc.state.toastsRaised;
+          bloc.add(CalculatorSuggestionAccepted(bloc.state.conversions.first));
+          await bloc.stream.firstWhere((state) => state.valueText == '108in');
+          expect(bloc.state.toast, isA<CalculatorSavedToHistoryToast>());
+          expect(bloc.state.bankedTape, pressed('1 2 ft × 5 ft ='));
+          expect(bloc.state.toastsRaised, raised);
+          type(bloc, '+');
+          await bloc.stream.firstWhere((state) => state.bankedTape == null);
+        },
+        verify: (bloc) {
+          expect(bloc.state.toast, isNull);
+          expect(bloc.state.bankedSessionId, isNull);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a strip chip after the user closed the "Saved to history" card '
+        'leaves it closed: the strip raises no card (row 609)',
+        build: watching,
+        act: (bloc) async {
+          type(bloc, '1 2 ft × 5 ft = 9 ft');
+          await bloc.stream.firstWhere((state) => state.bankedTape != null);
+          bloc
+            ..add(const CalculatorToastClosed())
+            ..add(CalculatorSuggestionAccepted(bloc.state.conversions.first));
+          await bloc.stream.firstWhere((state) => state.valueText == '108in');
+        },
+        verify: (bloc) {
+          expect(bloc.state.toastClosed, isTrue);
+          expect(bloc.state.bankedTape, pressed('1 2 ft × 5 ft ='));
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        '= that lands the answer the strip leads with is a keypad key: it '
+        'closes the "Saved to history" card (row 56)',
+        build: watching,
+        act: (bloc) async {
+          type(bloc, '1 + 1 = [Length] 2 0 ft [Width] 1 0 ft');
+          await bloc.stream.firstWhere((state) => state.bankedTape != null);
+          expect(bloc.state.equalsLands, isNotNull);
+          type(bloc, '=');
+          await bloc.stream.firstWhere((state) => state.bankedTape == null);
+        },
+        verify: (bloc) {
+          expect(bloc.state.valueText, '200ft²');
+          expect(bloc.state.toast, isNull);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'Undo after a units change brings the tape back in the newer unit '
+        'setting (rule 4.14; row 609)',
+        build: watching,
+        act: (bloc) async {
+          type(bloc, '1 2 ft × 5 ft = C');
+          await bloc.stream.firstWhere((state) => state.bankedTape != null);
+          bloc.add(const CalculatorUnitSystemChanged(UnitSystem.metric));
+          await bloc.stream.firstWhere(
+            (state) => state.currentUnitSystem == UnitSystem.metric,
+          );
+          expect(bloc.state.toast, isA<CalculatorSavedToHistoryToast>());
+          bloc.add(const CalculatorUndoPressed());
+          await bloc.stream.firstWhere((state) => state.bankedTape == null);
+        },
+        verify: (bloc) {
+          expect(bloc.state.currentUnitSystem, UnitSystem.metric);
+          expect(
+            bloc.state.tape,
+            pressed('1 2 ft × 5 ft =').withPreferences(
+              const CalculatorPreferences(system: MeasurementSystem.metric),
+            ),
+          );
+        },
+      );
+
+      test('a closed display is the same state closed again, and a pulled '
+          'down one closes with one more reset to draw it anew by', () {
+        const closed = CalculatorState();
+        expect(closed.withHistoryClosed(), same(closed));
+        const peeking = CalculatorState(
+          historyStage: DisplayAreaStage.expandedPrevious,
+          historyStageResets: 2,
+        );
+        expect(
+          peeking.withHistoryClosed(),
+          const CalculatorState(historyStageResets: 3),
+        );
+        expect(
+          const CalculatorState(historyStageResets: 1),
+          isNot(equals(closed)),
+        );
+        expect(closed.copyWith(historyStageResets: 4).historyStageResets, 4);
+        expect(peeking.copyWith().historyStageResets, 2);
+      });
+    });
+
+    group('U2 2/2 (CA-1098): the history cards the display area draws '
+        '(Section 1.6, "Session card")', () {
+      CalculatorBloc watching() {
+        history.watchesChanges = true;
+        return Modular.get<CalculatorBloc>();
+      }
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the cards go oldest first, so the display area peeks at the newest '
+        'and lists it beside the tape, and a card reads its session: the '
+        'chips as the display draws a tape with nothing open, the result it '
+        'was banked with, Today and when it was banked (walkthrough 13.3; '
+        'row 322)',
+        setUp: () async {
+          await history.bankSession(pressed('1 + 1 ='));
+          await history.bankSession(pressed('1 2 ft × 5 ft ='));
+        },
+        build: watching,
+        verify: (bloc) {
+          final cards = bloc.state.historyCards;
+          expect(
+            [for (final card in cards) card.id],
+            ['session-1', 'session-2'],
+          );
+          expect(
+            [
+              for (final chip in cards.last.chips)
+                '${chip.label} ${chip.value}',
+            ],
+            ['null 12ft', 'null ×5ft', 'Calc 60ft²'],
+          );
+          expect(
+            [for (final chip in cards.last.chips) chip.type],
+            [
+              CoreCalculatorChipType.editable,
+              CoreCalculatorChipType.editable,
+              CoreCalculatorChipType.result,
+            ],
+          );
+          expect(cards.last.resultText, '60ft²');
+          expect(cards.last.isToday, isTrue);
+          expect(cards.last.bankedAt, history.now);
+        },
+      );
+
+      test('the cards are built once per history that lands: a state that '
+          'keeps the history, copied or made anew as C makes it, keeps the '
+          'very cards, and a new history builds new ones', () async {
+        await history.bankSession(pressed('1 2 ft'));
+        final entries = [
+          HistoryEntry(
+            session: history.sessions.single,
+            tape: pressed('1 2 ft'),
+            isToday: true,
+          ),
+        ];
+        final landed = const CalculatorState().copyWith(history: entries);
+
+        final typed = landed.copyWith(tape: pressed('5'));
+
+        expect(identical(typed.historyCards, landed.historyCards), isTrue);
+        expect(
+          identical(
+            CalculatorState(history: entries).historyCards,
+            landed.historyCards,
+          ),
+          isTrue,
+        );
+        expect(typed.copyWith(history: const []).historyCards, isEmpty);
+        expect(landed.historyCards.single.chips.single.value, '12ft');
+      });
+
+      test('a card of a tape banked on another day is not dated Today, and a '
+          'tape banked without a result has no result text', () async {
+        await history.bankSession(pressed('1 2 ft'));
+        final card = CalculatorState(
+          history: [
+            HistoryEntry(
+              session: history.sessions.single,
+              tape: pressed('1 2 ft'),
+              isToday: false,
+            ),
+          ],
+        ).historyCards.single;
+
+        expect(card.isToday, isFalse);
+        expect(card.resultText, isNull);
+        expect(card.chips.single.value, '12ft');
+        expect(card.bankedAt, history.now);
+      });
+
+      test('two cards are the same card only when the session, its day, its '
+          'chips and its result are the same', () {
+        final chips = CalculatorState(tape: pressed('1 2 ft')).chipsList;
+        final today = history.now;
+        CalculatorHistoryCard card({
+          required DateTime bankedAt,
+          required List<CoreCalculatorChip> chips,
+          String id = 'session-1',
+          bool isToday = true,
+          String? resultText = '12ft',
+        }) => CalculatorHistoryCard(
+          id: id,
+          isToday: isToday,
+          bankedAt: bankedAt,
+          chips: chips,
+          resultText: resultText,
+        );
+        final shown = card(bankedAt: today, chips: chips);
+
+        expect(card(bankedAt: today, chips: chips), shown);
+        expect(
+          card(bankedAt: today, chips: chips, id: 'session-2'),
+          isNot(shown),
+        );
+        expect(
+          card(bankedAt: today, chips: chips, isToday: false),
+          isNot(shown),
+        );
+        expect(
+          card(bankedAt: today.add(const Duration(days: 1)), chips: chips),
+          isNot(shown),
+        );
+        expect(card(bankedAt: today, chips: const []), isNot(shown));
+        expect(
+          card(bankedAt: today, chips: chips, resultText: null),
+          isNot(shown),
+        );
+      });
+    });
+
     group('S2b: the history stage and the keypad fold live in the bloc '
         '(Sections 1.4 and 1.6; CA-1091)', () {
       blocTest<CalculatorBloc, CalculatorState>(
@@ -2868,7 +3551,8 @@ void main() {
       });
 
       blocTest<CalculatorBloc, CalculatorState>(
-        'a reset keeps the stage and the fold, as C does',
+        'a reset keeps the fold and, as C does, puts the display back to '
+        'its closed stage (row 607)',
         build: () => bloc,
         seed: () => tapeState(pressed('2 + 3 =')).copyWith(
           isKeypadFolded: true,
@@ -2876,14 +3560,11 @@ void main() {
         ),
         act: (bloc) => bloc.add(const CalculatorResetRequested()),
         expect: () => [
-          const CalculatorState(
-            isKeypadFolded: true,
-            historyStage: DisplayAreaStage.expandedCurrent,
-          ),
+          const CalculatorState(isKeypadFolded: true, historyStageResets: 1),
         ],
         verify: (bloc) {
           expect(bloc.state.tape.chips, isEmpty);
-          expect(bloc.state.showsDetailPanel, isFalse);
+          expect(bloc.state.showsDetailPanel, isTrue);
         },
       );
 
@@ -2910,7 +3591,8 @@ void main() {
       });
 
       blocTest<CalculatorBloc, CalculatorState>(
-        'C keeps the stage and the fold, as it keeps the group order',
+        'C keeps the fold, as it keeps the group order, and puts the '
+        'display back to its closed stage (row 607)',
         build: () => bloc,
         seed: () => tapeState(pressed('2 + 3 =')).copyWith(
           isKeypadFolded: true,
@@ -2921,7 +3603,7 @@ void main() {
         verify: (bloc) {
           expect(bloc.state.tape.chips, isEmpty);
           expect(bloc.state.isKeypadFolded, isTrue);
-          expect(bloc.state.historyStage, DisplayAreaStage.expandedCurrent);
+          expect(bloc.state.historyStage, DisplayAreaStage.collapsed);
         },
       );
     });
@@ -4149,6 +4831,382 @@ void main() {
         CalculatorGroupId.trigonometry,
       ];
 
+      final trigonometryFirst = [
+        CalculatorGroupId.trigonometry,
+        CalculatorGroupId.unit,
+        CalculatorGroupId.basicGeometry,
+        CalculatorGroupId.shapes,
+        CalculatorGroupId.materials,
+      ];
+      const trigonometryBeforeDefault = [
+        CalculatorGroupId.trigonometry,
+        CalculatorGroupId.basicGeometry,
+        CalculatorGroupId.shapes,
+        CalculatorGroupId.materials,
+        CalculatorGroupId.unit,
+      ];
+      const unitThenTrigonometry = [
+        CalculatorGroupId.unit,
+        CalculatorGroupId.trigonometry,
+        CalculatorGroupId.basicGeometry,
+        CalculatorGroupId.shapes,
+        CalculatorGroupId.materials,
+      ];
+      const unitSecond = [
+        CalculatorGroupId.basicGeometry,
+        CalculatorGroupId.unit,
+        CalculatorGroupId.shapes,
+        CalculatorGroupId.materials,
+        CalculatorGroupId.trigonometry,
+      ];
+
+      Matcher showing(List<String> order, int index) => isA<CalculatorState>()
+          .having((state) => state.groupOrder, 'groupOrder', order)
+          .having(
+            (state) => state.currentGroupIndex,
+            'currentGroupIndex',
+            index,
+          );
+
+      Future<List<String>> storedOrder() => groupOrder.watchGroupOrder().first;
+
+      Iterable<String> orderWrites() => groupOrderDatabase.executed.where(
+        (sql) => sql.contains(DatabaseConstants.calculatorGroupOrderTable),
+      );
+
+      Future<void> writesLanded() =>
+          groupOrderDatabase.writeTransaction((_) async {});
+
+      Future<void> showsOrder(CalculatorBloc bloc, List<String> order) async {
+        if (listEquals(bloc.state.groupOrder, order)) return;
+        await bloc.stream.firstWhere(
+          (state) => listEquals(state.groupOrder, order),
+        );
+      }
+
+      Future<void> clearForUserChange() => groupOrderDatabase.execute(
+        'DELETE FROM ${DatabaseConstants.calculatorGroupOrderTable}',
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a drag in View all is written to the phone, and a drag that changes '
+        'nothing writes nothing (L3, CA-1307)',
+        build: () => bloc,
+        act: (bloc) async {
+          bloc
+            ..add(const CalculatorGroupsReordered(oldIndex: 3, newIndex: 0))
+            ..add(const CalculatorGroupsReordered(oldIndex: 2, newIndex: 2))
+            ..add(const CalculatorGroupsReordered(oldIndex: 9, newIndex: 0));
+          await bloc.stream.first;
+          await writesLanded();
+        },
+        verify: (bloc) async {
+          expect(await storedOrder(), reorderedUnitFirst);
+          expect(orderWrites(), hasLength(1));
+          expect(bloc.state.groupOrder, reorderedUnitFirst);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'after a restart the keyboard shows the order the phone keeps and '
+        'opens on its first group (L3, CA-1307)',
+        setUp: () => groupOrder.saveGroupOrder(reorderedUnitFirst),
+        build: () => Modular.get<CalculatorBloc>(),
+        act: (bloc) => showsOrder(bloc, reorderedUnitFirst),
+        skip: 1,
+        expect: () => [showing(reorderedUnitFirst, 0)],
+        verify: (bloc) => expect(
+          bloc.state.groupOrder[bloc.state.currentGroupIndex],
+          CalculatorGroupId.unit,
+        ),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the first order the phone keeps arriving after a group was picked '
+        'keeps that group on the keyboard at its place in it (L3, CA-1307)',
+        setUp: () => groupOrder.saveGroupOrder(reorderedUnitFirst),
+        build: () => Modular.get<CalculatorBloc>(),
+        act: (bloc) async {
+          bloc.add(const CalculatorGroupSelected(2));
+          await showsOrder(bloc, reorderedUnitFirst);
+        },
+        expect: () => [
+          showing(CalculatorGroupId.defaultOrder, 2),
+          showing(reorderedUnitFirst, 3),
+        ],
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'an order the store sends after its first one keeps the group on the '
+        'keyboard, the first group too (L3, CA-1307)',
+        build: () => bloc,
+        act: (bloc) async {
+          await groupOrder.saveGroupOrder(reorderedUnitFirst);
+          await showsOrder(bloc, reorderedUnitFirst);
+        },
+        expect: () => [showing(reorderedUnitFirst, 1)],
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'an order arriving from the store while a group is on the keyboard '
+        'keeps that group on the keyboard at its new place, and the same '
+        'order arriving again changes nothing (L3, CA-1307)',
+        build: () => bloc,
+        act: (bloc) async {
+          bloc.add(const CalculatorGroupSelected(2));
+          final arrived = bloc.stream.firstWhere(
+            (s) => listEquals(s.groupOrder, reorderedUnitFirst),
+          );
+          await groupOrder.saveGroupOrder(reorderedUnitFirst);
+          await arrived;
+          bloc.add(const CalculatorGroupOrderArrived(reorderedUnitFirst));
+        },
+        expect: () => [
+          const CalculatorState(currentGroupIndex: 2),
+          const CalculatorState(
+            currentGroupIndex: 3,
+            groupOrder: reorderedUnitFirst,
+          ),
+        ],
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'an order arriving without the group on the keyboard puts the first '
+        'group of the new order on the keyboard (L3, CA-1307)',
+        build: () => bloc,
+        act: (bloc) => bloc
+          ..add(const CalculatorGroupSelected(2))
+          ..add(
+            const CalculatorGroupOrderArrived([
+              CalculatorGroupId.unit,
+              CalculatorGroupId.basicGeometry,
+              CalculatorGroupId.shapes,
+              CalculatorGroupId.trigonometry,
+              'More',
+            ]),
+          ),
+        expect: () => [
+          const CalculatorState(currentGroupIndex: 2),
+          const CalculatorState(
+            currentGroupIndex: 0,
+            groupOrder: [
+              CalculatorGroupId.unit,
+              CalculatorGroupId.basicGeometry,
+              CalculatorGroupId.shapes,
+              CalculatorGroupId.trigonometry,
+              'More',
+            ],
+          ),
+        ],
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a save the phone refuses keeps the dragged order on the keyboard '
+        'and raises no error (L3, CA-1307)',
+        build: () {
+          groupOrderDatabase.writeError = StateError('disk full');
+          return bloc;
+        },
+        act: (bloc) async {
+          bloc.add(const CalculatorGroupsReordered(oldIndex: 3, newIndex: 0));
+          await bloc.stream.first;
+          await writesLanded();
+        },
+        expect: () => [showing(reorderedUnitFirst, 1)],
+        errors: () => const <Object>[],
+        verify: (bloc) async {
+          expect(orderWrites(), hasLength(1));
+          expect(await storedOrder(), CalculatorGroupId.defaultOrder);
+          expect(bloc.state.groupOrder, reorderedUnitFirst);
+          expect(bloc.state.toast, isNull);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a watch the store cannot read is no bloc error: the keyboard keeps '
+        'the order it shows, and the next order stored still arrives',
+        setUp: () => groupOrderDatabase.readError = StateError('disk I/O'),
+        build: () => Modular.get<CalculatorBloc>(),
+        act: (bloc) async {
+          groupOrderDatabase.readError = null;
+          await groupOrder.saveGroupOrder(reorderedUnitFirst);
+          await showsOrder(bloc, reorderedUnitFirst);
+        },
+        skip: 1,
+        expect: () => [showing(reorderedUnitFirst, 0)],
+        errors: () => isEmpty,
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'two drags in a row show the first order, then the second, and '
+        'never the first again: the store\'s echo of the first save, '
+        'arriving after the second drag, is passed over',
+        build: () => bloc,
+        act: (bloc) async {
+          final echoed = groupOrder.watchGroupOrder().firstWhere(
+            (order) => listEquals(order, trigonometryFirst),
+          );
+          bloc
+            ..add(const CalculatorGroupsReordered(oldIndex: 3, newIndex: 0))
+            ..add(const CalculatorGroupsReordered(oldIndex: 4, newIndex: 0));
+          await echoed;
+        },
+        expect: () => [
+          showing(reorderedUnitFirst, 1),
+          showing(trigonometryFirst, 2),
+        ],
+        verify: (_) async => expect(await storedOrder(), trigonometryFirst),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a drag made before the order the phone keeps arrives is the order '
+        'shown: that order, arriving late, is passed over (L3, CA-1307)',
+        setUp: () => groupOrder.saveGroupOrder(reorderedUnitFirst),
+        build: () => Modular.get<CalculatorBloc>(),
+        act: (bloc) async {
+          bloc.add(const CalculatorGroupsReordered(oldIndex: 4, newIndex: 0));
+          await bloc.stream.first;
+          await writesLanded();
+          await groupOrder.watchGroupOrder().firstWhere(
+            (order) => listEquals(order, trigonometryBeforeDefault),
+          );
+        },
+        expect: () => [showing(trigonometryBeforeDefault, 1)],
+        verify: (bloc) =>
+            expect(bloc.state.groupOrder, trigonometryBeforeDefault),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a drag the phone refuses before its first order arrives stops the '
+        'wait: that order, arriving next, is shown (L3, CA-1307)',
+        setUp: () => groupOrderDatabase.readError = StateError('disk I/O'),
+        build: () => Modular.get<CalculatorBloc>(),
+        act: (bloc) async {
+          bloc.add(const CalculatorGroupsReordered(oldIndex: 4, newIndex: 0));
+          await bloc.stream.first;
+          await writesLanded();
+          groupOrderDatabase.readError = null;
+          await groupOrder.saveGroupOrder(reorderedUnitFirst);
+          await showsOrder(bloc, reorderedUnitFirst);
+        },
+        expect: () => [
+          showing(trigonometryBeforeDefault, 1),
+          showing(reorderedUnitFirst, 1),
+        ],
+        verify: (_) async => expect(orderWrites(), hasLength(1)),
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'an order the store sends from outside the drags is shown even while '
+        'a drag is being saved, once the echoes of earlier drags have '
+        'arrived (L3, CA-1307)',
+        build: () => bloc,
+        act: (bloc) async {
+          bloc
+            ..add(const CalculatorGroupsReordered(oldIndex: 3, newIndex: 0))
+            ..add(const CalculatorGroupsReordered(oldIndex: 4, newIndex: 0));
+          await writesLanded();
+          await groupOrder.watchGroupOrder().firstWhere(
+            (order) => listEquals(order, trigonometryFirst),
+          );
+          unawaited(groupOrder.saveGroupOrder(reorderedUnitFirst));
+          final next = bloc.stream.take(3).toList();
+          bloc.add(const CalculatorGroupsReordered(oldIndex: 1, newIndex: 0));
+          await next;
+        },
+        expect: () => [
+          showing(reorderedUnitFirst, 1),
+          showing(trigonometryFirst, 2),
+          showing(unitThenTrigonometry, 2),
+          showing(reorderedUnitFirst, 1),
+          showing(unitThenTrigonometry, 2),
+        ],
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a drag the store refuses to save keeps its order on the keyboard, '
+        'and the next order stored still arrives',
+        build: () => bloc,
+        act: (bloc) async {
+          groupOrderDatabase.writeError = StateError('disk full');
+          bloc.add(const CalculatorGroupsReordered(oldIndex: 3, newIndex: 0));
+          await bloc.stream.first;
+          // Writes take turns: this one runs once the drag's save has
+          // been refused, and lets the next save through.
+          unawaited(
+            groupOrderDatabase.writeTransaction(
+              (_) async => groupOrderDatabase.writeError = null,
+            ),
+          );
+          await groupOrder.saveGroupOrder(trigonometryFirst);
+          await showsOrder(bloc, trigonometryFirst);
+        },
+        expect: () => [
+          showing(reorderedUnitFirst, 1),
+          showing(trigonometryFirst, 2),
+        ],
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a different user signing in clears the order the phone keeps, and '
+        'the open keyboard shows the default order again with its group '
+        'kept (L3, CA-1307)',
+        setUp: () => groupOrder.saveGroupOrder(reorderedUnitFirst),
+        build: () => Modular.get<CalculatorBloc>(),
+        act: (bloc) async {
+          await showsOrder(bloc, reorderedUnitFirst);
+          await clearForUserChange();
+          await showsOrder(bloc, CalculatorGroupId.defaultOrder);
+        },
+        skip: 1,
+        expect: () => [
+          showing(reorderedUnitFirst, 0),
+          showing(CalculatorGroupId.defaultOrder, 3),
+        ],
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
+        'a drag the phone refuses, then a drag back to the order it keeps, '
+        'leaves the keyboard following the store: the order cleared for a '
+        'different user brings the default back (L3, CA-1307)',
+        setUp: () => groupOrder.saveGroupOrder(reorderedUnitFirst),
+        build: () => Modular.get<CalculatorBloc>(),
+        act: (bloc) async {
+          await showsOrder(bloc, reorderedUnitFirst);
+          groupOrderDatabase.writeError = StateError('disk full');
+          bloc.add(const CalculatorGroupsReordered(oldIndex: 0, newIndex: 1));
+          await showsOrder(bloc, unitSecond);
+          unawaited(
+            groupOrderDatabase.writeTransaction(
+              (_) async => groupOrderDatabase.writeError = null,
+            ),
+          );
+          bloc.add(const CalculatorGroupsReordered(oldIndex: 1, newIndex: 0));
+          await showsOrder(bloc, reorderedUnitFirst);
+          await writesLanded();
+          await clearForUserChange();
+          await showsOrder(bloc, CalculatorGroupId.defaultOrder);
+        },
+        skip: 1,
+        expect: () => [
+          showing(reorderedUnitFirst, 0),
+          showing(unitSecond, 1),
+          showing(reorderedUnitFirst, 0),
+          showing(CalculatorGroupId.defaultOrder, 3),
+        ],
+      );
+
+      test('an order arriving from the phone after the bloc is closed does '
+          'not throw and changes nothing (L3, CA-1307)', () async {
+        await bloc.close();
+        await expectLater(
+          groupOrder.saveGroupOrder(reorderedUnitFirst),
+          completes,
+        );
+        expect(bloc.isClosed, isTrue);
+        expect(bloc.state.groupOrder, CalculatorGroupId.defaultOrder);
+      });
+
       blocTest<CalculatorBloc, CalculatorState>(
         'a group dragged to the front in View all leads the order, and the '
         'group on the keyboard follows to its new index',
@@ -4558,6 +5616,17 @@ void main() {
         final open = CalculatorState(tape: pressed('3 6 ft ÷ 1 2 ft = × ( 4'));
         expect(row1(open), isEmpty);
         expect(open.equalsKeyId, isNull);
+      });
+
+      test('2 Inch Inch × 3 = reads 0.04ft² with 6in² on row 2, and '
+          '50 Inch Inch × 9 Inch = reads 450in³ with 0.26ft³ on row 2 '
+          '(rows 336 and 589)', () {
+        final scaled = CalculatorState(tape: pressed('2 in in × 3 ='));
+        expect(scaled.valueText, '0.04ft²');
+        expect(row2(scaled), contains('6in²'));
+        final volume = CalculatorState(tape: pressed('5 0 in in × 9 in ='));
+        expect(volume.valueText, '450in³');
+        expect(row2(volume), contains('0.26ft³'));
       });
 
       test('row 2 holds the value on screen in its other units: a typed '

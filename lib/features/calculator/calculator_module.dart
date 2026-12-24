@@ -1,12 +1,16 @@
 import 'package:construculator/app/app_bootstrap.dart';
+import 'package:construculator/features/calculator/data/data_source/interfaces/local_group_order_data_source.dart';
 import 'package:construculator/features/calculator/data/data_source/interfaces/local_recents_data_source.dart';
 import 'package:construculator/features/calculator/data/data_source/interfaces/local_trade_stores_data_source.dart';
+import 'package:construculator/features/calculator/data/data_source/powersync_local_group_order_data_source.dart';
 import 'package:construculator/features/calculator/data/data_source/powersync_local_recents_data_source.dart';
 import 'package:construculator/features/calculator/data/data_source/powersync_local_trade_stores_data_source.dart';
 import 'package:construculator/features/calculator/data/repositories/calculator_preferences_repository_impl.dart';
+import 'package:construculator/features/calculator/data/repositories/group_order_repository_impl.dart';
 import 'package:construculator/features/calculator/data/repositories/recents_repository_impl.dart';
 import 'package:construculator/features/calculator/data/repositories/trade_stores_repository_impl.dart';
 import 'package:construculator/features/calculator/domain/repositories/calculator_preferences_repository.dart';
+import 'package:construculator/features/calculator/domain/repositories/group_order_repository.dart';
 import 'package:construculator/features/calculator/domain/repositories/recents_repository.dart';
 import 'package:construculator/features/calculator/domain/repositories/trade_stores_repository.dart';
 import 'package:construculator/features/calculator/domain/usecases/add_material_size_usecase.dart';
@@ -16,6 +20,7 @@ import 'package:construculator/features/calculator/domain/usecases/delete_materi
 import 'package:construculator/features/calculator/domain/usecases/update_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_fence_count_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_footing_volumes_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/watch_history_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_material_weights_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_spacing_counts_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_trade_stores_usecase.dart';
@@ -34,8 +39,8 @@ import 'package:powersync/powersync.dart';
 /// lifetime, the settings repository the bloc watches, which follows the
 /// signed-in profile through the auth library, and the trade stores repository
 /// over the synced `user_calculator_stores` rows, which the bloc reads the
-/// sheet counts through. The history a finished tape is banked to is the
-/// calculation library's, imported here.
+/// sheet counts through. The history a finished tape is banked to, and the
+/// history stage reads back, is the calculation library's, imported here.
 class CalculatorModule extends Module {
   /// The app's shared bootstrap, handed on to the imported
   /// [AuthLibraryModule] so the repository sees the same auth state as the
@@ -103,6 +108,20 @@ class CalculatorModule extends Module {
       () => RecentsRepositoryImpl(dataSource: i()),
       config: BindConfig(onDispose: (repository) => repository.dispose()),
     );
+    i.addLazySingleton<LocalGroupOrderDataSource>(
+      () => PowerSyncLocalGroupOrderDataSource(
+        database: Modular.get<PowerSyncDatabase>(),
+      ),
+      config: BindConfig(onDispose: (source) => source.dispose()),
+    );
+    i.addLazySingleton<GroupOrderRepository>(
+      () => GroupOrderRepositoryImpl(
+        dataSource: i(),
+        clock: i(),
+        defaultOrder: CalculatorGroupId.defaultOrder,
+      ),
+      config: BindConfig(onDispose: (repository) => repository.dispose()),
+    );
     i.add<DeleteMaterialSizeUseCase>(
       () => DeleteMaterialSizeUseCase(repository: i()),
     );
@@ -118,6 +137,9 @@ class CalculatorModule extends Module {
     i.add<DeleteCalculationSessionUseCase>(
       () => DeleteCalculationSessionUseCase(repository: i()),
     );
+    i.add<WatchHistoryUseCase>(
+      () => WatchHistoryUseCase(repository: i(), clock: i()),
+    );
     i.add<CalculatorBloc>(
       () => CalculatorBloc(
         preferencesRepository: i(),
@@ -127,6 +149,8 @@ class CalculatorModule extends Module {
         updateMaterialSize: i(),
         bankSession: i(),
         deleteSession: i(),
+        watchHistory: i(),
+        groupOrder: i(),
       ),
     );
   }

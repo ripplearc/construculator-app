@@ -1,11 +1,14 @@
 import 'dart:async';
 
+import 'package:construculator/features/calculator/domain/entities/history_entry.dart';
 import 'package:construculator/features/calculator/domain/repositories/calculator_preferences_repository.dart';
+import 'package:construculator/features/calculator/domain/repositories/group_order_repository.dart';
 import 'package:construculator/features/calculator/domain/usecases/add_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/bank_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_material_size_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/update_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/watch_history_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_trade_stores_usecase.dart';
 import 'package:construculator/features/calculator/presentation/formatters/size_entry_parser.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
@@ -22,6 +25,7 @@ part 'calculator_display_label.dart';
 part 'calculator_event.dart';
 part 'calculator_group_id.dart';
 part 'calculator_setting.dart';
+part 'calculator_history_card.dart';
 part 'dependent_key_id.dart';
 part 'calculator_size_table.dart';
 part 'calculator_state.dart';
@@ -130,6 +134,18 @@ part 'calculator_toast.dart';
 /// tape ([CalculatorSessionBanked]), and Undo takes the session out of
 /// history again behind the tape it brings back (walkthrough 13.2). Leaving
 /// banks once, however often the bloc is closed.
+///
+/// The history stage reads the same store back (U2, CA-1098; Section 1.6,
+/// rule 4.13): from the first state on, the bloc watches the past sessions
+/// through [WatchHistoryUseCase] under the tape's preferences — again
+/// under the new ones whenever they change, since a stored tape is
+/// rendered by the settings in force (rule 4.14) — and every answer
+/// arrives as [CalculatorHistoryArrived]. How far the display is pulled
+/// down is the display's own gesture; the bloc keeps the stage it settled
+/// on ([CalculatorHistoryStageChanged]). C, Undo and a reset put the
+/// display back to its normal, closed stage before they do their usual
+/// job, at any stage (decision tree row 607;
+/// [CalculatorState.withHistoryClosed]).
 class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   final CalculatorPreferencesRepository _preferencesRepository;
 
@@ -139,14 +155,22 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   final UpdateMaterialSizeUseCase _updateMaterialSize;
   final BankCalculationSessionUseCase _bankSession;
   final DeleteCalculationSessionUseCase _deleteSession;
+  final WatchHistoryUseCase _watchHistory;
 
   late final StreamSubscription<CalculatorPreferences> _preferencesSubscription;
 
   static final _logger = AppLogger().tag('CalculatorBloc');
 
   StreamSubscription<TradeStores>? _storesSubscription;
+  StreamSubscription<List<HistoryEntry>>? _historySubscription;
 
+  final GroupOrderRepository _groupOrder;
+  late final StreamSubscription<List<String>> _groupOrderSubscription;
+  List<String>? _lastStoredOrder;
+  List<String>? _orderBeingSaved;
+  final List<List<String>> _earlierSaves = [];
   MeasurementSystem? _watchedSystem;
+  CalculatorPreferences? _historyPreferences;
 
   StreamSubscription<TradeStores>? _emptyStoresSubscription;
 
@@ -160,9 +184,19 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
 
   bool _isLeaving = false;
 
-  /// Creates the bloc over the settings repository it watches and the use
+  /// Creates the bloc over the settings repository it watches, the use
   /// cases that read the trade stores, add a size to a store, rewrite one or
-  /// remove one, and bank a tape to history or take it out again.
+  /// remove one, bank a tape to history or take it out again, and read the
+  /// history back for the history stage, and the order of the function-key
+  /// groups this phone keeps (L3): the bloc starts from that order, on its
+  /// first group unless a group was picked before it arrived, and writes every
+  /// drag in View all back to it. While a drag's order is being saved, the
+  /// echo of an earlier drag's save, and the order the phone held before the
+  /// first drag when it arrives late, are passed over, so two drags in a row
+  /// never show the first order again; any other order the store sends (a clear
+  /// for a different user) is shown, so a save the store does not echo never
+  /// leaves the keyboard deaf to it. A save the store refuses stops the wait. A
+  /// watch the store cannot read keeps the order shown.
   CalculatorBloc({
     required CalculatorPreferencesRepository preferencesRepository,
     required this._tradeStores,
@@ -171,6 +205,8 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     required this._updateMaterialSize,
     required this._bankSession,
     required this._deleteSession,
+    required this._watchHistory,
+    required this._groupOrder,
   }) : _preferencesRepository = preferencesRepository,
        super(CalculatorState.initial()) {
     on<CalculatorPreferencesArrived>(_onPreferencesArrived);
@@ -179,6 +215,8 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     on<CalculatorSettingSheetClosed>(_onSettingSheetClosed);
     on<CalculatorSettingUpdated>(_onSettingUpdated);
     on<CalculatorTradeStoresArrived>(_onTradeStoresArrived);
+    on<CalculatorHistoryArrived>(_onHistoryArrived);
+    on<CalculatorGroupOrderArrived>(_onGroupOrderArrived);
     on<CalculatorSizeRowDeleted>(_onSizeRowDeleted);
     on<CalculatorSizeEditorClosed>(_onSizeEditorClosed);
     on<CalculatorSizePillEdited>(_onSizePillEdited);
@@ -211,6 +249,14 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
       add(CalculatorPreferencesArrived(preferences));
     });
     _watchEmptyStores(state.tape.preferences.system);
+    _followThePreferences(state);
+    _groupOrderSubscription = _groupOrder.watchGroupOrder().listen(
+      (order) => add(CalculatorGroupOrderArrived(order)),
+      // The keyboard keeps the order it shows. The repository logs the
+      // error at the store's boundary; here it is a warning only.
+      onError: (Object error, StackTrace stackTrace) =>
+          _logger.warning('The group order watch failed', error, stackTrace),
+    );
   }
 
   @override
@@ -220,6 +266,8 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     await _preferencesSubscription.cancel();
     await _storesSubscription?.cancel();
     await _emptyStoresSubscription?.cancel();
+    await _historySubscription?.cancel();
+    await _groupOrderSubscription.cancel();
     return super.close();
   }
 
@@ -313,6 +361,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     super.onChange(change);
     _followTheAreaOnScreen(change.nextState);
     _watchEmptyStores(change.nextState.tape.preferences.system);
+    _followThePreferences(change.nextState);
   }
 
   void _watchEmptyStores(MeasurementSystem system) {
@@ -329,6 +378,27 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
           _logger.warning('The empty stores watch failed', error, stackTrace),
     );
   }
+
+  void _followThePreferences(CalculatorState next) {
+    // A stored tape is rendered by the settings in force (rule 4.14), so
+    // the history is read again under every change of the preferences.
+    final preferences = next.tape.preferences;
+    if (preferences == _historyPreferences) return;
+    unawaited(_historySubscription?.cancel());
+    _historyPreferences = preferences;
+    _historySubscription = _watchHistory(preferences: preferences).listen(
+      (history) => add(CalculatorHistoryArrived(history)),
+      // The stage keeps the cards it showed. Warning level: the error-level
+      // log belongs to the store's own boundary, not to a bloc.
+      onError: (Object error, StackTrace stackTrace) =>
+          _logger.warning('The history watch failed', error, stackTrace),
+    );
+  }
+
+  void _onHistoryArrived(
+    CalculatorHistoryArrived event,
+    Emitter<CalculatorState> emit,
+  ) => emit(state.copyWith(history: event.history));
 
   void _followTheAreaOnScreen(CalculatorState next) {
     final system = next.areaForCounts == null
@@ -350,6 +420,34 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
       // log belongs to the store's own boundary, not to a bloc.
       onError: (Object error, StackTrace stackTrace) =>
           _logger.warning('The trade stores watch failed', error, stackTrace),
+    );
+  }
+
+  void _onGroupOrderArrived(
+    CalculatorGroupOrderArrived event,
+    Emitter<CalculatorState> emit,
+  ) {
+    final isFirstStoredOrder = _lastStoredOrder == null;
+    _lastStoredOrder = event.order;
+    if (_orderBeingSaved case final saving?) {
+      if (listEquals(event.order, saving)) {
+        _stopWaitingForSaves();
+      } else if (isFirstStoredOrder || _isEarlierSave(event.order)) {
+        return;
+      }
+    }
+    if (listEquals(event.order, state.groupOrder)) return;
+    final opensOnFirstGroup =
+        isFirstStoredOrder && state.currentGroupIndex == 0;
+    final shown = state.groupOrder.elementAtOrNull(state.currentGroupIndex);
+    final index = opensOnFirstGroup
+        ? 0
+        : (shown == null ? -1 : event.order.indexOf(shown));
+    emit(
+      state.copyWith(
+        groupOrder: List.unmodifiable(event.order),
+        currentGroupIndex: index < 0 ? 0 : index,
+      ),
     );
   }
 
@@ -632,7 +730,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     Emitter<CalculatorState> emit,
   ) {
     if (state.equalsLands case final leading?) {
-      return _accept(emit, leading);
+      return _accept(emit, leading, keepsTheCard: false);
     }
     _press(emit, (tape) => tape.pressEquals());
   }
@@ -640,25 +738,32 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   void _onSuggestionAccepted(
     CalculatorSuggestionAccepted event,
     Emitter<CalculatorState> emit,
-  ) => _accept(emit, event.suggestion);
+  ) => _accept(emit, event.suggestion, keepsTheCard: true);
 
-  void _accept(Emitter<CalculatorState> emit, CalculatorSuggestion suggestion) {
+  void _accept(
+    Emitter<CalculatorState> emit,
+    CalculatorSuggestion suggestion, {
+    required bool keepsTheCard,
+  }) {
+    // a strip chip leaves the "Saved to history" card up and = closes it,
+    // as every keypad key does (rows 56 and 609)
+    void land(TapeOutcome Function(Tape tape) press) =>
+        _press(emit, press, keepsTheCard: keepsTheCard);
     if (!state.suggestions.contains(suggestion) &&
         !state.conversions.contains(suggestion)) {
-      return _press(emit, TapeChanged.new);
+      return land(TapeChanged.new);
     }
     switch ((suggestion.kind, suggestion.key, suggestion.count)) {
       case (CalculatorSuggestionKind.answer, final key?, _):
-        _press(emit, (tape) => tape.landAnswer(key, suggestion.value));
+        land((tape) => tape.landAnswer(key, suggestion.value));
       case (CalculatorSuggestionKind.runningTotal, _, _):
-        _press(emit, (tape) => tape.pressEquals());
+        land((tape) => tape.pressEquals());
       case (CalculatorSuggestionKind.conversion, _, _):
-        _press(emit, (tape) => _converted(tape, suggestion.value));
+        land((tape) => _converted(tape, suggestion.value));
       // the count lands under the trade's result key (Number of sheets), not
       // under the offer's name (Drywall), with the size it was made at
       case (CalculatorSuggestionKind.materialCount, _, final count?):
-        _press(
-          emit,
+        land(
           (tape) => tape.landAnswer(
             count.trade.resultKey,
             count.value,
@@ -667,7 +772,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
         );
       case (CalculatorSuggestionKind.answer, null, _) ||
           (CalculatorSuggestionKind.materialCount, _, null):
-        _press(emit, TapeChanged.new);
+        land(TapeChanged.new);
     }
   }
 
@@ -744,10 +849,12 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     final banked = state.bankedTape;
     if (banked == null) return;
     final sessionId = state.bankedSessionId;
+    // the tape comes back under the settings in force, a units change made
+    // while the card was up included (rule 4.14; row 609)
     emit(
-      state.copyWith(
+      state.withHistoryClosed().copyWith(
         landedAnError: false,
-        tape: banked,
+        tape: banked.withPreferences(state.tape.preferences),
         bankedTape: () => null,
         bankedCarriedForward: false,
         bankedSessionId: () => null,
@@ -791,6 +898,27 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
         currentGroupIndex: order.indexOf(shown),
       ),
     );
+    // The repository reports a refused save; the keyboard keeps the order
+    // it shows either way.
+    final saving = List<String>.unmodifiable(order);
+    if (_orderBeingSaved case final earlier?) _earlierSaves.add(earlier);
+    _orderBeingSaved = saving;
+    unawaited(_save(saving));
+  }
+
+  Future<void> _save(List<String> order) async {
+    final saved = await _groupOrder.saveGroupOrder(order);
+    if (saved.isLeft() && identical(_orderBeingSaved, order)) {
+      _stopWaitingForSaves();
+    }
+  }
+
+  bool _isEarlierSave(List<String> order) =>
+      _earlierSaves.any((earlier) => listEquals(earlier, order));
+
+  void _stopWaitingForSaves() {
+    _orderBeingSaved = null;
+    _earlierSaves.clear();
   }
 
   Future<void> _onUnitSystemChanged(
@@ -827,11 +955,13 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     TapeOutcome Function(Tape tape) press, {
     Unit? unit,
     bool goesOnWithTheTape = false,
+    bool keepsTheCard = false,
   }) => _fold(
     emit,
     press(state.tape),
     unit: unit,
     goesOnWithTheTape: goesOnWithTheTape,
+    keepsTheCard: keepsTheCard,
   );
 
   void _fold(
@@ -839,15 +969,23 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     TapeOutcome outcome, {
     Unit? unit,
     bool goesOnWithTheTape = false,
+    bool keepsTheCard = false,
   }) {
+    final base = keepsTheCard
+        ? state
+        : state.copyWith(
+            bankedTape: () => null,
+            bankedCarriedForward: false,
+            bankedSessionId: () => null,
+          );
     switch (outcome) {
       case TapeChanged(:final tape, :final notice, :final removed):
         final session = goesOnWithTheTape
             ? null
             : _newSessionOpenedBy(state.tape, tape);
-        _emitCountingToast(
+        _emitKeepingTheCard(
           emit,
-          state.silenced.copyWith(
+          base.silenced.copyWith(
             tape: session?.fresh ?? tape,
             landedAnError: _landsAnError(state.tape, session?.fresh ?? tape),
             notice: () => notice,
@@ -856,9 +994,6 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
             refusedUnit: () => null,
             toastClosed: false,
             sizeNotAdded: false,
-            bankedTape: () => null,
-            bankedCarriedForward: false,
-            bankedSessionId: () => null,
             groupEditsNoticed: notice == TapeNotice.editingThisGroup
                 ? state.groupEditsNoticed + 1
                 : null,
@@ -870,9 +1005,9 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
           );
         }
       case final TapeOutcome refusal:
-        _emitCountingToast(
+        _emitKeepingTheCard(
           emit,
-          state.silenced.copyWith(
+          base.silenced.copyWith(
             landedAnError: false,
             refusal: () => refusal,
             closesCalculator: false,
@@ -880,9 +1015,6 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
             refusedUnit: () => unit,
             toastClosed: false,
             sizeNotAdded: false,
-            bankedTape: () => null,
-            bankedCarriedForward: false,
-            bankedSessionId: () => null,
           ),
         );
     }
@@ -944,6 +1076,18 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     );
   }
 
+  void _emitKeepingTheCard(
+    Emitter<CalculatorState> emit,
+    CalculatorState next,
+  ) {
+    // a card the strip left up stays as it was: closed if the user closed
+    // it, and not announced again
+    if (next.toast is CalculatorSavedToHistoryToast) {
+      return emit(next.copyWith(toastClosed: state.toastClosed));
+    }
+    _emitCountingToast(emit, next);
+  }
+
   void _emitCountingToast(
     Emitter<CalculatorState> emit,
     CalculatorState next,
@@ -965,10 +1109,12 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     currentGroupIndex: state.currentGroupIndex,
     groupOrder: state.groupOrder,
     historyStage: state.historyStage,
+    historyStageResets: state.historyStageResets,
     isKeypadFolded: state.isKeypadFolded,
     toastsRaised: state.toastsRaised,
     groupEditsNoticed: state.groupEditsNoticed,
-  );
+    history: state.history,
+  ).withHistoryClosed();
 }
 
 class _SaveInFlight {

@@ -544,14 +544,20 @@ class _CalculatorPageState extends State<CalculatorPage> {
                               LayoutId(
                                 id: _PageSlot.display,
                                 child: SingleChildScrollView(
+                                  key: _displayKey,
                                   controller: _displayScroll,
                                   physics:
                                       state.historyStage !=
                                           DisplayAreaStage.collapsed
                                       ? const NeverScrollableScrollPhysics()
                                       : const AlwaysScrollableScrollPhysics(),
+                                  // TODO: [CA-1594] Pass the bloc's stage once
+                                  // CoreDisplayArea takes one: it keeps its
+                                  // stage to itself, so C and Undo close the
+                                  // history (row 607) by drawing it anew.
+                                  // https://ripplearc.youtrack.cloud/issue/CA-1594
                                   child: CoreDisplayArea(
-                                    key: _displayKey,
+                                    key: ValueKey(state.historyStageResets),
                                     emptyTapeTrailing: state.showsUnitsPill
                                         ? _unitsPill(settings, state)
                                         : null,
@@ -570,9 +576,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
                                       onChipTap: (index) =>
                                           bloc.add(CalculatorChipTapped(index)),
                                     ),
-                                    // TODO(CA-965): previousSessions is unwired pending
-                                    // research into archiving trigger, data model, and
-                                    // persistence approach for calculation history.
+                                    previousSessions: labels.historySessions(
+                                      state.historyCards,
+                                    ),
                                     dependentKeys: [
                                       for (final key in dependentKeys)
                                         labels.dependentKey(

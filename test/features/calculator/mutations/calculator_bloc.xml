@@ -178,16 +178,16 @@
             <mutation text=") =&gt; emit(state.copyWith(isKeypadFolded: true));"/>
             <mutation text=") =&gt; emit(state.copyWith(isKeypadFolded: false));"/>
         </regex>
-        <regex pattern="historyStage: state\.historyStage,\s*isKeypadFolded: state\.isKeypadFolded,\s*toastsRaised: state\.toastsRaised," dotAll="true" id="calculator_bloc.cleared.stage_and_fold_forgotten">
-            <mutation text="toastsRaised: state.toastsRaised,"/>
+        <regex pattern="historyStage: state\.historyStage,\s*historyStageResets: state\.historyStageResets,\s*isKeypadFolded: state\.isKeypadFolded,\s*toastsRaised: state\.toastsRaised," dotAll="true" id="calculator_bloc.cleared.stage_and_fold_forgotten">
+            <mutation text="historyStageResets: state.historyStageResets, toastsRaised: state.toastsRaised,"/>
         </regex>
 
         <!-- S2b 2/2 (CA-1091): Undo leaves the tape as it is, View leaves
              the display where it is, or the next key keeps the card -->
-        <regex pattern="tape: banked,\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false,\s*bankedSessionId: \(\) =&gt; null," dotAll="true" id="calculator_bloc.undo.tape_left">
+        <regex pattern="tape: banked\.withPreferences\(state\.tape\.preferences\),\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false,\s*bankedSessionId: \(\) =&gt; null," dotAll="true" id="calculator_bloc.undo.tape_left">
             <mutation text="bankedTape: () =&gt; null, bankedCarriedForward: false, bankedSessionId: () =&gt; null,"/>
-            <mutation text="tape: banked, bankedCarriedForward: false, bankedSessionId: () =&gt; null,"/>
-            <mutation text="tape: banked, bankedTape: () =&gt; null, bankedSessionId: () =&gt; null,"/>
+            <mutation text="tape: banked.withPreferences(state.tape.preferences), bankedCarriedForward: false, bankedSessionId: () =&gt; null,"/>
+            <mutation text="tape: banked.withPreferences(state.tape.preferences), bankedTape: () =&gt; null, bankedSessionId: () =&gt; null,"/>
         </regex>
         <!-- CA-1091 R2: View sets a stage the display area does not take,
              hiding the keypad under a collapsed display; or View leaves the
@@ -204,12 +204,39 @@
             <mutation text="banked.copyWith(toastsRaised: banked.toastsRaised + 1),"/>
             <mutation text="banked,"/>
         </regex>
-        <regex pattern="toastClosed: false,\s*sizeNotAdded: false,\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false,\s*bankedSessionId: \(\) =&gt; null,\s*groupEditsNoticed:" dotAll="true" id="calculator_bloc.key.card_kept">
-            <mutation text="toastClosed: false, sizeNotAdded: false, bankedCarriedForward: false, bankedSessionId: () =&gt; null, groupEditsNoticed:"/>
-            <mutation text="toastClosed: false, sizeNotAdded: false, bankedTape: () =&gt; null, bankedSessionId: () =&gt; null, groupEditsNoticed:"/>
+        <regex pattern="\? state\s*: state\.copyWith\(\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false,\s*bankedSessionId: \(\) =&gt; null,\s*\);" dotAll="true" id="calculator_bloc.key.card_kept">
+            <mutation text="? state : state.copyWith(bankedCarriedForward: false, bankedSessionId: () =&gt; null);"/>
+            <mutation text="? state : state.copyWith(bankedTape: () =&gt; null, bankedSessionId: () =&gt; null);"/>
+            <mutation text="? state : state.copyWith(bankedTape: () =&gt; null, bankedCarriedForward: false);"/>
+            <mutation text="? state : state;"/>
         </regex>
-        <regex pattern="refusedUnit: \(\) =&gt; unit,\s*toastClosed: false,\s*sizeNotAdded: false,\s*bankedTape: \(\) =&gt; null," dotAll="true" id="calculator_bloc.refused_key.card_kept">
-            <mutation text="refusedUnit: () =&gt; unit, toastClosed: false, sizeNotAdded: false,"/>
+
+        <!-- U2 3/3 (CA-1098, row 609): a strip chip closes the "Saved to
+             history" card, = that lands the strip's answer keeps it, the
+             strip raises a card the user closed or counts it again, or Undo
+             brings the tape back under the settings it was banked with -->
+        <regex pattern="_accept\(emit, event\.suggestion, keepsTheCard: true\)" dotAll="true" id="calculator_bloc.strip.card_closed">
+            <mutation text="_accept(emit, event.suggestion, keepsTheCard: false)"/>
+        </regex>
+        <regex pattern="_accept\(emit, leading, keepsTheCard: false\)" dotAll="true" id="calculator_bloc.equals_lands.card_kept">
+            <mutation text="_accept(emit, leading, keepsTheCard: true)"/>
+        </regex>
+        <regex pattern="_press\(emit, press, keepsTheCard: keepsTheCard\)" dotAll="true" id="calculator_bloc.strip.keeps_nothing">
+            <mutation text="_press(emit, press)"/>
+        </regex>
+        <regex pattern="final base = keepsTheCard\s*\?" dotAll="true" id="calculator_bloc.fold.keeps_the_card_ignored">
+            <mutation text="final base = false ?"/>
+            <mutation text="final base = true ?"/>
+        </regex>
+        <regex pattern="return emit\(next\.copyWith\(toastClosed: state\.toastClosed\)\);" dotAll="true" id="calculator_bloc.strip.card_raised_again">
+            <mutation text="return emit(next.copyWith(toastClosed: false));"/>
+            <mutation text="return _emitCountingToast(emit, next);"/>
+        </regex>
+        <regex pattern="if \(next\.toast is CalculatorSavedToHistoryToast\) \{" dotAll="true" id="calculator_bloc.strip.card_counted_again">
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="tape: banked\.withPreferences\(state\.tape\.preferences\)," dotAll="true" id="calculator_bloc.undo.old_units">
+            <mutation text="tape: banked,"/>
         </regex>
 
         <!-- U1 1/2 (CA-1097): the card forgets which session it names, Undo
@@ -227,12 +254,6 @@
         </regex>
         <regex pattern="CA-1594\s*emit\(\s*state\.copyWith\(\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false,\s*bankedSessionId: \(\) =&gt; null," dotAll="true" id="calculator_bloc.view.session_id_kept">
             <mutation text="CA-1594 emit(state.copyWith(bankedTape: () =&gt; null, bankedCarriedForward: false,"/>
-        </regex>
-        <regex pattern="bankedCarriedForward: false,\s*bankedSessionId: \(\) =&gt; null,\s*groupEditsNoticed:" dotAll="true" id="calculator_bloc.key.session_id_kept">
-            <mutation text="bankedCarriedForward: false, groupEditsNoticed:"/>
-        </regex>
-        <regex pattern="sizeNotAdded: false,\s*bankedTape: \(\) =&gt; null,\s*bankedCarriedForward: false,\s*bankedSessionId: \(\) =&gt; null,\s*\),\s*\);\s*\}\s*\}" dotAll="true" id="calculator_bloc.refused_key.session_id_kept">
-            <mutation text="sizeNotAdded: false, bankedTape: () =&gt; null, bankedCarriedForward: false, ), ); } }"/>
         </regex>
         <regex pattern="bankedTape,\s*bankedSessionId,\s*bankedCarriedForward," dotAll="true" id="calculator_state.props.session_id_ignored">
             <mutation text="bankedTape, bankedCarriedForward,"/>
@@ -315,6 +336,63 @@
         </regex>
         <regex pattern="sessionId: session\.id,\s*carriedForward: carriedForward," dotAll="true" id="calculator_bloc.bank.card_without_session_id">
             <mutation text="carriedForward: carriedForward,"/>
+        </regex>
+
+        <!-- L3 (CA-1307): a drag is not written to the phone -->
+        <regex pattern="final saved = await _groupOrder\.saveGroupOrder\(order\);" dotAll="true" id="calculator_bloc.reorder.not_saved">
+            <mutation text="const Either&lt;Failure, void&gt; saved = Right(null);"/>
+        </regex>
+
+        <!-- L3: the store's echo of an earlier save, arriving after the
+             next drag, shows the earlier order again; or no order is
+             waited for; or a refused save leaves the bloc waiting for good -->
+        <regex pattern="if \(_orderBeingSaved case final saving\?\) \{\s*if \(listEquals\(event\.order, saving\)\) \{\s*_stopWaitingForSaves\(\);\s*\} else if \(isFirstStoredOrder \|\| _isEarlierSave\(event\.order\)\) \{\s*return;\s*\}\s*\}" dotAll="true" id="calculator_bloc.order_arrived.echo_shown">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_orderBeingSaved = saving;" dotAll="true" id="calculator_bloc.reorder.save_not_awaited">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(saved\.isLeft\(\) &amp;&amp; identical\(_orderBeingSaved, order\)\) \{" dotAll="true" id="calculator_bloc.reorder.refused_save_keeps_waiting">
+            <mutation text="if (false) {"/>
+        </regex>
+
+        <!-- L3: while a drag is being saved, the order the phone held before
+             it, arriving late, is shown; or an earlier drag's echo is shown;
+             or every other order is passed over too, so a save the store
+             does not echo leaves the keyboard deaf to a clear (the 9 Dec
+             sheet's refused-save-then-drag-back case) -->
+        <regex pattern="\} else if \(isFirstStoredOrder \|\| _isEarlierSave\(event\.order\)\) \{" dotAll="true" id="calculator_bloc.order_arrived.late_first_order_shown">
+            <mutation text="} else if (_isEarlierSave(event.order)) {"/>
+            <mutation text="} else if (isFirstStoredOrder) {"/>
+            <mutation text="} else {"/>
+        </regex>
+        <regex pattern="if \(_orderBeingSaved case final earlier\?\) _earlierSaves\.add\(earlier\);" dotAll="true" id="calculator_bloc.reorder.earlier_save_forgotten">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_orderBeingSaved = null;\s*_earlierSaves\.clear\(\);" dotAll="true" id="calculator_bloc.order_arrived.earlier_saves_kept">
+            <mutation text="_orderBeingSaved = null;"/>
+        </regex>
+
+        <!-- L3: the keyboard does not open on the first group of the order
+             the phone keeps; or it jumps to the first group on every order;
+             or it does so after a group was picked -->
+        <regex pattern="final isFirstStoredOrder = _lastStoredOrder == null;" dotAll="true" id="calculator_bloc.order_arrived.never_first">
+            <mutation text="final isFirstStoredOrder = false;"/>
+        </regex>
+        <regex pattern="_lastStoredOrder = event\.order;" dotAll="true" id="calculator_bloc.order_arrived.always_first">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="isFirstStoredOrder &amp;&amp; state\.currentGroupIndex == 0;" dotAll="true" id="calculator_bloc.order_arrived.opens_on_first_group">
+            <mutation text="state.currentGroupIndex == 0;"/>
+            <mutation text="isFirstStoredOrder;"/>
+        </regex>
+
+        <!-- L3 (CA-1307): the group on the keyboard loses its place when the
+             order arrives. (The guard that returns on the same order is not
+             mutated: without it the handler emits an equal state, which Bloc
+             drops, so the mutant cannot be told apart from outside.) -->
+        <regex pattern=": \(shown == null \? -1 : event\.order\.indexOf\(shown\)\);" dotAll="true" id="calculator_bloc.order_arrived.shown_group_lost">
+            <mutation text=": -1;"/>
         </regex>
 
         <!-- RULE 20: C and a reset forget the order -->
@@ -564,8 +642,8 @@
         <regex pattern="if \(!identical\(size, row\.count\.size\)\) size," dotAll="true" id="calculator_bloc.size_row_deleted.row_kept_until_store_answers">
             <mutation text="size,"/>
         </regex>
-        <regex pattern="\],\s*masonrySizes: stores\.masonrySizes,\s*\);" dotAll="true" id="calculator_bloc.size_row_deleted.other_store_emptied">
-            <mutation text="], );"/>
+        <regex pattern="row\.count\.size\)\) size,\s*\],\s*\);" dotAll="true" id="calculator_bloc.size_row_deleted.other_store_emptied">
+            <mutation text="row.count.size)) size, ], masonrySizes: const [], );"/>
         </regex>
         <regex pattern="emit\(state\.copyWith\(stores: remaining\)\);" dotAll="true" id="calculator_bloc.size_row_deleted.no_early_emit">
             <mutation text=""/>
@@ -704,6 +782,50 @@
         <!-- RULE (K13): Drywal is not read for its kind -->
         <regex pattern="'Msnry': MaterialsKey\.masonry,\s*'Drywal': MaterialsKey\.drywall," dotAll="true" id="calculator_bloc.materials_key.drywall_unread">
             <mutation text="'Msnry': MaterialsKey.masonry,"/>
+        </regex>
+        <!-- U2 (CA-1098): the history stage reads the store back: the watch
+             starts with the bloc, follows the preferences, hands every
+             answer to the state, and C keeps the cards -->
+        <regex pattern="_watchEmptyStores\(state\.tape\.preferences\.system\);\s*_followThePreferences\(state\);" dotAll="true" id="calculator_bloc.history.never_watched">
+            <mutation text="_watchEmptyStores(state.tape.preferences.system);"/>
+        </regex>
+        <regex pattern="_watchEmptyStores\(change\.nextState\.tape\.preferences\.system\);\s*_followThePreferences\(change\.nextState\);" dotAll="true" id="calculator_bloc.history.preferences_not_followed">
+            <mutation text="_watchEmptyStores(change.nextState.tape.preferences.system);"/>
+        </regex>
+        <regex pattern="\(history\) =&gt; add\(CalculatorHistoryArrived\(history\)\)," dotAll="true" id="calculator_bloc.history.answer_dropped">
+            <mutation text="(history) =&gt; add(const CalculatorHistoryArrived([])),"/>
+        </regex>
+        <regex pattern="\) =&gt; emit\(state\.copyWith\(history: event\.history\)\);" dotAll="true" id="calculator_bloc.history.unheard">
+            <mutation text=") =&gt; emit(state.copyWith(history: const []));"/>
+        </regex>
+        <regex pattern="groupEditsNoticed: state\.groupEditsNoticed,\s*history: state\.history,\s*\)\.withHistoryClosed\(\);" dotAll="true" id="calculator_bloc.cleared.history_forgotten">
+            <mutation text="groupEditsNoticed: state.groupEditsNoticed,).withHistoryClosed();"/>
+        </regex>
+
+        <!-- U2 (CA-1098): one history watch at a time (rule 06): a change of
+             the preferences ends the old watch before the new one starts,
+             the same preferences keep the watch, and closing ends it -->
+        <regex pattern="unawaited\(_historySubscription\?\.cancel\(\)\);" dotAll="true" id="calculator_bloc.history.old_watch_left_open">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(preferences == _historyPreferences\) return;" dotAll="true" id="calculator_bloc.history.watched_again_every_state">
+            <mutation text=""/>
+            <mutation text="if (preferences != _historyPreferences) return;"/>
+        </regex>
+        <regex pattern="await _historySubscription\?\.cancel\(\);" dotAll="true" id="calculator_bloc.history.watch_outlives_close">
+            <mutation text=""/>
+        </regex>
+
+        <!-- U2 3/3 (CA-1098): C and Undo put the display back to its closed
+             stage first (row 607) -->
+        <regex pattern="state\.withHistoryClosed\(\)\.copyWith\(" dotAll="true" id="calculator_bloc.undo.closes_the_history">
+            <mutation text="state.copyWith("/>
+        </regex>
+        <regex pattern="\)\.withHistoryClosed\(\);" dotAll="true" id="calculator_bloc.clear.closes_the_history">
+            <mutation text=");"/>
+        </regex>
+        <regex pattern="historyStageResets: state\.historyStageResets," dotAll="true" id="calculator_bloc.clear.keeps_the_reset_count">
+            <mutation text=""/>
         </regex>
     </rules>
 

@@ -5,6 +5,7 @@ import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 void main() {
@@ -1633,6 +1634,135 @@ void main() {
       );
 
       expect(labels.localizeChips([chip]).single.label, isNull);
+    });
+  });
+  group('CalculatorLabelFormatter.historySessions', () {
+    // the app's localizations delegates load the dates of each locale; a
+    // test with no app loads them itself
+    setUpAll(initializeDateFormatting);
+
+    final l10n = AppLocalizationsEn();
+    final labels = CalculatorLabelFormatter(l10n);
+    const chips = [
+      CoreCalculatorChip(
+        label: 'Length',
+        value: '12ft',
+        type: CoreCalculatorChipType.editable,
+      ),
+      CoreCalculatorChip(
+        label: 'Calc',
+        value: '60ft²',
+        type: CoreCalculatorChipType.result,
+      ),
+    ];
+    final banked = DateTime.utc(2025, 12, 31, 12);
+
+    test('a card banked today reads Today, and one banked on another day '
+        'reads that day in the locale (Section 1.6)', () {
+      final sessions = labels.historySessions([
+        CalculatorHistoryCard(
+          id: 'session-2',
+          isToday: true,
+          bankedAt: banked,
+          chips: chips,
+          resultText: '60ft²',
+        ),
+        CalculatorHistoryCard(
+          id: 'session-1',
+          isToday: false,
+          bankedAt: banked,
+          chips: chips,
+          resultText: '5',
+        ),
+      ]);
+
+      expect(
+        [for (final session in sessions) session.id],
+        ['session-2', 'session-1'],
+      );
+      expect(sessions.first.dateLabel, l10n.calculatorHistoryToday);
+      expect(sessions.first.dateLabel, 'Today');
+      expect(sessions.last.dateLabel, 'Dec 31, 2025');
+      expect(sessions.first.value, '60ft²');
+      expect(sessions.last.value, '5');
+    });
+
+    test('a day is written in the locale of the translations, and each '
+        'locale keeps its own way of writing it', () {
+      CoreHistorySessionData pastCard(AppLocalizationsEn l10n) =>
+          CalculatorLabelFormatter(l10n).historySessions([
+            CalculatorHistoryCard(
+              id: 'session-1',
+              isToday: false,
+              bankedAt: banked,
+              chips: chips,
+              resultText: '5',
+            ),
+          ]).single;
+
+      expect(pastCard(AppLocalizationsEn('de')).dateLabel, '31. Dez. 2025');
+      expect(pastCard(AppLocalizationsEn()).dateLabel, 'Dec 31, 2025');
+    });
+
+    test('the same cards are labelled once per locale: a second build reads '
+        'the labels it made, and another locale labels them anew', () {
+      final cards = [
+        CalculatorHistoryCard(
+          id: 'session-1',
+          isToday: false,
+          bankedAt: banked,
+          chips: chips,
+          resultText: '5',
+        ),
+      ];
+      final english = labels.historySessions(cards);
+
+      expect(identical(labels.historySessions(cards), english), isTrue);
+      final german = CalculatorLabelFormatter(
+        AppLocalizationsEn('de'),
+      ).historySessions(cards);
+      expect(german.single.dateLabel, '31. Dez. 2025');
+      expect(labels.historySessions(cards).single.dateLabel, 'Dec 31, 2025');
+    });
+
+    test('the chips of a card are read in the words of the locale, with no '
+        'tap on them', () {
+      final session = labels.historySessions([
+        CalculatorHistoryCard(
+          id: 'session-1',
+          isToday: true,
+          bankedAt: banked,
+          chips: chips,
+          resultText: '60ft²',
+        ),
+      ]).single;
+
+      expect(
+        [for (final chip in session.chipsList) chip.label],
+        [l10n.calculatorKeyLength, l10n.calculatorResultCalc],
+      );
+      expect(
+        [for (final chip in session.chipsList) chip.value],
+        ['12ft', '60ft²'],
+      );
+      expect(
+        [for (final chip in session.chipsList) chip.onTap],
+        [isNull, isNull],
+      );
+    });
+
+    test('a tape banked without a result has an empty value', () {
+      final session = labels.historySessions([
+        CalculatorHistoryCard(
+          id: 'session-1',
+          isToday: true,
+          bankedAt: banked,
+          chips: chips,
+          resultText: null,
+        ),
+      ]).single;
+
+      expect(session.value, '');
     });
   });
 }

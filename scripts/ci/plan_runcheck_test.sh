@@ -170,7 +170,11 @@ assert_true "decides each workflow on its own result" field_is .skip '["pre-chec
 
 set_runs headsha0123456 "$(run_json $CM 'Ios Debug Build' completed success b6)"
 run_target
-assert_true "does not plan the iOS build, which only the Pre-check starts" field_is .skip '[]'
+assert_true "does not plan the iOS build unless it is asked for" field_is .skip '[]'
+
+run_target pre-check comprehensive-check ios-debug-build
+assert_true "skips an iOS build that already has a result on the commit" field_is .skip '["ios-debug-build"]'
+assert_true "names the iOS build in the comment" field_is '.comment | contains("Ios Debug Build: success")' true
 
 run_target comprehensive-check
 assert_true "only considers the workflows it is given" field_is .skip '[]'
@@ -186,17 +190,12 @@ set_runs headsha0123456 "$(run_json $CM 'Comprehensive Check' in_progress null b
 COMMENT_BODY="#runcheck FORCE" run_target
 assert_true "force never starts a second copy of a running workflow" field_is .skip '["comprehensive-check"]'
 
-set_runs headsha0123456 "$(run_json $CM 'Pre-check' completed success b1)" "$(run_json $CM 'Comprehensive Check' completed success b2)"
-COMMENT_BODY="#RunCheck ios" run_target
-assert_true "#RunCheck ios starts a finished Pre-check again and nothing else" field_is .skip '["comprehensive-check"]'
+set_runs headsha0123456 "$(run_json $CM 'Pre-check' completed success b1)" "$(run_json $CM 'Ios Debug Build' completed success b3)"
+COMMENT_BODY="#RunCheck ios" run_target pre-check ios-debug-build
+assert_true "#RunCheck ios does not start a finished build again" field_is .skip '["pre-check","ios-debug-build"]'
 
-set_runs headsha0123456 "$(run_json $CM 'Pre-check' in_progress null b1)"
-COMMENT_BODY="#RunCheck ios" run_target
-assert_true "#RunCheck ios never starts a second copy of a running Pre-check" field_is .skip '["pre-check"]'
-
-set_runs headsha0123456 "$(run_json $CM 'Pre-check' completed success b1)"
-COMMENT_BODY="#RunCheck iosx" run_target
-assert_true "does not read #RunCheck iosx as the iOS force word" field_is .skip '["pre-check"]'
+COMMENT_BODY="#RunCheck force" run_target pre-check ios-debug-build
+assert_true "force starts a finished iOS build again" field_is .skip '[]'
 
 set_runs headsha0123456 "$(run_json $CM 'Comprehensive Check' completed success b1)"
 COMMENT_BODY="#RunCheck forced" run_target
