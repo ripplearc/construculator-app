@@ -8,6 +8,8 @@
         <literal text="if (isClosed || generation" id="closed-during-lookup">
             <mutation text="if (generation"/>
         </literal>
+        <!-- Equivalent: ProjectRepositoryImpl itself ignores an empty id, so
+             removing this check changes nothing a test can observe. -->
         <literal text=" || userId.isEmpty) {" id="empty-profile-id">
             <mutation text=") {"/>
         </literal>
