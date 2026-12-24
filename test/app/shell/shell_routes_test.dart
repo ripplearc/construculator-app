@@ -1,5 +1,6 @@
 import 'package:construculator/app/app_module.dart';
 import 'package:construculator/features/calculator/presentation/pages/calculator_page.dart';
+import 'package:construculator/features/dashboard/presentation/bloc/project_dropdown_bloc/project_dropdown_bloc.dart';
 import 'package:construculator/features/estimation/presentation/pages/cost_estimation_details_page.dart';
 import 'package:construculator/features/project_settings/presentation/pages/project_creation_screen.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
@@ -15,6 +16,7 @@ import 'package:construculator/libraries/project/testing/fake_project_ui_provide
 import 'package:construculator/libraries/router/routes/calculator_routes.dart';
 import 'package:construculator/libraries/router/routes/estimation_routes.dart';
 import 'package:construculator/libraries/router/routes/project_settings_routes.dart';
+import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
@@ -121,6 +123,30 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
   }
+
+  testWidgets('opening the shell signed in lists the projects of the '
+      'profile id, which differs from the sign-in id', (tester) async {
+    fakeSupabaseWrapper.addTableData(DatabaseConstants.projectsTable, [
+      {
+        DatabaseConstants.idColumn: 'project-1',
+        DatabaseConstants.projectNameColumn: 'Tower',
+        DatabaseConstants.creatorUserIdColumn: '1',
+        DatabaseConstants.projectStatusColumn: 'active',
+        DatabaseConstants.createdAtColumn: fakeClock.now().toIso8601String(),
+        DatabaseConstants.updatedAtColumn: fakeClock.now().toIso8601String(),
+      },
+    ]);
+
+    await tester.pumpWidget(makeApp());
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    final state = Modular.get<ProjectDropdownBloc>().state;
+    expect(
+      (state as ProjectDropdownLoadSuccess).projects.map((p) => p.id),
+      ['project-1'],
+    );
+  });
 
   testWidgets('pushNamed to the estimation details route renders '
       'CostEstimationDetailsPage', (tester) async {
