@@ -138,8 +138,7 @@ void main() {
     ]);
 
     await tester.pumpWidget(makeApp());
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
 
     final state = Modular.get<ProjectDropdownBloc>().state;
     expect(

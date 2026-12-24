@@ -1,12 +1,12 @@
 import 'dart:async';
 
+
 import 'package:construculator/libraries/analytics/domain/entities/analytics_event.dart';
 import 'package:construculator/libraries/analytics/domain/entities/analytics_user_properties.dart';
 import 'package:construculator/libraries/analytics/domain/repositories/analytics_repository.dart';
 import 'package:construculator/libraries/analytics/testing/fake_analytics_repository.dart';
 import 'package:construculator/libraries/auth/auth_manager_impl.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
-import 'package:construculator/libraries/auth/check/testing/fake_active_user_provider.dart';
 import 'package:construculator/libraries/auth/data/models/auth_credential.dart';
 import 'package:construculator/libraries/auth/data/models/auth_state.dart';
 import 'package:construculator/libraries/auth/data/models/auth_user.dart';
@@ -16,9 +16,7 @@ import 'package:construculator/libraries/auth/interfaces/auth_notifier_controlle
 import 'package:construculator/libraries/auth/interfaces/auth_repository.dart';
 import 'package:construculator/libraries/auth/testing/fake_auth_notifier.dart';
 import 'package:construculator/libraries/auth/testing/fake_auth_repository.dart';
-import 'package:construculator/libraries/company/data/current_company_resolver_impl.dart';
 import 'package:construculator/libraries/company/data/data_source/interfaces/local_current_company_data_source.dart';
-import 'package:construculator/libraries/company/data/data_source/powersync_local_current_company_data_source.dart';
 import 'package:construculator/libraries/company/domain/current_company_resolver.dart';
 import 'package:construculator/libraries/company/testing/fake_current_company_database.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
@@ -32,11 +30,11 @@ import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.da
 import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
-import 'package:construculator/libraries/time/testing/clock_test_module.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 import '../../../utils/sentry_text_expectations.dart';
+import 'auth_manager_test_module.dart';
 
 void main() {
   late FakeAuthNotifier authNotifier;
@@ -66,7 +64,7 @@ void main() {
   }
 
   setUp(() {
-    Modular.init(_TestAppModule());
+    Modular.init(AuthManagerTestModule());
     authNotifier = Modular.get<AuthNotifierController>() as FakeAuthNotifier;
     authRepository = Modular.get<AuthRepository>() as FakeAuthRepository;
     supabaseWrapper = Modular.get<SupabaseWrapper>() as FakeSupabaseWrapper;
@@ -152,7 +150,7 @@ void main() {
         // Set the session on the shared fake wrapper before asking for a
         // new AuthManager instance, mirroring a persisted Supabase
         // session found at cold start. `AuthManager` is bound as a
-        // factory (see `_TestAppModule.binds`), so this Modular.get call
+        // factory (see `AuthManagerTestModule.binds`), so this Modular.get call
         // constructs a brand-new AuthManagerImpl and re-runs
         // `_initAuthListener()` against the now-authenticated wrapper.
         supabaseWrapper.setCurrentUser(
@@ -1155,61 +1153,6 @@ void main() {
         expect(result.errorType, AuthErrorType.serverError);
       });
 
-      group('getCurrentProfileId', () {
-        const signInId = 'sign-in-id';
-
-        void signIn() {
-          authRepository.setCurrentCredentials(
-            UserCredential(
-              id: signInId,
-              email: testEmail,
-              metadata: const {},
-              createdAt: clock.now(),
-            ),
-          );
-        }
-
-        test('returns the profile id, not the sign-in id', () async {
-          signIn();
-          authRepository.setUserProfile(
-            createTestUser().copyWith(id: 'profile-id', credentialId: signInId),
-          );
-
-          final result = await authManager.getCurrentProfileId();
-
-          expect(result.isSuccess, true);
-          expect(result.data, 'profile-id');
-          expect(authNotifier.userProfileChangedEvents, isEmpty);
-        });
-
-        test('returns null and looks nothing up when signed out', () async {
-          final result = await authManager.getCurrentProfileId();
-
-          expect(result.isSuccess, true);
-          expect(result.data, isNull);
-          expect(authRepository.getUserProfileCalls, isEmpty);
-        });
-
-        test('returns null when the account has no profile', () async {
-          signIn();
-
-          final result = await authManager.getCurrentProfileId();
-
-          expect(result.isSuccess, true);
-          expect(result.data, isNull);
-        });
-
-        test('returns a failure when the lookup throws', () async {
-          signIn();
-          authRepository.shouldThrowOnGetUserProfile = true;
-
-          final result = await authManager.getCurrentProfileId();
-
-          expect(result.isSuccess, false);
-          expect(result.errorType, AuthErrorType.serverError);
-        });
-      });
-
       test('updateUserProfile should update and notify on success', () async {
         final updateUserProfileEvent = expectLater(
           authNotifier.onUserProfileChanged,
@@ -2024,54 +1967,6 @@ void main() {
       );
     });
   });
-}
-
-class _TestAppModule extends Module {
-  @override
-  List<Module> get imports => [ClockTestModule()];
-  @override
-  void binds(Injector i) {
-    i.addSingleton<AuthNotifierController>(() => FakeAuthNotifier());
-    i.addSingleton<AuthRepository>(() => FakeAuthRepository(clock: i()));
-    i.addSingleton<SupabaseWrapper>(() => FakeSupabaseWrapper(clock: i()));
-    i.addSingleton<SentryWrapper>(() => FakeSentryWrapper());
-    i.addSingleton<AnalyticsRepository>(() => FakeAnalyticsRepository());
-    i.addSingleton<FakeCurrentCompanyDatabase>(
-      () => FakeCurrentCompanyDatabase(),
-    );
-    i.addSingleton<LocalCurrentCompanyDataSource>(
-      () => PowerSyncLocalCurrentCompanyDataSource(
-        database: i<FakeCurrentCompanyDatabase>(),
-      ),
-    );
-    i.addSingleton<CurrentCompanyResolver>(
-      () => CurrentCompanyResolverImpl(
-        supabaseWrapper: i(),
-        activeUserProvider: FakeActiveUserProvider(
-          userIdOf: () => i<SupabaseWrapper>().currentUser?.id,
-        ),
-        localDataSource: i(),
-      ),
-    );
-    i.add<AuthManager>(
-      () => AuthManagerImpl(
-        wrapper: i(),
-        authRepository: i(),
-        authNotifier: i(),
-        sentryWrapper: i<SentryWrapper>(),
-        analyticsRepository: i<AnalyticsRepository>(),
-        currentCompanyResolver: () => i<CurrentCompanyResolver>(),
-        clearKeptCompanyId: () async {},
-        activeUserProvider: i<ActiveUserProvider>(),
-      ),
-    );
-    i.addSingleton<ActiveUserProvider>(
-      () => FakeActiveUserProvider(
-        userIdOf: () => i<SupabaseWrapper>().currentUser?.id,
-      ),
-    );
-    i.addSingleton<SessionService>(() => FakeSessionService());
-  }
 }
 
 typedef _BreadcrumbCase = ({

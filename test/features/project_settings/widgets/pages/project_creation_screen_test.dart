@@ -177,8 +177,14 @@ void main() {
           );
           await tester.pumpAndSettle();
 
+          final bloc = BlocProvider.of<ProjectSettingsBloc>(
+            tester.element(find.byKey(const Key('create_project_button'))),
+          );
+          final created = bloc.stream.firstWhere(
+            (state) => state is ProjectSettingsCreated,
+          );
           await tester.tap(find.byKey(const Key('create_project_button')));
-          await tester.runAsync(() async {});
+          await tester.runAsync(() => created);
           await tester.pumpAndSettle();
 
           final calls = fakeRepository.getMethodCallsFor('createProject');
