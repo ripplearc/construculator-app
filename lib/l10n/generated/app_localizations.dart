@@ -6666,6 +6666,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t save the detail level.'**
   String get previewLevelSaveFailed;
+
+  /// Screen reader label of the pencil beside the company name
+  ///
+  /// In en, this message translates to:
+  /// **'Edit company name'**
+  String get previewEditCompanyName;
+
+  /// Screen reader label of the pencil beside the client name
+  ///
+  /// In en, this message translates to:
+  /// **'Edit name under Prepared for'**
+  String get previewEditPreparedFor;
 }
 
 class _AppLocalizationsDelegate

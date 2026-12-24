@@ -3,6 +3,7 @@ import 'package:construculator/features/preview/presentation/widgets/document_le
 import 'package:construculator/features/preview/presentation/widgets/document_price_list.dart';
 import 'package:construculator/features/preview/presentation/widgets/document_text_block.dart';
 import 'package:construculator/libraries/extensions/build_context_extensions.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
@@ -32,7 +33,18 @@ class PreviewDocumentView extends StatelessWidget {
   final PreviewDocument document;
 
   /// Creates the view.
-  const PreviewDocumentView({super.key, required this.document});
+  const PreviewDocumentView({
+    super.key,
+    required this.document,
+    this.onEditCompanyName,
+    this.onEditPreparedFor,
+  });
+
+  /// Opens the company name sheet. See [DocumentLetterhead.onEditCompanyName].
+  final AsyncCallback? onEditCompanyName;
+
+  /// Opens the Prepared for sheet. See [DocumentLetterhead.onEditPreparedFor].
+  final AsyncCallback? onEditPreparedFor;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +63,11 @@ class PreviewDocumentView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DocumentLetterhead(document: document),
+              DocumentLetterhead(
+                document: document,
+                onEditCompanyName: onEditCompanyName,
+                onEditPreparedFor: onEditPreparedFor,
+              ),
               DocumentTextBlock(
                 key: scopeKey,
                 heading: l10n.previewScopeHeading,

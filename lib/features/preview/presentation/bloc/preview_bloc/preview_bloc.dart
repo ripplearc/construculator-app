@@ -12,6 +12,7 @@ import 'package:construculator/features/preview/domain/repositories/markup_lines
 import 'package:construculator/features/preview/domain/repositories/sent_estimate_repository.dart';
 import 'package:construculator/features/preview/domain/usecases/get_opening_detail_level_usecase.dart';
 import 'package:construculator/features/preview/domain/usecases/save_detail_level_usecase.dart';
+import 'package:construculator/libraries/company/domain/repositories/company_letterhead_repository.dart';
 import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/domain/entities/cost_estimate_entity.dart';
@@ -30,14 +31,15 @@ part 'preview_state.dart';
 /// estimate changes.
 ///
 /// The cost lines and the last send are read once when the page opens. The
-/// estimate is followed, so a change to the markup or the markup switch shows
-/// at once. The page opens at the level [GetOpeningDetailLevelUseCase] picks,
+/// estimate and the company name are followed, so a change to the markup, the
+/// markup switch or a name shows at once. The page opens at the level [GetOpeningDetailLevelUseCase] picks,
 /// and a tap on the switch shows the new level before it is saved. The opening
 /// level is read once, and the estimates stay in order while it is read. A
 /// second start, such as a retry, replaces the watch of the first, and taps on
 /// the switch are saved one after the other.
 class PreviewBloc extends Bloc<PreviewEvent, PreviewState> {
   final CostEstimationRepository _estimates;
+  final CompanyLetterheadRepository _companyLetterhead;
   final MarkupLinesRepository _markupLines;
   final SentEstimateRepository _sentEstimates;
   final GetOpeningDetailLevelUseCase _getOpeningLevel;
@@ -51,11 +53,13 @@ class PreviewBloc extends Bloc<PreviewEvent, PreviewState> {
   SentEstimateSnapshot? _sent;
   CostEstimate? _estimate;
   EstimateDetailLevel? _level;
+  String? _companyName;
   Completer<void> _tapHandled = Completer<void>();
 
   /// Creates the bloc.
   PreviewBloc({
     required this._estimates,
+    required this._companyLetterhead,
     required this._markupLines,
     required this._sentEstimates,
     required this._getOpeningLevel,
@@ -91,15 +95,23 @@ class PreviewBloc extends Bloc<PreviewEvent, PreviewState> {
     _lines = lines.getRightOrNull() ?? const [];
     _sent = sent.getRightOrNull();
     await emit.onEach(
-      _estimates.watchEstimation(event.estimateId).asyncMap(_withLevel),
+      Rx.combineLatest2(
+        _estimates.watchEstimation(event.estimateId),
+        _companyLetterhead.watchName(),
+        (estimate, companyName) => (estimate, companyName),
+      ).distinct().asyncMap(_withLevel),
       onData: (opened) {
-        final (result, level) = opened;
+        final (result, companyName, level) = opened;
         final estimate = result.getRightOrNull();
-        if (estimate == null || level == null) {
+        final failure = result.getLeftOrNull();
+        if (estimate == null || level == null || failure != null) {
           _estimate = null;
-          emit(PreviewFailure(result.getLeftOrNull() ?? UnexpectedFailure()));
+          emit(PreviewFailure(failure ?? UnexpectedFailure()));
           return;
         }
+        // The name is optional on the document and the data source logs the
+        // failure, so a failed read keeps the last name instead of blocking.
+        _companyName = companyName.fold((_) => _companyName, (name) => name);
         _estimate = estimate;
         emit(_loaded(estimate, level));
       },
@@ -109,15 +121,23 @@ class PreviewBloc extends Bloc<PreviewEvent, PreviewState> {
     );
   }
 
-  Future<(Either<Failure, CostEstimate>, EstimateDetailLevel?)> _withLevel(
-    Either<Failure, CostEstimate> result,
+  Future<
+    (
+      Either<Failure, CostEstimate>,
+      Either<Failure, String?>,
+      EstimateDetailLevel?,
+    )
+  >
+  _withLevel(
+    (Either<Failure, CostEstimate>, Either<Failure, String?>) read,
   ) async {
+    final (result, companyName) = read;
     final estimate = result.getRightOrNull();
-    if (estimate == null) return (result, null);
+    if (estimate == null) return (result, companyName, null);
     final level =
         _level ?? await _getOpeningLevel.execute(estimate.detailLevel);
     _level = level;
-    return (result, level);
+    return (result, companyName, level);
   }
 
   /// Completes when the next level tap has been fully handled, whether it
@@ -161,7 +181,6 @@ class PreviewBloc extends Bloc<PreviewEvent, PreviewState> {
     EstimateDetailLevel level, {
     Failure? levelSaveFailure,
   }) {
-    // TODO: [CA-1613] Read the company name and the name under Prepared for. https://ripplearc.youtrack.cloud/issue/CA-1613
     // TODO: [CA-1614] Read the scope of work and the terms. https://ripplearc.youtrack.cloud/issue/CA-1614
     final content = PreviewContent(
       estimateName: estimate.estimateName,
@@ -169,6 +188,8 @@ class PreviewBloc extends Bloc<PreviewEvent, PreviewState> {
       markupConfiguration: estimate.markupConfiguration,
       showMarkup: estimate.showMarkup,
       detailLevel: level,
+      companyName: _companyName,
+      preparedForName: estimate.preparedForName,
     );
     final charge = _calculator.calculate(
       lines: _lines,
