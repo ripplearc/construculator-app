@@ -21,6 +21,9 @@ class _StubAuthManager implements AuthManager {
   @override
   Future<AuthResult<User?>> getUserProfile(String credentialId) => throw UnimplementedError();
   @override
+  Future<AuthResult<String?>> getCurrentProfileId() =>
+      throw UnimplementedError();
+  @override
   Future<AuthResult<User?>> createUserProfile(User user) => throw UnimplementedError();
   @override
   Future<AuthResult<User?>> updateUserProfile(User user) => throw UnimplementedError();

@@ -1155,6 +1155,61 @@ void main() {
         expect(result.errorType, AuthErrorType.serverError);
       });
 
+      group('getCurrentProfileId', () {
+        const signInId = 'sign-in-id';
+
+        void signIn() {
+          authRepository.setCurrentCredentials(
+            UserCredential(
+              id: signInId,
+              email: testEmail,
+              metadata: const {},
+              createdAt: clock.now(),
+            ),
+          );
+        }
+
+        test('returns the profile id, not the sign-in id', () async {
+          signIn();
+          authRepository.setUserProfile(
+            createTestUser().copyWith(id: 'profile-id', credentialId: signInId),
+          );
+
+          final result = await authManager.getCurrentProfileId();
+
+          expect(result.isSuccess, true);
+          expect(result.data, 'profile-id');
+          expect(authNotifier.userProfileChangedEvents, isEmpty);
+        });
+
+        test('returns null and looks nothing up when signed out', () async {
+          final result = await authManager.getCurrentProfileId();
+
+          expect(result.isSuccess, true);
+          expect(result.data, isNull);
+          expect(authRepository.getUserProfileCalls, isEmpty);
+        });
+
+        test('returns null when the account has no profile', () async {
+          signIn();
+
+          final result = await authManager.getCurrentProfileId();
+
+          expect(result.isSuccess, true);
+          expect(result.data, isNull);
+        });
+
+        test('returns a failure when the lookup throws', () async {
+          signIn();
+          authRepository.shouldThrowOnGetUserProfile = true;
+
+          final result = await authManager.getCurrentProfileId();
+
+          expect(result.isSuccess, false);
+          expect(result.errorType, AuthErrorType.serverError);
+        });
+      });
+
       test('updateUserProfile should update and notify on success', () async {
         final updateUserProfileEvent = expectLater(
           authNotifier.onUserProfileChanged,

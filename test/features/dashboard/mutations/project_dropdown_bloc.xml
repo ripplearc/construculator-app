@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <files>
+        <file>lib/features/dashboard/presentation/bloc/project_dropdown_bloc/project_dropdown_bloc.dart</file>
+    </files>
+
+    <rules>
+        <literal text="generation != _startGeneration) return;" id="superseded-start">
+            <mutation text="false) return;"/>
+        </literal>
+        <literal text="if (!profileId.isSuccess) {" id="lookup-failure-branch">
+            <mutation text="if (false) {"/>
+        </literal>
+        <literal text="      );&#10;      return;&#10;    }&#10;&#10;    final userId" id="lookup-failure-return">
+            <mutation text="      );&#10;    }&#10;&#10;    final userId"/>
+        </literal>
+        <literal text="if (userId == null || userId.isEmpty) {" id="no-profile">
+            <mutation text="if (false) {"/>
+        </literal>
+        <literal text=".watchProjects(userId)" id="watch-other-id">
+            <mutation text=".watchProjects('')"/>
+        </literal>
+    </rules>
+
+    <commands>
+        <command group="project_dropdown_bloc" expected-return="0">flutter test --timeout 2s test/features/dashboard/units/blocs/project_dropdown_bloc_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

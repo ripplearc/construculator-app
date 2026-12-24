@@ -66,19 +66,15 @@ class ProjectSettingsCreationRequested extends ProjectSettingsEvent {
   /// An optional description for the new project.
   final String? description;
 
-  /// The authenticated user ID of the creator. Null triggers an error state.
-  final String? creatorUserId;
-
   /// The preferred storage provider for exports.
   final StorageProvider? exportStorageProvider;
 
   const ProjectSettingsCreationRequested({
     required this.name,
-    this.creatorUserId,
     this.description,
     this.exportStorageProvider,
   });
 
   @override
-  List<Object?> get props => [name, description, creatorUserId, exportStorageProvider];
+  List<Object?> get props => [name, description, exportStorageProvider];
 }

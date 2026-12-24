@@ -22,6 +22,7 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 import '../../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../../utils/sentry_text_expectations.dart';
+import '../../../../utils/sign_in_with_profile.dart';
 
 // ---------------------------------------------------------------------------
 // Test data helpers
@@ -93,6 +94,29 @@ void main() {
       final bloc = Modular.get<ProjectSearchBloc>();
       expect(bloc.state, const ProjectSearchInitial());
       bloc.close();
+    });
+
+    group('user id for search history', () {
+      blocTest<ProjectSearchBloc, ProjectSearchState>(
+        'reads recent searches with the sign-in id, which the server rule '
+        'checks, not with the profile id',
+        setUp: () => signInWithProfile(
+          fakeSupabase,
+          signInId: _testUserId,
+          profileId: 'profile-id',
+        ),
+        build: () => Modular.get<ProjectSearchBloc>(),
+        act: (bloc) async {
+          bloc.add(const ProjectSearchHistoryRequestedEvent());
+          await bloc.stream.firstWhere(
+            (s) => s is ProjectSearchInitial && !s.isLoadingHistory,
+          );
+        },
+        verify: (_) => expect(
+          fakeSupabase.getMethodCallsFor('selectMatch').single['filters'],
+          {DatabaseConstants.userIdColumn: _testUserId},
+        ),
+      );
     });
 
     // -------------------------------------------------------------------------

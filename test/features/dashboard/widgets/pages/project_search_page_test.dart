@@ -21,7 +21,6 @@ import 'package:construculator/libraries/router/testing/router_test_module.dart'
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
 import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
-import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter/material.dart';
@@ -31,11 +30,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 import '../../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../../utils/screenshot/font_loader.dart';
+import '../../../../utils/sign_in_with_profile.dart';
 import '../../../../utils/start_test_session.dart';
 import '../../../../utils/toast_test_utils.dart';
 
 const String _testUserId = 'user-project-search-page-test';
-const String _testUserEmail = 'project-search-page@test.com';
 
 class _ProjectSearchPageTestModule extends Module {
   final AppBootstrap appBootstrap;
@@ -84,12 +83,10 @@ void main() {
   setUp(() {
     fakeSupabase.reset();
     router.reset();
-    fakeSupabase.setCurrentUser(
-      FakeUser(
-        id: _testUserId,
-        email: _testUserEmail,
-        createdAt: '2024-01-01T00:00:00.000Z',
-      ),
+    signInWithProfile(
+      fakeSupabase,
+      signInId: _testUserId,
+      profileId: '$_testUserId-profile',
     );
   });
 

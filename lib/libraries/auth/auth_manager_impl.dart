@@ -488,6 +488,18 @@ class AuthManagerImpl implements AuthManager {
   }
 
   @override
+  Future<AuthResult<String?>> getCurrentProfileId() async {
+    try {
+      final credentialId = _authRepository.getCurrentCredentials()?.id;
+      if (credentialId == null) return AuthResult.success(null);
+      final profile = await _authRepository.getUserProfile(credentialId);
+      return AuthResult.success(profile?.id);
+    } catch (e) {
+      return _handleException(e, 'Get current profile id');
+    }
+  }
+
+  @override
   Future<AuthResult<User?>> updateUserProfile(User user) async {
     try {
       final result = await _authRepository.updateUserProfile(user);

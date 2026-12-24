@@ -337,6 +337,21 @@ class FakeAuthManager implements AuthManager {
   }
 
   @override
+  Future<AuthResult<String?>> getCurrentProfileId() async {
+    if (!_authShouldSucceed) {
+      return AuthResult.failure(_errorType);
+    }
+    if (getUserProfileErrorType case final errorType?) {
+      return AuthResult.failure(errorType);
+    }
+
+    final credentialId = _currentCredential?.id;
+    if (credentialId == null) return AuthResult.success(null);
+    final profile = await _authRepository.getUserProfile(credentialId);
+    return AuthResult.success(profile?.id);
+  }
+
+  @override
   Future<AuthResult<User?>> updateUserProfile(User user) async {
     if (!_authShouldSucceed) {
       return AuthResult.failure(_errorType);
