@@ -6708,6 +6708,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit name under Prepared for'**
   String get previewEditPreparedFor;
+
+  /// Title of the Prepared for sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Name printed on the estimate'**
+  String get previewRecipientSheetTitle;
+
+  /// Line under the title of the Prepared for sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Only one name goes under Prepared for. You pick who gets the estimate on the Send screen.'**
+  String get previewRecipientSheetSubtitle;
+
+  /// Label above the contact list
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts on this project'**
+  String get previewRecipientContactsLabel;
+
+  /// Shown when the project has no contacts
+  ///
+  /// In en, this message translates to:
+  /// **'No contacts on this project yet.'**
+  String get previewRecipientEmpty;
+
+  /// Button that takes the client name off the estimate
+  ///
+  /// In en, this message translates to:
+  /// **'Remove name from the estimate'**
+  String get previewRecipientRemove;
+
+  /// Shown when the picked client name could not be saved
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to save the name. Tap it to try again.'**
+  String get previewRecipientSaveFailed;
+
+  /// Shown when the contacts could not be read
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load the contacts.'**
+  String get previewRecipientLoadFailed;
 }
 
 class _AppLocalizationsDelegate

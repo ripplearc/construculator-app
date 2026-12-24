@@ -6116,5 +6116,33 @@
   "previewEditPreparedFor": "Edit name under Prepared for",
   "@previewEditPreparedFor": {
     "description": "Screen reader label of the pencil beside the client name"
+  },
+  "previewRecipientSheetTitle": "Name printed on the estimate",
+  "@previewRecipientSheetTitle": {
+    "description": "Title of the Prepared for sheet"
+  },
+  "previewRecipientSheetSubtitle": "Only one name goes under Prepared for. You pick who gets the estimate on the Send screen.",
+  "@previewRecipientSheetSubtitle": {
+    "description": "Line under the title of the Prepared for sheet"
+  },
+  "previewRecipientContactsLabel": "Contacts on this project",
+  "@previewRecipientContactsLabel": {
+    "description": "Label above the contact list"
+  },
+  "previewRecipientEmpty": "No contacts on this project yet.",
+  "@previewRecipientEmpty": {
+    "description": "Shown when the project has no contacts"
+  },
+  "previewRecipientRemove": "Remove name from the estimate",
+  "@previewRecipientRemove": {
+    "description": "Button that takes the client name off the estimate"
+  },
+  "previewRecipientSaveFailed": "Unable to save the name. Tap it to try again.",
+  "@previewRecipientSaveFailed": {
+    "description": "Shown when the picked client name could not be saved"
+  },
+  "previewRecipientLoadFailed": "Unable to load the contacts.",
+  "@previewRecipientLoadFailed": {
+    "description": "Shown when the contacts could not be read"
   }
 }

@@ -1,7 +1,9 @@
 import 'package:construculator/features/preview/presentation/bloc/company_name_bloc/company_name_bloc.dart';
+import 'package:construculator/features/preview/presentation/bloc/prepared_for_bloc/prepared_for_bloc.dart';
 import 'package:construculator/features/preview/presentation/bloc/preview_bloc/preview_bloc.dart';
 import 'package:construculator/features/preview/presentation/widgets/company_name_sheet.dart';
 import 'package:construculator/features/preview/presentation/widgets/detail_level_switch.dart';
+import 'package:construculator/features/preview/presentation/widgets/prepared_for_sheet.dart';
 import 'package:construculator/features/preview/presentation/widgets/preview_bottom_bar.dart';
 import 'package:construculator/features/preview/presentation/widgets/preview_document_view.dart';
 import 'package:construculator/features/preview/presentation/widgets/preview_top_bar.dart';
@@ -40,6 +42,9 @@ class PreviewPage extends StatefulWidget {
   /// Creates the bloc of the company name sheet.
   final CompanyNameBloc Function() companyNameBlocFactory;
 
+  /// Creates the bloc of the Prepared for sheet.
+  final PreparedForBloc Function() preparedForBlocFactory;
+
   /// The Markup sheet above "Continue to send", or null while it is not built.
   final Widget? markupSheet;
 
@@ -50,6 +55,7 @@ class PreviewPage extends StatefulWidget {
     required this.router,
     required this.blocFactory,
     required this.companyNameBlocFactory,
+    required this.preparedForBlocFactory,
     this.markupSheet,
   });
 
@@ -111,6 +117,15 @@ class _PreviewPageState extends State<PreviewPage> {
                     blocFactory: widget.companyNameBlocFactory,
                     savedName: state.document.companyName,
                   ),
+                  onEditPreparedFor: () => PreparedForSheet.show(
+                    context: context,
+                    blocFactory: widget.preparedForBlocFactory,
+                    start: PreparedForStarted(
+                      projectId: state.projectId,
+                      estimateId: widget.estimateId,
+                      currentName: state.document.preparedForName,
+                    ),
+                  ),
                 ),
               },
             ),
@@ -148,9 +163,11 @@ class _LoadedView extends StatelessWidget {
   final Widget? markupSheet;
 
   final AsyncCallback onEditCompanyName;
+  final AsyncCallback onEditPreparedFor;
 
   const _LoadedView({
     required this.onEditCompanyName,
+    required this.onEditPreparedFor,
     required this.state,
     required this.onBack,
     required this.markupSheet,
@@ -192,6 +209,7 @@ class _LoadedView extends StatelessWidget {
           child: PreviewDocumentView(
             document: state.document,
             onEditCompanyName: onEditCompanyName,
+            onEditPreparedFor: onEditPreparedFor,
           ),
         ),
         PreviewBottomBar(

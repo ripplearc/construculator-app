@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- PREPARED FOR BLOC -->
+
+    <files>
+        <file>lib/features/preview/presentation/bloc/prepared_for_bloc/prepared_for_bloc.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="if \(event\.name == state\.currentName\) \{" dotAll="false" id="bloc.marked_tap_writes">
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="result\.isRight\(\)" dotAll="false" id="bloc.save_result_inverted">
+            <mutation text="result.isLeft()"/>
+        </regex>
+        <regex pattern="_save\(null, emit\)" dotAll="false" id="bloc.remove_keeps_name">
+            <mutation text="_save(state.currentName, emit)"/>
+        </regex>
+        <regex pattern="\?\? 0\) &gt; 1\) contact\.email" dotAll="false" id="bloc.email_always">
+            <mutation text="?? 0) &gt; 0) contact.email"/>
+        </regex>
+        <regex pattern="final key = contact\.name\.toLowerCase\(\);" dotAll="false" id="bloc.duplicate_case_sensitive">
+            <mutation text="final key = contact.name;"/>
+        </regex>
+        <regex pattern="selected: contact\.name == currentName," dotAll="false" id="bloc.selection_inverted">
+            <mutation text="selected: contact.name != currentName,"/>
+        </regex>
+        <regex pattern="\.take\(2\)" dotAll="false" id="bloc.one_initial">
+            <mutation text=".take(1)"/>
+        </regex>
+        <regex pattern="\.toUpperCase\(\);" dotAll="false" id="bloc.lower_initials">
+            <mutation text=".toString();"/>
+        </regex>
+        <regex pattern="loadFailed: true" dotAll="false" id="bloc.load_failure_hidden">
+            <mutation text="loadFailed: false"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command name="test" group="test" expected-return="0">flutter test --timeout 2s test/features/preview/widgets/prepared_for_sheet_test.dart</command>
+    </commands>
+</mutations>

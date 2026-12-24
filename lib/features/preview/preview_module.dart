@@ -10,9 +10,11 @@ import 'package:construculator/features/preview/domain/repositories/sent_estimat
 import 'package:construculator/features/preview/domain/usecases/get_opening_detail_level_usecase.dart';
 import 'package:construculator/features/preview/domain/usecases/save_detail_level_usecase.dart';
 import 'package:construculator/features/preview/presentation/bloc/company_name_bloc/company_name_bloc.dart';
+import 'package:construculator/features/preview/presentation/bloc/prepared_for_bloc/prepared_for_bloc.dart';
 import 'package:construculator/features/preview/presentation/bloc/preview_bloc/preview_bloc.dart';
 import 'package:construculator/libraries/company/company_library_module.dart';
 import 'package:construculator/libraries/estimation/estimation_library_module.dart';
+import 'package:construculator/libraries/project/project_library_module.dart';
 import 'package:construculator/libraries/storage/storage_module.dart';
 import 'package:construculator/libraries/time/clock_module.dart';
 import 'package:flutter_modular/flutter_modular.dart';
@@ -28,6 +30,7 @@ class PreviewModule extends Module {
   List<Module> get imports => [
     StorageModule(),
     CompanyLibraryModule(appBootstrap),
+    ProjectLibraryModule(appBootstrap),
     EstimationLibraryModule(appBootstrap),
     ClockModule(),
   ];
@@ -56,6 +59,9 @@ class PreviewModule extends Module {
     );
     // TODO: [CA-1611] Bind the real MarkupLinesRepository. https://ripplearc.youtrack.cloud/issue/CA-1611
     i.add<CompanyNameBloc>(() => CompanyNameBloc(companyLetterhead: i()));
+    i.add<PreparedForBloc>(
+      () => PreparedForBloc(contacts: i(), estimates: i()),
+    );
     i.add<PreviewBloc>(
       () => PreviewBloc(
         estimates: i(),

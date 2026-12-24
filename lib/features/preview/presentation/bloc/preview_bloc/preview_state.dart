@@ -33,6 +33,7 @@ class PreviewLoaded extends PreviewState {
     required this.level,
     required this.document,
     required this.sendStatus,
+    required this.projectId,
     this.levelSaveFailure,
   });
 
@@ -45,10 +46,19 @@ class PreviewLoaded extends PreviewState {
   /// Whether the estimate was sent, and whether it changed since.
   final PreviewSendStatus sendStatus;
 
+  /// The project of the estimate, whose contacts can be named on it.
+  final String projectId;
+
   /// Set when the last tap on the switch could not be saved, so the page can
   /// say so. The next state clears it.
   final Failure? levelSaveFailure;
 
   @override
-  List<Object?> get props => [level, document, sendStatus, levelSaveFailure];
+  List<Object?> get props => [
+    level,
+    document,
+    sendStatus,
+    projectId,
+    levelSaveFailure,
+  ];
 }
