@@ -46,6 +46,53 @@ void main() {
       expect(unitOf(feetOf(const Rational(119, 10))), Unit.foot);
     });
 
+    test('a value read in its first unit again keeps the decimals typed, and '
+        'loses them in any other unit', () {
+      String shown(Token first, Unit from, Unit key) {
+        final typed = parser.parse([first]);
+        final elsewhere = switch (typed) {
+          Length() => typed.spelledIn(from),
+          Volume() => typed.spelledIn(from),
+          Weight() => typed.spelledIn(from),
+          _ => throw StateError('not a value with a unit: $typed'),
+        };
+        return switch (ladder.press(
+          tokens: ladder.spell(elsewhere),
+          value: elsewhere,
+          key: key,
+          typed: TypedDecimals(5, unit: first.unit),
+        )) {
+          UnitKeyConverted(:final tokens) => EntryBuffer(tokens).text,
+          final outcome => throw StateError('not converted: $outcome'),
+        };
+      }
+
+      const yards = Token(digits: '12.34567', unit: Unit.yard);
+      expect(shown(yards, Unit.metre, Unit.yard), '12.34567yd');
+      expect(shown(yards, Unit.metre, Unit.millimetre), '11288.88mm');
+
+      const cubicYards = Token(digits: '12.34567', unit: Unit.yard, power: 3);
+      expect(shown(cubicYards, Unit.metre, Unit.yard), '12.34567yd³');
+
+      const pounds = Token(digits: '12.34567', unit: Unit.pound);
+      expect(shown(pounds, Unit.kilogram, Unit.pound), '12.34567lbs');
+    });
+
+    test('decimal inches keep the decimals typed in inches, and none typed '
+        'in another unit', () {
+      String inchesOf(Unit typedIn) => switch (ladder.press(
+        tokens: const [Token(digits: '7', denominator: '16', unit: Unit.inch)],
+        value: const Length(28, unit: Unit.inch),
+        key: Unit.inch,
+        typed: TypedDecimals(4, unit: typedIn),
+      )) {
+        UnitKeyConverted(:final tokens) => EntryBuffer(tokens).text,
+        final outcome => throw StateError('not converted: $outcome'),
+      };
+      expect(inchesOf(Unit.inch), '0.4375in');
+      expect(inchesOf(Unit.yard), '0.438in');
+    });
+
     group('a unit key converts a finished value in place', () {
       test('Length 22ft then [Inch] reads 264in', () {
         expect(

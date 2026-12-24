@@ -260,8 +260,8 @@
         </regex>
 
         <!-- RULE G1-8: two counts that differ by size alone are equal -->
-        <regex pattern="operator,\s*isUnitTapped,\s*readIn,\s*size,\s*namedFrom,\s*\];" dotAll="true" id="tape_edit.recount.size_not_in_equality">
-            <mutation text="operator, isUnitTapped, readIn, namedFrom, ];"/>
+        <regex pattern="operator,\s*isUnitTapped,\s*readIn,\s*size,\s*namedFrom,\s*typed,\s*\];" dotAll="true" id="tape_edit.recount.size_not_in_equality">
+            <mutation text="operator, isUnitTapped, readIn, namedFrom, typed, ];"/>
         </regex>
 
         <!-- RULE T2b-1 (CA-1096; rule 4.7): a count that names no size is

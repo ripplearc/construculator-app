@@ -49,11 +49,11 @@ void main() {
 
     test('the decimals of the typed numbers stay near 90° too', () {
       expect(
-        formatter.format(const Angle(89.99993), typedDecimals: 5),
+        formatter.format(const Angle(89.99993), typed: TypedDecimals(5)),
         '89.99993°',
       );
       expect(
-        formatter.format(const Angle(89.99993), typedDecimals: 3),
+        formatter.format(const Angle(89.99993), typed: TypedDecimals(3)),
         '89.9999°',
       );
     });

@@ -212,9 +212,12 @@ void main() {
           ),
           '5.63',
         );
+      });
+
+      test('reach a grade', () {
         expect(
           writer.write(58.026, DecimalRules.grade, typedDecimals: 3),
-          '58.03',
+          '58.026',
         );
       });
     });
@@ -380,7 +383,7 @@ void main() {
     });
 
     test('money keeps its two decimals, the short form one, and a price two '
-        'and up to four', () {
+        'and every one it has, and a waste factor what it has', () {
       String write(double value, DecimalRules rules) =>
           const DecimalNumberFormatter().write(value, rules);
       expect(write(196800, DecimalRules.money), '196800.00');
@@ -390,6 +393,9 @@ void main() {
       expect(write(6.5, DecimalRules.rate), '6.50');
       expect(write(0.0125, DecimalRules.rate), '0.0125');
       expect(write(0.004, DecimalRules.rate), '0.004');
+      expect(write(0.00000012345, DecimalRules.rate), '0.00000012345');
+      expect(write(7, DecimalRules.waste), '7');
+      expect(write(12.34567, DecimalRules.waste), '12.34567');
     });
   });
 }

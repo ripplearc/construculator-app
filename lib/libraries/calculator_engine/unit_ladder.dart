@@ -4,6 +4,7 @@ import 'package:construculator/libraries/calculator_engine/models/dimension.dart
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
+import 'package:construculator/libraries/calculator_engine/models/typed_decimals.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_formatter.dart';
 import 'package:equatable/equatable.dart';
@@ -124,7 +125,7 @@ class UnitLadder extends Equatable {
   /// inches as one decimal number (39.37in), everything else as the strip
   /// writes it.
   List<Token> spell(Quantity value) => switch (value) {
-    Length(unit: Unit.inch) => _decimalInches(value),
+    Length(unit: Unit.inch) => _decimalInches(value, TypedDecimals.none),
     _ => formatter.tokens(value),
   };
 
@@ -134,6 +135,11 @@ class UnitLadder extends Equatable {
   /// length (Width, Length, Height, Pitch…), which refuses the raise rather
   /// than silently making Width 22ft².
   ///
+  /// [typed] is what was typed on the way to [value], so that a value put
+  /// back in its first unit reads its first text: 12.345m after [Feet] and
+  /// [Metre] is 12.345m, not 12.35m (number display rules of 17 December
+  /// 2026, part N3).
+  ///
   /// A volume converts to the three cubed units the strip offers and to
   /// board feet; a raised token (2106ft³) converts with its power to any
   /// length key instead, as the prototype does.
@@ -142,6 +148,7 @@ class UnitLadder extends Equatable {
     required Quantity value,
     required Unit key,
     bool holdsLengthOnly = false,
+    TypedDecimals typed = TypedDecimals.none,
   }) {
     if (tokens.isEmpty) {
       return const UnitKeyRefused(UnitKeyRefusal.cannotConvert);
@@ -154,27 +161,27 @@ class UnitLadder extends Equatable {
       return _raise(single, value, key, holdsLengthOnly: holdsLengthOnly);
     }
     if (single != null && single.power > 1 && isLengthKey) {
-      if (value is Area) return _convert(value.spelledIn(key));
-      if (value is Volume) return _convert(value.spelledIn(key));
+      if (value is Area) return _convert(value.spelledIn(key), typed);
+      if (value is Volume) return _convert(value.spelledIn(key), typed);
     }
     if (value is Area &&
         key != value.unit &&
         (isLengthKey || key == Unit.acre)) {
-      return _convert(value.spelledIn(key));
+      return _convert(value.spelledIn(key), typed);
     }
     if (isLengthKey && value is Length) {
       final converted = value.spelledIn(_footInchOrKey(value, key, tokens));
       return _readsInDecimalInches(converted, tokens)
-          ? UnitKeyConverted(converted, _decimalInches(converted))
-          : _convert(converted);
+          ? UnitKeyConverted(converted, _decimalInches(converted, typed))
+          : _convert(converted, typed);
     }
     if (value is Volume && _isCubedOrBoardFootKey(key) && key != value.unit) {
-      return _convert(value.spelledIn(key));
+      return _convert(value.spelledIn(key), typed);
     }
     if (value is Weight &&
         key.dimension == Dimension.weight &&
         key != value.unit) {
-      return _convert(value.spelledIn(key));
+      return _convert(value.spelledIn(key), typed);
     }
     if (key == tokens.last.unit) {
       return const UnitKeyRefused(UnitKeyRefusal.alreadyInUnit);
@@ -299,18 +306,19 @@ class UnitLadder extends Equatable {
         formatter.lengthAsWritten(converted).inches.numerator == 0;
   }
 
-  List<Token> _decimalInches(Length value) => [
+  List<Token> _decimalInches(Length value, TypedDecimals typed) => [
     Token(
       digits: _numbers.write(
         value.amountIn(Unit.inch),
         DecimalRules.decimalInches,
+        typedDecimals: typed.countIn(Unit.inch),
       ),
       unit: Unit.inch,
     ),
   ];
 
-  UnitKeyConverted _convert(Quantity value) =>
-      UnitKeyConverted(value, formatter.tokens(value));
+  UnitKeyConverted _convert(Quantity value, TypedDecimals typed) =>
+      UnitKeyConverted(value, formatter.tokens(value, typed: typed));
 
   /// The step a raise took, taken back: [value], an area or a volume in a
   /// length unit, with one power less and as many of its unit as before. So

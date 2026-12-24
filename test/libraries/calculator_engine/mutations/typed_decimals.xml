@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR ENGINE TYPED DECIMALS MUTATION TESTING -->
+    <!-- Targets: TypedDecimals and every place that hands it on, so that a
+         result never shows fewer decimals than the user typed (number
+         display rules of 17 December 2026, part N3; CA-1640). -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/models/typed_decimals.dart</file>
+        <file>lib/libraries/calculator_engine/entry_buffer.dart</file>
+        <file>lib/libraries/calculator_engine/chain_evaluator.dart</file>
+        <file>lib/libraries/calculator_engine/models/chip.dart</file>
+        <file>lib/libraries/calculator_engine/unit_ladder.dart</file>
+        <file>lib/libraries/calculator_engine/quantity_formatter.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="if\s*\(point\s*&lt;\s*0\)\s*return\s*0;" dotAll="true" id="typed.count_of.no_point">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="math\.max\(0,\s*lastDigit\s*-\s*point\)" dotAll="true" id="typed.count_of.end_zeros">
+            <mutation text="lastDigit - point"/>
+            <mutation text="digits.length - 1 - point"/>
+        </regex>
+
+        <regex pattern="RegExp\('\[1-9\]'\);(\s*static Unit\? _home)" dotAll="true" id="typed.count_of.zero_counts">
+            <mutation text="RegExp('[0-9]');$1"/>
+        </regex>
+
+        <regex pattern="_home\(unit\)\s*==\s*homeUnit\s*\?\s*count\s*:\s*0;" dotAll="true" id="typed.count_in.every_unit">
+            <mutation text="count;"/>
+            <mutation text="0;"/>
+            <mutation text="unit == homeUnit ? count : 0;"/>
+        </regex>
+
+        <regex pattern="TypedDecimals\._\(count,\s*_home\(unit\),\s*spelling\);" dotAll="true" id="typed.home.kept_as_given">
+            <mutation text="TypedDecimals._(count, unit, spelling);"/>
+            <mutation text="TypedDecimals._(count, null, spelling);"/>
+            <mutation text="TypedDecimals._(count, _home(unit), null);"/>
+        </regex>
+
+        <regex pattern="count\s*==\s*0\s*\?\s*none\s*:\s*TypedDecimals\._\(" dotAll="true" id="typed.none.keeps_a_unit">
+            <mutation text="TypedDecimals._("/>
+        </regex>
+
+        <regex pattern="number\.denominator\s*==\s*null\s*&amp;&amp;\s*!number\.isDegreesMinutesSeconds" dotAll="true" id="typed.entry.fraction">
+            <mutation text="!number.isDegreesMinutesSeconds"/>
+            <mutation text="number.denominator == null"/>
+        </regex>
+
+        <regex pattern="\[final\s*number\]\s*when\s*number\.denominator" dotAll="true" id="typed.entry.first_of_a_compound">
+            <mutation text="[final number, ...] when number.denominator"/>
+        </regex>
+
+        <regex pattern="TypedDecimals\(entry\.typedDecimals,\s*unit:\s*entry\.tokens\.singleOrNull\?\.unit\);" dotAll="true" id="typed.chip.no_home">
+            <mutation text="TypedDecimals(entry.typedDecimals);"/>
+        </regex>
+
+        <regex pattern="decimals:\s*chip\.typed,\s*noise:\s*operator" dotAll="true" id="typed.chain.result_not_counted">
+            <mutation text="decimals: TypedDecimals.none, noise: operator"/>
+        </regex>
+
+        <regex pattern="\.map\(_typedOf\)\s*\.reduce\(_mostDecimals\);" dotAll="true" id="typed.chain.first_chip_only">
+            <mutation text=".map(_typedOf).first;"/>
+        </regex>
+
+        <regex pattern="_folded\(inner\)\?\.decimals\s*\?\?\s*TypedDecimals\.none," dotAll="true" id="typed.chain.bracket_not_counted">
+            <mutation text="TypedDecimals.none,"/>
+        </regex>
+
+        <regex pattern="final\s*mostDecimals\s*=\s*_mostDecimals\(running\.decimals,\s*decimals\)\.count;" dotAll="true" id="typed.chain.not_the_largest">
+            <mutation text="final mostDecimals = running.decimals.count;"/>
+            <mutation text="final mostDecimals = decimals.count;"/>
+        </regex>
+
+        <regex pattern="typed:\s*running\.decimals\);" dotAll="true" id="typed.chain.not_handed_on">
+            <mutation text=");"/>
+        </regex>
+
+        <regex pattern="formatter\.tokens\(value,\s*typed:\s*typed\)" dotAll="true" id="typed.ladder.convert_without">
+            <mutation text="formatter.tokens(value)"/>
+        </regex>
+
+        <regex pattern="typedDecimals:\s*typed\.countIn\(Unit\.inch\)," dotAll="true" id="typed.ladder.inches_without">
+            <mutation text=""/>
+            <mutation text="typedDecimals: typed.count,"/>
+        </regex>
+
+        <!-- CA-1640: a value keeps the unit it first appeared in, and an angle the spelling it was typed in -->
+        <regex pattern="spelling\s*==\s*homeSpelling\s*\?\s*count\s*:\s*0," dotAll="true" id="typed.count_for.every_spelling">
+            <mutation text="count,"/>
+            <mutation text="0,"/>
+        </regex>
+        <regex pattern="Angle\(:final\s*spelling\)\s*when\s*homeSpelling\s*!=\s*null\s*=&gt;" dotAll="true" id="typed.count_for.no_spelling">
+            <mutation text="Angle(:final spelling) =&gt;"/>
+        </regex>
+        <regex pattern="_home\(before\)\s*==\s*homeUnit\s*\?\s*TypedDecimals\(count,\s*unit:\s*after,\s*spelling:\s*homeSpelling\)\s*:\s*this;" dotAll="true" id="typed.unit_changed.home">
+            <mutation text="TypedDecimals(count, unit: after, spelling: homeSpelling);"/>
+            <mutation text="this;"/>
+            <mutation text="before == homeUnit ? TypedDecimals(count, unit: after, spelling: homeSpelling) : this;"/>
+            <mutation text="_home(before) == homeUnit ? TypedDecimals(count, unit: after) : this;"/>
+        </regex>
+        <regex pattern="props\s*=&gt;\s*\[count,\s*homeUnit,\s*homeSpelling\];" dotAll="true" id="typed.not_compared">
+            <mutation text="props =&gt; [count, homeUnit];"/>
+            <mutation text="props =&gt; [count, homeSpelling];"/>
+            <mutation text="props =&gt; [homeUnit, homeSpelling];"/>
+        </regex>
+        <regex pattern="other\.count\s*&gt;\s*one\.count\s*\?\s*other\s*:\s*one;" dotAll="true" id="typed.chain.most_of_two">
+            <mutation text="other.count &lt; one.count ? other : one;"/>
+        </regex>
+        <regex pattern="decimals:\s*TypedDecimals\(mostDecimals,\s*unit:\s*next\.unit\)," dotAll="true" id="typed.chain.home_of_a_step">
+            <mutation text="decimals: TypedDecimals(mostDecimals),"/>
+        </regex>
+
+        <!-- CA-1640: two answers that differ only in their typed decimals -->
+        <regex pattern="size,\s*namedFrom,\s*typed,\s*\];" dotAll="true" id="typed.chip.result_not_compared">
+            <mutation text="size, namedFrom, ];"/>
+        </regex>
+
+        <!-- the formatter reads the limit, or the words for a tiny value, without the typed decimals -->
+        <regex pattern="_leadingNumber\(format\(value,\s*typed:\s*typed\)\)" dotAll="true" id="typed.formatter.limit_without">
+            <mutation text="_leadingNumber(format(value))"/>
+        </regex>
+        <regex pattern="_numbers\.round\(amount,\s*rules,\s*typedDecimals:\s*typed\)\s*==\s*0;" dotAll="true" id="typed.formatter.words_without">
+            <mutation text="_numbers.round(amount, rules) == 0;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="typed_decimals" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/models/typed_decimals_test.dart test/libraries/calculator_engine/units/chain_typed_decimals_test.dart test/libraries/calculator_engine/units/quantity_formatter_typed_decimals_test.dart test/libraries/calculator_engine/units/entry_buffer_test.dart test/libraries/calculator_engine/units/unit_ladder_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

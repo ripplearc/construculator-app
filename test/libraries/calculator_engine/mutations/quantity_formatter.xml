@@ -129,6 +129,9 @@
         <regex pattern="_numbers\.write\(\s*value\.amountIn\(value\.unit\)," dotAll="true" id="quantity_formatter.length.decimal_from_whole_ticks">
             <mutation text="_numbers.write(value.ticks / value.unit.ticksPerUnit,"/>
         </regex>
+        <regex pattern="_numberOrWords\(\s*value\.amountIn\(unit\)," dotAll="true" id="quantity_formatter.length.shown_from_whole_ticks">
+            <mutation text="_numberOrWords(value.ticks / unit.ticksPerUnit,"/>
+        </regex>
         <regex pattern="Unit\.inch\s*=&gt;\s*_wholeInchesAndFraction\(value\.inches,\s*group\),\s*Unit\.footInch\s*=&gt;\s*_feetAndInches\(value\.inches,\s*group\)," dotAll="true" id="quantity_formatter.length.compound_from_whole_ticks">
             <mutation text="Unit.inch =&gt; _wholeInchesAndFraction(Rational(value.ticks, Length.ticksPerInch), group), Unit.footInch =&gt; _feetAndInches(value.inches, group),"/>
             <mutation text="Unit.inch =&gt; _wholeInchesAndFraction(value.inches, group), Unit.footInch =&gt; _feetAndInches(Rational(value.ticks, Length.ticksPerInch), group),"/>
@@ -186,7 +189,6 @@
         <regex pattern="amount != 0 &amp;&amp;\s*_numbers\.round\(amount, rules, typedDecimals: typed\) == 0;" dotAll="true" id="quantity_formatter.words.too_small">
             <mutation text="false;"/>
             <mutation text="_numbers.round(amount, rules, typedDecimals: typed) == 0;"/>
-            <mutation text="amount != 0 &amp;&amp; _numbers.round(amount, rules) == 0;"/>
         </regex>
         <regex pattern="double _rise\(Angle value\) =&gt; math\.tan\(value\.degrees \* math\.pi / 180\);" dotAll="true" id="quantity_formatter.pitch.sine_not_tangent">
             <mutation text="double _rise(Angle value) =&gt; math.sin(value.degrees * math.pi / 180);"/>
@@ -296,9 +298,9 @@
         </regex>
         <!-- CA-1638: typed decimals count in every unit, or in none; float
              noise is not cleaned before the seconds are rounded -->
-        <regex pattern="final\s+typed\s+=\s+_unitOf\(value\)\s+==\s+homeUnit\s+\?\s+typedDecimals\s+:\s+0;" dotAll="true" id="quantity_formatter.typed.home_unit">
-            <mutation text="final typed = typedDecimals;"/>
-            <mutation text="final typed = 0;"/>
+        <regex pattern="final\s*count\s*=\s*typed\.countFor\(value\);" dotAll="true" id="quantity_formatter.typed.home_unit">
+            <mutation text="final count = typed.count;"/>
+            <mutation text="final count = 0;"/>
         </regex>
         <regex pattern="final\s+cleanUnits\s+=\s+DecimalNumberFormatter\.clean\(\s*degrees\.abs\(\)\s+\*\s+secondsPerDegree\s+\*\s+scale,\s*\);" dotAll="true" id="quantity_formatter.dms.not_cleaned">
             <mutation text="final cleanUnits = degrees.abs() * secondsPerDegree * scale;"/>
@@ -362,8 +364,8 @@
         </regex>
 
         <!-- RULE M6: a waste factor is written without its sign -->
-        <regex pattern="String\s*formatWaste\(double\s*percent\)\s*=&gt;\s*'\$\{_numbers\.write\(percent,\s*DecimalRules\.plain\)\}%';" dotAll="true" id="quantity_formatter.waste.no_sign">
-            <mutation text="String formatWaste(double percent) =&gt; _numbers.write(percent, DecimalRules.plain);"/>
+        <regex pattern="String\s*formatWaste\(double\s*percent\)\s*=&gt;\s*'\$\{_numbers\.write\(percent,\s*DecimalRules\.waste\)\}%';" dotAll="true" id="quantity_formatter.waste.no_sign">
+            <mutation text="String formatWaste(double percent) =&gt; _numbers.write(percent, DecimalRules.waste);"/>
         </regex>
 
         <!-- RULE CA-1236a: a real value under the rounding reads 0, a true
@@ -394,8 +396,8 @@
         <!-- RULE CA-1236b: Too large at the wrong edge, read off the value
              instead of the number written, for one sign only, or with no
              guard for a value past 2⁶³ whose text is not the value -->
-        <regex pattern="return _leadingNumber\(format\(value\)\) &gt; Quantity\.largestShown;" dotAll="true" id="quantity_formatter.too_large.edge">
-            <mutation text="return _leadingNumber(format(value)) &gt;= Quantity.largestShown;"/>
+        <regex pattern="return\s*_leadingNumber\(format\(value,\s*typed:\s*typed\)\)\s*&gt;\s*Quantity\.largestShown;" dotAll="true" id="quantity_formatter.too_large.edge">
+            <mutation text="return _leadingNumber(format(value, typed: typed)) &gt;= Quantity.largestShown;"/>
             <mutation text="return _amountShown(value).abs() &gt; Quantity.largestShown;"/>
             <mutation text="return false;"/>
         </regex>
@@ -449,7 +451,7 @@
     </rules>
 
     <commands>
-        <command group="quantity_formatter" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/quantity_formatter_test.dart test/libraries/calculator_engine/units/models/quantity_test.dart</command>
+        <command group="quantity_formatter" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/quantity_formatter_test.dart test/libraries/calculator_engine/units/models/quantity_test.dart test/libraries/calculator_engine/units/unit_ladder_test.dart</command>
     </commands>
 
     <threshold failure="85">

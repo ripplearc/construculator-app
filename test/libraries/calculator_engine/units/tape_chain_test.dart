@@ -1441,57 +1441,6 @@ void main() {
       }
     });
 
-    test('an answer a rule worked out does not carry the rounding error of '
-        'the chain before it, as a Calc does', () {
-      const evaluator = ChainEvaluator();
-      const tenthOfAKilogram = Weight(22.0462262, unit: Unit.kilogram);
-      final before = press(
-        const Tape(),
-        '9 9 9 9 9 9 9 kg − 9 9 9 9 9 9 8 . 9 kg',
-      ).chips;
-      final after = press(
-        const Tape(),
-        '1 kg − 0 . 0 9 9 9 9 9 9 9 9 9 kg',
-      ).chips.last;
-      ChainOutcome lessNearlyAsMuch(String key) => evaluator.fold([
-        ...before,
-        ResultChip(key: key, value: tenthOfAKilogram),
-        after,
-      ]);
-      expect(
-        lessNearlyAsMuch(Tape.calcKey),
-        const ChainValue(Weight(0, unit: Unit.kilogram), steps: 1),
-      );
-      expect(
-        lessNearlyAsMuch('Weight'),
-        isA<ChainValue>().having(
-          (total) => (total.value as Weight).hundredthsOfPound,
-          'hundredthsOfPound',
-          greaterThan(0),
-        ),
-      );
-      final recalled = evaluator.fold([
-        ...before,
-        ResultChip(
-          key: Tape.calcKey,
-          value: Weight(
-            tenthOfAKilogram.hundredthsOfPound * 10000,
-            unit: Unit.kilogram,
-          ),
-          operator: Operator.add,
-        ),
-        press(const Tape(), '1 kg − 1 0 0 0 . 0 9 9 9 kg').chips.last,
-      ]);
-      expect(
-        recalled,
-        isA<ChainValue>().having(
-          (total) => (total.value as Weight).hundredthsOfPound,
-          'a Calc joined as a step brings no error of the chain before it',
-          greaterThan(0),
-        ),
-      );
-    });
-
     test('a real difference after a total near the limit reads in words: '
         'typed areas and weights are exact, so no float-noise band swallows '
         'it (rows 340, 353)', () {

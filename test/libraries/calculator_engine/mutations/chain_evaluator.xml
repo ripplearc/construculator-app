@@ -104,8 +104,8 @@
         </regex>
 
         <!-- RULE 12: a result chip's operator is ignored -->
-        <regex pattern="running = _joined\(\s*running,\s*operator,\s*_asFirstMade\(value\),\s*noise: operator != null" dotAll="true" id="chain_evaluator.fold.result_operator_ignored">
-            <mutation text="running = _joined(running, null, _asFirstMade(value), noise: operator != null"/>
+        <regex pattern="operator,\s*_asFirstMade\(value\),\s*decimals:\s*chip\.typed," dotAll="true" id="chain_evaluator.fold.result_operator_ignored">
+            <mutation text="null, _asFirstMade(value), decimals: chip.typed,"/>
         </regex>
 
         <!-- RULE: every ÷ 0 reopens a divisor, even one earlier in the chain
@@ -168,13 +168,15 @@
         <regex pattern="steps: running\.steps \+ 1 \+ stepsInside,\s*failure: null,\s*typed: null," dotAll="true" id="chain_evaluator.fold.typed_kept_after_a_step">
             <mutation text="steps: running.steps + 1 + stepsInside, failure: null, typed: running.typed,"/>
         </regex>
-        <regex pattern="leftChip: running\.typed,\s*rightChip: source,\s*\),\s*typed: running\.typed,\s*noise: running\.noise,\s*\),\s*\};" dotAll="true" id="chain_evaluator.fold.failed_step_chips">
-            <mutation text="leftChip: running.typed, rightChip: null, ), typed: running.typed, noise: running.noise, ), };"/>
-            <mutation text="leftChip: null, rightChip: source, ), typed: running.typed, noise: running.noise, ), };"/>
+        <regex pattern="leftChip:\s*running\.typed,\s*rightChip:\s*source,\s*leftTyped:\s*running\.decimals,\s*\),\s*typed:\s*running\.typed,\s*decimals:\s*running\.decimals,\s*noise:\s*running\.noise,\s*\),\s*\};" dotAll="true" id="chain_evaluator.fold.failed_step_chips">
+            <mutation text="leftChip: null, rightChip: source, leftTyped: running.decimals, ), typed: running.typed, decimals: running.decimals, noise: running.noise, ), };"/>
+            <mutation text="leftChip: running.typed, rightChip: null, leftTyped: running.decimals, ), typed: running.typed, decimals: running.decimals, noise: running.noise, ), };"/>
+            <mutation text="leftChip: running.typed, rightChip: source, leftTyped: TypedDecimals.none, ), typed: running.typed, decimals: running.decimals, noise: running.noise, ), };"/>
         </regex>
-        <regex pattern="leftChip: running\.typed,\s*rightChip: source,\s*\),\s*typed: running\.typed,\s*noise: running\.noise,\s*\);" dotAll="true" id="chain_evaluator.fold.failed_percent_chips">
-            <mutation text="leftChip: null, rightChip: source, ), typed: running.typed, noise: running.noise, );"/>
-            <mutation text="leftChip: running.typed, rightChip: null, ), typed: running.typed, noise: running.noise, );"/>
+        <regex pattern="leftChip:\s*running\.typed,\s*rightChip:\s*source,\s*leftTyped:\s*running\.decimals,\s*\),\s*typed:\s*running\.typed,\s*decimals:\s*running\.decimals,\s*noise:\s*running\.noise,\s*\);" dotAll="true" id="chain_evaluator.fold.failed_percent_chips">
+            <mutation text="leftChip: null, rightChip: source, leftTyped: running.decimals, ), typed: running.typed, decimals: running.decimals, noise: running.noise, );"/>
+            <mutation text="leftChip: running.typed, rightChip: null, leftTyped: running.decimals, ), typed: running.typed, decimals: running.decimals, noise: running.noise, );"/>
+            <mutation text="leftChip: running.typed, rightChip: source, leftTyped: TypedDecimals.none, ), typed: running.typed, decimals: running.decimals, noise: running.noise, );"/>
         </regex>
         <regex pattern="final source = reach == null \? chip : null;" dotAll="true" id="chain_evaluator.fold.arctangent_has_no_chip">
             <mutation text="final source = chip;"/>
@@ -229,8 +231,8 @@
             <mutation text="rightNoise: noise,"/>
         </regex>
 
-        <regex pattern="typed: source is ValueChip \? source : null,\s*noise: noise," dotAll="true" id="chain_evaluator.fold.first_value_not_reached">
-            <mutation text="typed: source is ValueChip ? source : null, noise: 1,"/>
+        <regex pattern="typed:\s*source\s*is\s*ValueChip\s*\?\s*source\s*:\s*null,\s*decimals:\s*decimals,\s*noise:\s*noise," dotAll="true" id="chain_evaluator.fold.first_value_not_reached">
+            <mutation text="typed: source is ValueChip ? source : null, decimals: decimals, noise: 1,"/>
         </regex>
 
         <!-- CA-1236 (R13): the first value is measured in the unit it was typed in, not the one it lands in -->
@@ -259,7 +261,7 @@
     </rules>
 
     <commands>
-        <command group="tape_chain" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_chain_test.dart</command>
+        <command group="tape_chain" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_chain_test.dart test/libraries/calculator_engine/units/chain_typed_decimals_test.dart</command>
         <command group="tape_edit_recompute" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_edit_recompute_test.dart</command>
     </commands>
 

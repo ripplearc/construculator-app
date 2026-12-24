@@ -6,6 +6,7 @@ import 'package:construculator/libraries/calculator_engine/models/calculator_pre
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
+import 'package:construculator/libraries/calculator_engine/models/typed_decimals.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:construculator/libraries/calculator_engine/trades.dart';
 import 'package:equatable/equatable.dart';
@@ -124,48 +125,40 @@ class QuantityFormatter extends Equatable {
   /// [groupThousands] is on for results (16,000ft²) and off where the tape
   /// echoes an entry.
   ///
-  /// [typedDecimals] is the largest count of decimals typed in the chain the
-  /// value comes from, and [homeUnit] the unit the value first appeared in.
-  /// The text shows at least that many decimals while the value is read in
-  /// its home unit, and none of them in another: 3.375yd³ typed as such
-  /// reads 3.375yd³, 91.13ft³ after the Feet key, and 3.375yd³ again after
-  /// Yards. A bare number and an angle have no unit, so [homeUnit] stays
-  /// out for them. A fraction of an inch, a D:M:S angle and a [Scalar] with
-  /// decimals of its own never take typed decimals.
+  /// [typed] is what was typed in the calculation the value comes from. The
+  /// text shows at least that many decimals while the value is read in its
+  /// home unit, and none of them in another: 3.375yd³ typed as such reads
+  /// 3.375yd³, 91.13ft³ after the Feet key, and 3.375yd³ again after Yards.
+  /// A fraction of an inch, a D:M:S angle, a sum of money and a [Scalar]
+  /// with decimals of its own never take typed decimals, and an exact
+  /// [Scalar] takes none either (number display rules of 17 December 2026,
+  /// part N2: "covered by N4").
   String format(
     Quantity value, {
     bool groupThousands = true,
-    int typedDecimals = 0,
-    Unit? homeUnit,
+    TypedDecimals typed = TypedDecimals.none,
   }) {
-    final typed = _unitOf(value) == homeUnit ? typedDecimals : 0;
+    final count = typed.countFor(value);
     return switch (value) {
-      Length() => _length(value, groupThousands, typed),
-      Area() => _area(value, groupThousands, typed),
-      Volume() => _volume(value, groupThousands, typed),
-      Weight() => _weight(value, groupThousands, typed),
-      Angle() => _angle(value, groupThousands, typed),
-      Scalar(:final decimals, :final padsDecimals) => _numbers.write(
-        value.value,
-        switch (decimals) {
-          _ when padsDecimals => DecimalRules.count,
-          null => DecimalRules.plain,
-          final kept => DecimalRules.fixed(kept),
-        },
-        typedDecimals: typed,
-        groupThousands: groupThousands,
-      ),
+      Length() => _length(value, groupThousands, count),
+      Area() => _area(value, groupThousands, count),
+      Volume() => _volume(value, groupThousands, count),
+      Weight() => _weight(value, groupThousands, count),
+      Angle() => _angle(value, groupThousands, count),
+      Scalar(:final decimals, :final padsDecimals, :final exact) =>
+        _numbers.write(
+          value.value,
+          switch (decimals) {
+            _ when padsDecimals => DecimalRules.count,
+            null => DecimalRules.plain,
+            final kept => DecimalRules.fixed(kept),
+          },
+          typedDecimals: exact == null ? count : 0,
+          groupThousands: groupThousands,
+        ),
       Money() => _money(value, groupThousands),
     };
   }
-
-  Unit? _unitOf(Quantity value) => switch (value) {
-    Length(:final unit) ||
-    Area(:final unit) ||
-    Volume(:final unit) ||
-    Weight(:final unit) => unit,
-    Angle() || Scalar() || Money() => null,
-  };
 
   /// The length [format] writes, as a length: [value] rounded to the last
   /// step the screen shows in its own unit — the fractional resolution in
@@ -248,11 +241,14 @@ class QuantityFormatter extends Equatable {
   ///
   /// A sum of money is never too large: above [moneyLimit] it takes the short
   /// form instead, "\$24.6M" (decision tree row 473).
-  bool isTooLarge(Quantity value) {
+  ///
+  /// [typed] is what [format] takes, since it writes the number decided on:
+  /// 19,999,999.99 + 0.004 writes 19,999,999.994 and is too large.
+  bool isTooLarge(Quantity value, {TypedDecimals typed = TypedDecimals.none}) {
     if (!(_amountShown(value).abs() < _firstWholeNumberPastTheLimit)) {
       return true;
     }
-    return _leadingNumber(format(value)) > Quantity.largestShown;
+    return _leadingNumber(format(value, typed: typed)) > Quantity.largestShown;
   }
 
   static const double _firstWholeNumberPastTheLimit = 20000000;
@@ -299,19 +295,22 @@ class QuantityFormatter extends Equatable {
       '${formatStoredLength(size.width)} x ${formatStoredLength(size.height)}';
 
   /// A rate as the Rate pill and the rates list write it: the dollars with
-  /// two decimals, or up to four for a price under a cent
-  /// ([DecimalRules.rate]), a slash, and what they are per — "$12.30/ft²",
-  /// "$14.50/sheet", "$412.00/1,000bf", "$0.004/ft²" (Section 9, "Cost";
+  /// two decimals, or as many as were typed ([DecimalRules.rate]), a slash,
+  /// and what they are per — "$12.30/ft²", "$14.50/sheet",
+  /// "$412.00/1,000bf", "$0.004/ft²", "$0.08545/in²" (Section 9, "Cost";
   /// decision tree rows 233, 590, 593 and 679). The cost of a price under a
   /// cent is still kept in cents.
+  ///
+  /// Every decimal of [rate] is shown, so a price worked out from another
+  /// unit is rounded to its four decimals before it gets here (part N10).
   String formatRate(CostRate rate) =>
       '\$${_numbers.write(rate.dollars, DecimalRules.rate, groupThousands: true)}'
       '/${rate.unit.basis}';
 
-  /// A waste factor as the Waste pill writes it: the percent as a plain
-  /// number and the sign, "0%", "7%", "12.5%" (rows 233 and 235).
+  /// A waste factor as the Waste pill writes it: the percent as it was typed
+  /// and the sign, "0%", "7%", "12.5%" (rows 233 and 235).
   String formatWaste(double percent) =>
-      '${_numbers.write(percent, DecimalRules.plain)}%';
+      '${_numbers.write(percent, DecimalRules.waste)}%';
 
   /// A density stored in lbs/yd³ in the unit the setting chooses.
   String formatDensity(double poundsPerCubicYard) {
@@ -345,9 +344,10 @@ class QuantityFormatter extends Equatable {
     ),
   };
 
-  String _decimalLengthNumber(Length value) => _numbers.write(
+  String _decimalLengthNumber(Length value, int typed) => _numbers.write(
     value.amountIn(value.unit),
     _decimalLengthRules(value.unit),
+    typedDecimals: typed,
   );
 
   DecimalRules _decimalLengthRules(Unit unit) => unit == Unit.metre
@@ -473,30 +473,36 @@ class QuantityFormatter extends Equatable {
   /// 2026). The tokens are
   /// only how the value is read; the caller keeps the exact quantity beside
   /// them (rule 4.15). An angle or a scalar is never offered as a
-  /// conversion and has no tokens here.
-  List<Token> tokens(Quantity value) => switch (value) {
+  /// conversion and has no tokens here. [typed] is what [format] takes, so
+  /// a typed 3.375yd³ read in feet and back reads 3.375yd³ again.
+  List<Token> tokens(
+    Quantity value, {
+    TypedDecimals typed = TypedDecimals.none,
+  }) => _tokens(value, typed.countFor(value));
+
+  List<Token> _tokens(Quantity value, int typed) => switch (value) {
     Length(unit: Unit.footInch) => footInchTokens(value),
     Length(unit: Unit.inch) => _inchTokens(value.inches),
     Length(:final unit) => [
-      Token(digits: _decimalLengthNumber(value), unit: unit),
+      Token(digits: _decimalLengthNumber(value, typed), unit: unit),
     ],
     Area(:final unit) => [
       Token(
-        digits: _areaNumber(value),
+        digits: _areaNumber(value, typed),
         unit: unit,
         power: unit == Unit.acre ? 1 : 2,
       ),
     ],
     Volume(:final unit) => [
       Token(
-        digits: _volumeNumber(value),
+        digits: _volumeNumber(value, typed),
         unit: unit,
         power: unit == Unit.boardFoot ? 1 : 3,
       ),
     ],
     Weight(:final unit) => [
       Token(
-        digits: _weightNumber(value),
+        digits: _weightNumber(value, typed),
         unit: unit,
         unitAfterSpace: unit == Unit.ton,
       ),
@@ -549,8 +555,11 @@ class QuantityFormatter extends Equatable {
     group: group,
   );
 
-  String _areaNumber(Area value) =>
-      _numbers.write(_areaInUnit(value), _areaRules(value.unit));
+  String _areaNumber(Area value, int typed) => _numbers.write(
+    _areaInUnit(value),
+    _areaRules(value.unit),
+    typedDecimals: typed,
+  );
 
   DecimalRules _areaRules(Unit unit) =>
       unit == Unit.acre ? DecimalRules.acres : DecimalRules.area;
@@ -573,8 +582,11 @@ class QuantityFormatter extends Equatable {
     group: group,
   );
 
-  String _volumeNumber(Volume value) =>
-      _numbers.write(_volumeInUnit(value), DecimalRules.volume);
+  String _volumeNumber(Volume value, int typed) => _numbers.write(
+    _volumeInUnit(value),
+    DecimalRules.volume,
+    typedDecimals: typed,
+  );
 
   double _volumeInUnit(Volume value) {
     if (value.unit == Unit.boardFoot) return value.boardFeet;
@@ -590,8 +602,11 @@ class QuantityFormatter extends Equatable {
     group: group,
   );
 
-  String _weightNumber(Weight value) =>
-      _numbers.write(_weightInUnit(value), DecimalRules.weight);
+  String _weightNumber(Weight value, int typed) => _numbers.write(
+    _weightInUnit(value),
+    DecimalRules.weight,
+    typedDecimals: typed,
+  );
 
   double _weightInUnit(Weight value) =>
       value.hundredthsOfPound /

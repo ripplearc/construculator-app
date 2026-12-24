@@ -4,6 +4,7 @@ import 'package:construculator/libraries/calculator_engine/chain_arithmetic.dart
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
+import 'package:construculator/libraries/calculator_engine/models/typed_decimals.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_parser.dart';
@@ -25,14 +26,26 @@ final class ChainValue extends ChainOutcome {
   /// a value but no calculation, so there is no Calc to offer.
   final int steps;
 
-  const ChainValue(this.value, {required this.steps});
+  /// The decimals typed on the way to [value], the most of any one number:
+  /// in the numbers of the chain, those inside its brackets, a result it
+  /// goes on from and a percent (number display rules of 17 December 2026,
+  /// part N3). A calculation first appears in the unit it has here; a value
+  /// that stands alone keeps the home unit it had.
+  final TypedDecimals typed;
+
+  /// A chain worth [value] after [steps] operators.
+  const ChainValue(
+    this.value, {
+    required this.steps,
+    this.typed = TypedDecimals.none,
+  });
 
   /// Whether an operator with values on both sides has been applied, which
   /// is when the strip offers "Calc" and the equals key reads it.
   bool get isCalculation => steps > 0;
 
   @override
-  List<Object?> get props => [value, steps];
+  List<Object?> get props => [value, steps, typed];
 }
 
 /// A step of the tape cannot be computed.
@@ -63,6 +76,10 @@ final class ChainFailed extends ChainOutcome {
   /// one chip, as an Arctangent's ratio is, or is a result on the tape.
   final TapeChip? rightChip;
 
+  /// The decimals typed on the way to [left], so that the words about the
+  /// step write it as the strip did (part N3).
+  final TypedDecimals leftTyped;
+
   const ChainFailed(
     this.error, {
     required this.left,
@@ -70,6 +87,7 @@ final class ChainFailed extends ChainOutcome {
     required this.right,
     this.leftChip,
     this.rightChip,
+    this.leftTyped = TypedDecimals.none,
   });
 
   /// A chain whose first value is already above the limit (Section 5.3,
@@ -80,7 +98,8 @@ final class ChainFailed extends ChainOutcome {
       left = null,
       operator = null,
       leftChip = null,
-      rightChip = null;
+      rightChip = null,
+      leftTyped = TypedDecimals.none;
 
   @override
   List<Object?> get props => [
@@ -90,6 +109,7 @@ final class ChainFailed extends ChainOutcome {
     right,
     leftChip,
     rightChip,
+    leftTyped,
   ];
 }
 
@@ -307,7 +327,7 @@ class ChainEvaluator extends Equatable {
     if (running == null) return const ChainEmpty();
     if (running.failure case final failure?) return failure;
     if (running.total case final total?) {
-      return ChainValue(total, steps: running.steps);
+      return ChainValue(total, steps: running.steps, typed: running.decimals);
     }
     return const ChainEmpty();
   }
@@ -341,6 +361,7 @@ class ChainEvaluator extends Equatable {
             running,
             operator,
             _asFirstMade(value),
+            decimals: chip.typed,
             noise: operator != null
                 ? 1
                 : key == Tape.calcKey
@@ -372,6 +393,10 @@ class ChainEvaluator extends Equatable {
             reading = _readingOf(chip);
           }
           if (reading == null) return null;
+          final decimals = chips
+              .sublist(index, next)
+              .map(_typedOf)
+              .reduce(_mostDecimals);
           final worth = isPercent
               ? _percentOf(running, operator, reading.value, reading.noise)
               : ArithmeticValue(reading.value, noise: reading.noise);
@@ -383,6 +408,7 @@ class ChainEvaluator extends Equatable {
               value,
               stepsInside: reading.steps,
               source: source,
+              decimals: decimals,
               noise: noise,
             ),
             ArithmeticFailed(:final error) => _failedAt(
@@ -404,8 +430,17 @@ class ChainEvaluator extends Equatable {
     steps: 0,
     failure: null,
     typed: null,
+    decimals: TypedDecimals.none,
     noise: 1,
   );
+
+  TypedDecimals _typedOf(TapeChip chip) => switch (chip) {
+    BracketChip(:final inner) => _folded(inner)?.decimals ?? TypedDecimals.none,
+    ValueChip() || ResultChip() || ErrorChip() => chip.typed,
+  };
+
+  static TypedDecimals _mostDecimals(TypedDecimals one, TypedDecimals other) =>
+      other.count > one.count ? other : one;
 
   static Quantity _asFirstMade(Quantity value) => switch (value) {
     Volume(unit: Unit.yard, firstMadeIn: Unit.foot) => value.spelledIn(
@@ -470,8 +505,10 @@ class ChainEvaluator extends Equatable {
         right: value,
         leftChip: running.typed,
         rightChip: source,
+        leftTyped: running.decimals,
       ),
       typed: running.typed,
+      decimals: running.decimals,
       noise: running.noise,
     );
   }
@@ -511,6 +548,7 @@ class ChainEvaluator extends Equatable {
     Operator? operator,
     Quantity value, {
     required double noise,
+    required TypedDecimals decimals,
     int stepsInside = 0,
     TapeChip? source,
   }) {
@@ -523,6 +561,7 @@ class ChainEvaluator extends Equatable {
           steps: stepsInside,
           failure: ChainFailed.firstValueTooLarge(value),
           typed: null,
+          decimals: decimals,
           noise: 1,
         );
       }
@@ -531,9 +570,11 @@ class ChainEvaluator extends Equatable {
         steps: stepsInside,
         failure: null,
         typed: source is ValueChip ? source : null,
+        decimals: decimals,
         noise: noise,
       );
     }
+    final mostDecimals = _mostDecimals(running.decimals, decimals).count;
     final step = switch (arithmetic.combine(
       total,
       operator,
@@ -554,6 +595,7 @@ class ChainEvaluator extends Equatable {
         steps: running.steps + 1 + stepsInside,
         failure: null,
         typed: null,
+        decimals: TypedDecimals(mostDecimals, unit: next.unit),
         noise: nextNoise,
       ),
       ArithmeticFailed(:final error) => (
@@ -566,8 +608,10 @@ class ChainEvaluator extends Equatable {
           right: value,
           leftChip: running.typed,
           rightChip: source,
+          leftTyped: running.decimals,
         ),
         typed: running.typed,
+        decimals: running.decimals,
         noise: running.noise,
       ),
     };
@@ -629,6 +673,7 @@ class ChainEvaluator extends Equatable {
         :final steps,
         failure: null,
         typed: _,
+        decimals: _,
         :final noise,
       ) =>
         (value: value, steps: steps, noise: noise),
@@ -648,5 +693,6 @@ typedef _RunningChain = ({
   int steps,
   ChainFailed? failure,
   ValueChip? typed,
+  TypedDecimals decimals,
   double noise,
 });

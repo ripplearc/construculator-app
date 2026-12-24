@@ -1213,6 +1213,36 @@ void main() {
       );
     });
 
+    test('gives a result the decimals of one plain decimal number only', () {
+      int decimalsOf(List<Token> tokens) => EntryBuffer(tokens).typedDecimals;
+
+      expect(decimalsOf(const [Token(digits: '0.074', unit: Unit.yard)]), 3);
+      expect(decimalsOf(const [Token(digits: '1.50')]), 1);
+      expect(decimalsOf(const [Token(digits: '12')]), 0);
+      expect(decimalsOf(const []), 0);
+      expect(
+        decimalsOf(const [
+          Token(digits: '0.5', denominator: '8', unit: Unit.inch),
+        ]),
+        0,
+      );
+      expect(
+        decimalsOf(const [
+          Token(digits: '5', unit: Unit.foot),
+          Token(digits: '3.125', unit: Unit.inch),
+        ]),
+        0,
+      );
+      expect(
+        decimalsOf(const [
+          Token(digits: '5.25', unit: Unit.foot),
+          Token(digits: '3', unit: Unit.inch),
+        ]),
+        0,
+      );
+      expect(decimalsOf(const [Token(digits: '30.5', minutes: '15')]), 0);
+    });
+
     test('outcomes compare by what they carry', () {
       final digits = int.parse('22').toString();
       expect(

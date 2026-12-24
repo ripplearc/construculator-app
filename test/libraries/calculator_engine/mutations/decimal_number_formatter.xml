@@ -12,11 +12,11 @@
 
     <rules>
         <!-- CA-1643: a grade shows one decimal again, keeps zeros, gets no more decimals below 1%, or takes the typed decimals of an angle in degrees -->
-        <regex pattern="DecimalRules\s+grade\s+=\s+DecimalRules\(\s*decimals:\s+2,\s*smallDecimals:\s+mostSmallDecimals,\s*usesTypedDecimals:\s+false,\s*\);" dotAll="true" id="decimal_rules.grade">
+        <regex pattern="DecimalRules\s*grade\s*=\s*DecimalRules\(\s*decimals:\s*2,\s*smallDecimals:\s*mostSmallDecimals,\s*\);" dotAll="true" id="decimal_rules.grade">
             <mutation text="DecimalRules grade = DecimalRules.fixed(1);"/>
             <mutation text="DecimalRules grade = DecimalRules.fixed(2);"/>
-            <mutation text="DecimalRules grade = DecimalRules(decimals: 2, smallDecimals: mostSmallDecimals);"/>
-            <mutation text="DecimalRules grade = DecimalRules(decimals: 2, keptZeros: 2, smallDecimals: mostSmallDecimals, usesTypedDecimals: false);"/>
+            <mutation text="DecimalRules grade = DecimalRules(decimals: 2, smallDecimals: mostSmallDecimals, usesTypedDecimals: false);"/>
+            <mutation text="DecimalRules grade = DecimalRules(decimals: 2, keptZeros: 2, smallDecimals: mostSmallDecimals);"/>
         </regex>
 
         <!-- CA-1643: an angle loses its zeros, gets no more decimals near 0°, takes no typed decimals, or stops one decimal early or late -->
@@ -187,9 +187,13 @@
             <mutation text="shortMoney = DecimalRules.fixed(1);"/>
             <mutation text="shortMoney = DecimalRules.fixed(2, keptZeros: 1);"/>
         </regex>
-        <regex pattern="rate\s*=\s*DecimalRules\.fixed\(4,\s*keptZeros:\s*2\);" dotAll="true" id="decimal_rules.rate">
-            <mutation text="rate = DecimalRules.fixed(3, keptZeros: 2);"/>
-            <mutation text="rate = DecimalRules.fixed(4);"/>
+        <regex pattern="rate\s*=\s*DecimalRules\.fixed\(\s*_mostDecimalsOfASetting,\s*keptZeros:\s*2,\s*\);" dotAll="true" id="decimal_rules.rate">
+            <mutation text="rate = DecimalRules.fixed(4, keptZeros: 2);"/>
+            <mutation text="rate = DecimalRules.fixed(_mostDecimalsOfASetting);"/>
+        </regex>
+        <regex pattern="waste\s*=\s*DecimalRules\.fixed\(_mostDecimalsOfASetting\);" dotAll="true" id="decimal_rules.waste">
+            <mutation text="waste = DecimalRules.fixed(4);"/>
+            <mutation text="waste = DecimalRules.fixed(_mostDecimalsOfASetting, keptZeros: 2);"/>
         </regex>
 
         <!-- a number past 1e21 is read off its scientific spelling, or loses its zeros -->

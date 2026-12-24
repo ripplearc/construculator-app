@@ -239,8 +239,8 @@
         <regex pattern=":final operator,\s*isUnitTapped: false,\s*\) =&gt;" dotAll="true" id="tape.with_preferences.unit_tap_followed">
             <mutation text=":final operator,) =&gt;"/>
         </regex>
-        <regex pattern="operator,\s*isUnitTapped,\s*readIn,\s*size,\s*namedFrom,\s*\];" dotAll="true" id="chip.result_chip.props_drop_unit_tap">
-            <mutation text="operator, size, namedFrom, ];"/>
+        <regex pattern="operator,\s*isUnitTapped,\s*readIn,\s*size,\s*namedFrom,\s*typed,\s*\];" dotAll="true" id="chip.result_chip.props_drop_unit_tap">
+            <mutation text="operator, size, namedFrom, typed, ];"/>
         </regex>
 
         <!-- RULE 22: a typed ton never remembers its definition, so a new
@@ -474,8 +474,8 @@
              yd³ result first made in feet works in yards, so 50 Feet Feet ×
              9 Feet = ÷ 4500 = reads 0yd³; or a volume typed in yards is read
              in feet too, so 2 Yard Yard Yard ÷ 4 = reads 13.5ft³ -->
-        <regex pattern="operator,\s*_asFirstMade\(value\),\s*noise: operator != null" dotAll="true" id="chain_evaluator.result.as_first_made_dropped">
-            <mutation text="operator, value, noise: operator != null"/>
+        <regex pattern="_asFirstMade\(value\)," dotAll="true" id="chain_evaluator.result.as_first_made_dropped">
+            <mutation text="value,"/>
         </regex>
         <regex pattern="Volume\(unit: Unit\.yard, firstMadeIn: Unit\.foot\) =&gt; value\.spelledIn\(\s*Unit\.foot,\s*\)," dotAll="true" id="chain_evaluator.result.as_first_made">
             <mutation text="Volume(unit: Unit.yard, firstMadeIn: Unit.foot) =&gt; value,"/>

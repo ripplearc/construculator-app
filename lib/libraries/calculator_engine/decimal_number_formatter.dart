@@ -68,13 +68,9 @@ class DecimalRules extends Equatable {
   );
 
   /// Pitches written as a percent of slope: 8.33%, 7%, and 0.052% below 1%.
-  /// The decimals of an angle typed in degrees say nothing about its
-  /// percent, so they do not count. A grade typed as a percent will keep its
-  /// typed decimals (CA-1640).
   static const DecimalRules grade = DecimalRules(
     decimals: 2,
     smallDecimals: mostSmallDecimals,
-    usesTypedDecimals: false,
   );
 
   /// Numbers with no unit: 14.29, and 0.013 for 1 ÷ 78.
@@ -89,9 +85,18 @@ class DecimalRules extends Equatable {
   /// Sums of money above the limit, in millions and billions: \$24.6M.
   static const DecimalRules shortMoney = DecimalRules.fixed(1, keptZeros: 1);
 
-  /// Prices, which keep two decimals and up to four: \$6.50/ft², and
-  /// \$0.004/ft² as saved (decision tree rows 593 and 679).
-  static const DecimalRules rate = DecimalRules.fixed(4, keptZeros: 2);
+  /// Prices, which keep two decimals and every decimal they were typed with:
+  /// \$6.50/ft², \$0.085/in² (number display rules of 17 December 2026, part
+  /// N10) and \$0.004/ft² as saved (decision tree rows 593 and 679).
+  static const DecimalRules rate = DecimalRules.fixed(
+    _mostDecimalsOfASetting,
+    keptZeros: 2,
+  );
+
+  /// Waste factors, which show as typed: 7%, 12.345% (part N10).
+  static const DecimalRules waste = DecimalRules.fixed(_mostDecimalsOfASetting);
+
+  static const int _mostDecimalsOfASetting = 20;
 
   /// Whole numbers: the inches of a compound, the degrees of a D:M:S angle.
   static const DecimalRules whole = DecimalRules.fixed(0);

@@ -1,6 +1,7 @@
 import 'package:construculator/libraries/calculator_engine/models/dimension.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
+import 'package:construculator/libraries/calculator_engine/models/typed_decimals.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:equatable/equatable.dart';
 
@@ -239,6 +240,17 @@ class EntryBuffer extends Equatable {
 
   /// Whether nothing has been typed.
   bool get isEmpty => tokens.isEmpty;
+
+  /// How many decimals the entry asks a result to keep (number display
+  /// rules of 17 December 2026, part N3): 3 for 0.074 and 1 for 1.50. Only
+  /// one plain decimal number counts; a fraction, a feet-inch entry and an
+  /// angle in degrees, minutes and seconds give 0.
+  int get typedDecimals => switch (tokens) {
+    [final number]
+        when number.denominator == null && !number.isDegreesMinutesSeconds =>
+      TypedDecimals.countOf(number.digits),
+    _ => 0,
+  };
 
   /// Whether the buffer holds one angle typed as degrees, minutes and
   /// seconds, which reads as an angle whatever key it sits under and takes

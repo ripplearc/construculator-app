@@ -117,8 +117,8 @@
 
         <!-- RULE CA-1236 (R10, B14): a bracket whose inside failed is
              read as the total it reached before the failing step -->
-        <regex pattern=":final steps,\s*failure: null,\s*typed: _,\s*:final noise" dotAll="true" id="chain_evaluator.reading_of.failed_inside_read">
-            <mutation text=":final steps, failure: _, typed: _, :final noise"/>
+        <regex pattern="failure:\s*null,\s*typed:\s*_,\s*decimals:\s*_," dotAll="true" id="chain_evaluator.reading_of.failed_inside_read">
+            <mutation text="failure: _, typed: _, decimals: _,"/>
         </regex>
 
         <!-- RULE 16: closing a reopened bracket empty throws the group

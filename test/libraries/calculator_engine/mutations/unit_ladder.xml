@@ -92,7 +92,7 @@
         <regex pattern="QuantityFormatter\(preferences: preferences\);" dotAll="true" id="unit_ladder.formatter.settings">
             <mutation text="const QuantityFormatter();"/>
         </regex>
-        <regex pattern="Length\(unit: Unit\.inch\) =&gt; _decimalInches\(value\)," dotAll="true" id="unit_ladder.spell.inches">
+        <regex pattern="Length\(unit:\s*Unit\.inch\)\s*=&gt;\s*_decimalInches\(value,\s*TypedDecimals\.none\)," dotAll="true" id="unit_ladder.spell.inches">
             <mutation text=""/>
         </regex>
 

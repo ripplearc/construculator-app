@@ -24,6 +24,10 @@ sealed class Quantity extends Equatable {
 
   /// The dimension this value measures.
   Dimension get dimension;
+
+  /// The unit the value is written in, or `null` for a value that has none:
+  /// an angle, a plain number or a sum of money.
+  Unit? get unit => null;
 }
 
 /// A distance, kept exactly as it was typed (UX Design Doc Section 6,
@@ -67,6 +71,7 @@ final class Length extends Quantity {
 
   /// The length unit the value is written in. [Unit.footInch] is the trade
   /// compound; every other length unit renders as a decimal or a fraction.
+  @override
   final Unit unit;
 
   /// Whether a number that came through double math, such as a trig ratio,
@@ -247,6 +252,7 @@ final class Area extends Quantity {
 
   /// The unit the area is written in: a length unit for its squared form, or
   /// [Unit.acre].
+  @override
   final Unit unit;
 
   /// The area exactly, in square inches, as it was typed or as exact
@@ -302,6 +308,7 @@ final class Volume extends Quantity {
 
   /// The unit the volume is written in: a length unit for its cubed form, or
   /// [Unit.boardFoot].
+  @override
   final Unit unit;
 
   /// The unit the answer was first made in, before any unit tap. A unit tap
@@ -358,6 +365,7 @@ final class Weight extends Quantity {
   final double hundredthsOfPound;
 
   /// The weight unit the value is written in.
+  @override
   final Unit unit;
 
   /// The weight exactly, in hundredths of a pound, as it was typed or as

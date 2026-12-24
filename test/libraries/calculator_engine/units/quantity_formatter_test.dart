@@ -1081,9 +1081,9 @@ void main() {
         );
       });
 
-      test('a price under a cent keeps up to four decimals with trailing '
-          'zeros dropped and two always kept: \$0.004/ft², \$0.0125/ft², '
-          '\$6.50/ft² (decision tree rows 593 and 679)', () {
+      test('a price keeps every decimal it was typed with, and two always: '
+          '\$0.004/ft², \$0.00004/ft², \$6.50/ft² (decision tree rows 593 and '
+          '679; number display rules of 17 December 2026, part N10)', () {
         expect(
           formatter.formatRate(
             const CostRate(unit: RateUnit.squareFoot, dollars: 0.004),
@@ -1100,7 +1100,7 @@ void main() {
           formatter.formatRate(
             const CostRate(unit: RateUnit.squareFoot, dollars: 0.00004),
           ),
-          '\$0.00/ft²',
+          '\$0.00004/ft²',
         );
         expect(
           formatter.formatRate(
@@ -1592,8 +1592,7 @@ void main() {
           'digits, the larger of the two', () {
         String typed(double amount, int decimals) => formatter.format(
           cubicYards(amount),
-          typedDecimals: decimals,
-          homeUnit: Unit.yard,
+          typed: TypedDecimals(decimals, unit: Unit.yard),
         );
         expect(typed(0.074, 3), '0.074yd³');
         expect(typed(1.23456 / 7, 5), '0.17637yd³');
@@ -1794,8 +1793,7 @@ void main() {
         test('rows 20 and 21: count in the home unit and in no other', () {
           String shown(Unit unit) => formatter.format(
             cubicYards(3.375).spelledIn(unit),
-            typedDecimals: 3,
-            homeUnit: Unit.yard,
+            typed: TypedDecimals(3, unit: Unit.yard),
           );
           expect(shown(Unit.yard), '3.375yd³');
           expect(shown(Unit.foot), '91.13ft³');
@@ -1803,7 +1801,7 @@ void main() {
 
         test('do not count when the home unit is not given', () {
           expect(
-            formatter.format(cubicYards(3.375), typedDecimals: 3),
+            formatter.format(cubicYards(3.375), typed: TypedDecimals(3)),
             '3.38yd³',
           );
         });
@@ -1812,31 +1810,26 @@ void main() {
           final texts = [
             formatter.format(
               const Length.exact(Rational(5196, 25), unit: Unit.foot),
-              typedDecimals: 3,
-              homeUnit: Unit.foot,
+              typed: TypedDecimals(3, unit: Unit.foot),
             ),
             formatter.format(
               const Length.exact(Rational(12345, 254), unit: Unit.metre),
-              typedDecimals: 4,
-              homeUnit: Unit.metre,
+              typed: TypedDecimals(4, unit: Unit.metre),
             ),
             formatter.format(
               const Area(1.2345 * squareTicksPerSquareFoot),
-              typedDecimals: 4,
-              homeUnit: Unit.foot,
+              typed: TypedDecimals(4, unit: Unit.foot),
             ),
             formatter.format(
               const Volume(1.2345 / 12, unit: Unit.boardFoot),
-              typedDecimals: 4,
-              homeUnit: Unit.boardFoot,
+              typed: TypedDecimals(4, unit: Unit.boardFoot),
             ),
             formatter.format(
               const Weight(123.45, unit: Unit.pound),
-              typedDecimals: 4,
-              homeUnit: Unit.pound,
+              typed: TypedDecimals(4, unit: Unit.pound),
             ),
-            formatter.format(const Angle(40.125), typedDecimals: 3),
-            formatter.format(const Scalar(1.2345), typedDecimals: 4),
+            formatter.format(const Angle(40.125), typed: TypedDecimals(3)),
+            formatter.format(const Scalar(1.2345), typed: TypedDecimals(4)),
           ];
           expect(texts, [
             '17.32ft',
@@ -1849,13 +1842,13 @@ void main() {
           ]);
         });
 
-        test('of an angle typed in degrees never reach its grade', () {
+        test('of an angle typed in degrees reach its grade', () {
           expect(
             formatter.format(
               const Angle(30.125, spelling: AngleSpelling.grade),
-              typedDecimals: 3,
+              typed: TypedDecimals(3),
             ),
-            '58.03%',
+            '58.026%',
           );
         });
 
@@ -1863,8 +1856,7 @@ void main() {
           expect(
             formatter.format(
               const Length.exact(Rational(5196, 25), unit: Unit.footInch),
-              typedDecimals: 3,
-              homeUnit: Unit.footInch,
+              typed: TypedDecimals(3, unit: Unit.footInch),
             ),
             '17ft 3-13/16in',
           );
@@ -1874,14 +1866,14 @@ void main() {
                 38.501,
                 spelling: AngleSpelling.degreesMinutesSeconds,
               ),
-              typedDecimals: 3,
+              typed: TypedDecimals(3),
             ),
             '38°30\'04"',
           );
           expect(
             formatter.format(
               const Scalar(5.625, decimals: 2),
-              typedDecimals: 3,
+              typed: TypedDecimals(3),
             ),
             '5.63',
           );
