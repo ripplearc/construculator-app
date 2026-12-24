@@ -30,6 +30,7 @@ void main() {
         'in' => current.pressUnit(Unit.inch),
         'm' => current.pressUnit(Unit.metre),
         'bf' => current.pressUnit(Unit.boardFoot),
+        'ac' => current.pressUnit(Unit.acre),
         'lbs' => current.pressUnit(Unit.pound),
         '×' => current.pressOperator(Operator.multiply),
         '=' => current.pressEquals(),
@@ -306,22 +307,39 @@ void main() {
     });
 
     test('an edit that carries the volume across one cubic yard keeps the '
-        'cost at the rate its pills state, counted in that rate\'s unit: '
-        '18ft³ at \$6.50/ft³ is \$117.00, and 36ft³, shown as 1.33yd³, is '
-        '\$234.00', () {
+        'rate its pills state and prices the number on screen: 18ft³ at '
+        '\$6.50/ft³ is \$117.00, and 36ft³, shown as 1.33yd³, is '
+        '1.33 × 27 × \$6.50 = \$233.42', () {
       const cubicFoot = CostRate(unit: RateUnit.cubicFoot, dollars: 6.5);
       final tape = costed(pressed('9 ft ft × 2 ft ='), cubicFoot);
 
       final edited = pressed('tap:1 ⌫ ⌫ 4 ft tap:1', tape: tape);
 
       expect(texts(tape), ['9ft²', '×2ft', 'Calc18ft³', 'Cost\$117.00']);
-      expect(texts(edited), ['9ft²', '×4ft', 'Calc1.33yd³', 'Cost\$234.00']);
+      expect(texts(edited), ['9ft²', '×4ft', 'Calc1.33yd³', 'Cost\$233.42']);
       expect(rateOf(edited), cubicFoot);
     });
 
-    test('an edit made after a new System of units keeps the cost and its '
-        'rate: 450ft³ costs \$2,500.50 at \$150.00/yd³ and still does once '
-        'Metric writes the answer in ft³', () {
+    test('an edit that takes the volume under one cubic yard prices the ft³ '
+        'on screen at the yd³ rate: 3ft × 3ft × 1ft is 9ft³ and costs '
+        '9 ÷ 27 × \$150.00 = \$50.00, and 50ft² × 0.5ft is 25ft³ and costs '
+        '\$138.89', () {
+      const cubicYard = CostRate(unit: RateUnit.cubicYard, dollars: 150);
+      final box = costed(pressed('3 ft × 3 ft × 3 ft ='), cubicYard);
+      final slab = costed(pressed('5 0 ft ft × 9 ft ='), cubicYard);
+
+      final lower = pressed('tap:2 ⌫ ⌫ 1 ft tap:2', tape: box);
+      final thinner = pressed('tap:1 ⌫ ⌫ 0 . 5 ft tap:1', tape: slab);
+
+      expect(texts(lower).skip(3), ['Calc9ft³', 'Cost\$50.00']);
+      expect(texts(thinner).skip(2), ['Calc25ft³', 'Cost\$138.89']);
+      expect(rateOf(lower), cubicYard);
+    });
+
+    test('an edit made after a new System of units keeps the rate and prices '
+        'the number on screen: 16.67yd³ costs \$2,500.50 at \$150.00/yd³, '
+        'and once Metric writes the answer in ft³ 450ft³ costs \$2,500.00 '
+        'and 225ft³ \$1,250.00', () {
       const cubicYard = CostRate(unit: RateUnit.cubicYard, dollars: 150);
       const metric = CalculatorPreferences(system: MeasurementSystem.metric);
       final tape = costed(pressed('5 0 ft ft × 9 ft ='), cubicYard);
@@ -336,13 +354,28 @@ void main() {
       );
 
       expect(texts(tape).last, 'Cost\$2,500.50');
-      expect(texts(untouched).last, 'Cost\$2,500.50');
-      expect(texts(halved).last, 'Cost\$1,249.50');
+      expect(texts(untouched).skip(2), ['Calc450ft³', 'Cost\$2,500.00']);
+      expect(texts(halved).skip(2), ['Calc225ft³', 'Cost\$1,250.00']);
       expect(rateOf(halved), cubicYard);
     });
 
-    test('an area edited into another unit is priced in the unit of the rate: '
-        '9ft² at \$12.30/ft² is \$110.70, and 1yd² the same', () {
+    test('an edit of an answer that a unit key wrote in board feet or in '
+        'acres prices the number on screen: 10bf at \$6.50/ft³ costs \$5.42, '
+        'and 0.2548acre at \$12.30/ft² costs \$136,518.78', () {
+      const cubicFoot = CostRate(unit: RateUnit.cubicFoot, dollars: 6.5);
+      final board = costed(pressed('2 in × 6 in × 5 ft = bf'), cubicFoot);
+      final lot = costed(pressed('1 0 0 ft × 1 0 0 ft = ac'), squareFoot);
+
+      final longer = pressed('tap:2 ⌫ ⌫ 1 0 ft tap:2', tape: board);
+      final wider = pressed('tap:1 ⌫ ⌫ ⌫ ⌫ 1 1 1 ft tap:1', tape: lot);
+
+      expect(texts(longer).skip(3), ['Calc10bf', 'Cost\$5.42']);
+      expect(texts(wider).skip(2), ['Calc0.2548acre', 'Cost\$136,518.78']);
+    });
+
+    test('an area edited into another unit is priced by the number on screen, '
+        'counted in the unit of the rate: 9ft² at \$12.30/ft² is \$110.70, '
+        'and 1yd² the same', () {
       final tape = costed(pressed('9 ft ft'), squareFoot);
 
       final edited = pressed('tap:0 ⌫ ⌫ ⌫ 1 yd yd tap:0', tape: tape);

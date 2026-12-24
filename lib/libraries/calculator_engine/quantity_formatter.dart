@@ -452,8 +452,9 @@ class QuantityFormatter extends Equatable {
       value.unit.hundredthsOfPoundPer(poundsPerTon: preferences.poundsPerTon);
 
   /// Whether [value], rounded as it is written, is above 19,999,999.99
-  /// ([moneyLimit]) in its own unit, so that a weight offer that heavy reads
-  /// "Too large" (Section 5, "Too large"; decision tree row 682): the ton is
+  /// ([moneyLimit]) in its own unit, so that a weight that heavy is not
+  /// offered, and an edit that takes an accepted Weight above the limit
+  /// removes it (Section 5, "Too large"; decision tree row 682): the ton is
   /// the largest weight unit, so such a weight has no larger unit to move
   /// to.
   bool isTooLarge(Weight value) =>

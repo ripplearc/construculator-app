@@ -779,8 +779,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
           ),
         );
       case (CalculatorSuggestionKind.materialWeight, _, _):
-        _press(
-          emit,
+        land(
           (tape) => tape.landAnswer(
             MaterialWeight.key,
             suggestion.value,
@@ -790,8 +789,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
       // the cost lands with the rate it was priced at, which its Rate and
       // Waste pills state
       case (CalculatorSuggestionKind.cost, _, _):
-        _press(
-          emit,
+        land(
           (tape) => tape.landAnswer(
             MaterialCost.key,
             suggestion.value,

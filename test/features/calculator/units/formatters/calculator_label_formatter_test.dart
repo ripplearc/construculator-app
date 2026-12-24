@@ -120,7 +120,7 @@ void main() {
       String text, {
       String? basis,
     }) => CalculatorSuggestion(
-      key: 'Weight',
+      key: kind == CalculatorSuggestionKind.cost ? 'Cost' : 'Weight',
       value: const Scalar(1),
       kind: kind,
       text: text,

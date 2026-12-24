@@ -748,9 +748,11 @@ void main() {
       expect(cost.recount(cost.rate.copyWith(wastePercent: -5)), isNull);
     });
 
-    test('a value is priced at a given rate in the unit of that rate, '
-        'whatever unit it is written in: 36ft³ and 1.33yd³ of it cost '
-        '\$234.00 at \$6.50/ft³, and 9ft² \$31.00 at \$31.00/yd²', () {
+    test('a value is priced at a given rate by the number on screen, in '
+        'whatever unit it is written: at \$6.50/ft³ 36ft³ costs \$234.00 and '
+        'its 1.33yd³ 1.33 × 27 × \$6.50 = \$233.42, a half cent rounded up; '
+        '9ft³ costs \$50.00 at \$150.00/yd³; and at \$31.00/yd² 9ft² costs '
+        '\$31.00 and 5ft² \$17.22, never the \$17.36 of 0.56yd²', () {
       const perCubicFoot = CostRate(unit: RateUnit.cubicFoot, dollars: 6.5);
       const perSquareYard = CostRate(unit: RateUnit.squareYard, dollars: 31);
       String? costAt(CostRate rate, Quantity value) =>
@@ -762,9 +764,54 @@ void main() {
       expect(costAt(perCubicFoot, const Volume(36)), '\$234.00');
       expect(
         costAt(perCubicFoot, const Volume(36, unit: Unit.yard)),
-        '\$234.00',
+        '\$233.42',
+      );
+      expect(
+        trades
+            .costAt(perCubicFoot, const Volume(36, unit: Unit.yard))!
+            .cost
+            .cents,
+        23341.5,
+      );
+      expect(
+        costAt(
+          const CostRate(unit: RateUnit.cubicYard, dollars: 150),
+          const Volume(9),
+        ),
+        '\$50.00',
       );
       expect(costAt(perSquareYard, squareFeet(9)), '\$31.00');
+      expect(costAt(perSquareYard, squareFeet(5)), '\$17.22');
+    });
+
+    test('a value written in acres or in board feet is priced by the number '
+        'on screen at a given rate too: 11,100ft² written as 0.2548acre '
+        'costs \$136,518.78 at \$12.30/ft², 10bf that is no lumber '
+        '0.83333… × \$6.50 = \$5.42, and 56bf of lumber written as 4.67ft³ '
+        '56.04 × \$0.412 = \$23.09', () {
+      const perSquareFoot = CostRate(unit: RateUnit.squareFoot, dollars: 12.3);
+      const perCubicFoot = CostRate(unit: RateUnit.cubicFoot, dollars: 6.5);
+      const perThousand = CostRate(
+        unit: RateUnit.thousandBoardFeet,
+        dollars: 412,
+      );
+
+      final inAcres = trades.costAt(
+        perSquareFoot,
+        squareFeet(11100).spelledIn(Unit.acre),
+      )!;
+      final inBoardFeet = trades.costAt(
+        perCubicFoot,
+        const Volume(10 / 12).spelledIn(Unit.boardFoot),
+      )!;
+      final lumber = trades.costAt(
+        perThousand,
+        const Volume(56 / 12, unit: Unit.boardFoot).spelledIn(Unit.foot),
+      )!;
+
+      expect(formatter.format(inAcres.cost), '\$136,518.78');
+      expect(formatter.format(inBoardFeet.cost), '\$5.42');
+      expect(formatter.format(lumber.cost), '\$23.09');
     });
 
     test('a given rate prices its own kind of quantity only: no area at a '
@@ -780,6 +827,7 @@ void main() {
       const lumber = Volume(1000 / 12, unit: Unit.boardFoot);
 
       expect(trades.costAt(perCubicFoot, squareFeet(9)), isNull);
+      expect(trades.costAt(perCubicFoot, lumber.spelledIn(Unit.foot)), isNull);
       expect(trades.costAt(perCubicFoot, lumber), isNull);
       expect(trades.costAt(perThousand, const Volume(36)), isNull);
       expect(
@@ -787,6 +835,10 @@ void main() {
         '\$412.00',
       );
       expect(trades.costAt(perSheet, const Scalar(2)), isNull);
+      expect(
+        trades.costAt(perCubicFoot, const Scalar(2), isSheetCount: true),
+        isNull,
+      );
       expect(
         formatter.format(
           trades.costAt(perSheet, const Scalar(2), isSheetCount: true)!.cost,
