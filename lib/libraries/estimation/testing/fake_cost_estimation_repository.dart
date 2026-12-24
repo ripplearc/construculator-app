@@ -57,6 +57,9 @@ class FakeCostEstimationRepository implements CostEstimationRepository {
   /// The switch values passed to [updateShowMarkup], in call order.
   final List<bool> savedShowMarkups = [];
 
+  /// When set, [updatePreparedForName] waits for it before it answers.
+  Completer<void>? preparedForHold;
+
   /// The names passed to [updatePreparedForName], in call order. Null is a
   /// removal.
   final List<String?> savedPreparedForNames = [];
@@ -142,6 +145,7 @@ class FakeCostEstimationRepository implements CostEstimationRepository {
     required String projectId,
   }) async {
     savedPreparedForNames.add(name);
+    await preparedForHold?.future;
     return saveResult ?? (throw UnimplementedError());
   }
 
