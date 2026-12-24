@@ -41,16 +41,20 @@ void main() {
         expect(DecimalNumberFormatter.clean(1.234567890123), 1.23456789012);
       });
 
-      test('leaves a number of ten billion or more as it is, so that no whole '
-          'digit is lost', () {
+      test('keeps twelve digits of a number of ten billion or more too, on '
+          'both sides of zero', () {
         expect(
           DecimalNumberFormatter.clean(9999999999.996),
           closeTo(10000000000, 1e-9),
         );
-        expect(DecimalNumberFormatter.clean(10000000000.126), 10000000000.126);
+        expect(DecimalNumberFormatter.clean(10000000000.126), 10000000000.1);
         expect(
           DecimalNumberFormatter.clean(-2540000000000026),
-          -2540000000000026,
+          -2540000000000000,
+        );
+        expect(
+          DecimalNumberFormatter.clean(1.234567890123456e25),
+          1.23456789012e25,
         );
       });
     });
