@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR ENGINE WIDE FRACTION MUTATION TESTING -->
+    <!-- Target: the exact plain number whose fraction outgrows a Rational
+         (9.9999999 x 9.9999999). Critical path: the small difference the next
+         step leaves must be shown, never read 0, and a true zero must stay 0.
+         Runs only tape_wide_fraction_test.dart, because the tests of this
+         number are in that file. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/chain_arithmetic.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE CA-1236 (R15): the long fraction is dropped, or is not read
+             by the next step -->
+        <regex pattern="return Scalar\(numerator / denominator, wideExact: \(numerator, denominator\)\);" dotAll="true" id="wide_fraction.dropped">
+            <mutation text="return Scalar(inDoubleMath);"/>
+            <mutation text="return Scalar(numerator / denominator);"/>
+            <mutation text="return Scalar(inDoubleMath, wideExact: (numerator, denominator));"/>
+        </regex>
+        <regex pattern="null =&gt; number\.wideExact," id="wide_fraction.not_read">
+            <mutation text="null =&gt; null,"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R15): a fraction is not brought to lowest terms, or
+             the sign of a negative divisor is lost -->
+        <regex pattern="final shared = top\.gcd\(bottom\) \* BigInt\.from\(bottom\.sign\);" id="wide_fraction.shared">
+            <mutation text="final shared = BigInt.from(bottom.sign);"/>
+            <mutation text="final shared = top.gcd(bottom);"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R15): a fraction that fits a Rational is kept long,
+             or one that does not fit is forced into it -->
+        <regex pattern="if \(numerator\.abs\(\) &lt;= _longestInRational &amp;&amp;\s*denominator &lt;= _longestInRational\) \{" dotAll="true" id="wide_fraction.fits">
+            <mutation text="if (numerator.abs() &lt;= _longestInRational) {"/>
+            <mutation text="if (denominator &lt;= _longestInRational) {"/>
+            <mutation text="if (numerator &lt;= _longestInRational &amp;&amp; denominator &lt;= _longestInRational) {"/>
+            <mutation text="if (false) {"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R15): a fraction too wide for a double is still
+             divided -->
+        <regex pattern="if \(math\.max\(numerator\.bitLength, denominator\.bitLength\) &gt; _widestBits\) \{\s*return Scalar\(inDoubleMath\);\s*\}" dotAll="true" id="wide_fraction.too_wide">
+            <mutation text=""/>
+            <mutation text="if (math.max(numerator.bitLength, denominator.bitLength) &gt; _widestBits) { return Scalar(0); }"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R15): a number with a long fraction counts as one
+             that came through double math -->
+        <regex pattern="Scalar\(\) =&gt; quantity\.exact != null \|\| quantity\.wideExact != null," id="wide_fraction.counts_as_exact">
+            <mutation text="Scalar() =&gt; quantity.exact != null,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="wide_fraction" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_wide_fraction_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

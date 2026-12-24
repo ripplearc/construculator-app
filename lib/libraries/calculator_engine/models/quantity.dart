@@ -489,6 +489,11 @@ final class Scalar extends Quantity {
   /// Two scalars compare by [value], so an exact 0.1 equals a double 0.1.
   final Rational? exact;
 
+  /// The number exactly when its fraction is too long for [exact]: what a
+  /// step on exact numbers leaves once it outgrows a [Rational], so that the
+  /// next step starts from the true number.
+  final WideFraction? wideExact;
+
   /// A bare number, with its exact value beside it when it was typed or
   /// computed from exact numbers.
   const Scalar(
@@ -496,6 +501,7 @@ final class Scalar extends Quantity {
     this.decimals,
     this.padsDecimals = false,
     this.exact,
+    this.wideExact,
   });
 
   @override
@@ -504,6 +510,10 @@ final class Scalar extends Quantity {
   @override
   List<Object?> get props => [value, decimals, padsDecimals];
 }
+
+/// An exact fraction longer than a [Rational] holds: its numerator, with the
+/// sign, and its denominator, in lowest terms.
+typedef WideFraction = (BigInt, BigInt);
 
 /// A sum of money: the cost of a quantity at a stored rate (UX Design Doc
 /// Section 9, "Cost"). Kept in cents, exact as the rule computes it, and
