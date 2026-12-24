@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- MARKUP FORM STATE: values, Apply and the markup it saves -->
+
+    <files>
+        <file>lib/features/preview/presentation/bloc/markup_form_bloc/markup_form_state.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="kind == MarkupFieldKind\.percent \? percentText : amountText" dotAll="false" id="formstate.text.kind_check_negated">
+            <mutation text="kind != MarkupFieldKind.percent ? percentText : amountText"/>
+        </regex>
+        <regex pattern="/ 10," dotAll="false" id="formstate.rate.tenths_scale">
+            <mutation text="/ 100,"/>
+        </regex>
+        <regex pattern="MarkupFieldValidator\.percentTenths\(percentText\) \?\? 0" dotAll="false" id="formstate.rate.empty_percent_not_zero">
+            <mutation text="MarkupFieldValidator.percentTenths(percentText) ?? 10"/>
+        </regex>
+        <regex pattern="MarkupFieldValidator\.amountCents\(amountText\) \?\? 0" dotAll="false" id="formstate.rate.empty_amount_not_zero">
+            <mutation text="MarkupFieldValidator.amountCents(amountText) ?? 100"/>
+        </regex>
+        <regex pattern="MarkupRate get rate =&gt; kind == MarkupFieldKind\.percent" dotAll="false" id="formstate.rate.kind_check_negated">
+            <mutation text="MarkupRate get rate =&gt; kind != MarkupFieldKind.percent"/>
+        </regex>
+        <regex pattern="withText\(String text\) =&gt; kind == MarkupFieldKind\.percent" dotAll="false" id="formstate.withText.kind_check_negated">
+            <mutation text="withText(String text) =&gt; kind != MarkupFieldKind.percent"/>
+        </regex>
+        <regex pattern="mode == MarkupMode\.overall \? \[overall\] : rows\.values\.toList\(\)" dotAll="false" id="formstate.visible.tab_check_negated">
+            <mutation text="mode != MarkupMode.overall ? [overall] : rows.values.toList()"/>
+        </regex>
+        <regex pattern="visibleFields\.every\(\(field\) =&gt; field\.text\.isNotEmpty\)" dotAll="false" id="formstate.canapply.any">
+            <mutation text="visibleFields.any((field) =&gt; field.text.isNotEmpty)"/>
+        </regex>
+        <regex pattern="field\.text\.isNotEmpty\)" dotAll="false" id="formstate.canapply.empty_ok">
+            <mutation text="field.text.isEmpty)"/>
+        </regex>
+        <regex pattern="if \(mode == MarkupMode\.overall\) \{" dotAll="false" id="formstate.applied.overall_mode_negated">
+            <mutation text="if (mode != MarkupMode.overall) {"/>
+        </regex>
+        <regex pattern="perCategory\.values\.every\(\(rate\) =&gt; rate\.isZero\)" dotAll="false" id="formstate.applied.zero_rows_any">
+            <mutation text="perCategory.values.any((rate) =&gt; rate.isZero)"/>
+        </regex>
+        <regex pattern="everyRowIsZero\s*\?" dotAll="false" id="formstate.applied.zero_rows_not_overall">
+            <mutation text="!everyRowIsZero ?"/>
+        </regex>
+        <regex pattern="lastOverall: overall\.rate" dotAll="false" id="formstate.applied.overall_rate_dropped">
+            <mutation text="lastOverall: PercentMarkupRate.zero"/>
+        </regex>
+        <regex pattern="perCategory: perCategory,\s*\)\s*:\s*initial" dotAll="false" id="formstate.applied.rows_dropped">
+            <mutation text="perCategory: const {},&#10;          )&#10;        : initial"/>
+        </regex>
+        <regex pattern="if \(rows\.containsKey\(charge\.category\)\)" dotAll="false" id="formstate.charges.row_filter_negated">
+            <mutation text="if (!rows.containsKey(charge.category))"/>
+        </regex>
+    </rules>
+    <commands>
+        <command group="markup_form_state" expected-return="0">flutter test --timeout 2s test/features/preview/units/blocs/markup_form_bloc_test.dart</command>
+    </commands>
+</mutations>

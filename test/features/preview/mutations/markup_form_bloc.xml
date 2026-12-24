@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- MARKUP FORM BLOC: opening, seeding of the rows, keys and presets -->
+
+    <files>
+        <file>lib/features/preview/presentation/bloc/markup_form_bloc/markup_form_bloc.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="request\.mode == MarkupMode\.perCategory\s*\?\s*request\.focusCategory" dotAll="false" id="formbloc.open.focus_category_negated">
+            <mutation text="request.mode != MarkupMode.perCategory ? request.focusCategory"/>
+        </regex>
+        <regex pattern="isFocusOnOverall: request\.mode == MarkupMode\.overall," dotAll="false" id="formbloc.open.overall_focus_negated">
+            <mutation text="isFocusOnOverall: request.mode != MarkupMode.overall,"/>
+        </regex>
+        <regex pattern="replacesOnNextKey: true," dotAll="false" id="formbloc.open.value_not_selected">
+            <mutation text="replacesOnNextKey: false,"/>
+        </regex>
+        <regex pattern="request\.mode == MarkupMode\.overall\s*\?\s*draft\.withKind\(request\.fieldKind\)" dotAll="false" id="formbloc.overall.kind_only_for_overall_tab">
+            <mutation text="request.mode != MarkupMode.overall ? draft.withKind(request.fieldKind)"/>
+        </regex>
+        <regex pattern="draft\.withKind\(request\.fieldKind\)" dotAll="false" id="formbloc.overall.request_kind_ignored">
+            <mutation text="draft"/>
+        </regex>
+        <regex pattern="percentText: _percentText\(saved\.percent\)," dotAll="false" id="formbloc.overall.percent_text_dropped">
+            <mutation text="percentText: '',"/>
+        </regex>
+        <regex pattern="kind: MarkupFieldKind\.amount,\s*amountText: _amountText\(saved\.cents\)," dotAll="false" id="formbloc.overall.amount_kind_dropped">
+            <mutation text="amountText: _amountText(saved.cents),"/>
+        </regex>
+        <regex pattern="if \(categories\.contains\(category\)\)" dotAll="false" id="formbloc.rows.only_categories_with_lines">
+            <mutation text="if (!categories.contains(category))"/>
+        </regex>
+        <regex pattern="mode: event\.mode,\s*focus: null," dotAll="false" id="formbloc.tab.focus_kept">
+            <mutation text="mode: event.mode,"/>
+        </regex>
+        <regex pattern="isFocusOnOverall: event\.category == null," dotAll="false" id="formbloc.focus.overall_flag_inverted">
+            <mutation text="isFocusOnOverall: event.category != null,"/>
+        </regex>
+        <regex pattern="replacesAll: state\.replacesOnNextKey," dotAll="false" id="formbloc.key.select_all_ignored">
+            <mutation text="replacesAll: false,"/>
+        </regex>
+        <regex pattern="state\.copyWith\(replacesOnNextKey: false, hint: edit\.hint\)" dotAll="false" id="formbloc.key.hint_dropped">
+            <mutation text="state.copyWith(replacesOnNextKey: false)"/>
+        </regex>
+        <regex pattern="field\.withText\(edit\.text\)," dotAll="false" id="formbloc.key.text_dropped">
+            <mutation text="field,"/>
+        </regex>
+        <regex pattern="state\.replacesOnNextKey\s*\?\s*''" dotAll="false" id="formbloc.backspace.selected_check_negated">
+            <mutation text="!state.replacesOnNextKey ? ''"/>
+        </regex>
+        <regex pattern="final text = state\.replacesOnNextKey\s*\?\s*''\s*: MarkupFieldValidator\.deleteLast\(field\.text\);" dotAll="false" id="formbloc.backspace.selected_ignored">
+            <mutation text="final text = MarkupFieldValidator.deleteLast(field.text);"/>
+        </regex>
+        <regex pattern="field\.withText\(''\)," dotAll="false" id="formbloc.clear.not_cleared">
+            <mutation text="field,"/>
+        </regex>
+        <regex pattern="state\.overall\.withKind\(MarkupFieldKind\.percent\)" dotAll="false" id="formbloc.preset.kind_not_percent">
+            <mutation text="state.overall"/>
+        </regex>
+        <regex pattern="category == null\s*\?\s*base\.copyWith\(overall:" dotAll="false" id="formbloc.kind.overall_check_negated">
+            <mutation text="category != null ? base.copyWith(overall:"/>
+        </regex>
+        <regex pattern="padLeft\(2, '0'\)" dotAll="false" id="formbloc.amount_text.cents_padding">
+            <mutation text="padLeft(1, '0')"/>
+        </regex>
+        <regex pattern="cents ~/ 100" dotAll="false" id="formbloc.amount_text.dollars_scale">
+            <mutation text="cents ~/ 10"/>
+        </regex>
+        <regex pattern="cents % 100" dotAll="false" id="formbloc.amount_text.cents_scale">
+            <mutation text="cents % 10"/>
+        </regex>
+        <regex pattern="focus: category,\s*isFocusOnOverall: category == null," dotAll="false" id="formbloc.kind.focus_not_moved">
+            <mutation text="focus: state.focus,&#10;      isFocusOnOverall: state.isFocusOnOverall,"/>
+        </regex>
+        <regex pattern="shown\.percentText\.isEmpty" dotAll="false" id="formbloc.kind.empty_percent_not_zero">
+            <mutation text="shown.percentText.isNotEmpty"/>
+        </regex>
+        <regex pattern="kind == MarkupFieldKind\.percent &amp;&amp; shown" dotAll="false" id="formbloc.kind.zero_for_any_kind">
+            <mutation text="true &amp;&amp; shown"/>
+        </regex>
+        <regex pattern="null =&gt; const MarkupFieldDraft\(percentText: '0'\)" dotAll="false" id="formbloc.overall.empty_not_zero">
+            <mutation text="null =&gt; const MarkupFieldDraft()"/>
+        </regex>
+        <regex pattern="_withCharge\(\s*state\.copyWith\(\s*mode: event\.mode," dotAll="false" id="formbloc.tab.charge_not_recomputed">
+            <mutation text="((MarkupFormState s) =&gt; s)(state.copyWith(mode: event.mode,"/>
+        </regex>
+        <regex pattern="isFocusOnOverall: false,\s*replacesOnNextKey: true,\s*hint: null," dotAll="false" id="formbloc.tab_and_preset.focus_stays_on_overall">
+            <mutation text="isFocusOnOverall: true,&#10;          replacesOnNextKey: true,&#10;          hint: null,"/>
+        </regex>
+        <regex pattern="final tenths = \(percent \* 10\)\.round\(\);" dotAll="false" id="formbloc.percent_text.rounds_down">
+            <mutation text="final tenths = (percent * 10).floor();"/>
+        </regex>
+        <regex pattern="return rest == 0 \?" dotAll="false" id="formbloc.percent_text.whole_check_negated">
+            <mutation text="return rest != 0 ?"/>
+        </regex>
+    </rules>
+    <commands>
+        <command group="markup_form_bloc" expected-return="0">flutter test --timeout 2s test/features/preview/units/blocs/markup_form_bloc_test.dart</command>
+    </commands>
+</mutations>
