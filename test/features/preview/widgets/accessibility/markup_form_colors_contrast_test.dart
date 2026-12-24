@@ -27,8 +27,16 @@ void main() {
         'value on the page': (colors.textDark, colors.pageBackground),
         'label on the page': (colors.textBody, colors.pageBackground),
         'title on the page': (colors.textHeadline, colors.pageBackground),
-        'total on its box': (colors.textHeadline, colors.backgroundBlueLight),
+        'total on its box': (colors.textLink, colors.backgroundBlueLight),
         'cost line on its box': (colors.textBody, colors.backgroundBlueLight),
+        'value on the focused field': (
+          colors.textDark,
+          colors.backgroundBlueLight,
+        ),
+        'name on the focused field': (
+          colors.textHeadline,
+          colors.backgroundBlueLight,
+        ),
       };
 
       pairs.forEach((name, pair) {
