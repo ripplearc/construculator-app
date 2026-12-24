@@ -539,10 +539,9 @@ class Trades extends Equatable {
   /// per sheet only when [isSheetCount] says it is a drywall count. A value
   /// that is not a finite number has no cost, nor has an area, a volume or
   /// a count of zero or less, as it has no weight or count (rows 407, 457
-  /// and 460: such a value "must be more than zero"); a count above zero
-  /// that shows 0.00 costs $0.00 (row 467). [isTyped] says [value] is shown
-  /// as it was typed, so it is priced as typed (row 624), and [typed] are the
-  /// decimals its text keeps.
+  /// and 460: such a value "must be more than zero"). [isTyped] says
+  /// [value] is shown as it was typed, so it is priced as typed (row 624),
+  /// and [typed] are the decimals its text keeps.
   MaterialCost? costFor(
     Quantity value,
     List<CostRate> rates, {

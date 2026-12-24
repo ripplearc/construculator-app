@@ -19,8 +19,9 @@
             <mutation text="value: angle, typed: typed,"/>
         </regex>
 
-        <regex pattern="groupThousands:\s*false,\s*typed:\s*typed\)" dotAll="true" id="angle_memory.answer.grouped.repaired">
-            <mutation text="groupThousands: true, typed: typed)"/>
+        <regex pattern="_spelled\(formatter\.formatAngleNumber\(angle,\s*typed:\s*typed\)\);" dotAll="true" id="angle_memory.answer.grouped.repaired">
+            <mutation text="_spelled(formatter.format(angle, groupThousands: false, typed: typed));"/>
+            <mutation text="_spelled(formatter.formatAngleNumber(angle));"/>
         </regex>
 
         <regex pattern="exact:\s*\(\)\s*=&gt;\s*\(\s*value:\s*angle\.value,\s*spelled:\s*angle\.entry,\s*typed:\s*angle\.typed,\s*typedDegrees:\s*angle\.typedDegrees,\s*\)," dotAll="true" id="tape.recall.loses_precision.repaired">

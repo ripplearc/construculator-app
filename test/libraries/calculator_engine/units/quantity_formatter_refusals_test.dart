@@ -96,9 +96,8 @@ void main() {
             refused,
           );
           expect(
-            () => formatter.formatDegreesMinutesSeconds(
-              Angle(number),
-              secondsDecimals: 2,
+            () => formatter.format(
+              Angle(number, spelling: AngleSpelling.degreesMinutesSeconds),
             ),
             refused,
           );
