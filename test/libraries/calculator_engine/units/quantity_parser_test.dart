@@ -334,6 +334,60 @@ void main() {
         );
       });
 
+      test('keeps a compound whose exact sum is too long for a Rational to '
+          '1/512 of a tick, in the unit any compound has', () {
+        final feetAndInches =
+            parser.parse(const [
+                  Token(digits: '8', unit: Unit.foot),
+                  Token(digits: '1.23456789012341', unit: Unit.inch),
+                ])
+                as Length;
+        expect(feetAndInches.unit, Unit.footInch);
+        expect(feetAndInches.isKeptToPartOfATick, isTrue);
+        expect(
+          feetAndInches.preciseTicks,
+          closeTo((96 + 1.23456789012341) * Length.ticksPerInch, 1 / 1024),
+        );
+        final metric =
+            parser.parse(const [
+                  Token(digits: '9999', unit: Unit.metre),
+                  Token(digits: '1.23456789012345', unit: Unit.centimetre),
+                ])
+                as Length;
+        expect(metric.unit, Unit.metre);
+        expect(metric.amountIn(Unit.metre), closeTo(9999.0123456789, 1e-6));
+      });
+
+      test('a long decimal over a fraction line, which only a damaged saved '
+          'tape holds, has no exact value and never throws', () {
+        Token token(Unit unit, {int power = 1}) => Token(
+          digits: '1.23456789012341',
+          denominator: '9999999',
+          unit: unit,
+          power: power,
+        );
+        expect(parser.exactValueOf(token(Unit.inch)), isNull);
+        expect(parser.parse([token(Unit.inch)]), isNull);
+        expect(
+          parser.parse([token(Unit.foot, power: 2)]),
+          isA<Area>().having((a) => a.exactSquareInches, 'exact', isNull),
+        );
+        expect(
+          parser.parse([token(Unit.boardFoot)]),
+          isA<Volume>().having((v) => v.exactCubicFeet, 'exact', isNull),
+        );
+      });
+
+      test('is null for such a compound past the tick limit', () {
+        expect(
+          parser.parse(const [
+            Token(digits: '20000000000000', unit: Unit.foot),
+            Token(digits: '0.01', unit: Unit.inch),
+          ]),
+          isNull,
+        );
+      });
+
       test('keeps a weight, an area and a volume too long for a Rational, '
           'in double math', () {
         const seventeenDigits = '12345678901234567';
