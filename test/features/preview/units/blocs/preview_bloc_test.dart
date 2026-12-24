@@ -561,7 +561,7 @@ void main() {
 
       expect(loaded.quantitiesNote, isNull);
       expect(loaded.document.quantityList, isNull);
-      expect(loaded.document.priceList?.totalCents, 110000);
+      expect(loaded.document.priceList!.totalCents, 110000);
       expect(loaded.document.showsValidUntil, isTrue);
     });
 

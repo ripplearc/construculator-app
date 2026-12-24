@@ -217,7 +217,7 @@ void main() {
       final document = quantities();
 
       expect(
-        document.quantityList?.sections.single.rows.single.orderQuantity,
+        document.quantityList!.sections.single.rows.single.orderQuantity,
         15,
       );
       expect(document.priceList, isNull);
