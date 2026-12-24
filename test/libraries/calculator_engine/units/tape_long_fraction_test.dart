@@ -173,10 +173,11 @@ void main() {
       });
     });
 
-    test('a length that shrinks step by step is never read as Too large: 1in '
-        '÷ 9999999 four times', () {
+    test('a length that shrinks step by step is Too small and never Too '
+        'large: 1in ÷ 9999999 four times (Section 5.3, "Too small")', () {
       expectAnswers({
-        '1 in ÷ 9999999 ÷ 9999999 ÷ 9999999 ÷ 9999999 =': 'Calc Under 1/16in',
+        '1 in ÷ 9999999 ÷ 9999999 ÷ 9999999 ÷ 9999999 =':
+            CalculationError.tooSmall.name,
       });
     });
   });

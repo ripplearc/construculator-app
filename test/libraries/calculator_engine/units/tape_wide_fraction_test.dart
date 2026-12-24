@@ -106,6 +106,18 @@ void main() {
       expect((number as Scalar).exact, const Rational(99999999, 10000000));
     });
 
+    test('three numbers typed to the last digit are multiplied and two of '
+        'them divided away again without a rounding', () {
+      final number = valueOf(
+        '9.99999999999999 × 9.99999999999998 × 9.99999999999997 '
+        '÷ 9.99999999999997 ÷ 9.99999999999998 =',
+      );
+      expect(
+        (number as Scalar).exact,
+        const Rational(999999999999999, 100000000000000),
+      );
+    });
+
     test('a chain too long to keep exactly still answers, in double '
         'math', () {
       final steps = List.filled(40, '× 1.00000000000001').join(' ');
