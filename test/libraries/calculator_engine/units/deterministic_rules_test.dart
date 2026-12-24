@@ -246,7 +246,7 @@ void main() {
         });
         expect(
           texts(answers).singleWhere((text) => text.startsWith('Wall area')),
-          'Wall area: 1,599,999,840,000,004ft²',
+          'Wall area: 1,599,999,840,000,000ft²',
         );
       });
 

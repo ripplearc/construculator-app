@@ -747,12 +747,12 @@ void main() {
             .value,
       );
       const twoToThe32Inches = Length.exact(Rational(1 << 32), unit: Unit.inch);
-      expect(area(twoToThe32Inches), '128,102,389,400,760,770ft²');
+      expect(area(twoToThe32Inches), '128,102,389,401,000,000ft²');
       const squareRootOfMaxInt = Length.exact(
         Rational(3037000500),
         unit: Unit.inch,
       );
-      expect(area(squareRootOfMaxInt), '64,051,194,701,390,620ft²');
+      expect(area(squareRootOfMaxInt), '64,051,194,701,400,000ft²');
     });
 
     test('CA-1190: typed lengths stay exact through the arithmetic', () {

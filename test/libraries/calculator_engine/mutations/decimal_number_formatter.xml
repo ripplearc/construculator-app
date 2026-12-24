@@ -24,16 +24,16 @@
         </regex>
 
         <!-- float noise stays, or a digit too many or too few is kept -->
-        <regex pattern="\?\s+double\.parse\(value\.toStringAsPrecision\(cleanDigits\)\)" dotAll="true" id="decimal_number_formatter.clean.off">
-            <mutation text="? value"/>
-            <mutation text="? double.parse(value.toStringAsPrecision(cleanDigits - 1))"/>
-            <mutation text="? double.parse(value.toStringAsPrecision(cleanDigits + 1))"/>
+        <regex pattern="=&gt;\s+double\.parse\(value\.toStringAsPrecision\(cleanDigits\)\);" dotAll="true" id="decimal_number_formatter.clean.off">
+            <mutation text="=&gt; value;"/>
+            <mutation text="=&gt; double.parse(value.toStringAsPrecision(cleanDigits - 1));"/>
+            <mutation text="=&gt; double.parse(value.toStringAsPrecision(cleanDigits + 1));"/>
         </regex>
 
-        <!-- a value past ten billion loses whole digits -->
-        <regex pattern="value\.abs\(\)\s+&lt;\s+_firstUncleaned" dotAll="true" id="decimal_number_formatter.clean.large">
-            <mutation text="true"/>
-            <mutation text="value &lt; _firstUncleaned"/>
+        <!-- a value of ten billion or more keeps its float noise -->
+        <regex pattern="(static\s+double\s+clean\(double\s+value\)\s+=&gt;)" dotAll="true" id="decimal_number_formatter.clean.large">
+            <mutation text="$1 value.abs() &gt;= 1e10 ? value :"/>
+            <mutation text="$1 value &lt;= -1e10 ? value :"/>
         </regex>
 
         <!-- a tie rounds toward zero -->
