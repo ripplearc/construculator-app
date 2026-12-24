@@ -6088,5 +6088,13 @@
   "@previewLevelSaveFailed": {
     "description": "Message shown when a tap on the level switch could not be saved",
     "context": "No storyboard frame shows a failed save."
+  },
+  "previewEditCompanyName": "Edit company name",
+  "@previewEditCompanyName": {
+    "description": "Screen reader label of the pencil beside the company name"
+  },
+  "previewEditPreparedFor": "Edit name under Prepared for",
+  "@previewEditPreparedFor": {
+    "description": "Screen reader label of the pencil beside the client name"
   }
 }

@@ -4070,4 +4070,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get previewLevelSaveFailed => 'Couldn\'t save the detail level.';
+
+  @override
+  String get previewEditCompanyName => 'Edit company name';
+
+  @override
+  String get previewEditPreparedFor => 'Edit name under Prepared for';
 }

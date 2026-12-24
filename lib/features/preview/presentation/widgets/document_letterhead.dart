@@ -4,14 +4,18 @@ import 'package:construculator/features/preview/presentation/formatters/preview_
 import 'package:construculator/features/preview/presentation/widgets/document_placeholder.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/extensions/build_context_extensions.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 /// The top of the document: the company name, the estimate name and the
 /// reference line, then the band with the client's name and the valid-until
 /// date.
-// TODO: [CA-1613] Add the Edit company name and Edit name under Prepared for pencils. https://ripplearc.youtrack.cloud/issue/CA-1613
-class DocumentLetterhead extends StatelessWidget {
+///
+/// With the edit callbacks set, each name can be changed: a placeholder is
+/// tapped to add one, and a pencil beside a name edits it. Focus returns to
+/// what opened the sheet.
+class DocumentLetterhead extends StatefulWidget {
   static const double _ruleWidth = 2;
 
   /// Key of the dark blue rule under the estimate name.
@@ -48,8 +52,130 @@ class DocumentLetterhead extends StatelessWidget {
   /// The document to print.
   final PreviewDocument document;
 
+  /// Key of the pencil beside the company name.
+  static const editCompanyNameKey = Key('preview_edit_company_name');
+
+  /// Key of the pencil beside the name under Prepared for.
+  static const editPreparedForKey = Key('preview_edit_prepared_for');
+
+  /// Opens the company name sheet and completes when it closes. When null, the
+  /// company name cannot be changed.
+  final AsyncCallback? onEditCompanyName;
+
+  /// Opens the Prepared for sheet and completes when it closes. When null, the
+  /// name cannot be changed.
+  final AsyncCallback? onEditPreparedFor;
+
   /// Creates the letterhead.
-  const DocumentLetterhead({super.key, required this.document});
+  const DocumentLetterhead({
+    super.key,
+    required this.document,
+    this.onEditCompanyName,
+    this.onEditPreparedFor,
+  });
+
+  @override
+  State<DocumentLetterhead> createState() => _DocumentLetterheadState();
+}
+
+class _DocumentLetterheadState extends State<DocumentLetterhead> {
+  static const double _pencilSize = CoreSpacing.space5;
+  static const double _companyLineHeight = CoreSpacing.space7;
+  static const double _nameLineHeight = CoreSpacing.space5;
+
+  final _companyFocus = FocusNode();
+  final _preparedForFocus = FocusNode();
+
+  PreviewDocument get document => widget.document;
+
+  @override
+  void dispose() {
+    _companyFocus.dispose();
+    _preparedForFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _edit(AsyncCallback open, FocusNode opener) async {
+    await open();
+    if (!mounted) return;
+    opener.traversalDescendants.firstOrNull?.requestFocus();
+  }
+
+  VoidCallback? _opening(AsyncCallback? open, FocusNode opener) =>
+      open == null ? null : () => _edit(open, opener);
+
+  // The 48 dp tap area hangs below the text, so the letterhead keeps the
+  // storyboard's spacing.
+  Widget _editable({
+    required Widget name,
+    required bool isSet,
+    required VoidCallback? onTap,
+    required FocusNode focusNode,
+    required Key pencilKey,
+    required String pencilLabel,
+    required double textTop,
+    required double lineHeight,
+  }) {
+    if (onTap == null) return name;
+    final placedName = Padding(
+      padding: EdgeInsets.only(top: textTop),
+      child: name,
+    );
+    if (!isSet) {
+      return InkWell(
+        focusNode: focusNode,
+        onTap: onTap,
+        child: Semantics(
+          button: true,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: CoreSpacing.space12,
+              minWidth: CoreSpacing.space12,
+            ),
+            child: Align(
+              alignment: Alignment.topLeft,
+              widthFactor: 1,
+              heightFactor: 1,
+              child: placedName,
+            ),
+          ),
+        ),
+      );
+    }
+    final iconTop = textTop + (lineHeight - _pencilSize) / 2;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Flexible(
+          child: GestureDetector(
+            excludeFromSemantics: true,
+            onTap: onTap,
+            child: placedName,
+          ),
+        ),
+        Focus(
+          focusNode: focusNode,
+          canRequestFocus: false,
+          skipTraversal: true,
+          child: CoreIconWidget(
+            key: pencilKey,
+            icon: CoreIcons.edit,
+            color: context.colorTheme.textLink,
+            size: _pencilSize,
+            padding: EdgeInsets.fromLTRB(
+              (CoreSpacing.space12 - _pencilSize) / 2,
+              iconTop,
+              (CoreSpacing.space12 - _pencilSize) / 2,
+              CoreSpacing.space12 - _pencilSize - iconTop,
+            ),
+            semanticLabel: pencilLabel,
+            onTap: onTap,
+          ),
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,62 +184,88 @@ class DocumentLetterhead extends StatelessWidget {
     final l10n = context.l10n;
     final companyName = document.companyName;
     final reference = document.reference;
+    final editCompanyName = _opening(widget.onEditCompanyName, _companyFocus);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: CoreSpacing.space5,
-            vertical: CoreSpacing.space4,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              companyName == null
-                  ? DocumentPlaceholder(
-                      key: companyNamePlaceholderKey,
-                      text: l10n.previewCompanyNamePlaceholder,
-                      style: text.titleLargeSemiBold,
-                    )
-                  : Text(
-                      companyName,
-                      key: companyNameKey,
-                      style: text.titleLargeSemiBold.copyWith(
-                        color: colors.textHeadline,
-                      ),
-                    ),
-              const SizedBox(height: CoreSpacing.space1),
-              Text(
-                document.estimateName,
-                key: estimateNameKey,
-                style: text.bodyMediumRegular.copyWith(color: colors.textBody),
-              ),
-              if (reference != null) ...[
-                const SizedBox(height: CoreSpacing.space1),
-                Text(
-                  _referenceLine(l10n, reference),
-                  key: referenceKey,
-                  style: text.bodySmallRegular.copyWith(color: colors.textBody),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: editCompanyName,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              CoreSpacing.space5,
+              // The company name's tap area carries half of the top space.
+              editCompanyName == null ? CoreSpacing.space4 : CoreSpacing.space2,
+              CoreSpacing.space5,
+              CoreSpacing.space4,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _editable(
+                  isSet: companyName != null,
+                  onTap: editCompanyName,
+                  focusNode: _companyFocus,
+                  pencilKey: DocumentLetterhead.editCompanyNameKey,
+                  pencilLabel: l10n.previewEditCompanyName,
+                  textTop: CoreSpacing.space2,
+                  lineHeight: _companyLineHeight,
+                  name: companyName == null
+                      ? DocumentPlaceholder(
+                          key: DocumentLetterhead.companyNamePlaceholderKey,
+                          text: l10n.previewCompanyNamePlaceholder,
+                          style: text.titleLargeSemiBold,
+                        )
+                      : Text(
+                          companyName,
+                          key: DocumentLetterhead.companyNameKey,
+                          style: text.titleLargeSemiBold.copyWith(
+                            color: colors.textHeadline,
+                          ),
+                        ),
                 ),
+                if (editCompanyName == null)
+                  const SizedBox(height: CoreSpacing.space1),
+                Text(
+                  document.estimateName,
+                  key: DocumentLetterhead.estimateNameKey,
+                  style: text.bodyMediumRegular.copyWith(
+                    color: colors.textBody,
+                  ),
+                ),
+                if (reference != null) ...[
+                  const SizedBox(height: CoreSpacing.space1),
+                  Text(
+                    _referenceLine(l10n, reference),
+                    key: DocumentLetterhead.referenceKey,
+                    style: text.bodySmallRegular.copyWith(
+                      color: colors.textBody,
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
         ColoredBox(
-          key: ruleKey,
+          key: DocumentLetterhead.ruleKey,
           color: colors.iconDark,
-          child: const SizedBox(height: _ruleWidth),
+          child: const SizedBox(height: DocumentLetterhead._ruleWidth),
         ),
         DecoratedBox(
-          key: clientBandKey,
+          key: DocumentLetterhead.clientBandKey,
           decoration: BoxDecoration(
             color: colors.backgroundGrayLight,
             border: Border(bottom: BorderSide(color: colors.lineLight)),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: CoreSpacing.space5,
-              vertical: CoreSpacing.space4,
+            padding: EdgeInsets.fromLTRB(
+              CoreSpacing.space5,
+              CoreSpacing.space4,
+              CoreSpacing.space5,
+              // The tap area under the client's name is the bottom space.
+              widget.onEditPreparedFor == null ? CoreSpacing.space4 : 0,
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,19 +316,28 @@ class DocumentLetterhead extends StatelessWidget {
           style: text.bodySmallSemiBold.copyWith(color: colors.textHeadline),
         ),
         const SizedBox(height: CoreSpacing.space1),
-        name == null
-            ? DocumentPlaceholder(
-                key: preparedForPlaceholderKey,
-                text: l10n.previewPreparedForPlaceholder,
-                style: text.bodyMediumMedium,
-              )
-            : Text(
-                name,
-                key: preparedForNameKey,
-                style: text.bodyMediumMedium.copyWith(
-                  color: colors.textHeadline,
+        _editable(
+          isSet: name != null,
+          onTap: _opening(widget.onEditPreparedFor, _preparedForFocus),
+          focusNode: _preparedForFocus,
+          pencilKey: DocumentLetterhead.editPreparedForKey,
+          pencilLabel: l10n.previewEditPreparedFor,
+          textTop: 0,
+          lineHeight: _nameLineHeight,
+          name: name == null
+              ? DocumentPlaceholder(
+                  key: DocumentLetterhead.preparedForPlaceholderKey,
+                  text: l10n.previewPreparedForPlaceholder,
+                  style: text.bodyMediumMedium,
+                )
+              : Text(
+                  name,
+                  key: DocumentLetterhead.preparedForNameKey,
+                  style: text.bodyMediumMedium.copyWith(
+                    color: colors.textHeadline,
+                  ),
                 ),
-              ),
+        ),
       ],
     );
   }
@@ -200,7 +361,7 @@ class DocumentLetterhead extends StatelessWidget {
                   SentEstimateSnapshot.validForDays,
                 )
               : PreviewDateFormatter.documentDate(validUntil, l10n.localeName),
-          key: validUntilKey,
+          key: DocumentLetterhead.validUntilKey,
           style: text.bodyMediumMedium.copyWith(color: colors.textHeadline),
         ),
       ],
