@@ -3,12 +3,14 @@
 import 'dart:async';
 
 import 'package:construculator/libraries/config/env_constants.dart';
+import 'package:construculator/libraries/config/env_loader_impl.dart';
 import 'package:construculator/libraries/config/testing/fake_app_config.dart';
 import 'package:construculator/libraries/config/testing/fake_env_loader.dart';
 import 'package:construculator/libraries/sentry/interfaces/sentry_wrapper.dart';
 import 'package:construculator/libraries/sentry/sentry_wrapper_impl.dart';
 import 'package:construculator/libraries/sentry/testing/fake_sentry_sdk.dart';
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
@@ -68,6 +70,21 @@ void main() {
         final output = await consoleOutputOfInitialize();
 
         expect(output, contains('Sentry is off: SENTRY_DSN is empty'));
+      });
+
+      test('stays off for the empty DSN line that CI writes', () async {
+        dotenv.loadFromString(envString: 'SENTRY_DSN=""');
+        addTearDown(dotenv.clean);
+        sentryWrapper = SentryWrapperImpl(
+          envLoader: EnvLoaderImpl(),
+          config: fakeConfig,
+          sentrySdk: fakeSentrySdk,
+        );
+
+        final output = await consoleOutputOfInitialize();
+
+        expect(output, contains('Sentry is off: SENTRY_DSN is empty'));
+        expect(fakeSentrySdk.initCallCount, 0);
       });
 
       test('does not say Sentry is off when DSN is configured', () async {
