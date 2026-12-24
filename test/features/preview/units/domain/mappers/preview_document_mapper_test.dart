@@ -100,7 +100,7 @@ void main() {
   test('Summary builds the price list', () {
     final document = mapper.map(content: content(), charge: charge, sent: null);
 
-    expect(document.priceList?.totalCents, 110000);
+    expect(document.priceList!.totalCents, 110000);
   });
 
   test('Detailed and Quantities build no price list yet', () {
@@ -156,9 +156,13 @@ void main() {
         content: content(level: level),
       );
       return mapper
-          .map(content: content(level: level), charge: charge, sent: sent)
-          .reference
-          ?.kind;
+          .map(
+            content: content(level: level),
+            charge: charge,
+            sent: sent,
+          )
+          .reference!
+          .kind;
     }
 
     expect(kindOf(EstimateDetailLevel.detailed), PreviewReferenceKind.estimate);
