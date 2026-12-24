@@ -382,8 +382,8 @@
         <regex pattern="landedAnError: _landsAnError\(state\.tape, session\?\.fresh \?\? tape\)," dotAll="true" id="calculator_bloc.landed_an_error.read_off_the_key">
             <mutation text="landedAnError: _landsAnError(tape, tape),"/>
         </regex>
-        <regex pattern="landedAnError: false,\s*refusal: \(\) =&gt; refusal," dotAll="true" id="calculator_bloc.landed_an_error.kept_by_a_refusal">
-            <mutation text="refusal: () =&gt; refusal,"/>
+        <regex pattern="landedAnError: false,\s*refusedKey: \(\) =&gt;" dotAll="true" id="calculator_bloc.landed_an_error.kept_by_a_refusal">
+            <mutation text="refusedKey: () =&gt;"/>
         </regex>
         <regex pattern="landedAnError: false,\s*tape: banked," dotAll="true" id="calculator_bloc.landed_an_error.kept_by_undo">
             <mutation text="landedAnError: true, tape: banked,"/>

@@ -3838,7 +3838,7 @@ abstract class AppLocalizations {
   /// **'Division by zero'**
   String get calculatorErrorDivisionByZero;
 
-  /// Title of the calculator error chip landed when an answer is above 19,999,999.99 in its unit
+  /// Title of the calculator error chip landed when an answer is above 19,999,999.99 in its unit, and of the red Alert when a digit or a unit key would take a number past it (UX Design Doc Sections 5.1 and 5.3)
   ///
   /// In en, this message translates to:
   /// **'Too large'**
@@ -5953,6 +5953,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The bracket {bracket} is 0. Press ⌫ to change the bracket.'**
   String calculatorToastPercentBracketIsZeroBody(String bracket);
+
+  /// Red Alert body under "Too large" when a digit or a unit key would take a number above 19,999,999.99 (UX Design Doc Section 5.1; decision tree rows 74 and 149)
+  ///
+  /// In en, this message translates to:
+  /// **'A number cannot be above 19,999,999.99. Press ⌫ to change a number, or C to start again.'**
+  String get calculatorToastTooLargeBody;
+
+  /// Red Alert title when a sixteenth digit is typed into one number (UX Design Doc Section 5.1; decision tree rows 132 and 136)
+  ///
+  /// In en, this message translates to:
+  /// **'A number can have up to 15 digits'**
+  String get calculatorToastTooManyDigitsTitle;
+
+  /// Red Alert body when a sixteenth digit is typed into one number (UX Design Doc Section 5.1; decision tree row 132)
+  ///
+  /// In en, this message translates to:
+  /// **'Press an operator or a unit key, or ⌫ to change the number.'**
+  String get calculatorToastTooManyDigitsBody;
+
+  /// Red Alert title when a key is pressed in a bracket whose inside is above 19,999,999.99 (UX Design Doc Section 5.3; decision tree row 46)
+  ///
+  /// In en, this message translates to:
+  /// **'Over 19,999,999.99'**
+  String get calculatorToastBracketTooLargeTitle;
+
+  /// Red Alert body when a key is pressed in a bracket whose inside is above 19,999,999.99 (UX Design Doc Section 5.3; decision tree row 46)
+  ///
+  /// In en, this message translates to:
+  /// **'Press ⌫ to change the numbers in the bracket.'**
+  String get calculatorToastBracketTooLargeBody;
+
+  /// Red Alert title naming the key whose press was refused: a function, trig or D:M:S key in a bracket whose inside is above 19,999,999.99 (UX Design Doc Section 5.1; decision tree row 616)
+  ///
+  /// In en, this message translates to:
+  /// **'Last {key} press did nothing'**
+  String calculatorToastLastKeyPressDidNothingTitle(String key);
+
+  /// Red Alert body under "Last <key> press did nothing" when a function, trig or D:M:S key is pressed in a bracket whose inside is above 19,999,999.99 (UX Design Doc Section 5.1; decision tree row 616)
+  ///
+  /// In en, this message translates to:
+  /// **'The bracket is over 19,999,999.99. Press ⌫ to change the numbers in it.'**
+  String get calculatorToastKeyInBracketTooLargeBody;
+
+  /// Red Alert title when a key is pressed in a bracket whose inside is below -19,999,999.99; the body is calculatorToastBracketTooLargeBody (decision tree row 734)
+  ///
+  /// In en, this message translates to:
+  /// **'Below -19,999,999.99'**
+  String get calculatorToastBracketBelowTheLimitTitle;
+
+  /// Red Alert body under "Last <key> press did nothing" when a function, trig or D:M:S key is pressed in a bracket whose inside is below -19,999,999.99 (decision tree row 734)
+  ///
+  /// In en, this message translates to:
+  /// **'The bracket is below -19,999,999.99. Press ⌫ to change the numbers in it.'**
+  String get calculatorToastKeyInBracketBelowTheLimitBody;
 
   /// Body of the red Alert when = is pressed while the strip note says the slope cannot be used (UX Design Doc Section 1.8)
   ///

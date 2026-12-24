@@ -171,10 +171,23 @@ void main() {
         for (final trade in Trade.values) {
           expect(
             saved.pressTradeKey(trade),
-            isNot(isA<TapeChanged>()),
+            const TapeEntryRefused(EntryRefusal.tooLarge),
             reason: digits,
           );
         }
+      }
+    });
+
+    test('an Area the named values make above the limit is refused as Too '
+        'large, and a length that goes on a chain has no area to name', () {
+      const sides = '[Length] 1 9 9 9 9 9 9 9 ft [Width] 2 ft';
+      for (final trade in Trade.values) {
+        expect(
+          pressed(sides).pressTradeKey(trade),
+          const TapeEntryRefused(EntryRefusal.tooLarge),
+        );
+        expect(pressed('$sides + 1 ft').pressTradeKey(trade), isNull);
+        expect(pressed('[Length] 2 ft').pressTradeKey(trade), isNull);
       }
     });
 

@@ -271,8 +271,8 @@
              a bank that came back after the calculator was left; C banks a
              tape with no result, or only one that ends on it; leaving banks
              nothing, an empty tape, or a lone number still being typed -->
-        <regex pattern="\}, goesOnWithTheTape: _materialsKeys\.contains\(id\)\);" dotAll="true" id="calculator_bloc.session.materials_key_banks">
-            <mutation text="});"/>
+        <regex pattern="goesOnWithTheTape: _materialsKeys\.contains\(id\)," dotAll="true" id="calculator_bloc.session.materials_key_banks">
+            <mutation text=""/>
         </regex>
         <regex pattern="if \(isClosed\) return;" dotAll="true" id="calculator_bloc.bank.card_after_the_bloc_closed">
             <mutation text=""/>

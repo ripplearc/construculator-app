@@ -111,8 +111,8 @@
         </regex>
 
         <!-- RULE 10b: a trig key is accepted inside a bracket -->
-        <regex pattern="return _leavingEdit\(\(tape\) =&gt; tape\.pressTrigKey\(function\)\);\s*\}\s*if \(openBracket != null\) \{" dotAll="true" id="trig.key.inside_bracket">
-            <mutation text="return _leavingEdit((tape) =&gt; tape.pressTrigKey(function)); } if (false) {"/>
+        <regex pattern="return _leavingEdit\(\(tape\) =&gt; tape\.pressTrigKey\(function\)\);\s*\}\s*if \(openBracket != null\) return _namedKeyRefusedInABracket;" dotAll="true" id="trig.key.inside_bracket">
+            <mutation text="return _leavingEdit((tape) =&gt; tape.pressTrigKey(function)); }"/>
         </regex>
 
         <!-- RULE 10c: the tangent's tolerance widens, so 89.9999° is refused,

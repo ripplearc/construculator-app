@@ -15,6 +15,7 @@ void main() {
       if (key.isEmpty) continue;
       current = changed(switch (key) {
         'ft' => current.pressUnit(Unit.foot),
+        'yd' => current.pressUnit(Unit.yard),
         'in' => current.pressUnit(Unit.inch),
         'cm' => current.pressUnit(Unit.centimetre),
         'lbs' => current.pressUnit(Unit.pound),
@@ -566,7 +567,15 @@ void main() {
           lastResult(press(repaired, '⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ 2 ( =')),
           'Calc 19,999,998',
         );
-        expect(typed.pressEquals(), TapeChanged(landed));
+        const landedWithItsNotice = TapeNotice.bracketWentTooLarge;
+        expect(
+          typed.pressEquals(),
+          TapeChanged(landed, notice: landedWithItsNotice),
+        );
+        expect(
+          typed.pressBracket(),
+          TapeChanged(landed, notice: landedWithItsNotice),
+        );
         final inChain = press(
           const Tape(),
           '1 + ( 9 9 9 9 9 9 9 × 9 9 9 9 9 9 9 (',
@@ -656,6 +665,132 @@ void main() {
             lastResult(press(landed, '⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ( =')),
             'Calc 19,999,999',
           );
+        }
+      });
+
+      test('a function key, a trig key and D:M:S say the bracket holds Too '
+          'large as soon as a step inside is above the limit, before the '
+          'chip lands and after (row 616)', () {
+        for (final keys in [
+          '( 9 9 9 9 9 9 9 × 9 9 9 9 9 9 9',
+          '( 9 9 9 9 9 9 9 × 9 9 9 9 9 9 9 (',
+          '2 + ( 9 9 9 9 9 9 9 × 9 9 9 9 9 9 9',
+          '( 9 9 9 9 9 9 9 × 9 9 9 9 9 9 9 +',
+        ]) {
+          final tape = press(const Tape(), keys);
+          expect(tape.pressFunctionKey('Length'), holdsTooLarge, reason: keys);
+          expect(
+            tape.pressTrigKey(TrigFunction.sine),
+            holdsTooLarge,
+            reason: keys,
+          );
+          expect(tape.pressDmsKey(), holdsTooLarge, reason: keys);
+        }
+      });
+
+      test('( ) and = say the bracket holds Too large before they ask for a '
+          'number, when it ends on an operator (row 742)', () {
+        const over = '9 9 9 9 9 9 9 × 9 9 9 9 9 9 9 +';
+        for (final tape in [
+          press(const Tape(), '( $over'),
+          press(const Tape(), '2 + ( $over'),
+          press(
+            changed(
+              press(const Tape(), '( 9 9 9 9 9 9 9 × 2 ( + 5').tapChip(0),
+            ),
+            '0 0 0 0 0 0 +',
+          ),
+        ]) {
+          expect(tape.pressBracket(), holdsTooLarge);
+          expect(tape.pressEquals(), holdsTooLarge);
+        }
+        final within = press(const Tape(), '( 1 9 9 9 9 9 9 9 × 1 +');
+        expect(
+          within.pressBracket(),
+          const TapeRefused(TapeRefusal.bracketNeedsANumber),
+        );
+        expect(
+          within.pressEquals(),
+          const TapeRefused(TapeRefusal.operatorNeedsANumber),
+        );
+      });
+
+      test('openBracketIsBelowTheLimit is true only for a bracket past the '
+          'limit below zero, by any operator, before the chip lands, after, '
+          'and on an operator (row 734)', () {
+        const limit = '1 9 9 9 9 9 9 9';
+        for (final (inside, isBelow) in [
+          ('0 − 9 9 9 9 9 9 9 × 9 9 9 9 9 9 9', true),
+          ('0 − $limit − $limit', true),
+          ('0 − $limit + 5 − $limit', true),
+          ('0 − 9 9 9 9 9 9 9 ÷ . 0 0 0 1', true),
+          ('0 ft − 9 9 9 9 9 9 9 ft × 9 9 9 9 9 9 9 ft', true),
+          ('5 ft − $limit yd', true),
+          ('0 ft − 5 ft + $limit yd', false),
+          ('9 9 9 9 9 9 9 × 9 9 9 9 9 9 9', false),
+          ('$limit + $limit', false),
+          ('$limit − 5 + $limit', false),
+          ('9 9 9 9 9 9 9 ÷ . 0 0 0 1', false),
+          ('0 − 5', false),
+          ('0 − 5 ft + 2', false),
+        ]) {
+          for (final end in ['', ' (', ' +']) {
+            final outcome = press(const Tape(), '( $inside');
+            final tape = switch (end) {
+              ' (' => switch (outcome.pressBracket()) {
+                TapeChanged(:final tape) when tape.openBracket != null => tape,
+                _ => outcome,
+              },
+              ' +' => switch (outcome.pressOperator(Operator.add)) {
+                TapeChanged(:final tape) => tape,
+                _ => outcome,
+              },
+              _ => outcome,
+            };
+            expect(
+              tape.openBracketIsBelowTheLimit,
+              isBelow,
+              reason: '( $inside$end',
+            );
+          }
+        }
+        expect(const Tape().openBracketIsBelowTheLimit, isFalse);
+        expect(press(const Tape(), '(').openBracketIsBelowTheLimit, isFalse);
+      });
+
+      test('the same keys keep the plain-arithmetic refusal in a bracket that '
+          'is empty, within the limit, or fails for another reason', () {
+        const plainOnly = TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic);
+        for (final keys in [
+          '(',
+          '( 5',
+          '( 1 9 9 9 9 9 9 9 × 1',
+          '( 1 ÷ 0',
+          '( 5 ft + 2',
+        ]) {
+          final tape = press(const Tape(), keys);
+          expect(tape.pressFunctionKey('Length'), plainOnly, reason: keys);
+          expect(tape.pressTrigKey(TrigFunction.sine), plainOnly, reason: keys);
+          expect(tape.pressDmsKey(), plainOnly, reason: keys);
+        }
+      });
+
+      test('a bracket reopened before other chips tells the user it went too '
+          'large, on ( ), on = and on a second tap', () {
+        final typed = press(
+          changed(press(const Tape(), '( 9 9 9 9 9 9 9 × 2 ( + 5').tapChip(0)),
+          '0 0 0 0 0 0',
+        );
+        for (final outcome in [
+          typed.pressBracket(),
+          typed.pressEquals(),
+          typed.tapChip(0),
+        ]) {
+          if (outcome case TapeChanged(:final notice)) {
+            expect(notice, TapeNotice.bracketWentTooLarge);
+          } else {
+            fail('expected the tape to change, got $outcome');
+          }
         }
       });
 

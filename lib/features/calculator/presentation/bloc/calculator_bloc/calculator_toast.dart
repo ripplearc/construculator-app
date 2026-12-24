@@ -529,3 +529,48 @@ final class CalculatorIncompatibleKindsToast extends CalculatorToast {
     leftSource,
   ];
 }
+
+/// "Too large" / "A number cannot be above 19,999,999.99. Press ⌫ to change
+/// a number, or C to start again.": a digit, or a unit key, that would take
+/// a number past the limit (Section 5.1; decision tree rows 70, 74 and 149).
+/// The number stays as typed, in the unit it had.
+final class CalculatorTooLargeToast extends CalculatorToast {
+  /// The Alert for a number that cannot grow past the limit.
+  const CalculatorTooLargeToast();
+
+  @override
+  List<Object?> get props => const [];
+}
+
+/// "A number can have up to 15 digits" / "Press an operator or a unit key,
+/// or ⌫ to change the number.": a sixteenth digit (Section 5.1; decision
+/// tree rows 132 and 136).
+final class CalculatorTooManyDigitsToast extends CalculatorToast {
+  /// The Alert for a digit past the fifteenth.
+  const CalculatorTooManyDigitsToast();
+
+  @override
+  List<Object?> get props => const [];
+}
+
+/// "Over 19,999,999.99" / "Press ⌫ to change the numbers in the bracket.":
+/// a key pressed in a bracket whose inside is above the limit (Section 5.3;
+/// decision tree row 46). A function, trig or D:M:S key is named instead:
+/// "Last SIN press did nothing" / "The bracket is over 19,999,999.99. Press
+/// ⌫ to change the numbers in it." (row 616). A bracket past the limit on the
+/// side below zero reads "Below -19,999,999.99" and "The bracket is below
+/// -19,999,999.99." instead (row 734).
+final class CalculatorBracketTooLargeToast extends CalculatorToast {
+  /// The id of the function, trig or D:M:S key that was pressed, or `null`
+  /// for any other key.
+  final String? key;
+
+  /// Whether the inside is below -19,999,999.99, not above 19,999,999.99.
+  final bool isBelow;
+
+  /// The Alert for [key] pressed in a bracket past the limit.
+  const CalculatorBracketTooLargeToast({this.key, this.isBelow = false});
+
+  @override
+  List<Object?> get props => [key, isBelow];
+}

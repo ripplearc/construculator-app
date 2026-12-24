@@ -335,6 +335,21 @@ class ChainEvaluator extends Equatable {
     final outcome => outcome,
   };
 
+  /// Whether [chips] fold to a value below the negative limit: 0 −
+  /// 9999999 × 9999999 (decision tree row 734). `false` for a chain above
+  /// the positive one, for a chain within the limit, and for a first value
+  /// that is past the limit on its own, since no key types a negative one.
+  bool isBelowTheLimit(List<TapeChip> chips) => switch (fold(chips)) {
+    ChainFailed(
+      error: CalculationError.outOfRange,
+      :final left?,
+      :final operator?,
+      :final right,
+    ) =>
+      arithmetic.isBelowZero(left, operator, right),
+    ChainFailed() || ChainValue() || ChainEmpty() => false,
+  };
+
   _RunningChain? _folded(List<TapeChip> chips) {
     var running = _nothing;
     var brokenOff = false;
