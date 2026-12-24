@@ -1,21 +1,29 @@
 import 'package:construculator/app/app_bootstrap.dart';
+import 'package:construculator/features/preview/data/data_source/interfaces/local_company_name_data_source.dart';
+import 'package:construculator/features/preview/data/data_source/powersync_local_company_name_data_source.dart';
+import 'package:construculator/features/preview/data/repositories/company_name_repository_impl.dart';
 import 'package:construculator/features/preview/data/repositories/last_detail_level_repository_impl.dart';
 import 'package:construculator/features/preview/data/repositories/sent_estimate_repository_impl.dart';
 import 'package:construculator/features/preview/domain/calculators/markup_charge_calculator.dart';
 import 'package:construculator/features/preview/domain/mappers/preview_document_mapper.dart';
 import 'package:construculator/features/preview/domain/mappers/preview_send_status_mapper.dart';
 import 'package:construculator/features/preview/domain/mappers/summary_price_list_mapper.dart';
+import 'package:construculator/features/preview/domain/repositories/company_name_repository.dart';
 import 'package:construculator/features/preview/domain/repositories/last_detail_level_repository.dart';
 import 'package:construculator/features/preview/domain/repositories/sent_estimate_repository.dart';
 import 'package:construculator/features/preview/domain/usecases/get_opening_detail_level_usecase.dart';
+import 'package:construculator/features/preview/domain/usecases/get_other_draft_estimates_usecase.dart';
+import 'package:construculator/features/preview/domain/usecases/save_company_name_usecase.dart';
 import 'package:construculator/features/preview/domain/usecases/save_detail_level_usecase.dart';
 import 'package:construculator/features/preview/presentation/bloc/company_name_bloc/company_name_bloc.dart';
 import 'package:construculator/features/preview/presentation/bloc/prepared_for_bloc/prepared_for_bloc.dart';
 import 'package:construculator/features/preview/presentation/bloc/preview_bloc/preview_bloc.dart';
 import 'package:construculator/libraries/company/company_library_module.dart';
 import 'package:construculator/libraries/estimation/estimation_library_module.dart';
+import 'package:construculator/libraries/powersync/powersync_module.dart';
 import 'package:construculator/libraries/project/project_library_module.dart';
 import 'package:construculator/libraries/storage/storage_module.dart';
+import 'package:construculator/libraries/supabase/supabase_module.dart';
 import 'package:construculator/libraries/time/clock_module.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 
@@ -33,6 +41,8 @@ class PreviewModule extends Module {
     ProjectLibraryModule(appBootstrap),
     EstimationLibraryModule(appBootstrap),
     ClockModule(),
+    SupabaseModule(appBootstrap),
+    PowerSyncModule(appBootstrap),
   ];
 
   @override
@@ -47,6 +57,22 @@ class PreviewModule extends Module {
       () => GetOpeningDetailLevelUseCase(i()),
     );
     i.add<SaveDetailLevelUseCase>(() => SaveDetailLevelUseCase(i(), i()));
+    i.addLazySingleton<LocalCompanyNameDataSource>(
+      () => PowerSyncLocalCompanyNameDataSource(database: i()),
+    );
+    i.addLazySingleton<CompanyNameRepository>(
+      () => CompanyNameRepositoryImpl(dataSource: i(), supabaseWrapper: i()),
+    );
+    i.add<GetOtherDraftEstimatesUseCase>(
+      () => GetOtherDraftEstimatesUseCase(names: i(), sentEstimates: i()),
+    );
+    i.add<SaveCompanyNameUseCase>(
+      () => SaveCompanyNameUseCase(
+        names: i(),
+        companyLetterhead: i(),
+        getOtherDrafts: i(),
+      ),
+    );
     i.addLazySingleton<MarkupChargeCalculator>(
       () => const MarkupChargeCalculator(),
     );

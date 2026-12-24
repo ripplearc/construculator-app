@@ -44,6 +44,18 @@ class PowerSyncLocalCompanyLetterheadDataSource
       });
 
   @override
+  Future<String?> readName() async {
+    try {
+      final rows = await _database.getAll(_selectSql);
+      return rows.firstOrNull?[DatabaseConstants.letterheadNameColumn]
+          as String?;
+    } catch (e, stack) {
+      _logger.error('Failed to read the company name', e, stack);
+      rethrow;
+    }
+  }
+
+  @override
   Future<bool> saveName(String name) async {
     try {
       final rows = await _database.getAll(_selectSql);
