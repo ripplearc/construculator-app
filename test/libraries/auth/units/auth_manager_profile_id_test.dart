@@ -160,7 +160,7 @@ void main() {
         expect(result.errorType, expected);
         expect(
           sentry.exceptions
-              .map((call) => call.tags?['logger_tag'])
+              .map((call) => call.tags!['logger_tag'])
               .where((tag) => tag != 'CurrentCompanyResolverImpl'),
           ['SupabaseRepositoryImpl'],
         );
