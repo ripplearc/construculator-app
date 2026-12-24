@@ -56,8 +56,8 @@
              yd³ result first made in feet works in yards, so 50 Feet Feet ×
              9 Feet = ÷ 4500 = reads 0yd³; or a volume typed in yards is read
              in feet too, so 2 Yard Yard Yard ÷ 4 = reads 13.5ft³ -->
-        <regex pattern="operator,\s*_asFirstMade\(value\),\s*noise: operator != null" dotAll="true" id="chain_evaluator.result.as_first_made_dropped.repaired">
-            <mutation text="operator, value, noise: operator != null"/>
+        <regex pattern="operator,\s*_asFirstMade\(value\),\s*decimals: chip\.typed,\s*noise: operator != null" dotAll="true" id="chain_evaluator.result.as_first_made_dropped.repaired">
+            <mutation text="operator, value, decimals: chip.typed, noise: operator != null"/>
         </regex>
 
         <!-- RULE CA-1236: a step after a first value above the limit starts

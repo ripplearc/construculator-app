@@ -83,8 +83,8 @@
         </regex>
 
         <!-- RULE 11 (CA-1644): a decimal inch keeps two decimals -->
-        <regex pattern="_numbers\.write\(inches, DecimalRules\.decimalInches\)," dotAll="true" id="unit_ladder.decimal_inches.two_decimals">
-            <mutation text="_numbers.write(inches, DecimalRules.length),"/>
+        <regex pattern="_numbers\.write\(\s*inches,\s*DecimalRules\.decimalInches," dotAll="true" id="unit_ladder.decimal_inches.two_decimals">
+            <mutation text="_numbers.write( inches, DecimalRules.length,"/>
         </regex>
 
         <!-- RULE 12 (CA-1644): a converted value ignores the settings, or

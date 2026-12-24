@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- Rules of the large mutation files that the typed decimals changed (CA-1640). -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/decimal_number_formatter.dart</file>
+        <file>lib/libraries/calculator_engine/quantity_formatter.dart</file>
+        <file>lib/libraries/calculator_engine/models/quantity.dart</file>
+        <file>lib/libraries/calculator_engine/unit_ladder.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="DecimalRules\s*grade\s*=\s*DecimalRules\(\s*decimals:\s*2,\s*smallDecimals:\s*mostSmallDecimals,\s*\);" dotAll="true" id="decimal_rules.grade.repaired">
+            <mutation text="DecimalRules grade = DecimalRules.fixed(1);"/>
+            <mutation text="DecimalRules grade = DecimalRules.fixed(2);"/>
+            <mutation text="DecimalRules grade = DecimalRules(decimals: 2, smallDecimals: mostSmallDecimals, usesTypedDecimals: false);"/>
+            <mutation text="DecimalRules grade = DecimalRules(decimals: 2, keptZeros: 2, smallDecimals: mostSmallDecimals);"/>
+        </regex>
+        <regex pattern="rate\s*=\s*DecimalRules\.fixed\(\s*_mostDecimalsOfASetting,\s*keptZeros:\s*2,\s*\);" dotAll="true" id="decimal_rules.rate.repaired">
+            <mutation text="rate = DecimalRules.fixed(4, keptZeros: 2);"/>
+            <mutation text="rate = DecimalRules.fixed(_mostDecimalsOfASetting);"/>
+        </regex>
+        <regex pattern="waste\s*=\s*DecimalRules\.fixed\(_mostDecimalsOfASetting\);" dotAll="true" id="decimal_rules.waste">
+            <mutation text="waste = DecimalRules.fixed(4);"/>
+            <mutation text="waste = DecimalRules.fixed(_mostDecimalsOfASetting, keptZeros: 2);"/>
+        </regex>
+        <regex pattern="final\s*count\s*=\s*typed\.countFor\(value\);" dotAll="true" id="quantity_formatter.typed.home_unit.repaired">
+            <mutation text="final count = typed.count;"/>
+            <mutation text="final count = 0;"/>
+        </regex>
+        <regex pattern="String\s*formatWaste\(double\s*percent\)\s*=&gt;\s*'\$\{_numbers\.write\(percent,\s*DecimalRules\.waste\)\}%';" dotAll="true" id="quantity_formatter.waste.no_sign.repaired">
+            <mutation text="String formatWaste(double percent) =&gt; _numbers.write(percent, DecimalRules.waste);"/>
+        </regex>
+        <regex pattern="Length\(unit:\s*Unit\.inch\)\s*=&gt;\s*_decimalInches\(value,\s*TypedDecimals\.none\)," dotAll="true" id="unit_ladder.spell.inches.repaired">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="typed_decimals_repaired" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/models/typed_decimals_test.dart test/libraries/calculator_engine/units/decimal_number_formatter_test.dart test/libraries/calculator_engine/units/quantity_formatter_test.dart test/libraries/calculator_engine/units/quantity_formatter_typed_decimals_test.dart test/libraries/calculator_engine/units/unit_ladder_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

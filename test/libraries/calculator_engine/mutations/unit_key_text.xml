@@ -82,10 +82,10 @@
         <!-- R4 (B8): an amount too small to show reads 0 after a unit key, one
              that shows reads words, or ⌫ and the unit typed again bring the 0
              back -->
-        <regex pattern="words: _wordsFor\((value\.amountIn\(unit\), _decimalLengthRules\(unit\)|_areaInUnit\(value\), _areaRules\(unit\)|_volumeInUnit\(value\), DecimalRules\.volume|_weightInUnit\(value\), DecimalRules\.weight)\)," id="quantity_formatter.tokens.words">
+        <regex pattern="words: _wordsFor\([^;]*?typed,?\s*\)," dotAll="true" id="quantity_formatter.tokens.words">
             <mutation text=""/>
         </regex>
-        <regex pattern="_isTooSmall\(amount, rules\) \? '\$under \$\{rules\.smallestStep\}' : null;" id="quantity_formatter.words_for.when">
+        <regex pattern="_isTooSmall\(amount, rules, typed\) \? '\$under \$\{rules\.smallestStep\}' : null;" id="quantity_formatter.words_for.when">
             <mutation text="'$under ${rules.smallestStep}';"/>
         </regex>
         <regex pattern="whole == 0 &amp;&amp; fraction\.denominator == 0 &amp;&amp; magnitude\.numerator != 0;" id="quantity_formatter.inch_words.when">
@@ -110,7 +110,7 @@
             <mutation text="spelled;"/>
             <mutation text="buffer;"/>
         </regex>
-        <regex pattern="if \(_numbers\.round\(inches, DecimalRules\.decimalInches\) == 0\) \{" id="unit_ladder.decimal_inches.too_small">
+        <regex pattern="if \(_numbers\.round\(\s*inches,\s*DecimalRules\.decimalInches,\s*typedDecimals: decimals,\s*\) ==\s*0\) \{" dotAll="true" id="unit_ladder.decimal_inches.too_small">
             <mutation text="if (false) {"/>
             <mutation text="if (true) {"/>
         </regex>
@@ -151,8 +151,8 @@
         <regex pattern="return '\$\{token\.writtenDigits\}'" dotAll="true" id="entry_buffer.text.grouped">
             <mutation text="return '${token.digits}'"/>
         </regex>
-        <regex pattern="Token\.converted\(\s*digits: _numbers\.write\(inches," dotAll="true" id="unit_ladder.decimal_inches.grouped">
-            <mutation text="Token( digits: _numbers.write(inches,"/>
+        <regex pattern="Token\.converted\(\s*digits: _numbers\.write\(\s*inches," dotAll="true" id="unit_ladder.decimal_inches.grouped">
+            <mutation text="Token( digits: _numbers.write( inches,"/>
         </regex>
 
         <!-- R1 (B6): a length of minus one foot or more reads in decimal feet -->
@@ -164,8 +164,8 @@
 
         <!-- CA-1644 R2: a value past every number the formatter writes is
              written before the tape refuses it -->
-        <regex pattern="UnitKeyConverted\(value, _writtenTokens\(value\)\);" dotAll="true" id="unit_ladder.convert.unwritable">
-            <mutation text="UnitKeyConverted(value, formatter.tokens(value));"/>
+        <regex pattern="UnitKeyConverted\(value, _writtenTokens\(value, typed\)\);" dotAll="true" id="unit_ladder.convert.unwritable">
+            <mutation text="UnitKeyConverted(value, formatter.tokens(value, typed: typed));"/>
         </regex>
     </rules>
 

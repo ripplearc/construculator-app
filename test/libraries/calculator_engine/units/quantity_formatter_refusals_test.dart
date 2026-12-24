@@ -92,7 +92,7 @@ void main() {
           expect(() => formatter.formatDensity(number), refused);
           expect(() => formatter.formatWaste(number), refused);
           expect(
-            () => formatter.format(Angle(number), typedDecimals: 3),
+            () => formatter.format(Angle(number), typed: TypedDecimals(3)),
             refused,
           );
           expect(

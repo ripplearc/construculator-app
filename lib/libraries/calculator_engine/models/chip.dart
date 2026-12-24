@@ -3,6 +3,7 @@ import 'package:construculator/libraries/calculator_engine/entry_buffer.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/read_as_offer.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
+import 'package:construculator/libraries/calculator_engine/models/typed_decimals.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_parser.dart';
 import 'package:construculator/libraries/calculator_engine/trades.dart';
@@ -67,6 +68,12 @@ typedef ExactSpelling = ({Quantity value, EntryBuffer spelled});
 /// import it beside Flutter's own `Chip` and `InputChip`.
 sealed class TapeChip extends Equatable {
   const TapeChip();
+
+  /// The decimals typed on the way to the chip's value, which its text keeps
+  /// in every unit it is read in again (number display rules of 17 December
+  /// 2026, part N3). None for a bracket, whose decimals are those of what is
+  /// typed inside it, and for an error.
+  TypedDecimals get typed => TypedDecimals.none;
 }
 
 /// A value the user typed, with its function-key id or none for a bare
@@ -281,6 +288,10 @@ final class ValueChip extends TapeChip {
     return null;
   }
 
+  @override
+  TypedDecimals get typed =>
+      TypedDecimals(entry.typedDecimals, unit: entry.tokens.singleOrNull?.unit);
+
   /// Whether the chip holds a value that can be sealed: a finished entry, a
   /// converted one, or a bare number with no function key or under a key
   /// that takes a plain number.
@@ -467,6 +478,9 @@ final class ResultChip extends TapeChip {
   /// other result.
   final NamedDensity? density;
 
+  @override
+  final TypedDecimals typed;
+
   const ResultChip({
     required this.key,
     required this.value,
@@ -477,6 +491,7 @@ final class ResultChip extends TapeChip {
     this.namedFrom,
     this.rate,
     this.density,
+    this.typed = TypedDecimals.none,
   });
 
   @override
@@ -490,6 +505,7 @@ final class ResultChip extends TapeChip {
     namedFrom,
     rate,
     density,
+    typed,
   ];
 }
 

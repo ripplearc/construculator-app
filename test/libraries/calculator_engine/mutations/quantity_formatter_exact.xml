@@ -119,7 +119,7 @@
         </regex>
 
         <!-- RULE R3c: a token is written grouped, as the strip chip is -->
-        <regex pattern="digits: _decimalLengthNumber\(value\)," dotAll="true" id="formatter.tokens.grouped_length.repaired">
+        <regex pattern="digits: _decimalLengthNumber\(value, typed\)," dotAll="true" id="formatter.tokens.grouped_length.repaired">
             <mutation text="digits: _numbers.write(value.amountIn(unit), _decimalLengthRules(unit), groupThousands: true),"/>
         </regex>
 
@@ -129,8 +129,8 @@
              value it let through is written past the limit or refused and
              caught, so a mutant that drops it, or reads an area, a volume or
              a weight as nothing, is equivalent and has no rule -->
-        <regex pattern="return _leadingNumber\(format\(value\)\) &gt; Quantity\.largestShown;" dotAll="true" id="quantity_formatter.too_large.edge">
-            <mutation text="return _leadingNumber(format(value)) &gt;= Quantity.largestShown;"/>
+        <regex pattern="return _leadingNumber\(format\(value, typed: typed\)\) &gt;\s*Quantity\.largestShown;" dotAll="true" id="quantity_formatter.too_large.edge">
+            <mutation text="return _leadingNumber(format(value, typed: typed)) &gt;= Quantity.largestShown;"/>
             <mutation text="return _amountShown(value).abs() &gt; Quantity.largestShown;"/>
             <mutation text="return false;"/>
         </regex>
@@ -182,10 +182,10 @@
         <!-- E1 (CA-1067; Section 5, "Too large"; row 682): a weight at the limit
              reads Too large, a weight is judged on its amount before rounding,
              or one past the limit is written in full -->
-        <regex pattern="bool isTooLarge\(Quantity value\) \{" dotAll="true" id="quantity_formatter.weight.too_large.repaired">
-            <mutation text="bool isTooLarge(Quantity value) { if (value is Weight) return _leadingNumber(format(value)) &gt;= Quantity.largestShown;"/>
-            <mutation text="bool isTooLarge(Quantity value) { if (value is Weight) return _weightInUnit(value).abs() &gt; Quantity.largestShown;"/>
-            <mutation text="bool isTooLarge(Quantity value) { if (value is Weight) return false;"/>
+        <regex pattern="bool isTooLarge\(Quantity value, \{TypedDecimals typed = TypedDecimals\.none\}\) \{" dotAll="true" id="quantity_formatter.weight.too_large.repaired">
+            <mutation text="bool isTooLarge(Quantity value, {TypedDecimals typed = TypedDecimals.none}) { if (value is Weight) return _leadingNumber(format(value, typed: typed)) &gt;= Quantity.largestShown;"/>
+            <mutation text="bool isTooLarge(Quantity value, {TypedDecimals typed = TypedDecimals.none}) { if (value is Weight) return _weightInUnit(value).abs() &gt; Quantity.largestShown;"/>
+            <mutation text="bool isTooLarge(Quantity value, {TypedDecimals typed = TypedDecimals.none}) { if (value is Weight) return false;"/>
         </regex>
     </rules>
 
