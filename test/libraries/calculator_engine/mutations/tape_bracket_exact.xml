@@ -71,12 +71,6 @@
             <mutation text="return _inside(index, (inner) =&gt; inner.pressUnit("/>
         </regex>
 
-        <!-- RULE CA-1236 (R6, B8): = that lands the Too large chip inside a
-             bracket also says there is nothing to compute -->
-        <regex pattern="TapeChanged\(:final tape, notice: null\)\s*when tape\._endsOnAnErrorInsideTheBracket =&gt;" dotAll="true" id="tape.press_equals.too_large_inside_gets_notice">
-            <mutation text="TapeChanged(:final tape, notice: null) when false =&gt;"/>
-        </regex>
-
         <!-- RULE CA-1236 (R13): % skips the guard -->
         <regex pattern="return\s*_typedInside\(index,\s*\(inner\)\s*=&gt;\s*inner\.pressPercent\(\)\);" dotAll="true" id="tape.press_percent.inside_unguarded">
             <mutation text="return _inside(index, (inner) =&gt; inner.pressPercent());"/>

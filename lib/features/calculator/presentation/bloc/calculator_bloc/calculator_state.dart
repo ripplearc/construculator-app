@@ -1231,7 +1231,9 @@ class CalculatorState extends Equatable {
       return CalculatorStillInHistoryToast(_nameInHistory(left));
     }
     if (notice == TapeNotice.bracketWentTooLarge) {
-      return const CalculatorBracketTooLargeToast();
+      return CalculatorBracketTooLargeToast(
+        isBelow: tape.openBracketIsBelowTheLimit,
+      );
     }
     if (bankedTape case final banked?) {
       return _savedToHistoryToast(banked, carriedForward: bankedCarriedForward);
@@ -1398,7 +1400,10 @@ class CalculatorState extends Equatable {
       (TapeEntryRefused(reason: EntryRefusal.tooManyDigits), _, _) =>
         const CalculatorTooManyDigitsToast(),
       (TapeRefused(reason: TapeRefusal.bracketHoldsTooLarge), _, _) =>
-        CalculatorBracketTooLargeToast(key: refusedKey),
+        CalculatorBracketTooLargeToast(
+          key: refusedKey,
+          isBelow: tape.openBracketIsBelowTheLimit,
+        ),
       (TapeRefused(reason: TapeRefusal.nothingToCompute), _, _) =>
         _nothingToComputeToast ?? _landedClash,
       (TapeRefused(reason: TapeRefusal.areaMustBeMoreThanZero), _, _) =>
