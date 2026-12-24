@@ -16,6 +16,9 @@
         <regex pattern="name != savedName \&amp;\&amp;" dotAll="false" id="state.unchanged_allowed">
             <mutation text="true &amp;&amp;"/>
         </regex>
+        <regex pattern="&gt;= CompanyLetterheadRepository\.maxNameLength" dotAll="false" id="state.limit_off_by_one">
+            <mutation text="&gt; CompanyLetterheadRepository.maxNameLength"/>
+        </regex>
     </rules>
 
     <commands>

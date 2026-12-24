@@ -1,3 +1,4 @@
+import 'package:construculator/features/preview/domain/entities/named_estimate_entity.dart';
 import 'package:construculator/features/preview/presentation/bloc/company_name_bloc/company_name_bloc.dart';
 import 'package:construculator/libraries/company/domain/repositories/company_letterhead_repository.dart';
 import 'package:construculator/libraries/extensions/build_context_extensions.dart';
@@ -7,7 +8,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 /// The sheet that sets the company name printed on documents.
-// TODO: [CA-1647] List the draft estimates the name also goes on, show the message with Undo, and add the 60 character hint. https://ripplearc.youtrack.cloud/issue/CA-1647
 // TODO: [CA-1698] Use the CoreUI sheet header with a close button. https://ripplearc.youtrack.cloud/issue/CA-1698
 class CompanyNameSheet extends StatefulWidget {
   /// Key of the name field.
@@ -22,6 +22,12 @@ class CompanyNameSheet extends StatefulWidget {
   /// Key of the Save button.
   static const saveKey = Key('company_name_save');
 
+  /// Key of the hint shown at the character limit.
+  static const limitHintKey = Key('company_name_limit_hint');
+
+  /// Key of the line and list of draft estimates.
+  static const draftsKey = Key('company_name_drafts');
+
   /// Creates the sheet. It reads the [CompanyNameBloc] above it.
   const CompanyNameSheet({super.key});
 
@@ -29,12 +35,14 @@ class CompanyNameSheet extends StatefulWidget {
   static Future<void> show({
     required BuildContext context,
     required CompanyNameBloc Function() blocFactory,
+    required String estimateId,
     required String? savedName,
   }) => CoreQuickSheet.show<void>(
     context: context,
     useSafeArea: true,
     child: BlocProvider<CompanyNameBloc>(
-      create: (_) => blocFactory()..add(CompanyNameStarted(savedName)),
+      create: (_) => blocFactory()
+        ..add(CompanyNameStarted(estimateId: estimateId, savedName: savedName)),
       child: const CompanyNameSheet(),
     ),
   );
@@ -45,6 +53,7 @@ class CompanyNameSheet extends StatefulWidget {
 
 class _CompanyNameSheetState extends State<CompanyNameSheet> {
   late final TextEditingController _controller;
+  final _fieldFocus = FocusNode();
 
   @override
   void initState() {
@@ -52,11 +61,16 @@ class _CompanyNameSheetState extends State<CompanyNameSheet> {
     _controller = TextEditingController(
       text: context.read<CompanyNameBloc>().state.text,
     );
+    _fieldFocus.addListener(_fieldFocusChanged);
   }
+
+  // The limit hint shows only while the field has focus.
+  void _fieldFocusChanged() => setState(() {});
 
   @override
   void dispose() {
     _controller.dispose();
+    _fieldFocus.dispose();
     super.dispose();
   }
 
@@ -71,7 +85,8 @@ class _CompanyNameSheetState extends State<CompanyNameSheet> {
     return BlocConsumer<CompanyNameBloc, CompanyNameState>(
       listenWhen: (previous, current) =>
           previous.status != current.status ||
-          previous.savedName != current.savedName,
+          previous.savedName != current.savedName ||
+          previous.change != current.change,
       listener: (context, state) {
         if (state.status == CompanyNameStatus.saved) {
           if (ModalRoute.of(context)?.isCurrent ?? false) {
@@ -130,6 +145,7 @@ class _CompanyNameSheetState extends State<CompanyNameSheet> {
                       label: l10n.previewCompanyFieldLabel,
                       hintText: l10n.previewCompanySheetTitle,
                       controller: _controller,
+                      focusNode: _fieldFocus,
                       autofocus: true,
                       textInputAction: TextInputAction.done,
                       inputFormatters: [
@@ -153,6 +169,33 @@ class _CompanyNameSheetState extends State<CompanyNameSheet> {
                               },
                             ),
                     ),
+                    if (state.isAtLimit && _fieldFocus.hasFocus) ...[
+                      const SizedBox(height: CoreSpacing.space1),
+                      Semantics(
+                        liveRegion: true,
+                        child: Row(
+                          key: CompanyNameSheet.limitHintKey,
+                          children: [
+                            CoreIconWidget(
+                              icon: CoreIcons.info,
+                              size: CoreSpacing.space4,
+                              color: colors.iconGrayMid,
+                            ),
+                            const SizedBox(width: CoreSpacing.space1),
+                            Expanded(
+                              child: Text(
+                                l10n.previewCompanyLimitHint,
+                                style: text.bodySmallRegular.copyWith(
+                                  color: colors.textBody,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (state.drafts.isNotEmpty)
+                      _DraftList(drafts: state.drafts),
                   ],
                 ),
               ),
@@ -185,6 +228,42 @@ class _CompanyNameSheetState extends State<CompanyNameSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _DraftList extends StatelessWidget {
+  final List<NamedEstimate> drafts;
+
+  const _DraftList({required this.drafts});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorTheme;
+    final text = context.textTheme;
+    return Padding(
+      key: CompanyNameSheet.draftsKey,
+      padding: const EdgeInsets.only(top: CoreSpacing.space5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            context.l10n.previewCompanyDraftsHeading(drafts.length),
+            style: text.bodyMediumMedium.copyWith(color: colors.textHeadline),
+          ),
+          const SizedBox(height: CoreSpacing.space2),
+          for (final draft in drafts)
+            Text(
+              [
+                '\u2022  ${draft.estimateName}',
+                ?draft.preparedForName,
+              ].join(' \u00b7 '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: text.bodyMediumRegular.copyWith(color: colors.textBody),
+            ),
+        ],
       ),
     );
   }

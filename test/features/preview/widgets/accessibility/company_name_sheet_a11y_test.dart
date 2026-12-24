@@ -12,8 +12,6 @@ import 'package:construculator/features/preview/presentation/widgets/document_le
 import 'package:construculator/features/preview/testing/fake_markup_lines_repository.dart';
 import 'package:construculator/features/preview/testing/fake_sent_estimate_repository.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
-import 'package:construculator/libraries/company/domain/repositories/company_letterhead_repository.dart';
-import 'package:construculator/libraries/company/testing/fake_company_letterhead_repository.dart';
 import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/domain/entities/cost_estimate_entity.dart';
@@ -21,9 +19,12 @@ import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
 import 'package:construculator/libraries/estimation/domain/entities/markup_configuration_entity.dart';
 import 'package:construculator/libraries/estimation/domain/repositories/cost_estimation_repository.dart';
 import 'package:construculator/libraries/estimation/testing/fake_cost_estimation_repository.dart';
+import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
+import 'package:construculator/libraries/powersync/testing/fake_powersync_database_wrapper.dart';
 import 'package:construculator/libraries/router/testing/fake_router.dart';
 import 'package:construculator/libraries/storage/interfaces/device_space_storage_service.dart';
 import 'package:construculator/libraries/storage/testing/fake_device_space_storage_service.dart';
+import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter/material.dart';
@@ -35,6 +36,7 @@ import '../../../../utils/a11y/a11y_guidelines.dart';
 import '../../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../../utils/screenshot/font_loader.dart';
 import '../../../../utils/start_test_session.dart';
+import '../../company_name_phone.dart';
 import '../../preview_test_module.dart';
 
 void main() {
@@ -56,7 +58,7 @@ void main() {
   late FakeDeviceSpaceStorageService fakeDeviceSpace;
   late FakeAppRouter fakeRouter;
   late StreamController<Either<Failure, CostEstimate>> estimateStream;
-  late FakeCompanyLetterheadRepository fakeCompany;
+  late FakePowerSyncDatabaseWrapper phone;
 
   CostEstimate estimate({String? preparedFor}) => CostEstimate.defaultEstimate(
     id: estimateId,
@@ -81,12 +83,18 @@ void main() {
       ..watchEstimationStream = estimateStream.stream
       ..saveResult = Right(estimate());
     Modular.init(
-      PreviewTestModule(FakeAppBootstrapFactory.create(), fakeLines),
+      PreviewTestModule(
+        FakeAppBootstrapFactory.create(
+          supabaseWrapper: FakeSupabaseWrapper(clock: FakeClockImpl())
+            ..setInternalUserId('user-1'),
+        ),
+        fakeLines,
+      ),
     );
     startTestSession();
+    phone = phoneWithCompany();
+    Modular.replaceInstance<PowerSyncDatabaseWrapper>(phone);
     Modular.replaceInstance<CostEstimationRepository>(fakeEstimates);
-    fakeCompany = FakeCompanyLetterheadRepository();
-    Modular.replaceInstance<CompanyLetterheadRepository>(fakeCompany);
     Modular.replaceInstance<SentEstimateRepository>(fakeSent);
     Modular.replaceInstance<DeviceSpaceStorageService>(fakeDeviceSpace);
     Modular.replaceInstance<Clock>(FakeClockImpl(DateTime(2026, 6, 1)));
@@ -95,6 +103,7 @@ void main() {
   tearDown(() {
     unawaited(estimateStream.close());
     Modular.destroy();
+    phone.dispose();
     fakeDeviceSpace.reset();
   });
 
@@ -120,6 +129,22 @@ void main() {
       await tester.pumpWidget(makeTestableWidget(theme: theme));
       estimateStream.add(Right(estimate()));
       await tester.pumpAndSettle();
+      phone.stubGetAll(
+        'SELECT id, estimate_name, prepared_for_name, company_name, '
+        'updated_at FROM cost_estimates WHERE creator_user_id = ? OR id = ?',
+        [
+          for (final (id, name, client) in [
+            ('draft-1', 'Kitchen refresh', 'Mark Lee'),
+            ('draft-2', 'Garage floor', null),
+          ])
+            {
+              'id': id,
+              'estimate_name': name,
+              'prepared_for_name': client,
+              'updated_at': '2026-05-01 10:00:00.000Z',
+            },
+        ],
+      );
 
       await tester.tap(
         find.byKey(DocumentLetterhead.companyNamePlaceholderKey),
@@ -147,6 +172,9 @@ void main() {
         tester,
         find.byKey(CompanyNameSheet.clearKey),
       );
+
+      await tester.tap(find.byKey(CompanyNameSheet.saveKey));
+      await tester.pumpAndSettle();
     });
   }
 }

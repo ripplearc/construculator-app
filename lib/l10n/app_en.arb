@@ -6105,7 +6105,7 @@
   "@previewCompanyClearLabel": {
     "description": "Screen reader label of the button that empties the company name field"
   },
-  "previewCompanySaveFailed": "Unable to save the name. Tap Save to try again.",
+  "previewCompanySaveFailed": "The company name was not saved. Tap Save to try again.",
   "@previewCompanySaveFailed": {
     "description": "Shown when the company name could not be saved"
   },
@@ -6144,5 +6144,18 @@
   "previewRecipientLoadFailed": "Unable to load the contacts.",
   "@previewRecipientLoadFailed": {
     "description": "Shown when the contacts could not be read"
+  },
+  "previewCompanyLimitHint": "Up to 60 characters.",
+  "@previewCompanyLimitHint": {
+    "description": "Hint under the company name field at its limit"
+  },
+  "previewCompanyDraftsHeading": "{count, plural, =1{This name also goes on your other draft estimate:} other{This name also goes on your {count} other draft estimates:}}",
+  "@previewCompanyDraftsHeading": {
+    "description": "Line above the list of draft estimates in the company name sheet",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -11,13 +11,16 @@ sealed class CompanyNameEvent extends Equatable {
 /// The sheet opened.
 class CompanyNameStarted extends CompanyNameEvent {
   /// Creates the event.
-  const CompanyNameStarted(this.savedName);
+  const CompanyNameStarted({required this.estimateId, this.savedName});
 
-  /// The name saved so far, or null when none was chosen.
+  /// The estimate the sheet was opened from.
+  final String estimateId;
+
+  /// The name saved on that estimate so far, or null when it has none.
   final String? savedName;
 
   @override
-  List<Object?> get props => [savedName];
+  List<Object?> get props => [estimateId, savedName];
 }
 
 /// The text of the field changed.

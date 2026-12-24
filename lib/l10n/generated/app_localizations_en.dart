@@ -4085,7 +4085,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get previewCompanySaveFailed =>
-      'Unable to save the name. Tap Save to try again.';
+      'The company name was not saved. Tap Save to try again.';
 
   @override
   String get previewEditCompanyName => 'Edit company name';
@@ -4115,4 +4115,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get previewRecipientLoadFailed => 'Unable to load the contacts.';
+
+  @override
+  String get previewCompanyLimitHint => 'Up to 60 characters.';
+
+  @override
+  String previewCompanyDraftsHeading(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'This name also goes on your $count other draft estimates:',
+      one: 'This name also goes on your other draft estimate:',
+    );
+    return '$_temp0';
+  }
 }

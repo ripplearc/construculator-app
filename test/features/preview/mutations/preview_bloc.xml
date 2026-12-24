@@ -53,9 +53,12 @@
         <regex pattern="_estimate = null;" dotAll="false" id="bloc.estimate_kept_after_failure">
             <mutation text="// _estimate = null;"/>
         </regex>
+        <regex pattern="companyName: estimate\.companyName," dotAll="false" id="bloc.company_name_dropped">
+            <mutation text="companyName: null,"/>
+        </regex>
     </rules>
     <commands>
-        <command group="preview_bloc" expected-return="0">fvm flutter test test/features/preview/units/blocs/preview_bloc_test.dart</command>
+        <command group="preview_bloc" expected-return="0">fvm flutter test --timeout 2s test/features/preview/units/blocs/preview_bloc_test.dart</command>
     </commands>
     <threshold failure="85">
         <rating over="85" name="A"/>

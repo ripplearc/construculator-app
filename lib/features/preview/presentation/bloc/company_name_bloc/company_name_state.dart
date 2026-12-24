@@ -10,9 +10,11 @@ class CompanyNameState extends Equatable {
     this.savedName = '',
     this.text = '',
     this.status = CompanyNameStatus.editing,
+    this.drafts = const [],
+    this.change,
   });
 
-  /// The name saved before the sheet opened, or empty.
+  /// The name saved on the estimate, or empty.
   final String savedName;
 
   /// The text of the field.
@@ -20,6 +22,12 @@ class CompanyNameState extends Equatable {
 
   /// How far a save has got.
   final CompanyNameStatus status;
+
+  /// The other draft estimates that get the name, most recently changed first.
+  final List<NamedEstimate> drafts;
+
+  /// The last save made from this sheet, or null before one.
+  final CompanyNameChange? change;
 
   /// Whether Save can be tapped.
   bool get canSave {
@@ -30,6 +38,25 @@ class CompanyNameState extends Equatable {
         status != CompanyNameStatus.saved;
   }
 
+  /// Whether the text is as long as a name can be.
+  bool get isAtLimit =>
+      text.characters.length >= CompanyLetterheadRepository.maxNameLength;
+
+  /// A copy with the given values replaced.
+  CompanyNameState copyWith({
+    String? savedName,
+    String? text,
+    CompanyNameStatus? status,
+    List<NamedEstimate>? drafts,
+    CompanyNameChange? change,
+  }) => CompanyNameState(
+    savedName: savedName ?? this.savedName,
+    text: text ?? this.text,
+    status: status ?? this.status,
+    drafts: drafts ?? this.drafts,
+    change: change ?? this.change,
+  );
+
   @override
-  List<Object?> get props => [savedName, text, status];
+  List<Object?> get props => [savedName, text, status, drafts, change];
 }

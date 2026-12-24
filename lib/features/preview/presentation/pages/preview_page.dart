@@ -115,6 +115,7 @@ class _PreviewPageState extends State<PreviewPage> {
                   onEditCompanyName: () => CompanyNameSheet.show(
                     context: context,
                     blocFactory: widget.companyNameBlocFactory,
+                    estimateId: widget.estimateId,
                     savedName: state.document.companyName,
                   ),
                   onEditPreparedFor: () => PreparedForSheet.show(
