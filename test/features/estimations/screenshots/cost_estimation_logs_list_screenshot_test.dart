@@ -317,7 +317,7 @@ void main() {
           activity: 'costFileUploaded',
           activityDetails: {'fileName': 'labor-rates.xlsx'},
           firstName: 'Sam',
-          loggedAt: '2025-03-01T10:00:00.000Z',
+          loggedAt: DateTime(2025, 3, 1, 10).toUtc().toIso8601String(),
         ),
       ]);
 
