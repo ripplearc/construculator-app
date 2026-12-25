@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:construculator/libraries/analytics/domain/entities/analytics_event.dart';
+import 'package:construculator/libraries/analytics/domain/entities/analytics_group.dart';
 import 'package:construculator/libraries/analytics/domain/entities/analytics_user_properties.dart';
 import 'package:construculator/libraries/analytics/domain/repositories/analytics_repository.dart';
 import 'package:construculator/libraries/either/either.dart';
@@ -27,6 +28,9 @@ class FakeAnalyticsRepository implements AnalyticsRepository {
 
   /// Recorded calls to [group].
   final List<GroupCall> groupCalls = [];
+
+  /// Recorded calls to [setGroups].
+  final List<List<AnalyticsGroup>> setGroupsCalls = [];
 
   /// Method names in call order, e.g. `['track', 'reset']` — lets tests
   /// assert ordering between methods, not just that each was called.
@@ -91,6 +95,13 @@ class FakeAnalyticsRepository implements AnalyticsRepository {
     return const Right(null);
   }
 
+  @override
+  Future<Either<Failure, void>> setGroups(List<AnalyticsGroup> groups) async {
+    callSequence.add('setGroups');
+    setGroupsCalls.add(List.unmodifiable(groups));
+    return const Right(null);
+  }
+
   /// Clears all recorded calls.
   ///
   /// Named to avoid colliding with [reset], the interface method under test.
@@ -100,6 +111,7 @@ class FakeAnalyticsRepository implements AnalyticsRepository {
     resetCallCount = 0;
     setUserPropertiesCalls.clear();
     groupCalls.clear();
+    setGroupsCalls.clear();
     callSequence.clear();
     trackGate = null;
     trackStarted = null;

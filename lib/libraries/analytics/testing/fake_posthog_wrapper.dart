@@ -34,6 +34,10 @@ class FakePosthogWrapper implements PosthogWrapper {
   /// Recorded calls to [group].
   final List<GroupCall> groupCalls = [];
 
+  /// Errors for [group] by group type. A call for a type in this map throws
+  /// its error instead of being recorded, so one group of several can fail.
+  final Map<String, Object> groupErrors = {};
+
   /// Recorded calls to [isFeatureEnabled], in order of the flag key passed.
   final List<String> isFeatureEnabledCalls = [];
 
@@ -138,7 +142,7 @@ class FakePosthogWrapper implements PosthogWrapper {
     required String groupKey,
     Map<String, dynamic>? groupProperties,
   }) async {
-    final error = errorToThrow;
+    final error = errorToThrow ?? groupErrors[groupType];
     if (error != null) throw error;
     groupCalls.add(
       GroupCall(
@@ -192,6 +196,7 @@ class FakePosthogWrapper implements PosthogWrapper {
     flushAndResetSequence.clear();
     setPersonPropertiesCalls.clear();
     groupCalls.clear();
+    groupErrors.clear();
     isFeatureEnabledCalls.clear();
     flagOverrides.clear();
     reloadFeatureFlagsCallCount = 0;
