@@ -17,7 +17,6 @@ class FakeProjectContactsDatabase extends FakePowerSyncDatabaseWrapper {
 
   final List<Map<String, Object?>> _rows = [];
   final _firstWatch = Completer<void>();
-  // Synchronous, so each change is read as the rows stood when it was made.
   final _changes = StreamController<void>.broadcast(sync: true);
 
   /// While set, the next `INSERT` first stores this row, as another write

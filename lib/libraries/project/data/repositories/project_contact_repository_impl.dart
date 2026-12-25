@@ -6,6 +6,7 @@ import 'package:construculator/libraries/powersync/models/project_contact_id.dar
 import 'package:construculator/libraries/project/data/data_source/interfaces/local_project_contact_data_source.dart';
 import 'package:construculator/libraries/project/data/models/project_contact_dto.dart';
 import 'package:construculator/libraries/project/domain/entities/project_contact.dart';
+import 'package:construculator/libraries/project/domain/entities/project_contact_role.dart';
 import 'package:construculator/libraries/project/domain/project_contact_error_type.dart';
 import 'package:construculator/libraries/project/domain/project_contact_name_comparator.dart';
 import 'package:construculator/libraries/project/domain/repositories/project_contact_repository.dart';
@@ -37,18 +38,22 @@ class ProjectContactRepositoryImpl implements ProjectContactRepository {
     required String projectId,
     required String name,
     required String email,
-    String? role,
+    ProjectContactRole? role,
+    String? otherRole,
   }) async {
     final trimmedName = name.trim();
     final trimmedEmail = email.trim();
-    final trimmedRole = role?.trim();
-    final storedRole = trimmedRole == null || trimmedRole.isEmpty
+    final trimmedOtherRole = otherRole?.trim();
+    final storedOtherRole =
+        role != ProjectContactRole.other ||
+            trimmedOtherRole == null ||
+            trimmedOtherRole.isEmpty
         ? null
-        : trimmedRole;
+        : trimmedOtherRole;
     final brokenRule = ProjectContactValidator.validate(
       name: trimmedName,
       email: trimmedEmail,
-      role: storedRole,
+      otherRole: storedOtherRole,
     );
     if (brokenRule != null) {
       return Left(ProjectContactFailure(errorType: brokenRule));
@@ -60,7 +65,8 @@ class ProjectContactRepositoryImpl implements ProjectContactRepository {
       projectId: projectId,
       name: trimmedName,
       email: trimmedEmail,
-      role: storedRole,
+      role: role?.code,
+      otherRole: storedOtherRole,
     );
 
     try {

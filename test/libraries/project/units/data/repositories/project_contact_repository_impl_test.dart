@@ -5,6 +5,7 @@ import 'package:construculator/libraries/powersync/models/project_contact_id.dar
 import 'package:construculator/libraries/project/data/data_source/powersync_local_project_contact_data_source.dart';
 import 'package:construculator/libraries/project/data/repositories/project_contact_repository_impl.dart';
 import 'package:construculator/libraries/project/domain/entities/project_contact.dart';
+import 'package:construculator/libraries/project/domain/entities/project_contact_role.dart';
 import 'package:construculator/libraries/project/domain/project_contact_error_type.dart';
 import 'package:construculator/libraries/project/testing/fake_project_contacts_database.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
@@ -20,11 +21,13 @@ Map<String, Object?> _row({
   required String email,
   String projectId = _project,
   String? role,
+  String? otherRole,
 }) => {
   'id': id,
   'project_id': projectId,
   'name': name,
   'role': role,
+  'other_role': otherRole,
   'email': email,
 };
 
@@ -87,8 +90,18 @@ void main() {
 
     test('reads every field, with a blank role as none', () async {
       phone
-        ..deliver(_row(id: '1', name: 'Ana', email: 'a@x.com', role: ''))
-        ..deliver(_row(id: '2', name: 'Bo', email: 'b@x.com', role: 'Owner'));
+        ..deliver(
+          _row(id: '1', name: 'Ana', email: 'a@x.com', role: '', otherRole: ''),
+        )
+        ..deliver(
+          _row(
+            id: '2',
+            name: 'Bo',
+            email: 'b@x.com',
+            role: 'other',
+            otherRole: 'Designer',
+          ),
+        );
 
       expect(await contacts(), const [
         ProjectContact(
@@ -102,9 +115,21 @@ void main() {
           projectId: _project,
           name: 'Bo',
           email: 'b@x.com',
-          role: 'Owner',
+          role: ProjectContactRole.other,
+          otherRole: 'Designer',
         ),
       ]);
+    });
+
+    test('lists a contact whose role code the app does not know', () async {
+      phone.deliver(
+        _row(id: '1', name: 'Ana', email: 'a@x.com', role: 'surveyor'),
+      );
+
+      expect(
+        (await contacts()).single.role,
+        const ProjectContactRole('surveyor'),
+      );
     });
 
     test('emits again when a contact is added', () async {
@@ -217,7 +242,8 @@ void main() {
         projectId: _project,
         name: '  Ana Lopez ',
         email: ' Ana@Lopez.com ',
-        role: ' Designer ',
+        role: ProjectContactRole.other,
+        otherRole: ' Designer ',
       );
 
       final expected = ProjectContact(
@@ -225,7 +251,8 @@ void main() {
         projectId: _project,
         name: 'Ana Lopez',
         email: 'Ana@Lopez.com',
-        role: 'Designer',
+        role: ProjectContactRole.other,
+        otherRole: 'Designer',
       );
       expect(result.getRightOrNull(), expected);
       expect(await contacts(), [expected]);
@@ -233,16 +260,57 @@ void main() {
       expect(phone.rows.single['updated_at'], '2026-12-22T09:00:00.000Z');
     });
 
-    test('stores a role of only spaces as none', () async {
+    test('stores the code of a listed role', () async {
       await repository.addContact(
         projectId: _project,
         name: 'Ana',
         email: 'a@x.com',
-        role: '   ',
+        role: ProjectContactRole.generalContractor,
       );
 
-      expect(phone.rows.single['role'], isNull);
+      expect(phone.rows.single['role'], 'general_contractor');
+      expect(phone.rows.single['other_role'], isNull);
     });
+
+    test('saves an "other" role that has no words', () async {
+      final result = await repository.addContact(
+        projectId: _project,
+        name: 'Ana',
+        email: 'a@x.com',
+        role: ProjectContactRole.other,
+      );
+
+      expect(result.isRight(), isTrue);
+      expect(phone.rows.single['role'], 'other');
+      expect(phone.rows.single['other_role'], isNull);
+    });
+
+    test('stores role words of only spaces as none', () async {
+      await repository.addContact(
+        projectId: _project,
+        name: 'Ana',
+        email: 'a@x.com',
+        role: ProjectContactRole.other,
+        otherRole: '   ',
+      );
+
+      expect(phone.rows.single['other_role'], isNull);
+    });
+
+    for (final role in [ProjectContactRole.supplier, null]) {
+      test('drops the role words for the role ${role?.code}', () async {
+        final result = await repository.addContact(
+          projectId: _project,
+          name: 'Ana',
+          email: 'a@x.com',
+          role: role,
+          otherRole: 'r' * 41,
+        );
+
+        expect(result.getRightOrNull()?.otherRole, isNull);
+        expect(phone.rows.single['other_role'], isNull);
+      });
+    }
 
     test('refuses an email another contact of the project has', () async {
       phone.deliver(_row(id: '1', name: 'Judy Smith', email: 'Judy@x.com'));
@@ -366,16 +434,17 @@ void main() {
     );
 
     for (final (values, type) in [
-      ((name: '   ', email: 'a@x.com', role: null), 'name'),
-      ((name: 'Ana', email: '  ', role: null), 'email'),
-      ((name: 'Ana', email: 'a@x.com', role: 'r' * 41), 'role'),
+      ((name: '   ', email: 'a@x.com', otherRole: null), 'name'),
+      ((name: 'Ana', email: '  ', otherRole: null), 'email'),
+      ((name: 'Ana', email: 'a@x.com', otherRole: 'r' * 41), 'role'),
     ]) {
       test('writes nothing for a $type the rules refuse', () async {
         final result = await repository.addContact(
           projectId: _project,
           name: values.name,
           email: values.email,
-          role: values.role,
+          role: ProjectContactRole.other,
+          otherRole: values.otherRole,
         );
 
         expect(

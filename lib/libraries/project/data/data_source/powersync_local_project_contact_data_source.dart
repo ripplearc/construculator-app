@@ -35,8 +35,9 @@ class PowerSyncLocalProjectContactDataSource
       'INSERT INTO ${DatabaseConstants.projectContactsTable} '
       '(${DatabaseConstants.idColumn}, ${DatabaseConstants.projectIdColumn}, '
       '${DatabaseConstants.nameColumn}, ${DatabaseConstants.roleColumn}, '
+      '${DatabaseConstants.otherRoleColumn}, '
       '${DatabaseConstants.emailColumn}, ${DatabaseConstants.createdAtColumn}, '
-      '${DatabaseConstants.updatedAtColumn}) VALUES (?, ?, ?, ?, ?, ?, ?)';
+      '${DatabaseConstants.updatedAtColumn}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
 
   /// Creates a data source over [_database], stamping writes from [_clock].
   PowerSyncLocalProjectContactDataSource({
@@ -114,6 +115,7 @@ class PowerSyncLocalProjectContactDataSource
         contact.projectId,
         contact.name,
         contact.role,
+        contact.otherRole,
         contact.email,
         now,
         now,

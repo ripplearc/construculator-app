@@ -20,11 +20,17 @@
         <regex pattern="email\.trim\(\);" id="email.not_trimmed">
             <mutation text="email;"/>
         </regex>
-        <regex pattern="role\?\.trim\(\)" id="role.not_trimmed">
-            <mutation text="role"/>
+        <regex pattern="otherRole\?\.trim\(\)" id="role.not_trimmed">
+            <mutation text="otherRole"/>
         </regex>
-        <regex pattern="trimmedRole == null \|\| trimmedRole\.isEmpty" id="role.blank_kept">
-            <mutation text="trimmedRole == null"/>
+        <regex pattern="trimmedOtherRole == null \|\|\s*trimmedOtherRole\.isEmpty" id="role.blank_kept">
+            <mutation text="trimmedOtherRole == null"/>
+        </regex>
+        <regex pattern="role != ProjectContactRole\.other \|\|" id="role.words_kept_for_any_role">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="role: role\?\.code," id="role.code_not_stored">
+            <mutation text=""/>
         </regex>
         <regex pattern="if \(brokenRule != null\)" id="rules.ignored">
             <mutation text="if (false)"/>
@@ -49,6 +55,9 @@
         </regex>
         <regex pattern="role == null \|\| role\.isEmpty \? null : role" id="dto.blank_role_kept">
             <mutation text="role"/>
+        </regex>
+        <regex pattern="otherRole == null \|\| otherRole\.isEmpty \? null : otherRole" id="dto.blank_words_kept">
+            <mutation text="otherRole"/>
         </regex>
     </rules>
 

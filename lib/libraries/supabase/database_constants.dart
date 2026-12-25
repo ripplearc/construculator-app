@@ -131,6 +131,9 @@ class DatabaseConstants {
   /// The column holding a project contact's role.
   static const String roleColumn = 'role';
 
+  /// The column holding a project contact's own words for an "other" role.
+  static const String otherRoleColumn = 'other_role';
+
   /// The column holding a project contact's email address.
   static const String emailColumn = 'email';
   static const String userIdColumn = 'user_id';

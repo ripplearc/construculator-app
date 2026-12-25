@@ -219,6 +219,7 @@ const Schema schema = Schema([
       Column.text('project_id'),
       Column.text('name'),
       Column.text('role'),
+      Column.text('other_role'),
       Column.text('email'),
       Column.text('created_at'),
       Column.text('updated_at'),

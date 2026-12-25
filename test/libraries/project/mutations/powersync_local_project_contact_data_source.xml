@@ -37,6 +37,9 @@
         <regex pattern="contact\.name,\s*contact\.role," id="write.wrong_name">
             <mutation text="contact.role, contact.name,"/>
         </regex>
+        <regex pattern="contact\.role,\s*contact\.otherRole," id="write.role_words_swapped">
+            <mutation text="contact.otherRole, contact.role,"/>
+        </regex>
         <regex pattern="rethrow;\s*\}\s*\}\s*\}\s*$" id="write.no_error">
             <mutation text="}&#10;    }&#10;  }&#10;}"/>
         </regex>
