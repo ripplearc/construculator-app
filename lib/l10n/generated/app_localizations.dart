@@ -4347,7 +4347,7 @@ abstract class AppLocalizations {
   /// **'Then press {key}.'**
   String calculatorNeedsKindThenPress(String key);
 
-  /// Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or next to one size other than Height (row 619), a third unit press for a volume next to Height alone (row 619), a named size other than Height pressed after a typed area (rows 597 and 619), or a unit key under Sides (row 595)
+  /// Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or next to one size other than Height (row 619), a third unit press for a volume next to Height alone (row 619), a named size other than Height pressed after a typed area (rows 597 and 619), a unit key under Sides (row 595), or a weight key or Bd Ft on a number typed after a finished length under a key that takes lengths (row 620)
   ///
   /// In en, this message translates to:
   /// **'Last {key} press did nothing'**
@@ -4485,6 +4485,17 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Can\'t add a weight here'**
   String get calculatorToastCannotAddAWeightTitle;
+
+  /// Red Alert body under "Last <key> press did nothing" when a weight key or Bd Ft is pressed on a number typed after a finished length under a key that takes lengths: that length, the number, the unit key it needs and the compound it makes (decision tree row 620)
+  ///
+  /// In en, this message translates to:
+  /// **'{first} is a length, so {number} needs {key}. Press {key} for {value}.'**
+  String calculatorToastPartNeedsItsLengthUnitBody(
+    String first,
+    String number,
+    String key,
+    String value,
+  );
 
   /// Red Alert body under "Can't add a weight here": the value as typed, the unit key that finishes its part and the compound it makes (decision tree row 73)
   ///
