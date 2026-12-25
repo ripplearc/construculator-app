@@ -1079,12 +1079,12 @@ class CalculatorState extends Equatable {
     }
     if (bankedTape case final banked?) return _savedToHistoryToast(banked);
     final typed = tape.beingTyped;
-    final key = typed?.key;
     final partHasNoUnitYet = _partHasNoUnitYet(
       typed,
       refusedEquals:
           refusal == const TapeRefused(TapeRefusal.partTooLargeToClose),
     );
+    final key = typed?.key;
     return switch ((refusal, refusedUnit, key)) {
       (
         TapeRefused(
@@ -1160,6 +1160,17 @@ class CalculatorState extends Equatable {
         final key?,
       ) =>
         CalculatorNeedsLengthToast(key: key, unit: unit),
+      (TapeEntryRefused(reason: EntryRefusal.tailNeedsLength), final unit?, _)
+          when typed != null && partHasNoUnitYet != null =>
+        CalculatorPartNeedsItsLengthUnitToast(
+          refusedUnit: unit,
+          finished: EntryBuffer(
+            typed.entry.tokens.sublist(0, typed.entry.tokens.length - 1),
+          ).text,
+          number: partHasNoUnitYet.number,
+          value: partHasNoUnitYet.value,
+          unit: partHasNoUnitYet.unit,
+        ),
       (
         TapeEntryRefused(reason: EntryRefusal.tailNeedsLength),
         final unit?,

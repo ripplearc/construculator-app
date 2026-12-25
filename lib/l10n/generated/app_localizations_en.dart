@@ -2644,6 +2644,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculatorToastCannotAddAWeightTitle => 'Can\'t add a weight here';
 
   @override
+  String calculatorToastPartNeedsItsLengthUnitBody(
+    String first,
+    String number,
+    String key,
+    String value,
+  ) {
+    return '$first is a length, so $number needs $key. Press $key for $value.';
+  }
+
+  @override
   String calculatorToastPartIsALengthBody(
     String typed,
     String key,

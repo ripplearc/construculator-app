@@ -806,6 +806,10 @@ class CalculatorLabelFormatter {
     ) => l10n.calculatorToastLastKeyPressDidNothingTitle(displayLabel(key)),
     CalculatorSidesTakesACountToast(:final unit) =>
       l10n.calculatorToastLastKeyPressDidNothingTitle(_unitKeyName(unit)),
+    CalculatorPartNeedsItsLengthUnitToast(:final refusedUnit) =>
+      l10n.calculatorToastLastKeyPressDidNothingTitle(
+        _unitKeyName(refusedUnit),
+      ),
     CalculatorPartHasNoUnitYetToast(:final number) =>
       l10n.calculatorToastPartHasNoUnitYetTitle(number),
     CalculatorPartRefusesUnitToast(
@@ -1021,6 +1025,18 @@ class CalculatorLabelFormatter {
       l10n.calculatorToastPartIsALengthBody(typed, _unitKeyName(unit), value),
     CalculatorPartRefusesUnitToast(:final value, :final unit) =>
       l10n.calculatorToastStaysInOneSystemBody(_unitKeyName(unit), value),
+    CalculatorPartNeedsItsLengthUnitToast(
+      :final finished,
+      :final number,
+      :final value,
+      :final unit,
+    ) =>
+      l10n.calculatorToastPartNeedsItsLengthUnitBody(
+        finished,
+        number,
+        _unitKeyName(unit),
+        value,
+      ),
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyBody,
     CalculatorMinutesTwoDigitsToast() =>
       l10n.calculatorToastMinutesTwoDigitsBody,

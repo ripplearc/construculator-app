@@ -755,6 +755,39 @@ final class CalculatorPartRefusesUnitToast extends CalculatorToast {
   List<Object?> get props => [refusedUnit, typed, value, unit];
 }
 
+/// "Last Lbs press did nothing" / "18ft is a length, so 8 needs Inch. Press
+/// Inch for 18ft 8in.": Lbs, kg, a ton key or Bd Ft on a part waiting for its
+/// unit under a key that takes lengths (Width 18ft 8; decision tree row 620).
+final class CalculatorPartNeedsItsLengthUnitToast extends CalculatorToast {
+  /// The unit key that was pressed.
+  final Unit refusedUnit;
+
+  /// The finished length typed before the part ("18ft").
+  final String finished;
+
+  /// The part as typed, without a unit ("8").
+  final String number;
+
+  /// The compound the part's own unit key would make ("18ft 8in").
+  final String value;
+
+  /// The unit key the part waits for.
+  final Unit unit;
+
+  /// The Alert for [refusedUnit] pressed on the part [number] after the
+  /// length [finished].
+  const CalculatorPartNeedsItsLengthUnitToast({
+    required this.refusedUnit,
+    required this.finished,
+    required this.number,
+    required this.value,
+    required this.unit,
+  });
+
+  @override
+  List<Object?> get props => [refusedUnit, finished, number, value, unit];
+}
+
 /// "Last Feet press did nothing" / "Sides is a count. 6 means 6 sides. For
 /// the size, press Diameter.": a unit key under Sides, which takes a count
 /// (decision tree row 595; Section 3, "Takes: A count"). With Diameter or

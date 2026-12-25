@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A NUMBER TYPED AFTER FEET (CA-1581; rule 4.5; decision tree rows 77,
+         101, 337 and 547) -->
+    <!-- Targets: the unit an open part waits for, and = on an inch part. Runs
+         only tape_open_part_test.dart and entry_buffer_test.dart. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/entry_buffer.dart</file>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+    </files>
+
+    <rules>
+        <!-- CA-1548 (rule 4.5; decision tree rows 77, 101, 337, 547): the part
+             waits for the unit one rank below, in its own system; a fraction
+             waits for nothing; only an inch part under a foot closes on = -->
+        <regex pattern="unit\.compoundRank == above\.compoundRank - 1\) \{" dotAll="true" id="entry.open_part_unit.rank_below">
+            <mutation text="unit.compoundRank == above.compoundRank) {"/>
+        </regex>
+        <regex pattern="if \(unit\.isMetric == above\.isMetric &amp;&amp;\s*unit\.compoundRank" dotAll="true" id="entry.open_part_unit.same_system">
+            <mutation text="if (unit.compoundRank"/>
+        </regex>
+        <regex pattern="if \(above == null \|\|\s*last\.unit != null \|\|\s*last\.denominator != null \|\|\s*last\.isDegreesMinutesSeconds \|\|\s*!_takesACompoundPart\(previous\)\) \{\s*return null;" dotAll="true" id="entry.open_part_unit.no_fraction">
+            <mutation text="if (above == null || last.unit != null || last.isDegreesMinutesSeconds || !_takesACompoundPart(previous)) { return null;"/>
+            <mutation text="if (above == null || last.unit != null || last.denominator != null || last.isDegreesMinutesSeconds) { return null;"/>
+        </regex>
+        <regex pattern="endsWithOpenInchPart &amp;&amp; tokens\.last\.value &lt; 12;" dotAll="true" id="entry.open_inch_part_fits_a_foot">
+            <mutation text="endsWithOpenInchPart;"/>
+            <mutation text="tokens.last.value &lt; 12;"/>
+            <mutation text="endsWithOpenInchPart &amp;&amp; tokens.last.value &lt;= 12;"/>
+            <mutation text="endsWithOpenInchPart &amp;&amp; closeWith(Unit.inch) is EntryChanged;"/>
+        </regex>
+
+        <!-- CA-1548 (decision tree row 77): = on an inch part of a foot or more
+             is refused as a part too large to close, not as an unfinished
+             value -->
+        <regex pattern="if \(tape\.active case final chip\? when chip\.entry\.endsWithOpenInchPart\) \{\s*return const TapeRefused\(TapeRefusal\.partTooLargeToClose\);\s*\}" dotAll="true" id="tape.equals.part_too_large_to_close">
+            <mutation text=""/>
+            <mutation text="if (tape.active case final chip? when chip.entry.endsWithOpenInchPart) { return const TapeRefused(TapeRefusal.finishThisValueFirst); }"/>
+        </regex>
+        <!-- RULE (CA-1581, row 77 after decimal feet): = closes any open inch
+             part, or one of 12 or more, as the Inch key would -->
+        <regex pattern="if \(chip == null \|\| !chip\.entry\.openInchPartFitsAFoot\) return this;" dotAll="true" id="tape.equals.closes_only_a_part_under_a_foot">
+            <mutation text="if (chip == null || !chip.entry.endsWithOpenInchPart) return this;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_open_part" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_open_part_test.dart test/libraries/calculator_engine/units/entry_buffer_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
