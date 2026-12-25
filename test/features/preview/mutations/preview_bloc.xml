@@ -55,7 +55,7 @@
         </regex>
     </rules>
     <commands>
-        <command group="preview_bloc" expected-return="0">fvm flutter test test/features/preview/units/blocs/preview_bloc_test.dart</command>
+        <command group="preview_bloc" expected-return="0">fvm flutter test --timeout 2s test/features/preview/units/blocs/preview_bloc_test.dart</command>
     </commands>
     <threshold failure="85">
         <rating over="85" name="A"/>
