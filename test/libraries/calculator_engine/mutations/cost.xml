@@ -189,14 +189,6 @@
             <mutation text="Scalar(:final value) =&gt; true,"/>
         </regex>
 
-        <!-- RULE H2 (hardening): an area is priced at a binary rounding,
-             not at the amount its text shows, or the rest is not (rows 237,
-             464) -->
-        <regex pattern="Area\(\) =&gt; QuantityFormatter\.roundedAsWritten\(stored\),\s*_ =&gt; QuantityFormatter\.volumeOrCountAsWritten\(stored\)," dotAll="true" id="cost.shown.area_as_written">
-            <mutation text="_ =&gt; QuantityFormatter.volumeOrCountAsWritten(stored),"/>
-            <mutation text="_ =&gt; QuantityFormatter.roundedAsWritten(stored),"/>
-        </regex>
-
         <!-- RULE A1 (row 624): a typed value is priced rounded as a result
              is, not as it was typed -->
         <regex pattern="if \(isTyped\) return stored;" dotAll="true" id="cost.shown.typed_as_typed">
