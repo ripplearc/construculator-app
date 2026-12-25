@@ -711,6 +711,55 @@ void main() {
       });
     });
 
+    group('getCurrentProfileId', () {
+      test('returns the id of the profile of the signed-in account', () async {
+        authRepository.setCurrentCredentials(createTestCredentials());
+        authManager.setCurrentCredential(createTestCredentials());
+        authRepository.setUserProfile(
+          createTestUser().copyWith(id: 'profile-id', credentialId: testUserId),
+        );
+
+        final result = await authManager.getCurrentProfileId();
+
+        expect(result.data, 'profile-id');
+      });
+
+      test('returns null when signed out', () async {
+        final result = await authManager.getCurrentProfileId();
+
+        expect(result.isSuccess, true);
+        expect(result.data, isNull);
+      });
+
+      test('fails with the configured error', () async {
+        authManager.setAuthResponse(
+          succeed: false,
+          errorType: AuthErrorType.serverError,
+        );
+
+        final result = await authManager.getCurrentProfileId();
+
+        expect(result.errorType, AuthErrorType.serverError);
+      });
+
+      test('fails when the repository lookup throws', () async {
+        authManager.setCurrentCredential(createTestCredentials());
+        authRepository.shouldThrowOnGetUserProfile = true;
+
+        final result = await authManager.getCurrentProfileId();
+
+        expect(result.errorType, AuthErrorType.serverError);
+      });
+
+      test('fails with the profile lookup error', () async {
+        authManager.getUserProfileErrorType = AuthErrorType.connectionError;
+
+        final result = await authManager.getCurrentProfileId();
+
+        expect(result.errorType, AuthErrorType.connectionError);
+      });
+    });
+
     group('User Credentials Update', () {
       test(
         'updateUserEmail should update both email and password successfully',

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:construculator/app/app_bootstrap.dart';
 import 'package:construculator/features/dashboard/presentation/bloc/project_dropdown_bloc/project_dropdown_bloc.dart';
@@ -9,13 +11,13 @@ import 'package:construculator/libraries/project/project_library_module.dart';
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
 import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
-import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../utils/fake_app_bootstrap_factory.dart';
+import '../../../../utils/sign_in_with_profile.dart';
 import '../../../../utils/start_test_session.dart';
 
 // Minimal harness that provides ProjectDropdownBloc as a factory (i.add) so
@@ -46,7 +48,8 @@ void main() {
   group('ProjectDropdownBloc', () {
     late FakeSupabaseWrapper fakeSupabaseWrapper;
     late FakeClockImpl clock;
-    const String testUserId = 'user-1';
+    const String testSignInId = 'sign-in-1';
+    const String testUserId = 'profile-1';
 
     setUpAll(() {
       clock = FakeClockImpl(DateTime(2025, 1, 1, 8, 0));
@@ -65,14 +68,10 @@ void main() {
 
     setUp(() {
       fakeSupabaseWrapper.reset();
-      fakeSupabaseWrapper.setCurrentUser(
-        FakeUser(
-          id: testUserId,
-          email: 'user-1@example.com',
-          createdAt: clock.now().toIso8601String(),
-          appMetadata: const {},
-          userMetadata: const {},
-        ),
+      signInWithProfile(
+        fakeSupabaseWrapper,
+        signInId: testSignInId,
+        profileId: testUserId,
       );
     });
 
@@ -95,7 +94,7 @@ void main() {
           1,
         ).toIso8601String(),
         DatabaseConstants.descriptionColumn: description,
-        DatabaseConstants.statusColumn: status,
+        DatabaseConstants.projectStatusColumn: status,
       };
     }
 
@@ -287,6 +286,137 @@ void main() {
               isA<ProjectFailure>(),
             ),
           ],
+        );
+      });
+
+      group('profile lookup', () {
+        blocTest<ProjectDropdownBloc, ProjectDropdownState>(
+          'emits an auth failure and reads no project when the lookup fails',
+          build: () {
+            fakeSupabaseWrapper.shouldThrowOnSelect = true;
+            return Modular.get<ProjectDropdownBloc>();
+          },
+          act: (bloc) async {
+            bloc.add(const ProjectDropdownStarted());
+            await bloc.stream.firstWhere(
+              (s) => s is ProjectDropdownLoadFailure,
+            );
+          },
+          expect: () => [
+            const ProjectDropdownLoadInProgress(),
+            isA<ProjectDropdownLoadFailure>().having(
+              (state) => state.failure,
+              'failure',
+              isA<AuthFailure>(),
+            ),
+          ],
+          verify: (_) =>
+              expect(fakeSupabaseWrapper.getMethodCallsFor('select'), isEmpty),
+        );
+
+        blocTest<ProjectDropdownBloc, ProjectDropdownState>(
+          'emits an empty list when the account has no profile',
+          build: () {
+            fakeSupabaseWrapper.clearTableData('users');
+            return Modular.get<ProjectDropdownBloc>();
+          },
+          act: (bloc) async {
+            bloc.add(const ProjectDropdownStarted());
+            await bloc.stream.firstWhere(
+              (s) => s is ProjectDropdownLoadSuccess,
+            );
+          },
+          expect: () => [
+            const ProjectDropdownLoadInProgress(),
+            isA<ProjectDropdownLoadSuccess>().having(
+              (state) => state.projects,
+              'projects',
+              isEmpty,
+            ),
+          ],
+          verify: (_) =>
+              expect(fakeSupabaseWrapper.getMethodCallsFor('select'), isEmpty),
+        );
+
+        blocTest<ProjectDropdownBloc, ProjectDropdownState>(
+          'emits an empty list and reads no project when the profile id is empty',
+          build: () {
+            fakeSupabaseWrapper.clearTableData('users');
+            signInWithProfile(
+              fakeSupabaseWrapper,
+              signInId: testSignInId,
+              profileId: '',
+            );
+            return Modular.get<ProjectDropdownBloc>();
+          },
+          act: (bloc) async {
+            bloc.add(const ProjectDropdownStarted());
+            await bloc.stream.firstWhere(
+              (s) => s is ProjectDropdownLoadSuccess,
+            );
+          },
+          verify: (_) =>
+              expect(fakeSupabaseWrapper.getMethodCallsFor('select'), isEmpty),
+        );
+
+        blocTest<ProjectDropdownBloc, ProjectDropdownState>(
+          'watches nothing when closed during the lookup',
+          build: () {
+            fakeSupabaseWrapper.shouldDelayOperations = true;
+            fakeSupabaseWrapper.completer = Completer<void>();
+            return Modular.get<ProjectDropdownBloc>();
+          },
+          act: (bloc) async {
+            final started = bloc.stream.firstWhere(
+              (s) => s is ProjectDropdownLoadInProgress,
+            );
+            bloc.add(const ProjectDropdownStarted());
+            await started;
+            final closed = bloc.close();
+            fakeSupabaseWrapper.shouldDelayOperations = false;
+            fakeSupabaseWrapper.completer!.complete();
+            await closed;
+          },
+          expect: () => [const ProjectDropdownLoadInProgress()],
+          verify: (_) => expect(
+            fakeSupabaseWrapper.getMethodCallsFor('watchTableFiltered'),
+            isEmpty,
+          ),
+        );
+
+        blocTest<ProjectDropdownBloc, ProjectDropdownState>(
+          'watches once when started again during the lookup',
+          build: () {
+            fakeSupabaseWrapper.shouldDelayOperations = true;
+            fakeSupabaseWrapper.completer = Completer<void>();
+            seedProjectsTable([
+              buildProjectMap(
+                id: 'project-1',
+                projectName: 'Project 1',
+                creatorUserId: testUserId,
+                updatedAt: DateTime(2025, 1, 1),
+              ),
+            ]);
+            return Modular.get<ProjectDropdownBloc>();
+          },
+          act: (bloc) async {
+            final loaded = bloc.stream.firstWhere(
+              (s) => s is ProjectDropdownLoadSuccess,
+            );
+            bloc.add(const ProjectDropdownStarted());
+            bloc.add(const ProjectDropdownStarted());
+            fakeSupabaseWrapper.shouldDelayOperations = false;
+            fakeSupabaseWrapper.completer!.complete();
+            await loaded;
+          },
+          verify: (_) => expect(
+            fakeSupabaseWrapper
+                .getMethodCallsFor('watchTableFiltered')
+                .where(
+                  (call) => call['table'] == DatabaseConstants.projectsTable,
+                ),
+            hasLength(1),
+          ),
         );
       });
 

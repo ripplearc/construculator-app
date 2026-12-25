@@ -488,6 +488,30 @@ class AuthManagerImpl implements AuthManager {
   }
 
   @override
+  Future<AuthResult<String?>> getCurrentProfileId() async {
+    final credentials = getCurrentCredentials();
+    if (!credentials.isSuccess) {
+      return AuthResult.failure(
+        credentials.errorType ?? AuthErrorType.serverError,
+      );
+    }
+    try {
+      final credentialId = credentials.data?.id;
+      if (credentialId == null) return AuthResult.success(null);
+      final profile = await _authRepository.getUserProfile(credentialId);
+      return AuthResult.success(profile?.id);
+    } on TimeoutException {
+      return AuthResult.failure(AuthErrorType.timeout);
+    } on supabase.PostgrestException catch (e) {
+      final code = PostgresErrorCode.fromCode(e.code ?? 'unknown');
+      return AuthResult.failure(code.toAuthErrorType());
+    } catch (_) {
+      // The repository already reported it; logging again would send it twice.
+      return AuthResult.failure(AuthErrorType.serverError);
+    }
+  }
+
+  @override
   Future<AuthResult<User?>> updateUserProfile(User user) async {
     try {
       final result = await _authRepository.updateUserProfile(user);

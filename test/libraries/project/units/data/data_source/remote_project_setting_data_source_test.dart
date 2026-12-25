@@ -256,6 +256,20 @@ void main() {
     });
 
     group('createProject', () {
+      test('sends the status under the project_status column', () async {
+        supabaseWrapper.addTableData(DatabaseConstants.projectsTable, []);
+
+        await dataSource.createProject(
+          _projectDto(id: 'project-1', projectName: 'New Project'),
+        );
+
+        final data =
+            supabaseWrapper.getMethodCallsFor('insert').single['data']
+                as Map<String, dynamic>;
+        expect(data['project_status'], 'active');
+        expect(data, isNot(contains('status')));
+      });
+
       test('returns ProjectDto with persisted fields on success', () async {
         supabaseWrapper.addTableData(DatabaseConstants.projectsTable, []);
 
@@ -316,7 +330,7 @@ Map<String, dynamic> _projectRow({
     DatabaseConstants.exportStorageProviderColumn: null,
     DatabaseConstants.createdAtColumn: DateTime(2025, 1, 1).toIso8601String(),
     DatabaseConstants.updatedAtColumn: DateTime(2025, 1, 2).toIso8601String(),
-    DatabaseConstants.statusColumn: 'active',
+    DatabaseConstants.projectStatusColumn: 'active',
   };
 }
 

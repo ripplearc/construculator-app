@@ -32,7 +32,7 @@ Map<String, dynamic> _fakeProjectData({
     DatabaseConstants.exportStorageProviderColumn: null,
     DatabaseConstants.createdAtColumn: createdAt ?? '2024-01-01T00:00:00.000Z',
     DatabaseConstants.updatedAtColumn: updatedAt ?? '2024-01-01T00:00:00.000Z',
-    DatabaseConstants.statusColumn: status ?? 'active',
+    DatabaseConstants.globalSearchProjectStatusKey: status ?? 'active',
   };
 }
 

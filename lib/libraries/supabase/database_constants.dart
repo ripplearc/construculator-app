@@ -129,7 +129,11 @@ class DatabaseConstants {
   static const String createdAtColumn = 'created_at';
   static const String estimateNameColumn = 'estimate_name';
   static const String updatedAtColumn = 'updated_at';
-  static const String statusColumn = 'status';
+  /// The status column of the projects table.
+  static const String projectStatusColumn = 'project_status';
+
+  /// Key under which [globalSearchRpcFunction] returns a project's status.
+  static const String globalSearchProjectStatusKey = 'status';
   static const String isLockedColumn = 'is_locked';
   static const String detailLevelColumn = 'detail_level';
   static const String showMarkupColumn = 'show_markup';

@@ -157,10 +157,26 @@
         <regex pattern="_authRepository\.mergeUserPreference\(key, value\)" dotAll="true" id="merge-user-preference.send-other-key">
             <mutation text="_authRepository.mergeUserPreference('theme', value)"/>
         </regex>
+        <!-- getCurrentProfileId -->
+        <literal text="return AuthResult.success(profile?.id);" id="profile-id-not-sign-in-id">
+            <mutation text="return AuthResult.success(credentialId);"/>
+        </literal>
+        <literal text="if (credentialId == null) return AuthResult.success(null);" id="profile-id-signed-out">
+            <mutation text="if (credentialId == null) return AuthResult.success('');"/>
+        </literal>
+        <literal text="on TimeoutException {&#10;      return AuthResult.failure(AuthErrorType.timeout);" id="profile-id-timeout">
+            <mutation text="on TimeoutException {&#10;      return AuthResult.failure(AuthErrorType.serverError);"/>
+        </literal>
+        <literal text="return AuthResult.failure(code.toAuthErrorType());" id="profile-id-postgrest-code">
+            <mutation text="return AuthResult.failure(AuthErrorType.serverError);"/>
+        </literal>
+        <literal text="if (!credentials.isSuccess) {" id="profile-id-credentials-failure">
+            <mutation text="if (credentials.isSuccess) {"/>
+        </literal>
     </rules>
 
     <commands>
-        <command group="auth-manager" expected-return="0" timeout="90">flutter test --no-pub --timeout 2s test/libraries/auth/units/auth_manager_test.dart test/libraries/auth/units/auth_manager_check_gate_test.dart</command>
+        <command group="auth-manager" expected-return="0" timeout="90">flutter test --no-pub --timeout 2s test/libraries/auth/units/auth_manager_test.dart test/libraries/auth/units/auth_manager_check_gate_test.dart test/libraries/auth/units/auth_manager_profile_id_test.dart</command>
     </commands>
 
     <threshold failure="85">

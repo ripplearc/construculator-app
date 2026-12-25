@@ -44,6 +44,15 @@ void main() {
   });
 
   group('FakeAuthRepository', () {
+    test('throws when reading the credentials is set to fail', () {
+      fakeRepository.shouldThrowOnGetCurrentCredentials = true;
+
+      expect(
+        fakeRepository.getCurrentCredentials,
+        throwsA(isA<ServerException>()),
+      );
+    });
+
     group('Credential Management', () {
       test('returns null when no credentials have been set', () {
         final credentials = fakeRepository.getCurrentCredentials();

@@ -37,6 +37,8 @@ class AppHeaderModule extends Module {
   }) {
     final projectId = currentProjectNotifier.currentProjectId;
     if (projectId != null && projectId.isNotEmpty) {
+      // TODO: [CA-1714] pass the project list and search taps to this header.
+      // https://ripplearc.youtrack.cloud/issue/CA-1714
       return projectUIProvider.buildProjectHeaderAppbar();
     }
 
