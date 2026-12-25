@@ -11,12 +11,6 @@
     </files>
 
     <rules>
-        <!-- RULE 19g (Nit 1): a unit tap on a result is not remembered, or a
-             remembered unit tap is followed anyway, so a round trip of the
-             System of units loses the tapped unit -->
-        <regex pattern=":final\s*density,\s*isUnitTapped:\s*false,\s*\)\s*=&gt;" dotAll="true" id="tape.with_preferences.unit_tap_followed.repaired">
-            <mutation text=":final density,) =&gt;"/>
-        </regex>
         <regex pattern="operator,\s*isUnitTapped,\s*readIn,\s*readInDimension,\s*size,\s*namedFrom,\s*rate,\s*density,\s*\];" dotAll="true" id="chip.result_chip.props_drop_unit_tap.repaired">
             <mutation text="operator, size, namedFrom, rate, density, ];"/>
         </regex>

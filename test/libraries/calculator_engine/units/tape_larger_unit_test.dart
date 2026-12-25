@@ -239,6 +239,26 @@ void main() {
       }
     });
 
+    test('a volume of a sum that mixes systems keeps the unit a tape saved it '
+        'in when no system lands it there, as an old unit tap left it', () {
+      final mixed = press(const Tape(), '10 m × 10 ft × 10 ft =');
+      expect(landed(mixed), '121.51yd³');
+      final saved = Tape(
+        chips: [
+          for (final chip in mixed.chips)
+            switch (chip) {
+              ResultChip(value: final Volume volume) => chip.withValue(
+                volume.spelledIn(Unit.foot),
+              ),
+              _ => chip,
+            },
+        ],
+      );
+      expect(landed(saved), '3,280.84ft³');
+
+      expect(landed(saved.withPreferences(metric)), '3,280.84ft³');
+    });
+
     test('the moved answer of a sum in one system, and one a unit tap wrote, '
         'keep their unit', () {
       final yards = press(const Tape(), '19999999 ft + 1 ft =');
@@ -269,6 +289,165 @@ void main() {
         ],
       );
       expect(landed(opened.withPreferences(metric)), '5.09yd');
+    });
+  });
+
+  group('an answer only one System of units can show (rule 4.14; CA-1571)', () {
+    const imperial = CalculatorPreferences.defaults;
+
+    List<String> answers(Tape tape) => [
+      for (final chip in tape.chips)
+        if (chip is! ValueChip) textOf(tape, chip),
+    ];
+
+    test('reads as the same keys typed under the system that arrives, there '
+        'and back: acres under Imperial, Too large in m²', () {
+      for (final (keys, acres) in const [
+        ('20000 ft × 20000 ft − 1 m m =', '9,182.7362acre'),
+        ('6666666 yd × 9 yd + 13 m m =', '12,396.6962acre'),
+      ]) {
+        final underImperial = press(const Tape(), keys);
+        final underMetric = press(const Tape(preferences: metric), keys);
+        expect(landed(underImperial), acres, reason: keys);
+        expect(landed(underMetric), tooLarge, reason: keys);
+
+        final metricArrived = underImperial.withPreferences(metric);
+        expect(metricArrived, underMetric, reason: keys);
+        expect(landed(metricArrived.withPreferences(imperial)), acres);
+        final imperialArrived = underMetric.withPreferences(imperial);
+        expect(landed(imperialArrived), acres, reason: keys);
+        expect(imperialArrived.withPreferences(metric), underMetric);
+      }
+    });
+
+    test(
+      'takes the answers that go on from it along, and brings them back',
+      () {
+        final tape = press(
+          const Tape(),
+          '20000 ft × 20000 ft − 1 m m = × 2 = ÷ 8 =',
+        );
+        const acres = ['9,182.7362acre', '18,365.4724acre', '2,295.6841acre'];
+        expect(answers(tape), acres);
+        final inMetric = tape.withPreferences(metric);
+        expect(answers(inMetric), [tooLarge, tooLarge, tooLarge]);
+        expect(answers(inMetric.withPreferences(imperial)), acres);
+      },
+    );
+
+    test('leaves an answer of its own chain alone', () {
+      final tape = press(
+        const Tape(preferences: metric),
+        '20000 ft × 20000 ft − 1 m m = 12 ft + 1 m =',
+      );
+      expect(answers(tape), [tooLarge, '4.66m']);
+      expect(answers(tape.withPreferences(imperial)), [
+        '9,182.7362acre',
+        '15ft 3-3/8in',
+      ]);
+    });
+
+    test(
+      'stays Too large where the system that arrives shows it no better',
+      () {
+        final tape = press(const Tape(), '20000 ft × 20000 ft × 1 m =');
+        expect(landed(tape), tooLarge);
+        expect(tape.withPreferences(metric).chips, tape.chips);
+      },
+    );
+
+    test('takes a covered area and its count along, and brings them back with '
+        'what they were made from (decision tree row 665)', () {
+      const sheet = PieceSize(
+        width: Length(48 * Length.ticksPerInch, unit: Unit.inch),
+        height: Length(96 * Length.ticksPerInch, unit: Unit.inch),
+      );
+      final area = press(const Tape(), '20000 ft × 20000 ft − 1 m m =');
+      final covered = changed(area.pressTradeKey(Trade.drywall));
+      final count = const Arbiter()
+          .arbitrate(covered, const TradeStores(sheetSizes: [sheet]))
+          .counts
+          .single;
+      final counted = changed(
+        covered.landAnswer(
+          count.trade.resultKey,
+          count.value,
+          size: count.size,
+        ),
+      );
+      final inMetric = counted.withPreferences(metric);
+      expect(answers(inMetric), [tooLarge, tooLarge]);
+      expect(inMetric.withPreferences(imperial), counted);
+    });
+
+    test('keeps the last answer shown while an edit before it is open', () {
+      final open = press(
+        const Tape(),
+        '20000 ft × 20000 ft − 1 m m = tap:1 ⌫ ⌫ 1 ft',
+      );
+      final inMetric = open.withPreferences(metric);
+      expect(landed(inMetric), '9,183.1953acre');
+      expect(landed(press(inMetric, '=')), tooLarge);
+    });
+
+    test('a volume = wrote in cubic yards follows it, there and back, and a '
+        'typed one in a bracket stays in feet (decision tree rows 662 and '
+        '766)', () {
+      final yards = press(const Tape(), '644 yd × 6324490 cm × 5 mm =');
+      expect(landed(yards), '243,561.67yd³');
+      final inMetric = yards.withPreferences(metric);
+      expect(landed(inMetric), tooLarge);
+      expect(inMetric.withPreferences(imperial), yards);
+
+      final mixed = press(const Tape(), '96 in × 12 m × 141661 yd =');
+      expect(landed(mixed.withPreferences(metric)), '3,790,292.41m³');
+      expect(mixed.withPreferences(metric).withPreferences(imperial), mixed);
+
+      for (final (keys, underImperial, underMetric) in const [
+        ('10 m × 10 ft × 10 ft =', '121.51yd³', '92.9m³'),
+        ('1 m × 1 ft × 1 ft =', '3.28ft³', '0.09m³'),
+        ('12 ft × 12 ft × 3.125 ft =', '16.67yd³', '16.67yd³'),
+      ]) {
+        final tape = press(const Tape(), keys);
+        expect(landed(tape), underImperial, reason: keys);
+        final there = tape.withPreferences(metric);
+        expect(landed(there), underMetric, reason: keys);
+        expect(there.withPreferences(imperial), tape, reason: keys);
+      }
+
+      final typed = press(const Tape(preferences: metric), '( 29 ft ft ft ( =');
+      expect(landed(typed.withPreferences(imperial)), '29ft³');
+    });
+
+    test('a mixed volume typed under Metric first reads under Imperial as a '
+        'new calculation there does, and in metres again on the way back '
+        '(CA-1717; rule 4.14)', () {
+      for (final (keys, underMetric, underImperial) in const [
+        ('10 m × 10 ft × 10 ft =', '92.9m³', '121.51yd³'),
+        ('1 m × 1 ft × 1 ft =', '0.09m³', '3.28ft³'),
+      ]) {
+        final tape = press(const Tape(preferences: metric), keys);
+        expect(landed(tape), underMetric, reason: keys);
+        final there = tape.withPreferences(imperial);
+        expect(landed(there), underImperial, reason: keys);
+        expect(landed(press(const Tape(), keys)), underImperial, reason: keys);
+        expect(there.withPreferences(metric), tape, reason: keys);
+      }
+    });
+
+    test('a mixed volume a unit tap wrote in inches keeps them under Metric '
+        '(CA-1717)', () {
+      final tapped = press(const Tape(), '10 m × 10 ft × 10 ft = in');
+      expect(landed(tapped), '5,669,291.34in³');
+      expect(landed(tapped.withPreferences(metric)), '5,669,291.34in³');
+    });
+
+    test('keeps the unit a unit tap gave the area a trade key named', () {
+      final tapped = press(const Tape(), '12 ft ft + 1 m m = m');
+      final covered = changed(tapped.pressTradeKey(Trade.drywall));
+      expect(landed(covered), '2.11m²');
+      final there = covered.withPreferences(metric);
+      expect(there.withPreferences(imperial), covered);
     });
   });
 

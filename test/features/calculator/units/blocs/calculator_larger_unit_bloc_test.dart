@@ -104,6 +104,7 @@ void main() {
         '×' => const CalculatorOperatorPressed(Operator.multiply),
         '÷' => const CalculatorOperatorPressed(Operator.divide),
         '+' => const CalculatorOperatorPressed(Operator.add),
+        '−' => const CalculatorOperatorPressed(Operator.subtract),
         '=' => const CalculatorEqualsPressed(),
         _ when key.startsWith('[') => CalculatorKeySelected(
           key.substring(1, key.length - 1),
@@ -209,6 +210,38 @@ void main() {
         },
       );
     }
+
+    blocTest<CalculatorBloc, CalculatorState>(
+      '20000 ft × 20000 ft − 1 m² = in acres reads Too large once Metric '
+      'arrives from another device, and in acres again once Imperial does '
+      '(rule 4.14; CA-1571)',
+      build: calculatorBlocForTests,
+      act: (bloc) async {
+        const keys = '2 0 0 0 0 ft × 2 0 0 0 0 ft − 1 m m =';
+        type(bloc, keys);
+        await bloc.stream.firstWhere(
+          (state) => state.valueText == '9,182.7362acre',
+        );
+        bloc.add(
+          const CalculatorPreferencesArrived(
+            CalculatorPreferences(system: MeasurementSystem.metric),
+          ),
+        );
+        final inMetric = await bloc.stream.firstWhere(
+          (state) => state.tape.preferences.system == MeasurementSystem.metric,
+        );
+        expect(inMetric.valueReadsTooLarge, isTrue);
+        expect(inMetric.labelKeyId, CalculationError.outOfRange.name);
+        bloc.add(
+          const CalculatorPreferencesArrived(CalculatorPreferences.defaults),
+        );
+      },
+      verify: (bloc) {
+        expect(bloc.state.valueReadsTooLarge, isFalse);
+        expect(bloc.state.labelKeyId, Tape.calcKey);
+        expect(bloc.state.valueText, '9,182.7362acre');
+      },
+    );
 
     test('the strip leaves out the Area that is over the limit in acres, and '
         'shows the other two (CA-1571; decision tree row 368)', () {

@@ -10,21 +10,6 @@
     </files>
 
     <rules>
-        <!-- A System of units change drops the size, the source, the rate or the
-             density of a result -->
-        <regex pattern="operator:\s*operator,\s*size:\s*size,\s*namedFrom:\s*namedFrom,\s*rate:\s*rate," dotAll="true" id="tape.results_following.size_dropped">
-            <mutation text="operator: operator, namedFrom: namedFrom, rate: rate,"/>
-        </regex>
-        <regex pattern="size:\s*size,\s*namedFrom:\s*namedFrom,\s*rate:\s*rate,\s*density:\s*density,\s*\)," dotAll="true" id="tape.results_following.named_from_dropped">
-            <mutation text="size: size, rate: rate, density: density, ),"/>
-        </regex>
-        <regex pattern="namedFrom:\s*namedFrom,\s*rate:\s*rate,\s*density:\s*density,\s*\)," dotAll="true" id="tape.results_following.rate_dropped">
-            <mutation text="namedFrom: namedFrom, density: density, ),"/>
-        </regex>
-        <regex pattern="rate:\s*rate,\s*density:\s*density,\s*\),\s*_\s*=&gt;\s*chip," dotAll="true" id="tape.results_following.density_dropped">
-            <mutation text="rate: rate, ), _ =&gt; chip,"/>
-        </regex>
-
         <!-- A covered area a unit key wrote in another unit is still the
              covered area, and is made again in that unit -->
         <regex pattern="namedFrom:\s*result\.namedFrom,\s*density:\s*result\.density,\s*\)," dotAll="true" id="tape_trade_key.convert.named_from_dropped">

@@ -816,6 +816,15 @@ class Tape extends Equatable {
   /// that a unit tap wrote in another unit, keeps the unit it has. A result
   /// that moved to a larger unit follows the setting too: 19999999 ft + 1 m =
   /// reads Calc 6,666,667.43yd under Imperial and 6,096,000.7m under Metric.
+  /// One that no unit of the new system shows becomes Too large, with the
+  /// answers that go on from it, and reads as a number again once a system
+  /// that shows it arrives, as the same keys typed under that system would:
+  /// 20000 ft × 20000 ft − 1 m² = is 9,182.7362acre under Imperial and Over
+  /// 19,999,999.99 under Metric. While an edit is open the answer stays as
+  /// it is until the edit closes, as when the edit itself takes it there.
+  /// A mixed volume follows whatever its size: 10 m × 10 ft × 10 ft = reads
+  /// 121.51yd³ and 92.9m³ (decision tree row 766), while 450ft³ from feet
+  /// alone stays 16.67yd³ under Metric (row 662).
   /// A weight accepted from the strip renders in the ton of the new system,
   /// the weight unchanged (Appendix C).
   Tape withPreferences(CalculatorPreferences preferences) {
@@ -838,59 +847,62 @@ class Tape extends Equatable {
   List<TapeChip> _resultsFollowing(Tape next) {
     final followed = <TapeChip>[];
     for (final (index, chip) in chips.indexed) {
-      followed.add(switch (chip) {
-        ResultChip(
-          :final key,
-          :final value,
-          :final operator,
-          :final size,
-          :final namedFrom,
-          :final rate,
-          :final density,
-          isUnitTapped: false,
-        ) =>
-          ResultChip(
-            key: key,
-            value: switch (value) {
-              final Weight weight when density != null => weight.spelledIn(
-                MaterialWeight.tonUnder(next.preferences.system),
-              ),
-              _ => _inTheUnitTheSettingPicks(
-                value,
-                was: _totalShown(chips.sublist(0, index)),
-                now: next._totalShown(followed),
-              ),
-            },
-            operator: operator,
-            size: size,
-            namedFrom: namedFrom,
-            rate: rate,
-            density: density,
-          ),
-        _ => chip,
-      });
+      followed.add(
+        next
+            ._with(followed)
+            ._following(chip, before: _with(chips.sublist(0, index))),
+      );
     }
     return followed;
   }
 
-  Quantity? _totalShown(List<TapeChip> chain) =>
-      switch (evaluator.fold(chain)) {
-        ChainValue(:final value) => formatter.asOffered(value),
-        ChainFailed() || ChainEmpty() => null,
-      };
-
-  static Quantity _inTheUnitTheSettingPicks(
-    Quantity stored, {
-    required Quantity? was,
-    required Quantity? now,
-  }) => switch ((stored, now)) {
-    _ when !_isTheSameAnswer(was, stored) => stored,
-    (final Length stored, Length(:final unit)) => stored.spelledIn(unit),
-    (final Area stored, Area(:final unit)) => stored.spelledIn(unit),
-    (final Volume stored, Volume(:final unit)) => stored.spelledIn(unit),
-    (final Weight stored, Weight(:final unit)) => stored.spelledIn(unit),
-    _ => stored,
+  TapeChip _following(TapeChip chip, {required Tape before}) => switch (chip) {
+    ResultChip(value: final Weight weight, density: _?, readIn: null) =>
+      chip.withValue(
+        weight.spelledIn(MaterialWeight.tonUnder(preferences.system)),
+      ),
+    ResultChip(:final value, readIn: null)
+        when _isTheSameAnswer(before._totalLanded, value) =>
+      switch (evaluator.fold(chips)) {
+        ChainValue(value: final now) when before._totalIsIn(_unitOf(now)) =>
+          chip,
+        final ChainValue now => chip.withValue(
+          _inTheUnitOf(_landed(now), value),
+        ),
+        ChainFailed(error: CalculationError.outOfRange) || ChainEmpty()
+            when editing == null =>
+          _tooLarge(chip, replacesAResult: false),
+        ChainFailed() || ChainEmpty() => chip,
+      },
+    ResultChip(size: _?) when chips.lastOrNull is ErrorChip =>
+      _rebuilt(chip, closesTheEdit: true) ?? chip,
+    ErrorChip(error: CalculationError.outOfRange) =>
+      _rebuiltError(chip, closesTheEdit: false) ?? chip,
+    _ => chip,
   };
+
+  bool _totalIsIn(Unit? unit) => switch (evaluator.fold(chips)) {
+    ChainValue(:final value) => _unitOf(value) == unit,
+    ChainFailed() || ChainEmpty() => false,
+  };
+
+  Quantity? get _totalLanded => switch (evaluator.fold(chips)) {
+    final ChainValue total => _landed(total),
+    ChainFailed() || ChainEmpty() => null,
+  };
+
+  Quantity _landed(ChainValue total) => total.isCalculation
+      ? formatter.asLanded(total.value)
+      : formatter.asOffered(total.value);
+
+  static Quantity _inTheUnitOf(Quantity shown, Quantity stored) =>
+      switch ((stored, shown)) {
+        (final Length stored, Length(:final unit)) => stored.spelledIn(unit),
+        (final Area stored, Area(:final unit)) => stored.spelledIn(unit),
+        (final Volume stored, Volume(:final unit)) => stored.spelledIn(unit),
+        (final Weight stored, Weight(:final unit)) => stored.spelledIn(unit),
+        _ => stored,
+      };
 
   static bool _isTheSameAnswer(Quantity? chained, Quantity stored) => switch ((
     chained,
@@ -4192,7 +4204,7 @@ class Tape extends Equatable {
     );
   }
 
-  Dimension? _kindReadIn(ResultChip result) => result.readIn == null
+  static Dimension? _kindReadIn(ResultChip result) => result.readIn == null
       ? null
       : result.readInDimension ?? result.value.dimension;
 
@@ -4201,15 +4213,20 @@ class Tape extends Equatable {
 
   TapeChip _orTooLarge(ResultChip answer, {bool replacesAResult = true}) =>
       formatter.isTooLarge(answer.value)
-      ? ErrorChip(
-          CalculationError.outOfRange,
-          replacesAResult: replacesAResult,
-          readIn: answer.readIn,
-          trigKey: TrigFunction.named(answer.key)?.key,
-          readInDimension: _kindReadIn(answer),
-          answer: _isANamedAnswer(answer.key) ? answer : null,
-        )
+      ? _tooLarge(answer, replacesAResult: replacesAResult)
       : answer;
+
+  static ErrorChip _tooLarge(
+    ResultChip answer, {
+    required bool replacesAResult,
+  }) => ErrorChip(
+    CalculationError.outOfRange,
+    replacesAResult: replacesAResult,
+    readIn: answer.readIn,
+    trigKey: TrigFunction.named(answer.key)?.key,
+    readInDimension: _kindReadIn(answer),
+    answer: _isANamedAnswer(answer.key) ? answer : null,
+  );
 
   static bool _isANamedAnswer(String key) =>
       key != calcKey &&
@@ -4505,6 +4522,14 @@ class Tape extends Equatable {
     final picked = formatter.asOffered(ladder.spelledAsPicked(value, unit));
     return formatter.isTooLarge(picked) ? value : picked;
   }
+
+  static Unit? _unitOf(Quantity value) => switch (value) {
+    Length(:final unit) ||
+    Area(:final unit) ||
+    Volume(:final unit) ||
+    Weight(:final unit) => unit,
+    Angle() || Scalar() || Money() => null,
+  };
 
   Tape _replaceChipAt(int index, TapeChip chip) =>
       _with([...chips.sublist(0, index), chip, ...chips.sublist(index + 1)]);
