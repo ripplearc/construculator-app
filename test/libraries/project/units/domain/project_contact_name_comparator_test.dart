@@ -40,6 +40,16 @@ void main() {
       expect(sorted(['Af', 'Æ', 'Ad']), ['Ad', 'Æ', 'Af']);
     });
 
+    test('sorts a Vietnamese letter with its plain letter', () {
+      expect(sorted(['Zoe', 'Vincent', 'Việt', 'Bob', 'Ấn']), [
+        'Ấn',
+        'Bob',
+        'Việt',
+        'Vincent',
+        'Zoe',
+      ]);
+    });
+
     test('sorts two contacts of one name by email, case ignored', () {
       expect(
         ProjectContactNameComparator.compare(

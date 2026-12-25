@@ -7,7 +7,7 @@ enum ProjectContactErrorType {
   /// The name is empty or longer than the limit.
   invalidName,
 
-  /// The role is longer than the limit.
+  /// The text of an "other" role is longer than the limit.
   invalidRole,
 
   /// The email is empty or longer than the limit.

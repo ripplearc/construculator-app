@@ -19,15 +19,15 @@ abstract final class ProjectContactValidator {
   static ProjectContactErrorType? validate({
     required String name,
     required String email,
-    String? role,
+    String? otherRole,
   }) {
     if (_isOutside(name, ProjectContact.maxNameLength) ||
         name.runes.length > _serverMaxTextCodePoints) {
       return ProjectContactErrorType.invalidName;
     }
-    if (role != null &&
-        (role.characters.length > ProjectContact.maxRoleLength ||
-            role.runes.length > _serverMaxTextCodePoints)) {
+    if (otherRole != null &&
+        (otherRole.characters.length > ProjectContact.maxRoleLength ||
+            otherRole.runes.length > _serverMaxTextCodePoints)) {
       return ProjectContactErrorType.invalidRole;
     }
     if (_isOutside(email, ProjectContact.maxEmailLength) ||
