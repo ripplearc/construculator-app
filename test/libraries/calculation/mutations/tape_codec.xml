@@ -81,6 +81,20 @@
         <regex pattern="typedAs: optionalText\(json, _typedAsKey, where\)," dotAll="true" id="tape_value_codec.token.typed_as_dropped">
             <mutation text="typedAs: null,"/>
         </regex>
+        <regex pattern="if \(token\.unitAfterSpace\) _unitAfterSpaceKey: true," dotAll="true" id="tape_value_codec.token.space_dropped">
+            <mutation text=""/>
+            <mutation text="_unitAfterSpaceKey: true,"/>
+        </regex>
+        <regex pattern="if \(token\.groupsThousands\) _groupsThousandsKey: true," dotAll="true" id="tape_value_codec.token.separator_dropped">
+            <mutation text=""/>
+            <mutation text="_groupsThousandsKey: true,"/>
+        </regex>
+        <regex pattern="json\.containsKey\(_groupsThousandsKey\) &amp;&amp;" dotAll="true" id="tape_value_codec.separator.older_tape_reads">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="json\.containsKey\(_unitAfterSpaceKey\) &amp;&amp;" dotAll="true" id="tape_value_codec.space.older_tape_reads">
+            <mutation text=""/>
+        </regex>
 
         <!-- RULE 6: a value of the wrong type is read anyway -->
         <regex pattern="final num value when value\.isFinite =&gt; value\.toDouble\(\),\s*_ =&gt; throw FormatException\('Unreadable tape: \$where\.\$valueKey'\)," dotAll="true" id="tape_value_codec.real.any_type">

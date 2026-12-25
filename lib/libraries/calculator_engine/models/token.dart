@@ -1,3 +1,4 @@
+import 'package:construculator/libraries/calculator_engine/decimal_number_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:equatable/equatable.dart';
 
@@ -61,10 +62,17 @@ class Token extends Equatable {
 
   /// Whether the unit is written after a space, the way the formatter
   /// writes a ton (2.5 ton, where a typed ton reads 78ton): `true` only on
-  /// the number of a conversion accepted from the strip, so that the tape
-  /// reads as the chip did (Section 1.2). A unit key pressed on the number,
-  /// or taken off it, writes the unit the typed way again.
+  /// the number of a conversion, accepted from the strip or made by the Ton
+  /// key, so that the tape reads as the chip does (Section 1.2). A unit
+  /// that closes a number being typed is written the typed way.
   final bool unitAfterSpace;
+
+  /// Whether the tape writes a thousands separator in [digits], the way the
+  /// strip writes the same number (5,000yd, where a typed one reads 5000yd):
+  /// `true` only on a number of 1,000 or more that a conversion wrote. The
+  /// [digits] hold no separator, so the value is read from plain digits, and
+  /// a number whose unit is deleted is written the typed way.
+  final bool groupsThousands;
 
   const Token({
     required this.digits,
@@ -75,11 +83,34 @@ class Token extends Equatable {
     this.seconds,
     this.typedAs,
     this.unitAfterSpace = false,
+    this.groupsThousands = false,
   }) : assert(power >= 1 && power <= 3, 'the unit ladder stops at cubic'),
        assert(
          seconds == null || minutes != null,
          'the seconds of an angle follow its minutes',
        );
+
+  /// A number a conversion wrote, in the plain [digits] of its value: a ton
+  /// after a space and a separator in the thousands, as the strip writes it.
+  Token.converted({
+    required String digits,
+    required Unit unit,
+    String? denominator,
+    int power = 1,
+  }) : this(
+         digits: digits,
+         denominator: denominator,
+         unit: unit,
+         power: power,
+         unitAfterSpace: unit == Unit.ton,
+         groupsThousands:
+             DecimalNumberFormatter.withThousands(digits) != digits,
+       );
+
+  /// The [digits] as the tape writes them, with the thousands separator
+  /// where [groupsThousands]. For reading only: [value] never comes from it.
+  String get writtenDigits =>
+      groupsThousands ? DecimalNumberFormatter.withThousands(digits) : digits;
 
   /// Whether this token can be read as a number: it has digits, a unit, and
   /// no fraction left half-typed. Only complete tokens have a value.
@@ -120,7 +151,8 @@ class Token extends Equatable {
   /// Returns a copy with the given fields replaced. [denominator], [unit],
   /// [minutes], [seconds] and [typedAs] take a `Function()?` wrapper so that
   /// clearing them to `null` can be told apart from leaving them as they are.
-  /// A copy with another [unit] writes it the typed way ([unitAfterSpace]).
+  /// A copy with another [unit] writes it the typed way ([unitAfterSpace],
+  /// [groupsThousands]).
   Token copyWith({
     String? digits,
     String? Function()? denominator,
@@ -139,6 +171,7 @@ class Token extends Equatable {
       seconds: seconds != null ? seconds() : this.seconds,
       typedAs: typedAs != null ? typedAs() : this.typedAs,
       unitAfterSpace: unit == null && unitAfterSpace,
+      groupsThousands: unit == null && groupsThousands,
     );
   }
 
@@ -152,5 +185,6 @@ class Token extends Equatable {
     seconds,
     typedAs,
     unitAfterSpace,
+    groupsThousands,
   ];
 }

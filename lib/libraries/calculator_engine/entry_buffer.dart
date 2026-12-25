@@ -250,6 +250,15 @@ class EntryBuffer extends Equatable {
       _isUnitlessFraction(tokens.last) &&
       _isWholeInches(tokens[tokens.length - 2]);
 
+  /// Whether the buffer reads as [other] does, number for number, whichever
+  /// way a ton is written: a 1 ton whose unit is deleted and pressed again
+  /// reads 1ton and is still the same reading ([Token.unitAfterSpace]).
+  bool readsAs(EntryBuffer other) => _asTyped == other._asTyped;
+
+  EntryBuffer get _asTyped => EntryBuffer([
+    for (final token in tokens) token.copyWith(unit: () => token.unit),
+  ]);
+
   /// The buffer with a fraction typed right after whole inches closed as
   /// inches, the way every key that leaves the chip closes it (Section 6;
   /// [endsWithFractionAfterWholeInches]): 6in 1/2 becomes 6-1/2in. Any
@@ -322,6 +331,17 @@ class EntryBuffer extends Equatable {
       tokens.last.typedAs == null &&
       (tokens.last.denominator?.isNotEmpty ?? false);
 
+  /// Feet that a conversion wrote with zero inches (15ft 0in for 5yd)
+  /// without those inches, so that the next number typed takes their place:
+  /// 5 [Yards] [Feet] 2 [Inch] is 15ft 2in. Any other buffer comes back as
+  /// it is.
+  EntryBuffer get withoutZeroInches => switch (tokens) {
+    [final feet, Token(digits: '0', unit: Unit.inch, denominator: null)]
+        when feet.unit == Unit.foot =>
+      EntryBuffer(List.unmodifiable([feet])),
+    _ => this,
+  };
+
   static bool _isUnitlessFraction(Token token) =>
       token.unit == null && (token.denominator?.isNotEmpty ?? false);
 
@@ -336,8 +356,10 @@ class EntryBuffer extends Equatable {
   /// way the trade writes it, 5ft 7-1/2in (Section 6), a zero whole part
   /// included, as the strip writes it: 0ft 0-7/16in accepted from the strip
   /// reads 0ft 0-7/16in on the tape (walkthrough 21.2, step 18). A ton
-  /// accepted from the strip keeps the space the chip wrote (2.5 ton), where
-  /// a typed ton reads 78ton ([Token.unitAfterSpace]).
+  /// made by a conversion keeps the space the strip writes (2.5 ton), where
+  /// a typed ton reads 78ton ([Token.unitAfterSpace]), and a converted
+  /// number of 1,000 or more its separator ([Token.groupsThousands]). The
+  /// text is for reading only; a value comes from the [tokens].
   String get text {
     final text = StringBuffer();
     for (final (index, token) in tokens.indexed) {
@@ -346,14 +368,14 @@ class EntryBuffer extends Equatable {
       if (text.isNotEmpty) {
         text.write(_isMixedNumber(tokens[index - 1], token) ? '-' : ' ');
       }
-      text.write(isWholeOfMixed ? token.digits : _spelled(token));
+      text.write(isWholeOfMixed ? token.writtenDigits : _spelled(token));
     }
     return text.toString();
   }
 
   String _spelled(Token token) {
     if (token.isDegreesMinutesSeconds) return _degreesMinutesSeconds(token);
-    return '${token.digits}'
+    return '${token.writtenDigits}'
         '${token.denominator == null ? '' : '/${token.denominator}'}'
         '${token.unitAfterSpace ? ' ' : ''}'
         '${token.unit?.suffix ?? ''}'
@@ -601,13 +623,14 @@ class EntryBuffer extends Equatable {
   /// (Section 5.2; owner decision of 3 October 2026), and Width 18ft 8
   /// [Feet] is refused too, since the 8 is the compound's inch part with no
   /// unit yet ([EntryRefusal.compoundPartNeedsItsUnit]; Section 6, decision
-  /// tree row 101). A part as large as
-  /// the unit above it is carried up on its whole parts when the unit closes
-  /// it ([EntryCarried]): 18ft 13in reads 19ft 1in and 18ft 13.5in reads
-  /// 19ft 1.5in (Section 6: any inch part as large as a foot), and the carry
-  /// runs on up the ladder while the part above is as large as its own unit
-  /// (1m 95cm 100mm reads 2m 5cm 0mm). A fraction (13/2 is a numerator over
-  /// a line, not whole inches), a fraction above it (3/4ft 13in) or a
+  /// tree row 101). A fraction after whole inches waits for Inch the same
+  /// way: 3ft 3in 3/8 [Feet] is refused and never leaves a loose 3/8ft. A part
+  /// as large as the unit above it is carried up on its whole parts when the
+  /// unit closes it ([EntryCarried]): 18ft 13in reads 19ft 1in and 18ft 13.5in
+  /// reads 19ft 1.5in (Section 6: any inch part as large as a foot), and the
+  /// carry runs on up the ladder while the part above is as large as its own
+  /// unit (1m 95cm 100mm reads 2m 5cm 0mm). A fraction (13/2 is a numerator
+  /// over a line, not whole inches), a fraction above it (3/4ft 13in) or a
   /// decimal above it (18.5ft 13in) is left as typed.
   EntryOutcome closeWith(
     Unit unit, {
@@ -636,7 +659,7 @@ class EntryBuffer extends Equatable {
         !_stepsDownWithinOneSystem(previous, unit) &&
         !(unit == Unit.inch && endsWithFractionAfterWholeInches)) {
       if (editing) return const EntryRefused(EntryRefusal.cannotAppendUnit);
-      if (_takesACompoundPart(previous)) {
+      if (_takesACompoundPart(previous) || endsWithFractionAfterWholeInches) {
         return const EntryRefused(EntryRefusal.compoundPartNeedsItsUnit);
       }
       return EntrySplit(

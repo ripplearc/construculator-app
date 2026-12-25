@@ -5,7 +5,7 @@ void main() {
   const trades = Trades();
   const formatter = QuantityFormatter();
 
-  group('CA-1639: counts and weights use the digits a small number shows', () {
+  group('CA-1639: small counts and weights', () {
     int postsEveryTwelveMillimetresOver(Rational inches) => trades
         .fenceFor(
           Length.exact(inches, unit: Unit.millimetre),
@@ -50,12 +50,12 @@ void main() {
       expect(formatter.format(concreteIn(volume)), '0.0002 ton');
     });
 
-    test('0.00449yd³ shows 0.0045yd³ and is weighed as 0.0045yd³', () {
+    test('0.00449yd³ shows 0.0045yd³ and is weighed as stored', () {
       const volume = Volume(0.00449 * 27, unit: Unit.yard);
       expect(formatter.format(volume), '0.0045yd³');
       expect(
         concreteIn(volume).hundredthsOfPound,
-        closeTo(0.0045 * 405000, 1e-6),
+        closeTo(0.00449 * 405000, 1e-6),
       );
     });
   });

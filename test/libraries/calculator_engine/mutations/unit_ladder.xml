@@ -1,16 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mutations version="1.0">
-    <!-- CALCULATOR ENGINE UNIT LADDER AND QUANTITY SPELLER MUTATION TESTING -->
+    <!-- CALCULATOR ENGINE UNIT LADDER MUTATION TESTING -->
     <!-- Targets: UnitLadder, which decides whether a unit key converts,
-         raises or refuses, and QuantitySpeller, which writes the converted
-         value back onto the tape. Critical path: a wrong branch here turns
-         "convert 22ft to inches" into "make it 22ft²", or spells a value
-         with the wrong digits while the exact quantity behind it is right,
-         so the screen and the arithmetic disagree in silence. -->
+         raises or refuses, and which text the converted value reads.
+         Critical path: a wrong branch here turns "convert 22ft to inches"
+         into "make it 22ft²", or writes a text the chip on the strip does
+         not show (CA-1644). -->
 
     <files>
         <file>lib/libraries/calculator_engine/unit_ladder.dart</file>
-        <file>lib/libraries/calculator_engine/quantity_speller.dart</file>
     </files>
 
     <rules>
@@ -20,8 +18,19 @@
         </regex>
 
         <!-- RULE 2: decimal feet are raised instead of shown as a compound -->
-        <regex pattern="if \(key == Unit\.foot &amp;&amp; token\.digits\.contains\('\.'\) &amp;&amp; token\.power == 1\) \{" dotAll="true" id="unit_ladder.raises_rather_than_respells.raise_decimal_feet">
-            <mutation text="if (false) {"/>
+        <regex pattern="return !token\.digits\.contains\('\.'\) &amp;&amp; _isWholeFeet\(value\);" dotAll="true" id="unit_ladder.raises_rather_than_respells.raise_decimal_feet">
+            <mutation text="return true;"/>
+            <mutation text="return _isWholeFeet(value);"/>
+            <mutation text="return !token.digits.contains('.');"/>
+        </regex>
+
+        <!-- CA-1644: a raise keeps rounded digits (0.438in²), or writes typed digits anew (1.375yd² as 1.38yd²) -->
+        <regex pattern="if \(_readsExactly\(token, value, key\)\)" dotAll="true" id="unit_ladder.raise.rounded_digits">
+            <mutation text="if (true)"/>
+            <mutation text="if (false)"/>
+        </regex>
+        <regex pattern="squareTicks / key\.ticksPerUnit / key\.ticksPerUnit," dotAll="true" id="unit_ladder.reads_exactly.area">
+            <mutation text="squareTicks / key.ticksPerUnit,"/>
         </regex>
 
         <!-- RULE 3: the ladder no longer stops at cubic -->
@@ -36,18 +45,18 @@
 
         <!-- RULE 5: [Feet] on a compound shows a compound again instead of
              toggling to decimal feet -->
-        <regex pattern="final wasCompound = tokens\.length &gt; 1;" dotAll="true" id="unit_ladder.foot_inch_or_key.ignore_was_compound">
-            <mutation text="final wasCompound = false;"/>
+        <regex pattern="tokens\.length &gt; 1 &amp;&amp; tokens\.any\(\(token\) =&gt; token\.unit == Unit\.foot\);" dotAll="true" id="unit_ladder.foot_inch_or_key.ignore_was_compound">
+            <mutation text="false;"/>
+            <mutation text="tokens.length &gt; 1;"/>
+            <mutation text="tokens.any((token) =&gt; token.unit == Unit.foot);"/>
         </regex>
 
-        <!-- RULE 6: a value under a foot is shown as 0ft 4in -->
-        <regex pattern="feet\.compareTo\(const Rational\(1\)\) &gt;= 0 &amp;&amp;" dotAll="true" id="unit_ladder.foot_inch_or_key.compound_under_a_foot">
-            <mutation text="true &amp;&amp;"/>
-        </regex>
-
-        <!-- RULE 7: a whole number of feet is shown as a compound -->
-        <regex pattern="final hasLeftoverInches = !feet\.isWhole;" dotAll="true" id="unit_ladder.foot_inch_or_key.compound_whole_feet">
-            <mutation text="final hasLeftoverInches = true;"/>
+        <!-- RULE 6: a value under a foot is shown as 0ft 4in, or a whole
+             number of feet loses its inches (24in reads 2ft, not 2ft 0in) -->
+        <regex pattern="\(feet\.compareTo\(const Rational\(1\)\) &gt;= 0 \|\|" dotAll="true" id="unit_ladder.foot_inch_or_key.a_foot_or_more">
+            <mutation text="(true ||"/>
+            <mutation text="(feet.compareTo(const Rational(1)) &gt; 0 ||"/>
+            <mutation text="(feet.compareTo(const Rational(1)) &gt;= 0 &amp;&amp; !feet.isWhole ||"/>
         </regex>
 
         <!-- RULE 8: board feet stop being a volume key -->
@@ -61,59 +70,40 @@
             <mutation text="key.dimension == Dimension.weight) {"/>
         </regex>
 
-        <!-- RULE 10: the ft-in compound loses its inches -->
-        <regex pattern="digits: _digitsWithoutTrailingZeros\(leftover, compoundInchDecimals\),\s*unit: Unit\.inch," dotAll="true" id="quantity_speller.compound.drop_inches">
-            <mutation text="digits: '0', unit: Unit.inch,"/>
+        <!-- RULE 10 (CA-1644): [Inch] on inches keeps the fraction, every
+             length in inches reads as a decimal, or a length no fraction
+             can show reads 0in -->
+        <regex pattern="return wasInInches \|\|\s*formatter\.lengthAsWritten\(converted\)\.inches\.numerator == 0;" dotAll="true" id="unit_ladder.decimal_inches.when">
+            <mutation text="return formatter.lengthAsWritten(converted).inches.numerator == 0;"/>
+            <mutation text="return wasInInches;"/>
+            <mutation text="return true;"/>
+        </regex>
+        <regex pattern="if \(converted\.unit != Unit\.inch\) return false;" dotAll="true" id="unit_ladder.decimal_inches.other_units">
+            <mutation text=""/>
         </regex>
 
-        <!-- RULE 11: board feet are spelled as cubic feet -->
-        <regex pattern="digits: _digitsWithoutTrailingZeros\(value\.boardFeet, volumeDecimals\)," dotAll="true" id="quantity_speller.volume.board_feet_as_cubic_feet">
-            <mutation text="digits: _digitsWithoutTrailingZeros(value.cubicFeet, volumeDecimals),"/>
+        <!-- RULE 11 (CA-1644): a decimal inch keeps two decimals -->
+        <regex pattern="DecimalRules\.decimalInches," dotAll="true" id="unit_ladder.decimal_inches.two_decimals">
+            <mutation text="DecimalRules.length,"/>
         </regex>
 
-        <!-- RULE 12: a length keeps only two decimals -->
-        <regex pattern="static const int lengthDecimals = 3;" dotAll="true" id="quantity_speller.length_decimals.two">
-            <mutation text="static const int lengthDecimals = 2;"/>
+        <!-- RULE 12 (CA-1644): a converted value ignores the settings, or
+             a value in inches is read by its fraction -->
+        <regex pattern="QuantityFormatter\(preferences: preferences\);" dotAll="true" id="unit_ladder.formatter.settings">
+            <mutation text="const QuantityFormatter();"/>
         </regex>
-
-        <!-- RULE 13: trailing zeros are kept, so 264in reads 264.000in -->
-        <regex pattern="_numbers\.write\(value,\s+DecimalRules\.fixed\(decimals\)\);" dotAll="true" id="quantity_speller.digits.keep_trailing_zeros">
-            <mutation text="_numbers.write(value, DecimalRules.fixed(decimals, keptZeros: decimals));"/>
-            <mutation text="_numbers.write(double.parse(value.toStringAsFixed(decimals)), DecimalRules.fixed(decimals));"/>
+        <regex pattern="Length\(unit: Unit\.inch\) =&gt; _decimalInches\(value\)," dotAll="true" id="unit_ladder.spell.inches">
+            <mutation text=""/>
         </regex>
 
         <!-- RULE 14: a second press raises straight to cubic -->
-        <regex pattern="final raised = token\.copyWith\(power: token\.power \+ 1\);" dotAll="true" id="unit_ladder.raise.skip_a_power">
-            <mutation text="final raised = token.copyWith(power: token.power + 2);"/>
+        <regex pattern="token\.copyWith\(power: token\.power \+ 1\)" dotAll="true" id="unit_ladder.raise.skip_a_power">
+            <mutation text="token.copyWith(power: 3)"/>
         </regex>
 
         <!-- RULE 15: the ladder stops at square instead of cubic -->
         <regex pattern="if \(token\.power == 3\) \{" dotAll="true" id="unit_ladder.raise.stop_at_square">
             <mutation text="if (token.power &gt;= 2) {"/>
-        </regex>
-
-        <!-- RULE 16: a cubed unit is converted with a squared factor -->
-        <regex pattern="return feetPerUnit \* feetPerUnit \* feetPerUnit;" dotAll="true" id="quantity_speller.cubic.squared_factor">
-            <mutation text="return feetPerUnit * feetPerUnit;"/>
-        </regex>
-
-        <!-- RULE 17: the inches of the compound are the whole length, or are not rounded to their decimals before the carry is decided -->
-        <regex pattern="var\s+leftover\s+=\s+_numbers\.round\(\s+\(inches\s+-\s+Rational\(feet\)\s+\*\s+Unit\.foot\.inchesPer\)\.toDouble\(\),\s+const\s+DecimalRules\.fixed\(compoundInchDecimals\),\s+\);" dotAll="true" id="quantity_speller.compound.whole_length_as_inches">
-            <mutation text="var leftover = _numbers.round(inches.toDouble(), const DecimalRules.fixed(compoundInchDecimals));"/>
-            <mutation text="var leftover = (inches - Rational(feet) * Unit.foot.inchesPer).toDouble();"/>
-            <mutation text="var leftover = _numbers.round((inches - Rational(feet) * Unit.foot.inchesPer).toDouble(), const DecimalRules.fixed(compoundInchDecimals + 1));"/>
-        </regex>
-
-        <!-- RULE 19: leftover inches that round up to a whole foot are not
-             carried (5ft 12in), carry without taking the foot, carry
-             without emptying the inches, or carry a hair under a foot
-             (CA-1364) -->
-        <regex pattern="if \(leftover &gt;= Unit\.foot\.inchesPer\.toDouble\(\)\) \{\s*feet \+= 1;\s*leftover = 0;\s*\}" dotAll="true" id="quantity_speller.compound.carry">
-            <mutation text=""/>
-            <mutation text="if (leftover &gt;= Unit.foot.inchesPer.toDouble()) { leftover = 0; }"/>
-            <mutation text="if (leftover &gt;= Unit.foot.inchesPer.toDouble()) { feet += 1; }"/>
-            <mutation text="if (leftover &gt; Unit.foot.inchesPer.toDouble()) { feet += 1; leftover = 0; }"/>
-            <mutation text="if (leftover &gt;= Unit.foot.inchesPer.toDouble() - 0.01) { feet += 1; leftover = 0; }"/>
         </regex>
 
         <!-- RULE 18: the cubic stop points every key at yards, so [Inch] a
@@ -128,9 +118,9 @@
             <mutation text="false) {"/>
         </regex>
 
-        <!-- CA-1638, rule B3: a raise reads the digits on the chip back (1.333yd² raises to 35.99ft³, not 36ft³) -->
+        <!-- CA-1638, rule B3: a raise reads the digits on the chip back (1.33yd² raises to 35.91ft³, not 36ft³) -->
         <regex pattern="final\s+quantity\s+=\s+_raisedFrom\(value,\s+key\);" dotAll="true" id="unit_ladder.raise.from_the_stored_value">
-            <mutation text="final quantity = QuantityParser(poundsPerTon: poundsPerTon).parse([raised]);"/>
+            <mutation text="final quantity = _raisedFrom(switch (value) { Length() =&gt; Length.computed(token.value * key.ticksPerUnit, unit: key), Area() =&gt; Area(token.value * key.ticksPerUnit * key.ticksPerUnit, unit: key), _ =&gt; value }, key);"/>
         </regex>
         <!-- CA-1638: a length raised from its stored value keeps one side of the square -->
         <regex pattern="value\.amountIn\(key\)\s+\*\s+ticksPerUnit\s+\*\s+ticksPerUnit," dotAll="true" id="unit_ladder.raise.length_to_area">
@@ -158,7 +148,6 @@
 
     <commands>
         <command group="unit_ladder" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/unit_ladder_test.dart</command>
-        <command group="quantity_speller" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/quantity_speller_test.dart</command>
     </commands>
 
     <threshold failure="85">

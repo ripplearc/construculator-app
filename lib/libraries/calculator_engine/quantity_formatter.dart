@@ -35,8 +35,8 @@ import 'package:equatable/equatable.dart';
 /// An inch remainder is rounded to the nearest step of the fractional
 /// resolution and reduced (8/16 reads 1/2); a remainder that rounds up to a
 /// whole inch carries instead of reading 16/16, and the sign is written once,
-/// in front (-8-3/4in). The feet of a compound are never grouped, as the
-/// prototype writes them raw ("4368ft 0in"). A volume speaks the unit the
+/// in front (-8-3/4in). The feet of a compound are grouped as every other
+/// number is (4,368ft 0in). A volume speaks the unit the
 /// question was asked in (500bf ÷ 4 reads 125bf, not 10.42ft³), and tons take
 /// a space before the word ("0.039 ton") where lbs and kg do not.
 ///
@@ -239,7 +239,7 @@ class QuantityFormatter extends Equatable {
 
   String _length(Length value, bool group, int typed) => switch (value.unit) {
     Unit.inch => _wholeInchesAndFraction(value.inches, group),
-    Unit.footInch => _feetAndInches(value.inches),
+    Unit.footInch => _feetAndInches(value.inches, group),
     _ => '${_decimalLengthNumber(value, group, typed)}${value.unit.suffix}',
   };
 
@@ -276,7 +276,7 @@ class QuantityFormatter extends Equatable {
     return (whole: whole + fraction.carry, fraction: fraction);
   }
 
-  String _feetAndInches(Rational inches) {
+  String _feetAndInches(Rational inches, bool group) {
     final negative = inches.numerator < 0;
     final magnitude = negative ? -inches : inches;
     var feet = (magnitude / Unit.foot.inchesPer).floor();
@@ -288,7 +288,9 @@ class QuantityFormatter extends Equatable {
       feet += 1;
       wholeInches = 0;
     }
-    final text = '${feet}ft $wholeInches${fraction.text}in';
+    final text =
+        '${_wholeNumber(feet.toDouble(), group)}ft '
+        '$wholeInches${fraction.text}in';
     return negative &&
             (feet != 0 || wholeInches != 0 || fraction.text.isNotEmpty)
         ? '-$text'
@@ -317,44 +319,42 @@ class QuantityFormatter extends Equatable {
     );
   }
 
-  /// The tokens a conversion chip's value is read by on the tape, written
-  /// the way [format] writes the chip, ungrouped: a ft-in reading as
+  /// The tokens a converted value is read by on the tape, written
+  /// the way [format] writes the chip: a ft-in reading as
   /// [footInchTokens], inches as whole inches and the fraction of an inch
-  /// at the Fractional resolution setting (39-3/8in), every other unit as
+  /// at the Fractional resolution setting (39-3/8in, and 1/4in with no zero
+  /// before it), every other unit as
   /// the number [format] writes under it, with the unit's power (0.83ft³,
-  /// 1777.78yd², 0.91m, 0.03 ton). So a chip accepted from the strip reads
+  /// 1,777.78yd², 0.91m, 0.03 ton). So a chip accepted from the strip reads
   /// on the tape as it read on the strip, never a respelling of the same
-  /// value (Section 1.2; decision tree row 201), where the unit key alone
-  /// would read 39.37in or 0.8333ft³ ([QuantitySpeller]). The tokens are
-  /// only how the value is read; the caller keeps the exact quantity beside
-  /// them (rule 4.15). An angle or a scalar is never offered as a
-  /// conversion and has no tokens here.
+  /// value (Section 1.2; decision tree row 201), and a unit key pressed on
+  /// the value writes the same text (number display rules of 17 December
+  /// 2026). The tokens are only how the value is read, in plain digits with a
+  /// mark for the separator of the thousands ([Token.groupsThousands]); the
+  /// caller keeps the exact quantity beside them (rule 4.15). An angle or a
+  /// scalar is never offered as a conversion and has no tokens here.
   List<Token> tokens(Quantity value) => switch (value) {
     Length(unit: Unit.footInch) => footInchTokens(value),
     Length(unit: Unit.inch) => _inchTokens(value.inches),
     Length(:final unit) => [
-      Token(digits: _decimalLengthNumber(value, false), unit: unit),
+      Token.converted(digits: _decimalLengthNumber(value, false), unit: unit),
     ],
     Area(:final unit) => [
-      Token(
+      Token.converted(
         digits: _areaNumber(value, false),
         unit: unit,
         power: unit == Unit.acre ? 1 : 2,
       ),
     ],
     Volume(:final unit) => [
-      Token(
+      Token.converted(
         digits: _volumeNumber(value, false),
         unit: unit,
         power: unit == Unit.boardFoot ? 1 : 3,
       ),
     ],
     Weight(:final unit) => [
-      Token(
-        digits: _weightNumber(value, false),
-        unit: unit,
-        unitAfterSpace: unit == Unit.ton,
-      ),
+      Token.converted(digits: _weightNumber(value, false), unit: unit),
     ],
     Angle() || Scalar() || Money() => const [],
   };
@@ -364,9 +364,10 @@ class QuantityFormatter extends Equatable {
       inches.numerator < 0 ? -inches : inches,
     );
     return [
-      Token(digits: '$whole', unit: Unit.inch),
+      if (whole != 0 || fraction.denominator == 0)
+        Token.converted(digits: '$whole', unit: Unit.inch),
       if (fraction.denominator != 0)
-        Token(
+        Token.converted(
           digits: '${fraction.numerator}',
           denominator: '${fraction.denominator}',
           unit: Unit.inch,
@@ -392,10 +393,10 @@ class QuantityFormatter extends Equatable {
       wholeInches = 0;
     }
     return [
-      Token(digits: '$feet', unit: Unit.foot),
-      Token(digits: '$wholeInches', unit: Unit.inch),
+      Token.converted(digits: '$feet', unit: Unit.foot),
+      Token.converted(digits: '$wholeInches', unit: Unit.inch),
       if (fraction.denominator != 0)
-        Token(
+        Token.converted(
           digits: '${fraction.numerator}',
           denominator: '${fraction.denominator}',
           unit: Unit.inch,

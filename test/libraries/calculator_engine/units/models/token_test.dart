@@ -117,6 +117,29 @@ void main() {
         expect(accepted, isNot(const Token(digits: '2.5', unit: Unit.ton)));
       });
 
+      test('a number a conversion wrote keeps plain digits and is written '
+          'with the separator until its unit goes', () {
+        final converted = Token.converted(digits: '5000', unit: Unit.yard);
+        expect(converted.digits, '5000');
+        expect(converted.value, 5000);
+        expect(converted.writtenDigits, '5,000');
+        expect(converted.copyWith(power: 2).writtenDigits, '5,000');
+        expect(converted.copyWith(digits: '5001').writtenDigits, '5,001');
+        expect(
+          converted.copyWith(unit: () => Unit.yard),
+          const Token(digits: '5000', unit: Unit.yard),
+        );
+        expect(
+          converted.copyWith(unit: () => null),
+          const Token(digits: '5000'),
+        );
+        expect(converted, isNot(const Token(digits: '5000', unit: Unit.yard)));
+        expect(
+          Token.converted(digits: '999', unit: Unit.yard),
+          const Token(digits: '999', unit: Unit.yard),
+        );
+      });
+
       test('can open, fill and clear the angle segments', () {
         const angle = Token(digits: '38', minutes: '30', seconds: '');
         expect(

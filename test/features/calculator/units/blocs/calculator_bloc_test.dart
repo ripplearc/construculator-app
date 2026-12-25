@@ -5639,14 +5639,14 @@ void main() {
         ],
         verify: (bloc) {
           final before = CalculatorState(tape: pressed('7 8 × 5 6 ft'));
-          expect(row1(before), ['Calc: 4368ft 0in']);
+          expect(row1(before), ['Calc: 4,368ft 0in']);
           expect(
             before.suggestions.single.kind,
             CalculatorSuggestionKind.runningTotal,
           );
           expect(before.equalsKeyId, Tape.calcKey);
           expect(row2(before), ['672in', '18.67yd', '17.07m']);
-          expect(bloc.state.valueText, '4368ft 0in');
+          expect(bloc.state.valueText, '4,368ft 0in');
           expect(row1(bloc.state), isEmpty);
         },
       );
@@ -11623,7 +11623,7 @@ void main() {
         ),
         (
           '1 9 9 9 9 9 9 9 ft + 1 9 9 9 9 9 9 9 ft + 2 lbs =',
-          '39999998ft is a length and 2lbs is a weight. Tap 2lbs to change it.',
+          '39,999,998ft is a length and 2lbs is a weight. Tap 2lbs to change it.',
           'a result above 19,999,999.99 as the tape writes that result',
         ),
         (

@@ -21,6 +21,13 @@ class DecimalRules extends Equatable {
     smallDecimals: mostSmallDecimals,
   );
 
+  /// Inches written as a decimal number, which the Inch key makes of a
+  /// fraction of an inch: 0.438in for 7/16in, 0.016in for 1/64in.
+  static const DecimalRules decimalInches = DecimalRules(
+    decimals: 3,
+    smallDecimals: mostSmallDecimals,
+  );
+
   /// Areas in square units: 410.67ft², and 0.042ft² for 6in².
   static const DecimalRules area = DecimalRules(
     decimals: 2,
@@ -186,6 +193,15 @@ class DecimalNumberFormatter {
   static double clean(double value) =>
       double.parse(value.toStringAsPrecision(cleanDigits));
 
+  /// [number], plain digits with an optional minus and decimals, with the
+  /// thousands separator [write] adds: 61728.39 is 61,728.39.
+  static String withThousands(String number) {
+    const marks = NumberMarks.english;
+    final sign = number.startsWith(marks.minus) ? marks.minus : '';
+    final [whole, ...rest] = number.substring(sign.length).split(marks.decimal);
+    return '$sign${[_grouped(whole, marks.group), ...rest].join(marks.decimal)}';
+  }
+
   /// The text of [value], a finite number, by the [rules] of its kind.
   ///
   /// [typedDecimals] is the largest count of decimals typed on the way to
@@ -210,9 +226,9 @@ class DecimalNumberFormatter {
 
   /// The number [write] writes for [value], for what follows the shown
   /// number and not the stored one: the singular of a word (1.004 sheets
-  /// reads 1 sheet), the inches that carry into the next foot and the volume
-  /// a weight is made from. It is rounded from [value] by the same steps and
-  /// never read from a text on the screen (rule B3).
+  /// reads 1 sheet) and the step from millions to billions. It is rounded from
+  /// [value] by the same steps and never read from a text on the screen (rule
+  /// B3).
   double round(double value, DecimalRules rules, {int typedDecimals = 0}) {
     final digits = _roundedDigits(value, rules, typedDecimals);
     final magnitude = double.parse(digits);
@@ -302,7 +318,7 @@ class DecimalNumberFormatter {
     return [if (fraction.isNotEmpty) fraction];
   }
 
-  String _grouped(String whole, String mark) {
+  static String _grouped(String whole, String mark) {
     final buffer = StringBuffer();
     for (var i = 0; i < whole.length; i++) {
       if (i > 0 && (whole.length - i) % 3 == 0) buffer.write(mark);
