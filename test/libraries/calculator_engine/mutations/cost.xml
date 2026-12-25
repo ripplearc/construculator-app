@@ -242,37 +242,10 @@
         <regex pattern="List&lt;Object\?&gt; get props =&gt; \[quantity, rate, isTyped\];" dotAll="true" id="cost.props.typed">
             <mutation text="List&lt;Object?&gt; get props =&gt; [quantity, rate];"/>
         </regex>
-
-        <!-- #1180 R2: a value priced at a given rate -->
-        <regex pattern="Area\(\) =&gt; rate\.unit\.power == 2," dotAll="true" id="cost.at.area">
-            <mutation text="Area() =&gt; true,"/>
-            <mutation text="Area() =&gt; false,"/>
-        </regex>
-        <regex pattern="Volume\(isMadeInBoardFeet: true\) =&gt; rate\.unit\.power == 1," dotAll="true" id="cost.at.lumber">
-            <mutation text=""/>
-            <mutation text="Volume(isMadeInBoardFeet: true) =&gt; true,"/>
-            <mutation text="Volume(unit: Unit.boardFoot) =&gt; rate.unit.power == 1,"/>
-        </regex>
-        <regex pattern="Volume\(\) =&gt; rate\.unit\.power == 3," dotAll="true" id="cost.at.volume">
-            <mutation text="Volume() =&gt; true,"/>
-            <mutation text="Volume() =&gt; false,"/>
-        </regex>
-        <regex pattern="Scalar\(\) =&gt; isSheetCount &amp;&amp; rate\.unit\.power == 0," dotAll="true" id="cost.at.bare_number_per_sheet">
-            <mutation text="Scalar() =&gt; rate.unit.power == 0,"/>
-            <mutation text="Scalar() =&gt; isSheetCount,"/>
-            <mutation text="Scalar() =&gt; false,"/>
-        </regex>
-        <regex pattern="if \(!isPricedByRate \|\| !rate\.isUsable\) return null;\s*return MaterialCost\(quantity: value, rate: rate, isTyped: isTyped\);" dotAll="true" id="cost.at.unusable_rate">
-            <mutation text="if (!isPricedByRate) return null; return MaterialCost(quantity: value, rate: rate, isTyped: isTyped);"/>
-            <mutation text="if (!isPricedByRate || !rate.isUsable) return null; return MaterialCost(quantity: value, rate: rate);"/>
-        </regex>
-        <regex pattern="if\s*\(!_isPriceable\(value\)\)\s*return\s*null;\s*return\s*MaterialCost\.at\(" dotAll="true" id="cost.at.not_priceable">
-            <mutation text="return MaterialCost.at("/>
-        </regex>
     </rules>
 
     <commands>
-        <command group="cost" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/cost_test.dart test/libraries/calculator_engine/units/tape_cost_test.dart test/libraries/calculator_engine/units/models/quantity_test.dart</command>
+        <command group="cost" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/cost_test.dart test/libraries/calculator_engine/units/models/quantity_test.dart</command>
     </commands>
 
     <threshold failure="85">

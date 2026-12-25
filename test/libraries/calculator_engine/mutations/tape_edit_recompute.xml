@@ -58,8 +58,8 @@
         </regex>
 
         <!-- RULE 2f: a Calc is rebuilt from a lone operand -->
-        <regex pattern="ChainValue\(:final\s*value,\s*:final\s*isCalculation\)\s*when\s*isCalculation\s*\|\|\s*_lastChainIsALoneClosedBracket\s*=&gt;\s*ResultChip\(\s*key:\s*calcKey," dotAll="true" id="tape_edit.recompute.calc_from_lone_operand">
-            <mutation text="ChainValue(:final value, :final isCalculation) =&gt; ResultChip( key: calcKey,"/>
+        <regex pattern="ChainValue\(:final value, :final isCalculation\)\s*when isCalculation \|\| _lastChainIsALoneClosedBracket =&gt;\s*ResultChip\(\s*key: calcKey,\s*value: _inTheReadingOf\(result, value\),\s*operator: result\.operator," dotAll="true" id="tape_edit.recompute.calc_from_lone_operand">
+            <mutation text="ChainValue(:final value) =&gt; ResultChip(key: calcKey, value: _inTheReadingOf(result, value), operator: result.operator,"/>
         </regex>
 
         <!-- RULE 3: the removed result is not named, or only the first of
@@ -111,11 +111,11 @@
         <!-- RULE R6-1: a result a unit key converted keeps #1198's unit-tap flag
              when an edit rebuilds the Calc, so a new System of units leaves
              it in its unit -->
-        <regex pattern="isCalculation\s*\?\s*_inCubicYardsWhenLarge\(value\)\s*:\s*value,\s*\),\s*operator:\s*result\.operator,\s*isUnitTapped:\s*result\.isUnitTapped," dotAll="true" id="tape_edit_recompute.rebuild.unit_tap_dropped">
-            <mutation text="isCalculation ? _inCubicYardsWhenLarge(value) : value, ), operator: result.operator, isUnitTapped: false,"/>
+        <regex pattern="value: _inTheReadingOf\(result, value\),\s*operator: result\.operator,\s*isUnitTapped: result\.isUnitTapped," dotAll="true" id="tape_edit_recompute.rebuild.unit_tap_dropped">
+            <mutation text="value: _inTheReadingOf(result, value), operator: result.operator, isUnitTapped: false,"/>
         </regex>
-        <regex pattern="isUnitTapped:\s*true,\s*readIn:\s*unit,\s*namedFrom:\s*result\.namedFrom," dotAll="true" id="tape_edit.convert_result.choice_not_kept">
-            <mutation text="isUnitTapped: true, namedFrom: result.namedFrom,"/>
+        <regex pattern="isUnitTapped: true,\s*readIn: unit,\s*\)," dotAll="true" id="tape_edit.convert_result.choice_not_kept">
+            <mutation text="isUnitTapped: true, ),"/>
         </regex>
 
         <!-- RULE 23: a trig answer whose operand result went is rebuilt on
@@ -252,19 +252,19 @@
         </regex>
 
         <!-- RULE G1-6: a count lands without its size -->
-        <regex pattern="final answer = ResultChip\(\s*key: key,\s*value: _inCubicYardsWhenLarge\(value\),\s*size: size,\s*rate: rate,\s*density: density,\s*\);" dotAll="true" id="tape_edit.recount.lands_without_size">
-            <mutation text="final answer = ResultChip(key: key, value: _inCubicYardsWhenLarge(value), rate: rate, density: density);"/>
+        <regex pattern="final answer = ResultChip\(key: key, value: value, size: size\);" dotAll="true" id="tape_edit.recount.lands_without_size">
+            <mutation text="final answer = ResultChip(key: key, value: value);"/>
         </regex>
 
         <!-- RULE G1-7: a count accepted during an edit lands without its
              size -->
-        <regex pattern="\(tape\) =&gt; tape\.landAnswer\(\s*key,\s*value,\s*size: size,\s*rate: rate,\s*density: density,\s*\)," dotAll="true" id="tape_edit.recount.lands_without_size_from_an_edit">
-            <mutation text="(tape) =&gt; tape.landAnswer(key, value, rate: rate, density: density),"/>
+        <regex pattern="return _leavingEdit\(\(tape\) =&gt; tape\.landAnswer\(key, value, size: size\)\);" dotAll="true" id="tape_edit.recount.lands_without_size_from_an_edit">
+            <mutation text="return _leavingEdit((tape) =&gt; tape.landAnswer(key, value));"/>
         </regex>
 
         <!-- RULE G1-8: two counts that differ by size alone are equal -->
-        <regex pattern="operator,\s*isUnitTapped,\s*readIn,\s*size,\s*namedFrom,\s*rate,\s*density,\s*\];" dotAll="true" id="tape_edit.recount.size_not_in_equality">
-            <mutation text="operator, isUnitTapped, readIn, namedFrom, rate, density, ];"/>
+        <regex pattern="operator,\s*isUnitTapped,\s*readIn,\s*size,\s*namedFrom,\s*\];" dotAll="true" id="tape_edit.recount.size_not_in_equality">
+            <mutation text="operator, isUnitTapped, readIn, namedFrom, ];"/>
         </regex>
 
         <!-- RULE T2b-1 (CA-1096; rule 4.7): a count that names no size is

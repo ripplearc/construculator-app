@@ -229,15 +229,6 @@
         <regex pattern="masonry\(Dimension\.area\)," dotAll="true" id="tape_trade_key.needs_kind.masonry_takes">
             <mutation text="masonry(Dimension.length),"/>
         </regex>
-
-        <!-- #1180 R2: a covered area a unit key wrote in another unit is still the
-             covered area, and is made again in that unit -->
-        <regex pattern="namedFrom:\s*result\.namedFrom,\s*density:\s*result\.density,\s*\)," dotAll="true" id="tape_trade_key.convert.named_from_dropped">
-            <mutation text="density: result.density, ),"/>
-        </regex>
-        <regex pattern="isUnitTapped:\s*covered\.isUnitTapped,\s*readIn:\s*covered\.readIn," dotAll="true" id="tape_trade_key.rebuild.unit_tap_dropped">
-            <mutation text="readIn: covered.readIn,"/>
-        </regex>
     </rules>
 
     <commands>

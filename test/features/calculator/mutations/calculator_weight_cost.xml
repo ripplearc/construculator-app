@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE WEIGHT AND THE COST ON THE STRIP (E1, CA-1067; rule 4.4 rung 4;
+         term 2.10; decision tree rows 231, 509 and 588) -->
+    <!-- Targets: what a tap on the chip lands, what the state writes inside
+         it, what = lands after a result, and the chip's words. Runs only the
+         two small weight-and-cost test files. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+        <file>lib/features/calculator/presentation/formatters/calculator_label_formatter.dart</file>
+    </files>
+
+    <rules>
+        <!-- A weight accepted lands nothing, or lands without its material -->
+        <regex pattern="\(tape\) =&gt; tape\.landAnswer\(\s*MaterialWeight\.key,\s*suggestion\.value,\s*density: suggestion\.weight\?\.density,\s*\)," dotAll="true" id="calculator_bloc.accept.weight_lands_nothing">
+            <mutation text="(tape) =&gt; TapeChanged(tape),"/>
+            <mutation text="(tape) =&gt; tape.landAnswer(MaterialWeight.key, suggestion.value),"/>
+        </regex>
+
+        <!-- A cost accepted lands nothing, or lands without its rate -->
+        <regex pattern="\(tape\) =&gt; tape\.landAnswer\(\s*MaterialCost\.key,\s*suggestion\.value,\s*rate: suggestion\.cost\?\.rate,\s*\)," dotAll="true" id="calculator_bloc.accept.cost_lands_nothing">
+            <mutation text="(tape) =&gt; TapeChanged(tape),"/>
+            <mutation text="(tape) =&gt; tape.landAnswer(MaterialCost.key, suggestion.value),"/>
+        </regex>
+
+        <!-- A weight chip names no material -->
+        <regex pattern="\(null, final weight\?, _\) =&gt; weight\.density\.name," dotAll="true" id="calculator_state.weight.names_no_material">
+            <mutation text="(null, final weight?, _) =&gt; null,"/>
+        </regex>
+
+        <!-- A cost chip names no rate, or lands as an answer -->
+        <regex pattern="\(null, null, final cost\?\) =&gt; tape\.formatter\.formatRate\(cost\.rate\)," dotAll="true" id="calculator_state.cost.names_no_rate">
+            <mutation text="(null, null, final cost?) =&gt; null,"/>
+        </regex>
+        <regex pattern="StripOfferKind\.cost =&gt; CalculatorSuggestionKind\.cost," dotAll="true" id="calculator_state.cost.as_an_answer">
+            <mutation text="StripOfferKind.cost =&gt; CalculatorSuggestionKind.answer,"/>
+        </regex>
+
+        <!-- After a result = lands the weight, or the cost, that leads the strip
+             (term 2.15). The mutant for the count is in calculator_state.xml -->
+        <regex pattern="CalculatorSuggestionKind\.materialCount,\s*CalculatorSuggestionKind\.materialWeight,\s*CalculatorSuggestionKind\.cost,\s*\};" dotAll="true" id="calculator_state.equals_lands.weight_or_cost_after_a_result">
+            <mutation text="CalculatorSuggestionKind.materialCount, CalculatorSuggestionKind.cost, };"/>
+            <mutation text="CalculatorSuggestionKind.materialCount, CalculatorSuggestionKind.materialWeight, };"/>
+        </regex>
+
+        <!-- A weight or a cost chip drops what it used -->
+        <regex pattern="l10n\.calculatorOfferWeight\(text,\s*material\)," dotAll="true" id="calculator_label_formatter.weight.material_dropped">
+            <mutation text="text,"/>
+            <mutation text="l10n.calculatorOfferWeight(material, text),"/>
+        </regex>
+        <regex pattern="l10n\.calculatorOfferCost\(text, rate\)," dotAll="true" id="calculator_label_formatter.cost.rate_dropped">
+            <mutation text="text,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_weight_cost" expected-return="0">flutter test --timeout 5s test/features/calculator/units/blocs/calculator_bloc_weight_cost_test.dart test/features/calculator/units/formatters/calculator_label_formatter_offer_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- Rules of tape.xml whose code changed. A rule whose id ends in .repaired
+         is the copy of the rule of that id in tape.xml, whose pattern no longer
+         fits the code. The test split of CA-1679 puts the copy in the place of
+         the old rule. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+        <file>lib/libraries/calculator_engine/models/chip.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 19g (Nit 1): a unit tap on a result is not remembered, or a
+             remembered unit tap is followed anyway, so a round trip of the
+             System of units loses the tapped unit -->
+        <regex pattern=":final\s*density,\s*isUnitTapped:\s*false,\s*\)\s*=&gt;" dotAll="true" id="tape.with_preferences.unit_tap_followed.repaired">
+            <mutation text=":final density,) =&gt;"/>
+        </regex>
+        <regex pattern="operator,\s*isUnitTapped,\s*readIn,\s*size,\s*namedFrom,\s*rate,\s*density,\s*\];" dotAll="true" id="chip.result_chip.props_drop_unit_tap.repaired">
+            <mutation text="operator, size, namedFrom, rate, density, ];"/>
+        </regex>
+
+        <!-- RULE CA-1088b: an unfinished chip no longer keeps the answer out -->
+        <regex pattern="if\s*\(tape\._unfinished\s*case\s*final\s*refusal\?\)\s*return\s*refusal;\s*if\s*\(key\s*==\s*MaterialWeight\.key\)\s*\{" dotAll="true" id="tape.land_answer.lands_on_unfinished.repaired">
+            <mutation text="if (key == MaterialWeight.key) {"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_repaired" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

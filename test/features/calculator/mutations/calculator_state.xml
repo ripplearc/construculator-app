@@ -30,10 +30,8 @@
             <mutation text=""/>
         </regex>
         <!-- RULE 1c (S2a, R3): after an accepted Area = lands the first count -->
-        <regex pattern="CalculatorSuggestionKind\.materialCount,\s*CalculatorSuggestionKind\.materialWeight,\s*CalculatorSuggestionKind\.cost,\s*\};" dotAll="true" id="calculator_state.equals_lands.count_after_a_result">
-            <mutation text="CalculatorSuggestionKind.materialWeight, CalculatorSuggestionKind.cost, };"/>
-            <mutation text="CalculatorSuggestionKind.materialCount, CalculatorSuggestionKind.cost, };"/>
-            <mutation text="CalculatorSuggestionKind.materialCount, CalculatorSuggestionKind.materialWeight, };"/>
+        <regex pattern="CalculatorSuggestionKind\.answer,\s*CalculatorSuggestionKind\.materialCount,\s*\};" dotAll="true" id="calculator_state.equals_lands.count_after_a_result">
+            <mutation text="CalculatorSuggestionKind.answer, };"/>
         </regex>
         <regex pattern="suggestion\.key != tape\.trigAnswer\?\.key &amp;&amp;\s*tape\.chips\.any\(\(chip\) =&gt; chip is ResultChip\);" dotAll="true" id="calculator_state.equals_lands.only_after_a_result">
             <mutation text="suggestion.key != tape.trigAnswer?.key &amp;&amp; true;"/>
@@ -305,8 +303,8 @@
         <regex pattern="StripOfferKind\.materialCount =&gt; CalculatorSuggestionKind\.materialCount," dotAll="true" id="calculator_state.suggestion.count_drawn_as_answer">
             <mutation text="StripOfferKind.materialCount =&gt; CalculatorSuggestionKind.answer,"/>
         </regex>
-        <regex pattern="\(final count\?, _, _\) =&gt; tape\.formatter\.formatPieceSize\(count\.size\)," dotAll="true" id="calculator_state.suggestion.count_without_its_size">
-            <mutation text="(final _?, _, _) =&gt; null,"/>
+        <regex pattern="final count\? =&gt; tape\.formatter\.formatPieceSize\(count\.size\)," dotAll="true" id="calculator_state.suggestion.count_without_its_size">
+            <mutation text="final _? =&gt; null,"/>
         </regex>
         <!-- RULE: the ladder's silence is not the state's: the conversions
              and a note show over an error or an open bracket -->
@@ -519,23 +517,6 @@
         <regex pattern="historyStage,\n    historyStageResets,\n" dotAll="true" id="calculator_state.props.history_stage_resets">
             <mutation text="historyStage,\n"/>
         </regex>
-
-        <!-- E1 (CA-1067), the implications rung: a weight names no
-             material -->
-        <regex pattern="\(null, final weight\?, _\) =&gt; weight\.density\.name," dotAll="true" id="calculator_state.weight.names_no_material">
-            <mutation text="(null, final weight?, _) =&gt; null,"/>
-        </regex>
-
-        <!-- E1 (CA-1067): a cost chip names no rate, or lands as an answer -->
-        <regex pattern="\(null, null, final cost\?\) =&gt; tape\.formatter\.formatRate\(cost\.rate\)," dotAll="true" id="calculator_state.cost.names_no_rate">
-            <mutation text="(null, null, final cost?) =&gt; null,"/>
-        </regex>
-        <regex pattern="StripOfferKind\.cost =&gt; CalculatorSuggestionKind\.cost," dotAll="true" id="calculator_state.cost.as_an_answer">
-            <mutation text="StripOfferKind.cost =&gt; CalculatorSuggestionKind.answer,"/>
-        </regex>
-
-        <!-- E1 R1 (#1180 review of 17 December 2026; row 682): no weight is
-             ever marked too large, or every weight is -->
     </rules>
 
     <commands>

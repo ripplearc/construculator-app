@@ -239,10 +239,11 @@
         <!-- RULE 19: the volume is weighed exactly instead of as first
              shown, is not read back from its unit, is taken in cubic feet,
              or is read back from the unit on screen -->
-        <regex pattern="final\s*weighed\s*=\s*isTyped\s*\|\|\s*shown\s*==\s*0\s*\?\s*stored\s*:\s*shown;\s*return\s*weighed\s*/\s*_unitsPerCubicFoot\(asFirstMade\.unit\)\s*/\s*_cubicFeetPerCubicYard;" dotAll="true" id="trades.weight.cubic_yards_as_first_made">
+        <regex pattern="final weighed = shown == 0 \? stored : shown;\s*return weighed /\s*_unitsPerCubicFoot\(asFirstMade\.unit\) /\s*_cubicFeetPerCubicYard;" dotAll="true" id="trades.weight.cubic_yards_as_first_made">
             <mutation text="return volume.cubicFeet / _cubicFeetPerCubicYard;"/>
-            <mutation text="final weighed = isTyped || shown == 0 ? stored : shown; return weighed / _cubicFeetPerCubicYard;"/>
-            <mutation text="final weighed = isTyped || shown == 0 ? stored : shown; return weighed / _unitsPerCubicFoot(asFirstMade.unit);"/>
+            <mutation text="final weighed = shown == 0 ? stored : shown; return weighed / _cubicFeetPerCubicYard;"/>
+            <mutation text="final weighed = shown == 0 ? stored : shown; return weighed / _unitsPerCubicFoot(asFirstMade.unit);"/>
+            <mutation text="final weighed = shown == 0 ? stored : shown; return weighed / _unitsPerCubicFoot(volume.unit) / _cubicFeetPerCubicYard;"/>
         </regex>
 
         <!-- RULE 19a (CA-1517): the volume is weighed as the unit tap wrote
@@ -254,18 +255,17 @@
         <!-- RULE 19b: a volume that shows as 0.00 weighs exactly 0 (the
              stored-value branch is gone), or the branch is the other way
              round -->
-        <regex pattern="final\s*weighed\s*=\s*isTyped\s*\|\|\s*shown\s*==\s*0\s*\?\s*stored\s*:\s*shown;" dotAll="true" id="trades.weight.in_words_is_weighed_as_stored">
-            <mutation text="final weighed = shown == 0 ? stored : shown;"/>
-            <mutation text="final weighed = isTyped ? stored : shown;"/>
-            <mutation text="final weighed = stored;"/>
+        <regex pattern="final weighed = shown == 0 \? stored : shown;" dotAll="true" id="trades.weight.in_words_is_weighed_as_stored">
+            <mutation text="final weighed = shown;"/>
+            <mutation text="final weighed = shown != 0 ? stored : shown;"/>
         </regex>
 
         <!-- RULE 20: the weight is in pounds, not hundredths; or always in
              tons, or always in metric tons -->
-        <regex pattern="Weight\(_hundredthsOfPound,\s*unit:\s*tonUnder\(system\)\);" dotAll="true" id="trades.weight.weight">
-            <mutation text="Weight(_hundredthsOfPound / _hundredthsPerPound, unit: tonUnder(system));"/>
-            <mutation text="Weight(_hundredthsOfPound, unit: Unit.ton);"/>
-            <mutation text="Weight(_hundredthsOfPound, unit: Unit.metricTon);"/>
+        <regex pattern="Weight get weight =&gt; Weight\(\s*_hundredthsOfPound,\s*unit: switch \(system\) \{\s*MeasurementSystem\.imperial =&gt; Unit\.ton,\s*MeasurementSystem\.metric =&gt; Unit\.metricTon,\s*\}," dotAll="true" id="trades.weight.weight">
+            <mutation text="Weight get weight =&gt; Weight(_hundredthsOfPound / _hundredthsPerPound, unit: switch (system) { MeasurementSystem.imperial =&gt; Unit.ton, MeasurementSystem.metric =&gt; Unit.metricTon, },"/>
+            <mutation text="Weight get weight =&gt; Weight(_hundredthsOfPound, unit: Unit.ton,"/>
+            <mutation text="Weight get weight =&gt; Weight(_hundredthsOfPound, unit: Unit.metricTon,"/>
         </regex>
 
         <!-- RULE 20c (R3, red team of 26 Nov): a volume that shows as a
@@ -316,11 +316,10 @@
 
         <!-- RULE 21: a weight recount takes a density that weighs nothing,
              or forgets the volume or the system -->
-        <regex pattern="if\s*\(!density\.isUsable\)\s*return\s*null;\s*return\s*MaterialWeight\(\s*volume:\s*volume,\s*density:\s*density,\s*system:\s*system,\s*isTyped:\s*isTyped,\s*\);" dotAll="true" id="trades.weight.recount">
-            <mutation text="return MaterialWeight(volume: volume, density: density, system: system, isTyped: isTyped);"/>
-            <mutation text="if (!density.isUsable) return null; return MaterialWeight(volume: const Volume(0), density: density, system: system, isTyped: isTyped);"/>
-            <mutation text="if (!density.isUsable) return null; return MaterialWeight(volume: volume, density: density, system: MeasurementSystem.metric, isTyped: isTyped);"/>
-            <mutation text="if (!density.isUsable) return null; return MaterialWeight(volume: volume, density: density, system: system);"/>
+        <regex pattern="if \(!density\.isUsable\) return null;\s*return MaterialWeight\(volume: volume, density: density, system: system\);" dotAll="true" id="trades.weight.recount">
+            <mutation text="return MaterialWeight(volume: volume, density: density, system: system);"/>
+            <mutation text="if (!density.isUsable) return null; return MaterialWeight(volume: const Volume(0), density: density, system: system);"/>
+            <mutation text="if (!density.isUsable) return null; return MaterialWeight(volume: volume, density: density, system: MeasurementSystem.metric);"/>
         </regex>
 
         <!-- RULE 22: a density of zero, below zero or not finite is usable -->
@@ -360,21 +359,6 @@
              same piece, so a count cannot name the stored row it came from -->
         <regex pattern="List&lt;Object\?&gt; get props =&gt; \[width, height, id\];" dotAll="true" id="trades.piece_size.name_not_in_equality">
             <mutation text="List&lt;Object?&gt; get props =&gt; [width, height];"/>
-        </regex>
-
-        <!-- #1180 review of 18 December 2026: a typed volume is weighed as it was
-             typed (row 624) -->
-        <regex pattern="double\s*get\s*_hundredthsOfPound\s*\{\s*if\s*\(isTyped\)\s*\{" dotAll="true" id="trades.weight.typed_weighed_as_an_answer">
-            <mutation text="double get _hundredthsOfPound { if (!isTyped) {"/>
-        </regex>
-        <regex pattern="return\s*double\.parse\(hundredths\.toStringAsPrecision\(_exactDigits\)\);" dotAll="true" id="trades.weight.typed_half_way_error">
-            <mutation text="return hundredths;"/>
-        </regex>
-        <regex pattern="system:\s*system,\s*isTyped:\s*isTyped,\s*\),\s*\];" dotAll="true" id="trades.weights_for.typed_dropped">
-            <mutation text="system: system, ), ];"/>
-        </regex>
-        <regex pattern="\[volume,\s*density,\s*system,\s*isTyped\];" dotAll="true" id="trades.weight.props_drop_typed">
-            <mutation text="[volume, density, system];"/>
         </regex>
     </rules>
 
