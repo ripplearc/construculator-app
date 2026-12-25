@@ -62,7 +62,7 @@
         <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
         <key>CFBundleURLSchemes</key>
         <array>
-          <string>construculator</string>
+          <string>$(SIGN_IN_LINK_SCHEME)</string>
         </array>
       </dict>
     </array>

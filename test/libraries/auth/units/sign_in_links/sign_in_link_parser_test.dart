@@ -7,11 +7,8 @@ Matcher _refusedBecause(String reason) => isA<SignInLinkRefused>().having(
   reason,
 );
 
-Matcher _acceptedWith(String code) => isA<SignInLinkCode>().having(
-  (accepted) => accepted.code,
-  'code',
-  code,
-);
+Matcher _acceptedWith(String code) =>
+    isA<SignInLinkCode>().having((accepted) => accepted.code, 'code', code);
 
 void main() {
   group('SignInLinkParser', () {
@@ -23,6 +20,46 @@ void main() {
     });
 
     SignInLinkReading read(String link) => parser.read(Uri.parse(link));
+
+    group('callbackSchemeFor', () {
+      for (final MapEntry(key: flavor, value: scheme) in {
+        'fishfood': 'construculator-fishfood',
+        'dogfood': 'construculator-dogfood',
+        'prod': 'construculator',
+        null: 'construculator',
+        '': 'construculator',
+        'staging': 'construculator',
+      }.entries) {
+        test('gives the flavor $flavor the scheme $scheme', () {
+          expect(SignInLinkParser.callbackSchemeFor(flavor), scheme);
+        });
+      }
+    });
+
+    group('a flavored build', () {
+      for (final flavor in ['fishfood', 'dogfood']) {
+        test('$flavor accepts a code on its own scheme only', () {
+          // ignore: no_direct_instantiation, reason: the parser under test is built by hand
+          parser = SignInLinkParser(flavor: flavor);
+
+          expect(
+            read('construculator-$flavor://login-callback?code=abc123'),
+            _acceptedWith('abc123'),
+          );
+          for (final scheme in [
+            'construculator',
+            'construculator-fishfood',
+            'construculator-dogfood',
+          ]..remove('construculator-$flavor')) {
+            expect(
+              read('$scheme://login-callback?code=abc123'),
+              _refusedBecause('the link is not the sign-in callback'),
+              reason: scheme,
+            );
+          }
+        });
+      }
+    });
 
     group('a link with a PKCE code', () {
       test('is accepted with its code', () {

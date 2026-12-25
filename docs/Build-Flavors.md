@@ -2,7 +2,7 @@
 
 The app has three build flavors: `fishfood`, `dogfood`, and `prod`.
 
-Android, on the `env` dimension, differs only by `applicationId`:
+On Android, on the `env` dimension, the flavors differ by `applicationId` and by the sign-in link scheme (see `docs/Security/Sign-In-Links.md`):
 
 | Flavor   | Android applicationId                    | iOS bundle id                            |
 |----------|-------------------------------------------|-------------------------------------------|
@@ -42,8 +42,8 @@ it: `android/app/src/main/AndroidManifest.xml` still uses the literal
 `dart run flutter_flavorizr -f` also writes, for each flavor and each of Debug /
 Release / Profile:
 
-- `ios/Flutter/<flavor><Mode>.xcconfig` with `ASSET_PREFIX`, `BUNDLE_NAME`, and
-  `BUNDLE_DISPLAY_NAME`.
+- `ios/Flutter/<flavor><Mode>.xcconfig` with `ASSET_PREFIX`, `BUNDLE_NAME`,
+  `BUNDLE_DISPLAY_NAME`, and `SIGN_IN_LINK_SCHEME`.
 - an Xcode build configuration `<Mode>-<flavor>` on the Runner target and the
   Runner project, based on the matching plain config, with
   `PRODUCT_BUNDLE_IDENTIFIER` set to the flavor bundle id.
