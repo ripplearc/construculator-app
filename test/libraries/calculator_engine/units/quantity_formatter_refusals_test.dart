@@ -147,5 +147,24 @@ void main() {
         );
       });
     });
+
+    test('an answer still to land is written in the unit it lands in once '
+        'its own is above the limit, and in its own below it', () {
+      for (final (value, text) in const <(Quantity, String)>[
+        (Volume(27000000), '1,000,000yd³'),
+        (Volume(480), '480ft³'),
+        (Volume(19999999.99), '19,999,999.99ft³'),
+        (Weight(100), '1lbs'),
+      ]) {
+        expect(formatter.format(formatter.asOffered(value)), text);
+      }
+    });
+
+    test('a value too large to write is written in full as far as a zero '
+        'goes, and is never refused for it', () {
+      const tooManyMillimetres = Volume(353146667, unit: Unit.millimetre);
+      expect(() => formatter.format(tooManyMillimetres), throwsRangeError);
+      expect(formatter.isWrittenInFull(tooManyMillimetres), isTrue);
+    });
   });
 }

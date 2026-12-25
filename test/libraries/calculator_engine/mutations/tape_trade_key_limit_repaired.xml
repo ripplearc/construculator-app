@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- Rules of tape_trade_key.xml whose code changed. A rule whose id ends in
+         .repaired is the copy of the rule of that id in tape_trade_key.xml,
+         whose pattern no longer fits the code. The test split of CA-1679 puts
+         the copy in the place of the old rule. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 2: only an Area is named, not a Wall or a Circle area
+             (Section 3.3: "Takes: An area on the tape") -->
+        <regex pattern="case ResultChip\(\s*value: final Area area,\s*\)\) \{" dotAll="true" id="tape_trade_key.names.any_area_answer.repaired">
+            <mutation text="case ResultChip(value: final Area area, key: DeterministicRules.areaKey)) {"/>
+        </regex>
+
+        <!-- RULE 6: an area an operator leads is named -->
+        <regex pattern="case final ValueChip shown\s*when shown\.operator == null\) \{" dotAll="true" id="tape_trade_key.lands.area_in_a_chain.repaired">
+            <mutation text="case final ValueChip shown) {"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_trade_key_limit_repaired" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_trade_key_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

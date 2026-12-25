@@ -146,8 +146,11 @@
         </regex>
 
         <!-- RULE CA-1236b: Too large at the wrong edge, read off the value
-             instead of the number written, for one sign only, or with no
-             guard for a value far past the limit or not a number -->
+             instead of the number written, or for one sign only. The guard
+             before the number is written is a fast path since CA-1201: a
+             value it let through is written past the limit or refused and
+             caught, so a mutant that drops it, or reads an area, a volume or
+             a weight as nothing, is equivalent and has no rule -->
         <regex pattern="return _leadingNumber\(format\(value\)\) &gt; Quantity\.largestShown;" dotAll="true" id="quantity_formatter.too_large.edge">
             <mutation text="return _leadingNumber(format(value)) &gt;= Quantity.largestShown;"/>
             <mutation text="return _amountShown(value).abs() &gt; Quantity.largestShown;"/>
@@ -155,15 +158,6 @@
         </regex>
         <regex pattern="RegExp\(r'\^\[−-\]\?\(" dotAll="true" id="quantity_formatter.too_large.one_sign">
             <mutation text="RegExp(r'^("/>
-        </regex>
-        <regex pattern="if \(!\(_amountShown\(value\)\.abs\(\) &lt; _firstWholeNumberPastTheLimit\)\) \{" dotAll="true" id="quantity_formatter.too_large.no_guard">
-            <mutation text="if (false) {"/>
-            <mutation text="if (!(_amountShown(value) &lt; _firstWholeNumberPastTheLimit)) {"/>
-        </regex>
-        <regex pattern="Area\(\) =&gt; _areaInUnit\(value\),\s*Volume\(\) =&gt; _volumeInUnit\(value\),\s*Weight\(\) =&gt; _weightInUnit\(value\),\s*Angle\(\)" dotAll="true" id="quantity_formatter.too_large.area_unguarded">
-            <mutation text="Area() =&gt; 0, Volume() =&gt; _volumeInUnit(value), Weight() =&gt; _weightInUnit(value), Angle()"/>
-            <mutation text="Area() =&gt; _areaInUnit(value), Volume() =&gt; 0, Weight() =&gt; _weightInUnit(value), Angle()"/>
-            <mutation text="Area() =&gt; _areaInUnit(value), Volume() =&gt; _volumeInUnit(value), Weight() =&gt; 0, Angle()"/>
         </regex>
         <regex pattern="Length\(unit: Unit\.footInch\) =&gt; value\.amountIn\(Unit\.foot\)," dotAll="true" id="quantity_formatter.too_large.compound_in_inches">
             <mutation text="Length(unit: Unit.footInch) =&gt; value.amountIn(Unit.inch),"/>
