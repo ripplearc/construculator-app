@@ -15,7 +15,6 @@ import 'package:construculator/features/estimation/presentation/widgets/number_p
 import 'package:construculator/features/estimation/presentation/widgets/number_pad_sheet_layout.dart';
 import 'package:construculator/features/estimation/presentation/widgets/recalled_rate_subtitle.dart';
 import 'package:construculator/features/estimation/presentation/widgets/sheet_header.dart';
-import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/libraries/estimation/domain/entities/cost_estimate_entity.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
@@ -185,7 +184,7 @@ class _CostItemFormScreenState extends State<CostItemFormScreen> {
     );
     return ColoredBox(
       key: const Key('cost_item_form_screen'),
-      color: sheetSurface(context),
+      color: context.colorTheme.pageBackground,
       child: Padding(
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,

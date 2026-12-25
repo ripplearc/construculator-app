@@ -1,4 +1,3 @@
-import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -55,7 +54,7 @@ class CostLineCardFrame extends StatelessWidget {
       decoration: BoxDecoration(
         color: isHighlighted
             ? colorTheme.backgroundBlueLight
-            : sheetSurface(context),
+            : colorTheme.pageBackground,
         borderRadius: BorderRadius.circular(_cornerRadius),
         boxShadow: CoreShadows.small,
         border: isDashed

@@ -15,7 +15,6 @@ import 'package:construculator/features/estimation/presentation/widgets/add_cost
 import 'package:construculator/features/estimation/presentation/widgets/added_to_estimate_toast.dart';
 import 'package:construculator/features/estimation/presentation/widgets/cost_sections_list.dart';
 import 'package:construculator/features/estimation/presentation/widgets/guarded_quick_sheet.dart';
-import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/features/estimation/presentation/widgets/your_rates_recents_sheet.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
@@ -259,18 +258,13 @@ class _CostEstimationDetailsPageState extends State<CostEstimationDetailsPage> {
           ),
         ),
       );
-      final surface = sheetSurface(context);
       await (asksBeforeClosing
           ? GuardedQuickSheet.show<void>(
               context: context,
-              backgroundColor: surface,
+              backgroundColor: context.colorTheme.pageBackground,
               child: sheetBody,
             )
-          : CoreQuickSheet.show<void>(
-              context: context,
-              backgroundColor: surface,
-              child: sheetBody,
-            ));
+          : CoreQuickSheet.show<void>(context: context, child: sheetBody));
       final wasSavingWhenDismissed =
           outcomeOf(formBloc.state) == _SheetOutcome.submitting;
       if (wasSavingWhenDismissed) {
@@ -342,9 +336,8 @@ class _CostEstimationDetailsPageState extends State<CostEstimationDetailsPage> {
     final colorTheme = context.colorTheme;
     final l10n = context.l10n;
     return Scaffold(
-      backgroundColor: sheetSurface(context),
+      backgroundColor: colorTheme.pageBackground,
       appBar: CoreAppBar(
-        backgroundColor: sheetSurface(context),
         height: CoreSpacing.space12,
         padding: const EdgeInsets.only(
           top: CoreSpacing.space2,

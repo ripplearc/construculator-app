@@ -1,4 +1,3 @@
-import 'package:construculator/libraries/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -98,7 +97,7 @@ class ConfirmationDialog extends StatelessWidget {
     final colorTheme = context.colorTheme;
     final textTheme = context.textTheme;
     return Dialog(
-      backgroundColor: sheetSurface(context),
+      backgroundColor: colorTheme.pageBackground,
       // The storyboard keeps at least 36 dp on each side, which is also what
       // makes the dialog at most 340 dp wide on a 412 dp phone.
       insetPadding: const EdgeInsets.symmetric(

@@ -9,7 +9,6 @@ import 'package:construculator/features/estimation/presentation/widgets/confirma
 import 'package:construculator/features/estimation/presentation/widgets/entry_label_dialog.dart';
 import 'package:construculator/features/estimation/presentation/widgets/money_input_formatter.dart';
 import 'package:construculator/features/estimation/presentation/widgets/recalled_rate_subtitle.dart';
-import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/features/estimation/presentation/widgets/tap_zone.dart';
 import 'package:construculator/features/estimation/presentation/widgets/your_rates_lookup_sheet.dart';
 import 'package:construculator/libraries/errors/failures.dart';
@@ -1600,7 +1599,7 @@ class _OutsizedFeeDialog extends StatelessWidget {
             DisplayFormatter.currency.format(baseCost),
           );
     return Dialog(
-      backgroundColor: sheetSurface(context),
+      backgroundColor: colorTheme.pageBackground,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(CoreSpacing.space5),
       ),

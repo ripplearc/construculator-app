@@ -1,7 +1,7 @@
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
 import 'package:construculator/features/estimation/presentation/widgets/cost_line_row.dart';
-import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
+import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -28,7 +28,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) => Scaffold(
-            backgroundColor: sheetSurface(context),
+            backgroundColor: context.colorTheme.pageBackground,
             body: Padding(
               padding: const EdgeInsets.all(CoreSpacing.space4),
               child: Column(
@@ -113,7 +113,7 @@ void main() {
               maxScaleFactor: scale,
               child: Builder(
                 builder: (context) => Scaffold(
-                  backgroundColor: sheetSurface(context),
+                  backgroundColor: context.colorTheme.pageBackground,
                   body: Padding(
                     padding: const EdgeInsets.all(CoreSpacing.space4),
                     child: Column(
@@ -170,7 +170,7 @@ void main() {
             maxScaleFactor: 2,
             child: Builder(
               builder: (context) => Scaffold(
-                backgroundColor: sheetSurface(context),
+                backgroundColor: context.colorTheme.pageBackground,
                 body: Padding(
                   padding: const EdgeInsets.all(CoreSpacing.space4),
                   child: Column(
@@ -235,7 +235,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: Builder(
             builder: (context) => Scaffold(
-              backgroundColor: sheetSurface(context),
+              backgroundColor: context.colorTheme.pageBackground,
               body: SingleChildScrollView(
                 padding: const EdgeInsets.all(CoreSpacing.space4),
                 child: Column(

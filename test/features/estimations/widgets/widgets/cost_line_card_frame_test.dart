@@ -65,7 +65,7 @@ void main() {
     );
 
     final box = decoration(tester);
-    expect(box.color, colors.buttonInverse);
+    expect(box.color, colors.pageBackground);
     expect((box.border! as Border).top.color, colors.lineLight);
   });
 

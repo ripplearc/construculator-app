@@ -1,6 +1,5 @@
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
 import 'package:construculator/features/estimation/presentation/bloc/your_rates_bloc/your_rates_bloc.dart';
-import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -69,7 +68,7 @@ class _EntryLabelDialogState extends State<EntryLabelDialog> {
     return BlocListener<YourRatesBloc, YourRatesState>(
       listener: _handleSaveState,
       child: Dialog(
-        backgroundColor: sheetSurface(context),
+        backgroundColor: colorTheme.pageBackground,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(CoreSpacing.space5),
         ),

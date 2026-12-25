@@ -1,5 +1,4 @@
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
-import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -27,7 +26,6 @@ class AddCostCategorySheet extends StatelessWidget {
   static Future<CostItemType?> show(BuildContext context) =>
       CoreQuickSheet.show<CostItemType>(
         context: context,
-        backgroundColor: sheetSurface(context),
         useSafeArea: true,
         child: const AddCostCategorySheet(),
       );

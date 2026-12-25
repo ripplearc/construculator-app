@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:construculator/features/estimation/presentation/widgets/add_cost_category_sheet.dart';
-import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
+import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,7 +10,7 @@ import '../../../utils/screenshot/font_loader.dart';
 
 Widget _page() => Builder(
   builder: (context) => Scaffold(
-    backgroundColor: sheetSurface(context),
+    backgroundColor: context.colorTheme.pageBackground,
     body: const SizedBox.expand(),
   ),
 );

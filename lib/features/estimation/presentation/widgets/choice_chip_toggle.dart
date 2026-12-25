@@ -1,4 +1,3 @@
-import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -111,7 +110,7 @@ class _ChoiceChipToggleState extends State<ChoiceChipToggle> {
                   decoration: BoxDecoration(
                     color: isSelected
                         ? colorTheme.backgroundBlueLight
-                        : sheetSurface(context),
+                        : colorTheme.pageBackground,
                     border: Border.all(
                       color: isSelected
                           ? colorTheme.textLink

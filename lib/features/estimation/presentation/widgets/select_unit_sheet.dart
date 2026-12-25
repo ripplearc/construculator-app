@@ -2,7 +2,6 @@ import 'package:construculator/features/estimation/domain/entities/cost_item_ent
 import 'package:construculator/features/estimation/domain/entities/material_unit_list.dart';
 import 'package:construculator/features/estimation/presentation/helpers/unit_display_name.dart';
 import 'package:construculator/features/estimation/presentation/widgets/sheet_header.dart';
-import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/features/estimation/presentation/widgets/unit_radio_row.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
@@ -73,7 +72,7 @@ class _SelectUnitSheetState extends State<SelectUnitSheet> {
           DecoratedBox(
             key: SelectUnitSheet.headerKey,
             decoration: BoxDecoration(
-              color: sheetSurface(context),
+              color: context.colorTheme.pageBackground,
               boxShadow: _isScrolled ? CoreShadows.small : null,
             ),
             child: SheetHeader(title: l10n.selectUnitTitle),

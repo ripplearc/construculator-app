@@ -19,7 +19,6 @@ import 'package:construculator/features/estimation/presentation/widgets/cost_lin
 import 'package:construculator/features/estimation/presentation/widgets/cost_sections_list.dart';
 import 'package:construculator/features/estimation/presentation/widgets/guarded_quick_sheet.dart';
 import 'package:construculator/features/estimation/presentation/widgets/sheet_header.dart';
-import 'package:construculator/features/estimation/presentation/widgets/sheet_surface.dart';
 import 'package:construculator/features/estimation/presentation/widgets/unfinished_cost_line_row.dart';
 import 'package:construculator/features/estimation/presentation/widgets/your_rates_recents_sheet.dart';
 import 'package:construculator/features/project/project_module.dart';
@@ -63,6 +62,7 @@ import '../../../../utils/fake_your_rates_database.dart';
 import '../../../../utils/start_test_session.dart';
 import '../../../../utils/toast_test_utils.dart';
 import '../../helpers/cost_item_test_data_map_factory.dart';
+import '../../helpers/sheet_fill_tests.dart';
 
 class _CostEstimationDetailsPageTestModule extends Module {
   final AppBootstrap appBootstrap;
@@ -149,10 +149,11 @@ void main() {
     (Modular.get<AppRouter>() as FakeAppRouter).reset();
   });
 
-  Widget makeApp() {
+  Widget makeApp({ThemeData? theme}) {
     return MaterialApp.router(
       routerConfig: Modular.routerConfig,
-      theme: CoreTheme.light(),
+      theme: theme ?? CoreTheme.light(),
+      darkTheme: CoreTheme.dark(),
       locale: const Locale('en'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -195,9 +196,10 @@ void main() {
     String route, {
     void Function()? beforePump,
     bool settle = true,
+    ThemeData? theme,
   }) async {
     beforePump?.call();
-    await tester.pumpWidget(makeApp());
+    await tester.pumpWidget(makeApp(theme: theme));
     await pumpFrames(tester, settle: settle);
     finishTestSignInCheckForCurrentUser();
     Modular.to.navigate(route);
@@ -318,7 +320,7 @@ void main() {
       );
       expect(
         appBar.backgroundColor,
-        sheetSurface(tester.element(find.byType(CoreAppBar))),
+        CoreTheme.light().coreColors.pageBackground,
       );
     });
 
@@ -1054,6 +1056,38 @@ void main() {
       },
     );
 
+    testSheetFillInEachTheme('the equipment sheet', (tester, theme) async {
+      setUpAuthenticatedUser(
+        credentialId: 'test-credential-id',
+        email: 'test@example.com',
+      );
+      await pumpAppAtRoute(tester, testEstimationRoute, theme: theme);
+      await tapAddCost(tester, CostItemType.equipment);
+      await tester.tap(find.byKey(const Key('new_cost_row')));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('the form in an open sheet turns dark when the phone switches '
+        'to the dark theme', (tester) async {
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      setUpAuthenticatedUser(
+        credentialId: 'test-credential-id',
+        email: 'test@example.com',
+      );
+      await pumpAppAtRoute(tester, testEstimationRoute);
+      await tapAddCost(tester, CostItemType.equipment);
+      await tester.tap(find.byKey(const Key('new_cost_row')));
+      await tester.pumpAndSettle();
+
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('cost_item_form_screen')),
+        paints..rect(color: CoreTheme.dark().coreColors.pageBackground),
+      );
+    });
+
     testWidgets(
       'equipment sheet shows the New equipment cost title and no cost-file '
       'mode toggle',
@@ -1070,13 +1104,6 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('New equipment cost'), findsOneWidget);
-        final surface = sheetSurface(tester.element(find.byType(BottomSheet)));
-        expect(
-          tester
-              .widget<GuardedQuickSheet>(find.byType(GuardedQuickSheet))
-              .backgroundColor,
-          surface,
-        );
         expect(find.byKey(const Key('how_to_calculate_label')), findsNothing);
         expect(find.byKey(const Key('from_cost_file_pill')), findsNothing);
       },
