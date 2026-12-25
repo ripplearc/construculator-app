@@ -1,3 +1,4 @@
+import 'package:construculator/libraries/project/domain/entities/project_contact_role.dart';
 import 'package:equatable/equatable.dart';
 
 /// A person on a project that its estimates can be prepared for or sent to.
@@ -8,7 +9,7 @@ class ProjectContact extends Equatable {
   /// The longest [name] in visible characters.
   static const int maxNameLength = 60;
 
-  /// The longest [role] in visible characters.
+  /// The longest [otherRole] in visible characters.
   static const int maxRoleLength = 40;
 
   /// The longest [email] in visible characters.
@@ -24,7 +25,11 @@ class ProjectContact extends Equatable {
   final String name;
 
   /// What the person does on the project, or null when not given.
-  final String? role;
+  final ProjectContactRole? role;
+
+  /// The person's own words for the role. Only a contact whose [role] is
+  /// [ProjectContactRole.other] has them, and they are optional there too.
+  final String? otherRole;
 
   /// The address an estimate is sent to.
   final String email;
@@ -36,8 +41,9 @@ class ProjectContact extends Equatable {
     required this.name,
     required this.email,
     this.role,
+    this.otherRole,
   });
 
   @override
-  List<Object?> get props => [id, projectId, name, role, email];
+  List<Object?> get props => [id, projectId, name, role, otherRole, email];
 }

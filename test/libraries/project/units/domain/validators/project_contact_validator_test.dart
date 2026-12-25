@@ -6,17 +6,21 @@ void main() {
   ProjectContactErrorType? validate({
     String name = 'Ana',
     String email = 'a@x.com',
-    String? role,
-  }) => ProjectContactValidator.validate(name: name, email: email, role: role);
+    String? otherRole,
+  }) => ProjectContactValidator.validate(
+    name: name,
+    email: email,
+    otherRole: otherRole,
+  );
 
   group('validate', () {
-    test('accepts a name, an email and no role', () {
+    test('accepts a name, an email and no words for a role', () {
       expect(validate(), isNull);
     });
 
     test('accepts each value at its limit', () {
       expect(
-        validate(name: 'n' * 60, role: 'r' * 40, email: 'e' * 254),
+        validate(name: 'n' * 60, otherRole: 'r' * 40, email: 'e' * 254),
         isNull,
       );
     });
@@ -26,8 +30,11 @@ void main() {
       expect(validate(name: 'n' * 61), ProjectContactErrorType.invalidName);
     });
 
-    test('refuses a role over 40 characters', () {
-      expect(validate(role: 'r' * 41), ProjectContactErrorType.invalidRole);
+    test('refuses role words over 40 characters', () {
+      expect(
+        validate(otherRole: 'r' * 41),
+        ProjectContactErrorType.invalidRole,
+      );
     });
 
     test('refuses an empty email and one over 254 characters', () {
@@ -39,13 +46,16 @@ void main() {
       String accented(int characters, int marks) =>
           ('a${'\u0301' * marks}') * characters;
 
-      expect(validate(name: accented(50, 9), role: accented(25, 19)), isNull);
+      expect(
+        validate(name: accented(50, 9), otherRole: accented(25, 19)),
+        isNull,
+      );
       expect(
         validate(name: '${accented(50, 9)}a'),
         ProjectContactErrorType.invalidName,
       );
       expect(
-        validate(role: '${accented(25, 19)}a'),
+        validate(otherRole: '${accented(25, 19)}a'),
         ProjectContactErrorType.invalidRole,
       );
       expect(validate(email: accented(127, 1)), isNull);
@@ -58,7 +68,7 @@ void main() {
     test('counts visible characters, not code units', () {
       const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
 
-      expect(validate(name: family * 60, role: family * 40), isNull);
+      expect(validate(name: family * 60, otherRole: family * 40), isNull);
       expect(validate(name: family * 61), ProjectContactErrorType.invalidName);
     });
   });

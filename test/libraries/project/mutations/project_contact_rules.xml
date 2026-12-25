@@ -20,14 +20,14 @@
         <regex pattern="_isOutside\(email, ProjectContact\.maxEmailLength\)" id="email.rule_skipped">
             <mutation text="false"/>
         </regex>
-        <regex pattern="if \(role != null &amp;&amp;" id="role.rule_skipped">
-            <mutation text="if (role != null &amp;&amp; role.isEmpty &amp;&amp;"/>
+        <regex pattern="if \(otherRole != null &amp;&amp;" id="role.rule_skipped">
+            <mutation text="if (otherRole != null &amp;&amp; otherRole.isEmpty &amp;&amp;"/>
         </regex>
         <regex pattern="&gt; ProjectContact\.maxRoleLength" id="role.boundary">
             <mutation text=" &gt;= ProjectContact.maxRoleLength"/>
         </regex>
-        <regex pattern="role\.characters\.length" id="role.code_units">
-            <mutation text="role.length"/>
+        <regex pattern="otherRole\.characters\.length" id="role.code_units">
+            <mutation text="otherRole.length"/>
         </regex>
         <regex pattern="value\.characters\.length &gt; maxLength" id="length.boundary">
             <mutation text="value.characters.length &gt;= maxLength"/>
@@ -38,8 +38,8 @@
         <regex pattern="name\.runes\.length &gt;" id="name.code_points_boundary">
             <mutation text="name.runes.length &gt;="/>
         </regex>
-        <regex pattern="role\.runes\.length &gt;" id="role.code_points_boundary">
-            <mutation text="role.runes.length &gt;="/>
+        <regex pattern="otherRole\.runes\.length &gt;" id="role.code_points_boundary">
+            <mutation text="otherRole.runes.length &gt;="/>
         </regex>
         <regex pattern="email\.runes\.length &gt;" id="email.code_points_boundary">
             <mutation text="email.runes.length &gt;="/>

@@ -7,27 +7,27 @@ import 'package:construculator/libraries/project/domain/entities/project_contact
 /// of their code points.
 abstract final class ProjectContactNameComparator {
   static const _accentedByLetter = {
-    'a': 'àáâãäåāăą',
+    'a': 'àáâãäåāăąǎạảấầẩẫậắằẳẵặ',
     'ae': 'æ',
     'c': 'çćĉċč',
     'd': 'ďđð',
-    'e': 'èéêëēĕėęě',
+    'e': 'èéêëēĕėęěẹẻẽếềểễệ',
     'g': 'ĝğġģ',
     'h': 'ĥħ',
-    'i': 'ìíîïĩīĭįı',
+    'i': 'ìíîïĩīĭįıǐỉị',
     'j': 'ĵ',
     'k': 'ķ',
     'l': 'ĺļľŀł',
     'n': 'ñńņň',
-    'o': 'òóôõöøōŏő',
+    'o': 'òóôõöøōŏőơǒọỏốồổỗộớờởỡợ',
     'oe': 'œ',
     'r': 'ŕŗř',
     's': 'śŝşšș',
     'ss': 'ß',
     't': 'ţťŧț',
-    'u': 'ùúûüũūŭůűų',
+    'u': 'ùúûüũūŭůűųưǔụủứừửữự',
     'w': 'ŵ',
-    'y': 'ýÿŷ',
+    'y': 'ýÿŷỳỵỷỹ',
     'z': 'źżž',
   };
 
