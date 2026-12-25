@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- NO OFFER ABOVE THE LIMIT ON THE STRIP (CA-1201; Section 5.3; decision
+         tree row 70) -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/arbiter.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE CA-1201i: a rule's answer is measured against the limit as
+             the default settings write it, not as the user's do -->
+        <regex pattern="answersFor\(\s*tape\.namedValues,\s*formatter: tape\.formatter,?\s*\)" dotAll="true" id="arbiter.rules.limit_by_default_settings">
+            <mutation text="answersFor(tape.namedValues)"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): the running total is offered in a unit it is above the limit in -->
+        <regex pattern="value: tape\.formatter\.asOffered\(value\)," dotAll="true" id="arbiter.running_total.above_the_limit">
+            <mutation text="value: value,"/>
+            <mutation text="value: tape.formatter.asLanded(value),"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): so is a rule answer -->
+        <regex pattern="value: formatter\.asOffered\(answer\.value\)," dotAll="true" id="arbiter.rules.answer_above_the_limit">
+            <mutation text="value: answer.value,"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): a count above the limit is offered -->
+        <regex pattern="if \(!tape\.formatter\.isTooLarge\(count\.value\)\) count," dotAll="true" id="arbiter.counts.above_the_limit">
+            <mutation text="count,"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R5): a conversion above the limit is offered -->
+        <regex pattern="if \(!tape\.formatter\.isTooLarge\(spelling\)\) spelling," dotAll="true" id="arbiter.conversions.above_the_limit">
+            <mutation text="spelling,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="arbiter_too_large" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/arbiter_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

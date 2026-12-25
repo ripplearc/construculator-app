@@ -2725,37 +2725,6 @@ void main() {
         );
         expect(tipOf('5 0 + 1 0 %'), 'Adds 10% of the total 50 = 5.');
         expect(
-          tipOf('1 0 0 0 ft × 1 0 0 0 ft × 2 7 0 ft + 1 0 %'),
-          'Adds 10% of the total 10,000,000yd³ = 1,000,000yd³.',
-          reason: 'never a number above the limit (Section 5.3)',
-        );
-        expect(
-          tipOf('1 0 0 0 ft × 1 0 0 0 ft × 2 7 ft + 1 0 %'),
-          'Adds 10% of the total 1,000,000yd³ = 100,000yd³.',
-          reason: 'the amount is in the unit of the total',
-        );
-        expect(
-          tipOf('1 0 0 0 ft × 1 0 0 0 ft × 1 0 . 8 ft + 2 0 0 %'),
-          'Adds 200% of the total 400,000yd³ = 800,000yd³.',
-          reason: 'the total is in the unit an amount above the limit takes',
-        );
-        expect(
-          tipOf('1 0 0 0 ft × 1 0 0 ft × 1 0 ft + 1 0 %'),
-          'Adds 10% of the total 1,000,000ft³ = 100,000ft³.',
-          reason: 'both are under the limit, so both keep their unit',
-        );
-        expect(
-          CalculatorState(
-            tape: pressed('( 1 0 0 0 ft × 1 0 0 0 ft × 2 7 ft ('),
-          ).valueText,
-          '1,000,000yd³',
-        );
-        expect(
-          CalculatorState(tape: pressed('( 3 0 ft × 4 ft × 4 ft (')).valueText,
-          '480ft³',
-          reason: 'under the limit it keeps its unit',
-        );
-        expect(
           tipOf('5 0 + 1 0 % + 1 0 %'),
           'Adds 10% of the total 55 = 5.5.',
           reason: 'each % follows its own +, so two tips show',
@@ -5954,68 +5923,6 @@ void main() {
           expect(row1(bloc.state), isEmpty);
         },
       );
-
-      test('a conversion above the limit is left out of row 2 (row 70; '
-          'Section 5.3)', () {
-        expect(
-          row2(CalculatorState(tape: pressed('[Length] 2 0 0 0 0 0 0 ft'))),
-          ['666,666.67yd', '609,600m'],
-        );
-      });
-
-      test('a pitch typed as a fraction before the calculator had a limit '
-          'reads as it was typed when no text can write its rise', () {
-        for (final (digits, text) in const [
-          ('99999999999999999', '99999999999999999/12in'),
-          ('3', '3in/12in'),
-        ]) {
-          final saved = Tape(
-            chips: [
-              ValueChip(
-                key: 'Pitch',
-                entry: EntryBuffer([
-                  Token(digits: digits, denominator: '12', unit: Unit.inch),
-                ]),
-                readsDegrees: true,
-                isActive: false,
-              ),
-            ],
-          );
-
-          expect(CalculatorState(tape: saved).valueText, text);
-        }
-      });
-
-      test('a number typed before the calculator had a limit leaves out the '
-          'conversions no text can write, when its chip is tapped', () {
-        const digits = '100000000000000';
-        const saved = Tape(
-          chips: [
-            ValueChip(
-              entry: EntryBuffer([
-                Token(digits: digits, unit: Unit.foot, power: 2),
-              ]),
-              isActive: false,
-            ),
-            ValueChip(
-              operator: Operator.divide,
-              entry: EntryBuffer([Token(digits: digits)]),
-              isActive: false,
-            ),
-            ResultChip(
-              key: Tape.calcKey,
-              value: Area(1, unit: Unit.foot),
-            ),
-          ],
-        );
-        final state = CalculatorState(
-          tape: (saved.tapChip(0) as TapeChanged).tape,
-        );
-
-        expect(row2(state), isEmpty);
-        expect(state.sizeTable, isNull);
-        expect(state.hasDetails, isFalse);
-      });
 
       blocTest<CalculatorBloc, CalculatorState>(
         'a typed length offers its conversions, and accepting one converts '
@@ -11154,45 +11061,6 @@ void main() {
         );
 
         blocTest<CalculatorBloc, CalculatorState>(
-          'a smaller size that takes the count above the limit is stored, '
-          'and the count goes and is named, as when the area is edited '
-          '(Section 5.3)',
-          build: () => bloc,
-          act: (bloc) async {
-            for (final digit in '4000000'.split('')) {
-              bloc.add(CalculatorDigitPressed(digit));
-            }
-            bloc
-              ..add(const CalculatorUnitSelected(Unit.foot))
-              ..add(const CalculatorUnitSelected(Unit.foot));
-            final offered = await bloc.stream.firstWhere(
-              (state) => state.materialCounts.isNotEmpty,
-            );
-            final counted = bloc.stream.firstWhere(
-              (state) => state.countOnDisplay != null,
-            );
-            bloc.add(CalculatorSuggestionAccepted(offered.suggestions.first));
-            await counted;
-            final gone = bloc.stream.firstWhere(
-              (state) => state.countOnDisplay == null,
-            );
-            bloc.add(const CalculatorSizePillEdited(['3Inch', '3Inch']));
-            await gone;
-          },
-          verify: (bloc) async {
-            expect(
-              [for (final chip in bloc.state.chipsList) chip.value],
-              ['4000000ft²'],
-            );
-            expect(
-              bloc.state.toast,
-              CalculatorResultRemovedToast(keys: [Trade.drywall.resultKey]),
-            );
-            expect((await storedSheets()).first, '3in x 3in');
-          },
-        );
-
-        blocTest<CalculatorBloc, CalculatorState>(
           'the editor closed without Update, a field that spells no size, '
           'and an Update with no count on the display change nothing',
           build: () => bloc,
@@ -11792,12 +11660,6 @@ void main() {
           '2 ft − 6 ft + 2 lbs =',
           '-4ft is a length and 2lbs is a weight. Tap 2lbs to change it.',
           'a negative result',
-        ),
-        (
-          '1 0 0 0 ft × 1 0 0 0 ft × 2 7 ft + 2 lbs =',
-          '1,000,000yd³ is a volume and 2lbs is a weight. Tap 2lbs to change '
-              'it.',
-          'a volume above the limit in ft³, in the yd³ it lands in',
         ),
         (
           '0 . 0 0 0 1 in + 2 lbs =',

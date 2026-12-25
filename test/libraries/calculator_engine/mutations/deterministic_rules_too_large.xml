@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A RULE ANSWER ABOVE THE LIMIT, AND THE ONE AREA THE SIDES MAKE
+         (CA-1201; Section 5.3) -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/deterministic_rules.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE CA-1201 (R1): an answer the formatter cannot write is
+             offered anyway -->
+        <regex pattern="if \(!formatter\.isTooLarge\(formatter\.asLanded\(answer\.value\)\)\) answer," dotAll="true" id="deterministic_rules.answers_for.too_large_offered">
+            <mutation text="answer,"/>
+            <mutation text="if (formatter.isTooLarge(formatter.asLanded(answer.value))) answer,"/>
+            <mutation text="if (!formatter.isTooLarge(answer.value)) answer,"/>
+        </regex>
+
+        <!-- RULE 8 of tape_trade_key.xml, moved with the code: the first area is taken when the sides could mean more than one -->
+        <regex pattern="\[Answer\(key: areaKey, value: final Area area\)\] =&gt; area," dotAll="true" id="deterministic_rules.only_area.first_of_several">
+            <mutation text="[Answer(value: final Area area), ...] =&gt; area,"/>
+            <mutation text="[..., Answer(key: areaKey, value: final Area area)] =&gt; area,"/>
+        </regex>
+
+        <!-- RULE 7 of tape_trade_key.xml, moved with the code: every answer is taken for an area -->
+        <regex pattern="if \(answer\.value is Area\) answer," dotAll="true" id="deterministic_rules.only_area.every_answer">
+            <mutation text="answer,"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): the walls of a room that are above the limit do not count as an area it could mean -->
+        <regex pattern="for \(final answer in _everyAnswerTo\(namedValues\)\)\s*if \(answer\.value is Area\) answer," dotAll="true" id="deterministic_rules.only_area.within_the_limit_only">
+            <mutation text="for (final answer in answersFor(namedValues)) if (answer.value is Area) answer,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="deterministic_rules_too_large" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/deterministic_rules_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
