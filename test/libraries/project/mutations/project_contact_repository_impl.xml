@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- PROJECT CONTACT REPOSITORY: the duplicate email rule, the order and the failures -->
+
+    <files>
+        <file>lib/libraries/project/data/repositories/project_contact_repository_impl.dart</file>
+        <file>lib/libraries/project/data/models/project_contact_dto.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="_logger\.(debug|info|warning|error)\s*\(" dotAll="false"/>
+        <regex pattern="@override" dotAll="false"/>
+        <regex pattern="///.*" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="name\.trim\(\)" id="name.not_trimmed">
+            <mutation text="name"/>
+        </regex>
+        <regex pattern="email\.trim\(\);" id="email.not_trimmed">
+            <mutation text="email;"/>
+        </regex>
+        <regex pattern="role\?\.trim\(\)" id="role.not_trimmed">
+            <mutation text="role"/>
+        </regex>
+        <regex pattern="trimmedRole == null \|\| trimmedRole\.isEmpty" id="role.blank_kept">
+            <mutation text="trimmedRole == null"/>
+        </regex>
+        <regex pattern="if \(brokenRule != null\)" id="rules.ignored">
+            <mutation text="if (false)"/>
+        </regex>
+        <regex pattern="if \(taken != null\) return" id="duplicate.ignored">
+            <mutation text="if (false) return"/>
+        </regex>
+        <regex pattern="if \(addedMeanwhile == null\) rethrow;" id="duplicate.race_ignored">
+            <mutation text="rethrow;"/>
+        </regex>
+        <regex pattern="if \(addedMeanwhile == null\) rethrow;" id="duplicate.race_swallowed">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="takenByName: contact\.name," id="duplicate.no_name">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="== emailKey," id="duplicate.never_matches">
+            <mutation text="!= emailKey,"/>
+        </regex>
+        <regex pattern="return contacts\.\.sort\(ProjectContactNameComparator\.compare\);" id="sort.none">
+            <mutation text="return contacts;"/>
+        </regex>
+        <regex pattern="role == null \|\| role\.isEmpty \? null : role" id="dto.blank_role_kept">
+            <mutation text="role"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="test" expected-return="0">flutter test --timeout 2s test/libraries/project/units/data/repositories/project_contact_repository_impl_test.dart</command>
+    </commands>
+</mutations>
