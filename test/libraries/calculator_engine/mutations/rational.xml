@@ -53,18 +53,8 @@
         </regex>
 
         <!-- RULE 8: subtraction adds -->
-        <regex pattern="_product\(numerator, scale\) \+ sign \* _product\(other\.numerator, otherScale\)," dotAll="true" id="rational.subtract.adds">
-            <mutation text="_product(numerator, scale) + _product(other.numerator, otherScale),"/>
-        </regex>
-
-        <!-- RULE CA-1236 (R5): a sum is formed over the product of the
-             denominators and not the shared one, so two decimals of fourteen
-             places overflow, or each side is scaled by its own denominator -->
-        <regex pattern="final shared = _gcd\(denominator, other\.denominator\);" dotAll="true" id="rational.sum.no_shared_denominator">
-            <mutation text="final shared = 1;"/>
-        </regex>
-        <regex pattern="final scale = other\.denominator ~/ shared;\s*final otherScale = denominator ~/ shared;" dotAll="true" id="rational.sum.scales_swapped">
-            <mutation text="final scale = denominator ~/ shared; final otherScale = other.denominator ~/ shared;"/>
+        <regex pattern="_product\(numerator, other\.denominator\) -\s*_product\(other\.numerator, denominator\)," dotAll="true" id="rational.subtract.adds">
+            <mutation text="_product(numerator, other.denominator) + _product(other.numerator, denominator),"/>
         </regex>
 
         <!-- RULE 9: a decimal with too many digits is kept anyway, or one
@@ -85,21 +75,6 @@
         <regex pattern="static const int _intermediateLimit = 1 &lt;&lt; 61;" dotAll="true" id="rational.product.limit">
             <mutation text="static const int _intermediateLimit = 1 &lt;&lt; 62;"/>
             <mutation text="static const int _intermediateLimit = 1 &lt;&lt; 60;"/>
-        </regex>
-
-        <!-- RULE CA-1236 (R13): what two sides share is not divided out first, or
-             the way to a result is cut one short -->
-        <regex pattern="final\s*shared\s*=\s*_gcd\(numerator\.abs\(\),\s*other\.denominator\);" dotAll="true" id="rational.product.shared_kept">
-            <mutation text="final shared = 1;"/>
-        </regex>
-        <regex pattern="final\s*otherShared\s*=\s*_gcd\(other\.numerator\.abs\(\),\s*denominator\);" dotAll="true" id="rational.product.other_shared_kept">
-            <mutation text="final otherShared = 1;"/>
-        </regex>
-        <regex pattern="Rational\(sign\s*\*\s*other\.denominator,\s*other\.numerator\.abs\(\)\)" dotAll="true" id="rational.quotient.sign">
-            <mutation text="Rational(other.denominator, other.numerator.abs())"/>
-        </regex>
-        <regex pattern="b\.abs\(\)\s*&gt;\s*_intermediateLimit\s*~/\s*a\.abs\(\)" dotAll="true" id="rational.product.edge">
-            <mutation text="b.abs() &gt;= _intermediateLimit ~/ a.abs()"/>
         </regex>
     </rules>
 

@@ -45,13 +45,12 @@
         </regex>
         <!-- RULE (R5): = on a reopened bracket lands nothing when an error
              chip of an older chain stands anywhere on the tape -->
-        <regex pattern="if \(endsWithResult \|\| openBracket != null\) return false;\s*for \(final index in _chainOf\(chips\.length\)\) \{\s*if \(chips\[index\] is ErrorChip &amp;&amp;\s*!_isDivisionByZeroBeforeItsDivisor\(index\)\) \{" dotAll="true" id="tape_bracket_edit.equals.step_to_land">
+        <regex pattern="if \(endsWithResult\) return false;\s*for \(final index in _chainOf\(chips\.length\)\) \{\s*if \(chips\[index\] is ErrorChip &amp;&amp;\s*!_isDivisionByZeroBeforeItsDivisor\(index\)\) \{" dotAll="true" id="tape_bracket_edit.equals.step_to_land">
             <mutation text="for (final index in _chainOf(chips.length)) { if (chips[index] is ErrorChip &amp;&amp; !_isDivisionByZeroBeforeItsDivisor(index)) {"/>
-            <mutation text="if (endsWithResult || openBracket != null) return false; for (final index in _chainOf(chips.length)) { if (index == chips.length - 1 &amp;&amp; chips[index] is ErrorChip) {"/>
-            <mutation text="if (endsWithResult || openBracket != null) return false; for (final index in _chainOf(chips.length)) { if (chips[index] is ErrorChip &amp;&amp; index &lt; 0) {"/>
-            <mutation text="if (endsWithResult || openBracket != null) return false; for (final index in _chainOf(chips.length)) { if (chips[index] is ErrorChip &amp;&amp; index &gt;= 0) {"/>
-            <mutation text="if (endsWithResult || openBracket != null) return false; for (final (index, chip) in chips.indexed) { if (chip is ErrorChip &amp;&amp; !_isDivisionByZeroBeforeItsDivisor(index)) {"/>
-            <mutation text="if (endsWithResult) return false; for (final index in _chainOf(chips.length)) { if (chips[index] is ErrorChip &amp;&amp; !_isDivisionByZeroBeforeItsDivisor(index)) {"/>
+            <mutation text="if (endsWithResult) return false; for (final index in _chainOf(chips.length)) { if (index == chips.length - 1 &amp;&amp; chips[index] is ErrorChip) {"/>
+            <mutation text="if (endsWithResult) return false; for (final index in _chainOf(chips.length)) { if (chips[index] is ErrorChip &amp;&amp; index &lt; 0) {"/>
+            <mutation text="if (endsWithResult) return false; for (final index in _chainOf(chips.length)) { if (chips[index] is ErrorChip &amp;&amp; index &gt;= 0) {"/>
+            <mutation text="if (endsWithResult) return false; for (final (index, chip) in chips.indexed) { if (chip is ErrorChip &amp;&amp; !_isDivisionByZeroBeforeItsDivisor(index)) {"/>
         </regex>
 
         <!-- RULE R3 (blocker of 18 November): a bracket is not seen as the
