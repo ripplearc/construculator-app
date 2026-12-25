@@ -54,8 +54,8 @@
              is dropped, a whole rise reads 0-, the carry is lost, or the
              remainder is floored instead of snapped to a part of a tick, so
              4.874999… misses the tie at 4.875 -->
-        <regex pattern="final rise = _riseInInches\(inches, group\);" dotAll="true" id="pitch.rise.one_decimal">
-            <mutation text="final rise = _numbers.write(inches, DecimalRules.grade, groupThousands: group);"/>
+        <regex pattern="'\$\{_riseInInches\(_rise\(value\) \* Angle\.inchesPerFootOfRun, group\)\}in/12in'," dotAll="true" id="pitch.rise.one_decimal">
+            <mutation text="'${_numbers.write(_rise(value) * Angle.inchesPerFootOfRun, DecimalRules.grade, groupThousands: group)}in/12in',"/>
         </regex>
         <regex pattern="if \(whole == 0 &amp;&amp; fraction\.text\.isNotEmpty\) \{\s*return '\$sign\$\{fraction\.text\.substring\(1\)\}';\s*\}" dotAll="true" id="pitch.rise.leading_zero">
             <mutation text=""/>
@@ -66,8 +66,8 @@
         <regex pattern="final fraction = _fractionOfInch\(\s*Length\.computed\(ticks % Length\.ticksPerInch, unit: Unit\.inch\)\.inches,\s*\);\s*whole \+= fraction\.carry;" dotAll="true" id="pitch.rise.no_fraction">
             <mutation text="final fraction = (text: '', carry: 0);"/>
         </regex>
-        <regex pattern="\(ticks \* partsPerTick\)\.round\(\);" dotAll="true" id="pitch.rise.float_noise_breaks_the_tie">
-            <mutation text="(ticks * partsPerTick).floor();"/>
+        <regex pattern="\(ticks \* partsPerTick\)\.round\(\)," dotAll="true" id="pitch.rise.float_noise_breaks_the_tie">
+            <mutation text="(ticks * partsPerTick).floor(),"/>
         </regex>
 
         <!-- RULE 5: the refusal never fires, or misses the slope's edge
@@ -185,11 +185,11 @@
         <regex pattern="if \(chip\.readsPlainNumberAsRise\) \{\s*return ReadAsOffer\(" dotAll="true" id="read_as.plain_rise.degrees_first">
             <mutation text="if (false) { return ReadAsOffer("/>
         </regex>
-        <regex pattern="to: NumberReading\.degrees,\s*next: _readAsDegrees\(raw, startedWithPoint: token\.startedWithPoint\)," dotAll="true" id="read_as.plain_rise.picked_degrees">
-            <mutation text="to: NumberReading.degrees, next: _plain(raw, startedWithPoint: token.startedWithPoint),"/>
+        <regex pattern="to: NumberReading\.degrees,\s*next: _readAsDegrees\(raw\)," dotAll="true" id="read_as.plain_rise.picked_degrees">
+            <mutation text="to: NumberReading.degrees, next: _plain(raw),"/>
         </regex>
-        <regex pattern="\? _readAsDegrees\(raw, startedWithPoint: token\.startedWithPoint\)\s*: _plain\(raw, startedWithPoint: token\.startedWithPoint\)," dotAll="true" id="read_as.plain_rise.lap_back_to_degrees">
-            <mutation text="? _plain(raw, startedWithPoint: token.startedWithPoint) : _plain(raw, startedWithPoint: token.startedWithPoint),"/>
+        <regex pattern="next: chip\.plainNumberReadsRise \? _readAsDegrees\(raw\) : _plain\(raw\)," dotAll="true" id="read_as.plain_rise.lap_back_to_degrees">
+            <mutation text="next: _plain(raw),"/>
         </regex>
         <regex pattern="if \(!_holdsAPlainRise\(chip\) \|\| _holdsARecalledAngle\(chip\)\) \{" dotAll="true" id="read_as.plain_rise.reopened_chip">
             <mutation text="if (_holdsARecalledAngle(chip)) {"/>

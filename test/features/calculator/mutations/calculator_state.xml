@@ -396,8 +396,8 @@
             <mutation text="(null, ErrorChip(), final failure?) =&gt; _clashOf(failure, insideABracket: false),"/>
             <mutation text="(null, ErrorChip(replacesAResult: false), final failure?) =&gt; _clashOf(failure, insideABracket: true),"/>
         </regex>
-        <regex pattern="ChainFailed\(\s*error: CalculationError\.dimensionError,\s*:final left\?,\s*:final leftChip," dotAll="true" id="calculator_state.toast.clash_of_any_error">
-            <mutation text="ChainFailed( :final left?, :final leftChip,"/>
+        <regex pattern="ChainFailed\(\s*error: CalculationError\.dimensionError,\s*:final left,\s*:final leftChip," dotAll="true" id="calculator_state.toast.clash_of_any_error">
+            <mutation text="ChainFailed( :final left, :final leftChip,"/>
         </regex>
         <regex pattern="leftText: _clashTextOf\(leftChip, left\)," dotAll="true" id="calculator_state.toast.clash_left_text">
             <mutation text="leftText: _clashTextOf(null, left),"/>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- The rules this change adds to percent.xml, in a file of their own, so
+         that a pull request check runs only them. A rule whose id ends in
+         .repaired is the copy of the rule of that id in percent.xml, whose
+         pattern no longer fits the code. The test split of CA-1679 puts the
+         copy in the place of the old rule. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/chain_evaluator.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 1: the fold ignores the percent, reads it whole, or takes it
+             off the wrong side -->
+        <regex pattern="final worth = isPercent\s*\? _percentOf\(running, operator, reading\.value, reading\.noise\)\s*: ArithmeticValue\(reading\.value, noise: reading\.noise\);" dotAll="true" id="percent.fold.ignored.repaired">
+            <mutation text="final worth = ArithmeticValue(reading.value);"/>
+            <mutation text="final worth = isPercent &amp;&amp; chip is ValueChip ? _percentOf(running, operator, reading.value, reading.noise) : ArithmeticValue(reading.value, noise: reading.noise);"/>
+        </regex>
+        <regex pattern="final\s*worth\s*=\s*arithmetic\.combine\(\s*percent,\s*Operator\.divide,\s*_hundred,\s*leftNoise: percentNoise,\s*\);" dotAll="true" id="percent.fold.not_a_hundredth.repaired">
+            <mutation text="final worth = ArithmeticValue(percent);"/>
+            <mutation text="final worth = arithmetic.combine(percent, Operator.multiply, _hundred);"/>
+            <mutation text="final worth = ArithmeticValue(Scalar(percent.value / 100));"/>
+        </regex>
+        <regex pattern="total,\s*Operator\.multiply,\s*worth\.value," dotAll="true" id="percent.fold.of_the_total.repaired">
+            <mutation text="total, Operator.divide, worth.value,"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R13): a percent forgets the size the rounding error of
+             its number, or of the running total, came from -->
+        <regex pattern="_hundred,\s*leftNoise: percentNoise," dotAll="true" id="percent.fold.number_noise_forgotten">
+            <mutation text="_hundred,"/>
+        </regex>
+        <regex pattern="leftNoise: running\.noise,\s*rightNoise: worth\.noise," dotAll="true" id="percent.fold.noise_forgotten">
+            <mutation text="leftNoise: running.noise,"/>
+            <mutation text="rightNoise: worth.noise,"/>
+        </regex>
+
+        <!-- A percent whose step fails goes on with the percent as a number -->
+        <regex pattern="ArithmeticFailed\(:final error\) =&gt; _failedAt\(\s*running,\s*operator,\s*reading\.value,\s*error,\s*source: source,\s*\)," dotAll="true" id="percent.fold.failure_reads_as_dimension.repaired">
+            <mutation text="ArithmeticFailed() =&gt; _joined(running, operator, reading.value, noise: reading.noise),"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="percent_exact" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_percent_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

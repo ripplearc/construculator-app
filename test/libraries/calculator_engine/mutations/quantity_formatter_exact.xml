@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- The rules this change adds to quantity_formatter.xml, in a file of
+         their own, so that a pull request check runs only them. A rule whose id
+         ends in .repaired is the copy of the rule of that id in
+         quantity_formatter.xml, whose pattern no longer fits the code. The test
+         split of CA-1679 puts the copy in the place of the old rule. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/quantity_formatter.dart</file>
+        <file>lib/libraries/calculator_engine/models/quantity.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 4: twelve inches no longer carry into a foot -->
+        <regex pattern="feet: whole ~/ _inchesPerFoot,\s*wholeInches: whole % _inchesPerFoot," dotAll="true" id="quantity_formatter.feet_and_inches.no_carry.repaired">
+            <mutation text="feet: whole ~/ (_inchesPerFoot + 1), wholeInches: whole % _inchesPerFoot,"/>
+            <mutation text="feet: whole ~/ _inchesPerFoot, wholeInches: whole,"/>
+            <mutation text="feet: (whole - 1) ~/ _inchesPerFoot, wholeInches: whole - (whole - 1) ~/ _inchesPerFoot * _inchesPerFoot,"/>
+        </regex>
+
+        <!-- RULE 7: Math.round becomes truncation -->
+        <regex pattern="var\s+numerator\s+=\s+\(2 \* top \* steps \+ bottom\) ~/ \(2 \* bottom\);" dotAll="true" id="quantity_formatter.js_round.truncate.repaired">
+            <mutation text="var numerator = top * steps ~/ bottom;"/>
+        </regex>
+
+        <!-- RULE 10: the metre display setting is ignored -->
+        <regex pattern="decimals:\s+preferences\.metreDisplay\.decimals\)" dotAll="true" id="quantity_formatter.length.ignore_metre_display.repaired">
+            <mutation text="decimals: resultDecimals)"/>
+        </regex>
+
+        <!-- RULE 11: the ton setting is ignored at display -->
+        <regex pattern="value\.unit\.hundredthsOfPoundPer\(poundsPerTon: preferences\.poundsPerTon\);" dotAll="true" id="quantity_formatter.weight.ignore_ton_setting.repaired">
+            <mutation text="value.unit.hundredthsOfPoundPer(poundsPerTon: 2000);"/>
+        </regex>
+
+        <!-- RULE 25: a computed length's part of a tick is floored or ceiled
+             instead of rounded, or kept to 1/256 of a tick instead of 1/512 -->
+        <regex pattern="\(ticks \* partsPerTick\)\.round\(\);" dotAll="true" id="quantity.length.computed_rounding.repaired">
+            <mutation text="(ticks * partsPerTick).floor();"/>
+            <mutation text="(ticks * partsPerTick).ceil();"/>
+        </regex>
+        <regex pattern="unroundedTicks\s*=\s*ticks;" dotAll="true" id="quantity.length.computed_mark">
+            <mutation text="unroundedTicks = null;"/>
+        </regex>
+        <regex pattern="if\s*\(unroundedTicks\s*case\s*final\s*ticks\?\)\s*\{\s*return\s*Length\.computed\(ticks,\s*unit:\s*unit\);\s*\}" dotAll="true" id="quantity.length.respelled_marks">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 23: a pitch's rise is quoted per inch of run, or its grade
+             per inch, or the rise is the sine and not the tangent -->
+        <regex pattern="_rise\(value\) \* Angle\.inchesPerFootOfRun,\s*group,\s*\)," dotAll="true" id="quantity_formatter.pitch.rise_per_inch.repaired">
+            <mutation text="_rise(value), group, ),"/>
+        </regex>
+        <regex pattern="_grade\(_rise\(value\) \* percent, group, typed\)" dotAll="true" id="quantity_formatter.pitch.grade_per_foot.repaired">
+            <mutation text="_grade(_rise(value) * Angle.inchesPerFootOfRun, group, typed)"/>
+        </regex>
+
+        <!-- RULE CA-1236 (rule 4.15): a tiny pitch reads 0in/12in or 0%, a
+             flat pitch reads in words, or a tiny negative one keeps /12in -->
+        <regex pattern="if \(!_roundsToZero\.hasMatch\(rise\) \|\| inches == 0\) \{" dotAll="true" id="quantity_formatter.pitch.tiny_rise">
+            <mutation text="if (true) {"/>
+            <mutation text="if (!_roundsToZero.hasMatch(rise)) {"/>
+            <mutation text="if (rise != '0' || inches == 0) {"/>
+        </regex>
+        <regex pattern="return inches &lt; 0 \? words : '\$words/\$_perFootOfRun';" dotAll="true" id="quantity_formatter.pitch.tiny_rise_words">
+            <mutation text="return '$words/$_perFootOfRun';"/>
+            <mutation text="return words;"/>
+        </regex>
+        <regex pattern="final words = _underOneStep\(negative: inches &lt; 0\);" dotAll="true" id="quantity_formatter.pitch.tiny_rise_sign">
+            <mutation text="final words = _underOneStep(negative: false);"/>
+        </regex>
+        <regex pattern="groupThousands: group,\s*\),\s*grade," dotAll="true" id="quantity_formatter.pitch.tiny_grade">
+            <mutation text="groupThousands: group, ), 0,"/>
+        </regex>
+
+        <!-- CA-1638: typed decimals count in every unit, or in none; float
+             noise is not cleaned before the seconds are rounded -->
+        <regex pattern="DecimalRules\.acres\s*:" dotAll="true" id="quantity_formatter.area.acre_decimals.repaired">
+            <mutation text="DecimalRules.area :"/>
+        </regex>
+
+        <!-- RULE CA-1236a: a real value under the rounding reads 0, a true
+             zero reads in words, or the words and the step are wrong -->
+        <regex pattern="if \(number != '0' \|\| amount == 0\) return '\$number\$suffix';" dotAll="true" id="quantity_formatter.under.never_or_zero">
+            <mutation text="if (true) return '$number$suffix';"/>
+            <mutation text="if (number != '0') return '$number$suffix';"/>
+        </regex>
+        <regex pattern="final step = decimals == 0 \? '1' : '0\.\$\{'0' \* \(decimals - 1\)\}1';" dotAll="true" id="quantity_formatter.under.step_off_by_one">
+            <mutation text="final step = decimals == 0 ? '1' : '0.${'0' * decimals}1';"/>
+            <mutation text="final step = '0.01';"/>
+        </regex>
+        <regex pattern="return _under\('\$step\$\{stepSuffix \?\? suffix\}', negative: amount &lt; 0\);" dotAll="true" id="quantity_formatter.under.sign">
+            <mutation text="return _under('$step${stepSuffix ?? suffix}', negative: amount &gt; 0);"/>
+            <mutation text="return _under('$step$suffix', negative: amount &lt; 0);"/>
+        </regex>
+        <regex pattern="stepSuffix: value\.unit == Unit\.ton \? ' \$\{Unit\.ton\.suffix\}s' : null," dotAll="true" id="quantity_formatter.under.ton_singular">
+            <mutation text="stepSuffix: null,"/>
+            <mutation text="stepSuffix: ' ${Unit.ton.suffix}s',"/>
+        </regex>
+        <regex pattern="negative \? belowZero : '\$under \$step';" dotAll="true" id="quantity_formatter.under.words_swapped">
+            <mutation text="negative ? '$under $step' : belowZero;"/>
+            <mutation text="'$under $step';"/>
+        </regex>
+        <regex pattern="if \(whole == 0 &amp;&amp; fraction\.text\.isEmpty &amp;&amp; inches\.numerator != 0\) \{" dotAll="true" id="quantity_formatter.under.inch_zero">
+            <mutation text="if (whole == 0 &amp;&amp; fraction.text.isEmpty) {"/>
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="if \(feet == 0 &amp;&amp;\s*wholeInches == 0 &amp;&amp;\s*fraction\.text\.isEmpty &amp;&amp;\s*magnitude\.numerator != 0\) \{" dotAll="true" id="quantity_formatter.under.compound_zero">
+            <mutation text="if (feet == 0 &amp;&amp; wholeInches == 0 &amp;&amp; fraction.text.isEmpty) {"/>
+            <mutation text="if (wholeInches == 0 &amp;&amp; fraction.text.isEmpty &amp;&amp; magnitude.numerator != 0) {"/>
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="'1/\$\{preferences\.fractionResolution\.denominator\}\$\{Unit\.inch\.suffix\}'," dotAll="true" id="quantity_formatter.under.ignore_resolution">
+            <mutation text="'1/16${Unit.inch.suffix}',"/>
+        </regex>
+        <regex pattern="_areaRules\(value\.unit\)\.decimals," dotAll="true" id="quantity_formatter.under.acre_step">
+            <mutation text="DecimalRules.area.decimals,"/>
+        </regex>
+
+        <!-- RULE CA-1236c (R5, B5): a tiny weight reads 0 after all, or a
+             ton loses the space before its word -->
+        <regex pattern="_weightNumber\(value, group, typed\),\s*_weightInUnit\(value\)," dotAll="true" id="quantity_formatter.weight.never_under">
+            <mutation text="_weightNumber(value, group, typed), 0,"/>
+        </regex>
+        <regex pattern="stepSuffix: value\.unit == Unit\.ton \? ' \$\{Unit\.ton\.suffix\}s' : null," dotAll="true" id="quantity_formatter.weight.words_say_ton">
+            <mutation text="stepSuffix: null,"/>
+        </regex>
+        <regex pattern="if \(value\.unit == Unit\.metre &amp;&amp;\s*number == '0' &amp;&amp;\s*amount &gt; 0 &amp;&amp;\s*amount &lt; _metresPerMillimetre\) \{" dotAll="true" id="quantity_formatter.metres.under_one_millimetre">
+            <mutation text="if (false) {"/>
+            <mutation text="if (number == '0' &amp;&amp; amount &gt; 0 &amp;&amp; amount &lt; _metresPerMillimetre) {"/>
+            <mutation text="if (value.unit == Unit.metre &amp;&amp; amount &gt; 0 &amp;&amp; amount &lt; _metresPerMillimetre) {"/>
+            <mutation text="if (value.unit == Unit.metre &amp;&amp; number == '0' &amp;&amp; amount &lt; _metresPerMillimetre) {"/>
+            <mutation text="if (value.unit == Unit.metre &amp;&amp; number == '0' &amp;&amp; amount &gt;= 0 &amp;&amp; amount &lt; _metresPerMillimetre) {"/>
+            <mutation text="if (value.unit == Unit.metre &amp;&amp; number == '0' &amp;&amp; amount &gt; 0 &amp;&amp; amount &lt;= _metresPerMillimetre) {"/>
+        </regex>
+        <regex pattern="amount,\s*_lengthRules\(value\.unit\)\.decimals," dotAll="true" id="quantity_formatter.metres.words_ignore_the_setting">
+            <mutation text="amount, resultDecimals,"/>
+        </regex>
+        <regex pattern="\(2 \* top \* steps \+ bottom\) ~/ \(2 \* bottom\);" dotAll="true" id="quantity_formatter.fraction.truncated_steps">
+            <mutation text="(remainderInches * Rational(steps)).round();"/>
+            <mutation text="(2 * top * steps + bottom) ~/ 2;"/>
+        </regex>
+        <regex pattern="value\.unit == Unit\.ton \? ' \$\{Unit\.ton\.suffix\}' : value\.unit\.suffix," dotAll="true" id="quantity_formatter.weight.ton_no_space">
+            <mutation text="value.unit.suffix,"/>
+        </regex>
+
+        <!-- RULE CA-1236b: Too large at the wrong edge, read off the value
+             instead of the number written, for one sign only, or with no
+             guard for a value far past the limit or not a number -->
+        <regex pattern="return _leadingNumber\(format\(value\)\) &gt; Quantity\.largestShown;" dotAll="true" id="quantity_formatter.too_large.edge">
+            <mutation text="return _leadingNumber(format(value)) &gt;= Quantity.largestShown;"/>
+            <mutation text="return _amountShown(value).abs() &gt; Quantity.largestShown;"/>
+            <mutation text="return false;"/>
+        </regex>
+        <regex pattern="RegExp\(r'\^\[−-\]\?\(" dotAll="true" id="quantity_formatter.too_large.one_sign">
+            <mutation text="RegExp(r'^("/>
+        </regex>
+        <regex pattern="if \(!\(_amountShown\(value\)\.abs\(\) &lt; _firstWholeNumberPastTheLimit\)\) \{" dotAll="true" id="quantity_formatter.too_large.no_guard">
+            <mutation text="if (false) {"/>
+            <mutation text="if (!(_amountShown(value) &lt; _firstWholeNumberPastTheLimit)) {"/>
+        </regex>
+        <regex pattern="Area\(\) =&gt; _areaInUnit\(value\),\s*Volume\(\) =&gt; _volumeInUnit\(value\),\s*Weight\(\) =&gt; _weightInUnit\(value\),\s*Angle\(\)" dotAll="true" id="quantity_formatter.too_large.area_unguarded">
+            <mutation text="Area() =&gt; 0, Volume() =&gt; _volumeInUnit(value), Weight() =&gt; _weightInUnit(value), Angle()"/>
+            <mutation text="Area() =&gt; _areaInUnit(value), Volume() =&gt; 0, Weight() =&gt; _weightInUnit(value), Angle()"/>
+            <mutation text="Area() =&gt; _areaInUnit(value), Volume() =&gt; _volumeInUnit(value), Weight() =&gt; 0, Angle()"/>
+        </regex>
+        <regex pattern="Length\(unit: Unit\.footInch\) =&gt; value\.amountIn\(Unit\.foot\)," dotAll="true" id="quantity_formatter.too_large.compound_in_inches">
+            <mutation text="Length(unit: Unit.footInch) =&gt; value.amountIn(Unit.inch),"/>
+        </regex>
+        <regex pattern="Length\(\) =&gt; value\.amountIn\(value\.unit\)," dotAll="true" id="quantity_formatter.too_large.length_in_feet">
+            <mutation text="Length() =&gt; value.amountIn(Unit.foot),"/>
+        </regex>
+        <regex pattern="static const double largestShown = 19999999\.99;" dotAll="true" id="quantity_formatter.too_large.limit">
+            <mutation text="static const double largestShown = 99999999.99;"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R13): a respelled exact length forgets that a number
+             from double math scaled it -->
+        <regex pattern="exact,\s*unit:\s*unit,\s*cameThroughDoubleMath:\s*cameThroughDoubleMath," dotAll="true" id="quantity.length.respelled_came_through">
+            <mutation text="exact, unit: unit,"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R13): a real length below half a part is kept as 0 -->
+        <regex pattern="nearestParts == 0 \? ticks\.sign\.toInt\(\) : nearestParts;" dotAll="true" id="quantity.length.tiny_kept_as_zero">
+            <mutation text="nearestParts;"/>
+            <mutation text="nearestParts == 0 ? 1 : nearestParts;"/>
+        </regex>
+
+        <!-- CA-1236 (R13): "Under 1mm", "Below zero" or a true zero counts as a number the user can read, or a small bare number does -->
+        <regex pattern="return !text\.startsWith\(under\) &amp;&amp;\s*text != underACent &amp;&amp;\s*_nonZeroDigit\.hasMatch\(text\);" dotAll="true" id="quantity_formatter.written_in_full.words">
+            <mutation text="return text != underACent &amp;&amp; _nonZeroDigit.hasMatch(text);"/>
+            <mutation text="return !text.startsWith(under) &amp;&amp; _nonZeroDigit.hasMatch(text);"/>
+            <mutation text="return !text.startsWith(under) &amp;&amp; text != underACent;"/>
+        </regex>
+
+        <!-- a bare number has no smallest step -->
+        <regex pattern="return number\.abs\(\) &gt;= _lastDecimalOfARatio;" dotAll="true" id="quantity_formatter.written_in_full.bare_number">
+            <mutation text="return number &gt;= _lastDecimalOfARatio;"/>
+            <mutation text="return number.abs() &gt; _lastDecimalOfARatio;"/>
+            <mutation text="return true;"/>
+        </regex>
+
+        <!-- CA-1073 (6 December 2026, item 2): a volume answer of 27ft³ or more
+             does not land in yd³ under Imperial -->
+        <regex pattern="final Volume volume =&gt; volume\.shownAsAnswerUnder\(preferences\.system\)," dotAll="true" id="tape.cubic_yards.not_landed.repaired">
+            <mutation text="final Volume volume =&gt; volume,"/>
+        </regex>
+
+        <!-- E1 (CA-1067; Section 5, "Too large"; row 682): a weight at the limit
+             reads Too large, a weight is judged on its amount before rounding,
+             or one past the limit is written in full -->
+        <regex pattern="bool isTooLarge\(Quantity value\) \{" dotAll="true" id="quantity_formatter.weight.too_large.repaired">
+            <mutation text="bool isTooLarge(Quantity value) { if (value is Weight) return _leadingNumber(format(value)) &gt;= Quantity.largestShown;"/>
+            <mutation text="bool isTooLarge(Quantity value) { if (value is Weight) return _weightInUnit(value).abs() &gt; Quantity.largestShown;"/>
+            <mutation text="bool isTooLarge(Quantity value) { if (value is Weight) return false;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="quantity_formatter_exact" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/quantity_formatter_test.dart test/libraries/calculator_engine/units/models/quantity_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

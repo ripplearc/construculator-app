@@ -19,13 +19,13 @@
         </regex>
 
         <!-- RULE 2: length × length loses the second length's system vote -->
-        <regex pattern="unit:\s*_systemUnit\(\[a\.unit,\s*b\.unit\]\),\s*exactSquareInches:\s*_exactProduct\(_exactOf\(a\),\s*_exactOf\(b\)\)," dotAll="true" id="chain_arithmetic.multiply.area_unit_first_only">
-            <mutation text="unit: _systemUnit([a.unit]), exactSquareInches: _exactProduct(_exactOf(a), _exactOf(b)),"/>
+        <regex pattern="unit: _systemUnit\(\[a\.unit, b\.unit\]\),\s*\),\s*\(final Area area, final Length length\) =&gt; _volumeOf" dotAll="true" id="chain_arithmetic.multiply.area_unit_first_only">
+            <mutation text="unit: _systemUnit([a.unit]), ), (final Area area, final Length length) =&gt; _volumeOf"/>
         </regex>
 
         <!-- RULE 3: area ÷ length is no longer a length -->
-        <regex pattern="\(final Area area, final Length length\) =&gt; _exactOrKeptLength\(" dotAll="true" id="chain_arithmetic.divide.area_by_length">
-            <mutation text="(final Area area, final Length length) when false =&gt; _exactOrKeptLength("/>
+        <regex pattern="\(final Area area, final Length length\) =&gt; _keptLength\(" dotAll="true" id="chain_arithmetic.divide.area_by_length">
+            <mutation text="(final Area area, final Length length) when false =&gt; _keptLength("/>
         </regex>
 
         <!-- RULE: a quotient divides by the length rounded to a tick -->
@@ -37,14 +37,13 @@
         </regex>
 
         <!-- RULE: a quotient length is rounded to a whole tick -->
-        <regex pattern="_ensureWithinTicks\(ticks\);\s*return\s*Length\.computed\(ticks,\s*unit:\s*unit\);" dotAll="true" id="chain_arithmetic.kept_length.whole_tick">
-            <mutation text="return Length(ticks.round(), unit: unit);"/>
-            <mutation text="return Length.computed(ticks, unit: unit);"/>
+        <regex pattern="_wholeTicks\(ticks\);\s*return Length\.computed\(ticks, unit: unit\);" dotAll="true" id="chain_arithmetic.kept_length.whole_tick">
+            <mutation text="return Length(_wholeTicks(ticks), unit: unit);"/>
         </regex>
 
         <!-- RULE 4: volume ÷ area is no longer a length -->
-        <regex pattern="\(final Volume volume, final Area area\) =&gt; _exactOrKeptLength\(" dotAll="true" id="chain_arithmetic.divide.volume_by_area">
-            <mutation text="(final Volume volume, final Area area) when false =&gt; _exactOrKeptLength("/>
+        <regex pattern="\(final Volume volume, final Area area\) =&gt; _keptLength\(" dotAll="true" id="chain_arithmetic.divide.volume_by_area">
+            <mutation text="(final Volume volume, final Area area) when false =&gt; _keptLength("/>
         </regex>
 
         <!-- RULE 5: dividing by zero is computed, so a scalar ÷ 0 becomes
@@ -59,11 +58,8 @@
         </regex>
 
         <!-- RULE 7: a bare number no longer joins an angle -->
-        <regex pattern="\(Angle\(\), Scalar\(\)\) \|\| \(Scalar\(\), Angle\(\)\) =&gt; Angle\(magnitude\)," dotAll="true" id="chain_arithmetic.add.no_angle_plus_scalar">
-            <mutation text=""/>
-            <mutation text="(Angle(), Scalar()) =&gt; Angle(magnitude),"/>
-            <mutation text="(Scalar(), Angle()) =&gt; Angle(magnitude),"/>
-            <mutation text="(Angle(), Scalar()) || (Scalar(), Angle()) =&gt; Angle(_magnitude(left) + sign * _magnitude(right)),"/>
+        <regex pattern="\(final Angle angle, final Scalar degrees\) =&gt; Angle\(" dotAll="true" id="chain_arithmetic.add.no_angle_plus_scalar">
+            <mutation text="(final Angle angle, final Scalar degrees) when false =&gt; Angle("/>
         </regex>
 
         <!-- RULE 7b (CA-1070 2/2): a sum of D:M:S angles loses the form, or
@@ -80,6 +76,11 @@
         <!-- RULE 8: any two dimensions add -->
         <regex pattern="if \(left\.dimension != right\.dimension\) \{" dotAll="true" id="chain_arithmetic.add.mixed_dimensions">
             <mutation text="if (false) {"/>
+        </regex>
+
+        <!-- RULE 9: a length answer is truncated instead of rounded -->
+        <regex pattern="final rounded = \(ticks \+ 0\.5\)\.floorToDouble\(\);" dotAll="true" id="chain_arithmetic.whole_ticks.truncate">
+            <mutation text="final rounded = ticks.floorToDouble();"/>
         </regex>
 
         <!-- RULE 10: a metric chain answers in the trade compound -->
@@ -144,27 +145,24 @@
             <mutation text="(final Area area, final Length length) when false =&gt; _volumeOf(area, length),"/>
         </regex>
 
-        <!-- RULE 15: a bare number on the left, or on the right, no longer
-             scales -->
-        <regex pattern="\(final Scalar factor, final other\) \|\|\s*\(final other, final Scalar factor\) =&gt; _scaled\(" dotAll="true" id="chain_arithmetic.multiply.scalar_left">
-            <mutation text="(final other, final Scalar factor) =&gt; _scaled("/>
-            <mutation text="(final Scalar factor, final other) =&gt; _scaled("/>
+        <!-- RULE 15: a bare number on the left no longer scales -->
+        <regex pattern="\(final Scalar factor, _\) =&gt; _scaled\(" dotAll="true" id="chain_arithmetic.multiply.scalar_left">
+            <mutation text="(final Scalar factor, _) when false =&gt; _scaled("/>
         </regex>
 
         <!-- RULE: a length divided by a number is multiplied instead -->
-        <regex pattern="\(length\) =&gt; _dividedLength\(length, divisor\)," dotAll="true" id="chain_arithmetic.divide.length_by_scalar_multiplies">
-            <mutation text="(length) =&gt; _scaledLength(length, divisor),"/>
+        <regex pattern="\(length\) =&gt; _dividedLength\(length, divisor\.value\)," dotAll="true" id="chain_arithmetic.divide.length_by_scalar_multiplies">
+            <mutation text="(length) =&gt; _scaledLength(length, divisor.value),"/>
         </regex>
 
         <!-- RULE 16: volume ÷ length is no longer an area -->
-        <regex pattern="\(final Volume volume, final Length length\) =&gt; _areaOf\(" dotAll="true" id="chain_arithmetic.divide.volume_by_length">
-            <mutation text="(final Volume volume, final Length length) when false =&gt; _areaOf("/>
+        <regex pattern="\(final Volume volume, final Length length\) =&gt; Area\(" dotAll="true" id="chain_arithmetic.divide.volume_by_length">
+            <mutation text="(final Volume volume, final Length length) when false =&gt; Area("/>
         </regex>
 
         <!-- RULE 17: a length beyond the tick range is clamped, not refused -->
-        <regex pattern="if \(!ticks\.isFinite \|\| ticks\.abs\(\) &gt; maxTicks\) \{" dotAll="true" id="chain_arithmetic.whole_ticks.clamp">
-            <mutation text="if (!ticks.isFinite) {"/>
-            <mutation text="if (ticks.abs() &gt; maxTicks) {"/>
+        <regex pattern="if \(!rounded\.isFinite \|\| rounded\.abs\(\) &gt; maxTicks\) \{" dotAll="true" id="chain_arithmetic.whole_ticks.clamp">
+            <mutation text="if (!rounded.isFinite) {"/>
         </regex>
 
         <!-- RULE 18: an answer that overflowed to infinity is kept -->
@@ -175,8 +173,8 @@
         <!-- RULE 20: two lengths multiply as exact fractions, so 2³² in ×
              2³² in outgrows a Rational and is refused where the area, a
              double, holds it -->
-        <regex pattern="_magnitude\(a\)\s*\*\s*_magnitude\(b\),\s*unit:" dotAll="true" id="chain_arithmetic.multiply.exact_area_product">
-            <mutation text="a.preciseTicks * b.preciseTicks, unit:"/>
+        <regex pattern="a\.inches\.toDouble\(\) \* b\.inches\.toDouble\(\) \* Area\.squareTicksPerSquareInch," dotAll="true" id="chain_arithmetic.multiply.exact_area_product">
+            <mutation text="(a.inches * b.inches).toDouble() * Area.squareTicksPerSquareInch,"/>
         </regex>
 
         <!-- RULE 19: the largest metric unit typed wins -->
@@ -210,266 +208,6 @@
         </regex>
         <regex pattern="Money\(\) =&gt; quantity\.cents," dotAll="true" id="chain_arithmetic.money.magnitude">
             <mutation text="Money() =&gt; 0,"/>
-        </regex>
-
-        <!-- RULE CA-1236 (R2): a difference that is zero within the float
-             noise of its operands is kept as a residue, or the noise band
-             is so wide that a real small difference is lost -->
-        <regex pattern="value\.abs\(\) &lt;= of \* _floatNoise \? 0 : value;" dotAll="true" id="chain_arithmetic.zero_within_noise">
-            <mutation text="value;"/>
-            <mutation text="value.abs() &lt;= of * 1e-6 ? 0 : value;"/>
-            <mutation text="value.abs() &lt;= of * 1e-14 ? 0 : value;"/>
-            <mutation text="value.abs() &lt;= of * 2e-16 ? 0 : value;"/>
-        </regex>
-        <!-- RULE CA-1236 (R10, B14): the float-noise band forgets the
-             size an operand's rounding error came from, or loses the size of
-             a negative one; or the noise of an answer is not the one its
-             operands leave in it -->
-        <regex pattern="noiseSize: math\.max\(size, noiseSize\)," dotAll="true" id="chain_arithmetic.add.band_from_earlier_values">
-            <mutation text="noiseSize: size,"/>
-            <mutation text="noiseSize: noiseSize,"/>
-            <mutation text="noiseSize: math.min(size, noiseSize),"/>
-        </regex>
-
-        <!-- CA-1236 (R13): a difference the user can read becomes 0 because an operand was steep -->
-        <regex pattern="if \(difference != null &amp;&amp; isWrittenInFull\(difference\)\) return difference;" dotAll="true" id="chain_arithmetic.add.readable_difference_zeroed">
-            <mutation text=""/>
-            <mutation text="if (difference != null) return difference;"/>
-        </regex>
-        <regex pattern="_magnitude\(left\)\.abs\(\) \* leftNoise,\s*_magnitude\(right\)\.abs\(\) \* rightNoise," dotAll="true" id="chain_arithmetic.noise.size">
-            <mutation text="_magnitude(left) * leftNoise, _magnitude(right).abs() * rightNoise,"/>
-            <mutation text="_magnitude(left).abs() * leftNoise, _magnitude(right) * rightNoise,"/>
-            <mutation text="_magnitude(left).abs(), _magnitude(right).abs() * rightNoise,"/>
-            <mutation text="_magnitude(left).abs() * leftNoise, _magnitude(right).abs(),"/>
-        </regex>
-        <regex pattern="_ when isExact\(value\) \|\| _magnitude\(value\) == 0 =&gt; 1," dotAll="true" id="chain_arithmetic.noise.exact_or_zero">
-            <mutation text="_ when isExact(value) =&gt; 1,"/>
-            <mutation text="_ when _magnitude(value) == 0 =&gt; 1,"/>
-        </regex>
-        <regex pattern="Operator\.divide =&gt;\s*leftNoise \+\s*rightNoise -\s*1 \+" dotAll="true" id="chain_arithmetic.noise.product">
-            <mutation text="Operator.divide =&gt; 1 +"/>
-            <mutation text="Operator.divide =&gt; leftNoise +"/>
-            <mutation text="Operator.divide =&gt; rightNoise +"/>
-            <mutation text="Operator.divide =&gt; math.max(leftNoise, rightNoise) +"/>
-            <mutation text="Operator.divide =&gt; leftNoise + rightNoise +"/>
-            <mutation text="Operator.divide =&gt; noiseSize / _magnitude(value).abs() +"/>
-        </regex>
-        <regex pattern="_readsToFifteenDigits\(left, right\) \? _fifteenDigitNoise : 0" id="chain_arithmetic.noise.fifteen_digits">
-            <mutation text="0"/>
-            <mutation text="_fifteenDigitNoise"/>
-        </regex>
-        <regex pattern="\(final Length length, Scalar\(exact: null\)\) \|\|\s*\(Scalar\(exact: null\), final Length length\) =&gt;\s*!length\.isKeptToPartOfATick," dotAll="true" id="chain_arithmetic.noise.which_are_read">
-            <mutation text="(final Length length, Scalar()) || (Scalar(), final Length length) =&gt; !length.isKeptToPartOfATick,"/>
-            <mutation text="(final Length length, Scalar(exact: null)) =&gt; !length.isKeptToPartOfATick,"/>
-            <mutation text="(Scalar(exact: null), final Length length) =&gt; !length.isKeptToPartOfATick,"/>
-            <mutation text="(final Length _, Scalar(exact: null)) || (Scalar(exact: null), final Length _) =&gt; true,"/>
-        </regex>
-        <regex pattern="static const double _fifteenDigitNoise = 3;" id="chain_arithmetic.noise.fifteen_digits_width">
-            <mutation text="static const double _fifteenDigitNoise = 1;"/>
-        </regex>
-        <regex pattern="math\.max\(\s*1,\s*noiseSize / _magnitude\(value\)\.abs\(\),?\s*\)," dotAll="true" id="chain_arithmetic.noise.sum">
-            <mutation text="1,"/>
-            <mutation text="noiseSize / _magnitude(value).abs(),"/>
-            <mutation text="math.max(1, noiseSize / _magnitude(value)),"/>
-        </regex>
-        <regex pattern="Length\(\) =&gt; !quantity\.cameThroughDoubleMath," dotAll="true" id="chain_arithmetic.noise.exact_length">
-            <mutation text="Length() =&gt; true,"/>
-            <mutation text="Length() =&gt; false,"/>
-        </regex>
-        <regex pattern="quantity\.exactSquareInches != null,\s*Volume\(\) =&gt; quantity\.exactCubicFeet != null,\s*Weight\(\) =&gt; quantity\.exactHundredthsOfPound != null,\s*Scalar\(\) =&gt; quantity\.exact != null \|\| quantity\.wideExact != null," dotAll="true" id="chain_arithmetic.noise.exact_kinds">
-            <mutation text="false, Volume() =&gt; quantity.exactCubicFeet != null, Weight() =&gt; quantity.exactHundredthsOfPound != null, Scalar() =&gt; quantity.exact != null || quantity.wideExact != null,"/>
-            <mutation text="quantity.exactSquareInches != null, Volume() =&gt; false, Weight() =&gt; quantity.exactHundredthsOfPound != null, Scalar() =&gt; quantity.exact != null || quantity.wideExact != null,"/>
-            <mutation text="quantity.exactSquareInches != null, Volume() =&gt; quantity.exactCubicFeet != null, Weight() =&gt; false, Scalar() =&gt; quantity.exact != null || quantity.wideExact != null,"/>
-            <mutation text="quantity.exactSquareInches != null, Volume() =&gt; quantity.exactCubicFeet != null, Weight() =&gt; quantity.exactHundredthsOfPound != null, Scalar() =&gt; false,"/>
-        </regex>
-
-        <!-- RULE CA-1236 (R5, B4): two exact bare numbers are summed in
-             doubles after all, a difference adds, or the fallback for a
-             number that came through double math is gone -->
-        <regex pattern="Scalar\(\) =&gt; _number\(\s*left,\s*right as Scalar,\s*\(a, b\) =&gt; \(a\.(\$1) \* b\.(\$2) \+ BigInt\.from\(sign\) \* b\.\$1 \* a\.\$2, a\.\$2 \* b\.\$2\),\s*inDoubleMath: magnitude,\s*\)," dotAll="true" id="chain_arithmetic.add.exact_scalars">
-            <mutation text="Scalar() =&gt; Scalar(magnitude),"/>
-            <mutation text="Scalar() =&gt; _number(left, right as Scalar, (a, b) =&gt; (a.$1 * b.$2 + b.$1 * a.$2, a.$2 * b.$2), inDoubleMath: magnitude),"/>
-            <mutation text="Scalar() =&gt; _number(left, right as Scalar, (a, b) =&gt; (a.$1 * b.$2 + BigInt.from(sign) * b.$1 * a.$2, a.$2 * b.$2), inDoubleMath: 0),"/>
-        </regex>
-
-        <!-- RULE CA-1236 (R5, B4): an exact product or quotient is taken in
-             doubles, divides where it should multiply, or the number arm of
-             the scaling skips the exact path -->
-        <regex pattern="Scalar _timesNumber\(Scalar a, Scalar b\) =&gt; _number\(\s*a,\s*b,\s*\(a, b\) =&gt; \(a\.(\$1) \* b\.\$1, a\.(\$2) \* b\.\$2\),\s*inDoubleMath: a\.value \* b\.value,\s*\);" dotAll="true" id="chain_arithmetic.multiply.exact_scalars">
-            <mutation text="Scalar _timesNumber(Scalar a, Scalar b) =&gt; Scalar(a.value * b.value);"/>
-            <mutation text="Scalar _timesNumber(Scalar a, Scalar b) =&gt; _number(a, b, (a, b) =&gt; (a.$1 * b.$2, a.$2 * b.$1), inDoubleMath: a.value * b.value);"/>
-            <mutation text="Scalar _timesNumber(Scalar a, Scalar b) =&gt; _number(a, b, (a, b) =&gt; (a.$1 * b.$1, a.$2 * b.$2), inDoubleMath: 0);"/>
-        </regex>
-        <regex pattern="Scalar _overNumber\(Scalar a, Scalar b\) =&gt; _number\(\s*a,\s*b,\s*\(a, b\) =&gt; \(a\.(\$1) \* b\.(\$2), a\.\$2 \* b\.\$1\),\s*inDoubleMath: a\.value / b\.value,\s*\);" dotAll="true" id="chain_arithmetic.divide.exact_scalars">
-            <mutation text="Scalar _overNumber(Scalar a, Scalar b) =&gt; Scalar(a.value / b.value);"/>
-            <mutation text="Scalar _overNumber(Scalar a, Scalar b) =&gt; _number(a, b, (a, b) =&gt; (a.$1 * b.$1, a.$2 * b.$2), inDoubleMath: a.value / b.value);"/>
-            <mutation text="Scalar _overNumber(Scalar a, Scalar b) =&gt; _number(a, b, (a, b) =&gt; (a.$1 * b.$2, a.$2 * b.$1), inDoubleMath: 0);"/>
-        </regex>
-        <regex pattern="final Scalar number =&gt; scaleNumber\(number\)," dotAll="true" id="chain_arithmetic.scaled.number_in_doubles">
-            <mutation text="final Scalar number =&gt; Scalar(scale(number.value)),"/>
-        </regex>
-
-        <!-- RULE CA-1236 (R5, B4): a length is scaled by the double and not
-             by the exact number the factor carries -->
-        <regex pattern="if \(factor\.exact case final exact\?\) \{" dotAll="true" id="chain_arithmetic.exact_number.ignored">
-            <mutation text="if (null case final exact?) {"/>
-        </regex>
-        <regex pattern="if \(divisor\.exact case final exact\?\) \{" dotAll="true" id="chain_arithmetic.exact_number.ignored_divisor">
-            <mutation text="if (null case final exact?) {"/>
-        </regex>
-
-        <!-- RULE B15: an exact area ÷ a length, an exact volume ÷ an area
-             or ÷ a length is taken in doubles, or an area made from a
-             volume keeps the double or loses its exact value -->
-        <regex pattern="_exactQuotient\(area\.exactSquareInches,\s*_exactOf\(length\)\)," dotAll="true" id="chain_arithmetic.b15.area_by_length_double">
-            <mutation text="null,"/>
-        </regex>
-        <regex pattern="_exactQuotient\(_exactCubicInches\(volume\), area\.exactSquareInches\)," dotAll="true" id="chain_arithmetic.b15.volume_by_area_double">
-            <mutation text="null,"/>
-        </regex>
-        <regex pattern="_exactQuotient\(_exactCubicInches\(volume\),\s*_exactOf\(length\)\)," dotAll="true" id="chain_arithmetic.b15.volume_by_length_double">
-            <mutation text="null,"/>
-            <mutation text="_exactQuotient(_exactCubicInches(volume), length.inches),"/>
-        </regex>
-        <regex pattern="volume\.exactCubicFeet,\s*const Rational\(_cubicInchesPerCubicFoot\)," dotAll="true" id="chain_arithmetic.b15.cubic_inches">
-            <mutation text="volume.exactCubicFeet, const Rational(144),"/>
-        </regex>
-        <regex pattern="exactSquareInches == null\s*\? squareTicks\s*: exactSquareInches\.toDouble\(\) \* Area\.squareTicksPerSquareInch," dotAll="true" id="chain_arithmetic.b15.area_of_double">
-            <mutation text="squareTicks,"/>
-            <mutation text="exactSquareInches == null ? squareTicks : exactSquareInches.toDouble() * Area.squareInchesPerSquareFoot,"/>
-        </regex>
-        <regex pattern="unit: unit,\s*exactSquareInches: exactSquareInches,\s*\);" dotAll="true" id="chain_arithmetic.b15.area_of_loses_exact">
-            <mutation text="unit: unit);"/>
-        </regex>
-        <regex pattern="if \(exact\(\) case final inches\?\) \{" id="chain_arithmetic.b15.kept_ignores_exact">
-            <mutation text="if (null case final Rational inches?) {"/>
-        </regex>
-
-        <!-- RULE: a number that came through double math scales a length by
-             its noisy digits, or drops a plain number's trailing zeros -->
-        <regex pattern="static const int _digitsADoubleHolds = 15;" dotAll="true" id="chain_arithmetic.float_noise.digits">
-            <mutation text="static const int _digitsADoubleHolds = 16;"/>
-            <mutation text="static const int _digitsADoubleHolds = 14;"/>
-        </regex>
-        <regex pattern="if\s*\(!spelling\.contains\('\.'\)\)\s*\{" dotAll="true" id="chain_arithmetic.float_noise.whole_number">
-            <mutation text="if (false) {"/>
-        </regex>
-        <regex pattern="return Rational\.tryParse\(spelling\.replaceFirst\(RegExp\(r'\\\.\?0\+\$'\), ''\)\);" dotAll="true" id="chain_arithmetic.float_noise.trailing_zeros">
-            <mutation text="return Rational.tryParse(spelling);"/>
-        </regex>
-
-        <!-- RULE: a length scaled by a number that came through double math
-             loses its mark, or the band, or the band takes every length -->
-        <regex pattern="ticks,\s*unit,\s*cameThroughDoubleMath:\s*true,\s*\);\s*\}\s*Length\s*_dividedLength" dotAll="true" id="chain_arithmetic.mark.scaled">
-            <mutation text="ticks, unit, cameThroughDoubleMath: false, ); } Length _dividedLength"/>
-        </regex>
-        <regex pattern="ticks,\s*unit,\s*cameThroughDoubleMath:\s*true,\s*\);\s*\}\s*static\s*Rational\?\s*_withinFloatNoise" dotAll="true" id="chain_arithmetic.mark.divided">
-            <mutation text="ticks, unit, cameThroughDoubleMath: false, ); } static Rational? _withinFloatNoise"/>
-        </regex>
-        <regex pattern="length\.inches \* exact,\s*ticks,\s*unit,\s*cameThroughDoubleMath: length\.cameThroughDoubleMath," dotAll="true" id="chain_arithmetic.mark.scaled_exactly">
-            <mutation text="length.inches * exact, ticks, unit, cameThroughDoubleMath: false,"/>
-        </regex>
-        <regex pattern="length\.inches / exact,\s*ticks,\s*unit,\s*cameThroughDoubleMath: length\.cameThroughDoubleMath," dotAll="true" id="chain_arithmetic.mark.divided_exactly">
-            <mutation text="length.inches / exact, ticks, unit, cameThroughDoubleMath: false,"/>
-        </regex>
-        <regex pattern="left\.cameThroughDoubleMath\s*\|\|\s*right\.cameThroughDoubleMath;" dotAll="true" id="chain_arithmetic.mark.band_skipped">
-            <mutation text="false;"/>
-            <mutation text="true;"/>
-            <mutation text="left.cameThroughDoubleMath &amp;&amp; right.cameThroughDoubleMath;"/>
-            <mutation text="left.cameThroughDoubleMath;"/>
-            <mutation text="right.cameThroughDoubleMath;"/>
-        </regex>
-        <regex pattern="cameThroughDoubleMath\s*&amp;&amp;\s*ticks\s*==\s*0\s*\?\s*const\s*Rational\(0\)\s*:\s*inches\(\)," dotAll="true" id="chain_arithmetic.mark.band_ignored">
-            <mutation text="inches(),"/>
-        </regex>
-        <regex pattern="if\s*\(left\.isKeptToPartOfATick\s*\|\|\s*right\.isKeptToPartOfATick\)\s*\{" dotAll="true" id="chain_arithmetic.mark.kept_from_one_side">
-            <mutation text="if (left.isKeptToPartOfATick) {"/>
-            <mutation text="if (right.isKeptToPartOfATick) {"/>
-            <mutation text="if (left.isKeptToPartOfATick &amp;&amp; right.isKeptToPartOfATick) {"/>
-            <mutation text="if (false) {"/>
-        </regex>
-        <regex pattern="static const double _floatNoise = 2e-15;" dotAll="true" id="chain_arithmetic.float_noise.width">
-            <mutation text="static const double _floatNoise = 1e-15;"/>
-            <mutation text="static const double _floatNoise = 6e-15;"/>
-        </regex>
-        <regex pattern="final ticks = inches\.toDouble\(\) \* Length\.ticksPerInch;" dotAll="true" id="chain_arithmetic.exact_length.range_check_overflows">
-            <mutation text="final ticks = (inches * const Rational(Length.ticksPerInch)).toDouble();"/>
-        </regex>
-        <regex pattern="if\s*\(length\.isKeptToPartOfATick\)\s*return\s*_keptLength\(ticks,\s*unit\);" dotAll="true" id="chain_arithmetic.mark.scaling_loses_kept">
-            <mutation text=""/>
-            <mutation text="if (true) return _keptLength(ticks, unit);"/>
-        </regex>
-
-        <!-- RULE CA-1236 (R6, B9): a ratio of two lengths is taken in
-             doubles, or upside down -->
-        <regex pattern="Length\(\)\s*=&gt;\s*quantity\.cameThroughDoubleMath\s*\?\s*null\s*:\s*quantity\.inches," dotAll="true" id="chain_arithmetic.ratio_of_lengths.in_doubles">
-            <mutation text="Length() =&gt; null,"/>
-            <mutation text="Length() =&gt; quantity.inches,"/>
-        </regex>
-
-        <!-- RULE CA-1236 (R11): a typed area, volume or weight loses its
-             exact value through a sum, a product, a scaling or a ratio, so
-             the float-noise band swallows a real 0.00000001m² after a
-             19,999,999m² total, or (100m² − 99.9m²) ÷ 0.1m² − 1 is not 0 -->
-        <regex pattern="if \(_exactSumOf\(left, right, sign\) case final sum\?\) return sum;" dotAll="true" id="chain_arithmetic.exact.sum_skipped">
-            <mutation text=""/>
-        </regex>
-        <regex pattern="return sign &gt; 0 \? left \+ right : left - right;\s*\} on RationalOverflow \{\s*return null;\s*\}" dotAll="true" id="chain_arithmetic.exact.sum_sign_or_overflow">
-            <mutation text="return left + right; } on RationalOverflow { return null; }"/>
-            <mutation text="return left - right; } on RationalOverflow { return null; }"/>
-            <mutation text="return sign &gt; 0 ? left + right : left - right; } on FormatException { return null; }"/>
-        </regex>
-        <regex pattern="exact\.toDouble\(\) \* Area\.squareTicksPerSquareInch,\s*unit: _areaSumUnit\(a\.unit, b\.unit\)," dotAll="true" id="chain_arithmetic.exact.area_sum_view">
-            <mutation text="exact.toDouble(), unit: _areaSumUnit(a.unit, b.unit),"/>
-            <mutation text="exact.toDouble() * Area.squareTicksPerSquareInch, unit: a.unit,"/>
-        </regex>
-        <regex pattern="final exact\? =&gt; Volume\(\s*exact\.toDouble\(\),\s*unit: a\.unit," dotAll="true" id="chain_arithmetic.exact.volume_sum_unit">
-            <mutation text="final exact? =&gt; Volume(exact.toDouble(), unit: b.unit,"/>
-        </regex>
-        <regex pattern="unit: _weightSumUnit\(a\.unit, b\.unit\)," dotAll="true" id="chain_arithmetic.exact.weight_sum_unit">
-            <mutation text="unit: a.unit,"/>
-            <mutation text="unit: b.unit,"/>
-        </regex>
-        <regex pattern="exactSquareInches:\s*_exactProduct\(_exactOf\(a\),\s*_exactOf\(b\)\)," dotAll="true" id="chain_arithmetic.exact.length_product_dropped">
-            <mutation text="exactSquareInches: null,"/>
-            <mutation text="exactSquareInches: _exactProduct(a.inches, b.inches),"/>
-        </regex>
-        <regex pattern="exactCubicFeet:\s*_exactProduct\(\s*area\.exactSquareInches,\s*_exactQuotient\(\s*_exactOf\(length\),\s*const\s*Rational\(_cubicInchesPerCubicFoot\),\s*\),\s*\)," dotAll="true" id="chain_arithmetic.exact.volume_of_dropped">
-            <mutation text="exactCubicFeet: null,"/>
-            <mutation text="exactCubicFeet: _exactProduct(area.exactSquareInches, _exactOf(length)),"/>
-            <mutation text="exactCubicFeet: _exactProduct(area.exactSquareInches, _exactQuotient(length.inches, const Rational(_cubicInchesPerCubicFoot))),"/>
-        </regex>
-        <regex pattern="\(exact\) =&gt; _exactProduct\(exact, factor\.exact\)," dotAll="true" id="chain_arithmetic.exact.times_number">
-            <mutation text="(exact) =&gt; exact,"/>
-            <mutation text="(exact) =&gt; null,"/>
-        </regex>
-        <regex pattern="\(exact\) =&gt; _exactQuotient\(exact, divisor\.exact\)," dotAll="true" id="chain_arithmetic.exact.over_number">
-            <mutation text="(exact) =&gt; _exactProduct(exact, divisor.exact),"/>
-        </regex>
-        <regex pattern="exactSquareInches: scaleExact\(quantity\.exactSquareInches\)," dotAll="true" id="chain_arithmetic.exact.scaled_area">
-            <mutation text="exactSquareInches: quantity.exactSquareInches,"/>
-        </regex>
-        <regex pattern="exactCubicFeet: scaleExact\(quantity\.exactCubicFeet\)," dotAll="true" id="chain_arithmetic.exact.scaled_volume">
-            <mutation text="exactCubicFeet: quantity.exactCubicFeet,"/>
-        </regex>
-        <regex pattern="exactHundredthsOfPound: scaleExact\(quantity\.exactHundredthsOfPound\)," dotAll="true" id="chain_arithmetic.exact.scaled_weight">
-            <mutation text="exactHundredthsOfPound: quantity.exactHundredthsOfPound,"/>
-        </regex>
-        <regex pattern="final exact\? =&gt; Scalar\(exact\.toDouble\(\), exact: exact\),\s*null =&gt; Scalar\(_magnitude\(left\) / _magnitude\(right\)\)," dotAll="true" id="chain_arithmetic.exact.ratio_dropped">
-            <mutation text="final exact? =&gt; Scalar(exact.toDouble()), null =&gt; Scalar(_magnitude(left) / _magnitude(right)),"/>
-        </regex>
-        <regex pattern="Weight\(\)\s*=&gt;\s*quantity\.exactHundredthsOfPound,\s*Angle\(\)\s*\|\|\s*Scalar\(\)\s*\|\|\s*Money\(\)\s*=&gt;\s*null," dotAll="true" id="chain_arithmetic.exact.weight_ratio_dropped">
-            <mutation text="Weight() || Angle() || Scalar() || Money() =&gt; null,"/>
-        </regex>
-
-        <!-- RULE CA-1236 (R13): the next step goes on from the rounded length, so
-             its rounding grows into an area, a volume, a ratio or a scaling -->
-        <regex pattern="quantity\.unroundedTicks\s*\?\?\s*quantity\.inches\.toDouble\(\)\s*\*\s*Length\.ticksPerInch," dotAll="true" id="chain_arithmetic.kept.goes_on_rounded">
-            <mutation text="quantity.inches.toDouble() * Length.ticksPerInch,"/>
-            <mutation text="quantity.unroundedTicks ?? quantity.ticks.toDouble(),"/>
-        </regex>
-        <regex pattern="ticks\.abs\(\)\s*&gt;\s*maxTicks" dotAll="true" id="chain_arithmetic.tick_limit.edge">
-            <mutation text="ticks.abs() &gt;= maxTicks"/>
         </regex>
     </rules>
 

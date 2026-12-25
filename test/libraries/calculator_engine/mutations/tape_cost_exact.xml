@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- Rules of tape_cost.xml whose code changed. A rule whose id ends in
+         .repaired is the copy of the rule of that id in tape_cost.xml, whose
+         pattern no longer fits the code. The test split of CA-1679 puts the
+         copy in the place of the old rule. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 1: a cost lands without its rate, or a weight without its
+             density -->
+        <regex pattern="value: formatter\.asLanded\(value\),\s*size: size,\s*rate: rate,\s*density: density,\s*\);" dotAll="true" id="tape_cost.lands_without_rate.repaired">
+            <mutation text="value: formatter.asLanded(value), size: size, density: density, );"/>
+            <mutation text="value: formatter.asLanded(value), size: size, rate: rate, );"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_cost_exact" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_cost_test.dart test/libraries/calculator_engine/units/tape_edit_recompute_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

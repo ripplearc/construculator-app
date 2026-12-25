@@ -149,6 +149,12 @@ void main() {
         expect(tapped, isNot(const Area(1)));
       });
 
+      test('a unit tap keeps the exact area, a third of a square inch', () {
+        const third = Rational(1, 3);
+        const area = Area(4096 / 3, exactSquareInches: third);
+        expect(area.spelledIn(Unit.metre).exactSquareInches, third);
+      });
+
       test('refuses a unit that is neither a length nor acres', () {
         expect(
           () => Area(1, unit: Unit.boardFoot),
@@ -223,6 +229,24 @@ void main() {
           tapped.shownAsAnswerUnder(MeasurementSystem.metric).firstShownIn,
           Unit.foot,
         );
+      });
+
+      test('a unit tap keeps the exact volume, a third of a cubic foot, and so '
+          'does an answer, whether it lands in yd³ or stays in ft³', () {
+        const third = Rational(1, 3);
+        const small = Volume(1 / 3, exactCubicFeet: third);
+        expect(small.spelledIn(Unit.metre).exactCubicFeet, third);
+        expect(
+          small.shownAsAnswerUnder(MeasurementSystem.imperial).exactCubicFeet,
+          third,
+        );
+        const exact = Rational(100, 3);
+        final landed = const Volume(
+          100 / 3,
+          exactCubicFeet: exact,
+        ).shownAsAnswerUnder(MeasurementSystem.imperial);
+        expect(landed.unit, Unit.yard);
+        expect(landed.exactCubicFeet, exact);
       });
 
       test('refuses a unit that is neither a length nor board feet', () {
