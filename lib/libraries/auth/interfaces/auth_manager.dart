@@ -123,7 +123,21 @@ abstract class AuthManager {
   Future<AuthResult<void>> logout();
 
   /// Checks if a user is currently authenticated.
+  ///
+  /// Answers at once from the stored session. On a restart that session exists
+  /// before the sign-in check has added the session module, so a route that
+  /// reads per-user objects must use [isAuthenticatedOnceChecked] instead.
   bool isAuthenticated();
+
+  /// Waits until the sign-in check has finished for the signed-in user, then
+  /// says whether someone is signed in. Per-user objects may be read once it
+  /// completes with true.
+  ///
+  /// Completes with false at once when nobody is signed in, and when the next
+  /// finished value is for nobody or for another user, or the check state
+  /// closes.
+  /// Stays pending while the check runs or is blocked.
+  Future<bool> isAuthenticatedOnceChecked();
 
   /// Returns an [AuthResult] of [List<ProfessionalRole>] with the list of professional roles.
   Future<AuthResult<List<ProfessionalRole>>> getProfessionalRoles();

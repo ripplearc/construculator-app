@@ -261,6 +261,47 @@ void main() {
       });
     });
 
+    group('whenNextFinishedFor', () {
+      test('skips the value present at the call', () async {
+        finishFor('user-a');
+        final result = state.whenNextFinishedFor('user-a');
+
+        state.sessionEventArrived(userId: 'user-b', sessionModuleAdded: false);
+        finishFor('user-b');
+
+        expect(await result, isFalse);
+      });
+
+      test('completes true when the next finished value is for that '
+          'user', () async {
+        final result = state.whenNextFinishedFor('user-a');
+
+        finishFor('user-a');
+
+        expect(await result, isTrue);
+      });
+
+      test('completes false when nobody is signed in', () async {
+        final result = state.whenNextFinishedFor('user-a');
+
+        state.settle(
+          result: const FinishedNobodySignedIn(),
+          isNewestEvent: true,
+        );
+
+        expect(await result, isFalse);
+      });
+
+      test('completes false when the state closes first', () async {
+        finishFor('user-a');
+        final result = state.whenNextFinishedFor('user-a');
+
+        state.dispose();
+
+        expect(await result, isFalse);
+      });
+    });
+
     group('whenFinished', () {
       test(
         'completes with the user once the check finishes for a user',

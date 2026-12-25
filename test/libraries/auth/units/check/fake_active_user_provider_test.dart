@@ -22,6 +22,8 @@ void main() {
 
       expect(await provider.whenFinishedFor('user-a'), isTrue);
       expect(await provider.whenFinishedFor('user-b'), isFalse);
+      expect(await provider.whenNextFinishedFor('user-a'), isTrue);
+      expect(await provider.whenNextFinishedFor('user-b'), isFalse);
     });
   });
 }

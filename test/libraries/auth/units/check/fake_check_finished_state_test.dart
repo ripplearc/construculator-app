@@ -70,6 +70,16 @@ void main() {
       expect(asked, isTrue);
     });
 
+    test('whenNextFinishedFor tells the test a reader is holding back and '
+        'completes on the next finished value', () async {
+      final result = fake.whenNextFinishedFor('user-a');
+      await fake.whenFinishedAsked;
+
+      fake.emit(const FinishedFor('user-a'));
+
+      expect(await result, isTrue);
+    });
+
     test('requireRestart sets restart required', () {
       fake.requireRestart();
 
