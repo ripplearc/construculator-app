@@ -414,6 +414,13 @@ class ChainEvaluator extends Equatable {
     _ => false,
   };
 
+  static bool _isTypedInInches(TapeChip? chip) => switch (chip) {
+    ValueChip(:final entry) when !entry.isEmpty => entry.tokens.every(
+      (token) => token.unit == Unit.inch,
+    ),
+    _ => false,
+  };
+
   static bool _leadsOn(TapeChip chip) => switch (chip) {
     ValueChip(:final operator) ||
     BracketChip(:final operator) ||
@@ -448,7 +455,12 @@ class ChainEvaluator extends Equatable {
       );
     }
     if (running.failure != null) return running;
-    return switch (arithmetic.combine(total, operator, value)) {
+    return switch (arithmetic.combine(
+      total,
+      operator,
+      value,
+      bothInInches: _isTypedInInches(running.typed) && _isTypedInInches(source),
+    )) {
       ArithmeticValue(value: final next) => (
         total: next,
         steps: running.steps + 1 + stepsInside,

@@ -328,12 +328,6 @@
    "dart": {"kind": "stripAt", "index": 0, "equals": "Pitch-rise per 12in run: 13/16in/12in"}
   },
   {
-   "scenario": "S29",
-   "checkpoint": "explicit × proposes the product",
-   "reason": "UX doc Section 7, 'Left to right' and the unit examples ('first operand's unit wins'): the engine keeps a step in the unit typed, 2in² × 3 is Calc 6in², where the prototype re-spells every area in square feet.",
-   "dart": {"kind": "all", "checks": [{"kind": "stripAt", "index": 0, "equals": "Calc: 6in²"}, {"kind": "equalsLabel", "equals": "Calc"}]}
-  },
-  {
    "scenario": "S40",
    "checkpoint": "[Rise] asks (doc-literal): 12.2ft lands, run stays",
    "reason": "UX doc walkthroughs 12.3 and 14.6 ('Tap [Rise] — Label \"Rise…\"'): a function key opens an empty named chip; only the Pitch key takes the pitch answer the strip offers (Section 8). The prototype has the Rise key accept its own suggestion.",
@@ -420,8 +414,8 @@
   {
    "scenario": "S81",
    "checkpoint": "the chain works: 18ft × 2 = 36ft",
-   "reason": "As above: both values stay on the tape, so × takes the last finished one, 4yd, and 4yd × 2 is 24ft 0in. An operator still chains off a sealed value.",
-   "dart": {"kind": "value", "equals": "24ft 0in"}
+   "reason": "As above: both values stay on the tape, so × takes the last finished one, 4yd, and 4yd × 2 is 8yd, in yards because every length in the chain is in yards (product manager decision of 6 November 2026, CA-1444). An operator still chains off a sealed value.",
+   "dart": {"kind": "value", "equals": "8yd"}
   }
  ]
 }

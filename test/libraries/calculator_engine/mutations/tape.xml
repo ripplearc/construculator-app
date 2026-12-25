@@ -337,9 +337,10 @@
         <regex pattern="ResultChip\(\s*key:\s*calcKey,\s*value:\s*_spelledAsAnAnswer\(value\)\s*\)" dotAll="true" id="tape.equals.lone_answer_in_feet_and_inches">
             <mutation text="ResultChip(key: calcKey, value: value)"/>
         </regex>
-        <regex pattern="Length\(:final unit\)\s*when\s*!unit\.isMetric\s*=&gt;\s*value\.spelledIn\(Unit\.footInch\)," dotAll="true" id="tape.equals.lone_metric_answer_kept">
+        <regex pattern="Length\(:final\s*unit\)\s*when\s*!unit\.isMetric\s*&amp;&amp;\s*unit\s*!=\s*Unit\.yard\s*=&gt;\s*value\.spelledIn\(Unit\.footInch\)," dotAll="true" id="tape.equals.lone_metric_answer_kept">
             <mutation text="Length() =&gt; value.spelledIn(Unit.footInch),"/>
-            <mutation text="Length(:final unit) when unit.isMetric =&gt; value.spelledIn(Unit.footInch),"/>
+            <mutation text="Length(:final unit) when !unit.isMetric =&gt; value.spelledIn(Unit.footInch),"/>
+            <mutation text="Length(:final unit) when unit != Unit.yard =&gt; value.spelledIn(Unit.footInch),"/>
         </regex>
 
         <!-- RULE R28 (R3, B5: rule 4.5): inside a bracket a digit after a
@@ -489,7 +490,7 @@
     </rules>
 
     <commands>
-        <command group="tape" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_test.dart</command>
+        <command group="tape" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_test.dart test/libraries/calculator_engine/units/tape_bracket_test.dart</command>
     </commands>
 
     <threshold failure="85">
