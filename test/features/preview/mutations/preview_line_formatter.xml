@@ -38,7 +38,7 @@
     </rules>
 
     <commands>
-        <command group="preview_line_formatter" expected-return="0">flutter test --no-pub test/features/preview/units/presentation/formatters/preview_line_formatter_test.dart</command>
+        <command group="preview_line_formatter" expected-return="0">flutter test --timeout 2s --no-pub test/features/preview/units/presentation/formatters/preview_line_formatter_test.dart</command>
     </commands>
 
     <threshold failure="85">
