@@ -302,6 +302,24 @@ void main() {
       }
     });
 
+    test('plain digits take the separator in the whole part only, below '
+        'zero too (rules B6 and B10)', () {
+      const texts = {
+        '0': '0',
+        '999': '999',
+        '1000': '1,000',
+        '15000': '15,000',
+        '3639168': '3,639,168',
+        '61728.39': '61,728.39',
+        '999.12345': '999.12345',
+        '-999': '-999',
+        '-15000.5': '-15,000.5',
+      };
+      for (final MapEntry(key: digits, value: text) in texts.entries) {
+        expect(DecimalNumberFormatter.withThousands(digits), text);
+      }
+    });
+
     group('marks', () {
       test('are those of the language and leave the digits as they are '
           '(rule B12)', () {

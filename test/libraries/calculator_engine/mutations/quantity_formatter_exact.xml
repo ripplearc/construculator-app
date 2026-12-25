@@ -119,8 +119,8 @@
         </regex>
 
         <!-- RULE R3c: a token is written grouped, as the strip chip is -->
-        <regex pattern="Token\(digits: _decimalLengthNumber\(value\), unit: unit\)," dotAll="true" id="formatter.tokens.grouped_length.repaired">
-            <mutation text="Token(digits: _numbers.write(value.amountIn(unit), _decimalLengthRules(unit), groupThousands: true), unit: unit),"/>
+        <regex pattern="Token\.converted\(digits: _decimalLengthNumber\(value\), unit: unit\)," dotAll="true" id="formatter.tokens.grouped_length.repaired">
+            <mutation text="Token.converted(digits: _numbers.write(value.amountIn(unit), _decimalLengthRules(unit), groupThousands: true), unit: unit),"/>
         </regex>
 
         <!-- RULE CA-1236b: Too large at the wrong edge, read off the value

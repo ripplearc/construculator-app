@@ -280,7 +280,8 @@ class UnitLadder extends Equatable {
   Unit _footInchOrKey(Length value, Unit key, List<Token> tokens) {
     final wasCompound =
         tokens.length > 1 && tokens.any((token) => token.unit == Unit.foot);
-    final isAFootOrMore = value.inches.floor() >= _inchesPerFoot;
+    final magnitude = value.inches.numerator < 0 ? -value.inches : value.inches;
+    final isAFootOrMore = magnitude.floor() >= _inchesPerFoot;
     if (key == Unit.foot && !wasCompound && isAFootOrMore) {
       return Unit.footInch;
     }
@@ -301,7 +302,7 @@ class UnitLadder extends Equatable {
   }
 
   List<Token> _decimalInches(Length value) => [
-    Token(
+    Token.converted(
       digits: _numbers.write(
         value.amountIn(Unit.inch),
         DecimalRules.decimalInches,

@@ -85,8 +85,8 @@
         <!-- RULE (R3): a zero whole part is left out of a mixed number, so a
              chip accepted as 0ft 0-7/16in reads 0ft 7/16in, or the fraction
              of a mixed number is joined with a space -->
-        <regex pattern="text\.write\(isWholeOfMixed \? token\.digits : _spelled\(token\)\);" dotAll="true" id="entry_buffer.text.zero_whole_part">
-            <mutation text="if (!(isWholeOfMixed &amp;&amp; token.digits == '0')) text.write(isWholeOfMixed ? token.digits : _spelled(token));"/>
+        <regex pattern="text\.write\(isWholeOfMixed \? token\.writtenDigits : _spelled\(token\)\);" dotAll="true" id="entry_buffer.text.zero_whole_part">
+            <mutation text="if (!(isWholeOfMixed &amp;&amp; token.digits == '0')) text.write(isWholeOfMixed ? token.writtenDigits : _spelled(token));"/>
         </regex>
         <regex pattern="text\.write\(_isMixedNumber\(tokens\[index - 1\], token\) \? '-' : ' '\);" dotAll="true" id="entry_buffer.text.mixed_without_dash">
             <mutation text="text.write(' ');"/>
