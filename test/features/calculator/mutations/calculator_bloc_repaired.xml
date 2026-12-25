@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- Rules of calculator_bloc.xml whose code changed. A rule whose id ends
+         in .repaired is the copy of the rule of that id in calculator_bloc.xml,
+         whose pattern no longer fits the code. The test split of CA-1679 puts
+         the copy in the place of the old rule. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
+    </files>
+
+    <rules>
+        <!-- No rule for "if (system == _watchedSystem) return;" nor for
+             "if (next.stores != const TradeStores())": without the first
+             the watch is opened again and answers with the same stores,
+             and without the second an empty event meets empty stores, so
+             both mutants end in an equal state. -->
+        <regex pattern="final system =\s*next\.areaForCounts == null &amp;&amp; next\.volumeForWeights == null\s*\? null\s*: next\.tape\.preferences\.system;" dotAll="true" id="calculator_bloc.watch.whatever_the_display_holds.repaired">
+            <mutation text="final system = next.tape.preferences.system;"/>
+            <mutation text="final system = next.areaForCounts != null ? null : next.tape.preferences.system;"/>
+            <mutation text="final system = next.areaForCounts == null ? null : next.tape.preferences.system;"/>
+            <mutation text="final system = next.volumeForWeights == null ? null : next.tape.preferences.system;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_bloc_repaired" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_bloc_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

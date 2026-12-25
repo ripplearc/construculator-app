@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- WHAT A RESULT KEEPS (E1, CA-1067; rules 4.5 and 4.7) -->
+    <!-- Targets: a result keeps its size, source, rate and material when the
+         System of units changes or a unit key converts it, and an answer
+         accepted during an edit closes the edit first. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+    </files>
+
+    <rules>
+        <!-- A System of units change drops the size, the source, the rate or the
+             density of a result -->
+        <regex pattern="operator:\s*operator,\s*size:\s*size,\s*namedFrom:\s*namedFrom,\s*rate:\s*rate," dotAll="true" id="tape.results_following.size_dropped">
+            <mutation text="operator: operator, namedFrom: namedFrom, rate: rate,"/>
+        </regex>
+        <regex pattern="size:\s*size,\s*namedFrom:\s*namedFrom,\s*rate:\s*rate,\s*density:\s*density,\s*\)," dotAll="true" id="tape.results_following.named_from_dropped">
+            <mutation text="size: size, rate: rate, density: density, ),"/>
+        </regex>
+        <regex pattern="namedFrom:\s*namedFrom,\s*rate:\s*rate,\s*density:\s*density,\s*\)," dotAll="true" id="tape.results_following.rate_dropped">
+            <mutation text="namedFrom: namedFrom, density: density, ),"/>
+        </regex>
+        <regex pattern="rate:\s*rate,\s*density:\s*density,\s*\),\s*_\s*=&gt;\s*chip," dotAll="true" id="tape.results_following.density_dropped">
+            <mutation text="rate: rate, ), _ =&gt; chip,"/>
+        </regex>
+
+        <!-- A covered area a unit key wrote in another unit is still the
+             covered area, and is made again in that unit -->
+        <regex pattern="namedFrom:\s*result\.namedFrom,\s*density:\s*result\.density,\s*\)," dotAll="true" id="tape_trade_key.convert.named_from_dropped">
+            <mutation text="density: result.density, ),"/>
+        </regex>
+        <regex pattern="isUnitTapped:\s*covered\.isUnitTapped,\s*readIn:\s*covered\.readIn," dotAll="true" id="tape_trade_key.rebuild.unit_tap_dropped">
+            <mutation text="readIn: covered.readIn,"/>
+        </regex>
+
+        <!-- The strip's answer lands over an emptied edit, dropping the chip.
+             RULE 18 of tape_edit.xml, whose pattern no longer matches -->
+        <regex pattern="if\s*\(editing\s*!=\s*null\)\s*\{\s*return\s*_leavingEdit\(\s*\(tape\)\s*=&gt;\s*tape\.landAnswer\(\s*key,\s*value,\s*size:\s*size,\s*rate:\s*rate,\s*density:\s*density,\s*\),\s*\);\s*\}" dotAll="true" id="tape_edit.land_answer.guard_dropped.repaired">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_results" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_results_test.dart test/libraries/calculator_engine/units/tape_trade_key_test.dart test/libraries/calculator_engine/units/tape_edit_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

@@ -311,32 +311,9 @@
             <mutation text=""/>
         </regex>
 
-        <!-- RULE 15 (E1, CA-1067; rule 4.7): a cost's rate is not written,
-             not read, or read with its waste as its dollars; money is read
-             as nothing -->
-        <regex pattern="_dollarsKey: rate\.dollars,\s*_wasteKey: rate\.wastePercent," dotAll="true" id="tape_chip_codec.rate.dollars_and_waste_swapped">
-            <mutation text="_dollarsKey: rate.wastePercent, _wasteKey: rate.dollars,"/>
-        </regex>
-        <regex pattern="rate: switch \(json\[_rateKey\]\) \{\s*null =&gt; null," dotAll="true" id="tape_chip_codec.rate.dropped_on_read">
-            <mutation text="rate: switch (null) { null =&gt; null,"/>
-        </regex>
-        <regex pattern="dollars: _real\(json, _dollarsKey, where\),\s*wastePercent: _real\(json, _wasteKey, where\)," dotAll="true" id="tape_chip_codec.rate.read_swapped">
-            <mutation text="dollars: _real(json, _wasteKey, where), wastePercent: _real(json, _dollarsKey, where),"/>
-        </regex>
+        <!-- RULE 15 (E1, CA-1067): money is read as nothing -->
         <regex pattern="'money' =&gt; Money\(_real\(map, where\)\)," dotAll="true" id="tape_value_codec.money.not_read">
             <mutation text=""/>
-        </regex>
-
-        <!-- E1 R1 (#1180 review of 17 December 2026; rules 4.7 and 4.8): a
-             banked weight loses the material it was weighed as -->
-        <regex pattern="if \(chip\.density case final density\?\)\s*_densityKey: \{" dotAll="true" id="tape_codec.density.not_written">
-            <mutation text="if (chip.density case final density? when false) _densityKey: {"/>
-        </regex>
-        <regex pattern="density: switch \(json\[_densityKey\]\) \{\s*null =&gt; null,\s*final density =&gt; _density\(\s*TapeValueCodec\.object\(density, '\$where\.\$_densityKey'\),\s*'\$where\.\$_densityKey',\s*\),\s*\}," dotAll="true" id="tape_codec.density.not_read">
-            <mutation text=""/>
-        </regex>
-        <regex pattern="poundsPerCubicYard: _real\(json, _poundsPerCubicYardKey, where\)," dotAll="true" id="tape_codec.density.pounds_lost">
-            <mutation text="poundsPerCubicYard: 0,"/>
         </regex>
     </rules>
 

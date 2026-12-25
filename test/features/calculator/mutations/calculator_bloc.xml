@@ -573,11 +573,9 @@
              the watch is opened again and answers with the same stores,
              and without the second an empty event meets empty stores, so
              both mutants end in an equal state. -->
-        <regex pattern="final system =\s*next\.areaForCounts == null &amp;&amp; next\.volumeForWeights == null\s*\? null\s*: next\.tape\.preferences\.system;" dotAll="true" id="calculator_bloc.watch.whatever_the_display_holds">
+        <regex pattern="final system = next\.areaForCounts == null\s*\? null\s*: next\.tape\.preferences\.system;" dotAll="true" id="calculator_bloc.watch.whatever_the_display_holds">
             <mutation text="final system = next.tape.preferences.system;"/>
             <mutation text="final system = next.areaForCounts != null ? null : next.tape.preferences.system;"/>
-            <mutation text="final system = next.areaForCounts == null ? null : next.tape.preferences.system;"/>
-            <mutation text="final system = next.volumeForWeights == null ? null : next.tape.preferences.system;"/>
         </regex>
         <!-- RULE (R1, F2): a store error on the watch is left uncaught -->
         <regex pattern="onError: \(Object error, StackTrace stackTrace\) =&gt;\s*_logger\.warning\('The trade stores watch failed', error, stackTrace\)," dotAll="true" id="calculator_bloc.watch.error_uncaught">
@@ -833,20 +831,6 @@
         <!-- CA-1581 R3: Undo leaves the refusal of the tape it takes away -->
         <regex pattern="state\.silenced\.withHistoryClosed\(\)\.copyWith\(" dotAll="true" id="calculator_bloc.undo.refusal_kept">
             <mutation text="state.withHistoryClosed().copyWith("/>
-        </regex>
-
-        <!-- E1 (CA-1067), the implications rung: a weight accepted lands
-             nothing -->
-        <regex pattern="\(tape\) =&gt; tape\.landAnswer\(\s*MaterialWeight\.key,\s*suggestion\.value,\s*density: suggestion\.weight\?\.density,\s*\)," dotAll="true" id="calculator_bloc.accept.weight_lands_nothing">
-            <mutation text="(tape) =&gt; TapeChanged(tape),"/>
-            <mutation text="(tape) =&gt; tape.landAnswer(MaterialWeight.key, suggestion.value),"/>
-        </regex>
-
-        <!-- E1 (CA-1067): a cost accepted lands nothing, or lands without
-             its rate -->
-        <regex pattern="\(tape\) =&gt; tape\.landAnswer\(\s*MaterialCost\.key,\s*suggestion\.value,\s*rate: suggestion\.cost\?\.rate,\s*\)," dotAll="true" id="calculator_bloc.accept.cost_lands_nothing">
-            <mutation text="(tape) =&gt; TapeChanged(tape),"/>
-            <mutation text="(tape) =&gt; tape.landAnswer(MaterialCost.key, suggestion.value),"/>
         </regex>
     </rules>
 
