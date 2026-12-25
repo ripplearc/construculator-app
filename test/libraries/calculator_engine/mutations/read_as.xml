@@ -50,7 +50,7 @@
              reading of exactly 90° needs 60 minutes, which the entry
              refuses at the digit, or 90.00, which the all-zeros guard
              above skips -->
-        <regex pattern="if \(promoted\.tokens\.single\.value &gt;= _degreesInARightAngle\) return null;" dotAll="true" id="read_as.degrees.right_angle_offered">
+        <regex pattern="if \(promoted\.tokens\.single\.value &gt;= QuantityFormatter\.rightAngle\) \{\s*return null;\s*\}" dotAll="true" id="read_as.degrees.right_angle_offered">
             <mutation text=""/>
         </regex>
 

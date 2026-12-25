@@ -44,8 +44,8 @@
 
         <!-- CA-1643 (rule B4): float noise keeps an angle from being 90° for
              Pitch, or for the limit the drawer names -->
-        <regex pattern="if \(DecimalNumberFormatter\.clean\(angle\.value\.degrees\) &gt;=\s*_degreesInARightAngle\) \{" dotAll="true" id="angle_digits.pitch.float_noise">
-            <mutation text="if (angle.value.degrees &gt;= _degreesInARightAngle) {"/>
+        <regex pattern="if \(DecimalNumberFormatter\.clean\(angle\.value\.degrees\) &gt;=\s*QuantityFormatter\.rightAngle\) \{" dotAll="true" id="angle_digits.pitch.float_noise">
+            <mutation text="if (angle.value.degrees &gt;= QuantityFormatter.rightAngle) {"/>
         </regex>
         <regex pattern="final size = DecimalNumberFormatter\.clean\(degrees\)\.abs\(\);" dotAll="true" id="angle_digits.drawer.float_noise">
             <mutation text="final size = degrees.abs();"/>

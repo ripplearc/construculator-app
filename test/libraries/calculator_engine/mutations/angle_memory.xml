@@ -216,9 +216,9 @@
             <mutation text="chip.copyWith(entry: entry, exact: () =&gt; null),"/>
             <mutation text="chip.copyWith(entry: entry),"/>
         </regex>
-        <regex pattern="if \(DecimalNumberFormatter\.clean\(angle\.value\.degrees\) &gt;=\s*_degreesInARightAngle\) \{\s*return const TapeRefused\(\s*TapeRefusal\.pitchNeedsAnAngleUnderARightAngle,\s*\);\s*\}" dotAll="true" id="tape.recall.pitch_takes_right_angle">
+        <regex pattern="if \(DecimalNumberFormatter\.clean\(angle\.value\.degrees\) &gt;=\s*QuantityFormatter\.rightAngle\) \{\s*return const TapeRefused\(\s*TapeRefusal\.pitchNeedsAnAngleUnderARightAngle,\s*\);\s*\}" dotAll="true" id="tape.recall.pitch_takes_right_angle">
             <mutation text=""/>
-            <mutation text="if (DecimalNumberFormatter.clean(angle.value.degrees) &gt; _degreesInARightAngle) { return const TapeRefused(TapeRefusal.pitchNeedsAnAngleUnderARightAngle); }"/>
+            <mutation text="if (DecimalNumberFormatter.clean(angle.value.degrees) &gt; QuantityFormatter.rightAngle) { return const TapeRefused(TapeRefusal.pitchNeedsAnAngleUnderARightAngle); }"/>
         </regex>
 
         <!-- RULE 11 (R2): a unit key joins a recalled angle, or ⌫ edits a
