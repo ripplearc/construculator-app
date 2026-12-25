@@ -7,6 +7,7 @@ import 'package:construculator/libraries/consent/domain/types/consent_error_type
 import 'package:construculator/libraries/errors/calculator_error_type.dart';
 import 'package:construculator/libraries/estimation/domain/estimation_error_type.dart';
 import 'package:construculator/libraries/global_search/domain/search_error_type.dart';
+import 'package:construculator/libraries/project/domain/project_contact_error_type.dart';
 import 'package:construculator/libraries/project/domain/project_error_type.dart';
 import 'package:equatable/equatable.dart';
 
@@ -93,6 +94,22 @@ class ProjectFailure extends Failure {
 
   @override
   List<Object?> get props => [errorType];
+}
+
+/// Failure returned when a project contact cannot be read or added.
+class ProjectContactFailure extends Failure {
+  /// The type of contact error that occurred.
+  final ProjectContactErrorType errorType;
+
+  /// The name of the contact that already has the email, set only for
+  /// [ProjectContactErrorType.emailTaken].
+  final String? takenByName;
+
+  /// Creates a [ProjectContactFailure] with the given [errorType].
+  const ProjectContactFailure({required this.errorType, this.takenByName});
+
+  @override
+  List<Object?> get props => [errorType, takenByName];
 }
 
 /// Failure thrown when an analytics operation fails.

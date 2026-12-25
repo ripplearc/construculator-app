@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- PROJECT CONTACT ORDER: by name then email, case and accents ignored -->
+
+    <files>
+        <file>lib/libraries/project/domain/project_contact_name_comparator.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="///.*" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="\.toLowerCase\(\)" id="key.case_kept">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="\.replaceAll\(_combiningMarks, &#x27;&#x27;\)" id="key.marks_kept">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_plainByAccented\[rune\]\?\.codeUnits \?\? \[rune\]" id="key.accents_kept">
+            <mutation text="[rune]"/>
+        </regex>
+        <regex pattern="byName != 0 \? byName :" id="compare.name_ignored">
+            <mutation text=""/>
+        </regex>
+        <regex pattern=": _key\(a\.email\)\.compareTo\(_key\(b\.email\)\)" id="compare.email_ignored">
+            <mutation text=": 0"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="test" expected-return="0">flutter test --timeout 2s test/libraries/project/units/domain/project_contact_name_comparator_test.dart</command>
+    </commands>
+</mutations>
