@@ -2,6 +2,7 @@
 
 import 'package:construculator/libraries/analytics/data/repositories/no_op_analytics_repository.dart';
 import 'package:construculator/libraries/analytics/domain/entities/analytics_event.dart';
+import 'package:construculator/libraries/analytics/domain/entities/analytics_group.dart';
 import 'package:construculator/libraries/analytics/domain/entities/analytics_user_properties.dart';
 import 'package:construculator/libraries/either/either.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,6 +53,14 @@ void main() {
         groupType: 'project',
         groupKey: 'project-1',
       );
+
+      _expectRight(result, (_) {});
+    });
+
+    test('setGroups returns Right(null)', () async {
+      final result = await repository.setGroups(const [
+        AnalyticsGroup(groupType: 'project', groupKey: 'project-1'),
+      ]);
 
       _expectRight(result, (_) {});
     });

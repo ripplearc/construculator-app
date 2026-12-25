@@ -80,6 +80,7 @@ lib/libraries/analytics/
 ├── domain/
 │   ├── entities/
 │   │   ├── analytics_event.dart
+│   │   ├── analytics_group.dart
 │   │   └── analytics_user_properties.dart
 │   ├── repositories/
 │   │   ├── analytics_repository.dart      # Abstract contract
@@ -232,6 +233,8 @@ abstract class AnalyticsRepository {
     required String groupKey,
     Map<String, dynamic>? properties,
   });
+
+  Future<Either<Failure, void>> setGroups(List<AnalyticsGroup> groups);
 }
 ```
 
@@ -406,6 +409,7 @@ class NoOpAnalyticsRepository implements AnalyticsRepository {
   @override Future<Either<Failure, void>> reset() async => const Right(null);
   @override Future<Either<Failure, void>> setUserProperties(AnalyticsUserProperties properties) async => const Right(null);
   @override Future<Either<Failure, void>> group({required String groupType, required String groupKey, Map<String, dynamic>? properties}) async => const Right(null);
+  @override Future<Either<Failure, void>> setGroups(List<AnalyticsGroup> groups) async => const Right(null);
 }
 ```
 
@@ -690,24 +694,24 @@ Group analytics enables **account-level** behavioral analysis (projects, compani
 ### Implementation
 
 ```dart
-// Call once per group type when user selects a project
-await _analyticsRepository.group(
-  groupType: 'project',
-  groupKey: project.id,
-  properties: {'project_name': project.name, 'project_status': project.status},
-);
-
-// Simultaneously associate with company (separate call required)
-await _analyticsRepository.group(
-  groupType: 'company',
-  groupKey: user.companyId,
-  properties: {'company_tier': user.companyTier},
-);
+// Call when the user selects a project
+await _analyticsRepository.setGroups([
+  AnalyticsGroup(
+    groupType: 'project',
+    groupKey: project.id,
+    properties: {'project_name': project.name, 'project_status': project.status},
+  ),
+  AnalyticsGroup(
+    groupType: 'company',
+    groupKey: user.companyId,
+    properties: {'company_tier': user.companyTier},
+  ),
+]);
 ```
 
 All subsequent events are automatically tagged with all active group IDs.
 
-> **Multi-group limitation:** The current `group()` interface accepts one type per call — callers must invoke it once per group type or miss an association. A `setGroups(List<AnalyticsGroup>)` batch overload should be added before production use. Tracked as [TODO CA-700](https://ripplearc.youtrack.cloud/issue/CA-700).
+`setGroups` is not a transaction, because PostHog takes one group per call. The first group that fails ends the call with its `Failure`: the groups before it stay set and the ones after it are not sent. Sending the same list again is safe. PostHog's SDK prints a native error from `group` in debug mode and does not throw it, so such an error does not end the call. A `reset()` that starts during the call ends it with success, so the remaining groups are not set on the next identity. Use `group()` to set a single group.
 
 ### PostHog Dashboard Setup
 

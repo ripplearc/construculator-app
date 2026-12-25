@@ -58,5 +58,30 @@ void main() {
       expect(wrapper.flushCallCount, 0);
       expect(wrapper.flushAndResetSequence, isEmpty);
     });
+
+    test('group throws only for a group type that has an error', () async {
+      wrapper.groupErrors['company'] = StateError('company');
+
+      await expectLater(
+        wrapper.group(groupType: 'company', groupKey: 'comp-1'),
+        throwsStateError,
+      );
+      await wrapper.group(groupType: 'project', groupKey: 'proj-1');
+
+      expect(wrapper.groupCalls, [
+        const GroupCall(groupType: 'project', groupKey: 'proj-1'),
+      ]);
+    });
+
+    test('resetFake clears the group errors', () async {
+      wrapper.groupErrors['company'] = StateError('company');
+
+      wrapper.resetFake();
+      await wrapper.group(groupType: 'company', groupKey: 'comp-1');
+
+      expect(wrapper.groupCalls, [
+        const GroupCall(groupType: 'company', groupKey: 'comp-1'),
+      ]);
+    });
   });
 }

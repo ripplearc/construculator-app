@@ -1,5 +1,6 @@
 // coverage:ignore-file
 import 'package:construculator/libraries/analytics/domain/entities/analytics_event.dart';
+import 'package:construculator/libraries/analytics/domain/entities/analytics_group.dart';
 import 'package:construculator/libraries/analytics/domain/entities/analytics_user_properties.dart';
 import 'package:construculator/libraries/either/interfaces/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
@@ -46,4 +47,19 @@ abstract class AnalyticsRepository {
     required String groupKey,
     Map<String, dynamic>? properties,
   });
+
+  /// Associates the current user with every group in [groups], in list order.
+  ///
+  /// Not a transaction: the analytics provider takes one group per call. The
+  /// first group that fails ends the call with its [Failure]; the groups
+  /// before it stay set and the ones after it are not sent. An error the
+  /// provider SDK handles itself is not reported here. Sending the same list
+  /// again is safe. An empty list does nothing.
+  ///
+  /// A [reset] that starts while this call is running ends it with success,
+  /// so the remaining groups are not set on the next identity.
+  ///
+  /// [groups] is copied when the call starts. Do not change a group's
+  /// properties map until the call completes.
+  Future<Either<Failure, void>> setGroups(List<AnalyticsGroup> groups);
 }
