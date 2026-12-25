@@ -80,7 +80,8 @@ class QuantityFormatter extends Equatable {
   /// Millimetres in one inch, for stored sizes under Metric.
   static const double millimetresPerInch = 25.4;
 
-  /// The degrees of a right angle.
+  /// The degrees of a right angle: a pitch this steep has no run to solve
+  /// from.
   static const double rightAngle = 90;
 
   /// Seconds of arc in one degree.

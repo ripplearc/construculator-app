@@ -259,9 +259,6 @@ class DeterministicRules extends Equatable {
   /// A cone holds a third of the column on the same base (Section 8).
   static const int coneDivisor = 3;
 
-  /// Degrees in a right angle: a pitch this steep has no run to solve from.
-  static const int rightAngle = 90;
-
   /// Degrees in a full turn.
   static const int fullTurn = 360;
 
@@ -623,7 +620,7 @@ class DeterministicRules extends Equatable {
       _isInRange(pitch) ? (pitch, key) : null;
 
   bool _isInRange(Angle pitch) =>
-      pitch.degrees >= 0 && pitch.degrees < rightAngle;
+      pitch.degrees >= 0 && pitch.degrees < QuantityFormatter.rightAngle;
 
   bool _namesARiseAlone(Map<String, Quantity> namedValues) =>
       namedValues[DimensionKey.rise.id] is Length &&

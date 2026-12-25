@@ -1998,7 +1998,7 @@ class Tape extends Equatable {
             return const TapeRefused(TapeRefusal.pitchNeedsAnAngleAboveZero);
           }
           if (DecimalNumberFormatter.clean(angle.value.degrees) >=
-              _degreesInARightAngle) {
+              QuantityFormatter.rightAngle) {
             return const TapeRefused(
               TapeRefusal.pitchNeedsAnAngleUnderARightAngle,
             );
@@ -2186,7 +2186,9 @@ class Tape extends Equatable {
     if (_decimalsAreAllZeros(token.digits)) return null;
     final promoted = _readAsDegreesMinutesSeconds(token.digits);
     if (promoted == null) return null;
-    if (promoted.tokens.single.value >= _degreesInARightAngle) return null;
+    if (promoted.tokens.single.value >= QuantityFormatter.rightAngle) {
+      return null;
+    }
     return _answered(
       chip,
       ReadAsOffer(
@@ -2204,8 +2206,6 @@ class Tape extends Equatable {
     if (reRead.asksAnUndefinedTrig) return null;
     return offer;
   }
-
-  static const int _degreesInARightAngle = 90;
 
   static bool _decimalsAreAllZeros(String digits) {
     final point = digits.indexOf('.');
