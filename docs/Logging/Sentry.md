@@ -1,6 +1,6 @@
 # Sentry Integration Guide
 
-This document covers Sentry integration for error tracking and crash reporting in the Construculator Flutter application, integrated with our existing `AppLogger`.
+This document covers Sentry integration for error tracking and crash reporting in the Construculator Flutter application, integrated with our existing `AppLogger`. For how to read Sentry day to day, see the [Observability Runbook](Observability-Runbook.md).
 
 ---
 
@@ -35,7 +35,16 @@ dependencies:
 
 Add `SENTRY_DSN` to environment files.
 
-`SENTRY_DSN` is the Sentry project connection string (Data Source Name) that tells the SDK where to send events. When it is empty, the SDK is disabled.
+`SENTRY_DSN` is the Sentry project connection string (Data Source Name) that tells the SDK where to send events. When it is empty, the SDK is disabled and the app prints `Sentry is off: SENTRY_DSN is empty` on the console.
+
+### Which builds must have a DSN
+
+| `ENVIRONMENT` | Flavor | DSN | `scripts/ci/generate_env_file.sh` with an empty DSN |
+|---------------|--------|-----|------------------------------------------------------|
+| `dev` | fishfood | optional | warns and carries on |
+| `qa` | dogfood | **required** | fails the build |
+| `prod` | prod | **required** | fails the build |
+| `perf` | performance lab | not used, the script clears it | warns and carries on |
 
 ## Finding SENTRY_DSN in the Dashboard
 
@@ -126,7 +135,7 @@ Future<void> main() async {
 
 Limits of this order:
 - `config.initialize` runs before Sentry, because the DSN comes from the config. A failure there is not reported.
-- Sentry only starts when `SENTRY_DSN` is set. With an empty DSN, `SentryWrapperImpl.initialize` just runs the app runner and nothing is reported.
+- Sentry only starts when `SENTRY_DSN` is set. With an empty DSN, `SentryWrapperImpl.initialize` logs a warning, runs the app runner and nothing is reported.
 
 ---
 
@@ -254,33 +263,17 @@ Add this to your authentication flow (Inside a repository during signin, login a
 
 ### 6.1 Navigation Tracking
 
-Track screen navigation automatically using `SentryNavigatorObserver` with `flutter_modular`.
-
-Add the observer in your `AppWidget` where you use `MaterialApp.router`:
+Enabled. `AppWidget` registers `SentryNavigatorObserver` next to the analytics
+observer:
 
 ```dart
-import 'package:sentry_flutter/sentry_flutter.dart';
-
-class AppWidget extends StatelessWidget {
-  const AppWidget({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final routerDelegate = Modular.routerDelegate;
-    routerDelegate.setObservers(  
-      [
-        SentryNavigatorObserver(),
-      ]
-    );
-    routerDeligate.setNavipapp
-    return MaterialApp.router(
-      title: 'Construculator',
-      routerConfig: Modular.routerConfig
-      routerDeligate: routerDeligate,
-      // ... rest of your config
-    );
-  }
-}
+Modular.routerDelegate.setObservers([
+  SentryNavigatorObserver(),
+  AnalyticsNavigatorObserver(
+    analyticsRepository: widget.analyticsRepository,
+    currentScreenTracker: widget.currentScreenTracker,
+  ),
+]);
 ```
 
 **What this gives you:**
@@ -297,7 +290,7 @@ ERROR: Failed to save estimation
 
 ### 6.2 Performance Monitoring
 
-Sentry provides performance monitoring capabilities to track app performance metrics.
+Enabled. Every `dev` and `qa` session is traced, and 10% of `prod` sessions.
 
 **Automatic Metrics:**
 Enable in `SentryWrapperImpl.initialize`:
@@ -387,18 +380,14 @@ options.experimental.replay.onErrorSampleRate = 1.0;  // All error sessions
 
 ### 6.6 Release Tracking
 
-Tag errors with app version:
-
-```dart
-options.release = 'construculator@1.2.3+45';
-```
+Enabled by default. The app sets no `release` itself, so the SDK fills
+`release` with `<applicationId or bundle id>@<version>+<build>` and `dist` with
+the build number.
 
 **Benefits:**
 - See which version introduced bugs
 - Track regression between releases
 - Measure crash-free rate per version
-
-**TODO:** Automate this from `pubspec.yaml` version.
 
 ### 6.7 Custom Tags and Context
 
@@ -587,7 +576,7 @@ Before we get into numbers, here's what this estimate is based on:
 
 | Parameter | Value |
 |-----------|-------|
-| Traces sample rate | 20% (`tracesSampleRate = 0.2`) |
+| Traces sample rate | 10% in `prod` (`tracesSampleRate = 0.1`), 100% in `dev` and `qa` |
 | Sessions per user per day | 1 |
 | Crash / unhandled error rate | 0.5% – 1% of sessions |
 | Handled errors (`captureException`) | ~4% of sessions trigger `captureException`, averaging 1.5 events per affected session |
@@ -608,10 +597,10 @@ In a well-maintained production app, `captureException` should only fire when so
 
 **Spans (Tracing):**
 ```
-Spans = DAU × 10 spans/session × 20% sample rate × 30 days
+Spans = DAU × 10 spans/session × 10% sample rate × 30 days
 ```
 
-Only 20% of sessions are traced. Each traced session generates roughly 10 spans from navigation (`SentryNavigatorObserver`) and any instrumented network calls.
+Only 10% of `prod` sessions are traced. Each traced session generates roughly 10 spans from navigation (`SentryNavigatorObserver`) and any instrumented network calls.
 
 **Logs:**
 ```
@@ -632,7 +621,7 @@ Replays are triggered on errors. We estimate 1 replay per crash event. At the de
 | Unhandled errors/month | ~300 | ~30k | ~300k |
 | Handled errors/month (4% sessions, 1.5 avg) | ~1,800 | ~180k | ~1.8M |
 | Total error events/month | ~2.1k | ~210k | ~2.1M |
-| Spans/month (20% sampled, 10 spans) | ~60k | ~6M | ~60M |
+| Spans/month (10% sampled, 10 spans) | ~30k | ~3M | ~30M |
 | Session replays/month | ~300 | ~30k | ~300k |
 | Log volume/month (50 entries × 2KB) | ~3 GB | ~300 GB | ~3 TB |
 
@@ -641,6 +630,8 @@ Replays are triggered on errors. We estimate 1 replay per crash event. At the de
 > ⚠️ **Note:** These numbers assume `captureException` is reserved for genuinely unexpected failures (failed API response parsing, auth token refresh errors, critical storage failures). Using it for expected API errors (404s), validation failures, or informational logging will inflate error count fast and push into a higher tier unnecessarily. When in doubt, use `addBreadcrumb` instead—it's free and gives the same context trail attached to error events.
 
 ### Sentry Tier Breakdown
+
+Prices and limits from [sentry.io/pricing](https://sentry.io/pricing/) on 2026-12-24. Check the page before any decision. Our own plan is not confirmed ([CA-1418](https://ripplearc.youtrack.cloud/issue/CA-1418)).
 
 | Tier | Price | Error Events | Spans | Replays | Logs | Users |
 |------|-------|--------------|-------|---------|------|-------|
@@ -657,7 +648,7 @@ Replays are triggered on errors. We estimate 1 replay per crash event. At the de
 
 **Team ($26/mo):** A solid starting point. At 1k DAU with realistic usage (~2.1k errors/month), you're well within limits. Starts breaking around 25k DAU where handled errors approach the 50k ceiling. Good choice for early-stage apps.
 
-**Business ($80/mo):** Same error quota as Team (50k), but the main value is **90-day data retention** (vs 30 days on Team). Also adds better alerting, SSO, and compliance features. The quota problem doesn't change—you'd still need rate limiting. The upgrade is about data retention and lookback for analytics, not quota.
+**Business ($80/mo):** Same error quota as Team (50k). Team and Business both look back up to 90 days, and Developer 30 days. Business adds longer sampled retention, longer insights lookback (90 days, against 30 on Team), more alerting, SSO and compliance features. The quota problem doesn't change—you'd still need rate limiting.
 
 **Enterprise:** Required at 100k+ DAU where error volume (~210k/month) exceeds the 50k quota. At this scale, client-side rate limiting also becomes important to manage spikes.
 
@@ -679,7 +670,7 @@ This is the most impactful lever you have. You can configure the Sentry SDK to d
 | `beforeSend` callback | Inspect and drop events before sending—can filter by type, message, or user | Filter out noisy, low-value errors |
 | `maxBreadcrumbs` | Limit breadcrumb buffer size per event | Reduce payload size |
 | `sampleRate` (errors) | Random % of error events to send (separate from `tracesSampleRate`) | Reduce error volume for high-traffic apps |
-| `tracesSampleRate` | % of sessions to trace (you're already at 20%) | Already configured |
+| `tracesSampleRate` | % of sessions to trace (`prod` is at 10%) | Already configured |
 | `ignoreErrors` | Regex list of error messages to never send | Filter out 3rd party / network noise |
 
 **Quick win:** Add a `beforeSend` that checks if the same error has been sent more than once in the current session. This alone can cut error volume by 60–80% without losing meaningful signal.
@@ -699,7 +690,7 @@ By default Sentry groups similar errors together into 'issues' using automatic f
 | 25k–100k DAU | Team or Business* + rate limiting | Approaching/exceeding 50k quota; client-side rate limiting required |
 | 100k+ DAU | Enterprise | Exceeds Team/Business quota; custom quota negotiation required |
 
-*Choose Business if you need 90-day data retention for trend analysis; otherwise Team is sufficient.
+*Choose Business if you need 90-day insights lookback or SSO; otherwise Team is sufficient.
 
 ---
 
@@ -709,14 +700,14 @@ By default Sentry groups similar errors together into 'issues' using automatic f
 - ✅ Error capture via `AppLogger.error()` / `AppLogger.omg()`
 - ✅ Breadcrumbs via `AppLogger.info()` / `AppLogger.warning()`
 - ✅ Automatic crash reports
-- ✅ Failed HTTP request tracking
+- ✅ Failed HTTP request tracking (no wrapped HTTP client yet, see 6.3)
 - ✅ Session tracking (crash-free rate)
+- ✅ Performance monitoring (app start, route transitions)
+- ✅ Navigation tracking via `SentryNavigatorObserver`
+- ✅ Release tracking (set by the SDK)
 
 **Available but not enabled (can add later):**
-- 📊 Performance monitoring (app start, TTID, TTFD, route transitions)
-- 🧭 Navigation tracking via `SentryNavigatorObserver`
 - 📝 User feedback collection
-- 🏷️ Release tracking (version tagging)
 - 🎥 Session replay (not recommended - privacy/cost)
 
 **Integration approach:**

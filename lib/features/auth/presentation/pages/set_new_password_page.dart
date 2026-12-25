@@ -137,6 +137,8 @@ class _SetNewPasswordPageState extends State<SetNewPasswordPage> {
             }
           }
           if (state is SetNewPasswordSuccess) {
+            // TODO: [CA-1700] Button sits under the navigation bar until CoreUI is fixed
+            // https://ripplearc.youtrack.cloud/issue/CA-1700
             SuccessModal.show(
               context,
               message: l10n.passwordResetSuccessMessage,
