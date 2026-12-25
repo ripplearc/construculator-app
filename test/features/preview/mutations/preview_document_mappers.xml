@@ -81,7 +81,7 @@
         </regex>
     </rules>
     <commands>
-        <command group="preview_document_mappers" expected-return="0">fvm flutter test test/features/preview/units/domain/mappers/preview_document_mapper_test.dart test/features/preview/units/domain/mappers/preview_send_status_mapper_test.dart test/features/preview/units/domain/entities/printed_name_extension_test.dart</command>
+        <command group="preview_document_mappers" expected-return="0">fvm flutter test --timeout 2s test/features/preview/units/domain/mappers/preview_document_mapper_test.dart test/features/preview/units/domain/mappers/preview_send_status_mapper_test.dart test/features/preview/units/domain/entities/printed_name_extension_test.dart</command>
     </commands>
     <threshold failure="85">
         <rating over="85" name="A"/>
