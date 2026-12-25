@@ -92,7 +92,7 @@
     </rules>
 
     <commands>
-        <command group="detailed_price_list_mapper" expected-return="0">flutter test --no-pub test/features/preview/units/domain/mappers/detailed_price_list_mapper_test.dart</command>
+        <command group="detailed_price_list_mapper" expected-return="0">flutter test --timeout 2s --no-pub test/features/preview/units/domain/mappers/detailed_price_list_mapper_test.dart</command>
     </commands>
 
     <threshold failure="85">
