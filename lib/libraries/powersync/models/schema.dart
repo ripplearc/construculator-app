@@ -107,6 +107,10 @@ const Schema schema = Schema([
     ],
   ),
 
+  // Sent down by the auto-subscribed `my_company` stream, filtered on the
+  // server to the signed-in user's own company.
+  Table('companies', [Column.text('letterhead_name')]),
+
   // Never uploaded or synced: `company_users` has no sync access, so the
   // device keeps the one company id the resolver looked up. Every save
   // replaces the single row, which is tagged with the user it was looked up
@@ -198,6 +202,7 @@ const Schema schema = Schema([
 
       // Boolean stored as integer: 0 = false (markup inside the prices), 1 = true
       Column.integer('show_markup'),
+      Column.text('prepared_for_name'),
 
       // Boolean stored as integer: 0 = false (unlocked), 1 = true (locked)
       Column.integer('is_locked'),

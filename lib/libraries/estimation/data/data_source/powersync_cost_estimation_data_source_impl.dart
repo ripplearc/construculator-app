@@ -150,8 +150,8 @@ class PowerSyncCostEstimationDataSourceImpl
       }
 
       final mapped = _wrapper.watch(sql, parameters: parameters).map(mapRows);
-      subscription =
-          (dedupeWith != null ? mapped.distinct(dedupeWith) : mapped).listen(
+      subscription = (dedupeWith != null ? mapped.distinct(dedupeWith) : mapped)
+          .listen(
             controller.add,
             onError: controller.addError,
             onDone: controller.close,
@@ -280,6 +280,12 @@ class PowerSyncCostEstimationDataSourceImpl
   }) => _writeColumnsById(id, {
     DatabaseConstants.showMarkupColumn: showMarkup ? 1 : 0,
   });
+
+  @override
+  Future<CostEstimateDto?> updateEstimationPreparedForNameById({
+    required String id,
+    required String? name,
+  }) => _writeColumnsById(id, {DatabaseConstants.preparedForNameColumn: name});
 
   @override
   Future<void> deleteEstimationRowById(String id) => _wrapper.writeTransaction(

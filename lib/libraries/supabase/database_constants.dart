@@ -20,6 +20,12 @@ class DatabaseConstants {
 
   /// The people an estimate of a project can be prepared for or sent to.
   static const String projectContactsTable = 'project_contacts';
+
+  /// The companies the signed-in user belongs to.
+  static const String companiesTable = 'companies';
+
+  /// The company name a user chose for their documents.
+  static const String letterheadNameColumn = 'letterhead_name';
   static const String searchHistoryTable = 'search_history';
   static const String tagsTable = 'tags';
 
@@ -142,6 +148,9 @@ class DatabaseConstants {
   static const String isLockedColumn = 'is_locked';
   static const String detailLevelColumn = 'detail_level';
   static const String showMarkupColumn = 'show_markup';
+
+  /// The name printed under Prepared for on the estimate.
+  static const String preparedForNameColumn = 'prepared_for_name';
   static const String lockedByUserIdColumn = 'locked_by_user_id';
   static const String lockedAtColumn = 'locked_at';
   static const String projectNameColumn = 'project_name';

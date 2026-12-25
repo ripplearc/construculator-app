@@ -141,6 +141,15 @@ abstract class PowerSyncCostEstimationDataSource {
     required bool showMarkup,
   });
 
+  /// Sets only `prepared_for_name` of the row with [id], or clears it when
+  /// [name] is null. Same ordering and return rules as
+  /// [updateEstimationDetailLevelById]. A locked row takes it, and the server
+  /// moves `updated_at` for this write.
+  Future<CostEstimateDto?> updateEstimationPreparedForNameById({
+    required String id,
+    required String? name,
+  });
+
   /// Deletes the row with [id] from the phone and queues the delete for upload.
   ///
   /// A row the phone does not have is already gone, so that is not an error.
