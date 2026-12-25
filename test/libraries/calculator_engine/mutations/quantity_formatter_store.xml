@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- The rules this change adds to the rules of quantity_formatter.xml, in a
+         file of their own, so that a pull request check runs only them. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/models/quantity.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE CA-1339b: a real length below one part is an answer, or a true
+             zero is refused as too small -->
+        <regex pattern="ticks != 0 &amp;&amp; \(ticks \* partsPerTick\)\.abs\(\) &lt; 1," dotAll="true" id="quantity.length.too_small_to_keep">
+            <mutation text="false,"/>
+            <mutation text="(ticks * partsPerTick).abs() &lt; 1,"/>
+            <mutation text="ticks != 0 &amp;&amp; (ticks * partsPerTick).round() == 0,"/>
+            <mutation text="ticks != 0 &amp;&amp; (ticks * partsPerTick).abs() &lt;= 1,"/>
+            <mutation text="ticks != 0 &amp;&amp; ticks * partsPerTick &lt; 1,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="quantity_formatter_store" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/quantity_formatter_test.dart test/libraries/calculator_engine/units/models/quantity_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

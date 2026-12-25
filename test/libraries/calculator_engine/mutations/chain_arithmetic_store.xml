@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- The rules this change adds to the rules of chain_arithmetic.xml, in a
+         file of their own, so that a pull request check runs only them. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/chain_arithmetic.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE CA-1339a: an exact overflow is refused instead of kept in
+             double math -->
+        <regex pattern="\} on RationalOverflow \{\s*return _keptLength\(ticks, unit\);" dotAll="true" id="chain_arithmetic.overflow.not_kept">
+            <mutation text="} on RationalOverflow { rethrow;"/>
+        </regex>
+
+        <!-- RULE CA-1339c: the double fallback of a sum, a scaling and a
+             division computes the wrong thing -->
+        <regex pattern=": inches\(\),\s*ticks,\s*unit," dotAll="true" id="chain_arithmetic.overflow.sum_fallback">
+            <mutation text=": inches(), 0, unit,"/>
+            <mutation text=": inches(), -ticks, unit,"/>
+        </regex>
+
+        <!-- RULE CA-1339 (R3, B2): a length whose exact fraction fits is
+             refused as too small, or rounded to 1/512 of a tick, instead of
+             kept as it is -->
+        <regex pattern="return Length\.exact\(\s*inches,\s*unit: unit,\s*cameThroughDoubleMath: cameThroughDoubleMath,\s*\);" dotAll="true" id="chain_arithmetic.exact_length.tiny_exact_refused">
+            <mutation text="return _keptLength(ticks, unit);"/>
+        </regex>
+        <regex pattern="\(\) =&gt; length\.inches \* exact,\s*ticks," dotAll="true" id="chain_arithmetic.overflow.scale_fallback">
+            <mutation text="() =&gt; length.inches * exact, _magnitude(length) / factor.value,"/>
+        </regex>
+        <regex pattern="\(\) =&gt; length\.inches / exact,\s*ticks," dotAll="true" id="chain_arithmetic.overflow.divide_fallback">
+            <mutation text="() =&gt; length.inches / exact, _magnitude(length) * divisor.value,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="chain_arithmetic_store" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/chain_arithmetic_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
