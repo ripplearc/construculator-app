@@ -17,6 +17,7 @@ import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
+import 'package:rxdart/rxdart.dart';
 
 /// Orchestrates the consent gate's decision logic.
 ///
@@ -88,8 +89,11 @@ class ConsentRepositoryImpl implements ConsentRepository {
     final userId = _supabaseWrapper.getInternalUserId();
     if (userId == null) return Stream.value(ConsentUserUnidentified(type));
 
-    return _localDataSource
-        .watchLatestUserConsent(userId, type)
+    return Rx.combineLatest2(
+          _localDataSource.watchLatestUserConsent(userId, type),
+          _localDataSource.watchPublishedVersionChanges(type),
+          (accepted, _) => accepted,
+        )
         .asyncMap((accepted) async {
           final acceptedVersion = _effectiveAcceptedVersion(accepted);
           try {
@@ -118,7 +122,7 @@ class ConsentRepositoryImpl implements ConsentRepository {
           }
         })
         .transform(
-          // Reached only by a genuine watchLatestUserConsent stream error,
+          // Reached only by a genuine error on either watched stream,
           // where the accepted version is unknown -- the try/catch above
           // handles every failure where it is still in scope.
           StreamTransformer<ConsentStatus, ConsentStatus>.fromHandlers(
@@ -130,7 +134,8 @@ class ConsentRepositoryImpl implements ConsentRepository {
               sink.add(ConsentIndeterminate(type));
             },
           ),
-        );
+        )
+        .distinct();
   }
 
   ConsentStatus _resolveStatus(int? accepted, ConsentVersionDto published) =>
@@ -228,7 +233,10 @@ class ConsentRepositoryImpl implements ConsentRepository {
   // that knows when nobody is listening any more.
   @override
   void dispose() => unawaited(
-    _localDataSource.dispose().catchError((Object error, StackTrace stackTrace) {
+    _localDataSource.dispose().catchError((
+      Object error,
+      StackTrace stackTrace,
+    ) {
       _logger.warning(
         'Failed to dispose the local consent data source: ${error.runtimeType}',
         error,

@@ -79,10 +79,27 @@ void main() {
       },
     );
 
+    test(
+      'a write fails only for the settings in settingsThatFailToWrite',
+      () async {
+        fake.settingsThatFailToWrite.add(DeviceSetting.hungRunCount);
+
+        await expectLater(
+          fake.saveSetting<int>(DeviceSetting.hungRunCount, 1),
+          throwsStateError,
+        );
+        await fake.saveSetting<bool>(DeviceSetting.onboardingSeen, true);
+
+        expect(fake.valueOf(DeviceSetting.hungRunCount), isNull);
+        expect(fake.valueOf(DeviceSetting.onboardingSeen), isTrue);
+      },
+    );
+
     test('reset clears the settings and the failure switches', () async {
       await fake.saveSetting<int>(DeviceSetting.hungRunCount, 1);
       fake.shouldThrowOnRead = true;
       fake.shouldThrowOnWrite = true;
+      fake.settingsThatFailToWrite.add(DeviceSetting.hungRunCount);
 
       fake.reset();
 

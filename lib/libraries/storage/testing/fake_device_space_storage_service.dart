@@ -29,6 +29,9 @@ class FakeDeviceSpaceStorageService implements DeviceSpaceStorageService {
   /// When set, [removeSetting] waits for it before it removes or fails.
   Completer<void>? removeGate;
 
+  /// The settings whose [saveSetting] throws while they stay in this set.
+  final Set<DeviceSetting> settingsThatFailToWrite = {};
+
   /// The value saved for [setting], or null when nothing is saved.
   Object? valueOf(DeviceSetting setting) => _settings[setting];
 
@@ -41,6 +44,7 @@ class FakeDeviceSpaceStorageService implements DeviceSpaceStorageService {
     shouldThrowOnRemove = false;
     saveGate = null;
     removeGate = null;
+    settingsThatFailToWrite.clear();
   }
 
   @override
@@ -54,7 +58,9 @@ class FakeDeviceSpaceStorageService implements DeviceSpaceStorageService {
   @override
   Future<void> saveSetting<T>(DeviceSetting setting, T value) async {
     await saveGate?.future;
-    if (shouldThrowOnWrite) throw StateError('write failed');
+    if (shouldThrowOnWrite || settingsThatFailToWrite.contains(setting)) {
+      throw StateError('write failed');
+    }
     _settings[setting] = value;
   }
 

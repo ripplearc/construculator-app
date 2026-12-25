@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- SIGN OUT COUNTS SERVICE MUTATION TESTING -->
+
+    <files>
+        <file>lib/libraries/storage/sign_out_counts_service.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="^import\s" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="counts\.isOwnerChange \? 1 : 0" dotAll="true" id="counts.owner_one_to_two">
+            <mutation text="counts.isOwnerChange ? 2 : 0"/>
+        </regex>
+        <regex pattern="counts\.isOwnerChange \? 1 : 0" dotAll="true" id="counts.owner_inverted">
+            <mutation text="counts.isOwnerChange ? 0 : 1"/>
+        </regex>
+        <regex pattern="counts\.isNoOwnerRecordSignOut \? 1 : 0" dotAll="true" id="counts.no_owner_inverted">
+            <mutation text="counts.isNoOwnerRecordSignOut ? 0 : 1"/>
+        </regex>
+        <regex pattern="DeviceSetting\.noOwnerRecordSignOutCount,\s*counts\.isNoOwnerRecordSignOut" dotAll="true" id="counts.no_owner_wrong_setting">
+            <mutation text="DeviceSetting.ownerChangeCount, counts.isNoOwnerRecordSignOut"/>
+        </regex>
+        <regex pattern="DeviceSetting\.unsentEditsDeletedCount,\s*counts\.unsentEditsDeleted" dotAll="true" id="counts.unsent_wrong_setting">
+            <mutation text="DeviceSetting.ownerChangeCount, counts.unsentEditsDeleted"/>
+        </regex>
+        <regex pattern="if \(amount &lt;= 0\) return;" dotAll="true" id="counts.zero_is_written">
+            <mutation text="if (amount &lt; 0) return;"/>
+        </regex>
+        <regex pattern="if \(amount &lt;= 0\) return;" dotAll="true" id="counts.skip_zero_guard">
+            <mutation text="if (false) return;"/>
+        </regex>
+        <regex pattern="await _read\(setting\) \+ amount" dotAll="true" id="counts.subtract">
+            <mutation text="await _read(setting) - amount"/>
+        </regex>
+        <regex pattern="await _read\(setting\) \+ amount" dotAll="true" id="counts.overwrite">
+            <mutation text="amount"/>
+        </regex>
+        <regex pattern="\?\? 0;" dotAll="true" id="counts.missing_is_one">
+            <mutation text="?? 1;"/>
+        </regex>
+        <regex pattern="\} catch \(error, stackTrace\) \{" dotAll="true" id="counts.write_failure_rethrown">
+            <mutation text="} catch (error, stackTrace) { rethrow;"/>
+        </regex>
+        <regex pattern="await _addTo\(\s*DeviceSetting\.ownerChangeCount," dotAll="true" id="counts.skip_owner_change">
+            <mutation text="await Future&lt;void&gt;.value("/>
+        </regex>
+        <regex pattern="ownerChanges: await _read\(DeviceSetting\.ownerChangeCount\)," dotAll="true" id="counts.read_owner_wrong">
+            <mutation text="ownerChanges: await _read(DeviceSetting.noOwnerRecordSignOutCount),"/>
+        </regex>
+        <regex pattern="unsentEditsDeleted: await _read\(DeviceSetting\.unsentEditsDeletedCount\)," dotAll="true" id="counts.read_unsent_wrong">
+            <mutation text="unsentEditsDeleted: await _read(DeviceSetting.ownerChangeCount),"/>
+        </regex>
+        <regex pattern="if \(held &gt;= count\) return held;" dotAll="true" id="counts.held_smaller_wins">
+            <mutation text="if (held &lt;= count) return held;"/>
+        </regex>
+        <regex pattern="if \(held &gt;= count\) return held;" dotAll="true" id="counts.held_ignored">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="DeviceSetting\.heldUnsentEditsCount,\s*count,\s*\);" dotAll="true" id="counts.held_not_saved">
+            <mutation text="DeviceSetting.hungRunCount, count);"/>
+        </regex>
+        <regex pattern="await _dropHeldUnsentEdits\(\);" dotAll="true" id="counts.held_not_dropped">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="\} catch \(error, stackTrace\) \{" dotAll="true" id="counts.held_read_rethrown">
+            <mutation text="} catch (error, stackTrace) { rethrow;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="sign_out_counts_service" expected-return="0">flutter test --timeout 2s test/libraries/storage/units/sign_out_counts_service_test.dart</command>
+    </commands>
+
+    <threshold failure="85"/>
+</mutations>

@@ -4,8 +4,8 @@ The storage library (`lib/libraries/storage/`) is where the app keeps preference
 
 ## Two spaces
 
-- **User space** (`StorageService`). The default. It holds data that belongs to the signed-in user. The shared delete routine (`LocalDataDeleteService`) empties the whole space. Nothing calls the routine yet: the sign-in check and the sign-out handler of the sign-out design will call it when the user changes or logs out. Keys are stored under the prefix `user.`.
-- **Device space** (`DeviceSpaceStorageService`). It holds settings of the phone that carry no user data, such as "onboarding seen". Nothing deletes it on sign-out. It accepts only the values of the `DeviceSetting` enum, so a reviewer checks every new entry. Anything tied to an account belongs in the user space. Keys are stored under the prefix `device.`.
+- **User space** (`StorageService`). The default. It holds data that belongs to the signed-in user. The shared delete routine (`LocalDataDeleteService`) empties the whole space. The sign-in check, start-up recovery and the sign-out handler call it: when the user changes, on a logout, on a sign-out with no owner record, when the kept-data limit runs out and when a delete was left unfinished. Keys are stored under the prefix `user.`.
+- **Device space** (`DeviceSpaceStorageService`). It holds settings of the phone that carry no user data, such as "onboarding seen" and the three counts of `SignOutCountsService` (owner changes, sign-outs with no owner record, unsent edits deleted) with the unsent-edits number it holds while a delete runs. Nothing deletes it on sign-out. It accepts only the values of the `DeviceSetting` enum, so a reviewer checks every new entry. Anything tied to an account belongs in the user space. Keys are stored under the prefix `device.`.
 
 The owner record is a third, reserved part. It is one file that the user space never touches (see `OwnerRecordStorageService`).
 

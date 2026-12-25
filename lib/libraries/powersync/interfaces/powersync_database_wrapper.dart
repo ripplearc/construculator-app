@@ -99,6 +99,13 @@ abstract class PowerSyncDatabaseWrapper {
   /// Returns false when nothing is waiting to upload. Throws if the local
   /// database cannot be read.
   Future<bool> hasUnsentEdits();
+
+  /// How many write operations the upload queue (the `ps_crud` table) holds,
+  /// counted as [hasUnsentEdits] counts them. One edit to one row is one
+  /// operation, so a row edited twice before it uploads counts twice.
+  ///
+  /// Throws if the local database cannot be read.
+  Future<int> countUnsentEdits();
 }
 
 /// A project-owned handle to an activated on-demand sync stream, returned by

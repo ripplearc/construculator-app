@@ -40,6 +40,9 @@ class FakeAnalyticsRepository implements AnalyticsRepository {
   /// for the call without a timer.
   Completer<void>? trackStarted;
 
+  /// When set, [track] still records the event but returns this failure.
+  Failure? trackFailure;
+
   @override
   Future<Either<Failure, void>> track(AnalyticsEvent event) async {
     callSequence.add('track');
@@ -47,7 +50,8 @@ class FakeAnalyticsRepository implements AnalyticsRepository {
     final started = trackStarted;
     if (started != null && !started.isCompleted) started.complete();
     await trackGate?.future;
-    return const Right(null);
+    final failure = trackFailure;
+    return failure == null ? const Right(null) : Left(failure);
   }
 
   @override
@@ -103,6 +107,7 @@ class FakeAnalyticsRepository implements AnalyticsRepository {
     callSequence.clear();
     trackGate = null;
     trackStarted = null;
+    trackFailure = null;
   }
 }
 

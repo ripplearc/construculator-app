@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:async/async.dart';
 import 'package:construculator/libraries/consent/data/data_source/powersync_local_consent_data_source.dart';
 import 'package:construculator/libraries/consent/data/models/consent_wire_values.dart';
 import 'package:construculator/libraries/consent/data/models/user_consent_dto.dart';
@@ -46,8 +47,11 @@ class _FakeConsentDatabase extends FakePowerSyncDatabase {
 
   final StreamController<void> _changes = StreamController<void>.broadcast();
 
-  /// Signals a change to `user_consents`, the way a synced row or a local
-  /// write does, so [watch] re-runs its query.
+  /// The tables named by every [watch] call, in call order.
+  final List<List<String>> watchedTables = [];
+
+  /// Signals a table change, the way a synced row or a local write does, so
+  /// [watch] re-runs its query.
   void notifyChange() => _changes.add(null);
 
   /// Closes the change stream, ending any [watch] this fake handed out.
@@ -79,6 +83,7 @@ class _FakeConsentDatabase extends FakePowerSyncDatabase {
     // Subscribes to _changes inside the listen callback, the way
     // sqlite_async's own throttleStream does, and re-runs the query on the
     // immediate tick rather than replaying a value read earlier.
+    watchedTables.add([...?triggerOnTables]);
     return Stream<ResultSet>.multi((controller) {
       void emit() {
         try {
@@ -534,6 +539,51 @@ void main() {
 
         await expectLater(
           dataSource.watchLatestUserConsent(userId, type),
+          emitsError(isA<FormatException>()),
+        );
+      });
+    });
+
+    group('watchPublishedVersionChanges', () {
+      test('emits on subscribe and again when a version syncs', () async {
+        // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async
+        final changes = StreamQueue(
+          dataSource.watchPublishedVersionChanges(type),
+        );
+
+        await expectLater(changes, emits(anything));
+        database.consentVersions.add(versionRow(version: 1));
+        database.notifyChange();
+        await expectLater(changes, emits(anything));
+
+        expect(database.watchedTables, [
+          ['consent_versions'],
+        ]);
+        await changes.cancel();
+      });
+
+      test('collapses a change that does not alter these versions', () async {
+        // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async
+        final changes = StreamQueue(
+          dataSource.watchPublishedVersionChanges(type),
+        );
+        await expectLater(changes, emits(anything));
+
+        database.consentVersions.add(
+          versionRow(version: 1, forType: ConsentType.analytics),
+        );
+        final done = expectLater(changes, emitsDone);
+        database.notifyChange();
+        await dataSource.dispose();
+
+        await done;
+      });
+
+      test('surfaces a query failure on the stream', () async {
+        database.readError = const FormatException('corrupt row');
+
+        await expectLater(
+          dataSource.watchPublishedVersionChanges(type),
           emitsError(isA<FormatException>()),
         );
       });

@@ -22,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../utils/fake_app_bootstrap_factory.dart';
+import '../../../utils/sign_out_counts_test_helpers.dart';
 
 FileOwnerRecordStorageService buildFileStorage(Directory directory) =>
     // ignore: no_direct_instantiation, reason: the real file storage is the boundary under test
@@ -49,6 +50,7 @@ LocalDataDeleteService buildRoutine({
       database: database,
       syncedData: syncedData,
       userSpace: buildUserSpace(),
+      counts: buildSignOutCountsService(),
     );
 
 void main() {
