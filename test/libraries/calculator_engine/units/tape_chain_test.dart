@@ -67,10 +67,15 @@ void main() {
   group('Tape chain', () {
     group('CA-1638: no shown text is read back into a value (rule B3)', () {
       test('test row 124: 2ft³ written in yards, then × 27, is 2yd³ and not '
-          'the 1.89yd³ of its shown 0.07', () {
+          'the 1.998yd³ of its shown 0.074', () {
         final shown = inYards(press(const Tape(), '2 ft × 1 ft × 1 ft ='));
-        expect(lastResult(shown), 'Calc 0.07yd³');
+        expect(lastResult(shown), 'Calc 0.074yd³');
         expect(lastResult(carryOnTimes(shown, '2 7')), 'Calc 2yd³');
+        expect(
+          lastResult(carryOnTimes(shown, '2 7 0')),
+          'Calc 20yd³',
+          reason: '0.074 × 270 would read 19.98yd³',
+        );
       });
 
       test('test row 125: 12ft² written in yards as 1.333yd² and raised by '

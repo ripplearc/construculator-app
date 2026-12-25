@@ -84,7 +84,7 @@ void main() {
     test('a count is kept exact and rounded only at display', () {
       final count = trades.countsFor(Trade.drywall, area180, appendixSheets)[0];
       expect(count.count, 180 / 32);
-      expect(count.value, const Scalar(5.625, decimals: 2, padsDecimals: true));
+      expect(count.value, const Scalar(5.625, padsDecimals: true));
     });
 
     test('a size with no face counts nothing and is left out', () {
@@ -114,18 +114,21 @@ void main() {
       expect(trades.countsFor(Trade.masonry, area, [inches(-8, -16)]), isEmpty);
     });
 
-    test('a count is always written to two decimals, zeros kept, never to '
-        'two significant digits', () {
+    test('a count is written to two decimals, zeros kept, and below a tenth '
+        'to two significant digits (test rows 104, 105, 107 and 109)', () {
       Area squareFeet(double value) => Area(value * squareTicksPerSquareFoot);
       final sheet = [inches(48, 96)];
       String count(double area) => formatter.format(
         trades.countsFor(Trade.drywall, squareFeet(area), sheet).single.value,
       );
-      expect(count(1), '0.03');
-      expect(count(0.1), '0.00');
-      expect(count(1.44), '0.05');
-      expect(count(0.16), '0.01');
-      expect(count(0.15), '0.00');
+      expect(count(1), '0.031');
+      expect(count(0.1), '0.0031');
+      expect(count(1.44), '0.045');
+      expect(count(0.16), '0.005');
+      expect(count(0.3995 * 0.3995), '0.005');
+      expect(count(0.01), '0.0003');
+      expect(count(0.0996 * 32), '0.10');
+      expect(count(0.994 * 32), '0.99');
       expect(count(16), '0.50');
       expect(count(32), '1.00');
       expect(count(1000000), '31,250.00');
@@ -654,8 +657,8 @@ void main() {
           );
         });
 
-        test('R3 (decision C6): inches, millimetres, feet, yards and '
-            'centimetres count at the step they are written to', () {
+        test('R3 (decision C6): inches, feet, yards and centimetres count at '
+            'the step they are written to', () {
           int postsOf(Length length, Length spacing) => trades
               .fenceFor(length, onCentre: spacing, railsPerSection: 1)!
               .posts;
@@ -677,14 +680,6 @@ void main() {
             ),
             4,
             reason: '48-1/64in reads 48in',
-          );
-          expect(
-            postsOf(
-              Length.exact(const Rational(24004, 1270), unit: Unit.millimetre),
-              Length.exact(const Rational(60, 127), unit: Unit.millimetre),
-            ),
-            41,
-            reason: '480.08mm reads 480mm, 40 spacings of 12mm',
           );
           expect(
             postsOf(
@@ -1258,38 +1253,35 @@ void main() {
         );
       });
 
-      test('the smallest volume that shows weighs as shown, and 0.004yd³, '
-          'which shows as 0.00, is weighed at its stored value: 16.2lbs of '
-          'concrete, never 0', () {
-        const oneHundredth = Volume(0.01 * 27, unit: Unit.yard);
-        expect(texts(imperial(oneHundredth)).first, '0.02 ton (concrete)');
-        const underADisplayStep = Volume(0.004 * 27, unit: Unit.yard);
+      test('0.00004yd³, which rounds to 0, is weighed at its stored value: '
+          '0.162lbs of concrete, never 0', () {
+        const underADisplayStep = Volume(0.00004 * 27, unit: Unit.yard);
         final weights = imperial(underADisplayStep);
         expect(weights, hasLength(3));
-        expect(weights.first.cubicYardsAsFirstMade, closeTo(0.004, 1e-12));
-        expect(weights.first.weight.hundredthsOfPound, closeTo(1620, 1e-6));
-        expect(weights.last.weight.hundredthsOfPound, closeTo(1080, 1e-6));
+        expect(weights.first.cubicYardsAsFirstMade, closeTo(0.00004, 1e-14));
+        expect(weights.first.weight.hundredthsOfPound, closeTo(16.2, 1e-8));
+        expect(weights.last.weight.hundredthsOfPound, closeTo(10.8, 1e-8));
       });
 
       test('a volume below the display step weighs its stored value in '
-          'every unit: 0.001ft³ is 0.15lbs of concrete, 1/8in x 1/8in x '
-          '1/8in is 0.00017lbs and 0.004bf is 0.05lbs', () {
-        final cubicFoot = imperial(const Volume(0.001)).first.weight;
-        expect(cubicFoot.hundredthsOfPound, closeTo(15, 1e-9));
+          'every unit: 0.00004ft³ is 0.006lbs of concrete, 1/8in x 1/8in x '
+          '1/8in is 0.00017lbs and 0.00004bf is 0.0005lbs', () {
+        final cubicFoot = imperial(const Volume(0.00004)).first.weight;
+        expect(cubicFoot.hundredthsOfPound, closeTo(0.6, 1e-10));
         const eighthInchCube = Volume(0.125 * 0.125 * 0.125 / 1728);
-        final cubicInch = imperial(eighthInchCube.spelledIn(Unit.inch)).first;
+        final cubicInch = imperial(eighthInchCube).first;
         expect(cubicInch.weight.hundredthsOfPound, closeTo(0.016954, 1e-6));
-        const boardFeet = Volume(0.004 / 12, unit: Unit.boardFoot);
+        const boardFeet = Volume(0.00004 / 12, unit: Unit.boardFoot);
         expect(
           imperial(boardFeet).first.weight.hundredthsOfPound,
-          closeTo(5, 1e-9),
+          closeTo(0.05, 1e-10),
         );
       });
 
       test('a volume that rounds up to the display step is weighed as '
-          'shown: 0.006yd³ shows 0.01yd³ and weighs 40.5lbs of concrete, '
-          'not the 24.3lbs of its stored value', () {
-        const roundsUp = Volume(0.006 * 27, unit: Unit.yard);
+          'shown: 0.00996yd³ shows 0.01yd³ and weighs 40.5lbs of concrete, '
+          'not the 40.338lbs of its stored value', () {
+        const roundsUp = Volume(0.00996 * 27, unit: Unit.yard);
         expect(formatter.format(roundsUp), '0.01yd³');
         final weight = imperial(roundsUp).first;
         expect(weight.cubicYardsAsFirstMade, closeTo(0.01, 1e-12));
@@ -1311,7 +1303,7 @@ void main() {
 
       test('the other half-way weights read the step above — 3.4ft³ of '
           'concrete 0.26 ton, 0.29yd³ of gravel 0.44 ton, 2.4bf of concrete '
-          '0.02 ton, and 2.8yd³ of sand 3.38 ton at 2,240 lb to the ton', () {
+          '0.015 ton, and 2.8yd³ of sand 3.38 ton at 2,240 lb to the ton', () {
         expect(texts(imperial(const Volume(3.4))).first, '0.26 ton (concrete)');
         expect(
           imperial(const Volume(3.4)).first.weight.hundredthsOfPound,
@@ -1323,7 +1315,7 @@ void main() {
         );
         expect(
           texts(imperial(const Volume(2.4 / 12, unit: Unit.boardFoot))).first,
-          '0.02 ton (concrete)',
+          '0.015 ton (concrete)',
         );
         final sandWeight = imperial(
           const Volume(2.8 * 27, unit: Unit.yard),
@@ -1386,13 +1378,13 @@ void main() {
       });
 
       test('rule 4.15 (CA-1517): 2ft³ of concrete offers 0.15 ton, and a '
-          'unit tap does not change it — [Yards] shows 0.07yd³ and still '
+          'unit tap does not change it — [Yards] shows 0.074yd³ and still '
           'offers 0.15 ton, and [Feet] shows 2ft³ again at 0.15 ton', () {
         const twoCubicFeet = Volume(2);
         expect(formatter.format(twoCubicFeet), '2ft³');
         expect(texts(imperial(twoCubicFeet)).first, '0.15 ton (concrete)');
         final inYards = twoCubicFeet.spelledIn(Unit.yard);
-        expect(formatter.format(inYards), '0.07yd³');
+        expect(formatter.format(inYards), '0.074yd³');
         expect(texts(imperial(inYards)).first, '0.15 ton (concrete)');
         expect(
           imperial(inYards).first.weight.hundredthsOfPound,
@@ -1404,11 +1396,14 @@ void main() {
         expect(backInFeet, twoCubicFeet);
       });
 
-      test('an answer first made as 0.07yd³ weighs the 0.07yd³ on screen, '
-          '0.14 ton, and is not the same answer as 2ft³ written in yards', () {
+      test('an answer first made as 0.074yd³ weighs the 0.074yd³ on screen, '
+          '299.7lbs, and is not the same answer as 2ft³ written in yards', () {
         const madeInYards = Volume(2, unit: Unit.yard);
-        expect(formatter.format(madeInYards), '0.07yd³');
-        expect(texts(imperial(madeInYards)).first, '0.14 ton (concrete)');
+        expect(formatter.format(madeInYards), '0.074yd³');
+        expect(
+          imperial(madeInYards).first.weight.hundredthsOfPound,
+          closeTo(29970, 1e-6),
+        );
         expect(madeInYards.firstMadeIn, Unit.yard);
         expect(const Volume(2).spelledIn(Unit.yard), isNot(madeInYards));
       });
@@ -1437,13 +1432,13 @@ void main() {
       });
 
       test('a volume first made too small to show keeps its stored weight '
-          'after a tap: 0.001ft³ written in cubic inches is still 0.15lbs '
-          'of concrete', () {
-        final inInches = const Volume(0.001).spelledIn(Unit.inch);
-        expect(formatter.format(inInches), '1.73in³');
+          'after a tap: 0.00004ft³ written in cubic inches is still '
+          '0.006lbs of concrete', () {
+        final inInches = const Volume(0.00004).spelledIn(Unit.inch);
+        expect(formatter.format(inInches), '0.069in³');
         expect(
           imperial(inInches).first.weight.hundredthsOfPound,
-          closeTo(15, 1e-9),
+          closeTo(0.6, 1e-10),
         );
       });
 

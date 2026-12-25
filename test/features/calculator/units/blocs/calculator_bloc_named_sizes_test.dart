@@ -720,7 +720,7 @@ void main() {
       },
       verify: (bloc) {
         expect(bloc.state.labelKeyId, Trade.drywall.resultKey);
-        expect(bloc.state.valueText, '0.01');
+        expect(bloc.state.valueText, '0.011');
         expect(bloc.state.tape.chips.first, isA<ValueChip>());
         expect(bloc.state.tape.chips, hasLength(3));
       },
