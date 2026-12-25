@@ -63,6 +63,8 @@ void main() {
               as Map<String, dynamic>;
       expect(sent.containsKey('role'), isTrue);
       expect(sent['role'], isNull);
+      expect(sent.containsKey('other_role'), isTrue);
+      expect(sent['other_role'], isNull);
       expect(sent['name'], 'Ana');
       expect(sent['id'], 'contact-1');
     });
@@ -80,9 +82,10 @@ void main() {
         await connector.uploadData(phone);
 
         expect(transaction.isCompleted, isTrue);
-        expect(sentry.breadcrumbs.map((crumb) => crumb.message), [
-          contains('The server refused a project_contacts change'),
-        ]);
+        expect(
+          sentry.exceptions.single.tags!['error_type'],
+          'PostgrestException',
+        );
       });
     }
 
