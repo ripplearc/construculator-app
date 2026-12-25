@@ -78,6 +78,16 @@ const _perCategory = AppliedMarkup(
   },
 );
 
+const _largest = AppliedMarkup(
+  mode: MarkupMode.perCategory,
+  lastOverall: AmountMarkupRate(99999999),
+  perCategory: {
+    MarkupCategory.material: AmountMarkupRate(99999999),
+    MarkupCategory.labor: AmountMarkupRate(99999999),
+    MarkupCategory.equipment: PercentMarkupRate(999),
+  },
+);
+
 class _TestModule extends Module {
   @override
   void binds(Injector i) {
@@ -546,6 +556,19 @@ void main() {
       ) async {
         await openForm(tester, _perCategory, MarkupFormRequest(mode: mode));
         await tester.binding.setSurfaceSize(const Size(360, 800));
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    for (final mode in MarkupMode.values) {
+      testWidgets('fits a 360 dp phone with the largest amounts at 130% text '
+          'on the ${mode.name} tab', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await openForm(tester, _largest, MarkupFormRequest(mode: mode));
+        await tester.binding.setSurfaceSize(const Size(360, 917));
         await tester.pump();
 
         expect(tester.takeException(), isNull);
