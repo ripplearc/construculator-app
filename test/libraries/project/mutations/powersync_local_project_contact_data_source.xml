@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- PROJECT CONTACT DATA SOURCE: the watch, its sync stream and the write -->
+
+    <files>
+        <file>lib/libraries/project/data/data_source/powersync_local_project_contact_data_source.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="_logger\.(debug|info|warning|error)\s*\(" dotAll="false"/>
+        <regex pattern="@override" dotAll="false"/>
+        <regex pattern="///.*" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="&#x27;UNIQUE constraint failed&#x27;" id="write.duplicate_reported">
+            <mutation text="&#x27;disk full&#x27;"/>
+        </regex>
+        <regex pattern="&#x27;user_cost_estimates&#x27;" id="stream.name">
+            <mutation text="&#x27;user_rates&#x27;"/>
+        </regex>
+        <regex pattern="await subscription\?\.cancel\(\);\s*handle\?\.unsubscribe\(\);" id="stream.not_released">
+            <mutation text="await subscription?.cancel();"/>
+        </regex>
+        <regex pattern="activated\.unsubscribe\(\);\s*return;" id="stream.late_not_released">
+            <mutation text="return;"/>
+        </regex>
+        <regex pattern="if \(cancelled\) \{" id="stream.late_keeps_going">
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="fail\(error, stack\);\s*await controller\.close\(\);" id="stream.failure_not_closed">
+            <mutation text="fail(error, stack);"/>
+        </regex>
+        <regex pattern="\.distinct\(listEquals\)" id="watch.no_distinct">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="contact\.name,\s*contact\.role," id="write.wrong_name">
+            <mutation text="contact.role, contact.name,"/>
+        </regex>
+        <regex pattern="contact\.role,\s*contact\.otherRole," id="write.role_words_swapped">
+            <mutation text="contact.otherRole, contact.role,"/>
+        </regex>
+        <regex pattern="rethrow;\s*\}\s*\}\s*\}\s*$" id="write.no_error">
+            <mutation text="}&#10;    }&#10;  }&#10;}"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="test" expected-return="0">flutter test --timeout 2s test/libraries/project/units/data/repositories/project_contact_repository_impl_test.dart</command>
+    </commands>
+</mutations>
