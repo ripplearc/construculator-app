@@ -113,9 +113,10 @@ void main() {
         expect(fakeProvider.loadCallCount, 1);
       });
 
-      test('providerFor returns null for a tab with no registered provider', () {
-        expect(customManager.providerFor(ShellTab.calculations), isNotNull);
-        expect(customManager.providerFor(ShellTab.estimates), isNull);
+      test('providerFor returns the registered provider for each tab', () {
+        for (final tab in ShellTab.values) {
+          expect(customManager.providerFor(tab), same(fakeProvider));
+        }
       });
     });
 
