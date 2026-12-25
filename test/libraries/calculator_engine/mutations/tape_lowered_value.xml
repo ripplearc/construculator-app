@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- TAPE LOWERED VALUE MUTATION TESTING -->
+    <!-- Target: ⌫ on a raised chip in Tape.backspace (CA-1638, rule B3). Runs
+         only tape_chain_test.dart, where the tests of a raise are. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+    </files>
+
+    <rules>
+        <!-- the power goes off the digits only, so 1.333yd² of 12ft² holds 11.997ft² -->
+        <regex pattern="return\s+_replaceLast\(_respelled\(chip,\s+lowered,\s+buffer\.tokens\)\);" dotAll="true" id="tape.backspace.stored_value_kept">
+            <mutation text=""/>
+            <mutation text="return _replaceLast(_respelled(chip, lowered, chip.entry.tokens));"/>
+        </regex>
+        <!-- a unit taken off a converted length is read as a power -->
+        <regex pattern="if\s+\(value\s+==\s+null\s+\|\|\s+chip\.entry\.tokens\.last\.power\s+==\s+1\)\s+return\s+null;" dotAll="true" id="tape.backspace.power_only">
+            <mutation text="if (value == null || chip.entry.tokens.last.power != 1) return null;"/>
+            <mutation text="if (value == null || chip.entry.tokens.last.power == 2) return null;"/>
+        </regex>
+        <!-- a typed chip takes the step back too and keeps 1/512 of a tick of
+             0.1m, or no chip takes it -->
+        <regex pattern="_isSameAmount\(typed,\s+value\)\s+\?\s+null\s+:\s+ladder\.lowered\(value\)" dotAll="true" id="tape.backspace.typed_reads_its_digits">
+            <mutation text="ladder.lowered(value)"/>
+            <mutation text="_isSameAmount(typed, value) ? ladder.lowered(value) : null"/>
+        </regex>
+        <!-- the last bits of a double tell a typed 4cm³ from its own digits -->
+        <regex pattern="DecimalNumberFormatter\.clean\(a\)\s+==\s+DecimalNumberFormatter\.clean\(b\)" dotAll="true" id="tape.backspace.same_amount_is_cleaned">
+            <mutation text="a == b"/>
+            <mutation text="DecimalNumberFormatter.clean(a) != DecimalNumberFormatter.clean(b)"/>
+            <mutation text="true"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_lowered_value" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_chain_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

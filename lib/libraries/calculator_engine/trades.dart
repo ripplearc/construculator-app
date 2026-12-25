@@ -405,17 +405,14 @@ final class MaterialWeight extends Equatable {
 
   double get _hundredthsOfPound {
     final asFirstMade = _asFirstMade;
-    final shown = _roundedAsAResult(_amountInItsUnit(asFirstMade));
+    final stored = _amountInItsUnit(asFirstMade);
     final poundsPerCubicYard = density.poundsPerCubicYard;
-    if (shown == 0) {
+    if (_roundedAsAResult(stored) == 0) {
       return cubicYardsAsFirstMade * poundsPerCubicYard * _hundredthsPerPound;
     }
     try {
       final cubicYards =
-          Rational(
-            (shown * _hundredthsPerResult).round(),
-            _hundredthsPerResult,
-          ) *
+          _numbers.roundExactly(stored, DecimalRules.volume) *
           _cubicYardsPerUnit(asFirstMade.unit);
       return cubicYards.numerator *
           poundsPerCubicYard *
@@ -454,7 +451,8 @@ int _spacingsIn(Length length, Length spacing) {
     final ratio = length.inches / spacing.inches;
     return max(1, ratio.isWhole ? ratio.floor() : ratio.floor() + 1);
   } on RationalOverflow {
-    return max(1, (length.preciseTicks / spacing.preciseTicks).ceil());
+    final ratio = length.preciseTicks / spacing.preciseTicks;
+    return max(1, DecimalNumberFormatter.clean(ratio).ceil());
   }
 }
 
@@ -470,15 +468,10 @@ double _amountInItsUnit(Volume volume) {
   return volume.cubicFeet * feetPerUnit * feetPerUnit * feetPerUnit;
 }
 
-const int _hundredthsPerResult = 100;
+const _numbers = DecimalNumberFormatter();
 
-double _roundedAsAResult(double amount) {
-  assert(QuantityFormatter.resultDecimals == 2, 'the scale is 10^decimals');
-  final hundredths = DecimalNumberFormatter.clean(
-    amount * _hundredthsPerResult,
-  );
-  return (hundredths + 0.5).floorToDouble() / _hundredthsPerResult;
-}
+double _roundedAsAResult(double amount) =>
+    _numbers.round(amount, DecimalRules.volume);
 
 Rational _cubicYardsPerUnit(Unit unit) {
   if (unit == Unit.boardFoot) {

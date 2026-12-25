@@ -1,6 +1,7 @@
 import 'package:construculator/libraries/calculator_engine/angle_memory.dart';
 import 'package:construculator/libraries/calculator_engine/chain_arithmetic.dart';
 import 'package:construculator/libraries/calculator_engine/chain_evaluator.dart';
+import 'package:construculator/libraries/calculator_engine/decimal_number_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/deterministic_rules.dart';
 import 'package:construculator/libraries/calculator_engine/entry_buffer.dart';
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
@@ -2835,6 +2836,10 @@ class Tape extends Equatable {
   /// offered once more: a recalled value is finished and never becomes a
   /// typed start that ⌫ edits into one digit at a time (rule 4.16).
   ///
+  /// On a raised value a unit key wrote, ⌫ takes the power off the stored
+  /// value too, so 36ft³ that reads 1.333yd³ is 12ft² that reads 1.333yd²,
+  /// and not the 11.997ft² of those digits (rule B3).
+  ///
   /// On a percent, a number or a closed bracket, ⌫ removes only the %
   /// (Section 7, "Percent": "One ⌫ removes only the %"): 50 + 10 % then ⌫
   /// reads 50 + 10.
@@ -2888,7 +2893,14 @@ class Tape extends Equatable {
       );
     }
     if (chip != null && !chip.entry.isEmpty) {
-      return _entry(chip, chip.entry.backspace());
+      final outcome = chip.entry.backspace();
+      if ((outcome, _loweredValueOf(chip)) case (
+        EntryChanged(:final buffer),
+        final lowered?,
+      )) {
+        return _replaceLast(_respelled(chip, lowered, buffer.tokens));
+      }
+      return _entry(chip, outcome);
     }
     if (chips.isEmpty) return const TapeRefused(TapeRefusal.nothingToDelete);
     if (_withDivisorRepaired case final repaired?) return TapeChanged(repaired);
@@ -3535,6 +3547,23 @@ class Tape extends Equatable {
     ),
     EntryRefused(:final reason) => TapeEntryRefused(reason),
   };
+
+  Quantity? _loweredValueOf(ValueChip chip) {
+    final value = chip.exactValue;
+    if (value == null || chip.entry.tokens.last.power == 1) return null;
+    final typed = chip.copyWith(exact: () => null).value(parser);
+    return _isSameAmount(typed, value) ? null : ladder.lowered(value);
+  }
+
+  bool _isSameAmount(Quantity? typed, Quantity stored) =>
+      switch ((typed, stored)) {
+        (Area(squareTicks: final a), Area(squareTicks: final b)) ||
+        (
+          Volume(cubicFeet: final a),
+          Volume(cubicFeet: final b),
+        ) => DecimalNumberFormatter.clean(a) == DecimalNumberFormatter.clean(b),
+        _ => false,
+      };
 
   ValueChip _respelled(ValueChip chip, Quantity value, List<Token> tokens) {
     final spelled = EntryBuffer(List.unmodifiable(tokens));
