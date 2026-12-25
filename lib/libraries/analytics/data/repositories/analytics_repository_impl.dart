@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:construculator/libraries/analytics/current_screen_tracker.dart';
 import 'package:construculator/libraries/analytics/domain/entities/analytics_event.dart';
+import 'package:construculator/libraries/analytics/domain/entities/analytics_group.dart';
 import 'package:construculator/libraries/analytics/domain/entities/analytics_user_properties.dart';
 import 'package:construculator/libraries/analytics/domain/repositories/analytics_repository.dart';
 import 'package:construculator/libraries/analytics/domain/types/analytics_error_type.dart';
@@ -23,6 +24,7 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
   final PosthogWrapper _posthogWrapper;
   final CurrentScreenTracker _currentScreenTracker;
   final String _appVersion;
+  int _resetCount = 0;
   static final _logger = AppLogger().tag('AnalyticsRepositoryImpl');
 
   /// Creates an [AnalyticsRepositoryImpl].
@@ -132,6 +134,7 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
 
   @override
   Future<Either<Failure, void>> reset() async {
+    _resetCount++;
     try {
       await _flushQueuedEvents();
       await _posthogWrapper.reset();
@@ -179,5 +182,20 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
     } catch (e) {
       return Left(_handleError(e, 'setting group $groupType:$groupKey'));
     }
+  }
+
+  @override
+  Future<Either<Failure, void>> setGroups(List<AnalyticsGroup> groups) async {
+    final resetCountAtStart = _resetCount;
+    for (final analyticsGroup in List.of(groups)) {
+      if (_resetCount != resetCountAtStart) break;
+      final result = await group(
+        groupType: analyticsGroup.groupType,
+        groupKey: analyticsGroup.groupKey,
+        properties: analyticsGroup.properties,
+      );
+      if (result.isLeft()) return result;
+    }
+    return const Right(null);
   }
 }

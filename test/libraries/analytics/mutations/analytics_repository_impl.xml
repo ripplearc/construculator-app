@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- ANALYTICS REPOSITORY MUTATION TESTING -->
+    <!-- Targets: AnalyticsRepositoryImpl.setGroups, which sends several groups
+         as single group calls. -->
+
+    <files>
+        <file>lib/libraries/analytics/data/repositories/analytics_repository_impl.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 1: a failed group is ignored and the call reports success -->
+        <regex pattern="if \(result\.isLeft\(\)\) return result;" id="analytics_repository_impl.set_groups.ignore_failure">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 2: the call ends after the first group, even a good one -->
+        <regex pattern="if \(result\.isLeft\(\)\) return result;" id="analytics_repository_impl.set_groups.stop_after_first">
+            <mutation text="return result;"/>
+        </regex>
+
+        <!-- RULE 3: only the first group is sent -->
+        <regex pattern="in List\.of\(groups\)\) \{" id="analytics_repository_impl.set_groups.first_only">
+            <mutation text="in List.of(groups).take(1)) {"/>
+        </regex>
+
+        <!-- RULE 4: groups are sent in reverse order -->
+        <regex pattern="in List\.of\(groups\)\) \{" id="analytics_repository_impl.set_groups.reversed">
+            <mutation text="in List.of(groups).reversed) {"/>
+        </regex>
+
+        <!-- RULE 5: group properties are dropped -->
+        <regex pattern="properties: analyticsGroup\.properties," id="analytics_repository_impl.set_groups.drop_properties">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 6: the type and key are swapped -->
+        <regex pattern="groupType: analyticsGroup\.groupType," id="analytics_repository_impl.set_groups.type_from_key">
+            <mutation text="groupType: analyticsGroup.groupKey,"/>
+        </regex>
+
+        <!-- RULE 7: the caller's own list is walked while it can change -->
+        <regex pattern="in List\.of\(groups\)\) \{" id="analytics_repository_impl.set_groups.no_copy">
+            <mutation text="in groups) {"/>
+        </regex>
+
+        <!-- RULE 8: a reset during the call does not stop it -->
+        <regex pattern="if \(_resetCount != resetCountAtStart\) break;" id="analytics_repository_impl.set_groups.ignore_reset">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 9: a reset before the call stops it -->
+        <regex pattern="_resetCount != resetCountAtStart" id="analytics_repository_impl.set_groups.any_reset">
+            <mutation text="_resetCount != 0"/>
+        </regex>
+
+        <!-- RULE 10: a reset is not counted -->
+        <regex pattern="_resetCount\+\+;" id="analytics_repository_impl.reset.not_counted">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="analytics_repository_impl" expected-return="0">flutter test --timeout 2s test/libraries/analytics/units/data/repositories/analytics_repository_impl_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
