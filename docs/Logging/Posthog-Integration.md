@@ -146,7 +146,7 @@ android {
 
 **iOS** (`ios/Podfile`):
 ```ruby
-platform :ios, '13.0'  # PostHog Flutter SDK requires iOS 13+
+platform :ios, '15.0'  # App minimum; PostHog Flutter SDK requires iOS 13+
 ```
 
 ```bash
