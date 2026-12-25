@@ -71,7 +71,7 @@
         </regex>
     </rules>
     <commands>
-        <command group="quantity_list" expected-return="0">fvm flutter test test/features/preview/units/domain/mappers/quantity_list_mapper_test.dart test/features/preview/units/domain/converters/printed_quantity_converter_test.dart test/features/preview/units/domain/entities/quantity_line_entity_test.dart</command>
+        <command group="quantity_list" expected-return="0">fvm flutter test --timeout 2s test/features/preview/units/domain/mappers/quantity_list_mapper_test.dart test/features/preview/units/domain/converters/printed_quantity_converter_test.dart test/features/preview/units/domain/entities/quantity_line_entity_test.dart</command>
     </commands>
     <threshold failure="85">
         <rating over="85" name="A"/>
