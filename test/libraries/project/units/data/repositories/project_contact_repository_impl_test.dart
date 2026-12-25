@@ -297,8 +297,11 @@ void main() {
       expect(phone.rows.single['other_role'], isNull);
     });
 
-    for (final role in [ProjectContactRole.supplier, null]) {
-      test('drops the role words for the role ${role?.code}', () async {
+    for (final (role, label) in [
+      (ProjectContactRole.supplier, 'a listed role'),
+      (null, 'no role'),
+    ]) {
+      test('drops the role words for $label', () async {
         final result = await repository.addContact(
           projectId: _project,
           name: 'Ana',
@@ -307,7 +310,11 @@ void main() {
           otherRole: 'r' * 41,
         );
 
-        expect(result.getRightOrNull()?.otherRole, isNull);
+        final added = result.fold(
+          (failure) => fail('$failure'),
+          (contact) => contact,
+        );
+        expect(added.otherRole, isNull);
         expect(phone.rows.single['other_role'], isNull);
       });
     }
