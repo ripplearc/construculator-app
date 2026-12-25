@@ -75,7 +75,7 @@ void main() {
         tape = press(tape, 'pill');
         expect(lastResult(tape), 'Pitch-degrees 53.13°');
         tape = press(tape, '[Pitch]');
-        expect(lastResult(tape), 'Pitch-grade 133.3%');
+        expect(lastResult(tape), 'Pitch-grade 133.33%');
         tape = press(tape, '[Pitch]');
         expect(lastResult(tape), 'Pitch-rise per 12in run 16in/12in');
         expect(tape.chips, hasLength(3), reason: 'one ratio, three spellings');
@@ -95,12 +95,12 @@ void main() {
         var tape = landed(answered, DeterministicRules.pitchDegreesKey);
         expect(texts(tape), ['Rise8ft', 'Run6ft', 'Pitch-degrees 53.13°']);
         tape = landed(tape, DeterministicRules.pitchGradeKey);
-        expect(texts(tape), ['Rise8ft', 'Run6ft', 'Pitch-grade 133.3%']);
+        expect(texts(tape), ['Rise8ft', 'Run6ft', 'Pitch-grade 133.33%']);
 
         final diagonal = landed(tape, 'Diagonal');
         expect(
           texts(diagonal),
-          ['Rise8ft', 'Run6ft', 'Pitch-grade 133.3%', 'Diagonal 10ft'],
+          ['Rise8ft', 'Run6ft', 'Pitch-grade 133.33%', 'Diagonal 10ft'],
           reason: 'only a pitch reading rewrites the pitch answer',
         );
         final afterAnArc = landed(
@@ -119,12 +119,12 @@ void main() {
         var tape = press(const Tape(), '[Slope] 7');
         expect(strip(tape), [
           'Pitch-rise per 12in run: 13/16in/12in',
-          'Pitch-degrees: 4°',
+          'Pitch-degrees: 4.00°',
         ]);
         tape = press(tape, '[Pitch]');
         expect(lastResult(tape), 'Pitch-rise per 12in run 13/16in/12in');
         tape = press(tape, '[Pitch]');
-        expect(lastResult(tape), 'Pitch-degrees 4°');
+        expect(lastResult(tape), 'Pitch-degrees 4.00°');
         tape = press(tape, '[Pitch]');
         expect(lastResult(tape), 'Pitch-grade 7%');
       });
@@ -135,7 +135,7 @@ void main() {
         expect(strip(tape), [
           'Pitch-degrees: 26.57°',
           'Pitch-rise per 12in run: 6in/12in',
-          'Pitch-grade: 50%',
+          'Pitch-grade: 50.01%',
         ]);
         tape = press(tape, '[Pitch]');
         expect(lastResult(tape), 'Pitch-rise per 12in run 6in/12in');
@@ -166,7 +166,7 @@ void main() {
           const TapeRefused(TapeRefusal.noPitchToCycle),
         );
         final polygon = press(const Tape(), '[Diameter] 1 2 ft [Sides] 6');
-        expect(strip(polygon), contains('Corner angle: 120°'));
+        expect(strip(polygon), contains('Corner angle: 120.00°'));
         expect(texts(press(polygon, '[Pitch]')), [
           'Diameter12ft',
           'Sides6',
@@ -376,7 +376,7 @@ void main() {
     group('an out-of-range pitch says why (S89)', () {
       test('89° is steep but real; 899° cannot be a pitch', () {
         final steep = press(const Tape(), '[Pitch] 8 9');
-        expect(strip(steep).first, 'Pitch-degrees: 89°');
+        expect(strip(steep).first, 'Pitch-degrees: 89.00°');
         expect(rules.refusalFor(steep.namedValues), isNull);
         final wall = press(steep, '9');
         expect(strip(wall), isEmpty);
@@ -389,7 +389,7 @@ void main() {
         final flat = press(const Tape(), '[Pitch] 0');
         expect(rules.refusalFor(flat.namedValues), isNull);
         expect(strip(flat), [
-          'Pitch-degrees: 0°',
+          'Pitch-degrees: 0.00°',
           'Pitch-rise per 12in run: 0in/12in',
           'Pitch-grade: 0%',
         ]);
@@ -520,7 +520,7 @@ void main() {
       test('a pitch typed as a length is read before it is judged', () {
         final tape = press(const Tape(), '[Pitch] 9 5 in');
         expect(rules.refusalFor(tape.namedValues), isNull);
-        expect(strip(tape).first, 'Pitch-degrees: 82.8°');
+        expect(strip(tape).first, 'Pitch-degrees: 82.80°');
       });
     });
 
@@ -528,7 +528,7 @@ void main() {
       test('[Pitch] 30 × 2 is 60°, and an angle times a length is refused', () {
         expect(
           lastResult(press(const Tape(), '[Pitch] 3 0 × 2 =')),
-          'Calc 60°',
+          'Calc 60.00°',
         );
         expect(
           lastResult(press(const Tape(), '[Pitch] 3 0 × 2 ft =')),
@@ -556,8 +556,59 @@ void main() {
           grade.pressUnit(Unit.inch, takesAGrade: true),
           const TapeRefused(TapeRefusal.slopeTakesAGrade),
         );
-        expect(strip(grade)[1], 'Pitch-degrees: 4°');
+        expect(strip(grade)[1], 'Pitch-degrees: 4.00°');
       });
+    });
+  });
+
+  group('CA-1643: a grade shows two decimals (number display rules, part '
+      'N7)', () {
+    test('rows 82, 86 and 87: a rise and a run read as a pitch, an angle and '
+        'a grade', () {
+      for (final (keys, texts) in const [
+        (
+          '[Rise] 3 ft [Run] 9 ft 1 0 in',
+          [
+            'Pitch-rise per 12in run: 3-11/16in/12in',
+            'Pitch-degrees: 16.97°',
+            'Pitch-grade: 30.51%',
+          ],
+        ),
+        (
+          '[Rise] 1 in [Run] 1 2 in',
+          [
+            'Pitch-rise per 12in run: 1in/12in',
+            'Pitch-degrees: 4.76°',
+            'Pitch-grade: 8.33%',
+          ],
+        ),
+        (
+          '[Rise] 1 / 8 in [Run] 1 ft',
+          [
+            'Pitch-rise per 12in run: 1/8in/12in',
+            'Pitch-degrees: 0.60°',
+            'Pitch-grade: 1.04%',
+          ],
+        ),
+      ]) {
+        expect(strip(press(const Tape(), keys)).take(3), texts, reason: keys);
+      }
+    });
+
+    test('row 85: a slope of 6.25% reads 6.25% when the Pitch key comes to '
+        'the grade', () {
+      final tape = press(
+        const Tape(),
+        '[Slope] 6 . 2 5 [Pitch] [Pitch] [Pitch]',
+      );
+      expect(lastResult(tape), 'Pitch-grade 6.25%');
+    });
+
+    test('row 90: Pitch 9999999in is 89.9999°, not 90.00°', () {
+      expect(
+        strip(press(const Tape(), '[Pitch] 9 9 9 9 9 9 9 in')),
+        contains('Pitch-degrees: 89.9999°'),
+      );
     });
   });
 }

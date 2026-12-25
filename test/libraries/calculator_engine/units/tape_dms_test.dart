@@ -89,7 +89,7 @@ void main() {
         expect(strip(tape), [
           'Pitch-degrees: 23.28°',
           'Pitch-rise per 12in run: 5-3/16in/12in',
-          'Pitch-grade: 43%',
+          'Pitch-grade: 43.02%',
         ]);
       });
 
@@ -580,7 +580,7 @@ void main() {
           );
         }
         final calc = press(const Tape(), '0 . 5 ASIN × 2 =');
-        expect(lastResult(calc), 'Calc 60°');
+        expect(lastResult(calc), 'Calc 60.00°');
         expect(
           lastResult(press(calc, 'DMS')),
           'Calc 60°00\'00"',
@@ -598,7 +598,7 @@ void main() {
       test('38°30\'00" × 2 is 77°, and × 2ft is a Dimension Error', () {
         expect(
           lastResult(press(const Tape(), '3 8 DMS 3 0 × 2 =')),
-          'Calc 77°',
+          'Calc 77.00°',
         );
         final error = press(const Tape(), '3 8 DMS 3 0 × 2 ft =');
         expect(
@@ -617,7 +617,7 @@ void main() {
       test('inside a bracket the point promotes a bare number too', () {
         expect(
           lastResult(press(const Tape(), '( 3 8 . 3 0 . + 1 ( =')),
-          'Calc 39.5°',
+          'Calc 39.50°',
         );
       });
     });

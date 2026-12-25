@@ -85,16 +85,16 @@ void main() {
     });
 
     test('S70 and S110: ASIN and ACOS stop at ±1, ATAN takes any ratio', () {
-      expect(angle(TrigFunction.arcsine, 1), '90°');
-      expect(angle(TrigFunction.arcsine, -1), '-90°');
-      expect(angle(TrigFunction.arccosine, -1), '180°');
-      expect(angle(TrigFunction.arccosine, 1), '0°');
+      expect(angle(TrigFunction.arcsine, 1), '90.00°');
+      expect(angle(TrigFunction.arcsine, -1), '-90.00°');
+      expect(angle(TrigFunction.arccosine, -1), '180.00°');
+      expect(angle(TrigFunction.arccosine, 1), '0.00°');
       for (final ratio in [2.0, -1.5, 1.0000001]) {
         expect(TrigFunction.arcsine.of(ratio), isNull, reason: '$ratio');
         expect(TrigFunction.arccosine.of(ratio), isNull, reason: '$ratio');
       }
       expect(angle(TrigFunction.arctangent, 16 / 12), '53.13°');
-      expect(angle(TrigFunction.arctangent, -1), '-45°');
+      expect(angle(TrigFunction.arctangent, -1), '-45.00°');
       expect(
         TrigFunction.arcsine.of(0.5),
         isA<Angle>().having((a) => a.degrees, 'degrees', closeTo(30, 1e-9)),

@@ -704,7 +704,7 @@ class CalculatorState extends Equatable {
     )) {
       case RuleRefusal.pitchOutOfRange:
         return CalculatorPitchOutOfRangeNote(
-          isAtLeastARightAngle: _pitchDegrees >= DeterministicRules.rightAngle,
+          isAtLeastARightAngle: _pitchDegrees >= QuantityFormatter.rightAngle,
         );
       case RuleRefusal.flatPitchHasNoRun:
         return const CalculatorFlatPitchHasNoRunNote();

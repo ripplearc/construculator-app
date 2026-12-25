@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- ANGLE DIGITS MUTATION TESTING -->
+    <!-- Target: the digits an angle and a grade show on the display and in the
+         angle drawer near 0° and near 90° (CA-1643). Runs only
+         angle_digits_test.dart, because quantity_formatter_test.dart and
+         angle_memory_test.dart are too long to grow. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/quantity_formatter.dart</file>
+        <file>lib/libraries/calculator_engine/angle_memory.dart</file>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+    </files>
+
+    <rules>
+        <!-- CA-1643: an angle near 90° reads 90.00°, every angle gets six
+             decimals, a negative one is missed, the typed decimals are
+             lost, or the step stops short -->
+        <regex pattern="_readsRightAngle\(degrees, decimals\)\) \{" dotAll="true" id="quantity_formatter.degrees.right_angle">
+            <mutation text="false) {"/>
+            <mutation text="true) {"/>
+        </regex>
+        <regex pattern="math\.max\(typed, DecimalRules\.degrees\.decimals\);" dotAll="true" id="quantity_formatter.degrees.typed_decimals">
+            <mutation text="DecimalRules.degrees.decimals;"/>
+        </regex>
+        <regex pattern="decimals\s*&lt;\s*DecimalRules\.mostDegreeDecimals" dotAll="true" id="quantity_formatter.degrees.stops_short">
+            <mutation text="decimals &lt; DecimalRules.mostDegreeDecimals - 1"/>
+        </regex>
+        <regex pattern="\.round\(degrees, DecimalRules\.degrees, typedDecimals: decimals\)\s*\.abs\(\)" dotAll="true" id="quantity_formatter.degrees.reads_right_angle">
+            <mutation text=".round(degrees, DecimalRules.degrees, typedDecimals: decimals)"/>
+            <mutation text=".round(degrees, DecimalRules.degrees).abs()"/>
+        </regex>
+
+        <!-- CA-1643 (rule 4.16): the seconds of a D:M:S answer start at a
+             decimal too many, stop one short or go one too far -->
+        <regex pattern="static const int mostSecondsDecimals = 6;" dotAll="true" id="angle_memory.drawer.most_seconds_decimals">
+            <mutation text="static const int mostSecondsDecimals = 5;"/>
+            <mutation text="static const int mostSecondsDecimals = 7;"/>
+        </regex>
+        <regex pattern="for \(var decimals = 0; decimals &lt;= mostSecondsDecimals; decimals\+\+\) \{" dotAll="true" id="angle_memory.drawer.seconds_decimals">
+            <mutation text="for (var decimals = 1; decimals &lt;= mostSecondsDecimals; decimals++) {"/>
+            <mutation text="for (var decimals = 0; decimals &lt; mostSecondsDecimals; decimals++) {"/>
+        </regex>
+
+        <!-- CA-1643 (rule B4): float noise keeps an angle from being 90° for
+             Pitch, or for the limit the drawer names -->
+        <regex pattern="if \(DecimalNumberFormatter\.clean\(angle\.value\.degrees\) &gt;=\s*QuantityFormatter\.rightAngle\) \{" dotAll="true" id="angle_digits.pitch.float_noise">
+            <mutation text="if (angle.value.degrees &gt;= QuantityFormatter.rightAngle) {"/>
+        </regex>
+        <regex pattern="final size = DecimalNumberFormatter\.clean\(degrees\)\.abs\(\);" dotAll="true" id="angle_digits.drawer.float_noise">
+            <mutation text="final size = degrees.abs();"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="angle_digits" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/angle_digits_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
