@@ -7,7 +7,9 @@
 
     <files>
         <file>lib/libraries/calculator_engine/tape.dart</file>
+        <file>lib/libraries/calculator_engine/entry_buffer.dart</file>
         <file>lib/libraries/calculator_engine/models/chip.dart</file>
+        <file>lib/libraries/calculator_engine/models/token.dart</file>
         <file>lib/libraries/calculator_engine/quantity_formatter.dart</file>
         <file>lib/libraries/calculator_engine/unit_ladder.dart</file>
     </files>
@@ -40,9 +42,9 @@
             <mutation text="'${_wholeNumber(feet.toDouble(), false)}ft '"/>
             <mutation text="'${_wholeNumber(feet.toDouble(), true)}ft '"/>
         </regex>
-        <regex pattern="if\s*\(whole\s*!=\s*0\s*\|\|\s*fraction\.denominator\s*==\s*0\)\s*Token\(" dotAll="true" id="quantity_formatter.inch_tokens.zero_whole">
-            <mutation text="Token("/>
-            <mutation text="if (whole != 0) Token("/>
+        <regex pattern="if\s*\(whole\s*!=\s*0\s*\|\|\s*fraction\.denominator\s*==\s*0\)\s*Token\.converted\(" dotAll="true" id="quantity_formatter.inch_tokens.zero_whole">
+            <mutation text="Token.converted("/>
+            <mutation text="if (whole != 0) Token.converted("/>
         </regex>
 
         <!-- CA-1644 (B13): a ton whose unit was deleted and pressed again is
@@ -55,6 +57,61 @@
              its own digits, so a raise writes it anew -->
         <regex pattern="DecimalNumberFormatter\.clean\(amount\)\s*==\s*DecimalNumberFormatter\.clean\(token\.value\);" dotAll="true" id="unit_ladder.reads_exactly.cleaned">
             <mutation text="amount == token.value;"/>
+        </regex>
+
+        <!-- R1: a ⌫ that empties a chip typed after a finished length leaves
+             the empty chip, or removes one that is edited, holds an operator
+             or a name, or follows a value that takes digits -->
+        <regex pattern="if \(\(outcome, _finishedLengthBefore\(chip\)\) case \(\s*EntryChanged\(buffer: EntryBuffer\(isEmpty: true\)\)," dotAll="true" id="tape.backspace.own_chip_emptied">
+            <mutation text="if ((outcome, _finishedLengthBefore(chip)) case ( EntryChanged(),"/>
+            <mutation text="if ((outcome, null as ValueChip?) case ( EntryChanged(buffer: EntryBuffer(isEmpty: true)),"/>
+        </regex>
+        <regex pattern="_reactivated\(previous\),\s*\]\),\s*\);\s*\}\s*if" dotAll="true" id="tape.backspace.previous_not_active">
+            <mutation text="previous, ]), ); } if"/>
+        </regex>
+        <regex pattern="if \(editing != null \|\| chip\.operator != null \|\| chip\.key != null\) \{" dotAll="true" id="tape.finished_length_before.guards">
+            <mutation text="if (chip.operator != null || chip.key != null) {"/>
+            <mutation text="if (editing != null || chip.key != null) {"/>
+            <mutation text="if (editing != null || chip.operator != null) {"/>
+        </regex>
+        <regex pattern="\[\.\.\., final ValueChip previous, _\] when _takesNoMoreDigits\(previous\) =&gt;" dotAll="true" id="tape.finished_length_before.takes_digits">
+            <mutation text="[..., final ValueChip previous, _] =&gt;"/>
+            <mutation text="[..., final ValueChip previous, _] when _isARoundedLength(previous) =&gt;"/>
+            <mutation text="[..., final ValueChip previous, _] when previous.entry.endsWithClosedInchFraction =&gt;"/>
+        </regex>
+
+        <!-- R1 (B10): a converted number has no separator on the tape, or a
+             ton loses its space -->
+        <regex pattern="DecimalNumberFormatter\.withThousands\(digits\) != digits," dotAll="true" id="token.converted.groups_thousands">
+            <mutation text="false,"/>
+        </regex>
+        <regex pattern="unitAfterSpace: unit == Unit\.ton," dotAll="true" id="token.converted.ton_space">
+            <mutation text="unitAfterSpace: false,"/>
+            <mutation text="unitAfterSpace: true,"/>
+        </regex>
+        <regex pattern="groupsThousands \? DecimalNumberFormatter\.withThousands\(digits\) : digits;" dotAll="true" id="token.written_digits.grouped">
+            <mutation text="digits;"/>
+            <mutation text="DecimalNumberFormatter.withThousands(digits);"/>
+        </regex>
+        <regex pattern="groupsThousands: unit == null &amp;&amp; groupsThousands," dotAll="true" id="token.copy_with.separator_outlives_unit">
+            <mutation text="groupsThousands: groupsThousands,"/>
+            <mutation text=""/>
+        </regex>
+        <regex pattern="isWholeOfMixed \? token\.writtenDigits" dotAll="true" id="entry_buffer.text.mixed_whole_grouped">
+            <mutation text="isWholeOfMixed ? token.digits"/>
+        </regex>
+        <regex pattern="return '\$\{token\.writtenDigits\}'" dotAll="true" id="entry_buffer.text.grouped">
+            <mutation text="return '${token.digits}'"/>
+        </regex>
+        <regex pattern="List&lt;Token&gt; _decimalInches\(Length value\) =&gt; \[\s*Token\.converted\(" dotAll="true" id="unit_ladder.decimal_inches.grouped">
+            <mutation text="List&lt;Token&gt; _decimalInches(Length value) =&gt; [ Token("/>
+        </regex>
+
+        <!-- R1 (B6): a length of minus one foot or more reads in decimal feet -->
+        <regex pattern="\|\|\s*feet\.compareTo\(const Rational\(-1\)\) &lt;= 0\)\) \{" dotAll="true" id="unit_ladder.foot_inch.below_zero">
+            <mutation text=")) {"/>
+            <mutation text="|| feet.compareTo(const Rational(-1)) &lt; 0)) {"/>
+            <mutation text="|| feet.compareTo(const Rational(0)) &lt;= 0)) {"/>
         </regex>
     </rules>
 

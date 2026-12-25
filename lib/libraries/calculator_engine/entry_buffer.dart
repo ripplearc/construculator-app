@@ -357,7 +357,9 @@ class EntryBuffer extends Equatable {
   /// included, as the strip writes it: 0ft 0-7/16in accepted from the strip
   /// reads 0ft 0-7/16in on the tape (walkthrough 21.2, step 18). A ton
   /// made by a conversion keeps the space the strip writes (2.5 ton), where
-  /// a typed ton reads 78ton ([Token.unitAfterSpace]).
+  /// a typed ton reads 78ton ([Token.unitAfterSpace]), and a converted
+  /// number of 1,000 or more its separator ([Token.groupsThousands]). The
+  /// text is for reading only; a value comes from the [tokens].
   String get text {
     final text = StringBuffer();
     for (final (index, token) in tokens.indexed) {
@@ -366,14 +368,14 @@ class EntryBuffer extends Equatable {
       if (text.isNotEmpty) {
         text.write(_isMixedNumber(tokens[index - 1], token) ? '-' : ' ');
       }
-      text.write(isWholeOfMixed ? token.digits : _spelled(token));
+      text.write(isWholeOfMixed ? token.writtenDigits : _spelled(token));
     }
     return text.toString();
   }
 
   String _spelled(Token token) {
     if (token.isDegreesMinutesSeconds) return _degreesMinutesSeconds(token);
-    return '${token.digits}'
+    return '${token.writtenDigits}'
         '${token.denominator == null ? '' : '/${token.denominator}'}'
         '${token.unitAfterSpace ? ' ' : ''}'
         '${token.unit?.suffix ?? ''}'

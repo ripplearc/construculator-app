@@ -193,6 +193,15 @@ class DecimalNumberFormatter {
   static double clean(double value) =>
       double.parse(value.toStringAsPrecision(cleanDigits));
 
+  /// [number], plain digits with an optional minus and decimals, with the
+  /// thousands separator [write] adds: 61728.39 is 61,728.39.
+  static String withThousands(String number) {
+    const marks = NumberMarks.english;
+    final sign = number.startsWith(marks.minus) ? marks.minus : '';
+    final [whole, ...rest] = number.substring(sign.length).split(marks.decimal);
+    return '$sign${[_grouped(whole, marks.group), ...rest].join(marks.decimal)}';
+  }
+
   /// The text of [value], a finite number, by the [rules] of its kind.
   ///
   /// [typedDecimals] is the largest count of decimals typed on the way to
@@ -309,7 +318,7 @@ class DecimalNumberFormatter {
     return [if (fraction.isNotEmpty) fraction];
   }
 
-  String _grouped(String whole, String mark) {
+  static String _grouped(String whole, String mark) {
     final buffer = StringBuffer();
     for (var i = 0; i < whole.length; i++) {
       if (i > 0 && (whole.length - i) % 3 == 0) buffer.write(mark);

@@ -320,45 +320,41 @@ class QuantityFormatter extends Equatable {
   }
 
   /// The tokens a converted value is read by on the tape, written
-  /// the way [format] writes the chip, ungrouped: a ft-in reading as
+  /// the way [format] writes the chip: a ft-in reading as
   /// [footInchTokens], inches as whole inches and the fraction of an inch
   /// at the Fractional resolution setting (39-3/8in, and 1/4in with no zero
   /// before it), every other unit as
   /// the number [format] writes under it, with the unit's power (0.83ft³,
-  /// 1777.78yd², 0.91m, 0.03 ton). So a chip accepted from the strip reads
+  /// 1,777.78yd², 0.91m, 0.03 ton). So a chip accepted from the strip reads
   /// on the tape as it read on the strip, never a respelling of the same
   /// value (Section 1.2; decision tree row 201), and a unit key pressed on
   /// the value writes the same text (number display rules of 17 December
-  /// 2026). The tokens are
-  /// only how the value is read; the caller keeps the exact quantity beside
-  /// them (rule 4.15). An angle or a scalar is never offered as a
-  /// conversion and has no tokens here.
+  /// 2026). The tokens are only how the value is read, in plain digits with a
+  /// mark for the separator of the thousands ([Token.groupsThousands]); the
+  /// caller keeps the exact quantity beside them (rule 4.15). An angle or a
+  /// scalar is never offered as a conversion and has no tokens here.
   List<Token> tokens(Quantity value) => switch (value) {
     Length(unit: Unit.footInch) => footInchTokens(value),
     Length(unit: Unit.inch) => _inchTokens(value.inches),
     Length(:final unit) => [
-      Token(digits: _decimalLengthNumber(value, false), unit: unit),
+      Token.converted(digits: _decimalLengthNumber(value, false), unit: unit),
     ],
     Area(:final unit) => [
-      Token(
+      Token.converted(
         digits: _areaNumber(value, false),
         unit: unit,
         power: unit == Unit.acre ? 1 : 2,
       ),
     ],
     Volume(:final unit) => [
-      Token(
+      Token.converted(
         digits: _volumeNumber(value, false),
         unit: unit,
         power: unit == Unit.boardFoot ? 1 : 3,
       ),
     ],
     Weight(:final unit) => [
-      Token(
-        digits: _weightNumber(value, false),
-        unit: unit,
-        unitAfterSpace: unit == Unit.ton,
-      ),
+      Token.converted(digits: _weightNumber(value, false), unit: unit),
     ],
     Angle() || Scalar() || Money() => const [],
   };
@@ -369,9 +365,9 @@ class QuantityFormatter extends Equatable {
     );
     return [
       if (whole != 0 || fraction.denominator == 0)
-        Token(digits: '$whole', unit: Unit.inch),
+        Token.converted(digits: '$whole', unit: Unit.inch),
       if (fraction.denominator != 0)
-        Token(
+        Token.converted(
           digits: '${fraction.numerator}',
           denominator: '${fraction.denominator}',
           unit: Unit.inch,
@@ -397,10 +393,10 @@ class QuantityFormatter extends Equatable {
       wholeInches = 0;
     }
     return [
-      Token(digits: '$feet', unit: Unit.foot),
-      Token(digits: '$wholeInches', unit: Unit.inch),
+      Token.converted(digits: '$feet', unit: Unit.foot),
+      Token.converted(digits: '$wholeInches', unit: Unit.inch),
       if (fraction.denominator != 0)
-        Token(
+        Token.converted(
           digits: '${fraction.numerator}',
           denominator: '${fraction.denominator}',
           unit: Unit.inch,

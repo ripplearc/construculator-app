@@ -206,7 +206,11 @@ void main() {
         expect(
           press(const [Token(digits: '264', unit: Unit.inch)], Unit.millimetre),
           const UnitKeyConverted(Length(16896, unit: Unit.millimetre), [
-            Token(digits: '6705.6', unit: Unit.millimetre),
+            Token(
+              digits: '6705.6',
+              unit: Unit.millimetre,
+              groupsThousands: true,
+            ),
           ]),
         );
       });
@@ -220,7 +224,12 @@ void main() {
           expect(outcome, isA<UnitKeyConverted>());
           final converted = outcome as UnitKeyConverted;
           expect(converted.tokens, const [
-            Token(digits: '2106', unit: Unit.foot, power: 3),
+            Token(
+              digits: '2106',
+              unit: Unit.foot,
+              power: 3,
+              groupsThousands: true,
+            ),
           ]);
           expect((converted.value as Volume).unit, Unit.foot);
         },
@@ -242,7 +251,13 @@ void main() {
           ], Unit.boardFoot),
           const UnitKeyConverted(
             Volume(2106, unit: Unit.boardFoot, firstMadeIn: Unit.foot),
-            [Token(digits: '25272', unit: Unit.boardFoot)],
+            [
+              Token(
+                digits: '25272',
+                unit: Unit.boardFoot,
+                groupsThousands: true,
+              ),
+            ],
           ),
         );
       });
@@ -254,7 +269,14 @@ void main() {
           ], Unit.foot),
           const UnitKeyConverted(
             Volume(2106, unit: Unit.foot, firstMadeIn: Unit.boardFoot),
-            [Token(digits: '2106', unit: Unit.foot, power: 3)],
+            [
+              Token(
+                digits: '2106',
+                unit: Unit.foot,
+                power: 3,
+                groupsThousands: true,
+              ),
+            ],
           ),
         );
       });
@@ -468,7 +490,14 @@ void main() {
           ], Unit.inch),
           const UnitKeyConverted(
             Volume(2106, unit: Unit.inch, firstMadeIn: Unit.yard),
-            [Token(digits: '3639168', unit: Unit.inch, power: 3)],
+            [
+              Token(
+                digits: '3639168',
+                unit: Unit.inch,
+                power: 3,
+                groupsThousands: true,
+              ),
+            ],
           ),
         );
       });

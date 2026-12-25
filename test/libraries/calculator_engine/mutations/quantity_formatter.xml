@@ -237,16 +237,16 @@
 
         <!-- RULE X33: the ft-in tokens leave out the fraction, or write one
              for a whole number of inches -->
-        <regex pattern="Token\(digits: '\$wholeInches', unit: Unit\.inch\),\s*if \(fraction\.denominator != 0\)\s*Token\(" dotAll="true" id="formatter.foot_inch_tokens.fraction">
-            <mutation text="Token(digits: '$wholeInches', unit: Unit.inch), if (false) Token("/>
-            <mutation text="Token(digits: '$wholeInches', unit: Unit.inch), if (true) Token("/>
+        <regex pattern="Token\.converted\(digits: '\$wholeInches', unit: Unit\.inch\),\s*if \(fraction\.denominator != 0\)\s*Token\.converted\(" dotAll="true" id="formatter.foot_inch_tokens.fraction">
+            <mutation text="Token.converted(digits: '$wholeInches', unit: Unit.inch), if (false) Token.converted("/>
+            <mutation text="Token.converted(digits: '$wholeInches', unit: Unit.inch), if (true) Token.converted("/>
         </regex>
 
         <!-- RULE R3a (CA-1088 3/6): the inch tokens leave out the fraction, or
              write one for a whole number of inches -->
-        <regex pattern="Token\(digits: '\$whole', unit: Unit\.inch\),\s*if \(fraction\.denominator != 0\)" dotAll="true" id="formatter.tokens.inch_fraction">
-            <mutation text="Token(digits: '$whole', unit: Unit.inch), if (false)"/>
-            <mutation text="Token(digits: '$whole', unit: Unit.inch), if (true)"/>
+        <regex pattern="Token\.converted\(digits: '\$whole', unit: Unit\.inch\),\s*if \(fraction\.denominator != 0\)" dotAll="true" id="formatter.tokens.inch_fraction">
+            <mutation text="Token.converted(digits: '$whole', unit: Unit.inch), if (false)"/>
+            <mutation text="Token.converted(digits: '$whole', unit: Unit.inch), if (true)"/>
         </regex>
 
         <!-- RULE R3b: an area or a volume token forgets its power, or an acre
@@ -260,16 +260,9 @@
             <mutation text="power: 3,"/>
         </regex>
 
-        <!-- RULE R4: a ton token is written without the space the chip
-             shows, or every weight gets one -->
-        <regex pattern="unitAfterSpace: unit == Unit\.ton," dotAll="true" id="formatter.tokens.ton_space">
-            <mutation text="unitAfterSpace: false,"/>
-            <mutation text="unitAfterSpace: true,"/>
-        </regex>
-
-        <!-- RULE R3c: a token is written grouped, as the strip chip is -->
-        <regex pattern="Token\(digits: _decimalLengthNumber\(value, false\), unit: unit\)," dotAll="true" id="formatter.tokens.grouped_length">
-            <mutation text="Token(digits: _decimalLengthNumber(value, true), unit: unit),"/>
+        <!-- RULE R3c: the digits of a token hold the separator -->
+        <regex pattern="Token\.converted\(digits: _decimalLengthNumber\(value, false\), unit: unit\)," dotAll="true" id="formatter.tokens.grouped_length">
+            <mutation text="Token.converted(digits: _decimalLengthNumber(value, true), unit: unit),"/>
         </regex>
         <!-- RULE (S2a 1/2, CA-1090): a piece reads height first -->
         <regex pattern="'\$\{formatStoredLength\(size\.width\)\} x \$\{formatStoredLength\(size\.height\)\}'" dotAll="true" id="quantity_formatter.piece_size.height_first">

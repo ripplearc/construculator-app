@@ -85,6 +85,13 @@
             <mutation text=""/>
             <mutation text="_unitAfterSpaceKey: true,"/>
         </regex>
+        <regex pattern="if \(token\.groupsThousands\) _groupsThousandsKey: true," dotAll="true" id="tape_value_codec.token.separator_dropped">
+            <mutation text=""/>
+            <mutation text="_groupsThousandsKey: true,"/>
+        </regex>
+        <regex pattern="json\.containsKey\(_groupsThousandsKey\) &amp;&amp;" dotAll="true" id="tape_value_codec.separator.older_tape_reads">
+            <mutation text=""/>
+        </regex>
         <regex pattern="json\.containsKey\(_unitAfterSpaceKey\) &amp;&amp;" dotAll="true" id="tape_value_codec.space.older_tape_reads">
             <mutation text=""/>
         </regex>

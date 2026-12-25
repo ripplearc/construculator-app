@@ -302,6 +302,10 @@ void main() {
         EntryBuffer([Token(digits: '0.65')]),
         EntryBuffer([Token(digits: '1', unit: Unit.ton, unitAfterSpace: true)]),
         EntryBuffer([Token(digits: '1', unit: Unit.ton)]),
+        EntryBuffer([
+          Token(digits: '5000', unit: Unit.yard, groupsThousands: true),
+        ]),
+        EntryBuffer([Token(digits: '5000', unit: Unit.yard)]),
       ];
       for (final entry in entries) {
         final json = TapeValueCodec.entry(entry);
@@ -352,6 +356,29 @@ void main() {
           const EntryBuffer([Token(digits: '1', unit: Unit.ton)]),
         ).single.containsKey('sp'),
         isFalse,
+      );
+    });
+
+    test('the separator of "5,000yd" is written as gt over plain digits, and '
+        'a typed 5000yd or a tape saved before has none', () {
+      final [converted, typed] = [
+        for (final grouped in [true, false])
+          TapeValueCodec.entry(
+            EntryBuffer([
+              Token(digits: '5000', unit: Unit.yard, groupsThousands: grouped),
+            ]),
+          ),
+      ];
+      expect(converted.single['n'], '5000');
+      expect(converted.single['gt'], isTrue);
+      expect(typed.single.containsKey('gt'), isFalse);
+      expect(TapeValueCodec.entryFrom(converted, 'tokens').text, '5,000yd');
+      expect(TapeValueCodec.entryFrom(typed, 'tokens').text, '5000yd');
+      expect(
+        () => TapeValueCodec.entryFrom([
+          {...converted.single, 'gt': 'yes'},
+        ], 'tokens'),
+        throwsFormatException,
       );
     });
 

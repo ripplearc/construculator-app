@@ -49,6 +49,7 @@ abstract final class TapeValueCodec {
   static const String _secondsKey = 's';
   static const String _typedAsKey = 't';
   static const String _unitAfterSpaceKey = 'sp';
+  static const String _groupsThousandsKey = 'gt';
   static const int _mostDecimals = 20;
   static const int _highestPower = 3;
 
@@ -132,6 +133,7 @@ abstract final class TapeValueCodec {
         _secondsKey: token.seconds,
         _typedAsKey: token.typedAs,
         if (token.unitAfterSpace) _unitAfterSpaceKey: true,
+        if (token.groupsThousands) _groupsThousandsKey: true,
       },
   ];
 
@@ -152,6 +154,9 @@ abstract final class TapeValueCodec {
     unitAfterSpace:
         json.containsKey(_unitAfterSpaceKey) &&
         flag(json, _unitAfterSpaceKey, where),
+    groupsThousands:
+        json.containsKey(_groupsThousandsKey) &&
+        flag(json, _groupsThousandsKey, where),
   );
 
   static String _fraction(Rational inches) =>

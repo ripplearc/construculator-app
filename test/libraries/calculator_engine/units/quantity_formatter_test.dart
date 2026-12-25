@@ -90,12 +90,17 @@ void main() {
         );
         expect(formatter.format(millimetres), '6,705.6mm');
         expect(formatter.tokens(millimetres), const [
-          Token(digits: '6705.6', unit: Unit.millimetre),
+          Token(digits: '6705.6', unit: Unit.millimetre, groupsThousands: true),
         ]);
         final yards = Area(16000.0 * squareTicksPerSquareFoot, unit: Unit.yard);
         expect(formatter.format(yards), '1,777.78yd²');
         expect(formatter.tokens(yards), const [
-          Token(digits: '1777.78', unit: Unit.yard, power: 2),
+          Token(
+            digits: '1777.78',
+            unit: Unit.yard,
+            power: 2,
+            groupsThousands: true,
+          ),
         ]);
         final acres = Area(16000.0 * squareTicksPerSquareFoot, unit: Unit.acre);
         expect(formatter.format(acres), '0.3673acre');
@@ -119,7 +124,9 @@ void main() {
         ]);
         expect(
           formatter.tokens(const Weight(500000, unit: Unit.pound)),
-          const [Token(digits: '5000', unit: Unit.pound)],
+          const [
+            Token(digits: '5000', unit: Unit.pound, groupsThousands: true),
+          ],
           reason: 'only a ton is written after a space',
         );
         expect(formatter.tokens(const Scalar(1.5)), isEmpty);

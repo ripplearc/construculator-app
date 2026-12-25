@@ -3125,6 +3125,12 @@ class Tape extends Equatable {
   /// offered once more: a recalled value is finished and never becomes a
   /// typed start that ⌫ edits into one digit at a time (rule 4.16).
   ///
+  /// A digit after a length that takes no more digits starts a chip of its
+  /// own ([typeDigit]), so the ⌫ that takes its last character back removes
+  /// that chip and makes the length active again: 18ft 8in reads 6.22yd
+  /// after [Yards], and 1 ⌫ × 22ft = is 410.67ft². A chip that is edited, or
+  /// holds an operator or a name, stays.
+  ///
   /// On a raised value a unit key wrote, ⌫ takes the power off the stored
   /// value too, so 36ft³ that reads 1.333yd³ is 12ft² that reads 1.333yd²,
   /// and not the 11.997ft² of those digits (rule B3).
@@ -3183,6 +3189,17 @@ class Tape extends Equatable {
     }
     if (chip != null && !chip.entry.isEmpty) {
       final outcome = chip.entry.backspace();
+      if ((outcome, _finishedLengthBefore(chip)) case (
+        EntryChanged(buffer: EntryBuffer(isEmpty: true)),
+        final previous?,
+      )) {
+        return TapeChanged(
+          _with([
+            ...chips.sublist(0, chips.length - 2),
+            _reactivated(previous),
+          ]),
+        );
+      }
       if ((outcome, _loweredValueOf(chip)) case (
         EntryChanged(:final buffer),
         final lowered?,
@@ -3204,6 +3221,17 @@ class Tape extends Equatable {
         remaining,
       )._reopenedAt(remaining.length - 1, closed),
       ResultChip() || ErrorChip() => TapeChanged(_with(remaining)),
+    };
+  }
+
+  ValueChip? _finishedLengthBefore(ValueChip chip) {
+    if (editing != null || chip.operator != null || chip.key != null) {
+      return null;
+    }
+    return switch (chips) {
+      [..., final ValueChip previous, _] when _takesNoMoreDigits(previous) =>
+        previous,
+      _ => null,
     };
   }
 

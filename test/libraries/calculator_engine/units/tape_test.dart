@@ -928,7 +928,7 @@ void main() {
           'deleting it leaves the exact quantity (rules B2 and B3)', () {
         final converted = press(const Tape(), '[Width] 1 8 ft 8 in yd');
         expect(converted.active!.entry.text, '6.22yd');
-        final restored = press(converted, '5 ⌫ ⌫');
+        final restored = press(converted, '5 ⌫');
         expect(restored.active!.entry.text, '6.22yd');
         expect(
           restored.active!.value(parser),

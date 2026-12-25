@@ -364,25 +364,184 @@ void main() {
       expect(read(0), '0in');
     });
 
-    test('the feet of a compound are grouped on a result and never in the '
-        'tokens a value is read by', () {
+    test('the feet of a compound are grouped on a result and a landed '
+        'chip, over plain digits', () {
       const negative = Length(
         -(15000 * 12 + 6) * Length.ticksPerInch,
         unit: Unit.footInch,
       );
       expect(formatter.format(negative), '-15,000ft 6in');
       expect(formatter.format(negative, groupThousands: false), '-15000ft 6in');
-      expect(
-        EntryBuffer(
-          formatter.tokens(
-            const Length(
-              (15000 * 12 + 6) * Length.ticksPerInch,
-              unit: Unit.footInch,
-            ),
-          ),
-        ).text,
-        '15000ft 6in',
+      final tokens = formatter.tokens(
+        const Length(
+          (15000 * 12 + 6) * Length.ticksPerInch,
+          unit: Unit.footInch,
+        ),
       );
+      expect(EntryBuffer(tokens).text, '15,000ft 6in');
+      expect(tokens.first.digits, '15000');
+    });
+  });
+
+  group('CA-1644 R1: ⌫ on a digit typed after a value that takes none', () {
+    Quantity result(String keys) =>
+        (press(const Tape(), keys).chips.last as ResultChip).value;
+
+    test('the ⌫ that takes the last character back makes the value before it '
+        'active again, so the next key goes on with it (rule 4.12)', () {
+      for (final (landed, shown, next, answer) in [
+        ('1 8 ft 8 in yd', '6.22yd', '× 2 2 ft =', '410.67ft²'),
+        ('1 m in', '39-3/8in', '× 2 =', '6ft 6-3/4in'),
+        ('3 / 4 in', '3/4in', '× 2 =', '0ft 1-1/2in'),
+      ]) {
+        final before = press(const Tape(), landed);
+        for (final slip in ['1 ⌫', '1 2 ⌫ ⌫', '. ⌫ ⌫', '1 / ⌫ ⌫', '1 ft ⌫ ⌫']) {
+          final tape = press(before, slip);
+          expect(texts(tape), [shown], reason: '$landed $slip');
+          expect(tape, before, reason: '$landed $slip');
+          expect(
+            formatter.format(result('$landed $slip $next')),
+            answer,
+            reason: '$landed $slip $next',
+          );
+        }
+      }
+    });
+
+    test('an area, a volume and a weight a unit key landed go on after the '
+        'same slip', () {
+      for (final (landed, shown, answer) in [
+        ('1 0 ft ft yd', '1.11yd²', '2.22yd²'),
+        ('1 0 ft ft ft yd', '0.37yd³', '0.74yd³'),
+        ('5 0 0 1 lbs ton', '2.5 ton', '5 ton'),
+      ]) {
+        expect(texts(press(const Tape(), '$landed 1 ⌫')), [shown]);
+        expect(formatter.format(result('$landed 1 ⌫ × 2 =')), answer);
+      }
+    });
+
+    test('an operator or a name before the value stays', () {
+      final added = press(const Tape(), '2 ft + 1 8 ft 8 in yd 1 ⌫');
+      expect(added, press(const Tape(), '2 ft + 1 8 ft 8 in yd'));
+      expect(
+        formatter.format(result('2 ft + 1 8 ft 8 in yd 1 ⌫ × 2 =')),
+        '41ft 4in',
+      );
+      final named = press(const Tape(), '[Width] 1 8 ft 8 in yd 1 ⌫');
+      expect(texts(named), ['Width6.22yd']);
+      expect(named, press(const Tape(), '[Width] 1 8 ft 8 in yd'));
+    });
+
+    test('an emptied chip with an operator or a name of its own stays, and so '
+        'does one that is edited or follows a value that takes digits', () {
+      final operator = press(const Tape(), '1 8 ft 8 in yd × 1 ⌫');
+      expect(texts(operator), ['6.22yd', '']);
+      expect((operator.chips.last as ValueChip).operator, Operator.multiply);
+      expect(texts(press(const Tape(), '1 8 ft 8 in yd [Width] 1 ⌫')), [
+        '6.22yd',
+        'Width',
+      ]);
+      final edited = changed(
+        press(const Tape(), '1 8 ft 8 in yd 1').tapChip(1),
+      );
+      final emptied = press(edited, '⌫');
+      expect(emptied.editing!.index, 1);
+      expect(texts(emptied), ['6.22yd', '']);
+      final raised = press(const Tape(), '1 2 ft ft ft 5 in ⌫ ⌫');
+      expect(texts(raised), ['12ft³', '']);
+    });
+
+    test('in an open bracket the digit is refused, so ⌫ takes the unit', () {
+      final open = press(
+        changed(const Tape().pressBracket()),
+        '1 8 ft 8 in yd',
+      );
+      expect(
+        open.typeDigit('1'),
+        const TapeRefused(TapeRefusal.addAnOperatorFirst),
+      );
+      expect(texts(press(open, '⌫')), ['(6.22']);
+    });
+  });
+
+  group(
+    'CA-1644 R1: the thousands separator of a converted number (rule B10)',
+    () {
+      test('a unit key and the strip land the same separator, and a typed '
+          'number has none', () {
+        for (final (keys, text) in [
+          ('1 5 0 0 0 ft yd', '5,000yd'),
+          ('2 9 9 7 ft yd', '999yd'),
+          ('1 5 0 0 0 yd ft', '45,000ft 0in'),
+          ('1 5 0 0 0 ft in', '180,000in'),
+          ('1 5 0 0 0 cm in', '5,905-1/2in'),
+          ('1 5 0 0 0 in 1 / 2 in in', '15,000.5in'),
+          ('1 5 0 0 0 ft ft yd', '1,666.67yd²'),
+          ('7 8 yd yd yd ft', '2,106ft³'),
+          ('7 8 yd yd yd bf', '25,272bf'),
+          ('1 2 3 4 5 6 7 8 9 lbs ton', '61,728.39 ton'),
+          ('1 5 0 0 0 ft', '15000ft'),
+          ('1 5 0 0 0 ft ft', '15000ft²'),
+        ]) {
+          expect(texts(press(const Tape(), keys)), [text], reason: keys);
+        }
+        final typed = press(const Tape(), '1 5 0 0 0 ft');
+        final offer = (typed.active!.value(parser)! as Length).spelledIn(
+          Unit.yard,
+        );
+        expect(formatter.format(offer), '5,000yd');
+        expect(
+          changed(typed.acceptConversion(offer)).active,
+          press(typed, 'yd').active,
+        );
+      });
+
+      test('⌫ and more digits work on the plain number, and the value stays '
+          'exact', () {
+        for (final (keys, text, inches) in [
+          ('1 5 0 0 0 ft yd ⌫ yd', '5000yd', 180000),
+          ('1 5 0 0 0 ft yd ⌫ 7 yd', '50007yd', 1800252),
+          ('1 5 0 0 0 ft yd 1 ⌫', '5,000yd', 180000),
+          ('1 5 0 0 0 ft yd 1 ft', '5,000yd 1ft', 180012),
+          ('1 5 0 0 0 yd ft 1 3 in', '45,001ft 1in', 540013),
+        ]) {
+          final chip = press(const Tape(), keys).active!;
+          expect(chip.entry.text, text, reason: keys);
+          expect(
+            (chip.value(parser)! as Length).inches,
+            Rational(inches),
+            reason: keys,
+          );
+        }
+        expect(texts(press(const Tape(), '1 5 0 0 0 ft yd ⌫')), ['5000']);
+        expect(texts(press(const Tape(), '1 5 0 0 0 ft yd yd')), ['5,000yd²']);
+        expect(texts(press(const Tape(), '1 5 0 0 0 ft yd yd ⌫')), ['5,000yd']);
+      });
+    },
+  );
+
+  group('CA-1644 R1: [Feet] on a length below zero (rule B6)', () {
+    String landed(String keys) => formatter.format(
+      (press(const Tape(), keys).chips.last as ResultChip).value,
+    );
+
+    test('it reads as the positive length does, with a minus: at one foot, '
+        'just inside it and just outside it', () {
+      for (final (larger, text) in [
+        ('3 1 . 4 8 cm', '1ft 0in'),
+        ('3 1 . 1 7 cm', '0.99ft'),
+        ('3 1 . 7 8 cm', '1ft 0-1/8in'),
+        ('2 0 1 cm', '6ft 6-3/4in'),
+      ]) {
+        expect(landed('$larger − 1 cm = ft'), text);
+        expect(landed('1 cm − $larger = ft'), '-$text');
+      }
+    });
+
+    test('the key goes from feet and inches to decimal feet and back', () {
+      expect(landed('1 m − 2 m = ft'), '-3ft 3-3/8in');
+      expect(landed('1 m − 2 m = ft ft'), '-3.28ft');
+      expect(landed('1 m − 2 m = ft ft ft'), '-3ft 3-3/8in');
     });
   });
 }

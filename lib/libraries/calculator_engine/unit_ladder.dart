@@ -262,7 +262,8 @@ class UnitLadder extends Equatable {
     final feet = value.inches / Unit.foot.inchesPer;
     if (key == Unit.foot &&
         !wasCompound &&
-        feet.compareTo(const Rational(1)) >= 0) {
+        (feet.compareTo(const Rational(1)) >= 0 ||
+            feet.compareTo(const Rational(-1)) <= 0)) {
       return Unit.footInch;
     }
     return key;
@@ -282,7 +283,7 @@ class UnitLadder extends Equatable {
   }
 
   List<Token> _decimalInches(Length value) => [
-    Token(
+    Token.converted(
       digits: _numbers.write(
         value.amountIn(Unit.inch),
         DecimalRules.decimalInches,

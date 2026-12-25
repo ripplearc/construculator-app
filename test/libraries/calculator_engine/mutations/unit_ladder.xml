@@ -53,10 +53,10 @@
 
         <!-- RULE 6: a value under a foot is shown as 0ft 4in, or a whole
              number of feet loses its inches (24in reads 2ft, not 2ft 0in) -->
-        <regex pattern="feet\.compareTo\(const Rational\(1\)\) &gt;= 0\) \{" dotAll="true" id="unit_ladder.foot_inch_or_key.a_foot_or_more">
-            <mutation text="true) {"/>
-            <mutation text="feet.compareTo(const Rational(1)) &gt; 0) {"/>
-            <mutation text="feet.compareTo(const Rational(1)) &gt;= 0 &amp;&amp; !feet.isWhole) {"/>
+        <regex pattern="\(feet\.compareTo\(const Rational\(1\)\) &gt;= 0 \|\|" dotAll="true" id="unit_ladder.foot_inch_or_key.a_foot_or_more">
+            <mutation text="(true ||"/>
+            <mutation text="(feet.compareTo(const Rational(1)) &gt; 0 ||"/>
+            <mutation text="(feet.compareTo(const Rational(1)) &gt;= 0 &amp;&amp; !feet.isWhole ||"/>
         </regex>
 
         <!-- RULE 8: board feet stop being a volume key -->
