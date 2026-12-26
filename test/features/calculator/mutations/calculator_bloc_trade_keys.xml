@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR BLOC: THE MATERIALS KEYS THAT CANNOT ANSWER -->
+    <!-- Targets: the Drywall key, its read of the stores, and the Alerts of a
+         Materials key refused for its value or its kind. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULES (G1, CA-1072; Section 3.3, walkthrough 19.1): the Drywal
+             key names nothing and opens its chip as before, or names the
+             area for the other trade -->
+        <regex pattern="if \(answered != null\) return answered;" dotAll="true" id="calculator_bloc.trade_key.names_nothing">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULES (CA-1478, R1; Section 1.4): the trade key reads the last
+             answer of a lasting watch on the stores, so it acts in the
+             order the keys were pressed; a store that has not answered is
+             not called empty, and an empty one is told; the answer is of
+             the key's own trade; the watch follows the unit system, and
+             an answer under one system does not stand for the other; a
+             store error leaves the last answer -->
+        <regex pattern="_emptyStores\?\.contains\(trade\)\s*\?\?\s*false" dotAll="true" id="calculator_bloc.trade_key.empty_store">
+            <mutation text="false"/>
+            <mutation text="_emptyStores?.contains(trade) ?? true"/>
+        </regex>
+        <regex pattern="if\s*\(stores\.sizesFor\(trade\)\.isEmpty\)\s*trade" dotAll="true" id="calculator_bloc.trade_key.store_read_for_the_other_trade">
+            <mutation text="if (stores.sizesFor(Trade.masonry).isEmpty) trade"/>
+            <mutation text="if (stores.sizesFor(trade).isNotEmpty) trade"/>
+        </regex>
+        <regex pattern="_watchEmptyStores\(change\.nextState\.tape\.preferences\.system\);" dotAll="true" id="calculator_bloc.trade_key.empty_stores_not_watched_again">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if\s*\(system == _emptyStoresSystem\)\s*return;" dotAll="true" id="calculator_bloc.trade_key.empty_stores_watched_on_every_change">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_emptyStores\s*=\s*null;" dotAll="true" id="calculator_bloc.trade_key.empty_stores_kept_across_systems">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="onError:\s*\(Object error, StackTrace stackTrace\)\s*=&gt;\s*_logger\.warning\('The empty stores watch failed', error, stackTrace\)," dotAll="true" id="calculator_bloc.trade_key.empty_stores_error_uncaught">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_tradeKeys = \{'Drywal': Trade\.drywall\};" dotAll="true" id="calculator_bloc.trade_key.wrong_trade">
+            <mutation text="_tradeKeys = {'Drywal': Trade.masonry};"/>
+        </regex>
+
+        <!-- RULES (CA-1582; Section 21.3): a Materials key's refusal
+             does not reach the tape, or a key is mapped to the wrong
+             reading -->
+        <regex pattern="if \(tape\.pressMaterialsKey\(materials\) case final refused\?\) \{\s*return refused;\s*\}" dotAll="true" id="calculator_bloc.materials_key.refusal_dropped">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="'Footng': MaterialsKey\.footing,\s*'Fence': MaterialsKey\.fence,\s*'Qty@OC': MaterialsKey\.quantityAtSpacing,\s*'Weight': MaterialsKey\.weight,\s*'Cost': MaterialsKey\.cost," dotAll="true" id="calculator_bloc.materials_key.wrong_reading">
+            <mutation text="'Footng': MaterialsKey.weight, 'Fence': MaterialsKey.fence, 'Qty@OC': MaterialsKey.quantityAtSpacing, 'Weight': MaterialsKey.weight, 'Cost': MaterialsKey.cost,"/>
+            <mutation text="'Footng': MaterialsKey.footing, 'Fence': MaterialsKey.cost, 'Qty@OC': MaterialsKey.quantityAtSpacing, 'Weight': MaterialsKey.weight, 'Cost': MaterialsKey.cost,"/>
+            <mutation text="'Footng': MaterialsKey.footing, 'Fence': MaterialsKey.fence, 'Qty@OC': MaterialsKey.weight, 'Weight': MaterialsKey.weight, 'Cost': MaterialsKey.cost,"/>
+            <mutation text="'Footng': MaterialsKey.footing, 'Fence': MaterialsKey.fence, 'Qty@OC': MaterialsKey.quantityAtSpacing, 'Weight': MaterialsKey.weight,"/>
+            <mutation text="'Footng': MaterialsKey.footing, 'Fence': MaterialsKey.fence, 'Qty@OC': MaterialsKey.quantityAtSpacing, 'Cost': MaterialsKey.cost,"/>
+        </regex>
+        <regex pattern="'Cost': MaterialsKey\.cost,\s*'Msnry': MaterialsKey\.masonry," dotAll="true" id="calculator_bloc.materials_key.masonry_unread">
+            <mutation text="'Cost': MaterialsKey.cost,"/>
+        </regex>
+
+        <!-- RULE (K13): Drywal is not read for its kind -->
+        <regex pattern="'Msnry': MaterialsKey\.masonry,\s*'Drywal': MaterialsKey\.drywall," dotAll="true" id="calculator_bloc.materials_key.drywall_unread">
+            <mutation text="'Msnry': MaterialsKey.masonry,"/>
+        </regex>
+
+        <!-- RULES (CA-1478): a trade key's refusal raises no Alert, or the
+             empty store is named for the other trade -->
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.areaMustBeMoreThanZero\), _, _\) =&gt;\s*const CalculatorAreaMoreThanZeroToast\(\)," dotAll="true" id="calculator_state.toast.area_of_zero_silent">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.noSheetSizes\), _, _\) =&gt;\s*const CalculatorNoSizesToast\(Trade\.drywall\)," dotAll="true" id="calculator_state.toast.no_sheet_sizes">
+            <mutation text=""/>
+            <mutation text="(TapeRefused(reason: TapeRefusal.noSheetSizes), _, _) =&gt; const CalculatorNoSizesToast(Trade.masonry),"/>
+        </regex>
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.noPieceSizes\), _, _\) =&gt;\s*const CalculatorNoSizesToast\(Trade\.masonry\)," dotAll="true" id="calculator_state.toast.no_piece_sizes">
+            <mutation text=""/>
+            <mutation text="(TapeRefused(reason: TapeRefusal.noPieceSizes), _, _) =&gt; const CalculatorNoSizesToast(Trade.drywall),"/>
+        </regex>
+
+        <!-- RULES (CA-1582): a Materials key's refusal raises no Alert, or
+             the wrong one -->
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.lengthMustBeMoreThanZero\), _, _\) =&gt;\s*const CalculatorLengthMoreThanZeroToast\(\)," dotAll="true" id="calculator_state.toast.length_of_zero_silent">
+            <mutation text=""/>
+            <mutation text="(TapeRefused(reason: TapeRefusal.lengthMustBeMoreThanZero), _, _) =&gt; const CalculatorVolumeMoreThanZeroToast(),"/>
+        </regex>
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.volumeMustBeMoreThanZero\), _, _\) =&gt;\s*const CalculatorVolumeMoreThanZeroToast\(\)," dotAll="true" id="calculator_state.toast.volume_of_zero_silent">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULES (K13; decision tree row 623): a Materials key refused for
+             its kind raises no Alert, or the Alert loses the value shown -->
+        <regex pattern="\(TapeMaterialsKeyRefused\(:final key, :final shown, :final value\), _, _\) =&gt;" dotAll="true" id="calculator_state.toast.needs_kind_silent">
+            <mutation text="(TapeMaterialsKeyRefused(:final key, :final shown, :final value), _, _) when false =&gt;"/>
+        </regex>
+        <regex pattern="amount: value,\s*amountText: value == null \? null : _clashTextOf\(shown, value\)," dotAll="true" id="calculator_state.toast.needs_kind_amount">
+            <mutation text="amount: null, amountText: value == null ? null : _clashTextOf(shown, value),"/>
+            <mutation text="amount: value, amountText: null,"/>
+            <mutation text="amount: value, amountText: value == null ? null : _clashTextOf(null, value),"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_bloc_trade_keys" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_bloc_trade_keys_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

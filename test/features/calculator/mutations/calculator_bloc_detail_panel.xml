@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR BLOC: THE DETAIL PANEL AND ITS SHEET TABLE -->
+    <!-- Targets: the tiles, the rows of the sheet table, and a row deleted.
+         -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <!-- T2a 2/3 (CA-1095): deleting a row of the sheet table -->
+        <regex pattern="on&lt;CalculatorSizeRowDeleted&gt;\(_onSizeRowDeleted\);" dotAll="true" id="calculator_bloc.size_row_deleted.unhandled">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="\.where\(\(row\) =&gt; row\.id == event\.rowId\)" dotAll="true" id="calculator_bloc.size_row_deleted.wrong_row">
+            <mutation text=".where((row) =&gt; row.id != event.rowId)"/>
+        </regex>
+        <regex pattern="if \(!identical\(size, row\.count\.size\)\) size," dotAll="true" id="calculator_bloc.size_row_deleted.row_kept_until_store_answers">
+            <mutation text="size,"/>
+        </regex>
+        <regex pattern="row\.count\.size\)\) size,\s*\],\s*\);" dotAll="true" id="calculator_bloc.size_row_deleted.other_store_emptied">
+            <mutation text="row.count.size)) size, ], masonrySizes: const [], );"/>
+        </regex>
+        <regex pattern="emit\(state\.copyWith\(stores: remaining\)\);" dotAll="true" id="calculator_bloc.size_row_deleted.no_early_emit">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(deleted\.isLeft\(\) &amp;&amp;" dotAll="true" id="calculator_bloc.size_row_deleted.restores_on_success">
+            <mutation text="if (deleted.isRight() &amp;&amp;"/>
+        </regex>
+
+        <!-- RULE: the tiles give way to Calc as row 1 does -->
+        <regex pattern="List&lt;CalculatorSuggestion&gt; get dimensions =&gt; \[" dotAll="true" id="calculator_state.dimensions.hidden_by_calc">
+            <mutation text="List&lt;CalculatorSuggestion&gt; get dimensions =&gt; [ if (tape.runningTotal case ChainValue(isCalculation: true)) ...const &lt;CalculatorSuggestion&gt;[] else"/>
+        </regex>
+
+        <!-- T2a 2/3 (CA-1095): the sheet table of the detail panel -->
+        <regex pattern="if \(area == null\) return null;\s*final seenSizes" dotAll="true" id="calculator_state.size_table.without_an_area">
+            <mutation text="if (area == null) return const CalculatorSizeTable(areaText: '', rows: []); final seenSizes"/>
+        </regex>
+
+        <!-- R1 (B1): a row is named by its size and its place again, so the
+             row after a deleted twin takes the name of the row just swiped -->
+        <regex pattern="id: count\.size\.id \?\? '\$sizeText#\$before'," dotAll="true" id="calculator_state.size_table.row_named_by_place">
+            <mutation text="id: '$sizeText#$before',"/>
+        </regex>
+        <regex pattern="final before = seenSizes\[sizeText\] \?\? 0;" dotAll="true" id="calculator_state.size_table.twins_share_an_id">
+            <mutation text="const before = 0;"/>
+        </regex>
+        <regex pattern="seenSizes\[sizeText\] = before \+ 1;" dotAll="true" id="calculator_state.size_table.twins_not_counted">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="countText: tape\.formatter\.format\(count\.value\)," dotAll="true" id="calculator_state.size_table.raw_count">
+            <mutation text="countText: '${count.count}',"/>
+        </regex>
+        <regex pattern="dimensions\.isNotEmpty \|\| sizeTable != null;" dotAll="true" id="calculator_state.has_details.one_part_only">
+            <mutation text="dimensions.isNotEmpty;"/>
+            <mutation text="sizeTable != null;"/>
+            <mutation text="dimensions.isNotEmpty &amp;&amp; sizeTable != null;"/>
+        </regex>
+
+        <!-- RULE: the table lists no row, or the tiles are not the rule
+             answers -->
+        <regex pattern="rows: \[for \(final count in materialCounts\) _sizeRow\(count, seenSizes\)\]," dotAll="true" id="calculator_state.size_table.rows_dropped">
+            <mutation text="rows: const [],"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_bloc_detail_panel" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_bloc_detail_panel_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

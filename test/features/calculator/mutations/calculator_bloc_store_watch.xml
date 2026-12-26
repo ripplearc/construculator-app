@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR BLOC: THE WATCH ON THE TRADE STORES -->
+    <!-- Targets: the watch while an area is on the display, and which answers
+         of the stores are kept. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULES (S2a 2/2, CA-1090; G1, CA-1072): the watch on the trade
+             stores while an area is on the display -->
+        <!-- RULE: the stores are watched with no area on the display, or
+             only then -->
+        <!-- No rule for "if (system == _watchedSystem) return;" nor for
+             "if (next.stores != const TradeStores())": without the first
+             the watch is opened again and answers with the same stores,
+             and without the second an empty event meets empty stores, so
+             both mutants end in an equal state. -->
+        <regex pattern="final system =\s*next\.areaForCounts == null &amp;&amp; next\.volumeForWeights == null\s*\? null\s*: next\.tape\.preferences\.system;" dotAll="true" id="calculator_bloc.watch.whatever_the_display_holds">
+            <mutation text="final system = next.tape.preferences.system;"/>
+            <mutation text="final system = next.areaForCounts != null ? null : next.tape.preferences.system;"/>
+            <mutation text="final system = next.areaForCounts == null ? null : next.tape.preferences.system;"/>
+            <mutation text="final system = next.volumeForWeights == null ? null : next.tape.preferences.system;"/>
+        </regex>
+
+        <!-- RULE (R1, F2): a store error on the watch is left uncaught -->
+        <regex pattern="onError: \(Object error, StackTrace stackTrace\) =&gt;\s*_logger\.warning\('The trade stores watch failed', error, stackTrace\)," dotAll="true" id="calculator_bloc.watch.error_uncaught">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE (R1, F3): the stores read for an area that left the
+             display stay in the state -->
+        <regex pattern="add\(const CalculatorTradeStoresArrived\(TradeStores\(\)\)\);" dotAll="true" id="calculator_bloc.watch.left_area_keeps_stores">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE: the stores' answer is not kept -->
+        <regex pattern="emit\(state\.copyWith\(stores: event\.stores\)\);" dotAll="true" id="calculator_bloc.stores.not_kept">
+            <mutation text="emit(state);"/>
+        </regex>
+
+        <!-- RULE: stores that answer after the area left the display are
+             kept -->
+        <regex pattern="if \(_watchedSystem == null &amp;&amp; event\.stores != const TradeStores\(\)\) return;" dotAll="true" id="calculator_bloc.stores.kept_with_no_area">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_bloc_store_watch" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_bloc_store_watch_test.dart test/features/calculator/units/blocs/calculator_bloc_equals_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

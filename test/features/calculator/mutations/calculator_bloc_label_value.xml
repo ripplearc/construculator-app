@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR BLOC: THE LABEL, THE VALUE ROW AND A BRACKET'S FACTOR -->
+    <!-- Targets: the operator a bracket chip carries, the reading of a plain
+         number under Pitch, and the reopened divisor after ÷ 0 =. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 12: a bracket has no factor -->
+        <regex pattern="BracketChip\(:final operator\?\) => operatorIcons\[operator\]," dotAll="true" id="calculator_state.chips.bracket_without_factor">
+            <mutation text="BracketChip() => null,"/>
+        </regex>
+
+        <!-- RULE 13: + is drawn as − -->
+        <regex pattern="Operator\.add: CoreIcons\.addOperator," dotAll="true" id="calculator_state.factor.add_as_subtract">
+            <mutation text="Operator.add: CoreIcons.subtractOperator,"/>
+        </regex>
+
+        <!-- RULE 14: − is drawn as + -->
+        <regex pattern="Operator\.subtract: CoreIcons\.subtractOperator," dotAll="true" id="calculator_state.factor.subtract_as_add">
+            <mutation text="Operator.subtract: CoreIcons.addOperator,"/>
+        </regex>
+
+        <!-- RULE 15: × is drawn as ÷ -->
+        <regex pattern="Operator\.multiply: CoreIcons\.multiplyOperator," dotAll="true" id="calculator_state.factor.multiply_as_divide">
+            <mutation text="Operator.multiply: CoreIcons.divide,"/>
+        </regex>
+
+        <!-- RULE 16: ÷ is drawn as × -->
+        <regex pattern="Operator\.divide: CoreIcons\.divide," dotAll="true" id="calculator_state.factor.divide_as_multiply">
+            <mutation text="Operator.divide: CoreIcons.multiplyOperator,"/>
+        </regex>
+
+        <!-- RULE (S1b 4/6, R3): the reopened divisor after ÷ 0 = keeps the
+             Division… label instead of the error's title -->
+        <regex pattern="ValueChip\(\) when _readsTheReopenedDivisor =&gt; CalculatorDisplayLabel\(" dotAll="true" id="calculator_state.display_label.reopened_divisor_untitled">
+            <mutation text="ValueChip() when false =&gt; CalculatorDisplayLabel("/>
+        </regex>
+
+        <!-- RULE: the value row no longer reads Error on the reopened divisor -->
+        <regex pattern="ValueChip\(\) =&gt; _readsTheReopenedDivisor,\s*_ =&gt; false,\s*\};" dotAll="true" id="calculator_state.value_reads_error.divisor_has_a_value">
+            <mutation text="_ =&gt; false, };"/>
+        </regex>
+
+        <!-- RULE (CA-1541): a fraction over 12 closed with Inch writes its
+             value, 6in/12in, not the typed text with the suffix (6/12in/12in);
+             a quarter inch keeps the suffix form -->
+        <regex pattern="\[Token\(denominator: _\?, unit: Unit\.inch\)\] =&gt; chip\.readsRiseInTwelve," dotAll="true" id="calculator_state.value_text.rise_in_twelve_with_inch">
+            <mutation text="[Token(denominator: _?, unit: Unit.inch)] =&gt; false,"/>
+            <mutation text="[Token(denominator: _?, unit: Unit.inch)] =&gt; true,"/>
+        </regex>
+        <regex pattern="\[Token\(denominator: _\?, unit: null\)\] =&gt; !chip\.isActive," dotAll="true" id="calculator_state.value_text.bare_fraction_while_typing">
+            <mutation text="[Token(denominator: _?, unit: null)] =&gt; true,"/>
+        </regex>
+
+        <!-- RULE (CA-1541): a plain Pitch rise reads 8in/12in on the value
+             row and the tape, and a weight under it gets the "stays as
+             8in/12in" words -->
+        <regex pattern="if \(chip\.readsPlainNumberAsRise\) \{\s*return _withReadingSuffix\(" dotAll="true" id="calculator_state.plain_rise.value_text">
+            <mutation text="if (false) { return _withReadingSuffix("/>
+        </regex>
+        <regex pattern="readsRise: typed\?\.readsPlainNumberAsRise \?\? false," dotAll="true" id="calculator_state.plain_rise.weight_words">
+            <mutation text="readsRise: false,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_bloc_label_value" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_bloc_label_value_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
