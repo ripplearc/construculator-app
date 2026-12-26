@@ -23,7 +23,6 @@ class PreviewRoutesModule extends Module {
     PreviewModule(appBootstrap),
   ];
 
-  // TODO: [CA-1611] Do not ship this route before the cost lines of an estimate can be read for the Preview page. https://ripplearc.youtrack.cloud/issue/CA-1611
   @override
   void routes(RouteManager r) {
     r.child(

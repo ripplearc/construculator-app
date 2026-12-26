@@ -382,7 +382,8 @@ void main() {
       }
 
       testWidgets(
-        'Preview does nothing until the cost lines can be read (CA-1611)',
+        'Preview opens the Preview page of the estimate once it has a '
+        'line',
         (WidgetTester tester) async {
           setUpAuthenticatedUser(
             credentialId: 'test-credential-id',
@@ -399,18 +400,13 @@ void main() {
 
           await pumpAppAtRoute(tester, testEstimationRoute);
           await tester.pumpAndSettle();
-          await tester.tap(
-            find.byKey(AddCostBottomBar.previewButtonKey),
-            warnIfMissed: false,
-          );
+          await tester.tap(find.byKey(AddCostBottomBar.previewButtonKey));
           await tester.pump();
 
           final fakeRouter = Modular.get<AppRouter>() as FakeAppRouter;
           expect(
             fakeRouter.navigationHistory,
-            isNot(
-              contains(RouteCall('$fullPreviewRoute/$testEstimationId', null)),
-            ),
+            contains(RouteCall('$fullPreviewRoute/$testEstimationId', null)),
           );
         },
       );
