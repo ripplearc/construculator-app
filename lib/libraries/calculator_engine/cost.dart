@@ -68,6 +68,11 @@ enum RateUnit {
     this.quantityPer = 1,
   });
 
+  /// Whether a price saved per this unit also prices [other]: two units of
+  /// area are linked, and two of volume. Sheets and board feet have a price of
+  /// their own only (decision tree row 593).
+  bool isLinkedTo(RateUnit other) => power >= 2 && power == other.power;
+
   /// The unit [value] is priced per, by the unit it is shown in; `null`
   /// for a value no rate is quoted per. An area in cm² or mm² is priced at
   /// the m² rate and a volume in cm³ or mm³ at the m³ rate, as there is no
@@ -142,19 +147,19 @@ final class CostRate extends Equatable {
 /// its Rate and Waste pills. A recount after a pill is edited goes through
 /// [recount], which keeps the quantity the cost was made from.
 ///
-/// The quantity is priced as the display shows it, in every unit, with no
-/// rounding up to an order amount (row 624; decision tree rows 237 and
-/// 238: "Each cost uses the shown quantity"; row 464: "The cost uses the
-/// shown count: 1.56 × $10.00 = $15.60. Never $15.63, which uses the
-/// stored count"): a result at two decimals in the unit it was first shown
-/// in, and a typed value as it was typed, so 0.0741yd³ typed costs 0.0741 ×
-/// the yd³ rate. A value in cm² or mm³ is rounded there and then counted in
-/// m² or m³, so 50cm² at \$132.00/m² costs 0.005 × \$132.00 = \$0.66. An
-/// area or a volume is priced as it was first shown, before any unit tap, at
-/// the rate of that unit (rule 4.15: "A unit tap never changes the cost"):
-/// 2ft³ keeps its cost once the Yards key writes it as 0.074yd³ (row 624,
-/// Case 4), and 450ft³ that lands as 16.67yd³ is priced in yd³. A count that
-/// shows 0.00 costs \$0.00 (row 467: "0.00 is a number, not words").
+/// The cost is the number on screen times the price of the unit on screen
+/// (number display rules of 17 December 2026, part N10), with no rounding up
+/// to an order amount: 1.98yd³ at \$150.00/yd³ is \$297.00. A result is
+/// priced as it is written and a typed value as it was typed, so 0.0741yd³
+/// typed costs 0.0741 × the yd³ price. A unit tap changes both the number and
+/// the price: 2ft³ at \$150.00/yd³ costs 2 × \$150.00 ÷ 27 = \$11.11, and
+/// once the Yards key writes it as 0.074yd³ it costs \$11.10. Back in the
+/// first unit the first cost returns.
+///
+/// A unit with no price of its own takes the one saved for another unit of
+/// the same kind, converted exactly ([isConverted]; decision tree row 593). A
+/// value in cm² or mm³ is rounded there and then counted in m² or m³, so 50cm²
+/// at \$132.00/m² costs 0.005 × \$132.00 = \$0.66.
 final class MaterialCost extends Equatable {
   /// The key the strip labels the offer and the accepted cost by.
   static const String key = 'Cost';
@@ -179,46 +184,38 @@ final class MaterialCost extends Equatable {
     this.isTyped = false,
   });
 
-  /// [value] priced at the rate of its unit among [rates], or `null` when
-  /// no rate is quoted per that unit, or the rate cannot price anything.
-  /// A bare number is priced per sheet only when [isSheetCount] says it is
-  /// a drywall count (the number on the display under "Number of sheets").
-  /// An area or a volume is priced in the unit it was first shown in, so
-  /// neither a unit tap nor a new System of units changes its cost (row 624:
-  /// "Cost keeps the amount as it was first shown"): an area in
-  /// [Area.firstMadeIn], a volume in [Volume.firstShownIn], so 450ft³ that
-  /// lands as 16.67yd³ is priced in yd³, ( 50ft³ ) = that lands as 50ft³ in
-  /// ft³, and 2ft³ that a tap writes as 0.074yd³ in ft³. [isTyped] says
-  /// [value] is shown as it was typed.
+  /// [value] priced at the price of the unit it is written in, or `null`
+  /// when the app has no price per that unit ([RateUnit.of]: an acre, an
+  /// in³), or the price cannot price anything. [rates] are the prices the
+  /// user typed, the one saved last at the end. A unit among them takes its
+  /// own price; any other takes the last one saved for a unit it is linked to
+  /// ([RateUnit.isLinkedTo]; decision tree row 593: "a converted price is
+  /// replaced when the user types a price for another unit in the group"). A
+  /// bare number is priced per sheet only when [isSheetCount] says it is a
+  /// drywall count (the number on the display under "Number of sheets").
+  /// [isTyped] says [value] is shown as it was typed.
   static MaterialCost? of(
     Quantity value,
     List<CostRate> rates, {
     bool isSheetCount = false,
     bool isTyped = false,
   }) {
-    final priced = switch (value) {
-      Area(:final firstMadeIn) => value.spelledIn(firstMadeIn),
-      Volume(:final firstShownIn) => value.spelledIn(firstShownIn),
-      _ => value,
-    };
-    final unit = switch (priced) {
+    final unit = switch (value) {
       Scalar() => isSheetCount ? RateUnit.sheet : null,
-      _ => RateUnit.of(priced),
+      _ => RateUnit.of(value),
     };
     if (unit == null) return null;
-    for (final rate in rates) {
-      if (rate.unit == unit) {
-        return rate.isUsable
-            ? MaterialCost(quantity: priced, rate: rate, isTyped: isTyped)
-            : null;
-      }
-    }
-    return null;
+    final rate =
+        rates.where((rate) => rate.unit == unit).firstOrNull ??
+        rates.where((rate) => rate.unit.isLinkedTo(unit)).lastOrNull;
+    if (rate == null || !rate.isUsable) return null;
+    return MaterialCost(quantity: value, rate: rate, isTyped: isTyped);
   }
 
   /// [value] priced at [rate] by the number on screen, or `null` when [rate]
-  /// prices another kind of quantity (lumber is priced per thousand board
-  /// feet only, and nothing else is) or can price nothing. An accepted cost
+  /// prices another kind of quantity (typed lumber has no price per cubic
+  /// foot, and a volume never read in board feet none per thousand of them)
+  /// or can price nothing. An accepted cost
   /// is made again this way after an edit (rule 4.7), so it keeps the rate
   /// its pills state when the edit writes the value in another unit: 36ft³
   /// that lands as 1.33yd³ costs 1.33 × 27 × \$6.50, and 0.2548acre at a
@@ -233,8 +230,10 @@ final class MaterialCost extends Equatable {
   }) {
     final isPricedByRate = switch (value) {
       Area() => rate.unit.power == 2,
-      Volume(isMadeInBoardFeet: true) => rate.unit.power == 1,
-      Volume() => rate.unit.power == 3,
+      Volume(unit: Unit.boardFoot, :final isMadeInBoardFeet) =>
+        rate.unit.power == 1 || rate.unit.power == 3 && !isMadeInBoardFeet,
+      Volume(:final isMadeInBoardFeet) =>
+        rate.unit.power == 3 || rate.unit.power == 1 && isMadeInBoardFeet,
       Scalar() => isSheetCount && rate.unit.power == 0,
       _ => false,
     };
@@ -244,7 +243,7 @@ final class MaterialCost extends Equatable {
 
   /// The quantity as the display shows it, counted in the rate's unit: 50cm²
   /// at a rate per m² is 0.005. The number is a typed value as typed, and a
-  /// result as the formatter writes it in the unit it was first shown in
+  /// result as the formatter writes it in the unit on screen
   /// ([QuantityFormatter.roundedAsWritten] for an area,
   /// [QuantityFormatter.acresAsWritten] for one in acres,
   /// [QuantityFormatter.volumeOrCountAsWritten] for the rest). An amount that
@@ -279,6 +278,27 @@ final class MaterialCost extends Equatable {
     }
     final divisor = numerator.gcd(denominator);
     return Money((numerator ~/ divisor) / (denominator ~/ divisor));
+  }
+
+  /// Whether [rate] was saved for another unit than the one on screen, so
+  /// that the chip shows [rateOnScreen] with the typed price next to it.
+  bool get isConverted => rateOnScreen.unit != rate.unit;
+
+  /// The price of the unit on screen, for the chip to show: \$150.00/yd³ is
+  /// \$5.5556/ft³ for a value in ft³. [cost] never uses it, as it works from
+  /// [rate] exactly. A quantity in a unit with no price keeps [rate].
+  CostRate get rateOnScreen {
+    final onScreen = RateUnit.of(quantity);
+    final (shown, saved) = (onScreen?.unit, rate.unit.unit);
+    if (onScreen == null || shown == null || saved == null) return rate;
+    if (onScreen.power != rate.unit.power) return rate;
+    final ratio =
+        _inchesIn(shown, onScreen.power) / _inchesIn(saved, onScreen.power);
+    return CostRate(
+      unit: onScreen,
+      dollars: rate.dollars * ratio.numerator / ratio.denominator,
+      wastePercent: rate.wastePercent,
+    );
   }
 
   /// The same quantity at another rate or waste, as the pills recompute

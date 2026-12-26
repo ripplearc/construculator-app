@@ -1,4 +1,5 @@
 import 'package:construculator/libraries/calculator_engine/cost.dart';
+import 'package:construculator/libraries/calculator_engine/decimal_number_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/entry_buffer.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/read_as_offer.dart';
@@ -279,6 +280,21 @@ final class ValueChip extends TapeChip {
       return value;
     }
     return null;
+  }
+
+  /// Whether the number the chip shows is its whole area or volume, as a
+  /// typed 0.0741yd³ is. The 0.074yd³ a unit key wrote for 2ft³ is not: it is
+  /// rounded as a result is.
+  bool showsItsWholeValue(QuantityParser parser) {
+    final kept = exactValue;
+    if (kept == null) return true;
+    return switch ((kept, _typedUnder(parser).parse(entry.tokens))) {
+      (Area(squareTicks: final whole), Area(squareTicks: final shown)) ||
+      (Volume(cubicFeet: final whole), Volume(cubicFeet: final shown)) =>
+        DecimalNumberFormatter.clean(whole) ==
+            DecimalNumberFormatter.clean(shown),
+      _ => false,
+    };
   }
 
   /// Whether the chip holds a value that can be sealed: a finished entry, a

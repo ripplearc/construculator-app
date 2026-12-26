@@ -531,10 +531,11 @@ class Trades extends Equatable {
     ];
   }
 
-  /// The cost of [value] at the rate of its unit among [rates] (Section 9,
-  /// "Cost"; requirement R10), or `null` when no rate is quoted per that
-  /// unit, so an acre, an in³ (decision tree row 589) or a bare number has
-  /// no cost, or when the rate can price nothing. A bare number is priced
+  /// The cost of [value] at the price of the unit it is written in, typed or
+  /// converted from another unit's among [rates] ([MaterialCost.of]; Section
+  /// 9, "Cost"; requirement R10), or `null` when the app has no price per
+  /// that unit, so an acre, an in³ (decision tree row 589) or a bare number
+  /// has no cost, or when the rate can price nothing. A bare number is priced
   /// per sheet only when [isSheetCount] says it is a drywall count. A value
   /// that is not a finite number has no cost, nor has an area, a volume or
   /// a count of zero or less, as it has no weight or count (rows 407, 457

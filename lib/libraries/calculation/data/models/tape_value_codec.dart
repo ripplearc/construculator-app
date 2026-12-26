@@ -19,16 +19,15 @@ import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 /// length a trig number scaled with a mark, so a restored tape goes on to
 /// the same answers as one that was never saved. A length, an area or a volume a unit
 /// tap wrote in another unit also names the unit it was first made in, and
-/// a volume the unit it was first shown in, which its cost keeps (decision
-/// tree row 624); one written without them reads as first made and first
-/// shown in the unit it is spelled in. An entry is its tokens, field for
-/// field. A JSON a value cannot be read from is a
-/// [FormatException] that names where, so a tape written by a later build
-/// or a damaged row is refused whole. So is a number the engine cannot
-/// hold: a fraction whose numerator or denominator passes
-/// [Rational.maxMagnitude], a magnitude that is not finite, a bare
-/// number's decimals outside 0 to 20 (the most a decimal is written to),
-/// and a token's power outside 1 to 3 (the unit ladder stops at cubic).
+/// a volume the unit it was first shown in; one written without them reads as
+/// first made and first shown in the unit it is spelled in. An entry is its
+/// tokens, field for field. A JSON a value cannot be read from is a
+/// [FormatException] that names where, so a tape written by a later build or a
+/// damaged row is refused whole. So is a number the engine cannot hold: a
+/// fraction whose numerator or denominator passes [Rational.maxMagnitude], a
+/// magnitude that is not finite, a bare number's decimals outside 0 to 20 (the
+/// most a decimal is written to), and a token's power outside 1 to 3 (the unit
+/// ladder stops at cubic).
 ///
 /// The readers at the end are shared with `TapeChipCodec`, which reads the
 /// chip objects around these values.

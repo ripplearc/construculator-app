@@ -550,8 +550,15 @@ class CalculatorState extends Equatable {
     basis: switch ((offer.count, offer.weight, offer.cost)) {
       (final count?, _, _) => tape.formatter.formatPieceSize(count.size),
       (null, final weight?, _) => weight.density.name,
-      (null, null, final cost?) => tape.formatter.formatRate(cost.rate),
+      (null, null, final cost?) =>
+        cost.isConverted
+            ? tape.formatter.formatConvertedRate(cost.rateOnScreen)
+            : tape.formatter.formatRate(cost.rate),
       (null, null, null) => null,
+    },
+    typedPrice: switch (offer.cost) {
+      final cost? when cost.isConverted => tape.formatter.formatRate(cost.rate),
+      _ => null,
     },
   );
 
@@ -1261,6 +1268,16 @@ class CalculatorState extends Equatable {
           key: key,
           amount: value,
           amountText: value == null ? null : _clashTextOf(shown, value),
+        ),
+      (TapeNoPriceRefused(:final value, :final pricedAfter), _, _) =>
+        CalculatorNoPriceToast(
+          unitText: QuantityFormatter.unitText(value),
+          key: pricedAfter?.key,
+          amountText: switch (pricedAfter?.value) {
+            final amount? when tape.formatter.isWrittenInFull(amount) =>
+              tape.formatter.format(amount),
+            _ => null,
+          },
         ),
       (TapeRefused(reason: TapeRefusal.areaBesideNamedSizes), final unit?, _) =>
         _besideNamedSizes(unit),

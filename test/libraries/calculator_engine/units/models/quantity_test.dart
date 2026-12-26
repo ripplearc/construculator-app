@@ -268,6 +268,7 @@ void main() {
         final tapped = landed.spelledIn(Unit.foot);
 
         expect(made.firstShownIn, Unit.foot);
+        expect(const Volume(27, unit: Unit.yard).firstShownIn, Unit.yard);
         expect(landed.unit, Unit.yard);
         expect(landed.firstMadeIn, Unit.foot);
         expect(landed.firstShownIn, Unit.yard);

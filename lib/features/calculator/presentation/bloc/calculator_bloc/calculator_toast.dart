@@ -440,6 +440,33 @@ final class CalculatorVolumeMoreThanZeroToast extends CalculatorToast {
   List<Object?> get props => const [];
 }
 
+/// "Last Cost press did nothing" / "The app has no price per acre. Press Feet
+/// for 16,000ft², then press Cost.": the Cost key on a value in a unit with no
+/// price, an acre or an in³ (CA-1642).
+final class CalculatorNoPriceToast extends CalculatorToast {
+  /// The unit with no price, as the display writes it ("in³").
+  final String unitText;
+
+  /// The unit key that writes the value in a unit with a price; `null` when
+  /// the value is too large for each, and the body says only that there is no
+  /// price.
+  final Unit? key;
+
+  /// The value as the display writes it after [key] ("1.16ft³"); `null` when
+  /// it would be words ("Under 0.0001ft³"), which the body leaves out.
+  final String? amountText;
+
+  /// The Alert of a value in [unitText], and what makes a price possible.
+  const CalculatorNoPriceToast({
+    required this.unitText,
+    this.key,
+    this.amountText,
+  });
+
+  @override
+  List<Object?> get props => [unitText, key, amountText];
+}
+
 /// "{Key} needs a length", "an area" or "a volume" (decision tree row 623):
 /// a Materials key refused because the display shows another kind of value
 /// or nothing. The body names [amount] with its kind, when there is one,

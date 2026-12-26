@@ -2267,6 +2267,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String calculatorConvertedPrice(String price, String typedPrice) {
+    return '$price (from your $typedPrice)';
+  }
+
+  @override
   String get calculatorEqualsAns => 'Ans';
 
   @override
@@ -2537,6 +2542,25 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String calculatorToastLastKeyPressDidNothingTitle(String key) {
     return 'Last $key press did nothing';
+  }
+
+  @override
+  String calculatorToastNoPriceBody(String unit) {
+    return 'The app has no price per $unit.';
+  }
+
+  @override
+  String calculatorToastNoPricePressBody(String unit, String key) {
+    return 'The app has no price per $unit. Press $key, then press Cost.';
+  }
+
+  @override
+  String calculatorToastNoPricePressForBody(
+    String unit,
+    String key,
+    String amount,
+  ) {
+    return 'The app has no price per $unit. Press $key for $amount, then press Cost.';
   }
 
   @override

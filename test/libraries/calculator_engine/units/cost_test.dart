@@ -505,30 +505,24 @@ void main() {
       expect(cost.cost.cents, 123456789.012345);
     });
 
-    test('a volume is priced in the unit it was first made in, so a unit tap '
-        'never changes its cost: 2ft³ with \$150.00/yd³ saved costs \$11.11, '
-        'and still \$11.11 once Yards writes it as 0.07yd³, never \$10.50 '
-        '(row 624, Case 4; CA-1517 criterion 4)', () {
+    test('a volume is priced in the unit on screen: 2ft³ with \$150.00/yd³ '
+        'saved costs \$11.11, and \$11.10 once Yards writes it as 0.074yd³ '
+        '(number display rules, part N10; rows 1 and 2)', () {
       const yards = CostRate(unit: RateUnit.cubicYard, dollars: 150);
-      const feet = CostRate(unit: RateUnit.cubicFoot, dollars: 150 / 27);
       const madeInFeet = Volume(2);
       final tapped = madeInFeet.spelledIn(Unit.yard);
 
-      final before = trades.costFor(madeInFeet, [yards, feet], isTyped: true)!;
-      final after = trades.costFor(tapped, [yards, feet], isTyped: true)!;
+      final before = trades.costFor(madeInFeet, [yards], isTyped: true)!;
+      final after = trades.costFor(tapped, [yards])!;
 
       expect(formatter.format(before.cost), '\$11.11');
-      expect(formatter.format(after.cost), '\$11.11');
-      expect(after.rate, feet);
-      expect(after.quantity, madeInFeet);
-      expect(trades.costFor(tapped, [yards]), isNull);
+      expect(formatter.format(after.cost), '\$11.10');
+      expect(after.quantity, tapped);
     });
 
-    test('an area is priced in the unit it was first made in, so a unit tap '
-        'never changes its cost: 100ft² with \$12.30/ft² saved costs '
-        '\$1,230.00, and still \$1,230.00 once Yards writes it as 11.11yd² '
-        'or Acres as 0.0023 acres, never the \$1,366.67 of 11.11yd² at '
-        '\$123.00/yd² (row 624)', () {
+    test('an area is priced in the unit on screen: 100ft² costs \$1,230.00 '
+        'at \$12.30/ft², 11.11yd² \$1,366.53 at \$123.00/yd², and once '
+        'Acres writes it as 0.0023acre it has no cost', () {
       const feet = CostRate(unit: RateUnit.squareFoot, dollars: 12.3);
       const yards = CostRate(unit: RateUnit.squareYard, dollars: 123);
       final madeInFeet = squareFeet(100);
@@ -536,17 +530,13 @@ void main() {
       final inAcres = madeInFeet.spelledIn(Unit.acre);
 
       final before = trades.costFor(madeInFeet, [yards, feet], isTyped: true)!;
-      final afterYards = trades.costFor(inYards, [yards, feet], isTyped: true)!;
-      final afterAcres = trades.costFor(inAcres, [yards, feet], isTyped: true)!;
+      final afterYards = trades.costFor(inYards, [yards, feet])!;
 
       expect(formatter.format(before.cost), '\$1,230.00');
-      expect(formatter.format(afterYards.cost), '\$1,230.00');
-      expect(formatter.format(afterAcres.cost), '\$1,230.00');
-      expect(afterYards.rate, feet);
-      expect(afterYards.quantity, madeInFeet);
-      expect(inYards.firstMadeIn, Unit.foot);
-      expect(inYards, isNot(squareFeet(100, unit: Unit.yard)));
-      expect(trades.costFor(inYards, [yards]), isNull);
+      expect(before.rate, feet);
+      expect(formatter.format(afterYards.cost), '\$1,366.53');
+      expect(afterYards.rate, yards);
+      expect(trades.costFor(inAcres, [yards, feet]), isNull);
     });
 
     test('the cost uses the exact converted price: 2in² at \$12.30/ft² '
@@ -568,30 +558,38 @@ void main() {
       expect(priced(cubicFeet(1.98 * 27, unit: Unit.yard)), '\$297.00');
     });
 
-    test('a volume that lands in yd³ is priced in yd³, the unit it was '
-        'first shown in: 450ft³ lands as 16.67yd³ and costs 16.67yd³ × '
-        '\$150.00 = \$2,500.50, never the \$2,500.00 of 450ft³ at the ft³ '
-        'price, and still \$2,500.50 after Feet writes it as 450ft³ (rows '
-        '624 and 625)', () {
+    test('a volume that lands in yd³ is priced in yd³: 450ft³ lands as '
+        '16.67yd³ and costs 16.67yd³ × \$150.00 = \$2,500.50, and 450 × '
+        '\$150.00 ÷ 27 = \$2,500.00 once Feet writes it as 450ft³ (rows 4 '
+        'and 146)', () {
       const yards = CostRate(unit: RateUnit.cubicYard, dollars: 150);
-      const feet = CostRate(unit: RateUnit.cubicFoot, dollars: 150 / 27);
       final landed = const Volume(
         450,
       ).shownAsAnswerUnder(MeasurementSystem.imperial);
       final tapped = landed.spelledIn(Unit.foot);
 
-      final cost = trades.costFor(landed, const [feet, yards])!;
-      final afterTap = trades.costFor(tapped, const [feet, yards])!;
+      final cost = trades.costFor(landed, const [yards])!;
+      final afterTap = trades.costFor(tapped, const [yards])!;
 
       expect(landed.unit, Unit.yard);
-      expect(landed.firstMadeIn, Unit.foot);
       expect(formatter.format(cost.cost), '\$2,500.50');
-      expect(cost.rate, yards);
-      expect(formatter.format(afterTap.cost), '\$2,500.50');
-      expect(trades.costFor(landed, const [feet]), isNull);
+      expect(formatter.format(afterTap.cost), '\$2,500.00');
     });
 
-    test('under Metric, and for a typed volume, the unit first shown is the '
+    test('a result too small to write is priced by its stored value: '
+        '0.00001ft³, shown as Under 0.0001ft³, costs <\$0.01 and never '
+        '\$0.00', () {
+      const feet = CostRate(unit: RateUnit.cubicFoot, dollars: 6.5);
+      const tiny = Volume(0.00001);
+
+      expect(formatter.format(tiny), 'Under 0.0001ft³');
+      expect(
+        formatter.format(trades.costFor(tiny, const [feet])!.cost),
+        '<\$0.01',
+      );
+    });
+
+    test('under Metric, and for a typed volume, the unit on screen is the '
         'unit it was made in: 450ft³ costs 450ft³ at the ft³ price, and '
         '30ft³ typed costs \$195.00 at \$6.50/ft³ with no yd³ price saved', () {
       const feet = CostRate(unit: RateUnit.cubicFoot, dollars: 6.5);
@@ -673,26 +671,26 @@ void main() {
         expect(shownAndCost(press('( 3 0 ft ft ft =')), '30ft³ \$195.00');
       });
 
-      test('( 50 Feet Feet Feet ) = keeps its \$325.00 once Yards writes it '
-          'as 1.85yd³', () {
-        expect(shownAndCost(press('( 5 0 ft ft ft = yd')), '1.85yd³ \$325.00');
+      test('( 50 Feet Feet Feet ) = costs 1.85yd³ × \$150.00 = \$277.50 '
+          'once Yards writes it as 1.85yd³', () {
+        expect(shownAndCost(press('( 5 0 ft ft ft = yd')), '1.85yd³ \$277.50');
       });
 
       test('50 Feet Feet × 9 Feet = lands as 16.67yd³ and costs \$2,500.50, '
-          'and still \$2,500.50 once Feet writes it as 450ft³', () {
+          'and 450ft³ × \$6.50 = \$2,925.00 once Feet writes it as 450ft³', () {
         expect(
           shownAndCost(press('5 0 ft ft × 9 ft =')),
           '16.67yd³ \$2,500.50',
         );
         expect(
           shownAndCost(press('5 0 ft ft × 9 ft = ft')),
-          '450ft³ \$2,500.50',
+          '450ft³ \$2,925.00',
         );
       });
 
-      test('a new System of units never changes the cost: 12 Feet × 12 Feet × '
-          '3.125 Feet = costs \$2,500.50 under Imperial, once Metric arrives, '
-          'and back under Imperial', () {
+      test('a new System of units that keeps the unit on screen keeps the '
+          'cost: 12 Feet × 12 Feet × 3.125 Feet = costs \$2,500.50 under '
+          'Imperial, once Metric arrives, and back under Imperial', () {
         final tape = press('1 2 ft × 1 2 ft × 3 . 1 2 5 ft =');
         final underMetric = tape.withPreferences(metric);
 
@@ -706,13 +704,14 @@ void main() {
         );
       });
 
-      test('nor does it change the cost of a volume it writes in another '
-          'unit: 2 Meters × 3 Feet × 1 Foot = reads 19.69ft³, then 0.56m³ '
-          'once Metric arrives, and costs \$127.99 both times', () {
+      test('one that writes the volume in another unit changes the cost with '
+          'it: 2 Meters × 3 Feet × 1 Foot = reads 19.69ft³ and costs \$127.99, '
+          'then 0.56m³ and \$109.87 once Metric arrives, from the \$150.00/yd³ '
+          'saved last', () {
         final tape = press('2 m × 3 ft × 1 ft =');
 
         expect(shownAndCost(tape), '19.69ft³ \$127.99');
-        expect(shownAndCost(tape.withPreferences(metric)), '0.56m³ \$127.99');
+        expect(shownAndCost(tape.withPreferences(metric)), '0.56m³ \$109.87');
       });
 
       test('the same volume landed under Metric stays in ft³ and is priced '
@@ -817,9 +816,9 @@ void main() {
     });
 
     test('a given rate prices its own kind of quantity only: no area at a '
-        'volume rate, no lumber per cubic foot nor cubic feet per thousand '
-        'board feet, no bare number, and nothing of zero or less or at a '
-        'rate below zero', () {
+        'volume rate, no lumber in board feet per cubic foot nor cubic feet '
+        'per thousand board feet, no bare number, and nothing of zero or less '
+        'or at a rate below zero', () {
       const perCubicFoot = CostRate(unit: RateUnit.cubicFoot, dollars: 6.5);
       const perSheet = CostRate(unit: RateUnit.sheet, dollars: 14.5);
       const perThousand = CostRate(
@@ -829,7 +828,6 @@ void main() {
       const lumber = Volume(1000 / 12, unit: Unit.boardFoot);
 
       expect(trades.costAt(perCubicFoot, squareFeet(9)), isNull);
-      expect(trades.costAt(perCubicFoot, lumber.spelledIn(Unit.foot)), isNull);
       expect(trades.costAt(perCubicFoot, lumber), isNull);
       expect(trades.costAt(perThousand, const Volume(36)), isNull);
       expect(

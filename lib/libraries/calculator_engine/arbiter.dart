@@ -220,10 +220,11 @@ class Arbiter extends Equatable {
   }
 
   StripOffer? _costOf(Tape tape, TradeStores stores) {
-    // The cost of the value on the display at the rate of its unit: the
+    // The cost of the value on the display at the price of its unit: the
     // result the tape ends on — a sheet count priced by the count it shows,
     // a cost itself priced no further — or a typed value no operator leads,
-    // the one being typed included, priced as it was typed (row 624).
+    // the one being typed included, priced as it was typed, or, once a unit
+    // key wrote it in another unit, by the number that key wrote (CA-1642).
     if (tape.isAnEarlierChipOpen) return null;
     final read = tape.pricedChip;
     final (value, isSheetCount) = switch (read) {
@@ -243,7 +244,7 @@ class Arbiter extends Equatable {
       value,
       stores.rates,
       isSheetCount: isSheetCount,
-      isTyped: read is ValueChip,
+      isTyped: read is ValueChip && read.showsItsWholeValue(tape.parser),
     );
     if (cost == null) return null;
     return StripOffer(

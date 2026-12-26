@@ -3396,6 +3396,20 @@
       }
     }
   },
+  "calculatorConvertedPrice": "{price} (from your {typedPrice})",
+  "@calculatorConvertedPrice": {
+    "description": "A price converted to the unit on screen, next to the price the user typed for another unit (CA-1642)",
+    "placeholders": {
+      "price": {
+        "type": "String",
+        "example": "$5.5556/ft³"
+      },
+      "typedPrice": {
+        "type": "String",
+        "example": "$150.00/yd³"
+      }
+    }
+  },
   "calculatorEqualsAns": "Ans",
   "@calculatorEqualsAns": {
     "description": "Face of the calculator equals key while a chain continues from a previous result"
@@ -3817,6 +3831,48 @@
       "key": {
         "type": "String",
         "example": "Inch"
+      }
+    }
+  },
+  "calculatorToastNoPriceBody": "The app has no price per {unit}.",
+  "@calculatorToastNoPriceBody": {
+    "description": "Red Alert body under \"Last Cost press did nothing\" when the value is too large in ft² and in yd² too, so no key gives it a price (CA-1642)",
+    "placeholders": {
+      "unit": {
+        "type": "String",
+        "example": "acre"
+      }
+    }
+  },
+  "calculatorToastNoPricePressBody": "The app has no price per {unit}. Press {key}, then press Cost.",
+  "@calculatorToastNoPricePressBody": {
+    "description": "Red Alert body under \"Last Cost press did nothing\" when the amount after the key is too small to write (CA-1642)",
+    "placeholders": {
+      "unit": {
+        "type": "String",
+        "example": "acre"
+      },
+      "key": {
+        "type": "String",
+        "example": "Feet"
+      }
+    }
+  },
+  "calculatorToastNoPricePressForBody": "The app has no price per {unit}. Press {key} for {amount}, then press Cost.",
+  "@calculatorToastNoPricePressForBody": {
+    "description": "Red Alert body under \"Last Cost press did nothing\" when the Cost key is pressed on a value in acres or in³: the unit with no price, the key to press and the amount it shows (CA-1642)",
+    "placeholders": {
+      "unit": {
+        "type": "String",
+        "example": "acre"
+      },
+      "key": {
+        "type": "String",
+        "example": "Feet"
+      },
+      "amount": {
+        "type": "String",
+        "example": "16,000ft²"
       }
     }
   },

@@ -4012,6 +4012,12 @@ abstract class AppLocalizations {
   /// **'{cost} ({rate})'**
   String calculatorOfferCost(String cost, String rate);
 
+  /// A price converted to the unit on screen, next to the price the user typed for another unit (CA-1642)
+  ///
+  /// In en, this message translates to:
+  /// **'{price} (from your {typedPrice})'**
+  String calculatorConvertedPrice(String price, String typedPrice);
+
   /// Face of the calculator equals key while a chain continues from a previous result
   ///
   /// In en, this message translates to:
@@ -4370,6 +4376,28 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last {key} press did nothing'**
   String calculatorToastLastKeyPressDidNothingTitle(String key);
+
+  /// Red Alert body under "Last Cost press did nothing" when the value is too large in ft² and in yd² too, so no key gives it a price (CA-1642)
+  ///
+  /// In en, this message translates to:
+  /// **'The app has no price per {unit}.'**
+  String calculatorToastNoPriceBody(String unit);
+
+  /// Red Alert body under "Last Cost press did nothing" when the amount after the key is too small to write (CA-1642)
+  ///
+  /// In en, this message translates to:
+  /// **'The app has no price per {unit}. Press {key}, then press Cost.'**
+  String calculatorToastNoPricePressBody(String unit, String key);
+
+  /// Red Alert body under "Last Cost press did nothing" when the Cost key is pressed on a value in acres or in³: the unit with no price, the key to press and the amount it shows (CA-1642)
+  ///
+  /// In en, this message translates to:
+  /// **'The app has no price per {unit}. Press {key} for {amount}, then press Cost.'**
+  String calculatorToastNoPricePressForBody(
+    String unit,
+    String key,
+    String amount,
+  );
 
   /// Red Alert body under "Last <unit key> press did nothing" when a unit key is pressed on a count typed under Sides (decision tree row 595; CA-1581)
   ///

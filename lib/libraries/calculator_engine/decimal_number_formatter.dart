@@ -97,9 +97,21 @@ class DecimalRules extends Equatable {
   /// Sums of money above the limit, in millions and billions: \$24.6M.
   static const DecimalRules shortMoney = DecimalRules.fixed(1, keptZeros: 1);
 
-  /// Prices, which keep two decimals and up to four: \$6.50/ft², and
-  /// \$0.004/ft² as saved (decision tree rows 593 and 679).
-  static const DecimalRules rate = DecimalRules.fixed(4, keptZeros: 2);
+  /// Prices as the user typed them, with two decimals or more: \$6.50/ft²,
+  /// \$0.004/ft² (decision tree row 679) and \$0.00005/ft² (number display
+  /// rules of 17 December 2026, part N10: "A typed price … shows as typed").
+  static const DecimalRules rate = DecimalRules.fixed(20, keptZeros: 2);
+
+  /// Prices converted from the one the user typed for another unit, which
+  /// keep two decimals and up to four, and two significant digits up to six
+  /// decimals below \$0.001: \$5.5556/ft³, \$0.10/in² and \$0.00069/in²
+  /// (part N10).
+  static const DecimalRules convertedRate = DecimalRules(
+    decimals: 4,
+    keptZeros: 2,
+    smallDecimals: 6,
+    usesTypedDecimals: false,
+  );
 
   /// Whole numbers: the inches of a compound, the degrees of a D:M:S angle.
   static const DecimalRules whole = DecimalRules.fixed(0);
