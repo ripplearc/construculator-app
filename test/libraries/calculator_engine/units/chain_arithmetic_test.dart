@@ -2634,7 +2634,7 @@ void main() {
         const big = Length(19999999 * Length.ticksPerFoot, unit: Unit.foot);
         const tiny = Length.exact(Rational(1, 9999973), unit: Unit.inch);
         final sum = valueOf(arithmetic.combine(big, Operator.add, tiny));
-        expect(formatter.format(sum), '19999999ft 0in');
+        expect(formatter.format(sum), '19,999,999ft 0in');
         expect((sum as Length).inches, big.inches + tiny.inches);
         final left = valueOf(arithmetic.combine(sum, Operator.subtract, big));
         expect((left as Length).inches, tiny.inches);

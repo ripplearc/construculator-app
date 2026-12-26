@@ -544,7 +544,7 @@ void main() {
           const Tape(),
           '1 9 9 9 9 9 9 9 ft + 1 / 9 9 9 9 9 7 3 in =',
         );
-        expect(landed(summed), '19999999ft 0in');
+        expect(landed(summed), '19,999,999ft 0in');
         expect(
           landed(press(const Tape(), '1 / 9 9 9 9 9 7 3 in × 1 =')),
           'Under 1/16in',

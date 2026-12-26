@@ -520,6 +520,21 @@ void main() {
     },
   );
 
+  group('a unit key that carries a value past every number the formatter '
+      'writes', () {
+    const tooLarge = TapeEntryRefused(EntryRefusal.tooLarge);
+
+    test('is refused as Too large and the value stays, typed or calculated: '
+        '9007200m³ in cubic millimetres', () {
+      for (final keys in ['9007200 m m m', '9007200 m m m × 1 =']) {
+        final tape = press(const Tape(), keys);
+        final before = texts(tape);
+        expect(tape.pressUnit(Unit.millimetre), tooLarge, reason: keys);
+        expect(texts(tape), before, reason: keys);
+      }
+    });
+  });
+
   group('CA-1644 R1: [Feet] on a length below zero (rule B6)', () {
     String landed(String keys) => formatter.format(
       (press(const Tape(), keys).chips.last as ResultChip).value,

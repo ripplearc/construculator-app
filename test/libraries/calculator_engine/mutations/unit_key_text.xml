@@ -113,6 +113,12 @@
             <mutation text="final isAFootOrMore = value.inches.floor().abs() &gt;= _inchesPerFoot;"/>
             <mutation text="final isAFootOrMore = value.inches.numerator &lt; 0 || value.inches.floor() &gt;= _inchesPerFoot;"/>
         </regex>
+
+        <!-- CA-1644 R2: a value past every number the formatter writes is
+             written before the tape refuses it -->
+        <regex pattern="UnitKeyConverted\(value, _writtenTokens\(value\)\);" dotAll="true" id="unit_ladder.convert.unwritable">
+            <mutation text="UnitKeyConverted(value, formatter.tokens(value));"/>
+        </regex>
     </rules>
 
     <commands>

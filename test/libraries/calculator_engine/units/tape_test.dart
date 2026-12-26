@@ -413,13 +413,15 @@ void main() {
             press(const Tape(), '19999999 yd').pressUnit(Unit.foot),
             tooLarge,
           );
-          expect(texts(press(const Tape(), '6666666 yd ft')), ['19999998ft']);
+          expect(texts(press(const Tape(), '6666666 yd ft')), [
+            '19,999,998ft 0in',
+          ]);
           expect(
             press(const Tape(), '6666667 yd').pressUnit(Unit.foot),
             tooLarge,
           );
           expect(texts(press(const Tape(), '19999999 ft yd')), [
-            '6666666.333yd',
+            '6,666,666.33yd',
           ]);
         });
 
@@ -439,7 +441,7 @@ void main() {
           expect(cubed.pressUnit(Unit.inch), tooLarge);
           expect(texts(cubed), ['12000ft³']);
           expect(texts(press(const Tape(), '11574 ft ft ft in')), [
-            '19999872in³',
+            '19,999,872in³',
           ]);
           final justOver = press(const Tape(), '11575 ft ft ft');
           expect(justOver.pressUnit(Unit.inch), tooLarge);

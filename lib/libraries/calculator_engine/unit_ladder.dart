@@ -38,7 +38,8 @@ final class UnitKeyConverted extends UnitKeyOutcome {
   /// The value in its new unit.
   final Quantity value;
 
-  /// The tokens the tape now shows for it.
+  /// The tokens the tape now shows for it; none for a number too large to
+  /// write, which the tape refuses.
   final List<Token> tokens;
 
   const UnitKeyConverted(this.value, this.tokens);
@@ -312,7 +313,15 @@ class UnitLadder extends Equatable {
   ];
 
   UnitKeyConverted _convert(Quantity value) =>
-      UnitKeyConverted(value, formatter.tokens(value));
+      UnitKeyConverted(value, _writtenTokens(value));
+
+  List<Token> _writtenTokens(Quantity value) {
+    try {
+      return formatter.tokens(value);
+    } on RangeError {
+      return const [];
+    }
+  }
 
   /// The step a raise took, taken back: [value], an area or a volume in a
   /// length unit, with one power less and as many of its unit as before. So
