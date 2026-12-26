@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR BLOC: THE HISTORY STAGE -->
+    <!-- Targets: the watch on the store of sessions, the history cards, the
+         card kept over a strip chip, and the display put back to its closed
+         stage. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <!-- U2 3/3 (CA-1098, row 609): a strip chip closes the "Saved to
+             history" card, = that lands the strip's answer keeps it, the
+             strip raises a card the user closed or counts it again, or Undo
+             brings the tape back under the settings it was banked with -->
+        <regex pattern="_accept\(emit, event\.suggestion, keepsTheCard: true\)" dotAll="true" id="calculator_bloc.strip.card_closed">
+            <mutation text="_accept(emit, event.suggestion, keepsTheCard: false)"/>
+        </regex>
+        <regex pattern="_accept\(emit, leading, keepsTheCard: false\)" dotAll="true" id="calculator_bloc.equals_lands.card_kept">
+            <mutation text="_accept(emit, leading, keepsTheCard: true)"/>
+        </regex>
+        <regex pattern="_press\(emit, press, keepsTheCard: keepsTheCard\)" dotAll="true" id="calculator_bloc.strip.keeps_nothing">
+            <mutation text="_press(emit, press)"/>
+        </regex>
+        <regex pattern="final base = keepsTheCard\s*\?" dotAll="true" id="calculator_bloc.fold.keeps_the_card_ignored">
+            <mutation text="final base = false ?"/>
+            <mutation text="final base = true ?"/>
+        </regex>
+        <regex pattern="return emit\(next\.copyWith\(toastClosed: state\.toastClosed\)\);" dotAll="true" id="calculator_bloc.strip.card_raised_again">
+            <mutation text="return emit(next.copyWith(toastClosed: false));"/>
+            <mutation text="return _emitCountingToast(emit, next);"/>
+        </regex>
+        <regex pattern="if \(next\.toast is CalculatorSavedToHistoryToast\) \{" dotAll="true" id="calculator_bloc.strip.card_counted_again">
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="tape: banked\.withPreferences\(state\.tape\.preferences\)," dotAll="true" id="calculator_bloc.undo.old_units">
+            <mutation text="tape: banked,"/>
+        </regex>
+
+        <!-- U2 (CA-1098): the history stage reads the store back: the watch
+             starts with the bloc, follows the preferences, hands every
+             answer to the state, and C keeps the cards -->
+        <regex pattern="_watchEmptyStores\(state\.tape\.preferences\.system\);\s*_followThePreferences\(state\);" dotAll="true" id="calculator_bloc.history.never_watched">
+            <mutation text="_watchEmptyStores(state.tape.preferences.system);"/>
+        </regex>
+        <regex pattern="_watchEmptyStores\(change\.nextState\.tape\.preferences\.system\);\s*_followThePreferences\(change\.nextState\);" dotAll="true" id="calculator_bloc.history.preferences_not_followed">
+            <mutation text="_watchEmptyStores(change.nextState.tape.preferences.system);"/>
+        </regex>
+        <regex pattern="\(history\) =&gt; add\(CalculatorHistoryArrived\(history\)\)," dotAll="true" id="calculator_bloc.history.answer_dropped">
+            <mutation text="(history) =&gt; add(const CalculatorHistoryArrived([])),"/>
+        </regex>
+        <regex pattern="\) =&gt; emit\(state\.copyWith\(history: event\.history\)\);" dotAll="true" id="calculator_bloc.history.unheard">
+            <mutation text=") =&gt; emit(state.copyWith(history: const []));"/>
+        </regex>
+        <regex pattern="groupEditsNoticed: state\.groupEditsNoticed,\s*history: state\.history,\s*\)\.withHistoryClosed\(\);" dotAll="true" id="calculator_bloc.cleared.history_forgotten">
+            <mutation text="groupEditsNoticed: state.groupEditsNoticed,).withHistoryClosed();"/>
+        </regex>
+
+        <!-- U2 (CA-1098): one history watch at a time (rule 06): a change of
+             the preferences ends the old watch before the new one starts,
+             the same preferences keep the watch, and closing ends it -->
+        <regex pattern="unawaited\(_historySubscription\?\.cancel\(\)\);" dotAll="true" id="calculator_bloc.history.old_watch_left_open">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(preferences == _historyPreferences\) return;" dotAll="true" id="calculator_bloc.history.watched_again_every_state">
+            <mutation text=""/>
+            <mutation text="if (preferences != _historyPreferences) return;"/>
+        </regex>
+        <regex pattern="await _historySubscription\?\.cancel\(\);" dotAll="true" id="calculator_bloc.history.watch_outlives_close">
+            <mutation text=""/>
+        </regex>
+
+        <!-- U2 3/3 (CA-1098): C and Undo put the display back to its closed
+             stage first (row 607) -->
+        <regex pattern="state\.silenced\.withHistoryClosed\(\)\.copyWith\(" dotAll="true" id="calculator_bloc.undo.closes_the_history">
+            <mutation text="state.silenced.copyWith("/>
+        </regex>
+        <regex pattern="\)\.withHistoryClosed\(\);" dotAll="true" id="calculator_bloc.clear.closes_the_history">
+            <mutation text=");"/>
+        </regex>
+        <regex pattern="historyStageResets: state\.historyStageResets," dotAll="true" id="calculator_bloc.clear.keeps_the_reset_count">
+            <mutation text=""/>
+        </regex>
+
+        <!-- U2 (CA-1098): two states that differ in their history are not
+             equal -->
+        <regex pattern="toastClosed,\s*stores,\s*history,\s*\];" dotAll="true" id="calculator_state.props.drop_history">
+            <mutation text="toastClosed, stores,];"/>
+        </regex>
+
+        <!-- U2 (CA-1098): the cards go oldest first, so the display area
+             peeks at the newest and lists it beside the tape (row 322) -->
+        <regex pattern="for \(final entry in history\.reversed\)" dotAll="true" id="calculator_state.history_card.oldest_first">
+            <mutation text="for (final entry in history)"/>
+        </regex>
+
+        <!-- U2 2/2 (CA-1098): the history cards read the entries -->
+        <!-- the cards are built again on every read -->
+        <regex pattern="_cards\[history\] \?\?= _cardsOf\(history\);" dotAll="true" id="calculator_state.history_card.built_every_read">
+            <mutation text="_cardsOf(history);"/>
+        </regex>
+        <regex pattern="isToday: entry\.isToday," dotAll="true" id="calculator_state.history_card.today_inverted">
+            <mutation text="isToday: !entry.isToday,"/>
+        </regex>
+        <regex pattern="chips: CalculatorState\(tape: entry\.tape\)\.chipsList," dotAll="true" id="calculator_state.history_card.no_chips">
+            <mutation text="chips: const [],"/>
+        </regex>
+        <regex pattern="resultText: entry\.session\.resultText," dotAll="true" id="calculator_state.history_card.no_result">
+            <mutation text="resultText: null,"/>
+        </regex>
+
+        <!-- U2 3/3 (CA-1098): C and Undo close the history only when the
+             display is pulled down, one more reset each time (row 607) -->
+        <regex pattern="historyStage == DisplayAreaStage\.collapsed\s*\? this" dotAll="true" id="calculator_state.history_closed.only_when_pulled_down">
+            <mutation text="historyStage != DisplayAreaStage.collapsed ? this"/>
+            <mutation text="false ? this"/>
+        </regex>
+        <regex pattern="historyStageResets: historyStageResets \+ 1," dotAll="true" id="calculator_state.history_closed.counts_the_reset">
+            <mutation text="historyStageResets: historyStageResets,"/>
+            <mutation text="historyStageResets: historyStageResets - 1,"/>
+        </regex>
+        <regex pattern="historyStageResets: historyStageResets \?\? this\.historyStageResets," dotAll="true" id="calculator_state.copy_with.history_stage_resets">
+            <mutation text="historyStageResets: this.historyStageResets,"/>
+        </regex>
+        <regex pattern="historyStage,\n    historyStageResets,\n" dotAll="true" id="calculator_state.props.history_stage_resets">
+            <mutation text="historyStage,\n"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_bloc_history_stage" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_bloc_history_stage_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

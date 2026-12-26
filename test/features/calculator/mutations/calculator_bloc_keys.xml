@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR BLOC: THE KEYS AND THE BRACKET CHIP -->
+    <!-- Targets: the one flag the bloc reads off the chip being typed before
+         a unit key reaches the tape, the units Pitch, Slope and Sides refuse,
+         and a bracket chip's face, its inside and the chips before an open
+         bracket inert. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 1: no key holds a length only -->
+        <regex pattern="LengthOnlyKeys\.all\.contains\((tape\.beingTyped\?\.key|key)\)" dotAll="true" id="calculator_bloc.press_unit.never_length_only">
+            <mutation text="false"/>
+        </regex>
+
+        <!-- RULE 2: every key holds a length only, a bare number too -->
+        <regex pattern="LengthOnlyKeys\.all\.contains\((tape\.beingTyped\?\.key|key)\)" dotAll="true" id="calculator_bloc.press_unit.always_length_only">
+            <mutation text="true"/>
+        </regex>
+
+        <!-- RULE 4 (S1a 2/2): Pitch holds any unit, so Pitch 6 [Inch] [Inch]
+             raises to 6in² -->
+        <regex pattern="\|\| key == PlainNumberKeys\.pitch" dotAll="true" id="calculator_bloc.press_unit.pitch_holds_any_unit">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 5 (R2 of #820, review of 18 Nov, F1): Sides takes any unit,
+             so Sides 6 [Feet] [Feet] reads 6ft² -->
+        <regex pattern="bool _takesACount\(Tape tape\) =&gt; tape\.beingTyped\?\.key == PlainNumberKeys\.sides;" dotAll="true" id="calculator_bloc.press_unit.sides_takes_a_unit">
+            <mutation text="bool _takesACount(Tape tape) =&gt; false;"/>
+        </regex>
+
+        <!-- RULE 6 (R3 of #820, review of 3 Dec): Slope takes any unit, so
+             Slope 6 [Feet] reads 6ft and Slope 6 [Lbs] reads 6lbs -->
+        <regex pattern="bool _takesAGrade\(Tape tape\) =&gt;\s*tape\.beingTyped\?\.key == PlainNumberKeys\.slope;" dotAll="true" id="calculator_bloc.press_unit.slope_takes_a_unit">
+            <mutation text="bool _takesAGrade(Tape tape) =&gt; false;"/>
+        </regex>
+
+        <!-- RULE 7: no chip is ever inert -->
+        <regex pattern="inert: openIndex != null &amp;&amp; index != openIndex," dotAll="true" id="calculator_state.chips.never_inert">
+            <mutation text="inert: false,"/>
+        </regex>
+
+        <!-- RULE 9: the chips are inert while no bracket is open -->
+        <regex pattern="List&lt;CoreCalculatorChip&gt; get chipsList \{\s*final openIndex = tape\.openBracketIndex;" dotAll="true" id="calculator_state.chips.inert_without_open_bracket">
+            <mutation text="List&lt;CoreCalculatorChip&gt; get chipsList { final openIndex = tape.openBracketIndex ?? -1;"/>
+        </regex>
+
+        <!-- RULE 10: the open and the closed faces are swapped -->
+        <regex pattern="BracketChip\(isOpen: true\) =&gt; CoreCalculatorChipType\.bracketOpen," dotAll="true" id="calculator_state.chips.bracket_faces_swapped">
+            <mutation text="BracketChip(isOpen: true) =&gt; CoreCalculatorChipType.bracketClosed,"/>
+        </regex>
+        <regex pattern="BracketChip\(\) =&gt; CoreCalculatorChipType\.bracketClosed," dotAll="true" id="calculator_state.chips.closed_bracket_drawn_open">
+            <mutation text="BracketChip() =&gt; CoreCalculatorChipType.bracketOpen,"/>
+        </regex>
+
+        <!-- RULE 11: a bracket chip holds nothing -->
+        <regex pattern="BracketChip\(:final inner\) => inner\.map\(_valueTextOf\)\.join\(\)," dotAll="true" id="calculator_state.chips.bracket_holds_nothing">
+            <mutation text="BracketChip() => '',"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_bloc_keys" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_bloc_keys_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
