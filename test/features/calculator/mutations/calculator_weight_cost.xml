@@ -39,7 +39,8 @@
         </regex>
 
         <!-- After a result = lands the weight, or the cost, that leads the strip
-             (term 2.15). The mutant for the count is in calculator_state.xml -->
+             (term 2.15). The mutant for the count is in
+             calculator_bloc_sheet_counts.xml -->
         <regex pattern="CalculatorSuggestionKind\.materialCount,\s*CalculatorSuggestionKind\.materialWeight,\s*CalculatorSuggestionKind\.cost,\s*\};" dotAll="true" id="calculator_state.equals_lands.weight_or_cost_after_a_result">
             <mutation text="CalculatorSuggestionKind.materialCount, CalculatorSuggestionKind.cost, };"/>
             <mutation text="CalculatorSuggestionKind.materialCount, CalculatorSuggestionKind.materialWeight, };"/>

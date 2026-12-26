@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR BLOC: THE STRIP NOTES AND THE PERCENT TIP -->
+    <!-- Targets: the notes that take the strip, the strip's silence, the
+         Alert = raises on a warning, and the percent tip. Two files run: a
+         mutant of the Alert of = is caught by the key Alerts alone. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <!-- CA-1094 (Section 1.8; decision tree rows 339, 375): the Sides
+             note is silent, = on a warning raises no Alert, or the Alert
+             names another warning -->
+        <regex pattern="sidesStillTyped: tape\.beingTyped\?\.key == PlainNumberKeys\.sides," dotAll="true" id="calculator_state.note.sides_while_typed">
+            <mutation text="sidesStillTyped: false,"/>
+            <mutation text="sidesStillTyped: true,"/>
+        </regex>
+        <regex pattern="case RuleRefusal\.sidesNotWhole:\s*return const CalculatorSidesNotWholeNote\(\);" dotAll="true" id="calculator_state.note.sides_silent">
+            <mutation text="case RuleRefusal.sidesNotWhole: return null;"/>
+        </regex>
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.nothingToCompute\), _, _\) =&gt;\s*_rangeWarningOnEquals \?\? _landedClash," dotAll="true" id="calculator_state.toast.equals_on_a_warning_silent">
+            <mutation text="(TapeRefused(reason: TapeRefusal.nothingToCompute), _, _) =&gt; null,"/>
+            <mutation text="(TapeRefused(reason: TapeRefusal.nothingToCompute), _, _) =&gt; _rangeWarningOnEquals,"/>
+            <mutation text="(TapeRefused(reason: TapeRefusal.nothingToCompute), _, _) =&gt; _landedClash,"/>
+        </regex>
+        <regex pattern="CalculatorPitchOutOfRangeNote\(isAtLeastARightAngle: true\) =&gt;\s*const CalculatorRangeWarningToast\(\s*CalculatorRangeWarning\.pitchUnderRightAngle," dotAll="true" id="calculator_state.toast.right_angle_named_wrong">
+            <mutation text="CalculatorPitchOutOfRangeNote(isAtLeastARightAngle: true) =&gt; const CalculatorRangeWarningToast(CalculatorRangeWarning.pitchAtLeastZero,"/>
+        </regex>
+        <regex pattern="CalculatorPitchOutOfRangeNote\(\) =&gt; const CalculatorRangeWarningToast\(\s*CalculatorRangeWarning\.pitchAtLeastZero," dotAll="true" id="calculator_state.toast.below_zero_named_wrong">
+            <mutation text="CalculatorPitchOutOfRangeNote() =&gt; const CalculatorRangeWarningToast(CalculatorRangeWarning.pitchUnderRightAngle,"/>
+        </regex>
+        <regex pattern="CalculatorFlatPitchHasNoRunNote\(\) =&gt; const CalculatorRangeWarningToast\(\s*CalculatorRangeWarning\.flatPitchHasNoRun," dotAll="true" id="calculator_state.toast.flat_pitch_named_wrong">
+            <mutation text="CalculatorFlatPitchHasNoRunNote() =&gt; const CalculatorRangeWarningToast(CalculatorRangeWarning.slopeAboveZero,"/>
+        </regex>
+        <regex pattern="CalculatorSlopeOutOfRangeNote\(\) =&gt; const CalculatorRangeWarningToast\(\s*CalculatorRangeWarning\.slopeAboveZero," dotAll="true" id="calculator_state.toast.slope_named_wrong">
+            <mutation text="CalculatorSlopeOutOfRangeNote() =&gt; const CalculatorRangeWarningToast(CalculatorRangeWarning.flatPitchHasNoRun,"/>
+        </regex>
+
+        <!-- CA-1376 (Section 1.8, "A percent tip"): the tip is silent, outlives
+             the next key, shows after × or ÷, or names the wrong sign, side or
+             amount -->
+        <regex pattern="return _percentTip;\s*\}" dotAll="true" id="calculator_state.tip.silent">
+            <mutation text="return null; }"/>
+        </regex>
+        <regex pattern="return tape\.openBracket != null \? _percentTip : null;" dotAll="true" id="calculator_state.tip.silent_in_a_bracket">
+            <mutation text="return null;"/>
+        </regex>
+        <regex pattern="if \(refusal != null\) return null;\s*final openIndex = tape\.openBracketIndex;" dotAll="true" id="calculator_state.tip.outlives_a_refusal">
+            <mutation text="final openIndex = tape.openBracketIndex;"/>
+        </regex>
+        <regex pattern="if \(operator != Operator\.add &amp;&amp; operator != Operator\.subtract\) return null;" dotAll="true" id="calculator_state.tip.after_times_or_divide">
+            <mutation text="if (operator != Operator.add) return null;"/>
+            <mutation text="if (operator != Operator.subtract) return null;"/>
+            <mutation text="if (false) return null;"/>
+        </regex>
+        <regex pattern="final adds = operator == Operator\.add;" dotAll="true" id="calculator_state.tip.sign">
+            <mutation text="final adds = true;"/>
+        </regex>
+        <regex pattern="\? evaluator\.arithmetic\.combine\(withPercent, Operator\.subtract, total\)" dotAll="true" id="calculator_state.tip.amount_negated">
+            <mutation text="? evaluator.arithmetic.combine(total, Operator.subtract, withPercent)"/>
+        </regex>
+        <regex pattern="ofTheBracket: openIndex != null," dotAll="true" id="calculator_state.tip.of_the_total_in_a_bracket">
+            <mutation text="ofTheBracket: false,"/>
+        </regex>
+        <regex pattern="when ticks\.abs\(\) &lt; Length\.ticksPerFoot =&gt;" dotAll="true" id="calculator_state.tip.inches_boundary">
+            <mutation text="when ticks.abs() &lt;= Length.ticksPerFoot =&gt;"/>
+            <mutation text="when true =&gt;"/>
+        </regex>
+        <regex pattern="\(Length\(:final ticks\), Length\(:final unit\)\) =&gt; Length\(ticks, unit: unit\)," dotAll="true" id="calculator_state.tip.amount_in_its_own_unit">
+            <mutation text="(Length(:final ticks), Length(:final unit)) =&gt; amount,"/>
+        </regex>
+
+        <!-- G1 (CA-1072): row 1 is the ladder's. Which area is counted,
+             which counts and rule answers are offered and when the strip is
+             silent are the engine's rules now, in
+             test/libraries/calculator_engine/mutations/arbiter.xml; these
+             are the state's own readings of the ladder's answer. -->
+        <!-- RULE: the suggestions stay under a note -->
+        <regex pattern="List&lt;CalculatorSuggestion&gt; get suggestions =&gt; stripNote != null\s*\? const \[\]\s*:" dotAll="true" id="calculator_state.suggestions.shown_under_a_note">
+            <mutation text="List&lt;CalculatorSuggestion&gt; get suggestions =&gt; false ? const [] :"/>
+        </regex>
+
+        <!-- RULE: the ladder's silence is not the state's: the conversions
+             and a note show over an error or an open bracket -->
+        <regex pattern="bool get _stripIsSilent =&gt; _arbitration\.silence != null;" dotAll="true" id="calculator_state.strip_silent.ladder_not_asked">
+            <mutation text="bool get _stripIsSilent =&gt; false;"/>
+        </regex>
+
+        <!-- G2 (CA-1073): row 2 under a note -->
+        <regex pattern="if \(stripNote != null\) return const \[\];\s*return \[\s*for \(final spelling in _arbitration\.conversions\)" dotAll="true" id="calculator_state.conversions.under_a_note">
+            <mutation text="return [ for (final spelling in _arbitration.conversions)"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_bloc_pills_notes" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_bloc_pills_notes_test.dart test/features/calculator/units/blocs/calculator_bloc_key_alerts_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

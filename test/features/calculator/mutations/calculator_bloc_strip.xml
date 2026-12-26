@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR BLOC: THE STRIP AND THE EQUALS KEY -->
+    <!-- Targets: which leading answer = lands, and what names the equals key.
+         -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 1: = is said to land the leading answer with an operator
+             still waiting for its number -->
+        <regex pattern="if \(tape\.endsWithOperator\) return null;" id="calculator_state.equals_lands.operator_waiting">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 1b: after a result, or on a tape that ends on one, = lands a
+             rule answer the named values earned (term 2.15) -->
+        <regex pattern="if \(leading == null \|\| _isARuleAnswerAfterAResult\(leading\)\) return null;" id="calculator_state.equals_lands.no_rule_answer_after_a_result">
+            <mutation text="if (leading == null) return null;"/>
+        </regex>
+        <regex pattern="suggestion\.key != tape\.trigAnswer\?\.key &amp;&amp;" id="calculator_state.equals_lands.trig_answer_after_a_result">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_earnedByTheRules\.contains\(suggestion\.kind\) &amp;&amp;" id="calculator_state.equals_lands.only_rule_answers_held_back">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="suggestion\.key != tape\.trigAnswer\?\.key &amp;&amp;\s*tape\.chips\.any\(\(chip\) =&gt; chip is ResultChip\);" dotAll="true" id="calculator_state.equals_lands.only_after_a_result">
+            <mutation text="suggestion.key != tape.trigAnswer?.key &amp;&amp; true;"/>
+        </regex>
+
+        <!-- RULE 2: the equals key is named by the leading suggestion whether
+             or not = lands it -->
+        <regex pattern="return switch \(equalsLands\) \{" dotAll="true" id="calculator_state.equals_key.names_what_is_not_landed">
+            <mutation text="return switch (suggestions.firstOrNull) {"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_bloc_strip" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_bloc_strip_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

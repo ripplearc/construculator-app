@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR BLOC: THE LOWER RUNGS OF THE LADDER -->
+    <!-- Targets: when the strip shows its placeholder, and when row 2 yields
+         to the pills. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <!-- G2 (CA-1073): the placeholder, row 2 yielding -->
+        <regex pattern="stripNote == null &amp;&amp; _arbitration\.showsPlaceholder;" dotAll="true" id="calculator_state.placeholder.under_a_note">
+            <mutation text="_arbitration.showsPlaceholder;"/>
+        </regex>
+        <regex pattern="bool get conversionsRowYields =&gt; dependentKeys\.isNotEmpty;" dotAll="true" id="calculator_state.row_two.yields_wrong">
+            <mutation text="bool get conversionsRowYields =&gt; dependentKeys.isEmpty;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_bloc_ladder" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_bloc_ladder_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
