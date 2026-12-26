@@ -69,6 +69,12 @@
         <regex pattern="final writable = _GuardedNumberFormatter\.writable\(amount\);" dotAll="true" id="quantity_formatter.writable.rounded_unguarded">
             <mutation text="final writable = amount;"/>
         </regex>
+
+        <!-- RULE CA-1643: an angle is rounded, to see whether it reads 90°, before
+             the guard sees it -->
+        <regex pattern="final writable = _GuardedNumberFormatter\.writable\(degrees\);" dotAll="true" id="quantity_formatter.writable.degrees_unguarded">
+            <mutation text="final writable = degrees;"/>
+        </regex>
     </rules>
 
     <commands>

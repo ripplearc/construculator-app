@@ -16,7 +16,7 @@
         <!-- CA-1643: an angle near 90° reads 90.00°, every angle gets six
              decimals, a negative one is missed, the typed decimals are
              lost, or the step stops short -->
-        <regex pattern="_readsRightAngle\(degrees, decimals\)\) \{" dotAll="true" id="quantity_formatter.degrees.right_angle">
+        <regex pattern="_readsRightAngle\(writable, decimals\)\) \{" dotAll="true" id="quantity_formatter.degrees.right_angle">
             <mutation text="false) {"/>
             <mutation text="true) {"/>
         </regex>

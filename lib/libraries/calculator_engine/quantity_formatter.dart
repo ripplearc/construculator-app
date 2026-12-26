@@ -765,13 +765,14 @@ class QuantityFormatter extends Equatable {
   );
 
   String _decimalDegrees(double degrees, bool group, int typed) {
+    final writable = _GuardedNumberFormatter.writable(degrees);
     var decimals = math.max(typed, DecimalRules.degrees.decimals);
     while (decimals < DecimalRules.mostDegreeDecimals &&
-        _readsRightAngle(degrees, decimals)) {
+        _readsRightAngle(writable, decimals)) {
       decimals++;
     }
     return _numbers.write(
-      degrees,
+      writable,
       DecimalRules.degrees,
       typedDecimals: decimals,
       groupThousands: group,

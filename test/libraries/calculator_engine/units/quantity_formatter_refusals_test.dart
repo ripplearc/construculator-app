@@ -42,7 +42,7 @@ void main() {
         );
         expect(
           formatter.format(const Angle(limit - 1)),
-          '9,007,199,254,740,000°',
+          '9,007,199,254,740,000.00°',
         );
         expect(() => formatter.format(const Angle(limit)), refused);
         expect(() => formatter.format(const Angle(-limit)), refused);
