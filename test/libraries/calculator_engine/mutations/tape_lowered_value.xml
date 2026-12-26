@@ -2,7 +2,7 @@
 <mutations version="1.0">
     <!-- TAPE LOWERED VALUE MUTATION TESTING -->
     <!-- Target: ⌫ on a raised chip in Tape.backspace (CA-1638, rule B3). Runs
-         only tape_raised_value_test.dart, where the tests of a raise are. -->
+         only tape_stored_value_test.dart, where the tests of a raise are. -->
 
     <files>
         <file>lib/libraries/calculator_engine/tape.dart</file>
@@ -34,7 +34,7 @@
     </rules>
 
     <commands>
-        <command group="tape_lowered_value" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_raised_value_test.dart</command>
+        <command group="tape_lowered_value" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_stored_value_test.dart</command>
     </commands>
 
     <threshold failure="85">
