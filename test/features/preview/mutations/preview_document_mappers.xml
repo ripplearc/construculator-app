@@ -40,11 +40,14 @@
         <regex pattern="final isQuantities = level == EstimateDetailLevel\.quantities" dotAll="false" id="document.quantities_on_summary">
             <mutation text="final isQuantities = level == EstimateDetailLevel.summary"/>
         </regex>
-        <regex pattern="level == EstimateDetailLevel\.summary" dotAll="false" id="document.price_list_on_every_level">
-            <mutation text="true"/>
+        <regex pattern="EstimateDetailLevel\.quantities =&gt; null," dotAll="false" id="document.price_list_on_quantities">
+            <mutation text="EstimateDetailLevel.quantities =&gt; _summaryPriceList.map(charge: charge, configuration: content.markupConfiguration, showMarkup: content.showMarkup),"/>
         </regex>
-        <regex pattern="level == EstimateDetailLevel\.summary" dotAll="false" id="document.price_list_on_detailed">
-            <mutation text="level == EstimateDetailLevel.detailed"/>
+        <regex pattern="lines: content\.lines," dotAll="false" id="document.detailed_loses_its_lines">
+            <mutation text="lines: const [],"/>
+        </regex>
+        <regex pattern="EstimateDetailLevel\.summary =&gt; _summaryPriceList\.map\(" dotAll="false" id="document.summary_builds_the_detailed_list">
+            <mutation text="EstimateDetailLevel.summary =&gt; _detailedPriceList.map(lines: content.lines,"/>
         </regex>
         <regex pattern="number: sent\.referenceNumber" dotAll="false" id="document.reference_number_wrong">
             <mutation text="number: 0"/>
