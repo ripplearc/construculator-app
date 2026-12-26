@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- QUANTITY UNIT MUTATION TESTING -->
+    <!-- Targets: which units are sold by count -->
+
+    <files>
+        <file>lib/features/preview/domain/entities/quantity_unit.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="gallons =&gt; true" dotAll="false" id="sold_by_count.gallons_removed">
+            <mutation text="gallons =&gt; false"/>
+        </regex>
+        <regex pattern="pieces \|\|" dotAll="false" id="sold_by_count.pieces_removed">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="tubes \|\|" dotAll="false" id="sold_by_count.tubes_removed">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_ =&gt; false" dotAll="false" id="sold_by_count.default_true">
+            <mutation text="_ =&gt; true"/>
+        </regex>
+    </rules>
+    <commands>
+        <command group="quantity_unit" expected-return="0">fvm flutter test --timeout 2s test/features/preview/units/domain/entities/quantity_unit_test.dart</command>
+    </commands>
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="40" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
