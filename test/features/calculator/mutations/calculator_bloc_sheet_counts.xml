@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR BLOC: THE COUNTS AND THE SIZE PILL -->
+    <!-- Targets: what an accepted count lands, how the strip draws a count,
+         and the size pill. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE: an accepted count lands under the offer's name (Drywall)
+             instead of the trade's result key (Number of sheets) -->
+        <regex pattern="tape\.landAnswer\(\s*count\.trade\.resultKey,\s*count\.value,\s*size: count\.size,\s*\)" dotAll="true" id="calculator_bloc.accept.count_lands_under_offer_key">
+            <mutation text="tape.landAnswer(count.trade.offerKey, count.value, size: count.size)"/>
+        </regex>
+
+        <!-- RULE (G1, CA-1072; rule 4.7): an accepted count lands without
+             the stored size it was made at -->
+        <regex pattern="tape\.landAnswer\(\s*count\.trade\.resultKey,\s*count\.value,\s*size: count\.size,\s*\)" dotAll="true" id="calculator_bloc.accept.count_lands_without_its_size">
+            <mutation text="tape.landAnswer(count.trade.resultKey, count.value)"/>
+        </regex>
+
+        <!-- RULE 1c (S2a, R3): after an accepted Area = lands the first count -->
+        <regex pattern="CalculatorSuggestionKind\.materialCount,\s*CalculatorSuggestionKind\.materialWeight,\s*CalculatorSuggestionKind\.cost,\s*\};" dotAll="true" id="calculator_state.equals_lands.count_after_a_result">
+            <mutation text="CalculatorSuggestionKind.materialWeight, CalculatorSuggestionKind.cost, };"/>
+        </regex>
+
+        <!-- RULE: a count is drawn as a rule answer, or loses its size -->
+        <regex pattern="StripOfferKind\.materialCount =&gt; CalculatorSuggestionKind\.materialCount," dotAll="true" id="calculator_state.suggestion.count_drawn_as_answer">
+            <mutation text="StripOfferKind.materialCount =&gt; CalculatorSuggestionKind.answer,"/>
+        </regex>
+        <regex pattern="\(final count\?, _, _\) =&gt; tape\.formatter\.formatPieceSize\(count\.size\)," dotAll="true" id="calculator_state.suggestion.count_without_its_size">
+            <mutation text="(final _?, _, _) =&gt; null,"/>
+        </regex>
+
+        <!-- RULES (G1, CA-1072; rule 4.7): the Sheet size pill is read off
+             the last chip while another one is on the display; every trade
+             names the count, or none does; a trade's pill is the other's -->
+        <regex pattern="if \(_chipRead case ResultChip\(:final key, size: final size\?\)\)" dotAll="true" id="calculator_state.size_pill.read_off_the_last_chip">
+            <mutation text="if (tape.chips.lastOrNull case ResultChip(:final key, size: final size?))"/>
+        </regex>
+        <regex pattern="if \(trade\.resultKey == key\) return \(trade: trade, size: size\);" dotAll="true" id="calculator_state.size_pill.which_trade">
+            <mutation text="return (trade: trade, size: size);"/>
+            <mutation text="if (trade.resultKey != key) return (trade: trade, size: size);"/>
+        </regex>
+        <regex pattern="Trade\.drywall =&gt; DependentKeyId\.sheetSize," dotAll="true" id="calculator_state.size_pill.sheet_named_piece">
+            <mutation text="Trade.drywall =&gt; DependentKeyId.pieceSize,"/>
+        </regex>
+        <regex pattern="Trade\.masonry =&gt; DependentKeyId\.pieceSize," dotAll="true" id="calculator_state.size_pill.piece_named_sheet">
+            <mutation text="Trade.masonry =&gt; DependentKeyId.sheetSize,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_bloc_sheet_counts" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_bloc_sheet_counts_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

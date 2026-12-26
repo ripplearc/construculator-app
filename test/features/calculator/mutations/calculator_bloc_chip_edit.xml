@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR BLOC: AN EDITED CHIP AND ITS MESSAGES -->
+    <!-- Targets: a tapped chip, the results after it, the removed result, the
+         refused unit, and how often a message is raised. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 23 (S1c 3/5, CA-1089): a tapped chip never reaches the tape -->
+        <regex pattern="on&lt;CalculatorChipTapped&gt;\(_onChipTapped\);" dotAll="true" id="calculator_bloc.chip_tapped.unwired">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 24: no result is ever drawn dashed -->
+        <regex pattern="ResultChip\(\) when editedIndex != null &amp;&amp; index &gt; editedIndex =&gt;" dotAll="true" id="calculator_state.chips.never_dashed">
+            <mutation text="ResultChip() when false =&gt;"/>
+        </regex>
+
+        <!-- RULE 25: every result is dashed while any chip is edited, the ones
+             before it too -->
+        <regex pattern="ResultChip\(\) when editedIndex != null &amp;&amp; index &gt; editedIndex =&gt;" dotAll="true" id="calculator_state.chips.results_before_edit_dashed">
+            <mutation text="ResultChip() when editedIndex != null =&gt;"/>
+        </regex>
+
+        <!-- RULE 26 (S1c 4/5, CA-1089): the removed result is not carried into
+             the state -->
+        <regex pattern="removedResults: removed,\s*refusedUnit: \(\) =&gt; null,\s*toastClosed: false," dotAll="true" id="calculator_bloc.fold.removed_result_dropped">
+            <mutation text="removedResults: const [], refusedUnit: () =&gt; null, toastClosed: false,"/>
+            <mutation text="removedResults: removed, refusedUnit: () =&gt; null,"/>
+        </regex>
+
+        <!-- RULE 27: a refused key keeps the removed result -->
+        <regex pattern="refusal: \(\) =&gt; refusal,\s*closesCalculator: false,\s*removedResults: const \[\],\s*refusedUnit: \(\) =&gt; unit,\s*toastClosed: false," dotAll="true" id="calculator_bloc.fold.removed_result_kept_on_refusal">
+            <mutation text="refusal: () =&gt; refusal, closesCalculator: false, refusedUnit: () =&gt; unit, toastClosed: false,"/>
+        </regex>
+
+        <!-- RULE 28: a toast is never counted, so the same guard raised
+             twice is one state -->
+        <regex pattern="next\.toast == null\s*\? next\s*: next\.copyWith\(toastsRaised: next\.toastsRaised \+ 1\)," dotAll="true" id="calculator_bloc.fold.toast_uncounted">
+            <mutation text="next,"/>
+        </regex>
+
+        <!-- RULE 28a: C forgets how many toasts were raised, so the page
+             would show the toast C's state still holds -->
+        <regex pattern="isKeypadFolded: state\.isKeypadFolded,\s*toastsRaised: state\.toastsRaised," dotAll="true" id="calculator_bloc.cleared.toast_count_forgotten">
+            <mutation text="isKeypadFolded: state.isKeypadFolded,"/>
+        </regex>
+
+        <!-- RULE 29: every state is counted as a toast, so the page shows
+             one on a key that said nothing -->
+        <regex pattern="next\.toast == null\s*\? next\s*: next\.copyWith\(toastsRaised: next\.toastsRaised \+ 1\)," dotAll="true" id="calculator_bloc.fold.every_state_counted">
+            <mutation text="next.copyWith(toastsRaised: next.toastsRaised + 1),"/>
+        </regex>
+
+        <!-- RULE 30: a removed result has no toast -->
+        <regex pattern="if \(removedResults\.isNotEmpty\) \{\s*return CalculatorResultRemovedToast\(keys: removedResults\);\s*\}" dotAll="true" id="calculator_state.toast.removed_result_silent">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE 24 (S1c 4/5 R1): the Alert's ✕ leaves it open -->
+        <regex pattern="emit\(state\.copyWith\(toastClosed: true\)\);" dotAll="true" id="calculator_bloc.toast_closed.ignored">
+            <mutation text="emit(state);"/>
+        </regex>
+
+        <!-- RULE 31 (S1c 5/5, CA-1089): the refused unit is not kept -->
+        <regex pattern="removedResults: const \[\],\s*refusedUnit: \(\) =&gt; unit," dotAll="true" id="calculator_bloc.fold.refused_unit_dropped">
+            <mutation text="removedResults: const [], refusedUnit: () =&gt; null,"/>
+        </regex>
+
+        <!-- RULE 32: a taken key keeps the refused unit -->
+        <regex pattern="removedResults: removed,\s*refusedUnit: \(\) =&gt; null," dotAll="true" id="calculator_bloc.fold.refused_unit_kept">
+            <mutation text="removedResults: removed,"/>
+        </regex>
+
+        <!-- RULE 33: the unit column's key is not named to the toast -->
+        <regex pattern="_press\(emit, \(tape\) =&gt; _pressUnit\(tape, event\.unit\), unit: event\.unit\);" dotAll="true" id="calculator_bloc.unit_selected.unit_unnamed">
+            <mutation text="_press(emit, (tape) =&gt; _pressUnit(tape, event.unit));"/>
+        </regex>
+
+        <!-- RULE 34: the Unit group's key is not named to the toast -->
+        <regex pattern="return _press\(emit, \(tape\) =&gt; _pressUnit\(tape, unit\), unit: unit\);" dotAll="true" id="calculator_bloc.key_selected.unit_unnamed">
+            <mutation text="return _press(emit, (tape) =&gt; _pressUnit(tape, unit));"/>
+        </regex>
+
+        <!-- RULE (S1c 5/5 R3, B3): Pitch gets the length words for a weight
+             or board feet, or for a unit after a rise already typed -->
+        <regex pattern="\(\s*TapeEntryRefused\(reason: EntryRefusal\.needsLength\),\s*final unit\?,\s*PlainNumberKeys\.pitch,\s*\)\s*when _isABareNumber\(typed\) =&gt;\s*CalculatorPitchUnitToast\(\s*unit: unit,\s*value: typed\?\.entry\.text \?\? '',\s*readsRise: typed\?\.readsPlainNumberAsRise \?\? false,\s*\)," dotAll="true" id="calculator_state.toast.pitch_reads_as_a_length">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="\(\s*TapeEntryRefused\(\s*reason: EntryRefusal\.needsLength \|\| EntryRefusal\.tailNeedsLength,\s*\),\s*_,\s*PlainNumberKeys\.pitch,\s*\) =&gt;\s*null," dotAll="true" id="calculator_state.toast.pitch_tail_reads_as_a_length">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE (S1c 5/5 R4, B4): a fraction under Pitch gets the Pitch
+             words, whose body names what Inch and = give for a bare number -->
+        <regex pattern="PlainNumberKeys\.pitch,\s*\)\s*when _isABareNumber\(typed\) =&gt;" dotAll="true" id="calculator_state.toast.pitch_fraction_gets_the_words">
+            <mutation text="PlainNumberKeys.pitch,) =&gt;"/>
+        </regex>
+
+        <!-- RULE 35 (R2, B2): the second key order, a unit after a finished
+             length, raises no message -->
+        <regex pattern="TapeEntryRefused\(reason: EntryRefusal\.tailNeedsLength\),\s*final unit\?,\s*final key\?,\s*\) =&gt;\s*CalculatorNeedsLengthToast\(key: key, unit: unit\)," dotAll="true" id="calculator_state.toast.tail_order_silent">
+            <mutation text="TapeEntryRefused(reason: EntryRefusal.tailNeedsLength), final unit?, final key?,) =&gt; null,"/>
+        </regex>
+
+        <!-- RULE 36 (R1, B1): a unit key on a result builds a key-named
+             message for no key -->
+        <regex pattern="final key = typed\?\.key;\s*return switch \(\(refusal, refusedUnit, key\)\) \{" dotAll="true" id="calculator_state.toast.empty_key_named">
+            <mutation text="final key = typed?.key ?? ''; return switch ((refusal, refusedUnit, key)) {"/>
+        </regex>
+
+        <!-- RULE 35b (S1c bracket edit 2/2, CA-1089): C forgets how many times a
+             bracket was reopened, so the toast comes back three more times -->
+        <regex pattern="toastsRaised: state\.toastsRaised,\s*groupEditsNoticed: state\.groupEditsNoticed," dotAll="true" id="calculator_bloc.cleared.reopenings_forgotten">
+            <mutation text="toastsRaised: state.toastsRaised,"/>
+        </regex>
+
+        <!-- RULE 36 (S1c bracket edit 2/2, CA-1089): a reopening is never counted -->
+        <regex pattern="groupEditsNoticed: notice == TapeNotice\.editingThisGroup\s*\? state\.groupEditsNoticed \+ 1\s*: null," dotAll="true" id="calculator_bloc.fold.reopening_uncounted">
+            <mutation text="groupEditsNoticed: null,"/>
+        </regex>
+
+        <!-- RULE 37: the toast never stops -->
+        <regex pattern="groupEditsNoticed &lt;= groupEditToastsShown\) \{" dotAll="true" id="calculator_state.toast.group_toast_never_stops">
+            <mutation text="true) {"/>
+        </regex>
+
+        <!-- RULE 38: the toast stops one reopening early -->
+        <regex pattern="static const int groupEditToastsShown = 3;" dotAll="true" id="calculator_state.toast.group_toast_count">
+            <mutation text="static const int groupEditToastsShown = 2;"/>
+        </regex>
+
+        <!-- RULE 39: the open bracket waits too -->
+        <regex pattern="inert: openIndex != null &amp;&amp; index != openIndex," dotAll="true" id="calculator_state.chips.open_bracket_inert">
+            <mutation text="inert: openIndex != null,"/>
+        </regex>
+
+        <!-- RULE 40: a result after a reopened bracket shows its stale number -->
+        <regex pattern="ResultChip\(\) when openIndex != null &amp;&amp; index &gt; openIndex =&gt;\s*staleResultDash," dotAll="true" id="calculator_state.chips.stale_result_shown">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE (S1c 3/5, R2): the equals key ignores an open edit, or reads
+             Update over a tape with no result and = over one with -->
+        <regex pattern="if \(tape\.editing != null\) return _hasAResult \? updateKey : null;" dotAll="true" id="calculator_state.equals_key.edit_ignored">
+            <mutation text=""/>
+            <mutation text="if (tape.editing != null) return _hasAResult ? null : updateKey;"/>
+        </regex>
+
+        <!-- RULE (CA-1541, rows 456 and 622): Inch again under Pitch names
+             the rise, "Pitch keeps 6in", never the pitch 6in/12in -->
+        <regex pattern="value: key == PlainNumberKeys\.pitch \? _riseOf\(valueText\) : valueText," dotAll="true" id="calculator_state.keeps_length.pitch_names_the_rise">
+            <mutation text="value: valueText,"/>
+        </regex>
+        <regex pattern="return pitch\.endsWith\(perFootOfRun\)\s*\? pitch\.substring\(0, pitch\.length - perFootOfRun\.length\)\s*: pitch;" dotAll="true" id="calculator_state.keeps_length.rise_without_the_run">
+            <mutation text="return pitch;"/>
+        </regex>
+
+        <!-- CA-1514 (Section 5.5): the bracket key inside an edit raises no
+             Alert, or the "Finish this value first" one -->
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.noBracketInsideAnEdit\), _, _\) =&gt;\s*const CalculatorFinishTheEditToast\(\)," dotAll="true" id="calculator_state.toast.no_bracket_inside_an_edit">
+            <mutation text="(TapeRefused(reason: TapeRefusal.noBracketInsideAnEdit), _, _) =&gt; null,"/>
+            <mutation text="(TapeRefused(reason: TapeRefusal.noBracketInsideAnEdit), _, _) =&gt; CalculatorFinishValueToast(value: valueText),"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_bloc_chip_edit" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_bloc_chip_edit_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
