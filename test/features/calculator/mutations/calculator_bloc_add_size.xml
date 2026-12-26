@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR BLOC: A SIZE ADDED OR UPDATED -->
+    <!-- Targets: "+ Add size" in the sheet table, Update on the size pill,
+         and what the size editor opens on. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <!-- T2a 3/3 (CA-1095): "+ Add size" -->
+        <regex pattern="on&lt;CalculatorSizeEditorClosed&gt;\(_onSizeEditorClosed\);" dotAll="true" id="calculator_bloc.size_added.unhandled">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="final height = state\.sizeEntryLength\(widthText\);" dotAll="true" id="calculator_bloc.size_added.square_of_the_length">
+            <mutation text="final height = state.sizeEntryLength(lengthText);"/>
+        </regex>
+        <regex pattern="if \(event\.fields case \[final lengthText, final widthText\]\)" dotAll="true" id="calculator_bloc.size_added.fields_swapped">
+            <mutation text="if (event.fields case [final widthText, final lengthText])"/>
+        </regex>
+
+        <!-- T2a 3/3 R1 (N2): nobody signed in raises the Alert, a size the
+             store refuses raises none, or the next key leaves it up -->
+        <regex pattern="if \(failure case CalculatorFailure\(\s*errorType: CalculatorErrorType\.notSignedIn,\s*\)\) \{\s*return;\s*\}" dotAll="true" id="calculator_bloc.size_added.signed_out_alerted">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="added\.fold\(\s*\(failure\) =&gt;\s*_tellUnlessSignedOut\(\s*emit,\s*failure,\s*state\.copyWith\(sizeNotAdded: true, toastClosed: false\)," dotAll="true" id="calculator_bloc.size_added.refusal_silent">
+            <mutation text="added.fold((failure) =&gt; _tellUnlessSignedOut(emit, failure, state.copyWith(toastClosed: false),"/>
+        </regex>
+        <regex pattern="refusedUnit: \(\) =&gt; null,\s*toastClosed: false,\s*sizeNotAdded: false," dotAll="true" id="calculator_bloc.size_added.alert_outlives_the_next_key">
+            <mutation text="refusedUnit: () =&gt; null, toastClosed: false,"/>
+        </regex>
+        <regex pattern="refusedUnit: \(\) =&gt; unit,\s*toastClosed: false,\s*sizeNotAdded: false," dotAll="true" id="calculator_bloc.size_added.alert_outlives_a_refused_key">
+            <mutation text="refusedUnit: () =&gt; unit, toastClosed: false,"/>
+        </regex>
+        <regex pattern="refusal,\s*sizeNotAdded,\s*closesCalculator," dotAll="true" id="calculator_state.props.size_not_added_ignored">
+            <mutation text="refusal, closesCalculator,"/>
+        </regex>
+        <regex pattern="await _addMaterialSize\(\s*trade: Trade\.drywall," dotAll="true" id="calculator_bloc.size_added.to_masonry">
+            <mutation text="await _addMaterialSize(trade: Trade.masonry,"/>
+        </regex>
+
+        <!-- T2b 2/3 (CA-1096; rule 4.7): Update on the pill is not handled;
+             its fields are swapped; the store is asked for the size turned
+             on its side; a refused Update says nothing (it raises the Alert
+             of Add, rows 505 and 525); the count is made again over a tape a
+             key put there meanwhile -->
+        <regex pattern="on&lt;CalculatorSizePillEdited&gt;\(_onSizePillEdited\);" dotAll="true" id="calculator_bloc.size_updated.unhandled">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="\[final lengthText, final widthText\],\s*\(:final trade, :final size\)\?," dotAll="true" id="calculator_bloc.size_updated.fields_swapped">
+            <mutation text="[final widthText, final lengthText], (:final trade, :final size)?,"/>
+        </regex>
+        <regex pattern="width: width,\s*height: height,\s*system: counted\.preferences\.system," dotAll="true" id="calculator_bloc.size_updated.on_its_side">
+            <mutation text="width: height, height: width, system: counted.preferences.system,"/>
+        </regex>
+        <regex pattern="\(failure\) =&gt; _tellUnlessSignedOut\(\s*emit,\s*failure,\s*state\.copyWith\(sizeNotAdded: true, toastClosed: false\),\s*\),\s*\(stored\) \{" dotAll="true" id="calculator_bloc.size_updated.refusal_silent">
+            <mutation text="(failure) =&gt; _tellUnlessSignedOut(emit, failure, state.copyWith(toastClosed: false),), (stored) {"/>
+        </regex>
+        <regex pattern="if \(state\.tape != counted\) return;" dotAll="true" id="calculator_bloc.size_updated.over_another_tape">
+            <mutation text=""/>
+        </regex>
+
+        <!-- T2b 3/3 (CA-1096): a field left as the editor opened it is read
+             back rounded, or a retyped field keeps the old measure; an
+             Update that changes nothing still writes, or one that changes
+             one side alone writes nothing -->
+        <regex pattern="field == state\.sizeEntryFaces\(stored\)\s*\? stored\s*: state\.sizeEntryLength\(field\);" dotAll="true" id="calculator_bloc.size_updated.untouched_field">
+            <mutation text="state.sizeEntryLength(field);"/>
+            <mutation text="stored;"/>
+        </regex>
+        <regex pattern="if \(rowStored &amp;&amp; width == size\.width &amp;&amp; height == size\.height\) return;" dotAll="true" id="calculator_bloc.size_updated.nothing_changed">
+            <mutation text=""/>
+            <mutation text="if (rowStored &amp;&amp; (width == size.width || height == size.height)) return;"/>
+            <mutation text="if (width == size.width &amp;&amp; height == size.height) return;"/>
+        </regex>
+
+        <!-- the pill of a deleted row kept as it opened writes nothing and
+             goes on naming the deleted row (rows 409, 527); or the pill of a
+             stored row kept as it opened writes, and a default stops being
+             one -->
+        <regex pattern="final rowStored = state\.stores\.sizesFor\(trade\)\.contains\(size\);" dotAll="true" id="calculator_bloc.size_updated.row_stored">
+            <mutation text="final rowStored = true;"/>
+            <mutation text="final rowStored = false;"/>
+            <mutation text="final rowStored = !state.stores.sizesFor(trade).contains(size);"/>
+        </regex>
+
+        <!-- T2a 3/3 (CA-1095): the size editor reads under the system in force -->
+        <regex pattern="const SizeEntryParser\(\)\.read\(text, tape\.preferences\.system\)" dotAll="true" id="calculator_state.size_entry.always_imperial">
+            <mutation text="const SizeEntryParser().read(text, MeasurementSystem.imperial)"/>
+        </regex>
+
+        <!-- RULE (T2b 3/3, CA-1096): the editor opens on the size turned on
+             its side -->
+        <regex pattern="\[sizeEntryFaces\(size\.width\), sizeEntryFaces\(size\.height\)\]," dotAll="true" id="calculator_state.size_pill.fields_swapped">
+            <mutation text="[sizeEntryFaces(size.height), sizeEntryFaces(size.width)],"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_bloc_add_size" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_bloc_add_size_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

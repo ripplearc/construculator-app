@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR BLOC: THE ANGLE, PERCENT AND "CAN'T BE PROCESSED" ALERTS
+         -->
+    <!-- Targets: the Alerts of an angle's parts, the % key, its chip and its
+         Alerts, and the Alert that names the two values that did not fit. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 10a (CA-1376 2/3 R1): a reopened percent bracket is written
+             closed, with its % and a second bracket inside the open chip -->
+        <regex pattern="BracketChip\(isPercent: true, isOpen: false, :final inner\) =&gt;" dotAll="true" id="calculator_state.chips.open_percent_bracket_written_closed">
+            <mutation text="BracketChip(isPercent: true, :final inner) =&gt;"/>
+        </regex>
+
+        <!-- RULES (CA-1372 2/2, rule 4.10): each of the four angle-part
+             refusals falls silent, or two of them swap their words -->
+        <regex pattern="\(TapeEntryRefused\(reason: EntryRefusal\.partOfSixtyOrMore\), _, _\) =&gt;\s*const CalculatorPartUnderSixtyToast\(\)," dotAll="true" id="calculator_state.toast.part_under_sixty_silent">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="\(TapeEntryRefused\(reason: EntryRefusal\.minutesHaveTwoDigits\), _, _\) =&gt;\s*const CalculatorMinutesTwoDigitsToast\(\)," dotAll="true" id="calculator_state.toast.minutes_two_digits_silent">
+            <mutation text=""/>
+            <mutation text="(TapeEntryRefused(reason: EntryRefusal.minutesHaveTwoDigits), _, _) =&gt; const CalculatorSecondsTwoDigitsToast(),"/>
+        </regex>
+
+        <!-- RULE (CA-1372 2/2, for R2 of #982 F6; rule 4.12): the point or
+             the D:M:S key refused on a third minutes digit falls silent, or
+             reads the words that name the key just refused -->
+        <regex pattern="\(TapeEntryRefused\(reason: EntryRefusal\.minutesHaveAThirdDigit\), _, _\) =&gt;\s*const CalculatorMinutesThirdDigitToast\(\)," dotAll="true" id="calculator_state.toast.minutes_third_digit_silent">
+            <mutation text=""/>
+            <mutation text="(TapeEntryRefused(reason: EntryRefusal.minutesHaveAThirdDigit), _, _) =&gt; const CalculatorMinutesTwoDigitsToast(),"/>
+        </regex>
+        <regex pattern="\(TapeEntryRefused\(reason: EntryRefusal\.secondsHaveTwoDigits\), _, _\) =&gt;\s*const CalculatorSecondsTwoDigitsToast\(\)," dotAll="true" id="calculator_state.toast.seconds_two_digits_silent">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="\(TapeEntryRefused\(reason: EntryRefusal\.angleHasThreeParts\), _, _\) =&gt;\s*const CalculatorAngleThreePartsToast\(\)," dotAll="true" id="calculator_state.toast.three_parts_silent">
+            <mutation text=""/>
+            <mutation text="(TapeEntryRefused(reason: EntryRefusal.angleHasThreeParts), _, _) =&gt; const CalculatorMinutesTwoDigitsToast(),"/>
+        </regex>
+
+        <!-- CA-1376: the % key presses nothing -->
+        <regex pattern="\) =&gt; _press\(emit, \(tape\) =&gt; tape\.pressPercent\(\)\);" dotAll="true" id="calculator_bloc.percent.presses_nothing">
+            <mutation text=") =&gt; _press(emit, TapeChanged.new);"/>
+        </regex>
+
+        <!-- CA-1376 (Section 7, "Percent"): the chip loses its % -->
+        <regex pattern="\$\{_percentSign\(chip\.isPercent\)\}'," dotAll="true" id="calculator_state.chip.no_percent_sign">
+            <mutation text="',"/>
+        </regex>
+        <regex pattern="'\(\$\{inner\.map\(_valueTextOf\)\.join\(\)\}\)%'," dotAll="true" id="calculator_state.chip.bracket_no_percent_sign">
+            <mutation text="'(${inner.map(_valueTextOf).join()})',"/>
+        </regex>
+        <regex pattern="BracketChip\(isPercent: true\) =&gt; CoreCalculatorChipType\.editable," dotAll="true" id="calculator_state.chip.percent_bracket_type">
+            <mutation text="BracketChip(isPercent: true) =&gt; CoreCalculatorChipType.bracketClosed,"/>
+        </regex>
+
+        <!-- CA-1376 (rule 4.12): a percent refusal raises another Alert, or
+             names the wrong operator, place or bracket -->
+        <regex pattern="CalculatorPercentNeedsANumberToast\(\s*operator: _lead\(tape\.beingTyped\?\.operator\)," dotAll="true" id="calculator_state.toast.percent_operator">
+            <mutation text="CalculatorPercentNeedsANumberToast( operator: '',"/>
+        </regex>
+        <regex pattern="insideABracket: tape\.openBracket != null," dotAll="true" id="calculator_state.toast.percent_in_a_bracket">
+            <mutation text="insideABracket: false,"/>
+        </regex>
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.alreadyAPercent\), _, _\) =&gt;\s*const CalculatorAlreadyAPercentToast\(\)," dotAll="true" id="calculator_state.toast.already_a_percent">
+            <mutation text="(TapeRefused(reason: TapeRefusal.alreadyAPercent), _, _) =&gt; const CalculatorPercentTakesNoUnitToast(),"/>
+        </regex>
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.percentTakesNoUnit\), _, _\) =&gt;\s*const CalculatorPercentTakesNoUnitToast\(\)," dotAll="true" id="calculator_state.toast.takes_no_unit">
+            <mutation text="(TapeRefused(reason: TapeRefusal.percentTakesNoUnit), _, _) =&gt; const CalculatorPercentHasNoUnitToast(),"/>
+        </regex>
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.percentHasNoUnit\), _, _\) =&gt;\s*const CalculatorPercentHasNoUnitToast\(\)," dotAll="true" id="calculator_state.toast.has_no_unit">
+            <mutation text="(TapeRefused(reason: TapeRefusal.percentHasNoUnit), _, _) =&gt; const CalculatorPercentTakesNoUnitToast(),"/>
+        </regex>
+        <regex pattern="BracketChip\(:final inner\) =&gt; '\(\$\{inner\.map\(_valueTextOf\)\.join\(\)\}\)'," dotAll="true" id="calculator_state.toast.bracket_named">
+            <mutation text="BracketChip(:final inner) =&gt; '',"/>
+        </regex>
+
+        <!-- RULES (CA-1551): the "Calculation can't be processed" Alert
+             (decision tree row 598) is not raised for a bracket that cannot
+             close or for the error chip a key landed; it is raised in an
+             edit or for the error chip an edit's recompute landed; it calls
+             a bracket's clash an error chip's, or a Division by zero a
+             clash; it writes a typed value as worked out, or a worked-out
+             one with its 0in part -->
+        <regex pattern="\(TapeBracketFailed\(:final failure\), _, _\) =&gt; _clashOf\(\s*failure,\s*insideABracket: true,\s*\)," dotAll="true" id="calculator_state.toast.bracket_clash_silent">
+            <mutation text="(TapeBracketFailed(:final failure), _, _) =&gt; null,"/>
+            <mutation text="(TapeBracketFailed(:final failure), _, _) =&gt; _clashOf(failure, insideABracket: false),"/>
+        </regex>
+        <regex pattern="\(null, _, _\) when landedAnError =&gt; _landedClash," dotAll="true" id="calculator_state.toast.landed_clash_silent">
+            <mutation text="(null, _, _) when landedAnError =&gt; null,"/>
+            <mutation text="(null, _, _) =&gt; _landedClash,"/>
+        </regex>
+
+        <!-- RULES (CA-1551): the Alert is raised by the tape's shape, not by
+             the key that landed the error chip (Undo brings a banked error
+             tape back and the Alert with it), or by no key at all; a key
+             that lands nothing new (the error chip it already ended on)
+             raises it again; the flag survives a refused key or Undo -->
+        <regex pattern="\(final was, final ErrorChip landed\) =&gt; was != landed," dotAll="true" id="calculator_bloc.landed_an_error.any_error_tape">
+            <mutation text="(final was, final ErrorChip landed) =&gt; true,"/>
+            <mutation text="(final was, final ErrorChip landed) =&gt; false,"/>
+            <mutation text="(final was, final ErrorChip landed) =&gt; was == landed,"/>
+        </regex>
+        <regex pattern="landedAnError: _landsAnError\(state\.tape, session\?\.fresh \?\? tape\)," dotAll="true" id="calculator_bloc.landed_an_error.read_off_the_key">
+            <mutation text="landedAnError: _landsAnError(tape, tape),"/>
+        </regex>
+        <regex pattern="landedAnError: false,\s*refusal: \(\) =&gt; refusal," dotAll="true" id="calculator_bloc.landed_an_error.kept_by_a_refusal">
+            <mutation text="refusal: () =&gt; refusal,"/>
+        </regex>
+        <regex pattern="landedAnError: false,\s*tape: banked\.withPreferences\(" dotAll="true" id="calculator_bloc.landed_an_error.kept_by_undo">
+            <mutation text="landedAnError: true, tape: banked.withPreferences("/>
+        </regex>
+        <regex pattern="isKeypadFolded,\s*landedAnError,\s*bankedTape," dotAll="true" id="calculator_state.landed_an_error.not_in_equality">
+            <mutation text="isKeypadFolded, bankedTape,"/>
+        </regex>
+        <regex pattern="\(null, ErrorChip\(replacesAResult: false\), final failure\?\) =&gt; _clashOf\(\s*failure,\s*insideABracket: false,\s*\)," dotAll="true" id="calculator_state.toast.landed_clash_when">
+            <mutation text="(_, ErrorChip(replacesAResult: false), final failure?) =&gt; _clashOf(failure, insideABracket: false),"/>
+            <mutation text="(null, ErrorChip(), final failure?) =&gt; _clashOf(failure, insideABracket: false),"/>
+            <mutation text="(null, ErrorChip(replacesAResult: false), final failure?) =&gt; _clashOf(failure, insideABracket: true),"/>
+        </regex>
+        <regex pattern="ChainFailed\(\s*error: CalculationError\.dimensionError,\s*:final left\?,\s*:final leftChip," dotAll="true" id="calculator_state.toast.clash_of_any_error">
+            <mutation text="ChainFailed( :final left?, :final leftChip,"/>
+        </regex>
+        <regex pattern="leftText: _clashTextOf\(leftChip, left\)," dotAll="true" id="calculator_state.toast.clash_left_text">
+            <mutation text="leftText: _clashTextOf(null, left),"/>
+            <mutation text="leftText: _clashTextOf(rightChip, right),"/>
+        </regex>
+        <regex pattern="rightText: _clashTextOf\(rightChip, right\)," dotAll="true" id="calculator_state.toast.clash_right_text">
+            <mutation text="rightText: _clashTextOf(null, right),"/>
+        </regex>
+        <regex pattern="final BracketChip bracket =&gt; _valueTextOf\(\s*bracket,\s*\)\.substring\(_lead\(bracket\.operator\)\.length\)," dotAll="true" id="calculator_state.toast.clash_bracket_text">
+            <mutation text="final BracketChip bracket =&gt; _valueTextOf(bracket),"/>
+        </regex>
+        <regex pattern="static String _withoutZeroInches\(String text\) =&gt; text\.endsWith\(_zeroInches\)" dotAll="true" id="calculator_state.toast.clash_zero_inches">
+            <mutation text="static String _withoutZeroInches(String text) =&gt; false"/>
+            <mutation text="static String _withoutZeroInches(String text) =&gt; text.endsWith('0in')"/>
+        </regex>
+
+        <!-- RULES (CA-1551, K12): a unit refused inside a chip edit (rows
+             416 and 598) raises no Alert, or loses the edited chip the
+             ending names, or loses where the running result of a later
+             step comes from, or writes those chips without the spaces round
+             the operator -->
+        <regex pattern="\(\s*TapeEditFailed\(:final failure, :final edited, :final workedFrom\),\s*_,\s*_,\s*\) =&gt;\s*_clashOf\(\s*failure,\s*insideABracket: false,\s*edited: edited,\s*workedFrom: workedFrom,\s*\)," dotAll="true" id="calculator_state.toast.edit_clash_silent">
+            <mutation text="(TapeEditFailed(), _, _) =&gt; null,"/>
+            <mutation text="(TapeEditFailed(:final failure), _, _) =&gt; _clashOf(failure, insideABracket: false),"/>
+        </regex>
+        <regex pattern="editedText: edited == null \? null : _entryTextOf\(edited\)," dotAll="true" id="calculator_state.toast.edit_clash_edited_text">
+            <mutation text="editedText: null,"/>
+        </regex>
+        <regex pattern="leftSource: workedFrom\.isEmpty\s*\?\s*null\s*:\s*workedFrom\.map\(_spacedTextOf\)\.join\(' '\)," dotAll="true" id="calculator_state.toast.edit_clash_left_source">
+            <mutation text="leftSource: null,"/>
+            <mutation text="leftSource: workedFrom.map(_spacedTextOf).join(' '),"/>
+            <mutation text="leftSource: workedFrom.isEmpty ? null : workedFrom.map(_valueTextOf).join(' '),"/>
+        </regex>
+        <regex pattern="return lead\.isEmpty \? text : '\$lead \$\{text\.substring\(lead\.length\)\}';" dotAll="true" id="calculator_state.toast.edit_clash_spaced_text">
+            <mutation text="return text;"/>
+            <mutation text="return lead.isEmpty ? text : '$lead $text';"/>
+        </regex>
+
+        <!-- RULE (CA-1551, K12 review): a carried Calc at the start of a
+             worked-out source keeps its 0in part -->
+        <regex pattern="ResultChip\(\) =&gt; _withoutZeroInches\(_valueTextOf\(chip\)\)," dotAll="true" id="calculator_state.toast.edit_clash_source_calc_zero_inches">
+            <mutation text="ResultChip() =&gt; _valueTextOf(chip),"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_bloc_key_alerts" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_bloc_key_alerts_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
