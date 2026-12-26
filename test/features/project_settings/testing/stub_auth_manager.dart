@@ -63,6 +63,9 @@ class StubAuthManager implements AuthManager {
   bool isAuthenticated() => userId != null;
 
   @override
+  Future<bool> isAuthenticatedOnceChecked() async => isAuthenticated();
+
+  @override
   Future<AuthResult<User?>> getUserProfile(String credentialId) =>
       throw UnimplementedError();
 
