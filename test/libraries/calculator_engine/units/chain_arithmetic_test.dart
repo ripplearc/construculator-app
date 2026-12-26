@@ -2522,8 +2522,8 @@ void main() {
       });
 
       test('a tiny quotient whose fraction fits is a length, never Too '
-          'small: 1in ÷ 40000 reads Under 1/16in, 1mm ÷ 2000 reads Under '
-          '1mm, and 1in ÷ 100000 × 100000 is 1in again', () {
+          'small: 1in ÷ 40000 reads Under 1/16in, 1mm ÷ 2000 reads '
+          '0.0005mm, and 1in ÷ 100000 × 100000 is 1in again', () {
         const inch = Length.exact(Rational(1), unit: Unit.inch);
         final fortyThousandth = valueOf(
           arithmetic.combine(inch, Operator.divide, const Scalar(40000)),
@@ -2545,7 +2545,7 @@ void main() {
           (twoThousandth as Length).inches,
           Unit.millimetre.inchesPer / const Rational(2000),
         );
-        expect(formatter.format(twoThousandth), 'Under 1mm');
+        expect(formatter.format(twoThousandth), '0.0005mm');
         final back = valueOf(
           chain(inch, const [
             (Operator.divide, Scalar(100000)),

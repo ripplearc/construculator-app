@@ -486,12 +486,12 @@ void main() {
         const dividedAway = '÷ $large ÷ $large ÷ $large';
         const multipliedBack = '× $large × $large × $large';
         for (final (keys, answer) in [
-          ('1 mm × SIN 1 ÷ 1 0 0 × 1 0 0 =', 'Calc Under 1mm'),
+          ('1 mm × SIN 1 ÷ 1 0 0 × 1 0 0 =', 'Calc 0.017mm'),
           ('1 mm mm × SIN 3 0 ÷ 1 m + 1 in =', 'Calc 0ft 1in'),
           (
             '1 . 2 3 4 5 6 7 8 9 0 1 2 3 4 mm ÷ 1 0 0 0 0 0 0 '
                 '× 1 0 0 0 0 0 0 =',
-            'Calc 1mm',
+            'Calc 1.23mm',
           ),
           ('( 1 in $dividedAway ( $multipliedBack =', 'Calc 0ft 1in'),
           ('1 in $dividedAway + 0 in $multipliedBack =', 'Calc 0ft 1in'),
@@ -562,7 +562,7 @@ void main() {
       });
 
       test('a tiny answer whose exact fraction fits is kept, never Too small: '
-          '1in ÷ 40000 = reads Under 1/16in, 1mm ÷ 2000 = reads Under 1mm, '
+          '1in ÷ 40000 = reads Under 1/16in, 1mm ÷ 2000 = reads 0.0005mm, '
           'and 1in ÷ 100000 × 100000 = is 0ft 1in', () {
         String landed(Tape tape) =>
             formatter.format((tape.chips.last as ResultChip).value);
@@ -570,7 +570,7 @@ void main() {
           landed(press(const Tape(), '1 in ÷ 4 0 0 0 0 =')),
           'Under 1/16in',
         );
-        expect(landed(press(const Tape(), '1 mm ÷ 2 0 0 0 =')), 'Under 1mm');
+        expect(landed(press(const Tape(), '1 mm ÷ 2 0 0 0 =')), '0.0005mm');
         expect(
           landed(press(const Tape(), '1 in ÷ 1 0 0 0 0 0 × 1 0 0 0 0 0 =')),
           '0ft 1in',

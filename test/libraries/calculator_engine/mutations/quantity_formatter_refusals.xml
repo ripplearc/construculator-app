@@ -63,6 +63,12 @@
         <regex pattern="if \(isTooLarge\(value\)\) return true;" dotAll="true" id="quantity_formatter.written_in_full.too_large_to_write">
             <mutation text=""/>
         </regex>
+
+        <!-- RULE CA-1639: a number is rounded, to see whether it reads 0, before
+             the guard sees it -->
+        <regex pattern="final writable = _GuardedNumberFormatter\.writable\(amount\);" dotAll="true" id="quantity_formatter.writable.rounded_unguarded">
+            <mutation text="final writable = amount;"/>
+        </regex>
     </rules>
 
     <commands>

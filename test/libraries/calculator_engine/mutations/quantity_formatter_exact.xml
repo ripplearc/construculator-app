@@ -84,10 +84,9 @@
 
         <!-- RULE CA-1236a: a real value under the rounding reads 0, a true
              zero reads in words, or the words and the step are wrong -->
-        <regex pattern="amount != 0 &amp;&amp; _numbers\.round\(amount, rules, typedDecimals: typed\) == 0;" dotAll="true" id="quantity_formatter.under.never_or_zero">
+        <regex pattern="writable != 0 &amp;&amp;\s*_numbers\.round\(writable, rules, typedDecimals: typed\) == 0;" dotAll="true" id="quantity_formatter.under.never_or_zero">
             <mutation text="false;"/>
-            <mutation text="_numbers.round(amount, rules, typedDecimals: typed) == 0;"/>
-            <mutation text="amount != 0 &amp;&amp; _numbers.round(amount, rules) == 0;"/>
+            <mutation text="_numbers.round(writable, rules, typedDecimals: typed) == 0;"/>
         </regex>
         <regex pattern="return _under\('\$\{rules\.smallestStep\}\$suffix', negative: amount &lt; 0\);" dotAll="true" id="quantity_formatter.under.sign">
             <mutation text="return _under('${rules.smallestStep}$suffix', negative: amount &gt; 0);"/>
@@ -191,7 +190,7 @@
     </rules>
 
     <commands>
-        <command group="quantity_formatter_exact" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/quantity_formatter_test.dart test/libraries/calculator_engine/units/quantity_formatter_small_numbers_test.dart test/libraries/calculator_engine/units/models/quantity_test.dart</command>
+        <command group="quantity_formatter_exact" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/quantity_formatter_test.dart test/libraries/calculator_engine/units/models/quantity_test.dart</command>
     </commands>
 
     <threshold failure="85">

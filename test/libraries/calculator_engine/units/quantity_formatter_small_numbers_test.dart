@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -45,6 +47,18 @@ void main() {
         '0.0039m²',
       );
       expect(formatter.format(squareFeet(1 / 64 / 144)), '0.0001ft²');
+    });
+
+    test('a small area shows two significant digits in a big unit', () {
+      const twoSquareInches = Area(
+        2.0 * Area.squareTicksPerSquareInch,
+        unit: Unit.inch,
+      );
+      expect(formatter.format(twoSquareInches), '2in²');
+      expect(
+        formatter.format(twoSquareInches.spelledIn(Unit.yard)),
+        '0.0015yd²',
+      );
     });
 
     test('rows 40 and 41: a light weight in tons is never 0 ton', () {
@@ -149,5 +163,17 @@ void main() {
       expect(shown(cubicYards(0.000001)), 'Under 0.0001yd³');
       expect(shown(typed.spelledIn(Unit.metre)), 'Under 0.0001m³');
     });
+  });
+
+  test('a computed length is written from its exact value on the strip and '
+      'on the chip it lands: the diagonal of 13ft by 13ft is 18.38ft', () {
+    final diagonal = Length.computed(
+      13 * Length.ticksPerFoot * math.sqrt2,
+      unit: Unit.foot,
+    );
+    expect(formatter.format(diagonal), '18.38ft');
+    expect(formatter.tokens(diagonal), const [
+      Token(digits: '18.38', unit: Unit.foot),
+    ]);
   });
 }

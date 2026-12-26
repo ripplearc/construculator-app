@@ -958,18 +958,6 @@ void main() {
         expect(formatter.format(lot.spelledIn(Unit.metre)), '1,486.45m²');
         expect(formatter.format(lot.spelledIn(Unit.acre)), '0.3673acre');
       });
-
-      test('a small area shows two significant digits in a big unit', () {
-        const twoSquareInches = Area(
-          2.0 * Area.squareTicksPerSquareInch,
-          unit: Unit.inch,
-        );
-        expect(formatter.format(twoSquareInches), '2in²');
-        expect(
-          formatter.format(twoSquareInches.spelledIn(Unit.yard)),
-          '0.0015yd²',
-        );
-      });
     });
 
     group('volumes', () {

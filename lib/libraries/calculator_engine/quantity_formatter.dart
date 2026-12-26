@@ -449,8 +449,10 @@ class QuantityFormatter extends Equatable {
     required int typed,
     required bool group,
   }) {
+    final writable = _GuardedNumberFormatter.writable(amount);
     final isTooSmall =
-        amount != 0 && _numbers.round(amount, rules, typedDecimals: typed) == 0;
+        writable != 0 &&
+        _numbers.round(writable, rules, typedDecimals: typed) == 0;
     if (isTooSmall) {
       return _under('${rules.smallestStep}$suffix', negative: amount < 0);
     }

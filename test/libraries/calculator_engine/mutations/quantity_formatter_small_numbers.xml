@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- The rules of the quantity formatter that only
+         quantity_formatter_small_numbers_test.dart covers (CA-1639). -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/quantity_formatter.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE: a computed length is rounded to a whole tick before its
+             decimals are written, on the strip and on the chip it lands -->
+        <regex pattern="value\.amountIn\(unit\),\s*_decimalLengthRules\(unit\),\s*unit\.suffix," dotAll="true" id="quantity_formatter.length.shown_from_whole_ticks">
+            <mutation text="value.ticks / unit.ticksPerUnit, _decimalLengthRules(unit), unit.suffix,"/>
+        </regex>
+        <regex pattern="_numbers\.write\(\s*value\.amountIn\(value\.unit\)," dotAll="true" id="quantity_formatter.length.decimal_from_whole_ticks">
+            <mutation text="_numbers.write(value.ticks / value.unit.ticksPerUnit,"/>
+        </regex>
+
+        <!-- CA-1639: millimetres and centimetres follow the Meter setting -->
+        <regex pattern="_decimalLengthRules\(Unit unit\) =&gt; unit == Unit\.metre" dotAll="true" id="formatter.length.setting_for_metres_alone">
+            <mutation text="_decimalLengthRules(Unit unit) =&gt; unit == Unit.metre || unit == Unit.millimetre"/>
+            <mutation text="_decimalLengthRules(Unit unit) =&gt; unit == Unit.metre || unit == Unit.centimetre"/>
+        </regex>
+
+        <!-- RULE: only a count with a count of decimals of its own keeps the
+             zeros of its two decimals, or only one without -->
+        <regex pattern="_\s+when\s+padsDecimals\s+=&gt;\s+DecimalRules\.count," dotAll="true" id="quantity_formatter.scalar.count">
+            <mutation text="_ when padsDecimals &amp;&amp; decimals != null =&gt; DecimalRules.count,"/>
+            <mutation text="_ when padsDecimals &amp;&amp; decimals == null =&gt; DecimalRules.count,"/>
+        </regex>
+
+        <!-- RULE: a value typed with more decimals than its unit shows is
+             judged too small by the decimals of the unit alone -->
+        <regex pattern="writable != 0 &amp;&amp;\s*_numbers\.round\(writable, rules, typedDecimals: typed\) == 0;" dotAll="true" id="quantity_formatter.under.typed_decimals_ignored">
+            <mutation text="writable != 0 &amp;&amp; _numbers.round(writable, rules) == 0;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="quantity_formatter_small_numbers" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/quantity_formatter_small_numbers_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

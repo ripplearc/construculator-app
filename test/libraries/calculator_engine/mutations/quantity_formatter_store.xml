@@ -10,12 +10,12 @@
     <rules>
         <!-- RULE CA-1339b: a real length below one part is an answer, or a true
              zero is refused as too small -->
-        <regex pattern="ticks != 0 &amp;&amp; \(ticks \* partsPerTick\)\.abs\(\) &lt; 1," dotAll="true" id="quantity.length.too_small_to_keep">
+        <regex pattern="ticks != 0 &amp;&amp; \(ticks \* _tooSmallPartsPerTick\)\.abs\(\) &lt; 1," dotAll="true" id="quantity.length.too_small_to_keep">
             <mutation text="false,"/>
-            <mutation text="(ticks * partsPerTick).abs() &lt; 1,"/>
-            <mutation text="ticks != 0 &amp;&amp; (ticks * partsPerTick).round() == 0,"/>
-            <mutation text="ticks != 0 &amp;&amp; (ticks * partsPerTick).abs() &lt;= 1,"/>
-            <mutation text="ticks != 0 &amp;&amp; ticks * partsPerTick &lt; 1,"/>
+            <mutation text="(ticks * _tooSmallPartsPerTick).abs() &lt; 1,"/>
+            <mutation text="ticks != 0 &amp;&amp; (ticks * _tooSmallPartsPerTick).round() == 0,"/>
+            <mutation text="ticks != 0 &amp;&amp; (ticks * _tooSmallPartsPerTick).abs() &lt;= 1,"/>
+            <mutation text="ticks != 0 &amp;&amp; ticks * _tooSmallPartsPerTick &lt; 1,"/>
         </regex>
     </rules>
 
