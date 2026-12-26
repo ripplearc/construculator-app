@@ -7264,6 +7264,12 @@ abstract class AppLocalizations {
   /// **'Estimate #{number} · {date}'**
   String previewReferenceLine(String number, String date);
 
+  /// Reference line under the estimate name on the sent Quantities copy. {number} is the scope number and {date} the send date, for example Apr 22, 2026
+  ///
+  /// In en, this message translates to:
+  /// **'Scope #{number} · {date}'**
+  String previewScopeReferenceLine(String number, String date);
+
   /// Label of the band that names the client
   ///
   /// In en, this message translates to:
@@ -7335,6 +7341,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Markup {rate}%'**
   String previewMarkupWithRateLabel(String rate);
+
+  /// Label of the markup row when each category has its own rate
+  ///
+  /// In en, this message translates to:
+  /// **'Markup · Per category'**
+  String get previewMarkupPerCategoryLabel;
+
+  /// One category with its percentage rate in the line under the per-category markup label, for example Materials 20%
+  ///
+  /// In en, this message translates to:
+  /// **'{category} {rate}%'**
+  String previewMarkupCategoryPercent(String category, String rate);
+
+  /// One category with what its dollar rate adds in the line under the per-category markup label, for example Labor +$199.98
+  ///
+  /// In en, this message translates to:
+  /// **'{category} +{amount}'**
+  String previewMarkupCategoryAmount(String category, String amount);
+
+  /// Separator between the categories in the line under the per-category markup label
+  ///
+  /// In en, this message translates to:
+  /// **' · '**
+  String get previewMarkupCategorySeparator;
 
   /// Button at the bottom of the Preview page that opens the screen that picks how to send
   ///
