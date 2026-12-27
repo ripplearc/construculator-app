@@ -11,6 +11,7 @@ import 'package:construculator/libraries/supabase/testing/fake_supabase_auth_sta
 import 'package:construculator/libraries/supabase/testing/fake_supabase_session.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
+import 'package:flutter/services.dart';
 import 'package:stack_trace/stack_trace.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
@@ -759,14 +760,15 @@ class FakeSupabaseWrapper implements SupabaseWrapper {
     _savedSession = SavedSessionFound(value);
   }
 
-  /// Makes [removeSavedSession] throw
+  /// Makes [removeSavedSession] throw the [PlatformException] that secure
+  /// storage throws
   bool shouldThrowOnRemoveSavedSession = false;
 
   @override
   Future<void> removeSavedSession() async {
     _methodCalls.add({'method': 'removeSavedSession'});
     if (shouldThrowOnRemoveSavedSession) {
-      throw ServerException(Trace.current(), Exception('Removal failed'));
+      throw PlatformException(code: 'removal_failed');
     }
     _savedSession = const SavedSessionAbsent();
   }

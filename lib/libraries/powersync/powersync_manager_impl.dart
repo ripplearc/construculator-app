@@ -131,9 +131,14 @@ class PowerSyncManagerImpl implements PowerSyncManager {
   Future<void> _clearBeforeConnect() async {
     try {
       await _clearOrThrow();
-    } catch (_) {
-      // Already logged by _clearOrThrow, and clearPending makes the next
-      // connect retry the clear.
+    } catch (error, stackTrace) {
+      // The connect that asked for the clear now throws, and its caller reports
+      // that. clearPending makes the next connect retry the clear.
+      _logger.warning(
+        'Failed to disconnect and clear PowerSync',
+        error,
+        stackTrace,
+      );
     }
   }
 
@@ -147,15 +152,10 @@ class PowerSyncManagerImpl implements PowerSyncManager {
     try {
       await _database.disconnectAndClear(clearLocal: false);
       _state = _SyncState.disconnected;
-    } catch (error, stackTrace) {
+    } catch (_) {
       // Stay in clearPending so the next connect retries the clear before
       // letting a new session sync on top of the old rows.
       _state = _SyncState.clearPending;
-      _logger.error(
-        'Failed to disconnect and clear PowerSync',
-        error,
-        stackTrace,
-      );
       rethrow;
     }
   }

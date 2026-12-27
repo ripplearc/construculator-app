@@ -1,3 +1,4 @@
+import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/secure_storage/interfaces/secure_storage_wrapper.dart';
 import 'package:construculator/libraries/supabase/data/saved_session_read.dart';
 import 'package:flutter/services.dart';
@@ -23,6 +24,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// When [ignoreStoredSession] is true, whatever is stored reads as no session,
 /// so the app starts signed out. A new sign-in saves over the stored value.
 class SecureSessionLocalStorage extends LocalStorage {
+  static final _logger = AppLogger().tag('SecureSessionLocalStorage');
+
   final SecureStorageWrapper _secureStorage;
 
   /// The key the session is saved under, in secure storage and in the old
@@ -93,10 +96,19 @@ class SecureSessionLocalStorage extends LocalStorage {
   Future<void> persistSession(String persistSessionString) =>
       _secureStorage.write(persistSessionKey, persistSessionString);
 
+  /// Removes the saved session and its old `shared_preferences` copy.
+  ///
+  /// Throws a [PlatformException] when either removal fails, after the failure
+  /// was logged: here for the old copy, in [SecureStorageWrapper] for the other.
   @override
   Future<void> removePersistedSession() async {
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.remove(persistSessionKey);
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.remove(persistSessionKey);
+    } on PlatformException catch (error, stackTrace) {
+      _logger.error('Removing the old session copy failed', error, stackTrace);
+      rethrow;
+    }
     await _secureStorage.delete(persistSessionKey);
   }
 }
