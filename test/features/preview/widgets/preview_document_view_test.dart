@@ -1164,7 +1164,60 @@ void main() {
       },
     );
 
-    testWidgets('puts the lines of a category about 82 px apart', (
+    testWidgets('keeps the amounts of a category and its lines whole at the '
+        'largest text size', (tester) async {
+      tester.view.physicalSize = const Size(390, 4800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(3)),
+          child: makeTestableWidget(
+            document(
+              list: const PreviewPriceList(
+                rows: [
+                  PreviewPriceRow(
+                    category: MarkupCategory.material,
+                    amountCents: 256975306,
+                    lines: [
+                      PreviewPriceLine(
+                        id: 'paint',
+                        name: 'Paint',
+                        quantity: 3,
+                        quantityUnit: 'gal',
+                        amountCents: 143662,
+                        unitPriceCents: null,
+                        rateUnit: '',
+                        deliveryFeeCents: null,
+                      ),
+                    ],
+                  ),
+                ],
+                subtotalCents: null,
+                markup: null,
+                totalCents: 100,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      for (final amount in [r'$2,569,753.06', r'$1,436.62']) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.text(amount),
+        );
+        expect(
+          paragraph.size.width,
+          greaterThanOrEqualTo(
+            paragraph.getMaxIntrinsicWidth(double.infinity),
+          ),
+          reason: '$amount is cut or broken',
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('puts the lines of a category about 60 dp apart', (
       tester,
     ) async {
       PreviewPriceLine line(String id) => PreviewPriceLine(
@@ -1206,7 +1259,7 @@ void main() {
           tester
               .getTopLeft(find.byKey(DocumentPriceList.lineRowKey('first')))
               .dy;
-      expect(pitch, inInclusiveRange(80, 86));
+      expect(pitch, inInclusiveRange(58, 64));
     });
 
     testWidgets('marks each category band as a heading for a screen reader', (

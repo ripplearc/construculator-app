@@ -171,7 +171,7 @@ class _CategoryBand extends StatelessWidget {
           key: bandKey,
           padding: const EdgeInsets.symmetric(
             horizontal: CoreSpacing.space5,
-            vertical: CoreSpacing.space4,
+            vertical: CoreSpacing.space2,
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -186,11 +186,15 @@ class _CategoryBand extends StatelessWidget {
               ),
               const SizedBox(width: CoreSpacing.space4),
               Flexible(
-                child: Text(
-                  amount,
-                  textAlign: TextAlign.end,
-                  style: text.bodySmallSemiBold.copyWith(
-                    color: colors.textBody,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    amount,
+                    softWrap: false,
+                    style: text.bodySmallSemiBold.copyWith(
+                      color: colors.textBody,
+                    ),
                   ),
                 ),
               ),
@@ -223,7 +227,7 @@ class _LineRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: CoreSpacing.space5,
-          vertical: CoreSpacing.space4,
+          vertical: CoreSpacing.space2,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -250,7 +254,6 @@ class _LineRow extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: CoreSpacing.space1),
             Text(
               detail,
               style: text.bodyMediumRegular.copyWith(color: colors.textGrayMid),
