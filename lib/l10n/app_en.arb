@@ -7035,14 +7035,14 @@
     "description": "Dashed placeholder for the client name under Prepared for",
     "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
   },
-  "previewValidUntilLabel": "Valid until",
+  "previewValidUntilLabel": "Price good until",
   "@previewValidUntilLabel": {
     "description": "Label of the date the sent estimate stays valid",
     "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
   },
   "previewValidUntilBeforeSend": "{days, plural, one{{days} day after sending} other{{days} days after sending}}",
   "@previewValidUntilBeforeSend": {
-    "description": "Text under Valid until before the first send. {days} is how many days after the send the estimate stays valid",
+    "description": "Text under Price good until before the first send. {days} is how many days after the send the estimate stays valid",
     "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
     "placeholders": {
       "days": {
