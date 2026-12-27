@@ -1,7 +1,11 @@
+import 'dart:ui' as ui;
+
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
 import 'package:construculator/features/estimation/presentation/widgets/add_cost_category_sheet.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
@@ -15,22 +19,29 @@ void main() {
     wasClosed = false;
   });
 
-  Future<void> openSheet(WidgetTester tester) async {
+  Future<void> openSheet(
+    WidgetTester tester, {
+    ThemeData? theme,
+    Key? screenKey,
+  }) async {
     await tester.pumpWidget(
-      MaterialApp(
-        theme: CoreTheme.light(),
-        locale: const Locale('en'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: TextButton(
-              key: const Key('open'),
-              onPressed: () async {
-                picked = await AddCostCategorySheet.show(context);
-                wasClosed = true;
-              },
-              child: const Text('open'),
+      RepaintBoundary(
+        key: screenKey,
+        child: MaterialApp(
+          theme: theme ?? CoreTheme.light(),
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                key: const Key('open'),
+                onPressed: () async {
+                  picked = await AddCostCategorySheet.show(context);
+                  wasClosed = true;
+                },
+                child: const Text('open'),
+              ),
             ),
           ),
         ),
@@ -125,6 +136,56 @@ void main() {
 
       expect(picked, type);
     });
+  }
+
+  for (final (themeName, theme) in [
+    ('light', CoreTheme.light()),
+    ('dark', CoreTheme.dark()),
+  ]) {
+    for (final type in CostItemType.values) {
+      testWidgets('in the $themeName theme, holding a finger on the '
+          '${type.name} row changes the look of that row only', (tester) async {
+        final screen = GlobalKey();
+        await openSheet(tester, theme: theme, screenKey: screen);
+
+        Future<Uint8List> pixelsOf(CostItemType row) async {
+          final boundary =
+              screen.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary;
+          final rect = tester.getRect(
+            find.byKey(AddCostCategorySheet.rowKey(row)),
+          );
+          final bytes = await tester.runAsync(() async {
+            final layer = boundary.debugLayer! as OffsetLayer;
+            final image = await layer.toImage(rect);
+            final data = await image.toByteData(
+              format: ui.ImageByteFormat.rawRgba,
+            );
+            image.dispose();
+            return data!.buffer.asUint8List();
+          });
+          return bytes!;
+        }
+
+        final before = {
+          for (final row in CostItemType.values) row: await pixelsOf(row),
+        };
+
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byKey(AddCostCategorySheet.rowKey(type))),
+        );
+        await tester.pumpAndSettle();
+
+        final changedRows = [
+          for (final row in CostItemType.values)
+            if (!listEquals(await pixelsOf(row), before[row])) row,
+        ];
+        expect(changedRows, [type]);
+
+        await gesture.cancel();
+        await tester.pumpAndSettle();
+      });
+    }
   }
 
   testWidgets('closes with no pick when the user taps outside', (tester) async {
