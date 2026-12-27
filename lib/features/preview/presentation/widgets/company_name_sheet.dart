@@ -46,6 +46,12 @@ class CompanyNameSheet extends StatefulWidget {
 class _CompanyNameSheetState extends State<CompanyNameSheet> {
   static const double _clearIconSize = CoreSpacing.space5;
 
+  static const double _spacesAndIconsHeight = 168;
+  static const double _textLinesHeight = 64;
+  static const double _failureLineHeight = 64;
+
+  final GlobalKey _bodyKey = GlobalKey();
+
   late final TextEditingController _controller;
 
   @override
@@ -60,6 +66,12 @@ class _CompanyNameSheetState extends State<CompanyNameSheet> {
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  double _heightToFit(BuildContext context, bool hasFailed) {
+    final textHeight = MediaQuery.textScalerOf(context).scale(_textLinesHeight);
+    final failure = hasFailed ? _failureLineHeight : 0;
+    return _spacesAndIconsHeight + textHeight + failure;
   }
 
   void _changed(String text) =>
@@ -87,114 +99,129 @@ class _CompanyNameSheetState extends State<CompanyNameSheet> {
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  CoreSpacing.space4,
-                  0,
-                  CoreSpacing.space4,
-                  CoreSpacing.space4,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Semantics(
-                            header: true,
-                            child: Text(
-                              l10n.previewCompanySheetTitle,
-                              style: text.titleMediumSemiBold.copyWith(
-                                color: colors.textHeadline,
-                              ),
+        child: LayoutBuilder(
+          builder: (context, area) {
+            final body = Padding(
+              key: _bodyKey,
+              padding: const EdgeInsets.fromLTRB(
+                CoreSpacing.space4,
+                0,
+                CoreSpacing.space4,
+                CoreSpacing.space4,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            l10n.previewCompanySheetTitle,
+                            style: text.titleMediumSemiBold.copyWith(
+                              color: colors.textHeadline,
                             ),
                           ),
                         ),
-                        CoreIconWidget(
-                          key: CompanyNameSheet.closeKey,
-                          icon: CoreIcons.cross,
-                          color: colors.iconGrayMid,
-                          size: CoreIconSize.size24,
-                          padding: const EdgeInsets.all(CoreSpacing.space3),
-                          semanticLabel: l10n.closeLabel,
-                          onTap: () => Navigator.of(context).pop(),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: CoreSpacing.space3),
-                    CoreUnderlineTextField(
-                      key: CompanyNameSheet.fieldKey,
-                      label: l10n.previewCompanyFieldLabel,
-                      hintText: l10n.previewCompanySheetTitle,
-                      controller: _controller,
-                      autofocus: true,
-                      textInputAction: TextInputAction.done,
-                      inputFormatters: [
-                        LengthLimitingTextInputFormatter(
-                          CompanyLetterheadRepository.maxNameLength,
-                        ),
-                      ],
-                      onChanged: _changed,
-                      trailing: SizedBox.square(
-                        dimension: CoreSpacing.space12,
-                        child: state.text.isEmpty
-                            ? null
-                            : CoreIconWidget(
-                                key: CompanyNameSheet.clearKey,
-                                icon: CoreIcons.close,
-                                color: colors.iconGrayMid,
-                                size: _clearIconSize,
-                                padding: const EdgeInsets.fromLTRB(
-                                  CoreSpacing.space12 -
-                                      _clearIconSize -
-                                      CoreSpacing.space1,
-                                  (CoreSpacing.space12 - _clearIconSize) / 2,
-                                  CoreSpacing.space1,
-                                  (CoreSpacing.space12 - _clearIconSize) / 2,
-                                ),
-                                semanticLabel: l10n.previewCompanyClearLabel,
-                                onTap: () {
-                                  _controller.clear();
-                                  _changed('');
-                                },
-                              ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(CoreSpacing.space4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (state.status == CompanyNameStatus.failed) ...[
-                      Semantics(
-                        liveRegion: true,
-                        child: CoreInlineErrorRow(
-                          message: l10n.previewCompanySaveFailed,
-                        ),
+                      CoreIconWidget(
+                        key: CompanyNameSheet.closeKey,
+                        icon: CoreIcons.cross,
+                        color: colors.iconGrayMid,
+                        size: CoreIconSize.size24,
+                        padding: const EdgeInsets.all(CoreSpacing.space3),
+                        semanticLabel: l10n.closeLabel,
+                        onTap: () => Navigator.of(context).pop(),
                       ),
-                      const SizedBox(height: CoreSpacing.space6),
                     ],
-                    CoreButton(
-                      key: CompanyNameSheet.saveKey,
-                      label: l10n.previewCompanySaveButton,
-                      isDisabled: !state.canSave,
-                      onPressed: () => context.read<CompanyNameBloc>().add(
-                        const CompanyNameSaveRequested(),
+                  ),
+                  const SizedBox(height: CoreSpacing.space3),
+                  CoreUnderlineTextField(
+                    key: CompanyNameSheet.fieldKey,
+                    label: l10n.previewCompanyFieldLabel,
+                    hintText: l10n.previewCompanySheetTitle,
+                    controller: _controller,
+                    autofocus: true,
+                    textInputAction: TextInputAction.done,
+                    inputFormatters: [
+                      LengthLimitingTextInputFormatter(
+                        CompanyLetterheadRepository.maxNameLength,
+                      ),
+                    ],
+                    onChanged: _changed,
+                    trailing: SizedBox.square(
+                      dimension: CoreSpacing.space12,
+                      child: state.text.isEmpty
+                          ? null
+                          : CoreIconWidget(
+                              key: CompanyNameSheet.clearKey,
+                              icon: CoreIcons.close,
+                              color: colors.iconGrayMid,
+                              size: _clearIconSize,
+                              padding: const EdgeInsets.fromLTRB(
+                                CoreSpacing.space12 -
+                                    _clearIconSize -
+                                    CoreSpacing.space1,
+                                (CoreSpacing.space12 - _clearIconSize) / 2,
+                                CoreSpacing.space1,
+                                (CoreSpacing.space12 - _clearIconSize) / 2,
+                              ),
+                              semanticLabel: l10n.previewCompanyClearLabel,
+                              onTap: () {
+                                _controller.clear();
+                                _changed('');
+                              },
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+            final footer = Padding(
+              padding: const EdgeInsets.all(CoreSpacing.space4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (state.status == CompanyNameStatus.failed) ...[
+                    Semantics(
+                      liveRegion: true,
+                      child: CoreInlineErrorRow(
+                        message: l10n.previewCompanySaveFailed,
                       ),
                     ),
+                    const SizedBox(height: CoreSpacing.space6),
                   ],
-                ),
+                  CoreButton(
+                    key: CompanyNameSheet.saveKey,
+                    label: l10n.previewCompanySaveButton,
+                    isDisabled: !state.canSave,
+                    onPressed: () => context.read<CompanyNameBloc>().add(
+                      const CompanyNameSaveRequested(),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+            final footerFits =
+                area.maxHeight >=
+                _heightToFit(context, state.status == CompanyNameStatus.failed);
+            return footerFits
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Flexible(child: SingleChildScrollView(child: body)),
+                      footer,
+                    ],
+                  )
+                : SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [body, footer],
+                    ),
+                  );
+          },
         ),
       ),
     );

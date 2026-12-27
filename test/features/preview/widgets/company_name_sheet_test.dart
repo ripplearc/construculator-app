@@ -130,6 +130,19 @@ void main() {
   );
   final save = find.byKey(CompanyNameSheet.saveKey);
 
+  Future<void> showOn(
+    WidgetTester tester,
+    Size screen, {
+    required double keyboard,
+  }) async {
+    final ratio = tester.view.devicePixelRatio;
+    await tester.binding.setSurfaceSize(screen);
+    tester.view.physicalSize = screen * ratio;
+    tester.view.viewInsets = FakeViewPadding(bottom: keyboard * ratio);
+    addTearDown(tester.view.reset);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> openSheet(WidgetTester tester, Finder opener) async {
     await openPage(tester);
     await tester.tap(opener);
@@ -417,12 +430,7 @@ void main() {
           '${failed ? ' with the failure line' : ''}', (tester) async {
         fakeCompany.saveFailure = failed ? UnexpectedFailure() : null;
         await openPage(tester);
-        await tester.binding.setSurfaceSize(const Size(844, 390));
-        tester.view.viewInsets = FakeViewPadding(
-          bottom: 200 * tester.view.devicePixelRatio,
-        );
-        addTearDown(tester.view.reset);
-        await tester.pumpAndSettle();
+        await showOn(tester, const Size(844, 390), keyboard: 200);
         await tester.tap(placeholder);
         await tester.pumpAndSettle();
         await tester.enterText(field, 'Rivera Drywall');
@@ -443,6 +451,29 @@ void main() {
         expect(typed.bottom, lessThanOrEqualTo(390 - 200));
       });
     }
+
+    for (final textScale in [1.0, 1.3, 2.0]) {
+      testWidgets('keeps Save above the keyboard in portrait at $textScale '
+          'text size', (tester) async {
+        await openWith(tester, textScale: textScale);
+        await showOn(tester, const Size(390, 844), keyboard: 300);
+
+        expect(tester.getBottomLeft(save).dy, 844 - 300 - CoreSpacing.space4);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('keeps the typed name and the focus when the keyboard leaves '
+        'no room for the footer', (tester) async {
+      await openSheet(tester, placeholder);
+      await tester.enterText(field, 'Rivera');
+
+      await showOn(tester, const Size(844, 390), keyboard: 200);
+
+      expect(fieldText(tester), 'Rivera');
+      expect(tester.widget<EditableText>(field).focusNode.hasFocus, isTrue);
+      expect(tester.getRect(field).bottom, lessThanOrEqualTo(390 - 200));
+    });
 
     testWidgets('keeps the page behind at its size over the keyboard', (
       tester,
