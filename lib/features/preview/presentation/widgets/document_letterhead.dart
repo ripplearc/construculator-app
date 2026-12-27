@@ -6,6 +6,7 @@ import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/extensions/build_context_extensions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 /// The top of the document: the company name, the estimate name and the

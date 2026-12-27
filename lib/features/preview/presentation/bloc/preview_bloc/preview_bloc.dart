@@ -99,14 +99,13 @@ class PreviewBloc extends Bloc<PreviewEvent, PreviewState> {
         _estimates.watchEstimation(event.estimateId),
         _companyLetterhead.watchName(),
         (estimate, companyName) => (estimate, companyName),
-      ).distinct().asyncMap(_withLevel),
+      ).asyncMap(_withLevel),
       onData: (opened) {
         final (result, companyName, level) = opened;
         final estimate = result.getRightOrNull();
-        final failure = result.getLeftOrNull();
-        if (estimate == null || level == null || failure != null) {
+        if (estimate == null || level == null) {
           _estimate = null;
-          emit(PreviewFailure(failure ?? UnexpectedFailure()));
+          emit(PreviewFailure(result.getLeftOrNull() ?? UnexpectedFailure()));
           return;
         }
         // The name is optional on the document and the data source logs the
