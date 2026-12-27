@@ -1,7 +1,19 @@
 part of 'company_name_bloc.dart';
 
 /// How far a save of the company name has got.
-enum CompanyNameStatus { editing, saving, saved, failed }
+enum CompanyNameStatus {
+  /// The name is being typed and nothing was sent.
+  editing,
+
+  /// The save is running, so Save is off.
+  saving,
+
+  /// The phone wrote the name, so the sheet closes.
+  saved,
+
+  /// The phone could not write the name. The text stays and Save is on.
+  failed,
+}
 
 /// What the company name sheet shows.
 class CompanyNameState extends Equatable {

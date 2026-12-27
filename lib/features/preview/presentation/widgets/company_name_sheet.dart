@@ -44,6 +44,8 @@ class CompanyNameSheet extends StatefulWidget {
 }
 
 class _CompanyNameSheetState extends State<CompanyNameSheet> {
+  static const double _clearIconSize = CoreSpacing.space5;
+
   late final TextEditingController _controller;
 
   @override
@@ -85,12 +87,12 @@ class _CompanyNameSheetState extends State<CompanyNameSheet> {
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Flexible(
-              child: SingleChildScrollView(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
                 padding: const EdgeInsets.fromLTRB(
                   CoreSpacing.space4,
                   0,
@@ -138,52 +140,61 @@ class _CompanyNameSheetState extends State<CompanyNameSheet> {
                         ),
                       ],
                       onChanged: _changed,
-                      trailing: state.text.isEmpty
-                          ? null
-                          : CoreIconWidget(
-                              key: CompanyNameSheet.clearKey,
-                              icon: CoreIcons.close,
-                              color: colors.iconGrayMid,
-                              size: CoreIconSize.size20,
-                              padding: const EdgeInsets.all(CoreSpacing.space3),
-                              semanticLabel: l10n.previewCompanyClearLabel,
-                              onTap: () {
-                                _controller.clear();
-                                _changed('');
-                              },
-                            ),
+                      trailing: SizedBox.square(
+                        dimension: CoreSpacing.space12,
+                        child: state.text.isEmpty
+                            ? null
+                            : CoreIconWidget(
+                                key: CompanyNameSheet.clearKey,
+                                icon: CoreIcons.close,
+                                color: colors.iconGrayMid,
+                                size: _clearIconSize,
+                                padding: const EdgeInsets.fromLTRB(
+                                  CoreSpacing.space12 -
+                                      _clearIconSize -
+                                      CoreSpacing.space1,
+                                  (CoreSpacing.space12 - _clearIconSize) / 2,
+                                  CoreSpacing.space1,
+                                  (CoreSpacing.space12 - _clearIconSize) / 2,
+                                ),
+                                semanticLabel: l10n.previewCompanyClearLabel,
+                                onTap: () {
+                                  _controller.clear();
+                                  _changed('');
+                                },
+                              ),
+                      ),
                     ),
                   ],
                 ),
               ),
-            ),
-            CoreDivider(),
-            Padding(
-              padding: const EdgeInsets.all(CoreSpacing.space4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (state.status == CompanyNameStatus.failed) ...[
-                    Semantics(
-                      liveRegion: true,
-                      child: CoreInlineErrorRow(
-                        message: l10n.previewCompanySaveFailed,
+              Padding(
+                padding: const EdgeInsets.all(CoreSpacing.space4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (state.status == CompanyNameStatus.failed) ...[
+                      Semantics(
+                        liveRegion: true,
+                        child: CoreInlineErrorRow(
+                          message: l10n.previewCompanySaveFailed,
+                        ),
+                      ),
+                      const SizedBox(height: CoreSpacing.space6),
+                    ],
+                    CoreButton(
+                      key: CompanyNameSheet.saveKey,
+                      label: l10n.previewCompanySaveButton,
+                      isDisabled: !state.canSave,
+                      onPressed: () => context.read<CompanyNameBloc>().add(
+                        const CompanyNameSaveRequested(),
                       ),
                     ),
-                    const SizedBox(height: CoreSpacing.space3),
                   ],
-                  CoreButton(
-                    key: CompanyNameSheet.saveKey,
-                    label: l10n.previewCompanySaveButton,
-                    isDisabled: !state.canSave,
-                    onPressed: () => context.read<CompanyNameBloc>().add(
-                      const CompanyNameSaveRequested(),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

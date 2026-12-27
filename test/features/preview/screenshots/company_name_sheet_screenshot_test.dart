@@ -6,6 +6,7 @@ import 'package:construculator/features/preview/domain/repositories/sent_estimat
 import 'package:construculator/features/preview/presentation/bloc/company_name_bloc/company_name_bloc.dart';
 import 'package:construculator/features/preview/presentation/bloc/preview_bloc/preview_bloc.dart';
 import 'package:construculator/features/preview/presentation/pages/preview_page.dart';
+import 'package:construculator/features/preview/presentation/widgets/company_name_sheet.dart';
 import 'package:construculator/features/preview/presentation/widgets/document_letterhead.dart';
 import 'package:construculator/features/preview/testing/fake_markup_lines_repository.dart';
 import 'package:construculator/features/preview/testing/fake_sent_estimate_repository.dart';
@@ -65,6 +66,7 @@ void main() {
 
   late StreamController<Either<Failure, CostEstimate>> estimateStream;
   late FakeSentEstimateRepository fakeSent;
+  late FakeCompanyLetterheadRepository fakeCompany;
 
   setUpAll(loadAppFontsAll);
 
@@ -79,10 +81,8 @@ void main() {
     );
     startTestSession();
     Modular.replaceInstance<CostEstimationRepository>(fakeEstimates);
-    Modular.replaceInstance<CompanyLetterheadRepository>(
-      FakeCompanyLetterheadRepository()
-        ..emit(const Right('Rivera Drywall & Finish')),
-    );
+    fakeCompany = FakeCompanyLetterheadRepository();
+    Modular.replaceInstance<CompanyLetterheadRepository>(fakeCompany);
     Modular.replaceInstance<SentEstimateRepository>(fakeSent);
     Modular.replaceInstance<DeviceSpaceStorageService>(
       FakeDeviceSpaceStorageService(),
@@ -129,20 +129,57 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> matchesGolden(String testName, String suffix) => expectLater(
+    find.byType(MaterialApp),
+    matchesGoldenFile(
+      'goldens/$testName/${size.width}x${size.height}/$testName$suffix.png',
+    ),
+  );
+
+  const savedName = 'Rivera Drywall & Finish';
+
   screenshotThemeGroups('CompanyNameSheet Screenshot Tests', (theme, suffix) {
     testWidgets('the sheet over a named document', (tester) async {
-      const testName = 'company_name_sheet';
+      fakeCompany.emit(const Right(savedName));
       await openPage(tester, theme, estimate());
 
       await tester.tap(find.byKey(DocumentLetterhead.editCompanyNameKey));
       await tester.pumpAndSettle();
 
-      await expectLater(
-        find.byType(MaterialApp),
-        matchesGoldenFile(
-          'goldens/$testName/${size.width}x${size.height}/$testName$suffix.png',
-        ),
+      await matchesGolden('company_name_sheet', suffix);
+    });
+
+    testWidgets('the empty sheet', (tester) async {
+      await openPage(tester, theme, estimate());
+
+      await tester.tap(
+        find.byKey(DocumentLetterhead.companyNamePlaceholderKey),
       );
+      await tester.pumpAndSettle();
+
+      await matchesGolden('company_name_sheet_empty', suffix);
+    });
+
+    testWidgets('the name did not save', (tester) async {
+      fakeCompany.saveFailure = UnexpectedFailure();
+      await openPage(tester, theme, estimate());
+      await tester.tap(
+        find.byKey(DocumentLetterhead.companyNamePlaceholderKey),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(CompanyNameSheet.fieldKey),
+          matching: find.byType(EditableText),
+        ),
+        savedName,
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(CompanyNameSheet.saveKey));
+      await tester.pumpAndSettle();
+
+      await matchesGolden('company_name_sheet_failed', suffix);
     });
   });
 }

@@ -8,6 +8,7 @@ import 'package:construculator/features/preview/presentation/bloc/preview_bloc/p
 import 'package:construculator/features/preview/presentation/pages/preview_page.dart';
 import 'package:construculator/features/preview/presentation/widgets/company_name_sheet.dart';
 import 'package:construculator/features/preview/presentation/widgets/document_letterhead.dart';
+import 'package:construculator/features/preview/presentation/widgets/preview_bottom_bar.dart';
 import 'package:construculator/features/preview/testing/fake_markup_lines_repository.dart';
 import 'package:construculator/features/preview/testing/fake_sent_estimate_repository.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
@@ -245,6 +246,30 @@ void main() {
   });
 
   group('the field', () {
+    testWidgets('stays in place when the first letter is typed', (
+      tester,
+    ) async {
+      await openSheet(tester, placeholder);
+      final before = tester.getTopLeft(field);
+
+      await tester.enterText(field, 'R');
+      await tester.pump();
+
+      expect(tester.getTopLeft(field), before);
+    });
+
+    testWidgets('has a 48 dp clear button that ends with the field line', (
+      tester,
+    ) async {
+      fakeCompany.emit(const Right('Rivera Drywall'));
+      await openSheet(tester, pencil);
+
+      final clear = tester.getRect(find.byKey(CompanyNameSheet.clearKey));
+      final line = tester.getRect(find.byKey(CompanyNameSheet.fieldKey));
+      expect(clear.size, const Size.square(CoreSpacing.space12));
+      expect(clear.right, line.right);
+    });
+
     testWidgets('keeps the first 60 characters of a longer paste', (
       tester,
     ) async {
@@ -288,6 +313,22 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
 
+      expect(find.byKey(CompanyNameSheet.fieldKey), findsOneWidget);
+    });
+  });
+
+  group('focus after closing from "Add your company name"', () {
+    testWidgets('returns to it, and Enter opens the sheet again', (
+      tester,
+    ) async {
+      await openSheet(tester, placeholder);
+
+      await tester.tap(find.byKey(CompanyNameSheet.closeKey));
+      await tester.pumpAndSettle();
+      expect(Focus.of(tester.element(placeholder)).hasFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
       expect(find.byKey(CompanyNameSheet.fieldKey), findsOneWidget);
     });
   });
@@ -369,6 +410,54 @@ void main() {
         tester.getBottomLeft(find.byKey(CompanyNameSheet.saveKey)).dy,
         lessThanOrEqualTo(screenBottom - 48),
       );
+    });
+
+    for (final failed in [false, true]) {
+      testWidgets('keeps the field above the keyboard in landscape'
+          '${failed ? ' with the failure line' : ''}', (tester) async {
+        fakeCompany.saveFailure = failed ? UnexpectedFailure() : null;
+        await openPage(tester);
+        await tester.binding.setSurfaceSize(const Size(844, 390));
+        tester.view.viewInsets = FakeViewPadding(
+          bottom: 200 * tester.view.devicePixelRatio,
+        );
+        addTearDown(tester.view.reset);
+        await tester.pumpAndSettle();
+        await tester.tap(placeholder);
+        await tester.pumpAndSettle();
+        await tester.enterText(field, 'Rivera Drywall');
+        await tester.pumpAndSettle();
+        if (failed) {
+          await tester.ensureVisible(save);
+          await tester.tap(save);
+          await tester.pumpAndSettle();
+          await tester.showKeyboard(field);
+          await tester.enterText(field, 'Rivera');
+          await tester.pumpAndSettle();
+        }
+
+        expect(tester.takeException(), isNull);
+        final sheet = tester.getRect(find.byType(CompanyNameSheet));
+        final typed = tester.getRect(field);
+        expect(typed.top, greaterThanOrEqualTo(sheet.top));
+        expect(typed.bottom, lessThanOrEqualTo(390 - 200));
+      });
+    }
+
+    testWidgets('keeps the page behind at its size over the keyboard', (
+      tester,
+    ) async {
+      await openPage(tester);
+      final before = tester.getRect(find.byType(PreviewBottomBar));
+
+      tester.view.viewInsets = FakeViewPadding(
+        bottom: 300 * tester.view.devicePixelRatio,
+      );
+      addTearDown(tester.view.reset);
+      await tester.pumpAndSettle();
+
+      expect(tester.getRect(find.byType(PreviewBottomBar)), before);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('lays out at 130 percent text size', (tester) async {

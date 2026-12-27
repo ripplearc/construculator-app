@@ -86,6 +86,7 @@ class _PreviewPageState extends State<PreviewPage> {
         ),
         child: Scaffold(
           backgroundColor: context.colorTheme.pageBackground,
+          resizeToAvoidBottomInset: false,
           body: SafeArea(
             bottom: false,
             child: BlocBuilder<PreviewBloc, PreviewState>(
