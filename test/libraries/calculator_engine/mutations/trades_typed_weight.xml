@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A TYPED VOLUME IS WEIGHED AS IT WAS TYPED (E1, CA-1067; decision tree
+         row 624) -->
+    <!-- Targets: what isTyped changes in MaterialWeight. The weight of an
+         answer is in trades.xml. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/trades.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="double\s*get\s*_hundredthsOfPound\s*\{\s*if\s*\(isTyped\)\s*\{" dotAll="true" id="trades.weight.typed_weighed_as_an_answer">
+            <mutation text="double get _hundredthsOfPound { if (!isTyped) {"/>
+        </regex>
+        <regex pattern="return\s*double\.parse\(hundredths\.toStringAsPrecision\(_exactDigits\)\);" dotAll="true" id="trades.weight.typed_half_way_error">
+            <mutation text="return hundredths;"/>
+        </regex>
+        <regex pattern="system:\s*system,\s*isTyped:\s*isTyped,\s*\),\s*\];" dotAll="true" id="trades.weights_for.typed_dropped">
+            <mutation text="system: system, ), ];"/>
+        </regex>
+        <regex pattern="\[volume,\s*density,\s*system,\s*isTyped\];" dotAll="true" id="trades.weight.props_drop_typed">
+            <mutation text="[volume, density, system];"/>
+        </regex>
+
+        <!-- A typed volume is read back as shown, or a recount forgets it was
+             typed -->
+        <regex pattern="final\s*weighed\s*=\s*isTyped\s*\|\|\s*shown\s*==\s*0\s*\?\s*stored\s*:\s*shown;" dotAll="true" id="trades.weight.typed_read_back_as_shown">
+            <mutation text="final weighed = shown == 0 ? stored : shown;"/>
+        </regex>
+        <regex pattern="if\s*\(!density\.isUsable\)\s*return\s*null;\s*return\s*MaterialWeight\(\s*volume:\s*volume,\s*density:\s*density,\s*system:\s*system,\s*isTyped:\s*isTyped,\s*\);" dotAll="true" id="trades.weight.recount_forgets_typed">
+            <mutation text="if (!density.isUsable) return null; return MaterialWeight(volume: volume, density: density, system: system);"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="trades_typed_weight" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/trades_typed_weight_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

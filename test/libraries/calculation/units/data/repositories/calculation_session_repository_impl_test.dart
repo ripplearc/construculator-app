@@ -202,6 +202,23 @@ void main() {
       );
     });
 
+    test('a result saved before the calculator had a limit opens as Too large '
+        'when it is above it (CA-1201)', () async {
+      final session = right(await repository.bankSession(pressed('2 + 3 =')));
+      final row = database.tables['calculator_tapes']!.single;
+      const huge = ResultChip(key: Tape.calcKey, value: Scalar(1e20));
+      row['computation'] = TapeChipCodec.encode(const [huge]);
+      final restored = right(
+        await repository.restoreTape(
+          session.id,
+          preferences: CalculatorPreferences.defaults,
+        ),
+      );
+      expect(restored.chips, const [
+        ErrorChip(CalculationError.outOfRange, replacesAResult: true),
+      ]);
+    });
+
     test('the watch lists the signed-in user\'s sessions newest first, and '
         'follows a bank, a rename and a delete', () async {
       // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async

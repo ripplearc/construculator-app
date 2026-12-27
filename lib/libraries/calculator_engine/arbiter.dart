@@ -1,9 +1,11 @@
 import 'package:construculator/libraries/calculator_engine/chain_evaluator.dart';
+import 'package:construculator/libraries/calculator_engine/cost.dart';
 import 'package:construculator/libraries/calculator_engine/deterministic_rules.dart';
 import 'package:construculator/libraries/calculator_engine/models/arbitration.dart';
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/trade_stores.dart';
+import 'package:construculator/libraries/calculator_engine/quantity_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/tape.dart';
 import 'package:construculator/libraries/calculator_engine/trades.dart';
 import 'package:construculator/libraries/calculator_engine/unit_converter.dart';
@@ -23,16 +25,19 @@ import 'package:equatable/equatable.dart';
 /// row holds the other sizes alone. Rung 3, the rules: a trig chip's
 /// answer leads when the chip stands alone or builds its own ratio, the
 /// running total takes the row while an operator has values on both sides,
-/// and otherwise the named values earn the answers not yet landed. The
-/// conversions: a value on the display with nothing smarter to say has
-/// only its other units, which fill row 2 at every rung (term 2.12;
-/// decision tree rows 329 and 332). Below that the placeholder shows, a
-/// function key pressed with nothing typed under it included: the
+/// and otherwise the named values earn the answers not yet landed, a
+/// volume on the display its weights behind them. Rung 4, the
+/// implications: the cost of the value on the display at the stored rate
+/// of its unit, and the weight of a volume for every stored density, when
+/// no rule has the row (term 2.10; Section 9); behind the rule answers the
+/// cost comes first and the weights after it (decision tree rows 231, 237
+/// and 238). The conversions: a value on the display with nothing smarter
+/// to say has only its other units, which fill row 2 at every rung (term
+/// 2.12; decision tree rows 329 and 332). Below that the placeholder shows,
+/// a function key pressed with nothing typed under it included: the
 /// remembered values it would offer back are G3's drawer (CA-1074; term
 /// 2.11), and with no drawer the rule 4.4 ladder ends on "Otherwise the
-/// placeholder". A result's implications, its cost and its weight, have no
-/// rung yet: the product owner holds them (CA-1073, comment of 6 December
-/// 2026).
+/// placeholder".
 class Arbiter extends Equatable {
   final DeterministicRules _rules;
   final Trades _trades;
@@ -49,47 +54,66 @@ class Arbiter extends Equatable {
     final trade = tape.countedAreaTrade;
     final counts = area == null
         ? const <TradeCount>[]
-        : _trades.countsFor(trade, area, stores.sizesFor(trade));
+        : [
+            for (final count in _trades.countsFor(
+              trade,
+              area,
+              stores.sizesFor(trade),
+            ))
+              if (!tape.formatter.isTooLarge(count.value)) count,
+          ];
     final silence = _silenceOf(tape);
+    final volume = _volumeOnDisplay(tape);
     if (silence != null) {
       return Arbitration(
         rung: LadderRung.error,
         silence: silence,
         countedArea: area,
         counts: counts,
+        weighedVolume: volume,
         trace: const [LadderStep(LadderRung.error, applies: true)],
       );
     }
     final accepted = tape.acceptedCounts;
+    final weighsAlready = tape.acceptedWeights.isNotEmpty;
     final runningTotal = switch (tape.runningTotal) {
       ChainValue(:final value, isCalculation: true) => StripOffer(
         key: Tape.calcKey,
-        value: value,
+        value: tape.formatter.asOffered(value),
         kind: StripOfferKind.runningTotal,
       ),
       _ => null,
     };
     final trigAnswer = switch (tape.trigAnswer) {
-      final answer? => _answer(answer),
+      final answer? => _answer(answer, tape.formatter),
       null => null,
     };
     final trigLeads = trigAnswer != null && !tape.trigAnswerContinuesAChain;
     final countOffers = runningTotal != null
         ? const <StripOffer>[]
         : _notYetAccepted(counts, accepted);
-    final ruleOffers = runningTotal != null || accepted.isNotEmpty
+    final ruleOffers =
+        runningTotal != null || accepted.isNotEmpty || weighsAlready
         ? const <StripOffer>[]
         : ruleAnswersFor(tape);
+    final weights = runningTotal != null || accepted.isNotEmpty
+        ? const <StripOffer>[]
+        : _weightsOf(volume, tape, stores);
+    final cost = runningTotal != null ? null : _costOf(tape, stores);
     final conversions = conversionsFor(tape);
-    final follows = accepted.isNotEmpty || countOffers.isNotEmpty;
+    final follows =
+        accepted.isNotEmpty || weighsAlready || countOffers.isNotEmpty;
     final answers =
         trigAnswer != null || runningTotal != null || ruleOffers.isNotEmpty;
+    final implies = weights.isNotEmpty || cost != null;
     final converts = conversions.isNotEmpty;
     return Arbitration(
       rung: follows
           ? LadderRung.tradeFollowOn
           : answers
           ? LadderRung.rules
+          : implies
+          ? LadderRung.implications
           : converts
           ? LadderRung.conversions
           : LadderRung.none,
@@ -99,15 +123,21 @@ class Arbiter extends Equatable {
         ...countOffers,
         ...ruleOffers,
         if (trigAnswer != null && !trigLeads) trigAnswer,
+        if (!weighsAlready) ?cost,
+        ...weights,
+        if (weighsAlready) ?cost,
       ],
       countedArea: area,
       counts: counts,
+      weighedVolume: volume,
       conversions: conversions,
       trace: [
         const LadderStep(LadderRung.error, applies: false),
         LadderStep(LadderRung.tradeFollowOn, applies: follows),
         if (!follows) LadderStep(LadderRung.rules, applies: answers),
         if (!follows && !answers)
+          LadderStep(LadderRung.implications, applies: implies),
+        if (!follows && !answers && !implies)
           LadderStep(LadderRung.conversions, applies: converts),
       ],
     );
@@ -118,7 +148,9 @@ class Arbiter extends Equatable {
   /// on. A typed angle is left to the Read-as pill (term 2.14), so is any
   /// number under Pitch (8in under Pitch is a rise per 12in, not a length
   /// to convert), and a pitch answer offers no D:M:S (Section 8); the
-  /// ladder lists its other two readings on row 1 instead. Callers past
+  /// ladder lists its other two readings on row 1 instead. A reading above
+  /// 19,999,999.99 in its unit is left out, since the unit key refuses it
+  /// as Too large (decision tree row 70). Callers past
   /// [arbitrate] see the same list in [Arbitration.conversions], which is
   /// empty while the strip is silent.
   List<Quantity> conversionsFor(Tape tape) {
@@ -133,9 +165,97 @@ class Arbiter extends Equatable {
       _ => null,
     };
     if (value == null) return const [];
-    return const UnitConverter().offersFor(
+    return [
+      for (final spelling in const UnitConverter().offersFor(
+        value,
+        system: tape.preferences.system,
+      ))
+        if (!tape.formatter.isTooLarge(spelling)) spelling,
+    ];
+  }
+
+  static Volume? _volumeOnDisplay(Tape tape) =>
+      // The volume on the display: a volume result, or a typed volume no
+      // operator leads, the one being typed included, as a typed area earns
+      // its counts.
+      switch (tape.pricedChip) {
+        ResultChip(value: final Volume volume) => volume,
+        ValueChip(operator: null) && final chip => switch (chip.value(
+          tape.parser,
+        )) {
+          final Volume volume => volume,
+          _ => null,
+        },
+        _ => null,
+      };
+
+  List<StripOffer> _weightsOf(Volume? volume, Tape tape, TradeStores stores) {
+    // The first stored material is proposed; after accepting, every other
+    // stored material answers the same volume (Section 9, "Weight";
+    // decision tree row 509). Board feet are lumber, priced per thousand
+    // and never weighed (row 680), whatever unit a tap writes them in, and a
+    // weight above 19,999,999.99 is no offer, whatever the material
+    // (Section 5, "Too large").
+    if (volume == null ||
+        volume.isMadeInBoardFeet ||
+        tape.isAnEarlierChipOpen) {
+      return const [];
+    }
+    final weighed = [for (final chip in tape.acceptedWeights) chip.density];
+    final weights = _trades
+        .weightsFor(
+          volume,
+          stores.densities,
+          system: tape.preferences.system,
+          isTyped: tape.pricedChip is ValueChip,
+        )
+        .where((weight) => !tape.formatter.isTooLarge(weight.weight));
+    return [
+      for (final weight
+          in weighed.isEmpty
+              ? weights.take(1)
+              : weights.where((weight) => !weighed.contains(weight.density)))
+        StripOffer(
+          key: MaterialWeight.key,
+          value: weight.weight,
+          kind: StripOfferKind.materialWeight,
+          weight: weight,
+        ),
+    ];
+  }
+
+  StripOffer? _costOf(Tape tape, TradeStores stores) {
+    // The cost of the value on the display at the rate of its unit: the
+    // result the tape ends on — a sheet count priced by the count it shows,
+    // a cost itself priced no further — or a typed value no operator leads,
+    // the one being typed included, priced as it was typed (row 624).
+    if (tape.isAnEarlierChipOpen) return null;
+    final read = tape.pricedChip;
+    final (value, isSheetCount) = switch (read) {
+      ResultChip(key: MaterialCost.key) => (null, false),
+      ResultChip(:final key, :final value) => (
+        value,
+        key == Trade.drywall.resultKey,
+      ),
+      ValueChip(operator: null) && final chip => (
+        chip.value(tape.parser),
+        false,
+      ),
+      _ => (null, false),
+    };
+    if (value == null) return null;
+    final cost = _trades.costFor(
       value,
-      system: tape.preferences.system,
+      stores.rates,
+      isSheetCount: isSheetCount,
+      isTyped: read is ValueChip,
+    );
+    if (cost == null) return null;
+    return StripOffer(
+      key: MaterialCost.key,
+      value: cost.cost,
+      kind: StripOfferKind.cost,
+      cost: cost,
     );
   }
 
@@ -144,22 +264,26 @@ class Arbiter extends Equatable {
   /// and the tiles of the detail panel, which stay while Calc or a count
   /// takes the row.
   List<StripOffer> ruleAnswersFor(Tape tape) => [
-    for (final answer in _rules.answersFor(tape.namedValues))
+    for (final answer in _rules.answersFor(
+      tape.namedValues,
+      formatter: tape.formatter,
+    ))
       if (!tape.chips.any(
         (chip) => chip is ResultChip && _lands(chip, answer.key),
       ))
-        _answer(answer),
+        _answer(answer, tape.formatter),
   ];
 
   // An area a trade key named is the answer it named, landed.
   static bool _lands(ResultChip chip, String key) =>
       chip.key == key || chip.namedFrom == key;
 
-  static StripOffer _answer(Answer answer) => StripOffer(
-    key: answer.key,
-    value: answer.value,
-    kind: StripOfferKind.answer,
-  );
+  static StripOffer _answer(Answer answer, QuantityFormatter formatter) =>
+      StripOffer(
+        key: answer.key,
+        value: formatter.asOffered(answer.value),
+        kind: StripOfferKind.answer,
+      );
 
   static StripSilence? _silenceOf(Tape tape) {
     if (tape.openBracket != null) return StripSilence.openBracket;

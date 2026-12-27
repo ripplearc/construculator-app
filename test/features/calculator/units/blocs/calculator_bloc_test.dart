@@ -275,6 +275,13 @@ void main() {
         for (final size in TradeStoreSeeds.sizes(SizeStore.masonry, system))
           PieceSize(width: size.width, height: size.height, id: size.seed),
       ],
+      densities: [
+        for (final density in TradeStoreSeeds.densities)
+          NamedDensity(
+            name: density.name,
+            poundsPerCubicYard: density.poundsPerCubicYard,
+          ),
+      ],
     );
   }
 
@@ -2013,10 +2020,10 @@ void main() {
         },
       );
 
-      test('a unit that is not a length under a dimension key raises one '
-          'message in both key orders, named for the unit pressed: Width 8 '
-          '[Bd Ft] and Width 18 [Feet] 8 [Bd Ft] alike (B2; product decision '
-          'of 13 November 2026)', () {
+      test('a unit that is not a length under a dimension key is named for '
+          'the unit pressed: Width 8 [Bd Ft] (B2; product decision of 13 '
+          'November 2026); Width 18 [Feet] 8 [Bd Ft] has words of its own '
+          '(decision tree row 620)', () {
         const toast = CalculatorNeedsLengthToast(
           key: 'Width',
           unit: Unit.boardFoot,
@@ -2035,7 +2042,7 @@ void main() {
             refusal: const TapeEntryRefused(EntryRefusal.tailNeedsLength),
             refusedUnit: Unit.boardFoot,
           ).toast,
-          toast,
+          isA<CalculatorPartNeedsItsLengthUnitToast>(),
         );
         expect(
           CalculatorState(
@@ -3838,12 +3845,12 @@ void main() {
         );
       });
 
-      test('the card reads a length, an angle and a number above '
-          '19,999,999.99 as the tape\'s own chip does', () {
+      test('the card reads a length, an angle and the largest number, '
+          '19,999,999.99, as the tape\'s own chip does', () {
         for (final (keys, key, text) in const [
           ('5 ft + 7 ft =', 'Calc', '12ft 0in'),
           ('1 ÷ 2 = [ASIN]', 'Arcsine', '30°'),
-          ('1 9 9 9 9 9 9 9 + 1 =', 'Calc', '20,000,000'),
+          ('1 9 9 9 9 9 9 8 . 9 9 + 1 =', 'Calc', '19,999,999.99'),
         ]) {
           final banked = pressed(keys);
           expect(
@@ -4074,6 +4081,24 @@ void main() {
       );
 
       blocTest<CalculatorBloc, CalculatorState>(
+        'Undo on a card that arrived behind a refusal takes the refusal away '
+        'with the tape it was about, so no Alert is left with an empty body',
+        build: () => bloc,
+        seed: () => tapeState(pressed('2 in in')),
+        act: (bloc) => bloc
+          ..add(const CalculatorKeySelected('Length'))
+          ..add(
+            CalculatorSessionBanked(pressed('2 + 3 ='), sessionId: 'session-1'),
+          )
+          ..add(const CalculatorUndoPressed()),
+        verify: (bloc) {
+          expect(bloc.state.tape, pressed('2 + 3 ='));
+          expect(bloc.state.refusal, isNull);
+          expect(bloc.state.toast, isNull);
+        },
+      );
+
+      blocTest<CalculatorBloc, CalculatorState>(
         'the next key forgets the session with the card, and so does a key '
         'the tape refuses',
         build: () => bloc,
@@ -4162,7 +4187,7 @@ void main() {
               '(' => const CalculatorControlActioned(ControlAction.paren),
               '⌫' => const CalculatorControlActioned(ControlAction.delete),
               'C' => const CalculatorControlActioned(ControlAction.clearAll),
-              'SIN' || 'COS' || 'ATAN' => CalculatorKeySelected(key),
+              'SIN' || 'COS' || 'TAN' || 'ATAN' => CalculatorKeySelected(key),
               _ when key.startsWith('tap:') => CalculatorChipTapped(
                 int.parse(key.substring(4)),
               ),
@@ -4308,6 +4333,21 @@ void main() {
             expect(bloc.state.suggestions.single.text, '267');
             expect(history.tapes['session-1'], pressed('3 6 ft ÷ 1 2 ft ='));
           },
+        );
+
+        blocTest<CalculatorBloc, CalculatorState>(
+          'CA-1236: a result carried forward from a trig calculation less '
+          'the number it shows is a true zero: 25lbs × TAN 1 × TAN 89 = and '
+          'then − 25lbs = reads 0lbs, not Under 0.01lbs',
+          build: () => bloc,
+          act: (bloc) => type(bloc, '2 5 lbs × TAN 1 × TAN 8 9 = − 2 5 lbs ='),
+          verify: (bloc) => expect(
+            bloc.state.tape.chips.last,
+            const ResultChip(
+              key: Tape.calcKey,
+              value: Weight(0, unit: Unit.pound),
+            ),
+          ),
         );
 
         blocTest<CalculatorBloc, CalculatorState>(
@@ -6282,10 +6322,16 @@ void main() {
             );
           },
           skip: keys.split(' ').length,
+          // a volume on the display is weighed, so the store's answer
+          // follows the conversion (E1, the implications rung)
           expect: () => [
             isA<CalculatorState>()
                 .having((s) => s.valueText, 'valueText', chip)
                 .having((s) => s.refusal, 'refusal', isNull),
+            if (chip.endsWith('³'))
+              isA<CalculatorState>()
+                  .having((s) => s.valueText, 'valueText', chip)
+                  .having((s) => s.stores.densities, 'densities', isNotEmpty),
           ],
           verify: (bloc) => expect(stateOf(keys).conversions[index].text, chip),
         );
@@ -6710,6 +6756,28 @@ void main() {
           const CalculatorDisplayLabel(bracketExpression: '3×4'),
         );
         expect(first.valueText, '12');
+
+        final tiny = CalculatorState(
+          tape: Tape(
+            chips: [
+              BracketChip(
+                inner: [
+                  ResultChip(
+                    key: Tape.calcKey,
+                    value: Length.computed(1e-6, unit: Unit.millimetre),
+                  ),
+                  const ValueChip(
+                    operator: Operator.divide,
+                    entry: EntryBuffer([Token(digits: '2')]),
+                    isActive: false,
+                  ),
+                ],
+                isOpen: false,
+              ),
+            ],
+          ),
+        );
+        expect(tiny.valueText, 'Under 1mm', reason: 'a step, not an answer');
 
         final open = stateOf('2 + ( 3 × 4');
         expect(
@@ -10006,9 +10074,11 @@ void main() {
       });
 
       test('a count accepted from an earlier area hides no count of the area '
-          'now on the display, the same value included: 180ft² counted as '
-          '5.00, then 160 ft ft (Section 9, "One chip per stored size")', () {
-        final counted = accepting(withCounts('', tape: areaAccepted()), 1);
+          'now on the display, the same value included: a typed 180ft² '
+          'counted as 5.00, then 160 ft ft (Section 9, "One chip per stored '
+          'size"; the first area is typed, since a typed area never sits '
+          'beside named sizes, row 585)', () {
+        final counted = accepting(withCounts('1 8 0 ft ft'), 1);
         final typed = CalculatorState(
           tape: pressed('1 6 0 ft ft', tape: counted.tape),
         );
@@ -11598,18 +11668,19 @@ void main() {
         ),
         (
           '0 . 0 0 0 1 in + 0 . 0 0 0 1 in + 2 lbs =',
-          '0ft is a length and 2lbs is a weight. Tap 2lbs to change it.',
-          'a worked-out value that shows as 0',
-        ),
-        (
-          '1 9 9 9 9 9 9 9 ft + 1 9 9 9 9 9 9 9 ft + 2 lbs =',
-          '39999998ft is a length and 2lbs is a weight. Tap 2lbs to change it.',
-          'a result above 19,999,999.99 as the tape writes that result',
-        ),
-        (
-          '9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 lbs ÷ 2 ft =',
-          '999999999999999lbs is a weight and 2ft is a length. Tap 2ft to '
+          'Under 1/16in is a length and 2lbs is a weight. Tap 2lbs to '
               'change it.',
+          'a worked-out value too small for its unit, as the tape writes it',
+        ),
+        (
+          '1 0 0 0 0 0 0 0 ft + 9 9 9 9 9 9 9 ft + 2 lbs =',
+          '19999999ft is a length and 2lbs is a weight. Tap 2lbs to change it.',
+          'a result just under the limit as the tape writes that result',
+        ),
+        (
+          '1 9 9 9 9 9 9 9 . 9 9 lbs ÷ 2 ft =',
+          '19999999.99lbs is a weight and 2ft is a length. Tap 2ft to change '
+              'it.',
           'the largest number the entry takes',
         ),
         (

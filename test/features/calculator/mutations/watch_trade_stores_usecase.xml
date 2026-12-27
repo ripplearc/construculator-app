@@ -38,6 +38,16 @@
             <mutation text="PieceSize(width: width, height: height, id: id);"/>
             <mutation text="PieceSize(width: width, height: height, id: seed);"/>
         </regex>
+
+        <!-- RULE 5 (G2): the densities are left out of the snapshot, or a
+             density loses its value -->
+        <regex pattern="densities: \[for \(final density in densities\) _densityOf\(density\)\]," dotAll="true" id="watch_trade_stores.snapshot.no_densities">
+            <mutation text=""/>
+            <mutation text="densities: [for (final density in densities.reversed) _densityOf(density)],"/>
+        </regex>
+        <regex pattern="poundsPerCubicYard: density\.poundsPerCubicYard," dotAll="true" id="watch_trade_stores.density.value_lost">
+            <mutation text="poundsPerCubicYard: 0,"/>
+        </regex>
     </rules>
 
     <commands>

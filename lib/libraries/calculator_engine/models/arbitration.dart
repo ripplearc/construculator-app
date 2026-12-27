@@ -1,14 +1,13 @@
+import 'package:construculator/libraries/calculator_engine/cost.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/trades.dart';
 import 'package:equatable/equatable.dart';
 
 /// The questions the ladder asks, in order, to choose the strip (UX Design
 /// Doc rule 4.4): the first one answered yes is the rung the strip stops
-/// at. A result's implications (its cost, its weight) wait for the
-/// product owner's next decision on CA-1073 and have no rung yet, and the
-/// remembered values a function key offers back are G3's drawer (CA-1074;
-/// term 2.11): until then a key with nothing typed under it shows the
-/// placeholder, as rule 4.4 ends ("Otherwise the placeholder").
+/// at. The remembered values a function key offers back are G3's drawer
+/// (CA-1074; term 2.11): until then a key with nothing typed under it
+/// shows the placeholder, as rule 4.4 ends ("Otherwise the placeholder").
 enum LadderRung {
   /// 1: the chain holds an error or a step it cannot compute, or a bracket
   /// is open. The strip shows nothing.
@@ -19,8 +18,14 @@ enum LadderRung {
   tradeFollowOn,
 
   /// 3: the named values match a rule, a trig chip waits for its answer, or
-  /// an operator has values on both sides.
+  /// an operator has values on both sides; a volume among the named values
+  /// has its weights behind the answers.
   rules,
+
+  /// 4: a result, or a typed value, on the display implies more: its cost
+  /// at the stored rate of its unit, and a volume's weight for every
+  /// stored density (term 2.10; Section 9).
+  implications,
 
   /// A value on the display, a finished typed one or a result, with
   /// nothing smarter to say: its conversions alone (term 2.12; decision
@@ -67,6 +72,12 @@ enum StripOfferKind {
 
   /// A count of the area on the display at one stored size.
   materialCount,
+
+  /// The weight of the volume on the display in one stored material.
+  materialWeight,
+
+  /// The cost of the value on the display at the stored rate of its unit.
+  cost,
 }
 
 /// One chip of the strip's row 1: what it is called, what it is worth, and
@@ -84,16 +95,24 @@ final class StripOffer extends Equatable {
   /// The count behind a [StripOfferKind.materialCount]; `null` otherwise.
   final TradeCount? count;
 
+  /// The weight behind a [StripOfferKind.materialWeight]; `null` otherwise.
+  final MaterialWeight? weight;
+
+  /// The cost behind a [StripOfferKind.cost]; `null` otherwise.
+  final MaterialCost? cost;
+
   /// An offer of [value] under [key], drawn as [kind].
   const StripOffer({
     required this.key,
     required this.value,
     required this.kind,
     this.count,
+    this.weight,
+    this.cost,
   });
 
   @override
-  List<Object?> get props => [key, value, kind, count];
+  List<Object?> get props => [key, value, kind, count, weight, cost];
 }
 
 /// What the ladder chose for a tape: the rung it stopped at, row 1 of the
@@ -118,6 +137,12 @@ final class Arbitration extends Equatable {
   /// detail panel's table lists.
   final List<TradeCount> counts;
 
+  /// The volume the implications rung weighs — a volume result the tape
+  /// ends on, or a typed one no operator leads — or `null` when nothing
+  /// on the display is one. A silent strip names it too, as it names
+  /// [countedArea], so the caller knows when to read the densities.
+  final Volume? weighedVolume;
+
   /// The value on the display in its other units, in the order the strip
   /// lists them (term 2.12); empty while the strip is silent, and for a
   /// value with no other reading.
@@ -141,6 +166,7 @@ final class Arbitration extends Equatable {
     this.silence,
     this.countedArea,
     this.counts = const [],
+    this.weighedVolume,
     this.conversions = const [],
   });
 
@@ -151,6 +177,7 @@ final class Arbitration extends Equatable {
     silence,
     countedArea,
     counts,
+    weighedVolume,
     conversions,
     trace,
   ];

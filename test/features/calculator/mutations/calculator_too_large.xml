@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A NUMBER ABOVE THE LIMIT ON THE PAGE (CA-1201; Section 5.3; rule 4.7) -->
+    <!-- Targets: a count that a smaller size takes above the limit, a pitch
+         fraction no text can write, and the unit of a volume in the display,
+         the percent tip and the Alert. Runs only the small too-large test
+         file. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <!-- CA-1201 (R5): a count that the new size takes above the limit
+             stays on the tape at the old size -->
+        <regex pattern="if \(recounted != null\) _fold\(emit, recounted\);" dotAll="true" id="calculator_bloc.size_updated.count_not_followed">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): the value of a bracket, the percent tip and the Alert write a volume in a unit it is above the limit in -->
+        <regex pattern="tape\.formatter\.format\(tape\.formatter\.asOffered\(value\)\);" dotAll="true" id="calculator_state.offered_text.above_the_limit">
+            <mutation text="tape.formatter.format(value);"/>
+            <mutation text="tape.formatter.format(tape.formatter.asLanded(value));"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R5): a pitch fraction above the limit is written off its value -->
+        <regex pattern="final value\? when !tape\.formatter\.isTooLarge\(value\) =&gt;" dotAll="true" id="calculator_state.rise_fraction.above_the_limit">
+            <mutation text="final value? =&gt;"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): the percent tip keeps ft³ above the limit, or writes the amount in another unit than the total -->
+        <regex pattern="formatter\.isTooLarge\(total\) \|\| formatter\.isTooLarge\(value\)\s*\? formatter\.asLanded\(total\)\s*: total;" dotAll="true" id="calculator_state.percent_tip.unit">
+            <mutation text="formatter.isTooLarge(total) ? formatter.asLanded(total) : total;"/>
+            <mutation text="formatter.isTooLarge(value) ? formatter.asLanded(total) : total;"/>
+            <mutation text="formatter.asLanded(total);"/>
+            <mutation text="total;"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): the amount keeps its own unit -->
+        <regex pattern="\(final Volume amount, Volume\(:final unit\)\) =&gt; amount\.spelledIn\(unit\)," dotAll="true" id="calculator_state.percent_tip.amount_unit">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_too_large" expected-return="0">flutter test --timeout 5s test/features/calculator/units/blocs/calculator_bloc_too_large_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

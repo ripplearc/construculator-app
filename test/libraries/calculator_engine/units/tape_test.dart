@@ -34,6 +34,7 @@ void main() {
         '=' => current.pressEquals(),
         '/' => current.typeFraction(),
         '⌫' => current.backspace(),
+        '(' => current.pressBracket(),
         _ when key.startsWith('[') => current.pressFunctionKey(
           key.substring(1, key.length - 1),
           keyWantsUnit: !PlainNumberKeys.all.contains(
@@ -367,7 +368,7 @@ void main() {
           converted.chips.single,
           const ResultChip(
             key: 'Calc',
-            value: Area(squareTicks, unit: Unit.yard),
+            value: Area(squareTicks, unit: Unit.yard, firstMadeIn: Unit.foot),
             operator: Operator.add,
             isUnitTapped: true,
             readIn: Unit.yard,
@@ -396,6 +397,75 @@ void main() {
         },
       );
 
+      group('CA-1365: a unit key never carries a value above the limit', () {
+        const tooLarge = TapeEntryRefused(EntryRefusal.tooLarge);
+
+        test('converting a finished value up past 19,999,999.99 is refused '
+            'and the value keeps its unit', () {
+          final feet = press(const Tape(), '15000000 ft');
+          expect(feet.pressUnit(Unit.inch), tooLarge);
+          expect(texts(feet), ['15000000ft']);
+          expect(
+            press(const Tape(), '15000000 yd').pressUnit(Unit.foot),
+            tooLarge,
+          );
+          expect(
+            press(const Tape(), '19999999 yd').pressUnit(Unit.foot),
+            tooLarge,
+          );
+          expect(texts(press(const Tape(), '6666666 yd ft')), ['19999998ft']);
+          expect(
+            press(const Tape(), '6666667 yd').pressUnit(Unit.foot),
+            tooLarge,
+          );
+          expect(texts(press(const Tape(), '19999999 ft yd')), [
+            '6666666.333yd',
+          ]);
+        });
+
+        test('raising the dimension keeps the number, so it is never refused '
+            'for its size', () {
+          expect(texts(press(const Tape(), '15000000 ft ft ft')), [
+            '15000000ft³',
+          ]);
+        });
+
+        test('a named value and a cubed value converted up past the limit '
+            'are refused the same way, and one within it converts', () {
+          final named = press(const Tape(), '[Length] 15000000 ft');
+          expect(named.pressUnit(Unit.inch), tooLarge);
+          expect(texts(named), ['Length15000000ft']);
+          final cubed = press(const Tape(), '12000 ft ft ft');
+          expect(cubed.pressUnit(Unit.inch), tooLarge);
+          expect(texts(cubed), ['12000ft³']);
+          expect(texts(press(const Tape(), '11574 ft ft ft in')), [
+            '19999872in³',
+          ]);
+          final justOver = press(const Tape(), '11575 ft ft ft');
+          expect(justOver.pressUnit(Unit.inch), tooLarge);
+          expect(texts(justOver), ['11575ft³']);
+        });
+
+        test('a carry on the unit key that would pass the limit is refused '
+            'and the compound stays as typed', () {
+          final open = press(const Tape(), '19999999 ft 13');
+          expect(open.pressUnit(Unit.inch), tooLarge);
+          expect(texts(open), ['19999999ft 13']);
+          expect(texts(press(const Tape(), '19999999 ft 11 in')), [
+            '19999999ft 11in',
+          ]);
+          expect(texts(press(const Tape(), '19999998 ft 13 in')), [
+            '19999999ft 1in',
+          ]);
+        });
+
+        test('inside a bracket the same unit key is refused the same way', () {
+          final inner = press(const Tape(), '( 15000000 ft');
+          expect(inner.pressUnit(Unit.inch), tooLarge);
+          expect(inner.openBracket, isNotNull);
+        });
+      });
+
       test('a refusal from the number being typed is passed through', () {
         expect(
           press(const Tape(), '7 /').pressUnit(Unit.inch),
@@ -417,6 +487,85 @@ void main() {
           tail.pressUnit(Unit.inch, holdsLengthOnly: true),
         );
         expect(texts(finished), ['Width18ft 8in']);
+      });
+
+      test('a unit key whose carry would push the '
+          'number above the limit is refused, and the tape stays as typed', () {
+        final typed = press(const Tape(), '1 9 9 9 9 9 9 9 ft 1 2');
+        expect(
+          typed.pressUnit(Unit.inch),
+          const TapeEntryRefused(EntryRefusal.tooLarge),
+        );
+        expect(texts(typed), ['19999999ft 12']);
+        expect(
+          press(const Tape(), '1 9 9 9 9 9 9 9 ft 2 4').pressUnit(Unit.inch),
+          const TapeEntryRefused(EntryRefusal.tooLarge),
+        );
+        expect(texts(press(const Tape(), '1 9 9 9 9 9 9 9 ft 1 1 in')), [
+          '19999999ft 11in',
+        ]);
+        expect(texts(press(const Tape(), '1 9 9 9 9 9 9 8 ft 1 2 in')), [
+          '19999999ft 0in',
+        ]);
+      });
+
+      test('a first value that writes above the limit stays Too large '
+          'through every step after it, and = lands the error chip', () {
+        const tooLarge = ErrorChip(CalculationError.outOfRange);
+        for (final keys in [
+          '1 9 9 9 9 9 9 9 . 6 mm + 1 mm + 1 mm',
+          '1 9 9 9 9 9 9 9 ft 1 1 . 9 9 in + 1 in + 1 in',
+          '1 9 9 9 9 9 9 9 . 5 ft 1 2 in + 1 in',
+        ]) {
+          final chain = press(const Tape(), keys);
+          expect(chain.runningTotal, isA<ChainFailed>(), reason: keys);
+          expect(press(chain, '=').chips.last, tooLarge, reason: keys);
+        }
+      });
+
+      test('a number typed at the limit is a value, not Too large, while '
+          'the number it writes is under the limit, and a step that writes '
+          'above it is Too large', () {
+        final typed = press(const Tape(), '1 9 9 9 9 9 9 9 . 9 9 ft');
+        expect(typed.runningTotal, isA<ChainValue>());
+        expect(typed.pressEquals(), isA<TapeRefused>());
+        final stepUp = press(const Tape(), '1 9 9 9 9 9 9 9 . 9 9 ft + 1 ft');
+        expect(
+          press(stepUp, '=').chips.last,
+          const ErrorChip(CalculationError.outOfRange),
+        );
+      });
+
+      test('R9 (review of 18 Nov, B13): Too large is decided by the number '
+          'the screen writes (Section 5.3, doc edit #83): 19999999ft '
+          '11.95in writes 19999999ft 11-15/16in and computes, while '
+          '19999999.6mm and 19999999.99mm write 20,000,000mm, and '
+          '19999999.99in writes 20,000,000in at 1/16in', () {
+        const formatter = QuantityFormatter();
+        final compound = press(const Tape(), '1 9 9 9 9 9 9 9 ft 1 1 . 9 5 in');
+        expect(compound.runningTotal, isA<ChainValue>());
+        final sum = press(compound, '+ 0 ft =');
+        expect(sum.chips.last, isA<ResultChip>());
+        final times = press(compound, '× 1 =');
+        expect(
+          formatter.format((times.chips.last as ResultChip).value),
+          '19999999ft 11-15/16in',
+        );
+        for (final keys in [
+          '1 9 9 9 9 9 9 9 . 6 mm',
+          '1 9 9 9 9 9 9 9 . 9 9 mm',
+          '1 9 9 9 9 9 9 9 . 9 9 in',
+        ]) {
+          expect(
+            press(const Tape(), keys).runningTotal,
+            isA<ChainFailed>().having(
+              (failed) => failed.error,
+              'error',
+              CalculationError.outOfRange,
+            ),
+            reason: keys,
+          );
+        }
       });
 
       test('a carried compound part comes with a notice (CA-1234)', () {
@@ -577,7 +726,13 @@ void main() {
           '0ft 0-7/16in → 0ft 0-7/16in',
         );
         expect(accepted('1 0 bf', Unit.foot), '0.83ft³ → 0.83ft³');
-        expect(accepted('5 lbs', Unit.ton), '0 ton → 0 ton');
+        expect(
+          accepted('5 lbs', Unit.ton),
+          'Under 0.01 tons → 0 ton',
+          reason:
+              'the tapped chip does not keep the words yet; CA-1639 brings '
+              'them (rule 4.15, never a zero)',
+        );
         expect(accepted('5 0 0 0 lbs', Unit.ton), '2.5 ton → 2.5 ton');
         expect(
           changed(
@@ -598,7 +753,7 @@ void main() {
           final fiftyFive = press(const Tape(), '1 2 ft 5 5');
           expect(
             fiftyFive.pressEquals(),
-            const TapeRefused(TapeRefusal.finishThisValueFirst),
+            const TapeRefused(TapeRefusal.partTooLargeToClose),
           );
           expect(texts(fiftyFive), ['12ft 55']);
           final carried = fiftyFive.pressUnit(Unit.inch);
@@ -614,7 +769,7 @@ void main() {
           );
           expect(
             press(const Tape(), '1 2 ft 1 2').pressEquals(),
-            const TapeRefused(TapeRefusal.finishThisValueFirst),
+            const TapeRefused(TapeRefusal.partTooLargeToClose),
           );
           final typo = press(const Tape(), '1 2 ft 5');
           expect(typo.pressOperator(Operator.add), isA<TapeRefused>());
@@ -622,7 +777,7 @@ void main() {
           expect(texts(joined), ['12ft 51']);
           expect(
             joined.pressEquals(),
-            const TapeRefused(TapeRefusal.finishThisValueFirst),
+            const TapeRefused(TapeRefusal.partTooLargeToClose),
             reason: '12ft 5 + 1 = never lands Calc 16ft 3in',
           );
         });
@@ -797,7 +952,7 @@ void main() {
         final thirteen = press(const Tape(), '1 9 ft 1 3');
         expect(
           thirteen.pressEquals(),
-          const TapeRefused(TapeRefusal.finishThisValueFirst),
+          const TapeRefused(TapeRefusal.partTooLargeToClose),
           reason: 'R3 (B3): an inch part of 12 or more is not closed by =',
         );
         final named = press(const Tape(), '[Length] 1 2 ft 5').pressEquals();
@@ -1371,6 +1526,25 @@ void main() {
           expect(calcs(tape.withPreferences(metric)), ['2.11m²']);
         });
 
+        test('a mixed area and a mixed volume come back as they were: 12 ft² '
+            '+ 1 m² = reads 22.76ft², 2.11m², then 22.76ft² again, and 2 m × '
+            '3 ft × 1 ft = 19.69ft³, 0.56m³, then 19.69ft³ again', () {
+          for (final (keys, underImperial, underMetric) in [
+            ('1 2 ft ft + 1 m m =', '22.76ft²', '2.11m²'),
+            ('2 m × 3 ft × 1 ft =', '19.69ft³', '0.56m³'),
+          ]) {
+            final tape = press(const Tape(), keys);
+            final reread = tape.withPreferences(metric);
+            expect(calcs(tape), [underImperial]);
+            expect(calcs(reread), [underMetric]);
+            expect(calcs(reread.withPreferences(imperial)), [underImperial]);
+            expect(
+              calcs(reread.withPreferences(imperial).withPreferences(metric)),
+              [underMetric],
+            );
+          }
+        });
+
         test('12 ft + 1 m = under Metric reads 4.66m, then 15ft 3-3/8in once '
             'Imperial arrives', () {
           final tape = press(const Tape(preferences: metric), '1 2 ft + 1 m =');
@@ -1423,6 +1597,26 @@ void main() {
             calcs(squareYards.withPreferences(metric)),
             calcs(squareYards),
           );
+        });
+
+        test('a result in another unit than its chain keeps that unit, also '
+            'when the unit tap that wrote it is not remembered, as on a '
+            'tape read back from history', () {
+          for (final (keys, reads) in [
+            ('1 2 ft ft + 1 m m = yd', '2.53yd²'),
+            ('1 2 ft ft ft + 1 cm cm cm = yd', '0.44yd³'),
+          ]) {
+            final tapped = press(const Tape(), keys);
+            final readBack = Tape(
+              chips: [
+                ...tapped.chips.take(tapped.chips.length - 1),
+                if (tapped.chips.last case ResultChip(:final key, :final value))
+                  ResultChip(key: key, value: value),
+              ],
+            );
+            expect(calcs(readBack), [reads]);
+            expect(calcs(readBack.withPreferences(metric)), [reads]);
+          }
         });
 
         test('a result a unit tap wrote keeps it through a round trip', () {
@@ -1660,7 +1854,11 @@ void main() {
       expect(acres.chips.last, isA<ResultChip>());
       expect(
         (acres.chips.last as ResultChip).value,
-        const Area(16000.0 * 64 * 64 * 144, unit: Unit.acre),
+        const Area(
+          16000.0 * 64 * 64 * 144,
+          unit: Unit.acre,
+          firstMadeIn: Unit.foot,
+        ),
       );
       expect((acres.chips.last as ResultChip).key, Tape.calcKey);
       expect(

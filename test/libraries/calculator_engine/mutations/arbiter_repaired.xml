@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- Rules of arbiter.xml whose code changed. A rule whose id ends in
+         .repaired is the copy of the rule of that id in arbiter.xml, whose
+         pattern no longer fits the code. The test split of CA-1679 puts the
+         copy in the place of the old rule. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/arbiter.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 8: the rule answers stay beside the running total, or
+             behind an accepted count -->
+        <regex pattern="runningTotal\s*!=\s*null\s*\|\|\s*accepted\.isNotEmpty\s*\|\|\s*weighsAlready\s*\?\s*const\s*&lt;StripOffer&gt;\[\]\s*:\s*ruleAnswersFor\(tape\);" dotAll="true" id="arbiter.rules.answers_where_the_ladder_stopped.repaired">
+            <mutation text="runningTotal != null || weighsAlready ? const &lt;StripOffer&gt;[] : ruleAnswersFor(tape);"/>
+            <mutation text="accepted.isNotEmpty || weighsAlready ? const &lt;StripOffer&gt;[] : ruleAnswersFor(tape);"/>
+            <mutation text="runningTotal != null || accepted.isNotEmpty ? const &lt;StripOffer&gt;[] : ruleAnswersFor(tape);"/>
+        </regex>
+
+        <!-- RULE 12: the trace says the rules rung answered when it did
+             not, or the rung is the rules' whatever the tape -->
+        <regex pattern=": answers\s*\? LadderRung\.rules\s*: implies" dotAll="true" id="arbiter.rung.always_rules.repaired">
+            <mutation text=": true ? LadderRung.rules : implies"/>
+            <mutation text=": false ? LadderRung.rules : implies"/>
+        </regex>
+
+        <!-- RULE 20: the trade rung is said only while a count is still on
+             offer, or only once one is accepted -->
+        <regex pattern="final\s*follows\s*=\s*accepted\.isNotEmpty\s*\|\|\s*weighsAlready\s*\|\|\s*countOffers\.isNotEmpty;" dotAll="true" id="arbiter.rung.trade_follow_on.repaired">
+            <mutation text="final follows = accepted.isNotEmpty || weighsAlready;"/>
+            <mutation text="final follows = weighsAlready || countOffers.isNotEmpty;"/>
+            <mutation text="final follows = accepted.isNotEmpty || countOffers.isNotEmpty;"/>
+        </regex>
+
+        <!-- RULE 24: the conversions are asked after a rung that answered,
+             or never -->
+        <regex pattern="if \(!follows &amp;&amp; !answers &amp;&amp; !implies\)\s*LadderStep\(LadderRung\.conversions, applies: converts\)," dotAll="true" id="arbiter.trace.conversions_always_asked.repaired">
+            <mutation text="LadderStep(LadderRung.conversions, applies: converts),"/>
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="arbiter_repaired" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/arbiter_test.dart test/libraries/calculator_engine/units/tape_trade_key_test.dart test/libraries/calculator_engine/units/unit_converter_test.dart</command>
+
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

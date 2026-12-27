@@ -34,6 +34,48 @@ void main() {
       expect(TrigFunction.cosine.of(90), isNotNull);
     });
 
+    test('the sine and the tangent of a whole half turn, and the cosine of an '
+        'odd quarter turn, are exactly 0, and a hair beside them is not', () {
+      const zero = Scalar(0, decimals: 6);
+      const halfTurns = [0.0, 180.0, -180.0, 360.0, 540.0, 19999980.0];
+      const quarterTurns = [90.0, -90.0, 270.0, 450.0, 19999890.0];
+      for (final (function, zeros) in [
+        (TrigFunction.sine, halfTurns),
+        (TrigFunction.tangent, halfTurns),
+        (TrigFunction.cosine, quarterTurns),
+      ]) {
+        for (final degrees in zeros) {
+          final answer = function.of(degrees)! as Scalar;
+          expect(answer, zero, reason: '$function $degrees');
+          expect(answer.exact, const Rational(0), reason: '$function $degrees');
+        }
+      }
+      for (final (function, noisy) in [
+        (TrigFunction.sine, 180.00000000000003),
+        (TrigFunction.tangent, 179.99999999999997),
+        (TrigFunction.cosine, 90.00000000000001),
+      ]) {
+        expect(
+          function.of(noisy),
+          zero,
+          reason: '$noisy is a half or a quarter turn with float noise',
+        );
+      }
+      for (final (function, degrees) in [
+        (TrigFunction.sine, 0.0000000001),
+        (TrigFunction.sine, 179.999999999999),
+        (TrigFunction.tangent, 180.000000000001),
+        (TrigFunction.cosine, 89.9999999999999),
+        (TrigFunction.cosine, 90.0000000000001),
+      ]) {
+        expect(
+          (function.of(degrees)! as Scalar).value,
+          isNot(0),
+          reason: '$function $degrees',
+        );
+      }
+    });
+
     test('a number that reads as infinity has no ratio', () {
       for (final function in TrigFunction.values) {
         for (final degrees in [double.infinity, double.negativeInfinity]) {
@@ -66,6 +108,16 @@ void main() {
   });
 
   group('TrigFunction inverse keys (F1b)', () {
+    test('a ratio that float math left just past 1 still has its angle, and '
+        'a ratio really past 1 has none', () {
+      const justPastOne = Scalar(1.0000000000000002);
+      const justPastMinusOne = Scalar(-1.0000000000000002);
+      expect(TrigFunction.arcsine.answerTo(justPastOne), const Angle(90));
+      expect(TrigFunction.arcsine.answerTo(justPastMinusOne), const Angle(-90));
+      expect(TrigFunction.arccosine.answerTo(justPastOne), const Angle(0));
+      expect(TrigFunction.arcsine.answerTo(const Scalar(1.001)), isNull);
+    });
+
     String rebuiltText(ResultChip answer, Quantity operand) {
       final rebuilt = TrigFunction.rebuilt(answer, operand);
       if (rebuilt == null) throw StateError('$answer was not rebuilt');
@@ -134,6 +186,36 @@ void main() {
         TrigFunction.arcsine.answerTo(const Length(64, unit: Unit.inch)),
         isNull,
       );
+    });
+
+    test('the error of an angle grows in its answer with the slope there, '
+        'whatever its sign, and in an inverse answer near a ratio of 1', () {
+      for (final (function, degrees, growth) in [
+        (TrigFunction.sine, 60.0, 0.6046),
+        (TrigFunction.sine, 135.0, 2.3562),
+        (TrigFunction.cosine, 60.0, 1.8138),
+        (TrigFunction.cosine, 120.0, 3.6276),
+        (TrigFunction.tangent, 45.0, 1.5708),
+        (TrigFunction.tangent, -45.0, 1.5708),
+        (TrigFunction.tangent, 135.0, 4.7124),
+        (TrigFunction.tangent, 89.5, 179.0091),
+        (TrigFunction.arcsine, 0.99, 4.9102),
+        (TrigFunction.arcsine, 0.5, 1.1027),
+        (TrigFunction.arccosine, 0.99, 49.5829),
+        (TrigFunction.arccosine, -0.5, 0.2757),
+        (TrigFunction.arctangent, 1.0, 0.6366),
+        (TrigFunction.arctangent, -40.0, 0.0162),
+        (TrigFunction.arcsine, 1.0, 1.0),
+        (TrigFunction.arcsine, 0.0, 1.0),
+        (TrigFunction.arccosine, 1.0, 1.0),
+        (TrigFunction.tangent, 0.0, 1.0),
+      ]) {
+        expect(
+          function.errorGrowthAt(degrees),
+          closeTo(growth, 0.0001),
+          reason: '${function.key} $degrees',
+        );
+      }
     });
 
     test('S102: an answer is rebuilt on the value an edit left before it', () {

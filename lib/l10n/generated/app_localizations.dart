@@ -3784,6 +3784,24 @@ abstract class AppLocalizations {
   /// **'Radius'**
   String get calculatorKeyRadius;
 
+  /// The face of the Feet unit key of the calculator keyboard, as a red Alert names the key (decision tree row 585; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Feet'**
+  String get calculatorKeyFeet;
+
+  /// The face of the Inch unit key of the calculator keyboard, as a red Alert names the key (decision tree row 585; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Inch'**
+  String get calculatorKeyInch;
+
+  /// The face of the Yards unit key of the calculator keyboard, as a red Alert names the key (decision tree row 585; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Yards'**
+  String get calculatorKeyYards;
+
   /// Calculator key label for pounds, a unit of weight
   ///
   /// In en, this message translates to:
@@ -3849,6 +3867,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too large'**
   String get calculatorErrorTooLarge;
+
+  /// Title of the calculator error chip landed when a real length result is below 1/32768 inch after its exact fraction outgrew the store, so it cannot be kept
+  ///
+  /// In en, this message translates to:
+  /// **'Too small'**
+  String get calculatorErrorTooSmall;
 
   /// The calculator's value row under an error chip's title (Dimension Error, Division by zero, Too large), Section 5 of the UX design doc
   ///
@@ -3975,6 +3999,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} sheets ({size})'**
   String calculatorOfferSheetCount(String count, String size);
+
+  /// Value of a weight chip on the calculator's suggestion strip: the weight and the stored material it was weighed as
+  ///
+  /// In en, this message translates to:
+  /// **'{weight} ({material})'**
+  String calculatorOfferWeight(String weight, String material);
+
+  /// Value of a cost chip on the calculator's suggestion strip: the cost and the stored rate it was priced at
+  ///
+  /// In en, this message translates to:
+  /// **'{cost} ({rate})'**
+  String calculatorOfferCost(String cost, String rate);
 
   /// Face of the calculator equals key while a chain continues from a previous result
   ///
@@ -4328,6 +4364,166 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Then press {key}.'**
   String calculatorNeedsKindThenPress(String key);
+
+  /// Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or next to one size other than Height (row 619), a third unit press for a volume next to Height alone (row 619), a named size other than Height pressed after a typed area (rows 597 and 619), a unit key under Sides (row 595), or a weight key or Bd Ft on a number typed after a finished length under a key that takes lengths (row 620)
+  ///
+  /// In en, this message translates to:
+  /// **'Last {key} press did nothing'**
+  String calculatorToastLastKeyPressDidNothingTitle(String key);
+
+  /// Red Alert body under "Last <unit key> press did nothing" when a unit key is pressed on a count typed under Sides (decision tree row 595; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Sides is a count. {count} means {count} sides. For the size, press Diameter.'**
+  String calculatorToastSidesCountPressDiameterBody(String count);
+
+  /// Red Alert body under "Last <unit key> press did nothing" when a unit key is pressed on a count typed under Sides while Diameter or Radius is already on the tape (decision tree row 595; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Sides is a count. {count} means {count} sides, with no unit. Press = for the answer.'**
+  String calculatorToastSidesCountPressEqualsBody(String count);
+
+  /// Red Alert body when a named size other than Height is pressed after a typed area with no Height on the tape: only Height makes a volume with it (decision tree rows 597 and 619)
+  ///
+  /// In en, this message translates to:
+  /// **'Only Height goes with {area}. Press Height for a volume, or press × to multiply.'**
+  String calculatorToastOnlyHeightGoesWithAnAreaBody(String area);
+
+  /// Red Alert body when a named size other than Height is pressed while the tape holds a typed area and Height, in either order: Height comes first, and the volume is the area times Height (review of 18 December 2026; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Height {height} and {area} already make a volume. Press = for {volume}.'**
+  String calculatorToastAlreadyMakeAVolumeBody(
+    String height,
+    String area,
+    String volume,
+  );
+
+  /// Red Alert body when a named size other than Height is pressed while the tape holds a typed area, Height and something else, such as × 3 or a second area (review of 24 December 2026; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'{key} does not go with {area}. Press × to multiply, or C to start again.'**
+  String calculatorToastSizeDoesNotGoWithAnAreaBody(String key, String area);
+
+  /// Red Alert body when a named size is pressed after a volume that has no key: no named size goes with a volume (rule 4.5; review of 24 December 2026; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'{key} does not go with {volume}. To use {key}, press C first.'**
+  String calculatorToastSizeDoesNotGoWithAVolumeBody(String key, String volume);
+
+  /// Red Alert body when Height is pressed after a typed volume: one backspace makes it the area Height goes with (rule 4.5; review of 24 December 2026; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Height goes with {area}, not {volume}. Press ⌫ for {area}, then press Height.'**
+  String calculatorToastHeightGoesWithAnAreaNotAVolumeBody(
+    String area,
+    String volume,
+  );
+
+  /// Red Alert body when a unit key pressed again would make a typed area next to two or more of Length, Width and Height: the first two of them, then the value that stays as typed (decision tree row 585; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'{firstKey} {firstValue} and {secondKey} {secondValue} already make an area. {number} stays {value}.'**
+  String calculatorToastAlreadyMakeAnAreaBody(
+    String firstKey,
+    String firstValue,
+    String secondKey,
+    String secondValue,
+    String number,
+    String value,
+  );
+
+  /// Red Alert body when a unit key pressed again would make a typed area next to two or more named sizes that make no area, such as Rise and Run, or Length and Diag: the first two sizes in tape order (review of 18 December 2026; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'{firstKey} {firstValue} and {secondKey} {secondValue} do not go with {number}{unit}². Press × to multiply.'**
+  String calculatorToastDoNotGoWithAnAreaBody(
+    String firstKey,
+    String firstValue,
+    String secondKey,
+    String secondValue,
+    String number,
+    String unit,
+  );
+
+  /// Red Alert body when a unit key pressed again would make a typed area next to one named size other than Height (Length, Width, Rise, Run, Radius, Diameter or Diag): the size, then the value that stays as typed (decision tree row 619, Cases 1 and 3; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'{key} {size} does not go with {number}{unit}². {number} stays {number}{unit}. Press × to multiply.'**
+  String calculatorToastDoesNotGoWithAnAreaBody(
+    String key,
+    String size,
+    String number,
+    String unit,
+  );
+
+  /// Red Alert body when a third unit press would make a typed volume next to Height alone, which goes with an area only (decision tree row 619, Case 2; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'{key} {size} goes with {number}{unit}², not {number}{unit}³. Press = for the volume.'**
+  String calculatorToastGoesWithAnAreaNotAVolumeBody(
+    String key,
+    String size,
+    String number,
+    String unit,
+  );
+
+  /// Red Alert title when a key other than the compound part's unit key is pressed on a number typed after feet, yards, metres or centimetres (rule 4.5; decision tree rows 101, 337 and 547; CA-1581); number is the part as typed
+  ///
+  /// In en, this message translates to:
+  /// **'{number} has no unit yet'**
+  String calculatorToastPartHasNoUnitYetTitle(String number);
+
+  /// Red Alert body for a compound part with no unit yet: the unit key that closes it and the compound it makes (decision tree rows 101 and 547; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Press {key} for {value}. Or press ⌫, then + or ×.'**
+  String calculatorToastPartHasNoUnitYetBody(String key, String value);
+
+  /// Red Alert body for a compound part with no unit yet under a dimension key, when = closes it as well: an inch part under 12 (decision tree row 337; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Press {key} or = for {value}. Or press ⌫, then + or ×.'**
+  String calculatorToastPartHasNoUnitYetOrEqualsBody(String key, String value);
+
+  /// Red Alert body under "<number> has no unit yet" when = is pressed on a compound whose inch part is a foot or more, which only the unit key closes: the unit key and the compound it makes before the carry (decision tree row 77, words of 1 December 2026; CA-1581)
+  ///
+  /// In en, this message translates to:
+  /// **'Press {key} for {value}.'**
+  String calculatorToastPartHasNoUnitYetOnEqualsBody(String key, String value);
+
+  /// Red Alert body under "Can't append <unit> here" when a metric unit key is pressed on a part typed after feet: the unit key that finishes the part and the compound it makes (decision tree row 69)
+  ///
+  /// In en, this message translates to:
+  /// **'A value stays in one system. Press {key} to finish {value}.'**
+  String calculatorToastStaysInOneSystemBody(String key, String value);
+
+  /// Red Alert title when a weight unit key is pressed on a part typed after a length (decision tree row 73)
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t add a weight here'**
+  String get calculatorToastCannotAddAWeightTitle;
+
+  /// Red Alert body under "Last <key> press did nothing" when a weight key or Bd Ft is pressed on a number typed after a finished length under a key that takes lengths: that length, the number, the unit key it needs and the compound it makes (decision tree row 620)
+  ///
+  /// In en, this message translates to:
+  /// **'{first} is a length, so {number} needs {key}. Press {key} for {value}.'**
+  String calculatorToastPartNeedsItsLengthUnitBody(
+    String first,
+    String number,
+    String key,
+    String value,
+  );
+
+  /// Red Alert body under "Can't add a weight here": the value as typed, the unit key that finishes its part and the compound it makes (decision tree row 73)
+  ///
+  /// In en, this message translates to:
+  /// **'{typed} is a length. Press {key} to finish {value}.'**
+  String calculatorToastPartIsALengthBody(
+    String typed,
+    String key,
+    String value,
+  );
 
   /// Error under a field of the calculator's size editor when the field holds no size, or a size of zero
   ///
@@ -6947,6 +7143,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A dollar markup is shown as its own line. Your client sees Markup {amount}.'**
   String markupFormOwnLineNote(String amount);
+
+  /// Title of the Preview page when the estimate has a name under Prepared for. {name} is the first word of that name
+  ///
+  /// In en, this message translates to:
+  /// **'What {name} gets'**
+  String previewTitleNamed(String name);
+
+  /// Title of the Preview page when no name is set under Prepared for
+  ///
+  /// In en, this message translates to:
+  /// **'What you send'**
+  String get previewTitleUnnamed;
+
+  /// Pill at the right of the Preview top bar before the first send
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get previewStatusDraft;
+
+  /// Pill at the right of the Preview top bar after a send. {date} is the short send date, for example Apr 22
+  ///
+  /// In en, this message translates to:
+  /// **'Sent {date}'**
+  String previewStatusSent(String date);
+
+  /// What a screen reader says for the sent pill. {date} is the long send date, for example April 22
+  ///
+  /// In en, this message translates to:
+  /// **'Sent {date}'**
+  String previewStatusSentSemantics(String date);
+
+  /// Name of the level switch for screen readers
+  ///
+  /// In en, this message translates to:
+  /// **'How much detail to send'**
+  String get previewLevelSwitchLabel;
+
+  /// Level switch option that sends each line with its quantity and price
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed'**
+  String get previewLevelDetailed;
+
+  /// Level switch option that sends one total for each category
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get previewLevelSummary;
+
+  /// Level switch option that sends each line with its quantity and no prices
+  ///
+  /// In en, this message translates to:
+  /// **'Quantities'**
+  String get previewLevelQuantities;
+
+  /// Line under the level switch at the Detailed level, with a name under Prepared for
+  ///
+  /// In en, this message translates to:
+  /// **'{name} gets each line with its quantity and price.'**
+  String previewLevelLineDetailedNamed(String name);
+
+  /// Line under the level switch at the Summary level, with a name under Prepared for
+  ///
+  /// In en, this message translates to:
+  /// **'{name} gets one total for each category.'**
+  String previewLevelLineSummaryNamed(String name);
+
+  /// Line under the level switch at the Quantities level, with a name under Prepared for
+  ///
+  /// In en, this message translates to:
+  /// **'No prices. {name} gets each line and its quantity.'**
+  String previewLevelLineQuantitiesNamed(String name);
+
+  /// Line under the level switch at the Detailed level, with no name under Prepared for
+  ///
+  /// In en, this message translates to:
+  /// **'Each line shows its quantity and price.'**
+  String get previewLevelLineDetailedUnnamed;
+
+  /// Line under the level switch at the Summary level, with no name under Prepared for
+  ///
+  /// In en, this message translates to:
+  /// **'Each category shows one total.'**
+  String get previewLevelLineSummaryUnnamed;
+
+  /// Line under the level switch at the Quantities level, with no name under Prepared for
+  ///
+  /// In en, this message translates to:
+  /// **'No prices. Each line shows its quantity.'**
+  String get previewLevelLineQuantitiesUnnamed;
+
+  /// Line under the level switch when the estimate matches its last send. {date} is the send date, for example Apr 22
+  ///
+  /// In en, this message translates to:
+  /// **'No changes since you sent it on {date}.'**
+  String previewNoChangesSinceSend(String date);
+
+  /// Line under the level switch when the estimate changed after a link was sent to one person. {name} is that person's first name
+  ///
+  /// In en, this message translates to:
+  /// **'You changed this after you sent it. {name} gets the changes only when you send again.'**
+  String previewChangedAfterSendNamed(String name);
+
+  /// Line under the level switch when the estimate changed after a PDF send or a send to two or more people
+  ///
+  /// In en, this message translates to:
+  /// **'You changed this after you sent it. No one gets the changes until you send again.'**
+  String get previewChangedAfterSendNoOne;
+
+  /// Dashed placeholder for the company name in the letterhead
+  ///
+  /// In en, this message translates to:
+  /// **'Add your company name'**
+  String get previewCompanyNamePlaceholder;
+
+  /// Reference line under the estimate name after a send. {number} is the estimate number and {date} the send date, for example Apr 22, 2026
+  ///
+  /// In en, this message translates to:
+  /// **'Estimate #{number} · {date}'**
+  String previewReferenceLine(String number, String date);
+
+  /// Reference line under the estimate name on the sent Quantities copy. {number} is the scope number and {date} the send date, for example Apr 22, 2026
+  ///
+  /// In en, this message translates to:
+  /// **'Scope #{number} · {date}'**
+  String previewScopeReferenceLine(String number, String date);
+
+  /// Label of the band that names the client
+  ///
+  /// In en, this message translates to:
+  /// **'Prepared for'**
+  String get previewPreparedForLabel;
+
+  /// Dashed placeholder for the client name under Prepared for
+  ///
+  /// In en, this message translates to:
+  /// **'Add a name'**
+  String get previewPreparedForPlaceholder;
+
+  /// Label of the date the sent estimate stays valid
+  ///
+  /// In en, this message translates to:
+  /// **'Price good until'**
+  String get previewValidUntilLabel;
+
+  /// Text under Price good until before the first send. {days} is how many days after the send the estimate stays valid
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, one{{days} day after sending} other{{days} days after sending}}'**
+  String previewValidUntilBeforeSend(int days);
+
+  /// Heading of the scope of work block
+  ///
+  /// In en, this message translates to:
+  /// **'Scope of work'**
+  String get previewScopeHeading;
+
+  /// Dashed placeholder shown while the scope of work is empty
+  ///
+  /// In en, this message translates to:
+  /// **'Add the scope of work'**
+  String get previewScopePlaceholder;
+
+  /// Heading of the terms block
+  ///
+  /// In en, this message translates to:
+  /// **'Terms'**
+  String get previewTermsHeading;
+
+  /// Dashed placeholder shown while the terms are empty
+  ///
+  /// In en, this message translates to:
+  /// **'Add terms'**
+  String get previewTermsPlaceholder;
+
+  /// Mark at the end of the document
+  ///
+  /// In en, this message translates to:
+  /// **'Made with Construculator'**
+  String get previewMadeWithMark;
+
+  /// Label of the sum of the category rows when the markup is its own line
+  ///
+  /// In en, this message translates to:
+  /// **'Subtotal'**
+  String get previewSubtotalLabel;
+
+  /// Label of the markup row when it prints no rate
+  ///
+  /// In en, this message translates to:
+  /// **'Markup'**
+  String get previewMarkupLabel;
+
+  /// Label of the markup row when one rate applies to the whole job. {rate} is the rate, for example 15
+  ///
+  /// In en, this message translates to:
+  /// **'Markup {rate}%'**
+  String previewMarkupWithRateLabel(String rate);
+
+  /// Label of the markup row when each category has its own rate
+  ///
+  /// In en, this message translates to:
+  /// **'Markup · Per category'**
+  String get previewMarkupPerCategoryLabel;
+
+  /// One category with its percentage rate in the line under the per-category markup label, for example Materials 20%
+  ///
+  /// In en, this message translates to:
+  /// **'{category} {rate}%'**
+  String previewMarkupCategoryPercent(String category, String rate);
+
+  /// One category with what its dollar rate adds in the line under the per-category markup label, for example Labor +$199.98
+  ///
+  /// In en, this message translates to:
+  /// **'{category} +{amount}'**
+  String previewMarkupCategoryAmount(String category, String amount);
+
+  /// Separator between the categories in the line under the per-category markup label
+  ///
+  /// In en, this message translates to:
+  /// **' · '**
+  String get previewMarkupCategorySeparator;
+
+  /// Button at the bottom of the Preview page that opens the screen that picks how to send
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to send'**
+  String get previewContinueToSend;
+
+  /// Message on the Preview page when the document could not be built
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the preview.'**
+  String get previewLoadFailed;
+
+  /// Button on the Preview page that loads the document again after a failed load
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get previewRetryButton;
+
+  /// Message shown when a tap on the level switch could not be saved
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the detail level.'**
+  String get previewLevelSaveFailed;
 }
 
 class _AppLocalizationsDelegate

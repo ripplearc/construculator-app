@@ -38,7 +38,7 @@ void main() {
       });
 
       test('a computed length is kept to 1/512 of a tick, a half rounded '
-          'away from zero', () {
+          'away from zero, and a real one never to 0', () {
         expect(Length.computed(1 / 3, unit: Unit.inch).preciseTicks, 171 / 512);
         expect(Length.computed(2 / 3, unit: Unit.inch).preciseTicks, 341 / 512);
         expect(
@@ -49,10 +49,68 @@ void main() {
           Length.computed(-1 / 1024, unit: Unit.inch).inches,
           const Rational(-1, 32768),
         );
+        const onePart = Rational(1, 32768);
+        for (final ticks in [1 / 1025, 1e-20]) {
+          final tiny = Length.computed(ticks, unit: Unit.inch);
+          expect(tiny.inches, onePart, reason: '$ticks');
+          expect(tiny.unroundedTicks, ticks);
+          expect(
+            Length.computed(-ticks, unit: Unit.inch).inches,
+            -onePart,
+            reason: '-$ticks',
+          );
+        }
+        expect(Length.computed(0, unit: Unit.inch).inches, Rational.zero);
+      });
+
+      test('a real length below 1/32768in is too small to keep, unless it is '
+          'still an exact fraction', () {
+        const part = 1 / Length.partsPerTick;
+        for (final (ticks, isTooSmall) in [
+          (part, false),
+          (-part, false),
+          (part * 0.75, true),
+          (-part * 0.75, true),
+          (1e-20, true),
+          (0.0, false),
+        ]) {
+          expect(
+            Length.computed(ticks, unit: Unit.inch).isTooSmallToKeep,
+            isTooSmall,
+            reason: '$ticks',
+          );
+        }
         expect(
-          Length.computed(1 / 1025, unit: Unit.inch).inches,
-          Rational.zero,
+          const Length.exact(
+            Rational(1, 999999999),
+            unit: Unit.inch,
+          ).isTooSmallToKeep,
+          isFalse,
         );
+      });
+
+      test('a computed length says that it was rounded, and a respelling '
+          'keeps both marks', () {
+        final computed = Length.computed(14119.3, unit: Unit.foot);
+        for (final length in [computed, computed.spelledIn(Unit.metre)]) {
+          expect(length.isKeptToPartOfATick, isTrue, reason: '${length.unit}');
+          expect(length.unroundedTicks, 14119.3, reason: '${length.unit}');
+          expect(
+            length.cameThroughDoubleMath,
+            isTrue,
+            reason: '${length.unit}',
+          );
+        }
+        const scaled = Length.exact(
+          Rational(12),
+          unit: Unit.inch,
+          cameThroughDoubleMath: true,
+        );
+        expect(scaled.spelledIn(Unit.foot).cameThroughDoubleMath, isTrue);
+        expect(scaled.spelledIn(Unit.foot).isKeptToPartOfATick, isFalse);
+        final typed = Length.exact(const Rational(12), unit: Unit.inch);
+        expect(typed.spelledIn(Unit.foot).isKeptToPartOfATick, isFalse);
+        expect(typed.spelledIn(Unit.foot).cameThroughDoubleMath, isFalse);
       });
 
       test('a computed length refuses NaN, infinity and a value past the '
@@ -101,7 +159,26 @@ void main() {
 
       test('keeps its square ticks when re-spelled in acres', () {
         const area = Area(1);
-        expect(area.spelledIn(Unit.acre), const Area(1, unit: Unit.acre));
+        expect(
+          area.spelledIn(Unit.acre),
+          const Area(1, unit: Unit.acre, firstMadeIn: Unit.foot),
+        );
+      });
+
+      test('a unit tap keeps the unit the area was first made in, and two '
+          'areas first made in different units are not equal (row 624)', () {
+        final madeInYards = const Area(1, unit: Unit.yard);
+        final tapped = madeInYards.spelledIn(Unit.foot);
+        expect(madeInYards.firstMadeIn, Unit.yard);
+        expect(tapped.unit, Unit.foot);
+        expect(tapped.firstMadeIn, Unit.yard);
+        expect(tapped, isNot(const Area(1)));
+      });
+
+      test('a unit tap keeps the exact area, a third of a square inch', () {
+        const third = Rational(1, 3);
+        const area = Area(4096 / 3, exactSquareInches: third);
+        expect(area.spelledIn(Unit.metre).exactSquareInches, third);
       });
 
       test('refuses a unit that is neither a length nor acres', () {
@@ -131,7 +208,12 @@ void main() {
         const volume = Volume(2106);
         expect(
           volume.spelledIn(Unit.boardFoot),
-          const Volume(2106, unit: Unit.boardFoot, firstMadeIn: Unit.foot),
+          const Volume(
+            2106,
+            unit: Unit.boardFoot,
+            firstMadeIn: Unit.foot,
+            firstShownIn: Unit.foot,
+          ),
         );
       });
 
@@ -145,7 +227,52 @@ void main() {
         expect(tapped.unit, Unit.boardFoot);
         expect(tapped.firstMadeIn, Unit.yard);
         expect(tapped, isNot(const Volume(54, unit: Unit.boardFoot)));
+        expect(
+          const Volume(54, firstMadeIn: Unit.yard, firstShownIn: Unit.foot),
+          isNot(const Volume(54)),
+        );
         expect(tapped.spelledIn(Unit.yard), madeInYards);
+      });
+
+      test('is first shown in the unit an answer lands in, else in its own: '
+          '450ft³ lands in yd³ under Imperial and in ft³ under Metric, a '
+          'unit tap keeps the unit, and two volumes first shown in different '
+          'units are not equal (row 624)', () {
+        const made = Volume(450);
+        final landed = made.shownAsAnswerUnder(MeasurementSystem.imperial);
+        final underMetric = made.shownAsAnswerUnder(MeasurementSystem.metric);
+        final tapped = landed.spelledIn(Unit.foot);
+
+        expect(made.firstShownIn, Unit.foot);
+        expect(landed.unit, Unit.yard);
+        expect(landed.firstMadeIn, Unit.foot);
+        expect(landed.firstShownIn, Unit.yard);
+        expect(underMetric.firstShownIn, Unit.foot);
+        expect(tapped.unit, Unit.foot);
+        expect(tapped.firstShownIn, Unit.yard);
+        expect(tapped, isNot(made));
+        expect(
+          tapped.shownAsAnswerUnder(MeasurementSystem.metric).firstShownIn,
+          Unit.foot,
+        );
+      });
+
+      test('a unit tap keeps the exact volume, a third of a cubic foot, and so '
+          'does an answer, whether it lands in yd³ or stays in ft³', () {
+        const third = Rational(1, 3);
+        const small = Volume(1 / 3, exactCubicFeet: third);
+        expect(small.spelledIn(Unit.metre).exactCubicFeet, third);
+        expect(
+          small.shownAsAnswerUnder(MeasurementSystem.imperial).exactCubicFeet,
+          third,
+        );
+        const exact = Rational(100, 3);
+        final landed = const Volume(
+          100 / 3,
+          exactCubicFeet: exact,
+        ).shownAsAnswerUnder(MeasurementSystem.imperial);
+        expect(landed.unit, Unit.yard);
+        expect(landed.exactCubicFeet, exact);
       });
 
       test('refuses a unit that is neither a length nor board feet', () {
@@ -276,6 +403,13 @@ void main() {
         expect(scalar.value, 78);
         expect(scalar.dimension, Dimension.scalar);
         expect(scalar, const Scalar(78));
+      });
+
+      test('carries its typed decimal exactly and compares by its double', () {
+        const typed = Scalar(0.1, exact: Rational(1, 10));
+        expect(typed.exact, const Rational(1, 10));
+        expect(typed, const Scalar(0.1));
+        expect(const Scalar(0.1).exact, isNull);
       });
     });
 

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- The rules this change adds to rational.xml, in a file of their own, so
+         that a pull request check runs only them. A rule whose id ends in
+         .repaired is the copy of the rule of that id in rational.xml, whose
+         pattern no longer fits the code. The test split of CA-1679 puts the
+         copy in the place of the old rule. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/models/rational.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 8: subtraction adds -->
+        <regex pattern="_product\(numerator, scale\) \+ sign \* _product\(other\.numerator, otherScale\)," dotAll="true" id="rational.subtract.adds.repaired">
+            <mutation text="_product(numerator, scale) + _product(other.numerator, otherScale),"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R5): a sum is formed over the product of the
+             denominators and not the shared one, so two decimals of fourteen
+             places overflow, or each side is scaled by its own denominator -->
+        <regex pattern="final shared = _gcd\(denominator, other\.denominator\);" dotAll="true" id="rational.sum.no_shared_denominator">
+            <mutation text="final shared = 1;"/>
+        </regex>
+        <regex pattern="final scale = other\.denominator ~/ shared;\s*final otherScale = denominator ~/ shared;" dotAll="true" id="rational.sum.scales_swapped">
+            <mutation text="final scale = denominator ~/ shared; final otherScale = other.denominator ~/ shared;"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R13): what two sides share is not divided out first, or
+             the way to a result is cut one short -->
+        <regex pattern="final\s*shared\s*=\s*_gcd\(numerator\.abs\(\),\s*other\.denominator\);" dotAll="true" id="rational.product.shared_kept">
+            <mutation text="final shared = 1;"/>
+        </regex>
+        <regex pattern="final\s*otherShared\s*=\s*_gcd\(other\.numerator\.abs\(\),\s*denominator\);" dotAll="true" id="rational.product.other_shared_kept">
+            <mutation text="final otherShared = 1;"/>
+        </regex>
+        <regex pattern="Rational\(sign\s*\*\s*other\.denominator,\s*other\.numerator\.abs\(\)\)" dotAll="true" id="rational.quotient.sign">
+            <mutation text="Rational(other.denominator, other.numerator.abs())"/>
+        </regex>
+        <regex pattern="b\.abs\(\)\s*&gt;\s*_intermediateLimit\s*~/\s*a\.abs\(\)" dotAll="true" id="rational.product.edge">
+            <mutation text="b.abs() &gt;= _intermediateLimit ~/ a.abs()"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="rational_exact" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/models/rational_test.dart test/libraries/calculator_engine/units/quantity_parser_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

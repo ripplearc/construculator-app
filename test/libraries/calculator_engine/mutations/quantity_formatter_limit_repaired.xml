@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- Rules of quantity_formatter.xml whose code changed. A rule whose id
+         ends in .repaired is the copy of the rule of that id in
+         quantity_formatter.xml, whose pattern no longer fits the code. The test
+         split of CA-1679 puts the copy in the place of the old rule. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/quantity_formatter.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="final\s+cleanUnits\s+=\s+DecimalNumberFormatter\.clean\(\s*_GuardedNumberFormatter\.writable\(\s*degrees\.abs\(\)\s+\*\s+secondsPerDegree\s+\*\s+scale,\s*\),\s*\);" dotAll="true" id="quantity_formatter.dms.not_cleaned.repaired">
+            <mutation text="final cleanUnits = degrees.abs() * secondsPerDegree * scale;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="quantity_formatter_limit_repaired" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/quantity_formatter_test.dart test/libraries/calculator_engine/units/models/quantity_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

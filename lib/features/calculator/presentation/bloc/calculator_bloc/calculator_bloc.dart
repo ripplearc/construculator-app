@@ -359,7 +359,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   @override
   void onChange(Change<CalculatorState> change) {
     super.onChange(change);
-    _followTheAreaOnScreen(change.nextState);
+    _followTheMeasureOnScreen(change.nextState);
     _watchEmptyStores(change.nextState.tape.preferences.system);
     _followThePreferences(change.nextState);
   }
@@ -400,8 +400,8 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     Emitter<CalculatorState> emit,
   ) => emit(state.copyWith(history: event.history));
 
-  void _followTheAreaOnScreen(CalculatorState next) {
-    final system = next.areaForCounts == null
+  void _followTheMeasureOnScreen(CalculatorState next) {
+    final system = next.areaForCounts == null && next.volumeForWeights == null
         ? null
         : next.tape.preferences.system;
     if (system == _watchedSystem) return;
@@ -547,7 +547,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
           // as it is.
           if (state.tape != counted) return;
           final recounted = counted.withLastCountAt(stored.piece);
-          if (recounted != null) emit(state.copyWith(tape: recounted));
+          if (recounted != null) _fold(emit, recounted);
         },
       );
     }
@@ -729,6 +729,14 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     CalculatorEqualsPressed event,
     Emitter<CalculatorState> emit,
   ) {
+    if (state.tape.beingTyped?.entry.endsWithOpenInchPart ?? false) {
+      _press(emit, (tape) => tape.pressEquals());
+      if (state.notice != TapeNotice.entryClosedNothingToCompute) return;
+      if (state.equalsLands case final leading?) {
+        _accept(emit, leading, keepsTheCard: false);
+      }
+      return;
+    }
     if (state.equalsLands case final leading?) {
       return _accept(emit, leading, keepsTheCard: false);
     }
@@ -768,6 +776,24 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
             count.trade.resultKey,
             count.value,
             size: count.size,
+          ),
+        );
+      case (CalculatorSuggestionKind.materialWeight, _, _):
+        land(
+          (tape) => tape.landAnswer(
+            MaterialWeight.key,
+            suggestion.value,
+            density: suggestion.weight?.density,
+          ),
+        );
+      // the cost lands with the rate it was priced at, which its Rate and
+      // Waste pills state
+      case (CalculatorSuggestionKind.cost, _, _):
+        land(
+          (tape) => tape.landAnswer(
+            MaterialCost.key,
+            suggestion.value,
+            rate: suggestion.cost?.rate,
           ),
         );
       case (CalculatorSuggestionKind.answer, null, _) ||
@@ -852,7 +878,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     // the tape comes back under the settings in force, a units change made
     // while the card was up included (rule 4.14; row 609)
     emit(
-      state.withHistoryClosed().copyWith(
+      state.silenced.withHistoryClosed().copyWith(
         landedAnError: false,
         tape: banked.withPreferences(state.tape.preferences),
         bankedTape: () => null,

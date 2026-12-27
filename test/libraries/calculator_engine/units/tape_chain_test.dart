@@ -18,8 +18,11 @@ void main() {
         'in' => current.pressUnit(Unit.inch),
         'yd' => current.pressUnit(Unit.yard),
         'lbs' => current.pressUnit(Unit.pound),
-        'cm' => current.pressUnit(Unit.centimetre),
+        'kg' => current.pressUnit(Unit.kilogram),
         'm' => current.pressUnit(Unit.metre),
+        'cm' => current.pressUnit(Unit.centimetre),
+        'mm' => current.pressUnit(Unit.millimetre),
+        'ton' => current.pressUnit(Unit.ton),
         'bf' => current.pressUnit(Unit.boardFoot),
         '×' => current.pressOperator(Operator.multiply),
         '÷' => current.pressOperator(Operator.divide),
@@ -27,8 +30,9 @@ void main() {
         '+' => current.pressOperator(Operator.add),
         '−' => current.pressOperator(Operator.subtract),
         '=' => current.pressEquals(),
-        '⌫' => current.backspace(),
         '(' => current.pressBracket(),
+        'SIN' => current.pressTrigKey(TrigFunction.sine),
+        '⌫' => current.backspace(),
         'ATAN' => current.pressTrigKey(TrigFunction.arctangent),
         _ when key.startsWith('[') => current.pressFunctionKey(
           key.substring(1, key.length - 1),
@@ -37,6 +41,12 @@ void main() {
       });
     }
     return current;
+  }
+
+  ValueChip activeOf(Tape tape) {
+    final chip = tape.active;
+    if (chip == null) throw StateError('no active chip on ${tape.chips}');
+    return chip;
   }
 
   String calc(Tape tape) {
@@ -186,7 +196,7 @@ void main() {
       test('change a pending operator instead of stacking two', () {
         final tape = press(const Tape(), '2 + ×');
         expect(tape.chips.length, 2);
-        expect(tape.active!.operator, Operator.multiply);
+        expect(activeOf(tape).operator, Operator.multiply);
       });
 
       test('with nothing before them say type a value first', () {
@@ -444,6 +454,147 @@ void main() {
       });
     });
 
+    group('CA-1339: an exact fraction that outgrows the store', () {
+      test('a chain of small fractions still answers: 65085/555951ft + '
+          '81712/3171mm ÷ 48011 = reads Under 1/16in', () {
+        final tape = press(
+          const Tape(),
+          '6 5 0 8 5 / 5 5 5 9 5 1 ft + 8 1 7 1 2 / 3 1 7 1 mm ÷ 4 8 0 1 1 =',
+        );
+        expect(
+          tape.chips.last,
+          isA<ResultChip>().having(
+            (chip) => formatter.format(chip.value),
+            'text',
+            'Under 1/16in',
+          ),
+        );
+      });
+
+      test('a real length too small to keep lands Too small, not Too large: '
+          '1in ÷ 9999999 three times', () {
+        final tape = press(
+          const Tape(),
+          '1 in ÷ 9 9 9 9 9 9 9 ÷ 9 9 9 9 9 9 9 ÷ 9 9 9 9 9 9 9 =',
+        );
+        expect(tape.chips.last, const ErrorChip(CalculationError.tooSmall));
+      });
+
+      test('only the answer is Too small, never a step on the way to it, '
+          'inside a bracket or outside one', () {
+        const large = '9 9 9 9 9 9 9';
+        const dividedAway = '÷ $large ÷ $large ÷ $large';
+        const multipliedBack = '× $large × $large × $large';
+        for (final (keys, answer) in [
+          ('1 mm × SIN 1 ÷ 1 0 0 × 1 0 0 =', 'Calc Under 1mm'),
+          ('1 mm mm × SIN 3 0 ÷ 1 m + 1 in =', 'Calc 0ft 1in'),
+          (
+            '1 . 2 3 4 5 6 7 8 9 0 1 2 3 4 mm ÷ 1 0 0 0 0 0 0 '
+                '× 1 0 0 0 0 0 0 =',
+            'Calc 1mm',
+          ),
+          ('( 1 in $dividedAway ( $multipliedBack =', 'Calc 0ft 1in'),
+          ('1 in $dividedAway + 0 in $multipliedBack =', 'Calc 0ft 1in'),
+          ('( 1 in $dividedAway − 0 in ( $multipliedBack =', 'Calc 0ft 1in'),
+          (
+            '1 in $dividedAway + ( 1 in $dividedAway ( $multipliedBack =',
+            'Calc 0ft 2in',
+          ),
+        ]) {
+          expect(lastResult(press(const Tape(), keys)), answer, reason: keys);
+        }
+        for (final keys in [
+          '1 mm × SIN 1 ÷ 1 0 0 0 =',
+          '( 1 in $dividedAway ( =',
+          '1 in $dividedAway + 0 in =',
+          '1 in $dividedAway + ( 1 in $dividedAway ( =',
+          '1 mm × SIN 1 ÷ 1 0 − 0 . 0 0 1 mm =',
+          '1 mm × SIN 1 ÷ 1 0 0 − 0 . 0 0 0 8 mm =',
+        ]) {
+          expect(
+            press(const Tape(), keys).chips.last,
+            const ErrorChip(CalculationError.tooSmall),
+            reason: keys,
+          );
+        }
+      });
+
+      test('a tiny length a rule landed is no calculation, so it is not Too '
+          'small', () {
+        final tiny = Length.computed(1e-6, unit: Unit.inch);
+        expect(
+          const ChainEvaluator().answerOf([
+            ResultChip(key: 'Rise', value: tiny),
+          ]),
+          ChainValue(tiny, steps: 0),
+        );
+      });
+
+      test('19999999 ft + 1/9999973 in − 19999999 ft = reads Under 1/16in, '
+          'never 0ft 0in and never Too small, and a tiny typed length '
+          'computes as it was typed', () {
+        String landed(Tape tape) =>
+            formatter.format((tape.chips.last as ResultChip).value);
+        final walked = press(
+          const Tape(),
+          '1 9 9 9 9 9 9 9 ft + 1 / 9 9 9 9 9 7 3 in − 1 9 9 9 9 9 9 9 ft =',
+        );
+        expect(landed(walked), 'Under 1/16in');
+        final summed = press(
+          const Tape(),
+          '1 9 9 9 9 9 9 9 ft + 1 / 9 9 9 9 9 7 3 in =',
+        );
+        expect(landed(summed), '19999999ft 0in');
+        expect(
+          landed(press(const Tape(), '1 / 9 9 9 9 9 7 3 in × 1 =')),
+          'Under 1/16in',
+        );
+        expect(
+          landed(
+            press(
+              const Tape(),
+              '1 in ÷ 9 9 9 9 9 7 3 + 1 9 9 9 9 9 9 9 ft − 1 9 9 9 9 9 9 9 ft =',
+            ),
+          ),
+          'Under 1/16in',
+        );
+        expect(landed(press(const Tape(), '5 ft − 5 ft =')), '0ft 0in');
+      });
+
+      test('a tiny answer whose exact fraction fits is kept, never Too small: '
+          '1in ÷ 40000 = reads Under 1/16in, 1mm ÷ 2000 = reads Under 1mm, '
+          'and 1in ÷ 100000 × 100000 = is 0ft 1in', () {
+        String landed(Tape tape) =>
+            formatter.format((tape.chips.last as ResultChip).value);
+        expect(
+          landed(press(const Tape(), '1 in ÷ 4 0 0 0 0 =')),
+          'Under 1/16in',
+        );
+        expect(landed(press(const Tape(), '1 mm ÷ 2 0 0 0 =')), 'Under 1mm');
+        expect(
+          landed(press(const Tape(), '1 in ÷ 1 0 0 0 0 0 × 1 0 0 0 0 0 =')),
+          '0ft 1in',
+        );
+        expect(
+          landed(press(const Tape(), '1 in ÷ 3 2 7 6 8 =')),
+          'Under 1/16in',
+        );
+      });
+
+      test('a length typed with fifteen digits computes exactly, as the trade '
+          'compound a scaled length is written in, and a sixteenth digit is '
+          'refused as it is typed', () {
+        expect(
+          press(const Tape(), '1 . 1 2 3 4 5 6 7 8 9 0 1 2 3 4').typeDigit('5'),
+          const TapeEntryRefused(EntryRefusal.tooManyDigits),
+        );
+        expect(
+          calc(press(const Tape(), '1 . 1 2 3 4 5 6 7 8 9 0 1 2 3 4 ft × 1')),
+          '1ft 1-1/2in',
+        );
+      });
+    });
+
     group('errors', () {
       test('78lbs ÷ 12ft = lands a Dimension Error chip (S18)', () {
         final tape = press(const Tape(), '7 8 lbs ÷ 1 2 ft');
@@ -557,22 +708,44 @@ void main() {
         );
       });
 
-      test('a length past the tick limit lands an out-of-range error chip, '
-          'in a sum and in a product', () {
+      test('a number past 19,999,999.99 cannot be typed, and a length sum past '
+          '19,999,999.99 lands an out-of-range error chip', () {
         String typed(String digits) => digits.split('').join(' ');
-        final summed = press(
-          const Tape(),
-          '${typed('99999999999999')} ft + 1 ft =',
-        );
-        expect(summed.chips.last, const ErrorChip(CalculationError.outOfRange));
-        final multiplied = press(
-          const Tape(),
-          '${typed('1844674407370955')} in × 1 =',
+        expect(
+          press(const Tape(), typed('9999999')).typeDigit('9'),
+          const TapeEntryRefused(EntryRefusal.tooLarge),
         );
         expect(
-          multiplied.chips.last,
+          press(const Tape(), '${typed('19999999')} ft + 1 ft =').chips.last,
           const ErrorChip(CalculationError.outOfRange),
         );
+      });
+
+      test('B6: the sixteenth typed digit is refused on the tape, under a key '
+          'too, and a fifteen-digit difference still computes exactly', () {
+        String typed(String digits) => digits.split('').join(' ');
+        const tooMany = TapeEntryRefused(EntryRefusal.tooManyDigits);
+        expect(
+          press(const Tape(), typed('9999999.99999999')).typeDigit('9'),
+          tooMany,
+        );
+        expect(
+          press(const Tape(), typed('1.00000000000000')).typeDigit('1'),
+          tooMany,
+        );
+        expect(
+          press(
+            const Tape(),
+            '[Length] ${typed('1.00000000000000')}',
+          ).typeDigit('1'),
+          tooMany,
+        );
+        final difference = press(
+          const Tape(),
+          '${typed('9999999.99999999')} − ${typed('9999999.9999999')} =',
+        );
+        final tiny = (difference.chips.last as ResultChip).value as Scalar;
+        expect(tiny.value, 9e-8);
       });
 
       test('÷ 0 lands its own error and reopens the divisor empty', () {
@@ -728,10 +901,688 @@ void main() {
 
       test('backspace performs surgery on the error and = answers (S72)', () {
         final repaired = press(const Tape(), '7 8 lbs ÷ 1 2 ft = ⌫ ⌫');
-        expect(repaired.active!.entry.text, '12');
+        expect(activeOf(repaired).entry.text, '12');
         expect(calc(repaired), '6.5lbs');
         expect(lastResult(press(repaired, '=')), 'Calc 6.5lbs');
       });
+    });
+  });
+
+  group('Tape very large and very small answers (CA-1236)', () {
+    String landed(Tape tape) {
+      if (tape.chips.last case ResultChip(:final value)) {
+        return formatter.format(value);
+      }
+      throw StateError('the tape does not end on a result: ${tape.chips}');
+    }
+
+    test('9999999 × 9999999 = lands Too large, and ⌫ reopens the number', () {
+      final typed = press(const Tape(), '9 9 9 9 9 9 9 × 9 9 9 9 9 9 9');
+      expect(
+        typed.runningTotal,
+        ChainFailed(
+          CalculationError.outOfRange,
+          left: const Scalar(9999999),
+          operator: Operator.multiply,
+          right: const Scalar(9999999),
+          leftChip: typed.chips.first as ValueChip,
+          rightChip: typed.chips.last as ValueChip,
+        ),
+      );
+      final landed = press(typed, '=');
+      expect(landed.chips.last, const ErrorChip(CalculationError.outOfRange));
+      final repaired = press(landed, '⌫');
+      expect(repaired.chips, typed.chips);
+      expect(activeOf(repaired).entry.text, '9999999');
+    });
+
+    test('a volume answer is judged in the cubic yards it lands in, and the '
+        'chain goes on from it: 27,000,000ft³ is 1,000,000yd³ under Imperial '
+        '(row 589 Case 4) and Too large in cubic feet under Metric', () {
+      const keys = '1 0 0 0 ft × 1 0 0 0 ft × 2 7 ft =';
+      final large = press(const Tape(), keys);
+      expect(lastResult(large), 'Calc 1,000,000yd³');
+      expect(lastResult(press(large, '× 2 =')), 'Calc 2,000,000yd³');
+      expect(
+        press(large, '× 2 0 =').chips.last,
+        const ErrorChip(CalculationError.outOfRange),
+      );
+      const metric = Tape(
+        preferences: CalculatorPreferences(system: MeasurementSystem.metric),
+      );
+      expect(
+        press(metric, keys).chips.last,
+        const ErrorChip(CalculationError.outOfRange),
+      );
+    });
+
+    test('19,999,999.99 is shown, a cent more is Too large', () {
+      final edge = press(const Tape(), '1 9 9 9 9 9 9 9 . 9 8 + 0 . 0 1');
+      expect(calc(edge), '19,999,999.99');
+      expect(
+        press(const Tape(), '1 9 9 9 9 9 9 9 . 9 9 + 0 . 0 1 =').chips.last,
+        const ErrorChip(CalculationError.outOfRange),
+      );
+    });
+
+    test('the limit is the number the answer shows', () {
+      String typed(String number) => number.split('').join(' ');
+      expect(
+        press(const Tape(), '${typed('19999999')} mm + 0 . 6 mm =').chips.last,
+        const ErrorChip(CalculationError.outOfRange),
+      );
+      expect(
+        landed(
+          press(const Tape(), '0 − ${typed('19999999.99')} − 0 . 0 0 4 ='),
+        ),
+        '-19,999,999.99',
+      );
+    });
+
+    test("a ton is read at the tape's ton for the limit", () {
+      const keys = '1 9 0 0 0 0 0 0 ton + 0 ton =';
+      expect(
+        press(const Tape(), '1 9 9 9 9 9 9 9 ton + 1 ton =').chips.last,
+        const ErrorChip(CalculationError.outOfRange),
+      );
+      expect(
+        press(
+          const Tape(
+            preferences: CalculatorPreferences(
+              tonDefinition: TonDefinition.longTon,
+            ),
+          ),
+          keys,
+        ).chips.last,
+        isA<ResultChip>(),
+      );
+    });
+
+    test('the limit is in the unit shown, which never changes by itself', () {
+      expect(
+        press(const Tape(), '1 0 0 0 0 0 0 0 ft × 2 =').chips.last,
+        const ErrorChip(CalculationError.outOfRange),
+      );
+      expect(
+        landed(press(const Tape(), '9 9 9 9 9 9 9 ft × 2 =')),
+        '19999998ft 0in',
+      );
+      expect(
+        press(const Tape(), '5 0 0 0 0 0 0 yd × 4 =').chips.last,
+        const ErrorChip(CalculationError.outOfRange),
+      );
+    });
+
+    test(
+      'a length under the rounding reads in words, a true zero does not',
+      () {
+        expect(
+          landed(press(const Tape(), '5 ft 1 / 6 4 in − 5 ft =')),
+          'Under 1/16in',
+        );
+        expect(
+          landed(press(const Tape(), '5 ft − 5 ft 1 / 6 4 in =')),
+          'Below zero',
+        );
+        expect(landed(press(const Tape(), '5 ft − 5 ft =')), '0ft 0in');
+      },
+    );
+
+    test(
+      'Section 6: a true zero reads 0, not "Under": an area or a volume made '
+      'from lengths less the same area typed is zero within float noise',
+      () {
+        expect(
+          landed(press(const Tape(), '2 . 5 m × 2 . 5 m − 6 . 2 5 m m =')),
+          '0m²',
+        );
+        expect(
+          landed(press(const Tape(), '4 . 2 m × 3 . 1 m − 1 3 . 0 2 m m =')),
+          '0m²',
+        );
+        expect(
+          landed(
+            press(const Tape(), '1 0 0 0 m × 1 0 0 0 m − 1 0 0 0 0 0 0 m m ='),
+          ),
+          '0m²',
+        );
+        expect(
+          landed(press(const Tape(), '1 m × 1 m × 1 m − 1 m m m =')),
+          '0m³',
+        );
+        expect(
+          landed(
+            press(const Tape(), '2 . 5 m × 2 . 5 m − 6 . 2 4 9 9 9 9 m m ='),
+          ),
+          'Under 0.01m²',
+          reason: 'a real tiny difference still reads in words',
+        );
+      },
+    );
+
+    test(
+      'B14: a true zero reads 0 when the rounding error came from an earlier '
+      'step of the chain, and a real small difference still reads in words',
+      () {
+        expect(
+          landed(press(const Tape(), '3 m × 4 m − 1 1 . 9 m m − 0 . 1 m m =')),
+          '0m²',
+        );
+        expect(
+          landed(press(const Tape(), '1 0 0 m m − 9 9 . 9 m m − 0 . 1 m m =')),
+          '0m²',
+        );
+        expect(
+          landed(
+            press(const Tape(), '1 0 yd yd − 9 . 9 yd yd − 0 . 1 yd yd ='),
+          ),
+          '0yd²',
+        );
+        expect(
+          landed(
+            press(
+              const Tape(),
+              '1 0 yd yd yd − 9 . 9 yd yd yd − 0 . 1 yd yd yd =',
+            ),
+          ),
+          '0yd³',
+        );
+        expect(
+          landed(press(const Tape(), '1 0 0 0 kg − 9 9 9 . 9 kg − 0 . 1 kg =')),
+          '0kg',
+        );
+        expect(
+          landed(press(const Tape(), '0 . 0 2 m × 0 . 0 2 m =')),
+          'Under 0.01m²',
+        );
+        expect(
+          landed(press(const Tape(), '1 0 0 0 kg − 9 9 9 . 9 9 9 kg =')),
+          'Under 0.01kg',
+        );
+        expect(
+          landed(
+            press(const Tape(), '1 0 0 0 kg − 9 9 9 . 9 kg − 0 . 0 5 kg ='),
+          ),
+          '0.05kg',
+        );
+        expect(
+          landed(
+            press(
+              const Tape(),
+              '1 0 0 0 kg − 9 9 9 . 9 kg − 0 . 0 9 9 9 9 kg =',
+            ),
+          ),
+          'Under 0.01kg',
+          reason: '0.00001kg after a 1,000kg step is far above the noise',
+        );
+        expect(
+          landed(press(const Tape(), '1 0 0 0 ft − 9 9 9 . 9 ft − 0 . 1 ft =')),
+          '0ft 0in',
+        );
+        expect(
+          landed(press(const Tape(), '1 0 0 0 − 9 9 9 . 9 − 0 . 1 =')),
+          '0',
+        );
+      },
+    );
+
+    test(
+      'B14: the totals inside a bracket and those of the chain a result '
+      'ended count as values the chain has seen, so their residue reads 0',
+      () {
+        expect(
+          landed(
+            press(const Tape(), '0 . 1 m m − ( 1 0 0 m m − 9 9 . 9 m m ( ='),
+          ),
+          '0m²',
+        );
+        expect(
+          landed(
+            press(const Tape(), '( 1 0 0 m m − 9 9 . 9 m m ( − 0 . 1 m m ='),
+          ),
+          '0m²',
+        );
+        expect(
+          landed(
+            press(
+              const Tape(),
+              '0 . 2 m m − ( 1 0 0 m m − 9 9 . 9 m m ( − 0 . 1 m m =',
+            ),
+          ),
+          '0m²',
+          reason: 'the bracket\'s totals still count a step later',
+        );
+        expect(
+          landed(
+            press(const Tape(), '0 . 1 kg − ( 1 0 0 0 kg − 9 9 9 . 9 kg ( ='),
+          ),
+          '0kg',
+        );
+        expect(
+          landed(
+            press(const Tape(), '1 0 0 m m − 9 9 . 9 m m = − 0 . 1 m m ='),
+          ),
+          '0m²',
+        );
+        expect(
+          landed(
+            press(const Tape(), '1 0 0 0 kg − 9 9 9 . 9 kg = − 0 . 1 kg ='),
+          ),
+          '0kg',
+        );
+        expect(
+          landed(press(const Tape(), '( 0 . 0 2 m × 0 . 0 2 m ( =')),
+          'Under 0.01m²',
+        );
+        expect(
+          landed(
+            press(const Tape(), '1 0 0 0 kg − ( 9 9 9 . 9 kg + 0 . 0 5 kg ( ='),
+          ),
+          '0.05kg',
+        );
+        expect(
+          landed(
+            press(const Tape(), '1 0 0 0 kg − 9 9 9 . 9 kg = − 0 . 0 5 kg ='),
+          ),
+          '0.05kg',
+        );
+      },
+    );
+
+    test('a real value made tiny by a division is no rounding error, however '
+        'large the number it was made from', () {
+      const large = '9 9 9 9 9 9 9';
+      const dividedAway = '÷ $large ÷ $large ÷ $large';
+      const multipliedBack = '× $large × $large × $large =';
+      for (final (keys, answer) in [
+        ('1 $dividedAway + 0 $multipliedBack', '1'),
+        ('1 $dividedAway − 0 $multipliedBack', '1'),
+        ('( 1 $dividedAway + 0 ( $multipliedBack', '1'),
+        ('1 $dividedAway + ( 1 $dividedAway ( $multipliedBack', '2'),
+        ('1 lbs $dividedAway + 0 lbs $multipliedBack', '1lbs'),
+        ('( 1 lbs $dividedAway ( − 0 lbs $multipliedBack', '1lbs'),
+      ]) {
+        expect(landed(press(const Tape(), keys)), answer, reason: keys);
+      }
+    });
+
+    test('the rounding error of an earlier step still reads 0 after a '
+        'product, a quotient, a bracket or a Calc', () {
+      const residue = '9 9 9 9 9 9 9 kg − 9 9 9 9 9 9 8 . 9 kg';
+      for (final keys in [
+        '$residue × 2 − 0 . 2 kg =',
+        '$residue ÷ 2 − 0 . 0 5 kg =',
+        '( $residue ( × 2 − 0 . 2 kg =',
+        '$residue = × 2 − 0 . 2 kg =',
+      ]) {
+        expect(landed(press(const Tape(), keys)), '0kg', reason: keys);
+      }
+    });
+
+    test('an answer a rule worked out does not carry the rounding error of '
+        'the chain before it, as a Calc does', () {
+      const evaluator = ChainEvaluator();
+      const tenthOfAKilogram = Weight(22.0462262, unit: Unit.kilogram);
+      final before = press(
+        const Tape(),
+        '9 9 9 9 9 9 9 kg − 9 9 9 9 9 9 8 . 9 kg',
+      ).chips;
+      final after = press(
+        const Tape(),
+        '1 kg − 0 . 0 9 9 9 9 9 9 9 9 9 kg',
+      ).chips.last;
+      ChainOutcome lessNearlyAsMuch(String key) => evaluator.fold([
+        ...before,
+        ResultChip(key: key, value: tenthOfAKilogram),
+        after,
+      ]);
+      expect(
+        lessNearlyAsMuch(Tape.calcKey),
+        const ChainValue(Weight(0, unit: Unit.kilogram), steps: 1),
+      );
+      expect(
+        lessNearlyAsMuch('Weight'),
+        isA<ChainValue>().having(
+          (total) => (total.value as Weight).hundredthsOfPound,
+          'hundredthsOfPound',
+          greaterThan(0),
+        ),
+      );
+      final recalled = evaluator.fold([
+        ...before,
+        ResultChip(
+          key: Tape.calcKey,
+          value: Weight(
+            tenthOfAKilogram.hundredthsOfPound * 10000,
+            unit: Unit.kilogram,
+          ),
+          operator: Operator.add,
+        ),
+        press(const Tape(), '1 kg − 1 0 0 0 . 0 9 9 9 kg').chips.last,
+      ]);
+      expect(
+        recalled,
+        isA<ChainValue>().having(
+          (total) => (total.value as Weight).hundredthsOfPound,
+          'a Calc joined as a step brings no error of the chain before it',
+          greaterThan(0),
+        ),
+      );
+    });
+
+    test('a real difference after a total near the limit reads in words: '
+        'typed areas and weights are exact, so no float-noise band swallows '
+        'it (rows 340, 353)', () {
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '1 9 9 9 9 9 9 9 m m − 1 9 9 9 9 9 9 9 m m '
+            '+ 0 . 0 0 0 0 0 0 0 1 m m =',
+          ),
+        ),
+        'Under 0.01m²',
+      );
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '1 9 9 9 9 9 9 9 m m − 1 9 9 9 9 9 9 9 m m '
+            '− 0 . 0 0 0 0 0 0 0 1 m m =',
+          ),
+        ),
+        'Below zero',
+      );
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '1 9 9 9 9 9 9 9 kg − 1 9 9 9 9 9 9 9 kg '
+            '+ 0 . 0 0 0 0 0 0 0 1 kg =',
+          ),
+        ),
+        'Under 0.01kg',
+      );
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '1 9 9 9 9 9 9 9 kg − 1 9 9 9 9 9 9 9 kg '
+            '− 0 . 0 0 0 0 0 0 0 1 kg =',
+          ),
+        ),
+        'Below zero',
+      );
+    });
+
+    test(
+      'a ratio of two typed areas is exact, so a true zero after it reads 0, '
+      'never a number in scientific form (rows 124, 367)',
+      () {
+        expect(
+          landed(
+            press(const Tape(), '1 0 0 m m − 9 9 . 9 m m ÷ 0 . 1 m m − 1 ='),
+          ),
+          '0',
+        );
+        expect(
+          landed(
+            press(
+              const Tape(),
+              '1 0 0 m m − 9 9 . 9 m m ÷ 0 . 1 m m − 1 = × 1 0 0 0 =',
+            ),
+          ),
+          '0',
+        );
+        expect(
+          landed(press(const Tape(), '1 0 0 kg − 9 9 . 9 kg ÷ 0 . 1 kg − 1 =')),
+          '0',
+        );
+      },
+    );
+
+    test('B15: an area ÷ a length, a volume ÷ an area and a volume ÷ a length '
+        'keep the exact value, so a metric true zero reads 0 in its unit', () {
+      expect(landed(press(const Tape(), '3 m × 4 m ÷ 4 m − 3 m =')), '0m');
+      expect(landed(press(const Tape(), '1 2 m m ÷ 4 m − 3 m =')), '0m');
+      expect(landed(press(const Tape(), '2 . 5 m m ÷ 0 . 5 m − 5 m =')), '0m');
+      expect(landed(press(const Tape(), '1 m m m ÷ 1 m m − 1 m =')), '0m');
+      expect(
+        landed(press(const Tape(), '1 0 0 cm cm ÷ 1 0 cm − 1 0 cm =')),
+        '0cm',
+      );
+      expect(
+        landed(press(const Tape(), '1 0 0 cm × 3 cm ÷ 3 cm − 1 0 0 cm =')),
+        '0cm',
+      );
+      expect(landed(press(const Tape(), '1 2 m m m ÷ 4 m − 3 m m =')), '0m²');
+      expect(
+        landed(press(const Tape(), '3 m × 4 m ÷ 4 m − 2 . 9 9 9 9 m =')),
+        'Under 1mm',
+        reason: 'a real 0.1mm left over still reads in words',
+      );
+      expect(
+        landed(press(const Tape(), '3 m × 4 m ÷ 4 m − 2 . 9 9 9 9 9 9 9 m =')),
+        'Under 1mm',
+      );
+      expect(
+        landed(press(const Tape(), '1 0 m × 1 − 9 . 9 9 9 9 9 9 9 m =')),
+        'Under 1mm',
+      );
+      expect(
+        landed(press(const Tape(), '3 m × 4 m ÷ 4 m − 3 . 0 0 0 1 m =')),
+        'Below zero',
+      );
+    });
+
+    test('B14: a weight too long to keep exactly is a double, and its residue '
+        'still reads 0 against the totals the chain, a bracket or the chain '
+        'before = reached', () {
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '9 9 9 9 9 9 9 kg − 9 9 9 9 9 9 8 . 9 kg − 0 . 1 kg =',
+          ),
+        ),
+        '0kg',
+      );
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '0 . 1 kg − ( 9 9 9 9 9 9 9 kg − 9 9 9 9 9 9 8 . 9 kg ( =',
+          ),
+        ),
+        '0kg',
+      );
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '( 9 9 9 9 9 9 9 kg − 9 9 9 9 9 9 8 . 9 kg ( − 0 . 1 kg =',
+          ),
+        ),
+        '0kg',
+      );
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '9 9 9 9 9 9 9 kg − 9 9 9 9 9 9 8 . 9 kg = − 0 . 1 kg =',
+          ),
+        ),
+        '0kg',
+      );
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '0 kg + 9 9 9 9 9 9 9 kg − 9 9 9 9 9 9 8 . 9 kg − 0 . 1 kg =',
+          ),
+        ),
+        '0kg',
+        reason: 'a total a step reached counts at the steps after it',
+      );
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '0 . 2 kg − ( 9 9 9 9 9 9 9 kg − 9 9 9 9 9 9 8 . 9 kg ( '
+            '− 0 . 1 kg =',
+          ),
+        ),
+        '0kg',
+        reason: 'the bracket\'s totals still count a step later',
+      );
+    });
+
+    test('an area under the rounding reads in words', () {
+      expect(
+        landed(press(const Tape(), '1 / 8 in × 1 / 8 in =')),
+        'Under 0.01ft²',
+      );
+    });
+
+    test('rule 4.15: a typed difference is never rounded away: 9999999 − '
+        '9999998.99999 is 0.00001, the same areas read Under, and a '
+        'difference in the thirteenth or the fourteenth digit is kept', () {
+      expect(
+        landed(
+          press(const Tape(), '9 9 9 9 9 9 9 − 9 9 9 9 9 9 8 . 9 9 9 9 9 ='),
+        ),
+        '0.00001',
+      );
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '9 9 9 9 9 9 9 m m − 9 9 9 9 9 9 8 . 9 9 9 9 9 m m =',
+          ),
+        ),
+        'Under 0.01m²',
+      );
+      final thirteenth = press(
+        const Tape(),
+        '1 . 0 0 0 0 0 0 0 0 0 0 0 0 1 − 1 =',
+      );
+      expect(
+        (thirteenth.chips.last as ResultChip).value,
+        isA<Scalar>().having((s) => s.value, 'value', closeTo(1e-13, 1e-15)),
+      );
+      final fourteenth = press(
+        const Tape(),
+        '9 9 9 9 9 9 9 − 9 9 9 9 9 9 8 . 9 9 9 9 9 9 9 =',
+      );
+      expect(
+        (fourteenth.chips.last as ResultChip).value,
+        isA<Scalar>().having((s) => s.value, 'value', closeTo(1e-7, 1e-9)),
+      );
+      expect(
+        landed(
+          press(
+            const Tape(),
+            '9 9 9 9 9 9 9 m m − 9 9 9 9 9 9 8 . 9 9 9 9 9 9 9 m m =',
+          ),
+        ),
+        'Under 0.01m²',
+      );
+      final fifteenth = press(
+        const Tape(),
+        '1 . 0 0 0 0 0 0 0 0 0 0 0 0 0 1 − 1 =',
+      );
+      expect(
+        (fifteenth.chips.last as ResultChip).value,
+        isA<Scalar>().having((s) => s.value, 'value', closeTo(1e-14, 1e-16)),
+      );
+    });
+
+    test('B4: a plain number is kept exactly, so a difference in the '
+        'fifteenth or the sixteenth digit is never rounded away', () {
+      Scalar result(String keys) =>
+          (press(const Tape(), keys).chips.last as ResultChip).value as Scalar;
+      String typed(String number) => number.split('').join(' ');
+      expect(result('${typed('3.00000000000001')} − 3 =').value, 1e-14);
+      expect(result('${typed('5.00000000000001')} − 5 =').value, 1e-14);
+      expect(
+        result(
+          '${typed('9.99999999999999')} − ${typed('9.99999999999998')} =',
+        ).value,
+        1e-14,
+      );
+      expect(
+        result(
+          '${typed('9999999.99999999')} − ${typed('9999999.99999998')} =',
+        ).value,
+        1e-8,
+      );
+      expect(
+        result(
+          '${typed('19999999')} + ${typed('0.00000001')} − ${typed('19999999')} =',
+        ).value,
+        1e-8,
+        reason: 'a difference in the sixteenth digit survives the chain',
+      );
+      expect(landed(press(const Tape(), '0 . 1 + 0 . 2 − 0 . 3 =')), '0');
+      expect(
+        landed(press(const Tape(), '0 . 1 × 3 − 0 . 3 =')),
+        '0',
+        reason: 'a product of exact numbers is exact too',
+      );
+    });
+
+    test('B9: a ratio of two lengths is exact, so a typed difference after '
+        'it is never rounded away, it scales a length back exactly, and it '
+        'stays exact through +, −, × and ÷', () {
+      String typed(String number) => number.split('').join(' ');
+      Scalar last(Tape tape) => (tape.chips.last as ResultChip).value as Scalar;
+      Matcher exactly(double number) => isA<Scalar>()
+          .having((s) => s.value, 'value', number)
+          .having((s) => s.exact, 'exact', isA<Rational>())
+          .having((s) => s.exact.toString(), 'exact', isNot('null'));
+      final ratio = press(const Tape(), '3 6 ft ÷ 1 2 ft =');
+      expect(last(ratio), exactly(3));
+      expect(
+        last(press(ratio, '− ${typed('3.00000000000001')} =')).value,
+        -1e-14,
+      );
+      expect(
+        last(press(ratio, '+ ${typed('0.00000000000001')} =')).value,
+        3.00000000000001,
+      );
+      expect(last(press(ratio, '× 1 =')), exactly(3));
+      expect(last(press(ratio, '÷ 1 =')), exactly(3));
+      expect(
+        lastResult(press(const Tape(), '1 0 ft ÷ 3 ft × 3 ft =')),
+        'Calc 10ft 0in',
+      );
+      expect(last(press(const Tape(), '1 0 ft ÷ 3 ft =')), exactly(10 / 3));
+    });
+
+    test('B5: a weight under the rounding reads in words, in tons "Under '
+        '0.01 tons" (row 590), a true zero does not, and the band leaves the '
+        'real difference alone', () {
+      expect(
+        landed(press(const Tape(), '5 lbs − 4 . 9 9 9 lbs =')),
+        'Under 0.01lbs',
+      );
+      expect(
+        landed(press(const Tape(), '4 . 9 9 9 lbs − 5 lbs =')),
+        'Below zero',
+      );
+      expect(landed(press(const Tape(), '5 lbs − 5 lbs =')), '0lbs');
+      expect(
+        landed(press(const Tape(), '5 ton − 4 . 9 9 9 ton =')),
+        'Under 0.01 tons',
+      );
+      expect(
+        landed(press(const Tape(), '5 kg − 4 . 9 9 9 kg =')),
+        'Under 0.01kg',
+      );
+    });
+
+    test('1 mm + 1 mm = is still 2mm', () {
+      expect(landed(press(const Tape(), '1 mm + 1 mm =')), '2mm');
     });
   });
 

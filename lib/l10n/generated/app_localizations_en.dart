@@ -2145,6 +2145,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculatorKeyRadius => 'Radius';
 
   @override
+  String get calculatorKeyFeet => 'Feet';
+
+  @override
+  String get calculatorKeyInch => 'Inch';
+
+  @override
+  String get calculatorKeyYards => 'Yards';
+
+  @override
   String get calculatorKeyLbs => 'Lbs';
 
   @override
@@ -2176,6 +2185,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calculatorErrorTooLarge => 'Too large';
+
+  @override
+  String get calculatorErrorTooSmall => 'Too small';
 
   @override
   String get calculatorValueError => 'Error';
@@ -2242,6 +2254,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String calculatorOfferSheetCount(String count, String size) {
     return '$count sheets ($size)';
+  }
+
+  @override
+  String calculatorOfferWeight(String weight, String material) {
+    return '$weight ($material)';
+  }
+
+  @override
+  String calculatorOfferCost(String cost, String rate) {
+    return '$cost ($rate)';
   }
 
   @override
@@ -2510,6 +2532,147 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String calculatorNeedsKindThenPress(String key) {
     return 'Then press $key.';
+  }
+
+  @override
+  String calculatorToastLastKeyPressDidNothingTitle(String key) {
+    return 'Last $key press did nothing';
+  }
+
+  @override
+  String calculatorToastSidesCountPressDiameterBody(String count) {
+    return 'Sides is a count. $count means $count sides. For the size, press Diameter.';
+  }
+
+  @override
+  String calculatorToastSidesCountPressEqualsBody(String count) {
+    return 'Sides is a count. $count means $count sides, with no unit. Press = for the answer.';
+  }
+
+  @override
+  String calculatorToastOnlyHeightGoesWithAnAreaBody(String area) {
+    return 'Only Height goes with $area. Press Height for a volume, or press × to multiply.';
+  }
+
+  @override
+  String calculatorToastAlreadyMakeAVolumeBody(
+    String height,
+    String area,
+    String volume,
+  ) {
+    return 'Height $height and $area already make a volume. Press = for $volume.';
+  }
+
+  @override
+  String calculatorToastSizeDoesNotGoWithAnAreaBody(String key, String area) {
+    return '$key does not go with $area. Press × to multiply, or C to start again.';
+  }
+
+  @override
+  String calculatorToastSizeDoesNotGoWithAVolumeBody(
+    String key,
+    String volume,
+  ) {
+    return '$key does not go with $volume. To use $key, press C first.';
+  }
+
+  @override
+  String calculatorToastHeightGoesWithAnAreaNotAVolumeBody(
+    String area,
+    String volume,
+  ) {
+    return 'Height goes with $area, not $volume. Press ⌫ for $area, then press Height.';
+  }
+
+  @override
+  String calculatorToastAlreadyMakeAnAreaBody(
+    String firstKey,
+    String firstValue,
+    String secondKey,
+    String secondValue,
+    String number,
+    String value,
+  ) {
+    return '$firstKey $firstValue and $secondKey $secondValue already make an area. $number stays $value.';
+  }
+
+  @override
+  String calculatorToastDoNotGoWithAnAreaBody(
+    String firstKey,
+    String firstValue,
+    String secondKey,
+    String secondValue,
+    String number,
+    String unit,
+  ) {
+    return '$firstKey $firstValue and $secondKey $secondValue do not go with $number$unit². Press × to multiply.';
+  }
+
+  @override
+  String calculatorToastDoesNotGoWithAnAreaBody(
+    String key,
+    String size,
+    String number,
+    String unit,
+  ) {
+    return '$key $size does not go with $number$unit². $number stays $number$unit. Press × to multiply.';
+  }
+
+  @override
+  String calculatorToastGoesWithAnAreaNotAVolumeBody(
+    String key,
+    String size,
+    String number,
+    String unit,
+  ) {
+    return '$key $size goes with $number$unit², not $number$unit³. Press = for the volume.';
+  }
+
+  @override
+  String calculatorToastPartHasNoUnitYetTitle(String number) {
+    return '$number has no unit yet';
+  }
+
+  @override
+  String calculatorToastPartHasNoUnitYetBody(String key, String value) {
+    return 'Press $key for $value. Or press ⌫, then + or ×.';
+  }
+
+  @override
+  String calculatorToastPartHasNoUnitYetOrEqualsBody(String key, String value) {
+    return 'Press $key or = for $value. Or press ⌫, then + or ×.';
+  }
+
+  @override
+  String calculatorToastPartHasNoUnitYetOnEqualsBody(String key, String value) {
+    return 'Press $key for $value.';
+  }
+
+  @override
+  String calculatorToastStaysInOneSystemBody(String key, String value) {
+    return 'A value stays in one system. Press $key to finish $value.';
+  }
+
+  @override
+  String get calculatorToastCannotAddAWeightTitle => 'Can\'t add a weight here';
+
+  @override
+  String calculatorToastPartNeedsItsLengthUnitBody(
+    String first,
+    String number,
+    String key,
+    String value,
+  ) {
+    return '$first is a length, so $number needs $key. Press $key for $value.';
+  }
+
+  @override
+  String calculatorToastPartIsALengthBody(
+    String typed,
+    String key,
+    String value,
+  ) {
+    return '$typed is a length. Press $key to finish $value.';
   }
 
   @override
@@ -4306,4 +4469,164 @@ class AppLocalizationsEn extends AppLocalizations {
   String markupFormOwnLineNote(String amount) {
     return 'A dollar markup is shown as its own line. Your client sees Markup $amount.';
   }
+
+  @override
+  String previewTitleNamed(String name) {
+    return 'What $name gets';
+  }
+
+  @override
+  String get previewTitleUnnamed => 'What you send';
+
+  @override
+  String get previewStatusDraft => 'Draft';
+
+  @override
+  String previewStatusSent(String date) {
+    return 'Sent $date';
+  }
+
+  @override
+  String previewStatusSentSemantics(String date) {
+    return 'Sent $date';
+  }
+
+  @override
+  String get previewLevelSwitchLabel => 'How much detail to send';
+
+  @override
+  String get previewLevelDetailed => 'Detailed';
+
+  @override
+  String get previewLevelSummary => 'Summary';
+
+  @override
+  String get previewLevelQuantities => 'Quantities';
+
+  @override
+  String previewLevelLineDetailedNamed(String name) {
+    return '$name gets each line with its quantity and price.';
+  }
+
+  @override
+  String previewLevelLineSummaryNamed(String name) {
+    return '$name gets one total for each category.';
+  }
+
+  @override
+  String previewLevelLineQuantitiesNamed(String name) {
+    return 'No prices. $name gets each line and its quantity.';
+  }
+
+  @override
+  String get previewLevelLineDetailedUnnamed =>
+      'Each line shows its quantity and price.';
+
+  @override
+  String get previewLevelLineSummaryUnnamed => 'Each category shows one total.';
+
+  @override
+  String get previewLevelLineQuantitiesUnnamed =>
+      'No prices. Each line shows its quantity.';
+
+  @override
+  String previewNoChangesSinceSend(String date) {
+    return 'No changes since you sent it on $date.';
+  }
+
+  @override
+  String previewChangedAfterSendNamed(String name) {
+    return 'You changed this after you sent it. $name gets the changes only when you send again.';
+  }
+
+  @override
+  String get previewChangedAfterSendNoOne =>
+      'You changed this after you sent it. No one gets the changes until you send again.';
+
+  @override
+  String get previewCompanyNamePlaceholder => 'Add your company name';
+
+  @override
+  String previewReferenceLine(String number, String date) {
+    return 'Estimate #$number · $date';
+  }
+
+  @override
+  String previewScopeReferenceLine(String number, String date) {
+    return 'Scope #$number · $date';
+  }
+
+  @override
+  String get previewPreparedForLabel => 'Prepared for';
+
+  @override
+  String get previewPreparedForPlaceholder => 'Add a name';
+
+  @override
+  String get previewValidUntilLabel => 'Price good until';
+
+  @override
+  String previewValidUntilBeforeSend(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days after sending',
+      one: '$days day after sending',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get previewScopeHeading => 'Scope of work';
+
+  @override
+  String get previewScopePlaceholder => 'Add the scope of work';
+
+  @override
+  String get previewTermsHeading => 'Terms';
+
+  @override
+  String get previewTermsPlaceholder => 'Add terms';
+
+  @override
+  String get previewMadeWithMark => 'Made with Construculator';
+
+  @override
+  String get previewSubtotalLabel => 'Subtotal';
+
+  @override
+  String get previewMarkupLabel => 'Markup';
+
+  @override
+  String previewMarkupWithRateLabel(String rate) {
+    return 'Markup $rate%';
+  }
+
+  @override
+  String get previewMarkupPerCategoryLabel => 'Markup · Per category';
+
+  @override
+  String previewMarkupCategoryPercent(String category, String rate) {
+    return '$category $rate%';
+  }
+
+  @override
+  String previewMarkupCategoryAmount(String category, String amount) {
+    return '$category +$amount';
+  }
+
+  @override
+  String get previewMarkupCategorySeparator => ' · ';
+
+  @override
+  String get previewContinueToSend => 'Continue to send';
+
+  @override
+  String get previewLoadFailed => 'Couldn\'t load the preview.';
+
+  @override
+  String get previewRetryButton => 'Try again';
+
+  @override
+  String get previewLevelSaveFailed => 'Couldn\'t save the detail level.';
 }

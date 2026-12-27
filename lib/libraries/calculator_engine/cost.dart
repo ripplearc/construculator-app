@@ -1,5 +1,7 @@
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
+import 'package:construculator/libraries/calculator_engine/models/rational.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
+import 'package:construculator/libraries/calculator_engine/quantity_formatter.dart';
 import 'package:equatable/equatable.dart';
 
 /// The units a cost is quoted per (UX Design Doc Section 9, "Cost"): what
@@ -130,4 +132,226 @@ final class CostRate extends Equatable {
 
   @override
   List<Object?> get props => [unit, dollars, wastePercent];
+}
+
+/// The cost of a quantity at a stored rate (UX Design Doc Section 9,
+/// "Cost": cost = quantity × rate × (1 + waste ÷ 100), where quantity is
+/// the value expressed in the rate's unit; "Sheets are priced by the
+/// displayed count"; requirement R10). The offer the strip makes for any
+/// priced value on the display, and, once accepted, the result that carries
+/// its Rate and Waste pills. A recount after a pill is edited goes through
+/// [recount], which keeps the quantity the cost was made from.
+///
+/// The quantity is priced as the display shows it, in every unit, with no
+/// rounding up to an order amount (row 624; decision tree rows 237 and
+/// 238: "Each cost uses the shown quantity"; row 464: "The cost uses the
+/// shown count: 1.56 × $10.00 = $15.60. Never $15.63, which uses the
+/// stored count"): a result at two decimals in the unit it was first shown
+/// in, and a typed value as it was typed, so 0.0741yd³ typed costs 0.0741 ×
+/// the yd³ rate. A value in cm² or mm³ is rounded there and then counted in
+/// m² or m³, so 50cm² at \$132.00/m² costs 0.005 × \$132.00 = \$0.66. An
+/// area or a volume is priced as it was first shown, before any unit tap, at
+/// the rate of that unit (rule 4.15: "A unit tap never changes the cost"):
+/// 2ft³ keeps its cost once the Yards key writes it as 0.07yd³ (row 624,
+/// Case 4), and 450ft³ that lands as 16.67yd³ is priced in yd³. A count that
+/// shows 0.00 costs \$0.00 (row 467: "0.00 is a number, not words").
+final class MaterialCost extends Equatable {
+  /// The key the strip labels the offer and the accepted cost by.
+  static const String key = 'Cost';
+
+  /// The quantity priced: an area, a volume, board feet, or a sheet count.
+  final Quantity quantity;
+
+  /// The rate it is priced at.
+  final CostRate rate;
+
+  /// Whether [quantity] is a value the user typed, which the display shows
+  /// as typed, so it is priced as stored; a result is shown, and priced,
+  /// rounded.
+  final bool isTyped;
+
+  /// [quantity] at [rate], typed when [isTyped]. The caller pairs them
+  /// through [of], which picks the rate by the quantity's unit; a rate of
+  /// another kind (a volume at a ft² rate) gives a wrong cost and no error.
+  const MaterialCost({
+    required this.quantity,
+    required this.rate,
+    this.isTyped = false,
+  });
+
+  /// [value] priced at the rate of its unit among [rates], or `null` when
+  /// no rate is quoted per that unit, or the rate cannot price anything.
+  /// A bare number is priced per sheet only when [isSheetCount] says it is
+  /// a drywall count (the number on the display under "Number of sheets").
+  /// An area or a volume is priced in the unit it was first shown in, so
+  /// neither a unit tap nor a new System of units changes its cost (row 624:
+  /// "Cost keeps the amount as it was first shown"): an area in
+  /// [Area.firstMadeIn], a volume in [Volume.firstShownIn], so 450ft³ that
+  /// lands as 16.67yd³ is priced in yd³, ( 50ft³ ) = that lands as 50ft³ in
+  /// ft³, and 2ft³ that a tap writes as 0.07yd³ in ft³. [isTyped] says
+  /// [value] is shown as it was typed.
+  static MaterialCost? of(
+    Quantity value,
+    List<CostRate> rates, {
+    bool isSheetCount = false,
+    bool isTyped = false,
+  }) {
+    final priced = switch (value) {
+      Area(:final firstMadeIn) => value.spelledIn(firstMadeIn),
+      Volume(:final firstShownIn) => value.spelledIn(firstShownIn),
+      _ => value,
+    };
+    final unit = switch (priced) {
+      Scalar() => isSheetCount ? RateUnit.sheet : null,
+      _ => RateUnit.of(priced),
+    };
+    if (unit == null) return null;
+    for (final rate in rates) {
+      if (rate.unit == unit) {
+        return rate.isUsable
+            ? MaterialCost(quantity: priced, rate: rate, isTyped: isTyped)
+            : null;
+      }
+    }
+    return null;
+  }
+
+  /// [value] priced at [rate] by the number on screen, or `null` when [rate]
+  /// prices another kind of quantity (lumber is priced per thousand board
+  /// feet only, and nothing else is) or can price nothing. An accepted cost
+  /// is made again this way after an edit (rule 4.7), so it keeps the rate
+  /// its pills state when the edit writes the value in another unit: 36ft³
+  /// that lands as 1.33yd³ costs 1.33 × 27 × \$6.50, and 0.2548acre at a
+  /// rate per ft² costs 0.2548 × 43,560 × the rate. A bare number is priced
+  /// per sheet only when [isSheetCount] says so, and [isTyped] says [value]
+  /// is shown as it was typed.
+  static MaterialCost? at(
+    CostRate rate,
+    Quantity value, {
+    bool isSheetCount = false,
+    bool isTyped = false,
+  }) {
+    final isPricedByRate = switch (value) {
+      Area() => rate.unit.power == 2,
+      Volume(isMadeInBoardFeet: true) => rate.unit.power == 1,
+      Volume() => rate.unit.power == 3,
+      Scalar() => isSheetCount && rate.unit.power == 0,
+      _ => false,
+    };
+    if (!isPricedByRate || !rate.isUsable) return null;
+    return MaterialCost(quantity: value, rate: rate, isTyped: isTyped);
+  }
+
+  /// The quantity as the display shows it, counted in the rate's unit: 50cm²
+  /// at a rate per m² is 0.005. The number is a typed value as typed, and a
+  /// result as the formatter writes it in the unit it was first shown in
+  /// ([QuantityFormatter.roundedAsWritten] for an area,
+  /// [QuantityFormatter.acresAsWritten] for one in acres,
+  /// [QuantityFormatter.volumeOrCountAsWritten] for the rest). An amount that
+  /// rounds to 0.00 is shown in words, not as a number, so it is priced as
+  /// stored — except a count, which shows 0.00 and costs \$0.00.
+  double get shownAmount {
+    final conversion = _rateUnitsPerUnitOnScreen;
+    return _amountOnScreen * conversion.numerator / conversion.denominator;
+  }
+
+  /// The cost in cents: the shown quantity times the rate, plus the waste,
+  /// per [RateUnit.quantityPer], worked out in exact decimals, each number
+  /// read at fifteen significant digits, and not rounded here: the cents are
+  /// the nearest double to the exact product. The screen rounds it to the
+  /// cent, the one time it is rounded (rule 4.15; decision tree rows 545 and
+  /// 722): 2.81 sheets at \$14.50 is 4,074.5 cents and reads \$40.75, and
+  /// 60,905.49996 cents read \$609.05.
+  Money get cost {
+    final conversion = _rateUnitsPerUnitOnScreen;
+    var numerator = BigInt.from(conversion.numerator);
+    var denominator =
+        BigInt.from(conversion.denominator) *
+        BigInt.from(rate.unit.quantityPer);
+    for (final factor in [
+      _amountOnScreen,
+      rate.dollars,
+      QuantityFormatter.percent + rate.wastePercent,
+    ]) {
+      final (:digits, :scale) = _decimalOf(factor);
+      numerator *= digits;
+      denominator *= scale;
+    }
+    final divisor = numerator.gcd(denominator);
+    return Money((numerator ~/ divisor) / (denominator ~/ divisor));
+  }
+
+  /// The same quantity at another rate or waste, as the pills recompute
+  /// it, or `null` for a rate that can price nothing
+  /// ([CostRate.isUsable]) or one quoted per another unit, which are
+  /// refused so that the caller keeps the last good one.
+  MaterialCost? recount(CostRate rate) {
+    if (!rate.isUsable || rate.unit != this.rate.unit) return null;
+    return MaterialCost(quantity: quantity, rate: rate, isTyped: isTyped);
+  }
+
+  double get _amountOnScreen {
+    final stored = switch (quantity) {
+      Scalar(:final value) => value,
+      final Volume volume when volume.unit == Unit.boardFoot =>
+        volume.boardFeet,
+      Volume(:final cubicFeet, :final unit) =>
+        cubicFeet * _feetPer(unit) * _feetPer(unit) * _feetPer(unit),
+      final Area area when area.unit == Unit.acre =>
+        area.squareFeet / Area.squareFeetPerAcre,
+      Area(:final squareTicks, :final unit) =>
+        squareTicks / unit.ticksPerUnit / unit.ticksPerUnit,
+      _ => 0.0,
+    };
+    if (isTyped) return stored;
+    final shown = switch (quantity) {
+      Area(unit: Unit.acre) => QuantityFormatter.acresAsWritten(stored),
+      Area() => QuantityFormatter.roundedAsWritten(stored),
+      _ => QuantityFormatter.volumeOrCountAsWritten(stored),
+    };
+    return shown == 0 && quantity is! Scalar ? stored : shown;
+  }
+
+  Rational get _rateUnitsPerUnitOnScreen {
+    final (onScreen, power) = switch (quantity) {
+      Area(:final unit) => (unit, 2),
+      Volume(:final unit) => (unit, 3),
+      _ => (null, 0),
+    };
+    final priced = rate.unit.unit;
+    if (onScreen == null || priced == null) return const Rational(1);
+    return _inchesIn(onScreen, power) / _inchesIn(priced, power);
+  }
+
+  static Rational _inchesIn(Unit unit, int power) => switch (unit) {
+    Unit.acre => const Rational(
+      Area.squareFeetPerAcre * Area.squareInchesPerSquareFoot,
+    ),
+    Unit.boardFoot =>
+      _inchesIn(Unit.foot, power) /
+          const Rational(Volume.boardFeetPerCubicFoot),
+    _ => Iterable.generate(
+      power,
+      (_) => unit.inchesPer,
+    ).reduce((inches, side) => inches * side),
+  };
+
+  static ({BigInt digits, BigInt scale}) _decimalOf(double number) {
+    final [mantissa, exponent] = number
+        .toStringAsExponential(_significantDigits - 1)
+        .split('e');
+    final digits = BigInt.parse(mantissa.replaceFirst('.', ''));
+    final power = int.parse(exponent) - (_significantDigits - 1);
+    final scale = BigInt.from(10).pow(power.abs());
+    return power < 0
+        ? (digits: digits, scale: scale)
+        : (digits: digits * scale, scale: BigInt.one);
+  }
+
+  static double _feetPer(Unit unit) => Length.ticksPerFoot / unit.ticksPerUnit;
+
+  static const int _significantDigits = 15;
+
+  @override
+  List<Object?> get props => [quantity, rate, isTyped];
 }

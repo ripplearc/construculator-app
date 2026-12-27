@@ -49,6 +49,32 @@ void main() {
         ]);
       });
 
+      test('splits a fraction near the limit without overflowing, on both '
+          'sides of zero', () {
+        const lastExact = Rational.maxMagnitude - 1;
+        expect(
+          speller.spell(
+            const Length.exact(
+              Rational(lastExact, lastExact - 2),
+              unit: Unit.footInch,
+            ),
+          ),
+          const [
+            Token(digits: '0', unit: Unit.foot),
+            Token(digits: '1', unit: Unit.inch),
+          ],
+        );
+        expect(
+          speller.spell(
+            const Length.exact(Rational(-1, lastExact), unit: Unit.footInch),
+          ),
+          const [
+            Token(digits: '0', unit: Unit.foot),
+            Token(digits: '0', unit: Unit.inch),
+          ],
+        );
+      });
+
       test('keeps two decimals of leftover inches in a compound', () {
         expect(speller.spell(const Length(772, unit: Unit.footInch)), const [
           Token(digits: '1', unit: Unit.foot),

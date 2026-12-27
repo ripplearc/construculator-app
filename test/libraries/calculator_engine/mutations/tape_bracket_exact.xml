@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- The rules this change adds to tape_bracket.xml, in a file of their own,
+         so that a pull request check runs only them. A rule whose id ends in
+         .repaired is the copy of the rule of that id in tape_bracket.xml, whose
+         pattern no longer fits the code. The test split of CA-1679 puts the
+         copy in the place of the old rule. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+        <file>lib/libraries/calculator_engine/chain_evaluator.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 1: an open bracket is worth something, so a Calc is
+             previewed while it is open -->
+        <regex pattern="BracketChip\(isOpen: false, :final inner\) =&gt; switch \(_folded\(inner\)\) \{" dotAll="true" id="chain_evaluator.value_of.preview_open_bracket.repaired">
+            <mutation text="BracketChip(:final inner) =&gt; switch (_folded(inner)) {"/>
+        </regex>
+
+        <!-- RULE 14: the steps inside a closed bracket are not counted, so
+             ( 2 + 3 = has nothing to compute -->
+        <regex pattern="\(value: value, steps: steps, noise: noise\)," dotAll="true" id="chain_evaluator.reading_of.drop_inner_steps.repaired">
+            <mutation text="(value: value, steps: 0, noise: noise),"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R10, B14): a bracket whose inside failed is
+             read as the total it reached before the failing step -->
+        <regex pattern=":final steps,\s*failure: null,\s*typed: _,\s*:final noise" dotAll="true" id="chain_evaluator.reading_of.failed_inside_read">
+            <mutation text=":final steps, failure: _, typed: _, :final noise"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R6, B8): a step above the limit inside a bracket
+             refuses the key instead of landing the Too large chip -->
+        <regex pattern="if \(total case ChainFailed\(error: CalculationError\.outOfRange\)\) \{" id="tape.close_bracket.too_large_refused">
+            <mutation text="if (false) {"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R13): the Too large chip of a bracket in the middle
+             overwrites the last chip of the tape -->
+        <regex pattern="_replaceChipAt\(\s*index,\s*bracket\.copyWith\(\s*inner: inner\s*\.append" dotAll="true" id="tape.close_bracket.too_large_in_the_wrong_place">
+            <mutation text="_replaceChipAt( chips.length - 1, bracket.copyWith( inner: inner.append"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R6, B8): closing again over the Too large chip
+             recomputes the inside instead of saying there is nothing to
+             compute -->
+        <regex pattern="if \(inner\.chips\.last is ErrorChip\) \{\s*return const TapeRefused\(TapeRefusal\.bracketHoldsTooLarge\);" dotAll="true" id="tape.close_bracket.error_inside_recomputed">
+            <mutation text="if (false) { return const TapeRefused(TapeRefusal.bracketHoldsTooLarge);"/>
+            <mutation text="if (inner.chips.last is ErrorChip) { return const TapeRefused(TapeRefusal.nothingToCompute);"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R8, B10): a key typed into a bracket whose inside
+             ends with the Too large chip goes in instead of being refused -->
+        <regex pattern="if \(openBracket\?\.inner\.lastOrNull is ErrorChip\) \{\s*return const TapeRefused\(TapeRefusal\.bracketHoldsTooLarge\);\s*\}\s*return _inside\(index, key\);" dotAll="true" id="tape.typed_inside.error_ignored">
+            <mutation text="return _inside(index, key);"/>
+            <mutation text="if (openBracket?.inner.lastOrNull is ErrorChip) { return const TapeRefused(TapeRefusal.nothingToCompute); } return _inside(index, key);"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R8, B10): one of the keys skips the guard -->
+        <regex pattern="return _typedInside\(index, \(inner\) =&gt; inner\.typeDigit\(digit\)\);" dotAll="true" id="tape.type_digit.inside_unguarded">
+            <mutation text="return _inside(index, (inner) =&gt; inner.typeDigit(digit));"/>
+        </regex>
+        <regex pattern="return _typedInside\(index, \(inner\) =&gt; inner\.typeFraction\(\)\);" dotAll="true" id="tape.type_fraction.inside_unguarded">
+            <mutation text="return _inside(index, (inner) =&gt; inner.typeFraction());"/>
+        </regex>
+        <regex pattern="return _typedInside\(index, \(inner\) =&gt; inner\.pressOperator\(operator\)\);" dotAll="true" id="tape.press_operator.inside_unguarded">
+            <mutation text="return _inside(index, (inner) =&gt; inner.pressOperator(operator));"/>
+        </regex>
+        <regex pattern="return _typedInside\(\s*index,\s*\(inner\) =&gt; inner\.pressUnit\(" dotAll="true" id="tape.press_unit.inside_unguarded">
+            <mutation text="return _inside(index, (inner) =&gt; inner.pressUnit("/>
+        </regex>
+
+        <!-- RULE CA-1236 (R6, B8): = that lands the Too large chip inside a
+             bracket also says there is nothing to compute -->
+        <regex pattern="TapeChanged\(:final tape, notice: null\)\s*when tape\._endsOnAnErrorInsideTheBracket =&gt;" dotAll="true" id="tape.press_equals.too_large_inside_gets_notice">
+            <mutation text="TapeChanged(:final tape, notice: null) when false =&gt;"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R13): % skips the guard -->
+        <regex pattern="return\s*_typedInside\(index,\s*\(inner\)\s*=&gt;\s*inner\.pressPercent\(\)\);" dotAll="true" id="tape.press_percent.inside_unguarded">
+            <mutation text="return _inside(index, (inner) =&gt; inner.pressPercent());"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_bracket_exact" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_bracket_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

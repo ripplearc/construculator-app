@@ -29,9 +29,9 @@ const Map<Operator, CoreIconData> operatorIcons = {
 /// strip (CA-1088, S1b), which the engine's ladder chooses for the tape
 /// over the stores (G1, CA-1072; G2, CA-1073; rule 4.4) — its error state,
 /// the sheet counts of the area on screen, the rule answers, the value's
-/// conversions and the placeholder, with no cost or weight (rungs 3 and 4,
-/// held by the product owner), no bind offers and no remembered values
-/// (G3, CA-1074). T1a (CA-1092) owns the display's final shape.
+/// cost and a volume's weights (E1, CA-1067), the value's conversions and
+/// the placeholder, with no bind offers and no remembered values (G3,
+/// CA-1074). T1a (CA-1092) owns the display's final shape.
 class CalculatorState extends Equatable {
   /// The label the equals key reads while a chain continues from a result
   /// (rule 4.9: "only the equals key relabels to Ans while the chain is
@@ -306,11 +306,10 @@ class CalculatorState extends Equatable {
   String get valueText => switch (_chipRead) {
     null || ErrorChip() || BracketChip(isOpen: true) => '',
     final ValueChip chip => _entryTextOf(chip),
-    BracketChip(isOpen: false, :final inner) => switch (Tape(
-      chips: inner,
-      preferences: tape.preferences,
-    ).runningTotal) {
-      ChainValue(:final value) => tape.formatter.format(value),
+    BracketChip(isOpen: false, :final inner) => switch (tape.evaluator.fold(
+      inner,
+    )) {
+      ChainValue(:final value) => _offeredText(value),
       ChainFailed() || ChainEmpty() => '',
     },
     final chip => _valueTextOf(chip),
@@ -451,8 +450,9 @@ class CalculatorState extends Equatable {
     if (reading == NumberReading.risePerFoot &&
         _isAFinishedRiseFraction(chip)) {
       return switch (chip.value(tape.parser)) {
-        final value? => tape.formatter.format(value),
-        null => chip.entry.text,
+        final value? when !tape.formatter.isTooLarge(value) =>
+          tape.formatter.format(value),
+        _ => chip.entry.text,
       };
     }
     if (reading == null || !_writesItsReading(chip, reading)) {
@@ -522,6 +522,13 @@ class CalculatorState extends Equatable {
   /// still on its way.
   List<TradeCount> get materialCounts => _arbitration.counts;
 
+  /// The volume the implications rung weighs (rule 4.4; term 2.10): a
+  /// volume result the tape ends on, or a typed one no operator leads;
+  /// `null` when nothing on the display is one. The bloc reads the stores
+  /// while this names a volume, as it does while [areaForCounts] names an
+  /// area.
+  Volume? get volumeForWeights => _arbitration.weighedVolume;
+
   CalculatorSuggestion _suggestion(StripOffer offer) => CalculatorSuggestion(
     key: offer.key,
     value: offer.value,
@@ -529,12 +536,18 @@ class CalculatorState extends Equatable {
       StripOfferKind.answer => CalculatorSuggestionKind.answer,
       StripOfferKind.runningTotal => CalculatorSuggestionKind.runningTotal,
       StripOfferKind.materialCount => CalculatorSuggestionKind.materialCount,
+      StripOfferKind.materialWeight => CalculatorSuggestionKind.materialWeight,
+      StripOfferKind.cost => CalculatorSuggestionKind.cost,
     },
     text: tape.formatter.format(offer.value),
     count: offer.count,
-    basis: switch (offer.count) {
-      final count? => tape.formatter.formatPieceSize(count.size),
-      null => null,
+    weight: offer.weight,
+    cost: offer.cost,
+    basis: switch ((offer.count, offer.weight, offer.cost)) {
+      (final count?, _, _) => tape.formatter.formatPieceSize(count.size),
+      (null, final weight?, _) => weight.density.name,
+      (null, null, final cost?) => tape.formatter.formatRate(cost.rate),
+      (null, null, null) => null,
     },
   );
 
@@ -638,7 +651,8 @@ class CalculatorState extends Equatable {
   /// unless an operator still waits for its number, where = says why
   /// instead of landing anything. Once the tape has a result, = lands only a
   /// running total or a trig answer, never a rule answer the named values
-  /// earned nor a sheet count read from it: "= still lands that suggestion.
+  /// earned nor a sheet count, a weight or a cost read from it: "= still
+  /// lands that suggestion.
   /// This is true only before the tape has a result" (term 2.15). So a tape
   /// that ends on a result lands nothing, after Length 12 ft Width 10 ft =
   /// 5 ft the equals key reads = and Diagonal stays a chip to tap, and after
@@ -653,6 +667,8 @@ class CalculatorState extends Equatable {
   static const Set<CalculatorSuggestionKind> _earnedByTheRules = {
     CalculatorSuggestionKind.answer,
     CalculatorSuggestionKind.materialCount,
+    CalculatorSuggestionKind.materialWeight,
+    CalculatorSuggestionKind.cost,
   };
 
   bool _isARuleAnswerAfterAResult(CalculatorSuggestion suggestion) =>
@@ -764,17 +780,25 @@ class CalculatorState extends Equatable {
           ? evaluator.arithmetic.combine(withPercent, Operator.subtract, total)
           : evaluator.arithmetic.combine(total, Operator.subtract, withPercent);
       if (amount case ArithmeticValue(:final value)) {
+        final formatter = tape.formatter;
+        final offered =
+            formatter.isTooLarge(total) || formatter.isTooLarge(value)
+            ? formatter.asLanded(total)
+            : total;
         return CalculatorPercentTipNote(
           addsToTheTotal: adds,
           percent: percent,
-          total: tape.formatter.format(total),
-          amount: tape.formatter.format(_tipAmount(value, total)),
+          total: formatter.format(offered),
+          amount: formatter.format(_tipAmount(value, offered)),
           ofTheBracket: openIndex != null,
         );
       }
     }
     return null;
   }
+
+  String _offeredText(Quantity value) =>
+      tape.formatter.format(tape.formatter.asOffered(value));
 
   double get _pitchDegrees => switch (tape.namedValues[DimensionKey.pitch.id]) {
     Angle(:final degrees) => degrees,
@@ -940,6 +964,7 @@ class CalculatorState extends Equatable {
         when ticks.abs() < Length.ticksPerFoot =>
       Length(ticks, unit: Unit.inch),
     (Length(:final ticks), Length(:final unit)) => Length(ticks, unit: unit),
+    (final Volume amount, Volume(:final unit)) => amount.spelledIn(unit),
     _ => amount,
   };
 
@@ -1079,10 +1104,54 @@ class CalculatorState extends Equatable {
     }
     if (bankedTape case final banked?) return _savedToHistoryToast(banked);
     final typed = tape.beingTyped;
+    final partHasNoUnitYet = _partHasNoUnitYet(
+      typed,
+      refusedEquals:
+          refusal == const TapeRefused(TapeRefusal.partTooLargeToClose),
+    );
     final key = typed?.key;
     return switch ((refusal, refusedUnit, key)) {
+      (
+        TapeRefused(
+          reason: TapeRefusal.finishThisValueFirst ||
+              TapeRefusal.partTooLargeToClose,
+        ),
+        _,
+        _,
+      )
+          when partHasNoUnitYet != null =>
+        partHasNoUnitYet,
       (TapeRefused(reason: TapeRefusal.finishThisValueFirst), _, _) =>
         CalculatorFinishValueToast(value: valueText),
+      (
+        TapeEntryRefused(reason: EntryRefusal.compoundPartNeedsItsUnit),
+        final refused?,
+        _,
+      )
+          when partHasNoUnitYet != null &&
+              (refused.dimension == Dimension.weight ||
+                  refused.isMetric && !partHasNoUnitYet.unit.isMetric) =>
+        CalculatorPartRefusesUnitToast(
+          refusedUnit: refused,
+          typed: valueText,
+          value: partHasNoUnitYet.value,
+          unit: partHasNoUnitYet.unit,
+        ),
+      (TapeEntryRefused(reason: EntryRefusal.compoundPartNeedsItsUnit), _, _) ||
+      (
+        TapeRefused(reason: TapeRefusal.dmsNeedsAPlainAngle),
+        _,
+        _,
+      ) when partHasNoUnitYet != null => partHasNoUnitYet,
+      (TapeRefused(reason: TapeRefusal.sidesTakesACount), final unit?, _) =>
+        CalculatorSidesTakesACountToast(
+          unit: unit,
+          count: typed?.entry.text ?? '',
+          hasItsSize: [
+            DimensionKey.diameter.id,
+            DimensionKey.radius.id,
+          ].any(tape.namedValues.containsKey),
+        ),
       (TapeRefused(reason: TapeRefusal.typeANewFirstValue), _, _) =>
         const CalculatorTypeNewFirstValueToast(),
       (
@@ -1116,6 +1185,17 @@ class CalculatorState extends Equatable {
         final key?,
       ) =>
         CalculatorNeedsLengthToast(key: key, unit: unit),
+      (TapeEntryRefused(reason: EntryRefusal.tailNeedsLength), final unit?, _)
+          when typed != null && partHasNoUnitYet != null =>
+        CalculatorPartNeedsItsLengthUnitToast(
+          refusedUnit: unit,
+          finished: EntryBuffer(
+            typed.entry.tokens.sublist(0, typed.entry.tokens.length - 1),
+          ).text,
+          number: partHasNoUnitYet.number,
+          value: partHasNoUnitYet.value,
+          unit: partHasNoUnitYet.unit,
+        ),
       (
         TapeEntryRefused(reason: EntryRefusal.tailNeedsLength),
         final unit?,
@@ -1178,6 +1258,25 @@ class CalculatorState extends Equatable {
           amount: value,
           amountText: value == null ? null : _clashTextOf(shown, value),
         ),
+      (TapeRefused(reason: TapeRefusal.areaBesideNamedSizes), final unit?, _) =>
+        _besideNamedSizes(unit),
+      (TapeRefused(reason: TapeRefusal.volumeBesideHeight), final unit?, _) =>
+        _besideNamedSizes(unit, raisesToAVolume: true),
+      (
+        TapeKeyRefused(
+          reason: TapeRefusal.onlyHeightGoesWithAnArea,
+          :final key,
+        ),
+        _,
+        _,
+      ) =>
+        _besideATypedArea(key),
+      (
+        TapeKeyRefused(reason: TapeRefusal.noSizeGoesWithAVolume, :final key),
+        _,
+        _,
+      ) =>
+        _besideAVolume(key),
       (TapeRefused(reason: TapeRefusal.percentNeedsANumber), _, _) =>
         CalculatorPercentNeedsANumberToast(
           operator: _lead(tape.beingTyped?.operator),
@@ -1241,7 +1340,7 @@ class CalculatorState extends Equatable {
   }) => switch (failure) {
     ChainFailed(
       error: CalculationError.dimensionError,
-      :final left,
+      :final left?,
       :final leftChip,
       :final right,
       :final rightChip,
@@ -1281,7 +1380,7 @@ class CalculatorState extends Equatable {
     ).substring(_lead(bracket.operator).length),
     ResultChip() ||
     ErrorChip() ||
-    null => _withoutZeroInches(tape.formatter.format(value)),
+    null => _withoutZeroInches(_offeredText(value)),
   };
 
   static String _withoutZeroInches(String text) => text.endsWith(_zeroInches)
@@ -1289,6 +1388,85 @@ class CalculatorState extends Equatable {
       : text;
 
   static final String _zeroInches = ' 0${Unit.inch.suffix}';
+
+  CalculatorToast _besideATypedArea(String key) {
+    final read = tape.readForANewChip;
+    final area = read.typedAreaOnItsOwn?.entry.text ?? '';
+    final volume = read.volumeWithHeight;
+    final height = read.namedSizes
+        .where((chip) => chip.key == DimensionKey.height.id)
+        .firstOrNull;
+    if (height == null) {
+      return CalculatorOnlyHeightGoesWithAnAreaToast(key: key, area: area);
+    }
+    if (volume == null) {
+      return CalculatorSizeDoesNotGoWithAnAreaToast(key: key, area: area);
+    }
+    return CalculatorAreaAndHeightMakeAVolumeToast(
+      key: key,
+      height: height.entry.text,
+      area: area,
+      volume: tape.formatter.format(volume),
+    );
+  }
+
+  CalculatorSizeDoesNotGoWithAVolumeToast _besideAVolume(String key) {
+    final read = tape.readForANewChip;
+    final found = read.volumeOnItsOwn;
+    return CalculatorSizeDoesNotGoWithAVolumeToast(
+      key: key,
+      volume: switch (found) {
+        (:final index, :final volume) => switch (read.chips[index]) {
+          final ValueChip chip => chip.entry.text,
+          _ => tape.formatter.format(volume),
+        },
+        null => '',
+      },
+      area: key == DimensionKey.height.id
+          ? tape.areaOneBackspaceAway?.entry.text
+          : null,
+    );
+  }
+
+  CalculatorBesideNamedSizesToast _besideNamedSizes(
+    Unit unit, {
+    bool raisesToAVolume = false,
+  }) {
+    final sides = tape.sidesOfAnArea;
+    final sizesMakeAnArea = sides.length >= 2;
+    final sizes = sizesMakeAnArea ? sides : tape.namedSizes;
+    return CalculatorBesideNamedSizesToast(
+      unit: unit,
+      raisesToAVolume: raisesToAVolume,
+      sizesMakeAnArea: sizesMakeAnArea,
+      sizeKeys: [
+        for (final chip in sizes)
+          if (chip case ValueChip(:final key?)) key,
+      ],
+      sizeValues: [for (final chip in sizes) chip.entry.text],
+      number: [
+        for (final token in tape.beingTyped?.entry.tokens ?? const <Token>[])
+          token.digits,
+      ].join(' '),
+      value: valueText,
+    );
+  }
+
+  static CalculatorPartHasNoUnitYetToast? _partHasNoUnitYet(
+    ValueChip? typed, {
+    required bool refusedEquals,
+  }) {
+    if (typed == null || typed.isEditing) return null;
+    final unit = typed.entry.openPartUnit;
+    if (unit == null) return null;
+    return CalculatorPartHasNoUnitYetToast(
+      number: typed.entry.tokens.last.digits,
+      value: '${typed.entry.text}${unit.suffix}',
+      unit: unit,
+      offersEquals: typed.key != null && typed.entry.openInchPartFitsAFoot,
+      refusedEquals: refusedEquals,
+    );
+  }
 
   static bool _isABareNumber(ValueChip? typed) =>
       typed != null &&

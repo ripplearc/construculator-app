@@ -75,8 +75,8 @@
         </regex>
 
         <!-- RULE 6: the close is left out of the state's equality -->
-        <regex pattern="refusal,\s*closesCalculator,\s*openSettingSheet," dotAll="true" id="calculator_state.props.drop_close">
-            <mutation text="refusal, openSettingSheet,"/>
+        <regex pattern="sizeNotAdded,\s*closesCalculator,\s*openSettingSheet," dotAll="true" id="calculator_state.props.drop_close">
+            <mutation text="sizeNotAdded, openSettingSheet,"/>
         </regex>
 
         <!-- RULE 7: no chip is ever inert -->
@@ -295,8 +295,8 @@
         <regex pattern="\}, goesOnWithTheTape: _materialsKeys\.contains\(id\)\);" dotAll="true" id="calculator_bloc.session.materials_key_banks">
             <mutation text="});"/>
         </regex>
-        <regex pattern="if \(isClosed\) return;" dotAll="true" id="calculator_bloc.bank.card_after_the_bloc_closed">
-            <mutation text=""/>
+        <regex pattern="if\s*\(isClosed\s*\|\|\s*_isLeaving\)\s*return;\s*banked\.fold\(" dotAll="true" id="calculator_bloc.bank.card_after_the_bloc_closed">
+            <mutation text="banked.fold("/>
         </regex>
         <regex pattern="if \(cleared\.chips\.any\(\(chip\) =&gt; chip is ResultChip\)\) \{" dotAll="true" id="calculator_bloc.clear.banks">
             <mutation text="if (cleared.chips.isNotEmpty) {"/>
@@ -818,14 +818,19 @@
 
         <!-- U2 3/3 (CA-1098): C and Undo put the display back to its closed
              stage first (row 607) -->
-        <regex pattern="state\.withHistoryClosed\(\)\.copyWith\(" dotAll="true" id="calculator_bloc.undo.closes_the_history">
-            <mutation text="state.copyWith("/>
+        <regex pattern="state\.silenced\.withHistoryClosed\(\)\.copyWith\(" dotAll="true" id="calculator_bloc.undo.closes_the_history">
+            <mutation text="state.silenced.copyWith("/>
         </regex>
         <regex pattern="\)\.withHistoryClosed\(\);" dotAll="true" id="calculator_bloc.clear.closes_the_history">
             <mutation text=");"/>
         </regex>
         <regex pattern="historyStageResets: state\.historyStageResets," dotAll="true" id="calculator_bloc.clear.keeps_the_reset_count">
             <mutation text=""/>
+        </regex>
+
+        <!-- CA-1581 R3: Undo leaves the refusal of the tape it takes away -->
+        <regex pattern="state\.silenced\.withHistoryClosed\(\)\.copyWith\(" dotAll="true" id="calculator_bloc.undo.refusal_kept">
+            <mutation text="state.withHistoryClosed().copyWith("/>
         </regex>
     </rules>
 

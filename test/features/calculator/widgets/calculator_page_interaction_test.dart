@@ -910,6 +910,52 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('a volume\'s Weight chip names its material in the chip and '
+      'to a screen reader, "Weight: 4.05 ton (concrete)", and a volume too '
+      'heavy in every material has no Weight chip (term 2.10; decision tree '
+      'rows 231 and 588; Section 5, "Too large")', (tester) async {
+    await pumpPage(tester, size: const Size(800, 844));
+    final l10n = l10nOf(tester);
+    Future<void> typeVolume(List<String> digits) async {
+      for (final key in [
+        for (final digit in digits) 'calc_key_$digit',
+        'calc_key_yards',
+        'calc_key_yards',
+        'calc_key_yards',
+      ]) {
+        await press(tester, key);
+      }
+      await tester.pump();
+      await tester.pump(CoreSuggestionArea.animationDuration);
+      await tester.pump();
+    }
+
+    await typeVolume(const ['two']);
+
+    final weight = l10n.calculatorOfferWeight('4.05 ton', 'concrete');
+    final strip = tester.widget<CoreSuggestionArea>(
+      find.byType(CoreSuggestionArea),
+    );
+    expect([for (final chip in strip.aiSuggestions!) chip.value], [weight]);
+    expect(find.bySemanticsLabel(RegExp(RegExp.escape(weight))), findsWidgets);
+
+    await press(tester, 'calc_key_clearAll');
+    await typeVolume(const [
+      'one',
+      'nine',
+      'nine',
+      'nine',
+      'nine',
+      'nine',
+      'nine',
+      'nine',
+    ]);
+
+    expect(find.textContaining('concrete'), findsNothing);
+    expect(find.textContaining('gravel'), findsNothing);
+    expect(find.textContaining('sand'), findsNothing);
+  });
+
   testWidgets('tapping a strip chip lands its answer on the tape, and the '
       'equals key reads = while the strip still offers the next answer, '
       'since = after a result lands nothing', (tester) async {
@@ -1139,6 +1185,78 @@ void main() {
       find.text(l10n.calculatorNotePitchUnderRightAngle),
       findsOneWidget,
       reason: 'the note stays while its cause stays',
+    );
+  });
+
+  testWidgets('a typed area beside one Length shows the red Alert in the '
+      'words of row 619, Case 1', (tester) async {
+    await pumpPage(tester);
+    final l10n = l10nOf(tester);
+    for (final key in const [
+      'calc_key_Length',
+      'calc_key_three',
+      'calc_key_inch',
+      'calc_key_two',
+      'calc_key_inch',
+      'calc_key_inch',
+    ]) {
+      await press(tester, key);
+    }
+    await settle(tester);
+
+    expect(
+      find.text(
+        l10n.calculatorToastLastKeyPressDidNothingTitle(l10n.calculatorKeyInch),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        l10n.calculatorToastDoesNotGoWithAnAreaBody(
+          l10n.calculatorKeyLength,
+          '3in',
+          '2',
+          'in',
+        ),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a volume beside Height alone shows the red Alert in the '
+      'words of row 619, Case 2', (tester) async {
+    await pumpPage(tester);
+    final l10n = l10nOf(tester);
+    for (final key in const [
+      'calc_key_Height',
+      'calc_key_nine',
+      'calc_key_inch',
+      'calc_key_five',
+      'calc_key_zero',
+      'calc_key_inch',
+      'calc_key_inch',
+      'calc_key_inch',
+    ]) {
+      await press(tester, key);
+    }
+    await settle(tester);
+
+    expect(
+      find.text(
+        l10n.calculatorToastLastKeyPressDidNothingTitle(l10n.calculatorKeyInch),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        l10n.calculatorToastGoesWithAnAreaNotAVolumeBody(
+          l10n.calculatorKeyHeight,
+          '9in',
+          '50',
+          'in',
+        ),
+      ),
+      findsOneWidget,
     );
   });
 

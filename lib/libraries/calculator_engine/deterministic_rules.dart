@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:construculator/libraries/calculator_engine/chain_arithmetic.dart';
+import 'package:construculator/libraries/calculator_engine/models/chip.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
+import 'package:construculator/libraries/calculator_engine/models/rational.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_formatter.dart';
 import 'package:equatable/equatable.dart';
@@ -325,8 +327,35 @@ class DeterministicRules extends Equatable {
 
   /// The answers [namedValues] earn, in the order the strip offers them;
   /// empty when no rule matches. [namedValues] maps a chip key to the
-  /// value under it, as [Tape.namedValues] collects them.
-  List<Answer> answersFor(Map<String, Quantity> namedValues) {
+  /// value under it, as [Tape.namedValues] collects them. An answer above
+  /// 19,999,999.99 in the unit it lands in ([QuantityFormatter.asLanded]) is
+  /// left out, as the chain leaves such a step out (Section 5.3, "Too
+  /// large"): Length and Width of 19,999,999m earn no Area, and a Pitch a
+  /// hair under 90° earns no rise in 12in and no grade, which the formatter
+  /// could not write. A box of 27,000,000ft³ earns its Volume, 1,000,000yd³.
+  List<Answer> answersFor(
+    Map<String, Quantity> namedValues, {
+    QuantityFormatter formatter = const QuantityFormatter(),
+  }) => [
+    for (final answer in _everyAnswerTo(namedValues))
+      if (!formatter.isTooLarge(formatter.asLanded(answer.value))) answer,
+  ];
+
+  /// The Area [namedValues] make when it is the one area they could mean,
+  /// above the limit or not; `null` when they make none, or more than one: a
+  /// room has a floor and walls, also when its walls are Too large.
+  Area? onlyAreaOf(Map<String, Quantity> namedValues) {
+    final areas = [
+      for (final answer in _everyAnswerTo(namedValues))
+        if (answer.value is Area) answer,
+    ];
+    return switch (areas) {
+      [Answer(key: areaKey, value: final Area area)] => area,
+      _ => null,
+    };
+  }
+
+  List<Answer> _everyAnswerTo(Map<String, Quantity> namedValues) {
     final lengths = <DimensionKey, Length>{};
     for (final key in DimensionKey.values) {
       final value = namedValues[key.id];
@@ -543,21 +572,23 @@ class DeterministicRules extends Equatable {
       DimensionKey.height.id,
     ];
     return [
-      Answer(
-        key: volumeKey,
-        value: Volume(
-          _feetOf(length) * _feetOf(width) * _feetOf(height),
-          unit: unit,
-        ),
-        sources: sources,
+      ?_worked(
+        volumeKey,
+        length,
+        [(Operator.multiply, width), (Operator.multiply, height)],
+        unit,
+        sources,
       ),
-      Answer(
-        key: wallAreaKey,
-        value: Area(
-          2 * (length.ticks + width.ticks) * height.ticks.toDouble(),
-          unit: unit,
-        ),
-        sources: sources,
+      ?_worked(
+        wallAreaKey,
+        length,
+        [
+          (Operator.add, width),
+          (Operator.multiply, height),
+          (Operator.multiply, _two),
+        ],
+        unit,
+        sources,
       ),
     ];
   }
@@ -567,7 +598,7 @@ class DeterministicRules extends Equatable {
       final a = lengths[first];
       final b = lengths[second];
       if (a != null && b != null) {
-        return _rectangleOf(a.ticks, b.ticks, [
+        return _rectangleOf(a, b, [
           first.id,
           second.id,
         ], _entrySystemUnit([a, b]));
@@ -576,22 +607,63 @@ class DeterministicRules extends Equatable {
     return const [];
   }
 
-  List<Answer> _rectangleOf(int a, int b, List<String> sources, Unit unit) => [
-    Answer(
-      key: areaKey,
-      value: Area(a * b.toDouble(), unit: unit),
-      sources: sources,
+  List<Answer> _rectangleOf(
+    Length a,
+    Length b,
+    List<String> sources,
+    Unit unit,
+  ) => [
+    ?_worked(areaKey, a, [(Operator.multiply, b)], unit, sources),
+    ?_leg(
+      diagonalKey,
+      _hypotenuse(a.preciseTicks, b.preciseTicks),
+      unit,
+      sources,
     ),
-    ?_leg(diagonalKey, _hypotenuse(a.toDouble(), b.toDouble()), unit, sources),
-    // TODO: [CA-1236] The int sum wraps past 6 × 10^15ft a side; the
-    // 19,999,999.99 limit refuses such a side after CA-1236 merges.
-    // https://ripplearc.youtrack.cloud/issue/CA-1236
-    Answer(
-      key: perimeterKey,
-      value: Length(2 * (a + b), unit: unit),
-      sources: sources,
+    ?_worked(
+      perimeterKey,
+      a,
+      [(Operator.add, b), (Operator.multiply, _two)],
+      unit,
+      sources,
     ),
   ];
+
+  static const Scalar _two = Scalar(2, exact: Rational(2));
+
+  Answer? _worked(
+    String key,
+    Quantity first,
+    List<(Operator, Quantity)> steps,
+    Unit unit,
+    List<String> sources,
+  ) {
+    var value = first;
+    for (final (operator, next) in steps) {
+      switch (const ChainArithmetic().combine(value, operator, next)) {
+        case ArithmeticValue(value: final worked):
+          value = worked;
+        case ArithmeticFailed():
+          return null;
+      }
+    }
+    return Answer(key: key, value: _writtenIn(unit, value), sources: sources);
+  }
+
+  static Quantity _writtenIn(Unit unit, Quantity value) => switch (value) {
+    Length() => value.spelledIn(unit),
+    Area(:final squareTicks, :final exactSquareInches) => Area(
+      squareTicks,
+      unit: unit,
+      exactSquareInches: exactSquareInches,
+    ),
+    Volume(:final cubicFeet, :final exactCubicFeet) => Volume(
+      cubicFeet,
+      unit: unit,
+      exactCubicFeet: exactCubicFeet,
+    ),
+    Weight() || Angle() || Scalar() || Money() => value,
+  };
 
   (Angle, DimensionKey)? _pitchOf(Map<String, Quantity> namedValues) {
     final pitch = switch (namedValues[DimensionKey.pitch.id]) {
@@ -785,8 +857,6 @@ class DeterministicRules extends Equatable {
       : Unit.foot;
 
   double _hypotenuse(double a, double b) => math.sqrt(a * a + b * b);
-
-  double _feetOf(Length length) => length.ticks / Length.ticksPerFoot;
 
   int _wholeTicks(double ticks) => (ticks + 0.5).floor();
 

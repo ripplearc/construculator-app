@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- The rules this change adds to cost.xml, in a file of their own, so that a
+         pull request check runs only them. A rule whose id ends in .repaired is
+         the copy of the rule of that id in cost.xml, whose pattern no longer
+         fits the code. The test split of CA-1679 puts the copy in the place of
+         the old rule. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/models/quantity.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE A5 (row 624): a unit tap forgets the unit an area was first made
+             in -->
+        <regex pattern="squareTicks,\s*unit: unit,\s*firstMadeIn: firstMadeIn,\s*exactSquareInches: exactSquareInches,\s*\);" dotAll="true" id="cost.area.tap_forgets_first_made.repaired">
+            <mutation text="squareTicks, unit: unit, exactSquareInches: exactSquareInches, );"/>
+        </regex>
+
+        <!-- RULE A8: a volume does not keep the unit it was first shown in: a
+             unit tap forgets it, or a landing in yd³ does not set it -->
+        <regex pattern="\(\s*cubicFeet,\s*unit: unit,\s*firstMadeIn: firstMadeIn,\s*firstShownIn: firstShownIn,\s*exactCubicFeet: exactCubicFeet,\s*\);" dotAll="true" id="cost.volume.tap_forgets_first_shown.repaired">
+            <mutation text="( cubicFeet, unit: unit, firstMadeIn: firstMadeIn, exactCubicFeet: exactCubicFeet, );"/>
+        </regex>
+        <regex pattern="cubicFeet,\s*unit: shownIn,\s*firstMadeIn: firstMadeIn,\s*firstShownIn: shownIn,\s*exactCubicFeet: exactCubicFeet,\s*\);" dotAll="true" id="cost.volume.landing_not_first_shown.repaired">
+            <mutation text="cubicFeet, unit: shownIn, firstMadeIn: firstMadeIn, firstShownIn: firstShownIn, exactCubicFeet: exactCubicFeet, );"/>
+        </regex>
+
+        <!-- RULE CA-1236: a unit tap or a landing in yd³ drops the exact value of
+             an area or a volume, so the next step works from a rounded one -->
+        <regex pattern="squareTicks,\s*unit: unit,\s*firstMadeIn: firstMadeIn,\s*exactSquareInches: exactSquareInches,\s*\);" dotAll="true" id="quantity.area.tap_drops_exact">
+            <mutation text="squareTicks, unit: unit, firstMadeIn: firstMadeIn, );"/>
+        </regex>
+        <regex pattern="\(\s*cubicFeet,\s*unit: unit,\s*firstMadeIn: firstMadeIn,\s*firstShownIn: firstShownIn,\s*exactCubicFeet: exactCubicFeet,\s*\);" dotAll="true" id="quantity.volume.tap_drops_exact">
+            <mutation text="( cubicFeet, unit: unit, firstMadeIn: firstMadeIn, firstShownIn: firstShownIn, );"/>
+        </regex>
+        <regex pattern="cubicFeet,\s*unit: shownIn,\s*firstMadeIn: firstMadeIn,\s*firstShownIn: shownIn,\s*exactCubicFeet: exactCubicFeet,\s*\);" dotAll="true" id="quantity.volume.landing_drops_exact">
+            <mutation text="cubicFeet, unit: shownIn, firstMadeIn: firstMadeIn, firstShownIn: shownIn, );"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="cost_exact" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/cost_test.dart test/libraries/calculator_engine/units/models/quantity_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

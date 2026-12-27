@@ -1,6 +1,7 @@
 import 'package:construculator/libraries/calculator_engine/angle_memory.dart';
 import 'package:construculator/libraries/calculator_engine/chain_arithmetic.dart';
 import 'package:construculator/libraries/calculator_engine/chain_evaluator.dart';
+import 'package:construculator/libraries/calculator_engine/cost.dart';
 import 'package:construculator/libraries/calculator_engine/deterministic_rules.dart';
 import 'package:construculator/libraries/calculator_engine/entry_buffer.dart';
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
@@ -115,6 +116,13 @@ enum TapeRefusal {
   /// left open (18ft 8) or a fraction without a unit (7/16) ("Finish this
   /// value first"). A single bare number seals as a scalar instead.
   finishThisValueFirst,
+
+  /// = on a compound whose inch part is a foot or more (12ft 55 then =):
+  /// "55 has no unit yet" / "Press Inch for 12ft 55in." — = closes an
+  /// inch part under 12 as inches, and leaves one of 12 or more as typed,
+  /// since only the Inch key carries it up, to 16ft 7in (Section 6;
+  /// decision tree rows 77 and 79; team decision R21).
+  partTooLargeToClose,
 
   /// [/] with no chip being typed.
   nothingBeingTyped,
@@ -317,6 +325,14 @@ enum TapeRefusal {
   /// [( )] to close with nothing open.
   noBracketToClose,
 
+  /// A digit, [/], a unit key, an operator, = or [( )] while the inside of
+  /// the open bracket ends with the Too large chip (the red Alert "Over
+  /// 19,999,999.99" / "Press ⌫ to change the numbers in the bracket.";
+  /// Section 5.3, "An error inside a bracket", doc edit #83; rule 4.12:
+  /// inside an open bracket a digit after Too large does not start a clean
+  /// tape). ⌫ repairs the inside.
+  bracketHoldsTooLarge,
+
   /// The D:M:S key on a pitch answer, in any of its three spellings
   /// (Pitch-rise per 12in run 6in/12in, Pitch-degrees 26.57°, Pitch-grade
   /// 50%): nothing changes, and the strip note reads "Pitch has no D:M:S.
@@ -379,6 +395,54 @@ enum TapeRefusal {
   /// more than zero" / "This volume has no weight…"; Section 21.3; row
   /// 407): the display keeps the volume.
   volumeMustBeMoreThanZero,
+
+  /// A unit key pressed again on a bare value while the tape holds named
+  /// sizes it would sit beside (Length 20in Height 9in 50in then Inch;
+  /// Length 3in 2in then Inch): a typed area never sits beside named
+  /// sizes, so the press is refused and the value keeps its single unit,
+  /// still a chip of its own ("Last Inch press did nothing" / "Length 20in
+  /// and Height 9in already make an area. 50 stays 50in."; decision tree
+  /// row 585, which replaces rule 4.5's "2in² next to Length 3in does
+  /// nothing"). Beside one size other than Height the body reads "Length
+  /// 3in does not go with 2in². 2 stays 2in. Press × to multiply." (row
+  /// 619, Cases 1 and 3). Beside two sizes that make no area it reads "Rise
+  /// 3in and Run 4in do not go with 2in². Press × to multiply." (review of
+  /// 18 December 2026). Next to Height alone the area is accepted, since
+  /// the two make a volume (row 586). A value an operator leads is
+  /// multiplied, not raised beside the sizes, so it is not refused. A value
+  /// reopened by a tap is refused as a fresh one is (review of 24 December
+  /// 2026).
+  areaBesideNamedSizes,
+
+  /// A unit key pressed a third time on a typed area next to Height alone
+  /// (Height 9in 50in² then Inch): Height goes with an area only, so the
+  /// press is refused and the area stays ("Last Inch press did nothing" /
+  /// "Height 9in goes with 50in², not 50in³. Press = for the volume.";
+  /// decision tree row 619, Case 2, which narrows row 586 to an area).
+  volumeBesideHeight,
+
+  /// Length, Width, Rise, Run, Radius, Diameter or Diag pressed while the
+  /// tape holds a typed area on its own ([typedAreaOnItsOwn]; 2in² then
+  /// Length): only Height goes with a typed area, so the key is refused at
+  /// once and the area stays with its strip offers ("Last Length press did
+  /// nothing" / "Only Height goes with 2in². Press Height for a volume, or
+  /// press × to multiply."; decision tree row 597, rule 4.5; row 619, Case
+  /// 3 names Rise, Run, Radius, Diameter and Diag as named sizes too). With
+  /// Height already beside the area the body names the volume they make
+  /// ([volumeWithHeight]): "Height 9in and 50in² already make a volume.
+  /// Press = for 450in³." With Height and something else on the tape it
+  /// reads "Length does not go with 2in². Press × to multiply, or C to start
+  /// again." (review of 24 December 2026).
+  onlyHeightGoesWithAnArea,
+
+  /// A named size, Height too, pressed while the tape holds a volume on its
+  /// own ([volumeOnItsOwn]; 2in³ then Length): no named size goes with a
+  /// volume, so the key is refused and the volume stays ("Last Length press
+  /// did nothing" / "Length does not go with 2in³. To use Length, press C
+  /// first."; rule 4.5; review of 24 December 2026). After Height the body
+  /// names the area one ⌫ away ([areaOneBackspaceAway]): "Height goes with
+  /// 50in², not 50in³. Press ⌫ for 50in², then press Height."
+  noSizeGoesWithAVolume,
 }
 
 /// Something the tape did that the user should be told about, though
@@ -454,7 +518,9 @@ final class TapeChanged extends TapeOutcome {
 
 /// Closing a bracket was refused because its inside cannot be computed; the
 /// bracket stays open with everything typed in it, and ⌫ repairs it
-/// (Section 5.3, "An error inside a bracket").
+/// (Section 5.3, "An error inside a bracket"). A step inside above the
+/// limit is not refused this way: the Too large error chip lands inside the
+/// bracket instead, as it does outside one ([Tape.closeBracket]).
 final class TapeBracketFailed extends TapeOutcome {
   /// The step that failed, with both operands for the toast.
   final ChainFailed failure;
@@ -534,6 +600,23 @@ final class TapeRefused extends TapeOutcome {
   List<Object?> get props => [reason];
 }
 
+/// A function key was refused for the tape as a whole and nothing changed;
+/// the Alert names the key that did nothing ("Last Length press did
+/// nothing"; decision tree row 597).
+final class TapeKeyRefused extends TapeOutcome {
+  /// Why.
+  final TapeRefusal reason;
+
+  /// The id of the key that was pressed.
+  final String key;
+
+  /// The press of [key] refused for [reason].
+  const TapeKeyRefused(this.reason, this.key);
+
+  @override
+  List<Object?> get props => [reason, key];
+}
+
 /// The key was refused by the number being typed and nothing changed.
 final class TapeEntryRefused extends TapeOutcome {
   /// Why.
@@ -595,6 +678,27 @@ class Tape extends Equatable {
   /// The label of the result = lands.
   static const String calcKey = 'Calc';
 
+  static final Set<String> _goesBesideATypedAreaOnly = {
+    DimensionKey.length.id,
+    DimensionKey.width.id,
+    DimensionKey.rise.id,
+    DimensionKey.run.id,
+    DimensionKey.radius.id,
+    DimensionKey.diameter.id,
+    DimensionKey.diagonal.id,
+  };
+
+  static final Set<String> _sideKeys = {
+    DimensionKey.length.id,
+    DimensionKey.width.id,
+    DimensionKey.height.id,
+  };
+
+  static final Set<String> _namedSizeKeys = {
+    ..._goesBesideATypedAreaOnly,
+    DimensionKey.height.id,
+  };
+
   /// The chips, left to right, in the order they were made; at most one is
   /// active: the one being typed at the end, or one reopened in place by a
   /// tap ([editing]).
@@ -646,7 +750,9 @@ class Tape extends Equatable {
   /// Metric arrives, and 12 ft² + 1 m² reads 22.76ft² or 2.11m². The result
   /// keeps its value and takes the unit its chain answers in under the new
   /// setting. A result whose unit the entries decided (12 ft + 6 in), or
-  /// that a unit tap wrote in another unit, keeps the unit it has.
+  /// that a unit tap wrote in another unit, keeps the unit it has. A weight
+  /// accepted from the strip renders in the ton of the new system, the
+  /// weight unchanged (Appendix C).
   Tape withPreferences(CalculatorPreferences preferences) {
     final next = Tape(chips: chips, preferences: preferences);
     if (preferences.system == this.preferences.system) return next;
@@ -656,6 +762,13 @@ class Tape extends Equatable {
     );
   }
 
+  /// This tape with each result above the limit shown as Too large (Section
+  /// 5.3), for a tape saved before the calculator had a limit: such a result
+  /// can hold a number the formatter refuses to write.
+  Tape get withTooLargeResultsMarked => _with([
+    for (final chip in chips) chip is ResultChip ? _orTooLarge(chip) : chip,
+  ]);
+
   List<TapeChip> _resultsFollowing(ChainEvaluator next) {
     final followed = <TapeChip>[];
     for (final (index, chip) in chips.indexed) {
@@ -664,16 +777,29 @@ class Tape extends Equatable {
           :final key,
           :final value,
           :final operator,
+          :final size,
+          :final namedFrom,
+          :final rate,
+          :final density,
           isUnitTapped: false,
         ) =>
           ResultChip(
             key: key,
-            value: _inTheUnitTheSettingPicks(
-              value,
-              was: evaluator.fold(chips.sublist(0, index)),
-              now: next.fold(followed),
-            ),
+            value: switch (value) {
+              final Weight weight when density != null => weight.spelledIn(
+                MaterialWeight.tonUnder(next.arithmetic.system),
+              ),
+              _ => _inTheUnitTheSettingPicks(
+                value,
+                was: evaluator.fold(chips.sublist(0, index)),
+                now: next.fold(followed),
+              ),
+            },
             operator: operator,
+            size: size,
+            namedFrom: namedFrom,
+            rate: rate,
+            density: density,
           ),
         _ => chip,
       });
@@ -698,14 +824,14 @@ class Tape extends Equatable {
       ChainValue(value: final Area was),
       ChainValue(value: final Area now),
     )
-        when was == stored =>
+        when was.squareTicks == stored.squareTicks && was.unit == stored.unit =>
       stored.spelledIn(now.unit),
     (
       final Volume stored,
       ChainValue(value: final Volume was),
       ChainValue(value: final Volume now),
     )
-        when was == stored =>
+        when was.cubicFeet == stored.cubicFeet && was.unit == stored.unit =>
       stored.spelledIn(now.unit),
     (
       final Weight stored,
@@ -720,10 +846,13 @@ class Tape extends Equatable {
   /// Converts and raises finished values.
   UnitLadder get ladder => UnitLadder(poundsPerTon: poundsPerTon);
 
-  /// Folds the chips into the running total.
+  /// Folds the chips into the running total, refusing an answer that shows
+  /// a number above the limit under the tape's own ton: 19,000,000 long
+  /// tons is 21,280,000 short tons, and only the short ton is too large.
   ChainEvaluator get evaluator => ChainEvaluator(
     parser: parser,
     arithmetic: ChainArithmetic(system: preferences.system),
+    formatter: QuantityFormatter(preferences: preferences),
   );
 
   /// Whether nothing has been typed.
@@ -839,6 +968,143 @@ class Tape extends Equatable {
         key: ?chip.value(parser),
   };
 
+  /// The named sizes on the tape (rule 4.5; decision tree rows 585, 586
+  /// and 597 name Length, Width and Height, and row 619, Case 3 adds Rise,
+  /// Run, Radius, Diameter and Diag): the finished length under each of
+  /// those keys on the whole tape, the last value under a key winning, so
+  /// Length 20in then Length 30in is one size, 30in; in the order the keys
+  /// first appear. What a bare value raised to an area would sit beside.
+  List<ValueChip> get namedSizes => {
+    for (final chip in chips)
+      if (chip case ValueChip(
+        :final key?,
+      ) when _namedSizeKeys.contains(key) && chip.value(parser) is Length)
+        key: chip,
+  }.values.toList();
+
+  /// The [namedSizes] that make an area two by two: Length, Width and Height
+  /// (decision tree row 585). Rise and Run make a slope, and a Diag or a
+  /// Radius beside a Length makes no area.
+  List<ValueChip> get sidesOfAnArea => [
+    for (final chip in namedSizes)
+      if (_sideKeys.contains(chip.key)) chip,
+  ];
+
+  /// The volume [typedAreaOnItsOwn] makes with Height, when those two are
+  /// all the tape holds: 50in² beside Height 9in is 450in³, and 50ft²
+  /// beside Height 9in 1.39yd³. An area typed in in² with a Height typed in
+  /// inches, 9-1/2in as well as 9in, answers in in³ (decision tree row 589);
+  /// every other pair in the unit it would land in, so 27ft³ or more reads
+  /// in yd³ under Imperial ([landAnswer]). `null` with no such area, no
+  /// finished Height, or anything else on the tape, since = may then answer
+  /// that and not the volume: a step (5in × 3, or 5in × still waiting), a
+  /// trig key's number, a Pitch or Sides, an earlier result. `null` too when
+  /// the volume is above the limit, since no such number is shown.
+  Quantity? get volumeWithHeight {
+    final area = typedAreaOnItsOwn?.value(parser);
+    final heightChip = namedSizes.firstOrNull;
+    if (heightChip == null ||
+        heightChip.key != DimensionKey.height.id ||
+        chips.length != 2) {
+      return null;
+    }
+    final height = heightChip.value(parser);
+    if (area is! Area || height is! Length) return null;
+    final inInches =
+        area.unit == Unit.inch &&
+        heightChip.entry.tokens.every((token) => token.unit == Unit.inch);
+    final volume = switch (evaluator.arithmetic.combine(
+      area,
+      Operator.multiply,
+      height,
+    )) {
+      ArithmeticValue(value: final Volume volume) =>
+        inInches ? volume.spelledIn(Unit.inch) : formatter.asLanded(volume),
+      _ => null,
+    };
+    return volume == null || formatter.isTooLarge(volume) ? null : volume;
+  }
+
+  /// The typed area that a named size other than Height would sit beside
+  /// (rule 4.5; decision tree rows 597 and 619): a finished area typed with
+  /// no key, standing alone in its chain — no operator before or after it —
+  /// after the last result or error on the tape. An area worked into a chain
+  /// (2in² × 3) or one before a result is not on its own, since a key after
+  /// a result starts a new tape. `null` when there is none.
+  ValueChip? get typedAreaOnItsOwn {
+    for (final (:index, chip: _) in _standingAlone) {
+      if (chips[index] case final ValueChip chip
+          when chip.value(parser) is Area) {
+        return chip;
+      }
+    }
+    return null;
+  }
+
+  /// The volume that no named size goes with (rule 4.5; review of 24
+  /// December 2026), and where its chip sits on the tape: a finished volume
+  /// with no key, typed, converted (0.074yd³) or worked out in a bracket,
+  /// standing alone as [typedAreaOnItsOwn] does. `null` when there is none.
+  ({int index, Volume volume})? get volumeOnItsOwn {
+    for (final (:index, :chip) in _standingAlone) {
+      if (evaluator.fold([chip]) case ChainValue(value: final Volume volume)) {
+        return (index: index, volume: volume);
+      }
+    }
+    return null;
+  }
+
+  /// The area one ⌫ makes of [volumeOnItsOwn], as its chip would hold it:
+  /// 50in² for a typed 50in³, also when a tap closed its chip, since ⌫ opens
+  /// the last chip again. `null` when ⌫ does not reach that volume, when
+  /// another volume still stands on its own after it (2in³ then 3in³), and
+  /// for a volume from a bracket, one a unit key converted and one in board
+  /// feet, where ⌫ leaves no such area.
+  ValueChip? get areaOneBackspaceAway {
+    final found = readForANewChip.volumeOnItsOwn;
+    if (found == null || found.index != (_activeIndex ?? chips.length - 1)) {
+      return null;
+    }
+    if (found.volume.firstMadeIn != found.volume.unit) return null;
+    if (chips[found.index] case final ValueChip chip) {
+      if (chip.entry.backspace() case EntryChanged(:final buffer)) {
+        final lowered = chip.copyWith(entry: buffer);
+        final after = _replaceChipAt(found.index, lowered).readForANewChip;
+        if (lowered.value(parser) is Area && after.volumeOnItsOwn == null) {
+          return lowered;
+        }
+      }
+    }
+    return null;
+  }
+
+  Iterable<({int index, TapeChip chip})> get _standingAlone sync* {
+    for (var index = chips.length - 1; index >= 0; index--) {
+      final chip = chips[index];
+      if (chip is ResultChip || chip is ErrorChip) return;
+      if (_joinsTheNext(index)) continue;
+      if (chip
+          case ValueChip(key: null, operator: null) ||
+              BracketChip(operator: null)) {
+        yield (index: index, chip: chip);
+      }
+    }
+  }
+
+  bool _joinsTheNext(int index) =>
+      switch (index + 1 < chips.length ? chips[index + 1] : null) {
+        ValueChip(operator: _?) || BracketChip(operator: _?) => true,
+        _ => false,
+      };
+
+  /// The tape as a key that starts a new chip reads it: a fraction typed
+  /// after whole inches closed as inches (9in 1/2 is 9-1/2in) and an open
+  /// edit sealed, so a result the edit made stale is gone. What the words of
+  /// [TapeRefusal.onlyHeightGoesWithAnArea] and of
+  /// [TapeRefusal.noSizeGoesWithAVolume] are read from, since the key was
+  /// refused on this tape.
+  Tape get readForANewChip => _withFractionClosedAsInches()._sealed();
+
   /// The counts the tape ends on: the trade results accepted one after
   /// another from the area before them, last first (Section 9: "the other
   /// sizes stay on the strip").
@@ -850,11 +1116,53 @@ class Tape extends Equatable {
       chip is ResultChip &&
       Trade.values.any((trade) => trade.resultKey == chip.key);
 
+  /// The weights the tape ends on for the volume before them, last first
+  /// (Section 9, "Weight": "after accepting, every other stored material
+  /// answers the same volume"). [landAnswer] keeps one: another material
+  /// accepted right after it takes its place (walkthrough 20.3).
+  List<ResultChip> get acceptedWeights => [
+    for (final chip in chips.reversed.takeWhile(_isAWeight)) chip as ResultChip,
+  ];
+
+  static bool _isAWeight(TapeChip chip) =>
+      chip is ResultChip && chip.key == MaterialWeight.key;
+
+  /// The chip whose value the strip prices and weighs (rule 4.4, rung 4;
+  /// Section 9, "Cost" and "Weight"): the one being typed, else the one the
+  /// tape ends on. On a tape that ends on accepted weights it is the volume
+  /// before them, so the other materials and the cost stay offered (decision
+  /// tree row 509). While a chip before the end is reopened it is the end of
+  /// the tape, the chain's answer the edit makes again (rule 4.8), so a cost
+  /// or a weight already on the tape follows 2ft² + 3ft² = while 2ft² is
+  /// edited; the strip offers neither until the edit closes
+  /// ([isAnEarlierChipOpen]).
+  TapeChip? get pricedChip {
+    final weights = acceptedWeights.length;
+    if (weights > 0) {
+      final before = chips.length - weights - 1;
+      return before < 0 ? null : chips[before];
+    }
+    return switch (editing) {
+      (:final index, chip: _) when index < chips.length - 1 => chips.last,
+      _ => beingTyped ?? chips.lastOrNull,
+    };
+  }
+
+  /// Whether a tap reopened a chip that other chips follow, so the value at
+  /// the end of the tape may still change: the strip offers no Cost and no
+  /// Weight until the edit closes.
+  bool get isAnEarlierChipOpen => switch (editing) {
+    (:final index, chip: _) => index < chips.length - 1,
+    null => false,
+  };
+
   /// The area the trade follow-ons count (rule 4.4): the finished area on
   /// the display — an accepted Area or a typed 180ft², never a Calc — or,
   /// while the tape ends on counts accepted from it, the area before them.
   /// A key after the counts puts something else on the display, and the
-  /// area leaves with it; `null` when nothing on the display is an area.
+  /// area leaves with it; `null` when nothing on the display is an area, or
+  /// when it is a typed one above the limit, which only a tape saved before
+  /// the calculator had a limit holds.
   Area? get countedArea => _finishedAreaIn(_countedChip);
 
   /// The trade [countedArea] is counted for: masonry for an area the Msnry
@@ -927,22 +1235,27 @@ class Tape extends Equatable {
   }
 
   Area? get _areaATradeKeyNames {
-    final shown = beingTyped ?? chips.lastOrNull;
-    if (shown case ResultChip(value: final Area area)) return area;
-    if (shown case ValueChip(operator: null)) {
-      if (shown.value(parser) case final Area area) return area;
-      final areas = [
-        for (final answer in const DeterministicRules().answersFor(namedValues))
-          if (answer.value is Area) answer,
-      ];
-      if (areas case [
-        Answer(key: DeterministicRules.areaKey, value: final Area area),
-      ]) {
-        return area;
-      }
+    if (beingTyped ?? chips.lastOrNull case ResultChip(
+      value: final Area area,
+    )) {
+      return area;
+    }
+    return _withinTheLimit(_areaTypedOrMadeByTheSides);
+  }
+
+  Area? get _areaTypedOrMadeByTheSides {
+    if (beingTyped ?? chips.lastOrNull case final ValueChip shown
+        when shown.operator == null) {
+      return switch (shown.value(parser)) {
+        final Area area => area,
+        _ => const DeterministicRules().onlyAreaOf(namedValues),
+      };
     }
     return null;
   }
+
+  Area? _withinTheLimit(Area? area) =>
+      area == null || formatter.isTooLarge(area) ? null : area;
 
   // [named] landed as the answer [from] of the named values, which it
   // keeps so that an edit before it finds that answer again.
@@ -971,12 +1284,14 @@ class Tape extends Equatable {
   /// read the Length on the tape instead (row 485: Fence uses the Length,
   /// never the Width). Behind an operator, a bare number, an area or a
   /// volume they read nothing, whatever Length the tape holds; Weight reads
-  /// the volume shown; Cost the area or the volume shown; Msnry the area
-  /// [pressTradeKey] would name. A value of zero or less is refused —
+  /// the volume shown; Cost the area or the volume shown; Msnry and Drywal
+  /// the area [pressTradeKey] would name, or a closed bracket worth an
+  /// area (row 641). A value of zero or less is refused —
   /// [TapeRefusal.lengthMustBeMoreThanZero],
-  /// [TapeRefusal.volumeMustBeMoreThanZero], and for Cost or Msnry on an
-  /// area [TapeRefusal.areaMustBeMoreThanZero] (Section 21.3, "Keys that
-  /// must also answer"; decision tree rows 407, 458, 459, 460 and 466).
+  /// [TapeRefusal.volumeMustBeMoreThanZero], and for Cost, Msnry or Drywal on
+  /// an area [TapeRefusal.areaMustBeMoreThanZero] (Section 21.3, "Keys that
+  /// must also answer"; decision tree rows 407, 458, 459, 460, 466
+  /// and 641).
   /// Refused, the tape stays as it was. A store with nothing to read the
   /// value by is not refused here: the cross-section, spacing and block
   /// tables its Alert points at are not built yet (Section 1.4).
@@ -1049,7 +1364,8 @@ class Tape extends Equatable {
       },
       MaterialsKey.weight => value is Volume ? value : null,
       MaterialsKey.cost => value is Area || value is Volume ? value : null,
-      MaterialsKey.masonry || MaterialsKey.drywall => _areaATradeKeyNames,
+      MaterialsKey.masonry || MaterialsKey.drywall =>
+        _areaATradeKeyNames ?? (value is Area ? value : null),
     };
   }
 
@@ -1066,7 +1382,7 @@ class Tape extends Equatable {
 
   Area? _finishedAreaIn(TapeChip? chip) => switch (chip) {
     final ValueChip chip => switch (chip.value(parser)) {
-      final Area area => area,
+      final Area area => _withinTheLimit(area),
       _ => null,
     },
     ResultChip(value: final Area area, :final key) when key != calcKey => area,
@@ -1094,7 +1410,7 @@ class Tape extends Equatable {
     if (question == null) return null;
     final (:function, :operand, :key) = question;
     final answer = function.of(operand);
-    if (answer == null) return null;
+    if (answer == null || formatter.isTooLarge(answer)) return null;
     return Answer(key: key, value: answer, sources: [function.key]);
   }
 
@@ -1265,6 +1581,12 @@ class Tape extends Equatable {
   /// zero (rule 4.12), and a digit or a unit key in the same place is still
   /// refused ([TapeRefusal.addAnOperatorFirst],
   /// [TapeRefusal.groupCannotTakeUnit]).
+  ///
+  /// An answer above 19,999,999.99 is Too large, as any step of a chain is
+  /// (Section 5.3; owner decision of 28 October 2026): 89.999999995 [TAN]
+  /// lands the Too large error chip in place of its result, and [TAN]
+  /// 89.999999995 offers nothing on the strip ([trigAnswer]) while = lands
+  /// the same chip; ⌫ removes it and reopens the number, as after any error.
   TapeOutcome pressTrigKey(TrigFunction function) {
     if (editing != null) {
       return _leavingEdit((tape) => tape.pressTrigKey(function));
@@ -1374,9 +1696,7 @@ class Tape extends Equatable {
     Quantity operand,
   ) {
     if (function.answerTo(operand) case final answer?) {
-      return TapeChanged(
-        tape.append(ResultChip(key: function.key, value: answer)),
-      );
+      return TapeChanged(tape.append(tape._landedAnswer(function.key, answer)));
     }
     if (operand is! Scalar && operand is! Angle) {
       return const TapeRefused(TapeRefusal.trigNeedsAPlainAngle);
@@ -1408,8 +1728,35 @@ class Tape extends Equatable {
     return TapeChanged(
       _replaceActive(
         _asTrigChip(chip, function),
-      ).append(ResultChip(key: function.key, value: answer)),
+      ).append(_landedAnswer(function.key, answer)),
     );
+  }
+
+  TapeChip _landedAnswer(String key, Quantity answer) =>
+      formatter.isTooLarge(answer)
+      ? ErrorChip(
+          CalculationError.outOfRange,
+          trigKey: TrigFunction.named(key)?.key,
+        )
+      : ResultChip(key: key, value: answer);
+
+  String? get _keyOfATooLargeTrigAnswer =>
+      _offersATooLargeTrigAnswer && !trigAnswerContinuesAChain
+      ? _trigQuestionAsked?.key
+      : null;
+
+  bool get _chainIsTooLarge => switch (runningTotal) {
+    ChainFailed(error: CalculationError.outOfRange) => true,
+    _ => false,
+  };
+
+  bool get _offersATooLargeTrigAnswer {
+    if (_trigQuestionAsked case (:final function, :final operand, key: _)) {
+      if (function.of(operand) case final answer?) {
+        return formatter.isTooLarge(answer);
+      }
+    }
+    return false;
   }
 
   /// A function key opens a new active chip with that name (rule 4.1); on
@@ -1425,7 +1772,12 @@ class Tape extends Equatable {
   /// plain number is an angle (rule 4.10), and on an Imperial phone a plain
   /// Pitch number from 1 to 24 is a rise per 12in of run instead
   /// ([ValueChip.plainNumberReadsRise]; product decision of 6 December
-  /// 2026).
+  /// 2026). Every named size but Height — Length, Width, Rise, Run, Radius,
+  /// Diameter and Diag — is refused while the tape holds [typedAreaOnItsOwn],
+  /// since only Height goes with a typed area
+  /// ([TapeRefusal.onlyHeightGoesWithAnArea]; rows 597 and 619, Case 3).
+  /// Every named size, Height too, is refused while the tape holds a
+  /// [volumeOnItsOwn] ([TapeRefusal.noSizeGoesWithAVolume]).
   ///
   /// Every key that leaves the chip — a function key, an operator, =, the
   /// bracket key — first closes a fraction typed right after whole inches as
@@ -1437,7 +1789,9 @@ class Tape extends Equatable {
   /// walkthrough 17.2): pressed while the tape holds a pitch the rules can
   /// read — a finished Rise and Run, a bare number under Slope, a pitch
   /// typed under Pitch itself — it seals the chip and lands the pitch as
-  /// inches of rise per 12in of run, 16in/12in; pressed on a pitch answer
+  /// inches of rise per 12in of run, 16in/12in, or the Too large error chip
+  /// when that rise is past [Quantity.largestShown] (Section 5.3); pressed
+  /// on a pitch answer
   /// it cycles the spelling, in/12in → degrees → % grade → in/12in, as
   /// [cyclePitchSpelling] does for the "Pitch written as" pill. Nothing is
   /// recomputed: one ratio is rendered three ways (rule 4.10).
@@ -1459,6 +1813,16 @@ class Tape extends Equatable {
       return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic);
     }
     if (_refusedOnAPercent() case final refusal?) return refusal;
+    if (_namedSizeKeys.contains(key) &&
+        volumeOnItsOwn != null &&
+        !_endsOnAHalfTypedValue) {
+      return TapeKeyRefused(TapeRefusal.noSizeGoesWithAVolume, key);
+    }
+    if (_goesBesideATypedAreaOnly.contains(key) &&
+        typedAreaOnItsOwn != null &&
+        !_endsOnAHalfTypedValue) {
+      return TapeKeyRefused(TapeRefusal.onlyHeightGoesWithAnArea, key);
+    }
     final chip = active;
     final plainNumberReadsRise =
         key == PlainNumberKeys.pitch &&
@@ -1480,11 +1844,15 @@ class Tape extends Equatable {
     if (tape._unfinished case final refusal?) return refusal;
     if (key == PlainNumberKeys.pitch) {
       if (tape._pitchTheRulesRead case final pitch?) {
+        if (tape.chips.lastOrNull ==
+            const ErrorChip(CalculationError.outOfRange)) {
+          return const TapeRefused(TapeRefusal.noPitchToCycle);
+        }
         return TapeChanged(
           tape.append(
-            ResultChip(
-              key: DeterministicRules.pitchRiseKey,
-              value: pitch.spelledAs(AngleSpelling.risePerFoot),
+            tape._landedAnswer(
+              DeterministicRules.pitchRiseKey,
+              pitch.spelledAs(AngleSpelling.risePerFoot),
             ),
           ),
         );
@@ -1506,7 +1874,11 @@ class Tape extends Equatable {
   /// three spellings; the Pitch written as pill does the same on the
   /// result"): the pitch answer the tape ends on is re-spelled in place,
   /// in/12in → degrees → % grade → in/12in, under the label of the new
-  /// spelling. Refused when the tape does not end on a pitch answer.
+  /// spelling. Refused when the tape does not end on a pitch answer. A
+  /// spelling the formatter cannot write, a grade or a rise per 12in past
+  /// [Quantity.largestShown] for a pitch a hair under 90°, lands the Too
+  /// large error chip in its place, as a trig answer past the limit does
+  /// (Section 5.3), so the screen never draws a number it cannot write.
   TapeOutcome cyclePitchSpelling() {
     if (chips.lastOrNull case ResultChip(
       :final key,
@@ -1514,10 +1886,14 @@ class Tape extends Equatable {
       :final operator,
     ) when DeterministicRules.isPitchKey(key)) {
       final spelling = pitch.spelling.nextPitchSpelling;
+      final spelled = pitch.spelledAs(spelling);
+      if (formatter.isTooLarge(spelled)) {
+        return _replaceLastChip(const ErrorChip(CalculationError.outOfRange));
+      }
       return _replaceLastChip(
         ResultChip(
           key: DeterministicRules.pitchKeyFor(spelling),
-          value: pitch.spelledAs(spelling),
+          value: spelled,
           operator: operator,
         ),
       );
@@ -1533,7 +1909,10 @@ class Tape extends Equatable {
   };
 
   Angle? get _pitchTheRulesRead {
-    for (final answer in const DeterministicRules().answersFor(namedValues)) {
+    for (final answer in const DeterministicRules().answersFor(
+      namedValues,
+      formatter: formatter,
+    )) {
       if (DeterministicRules.isPitchKey(answer.key)) {
         if (answer.value case final Angle pitch) return pitch;
       }
@@ -1543,7 +1922,7 @@ class Tape extends Equatable {
 
   Tape _withInchPartClosed() {
     final chip = active;
-    if (chip == null || !chip.entry.endsWithOpenInchPart) return this;
+    if (chip == null || !chip.entry.openInchPartFitsAFoot) return this;
     return switch (chip.entry.closeWith(Unit.inch)) {
       EntryChanged(:final buffer) => _replaceActive(
         chip.copyWith(entry: buffer),
@@ -1577,6 +1956,12 @@ class Tape extends Equatable {
     }
     return const TapeRefused(TapeRefusal.finishThisValueFirst);
   }
+
+  bool get _endsOnAHalfTypedValue => switch (active) {
+    final chip? when !chip.entry.isEmpty =>
+      _withFractionClosedAsInches()._unfinished != null,
+    _ => false,
+  };
 
   bool get _takesTheNextDigit => switch (active) {
     ValueChip(exactValue: Angle()) => false,
@@ -1622,7 +2007,7 @@ class Tape extends Equatable {
           when chip.entry.endsWithClosedInchFraction) {
         return const TapeRefused(TapeRefusal.addAnOperatorFirst);
       }
-      return _inside(index, (inner) => inner.typeDigit(digit));
+      return _typedInside(index, (inner) => inner.typeDigit(digit));
     }
     if (_refusedOnAPercent() case final refusal?) return refusal;
     if (editing == null && _endsWithClosedBracket) {
@@ -1671,7 +2056,9 @@ class Tape extends Equatable {
   /// pitch reading, and the Pitch key cycles the three that are (Section
   /// 8). Inside a bracket the key is refused, as a function key is, and on
   /// a count typed under Sides it is refused as a trig key is there
-  /// ([TapeRefusal.sidesIsNotAnAngle]).
+  /// ([TapeRefusal.sidesIsNotAnAngle]). An angle whose other spelling is
+  /// above the limit keeps the one it has, as a unit key leaves a length:
+  /// 19,999,999°59'59" would read 20,000,000°.
   TapeOutcome pressDmsKey() {
     if (openBracket != null) {
       return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic);
@@ -1682,6 +2069,9 @@ class Tape extends Equatable {
       return switch (chips.lastOrNull) {
         ResultChip(:final key) when DeterministicRules.isPitchKey(key) =>
           const TapeRefused(TapeRefusal.pitchHasNoDms),
+        ResultChip(value: final Angle angle)
+            when formatter.isTooLarge(_respelledAngle(angle)) =>
+          const TapeEntryRefused(EntryRefusal.tooLarge),
         ResultChip(value: final Angle angle, :final key, :final operator) =>
           _replaceLastChip(
             ResultChip(
@@ -1698,6 +2088,9 @@ class Tape extends Equatable {
     }
     if (chip.exactValue case final Angle recalled) {
       final angle = _respelledAngle(recalled);
+      if (formatter.isTooLarge(angle)) {
+        return const TapeEntryRefused(EntryRefusal.tooLarge);
+      }
       final entry = AngleMemory.spelledAnswer(angle, formatter: formatter);
       if (entry == null) return TapeChanged(this);
       return _replaceLast(
@@ -1921,7 +2314,7 @@ class Tape extends Equatable {
             chipIndex: index,
             from: NumberReading.degreesMinutesSeconds,
             to: NumberReading.degrees,
-            next: _plain(typed),
+            next: _plain(typed, startedWithPoint: token.startedWithPoint),
             rebuildsAnAnswer: rebuilds,
           ),
         );
@@ -1930,7 +2323,10 @@ class Tape extends Equatable {
     }
     if (token.digits.endsWith('.')) return null;
     if (_decimalsAreAllZeros(token.digits)) return null;
-    final promoted = _readAsDegreesMinutesSeconds(token.digits);
+    final promoted = _readAsDegreesMinutesSeconds(
+      token.digits,
+      startedWithPoint: token.startedWithPoint,
+    );
     if (promoted == null) return null;
     if (promoted.tokens.single.value >= _degreesInARightAngle) return null;
     return _answered(
@@ -1972,7 +2368,7 @@ class Tape extends Equatable {
         chipIndex: index,
         from: NumberReading.ratio,
         to: NumberReading.grade,
-        next: _plain(typed),
+        next: _plain(typed, startedWithPoint: token.startedWithPoint),
       );
     }
     final grade = token.value;
@@ -1986,6 +2382,7 @@ class Tape extends Equatable {
           Token(
             digits: _shiftedByAHundred(token.digits),
             typedAs: token.digits,
+            startedWithPoint: token.startedWithPoint,
           ),
         ]),
       ),
@@ -2005,7 +2402,7 @@ class Tape extends Equatable {
           chipIndex: index,
           from: NumberReading.degreesMinutesSeconds,
           to: NumberReading.degrees,
-          next: _plain(typed),
+          next: _plain(typed, startedWithPoint: token.startedWithPoint),
         );
       }
       return null;
@@ -2016,7 +2413,7 @@ class Tape extends Equatable {
         chipIndex: index,
         from: NumberReading.risePerFoot,
         to: NumberReading.degrees,
-        next: _readAsDegrees(raw),
+        next: _readAsDegrees(raw, startedWithPoint: token.startedWithPoint),
       );
     }
     if (raw.endsWith('.') || !_isARoofSomeoneCouldFrame(raw)) return null;
@@ -2025,7 +2422,9 @@ class Tape extends Equatable {
         chipIndex: index,
         from: NumberReading.risePerFoot,
         to: NumberReading.degrees,
-        next: chip.plainNumberReadsRise ? _readAsDegrees(raw) : _plain(raw),
+        next: chip.plainNumberReadsRise
+            ? _readAsDegrees(raw, startedWithPoint: token.startedWithPoint)
+            : _plain(raw, startedWithPoint: token.startedWithPoint),
       );
     }
     return ReadAsOffer(
@@ -2033,7 +2432,14 @@ class Tape extends Equatable {
       from: NumberReading.degrees,
       to: NumberReading.risePerFoot,
       next: EntryBuffer(
-        List.unmodifiable([Token(digits: raw, unit: Unit.inch, typedAs: raw)]),
+        List.unmodifiable([
+          Token(
+            digits: raw,
+            unit: Unit.inch,
+            typedAs: raw,
+            startedWithPoint: token.startedWithPoint,
+          ),
+        ]),
       ),
     );
   }
@@ -2061,15 +2467,33 @@ class Tape extends Equatable {
         rise <= ReadAsOffer.largestRisePerFoot;
   }
 
-  static EntryBuffer _plain(String digits) =>
-      EntryBuffer(List.unmodifiable([Token(digits: digits)]));
+  static EntryBuffer _plain(String digits, {bool startedWithPoint = false}) =>
+      EntryBuffer(
+        List.unmodifiable([
+          Token(digits: digits, startedWithPoint: startedWithPoint),
+        ]),
+      );
 
-  static EntryBuffer _readAsDegrees(String digits) =>
-      EntryBuffer(List.unmodifiable([Token(digits: digits, typedAs: digits)]));
+  static EntryBuffer _readAsDegrees(
+    String digits, {
+    required bool startedWithPoint,
+  }) => EntryBuffer(
+    List.unmodifiable([
+      Token(
+        digits: digits,
+        typedAs: digits,
+        startedWithPoint: startedWithPoint,
+      ),
+    ]),
+  );
 
-  static EntryBuffer? _readAsDegreesMinutesSeconds(String digits) {
+  static EntryBuffer? _readAsDegreesMinutesSeconds(
+    String digits, {
+    required bool startedWithPoint,
+  }) {
     if (!digits.contains('.')) return null;
-    return switch (_plain(digits).typeDigit('.', readsAngles: true)) {
+    final typed = _plain(digits, startedWithPoint: startedWithPoint);
+    return switch (typed.typeDigit('.', readsAngles: true)) {
       EntryChanged(:final buffer) => buffer,
       EntryOutcome() => null,
     };
@@ -2104,7 +2528,7 @@ class Tape extends Equatable {
   /// recalled under Pitch never becomes the typed start of 45/2in.
   TapeOutcome typeFraction() {
     if (openBracketIndex case final index?) {
-      return _inside(index, (inner) => inner.typeFraction());
+      return _typedInside(index, (inner) => inner.typeFraction());
     }
     if (_refusedOnAPercent() case final refusal?) return refusal;
     final chip = active;
@@ -2118,7 +2542,10 @@ class Tape extends Equatable {
   /// A unit key closes the number being typed, or converts and raises a
   /// finished value (rule 4.3). Straight after a result with a unit it
   /// converts the result in place, and keeps its dimension: Calc 10ft then
-  /// [Feet] is refused rather than raised. [holdsLengthOnly] is true under
+  /// [Feet] is refused rather than raised. A conversion that would carry the
+  /// result above [Quantity.largestShown] in the new unit is refused as Too
+  /// large and the result keeps its unit (Section 5.1): Calc 9,007,200m³
+  /// then [mm] stays in m³. [holdsLengthOnly] is true under
   /// a key that can only hold a length. [takesAGrade] is true under
   /// Slope, whose bare number is a % grade (rule 4.10), so every unit is
   /// refused there (Section 5.4, "A slope is a % grade, not a length") and
@@ -2136,7 +2563,12 @@ class Tape extends Equatable {
   /// finished, and a unit would make it a typed start (rule 4.16). A
   /// closed bracket at the end of the tape takes no unit
   /// ([TapeRefusal.groupCannotTakeUnit]) unless a chip before it is being
-  /// edited, which the unit goes onto.
+  /// edited, which the unit goes onto. A unit key that would carry the
+  /// number above [Quantity.largestShown] in the new unit is refused as Too
+  /// large, like a typed digit, and the value stays as it was (Section 5.1;
+  /// CA-1365): 15000000 [Ft] then [In] keeps 15000000ft, and 19999999 [Ft]
+  /// 13 then [In] keeps 19999999ft 13, since the carry would read 20000000ft
+  /// 1in ([EntryBuffer.closeWith] refuses the carry itself).
   TapeOutcome pressUnit(
     Unit unit, {
     bool holdsLengthOnly = false,
@@ -2144,7 +2576,7 @@ class Tape extends Equatable {
     bool takesACount = false,
   }) {
     if (openBracketIndex case final index?) {
-      return _inside(
+      return _typedInside(
         index,
         (inner) => inner.pressUnit(
           unit,
@@ -2211,12 +2643,34 @@ class Tape extends Equatable {
       key: unit,
       holdsLengthOnly: holdsLengthOnly,
     );
+    if (outcome case UnitKeyRaised(
+      :final value,
+    ) when chip.key == null && chip.operator == null) {
+      if (_refusedBesideNamedSizes(value) case final refusal?) return refusal;
+    }
     return switch (outcome) {
+      UnitKeyConverted(:final value) when formatter.isTooLarge(value) =>
+        const TapeEntryRefused(EntryRefusal.tooLarge),
       UnitKeyConverted(:final value, :final tokens) ||
       UnitKeyRaised(:final value, :final tokens) => _keptWhileTheChainHolds(
         _replaceLast(_respelled(chip, value, tokens)),
       ),
       UnitKeyRefused() => TapeUnitRefused(outcome),
+    };
+  }
+
+  TapeOutcome? _refusedBesideNamedSizes(Quantity raised) {
+    final sizes = namedSizes;
+    final besideHeightAlone =
+        sizes.length == 1 && sizes.single.key == DimensionKey.height.id;
+    return switch (raised) {
+      Area() when sizes.isNotEmpty && !besideHeightAlone => const TapeRefused(
+        TapeRefusal.areaBesideNamedSizes,
+      ),
+      Volume() when besideHeightAlone => const TapeRefused(
+        TapeRefusal.volumeBesideHeight,
+      ),
+      _ => null,
     };
   }
 
@@ -2226,7 +2680,9 @@ class Tape extends Equatable {
       if (tape.editing case (:final index, :final chip)) {
         final start = tape._chainOf(index + 1).last;
         final chain = tape._chainAround(start, index);
-        if (evaluator.fold(chain) case final ChainFailed failure) {
+        if (evaluator.fold(chain)
+            case ChainFailed(error: CalculationError.dimensionError) &&
+                final failure) {
           return TapeEditFailed(
             failure,
             edited: chip,
@@ -2331,7 +2787,7 @@ class Tape extends Equatable {
   /// The running total of the tape as far as it can be computed: the Calc
   /// the strip offers when it is a calculation, the error the strip goes
   /// silent for, or nothing.
-  ChainOutcome get runningTotal => evaluator.fold(chips);
+  ChainOutcome get runningTotal => evaluator.answerOf(chips);
 
   /// % marks the number being typed as a percent (UX Design Doc Section
   /// 7, "Percent"): after + or − it is that percent of the running total
@@ -2356,7 +2812,7 @@ class Tape extends Equatable {
   /// ÷ 0 empties loses the mark with its number.
   TapeOutcome pressPercent() {
     if (openBracketIndex case final index?) {
-      return _inside(index, (inner) => inner.pressPercent());
+      return _typedInside(index, (inner) => inner.pressPercent());
     }
     final chip = active;
     if (chip == null) return _percentOfTheLastChip;
@@ -2416,7 +2872,11 @@ class Tape extends Equatable {
   /// division that failed is gone (5 ÷ 0 = × 2 = is Calc 10 on a clean
   /// tape, where the prototype refuses the key). After a result, or a
   /// sealed value, the operator chains off it. With nothing before it the
-  /// press explains itself ("Type a value first").
+  /// press explains itself ("Type a value first"). On a trig chip whose
+  /// answer is above the limit ([TAN] 89.999999995 then ÷) the operator
+  /// lands the Too large chip instead of a step, as = does (Section 5.3:
+  /// "any step of a chain on the way to it"), so the chip never becomes a
+  /// running total.
   TapeOutcome pressOperator(Operator operator) {
     if (editing case (
       chip: final chip,
@@ -2428,7 +2888,7 @@ class Tape extends Equatable {
       return _leavingEdit((tape) => tape.pressOperator(operator));
     }
     if (openBracketIndex case final index?) {
-      return _inside(index, (inner) => inner.pressOperator(operator));
+      return _typedInside(index, (inner) => inner.pressOperator(operator));
     }
     final chip = active;
     if (chip != null) {
@@ -2442,6 +2902,16 @@ class Tape extends Equatable {
       }
       final tape = _withFractionClosedAsInches();
       if (tape._unfinished case final refusal?) return refusal;
+      if (tape._offersATooLargeTrigAnswer && tape._chainIsTooLarge) {
+        return TapeChanged(
+          tape.append(
+            ErrorChip(
+              CalculationError.outOfRange,
+              trigKey: tape._keyOfATooLargeTrigAnswer,
+            ),
+          ),
+        );
+      }
       return TapeChanged(tape._sealed().append(ValueChip(operator: operator)));
     }
     final last = chips.isEmpty ? null : chips.last;
@@ -2578,6 +3048,9 @@ class Tape extends Equatable {
         return const TapeRefused(TapeRefusal.operatorNeedsANumber);
       }
       return switch (closeBracket()) {
+        TapeChanged(:final tape, notice: null)
+            when tape._endsOnAnErrorInsideTheBracket =>
+          TapeChanged(tape),
         TapeChanged(:final tape, notice: null) => _landedAfterClose(tape),
         TapeChanged(:final tape, notice: TapeNotice.bracketEditCancelled) =>
           _landedAfterClose(tape, notice: TapeNotice.bracketEditCancelled),
@@ -2595,6 +3068,9 @@ class Tape extends Equatable {
     final tape = _withFractionClosedAsInches()
         ._withInchPartClosed()
         ._withFieldClosed();
+    if (tape.active case final chip? when chip.entry.endsWithOpenInchPart) {
+      return const TapeRefused(TapeRefusal.partTooLargeToClose);
+    }
     if (tape.active case final chip? when !chip.entry.isEmpty) {
       if (tape._unfinished case final refusal?) return refusal;
     }
@@ -2610,22 +3086,20 @@ class Tape extends Equatable {
     }
     return switch (tape.runningTotal) {
       ChainValue(:final value, isCalculation: true) => TapeChanged(
-        tape.append(
-          ResultChip(key: calcKey, value: _inCubicYardsWhenLarge(value)),
-        ),
+        tape.append(ResultChip(key: calcKey, value: formatter.asLanded(value))),
       ),
       ChainValue(:final value)
           when tape._isALoneClosedBracket ||
               closedInchPart && tape._isALoneUnnamedValue =>
         TapeChanged(
-          tape.append(
-            ResultChip(key: calcKey, value: _spelledAsAnAnswer(value)),
-          ),
+          tape.append(_landedAnswer(calcKey, _spelledAsAnAnswer(value))),
         ),
       ChainFailed(error: CalculationError.divisionByZero)
           when tape._endsOnTheFailedDivisor =>
         TapeChanged(tape._withDivisorReopened()),
-      ChainFailed(:final error) => TapeChanged(tape.append(ErrorChip(error))),
+      ChainFailed(:final error) => TapeChanged(
+        tape.append(ErrorChip(error, trigKey: tape._keyOfATooLargeTrigAnswer)),
+      ),
       ChainValue() || ChainEmpty() when !identical(tape, this) => TapeChanged(
         tape,
         notice: TapeNotice.entryClosedNothingToCompute,
@@ -2674,7 +3148,13 @@ class Tape extends Equatable {
   ///
   /// A count lands with the stored [size] it was made at
   /// ([ResultChip.size]; rule 4.7), so that an edit before it counts the
-  /// new area at the same size.
+  /// new area at the same size, and a cost with the stored [rate] it was
+  /// priced at ([ResultChip.rate]), so that its pills state it and an edit
+  /// before it prices the new value at the same rate; a weight with the
+  /// stored [density] it was weighed as ([ResultChip.density]), so that an
+  /// edit before it weighs the new volume as the same material. A weight
+  /// landed right after a weight takes its place, so the tape holds one
+  /// material (walkthrough 20.3: 11yd³ | Weight 16.5 ton).
   ///
   /// Under Imperial a volume answer in feet of
   /// [Volume.cubicFeetPerCubicYard] or more — the box's Volume, a Column, a
@@ -2686,9 +3166,23 @@ class Tape extends Equatable {
   /// 589 Case 4), while a typed volume keeps its unit (Section 6: "Entries
   /// keep their typed unit"). An edit before the answer makes it again by
   /// the same rule, unless a unit tap chose its unit (rule 4.8).
-  TapeOutcome landAnswer(String key, Quantity value, {PieceSize? size}) {
+  TapeOutcome landAnswer(
+    String key,
+    Quantity value, {
+    PieceSize? size,
+    CostRate? rate,
+    NamedDensity? density,
+  }) {
     if (editing != null) {
-      return _leavingEdit((tape) => tape.landAnswer(key, value, size: size));
+      return _leavingEdit(
+        (tape) => tape.landAnswer(
+          key,
+          value,
+          size: size,
+          rate: rate,
+          density: density,
+        ),
+      );
     }
     if (openBracket != null) {
       return const TapeRefused(TapeRefusal.bracketsHoldPlainArithmetic);
@@ -2704,8 +3198,10 @@ class Tape extends Equatable {
     final tape = _withFractionClosedAsInches()._withFieldClosed();
     final answer = ResultChip(
       key: key,
-      value: _inCubicYardsWhenLarge(value),
+      value: formatter.asLanded(value),
       size: size,
+      rate: rate,
+      density: density,
     );
     if (tape.endsWithOperator) {
       return const TapeRefused(TapeRefusal.answerNeedsANumber);
@@ -2716,29 +3212,50 @@ class Tape extends Equatable {
       );
     }
     if (tape._unfinished case final refusal?) return refusal;
+    if (key == MaterialWeight.key) {
+      final weighed = tape.chips.length - tape.acceptedWeights.length;
+      return TapeChanged(
+        tape._with(tape.chips.sublist(0, weighed)).append(answer),
+      );
+    }
     return TapeChanged(tape.append(answer));
   }
-
-  Quantity _inCubicYardsWhenLarge(Quantity value) => switch (value) {
-    Volume(unit: Unit.foot, :final cubicFeet)
-        when preferences.system == MeasurementSystem.imperial &&
-            cubicFeet >= Volume.cubicFeetPerCubicYard =>
-      value.spelledIn(Unit.yard),
-    _ => value,
-  };
 
   /// The tape with the count it ends on made again at [size] (rule 4.7:
   /// "Editing the pill recomputes the result in place from the values the
   /// chip holds"): the count keeps its place and its key, and carries
-  /// [size] from now on. `null` when the tape does not end on a count that
-  /// carries a size, or when the area before it has no count at [size].
-  Tape? withLastCountAt(PieceSize size) => switch (chips.lastOrNull) {
-    ResultChip(size: _?) && final count => switch (_recounted(count, size)) {
-      final recount? => _with([...chips.sublist(0, chips.length - 1), recount]),
-      null => null,
-    },
+  /// [size] from now on. When the area before it has no count at [size],
+  /// or one above the limit, the count goes and is named, as it is when an
+  /// edit of the area takes it there. `null` when the tape does not end on
+  /// a count that carries a size.
+  TapeOutcome? withLastCountAt(PieceSize size) {
+    if (chips.lastOrNull case ResultChip(size: _?) && final count) {
+      final recount = _recounted(count, size);
+      return _changed(
+        _with([...chips.sublist(0, chips.length - 1), ?recount]),
+        removed: [if (recount == null) count.key],
+      );
+    }
+    return null;
+  }
+
+  /// The tape with the cost it ends on priced again at [rate] (rule 4.7:
+  /// "editing the pill recomputes the result in place and updates the
+  /// store"; walkthroughs 20.1 and 20.2): the cost keeps its place and its
+  /// key, and carries [rate] from now on. `null` when the tape does not end
+  /// on a cost, or when the value before it has no cost at [rate] — a rate
+  /// per another unit, or one that can price nothing.
+  Tape? withLastCostAt(CostRate rate) => switch (chips.lastOrNull) {
+    ResultChip(rate: final was?) && final cost when was.unit == rate.unit =>
+      switch (_with(chips.sublist(0, chips.length - 1))._recosted(cost, rate)) {
+        final recost? => _with([...chips.sublist(0, chips.length - 1), recost]),
+        null => null,
+      },
     _ => null,
   };
+
+  bool get _endsOnAnErrorInsideTheBracket =>
+      openBracket?.inner.lastOrNull is ErrorChip;
 
   bool get _endsOnTheFailedDivisor {
     if (chips.last case ValueChip(operator: Operator.divide)) {
@@ -2774,7 +3291,7 @@ class Tape extends Equatable {
   }
 
   bool get _hasAStepToLand {
-    if (endsWithResult) return false;
+    if (endsWithResult || openBracket != null) return false;
     for (final index in _chainOf(chips.length)) {
       if (chips[index] is ErrorChip &&
           !_isDivisionByZeroBeforeItsDivisor(index)) {
@@ -2955,10 +3472,16 @@ class Tape extends Equatable {
   /// chip, and a value before it is active again, so a digit continues it.
   /// Closing empty a bracket that ⌫ reopened cancels the edit instead and
   /// brings the group back as it was. An inside that cannot be computed
-  /// keeps the bracket open (Section 5.3), and so does a unit typed into a
-  /// percent bracket a tap reopened: a percent has no unit (rule 4.12), so
-  /// the close is refused as % on such a bracket is
-  /// ([TapeRefusal.percentHasNoUnit]).
+  /// keeps the bracket open (Section 5.3), except a step above the limit:
+  /// that lands the Too large error chip inside the bracket, the strip goes
+  /// silent, and ⌫ removes the chip and reopens the number before it, as
+  /// outside a bracket (Section 5, "Too large": "any step of a chain on the
+  /// way to it"; owner decision of 28 October 2026). While the chip is there
+  /// the bracket takes no key but ⌫ ([TapeRefusal.bracketHoldsTooLarge]):
+  /// = and [( )] included, so the failed part is never folded away.
+  /// A unit typed into a percent bracket a tap reopened keeps the bracket
+  /// open too: a percent has no unit (rule 4.12), so the close is refused
+  /// as % on such a bracket is ([TapeRefusal.percentHasNoUnit]).
   TapeOutcome closeBracket() {
     final index = openBracketIndex;
     if (index == null) return const TapeRefused(TapeRefusal.noBracketToClose);
@@ -2977,8 +3500,23 @@ class Tape extends Equatable {
         notice: TapeNotice.emptyBracketsRemoved,
       );
     }
+    if (inner.chips.last is ErrorChip) {
+      return const TapeRefused(TapeRefusal.bracketHoldsTooLarge);
+    }
     if (inner._unfinished case final refusal?) return refusal;
-    final total = inner.runningTotal;
+    final total = evaluator.fold(inner.chips);
+    if (total case ChainFailed(error: CalculationError.outOfRange)) {
+      return TapeChanged(
+        _replaceChipAt(
+          index,
+          bracket.copyWith(
+            inner: inner
+                .append(const ErrorChip(CalculationError.outOfRange))
+                .chips,
+          ),
+        ),
+      );
+    }
     if (total case final ChainFailed failure) return TapeBracketFailed(failure);
     if (total is ChainEmpty) {
       return const TapeRefused(TapeRefusal.finishThisValueFirst);
@@ -3206,11 +3744,16 @@ class Tape extends Equatable {
                   (function) => _isAnswerOf(result, function),
                 ):
           rebuilt = null;
+        case ErrorChip(trigKey: _?)
+            when removesStale && broken.contains(index - 1):
+          rebuilt = null;
         case final ResultChip result:
           rebuilt = _with(kept)._rebuilt(result, failsAsError: removesStale);
         case final ErrorChip error
             when !_isDivisionByZeroBeforeItsDivisor(index):
-          rebuilt = _with(kept)._rebuiltError(error);
+          rebuilt = _with(
+            kept,
+          )._rebuiltError(error, failsAsError: removesStale);
         default:
           kept.add(leftWentMissing ? _markedAsLost(chip) : chip);
           leftWentMissing = false;
@@ -3221,7 +3764,8 @@ class Tape extends Equatable {
         :final readIn,
       )) {
         if (kept.lastOrNull
-            case ValueChip(operator: Operator.divide) && final divisor) {
+            case ValueChip(operator: Operator.divide) && final divisor
+            when _with(kept)._lastChainFailsOnlyAtItsEnd) {
           kept.removeLast();
           kept.add(ErrorChip(CalculationError.divisionByZero, readIn: readIn));
           kept.add(_reopenedEmpty(divisor));
@@ -3235,7 +3779,8 @@ class Tape extends Equatable {
         leftWentMissing = false;
       } else if (!removesStale) {
         kept.add(chip);
-      } else if (chip case ResultChip(:final key)) {
+      } else if (chip
+          case ResultChip(:final key) || ErrorChip(trigKey: final key?)) {
         broken.add(index);
         removed.add(key);
         leftWentMissing = key != calcKey;
@@ -3253,10 +3798,14 @@ class Tape extends Equatable {
     isPercent: false,
   );
 
-  ChainOutcome get _lastChainTotal {
-    final start = _chainOf(chips.length).lastOrNull ?? chips.length;
-    return evaluator.fold(chips.sublist(start));
-  }
+  int get _lastChainStart => _chainOf(chips.length).lastOrNull ?? chips.length;
+
+  ChainOutcome get _lastChainTotal =>
+      evaluator.answerOf(chips.sublist(_lastChainStart));
+
+  bool get _lastChainFailsOnlyAtItsEnd =>
+      evaluator.fold(chips.sublist(_lastChainStart, chips.length - 1))
+          is! ChainFailed;
 
   Iterable<int> _chainOf(int index) sync* {
     for (var at = index - 1; at >= 0; at--) {
@@ -3282,20 +3831,52 @@ class Tape extends Equatable {
         TapeChip() => false,
       };
 
-  TapeChip? _rebuiltError(ErrorChip error) => switch (_lastChainTotal) {
+  TapeChip? _rebuiltError(ErrorChip error, {required bool failsAsError}) {
+    if (error.trigKey case final key?) {
+      return _rebuilt(
+        ResultChip(key: key, value: const Scalar(0)),
+        failsAsError: failsAsError,
+      );
+    }
+    return _withinTheEdit(_rebuiltCalcError(error), failsAsError: failsAsError);
+  }
+
+  TapeChip? _rebuiltCalcError(ErrorChip error) => switch (_lastChainTotal) {
     ChainFailed(error: final failure) => ErrorChip(
       failure,
       replacesAResult: true,
       readIn: error.readIn,
     ),
-    ChainValue(:final value, isCalculation: true) => ResultChip(
-      key: calcKey,
-      value: _readIn(_inCubicYardsWhenLarge(value), error.readIn),
-      isUnitTapped: error.readIn != null,
-      readIn: error.readIn,
-    ),
+    ChainValue(:final value, :final isCalculation)
+        when isCalculation || _lastChainIsALoneClosedBracket =>
+      _orTooLarge(
+        ResultChip(
+          key: calcKey,
+          value: _readIn(
+            isCalculation
+                ? formatter.asLanded(value)
+                : _spelledAsAnAnswer(value),
+            error.readIn,
+          ),
+          isUnitTapped: error.readIn != null,
+          readIn: error.readIn,
+        ),
+      ),
     _ => null,
   };
+
+  TapeChip? _withinTheEdit(TapeChip? rebuilt, {required bool failsAsError}) =>
+      rebuilt is ErrorChip && !failsAsError ? null : rebuilt;
+
+  TapeChip _orTooLarge(ResultChip rebuilt) =>
+      formatter.isTooLarge(rebuilt.value)
+      ? ErrorChip(
+          CalculationError.outOfRange,
+          replacesAResult: true,
+          readIn: rebuilt.readIn,
+          trigKey: TrigFunction.named(rebuilt.key)?.key,
+        )
+      : rebuilt;
 
   bool get _lastChainIsALoneClosedBracket =>
       switch ([for (final index in _chainOf(chips.length)) chips[index]]) {
@@ -3305,42 +3886,58 @@ class Tape extends Equatable {
 
   TapeChip? _rebuilt(ResultChip result, {required bool failsAsError}) {
     if (TrigFunction.values.any((function) => _isAnswerOf(result, function))) {
-      return rebuiltTrigAnswer(result);
+      final rebuilt = rebuiltTrigAnswer(result);
+      if (rebuilt == null) return null;
+      return _withinTheEdit(_orTooLarge(rebuilt), failsAsError: failsAsError);
     }
     if (result.size case final size?) return _recounted(result, size);
+    if (result.rate case final rate?) return _recosted(result, rate);
+    if (result.density case final density?) {
+      return _reweighed(result, density);
+    }
     if (isACoveredAreaKey(result.key)) return _coveredAgain(result);
     if (result.key == calcKey) {
-      return switch (_lastChainTotal) {
+      final rebuilt = switch (_lastChainTotal) {
         ChainValue(:final value, :final isCalculation)
             when isCalculation || _lastChainIsALoneClosedBracket =>
-          ResultChip(
-            key: calcKey,
-            value: _inTheReadingOf(
-              result,
-              isCalculation ? _inCubicYardsWhenLarge(value) : value,
+          _orTooLarge(
+            ResultChip(
+              key: calcKey,
+              value: _inTheReadingOf(
+                result,
+                isCalculation
+                    ? formatter.asLanded(value)
+                    : _spelledAsAnAnswer(value),
+              ),
+              operator: result.operator,
+              isUnitTapped: result.isUnitTapped,
+              readIn: result.readIn,
             ),
-            operator: result.operator,
-            isUnitTapped: result.isUnitTapped,
-            readIn: result.readIn,
           ),
-        ChainFailed(:final error) when failsAsError => ErrorChip(
+        ChainFailed(:final error) => ErrorChip(
           error,
           replacesAResult: true,
           readIn: result.readIn,
         ),
         _ => null,
       };
+      return _withinTheEdit(rebuilt, failsAsError: failsAsError);
     }
 
-    final answers = const DeterministicRules().answersFor(namedValues);
+    final answers = const DeterministicRules().answersFor(
+      namedValues,
+      formatter: formatter,
+    );
     for (final answer in answers) {
       if (answer.key == result.key) {
-        return ResultChip(
-          key: result.key,
-          value: _inTheReadingOf(result, _inCubicYardsWhenLarge(answer.value)),
-          operator: result.operator,
-          isUnitTapped: result.isUnitTapped,
-          readIn: result.readIn,
+        return _unlessTooLarge(
+          ResultChip(
+            key: result.key,
+            value: _inTheReadingOf(result, formatter.asLanded(answer.value)),
+            operator: result.operator,
+            isUnitTapped: result.isUnitTapped,
+            readIn: result.readIn,
+          ),
         );
       }
     }
@@ -3351,10 +3948,12 @@ class Tape extends Equatable {
             final Angle pitch,
             Angle(:final spelling),
           )) {
-            return ResultChip(
-              key: result.key,
-              value: pitch.spelledAs(spelling),
-              operator: result.operator,
+            return _unlessTooLarge(
+              ResultChip(
+                key: result.key,
+                value: pitch.spelledAs(spelling),
+                operator: result.operator,
+              ),
             );
           }
         }
@@ -3375,24 +3974,31 @@ class Tape extends Equatable {
             _ => null,
           }
         : const DeterministicRules()
-              .answersFor(namedValues)
+              .answersFor(namedValues, formatter: formatter)
               .where((answer) => answer.key == from)
               .map((answer) => answer.value)
               .whereType<Area>()
               .firstOrNull;
     if (area == null) return null;
-    return ResultChip(
-      key: covered.key,
-      value: _inTheReadingOf(covered, area),
-      operator: covered.operator,
-      readIn: covered.readIn,
-      namedFrom: from,
+    return _unlessTooLarge(
+      ResultChip(
+        key: covered.key,
+        value: _inTheReadingOf(covered, area),
+        operator: covered.operator,
+        isUnitTapped: covered.isUnitTapped,
+        readIn: covered.readIn,
+        namedFrom: from,
+      ),
     );
   }
 
+  ResultChip? _unlessTooLarge(ResultChip rebuilt) =>
+      formatter.isTooLarge(rebuilt.value) ? null : rebuilt;
+
   // A count is made again from the area before it at the size it was made
   // at (rule 4.7: "recomputes in place"); with no area left to count, or an
-  // area of zero or less, there is no count and the chip goes.
+  // area of zero or less, there is no count and the chip goes, as it does
+  // when the count is above the limit.
   ResultChip? _recounted(ResultChip count, PieceSize size) {
     final area = _finishedAreaIn(
       chips.reversed.skip(acceptedCounts.length).firstOrNull,
@@ -3402,7 +4008,72 @@ class Tape extends Equatable {
         .firstOrNull;
     if (area == null || trade == null) return null;
     return switch (const Trades().countsFor(trade, area, [size])) {
-      [final made] => ResultChip(key: count.key, value: made.value, size: size),
+      [final made] => _unlessTooLarge(
+        ResultChip(key: count.key, value: made.value, size: size),
+      ),
+      _ => null,
+    };
+  }
+
+  ResultChip? _recosted(ResultChip cost, CostRate rate) {
+    // A cost is made again from the value the tape ends on — the chips
+    // before the cost, as the rebuild hands them — at the rate it was priced
+    // at (rule 4.7: "recomputes in place"), a typed value as it was typed
+    // (row 624), and still at that rate when the edit or a new System of
+    // units writes the value in another unit; with no priced value left
+    // before it there is no cost and the chip goes.
+    final priced = pricedChip;
+    final (value, isSheetCount) = switch (priced) {
+      ResultChip(:final key, :final value) => (
+        value,
+        key == Trade.drywall.resultKey,
+      ),
+      final ValueChip chip => (chip.value(parser), false),
+      _ => (null, false),
+    };
+    if (value == null) return null;
+    return switch (const Trades().costAt(
+      rate,
+      value,
+      isSheetCount: isSheetCount,
+      isTyped: priced is ValueChip,
+    )) {
+      final made? => ResultChip(key: cost.key, value: made.cost, rate: rate),
+      null => null,
+    };
+  }
+
+  ResultChip? _reweighed(ResultChip weight, NamedDensity density) {
+    // A weight is made again from the volume before it, as a cost is priced
+    // again (rules 4.7 and 4.8), as the material it was weighed as and in
+    // the unit a unit key read it in; with no volume left before it, board
+    // feet (row 680), or a new weight above 19,999,999.99, the chip goes.
+    final weighed = pricedChip;
+    final volume = switch (weighed) {
+      ResultChip(value: final Volume volume) => volume,
+      final ValueChip chip => switch (chip.value(parser)) {
+        final Volume volume => volume,
+        _ => null,
+      },
+      _ => null,
+    };
+    if (volume == null || volume.isMadeInBoardFeet) return null;
+    return switch (const Trades().weightsFor(
+      volume,
+      [density],
+      system: preferences.system,
+      isTyped: weighed is ValueChip,
+    )) {
+      [final made]
+          when !formatter.isTooLarge(made.weight) ||
+              _inTheReadingOf(weight, made.weight) == weight.value =>
+        ResultChip(
+          key: weight.key,
+          value: _inTheReadingOf(weight, made.weight),
+          isUnitTapped: weight.isUnitTapped,
+          readIn: weight.readIn,
+          density: density,
+        ),
       _ => null,
     };
   }
@@ -3417,7 +4088,10 @@ class Tape extends Equatable {
     return _readIn(value, result.readIn);
   }
 
-  Quantity _readIn(Quantity value, Unit? unit) {
+  Quantity _readIn(Quantity value, Unit? picked) {
+    final unit = value is! Length && picked == Unit.footInch
+        ? Unit.foot
+        : picked;
     if (unit == null || unit == _unitOf(value)) return value;
     return switch (ladder.press(
       tokens: ladder.speller.spell(value),
@@ -3446,6 +4120,13 @@ class Tape extends Equatable {
   Tape append(TapeChip chip) {
     final sealed = _sealed();
     return sealed._with([...sealed.chips, chip]);
+  }
+
+  TapeOutcome _typedInside(int index, TapeOutcome Function(Tape inner) key) {
+    if (openBracket?.inner.lastOrNull is ErrorChip) {
+      return const TapeRefused(TapeRefusal.bracketHoldsTooLarge);
+    }
+    return _inside(index, key);
   }
 
   TapeOutcome _inside(int index, TapeOutcome Function(Tape inner) key) {
@@ -3561,6 +4242,8 @@ class Tape extends Equatable {
       key: unit,
     );
     return switch (outcome) {
+      UnitKeyConverted(:final value) when formatter.isTooLarge(value) =>
+        const TapeEntryRefused(EntryRefusal.tooLarge),
       UnitKeyConverted(:final value) => TapeChanged(
         _with([
           ...chips.sublist(0, chips.length - 1),
@@ -3570,6 +4253,8 @@ class Tape extends Equatable {
             operator: result.operator,
             isUnitTapped: true,
             readIn: unit,
+            namedFrom: result.namedFrom,
+            density: result.density,
           ),
         ]),
       ),
@@ -3610,7 +4295,7 @@ class Tape extends Equatable {
             ) &&
             final error) {
       final repaired = _with([...chips.sublist(0, index - 1), divisor]);
-      final landed = repaired._rebuiltError(error);
+      final landed = repaired._rebuiltError(error, failsAsError: true);
       if (landed case ErrorChip(error: CalculationError.divisionByZero)) {
         return (
           tape: _replaceChipAt(index, _reopenedEmpty(divisor)),

@@ -20,6 +20,10 @@ class FakeDeviceSpaceStorageService implements DeviceSpaceStorageService {
   /// When set, [getSetting] waits for it to complete before it answers.
   Future<void>? holdReadsUntil;
 
+  /// Completes when [getSetting] is first called, so a test can wait for a
+  /// read to start before it releases [holdReadsUntil].
+  Completer<void> readStarted = Completer<void>();
+
   /// When true, [removeSetting] throws.
   bool shouldThrowOnRemove = false;
 
@@ -38,6 +42,7 @@ class FakeDeviceSpaceStorageService implements DeviceSpaceStorageService {
     shouldThrowOnRead = false;
     shouldThrowOnWrite = false;
     holdReadsUntil = null;
+    readStarted = Completer<void>();
     shouldThrowOnRemove = false;
     saveGate = null;
     removeGate = null;
@@ -45,6 +50,7 @@ class FakeDeviceSpaceStorageService implements DeviceSpaceStorageService {
 
   @override
   Future<T?> getSetting<T>(DeviceSetting setting) async {
+    if (!readStarted.isCompleted) readStarted.complete();
     await holdReadsUntil;
     if (shouldThrowOnRead) throw Exception('read failed');
     final value = _settings[setting];

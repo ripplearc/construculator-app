@@ -35,6 +35,7 @@ void main() {
           Unit.inch,
           holdsLengthOnly: LengthOnlyKeys.all.contains(current.beingTyped?.key),
         ),
+        'yd' => current.pressUnit(Unit.yard),
         'lbs' => current.pressUnit(Unit.pound),
         '×' => current.pressOperator(Operator.multiply),
         '+' => current.pressOperator(Operator.add),
@@ -126,6 +127,56 @@ void main() {
       expect(row(named), row(area));
       expect(row(named).first, 'Drywall: 5.63 (48in x 96in)');
       expect(row(named), isNot(contains(startsWith('Area'))));
+    });
+
+    test('a covered area an edit makes too large for the unit it is read in '
+        'goes and is named, as a rule answer does', () {
+      for (final (keys, edit, left) in const [
+        ('5 ft × 5 ft = [Drywal] in', 'tap:0 ⌫ ⌫ 9 9 9 9 9 ft', '99999ft|×5ft'),
+        (
+          '5 ft ft [Drywal] in',
+          'tap:0 ⌫ ⌫ ⌫ 1 9 9 9 9 9 9 9 ft ft',
+          '19999999ft²',
+        ),
+      ]) {
+        final edited = pressed(edit, tape: pressed(keys));
+        final outcome = edited.tapChip(0);
+        expect(texts(changed(outcome)).join('|'), left, reason: keys);
+        expect((outcome as TapeChanged).removed, ['Drywall covered area']);
+      }
+    });
+
+    test('an Area the sides make above the limit is not named by either key '
+        '(Section 5.3)', () {
+      final sides = pressed('[Length] 1 9 9 9 9 9 9 9 ft [Width] 2 ft');
+      for (final trade in Trade.values) {
+        expect(sides.pressTradeKey(trade), isNot(isA<TapeChanged>()));
+      }
+    });
+
+    test('a typed area above the limit, on a tape saved before there was '
+        'one, is not named by either key and not counted (Section 5.3)', () {
+      for (final digits in ['30000000', '9223372036854776']) {
+        final saved = Tape(
+          chips: [
+            ValueChip(
+              entry: EntryBuffer([
+                Token(digits: digits, unit: Unit.centimetre, power: 2),
+              ]),
+              isActive: false,
+            ),
+          ],
+        );
+
+        expect(saved.countedArea, isNull, reason: digits);
+        for (final trade in Trade.values) {
+          expect(
+            saved.pressTradeKey(trade),
+            isNot(isA<TapeChanged>()),
+            reason: digits,
+          );
+        }
+      }
     });
 
     test('Msnry names it Masonry covered area, which is counted in pieces; '
@@ -228,6 +279,14 @@ void main() {
         ('a length', pressed('[Length] 2 0 ft')),
         ('a count', counted(pressed('1 8 0 ft ft'))),
         ('a room', room),
+        (
+          'a room whose walls are above the limit',
+          pressed('[Length] 1 ft [Width] 1 ft [Height] 1 9 9 9 9 9 9 9 ft'),
+        ),
+        (
+          'a room whose floor is above the limit',
+          pressed('[Length] 5 0 0 0 ft [Width] 5 0 0 0 ft [Height] 8 ft'),
+        ),
         ('an area an operator leads', pressed('5 ft ft + 1 8 0 ft ft')),
         ('an open bracket', pressed('( 1 8 0 ft ft')),
         ('a reopened chip', pressed('$wall accept:Area tap:0')),
@@ -358,6 +417,19 @@ void main() {
       final edited = pressed('tap:0 ⌫ ⌫ ⌫ 2 0 ft tap:0', tape: named);
 
       expect(texts(edited)[3], 'Masonry covered area200ft²');
+    });
+
+    test('a unit key keeps what it was named from, and an edit keeps the '
+        'unit it was read in: the 20yd² of a 20ft by 9ft wall follows the '
+        'wall to 30yd²', () {
+      final read = pressed('yd', tape: pressed('$wall [Drywal]'));
+
+      final untouched = pressed('tap:0 tap:0', tape: read);
+      final edited = pressed('tap:0 ⌫ ⌫ ⌫ 3 0 ft tap:0', tape: read);
+
+      expect(texts(read).last, 'Drywall covered area20yd²');
+      expect(untouched.chips, read.chips);
+      expect(texts(edited).last, 'Drywall covered area30yd²');
     });
 
     test('named from a typed area, it follows what is typed there', () {
@@ -782,11 +854,10 @@ void main() {
       }
     });
 
-    test('the largest length the entry takes, 14 digits of feet, and 14 '
-        'digits of cubic feet are read and not refused', () {
-      const digits = '9 9 9 9 9 9 9 9 9 9 9 9 9 9';
-      final length = pressed('$digits ft');
-      final volume = pressed('$digits ft ft ft');
+    test('the largest length and the largest volume the entry takes, '
+        '19999999.99ft and 19999999ft³, are read and not refused', () {
+      final length = pressed('1 9 9 9 9 9 9 9 . 9 9 ft');
+      final volume = pressed('1 9 9 9 9 9 9 9 ft ft ft');
 
       expect(
         length.quantityAMaterialsKeyReads(MaterialsKey.footing),
@@ -847,6 +918,51 @@ void main() {
           const TapeRefused(TapeRefusal.areaMustBeMoreThanZero),
           reason: keys,
         );
+      }
+    });
+
+    test('Drywal, Msnry and Cost on a closed bracket worth an area of zero or '
+        'less are refused with "Area must be more than zero", with no = '
+        'pressed (row 641)', () {
+      for (final keys in [
+        '( 0 ft ft − 1 2 ft ft (',
+        '( 1 2 ft ft − 1 2 ft ft (',
+        '( 0 ft × 1 0 ft (',
+      ]) {
+        final tape = pressed(keys);
+
+        expect(tape.pressTradeKey(Trade.drywall), isNull, reason: keys);
+        expect(tape.pressTradeKey(Trade.masonry), isNull, reason: keys);
+        for (final key in const [
+          MaterialsKey.drywall,
+          MaterialsKey.masonry,
+          MaterialsKey.cost,
+        ]) {
+          expect(
+            tape.pressMaterialsKey(key),
+            const TapeRefused(TapeRefusal.areaMustBeMoreThanZero),
+            reason: '$keys, $key',
+          );
+        }
+      }
+    });
+
+    test('Drywal and Msnry refuse no closed bracket worth an area above zero, '
+        'and read none that an operator leads or that is still open (row '
+        '641)', () {
+      final positive = pressed('( 1 8 ft × 1 0 ft (');
+      final led = pressed('5 ft ft + ( 0 ft ft − 1 2 ft ft (');
+      final open = pressed('( 0 ft ft − 1 2 ft ft');
+
+      for (final key in const [MaterialsKey.drywall, MaterialsKey.masonry]) {
+        expect(
+          (positive.quantityAMaterialsKeyReads(key) as Area).squareTicks,
+          180 * Length.ticksPerFoot * Length.ticksPerFoot,
+          reason: '$key',
+        );
+        expect(positive.pressMaterialsKey(key), isNull, reason: '$key');
+        expect(led.pressMaterialsKey(key), isNull, reason: '$key');
+        expect(open.pressMaterialsKey(key), isNull, reason: '$key');
       }
     });
 

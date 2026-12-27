@@ -129,6 +129,7 @@ class CalculatorLabelFormatter {
     CalculationError.dimensionError => l10n.calculatorErrorDimension,
     CalculationError.divisionByZero => l10n.calculatorErrorDivisionByZero,
     CalculationError.outOfRange => l10n.calculatorErrorTooLarge,
+    CalculationError.tooSmall => l10n.calculatorErrorTooSmall,
   };
 
   /// The most characters a suggestion's name may have to replace the =
@@ -156,9 +157,12 @@ class CalculatorLabelFormatter {
         null => '',
       };
 
-  /// The value on a strip chip: a sheet count with its size, "5.63 sheets
-  /// (48in x 96in)" (term 2.10: the assumption it used inside the chip);
-  /// every other chip its value as the tape's formatter wrote it.
+  /// The value on a strip chip with the stored fact it used inside the
+  /// chip (term 2.10; decision tree rows 231 and 588): a sheet count with
+  /// its size, "5.63 sheets (48in x 96in)", a weight with its material,
+  /// "4.05 ton (concrete)", and a cost with its rate, "\$300.00
+  /// (\$150.00/yd³)"; every other chip its value as the tape's formatter
+  /// wrote it.
   String suggestionText(CalculatorSuggestion suggestion) =>
       switch (suggestion) {
         CalculatorSuggestion(
@@ -167,6 +171,18 @@ class CalculatorLabelFormatter {
           basis: final size?,
         ) =>
           l10n.calculatorOfferSheetCount(text, size),
+        CalculatorSuggestion(
+          kind: CalculatorSuggestionKind.materialWeight,
+          :final text,
+          basis: final material?,
+        ) =>
+          l10n.calculatorOfferWeight(text, material),
+        CalculatorSuggestion(
+          kind: CalculatorSuggestionKind.cost,
+          :final text,
+          basis: final rate?,
+        ) =>
+          l10n.calculatorOfferCost(text, rate),
         CalculatorSuggestion(:final text) => text,
       };
 
@@ -594,6 +610,13 @@ class CalculatorLabelFormatter {
     _ => unitName(unit),
   };
 
+  String _unitKeyName(Unit unit) => switch (unit) {
+    Unit.foot => l10n.calculatorKeyFeet,
+    Unit.inch => l10n.calculatorKeyInch,
+    Unit.yard => l10n.calculatorKeyYards,
+    _ => unitKeyFace(unit),
+  };
+
   /// The longest strip note that fits two lines on a 300 px screen (UX
   /// Design Doc Section 1.8: "Each English note is about 52 characters or
   /// fewer").
@@ -789,6 +812,28 @@ class CalculatorLabelFormatter {
       ),
       _ => l10n.calculatorToastMaterialsNeedsLengthTitle(_keyName(key)),
     },
+    CalculatorBesideNamedSizesToast(:final unit) =>
+      l10n.calculatorToastLastKeyPressDidNothingTitle(_unitKeyName(unit)),
+    CalculatorOnlyHeightGoesWithAnAreaToast(:final key) ||
+    CalculatorAreaAndHeightMakeAVolumeToast(:final key) ||
+    CalculatorSizeDoesNotGoWithAnAreaToast(:final key) ||
+    CalculatorSizeDoesNotGoWithAVolumeToast(
+      :final key,
+    ) => l10n.calculatorToastLastKeyPressDidNothingTitle(displayLabel(key)),
+    CalculatorSidesTakesACountToast(:final unit) =>
+      l10n.calculatorToastLastKeyPressDidNothingTitle(_unitKeyName(unit)),
+    CalculatorPartNeedsItsLengthUnitToast(:final refusedUnit) =>
+      l10n.calculatorToastLastKeyPressDidNothingTitle(
+        _unitKeyName(refusedUnit),
+      ),
+    CalculatorPartHasNoUnitYetToast(:final number) =>
+      l10n.calculatorToastPartHasNoUnitYetTitle(number),
+    CalculatorPartRefusesUnitToast(
+      refusedUnit: Unit(dimension: Dimension.weight),
+    ) =>
+      l10n.calculatorToastCannotAddAWeightTitle,
+    CalculatorPartRefusesUnitToast(:final refusedUnit) =>
+      l10n.calculatorToastCannotAppendTitle(unitName(refusedUnit)),
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyTitle,
     CalculatorMinutesTwoDigitsToast() || CalculatorMinutesThirdDigitToast() =>
       l10n.calculatorToastMinutesTwoDigitsTitle,
@@ -891,6 +936,123 @@ class CalculatorLabelFormatter {
     CalculatorVolumeMoreThanZeroToast() =>
       l10n.calculatorToastVolumeMoreThanZeroBody,
     final CalculatorMaterialsKeyNeedsToast toast => needsBody(toast),
+    CalculatorBesideNamedSizesToast(
+      raisesToAVolume: true,
+      sizeKeys: [final key],
+      sizeValues: [final size],
+      :final number,
+      :final unit,
+    ) =>
+      l10n.calculatorToastGoesWithAnAreaNotAVolumeBody(
+        displayLabel(key),
+        size,
+        number,
+        unit.suffix,
+      ),
+    CalculatorBesideNamedSizesToast(
+      sizesMakeAnArea: true,
+      sizeKeys: [final first, final second, ...],
+      sizeValues: [final firstValue, final secondValue, ...],
+      :final number,
+      :final value,
+    ) =>
+      l10n.calculatorToastAlreadyMakeAnAreaBody(
+        displayLabel(first),
+        firstValue,
+        displayLabel(second),
+        secondValue,
+        number,
+        value,
+      ),
+    CalculatorBesideNamedSizesToast(
+      sizeKeys: [final first, final second, ...],
+      sizeValues: [final firstValue, final secondValue, ...],
+      :final number,
+      :final unit,
+    ) =>
+      l10n.calculatorToastDoNotGoWithAnAreaBody(
+        displayLabel(first),
+        firstValue,
+        displayLabel(second),
+        secondValue,
+        number,
+        unit.suffix,
+      ),
+    CalculatorBesideNamedSizesToast(
+      sizeKeys: [final key],
+      sizeValues: [final size],
+      :final number,
+      :final unit,
+    ) =>
+      l10n.calculatorToastDoesNotGoWithAnAreaBody(
+        displayLabel(key),
+        size,
+        number,
+        unit.suffix,
+      ),
+    CalculatorBesideNamedSizesToast() => '',
+    CalculatorOnlyHeightGoesWithAnAreaToast(:final area) =>
+      l10n.calculatorToastOnlyHeightGoesWithAnAreaBody(area),
+    CalculatorAreaAndHeightMakeAVolumeToast(
+      :final height,
+      :final area,
+      :final volume,
+    ) =>
+      l10n.calculatorToastAlreadyMakeAVolumeBody(height, area, volume),
+    CalculatorSizeDoesNotGoWithAnAreaToast(:final key, :final area) =>
+      l10n.calculatorToastSizeDoesNotGoWithAnAreaBody(displayLabel(key), area),
+    CalculatorSizeDoesNotGoWithAVolumeToast(:final area?, :final volume) =>
+      l10n.calculatorToastHeightGoesWithAnAreaNotAVolumeBody(area, volume),
+    CalculatorSizeDoesNotGoWithAVolumeToast(:final key, :final volume) =>
+      l10n.calculatorToastSizeDoesNotGoWithAVolumeBody(
+        displayLabel(key),
+        volume,
+      ),
+    CalculatorSidesTakesACountToast(:final count, hasItsSize: true) =>
+      l10n.calculatorToastSidesCountPressEqualsBody(count),
+    CalculatorSidesTakesACountToast(:final count) =>
+      l10n.calculatorToastSidesCountPressDiameterBody(count),
+    CalculatorPartHasNoUnitYetToast(
+      :final value,
+      :final unit,
+      refusedEquals: true,
+    ) =>
+      l10n.calculatorToastPartHasNoUnitYetOnEqualsBody(
+        _unitKeyName(unit),
+        value,
+      ),
+    CalculatorPartHasNoUnitYetToast(
+      :final value,
+      :final unit,
+      offersEquals: true,
+    ) =>
+      l10n.calculatorToastPartHasNoUnitYetOrEqualsBody(
+        _unitKeyName(unit),
+        value,
+      ),
+    CalculatorPartHasNoUnitYetToast(:final value, :final unit) =>
+      l10n.calculatorToastPartHasNoUnitYetBody(_unitKeyName(unit), value),
+    CalculatorPartRefusesUnitToast(
+      refusedUnit: Unit(dimension: Dimension.weight),
+      :final typed,
+      :final value,
+      :final unit,
+    ) =>
+      l10n.calculatorToastPartIsALengthBody(typed, _unitKeyName(unit), value),
+    CalculatorPartRefusesUnitToast(:final value, :final unit) =>
+      l10n.calculatorToastStaysInOneSystemBody(_unitKeyName(unit), value),
+    CalculatorPartNeedsItsLengthUnitToast(
+      :final finished,
+      :final number,
+      :final value,
+      :final unit,
+    ) =>
+      l10n.calculatorToastPartNeedsItsLengthUnitBody(
+        finished,
+        number,
+        _unitKeyName(unit),
+        value,
+      ),
     CalculatorPartUnderSixtyToast() => l10n.calculatorToastPartUnderSixtyBody,
     CalculatorMinutesTwoDigitsToast() =>
       l10n.calculatorToastMinutesTwoDigitsBody,

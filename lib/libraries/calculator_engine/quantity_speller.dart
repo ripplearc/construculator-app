@@ -124,13 +124,16 @@ class QuantitySpeller extends Equatable {
 
   static const int _centsPerDollar = 100;
 
+  static const int _inchesPerFoot = Length.ticksPerFoot ~/ Length.ticksPerInch;
+
   List<Token> _wholeFeetAndDecimalInches(Rational inches) {
-    var feet = (inches / Unit.foot.inchesPer).floor();
+    var feet = (inches.floor() / _inchesPerFoot).floor();
     var leftover = _roundedTo(
-      (inches - Rational(feet) * Unit.foot.inchesPer).toDouble(),
+      (inches.numerator - feet * _inchesPerFoot * inches.denominator) /
+          inches.denominator,
       compoundInchDecimals,
     );
-    if (leftover >= Unit.foot.inchesPer.toDouble()) {
+    if (leftover >= _inchesPerFoot) {
       feet += 1;
       leftover = 0;
     }

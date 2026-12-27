@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR ENGINE LONG FRACTION MUTATION TESTING -->
+    <!-- Target: the fallback of ChainArithmetic for a length whose exact
+         fraction outgrows a Rational (10ft x COS 37 x 1.15). Critical path: a
+         normal length must be rounded and kept, never read as Too large, and
+         a length really above the limit must stay Too large. Runs only
+         tape_long_fraction_test.dart, because the tests of this fallback are
+         in that file. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/chain_arithmetic.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE CA-1236 (R14, B17): a length whose exact fraction is too long
+             to keep fails its step instead of being rounded and kept -->
+        <regex pattern="\} on RationalOverflow \{\s*return _keptLength\(ticks, unit\);\s*\}" dotAll="true" id="long_fraction.overflow_is_an_error">
+            <mutation text="} on RationalOverflow { throw const _TicksOutOfRange(); }"/>
+            <mutation text="} on RationalOverflow { return _keptLength(0, unit); }"/>
+            <mutation text="} on RationalOverflow { return _keptLength(ticks, Unit.footInch); }"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R14, B17): one of the three steps works the exact
+             fraction out before the rounding can catch it -->
+        <regex pattern="Rational inches\(\) =&gt;\s*sign &gt; 0 \? left\.inches \+ right\.inches : left\.inches - right\.inches;" dotAll="true" id="long_fraction.sum_worked_out_first">
+            <mutation text="final early = _exactSum(left.inches, right.inches, sign); if (early == null) throw const _TicksOutOfRange(); Rational inches() =&gt; early;"/>
+            <mutation text="Rational inches() =&gt; left.inches + right.inches;"/>
+            <mutation text="Rational inches() =&gt; left.inches - right.inches;"/>
+        </regex>
+        <regex pattern="\(\) =&gt; length\.inches \* exact," id="long_fraction.scaling_worked_out_first">
+            <mutation text="() =&gt; _exactProduct(length.inches, exact) ?? (throw const _TicksOutOfRange()),"/>
+            <mutation text="() =&gt; length.inches / exact,"/>
+        </regex>
+        <regex pattern="\(\) =&gt; length\.inches / exact," id="long_fraction.division_worked_out_first">
+            <mutation text="() =&gt; _exactQuotient(length.inches, exact) ?? (throw const _TicksOutOfRange()),"/>
+            <mutation text="() =&gt; length.inches * exact,"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R14, B17): the double the rounded length is made
+             from is the wrong one -->
+        <regex pattern="final ticks = _magnitude\(length\) \* factor\.value;" id="long_fraction.scaled_ticks">
+            <mutation text="final ticks = _magnitude(length);"/>
+        </regex>
+        <regex pattern="final ticks = _magnitude\(length\) / divisor\.value;" id="long_fraction.divided_ticks">
+            <mutation text="final ticks = _magnitude(length);"/>
+        </regex>
+        <regex pattern="_magnitude\(left\) \+ sign \* _magnitude\(right\)," id="long_fraction.sum_ticks">
+            <mutation text="_magnitude(left) + _magnitude(right),"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="long_fraction" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_long_fraction_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

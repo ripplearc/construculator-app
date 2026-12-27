@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A NUMBER THE FORMATTER CANNOT WRITE (CA-1201; Section 5.3) -->
+    <!-- Targets: the guard at 2⁵³ and who goes through it, and the unit an
+         answer above the limit is offered in. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/quantity_formatter.dart</file>
+        <file>lib/libraries/calculator_engine/models/quantity.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE CA-1201a: the guard lets NaN through, or refuses nothing -->
+        <regex pattern="!\(value\.abs\(\) &lt; QuantityFormatter\.largestExactInteger\);" dotAll="true" id="quantity_formatter.writable.nan_passes">
+            <mutation text="value.abs() &gt;= QuantityFormatter.largestExactInteger;"/>
+            <mutation text="false;"/>
+        </regex>
+
+        <!-- RULE CA-1201b: 2⁵³ itself is written -->
+        <regex pattern="!\(value\.abs\(\) &lt; QuantityFormatter\.largestExactInteger\);" dotAll="true" id="quantity_formatter.writable.boundary">
+            <mutation text="!(value.abs() &lt;= QuantityFormatter.largestExactInteger);"/>
+        </regex>
+
+        <!-- RULE CA-1201c: the limit is 2⁶³, where the floor clamps -->
+        <regex pattern="static const double largestExactInteger = 9007199254740992;" dotAll="true" id="quantity_formatter.writable.limit">
+            <mutation text="static const double largestExactInteger = 9223372036854775808;"/>
+        </regex>
+
+        <!-- RULE CA-1201d: the D:M:S seconds skip the guard -->
+        <regex pattern="_GuardedNumberFormatter\.writable\(\s*degrees\.abs\(\) \* secondsPerDegree \* scale,?\s*\)," dotAll="true" id="quantity_formatter.writable.dms_unguarded">
+            <mutation text="degrees.abs() * secondsPerDegree * scale,"/>
+        </regex>
+
+        <!-- RULE CA-1201e: the rise in 12in skips the guard -->
+        <regex pattern="_GuardedNumberFormatter\.writable\(\s*inches\.abs\(\),?\s*\)" dotAll="true" id="quantity_formatter.writable.rise_unguarded">
+            <mutation text="inches.abs()"/>
+        </regex>
+
+        <!-- RULE CA-1201f: every other number skips the guard -->
+        <regex pattern="_numbers = _GuardedNumberFormatter\(\);" dotAll="true" id="quantity_formatter.writable.number_unguarded">
+            <mutation text="_numbers = DecimalNumberFormatter();"/>
+        </regex>
+
+        <!-- RULE CA-1201g: a number the writing path refuses is not too
+             large for the chain -->
+        <regex pattern="\} on RangeError \{\s*return true;\s*\}" dotAll="true" id="quantity_formatter.too_large.refusal_not_too_large">
+            <mutation text="} on RangeError { return false; }"/>
+        </regex>
+
+        <!-- RULE CA-1201h: a sum of money goes through the guard, so one of
+             any size is refused -->
+        <regex pattern="_sums = DecimalNumberFormatter\(\);" dotAll="true" id="quantity_formatter.writable.money_refused">
+            <mutation text="_sums = _GuardedNumberFormatter();"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): an answer still to land keeps its own unit above the limit, or leaves it below -->
+        <regex pattern="isTooLarge\(value\) \? asLanded\(value\) : value;" dotAll="true" id="quantity_formatter.as_offered.unit">
+            <mutation text="value;"/>
+            <mutation text="asLanded(value);"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): a value too large to write is written to see whether it is a zero -->
+        <regex pattern="if \(isTooLarge\(value\)\) return true;" dotAll="true" id="quantity_formatter.written_in_full.too_large_to_write">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="quantity_formatter_refusals" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/quantity_formatter_refusals_test.dart test/libraries/calculator_engine/units/quantity_formatter_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

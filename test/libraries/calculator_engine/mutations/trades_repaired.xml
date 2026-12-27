@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- Rules of trades.xml whose code changed. A rule whose id ends in
+         .repaired is the copy of the rule of that id in trades.xml, whose
+         pattern no longer fits the code. The test split of CA-1679 puts the
+         copy in the place of the old rule. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/trades.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 19: the volume is weighed exactly instead of as first
+             shown, is not read back from its unit, is taken in cubic feet,
+             or is read back from the unit on screen -->
+        <regex pattern="final\s*weighed\s*=\s*isTyped\s*\|\|\s*shown\s*==\s*0\s*\?\s*stored\s*:\s*shown;\s*return\s*weighed\s*/\s*_unitsPerCubicFoot\(asFirstMade\.unit\)\s*/\s*_cubicFeetPerCubicYard;" dotAll="true" id="trades.weight.cubic_yards_as_first_made.repaired">
+            <mutation text="return volume.cubicFeet / _cubicFeetPerCubicYard;"/>
+            <mutation text="final weighed = isTyped || shown == 0 ? stored : shown; return weighed / _cubicFeetPerCubicYard;"/>
+            <mutation text="final weighed = isTyped || shown == 0 ? stored : shown; return weighed / _unitsPerCubicFoot(asFirstMade.unit);"/>
+            <mutation text="final weighed = isTyped || shown == 0 ? stored : shown; return weighed / _unitsPerCubicFoot(volume.unit) / _cubicFeetPerCubicYard;"/>
+        </regex>
+
+        <!-- RULE 19b: a volume that shows as 0.00 weighs exactly 0 (the
+             stored-value branch is gone), or the branch is the other way
+             round -->
+        <regex pattern="final\s*weighed\s*=\s*isTyped\s*\|\|\s*shown\s*==\s*0\s*\?\s*stored\s*:\s*shown;" dotAll="true" id="trades.weight.in_words_is_weighed_as_stored.repaired">
+            <mutation text="final weighed = isTyped ? stored : shown;"/>
+            <mutation text="final weighed = isTyped || shown != 0 ? stored : shown;"/>
+            <mutation text="final weighed = stored;"/>
+        </regex>
+
+        <!-- RULE 20: the weight is in pounds, not hundredths; or always in
+             tons, or always in metric tons -->
+        <regex pattern="Weight\(_hundredthsOfPound,\s*unit:\s*tonUnder\(system\)\);" dotAll="true" id="trades.weight.weight.repaired">
+            <mutation text="Weight(_hundredthsOfPound / _hundredthsPerPound, unit: tonUnder(system));"/>
+            <mutation text="Weight(_hundredthsOfPound, unit: Unit.ton);"/>
+            <mutation text="Weight(_hundredthsOfPound, unit: Unit.metricTon);"/>
+        </regex>
+
+        <!-- RULE 21: a weight recount takes a density that weighs nothing,
+             or forgets the volume or the system -->
+        <regex pattern="if\s*\(!density\.isUsable\)\s*return\s*null;\s*return\s*MaterialWeight\(\s*volume:\s*volume,\s*density:\s*density,\s*system:\s*system,\s*isTyped:\s*isTyped,\s*\);" dotAll="true" id="trades.weight.recount.repaired">
+            <mutation text="return MaterialWeight(volume: volume, density: density, system: system, isTyped: isTyped);"/>
+            <mutation text="if (!density.isUsable) return null; return MaterialWeight(volume: const Volume(0), density: density, system: system, isTyped: isTyped);"/>
+            <mutation text="if (!density.isUsable) return null; return MaterialWeight(volume: volume, density: density, system: MeasurementSystem.metric, isTyped: isTyped);"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="trades_repaired" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/trades_test.dart test/libraries/calculator_engine/units/models/quantity_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

@@ -529,3 +529,287 @@ final class CalculatorIncompatibleKindsToast extends CalculatorToast {
     leftSource,
   ];
 }
+
+/// A bare value refused its raise beside the named sizes on the tape
+/// (decision tree rows 585, 586 and 619; CA-1581). The title names the unit
+/// key: "Last Inch press did nothing". Beside two or more sizes the body
+/// reads "Length 20in and Height 9in already make an area. 50 stays 50in."
+/// (row 585) when Length, Width and Height hold two of them, and otherwise
+/// "Rise 3in and Run 4in do not go with 2in². Press × to multiply." Beside
+/// one size other than Height it reads "Length 3in does not go with 2in². 2
+/// stays 2in. Press × to multiply." (row 619, Cases 1 and 3). A volume next to Height alone reads "Height 9in goes with 50in²,
+/// not 50in³. Press = for the volume." (row 619, Case 2).
+final class CalculatorBesideNamedSizesToast extends CalculatorToast {
+  /// The unit key that was pressed again.
+  final Unit unit;
+
+  /// Whether the refused press would have made a volume next to Height
+  /// alone (row 619, Case 2), not an area.
+  final bool raisesToAVolume;
+
+  /// Whether [sizeKeys] make an area two by two — Length, Width and Height
+  /// do (row 585) — where Rise and Run, or Length and Diag, do not.
+  final bool sizesMakeAnArea;
+
+  /// The ids of the named sizes the Alert names, in tape order: the sides
+  /// alone when [sizesMakeAnArea], else every named size on the tape.
+  final List<String> sizeKeys;
+
+  /// The named sizes as the tape writes them ("20in"), in the same order.
+  final List<String> sizeValues;
+
+  /// The number of the bare value without its unit ("50").
+  final String number;
+
+  /// The bare value as the value row shows it ("50in").
+  final String value;
+
+  /// The Alert for [unit] pressed again on the bare value [value].
+  const CalculatorBesideNamedSizesToast({
+    required this.unit,
+    required this.sizeKeys,
+    required this.sizeValues,
+    required this.number,
+    required this.value,
+    this.raisesToAVolume = false,
+    this.sizesMakeAnArea = false,
+  });
+
+  @override
+  List<Object?> get props => [
+    unit,
+    sizeKeys,
+    sizeValues,
+    number,
+    value,
+    raisesToAVolume,
+    sizesMakeAnArea,
+  ];
+}
+
+/// "Last Length press did nothing" / "Only Height goes with 2in². Press
+/// Height for a volume, or press × to multiply.": a named size other than
+/// Height — Length, Width, Rise, Run, Radius, Diameter or Diag — pressed
+/// while the tape holds a typed area on its own (decision tree rows 597 and
+/// 619, Case 3; rule 4.5). The area stays with its strip offers.
+final class CalculatorOnlyHeightGoesWithAnAreaToast extends CalculatorToast {
+  /// The id of the key that did nothing ("Length").
+  final String key;
+
+  /// The typed area as the tape writes it ("2in²").
+  final String area;
+
+  /// The Alert for [key] pressed beside the typed [area].
+  const CalculatorOnlyHeightGoesWithAnAreaToast({
+    required this.key,
+    required this.area,
+  });
+
+  @override
+  List<Object?> get props => [key, area];
+}
+
+/// "Last Length press did nothing" / "Height 9in and 50in² already make a
+/// volume. Press = for 450in³.": a named size other than Height pressed
+/// while the tape holds a typed area and Height, in either order (review of
+/// #1160, 18 December 2026). Without Height the Alert is
+/// [CalculatorOnlyHeightGoesWithAnAreaToast].
+final class CalculatorAreaAndHeightMakeAVolumeToast extends CalculatorToast {
+  /// The id of the key that did nothing ("Length").
+  final String key;
+
+  /// The Height as the tape writes it ("9in").
+  final String height;
+
+  /// The typed area as the tape writes it ("50in²").
+  final String area;
+
+  /// The volume the two make ("450in³").
+  final String volume;
+
+  /// The Alert for [key] pressed beside [area] and [height], which make
+  /// [volume].
+  const CalculatorAreaAndHeightMakeAVolumeToast({
+    required this.key,
+    required this.height,
+    required this.area,
+    required this.volume,
+  });
+
+  @override
+  List<Object?> get props => [key, height, area, volume];
+}
+
+/// "Last Length press did nothing" / "Length does not go with 2in². Press ×
+/// to multiply, or C to start again.": a named size other than Height pressed
+/// while the tape holds a typed area, Height and something else, a step or a
+/// second area, so Height is taken and the two make no volume alone (review
+/// of #1160, 24 December 2026).
+final class CalculatorSizeDoesNotGoWithAnAreaToast extends CalculatorToast {
+  /// The id of the key that did nothing ("Length").
+  final String key;
+
+  /// The typed area as the tape writes it ("2in²").
+  final String area;
+
+  /// The Alert for [key] pressed beside the typed [area] and Height.
+  const CalculatorSizeDoesNotGoWithAnAreaToast({
+    required this.key,
+    required this.area,
+  });
+
+  @override
+  List<Object?> get props => [key, area];
+}
+
+/// "Last Length press did nothing" / "Length does not go with 2in³. To use
+/// Length, press C first.": a named size pressed while the tape holds a
+/// volume on its own (rule 4.5; review of #1160, 24 December 2026). After
+/// Height on a typed volume the body is "Height goes with 50in², not 50in³.
+/// Press ⌫ for 50in², then press Height."
+final class CalculatorSizeDoesNotGoWithAVolumeToast extends CalculatorToast {
+  /// The id of the key that did nothing ("Length").
+  final String key;
+
+  /// The volume as the tape writes it ("2in³").
+  final String volume;
+
+  /// The area one ⌫ makes of [volume] ("2in²"), given when [key] is Height
+  /// and ⌫ leaves an area it goes with; else `null`.
+  final String? area;
+
+  /// The Alert for [key] pressed beside [volume].
+  const CalculatorSizeDoesNotGoWithAVolumeToast({
+    required this.key,
+    required this.volume,
+    this.area,
+  });
+
+  @override
+  List<Object?> get props => [key, volume, area];
+}
+
+/// "`<number>` has no unit yet" / "Press Inch for 12ft 5in. Or press ⌫,
+/// then + or ×.": a key that cannot close a part still being typed (12ft 5
+/// then Feet, an operator, a function, trig, D:M:S or bracket key) is
+/// refused and the part stays (rule 4.5; Section 6; tree rows 101, 337 and
+/// 547). "or =" only under a dimension key with an inch part under 12.
+/// = on a part of a foot or more, which only the Inch key closes, is told
+/// the same title with only the unit key: "55 has no unit yet" / "Press
+/// Inch for 12ft 55in." (row 77, words of 1 December 2026).
+final class CalculatorPartHasNoUnitYetToast extends CalculatorToast {
+  /// The part as typed, without a unit ("5", "50", "5.5").
+  final String number;
+
+  /// The compound as the part's unit key would close it, no carry applied
+  /// ("12ft 5in", "9ft 50in", "1m 5cm").
+  final String value;
+
+  /// The unit key the part waits for.
+  final Unit unit;
+
+  /// Whether = closes the part too: a named size whose inch part fits
+  /// under a foot.
+  final bool offersEquals;
+
+  /// Whether the key refused was =, on a part too large for = to close.
+  final bool refusedEquals;
+
+  /// The Alert for the part [number] that waits for [unit].
+  const CalculatorPartHasNoUnitYetToast({
+    required this.number,
+    required this.value,
+    required this.unit,
+    required this.offersEquals,
+    this.refusedEquals = false,
+  });
+
+  @override
+  List<Object?> get props => [number, value, unit, offersEquals, refusedEquals];
+}
+
+/// A weight key ("Can't add a weight here"), or a metric key after feet or
+/// yards ("Can't append meters here"), on a part waiting for its unit.
+final class CalculatorPartRefusesUnitToast extends CalculatorToast {
+  /// The unit key that was pressed.
+  final Unit refusedUnit;
+
+  /// The value as typed ("12ft 5").
+  final String typed;
+
+  /// The compound the part's own unit key would make ("12ft 5in").
+  final String value;
+
+  /// The unit key the part waits for.
+  final Unit unit;
+
+  /// The Alert for [refusedUnit] pressed on a part that waits for [unit].
+  const CalculatorPartRefusesUnitToast({
+    required this.refusedUnit,
+    required this.typed,
+    required this.value,
+    required this.unit,
+  });
+
+  @override
+  List<Object?> get props => [refusedUnit, typed, value, unit];
+}
+
+/// "Last Lbs press did nothing" / "18ft is a length, so 8 needs Inch. Press
+/// Inch for 18ft 8in.": Lbs, kg, a ton key or Bd Ft on a part waiting for its
+/// unit under a key that takes lengths (Width 18ft 8; decision tree row 620).
+final class CalculatorPartNeedsItsLengthUnitToast extends CalculatorToast {
+  /// The unit key that was pressed.
+  final Unit refusedUnit;
+
+  /// The finished length typed before the part ("18ft").
+  final String finished;
+
+  /// The part as typed, without a unit ("8").
+  final String number;
+
+  /// The compound the part's own unit key would make ("18ft 8in").
+  final String value;
+
+  /// The unit key the part waits for.
+  final Unit unit;
+
+  /// The Alert for [refusedUnit] pressed on the part [number] after the
+  /// length [finished].
+  const CalculatorPartNeedsItsLengthUnitToast({
+    required this.refusedUnit,
+    required this.finished,
+    required this.number,
+    required this.value,
+    required this.unit,
+  });
+
+  @override
+  List<Object?> get props => [refusedUnit, finished, number, value, unit];
+}
+
+/// "Last Feet press did nothing" / "Sides is a count. 6 means 6 sides. For
+/// the size, press Diameter.": a unit key under Sides, which takes a count
+/// (decision tree row 595; Section 3, "Takes: A count"). With Diameter or
+/// Radius already on the tape the body reads "Sides is a count. 6 means 6
+/// sides, with no unit. Press = for the answer." The count stays typed.
+final class CalculatorSidesTakesACountToast extends CalculatorToast {
+  /// The unit key that was pressed.
+  final Unit unit;
+
+  /// The count as typed ("6").
+  final String count;
+
+  /// Whether Diameter or Radius is already on the tape, so = answers.
+  final bool hasItsSize;
+
+  /// The Alert for [unit] pressed on the count [count] under Sides.
+  const CalculatorSidesTakesACountToast({
+    required this.unit,
+    required this.count,
+    required this.hasItsSize,
+  });
+
+  @override
+  List<Object?> get props => [unit, count, hasItsSize];
+}

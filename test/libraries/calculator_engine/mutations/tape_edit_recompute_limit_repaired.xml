@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- Rules of tape_edit_recompute.xml whose code changed. A rule whose id
+         ends in .repaired is the copy of the rule of that id in
+         tape_edit_recompute.xml, whose pattern no longer fits the code. The
+         test split of CA-1679 puts the copy in the place of the old rule. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE G1-4: the count made again keeps its old value -->
+        <regex pattern="\[final made\] =&gt; _unlessTooLarge\(\s*ResultChip\(key: count\.key, value: made\.value, size: size\),\s*\)," dotAll="true" id="tape_edit.recount.old_value_kept.repaired">
+            <mutation text="[final made] =&gt; _unlessTooLarge(ResultChip(key: count.key, value: count.value, size: size)),"/>
+        </regex>
+
+        <!-- RULE G1-5: the count made again loses its size -->
+        <regex pattern="\[final made\] =&gt; _unlessTooLarge\(\s*ResultChip\(key: count\.key, value: made\.value, size: size\),\s*\)," dotAll="true" id="tape_edit.recount.size_lost.repaired">
+            <mutation text="[final made] =&gt; _unlessTooLarge(ResultChip(key: count.key, value: made.value)),"/>
+        </regex>
+
+        <!-- RULE T2b-1 (CA-1096; rule 4.7): a count that names no size is
+             made again at the size asked for, or no count is -->
+        <regex pattern="case ResultChip\(size: _\?\) &amp;&amp; final count\) \{" dotAll="true" id="tape_edit.resize.count_without_a_size.repaired">
+            <mutation text="case final ResultChip count) {"/>
+        </regex>
+
+        <!-- RULE T2b-2: the count made again is put after the old one, or
+             takes the chip before it with it -->
+        <regex pattern="_with\(\[\.\.\.chips\.sublist\(0, chips\.length - 1\), \?recount\]\)," dotAll="true" id="tape_edit.resize.in_place.repaired">
+            <mutation text="_with([...chips, ?recount]),"/>
+            <mutation text="_with([...chips.sublist(0, chips.length - 2), ?recount]),"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_edit_recompute_limit_repaired" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_edit_recompute_test.dart test/libraries/calculator_engine/units/tape_edit_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

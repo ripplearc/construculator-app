@@ -1,3 +1,4 @@
+import 'package:construculator/libraries/calculator_engine/cost.dart';
 import 'package:construculator/libraries/calculator_engine/entry_buffer.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/read_as_offer.dart';
@@ -38,9 +39,21 @@ enum CalculationError {
   /// ÷ 0.
   divisionByZero,
 
-  /// The answer is too large to keep: a length beyond
-  /// [ChainArithmetic.maxTicks], or a number that overflowed to infinity.
+  /// The answer cannot be kept or shown: above [Quantity.largestShown] in
+  /// the unit it is written in, which the chip reads as "Too large" (Section
+  /// 5), a length beyond [ChainArithmetic.maxTicks], or a number that
+  /// overflowed to infinity.
   outOfRange,
+
+  /// A real length result below 1/32768 inch (1/512 of a tick) that is no
+  /// longer exact: its exact fraction outgrew a [Rational] (1in ÷ 9999999
+  /// three times), or it was scaled by a number with no finite decimal
+  /// spelling (1in × 1e-7). Only the answer of a chain is refused, never a
+  /// step on the way to it. It is refused as "Too small" rather than kept
+  /// as a zero that would say two lengths match when they do not (Section
+  /// 5, "Too small"). A length whose exact fraction fits is never too
+  /// small: 1in ÷ 40000 is kept and reads "Under 1/16in" (Section 6).
+  tooSmall,
 }
 
 /// The exact quantity a conversion re-spelled an entry from, with the entry
@@ -169,7 +182,8 @@ final class ValueChip extends TapeChip {
   /// The value the chip stands for: the exact quantity a conversion kept,
   /// else what the entry parses to; `null` while the entry is open. A bare
   /// number — one open token of digits and no unit, 78 or 0.65; a fraction
-  /// without a unit is not a number yet — is a scalar, unless it sits under
+  /// without a unit is not a number yet — is a scalar that carries its
+  /// typed decimal exactly ([Scalar.exact]), unless it sits under
   /// a function key that wants its unit (Section 5.1: Length 18 cannot be
   /// left); under Pitch, Slope or Sides it is the plain number those keys
   /// take ([keyWantsUnit]), in degrees under Pitch ([readsDegrees]) unless
@@ -202,7 +216,8 @@ final class ValueChip extends TapeChip {
     if (entry.isComplete) return _typedUnder(parser).parse(entry.tokens);
     if (!_isPlainNumber) return null;
     if (entry.isDegreesMinutesSeconds || readsDegrees) return _typedAngle;
-    return Scalar(entry.tokens.first.value);
+    final number = entry.tokens.first;
+    return Scalar(number.value, exact: parser.exactValueOf(number));
   }
 
   Angle get _typedAngle => Angle(
@@ -441,6 +456,17 @@ final class ResultChip extends TapeChip {
   /// typed area and for every other result.
   final String? namedFrom;
 
+  /// The stored rate a cost was priced at (Section 9, "Cost"; rule 4.7):
+  /// what its Rate and Waste pills show, and what the cost is made again
+  /// from when a chip before it is edited. `null` for every other result.
+  final CostRate? rate;
+
+  /// The stored material a weight was weighed as (Section 9, "Weight"; rule
+  /// 4.7): what the weight is made again from when a chip before it is
+  /// edited, and which material the strip offers no more. `null` for every
+  /// other result.
+  final NamedDensity? density;
+
   const ResultChip({
     required this.key,
     required this.value,
@@ -449,6 +475,8 @@ final class ResultChip extends TapeChip {
     this.readIn,
     this.size,
     this.namedFrom,
+    this.rate,
+    this.density,
   });
 
   @override
@@ -460,6 +488,8 @@ final class ResultChip extends TapeChip {
     readIn,
     size,
     namedFrom,
+    rate,
+    density,
   ];
 }
 
@@ -568,7 +598,20 @@ final class ErrorChip extends TapeChip {
   /// decision of 13 November 2026).
   final Unit? readIn;
 
-  const ErrorChip(this.error, {this.replacesAResult = false, this.readIn});
+  /// The key of the trig answer that was Too large here (Tangent), else
+  /// `null`. An edit that brings the angle back works that answer out again,
+  /// and a step after it never goes on from the value before the answer:
+  /// 88 + 1 = [TAN] × 10ft, edited to a tangent above the limit and back,
+  /// reads 572ft 10-13/16in again, not 89 × 10ft.
+  final String? trigKey;
+
+  /// Creates the chip of [error], which stands for no result unless told.
+  const ErrorChip(
+    this.error, {
+    this.replacesAResult = false,
+    this.readIn,
+    this.trigKey,
+  });
 
   /// Whether this is the error chip of a ÷ 0 whose divisor can still be
   /// retyped (Section 5, "Division by zero"), in whatever unit the result
@@ -578,5 +621,5 @@ final class ErrorChip extends TapeChip {
       error == CalculationError.divisionByZero && !replacesAResult;
 
   @override
-  List<Object?> get props => [error, replacesAResult, readIn];
+  List<Object?> get props => [error, replacesAResult, readIn, trigKey];
 }

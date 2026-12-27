@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- NAMED SIZES BESIDE AN AREA OR A VOLUME: THE ALERTS (CA-1581; rule 4.5;
+         review of 24 December 2026) -->
+    <!-- Targets: which Alert a refused named size gets, and its words. Runs
+         only calculator_bloc_named_sizes_test.dart. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+        <file>lib/features/calculator/presentation/formatters/calculator_label_formatter.dart</file>
+    </files>
+
+    <rules>
+        <!-- the Alert says "Press Height" though Height is on the tape -->
+        <regex pattern="if\s*\(volume\s*==\s*null\)\s*\{\s*return\s*CalculatorSizeDoesNotGoWithAnAreaToast\(key:\s*key,\s*area:\s*area\);\s*\}" dotAll="true" id="calculator_named_sizes.height_is_taken">
+            <mutation text="if (volume == null) { return CalculatorOnlyHeightGoesWithAnAreaToast(key: key, area: area); }"/>
+        </regex>
+        <regex pattern="if\s*\(height\s*==\s*null\)\s*\{\s*return\s*CalculatorOnlyHeightGoesWithAnAreaToast\(key:\s*key,\s*area:\s*area\);\s*\}" dotAll="true" id="calculator_named_sizes.no_height">
+            <mutation text="if (height == null) { return CalculatorSizeDoesNotGoWithAnAreaToast(key: key, area: area); }"/>
+        </regex>
+        <!-- another key gets the words of Height, or Height never does -->
+        <regex pattern="area:\s*key\s*==\s*DimensionKey\.height\.id\s*\?\s*tape\.areaOneBackspaceAway\?\.entry\.text\s*:\s*null," dotAll="true" id="calculator_named_sizes.height_words">
+            <mutation text="area: tape.areaOneBackspaceAway?.entry.text,"/>
+            <mutation text="area: null,"/>
+        </regex>
+        <!-- a typed volume is written anew, or a bracket has no text -->
+        <regex pattern="final\s*ValueChip\s*chip\s*=&gt;\s*chip\.entry\.text,\s*_\s*=&gt;\s*tape\.formatter\.format\(volume\)," dotAll="true" id="calculator_named_sizes.volume_text">
+            <mutation text="_ =&gt; '',"/>
+            <mutation text="_ =&gt; tape.formatter.format(volume),"/>
+            <mutation text="final ValueChip chip =&gt; chip.entry.text, _ =&gt; '',"/>
+        </regex>
+        <regex pattern="l10n\.calculatorToastSizeDoesNotGoWithAnAreaBody\(displayLabel\(key\),\s*area\)," dotAll="true" id="calculator_named_sizes.area_body">
+            <mutation text="l10n.calculatorToastSizeDoesNotGoWithAnAreaBody(area, displayLabel(key)),"/>
+        </regex>
+        <regex pattern="l10n\.calculatorToastHeightGoesWithAnAreaNotAVolumeBody\(area,\s*volume\)," dotAll="true" id="calculator_named_sizes.height_body">
+            <mutation text="l10n.calculatorToastHeightGoesWithAnAreaNotAVolumeBody(volume, area),"/>
+        </regex>
+        <regex pattern="l10n\.calculatorToastSizeDoesNotGoWithAVolumeBody\(\s*displayLabel\(key\),\s*volume,\s*\)," dotAll="true" id="calculator_named_sizes.volume_body">
+            <mutation text="l10n.calculatorToastSizeDoesNotGoWithAVolumeBody(volume, displayLabel(key)),"/>
+        </regex>
+
+        <!-- RULES (CA-1581; rows 585, 586, 619): a bare value refused beside the
+             named sizes raises no Alert; the Alert names a size of its own,
+             or no size, or the value with its unit as the number -->
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.areaBesideNamedSizes\), final unit\?, _\) =&gt;\s*_besideNamedSizes\(unit\)," dotAll="true" id="calculator_state.toast.area_beside_named_sizes">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="\(TapeRefused\(reason: TapeRefusal\.volumeBesideHeight\), final unit\?, _\) =&gt;\s*_besideNamedSizes\(unit, raisesToAVolume: true\)," dotAll="true" id="calculator_state.toast.volume_beside_height">
+            <mutation text=""/>
+            <mutation text="(TapeRefused(reason: TapeRefusal.volumeBesideHeight), final unit?, _) =&gt; _besideNamedSizes(unit),"/>
+        </regex>
+        <regex pattern="raisesToAVolume: raisesToAVolume," dotAll="true" id="calculator_state.toast.raises_to_a_volume">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="sizeValues: \[for \(final chip in sizes\) chip\.entry\.text\]," dotAll="true" id="calculator_state.toast.named_sizes_values">
+            <mutation text="sizeValues: [for (final chip in sizes) valueText],"/>
+            <mutation text="sizeValues: const [],"/>
+        </regex>
+        <regex pattern="for \(final token in tape\.beingTyped\?\.entry\.tokens \?\? const &lt;Token&gt;\[\]\)\s*token\.digits," dotAll="true" id="calculator_state.toast.named_sizes_number">
+            <mutation text="for (final token in tape.beingTyped?.entry.tokens ?? const &lt;Token&gt;[]) '${token.digits}${token.unit?.suffix ?? ''}',"/>
+        </regex>
+
+        <!-- RULES (CA-1581; row 597): Length after a typed area raises no
+             Alert, or names the value row instead of the area -->
+        <regex pattern="if\s*\(height\s*==\s*null\)\s*\{\s*return\s*CalculatorOnlyHeightGoesWithAnAreaToast\(key:\s*key,\s*area:\s*area\);\s*\}" dotAll="true" id="calculator_state.toast.only_height_goes_with_an_area">
+            <mutation text="if (height == null) { return CalculatorOnlyHeightGoesWithAnAreaToast(key: key, area: ''); }"/>
+        </regex>
+
+        <!-- RULES (CA-1581; review of 18 December 2026): the Alert names every
+             size though Length, Width and Height hold two, or one as two,
+             or the wrong Height, area or volume -->
+        <regex pattern="final\s*sizesMakeAnArea\s*=\s*sides\.length\s*&gt;=\s*2;" dotAll="true" id="calculator_state.toast.sizes_make_an_area">
+            <mutation text="final sizesMakeAnArea = sides.isNotEmpty;"/>
+            <mutation text="final sizesMakeAnArea = sides.length &gt; 2;"/>
+        </regex>
+        <regex pattern="final\s*sizes\s*=\s*sizesMakeAnArea\s*\?\s*sides\s*:\s*tape\.namedSizes;" dotAll="true" id="calculator_state.toast.named_sides_only">
+            <mutation text="final sizes = tape.namedSizes;"/>
+            <mutation text="final sizes = sides;"/>
+        </regex>
+        <regex pattern="height:\s*height\.entry\.text,\s*area:\s*area,\s*volume:\s*tape\.formatter\.format\(volume\)," dotAll="true" id="calculator_state.toast.area_and_height">
+            <mutation text="height: area, area: area, volume: tape.formatter.format(volume),"/>
+            <mutation text="height: height.entry.text, area: height.entry.text, volume: tape.formatter.format(volume),"/>
+            <mutation text="height: height.entry.text, area: area, volume: area,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_named_sizes" expected-return="0">flutter test --timeout 2s test/features/calculator/units/blocs/calculator_bloc_named_sizes_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

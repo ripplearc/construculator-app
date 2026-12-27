@@ -89,7 +89,7 @@ void main() {
         const BracketChip(),
         const ErrorChip(CalculationError.dimensionError),
         const ErrorChip(CalculationError.divisionByZero),
-        const ErrorChip(CalculationError.outOfRange),
+        const ErrorChip(CalculationError.outOfRange, trigKey: 'Tangent'),
         const ValueChip(key: 'Height', entry: EntryBuffer([])),
         const BracketChip(inner: [two], isOpen: false),
         length,
@@ -251,6 +251,44 @@ void main() {
       );
     });
 
+    test('a step whose left value was removed is still one when its tape is '
+        'read back, and a tape saved before the mark reads as it did', () {
+      const step = ValueChip(
+        operator: Operator.multiply,
+        entry: EntryBuffer([Token(digits: '10')]),
+        isActive: false,
+      );
+      const bracket = BracketChip(
+        operator: Operator.add,
+        inner: [two],
+        isOpen: false,
+      );
+      final chips = [
+        step.copyWith(followsARemovedResult: true),
+        bracket.copyWith(followsARemovedResult: true),
+        step,
+        bracket,
+      ];
+      final json = TapeChipCodec.encode(chips);
+      final saved = jsonDecode(json)['chips'] as List;
+      expect(
+        [for (final chip in saved) (chip as Map)['lost_left']],
+        [true, true, null, null],
+      );
+      final read = TapeChipCodec.decode(json);
+      expect(read, chips);
+      expect(
+        Tape(chips: read.take(1).toList()).pressEquals(),
+        const TapeRefused(TapeRefusal.stepLostItsValue),
+      );
+      expect(
+        () => TapeChipCodec.decode(
+          json.replaceFirst('"lost_left":true', '"lost_left":1'),
+        ),
+        throwsFormatException,
+      );
+    });
+
     test('a count keeps the stored size it was made at, with the name of '
         'its stored row or with none; a result with no size writes no size, '
         'so a tape banked before reads as it did (rule 4.7)', () {
@@ -286,6 +324,126 @@ void main() {
         ((written[1]! as Map<String, Object?>)['size']!
             as Map<String, Object?>)['id'],
         'sheet_48x96in',
+      );
+    });
+
+    test('a cost keeps the rate it was priced at, dollars and waste per '
+        'unit; a result with no rate writes none, and a rate per an unknown '
+        'unit or with no number is refused naming where it sits (E1, '
+        'CA-1067; rule 4.7)', () {
+      const rate = CostRate(
+        unit: RateUnit.squareFoot,
+        dollars: 12.3,
+        wastePercent: 7,
+      );
+      const chips = <TapeChip>[
+        ResultChip(key: 'Calc', value: Area(16000.0 * 147456)),
+        ResultChip(key: 'Cost', value: Money(21057600), rate: rate),
+      ];
+
+      final json = TapeChipCodec.encode(chips);
+      final written =
+          (jsonDecode(json) as Map<String, Object?>)['chips']! as List<Object?>;
+
+      expect(TapeChipCodec.decode(json), chips);
+      expect(
+        (written[0]! as Map<String, Object?>).containsKey('rate'),
+        isFalse,
+      );
+      expect((written[1]! as Map<String, Object?>)['rate'], {
+        'unit': 'squareFoot',
+        'dollars': 12.3,
+        'waste': 7.0,
+      });
+
+      String tape(Map<String, Object?> rate) => jsonEncode({
+        'schema_version': 1,
+        'chips': [
+          {
+            'type': 'result',
+            'key': 'Cost',
+            'value': {'dim': 'money', 'value': 100},
+            'rate': rate,
+          },
+        ],
+      });
+      expect(
+        () => TapeChipCodec.decode(
+          tape({'unit': 'perHour', 'dollars': 1, 'waste': 0}),
+        ),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            contains('chips[0].rate.unit'),
+          ),
+        ),
+      );
+      expect(
+        () => TapeChipCodec.decode(
+          tape({'unit': 'squareFoot', 'dollars': 'twelve', 'waste': 0}),
+        ),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            contains('chips[0].rate.dollars'),
+          ),
+        ),
+      );
+    });
+
+    test('a weight keeps the material it was weighed as, name and pounds '
+        'per cubic yard; a weight with no material writes none, and a '
+        'material with no number is refused naming where it sits (E1, '
+        'CA-1067; rules 4.7 and 4.8)', () {
+      const concrete = NamedDensity(name: 'concrete', poundsPerCubicYard: 4050);
+      const chips = <TapeChip>[
+        ResultChip(
+          key: 'Weight',
+          value: Weight(810000, unit: Unit.ton),
+        ),
+        ResultChip(
+          key: 'Weight',
+          value: Weight(810000, unit: Unit.ton),
+          density: concrete,
+        ),
+      ];
+
+      final json = TapeChipCodec.encode(chips);
+      final written =
+          (jsonDecode(json) as Map<String, Object?>)['chips']! as List<Object?>;
+
+      expect(TapeChipCodec.decode(json), chips);
+      expect(
+        (written[0]! as Map<String, Object?>).containsKey('density'),
+        isFalse,
+      );
+      expect((written[1]! as Map<String, Object?>)['density'], {
+        'name': 'concrete',
+        'lbs_per_yd3': 4050.0,
+      });
+      expect(
+        () => TapeChipCodec.decode(
+          jsonEncode({
+            'schema_version': 1,
+            'chips': [
+              {
+                'type': 'result',
+                'key': 'Weight',
+                'value': (written[1]! as Map<String, Object?>)['value'],
+                'density': {'name': 'concrete', 'lbs_per_yd3': 'heavy'},
+              },
+            ],
+          }),
+        ),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            contains('chips[0].density.lbs_per_yd3'),
+          ),
+        ),
       );
     });
 
@@ -674,6 +832,48 @@ void main() {
           ),
           reason: where,
         );
+      }
+    });
+
+    test('a tape saved and restored goes on to the same answers as one that '
+        'was never saved', () {
+      Tape changed(TapeOutcome outcome) {
+        if (outcome case TapeChanged(:final tape)) return tape;
+        throw StateError('expected the tape to change, got $outcome');
+      }
+
+      Tape press(Tape tape, String keys) => keys
+          .split(' ')
+          .fold(
+            tape,
+            (tape, key) => changed(switch (key) {
+              'm' => tape.pressUnit(Unit.metre),
+              '×' => tape.pressOperator(Operator.multiply),
+              '−' => tape.pressOperator(Operator.subtract),
+              '+' => tape.pressOperator(Operator.add),
+              '=' => tape.pressEquals(),
+              'SIN' => tape.pressTrigKey(TrigFunction.sine),
+              _ => tape.typeDigit(key),
+            }),
+          );
+      const formatter = QuantityFormatter();
+      String lastResult(Tape tape) =>
+          formatter.format((tape.chips.last as ResultChip).value);
+
+      const limit = '1 9 9 9 9 9 9 9';
+      const tiny = '. 0 0 0 0 0 0 0 1';
+      for (final (before, after, answer) in [
+        ('$limit + $tiny =', '− $limit =', '0.00000001'),
+        ('$limit m m + $tiny m m =', '− $limit m m =', 'Under 0.01m²'),
+        ('1 0 m × SIN 3 7 =', '− 6 . 0 1 8 1 5 0 2 3 1 5 2 0 5 m =', '0m'),
+        ('. 1 2 3 4 5 6 7 8 9 0 1 2 3 4', '5 + 0 =', '0.12'),
+      ]) {
+        final tape = press(const Tape(), before);
+        final restored = Tape(
+          chips: TapeChipCodec.decode(TapeChipCodec.encode(tape.chips)),
+        );
+        expect(lastResult(press(tape, after)), answer, reason: before);
+        expect(lastResult(press(restored, after)), answer, reason: before);
       }
     });
   });

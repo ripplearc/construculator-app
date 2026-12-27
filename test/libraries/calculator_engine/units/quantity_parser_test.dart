@@ -166,6 +166,51 @@ void main() {
         expect(quantity, const Weight(500 + 3 * 220.462262, unit: Unit.pound));
       });
 
+      test('keeps a typed area, volume and weight exactly beside the double '
+          '(CA-1236): 99.9m² in square inches, 0.1m³ and 500 board feet '
+          'in cubic feet, 5lbs 3kg in hundredths of a pound', () {
+        final area =
+            parser.parse(const [
+                  Token(digits: '99.9', unit: Unit.metre, power: 2),
+                ])
+                as Area;
+        expect(area.exactSquareInches, const Rational(2497500000, 16129));
+        final volume =
+            parser.parse(const [
+                  Token(digits: '0.1', unit: Unit.metre, power: 3),
+                ])
+                as Volume;
+        expect(volume.exactCubicFeet, const Rational(195312500, 55306341));
+        final boardFeet =
+            parser.parse(const [Token(digits: '500', unit: Unit.boardFoot)])
+                as Volume;
+        expect(boardFeet.exactCubicFeet, const Rational(125, 3));
+        final weight =
+            parser.parse(const [
+                  Token(digits: '5', unit: Unit.pound),
+                  Token(digits: '3', unit: Unit.kilogram),
+                ])
+                as Weight;
+        expect(
+          weight.exactHundredthsOfPound,
+          const Rational(500) + const Rational(330693393, 500000),
+        );
+      });
+
+      test('a typed weight too long for an exact value is still a weight, '
+          'kept as a double only (CA-1236)', () {
+        final weight =
+            parser.parse(const [
+                  Token(digits: '9999998.99999999', unit: Unit.metricTon),
+                ])
+                as Weight;
+        expect(weight.exactHundredthsOfPound, isNull);
+        expect(
+          weight.hundredthsOfPound,
+          closeTo(9999998.99999999 * 220462.262, 1),
+        );
+      });
+
       test('is null while nothing has been typed', () {
         expect(parser.parse(const []), isNull);
       });
@@ -220,6 +265,25 @@ void main() {
       test('is null for a raised weight, which the ladder never makes', () {
         expect(
           parser.parse(const [Token(digits: '5', unit: Unit.pound, power: 2)]),
+          isNull,
+        );
+      });
+    });
+
+    group('CA-1339: a length with more digits than a Rational holds', () {
+      test('is no value at all, since a typed number never has one (a digit '
+          'past the fifteenth is refused as it is typed)', () {
+        expect(
+          parser.parse(const [
+            Token(digits: '1.123456789012345678', unit: Unit.foot),
+          ]),
+          isNull,
+        );
+        expect(
+          parser.parse(const [
+            Token(digits: '1', unit: Unit.foot),
+            Token(digits: '0.1234567890123456789', unit: Unit.inch),
+          ]),
           isNull,
         );
       });
@@ -286,6 +350,60 @@ void main() {
         expect(
           () => parser.inchesOf(sixteenDigitMetres),
           throwsA(isA<RationalOverflow>()),
+        );
+      });
+
+      test('keeps a compound whose exact sum is too long for a Rational to '
+          '1/512 of a tick, in the unit any compound has', () {
+        final feetAndInches =
+            parser.parse(const [
+                  Token(digits: '8', unit: Unit.foot),
+                  Token(digits: '1.23456789012341', unit: Unit.inch),
+                ])
+                as Length;
+        expect(feetAndInches.unit, Unit.footInch);
+        expect(feetAndInches.isKeptToPartOfATick, isTrue);
+        expect(
+          feetAndInches.preciseTicks,
+          closeTo((96 + 1.23456789012341) * Length.ticksPerInch, 1 / 1024),
+        );
+        final metric =
+            parser.parse(const [
+                  Token(digits: '9999', unit: Unit.metre),
+                  Token(digits: '1.23456789012345', unit: Unit.centimetre),
+                ])
+                as Length;
+        expect(metric.unit, Unit.metre);
+        expect(metric.amountIn(Unit.metre), closeTo(9999.0123456789, 1e-6));
+      });
+
+      test('a long decimal over a fraction line, which only a damaged saved '
+          'tape holds, has no exact value and never throws', () {
+        Token token(Unit unit, {int power = 1}) => Token(
+          digits: '1.23456789012341',
+          denominator: '9999999',
+          unit: unit,
+          power: power,
+        );
+        expect(parser.exactValueOf(token(Unit.inch)), isNull);
+        expect(parser.parse([token(Unit.inch)]), isNull);
+        expect(
+          parser.parse([token(Unit.foot, power: 2)]),
+          isA<Area>().having((a) => a.exactSquareInches, 'exact', isNull),
+        );
+        expect(
+          parser.parse([token(Unit.boardFoot)]),
+          isA<Volume>().having((v) => v.exactCubicFeet, 'exact', isNull),
+        );
+      });
+
+      test('is null for such a compound past the tick limit', () {
+        expect(
+          parser.parse(const [
+            Token(digits: '20000000000000', unit: Unit.foot),
+            Token(digits: '0.01', unit: Unit.inch),
+          ]),
+          isNull,
         );
       });
 

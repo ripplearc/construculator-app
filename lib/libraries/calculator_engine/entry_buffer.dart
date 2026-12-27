@@ -1,4 +1,5 @@
 import 'package:construculator/libraries/calculator_engine/models/dimension.dart';
+import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:equatable/equatable.dart';
@@ -119,6 +120,22 @@ enum EntryRefusal {
   /// following what the user typed). The part belongs to the compound, so
   /// it never starts a value of its own.
   compoundPartNeedsItsUnit,
+
+  /// A digit that would push the number being typed above
+  /// [Quantity.largestShown], the bottom number of a fraction included
+  /// ("Too large": "A number cannot be above 19,999,999.99. Press ⌫ to
+  /// change a number, or C to start again."). The tape answers the same
+  /// way to a unit key that would carry a finished value or a result above
+  /// the limit in the new unit (Section 5.1; CA-1365), and the value stays
+  /// in the unit it had.
+  tooLarge,
+
+  /// A sixteenth digit typed into one number ([EntryBuffer.maxDigits];
+  /// Section 5.1, "A number can have up to 15 digits."; owner decision of 28
+  /// October 2026). The digit is refused and the number stays as typed; the
+  /// message and its look are the caller's. The bottom number of a fraction
+  /// never gets this far: it is [tooLarge] at eight digits.
+  tooManyDigits,
 }
 
 /// What a key did to the buffer.
@@ -214,6 +231,15 @@ class EntryBuffer extends Equatable {
 
   const EntryBuffer([this.tokens = const []]);
 
+  /// The most digits one typed number can have (Section 5.1; owner decision
+  /// of 28 October 2026): every typed digit counts, the zeros that lead a
+  /// number (0.5, 007) and the zeros after the point included, so that the
+  /// number always fits a [Rational] and a difference typed in its last
+  /// digit is never rounded away (Section 6). Only the 0 the tape writes in
+  /// front of a leading point (.5 reads 0.5) was never typed and is not
+  /// counted ([Token.startedWithPoint]).
+  static const int maxDigits = 15;
+
   /// Whether nothing has been typed.
   bool get isEmpty => tokens.isEmpty;
 
@@ -275,6 +301,41 @@ class EntryBuffer extends Equatable {
         previous.unit == Unit.foot &&
         previous.power == 1;
   }
+
+  /// The unit key the part being typed waits for, when the number is the
+  /// open part of a compound: Inch after whole or decimal feet (12ft 5),
+  /// Feet after yards, cm after metres, mm after centimetres (Section 6; a
+  /// part belongs to the compound, [EntryRefusal.compoundPartNeedsItsUnit]).
+  /// `null` while nothing waits: a bare number, a part with its unit, a
+  /// fraction, an angle.
+  Unit? get openPartUnit {
+    if (tokens.length < 2) return null;
+    final last = tokens.last;
+    final previous = tokens[tokens.length - 2];
+    final above = previous.unit;
+    if (above == null ||
+        last.unit != null ||
+        last.denominator != null ||
+        last.isDegreesMinutesSeconds ||
+        !_takesACompoundPart(previous)) {
+      return null;
+    }
+    for (final unit in Unit.lengthUnits) {
+      if (unit.isMetric == above.isMetric &&
+          unit.compoundRank == above.compoundRank - 1) {
+        return unit;
+      }
+    }
+    return null;
+  }
+
+  /// Whether the open inch part fits under a foot, so that = closes it as
+  /// inches without a carry (12ft 5, decision tree row 79) — false for 12ft
+  /// 55, which only the Inch key closes, carrying it to 16ft 7in (row 77).
+  /// The typed number decides, after whole or decimal feet alike (12.5ft 55
+  /// waits for Inch too), as the prototype's check of the part under 12.
+  bool get openInchPartFitsAFoot =>
+      endsWithOpenInchPart && tokens.last.value < 12;
 
   /// Whether the last token is a fraction closed as inches by the Inch key
   /// (3/4in, 7-1/2in): nothing can follow it inside the value, so the next
@@ -410,12 +471,17 @@ class EntryBuffer extends Equatable {
       return EntryBuffer(
         List.unmodifiable([
           ...tokens.sublist(0, tokens.length - 1),
-          Token(digits: last.digits),
+          Token(digits: last.digits, startedWithPoint: last.startedWithPoint),
         ]),
       ).typeDigit(digit, readsAngles: readsAngles);
     }
     if (last == null || last.unit != null) {
-      return _changed([...tokens, Token(digits: digit == '.' ? '0.' : digit)]);
+      return _changed([
+        ...tokens,
+        digit == '.'
+            ? const Token(digits: '0.', startedWithPoint: true)
+            : Token(digits: digit),
+      ]);
     }
     if (last.denominator case final denominator?) {
       if (digit == '.') {
@@ -424,9 +490,9 @@ class EntryBuffer extends Equatable {
       if (denominator.isEmpty && digit == '0') {
         return const EntryRefused(EntryRefusal.zeroDenominator);
       }
-      return _replaceLast(
-        last.copyWith(denominator: () => '$denominator$digit'),
-      );
+      final digits = '$denominator$digit';
+      if (_isTooLarge(digits)) return const EntryRefused(EntryRefusal.tooLarge);
+      return _replaceLast(last.copyWith(denominator: () => digits));
     }
     if (last.isDegreesMinutesSeconds) {
       if (digit == '.') return closeDegreesMinutesSeconds();
@@ -438,9 +504,12 @@ class EntryBuffer extends Equatable {
       }
       return _promoted(last, closingMinutes: true);
     }
-    return _replaceLast(
-      last.copyWith(digits: '${last.digits}$digit', typedAs: () => null),
-    );
+    final digits = '${last.digits}$digit';
+    if (_hasTooManyDigits(digits, startedWithPoint: last.startedWithPoint)) {
+      return const EntryRefused(EntryRefusal.tooManyDigits);
+    }
+    if (_isTooLarge(digits)) return const EntryRefused(EntryRefusal.tooLarge);
+    return _replaceLast(last.copyWith(digits: digits, typedAs: () => null));
   }
 
   /// The D:M:S key (Section 3.5): closes the segment being typed and opens
@@ -465,7 +534,12 @@ class EntryBuffer extends Equatable {
       return const EntryRefused(EntryRefusal.angleHasThreeParts);
     }
     if (last.minutes case final minutes?) {
-      return _withMinutesClosed(last.digits, minutes, typedAs: last.typedAs);
+      return _withMinutesClosed(
+        last.digits,
+        minutes,
+        typedAs: last.typedAs,
+        startedWithPoint: last.startedWithPoint,
+      );
     }
     final closingMinutes =
         last.digits.contains('.') && !last.digits.endsWith('.');
@@ -479,23 +553,40 @@ class EntryBuffer extends Equatable {
         plain.typedAs ?? (plain.digits.contains('.') ? plain.digits : null);
     if (!closingMinutes) {
       return _replaceLast(
-        Token(digits: degrees, minutes: minutes, typedAs: typedAs),
+        Token(
+          digits: degrees,
+          minutes: minutes,
+          typedAs: typedAs,
+          startedWithPoint: plain.startedWithPoint,
+        ),
       );
     }
-    return _withMinutesClosed(degrees, minutes, typedAs: typedAs);
+    return _withMinutesClosed(
+      degrees,
+      minutes,
+      typedAs: typedAs,
+      startedWithPoint: plain.startedWithPoint,
+    );
   }
 
   EntryOutcome _withMinutesClosed(
     String degrees,
     String minutes, {
     required String? typedAs,
+    required bool startedWithPoint,
   }) {
     if (_partRefusal(minutes, isSeconds: false, isClosing: true)
         case final refusal?) {
       return EntryRefused(refusal);
     }
     return _replaceLast(
-      Token(digits: degrees, minutes: minutes, seconds: '', typedAs: typedAs),
+      Token(
+        digits: degrees,
+        minutes: minutes,
+        seconds: '',
+        typedAs: typedAs,
+        startedWithPoint: startedWithPoint,
+      ),
     );
   }
 
@@ -535,6 +626,20 @@ class EntryBuffer extends Equatable {
     return null;
   }
 
+  static bool _isTooLarge(String digits) =>
+      double.parse(digits) > Quantity.largestShown;
+
+  static bool _hasTooManyDigits(
+    String digits, {
+    required bool startedWithPoint,
+  }) => _countedDigits(digits, startedWithPoint: startedWithPoint) > maxDigits;
+
+  static int _countedDigits(String digits, {required bool startedWithPoint}) =>
+      _digit.allMatches(digits).length -
+      (startedWithPoint && digits.startsWith('0.') ? 1 : 0);
+
+  static final RegExp _digit = RegExp(r'\d');
+
   /// [/]: splits the open number into a fraction, 7 [/] 16 [Inch] → 7/16in.
   EntryOutcome typeFraction() {
     final last = tokens.isEmpty ? null : tokens.last;
@@ -573,7 +678,10 @@ class EntryBuffer extends Equatable {
   /// runs on up the ladder while the part above is as large as its own unit
   /// (1m 95cm 100mm reads 2m 5cm 0mm). A fraction (13/2 is a numerator over
   /// a line, not whole inches), a fraction above it (3/4ft 13in) or a
-  /// decimal above it (18.5ft 13in) is left as typed.
+  /// decimal above it (18.5ft 13in) is left as typed. A carry that would
+  /// push the part above the limit is refused like a digit that would
+  /// ([EntryRefusal.tooLarge]; Section 5.1, "Too large"): 19999999ft 12
+  /// then [In] stays as typed, where 19999999ft 11 [In] closes.
   EntryOutcome closeWith(
     Unit unit, {
     bool editing = false,
@@ -624,6 +732,9 @@ class EntryBuffer extends Equatable {
     final replaced = [...tokens.take(tokens.length - 1), closed];
     final carried = _carryInto(replaced, replaced.length - 1, above, unit);
     if (carried == null) return _replaceLast(closed);
+    if (carried.any((part) => _isTooLarge(part.digits))) {
+      return const EntryRefused(EntryRefusal.tooLarge);
+    }
     return EntryCarried(EntryBuffer(List.unmodifiable(carried)));
   }
 

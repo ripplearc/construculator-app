@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A RESULT ABOVE THE LIMIT ON THE TAPE (CA-1201; Sections 5.1 and
+         5.3) -->
+    <!-- Targets: a result a unit key, the Pitch key, its pill, an edit, a new
+         size or a trade key takes above the limit, and a saved tape that
+         holds one. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE CA-1201c (X01): a result converted past the limit is taken -->
+        <regex pattern="UnitKeyConverted\(:final value\) when formatter\.isTooLarge\(value\) =&gt;\s*const TapeEntryRefused\(EntryRefusal\.tooLarge\),\s*UnitKeyConverted\(:final value\) =&gt; TapeChanged\(" dotAll="true" id="tape.convert_result.past_limit">
+            <mutation text="UnitKeyConverted(:final value) =&gt; TapeChanged("/>
+            <mutation text="UnitKeyConverted(:final value) when !formatter.isTooLarge(value) =&gt; const TapeEntryRefused(EntryRefusal.tooLarge), UnitKeyConverted(:final value) =&gt; TapeChanged("/>
+        </regex>
+
+        <!-- RULE 2b (CA-1201 B2): [Pitch] lands a rise per 12in the formatter
+             cannot write -->
+        <regex pattern="tape\._landedAnswer\(\s*DeterministicRules\.pitchRiseKey,\s*pitch\.spelledAs\(AngleSpelling\.risePerFoot\),\s*\)" dotAll="true" id="pitch.key.lands_past_limit">
+            <mutation text="ResultChip(key: DeterministicRules.pitchRiseKey, value: pitch.spelledAs(AngleSpelling.risePerFoot))"/>
+        </regex>
+
+        <!-- RULE B2b (CA-1201): the pill lands a grade or a rise the formatter
+             cannot write -->
+        <regex pattern="if \(formatter\.isTooLarge\(spelled\)\) \{\s*return _replaceLastChip\(const ErrorChip\(CalculationError\.outOfRange\)\);\s*\}" dotAll="true" id="pitch.pill.lands_past_limit">
+            <mutation text=""/>
+            <mutation text="if (!formatter.isTooLarge(spelled)) { return _replaceLastChip(const ErrorChip(CalculationError.outOfRange)); }"/>
+        </regex>
+
+        <!-- RULE CA-1201 (X02): Pitch pressed again on the Too large chip it
+             landed stacks a second Too large chip -->
+        <regex pattern="if \(tape\.chips\.lastOrNull ==\s*const ErrorChip\(CalculationError\.outOfRange\)\) \{\s*return const TapeRefused\(TapeRefusal\.noPitchToCycle\);\s*\}" dotAll="true" id="tape.pitch_key.too_large_stacked">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): a count made again above the limit is shown -->
+        <regex pattern="\[final made\] =&gt; _unlessTooLarge\(\s*ResultChip\(key: count\.key, value: made\.value, size: size\),\s*\)," dotAll="true" id="tape_edit.recount.above_the_limit">
+            <mutation text="[final made] =&gt; ResultChip(key: count.key, value: made.value, size: size),"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R5): a count that a smaller size takes above the
+             limit goes unnamed, or one made again is named as removed -->
+        <regex pattern="removed: \[if \(recount == null\) count\.key\]," dotAll="true" id="tape_edit.resize.removed_is_named">
+            <mutation text="removed: const [],"/>
+            <mutation text="removed: [count.key],"/>
+        </regex>
+
+        <!-- RULE CA-1201j: an edit leaves a rule answer or a pitch above the
+             limit in its unit or its spelling, or an old saved tape opens
+             with a number the formatter refuses -->
+        <regex pattern="formatter\.isTooLarge\(rebuilt\.value\) \? null : rebuilt;" id="tape_edit_recompute.rule_answer.above_the_limit">
+            <mutation text="rebuilt;"/>
+        </regex>
+        <regex pattern="return _unlessTooLarge\((\s*ResultChip\(\s*key: result\.key,\s*value: pitch\.spelledAs\(spelling\),\s*operator: result\.operator,\s*\)),?\s*\);" dotAll="true" id="tape_edit_recompute.pitch.above_the_limit">
+            <mutation text="return ResultChip(key: result.key, value: pitch.spelledAs(spelling), operator: result.operator);"/>
+        </regex>
+        <regex pattern="chip is ResultChip \? _orTooLarge\(chip\) : chip," id="tape_edit_recompute.saved.above_the_limit">
+            <mutation text="chip,"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): a covered area made again above the limit is shown -->
+        <regex pattern="return _unlessTooLarge\(\s*ResultChip\(\s*key: covered\.key,\s*value: _inTheReadingOf\(covered, area\),\s*operator: covered\.operator,\s*isUnitTapped: covered\.isUnitTapped,\s*readIn: covered\.readIn,\s*namedFrom: from,\s*\),\s*\);" dotAll="true" id="tape_trade_key.covered_again.above_the_limit">
+            <mutation text="return ResultChip(key: covered.key, value: _inTheReadingOf(covered, area), operator: covered.operator, isUnitTapped: covered.isUnitTapped, readIn: covered.readIn, namedFrom: from);"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R4): the key names an area above the limit -->
+        <regex pattern="return _withinTheLimit\(_areaTypedOrMadeByTheSides\);" dotAll="true" id="tape_trade_key.lands.above_the_limit">
+            <mutation text="return _areaTypedOrMadeByTheSides;"/>
+        </regex>
+
+        <!-- RULE CA-1201 (R5): a typed area above the limit is counted -->
+        <regex pattern="final Area area =&gt; _withinTheLimit\(area\)," dotAll="true" id="tape_trade_key.counted_area.above_the_limit">
+            <mutation text="final Area area =&gt; area,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_too_large" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_too_large_test.dart test/libraries/calculator_engine/units/tape_pitch_test.dart test/libraries/calculator_engine/units/tape_trade_key_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

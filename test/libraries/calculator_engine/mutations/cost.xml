@@ -3,10 +3,15 @@
     <!-- THE COST RULE (E1, CA-1067; UX Design Doc Section 9, "Cost";
          requirement R10) -->
     <!-- Targets: which unit a value is priced per (RULES 1-4); what a rate
-         can price (RULE 5). -->
+         can price (RULES 5-7); the shown quantity, the formula, the waste
+         and the per-thousand basis (RULES 8-13); the recount after a pill
+         edit (RULES 14-15); the trades' guard (RULE 16); a typed value and
+         the unit a volume was first shown in (RULES A1-A8, row 624). -->
 
     <files>
         <file>lib/libraries/calculator_engine/cost.dart</file>
+        <file>lib/libraries/calculator_engine/trades.dart</file>
+        <file>lib/libraries/calculator_engine/models/quantity.dart</file>
     </files>
 
     <rules>
@@ -17,8 +22,8 @@
         </regex>
 
         <!-- RULE 2: an area is matched by its unit with the wrong power -->
-        <regex pattern="Area\(:final unit\) =&gt; \(unit, 2\)," dotAll="true" id="cost.unit.area_power">
-            <mutation text="Area(:final unit) =&gt; (unit, 3),"/>
+        <regex pattern="Area\(:final unit\) =&gt; \(unit, 2\),\s*Volume\(unit: Unit\.boardFoot\)" dotAll="true" id="cost.unit.area_power">
+            <mutation text="Area(:final unit) =&gt; (unit, 3), Volume(unit: Unit.boardFoot)"/>
         </regex>
 
         <!-- RULE 3: a rate matches by unit alone, so an in³ takes the in²
@@ -48,10 +53,199 @@
             <mutation text="dollars &gt;= 0 &amp;&amp; wastePercent.isFinite &amp;&amp; wastePercent &gt;= 0;"/>
             <mutation text="dollars.isFinite &amp;&amp; dollars &gt; 0 &amp;&amp; wastePercent.isFinite &amp;&amp; wastePercent &gt;= 0;"/>
         </regex>
+
+        <!-- RULE 6: a bare number is priced per sheet whether or not it is
+             a count, or never -->
+        <regex pattern="Scalar\(\) =&gt; isSheetCount \? RateUnit\.sheet : null," dotAll="true" id="cost.of.scalar_priced">
+            <mutation text="Scalar() =&gt; RateUnit.sheet,"/>
+            <mutation text="Scalar() =&gt; null,"/>
+        </regex>
+
+        <!-- RULE 7: a rate that prices nothing is used -->
+        <regex pattern="return rate\.isUsable\s*\?\s*MaterialCost\(quantity: priced, rate: rate, isTyped: isTyped\)\s*:\s*null;" dotAll="true" id="cost.of.unusable_rate_used">
+            <mutation text="return MaterialCost(quantity: priced, rate: rate, isTyped: isTyped);"/>
+            <mutation text="return rate.isUsable ? MaterialCost(quantity: priced, rate: rate) : null;"/>
+        </regex>
+
+        <!-- RULE 8: the stored quantity is priced, not the shown one -->
+        <regex pattern="return shown == 0 &amp;&amp; quantity is! Scalar \? stored : shown;" dotAll="true" id="cost.shown.stored_priced">
+            <mutation text="return stored;"/>
+            <mutation text="return shown;"/>
+        </regex>
+
+        <!-- RULE 9: the waste is a factor, not a percent, or is dropped -->
+        <regex pattern="QuantityFormatter\.percent \+ rate\.wastePercent," dotAll="true" id="cost.formula.waste">
+            <mutation text="QuantityFormatter.percent * (1 + rate.wastePercent),"/>
+            <mutation text="QuantityFormatter.percent.toDouble(),"/>
+        </regex>
+
+        <!-- RULE 10: the per-thousand basis is dropped -->
+        <regex pattern="BigInt\.from\(conversion\.denominator\) \*\s*BigInt\.from\(rate\.unit\.quantityPer\);" dotAll="true" id="cost.formula.quantity_per">
+            <mutation text="BigInt.from(conversion.denominator);"/>
+        </regex>
+
+        <!-- RULE 10a (row 722): the cents are rounded on the way, or taken
+             from the binary product, a hair off the exact one -->
+        <regex pattern="return Money\(\(numerator ~/ divisor\) / \(denominator ~/ divisor\)\);" dotAll="true" id="cost.formula.rounded_twice">
+            <mutation text="return Money(((numerator ~/ divisor) / (denominator ~/ divisor) * 10000).roundToDouble() / 10000);"/>
+            <mutation text="return Money(((numerator ~/ divisor) / (denominator ~/ divisor)).roundToDouble());"/>
+            <mutation text="return Money(shownAmount * rate.dollars * (100 + rate.wastePercent) / rate.unit.quantityPer);"/>
+        </regex>
+
+        <!-- RULE 10b: a number is cut to fewer digits than a typed number
+             holds, keeps the float noise after them, or loses the zeros of a
+             number of sixteen digits -->
+        <regex pattern="_significantDigits = 15;" dotAll="true" id="cost.decimal.digits">
+            <mutation text="_significantDigits = 6;"/>
+            <mutation text="_significantDigits = 12;"/>
+            <mutation text="_significantDigits = 14;"/>
+            <mutation text="_significantDigits = 18;"/>
+        </regex>
+        <regex pattern=": \(digits: digits \* scale, scale: BigInt\.one\);" dotAll="true" id="cost.decimal.large_number">
+            <mutation text=": (digits: digits, scale: BigInt.one);"/>
+            <mutation text=": (digits: digits, scale: scale);"/>
+        </regex>
+
+        <!-- RULE 10c (row 677): the amount on screen is not counted in the
+             unit of the rate, or is with the wrong power or the wrong way
+             round -->
+        <regex pattern="return _inchesIn\(onScreen, power\) / _inchesIn\(priced, power\);" dotAll="true" id="cost.conversion.ratio">
+            <mutation text="return const Rational(1);"/>
+            <mutation text="return _inchesIn(priced, power) / _inchesIn(onScreen, power);"/>
+        </regex>
+        <regex pattern="Area\(:final unit\) =&gt; \(unit, 2\),\s*Volume\(:final unit\) =&gt; \(unit, 3\),\s*_ =&gt; \(null, 0\)," dotAll="true" id="cost.conversion.power">
+            <mutation text="Area(:final unit) =&gt; (unit, 1), Volume(:final unit) =&gt; (unit, 3), _ =&gt; (null, 0),"/>
+            <mutation text="Area(:final unit) =&gt; (unit, 2), Volume(:final unit) =&gt; (unit, 2), _ =&gt; (null, 0),"/>
+        </regex>
+        <regex pattern="var numerator = BigInt\.from\(conversion\.numerator\);" dotAll="true" id="cost.conversion.not_in_the_cost">
+            <mutation text="var numerator = BigInt.from(conversion.denominator);"/>
+        </regex>
+        <regex pattern="return _amountOnScreen \* conversion\.numerator / conversion\.denominator;" dotAll="true" id="cost.conversion.not_in_the_amount">
+            <mutation text="return _amountOnScreen;"/>
+        </regex>
+        <regex pattern="Area\.squareFeetPerAcre \* Area\.squareInchesPerSquareFoot," dotAll="true" id="cost.conversion.acre">
+            <mutation text="Area.squareFeetPerAcre,"/>
+        </regex>
+        <regex pattern="_inchesIn\(Unit\.foot, power\) /\s*const Rational\(Volume\.boardFeetPerCubicFoot\)," dotAll="true" id="cost.conversion.board_feet">
+            <mutation text="_inchesIn(Unit.foot, power),"/>
+        </regex>
+
+        <!-- RULE 10d: an area in acres is rounded at two decimals, or read as
+             square feet -->
+        <regex pattern="Area\(unit: Unit\.acre\) =&gt; QuantityFormatter\.acresAsWritten\(stored\)," dotAll="true" id="cost.shown.acres">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="area\.squareFeet / Area\.squareFeetPerAcre," dotAll="true" id="cost.amount.acres">
+            <mutation text="area.squareFeet,"/>
+        </regex>
+
+        <!-- RULE 11: a volume is priced as cubic feet whatever its unit -->
+        <regex pattern="cubicFeet \* _feetPer\(unit\) \* _feetPer\(unit\) \* _feetPer\(unit\)," dotAll="true" id="cost.amount.volume_in_feet">
+            <mutation text="cubicFeet,"/>
+        </regex>
+
+        <!-- RULE 12: an area is priced as square feet whatever its unit -->
+        <regex pattern="squareTicks / unit\.ticksPerUnit / unit\.ticksPerUnit," dotAll="true" id="cost.amount.area_in_feet">
+            <mutation text="squareTicks / Length.ticksPerFoot / Length.ticksPerFoot,"/>
+        </regex>
+
+        <!-- RULE 13: board feet are counted as a volume -->
+        <regex pattern="volume\.boardFeet," dotAll="true" id="cost.amount.board_feet">
+            <mutation text="volume.cubicFeet,"/>
+        </regex>
+
+        <!-- RULE 14: a recount takes a rate per another unit -->
+        <regex pattern="if \(!rate\.isUsable \|\| rate\.unit != this\.rate\.unit\) return null;" dotAll="true" id="cost.recount.guards">
+            <mutation text="if (rate.unit != this.rate.unit) return null;"/>
+            <mutation text="if (!rate.isUsable) return null;"/>
+        </regex>
+
+        <!-- RULE 15: a recount keeps the old rate -->
+        <regex pattern="return MaterialCost\(quantity: quantity, rate: rate, isTyped: isTyped\);" dotAll="true" id="cost.recount.old_rate_kept">
+            <mutation text="return MaterialCost(quantity: quantity, rate: this.rate, isTyped: isTyped);"/>
+            <mutation text="return MaterialCost(quantity: quantity, rate: rate);"/>
+        </regex>
+
+        <!-- RULE 16: a value that is not a number is priced -->
+        <regex pattern="if \(!_isPriceable\(value\)\) return null;\s*return MaterialCost\.of\(\s*value,\s*rates,\s*isSheetCount: isSheetCount,\s*isTyped: isTyped,\s*\);" dotAll="true" id="cost.trades.infinite_priced">
+            <mutation text="return MaterialCost.of(value, rates, isSheetCount: isSheetCount, isTyped: isTyped);"/>
+            <mutation text="if (!_isPriceable(value)) return null; return MaterialCost.of(value, rates, isSheetCount: isSheetCount);"/>
+        </regex>
+
+        <!-- RULE H1 (hardening): an area or a volume of zero or less is
+             priced (rows 407, 460) -->
+        <regex pattern="Area\(:final squareTicks\) =&gt; squareTicks\.isFinite &amp;&amp; squareTicks &gt; 0," dotAll="true" id="cost.trades.empty_area_priced">
+            <mutation text="Area(:final squareTicks) =&gt; squareTicks.isFinite &amp;&amp; squareTicks &gt;= 0,"/>
+            <mutation text="Area(:final squareTicks) =&gt; squareTicks.isFinite,"/>
+        </regex>
+        <regex pattern="Volume\(:final cubicFeet\) =&gt; cubicFeet\.isFinite &amp;&amp; cubicFeet &gt; 0," dotAll="true" id="cost.trades.empty_volume_priced">
+            <mutation text="Volume(:final cubicFeet) =&gt; cubicFeet.isFinite &amp;&amp; cubicFeet &gt;= 0,"/>
+            <mutation text="Volume(:final cubicFeet) =&gt; cubicFeet.isFinite,"/>
+        </regex>
+        <regex pattern="Scalar\(:final value\) =&gt; value\.isFinite &amp;&amp; value &gt; 0," dotAll="true" id="cost.trades.empty_count_priced">
+            <mutation text="Scalar(:final value) =&gt; value.isFinite &amp;&amp; value &gt;= 0,"/>
+            <mutation text="Scalar(:final value) =&gt; value.isFinite,"/>
+            <mutation text="Scalar(:final value) =&gt; value &gt; 0,"/>
+            <mutation text="Scalar(:final value) =&gt; true,"/>
+        </regex>
+
+        <!-- RULE A1 (row 624): a typed value is priced rounded as a result
+             is, not as it was typed -->
+        <regex pattern="if \(isTyped\) return stored;" dotAll="true" id="cost.shown.typed_as_typed">
+            <mutation text=""/>
+            <mutation text="if (!isTyped) return stored;"/>
+        </regex>
+
+        <!-- RULE A4 (row 624): an area is priced in the unit a tap wrote it
+             in, not the one it was first made in -->
+        <regex pattern="Area\(:final firstMadeIn\) =&gt; value\.spelledIn\(firstMadeIn\)," dotAll="true" id="cost.of.area_first_made_in">
+            <mutation text="Area() =&gt; value,"/>
+        </regex>
+
+        <!-- RULE A5 (row 624): a unit tap forgets the unit an area was first
+             made in -->
+        <regex pattern="Area\(squareTicks, unit: unit, firstMadeIn: firstMadeIn\);" dotAll="true" id="cost.area.tap_forgets_first_made">
+            <mutation text="Area(squareTicks, unit: unit);"/>
+        </regex>
+
+        <!-- RULE A6: the first-made unit of an area is left out of equality -->
+        <regex pattern="\[squareTicks, unit, firstMadeIn\]" dotAll="true" id="cost.area.props_first_made">
+            <mutation text="[squareTicks, unit]"/>
+        </regex>
+
+        <!-- RULE A7 (rows 624 and 625): a volume is priced in the unit a tap
+             or a new System of units wrote it in, or in the ft³ it was made
+             in, not in the unit it was first shown in -->
+        <regex pattern="Volume\(:final firstShownIn\) =&gt; value\.spelledIn\(firstShownIn\)," dotAll="true" id="cost.of.first_shown">
+            <mutation text=""/>
+            <mutation text="Volume(:final firstMadeIn) =&gt; value.spelledIn(firstMadeIn),"/>
+        </regex>
+
+        <!-- RULE A8: a volume does not keep the unit it was first shown in: a
+             unit tap forgets it, a landing in yd³ does not set it, a volume
+             made in a unit is taken as first shown in feet, or two volumes
+             first shown in different units are equal -->
+        <regex pattern="firstMadeIn: firstMadeIn,\s*firstShownIn: firstShownIn,\s*\);" dotAll="true" id="cost.volume.tap_forgets_first_shown">
+            <mutation text="firstMadeIn: firstMadeIn, );"/>
+        </regex>
+        <regex pattern="firstMadeIn: firstMadeIn,\s*firstShownIn: shownIn,\s*\);" dotAll="true" id="cost.volume.landing_not_first_shown">
+            <mutation text="firstMadeIn: firstMadeIn, firstShownIn: firstShownIn, );"/>
+        </regex>
+        <regex pattern="firstShownIn = firstShownIn \?\? unit," dotAll="true" id="cost.volume.first_shown_in_its_unit">
+            <mutation text="firstShownIn = firstShownIn ?? Unit.foot,"/>
+        </regex>
+        <regex pattern="\[cubicFeet, unit, firstMadeIn, firstShownIn\]" dotAll="true" id="cost.volume.props_first_shown">
+            <mutation text="[cubicFeet, unit, firstMadeIn]"/>
+        </regex>
+
+        <!-- RULE A3: the typed mark is left out of equality -->
+        <regex pattern="List&lt;Object\?&gt; get props =&gt; \[quantity, rate, isTyped\];" dotAll="true" id="cost.props.typed">
+            <mutation text="List&lt;Object?&gt; get props =&gt; [quantity, rate];"/>
+        </regex>
     </rules>
 
     <commands>
-        <command group="cost" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/cost_test.dart</command>
+        <command group="cost" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/cost_test.dart test/libraries/calculator_engine/units/models/quantity_test.dart</command>
     </commands>
 
     <threshold failure="85">

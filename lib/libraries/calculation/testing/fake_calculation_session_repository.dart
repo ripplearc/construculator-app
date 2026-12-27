@@ -141,7 +141,12 @@ class FakeCalculationSessionRepository implements CalculationSessionRepository {
     if (!signedIn) return _notSignedIn();
     final tape = _find(id) == null ? null : tapes[id];
     if (tape == null) return _notFound();
-    return Right(Tape(chips: tape.chips, preferences: preferences));
+    return Right(
+      Tape(
+        chips: tape.chips,
+        preferences: preferences,
+      ).withTooLargeResultsMarked,
+    );
   }
 
   @override

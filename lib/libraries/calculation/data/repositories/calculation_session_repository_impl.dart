@@ -144,7 +144,7 @@ class CalculationSessionRepositoryImpl implements CalculationSessionRepository {
       return Tape(
         chips: TapeChipCodec.decode(tape.computation),
         preferences: preferences,
-      );
+      ).withTooLargeResultsMarked;
     } on FormatException catch (error) {
       _logger.warning(
         'The tape of session $id cannot be read by this build '

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A VALUE PRICED AT A GIVEN RATE (E1, CA-1067; rule 4.7) -->
+    <!-- Targets: MaterialCost.at and Trades.costAt, which price a value again
+         after an edit. The cost itself is in cost.xml. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/cost.dart</file>
+        <file>lib/libraries/calculator_engine/trades.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="Area\(\) =&gt; rate\.unit\.power == 2," dotAll="true" id="cost.at.area">
+            <mutation text="Area() =&gt; true,"/>
+            <mutation text="Area() =&gt; false,"/>
+        </regex>
+        <regex pattern="Volume\(isMadeInBoardFeet: true\) =&gt; rate\.unit\.power == 1," dotAll="true" id="cost.at.lumber">
+            <mutation text=""/>
+            <mutation text="Volume(isMadeInBoardFeet: true) =&gt; true,"/>
+            <mutation text="Volume(unit: Unit.boardFoot) =&gt; rate.unit.power == 1,"/>
+        </regex>
+        <regex pattern="Volume\(\) =&gt; rate\.unit\.power == 3," dotAll="true" id="cost.at.volume">
+            <mutation text="Volume() =&gt; true,"/>
+            <mutation text="Volume() =&gt; false,"/>
+        </regex>
+        <regex pattern="Scalar\(\) =&gt; isSheetCount &amp;&amp; rate\.unit\.power == 0," dotAll="true" id="cost.at.bare_number_per_sheet">
+            <mutation text="Scalar() =&gt; rate.unit.power == 0,"/>
+            <mutation text="Scalar() =&gt; isSheetCount,"/>
+            <mutation text="Scalar() =&gt; false,"/>
+        </regex>
+        <regex pattern="if \(!isPricedByRate \|\| !rate\.isUsable\) return null;\s*return MaterialCost\(quantity: value, rate: rate, isTyped: isTyped\);" dotAll="true" id="cost.at.unusable_rate">
+            <mutation text="if (!isPricedByRate) return null; return MaterialCost(quantity: value, rate: rate, isTyped: isTyped);"/>
+            <mutation text="if (!isPricedByRate || !rate.isUsable) return null; return MaterialCost(quantity: value, rate: rate);"/>
+        </regex>
+        <regex pattern="if\s*\(!_isPriceable\(value\)\)\s*return\s*null;\s*return\s*MaterialCost\.at\(" dotAll="true" id="cost.at.not_priceable">
+            <mutation text="return MaterialCost.at("/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="cost_at_rate" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/cost_test.dart test/libraries/calculator_engine/units/tape_cost_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

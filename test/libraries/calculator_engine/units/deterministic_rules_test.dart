@@ -123,10 +123,15 @@ void main() {
           'Length': tenMillionFeet,
           'Width': tenMillionFeet,
         });
-        expect(texts(answers)[1], 'Diagonal: 14,142,135.62ft');
+        expect(
+          texts(answers),
+          ['Diagonal: 14,142,135.62ft'],
+          reason: 'the area and the perimeter are above the limit (CA-1201)',
+        );
       });
 
-      test('a diagonal past 2⁵³ ticks is left out, the other answers stay', () {
+      test('a diagonal past 2⁵³ ticks is left out, and so are the area and '
+          'the perimeter above the limit (CA-1201)', () {
         const twelveTrillionFeet = Length(
           12000000000000 * Length.ticksPerFoot,
           unit: Unit.foot,
@@ -135,7 +140,7 @@ void main() {
           'Length': twelveTrillionFeet,
           'Width': twelveTrillionFeet,
         });
-        expect(answers.map((answer) => answer.key), ['Area', 'Perimeter']);
+        expect(answers, isEmpty);
       });
 
       test('one named side is not a rectangle', () {
@@ -147,6 +152,108 @@ void main() {
         expect(
           rules.answersFor({'Length': feet22, 'Width': const Scalar(18)}),
           isEmpty,
+        );
+      });
+    });
+
+    group('an answer less the same value typed is a true zero '
+        '(CA-1236; rule 4.15)', () {
+      const arithmetic = ChainArithmetic();
+      Rational metres(int count) => Rational(count) * Unit.metre.inchesPer;
+
+      void readsZero(Map<String, Quantity> named, String key, Quantity typed) {
+        final answer = rules
+            .answersFor(named)
+            .singleWhere((answer) => answer.key == key);
+        expect(formatter.format(answer.value), formatter.format(typed));
+        final left = arithmetic.combine(answer.value, Operator.subtract, typed);
+        expect(
+          formatter.format((left as ArithmeticValue).value),
+          startsWith('0'),
+          reason: key,
+        );
+      }
+
+      Area squareMetres(int count) => Area(
+        (metres(count) * metres(1)).toDouble() * Area.squareTicksPerSquareInch,
+        unit: Unit.metre,
+        exactSquareInches: metres(count) * metres(1),
+      );
+
+      test('in metres: Area, Diagonal, Perimeter, Volume and Wall-area', () {
+        final named = {
+          'Length': Length.exact(metres(4), unit: Unit.metre),
+          'Width': Length.exact(metres(3), unit: Unit.metre),
+          'Height': Length.exact(metres(2), unit: Unit.metre),
+        };
+        readsZero(named, 'Area', squareMetres(12));
+        readsZero(named, 'Diagonal', Length.exact(metres(5), unit: Unit.metre));
+        readsZero(
+          named,
+          'Perimeter',
+          Length.exact(metres(14), unit: Unit.metre),
+        );
+        readsZero(named, DeterministicRules.wallAreaKey, squareMetres(28));
+        final volume =
+            arithmetic.combine(
+                  squareMetres(12),
+                  Operator.multiply,
+                  Length.exact(metres(2), unit: Unit.metre),
+                )
+                as ArithmeticValue;
+        readsZero(named, 'Volume', volume.value);
+      });
+
+      test('the answers carry their exact values, in the unit of the system '
+          'however the sides were typed', () {
+        final answers = {
+          for (final answer in rules.answersFor({
+            'Length': Length.exact(metres(4), unit: Unit.millimetre),
+            'Width': Length.exact(metres(3), unit: Unit.metre),
+            'Height': Length.exact(metres(2), unit: Unit.centimetre),
+          }))
+            answer.key: answer.value,
+        };
+        expect(
+          answers['Area'],
+          isA<Area>()
+              .having((area) => area.unit, 'unit', Unit.metre)
+              .having(
+                (area) => area.exactSquareInches,
+                'exact',
+                metres(4) * metres(3),
+              ),
+        );
+        expect(
+          answers['Volume'],
+          isA<Volume>()
+              .having((volume) => volume.unit, 'unit', Unit.metre)
+              .having(
+                (volume) => volume.exactCubicFeet,
+                'exact',
+                metres(4) * metres(3) * (metres(2) / const Rational(1728)),
+              ),
+        );
+        expect(
+          answers['Perimeter'],
+          isA<Length>()
+              .having((length) => length.unit, 'unit', Unit.metre)
+              .having((length) => length.inches, 'inches', metres(14)),
+        );
+      });
+
+      test('in feet with a decimal: 10.1ft × 10ft is exactly 101ft²', () {
+        readsZero(
+          {
+            'Length': const Length(7680, unit: Unit.foot),
+            'Width': const Length.exact(Rational(606, 5), unit: Unit.foot),
+          },
+          'Area',
+          const Area(
+            101 * 144 * 4096,
+            unit: Unit.foot,
+            exactSquareInches: Rational(101 * 144),
+          ),
         );
       });
     });
@@ -237,7 +344,8 @@ void main() {
         );
       });
 
-      test('a wall area of three 19,999,999ft sides does not wrap', () {
+      test('a wall area of three 19,999,999ft sides is too large to write, '
+          'so the rules leave it out, as every answer above the limit', () {
         const side = Length(19999999 * Length.ticksPerFoot, unit: Unit.foot);
         final answers = rules.answersFor({
           'Length': side,
@@ -245,9 +353,81 @@ void main() {
           'Height': side,
         });
         expect(
-          texts(answers).singleWhere((text) => text.startsWith('Wall area')),
-          'Wall area: 1,599,999,840,000,000ft²',
+          answers.map((answer) => answer.key),
+          isNot(contains(DeterministicRules.wallAreaKey)),
         );
+        expect(answers.map((answer) => answer.key), isNot(contains('Area')));
+        expect(() => texts(answers), returnsNormally);
+      });
+
+      test('a volume is left out by the unit it lands in: 27,000,000ft³ '
+          'lands as 1,000,000yd³ under Imperial and is above the limit in '
+          'cubic feet under Metric', () {
+        const thousandFeet = Length(
+          1000 * Length.ticksPerFoot,
+          unit: Unit.foot,
+        );
+        const box = {
+          'Length': thousandFeet,
+          'Width': thousandFeet,
+          'Height': Length(27 * Length.ticksPerFoot, unit: Unit.foot),
+        };
+        const metric = QuantityFormatter(
+          preferences: CalculatorPreferences(system: MeasurementSystem.metric),
+        );
+        expect(
+          rules.answersFor(box).map((answer) => answer.key),
+          contains('Volume'),
+        );
+        expect(
+          rules.answersFor(box, formatter: metric).map((answer) => answer.key),
+          isNot(contains('Volume')),
+        );
+      });
+
+      test('the one area is the Area two sides make, above the limit or not; '
+          'a room has several, also when its walls are above the limit, and '
+          'one side has none', () {
+        Length feet(int feet) =>
+            Length(feet * Length.ticksPerFoot, unit: Unit.foot);
+        String? textOf(Map<String, Quantity> sides) =>
+            switch (rules.onlyAreaOf(sides)) {
+              final area? => '${area.unit.name} ${area.squareFeet.round()}',
+              null => null,
+            };
+
+        expect(textOf({'Length': feet(20), 'Width': feet(9)}), 'foot 180');
+        expect(
+          textOf({'Length': feet(19999999), 'Width': feet(2)}),
+          'foot 39999998',
+        );
+        for (final height in [8, 19999999]) {
+          expect(
+            textOf({
+              'Length': feet(1),
+              'Width': feet(1),
+              'Height': feet(height),
+            }),
+            isNull,
+            reason: 'a floor and walls $height feet high',
+          );
+        }
+        expect(textOf({'Length': feet(20)}), isNull);
+      });
+
+      test('CA-1201: a pitch a hair under 90° earns its degrees but no rise '
+          'in 12in and no grade, the two readings the formatter could not '
+          'write', () {
+        const rise = Length(19999999 * Length.ticksPerFoot, unit: Unit.foot);
+        const run = Length(1, unit: Unit.inch);
+        final answers = texts(rules.answersFor({'Rise': rise, 'Run': run}));
+        expect(answers, anyElement(startsWith('Pitch-degrees: ')));
+        expect(answers, everyElement(isNot(contains('%'))));
+        expect(answers, everyElement(isNot(contains('in/12in'))));
+        final offered = texts(
+          rules.answersFor({'Rise': feet12, 'Run': feet15}),
+        );
+        expect(offered, contains('Pitch-grade: 80%'));
       });
 
       test('a metric box answers in cubic metres and square metres', () {
@@ -463,11 +643,18 @@ void main() {
         ]);
       });
 
-      test('a Radius at the 19,999,999ft limit doubles without wrapping', () {
+      test('a Radius of 9,999,999ft doubles to a Diameter under the limit, '
+          'and its Circumference above it is left out; at the limit itself '
+          'nothing is offered (CA-1201)', () {
+        const nearLimit = Length(
+          9999999 * Length.ticksPerFoot,
+          unit: Unit.foot,
+        );
+        final answers = texts(rules.answersFor({'Radius': nearLimit}));
+        expect(answers, contains('Diameter: 19,999,998ft'));
+        expect(answers, everyElement(isNot(contains('Circumference'))));
         const limit = Length(19999999 * Length.ticksPerFoot, unit: Unit.foot);
-        final answers = texts(rules.answersFor({'Radius': limit}));
-        expect(answers.first, 'Diameter: 39,999,998ft');
-        expect(answers.last, 'Circumference: 125,663,699.86ft');
+        expect(rules.answersFor({'Radius': limit}), isEmpty);
       });
 
       test('a metric radius answers in metres', () {

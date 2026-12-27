@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- The rules this change adds to read_as.xml, in a file of their own, so
+         that a pull request check runs only them. A rule whose id ends in
+         .repaired is the copy of the rule of that id in read_as.xml, whose
+         pattern no longer fits the code. The test split of CA-1679 puts the
+         copy in the place of the old rule. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+        <file>lib/libraries/calculator_engine/entry_buffer.dart</file>
+        <file>lib/libraries/calculator_engine/models/token.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 7: the ratio is the digits multiplied, or shifted wrong -->
+        <regex pattern="Token\(\s*digits:\s*_shiftedByAHundred\(token\.digits\),\s*typedAs:\s*token\.digits,\s*startedWithPoint:\s*token\.startedWithPoint,\s*\)," dotAll="true" id="read_as.slope.ratio_digits.repaired">
+            <mutation text="Token(digits: '${token.value * 100}', typedAs: token.digits, startedWithPoint: token.startedWithPoint),"/>
+            <mutation text="Token(digits: _shiftedByAHundred(token.digits), startedWithPoint: token.startedWithPoint),"/>
+            <mutation text="Token(digits: _shiftedByAHundred(token.digits), typedAs: token.digits),"/>
+        </regex>
+
+        <!-- RULE 12b (R1): Slope asks about a fraction or a length, the rise
+             the pill reads has no way back so a digit after it starts a
+             compound -->
+        <regex pattern="Token\(\s*digits: raw,\s*unit: Unit\.inch,\s*typedAs: raw,\s*startedWithPoint: token\.startedWithPoint,\s*\)," dotAll="true" id="read_as.pitch.rise_without_way_back.repaired">
+            <mutation text="Token(digits: raw, unit: Unit.inch, startedWithPoint: token.startedWithPoint),"/>
+        </regex>
+        <regex pattern="if \(last case Token\(unit: Unit\.inch, power: 1, typedAs: _\?\)\) \{\s*return EntryBuffer\(\s*List\.unmodifiable\(\[\s*\.\.\.tokens\.sublist\(0, tokens\.length - 1\),\s*Token\(digits: last\.digits, startedWithPoint: last\.startedWithPoint\),\s*\]\),\s*\)\.typeDigit\(digit, readsAngles: readsAngles\);\s*\}" dotAll="true" id="read_as.entry.digit_after_rise.repaired">
+            <mutation text=""/>
+            <mutation text="if (last case Token(unit: Unit.inch, power: 1, typedAs: _?)) { return _replaceLast(Token(digits: '${last.digits}$digit', startedWithPoint: last.startedWithPoint)); }"/>
+            <mutation text="if (last case Token(unit: Unit.inch, typedAs: _?)) { return EntryBuffer(List.unmodifiable([...tokens.sublist(0, tokens.length - 1), Token(digits: last.digits, startedWithPoint: last.startedWithPoint)])).typeDigit(digit, readsAngles: readsAngles); }"/>
+            <mutation text="if (last case Token(unit: Unit.inch, power: 1, typedAs: _?)) { return EntryBuffer(List.unmodifiable([...tokens.sublist(0, tokens.length - 1), Token(digits: last.digits, startedWithPoint: last.startedWithPoint)])).typeDigit(digit); }"/>
+        </regex>
+
+        <!-- RULE 13: the typed digits are forgotten on the promotion, or
+             kept through the next digit or through backspace -->
+        <regex pattern="last\.copyWith\(digits: digits, typedAs: \(\) =&gt; null\)" dotAll="true" id="read_as.typed_as.kept_through_digit.repaired">
+            <mutation text="last.copyWith(digits: digits)"/>
+        </regex>
+
+        <!-- RULE 14 (R1): the way back outlives the digits it was made from
+             (⌫ on a segment digit, a minutes digit typed), the D:M:S key
+             forgets it, or two tokens that differ only in it compare
+             equal -->
+        <regex pattern="return _withMinutesClosed\(\s*last\.digits,\s*minutes,\s*typedAs: last\.typedAs,\s*startedWithPoint: last\.startedWithPoint,\s*\);" dotAll="true" id="read_as.typed_as.dms_key_forgets.repaired">
+            <mutation text="return _withMinutesClosed(last.digits, minutes, typedAs: null, startedWithPoint: last.startedWithPoint);"/>
+        </regex>
+        <regex pattern="seconds,\s*typedAs,\s*unitAfterSpace,\s*startedWithPoint,\s*\];" dotAll="true" id="read_as.typed_as.not_in_props.repaired">
+            <mutation text="seconds, unitAfterSpace, startedWithPoint, ];"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R8, N2): the pill's reading forgets that the number
+             started with a point, so the 0 the tape wrote counts as typed -->
+        <regex pattern=": _plain\(raw, startedWithPoint: token\.startedWithPoint\)," dotAll="true" id="read_as.pitch_offer.degrees_forget_point">
+            <mutation text=": _plain(raw),"/>
+        </regex>
+        <regex pattern="typedAs: raw,\s*startedWithPoint: token\.startedWithPoint,\s*\),\s*\]\)," dotAll="true" id="read_as.pitch_offer.rise_forgets_point">
+            <mutation text="typedAs: raw), ]),"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R13): the pill under Slope, a trig key or Pitch forgets
+             that the number started with a point -->
+        <regex pattern="next:\s*_plain\(typed,\s*startedWithPoint:\s*token\.startedWithPoint\)," dotAll="true" id="read_as.way_back.forgets_point">
+            <mutation text="next: _plain(typed),"/>
+        </regex>
+        <regex pattern="final\s*typed\s*=\s*_plain\(digits,\s*startedWithPoint:\s*startedWithPoint\);" dotAll="true" id="read_as.degrees.minutes_forget_point">
+            <mutation text="final typed = _plain(digits);"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="read_as_exact" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_read_as_test.dart test/libraries/calculator_engine/units/entry_buffer_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

@@ -3208,6 +3208,18 @@
   "@calculatorKeyRadius": {
     "description": "Calculator key label for the radius dimension"
   },
+  "calculatorKeyFeet": "Feet",
+  "@calculatorKeyFeet": {
+    "description": "The face of the Feet unit key of the calculator keyboard, as a red Alert names the key (decision tree row 585; CA-1581)"
+  },
+  "calculatorKeyInch": "Inch",
+  "@calculatorKeyInch": {
+    "description": "The face of the Inch unit key of the calculator keyboard, as a red Alert names the key (decision tree row 585; CA-1581)"
+  },
+  "calculatorKeyYards": "Yards",
+  "@calculatorKeyYards": {
+    "description": "The face of the Yards unit key of the calculator keyboard, as a red Alert names the key (decision tree row 585; CA-1581)"
+  },
   "calculatorKeyLbs": "Lbs",
   "@calculatorKeyLbs": {
     "description": "Calculator key label for pounds, a unit of weight"
@@ -3251,6 +3263,10 @@
   "calculatorErrorTooLarge": "Too large",
   "@calculatorErrorTooLarge": {
     "description": "Title of the calculator error chip landed when an answer is above 19,999,999.99 in its unit"
+  },
+  "calculatorErrorTooSmall": "Too small",
+  "@calculatorErrorTooSmall": {
+    "description": "Title of the calculator error chip landed when a real length result is below 1/32768 inch after its exact fraction outgrew the store, so it cannot be kept"
   },
   "calculatorValueError": "Error",
   "@calculatorValueError": {
@@ -3349,6 +3365,34 @@
       "size": {
         "type": "String",
         "example": "48in x 96in"
+      }
+    }
+  },
+  "calculatorOfferWeight": "{weight} ({material})",
+  "@calculatorOfferWeight": {
+    "description": "Value of a weight chip on the calculator's suggestion strip: the weight and the stored material it was weighed as",
+    "placeholders": {
+      "weight": {
+        "type": "String",
+        "example": "4.05 ton"
+      },
+      "material": {
+        "type": "String",
+        "example": "concrete"
+      }
+    }
+  },
+  "calculatorOfferCost": "{cost} ({rate})",
+  "@calculatorOfferCost": {
+    "description": "Value of a cost chip on the calculator's suggestion strip: the cost and the stored rate it was priced at",
+    "placeholders": {
+      "cost": {
+        "type": "String",
+        "example": "$300.00"
+      },
+      "rate": {
+        "type": "String",
+        "example": "$150.00/yd³"
       }
     }
   },
@@ -3763,6 +3807,320 @@
       "key": {
         "type": "String",
         "example": "Fence"
+      }
+    }
+  },
+  "calculatorToastLastKeyPressDidNothingTitle": "Last {key} press did nothing",
+  "@calculatorToastLastKeyPressDidNothingTitle": {
+    "description": "Red Alert title naming the key whose press was refused: a unit key pressed again that would make a typed area next to two or more named sizes (decision tree row 585), or next to one size other than Height (row 619), a third unit press for a volume next to Height alone (row 619), a named size other than Height pressed after a typed area (rows 597 and 619), a unit key under Sides (row 595), or a weight key or Bd Ft on a number typed after a finished length under a key that takes lengths (row 620)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Inch"
+      }
+    }
+  },
+  "calculatorToastSidesCountPressDiameterBody": "Sides is a count. {count} means {count} sides. For the size, press Diameter.",
+  "@calculatorToastSidesCountPressDiameterBody": {
+    "description": "Red Alert body under \"Last <unit key> press did nothing\" when a unit key is pressed on a count typed under Sides (decision tree row 595; CA-1581)",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "6"
+      }
+    }
+  },
+  "calculatorToastSidesCountPressEqualsBody": "Sides is a count. {count} means {count} sides, with no unit. Press = for the answer.",
+  "@calculatorToastSidesCountPressEqualsBody": {
+    "description": "Red Alert body under \"Last <unit key> press did nothing\" when a unit key is pressed on a count typed under Sides while Diameter or Radius is already on the tape (decision tree row 595; CA-1581)",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "6"
+      }
+    }
+  },
+  "calculatorToastOnlyHeightGoesWithAnAreaBody": "Only Height goes with {area}. Press Height for a volume, or press × to multiply.",
+  "@calculatorToastOnlyHeightGoesWithAnAreaBody": {
+    "description": "Red Alert body when a named size other than Height is pressed after a typed area with no Height on the tape: only Height makes a volume with it (decision tree rows 597 and 619)",
+    "placeholders": {
+      "area": {
+        "type": "String",
+        "example": "2in²"
+      }
+    }
+  },
+  "calculatorToastAlreadyMakeAVolumeBody": "Height {height} and {area} already make a volume. Press = for {volume}.",
+  "@calculatorToastAlreadyMakeAVolumeBody": {
+    "description": "Red Alert body when a named size other than Height is pressed while the tape holds a typed area and Height, in either order: Height comes first, and the volume is the area times Height (review of 18 December 2026; CA-1581)",
+    "placeholders": {
+      "height": {
+        "type": "String",
+        "example": "9in"
+      },
+      "area": {
+        "type": "String",
+        "example": "50in²"
+      },
+      "volume": {
+        "type": "String",
+        "example": "450in³"
+      }
+    }
+  },
+  "calculatorToastSizeDoesNotGoWithAnAreaBody": "{key} does not go with {area}. Press × to multiply, or C to start again.",
+  "@calculatorToastSizeDoesNotGoWithAnAreaBody": {
+    "description": "Red Alert body when a named size other than Height is pressed while the tape holds a typed area, Height and something else, such as × 3 or a second area (review of 24 December 2026; CA-1581)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Length"
+      },
+      "area": {
+        "type": "String",
+        "example": "2in²"
+      }
+    }
+  },
+  "calculatorToastSizeDoesNotGoWithAVolumeBody": "{key} does not go with {volume}. To use {key}, press C first.",
+  "@calculatorToastSizeDoesNotGoWithAVolumeBody": {
+    "description": "Red Alert body when a named size is pressed after a volume that has no key: no named size goes with a volume (rule 4.5; review of 24 December 2026; CA-1581)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Length"
+      },
+      "volume": {
+        "type": "String",
+        "example": "2in³"
+      }
+    }
+  },
+  "calculatorToastHeightGoesWithAnAreaNotAVolumeBody": "Height goes with {area}, not {volume}. Press ⌫ for {area}, then press Height.",
+  "@calculatorToastHeightGoesWithAnAreaNotAVolumeBody": {
+    "description": "Red Alert body when Height is pressed after a typed volume: one backspace makes it the area Height goes with (rule 4.5; review of 24 December 2026; CA-1581)",
+    "placeholders": {
+      "area": {
+        "type": "String",
+        "example": "50in²"
+      },
+      "volume": {
+        "type": "String",
+        "example": "50in³"
+      }
+    }
+  },
+  "calculatorToastAlreadyMakeAnAreaBody": "{firstKey} {firstValue} and {secondKey} {secondValue} already make an area. {number} stays {value}.",
+  "@calculatorToastAlreadyMakeAnAreaBody": {
+    "description": "Red Alert body when a unit key pressed again would make a typed area next to two or more of Length, Width and Height: the first two of them, then the value that stays as typed (decision tree row 585; CA-1581)",
+    "placeholders": {
+      "firstKey": {
+        "type": "String",
+        "example": "Length"
+      },
+      "firstValue": {
+        "type": "String",
+        "example": "20in"
+      },
+      "secondKey": {
+        "type": "String",
+        "example": "Height"
+      },
+      "secondValue": {
+        "type": "String",
+        "example": "9in"
+      },
+      "number": {
+        "type": "String",
+        "example": "50"
+      },
+      "value": {
+        "type": "String",
+        "example": "50in"
+      }
+    }
+  },
+  "calculatorToastDoNotGoWithAnAreaBody": "{firstKey} {firstValue} and {secondKey} {secondValue} do not go with {number}{unit}². Press × to multiply.",
+  "@calculatorToastDoNotGoWithAnAreaBody": {
+    "description": "Red Alert body when a unit key pressed again would make a typed area next to two or more named sizes that make no area, such as Rise and Run, or Length and Diag: the first two sizes in tape order (review of 18 December 2026; CA-1581)",
+    "placeholders": {
+      "firstKey": {
+        "type": "String",
+        "example": "Rise"
+      },
+      "firstValue": {
+        "type": "String",
+        "example": "3in"
+      },
+      "secondKey": {
+        "type": "String",
+        "example": "Run"
+      },
+      "secondValue": {
+        "type": "String",
+        "example": "4in"
+      },
+      "number": {
+        "type": "String",
+        "example": "2"
+      },
+      "unit": {
+        "type": "String",
+        "example": "in"
+      }
+    }
+  },
+  "calculatorToastDoesNotGoWithAnAreaBody": "{key} {size} does not go with {number}{unit}². {number} stays {number}{unit}. Press × to multiply.",
+  "@calculatorToastDoesNotGoWithAnAreaBody": {
+    "description": "Red Alert body when a unit key pressed again would make a typed area next to one named size other than Height (Length, Width, Rise, Run, Radius, Diameter or Diag): the size, then the value that stays as typed (decision tree row 619, Cases 1 and 3; CA-1581)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Length"
+      },
+      "size": {
+        "type": "String",
+        "example": "3in"
+      },
+      "number": {
+        "type": "String",
+        "example": "2"
+      },
+      "unit": {
+        "type": "String",
+        "example": "in"
+      }
+    }
+  },
+  "calculatorToastGoesWithAnAreaNotAVolumeBody": "{key} {size} goes with {number}{unit}², not {number}{unit}³. Press = for the volume.",
+  "@calculatorToastGoesWithAnAreaNotAVolumeBody": {
+    "description": "Red Alert body when a third unit press would make a typed volume next to Height alone, which goes with an area only (decision tree row 619, Case 2; CA-1581)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Height"
+      },
+      "size": {
+        "type": "String",
+        "example": "9in"
+      },
+      "number": {
+        "type": "String",
+        "example": "50"
+      },
+      "unit": {
+        "type": "String",
+        "example": "in"
+      }
+    }
+  },
+  "calculatorToastPartHasNoUnitYetTitle": "{number} has no unit yet",
+  "@calculatorToastPartHasNoUnitYetTitle": {
+    "description": "Red Alert title when a key other than the compound part's unit key is pressed on a number typed after feet, yards, metres or centimetres (rule 4.5; decision tree rows 101, 337 and 547; CA-1581); number is the part as typed",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "5"
+      }
+    }
+  },
+  "calculatorToastPartHasNoUnitYetBody": "Press {key} for {value}. Or press ⌫, then + or ×.",
+  "@calculatorToastPartHasNoUnitYetBody": {
+    "description": "Red Alert body for a compound part with no unit yet: the unit key that closes it and the compound it makes (decision tree rows 101 and 547; CA-1581)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Inch"
+      },
+      "value": {
+        "type": "String",
+        "example": "12ft 5in"
+      }
+    }
+  },
+  "calculatorToastPartHasNoUnitYetOrEqualsBody": "Press {key} or = for {value}. Or press ⌫, then + or ×.",
+  "@calculatorToastPartHasNoUnitYetOrEqualsBody": {
+    "description": "Red Alert body for a compound part with no unit yet under a dimension key, when = closes it as well: an inch part under 12 (decision tree row 337; CA-1581)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Inch"
+      },
+      "value": {
+        "type": "String",
+        "example": "10ft 8in"
+      }
+    }
+  },
+  "calculatorToastPartHasNoUnitYetOnEqualsBody": "Press {key} for {value}.",
+  "@calculatorToastPartHasNoUnitYetOnEqualsBody": {
+    "description": "Red Alert body under \"<number> has no unit yet\" when = is pressed on a compound whose inch part is a foot or more, which only the unit key closes: the unit key and the compound it makes before the carry (decision tree row 77, words of 1 December 2026; CA-1581)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Inch"
+      },
+      "value": {
+        "type": "String",
+        "example": "12ft 55in"
+      }
+    }
+  },
+  "calculatorToastStaysInOneSystemBody": "A value stays in one system. Press {key} to finish {value}.",
+  "@calculatorToastStaysInOneSystemBody": {
+    "description": "Red Alert body under \"Can't append <unit> here\" when a metric unit key is pressed on a part typed after feet: the unit key that finishes the part and the compound it makes (decision tree row 69)",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Inch"
+      },
+      "value": {
+        "type": "String",
+        "example": "12ft 5in"
+      }
+    }
+  },
+  "calculatorToastCannotAddAWeightTitle": "Can't add a weight here",
+  "@calculatorToastCannotAddAWeightTitle": {
+    "description": "Red Alert title when a weight unit key is pressed on a part typed after a length (decision tree row 73)"
+  },
+  "calculatorToastPartNeedsItsLengthUnitBody": "{first} is a length, so {number} needs {key}. Press {key} for {value}.",
+  "@calculatorToastPartNeedsItsLengthUnitBody": {
+    "description": "Red Alert body under \"Last <key> press did nothing\" when a weight key or Bd Ft is pressed on a number typed after a finished length under a key that takes lengths: that length, the number, the unit key it needs and the compound it makes (decision tree row 620)",
+    "placeholders": {
+      "first": {
+        "type": "String",
+        "example": "18ft"
+      },
+      "number": {
+        "type": "String",
+        "example": "8"
+      },
+      "key": {
+        "type": "String",
+        "example": "Inch"
+      },
+      "value": {
+        "type": "String",
+        "example": "18ft 8in"
+      }
+    }
+  },
+  "calculatorToastPartIsALengthBody": "{typed} is a length. Press {key} to finish {value}.",
+  "@calculatorToastPartIsALengthBody": {
+    "description": "Red Alert body under \"Can't add a weight here\": the value as typed, the unit key that finishes its part and the compound it makes (decision tree row 73)",
+    "placeholders": {
+      "typed": {
+        "type": "String",
+        "example": "12ft 5"
+      },
+      "key": {
+        "type": "String",
+        "example": "Inch"
+      },
+      "value": {
+        "type": "String",
+        "example": "12ft 5in"
       }
     }
   },
@@ -6518,5 +6876,292 @@
         "type": "String"
       }
     }
+  },
+  "previewTitleNamed": "What {name} gets",
+  "@previewTitleNamed": {
+    "description": "Title of the Preview page when the estimate has a name under Prepared for. {name} is the first word of that name",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "previewTitleUnnamed": "What you send",
+  "@previewTitleUnnamed": {
+    "description": "Title of the Preview page when no name is set under Prepared for",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewStatusDraft": "Draft",
+  "@previewStatusDraft": {
+    "description": "Pill at the right of the Preview top bar before the first send",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewStatusSent": "Sent {date}",
+  "@previewStatusSent": {
+    "description": "Pill at the right of the Preview top bar after a send. {date} is the short send date, for example Apr 22",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "previewStatusSentSemantics": "Sent {date}",
+  "@previewStatusSentSemantics": {
+    "description": "What a screen reader says for the sent pill. {date} is the long send date, for example April 22",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "previewLevelSwitchLabel": "How much detail to send",
+  "@previewLevelSwitchLabel": {
+    "description": "Name of the level switch for screen readers",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewLevelDetailed": "Detailed",
+  "@previewLevelDetailed": {
+    "description": "Level switch option that sends each line with its quantity and price",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewLevelSummary": "Summary",
+  "@previewLevelSummary": {
+    "description": "Level switch option that sends one total for each category",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewLevelQuantities": "Quantities",
+  "@previewLevelQuantities": {
+    "description": "Level switch option that sends each line with its quantity and no prices",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewLevelLineDetailedNamed": "{name} gets each line with its quantity and price.",
+  "@previewLevelLineDetailedNamed": {
+    "description": "Line under the level switch at the Detailed level, with a name under Prepared for",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "previewLevelLineSummaryNamed": "{name} gets one total for each category.",
+  "@previewLevelLineSummaryNamed": {
+    "description": "Line under the level switch at the Summary level, with a name under Prepared for",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "previewLevelLineQuantitiesNamed": "No prices. {name} gets each line and its quantity.",
+  "@previewLevelLineQuantitiesNamed": {
+    "description": "Line under the level switch at the Quantities level, with a name under Prepared for",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "previewLevelLineDetailedUnnamed": "Each line shows its quantity and price.",
+  "@previewLevelLineDetailedUnnamed": {
+    "description": "Line under the level switch at the Detailed level, with no name under Prepared for",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewLevelLineSummaryUnnamed": "Each category shows one total.",
+  "@previewLevelLineSummaryUnnamed": {
+    "description": "Line under the level switch at the Summary level, with no name under Prepared for",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewLevelLineQuantitiesUnnamed": "No prices. Each line shows its quantity.",
+  "@previewLevelLineQuantitiesUnnamed": {
+    "description": "Line under the level switch at the Quantities level, with no name under Prepared for",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewNoChangesSinceSend": "No changes since you sent it on {date}.",
+  "@previewNoChangesSinceSend": {
+    "description": "Line under the level switch when the estimate matches its last send. {date} is the send date, for example Apr 22",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "previewChangedAfterSendNamed": "You changed this after you sent it. {name} gets the changes only when you send again.",
+  "@previewChangedAfterSendNamed": {
+    "description": "Line under the level switch when the estimate changed after a link was sent to one person. {name} is that person's first name",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "previewChangedAfterSendNoOne": "You changed this after you sent it. No one gets the changes until you send again.",
+  "@previewChangedAfterSendNoOne": {
+    "description": "Line under the level switch when the estimate changed after a PDF send or a send to two or more people",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewCompanyNamePlaceholder": "Add your company name",
+  "@previewCompanyNamePlaceholder": {
+    "description": "Dashed placeholder for the company name in the letterhead",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewReferenceLine": "Estimate #{number} · {date}",
+  "@previewReferenceLine": {
+    "description": "Reference line under the estimate name after a send. {number} is the estimate number and {date} the send date, for example Apr 22, 2026",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "previewScopeReferenceLine": "Scope #{number} · {date}",
+  "@previewScopeReferenceLine": {
+    "description": "Reference line under the estimate name on the sent Quantities copy. {number} is the scope number and {date} the send date, for example Apr 22, 2026",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow E)",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "previewPreparedForLabel": "Prepared for",
+  "@previewPreparedForLabel": {
+    "description": "Label of the band that names the client",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewPreparedForPlaceholder": "Add a name",
+  "@previewPreparedForPlaceholder": {
+    "description": "Dashed placeholder for the client name under Prepared for",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewValidUntilLabel": "Price good until",
+  "@previewValidUntilLabel": {
+    "description": "Label of the date the sent estimate stays valid",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewValidUntilBeforeSend": "{days, plural, one{{days} day after sending} other{{days} days after sending}}",
+  "@previewValidUntilBeforeSend": {
+    "description": "Text under Price good until before the first send. {days} is how many days after the send the estimate stays valid",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "previewScopeHeading": "Scope of work",
+  "@previewScopeHeading": {
+    "description": "Heading of the scope of work block",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewScopePlaceholder": "Add the scope of work",
+  "@previewScopePlaceholder": {
+    "description": "Dashed placeholder shown while the scope of work is empty",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewTermsHeading": "Terms",
+  "@previewTermsHeading": {
+    "description": "Heading of the terms block",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewTermsPlaceholder": "Add terms",
+  "@previewTermsPlaceholder": {
+    "description": "Dashed placeholder shown while the terms are empty",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewMadeWithMark": "Made with Construculator",
+  "@previewMadeWithMark": {
+    "description": "Mark at the end of the document",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewSubtotalLabel": "Subtotal",
+  "@previewSubtotalLabel": {
+    "description": "Label of the sum of the category rows when the markup is its own line",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewMarkupLabel": "Markup",
+  "@previewMarkupLabel": {
+    "description": "Label of the markup row when it prints no rate",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewMarkupWithRateLabel": "Markup {rate}%",
+  "@previewMarkupWithRateLabel": {
+    "description": "Label of the markup row when one rate applies to the whole job. {rate} is the rate, for example 15",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)",
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "previewMarkupPerCategoryLabel": "Markup · Per category",
+  "@previewMarkupPerCategoryLabel": {
+    "description": "Label of the markup row when each category has its own rate",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow D)"
+  },
+  "previewMarkupCategoryPercent": "{category} {rate}%",
+  "@previewMarkupCategoryPercent": {
+    "description": "One category with its percentage rate in the line under the per-category markup label, for example Materials 20%",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow D)",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "previewMarkupCategoryAmount": "{category} +{amount}",
+  "@previewMarkupCategoryAmount": {
+    "description": "One category with what its dollar rate adds in the line under the per-category markup label, for example Labor +$199.98",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow D)",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "previewMarkupCategorySeparator": " · ",
+  "@previewMarkupCategorySeparator": {
+    "description": "Separator between the categories in the line under the per-category markup label",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow D)"
+  },
+  "previewContinueToSend": "Continue to send",
+  "@previewContinueToSend": {
+    "description": "Button at the bottom of the Preview page that opens the screen that picks how to send",
+    "context": "CA-1505 (CUJ 7 Preview, storyboard Sub-flow C)"
+  },
+  "previewLoadFailed": "Couldn't load the preview.",
+  "@previewLoadFailed": {
+    "description": "Message on the Preview page when the document could not be built",
+    "context": "No storyboard frame shows a failed load. This keeps a failed load from looking like an empty document."
+  },
+  "previewRetryButton": "Try again",
+  "@previewRetryButton": {
+    "description": "Button on the Preview page that loads the document again after a failed load",
+    "context": "No storyboard frame shows a failed load."
+  },
+  "previewLevelSaveFailed": "Couldn't save the detail level.",
+  "@previewLevelSaveFailed": {
+    "description": "Message shown when a tap on the level switch could not be saved",
+    "context": "No storyboard frame shows a failed save."
   }
 }

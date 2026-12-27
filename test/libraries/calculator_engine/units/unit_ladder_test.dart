@@ -21,6 +21,31 @@ void main() {
   }
 
   group('UnitLadder', () {
+    test('[Feet] takes a length whose exact fraction is near the limit', () {
+      const lastExact = Rational.maxMagnitude - 1;
+      UnitKeyOutcome feetOf(Rational inches) => ladder.press(
+        tokens: const [Token(digits: '1', unit: Unit.yard)],
+        value: Length.exact(inches, unit: Unit.yard),
+        key: Unit.foot,
+      );
+      Unit unitOf(UnitKeyOutcome outcome) => switch (outcome) {
+        UnitKeyConverted(value: Length(:final unit)) => unit,
+        _ => throw StateError('not converted: $outcome'),
+      };
+      expect(
+        unitOf(feetOf(const Rational(lastExact, lastExact - 2))),
+        Unit.foot,
+      );
+      expect(
+        unitOf(feetOf(const Rational(lastExact, lastExact ~/ 13))),
+        Unit.footInch,
+      );
+      expect(unitOf(feetOf(const Rational(12))), Unit.foot);
+      expect(unitOf(feetOf(const Rational(25, 2))), Unit.footInch);
+      expect(unitOf(feetOf(const Rational(13))), Unit.footInch);
+      expect(unitOf(feetOf(const Rational(119, 10))), Unit.foot);
+    });
+
     group('a unit key converts a finished value in place', () {
       test('Length 22ft then [Inch] reads 264in', () {
         expect(
@@ -173,7 +198,12 @@ void main() {
             Token(digits: '2106', unit: Unit.foot, power: 3),
           ], Unit.boardFoot),
           const UnitKeyConverted(
-            Volume(2106, unit: Unit.boardFoot, firstMadeIn: Unit.foot),
+            Volume(
+              2106,
+              unit: Unit.boardFoot,
+              firstMadeIn: Unit.foot,
+              firstShownIn: Unit.foot,
+            ),
             [Token(digits: '25272', unit: Unit.boardFoot)],
           ),
         );
@@ -185,7 +215,12 @@ void main() {
             Token(digits: '25272', unit: Unit.boardFoot),
           ], Unit.foot),
           const UnitKeyConverted(
-            Volume(2106, unit: Unit.foot, firstMadeIn: Unit.boardFoot),
+            Volume(
+              2106,
+              unit: Unit.foot,
+              firstMadeIn: Unit.boardFoot,
+              firstShownIn: Unit.boardFoot,
+            ),
             [Token(digits: '2106', unit: Unit.foot, power: 3)],
           ),
         );
@@ -255,7 +290,12 @@ void main() {
           ], Unit.foot),
           const UnitKeyRefused(
             UnitKeyRefusal.stopsAtCubic,
-            alternative: Volume(2106, unit: Unit.yard, firstMadeIn: Unit.foot),
+            alternative: Volume(
+              2106,
+              unit: Unit.yard,
+              firstMadeIn: Unit.foot,
+              firstShownIn: Unit.foot,
+            ),
           ),
         );
       });
@@ -332,7 +372,12 @@ void main() {
             Token(digits: '78', unit: Unit.yard, power: 3),
           ], Unit.inch),
           const UnitKeyConverted(
-            Volume(2106, unit: Unit.inch, firstMadeIn: Unit.yard),
+            Volume(
+              2106,
+              unit: Unit.inch,
+              firstMadeIn: Unit.yard,
+              firstShownIn: Unit.yard,
+            ),
             [Token(digits: '3639168', unit: Unit.inch, power: 3)],
           ),
         );

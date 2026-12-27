@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- The rules this change adds to deterministic_rules.xml, in a file of
+         their own, so that a pull request check runs only them. A rule whose id
+         ends in .repaired is the copy of the rule of that id in
+         deterministic_rules.xml, whose pattern no longer fits the code. The
+         test split of CA-1679 puts the copy in the place of the old rule. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/deterministic_rules.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE 3: the perimeter loses its factor -->
+        <regex pattern="\[\(Operator\.add,\s*b\),\s*\(Operator\.multiply,\s*_two\)\]," dotAll="true" id="deterministic_rules.perimeter.no_factor.repaired">
+            <mutation text="[(Operator.add, b)],"/>
+        </regex>
+
+        <!-- RULE 4: a diagonal is rounded to a whole tick before display -->
+        <regex pattern="_hypotenuse\(a\.preciseTicks,\s*b\.preciseTicks\)," dotAll="true" id="deterministic_rules.diagonal.whole_tick.repaired">
+            <mutation text="_hypotenuse(a.preciseTicks, b.preciseTicks).roundToDouble(),"/>
+            <mutation text="_hypotenuse(a.ticks.toDouble(), b.ticks.toDouble()),"/>
+        </regex>
+
+        <!-- RULE 7: the area is the sum of the sides -->
+        <regex pattern="\?_worked\(areaKey,\s*a,\s*\[\(Operator\.multiply,\s*b\)\],\s*unit,\s*sources\)," dotAll="true" id="deterministic_rules.area.sum.repaired">
+            <mutation text="?_worked(areaKey, a, [(Operator.add, b)], unit, sources),"/>
+        </regex>
+
+        <!-- RULE 10: the rectangle votes its unit over every named length,
+             so a chip no rule used changes the unit -->
+        <regex pattern="return\s*_rectangleOf\(a,\s*b,\s*\[\s*first\.id,\s*second\.id,\s*\],\s*_entrySystemUnit\(\[a,\s*b\]\)\);" dotAll="true" id="deterministic_rules.unit.rectangle_whole_tape.repaired">
+            <mutation text="return _rectangleOf(a, b, [first.id, second.id], _entrySystemUnit(lengths.values));"/>
+        </regex>
+
+        <!-- RULE 11: the volume forgets the height -->
+        <regex pattern="\[\(Operator\.multiply,\s*width\),\s*\(Operator\.multiply,\s*height\)\]," dotAll="true" id="deterministic_rules.volume.two_sides.repaired">
+            <mutation text="[(Operator.multiply, width)],"/>
+        </regex>
+
+        <!-- RULE 12: the wall area counts two walls, not four -->
+        <regex pattern="\(Operator\.multiply,\s*height\),\s*\(Operator\.multiply,\s*_two\),\s*\]," dotAll="true" id="deterministic_rules.wall_area.two_walls.repaired">
+            <mutation text="(Operator.multiply, height), ],"/>
+        </regex>
+
+        <!-- RULE CA-1236 (R13): an answer loses its exact value or its unit, so
+             the same value typed and taken away is not a true zero -->
+        <regex pattern="Length\(\)\s*=&gt;\s*value\.spelledIn\(unit\)," dotAll="true" id="deterministic_rules.written_in.length">
+            <mutation text="Length() =&gt; value,"/>
+        </regex>
+        <regex pattern="squareTicks,\s*unit:\s*unit,\s*exactSquareInches:\s*exactSquareInches," dotAll="true" id="deterministic_rules.written_in.area">
+            <mutation text="squareTicks, unit: value.unit, exactSquareInches: exactSquareInches,"/>
+            <mutation text="squareTicks, unit: unit,"/>
+        </regex>
+        <regex pattern="cubicFeet,\s*unit:\s*unit,\s*exactCubicFeet:\s*exactCubicFeet," dotAll="true" id="deterministic_rules.written_in.volume">
+            <mutation text="cubicFeet, unit: value.unit, exactCubicFeet: exactCubicFeet,"/>
+            <mutation text="cubicFeet, unit: unit,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="deterministic_rules_exact" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/deterministic_rules_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

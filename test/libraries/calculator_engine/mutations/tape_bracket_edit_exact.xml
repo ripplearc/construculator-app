@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- Rules of tape_bracket_edit.xml whose code changed. A rule whose id ends
+         in .repaired is the copy of the rule of that id in
+         tape_bracket_edit.xml, whose pattern no longer fits the code. The test
+         split of CA-1679 puts the copy in the place of the old rule. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE (R5): = on a reopened bracket lands nothing when an error
+             chip of an older chain stands anywhere on the tape -->
+        <regex pattern="if \(endsWithResult \|\| openBracket != null\) return false;\s*for \(final index in _chainOf\(chips\.length\)\) \{\s*if \(chips\[index\] is ErrorChip &amp;&amp;\s*!_isDivisionByZeroBeforeItsDivisor\(index\)\) \{" dotAll="true" id="tape_bracket_edit.equals.step_to_land.repaired">
+            <mutation text="for (final index in _chainOf(chips.length)) { if (chips[index] is ErrorChip &amp;&amp; !_isDivisionByZeroBeforeItsDivisor(index)) {"/>
+            <mutation text="if (endsWithResult || openBracket != null) return false; for (final index in _chainOf(chips.length)) { if (index == chips.length - 1 &amp;&amp; chips[index] is ErrorChip) {"/>
+            <mutation text="if (endsWithResult || openBracket != null) return false; for (final index in _chainOf(chips.length)) { if (chips[index] is ErrorChip &amp;&amp; index &lt; 0) {"/>
+            <mutation text="if (endsWithResult || openBracket != null) return false; for (final index in _chainOf(chips.length)) { if (chips[index] is ErrorChip &amp;&amp; index &gt;= 0) {"/>
+            <mutation text="if (endsWithResult || openBracket != null) return false; for (final (index, chip) in chips.indexed) { if (chip is ErrorChip &amp;&amp; !_isDivisionByZeroBeforeItsDivisor(index)) {"/>
+            <mutation text="if (endsWithResult) return false; for (final index in _chainOf(chips.length)) { if (chips[index] is ErrorChip &amp;&amp; !_isDivisionByZeroBeforeItsDivisor(index)) {"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_bracket_edit_exact" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_bracket_edit_test.dart test/libraries/calculator_engine/units/tape_bracket_test.dart test/libraries/calculator_engine/units/tape_edit_recompute_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

@@ -518,21 +518,32 @@ void main() {
           expect(formatter.format(calc24), '24m');
           expect(
             calc24.inches,
-            isNot(metres(24).inches),
-            reason: 'a computed length is kept to 1/512 of a tick',
+            metres(24).inches,
+            reason: 'an exact area ÷ an exact length is exact',
           );
-          final fence = trades.fenceFor(
-            calc24,
-            onCentre: metres(2.4),
-            railsPerSection: 3,
-          )!;
-          expect(fence.sections, 10);
-          expect(fence.posts, 11);
-          expect(fence.rails, 30);
+          final kept = Length.computed(
+            metres(24).preciseTicks,
+            unit: Unit.metre,
+          );
           expect(
-            trades.spacingCountsFor(calc24, [metres(2.4)]).single.members,
-            11,
+            kept.inches,
+            isNot(metres(24).inches),
+            reason: 'a length kept to 1/512 of a tick is not the typed one',
           );
+          for (final length in [calc24, kept]) {
+            final fence = trades.fenceFor(
+              length,
+              onCentre: metres(2.4),
+              railsPerSection: 3,
+            )!;
+            expect(fence.sections, 10);
+            expect(fence.posts, 11);
+            expect(fence.rails, 30);
+            expect(
+              trades.spacingCountsFor(length, [metres(2.4)]).single.members,
+              11,
+            );
+          }
         });
 
         test('the other runs of the review read as typed: Calc 2.4m at 0.4m '
@@ -734,7 +745,7 @@ void main() {
 
           final calc20 = multiplied(metres(10), metres(1), metres(2), 4);
           expect(formatter.format(calc20), '20m');
-          expect(calc20.inches, isNot(metres(20).inches));
+          expect(calc20.inches, metres(20).inches);
           final fence = trades.fenceFor(
             calc20,
             onCentre: metres(2),
@@ -788,7 +799,7 @@ void main() {
                   )
                   as Length;
           expect(formatter.format(calc240), '240m');
-          expect(calc240.inches, isNot(metres(240).inches));
+          expect(calc240.inches, metres(240).inches);
           final fence = trades.fenceFor(
             calc240,
             onCentre: metres(2),
@@ -1488,10 +1499,8 @@ void main() {
 
       // The engine returns the weight as it is. This one is above the
       // limit of 19,999,999.99 in the largest weight unit, so the user never
-      // reads this text: the strip step that offers and lands a weight
-      // (CA-1072) puts it through the Too large check of CA-1236
-      // (`QuantityFormatter.isTooLarge`), and the answer reads "Over
-      // 19,999,999.99" (Section 5.3).
+      // reads this text: the strip offers no such weight
+      // (`QuantityFormatter.isTooLarge`; Section 5, "Too large").
       test('the largest volume the parser accepts, 19,999,999.99yd³ of '
           'concrete, comes out of the engine as the raw weight '
           '40,499,999.98 ton, above the Too large limit', () {

@@ -114,7 +114,7 @@ void main() {
           Token(digits: '10', unit: Unit.boardFoot),
         ]);
         const fivePounds = Weight(500, unit: Unit.ton);
-        expect(formatter.format(fivePounds), '0 ton');
+        expect(formatter.format(fivePounds), 'Under 0.01 tons');
         expect(formatter.tokens(fivePounds), const [
           Token(digits: '0', unit: Unit.ton, unitAfterSpace: true),
         ]);
@@ -172,11 +172,14 @@ void main() {
           '18ft 4-5/8in',
         );
         expect(formatter.format(diagonal.spelledIn(Unit.metre)), '5.6m');
-        expect(formatter.format(Length.computed(1.9, unit: Unit.inch)), '0in');
+        expect(
+          formatter.format(Length.computed(1.9, unit: Unit.inch)),
+          'Under 1/16in',
+        );
         expect(formatter.format(const Length(2, unit: Unit.inch)), '1/16in');
         expect(
           formatter.format(Length.computed(1.9, unit: Unit.footInch)),
-          '0ft 0in',
+          'Under 1/16in',
         );
         expect(
           formatter.format(const Length(2, unit: Unit.footInch)),
@@ -327,20 +330,20 @@ void main() {
         );
       });
 
-      test('a negative length smaller than the first step reads zero with '
-          'no sign', () {
+      test('a negative length smaller than the first step is written in '
+          'words, never as -0', () {
         const tiny = Rational(-1, 128);
         expect(
           formatter.format(const Length.exact(tiny, unit: Unit.inch)),
-          '0in',
+          'Below zero',
         );
         expect(
           formatter.format(const Length.exact(tiny, unit: Unit.footInch)),
-          '0ft 0in',
+          'Below zero',
         );
         expect(
           formatter.format(Length.computed(-0.9, unit: Unit.footInch)),
-          '0ft 0in',
+          'Below zero',
         );
         const firstStep = Rational(-1, 16);
         expect(
@@ -352,6 +355,430 @@ void main() {
           '-0ft 0-1/16in',
         );
       });
+    });
+
+    group('a fraction near the limit renders without overflowing', () {
+      const lastExact = Rational.maxMagnitude - 1;
+      const aboutOneInch = Length.exact(
+        Rational(lastExact, lastExact - 2),
+        unit: Unit.footInch,
+      );
+
+      test('the feet are split off without a Rational quotient', () {
+        expect(formatter.format(aboutOneInch), '0ft 1in');
+        expect(
+          formatter.format(
+            const Length.exact(Rational(1, lastExact), unit: Unit.footInch),
+          ),
+          'Under 1/16in',
+        );
+        expect(formatter.footInchTokens(aboutOneInch), const [
+          Token(digits: '0', unit: Unit.foot),
+          Token(digits: '1', unit: Unit.inch),
+        ]);
+      });
+
+      test('the fraction step is read without a Rational product', () {
+        expect(
+          formatter.format(
+            const Length.exact(
+              Rational(lastExact - 4, lastExact - 2),
+              unit: Unit.inch,
+            ),
+          ),
+          '1in',
+        );
+      });
+    });
+
+    group('CA-1236: a real value under the rounding reads in words', () {
+      const tick = Length(1, unit: Unit.footInch);
+      const minusTick = Length(-1, unit: Unit.footInch);
+
+      test('Example 2: a compound is Under 1/16in, or Below zero', () {
+        expect(formatter.format(tick), 'Under 1/16in');
+        expect(formatter.format(minusTick), 'Below zero');
+        expect(
+          formatter.format(const Length(0, unit: Unit.footInch)),
+          '0ft 0in',
+        );
+        expect(
+          formatter.format(const Length(-2, unit: Unit.footInch)),
+          '-0ft 0-1/16in',
+        );
+      });
+
+      test('inches alike, and the step follows the fraction setting', () {
+        expect(
+          formatter.format(const Length(1, unit: Unit.inch)),
+          'Under 1/16in',
+        );
+        expect(
+          formatter.format(const Length(-1, unit: Unit.inch)),
+          'Below zero',
+        );
+        expect(formatter.format(const Length(0, unit: Unit.inch)), '0in');
+        const sixtyFourths = QuantityFormatter(
+          preferences: CalculatorPreferences(
+            fractionResolution: FractionResolution.sixtyFourth,
+          ),
+        );
+        const quarterTick = Length.exact(Rational(1, 256), unit: Unit.footInch);
+        expect(sixtyFourths.format(quarterTick), 'Under 1/64in');
+        expect(sixtyFourths.format(tick), '0ft 0-1/64in');
+      });
+
+      test('a decimal length names the smallest step its unit shows', () {
+        expect(
+          formatter.format(const Length(1, unit: Unit.foot)),
+          'Under 0.01ft',
+        );
+        expect(
+          formatter.format(const Length(-1, unit: Unit.yard)),
+          'Below zero',
+        );
+        expect(
+          formatter.format(const Length(1, unit: Unit.millimetre)),
+          'Under 1mm',
+        );
+        const threeDecimals = QuantityFormatter(
+          preferences: CalculatorPreferences(
+            metreDisplay: MetreDisplay.threeDecimals,
+          ),
+        );
+        const underOneMillimetre = Length.exact(
+          Rational(1, 128),
+          unit: Unit.metre,
+        );
+        expect(threeDecimals.format(underOneMillimetre), 'Under 1mm');
+        expect(formatter.format(underOneMillimetre), 'Under 1mm');
+        expect(formatter.format(const Length(0, unit: Unit.foot)), '0ft');
+      });
+
+      test('the words of a metre follow the decimals setting, and a length '
+          'that rounds to a number is that number', () {
+        String metres(MetreDisplay display, Rational millimetres) =>
+            QuantityFormatter(
+              preferences: CalculatorPreferences(metreDisplay: display),
+            ).format(
+              Length.exact(
+                millimetres * Unit.millimetre.inchesPer,
+                unit: Unit.metre,
+              ),
+            );
+        const fortyMillimetres = Rational(40);
+        const underOne = Rational(7, 10);
+        const underHalf = Rational(4, 10);
+        expect(metres(MetreDisplay.oneDecimal, fortyMillimetres), 'Under 0.1m');
+        expect(metres(MetreDisplay.twoDecimals, fortyMillimetres), '0.04m');
+        expect(metres(MetreDisplay.oneDecimal, underOne), 'Under 1mm');
+        expect(metres(MetreDisplay.twoDecimals, underOne), 'Under 1mm');
+        expect(metres(MetreDisplay.threeDecimals, underOne), '0.001m');
+        expect(metres(MetreDisplay.threeDecimals, underHalf), 'Under 1mm');
+      });
+
+      test('only metres read Under 1mm: a yard or a foot as small names its '
+          'own smallest step', () {
+        for (final (unit, text) in [
+          (Unit.yard, 'Under 0.01yd'),
+          (Unit.foot, 'Under 0.01ft'),
+        ]) {
+          final tiny = Length.exact(
+            unit.inchesPer * const Rational(1, 2000),
+            unit: unit,
+          );
+          expect(formatter.format(tiny), text);
+        }
+      });
+
+      test('metres read Under 1mm below one millimetre only: 1mm and 4mm '
+          'read Under 0.01m at two decimals, and a negative Below zero', () {
+        Length millimetres(Rational count) =>
+            Length.exact(count * Unit.millimetre.inchesPer, unit: Unit.metre);
+        expect(formatter.format(millimetres(const Rational(1))), 'Under 0.01m');
+        expect(formatter.format(millimetres(const Rational(4))), 'Under 0.01m');
+        expect(
+          formatter.format(millimetres(const Rational(999, 1000))),
+          'Under 1mm',
+        );
+        expect(
+          formatter.format(millimetres(const Rational(-999, 1000))),
+          'Below zero',
+        );
+        expect(formatter.format(millimetres(const Rational(0))), '0m');
+      });
+
+      test('Example 3: an area and a volume, in every unit', () {
+        const eighthSquared = Area(64, unit: Unit.foot);
+        expect(formatter.format(eighthSquared), 'Under 0.01ft²');
+        expect(
+          formatter.format(const Area(-64, unit: Unit.metre)),
+          'Below zero',
+        );
+        expect(
+          formatter.format(eighthSquared.spelledIn(Unit.acre)),
+          'Under 0.0001acre',
+        );
+        expect(formatter.format(const Area(0, unit: Unit.foot)), '0ft²');
+        expect(formatter.format(const Volume(1e-4)), 'Under 0.01ft³');
+        expect(
+          formatter.format(const Volume(-1e-4, unit: Unit.yard)),
+          'Below zero',
+        );
+        expect(
+          formatter.format(const Volume(1e-4, unit: Unit.boardFoot)),
+          'Under 0.01bf',
+        );
+        expect(formatter.format(const Volume(0)), '0ft³');
+      });
+
+      test('B5: a weight reads the same way, in every unit', () {
+        const thousandthOfAPound = Weight(0.1, unit: Unit.pound);
+        expect(formatter.format(thousandthOfAPound), 'Under 0.01lbs');
+        expect(
+          formatter.format(const Weight(-0.1, unit: Unit.pound)),
+          'Below zero',
+        );
+        expect(formatter.format(const Weight(0, unit: Unit.pound)), '0lbs');
+        expect(
+          formatter.format(const Weight(200, unit: Unit.ton)),
+          'Under 0.01 tons',
+          reason:
+              'two pounds is a thousandth of a ton; the words say tons, as '
+              'every number but exactly 1 does (row 590), and the space stays',
+        );
+        expect(formatter.format(const Weight(0, unit: Unit.ton)), '0 ton');
+        expect(
+          formatter.format(thousandthOfAPound.spelledIn(Unit.kilogram)),
+          'Under 0.01kg',
+        );
+        expect(
+          formatter.format(const Weight(-200, unit: Unit.metricTon)),
+          'Below zero',
+        );
+      });
+    });
+
+    group('CA-1236: the largest number a value shows', () {
+      test('19,999,999.99 is shown, 20,000,000 is Too large', () {
+        expect(formatter.isTooLarge(const Scalar(19999999.99)), isFalse);
+        expect(formatter.isTooLarge(const Scalar(20000000)), isTrue);
+        expect(formatter.isTooLarge(const Scalar(-20000000)), isTrue);
+        expect(formatter.isTooLarge(const Scalar(19999999.98 + 0.01)), isFalse);
+        expect(formatter.isTooLarge(const Scalar(double.infinity)), isTrue);
+      });
+
+      test('a very large negative value is too large before it is written, '
+          'whatever its kind', () {
+        expect(formatter.isTooLarge(const Scalar(-1e40)), isTrue);
+        expect(
+          formatter.isTooLarge(const Length(-(1 << 53), unit: Unit.foot)),
+          isTrue,
+        );
+        expect(formatter.isTooLarge(const Area(-1e40)), isTrue);
+        expect(formatter.isTooLarge(const Volume(-1e40)), isTrue);
+        expect(formatter.isTooLarge(const Weight(-1e40)), isTrue);
+        expect(formatter.isTooLarge(const Angle(-1e40)), isTrue);
+        expect(
+          formatter.isTooLarge(const Volume(-1e40, unit: Unit.yard)),
+          isTrue,
+        );
+        expect(
+          formatter.isTooLarge(const Weight(-1e40, unit: Unit.ton)),
+          isTrue,
+        );
+        for (final infinite in [
+          const Area(double.infinity),
+          const Volume(double.infinity),
+          const Weight(double.infinity),
+          const Angle(double.negativeInfinity),
+        ]) {
+          expect(formatter.isTooLarge(infinite), isTrue, reason: '$infinite');
+        }
+      });
+
+      test('in the unit the value is written in', () {
+        const feet = 20000000 * Length.ticksPerFoot;
+        expect(
+          formatter.isTooLarge(const Length(feet, unit: Unit.foot)),
+          isTrue,
+        );
+        expect(
+          formatter.isTooLarge(const Length(feet, unit: Unit.footInch)),
+          isTrue,
+        );
+        expect(
+          formatter.isTooLarge(
+            const Length(feet - Length.ticksPerFoot, unit: Unit.footInch),
+          ),
+          isFalse,
+        );
+        expect(
+          formatter.isTooLarge(const Length(feet, unit: Unit.yard)),
+          isFalse,
+        );
+        expect(
+          formatter.isTooLarge(
+            const Area(2e7 * squareTicksPerSquareFoot, unit: Unit.foot),
+          ),
+          isTrue,
+        );
+        expect(
+          formatter.isTooLarge(
+            const Area(2e7 * squareTicksPerSquareFoot, unit: Unit.yard),
+          ),
+          isFalse,
+        );
+        expect(
+          formatter.isTooLarge(
+            const Area(2e7 * squareTicksPerSquareFoot, unit: Unit.acre),
+          ),
+          isFalse,
+        );
+        expect(formatter.isTooLarge(const Volume(2e7)), isTrue);
+        expect(
+          formatter.isTooLarge(const Volume(2e7, unit: Unit.yard)),
+          isFalse,
+        );
+        expect(
+          formatter.isTooLarge(const Volume(2e6, unit: Unit.boardFoot)),
+          isTrue,
+        );
+        expect(formatter.isTooLarge(const Weight(2e9)), isTrue);
+        expect(
+          formatter.isTooLarge(const Weight(2e9, unit: Unit.ton)),
+          isFalse,
+        );
+        expect(formatter.isTooLarge(const Angle(2e7)), isTrue);
+        expect(formatter.isTooLarge(const Angle(19999999)), isFalse);
+      });
+
+      test('on the number the formatter writes, at its own rounding', () {
+        Length typed(String number, Unit unit) {
+          final value = Rational.tryParse(number);
+          if (value == null) throw StateError('$number is not a number');
+          return Length.exact(value * unit.inchesPer, unit: unit);
+        }
+
+        final millimetres = typed('19999999.6', Unit.millimetre);
+        expect(formatter.format(millimetres), '20,000,000mm');
+        expect(formatter.isTooLarge(millimetres), isTrue);
+        const inches = Length(19999999 * 64 + 63, unit: Unit.inch);
+        expect(formatter.format(inches), '20,000,000in');
+        expect(formatter.isTooLarge(inches), isTrue);
+        const halfInch = QuantityFormatter(
+          preferences: CalculatorPreferences(
+            fractionResolution: FractionResolution.half,
+          ),
+        );
+        const feetInches = Length(
+          19999999 * Length.ticksPerFoot + 11 * 64 + 48,
+          unit: Unit.footInch,
+        );
+        expect(halfInch.format(feetInches), '20000000ft 0in');
+        expect(halfInch.isTooLarge(feetInches), isTrue);
+        expect(formatter.isTooLarge(feetInches), isFalse);
+        const oneDecimal = QuantityFormatter(
+          preferences: CalculatorPreferences(
+            metreDisplay: MetreDisplay.oneDecimal,
+          ),
+        );
+        final metres = typed('19999999.96', Unit.metre);
+        expect(oneDecimal.isTooLarge(metres), isTrue);
+        expect(formatter.isTooLarge(metres), isFalse);
+        final justUnder = typed(
+          '239999999.95',
+          Unit.inch,
+        ).spelledIn(Unit.footInch);
+        expect(formatter.format(justUnder), '19999999ft 11-15/16in');
+        expect(formatter.isTooLarge(justUnder), isFalse);
+        expect(formatter.format(const Scalar(-19999999.994)), '-19,999,999.99');
+        expect(formatter.isTooLarge(const Scalar(-19999999.994)), isFalse);
+        expect(formatter.isTooLarge(const Scalar(-19999999.995)), isTrue);
+      });
+
+      test('a value far past the limit, or not a number, is too large', () {
+        expect(formatter.isTooLarge(const Area(1e40)), isTrue);
+        expect(formatter.isTooLarge(const Scalar(1e22)), isTrue);
+        expect(formatter.isTooLarge(const Scalar(double.nan)), isTrue);
+      });
+    });
+
+    group('the unit an answer lands in, which its limit is judged in', () {
+      const metric = QuantityFormatter(
+        preferences: CalculatorPreferences(system: MeasurementSystem.metric),
+      );
+
+      test('a volume in feet of 27ft³ or more is in cubic yards under '
+          'Imperial, one below it and any under Metric stay in feet (row 589 '
+          'Case 4)', () {
+        String landed(
+          double cubicFeet, [
+          QuantityFormatter reader = formatter,
+        ]) => reader.format(reader.asLanded(Volume(cubicFeet)));
+
+        expect(landed(27), '1yd³');
+        expect(landed(26.99), '26.99ft³');
+        expect(landed(-27), '-27ft³');
+        expect(landed(27, metric), '27ft³');
+      });
+
+      test('a volume in another unit and any other kind keep their unit', () {
+        for (final value in const <Quantity>[
+          Volume(5400, unit: Unit.metre),
+          Volume(5400, unit: Unit.boardFoot),
+          Area(1e12),
+          Length(1000000, unit: Unit.foot),
+          Weight(10000),
+          Scalar(5400),
+          Money(540000),
+        ]) {
+          expect(formatter.asLanded(value), value);
+        }
+      });
+
+      test('27,000,000ft³ is above the limit as written and inside it as it '
+          'lands', () {
+        const volume = Volume(27000000);
+        expect(formatter.isTooLarge(volume), isTrue);
+        expect(formatter.isTooLarge(formatter.asLanded(volume)), isFalse);
+      });
+
+      test('a sum of money is never Too large: it takes the short form (row '
+          '473)', () {
+        const cost = Money(2460000000);
+        expect(formatter.format(cost), r'$24.6M');
+        expect(formatter.isTooLarge(cost), isFalse);
+        expect(formatter.isTooLarge(const Money(1e15)), isFalse);
+      });
+    });
+
+    test('a value is written in full when a number other than 0 can be read: '
+        'a true zero, "Under" and "Below zero" are not', () {
+      for (final (value, isWritten) in const <(Quantity, bool)>[
+        (Length(20, unit: Unit.footInch), true),
+        (Length(-20, unit: Unit.footInch), true),
+        (Length(0, unit: Unit.footInch), false),
+        (Weight(1, unit: Unit.kilogram), false),
+        (Weight(-1, unit: Unit.kilogram), false),
+        (Weight(100, unit: Unit.pound), true),
+        (Money(0), false),
+        (Money(0.2), false),
+        (Money(-0.2), false),
+        (Money(4), true),
+        (Angle(0.001), false),
+        (Angle(-0.5), true),
+        (Scalar(0), false),
+        (Scalar(0.000001), true),
+        (Scalar(-0.000001), true),
+        (Scalar(0.0000009), false),
+      ]) {
+        expect(
+          formatter.isWrittenInFull(value),
+          isWritten,
+          reason: formatter.format(value),
+        );
+      }
     });
 
     group('fractional resolution, one row per setting', () {
@@ -541,13 +968,16 @@ void main() {
         expect(formatter.format(lot.spelledIn(Unit.acre)), '0.3673acre');
       });
 
-      test('a tiny area reads 0 in a big unit', () {
+      test('a tiny area reads in words in a big unit', () {
         const twoSquareInches = Area(
           2.0 * Area.squareTicksPerSquareInch,
           unit: Unit.inch,
         );
         expect(formatter.format(twoSquareInches), '2in²');
-        expect(formatter.format(twoSquareInches.spelledIn(Unit.yard)), '0yd²');
+        expect(
+          formatter.format(twoSquareInches.spelledIn(Unit.yard)),
+          'Under 0.01yd²',
+        );
       });
     });
 
@@ -731,6 +1161,20 @@ void main() {
     });
 
     group('weights', () {
+      test('a weight is too large past 19,999,999.99 in its unit, judged on '
+          'the amount as written: 19,999,999.99 ton and 19,999,999.994 ton '
+          'are written in full, 19,999,999.996 ton and 20,249,997.98 ton '
+          'read "Too large" (Section 5; decision tree row 682)', () {
+        Weight tons(double amount) =>
+            Weight(amount * 2000 * 100, unit: Unit.ton);
+        expect(formatter.isTooLarge(tons(19999999.99)), isFalse);
+        expect(formatter.isTooLarge(tons(19999999.994)), isFalse);
+        expect(formatter.isTooLarge(tons(19999999.996)), isTrue);
+        expect(formatter.isTooLarge(tons(20249997.98)), isTrue);
+        expect(formatter.isTooLarge(tons(-20249997.98)), isTrue);
+        expect(formatter.isTooLarge(tons(4.05)), isFalse);
+      });
+
       const seventyEightPounds = Weight(7800, unit: Unit.pound);
 
       test('78lbs and its offered spellings', () {
@@ -869,6 +1313,45 @@ void main() {
         );
       });
 
+      test('rule 4.15: a tiny pitch reads in words, never 0in/12in or 0%, and '
+          'a flat pitch still reads 0', () {
+        expect(
+          formatter.format(
+            const Angle(0.1, spelling: AngleSpelling.risePerFoot),
+          ),
+          'Under 1/16in/12in',
+        );
+        expect(
+          formatter.format(
+            const Angle(-0.1, spelling: AngleSpelling.risePerFoot),
+          ),
+          'Below zero',
+        );
+        expect(
+          formatter.format(const Angle(0, spelling: AngleSpelling.risePerFoot)),
+          '0in/12in',
+        );
+        expect(
+          formatter.format(
+            const Angle(0.3, spelling: AngleSpelling.risePerFoot),
+          ),
+          '1/16in/12in',
+          reason: 'a rise that rounds to a step reads the step',
+        );
+        expect(
+          formatter.format(const Angle(0.01, spelling: AngleSpelling.grade)),
+          'Under 0.1%',
+        );
+        expect(
+          formatter.format(const Angle(-0.01, spelling: AngleSpelling.grade)),
+          'Below zero',
+        );
+        expect(
+          formatter.format(const Angle(0, spelling: AngleSpelling.grade)),
+          '0%',
+        );
+      });
+
       group('degrees, minutes and seconds, as a survey sheet writes them', () {
         String dms(double degrees) => formatter.format(
           Angle(degrees, spelling: AngleSpelling.degreesMinutesSeconds),
@@ -939,11 +1422,8 @@ void main() {
 
         test('a very large angle reads the same whole degrees in both '
             'spellings', () {
-          expect(
-            formatter.format(const Angle(1e16)),
-            '10,000,000,000,000,000°',
-          );
-          expect(dms(1e16), '10,000,000,000,000,000°00\'00"');
+          expect(formatter.format(const Angle(1e12)), '1,000,000,000,000°');
+          expect(dms(1e12), '1,000,000,000,000°00\'00"');
           expect(dms(1e12 + 0.5), '1,000,000,000,000°00\'00"');
         });
       });
@@ -1087,9 +1567,15 @@ void main() {
         expect(formatter.format(const Scalar(100)), '100');
       });
 
-      test('writes a number too small for a plain spelling as 0', () {
-        expect(formatter.format(const Weight(1e-5, unit: Unit.pound)), '0lbs');
-        expect(formatter.format(const Length(1, unit: Unit.metre)), '0m');
+      test('writes a number too small for a plain spelling in words', () {
+        expect(
+          formatter.format(const Weight(1e-5, unit: Unit.pound)),
+          'Under 0.01lbs',
+        );
+        expect(
+          formatter.format(const Length(1, unit: Unit.metre)),
+          'Under 1mm',
+        );
       });
     });
 
@@ -1294,6 +1780,38 @@ void main() {
           );
         });
       });
+    });
+
+    test('the number a volume, board feet or a count is written as is the '
+        'number on screen, half up at two decimals: 0.72 and 0.13, and 0 for '
+        'one the screen writes as Under 0.01ft³; 1e22, which the screen '
+        'refuses, is read as it is', () {
+      for (final amount in [0.7243, 0.125, 16.666666666666668]) {
+        expect(
+          QuantityFormatter.volumeOrCountAsWritten(amount),
+          double.parse(
+            formatter
+                .format(Volume(amount), groupThousands: false)
+                .replaceAll('ft³', ''),
+          ),
+        );
+      }
+      expect(QuantityFormatter.volumeOrCountAsWritten(0.7243), 0.72);
+      expect(QuantityFormatter.volumeOrCountAsWritten(0.125), 0.13);
+      expect(formatter.format(const Volume(0.004)), 'Under 0.01ft³');
+      expect(QuantityFormatter.volumeOrCountAsWritten(0.004), 0);
+      expect(() => formatter.format(const Volume(1e22)), throwsRangeError);
+      expect(QuantityFormatter.volumeOrCountAsWritten(1e22), 1e22);
+    });
+
+    test('the number an area in acres is written as is the one a cost reads: '
+        'four decimals, as the screen writes it, so the tie 0.00015 is '
+        '0.0002', () {
+      expect(QuantityFormatter.acresAsWritten(0.254821), 0.2548);
+      expect(QuantityFormatter.acresAsWritten(0.36731), 0.3673);
+      expect(QuantityFormatter.acresAsWritten(0.00006), 0.0001);
+      expect(QuantityFormatter.acresAsWritten(0.00004), 0);
+      expect(QuantityFormatter.acresAsWritten(0.00015), 0.0002);
     });
 
     test('is equal to another formatter with equal preferences', () {

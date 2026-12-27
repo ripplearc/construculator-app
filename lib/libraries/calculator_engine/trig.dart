@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
+import 'package:construculator/libraries/calculator_engine/models/rational.dart';
 
 /// The six functions of the Trigonometry group (UX Design Doc Section 3.5):
 /// SIN, COS and TAN take an angle in degrees and answer a ratio; ASIN, ACOS
@@ -71,16 +72,28 @@ enum TrigFunction {
   /// point and reads 1, and refusing it would say "1 isn't one" where Section
   /// 5.4 wants a true reason. ATAN takes any ratio. A number too long to be an
   /// angle or a ratio, which reads as infinity (309 digits and more), has no
-  /// answer either, so no key lands a value that is not a number.
+  /// answer either, so no key lands a value that is not a number. The sine
+  /// and the tangent of 0°, 180° and every whole half turn, and the cosine
+  /// of 90° and every odd quarter turn, are exactly 0, where floating point
+  /// answers 6 × 10⁻¹⁷: a true zero reads 0 (Section 6), so 90 COS × 1m²
+  /// is 0m², never "Under 0.01m²".
   Quantity? of(double operand) {
     if (!operand.isFinite) return null;
     final radians = operand * math.pi / _halfTurn;
     return switch (this) {
-      sine => Scalar(math.sin(radians), decimals: ratioDecimals),
-      cosine => Scalar(math.cos(radians), decimals: ratioDecimals),
+      sine =>
+        _isWholeHalfTurnsFrom(0, operand)
+            ? _zero
+            : Scalar(math.sin(radians), decimals: ratioDecimals),
+      cosine =>
+        _isWholeHalfTurnsFrom(_quarterTurn, operand)
+            ? _zero
+            : Scalar(math.cos(radians), decimals: ratioDecimals),
       tangent =>
         _isOddQuarterTurn(operand)
             ? null
+            : _isWholeHalfTurnsFrom(0, operand)
+            ? _zero
             : Scalar(math.tan(radians), decimals: ratioDecimals),
       arcsine => switch (_ratio(operand)) {
         final ratio? => _angle(math.asin(ratio)),
@@ -92,6 +105,28 @@ enum TrigFunction {
       },
       arctangent => _angle(math.atan(operand)),
     };
+  }
+
+  /// How many times larger a rounding error of [operand] is in the answer
+  /// [of] gives there, each beside its own size: about 1 for the tangent of
+  /// 1°, and 180 for the tangent of 89.5°, where the line is nearly upright
+  /// and the last digit of the angle moves the answer a long way. An inverse
+  /// key is steep the same way near a ratio of 1: about 300 for the
+  /// arccosine of 312/313. 1 where the answer is 0 or the line is upright,
+  /// which leave no size to compare.
+  double errorGrowthAt(double operand) {
+    final radians = operand * math.pi / _halfTurn;
+    final growth = switch (this) {
+      sine => radians / math.tan(radians),
+      cosine => radians * math.tan(radians),
+      tangent => 2 * radians / math.sin(2 * radians),
+      arcsine =>
+        operand / (math.sqrt(1 - operand * operand) * math.asin(operand)),
+      arccosine =>
+        operand / (math.sqrt(1 - operand * operand) * math.acos(operand)),
+      arctangent => operand / ((1 + operand * operand) * math.atan(operand)),
+    };
+    return growth.isFinite ? growth.abs() : 1;
   }
 
   /// The answer of the function to a finished [operand]: an angle or a
@@ -126,6 +161,20 @@ enum TrigFunction {
 
   static bool _isOddQuarterTurn(double degrees) =>
       ((degrees % _halfTurn) - _quarterTurn).abs() < _quarterTurnTolerance;
+
+  static const Scalar _zero = Scalar(
+    0,
+    decimals: ratioDecimals,
+    exact: Rational(0),
+  );
+
+  static bool _isWholeHalfTurnsFrom(int start, double degrees) {
+    final turned = degrees - start;
+    final whole = (turned / _halfTurn).roundToDouble() * _halfTurn;
+    return (turned - whole).abs() <= degrees.abs() * _degreesNoise;
+  }
+
+  static const double _degreesNoise = 1e-15;
 
   static double? _ratio(double operand) {
     if (operand.abs() <= 1) return operand;

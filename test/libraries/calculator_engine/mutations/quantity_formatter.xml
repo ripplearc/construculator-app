@@ -334,6 +334,13 @@
         <regex pattern="String\s*formatWaste\(double\s*percent\)\s*=&gt;\s*'\$\{_numbers\.write\(percent,\s*DecimalRules\.plain\)\}%';" dotAll="true" id="quantity_formatter.waste.no_sign">
             <mutation text="String formatWaste(double percent) =&gt; _numbers.write(percent, DecimalRules.plain);"/>
         </regex>
+
+        <!-- RULE CA-1067: an area in acres is read back at two decimals, or
+             not rounded at all -->
+        <regex pattern="_shown\(amount, DecimalRules\.acres\);" id="quantity_formatter.acres_as_written">
+            <mutation text="_shown(amount, DecimalRules.area);"/>
+            <mutation text="amount;"/>
+        </regex>
     </rules>
 
     <commands>

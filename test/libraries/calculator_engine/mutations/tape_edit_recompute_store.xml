@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- The rules this change adds to the rules of tape_edit_recompute.xml, in
+         a file of their own, so that a pull request check runs only them. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE CA-1339b: an edit leaves an answer too small to keep -->
+        <regex pattern="evaluator\.answerOf\(chips\.sublist\(_lastChainStart\)\);" dotAll="true" id="tape_edit_recompute.too_small.rebuilt_as_answer">
+            <mutation text="evaluator.fold(chips.sublist(_lastChainStart));"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_edit_recompute_store" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_edit_recompute_test.dart test/libraries/calculator_engine/units/tape_edit_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

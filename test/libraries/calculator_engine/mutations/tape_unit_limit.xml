@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- The rules this change adds to the rules of tape.xml, in a file of their
+         own, so that a pull request check runs only them. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE CA-1365a: a finished value converted past the limit is
+             taken, or refused when it is within it -->
+        <regex pattern="UnitKeyConverted\(:final value\) when formatter\.isTooLarge\(value\) =&gt;\s*const TapeEntryRefused\(EntryRefusal\.tooLarge\),\s*UnitKeyConverted\(:final value, :final tokens\) \|\|" dotAll="true" id="tape.press_unit.convert_past_limit">
+            <mutation text="UnitKeyConverted(:final value, :final tokens) ||"/>
+            <mutation text="UnitKeyConverted(:final value) when !formatter.isTooLarge(value) =&gt; const TapeEntryRefused(EntryRefusal.tooLarge), UnitKeyConverted(:final value, :final tokens) ||"/>
+        </regex>
+
+        <!-- RULE CA-1201k: the D:M:S key writes an angle above the limit -->
+        <regex pattern="ResultChip\(value: final Angle angle\)\s*when formatter\.isTooLarge\(_respelledAngle\(angle\)\) =&gt;\s*const TapeEntryRefused\(EntryRefusal\.tooLarge\)," dotAll="true" id="tape.dms_key.answer_past_limit">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(formatter\.isTooLarge\(angle\)\) \{\s*return const TapeEntryRefused\(EntryRefusal\.tooLarge\);\s*\}" dotAll="true" id="tape.dms_key.recalled_past_limit">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_unit_limit" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_test.dart test/libraries/calculator_engine/units/tape_dms_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
