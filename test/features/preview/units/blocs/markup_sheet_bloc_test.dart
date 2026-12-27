@@ -1270,6 +1270,33 @@ void main() {
       expect(account.server.mergePreferenceCalls, hasLength(1));
     });
 
+    test('take nothing when the user goes back to the first rate', () async {
+      account.keep(kept);
+      await started(_fifteenPercent);
+      await tapped(20);
+      await tapped(15);
+
+      await leaveWithNoChange();
+
+      expect(account.rates, kept);
+      expect((bloc.state as MarkupSheetLoaded).keptRates, kept);
+    });
+
+    test(
+      'take the first rate again when a later visit goes back to it',
+      () async {
+        await started(_fifteenPercent);
+        await tapped(20);
+        await leaveAndSave();
+        await tapped(15);
+
+        await leaveAndSave();
+
+        expect(account.rates, fifteen);
+        expect((bloc.state as MarkupSheetLoaded).keptRates, fifteen);
+      },
+    );
+
     test('take a rate applied before the app was killed', () async {
       await repository().holdVisit(_estimationId, nothing);
       await started(_fifteenPercent);

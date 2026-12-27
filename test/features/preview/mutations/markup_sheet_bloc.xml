@@ -98,7 +98,7 @@
             <mutation text="request"/>
         </regex>
         <regex pattern="unawaited\(\s*_keptRatesRepository\s*\.keepVisit" dotAll="true" id="sheet.left.taps_wait_for_send">
-            <mutation text="await (_keptRatesRepository.keepVisit"/>
+            <mutation text="await Future&lt;void&gt;.value(_keptRatesRepository.keepVisit"/>
         </regex>
         <regex pattern="emit\(current\.copyWith\(keptRates: _keptRates\)\);" dotAll="true" id="sheet.left.new_rates_not_offered">
             <mutation text=""/>
