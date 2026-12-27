@@ -2,6 +2,7 @@ import 'package:construculator/features/preview/domain/entities/applied_markup_e
 import 'package:construculator/features/preview/domain/entities/markup_category.dart';
 import 'package:construculator/features/preview/domain/entities/markup_line_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_rate_entity.dart';
+import 'package:construculator/features/preview/domain/validators/markup_field_validator.dart';
 import 'package:construculator/features/preview/presentation/bloc/markup_form_bloc/markup_form_bloc.dart';
 import 'package:construculator/features/preview/presentation/bloc/markup_sheet_bloc/markup_sheet_bloc.dart';
 import 'package:construculator/features/preview/presentation/widgets/markup_form_sheet.dart';
@@ -70,6 +71,21 @@ const _perCategory = AppliedMarkup(
   perCategory: {MarkupCategory.material: PercentMarkupRate(20)},
 );
 
+const _largestLabor = AppliedMarkup(
+  mode: MarkupMode.perCategory,
+  lastOverall: PercentMarkupRate(15),
+  perCategory: {
+    MarkupCategory.material: PercentMarkupRate(20),
+    MarkupCategory.labor: AmountMarkupRate(99999999),
+  },
+);
+
+const _largestOverall = AppliedMarkup(
+  mode: MarkupMode.overall,
+  lastOverall: AmountMarkupRate(99999999),
+  perCategory: {},
+);
+
 class _TestModule extends Module {
   @override
   void binds(Injector i) {
@@ -78,7 +94,8 @@ class _TestModule extends Module {
 }
 
 void main() {
-  const size = Size(412, 917);
+  const phoneSize = Size(412, 917);
+  const narrowSize = Size(360, 1100);
   late MarkupFormBloc bloc;
 
   setUpAll(loadAppFontsAll);
@@ -94,12 +111,16 @@ void main() {
     WidgetTester tester,
     ThemeData theme,
     AppliedMarkup markup,
-    MarkupFormRequest request,
-  ) async {
+    MarkupFormRequest request, {
+    Size size = phoneSize,
+    double textScale = 1,
+  }) async {
     bloc = Modular.get<MarkupFormBloc>();
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     bloc.add(
       MarkupFormStarted(markup: markup, request: request, lines: _lines),
     );
@@ -128,13 +149,17 @@ void main() {
     await tester.pump();
   }
 
-  Future<void> matchesGolden(WidgetTester tester, String name, String suffix) =>
-      expectLater(
-        find.byType(Scaffold),
-        matchesGoldenFile(
-          'goldens/$name/${size.width}x${size.height}/$name$suffix.png',
-        ),
-      );
+  Future<void> matchesGolden(
+    WidgetTester tester,
+    String name,
+    String suffix, {
+    Size size = phoneSize,
+  }) => expectLater(
+    find.byType(Scaffold),
+    matchesGoldenFile(
+      'goldens/$name/${size.width}x${size.height}/$name$suffix.png',
+    ),
+  );
 
   screenshotThemeGroups('MarkupFormSheet Screenshot Tests', (theme, suffix) {
     testWidgets('one rate for the job', (tester) async {
@@ -160,6 +185,48 @@ void main() {
       );
 
       await matchesGolden(tester, 'markup_form_per_category', suffix);
+    });
+
+    testWidgets('one amount for the job, stacked at 130% text', (tester) async {
+      await openForm(
+        tester,
+        theme,
+        _largestOverall,
+        const MarkupFormRequest(
+          mode: MarkupMode.overall,
+          fieldKind: MarkupFieldKind.amount,
+        ),
+        size: narrowSize,
+        textScale: 1.3,
+      );
+
+      await matchesGolden(
+        tester,
+        'markup_form_overall_stacked',
+        suffix,
+        size: narrowSize,
+      );
+    });
+
+    testWidgets('a rate per category, stacked at 130% text', (tester) async {
+      await openForm(
+        tester,
+        theme,
+        _largestLabor,
+        const MarkupFormRequest(
+          mode: MarkupMode.perCategory,
+          focusCategory: MarkupCategory.labor,
+        ),
+        size: narrowSize,
+        textScale: 1.3,
+      );
+
+      await matchesGolden(
+        tester,
+        'markup_form_per_category_stacked',
+        suffix,
+        size: narrowSize,
+      );
     });
   });
 }

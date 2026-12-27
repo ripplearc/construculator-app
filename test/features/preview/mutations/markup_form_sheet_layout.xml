@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- MARKUP FORM SHEET LAYOUT MUTATION TESTING -->
+    <!-- Targets: when a markup field stacks, and where its parts go -->
+
+    <files>
+        <file>lib/features/preview/presentation/widgets/markup_form_sheet.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="///[^\n]*" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="(lines\.values\.toList\(\))" id="markup_form_sheet_layout.only_first_row_measured">
+            <mutation text="[lines.values.first]"/>
+        </regex>
+
+        <regex pattern="(sortKey: const OrdinalSortKey\(0\),)" id="markup_form_sheet_layout.field_read_last">
+            <mutation text="sortKey: const OrdinalSortKey(3),"/>
+        </regex>
+
+        <regex pattern="(sortKey: const OrdinalSortKey\(1\),)" id="markup_form_sheet_layout.buttons_read_last">
+            <mutation text="sortKey: const OrdinalSortKey(3),"/>
+        </regex>
+
+        <regex pattern="(FittedBox\(fit: BoxFit\.scaleDown, child: value\))" id="markup_form_sheet_layout.value_not_scaled">
+            <mutation text="value"/>
+        </regex>
+
+        <regex pattern="(_text\(lines\.skip\(1\)\))" id="markup_form_sheet_layout.name_shown_twice">
+            <mutation text="_text(lines)"/>
+        </regex>
+
+        <regex pattern="(layout == MarkupFieldLayout\.stacked\))" id="markup_form_sheet_layout.buttons_never_under_name">
+            <mutation text="true)"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="test" expected-return="0" timeout="120">fvm flutter test --timeout 2s test/features/preview/widgets/markup_form_field_layout_test.dart</command>
+    </commands>
+</mutations>
