@@ -738,4 +738,31 @@ void main() {
       ],
     );
   });
+
+  group('events', () {
+    test('two taps on the same level are equal, other levels are not', () {
+      for (final level in EstimateDetailLevel.values) {
+        final others = EstimateDetailLevel.values.where((it) => it != level);
+
+        expect(
+          PreviewDetailLevelSelected(level),
+          PreviewDetailLevelSelected(level),
+        );
+        for (final other in others) {
+          expect(
+            PreviewDetailLevelSelected(level),
+            isNot(PreviewDetailLevelSelected(other)),
+          );
+        }
+      }
+    });
+
+    test('two starts are equal only for the same estimate', () {
+      final first = 'first-estimate';
+      final second = 'second-estimate';
+
+      expect(PreviewStarted(first), PreviewStarted(first));
+      expect(PreviewStarted(first), isNot(PreviewStarted(second)));
+    });
+  });
 }
