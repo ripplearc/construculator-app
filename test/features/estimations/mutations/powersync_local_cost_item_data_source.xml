@@ -52,6 +52,18 @@
         <regex pattern="\?\.toDouble\(\) \?\?\s*0" dotAll="false" id="local_cost_item.refused.missing_total_not_zero">
             <mutation text="?.toDouble() ?? 1"/>
         </regex>
+        <regex pattern="line\[DatabaseConstants\.itemTotalCostColumn\] \?\? 0," dotAll="false" id="local_cost_item.refused_items.total_zeroed">
+            <mutation text="0,"/>
+        </regex>
+        <regex pattern="return calculation is Map&lt;String, dynamic&gt; \? calculation : const \{\};" dotAll="false" id="local_cost_item.refused_items.calculation_dropped">
+            <mutation text="return const {};"/>
+        </regex>
+        <regex pattern="if \(text is! String\) return const \{\};" dotAll="false" id="local_cost_item.refused_items.missing_calculation_read">
+            <mutation text="if (text is! String) throw StateError('no text');"/>
+        </regex>
+        <regex pattern="_logger\.warning\('A refused cost line has a calculation that is not JSON'\);" dotAll="false" id="local_cost_item.refused_items.unreadable_calculation_throws">
+            <mutation text="rethrow;"/>
+        </regex>
     </rules>
 
     <commands>

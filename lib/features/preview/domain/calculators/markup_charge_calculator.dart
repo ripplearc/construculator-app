@@ -28,14 +28,17 @@ final class _CategoryAmountMarkup extends _Markup {
 
 /// Works out the charge for an estimate from its cost lines and a markup.
 ///
-/// Every number is whole cents, so one calculation gives every total. A
-/// percentage rounds each unit price to the cent first, then multiplies by the
-/// quantity. A flat amount is split by cost share, and the leftover cents go
+/// Every number is whole cents, so one calculation gives every total. The cost
+/// of a line is [MarkupLine.costCents], and a line with no markup is charged at
+/// that cost. A percentage rounds each unit price to the cent first, then
+/// multiplies by the quantity. The unit price of labor is its cost with the
+/// markup divided by its quantity, rounded once, and a labor line with quantity
+/// 0 counts as 1. A flat amount is split by cost share, and the leftover cents go
 /// to the largest remainders, the first line in the list or the first category
 /// in [MarkupCategory] order winning a tie. A flat amount on one category then
 /// goes through each line's unit price, rounded to the cent, so its markup can
-/// differ a little from the amount typed. A line with quantity 0 keeps its
-/// cost.
+/// differ a little from the amount typed. A line with quantity 0 gets none of
+/// that amount and keeps its cost.
 ///
 /// Amounts must be finite and zero or more, the caller checks them. A rate is
 /// kept to 0.01%, a quantity to six decimals and an amount to the cent. Only
@@ -110,9 +113,11 @@ class MarkupChargeCalculator {
   }
 
   List<MarkupLineAmount> _applyMarkup(List<MarkupLine> lines, _Markup? markup) {
-    final costs = [for (final line in lines) _lineCost(line)];
+    final costs = [for (final line in lines) line.costCents];
     final amounts = switch (markup) {
-      null => costs,
+      null ||
+      _PercentMarkup(basisPoints: 0) ||
+      _CategoryAmountMarkup(cents: 0) => costs,
       _PercentMarkup(:final basisPoints) => [
         for (final line in lines) _lineAmount(line, basisPoints),
       ],
@@ -166,14 +171,29 @@ class MarkupChargeCalculator {
       lines.where((line) => line.category == category).toList();
 
   int _costOf(List<MarkupLine> lines) =>
-      lines.fold(0, (sum, line) => sum + _lineCost(line));
+      lines.fold(0, (sum, line) => sum + line.costCents);
 
-  int _lineCost(MarkupLine line) => _roundHalfUp(
-    BigInt.from(_scaledQuantity(line)) * BigInt.from(line.unitPriceCents),
-    _quantityScale,
-  );
+  int _lineAmount(MarkupLine line, int basisPoints) =>
+      line.category == MarkupCategory.labor
+      ? _laborAmount(line, basisPoints)
+      : _unitPricedAmount(line, basisPoints);
 
-  int _lineAmount(MarkupLine line, int basisPoints) {
+  int _laborAmount(MarkupLine line, int basisPoints) {
+    final entered = _scaledQuantity(line);
+    final quantity = entered == 0 ? _quantityScale : entered;
+    final markedUpUnitPrice = _roundHalfUp(
+      BigInt.from(line.costCents) *
+          BigInt.from(_wholeBasisPoints + basisPoints) *
+          BigInt.from(_quantityScale),
+      quantity * _wholeBasisPoints,
+    );
+    return _roundHalfUp(
+      BigInt.from(quantity) * BigInt.from(markedUpUnitPrice),
+      _quantityScale,
+    );
+  }
+
+  int _unitPricedAmount(MarkupLine line, int basisPoints) {
     final markedUpUnitPrice = _roundHalfUp(
       BigInt.from(line.unitPriceCents) *
           BigInt.from(_wholeBasisPoints + basisPoints),

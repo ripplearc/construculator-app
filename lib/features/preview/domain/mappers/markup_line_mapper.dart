@@ -37,6 +37,7 @@ class MarkupLineMapper {
     category: MarkupCategory.values.byName(line.category.name),
     quantity: _withWaste(line),
     unitPriceCents: line.unitPriceCents,
+    costCents: line.costCents,
   );
 
   double _withWaste(EstimateCostLine line) {

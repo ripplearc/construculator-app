@@ -20,6 +20,7 @@ const _storyboardLines = [
     quantity: 410.67,
     unit: CostLineUnit.squareFeet,
     unitPriceCents: 250,
+    costCents: 102668,
   ),
   EstimateCostLine(
     id: 'paint',
@@ -28,6 +29,7 @@ const _storyboardLines = [
     quantity: 3.3,
     unit: CostLineUnit.gallons,
     unitPriceCents: 5200,
+    costCents: 17160,
   ),
   EstimateCostLine(
     id: 'drywall',
@@ -37,6 +39,7 @@ const _storyboardLines = [
     unit: CostLineUnit.sheets,
     wastePercent: 10,
     unitPriceCents: 1450,
+    costCents: 21134,
   ),
   EstimateCostLine(
     id: 'tape',
@@ -45,6 +48,7 @@ const _storyboardLines = [
     quantity: 3,
     unit: CostLineUnit.rolls,
     unitPriceCents: 900,
+    costCents: 2700,
   ),
   EstimateCostLine(
     id: 'hang',
@@ -53,6 +57,7 @@ const _storyboardLines = [
     quantity: 16,
     unit: CostLineUnit.hours,
     unitPriceCents: 5200,
+    costCents: 83200,
   ),
   EstimateCostLine(
     id: 'closet',
@@ -61,6 +66,7 @@ const _storyboardLines = [
     quantity: 10,
     unit: CostLineUnit.hours,
     unitPriceCents: 7250,
+    costCents: 72500,
   ),
   EstimateCostLine(
     id: 'excavator',
@@ -69,6 +75,7 @@ const _storyboardLines = [
     quantity: 4,
     unit: CostLineUnit.days,
     unitPriceCents: 14500,
+    costCents: 58000,
   ),
   EstimateCostLine(
     id: 'excavator-delivery',
@@ -77,6 +84,7 @@ const _storyboardLines = [
     quantity: 1,
     unit: null,
     unitPriceCents: 8500,
+    costCents: 8500,
   ),
 ];
 
@@ -100,6 +108,7 @@ void main() {
           quantity: 16,
           unit: CostLineUnit.hours,
           unitPriceCents: 5200,
+          costCents: 83200,
         ),
       ]);
 
@@ -109,6 +118,7 @@ void main() {
           category: MarkupCategory.labor,
           quantity: 16,
           unitPriceCents: 5200,
+          costCents: 83200,
         ),
       ]);
     });
@@ -124,6 +134,7 @@ void main() {
             quantity: 1,
             unit: null,
             unitPriceCents: 100,
+            costCents: 100,
           ),
         ]);
 
@@ -158,6 +169,7 @@ void main() {
           unit: CostLineUnit.pieces,
           wastePercent: 33.3333335,
           unitPriceCents: 100,
+          costCents: 133,
         ),
       ]);
 
@@ -174,6 +186,7 @@ void main() {
           unit: CostLineUnit.pieces,
           wastePercent: 33.33336,
           unitPriceCents: 100,
+          costCents: 133,
         ),
       ]);
 
@@ -205,6 +218,7 @@ void main() {
           quantity: -1,
           unit: CostLineUnit.pieces,
           unitPriceCents: 100,
+          costCents: 100,
         ),
       ]);
 
@@ -227,6 +241,7 @@ void main() {
             unit: CostLineUnit.hours,
             wastePercent: 2000,
             unitPriceCents: 100,
+            costCents: 2100,
           ),
         ]);
 

@@ -9,6 +9,7 @@ EstimateCostLine _line({
   double quantity = 1,
   double wastePercent = 0,
   int unitPriceCents = 100,
+  int costCents = 100,
 }) => EstimateCostLine(
   id: id,
   category: CostLineCategory.material,
@@ -17,6 +18,7 @@ EstimateCostLine _line({
   unit: CostLineUnit.pieces,
   wastePercent: wastePercent,
   unitPriceCents: unitPriceCents,
+  costCents: costCents,
 );
 
 void main() {
@@ -40,6 +42,16 @@ void main() {
 
       test('is empty when every line is within the limits', () {
         expect(validator.idsOutsideLimits([_line(id: 'ok')]), isEmpty);
+      });
+    });
+
+    group('cost', () {
+      test('accepts 0', () {
+        expect(validator.isWithinLimits(_line(costCents: 0)), isTrue);
+      });
+
+      test('rejects a cost below 0', () {
+        expect(validator.isWithinLimits(_line(costCents: -1)), isFalse);
       });
     });
 

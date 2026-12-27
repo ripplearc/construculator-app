@@ -29,6 +29,7 @@ void main() {
       category: MarkupCategory.material,
       quantity: 10,
       unitPriceCents: 10000,
+      costCents: 100000,
     ),
   ];
   final MarkupCharge charge = const MarkupChargeCalculator().calculate(

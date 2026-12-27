@@ -24,6 +24,7 @@ EstimateCostLine _line({
   unit: unit,
   wastePercent: wastePercent,
   unitPriceCents: 100,
+  costCents: 100,
 );
 
 void main() {

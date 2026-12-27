@@ -31,18 +31,21 @@ const _lines = [
     category: MarkupCategory.material,
     quantity: 410.67,
     unitPriceCents: 250,
+    costCents: 102668,
   ),
   MarkupLine(
     id: 'hang',
     category: MarkupCategory.labor,
     quantity: 16,
     unitPriceCents: 5200,
+    costCents: 83200,
   ),
   MarkupLine(
     id: 'excavator',
     category: MarkupCategory.equipment,
     quantity: 4,
     unitPriceCents: 14500,
+    costCents: 58000,
   ),
 ];
 

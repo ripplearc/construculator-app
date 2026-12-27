@@ -28,6 +28,17 @@ abstract class CostItemRepository {
     String estimateId,
   );
 
+  /// Every cost item that [getEstimateItemsTotal] counts: the server's lines
+  /// oldest first, then the lines the server refused for good, then the lines
+  /// saved only on this phone.
+  ///
+  /// Lists each line once by id. The phone's copy replaces the refused copy,
+  /// and both replace the server's, in the server's place. Fails as
+  /// [getCostItemsForEstimate] does.
+  Future<Either<Failure, List<CostItem>>> getCountedCostItemsForEstimate(
+    String estimateId,
+  );
+
   /// Creates a new cost item and returns the persisted entity.
   Future<Either<Failure, CostItem>> createCostItem(CostItem item);
 

@@ -10,8 +10,7 @@ import 'package:construculator/features/preview/presentation/pages/preview_page.
 import 'package:construculator/features/preview/presentation/widgets/document_quantity_list.dart';
 import 'package:construculator/features/preview/presentation/widgets/preview_bottom_bar.dart';
 import 'package:construculator/features/preview/presentation/widgets/quantities_note_banner.dart';
-import 'package:construculator/features/preview/testing/fake_markup_lines_repository.dart';
-import 'package:construculator/features/preview/testing/fake_quantity_lines_repository.dart';
+import 'package:construculator/features/preview/testing/fake_preview_lines_repository.dart';
 import 'package:construculator/features/preview/testing/fake_sent_estimate_repository.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
@@ -55,23 +54,22 @@ void main() {
     final fakeEstimates = FakeCostEstimationRepository()
       ..watchEstimationStream = estimateStream.stream
       ..saveResult = Right(estimate);
-    final fakeQuantityLines = FakeQuantityLinesRepository()
-      ..setLines(estimateId, const [
-        QuantityLine(
-          id: 'drywall',
-          category: MarkupCategory.material,
-          name: 'Drywall sheets',
-          quantity: 13.25,
-          unit: QuantityUnit.sheets,
-          wastePercent: 10,
-        ),
-      ]);
+    final fakeLines = FakePreviewLinesRepository()
+      ..setLines(
+        estimateId,
+        quantityLines: const [
+          QuantityLine(
+            id: 'drywall',
+            category: MarkupCategory.material,
+            name: 'Drywall sheets',
+            quantity: 13.25,
+            unit: QuantityUnit.sheets,
+            wastePercent: 10,
+          ),
+        ],
+      );
     Modular.init(
-      PreviewTestModule(
-        FakeAppBootstrapFactory.create(),
-        FakeMarkupLinesRepository()..setLines(estimateId, const []),
-        quantityLines: fakeQuantityLines,
-      ),
+      PreviewTestModule(FakeAppBootstrapFactory.create(), fakeLines),
     );
     startTestSession();
     Modular.replaceInstance<CostEstimationRepository>(fakeEstimates);

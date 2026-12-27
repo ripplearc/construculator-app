@@ -6,7 +6,9 @@ import 'package:construculator/libraries/estimation/domain/entities/estimate_cos
 /// Reads the cost lines of an estimate for features that must not import the
 /// estimation feature.
 abstract class EstimateCostLinesRepository {
-  /// Reads the lines of [estimateId], in the order they were entered.
+  /// Reads the lines of [estimateId] that its total counts: the lines on the
+  /// server in the order they were entered, then the lines the server refused,
+  /// then the lines saved only on this phone.
   ///
   /// An estimate with no cost items gives an empty list. Returns a [Failure]
   /// when the cost items cannot be read, or when one of them holds an amount

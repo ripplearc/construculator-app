@@ -8,13 +8,14 @@ class EstimateCostLineValidator {
   const EstimateCostLineValidator();
 
   /// Whether [line] has a finite quantity of zero or more, a waste from 0 to
-  /// [QuantityLine.maxWastePercent], and a price of zero or more.
+  /// [QuantityLine.maxWastePercent], and a price and a cost of zero or more.
   bool isWithinLimits(EstimateCostLine line) =>
       line.quantity.isFinite &&
       line.quantity >= 0 &&
       line.wastePercent >= 0 &&
       line.wastePercent <= QuantityLine.maxWastePercent &&
-      line.unitPriceCents >= 0;
+      line.unitPriceCents >= 0 &&
+      line.costCents >= 0;
 
   /// The ids of the lines in [lines] that are outside the limits of
   /// [isWithinLimits], in the same order.

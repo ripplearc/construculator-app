@@ -1,7 +1,7 @@
 import 'package:construculator/app/app_bootstrap.dart';
 import 'package:construculator/features/preview/data/repositories/last_detail_level_repository_impl.dart';
 import 'package:construculator/features/preview/data/repositories/markup_lines_repository_impl.dart';
-import 'package:construculator/features/preview/data/repositories/quantity_lines_repository_impl.dart';
+import 'package:construculator/features/preview/data/repositories/preview_lines_repository_impl.dart';
 import 'package:construculator/features/preview/data/repositories/sent_estimate_repository_impl.dart';
 import 'package:construculator/features/preview/domain/calculators/markup_charge_calculator.dart';
 import 'package:construculator/features/preview/domain/mappers/markup_line_mapper.dart';
@@ -13,7 +13,7 @@ import 'package:construculator/features/preview/domain/mappers/quantity_list_map
 import 'package:construculator/features/preview/domain/mappers/summary_price_list_mapper.dart';
 import 'package:construculator/features/preview/domain/repositories/last_detail_level_repository.dart';
 import 'package:construculator/features/preview/domain/repositories/markup_lines_repository.dart';
-import 'package:construculator/features/preview/domain/repositories/quantity_lines_repository.dart';
+import 'package:construculator/features/preview/domain/repositories/preview_lines_repository.dart';
 import 'package:construculator/features/preview/domain/repositories/sent_estimate_repository.dart';
 import 'package:construculator/features/preview/domain/usecases/get_opening_detail_level_usecase.dart';
 import 'package:construculator/features/preview/domain/usecases/save_detail_level_usecase.dart';
@@ -73,8 +73,7 @@ class PreviewModule extends Module {
     i.add<PreviewBloc>(
       () => PreviewBloc(
         estimates: i(),
-        markupLines: i(),
-        quantityLines: i(),
+        previewLines: i(),
         sentEstimates: i(),
         getOpeningLevel: i(),
         saveLevel: i(),
@@ -98,18 +97,16 @@ class PreviewModule extends Module {
     );
     i.addLazySingleton<MarkupLineMapper>(() => MarkupLineMapper(i()));
     i.addLazySingleton<QuantityLineMapper>(() => QuantityLineMapper(i()));
-    i.addLazySingleton<MarkupLinesRepository>(
-      () => MarkupLinesRepositoryImpl(
+    i.addLazySingleton<PreviewLinesRepository>(
+      () => PreviewLinesRepositoryImpl(
         Modular.get<EstimateCostLinesRepository>(),
+        i(),
         i(),
         i(),
       ),
     );
-    i.addLazySingleton<QuantityLinesRepository>(
-      () => QuantityLinesRepositoryImpl(
-        Modular.get<EstimateCostLinesRepository>(),
-        i(),
-      ),
+    i.addLazySingleton<MarkupLinesRepository>(
+      () => MarkupLinesRepositoryImpl(i()),
     );
   }
 }

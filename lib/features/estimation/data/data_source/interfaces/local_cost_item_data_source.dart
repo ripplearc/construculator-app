@@ -42,6 +42,17 @@ abstract class LocalCostItemDataSource {
     String estimateId,
   );
 
+  /// Loads the lines of [estimateId] that the server refused for good, as they
+  /// were on the phone when it refused them.
+  ///
+  /// A line whose calculation text cannot be read has an empty calculation and
+  /// keeps every other value, so it still counts with its saved total. A line
+  /// saved with no total has a total of 0, as in
+  /// [loadRefusedLineTotalsByEstimateId].
+  ///
+  /// Throws an exception if the read fails.
+  Future<List<CostItemDto>> loadRefusedCostItemsByEstimateId(String estimateId);
+
   /// Watches the ids of the lines of [estimateId] on the phone whose upload to
   /// the server is still waiting.
   ///

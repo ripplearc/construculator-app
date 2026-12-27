@@ -7,11 +7,13 @@ MarkupLine _line({
   MarkupCategory category = MarkupCategory.material,
   double quantity = 410.67,
   int unitPriceCents = 250,
+  int costCents = 102668,
 }) => MarkupLine(
   id: id,
   category: category,
   quantity: quantity,
   unitPriceCents: unitPriceCents,
+  costCents: costCents,
 );
 
 void main() {
@@ -25,6 +27,7 @@ void main() {
       expect(_line(), isNot(_line(category: MarkupCategory.labor)));
       expect(_line(), isNot(_line(quantity: 410.68)));
       expect(_line(), isNot(_line(unitPriceCents: 251)));
+      expect(_line(), isNot(_line(costCents: 102669)));
     });
   });
 }

@@ -28,6 +28,7 @@ void main() {
         category: MarkupCategory.values.first,
         quantity: 2.5,
         unitPriceCents: 3333,
+        costCents: 8333,
       );
       repository.lines = [line];
 

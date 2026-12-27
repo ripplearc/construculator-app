@@ -8,7 +8,7 @@ import 'package:construculator/features/preview/presentation/pages/preview_page.
 import 'package:construculator/features/preview/presentation/widgets/detail_level_switch.dart';
 import 'package:construculator/features/preview/presentation/widgets/preview_bottom_bar.dart';
 import 'package:construculator/features/preview/presentation/widgets/preview_top_bar.dart';
-import 'package:construculator/features/preview/testing/fake_markup_lines_repository.dart';
+import 'package:construculator/features/preview/testing/fake_preview_lines_repository.dart';
 import 'package:construculator/features/preview/testing/fake_sent_estimate_repository.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
@@ -49,15 +49,19 @@ void main() {
     final fakeEstimates = FakeCostEstimationRepository()
       ..watchEstimationStream = estimateStream.stream
       ..saveResult = Right(estimate);
-    final fakeLines = FakeMarkupLinesRepository()
-      ..setLines(estimateId, const [
-        MarkupLine(
-          id: 'line-1',
-          category: MarkupCategory.material,
-          quantity: 10,
-          unitPriceCents: 10000,
-        ),
-      ]);
+    final fakeLines = FakePreviewLinesRepository()
+      ..setLines(
+        estimateId,
+        markupLines: const [
+          MarkupLine(
+            id: 'line-1',
+            category: MarkupCategory.material,
+            quantity: 10,
+            unitPriceCents: 10000,
+            costCents: 100000,
+          ),
+        ],
+      );
     Modular.init(
       PreviewTestModule(FakeAppBootstrapFactory.create(), fakeLines),
     );

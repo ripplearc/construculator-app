@@ -21,8 +21,9 @@ import 'package:flutter/foundation.dart';
 /// code 42501), so a refused line leaves the queue too.
 ///
 /// A line the server refused for good is kept as JSON in the local-only
-/// `cost_item_refusals` table (see the connector), which [loadRefusedLineTotalsByEstimateId]
-/// reads.
+/// `cost_item_refusals` table (see the connector), which
+/// [loadRefusedLineTotalsByEstimateId] and [loadRefusedCostItemsByEstimateId]
+/// read.
 ///
 /// A failed read or write is logged here, at the storage boundary, and
 /// rethrown for the repository to translate. A failed watch arrives as an
@@ -113,6 +114,51 @@ class PowerSyncLocalCostItemDataSource implements LocalCostItemDataSource {
     final line = jsonDecode(lineJson) as Map<String, dynamic>;
     return (line[DatabaseConstants.itemTotalCostColumn] as num?)?.toDouble() ??
         0;
+  }
+
+  @override
+  Future<List<CostItemDto>> loadRefusedCostItemsByEstimateId(
+    String estimateId,
+  ) async {
+    try {
+      final rows = await _database.getAll(_selectRefusedByEstimateSql, [
+        estimateId,
+      ]);
+      return [
+        for (final row in rows)
+          _refusedCostItemOf(row[DatabaseConstants.lineColumn] as String),
+      ];
+    } catch (e, stack) {
+      _logger.error(
+        'Failed to read refused cost lines from the phone',
+        e,
+        stack,
+      );
+      rethrow;
+    }
+  }
+
+  static CostItemDto _refusedCostItemOf(String lineJson) {
+    final line = jsonDecode(lineJson) as Map<String, dynamic>;
+    return CostItemDto.fromJson({
+      ...line,
+      DatabaseConstants.itemTotalCostColumn:
+          line[DatabaseConstants.itemTotalCostColumn] ?? 0,
+      DatabaseConstants.calculationColumn: _readableCalculation(
+        line[DatabaseConstants.calculationColumn],
+      ),
+    });
+  }
+
+  static Map<String, dynamic> _readableCalculation(Object? text) {
+    if (text is! String) return const {};
+    try {
+      final calculation = jsonDecode(text);
+      return calculation is Map<String, dynamic> ? calculation : const {};
+    } on FormatException {
+      _logger.warning('A refused cost line has a calculation that is not JSON');
+      return const {};
+    }
   }
 
   @override

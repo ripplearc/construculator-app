@@ -12,7 +12,7 @@ import 'package:construculator/features/preview/presentation/widgets/preview_bot
 import 'package:construculator/features/preview/presentation/widgets/preview_status_pill.dart';
 import 'package:construculator/features/preview/presentation/widgets/preview_top_bar.dart';
 import 'package:construculator/features/preview/presentation/widgets/send_status_notice.dart';
-import 'package:construculator/features/preview/testing/fake_markup_lines_repository.dart';
+import 'package:construculator/features/preview/testing/fake_preview_lines_repository.dart';
 import 'package:construculator/features/preview/testing/fake_sent_estimate_repository.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
@@ -48,6 +48,7 @@ void main() {
     category: MarkupCategory.material,
     quantity: 10,
     unitPriceCents: 10000,
+    costCents: 100000,
   );
   const tenPercent = MarkupConfiguration(
     overallType: MarkupType.overall,
@@ -55,7 +56,7 @@ void main() {
   );
 
   late FakeCostEstimationRepository fakeEstimates;
-  late FakeMarkupLinesRepository fakeLines;
+  late FakePreviewLinesRepository fakeLines;
   late FakeSentEstimateRepository fakeSent;
   late FakeDeviceSpaceStorageService fakeDeviceSpace;
   late FakeAppRouter fakeRouter;
@@ -77,7 +78,8 @@ void main() {
 
   setUp(() {
     fakeEstimates = FakeCostEstimationRepository();
-    fakeLines = FakeMarkupLinesRepository()..setLines(estimateId, [line]);
+    fakeLines = FakePreviewLinesRepository()
+      ..setLines(estimateId, markupLines: [line]);
     fakeSent = FakeSentEstimateRepository();
     fakeDeviceSpace = FakeDeviceSpaceStorageService();
     fakeRouter = FakeAppRouter();

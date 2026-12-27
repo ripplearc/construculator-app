@@ -1,18 +1,16 @@
 import 'dart:async';
 
 import 'package:construculator/features/preview/domain/calculators/markup_charge_calculator.dart';
-import 'package:construculator/features/preview/domain/entities/markup_line_entity.dart';
 import 'package:construculator/features/preview/domain/entities/preview_content_entity.dart';
 import 'package:construculator/features/preview/domain/entities/preview_document_entity.dart';
+import 'package:construculator/features/preview/domain/entities/preview_lines_entity.dart';
 import 'package:construculator/features/preview/domain/entities/preview_send_status_entity.dart';
 import 'package:construculator/features/preview/domain/entities/quantities_note_entity.dart';
-import 'package:construculator/features/preview/domain/entities/quantity_line_entity.dart';
 import 'package:construculator/features/preview/domain/entities/sent_estimate_snapshot_entity.dart';
 import 'package:construculator/features/preview/domain/mappers/preview_document_mapper.dart';
 import 'package:construculator/features/preview/domain/mappers/preview_send_status_mapper.dart';
 import 'package:construculator/features/preview/domain/mappers/quantities_note_mapper.dart';
-import 'package:construculator/features/preview/domain/repositories/markup_lines_repository.dart';
-import 'package:construculator/features/preview/domain/repositories/quantity_lines_repository.dart';
+import 'package:construculator/features/preview/domain/repositories/preview_lines_repository.dart';
 import 'package:construculator/features/preview/domain/repositories/sent_estimate_repository.dart';
 import 'package:construculator/features/preview/domain/usecases/get_opening_detail_level_usecase.dart';
 import 'package:construculator/features/preview/domain/usecases/save_detail_level_usecase.dart';
@@ -33,10 +31,10 @@ part 'preview_state.dart';
 /// Builds the document the Preview page shows and keeps it current while the
 /// estimate changes.
 ///
-/// The cost lines, the quantity lines and the last send are read once when the
-/// page opens, at every level, so a failed read fails the page. The estimate
-/// is followed, so a change to the markup or the markup switch shows at once,
-/// while a change to a quantity shows after the page is opened again.
+/// The cost lines and the last send are read once when the page opens, at every
+/// level, so a failed read fails the page. The estimate is followed, so a
+/// change to the markup or the markup switch shows at once, while a change to a
+/// quantity shows after the page is opened again.
 ///
 /// The page opens at the level [GetOpeningDetailLevelUseCase] picks, and a tap
 /// on the switch shows the new level before it is saved. The opening level is
@@ -45,8 +43,7 @@ part 'preview_state.dart';
 /// switch are saved one after the other.
 class PreviewBloc extends Bloc<PreviewEvent, PreviewState> {
   final CostEstimationRepository _estimates;
-  final MarkupLinesRepository _markupLines;
-  final QuantityLinesRepository _quantityLines;
+  final PreviewLinesRepository _previewLines;
   final SentEstimateRepository _sentEstimates;
   final GetOpeningDetailLevelUseCase _getOpeningLevel;
   final SaveDetailLevelUseCase _saveLevel;
@@ -56,8 +53,7 @@ class PreviewBloc extends Bloc<PreviewEvent, PreviewState> {
   final PreviewSendStatusMapper _sendStatusMapper;
   final Clock _clock;
 
-  List<MarkupLine> _lines = const [];
-  List<QuantityLine> _costQuantityLines = const [];
+  PreviewLines _lines = const PreviewLines(markupLines: [], quantityLines: []);
   SentEstimateSnapshot? _sent;
   CostEstimate? _estimate;
   EstimateDetailLevel? _level;
@@ -66,8 +62,7 @@ class PreviewBloc extends Bloc<PreviewEvent, PreviewState> {
   /// Creates the bloc.
   PreviewBloc({
     required this._estimates,
-    required this._markupLines,
-    required this._quantityLines,
+    required this._previewLines,
     required this._sentEstimates,
     required this._getOpeningLevel,
     required this._saveLevel,
@@ -93,21 +88,14 @@ class PreviewBloc extends Bloc<PreviewEvent, PreviewState> {
   ) async {
     _estimate = null;
     emit(const PreviewLoading());
-    final lines = await _markupLines.getMarkupLines(event.estimateId);
-    final quantityLines = await _quantityLines.getQuantityLines(
-      event.estimateId,
-    );
+    final lines = await _previewLines.getPreviewLines(event.estimateId);
     final sent = await _sentEstimates.getLastSentSnapshot(event.estimateId);
-    final failure =
-        lines.getLeftOrNull() ??
-        quantityLines.getLeftOrNull() ??
-        sent.getLeftOrNull();
+    final failure = lines.getLeftOrNull() ?? sent.getLeftOrNull();
     if (failure != null) {
       emit(PreviewFailure(failure));
       return;
     }
-    _lines = lines.getRightOrNull() ?? const [];
-    _costQuantityLines = quantityLines.getRightOrNull() ?? const [];
+    _lines = lines.getRightOrNull() ?? _lines;
     _sent = sent.getRightOrNull();
     await emit.onEach(
       _estimates.watchEstimation(event.estimateId).asyncMap(_withLevel),
@@ -184,14 +172,14 @@ class PreviewBloc extends Bloc<PreviewEvent, PreviewState> {
     // TODO: [CA-1614] Read the scope of work and the terms. https://ripplearc.youtrack.cloud/issue/CA-1614
     final content = PreviewContent(
       estimateName: estimate.estimateName,
-      lines: _lines,
-      quantityLines: _costQuantityLines,
+      lines: _lines.markupLines,
+      quantityLines: _lines.quantityLines,
       markupConfiguration: estimate.markupConfiguration,
       showMarkup: estimate.showMarkup,
       detailLevel: level,
     );
     final charge = _calculator.calculate(
-      lines: _lines,
+      lines: _lines.markupLines,
       configuration: estimate.markupConfiguration,
     );
     return PreviewLoaded(

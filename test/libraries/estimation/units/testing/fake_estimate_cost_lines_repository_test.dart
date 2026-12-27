@@ -42,6 +42,15 @@ void main() {
     expect(result.getLeftOrNull(), failure);
   });
 
+  test('counts the reads until it is reset', () async {
+    await fake.getCostLines('a');
+    await fake.getCostLines('b');
+    expect(fake.readCount, 2);
+
+    fake.reset();
+    expect(fake.readCount, 0);
+  });
+
   test('forgets its lines and failure on reset', () async {
     fake
       ..setLines('a', [line])

@@ -10,6 +10,7 @@ void main() {
     category: MarkupCategory.material,
     quantity: 1,
     unitPriceCents: 100,
+    costCents: 100,
   );
   late FakeMarkupLinesRepository fake;
 

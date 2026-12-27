@@ -1,6 +1,6 @@
 import 'package:construculator/features/estimation/estimation_module.dart';
 import 'package:construculator/features/preview/domain/repositories/markup_lines_repository.dart';
-import 'package:construculator/features/preview/domain/repositories/quantity_lines_repository.dart';
+import 'package:construculator/features/preview/domain/repositories/preview_lines_repository.dart';
 import 'package:construculator/features/preview/presentation/bloc/preview_bloc/preview_bloc.dart';
 import 'package:construculator/features/preview/preview_routes_module.dart';
 import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
@@ -32,11 +32,12 @@ void main() {
       final markup = await Modular.get<MarkupLinesRepository>().getMarkupLines(
         'estimate-1',
       );
-      final quantities = await Modular.get<QuantityLinesRepository>()
-          .getQuantityLines('estimate-1');
+      final lines = await Modular.get<PreviewLinesRepository>().getPreviewLines(
+        'estimate-1',
+      );
 
       expect(markup.getRightOrNull(), isEmpty);
-      expect(quantities.getRightOrNull(), isEmpty);
+      expect(lines.getRightOrNull()?.quantityLines, isEmpty);
     });
   });
 }

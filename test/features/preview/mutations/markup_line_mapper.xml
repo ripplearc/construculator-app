@@ -55,6 +55,9 @@
         <regex pattern="_wholePercent = 100" dotAll="false" id="markup_line_mapper.percent_changed">
             <mutation text="_wholePercent = 10"/>
         </regex>
+        <regex pattern="costCents: line\.costCents," dotAll="false" id="markup_line_mapper.cost_zeroed">
+            <mutation text="costCents: 0,"/>
+        </regex>
     </rules>
 
     <commands>

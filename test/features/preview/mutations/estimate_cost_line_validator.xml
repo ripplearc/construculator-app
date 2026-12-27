@@ -31,11 +31,11 @@
         <regex pattern="line\.wastePercent &lt;= QuantityLine\.maxWastePercent &amp;&amp;" dotAll="false" id="estimate_cost_line_validator.waste_limit_dropped">
             <mutation text="true &amp;&amp;"/>
         </regex>
-        <regex pattern="line\.unitPriceCents &gt;= 0;" dotAll="false" id="estimate_cost_line_validator.price_zero_rejected">
-            <mutation text="line.unitPriceCents &gt; 0;"/>
+        <regex pattern="line\.unitPriceCents &gt;= 0 &amp;&amp;" dotAll="false" id="estimate_cost_line_validator.price_zero_rejected">
+            <mutation text="line.unitPriceCents &gt; 0 &amp;&amp;"/>
         </regex>
-        <regex pattern="line\.unitPriceCents &gt;= 0;" dotAll="false" id="estimate_cost_line_validator.price_sign_dropped">
-            <mutation text="true;"/>
+        <regex pattern="line\.unitPriceCents &gt;= 0 &amp;&amp;" dotAll="false" id="estimate_cost_line_validator.price_sign_dropped">
+            <mutation text="true &amp;&amp;"/>
         </regex>
         <regex pattern="if \(!isWithinLimits\(line\)\) line\.id," dotAll="false" id="estimate_cost_line_validator.ids_condition_flipped">
             <mutation text="if (isWithinLimits(line)) line.id,"/>
@@ -45,6 +45,12 @@
         </regex>
         <regex pattern="if \(!isWithinLimits\(line\)\) line\.id," dotAll="false" id="estimate_cost_line_validator.ids_id_changed">
             <mutation text="if (!isWithinLimits(line)) 'x',"/>
+        </regex>
+        <regex pattern="line\.costCents &gt;= 0;" dotAll="false" id="estimate_cost_line_validator.cost_zero_rejected">
+            <mutation text="line.costCents &gt; 0;"/>
+        </regex>
+        <regex pattern="&amp;&amp;\s*line\.costCents &gt;= 0;" dotAll="false" id="estimate_cost_line_validator.cost_sign_dropped">
+            <mutation text=";"/>
         </regex>
     </rules>
 

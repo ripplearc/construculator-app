@@ -204,6 +204,83 @@ void main() {
       });
     });
 
+    group('loadRefusedCostItemsByEstimateId', () {
+      void seedRefusal(
+        CostItemDto dto, {
+        Map<String, Object?> line = const {},
+      }) => database.seedRefusal({
+        'id': dto.id,
+        'estimate_id': dto.estimateId,
+        'line': jsonEncode({
+          ...dto.toJson(),
+          'calculation': jsonEncode(dto.calculation),
+          ...line,
+        }),
+        'reason': '42501',
+        'refused_at': '2026-11-18T09:30:00.000Z',
+      });
+
+      test('returns each refused line as it was on the phone', () async {
+        seedRefusal(line());
+        seedRefusal(line(id: 'line-2', itemName: 'Paint'));
+
+        expect(
+          await dataSource.loadRefusedCostItemsByEstimateId('estimate-1'),
+          [line(), line(id: 'line-2', itemName: 'Paint')],
+        );
+      });
+
+      for (final (name, calculation) in <(String, Object?)>[
+        ('is not JSON', 'not json'),
+        ('is JSON of another kind', '[1, 2]'),
+        ('is empty text', ''),
+        ('is missing', null),
+      ]) {
+        test('keeps a line whose calculation $name, and the lines after '
+            'it', () async {
+          seedRefusal(line(), line: {'calculation': calculation});
+          seedRefusal(line(id: 'line-2'));
+
+          final items = await dataSource.loadRefusedCostItemsByEstimateId(
+            'estimate-1',
+          );
+
+          expect(items.map((item) => item.id), ['line-1', 'line-2']);
+          expect(items.first.calculation, isEmpty);
+          expect(items.first.itemTotalCost, 21);
+          expect(items.last.calculation, line().calculation);
+        });
+      }
+
+      test('gives a total of 0 to a line that had none', () async {
+        seedRefusal(line(), line: {'item_total_cost': null});
+
+        final items = await dataSource.loadRefusedCostItemsByEstimateId(
+          'estimate-1',
+        );
+
+        expect(items.single.itemTotalCost, 0);
+      });
+
+      test('returns only the refused lines of the asked estimate', () async {
+        seedRefusal(line(estimateId: 'estimate-2'));
+
+        expect(
+          await dataSource.loadRefusedCostItemsByEstimateId('estimate-1'),
+          isEmpty,
+        );
+      });
+
+      test('rethrows when the phone cannot read', () async {
+        database.refusalReadError = StateError('database locked');
+
+        await expectLater(
+          dataSource.loadRefusedCostItemsByEstimateId('estimate-1'),
+          throwsA(isA<StateError>()),
+        );
+      });
+    });
+
     group('watchCostItemIdsWithPendingUpload', () {
       test(
         'lists a line saved on the phone that is waiting to upload',

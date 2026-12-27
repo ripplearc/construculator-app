@@ -14,8 +14,7 @@ import 'package:construculator/features/preview/domain/entities/sent_estimate_sn
 import 'package:construculator/features/preview/domain/repositories/last_detail_level_repository.dart';
 import 'package:construculator/features/preview/domain/repositories/sent_estimate_repository.dart';
 import 'package:construculator/features/preview/presentation/bloc/preview_bloc/preview_bloc.dart';
-import 'package:construculator/features/preview/testing/fake_markup_lines_repository.dart';
-import 'package:construculator/features/preview/testing/fake_quantity_lines_repository.dart';
+import 'package:construculator/features/preview/testing/fake_preview_lines_repository.dart';
 import 'package:construculator/features/preview/testing/fake_sent_estimate_repository.dart';
 import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
@@ -43,6 +42,7 @@ void main() {
     category: MarkupCategory.material,
     quantity: 10,
     unitPriceCents: 10000,
+    costCents: 100000,
   );
   const tenPercent = MarkupConfiguration(
     overallType: MarkupType.overall,
@@ -50,8 +50,7 @@ void main() {
   );
 
   late FakeCostEstimationRepository fakeEstimates;
-  late FakeMarkupLinesRepository fakeLines;
-  late FakeQuantityLinesRepository fakeQuantityLines;
+  late FakePreviewLinesRepository fakeLines;
   late FakeSentEstimateRepository fakeSent;
   late FakeDeviceSpaceStorageService fakeDeviceSpace;
   late FakeClockImpl fakeClock;
@@ -86,8 +85,8 @@ void main() {
 
   setUp(() {
     fakeEstimates = FakeCostEstimationRepository();
-    fakeLines = FakeMarkupLinesRepository()..setLines(estimateId, [line]);
-    fakeQuantityLines = FakeQuantityLinesRepository();
+    fakeLines = FakePreviewLinesRepository()
+      ..setLines(estimateId, markupLines: [line]);
     fakeSent = FakeSentEstimateRepository();
     fakeDeviceSpace = FakeDeviceSpaceStorageService();
     fakeClock = FakeClockImpl(DateTime(2026, 6, 1));
@@ -96,11 +95,7 @@ void main() {
       ..watchEstimationStream = estimateStream.stream
       ..saveResult = Right(estimate());
     Modular.init(
-      PreviewTestModule(
-        FakeAppBootstrapFactory.create(),
-        fakeLines,
-        quantityLines: fakeQuantityLines,
-      ),
+      PreviewTestModule(FakeAppBootstrapFactory.create(), fakeLines),
     );
     startTestSession();
     Modular.replaceInstance<CostEstimationRepository>(fakeEstimates);
@@ -490,7 +485,11 @@ void main() {
     Future<PreviewLoaded> openAtQuantities({
       MarkupConfiguration markup = tenPercent,
     }) async {
-      fakeQuantityLines.setLines(estimateId, [drywall]);
+      fakeLines.setLines(
+        estimateId,
+        markupLines: [line],
+        quantityLines: [drywall],
+      );
       final bloc = buildBloc()..add(const PreviewStarted(estimateId));
       estimateStream.add(
         Right(estimate(level: EstimateDetailLevel.quantities, markup: markup)),
@@ -551,7 +550,11 @@ void main() {
     });
 
     test('leaves the Summary level with a price list and no note', () async {
-      fakeQuantityLines.setLines(estimateId, [drywall]);
+      fakeLines.setLines(
+        estimateId,
+        markupLines: [line],
+        quantityLines: [drywall],
+      );
       final bloc = buildBloc()..add(const PreviewStarted(estimateId));
       estimateStream.add(Right(estimate(level: EstimateDetailLevel.summary)));
       final loaded =
@@ -564,14 +567,6 @@ void main() {
       expect(loaded.document.priceList!.totalCents, 110000);
       expect(loaded.document.showsValidUntil, isTrue);
     });
-
-    blocTest<PreviewBloc, PreviewState>(
-      'fails when the quantity lines cannot be read',
-      setUp: () => fakeQuantityLines.failure = ServerFailure(),
-      build: buildBloc,
-      act: (bloc) => bloc.add(const PreviewStarted(estimateId)),
-      expect: () => [const PreviewLoading(), isA<PreviewFailure>()],
-    );
   });
 
   group('the storyboard example', () {
@@ -581,48 +576,56 @@ void main() {
         category: MarkupCategory.material,
         quantity: 410.67,
         unitPriceCents: 250,
+        costCents: 102668,
       ),
       MarkupLine(
         id: 'paint',
         category: MarkupCategory.material,
         quantity: 3.3,
         unitPriceCents: 5200,
+        costCents: 17160,
       ),
       MarkupLine(
         id: 'drywall',
         category: MarkupCategory.material,
         quantity: 14.575,
         unitPriceCents: 1450,
+        costCents: 21134,
       ),
       MarkupLine(
         id: 'seamTape',
         category: MarkupCategory.material,
         quantity: 3,
         unitPriceCents: 900,
+        costCents: 2700,
       ),
       MarkupLine(
         id: 'hangAndFinish',
         category: MarkupCategory.labor,
         quantity: 16,
         unitPriceCents: 5200,
+        costCents: 83200,
       ),
       MarkupLine(
         id: 'closetShelving',
         category: MarkupCategory.labor,
         quantity: 10,
         unitPriceCents: 7250,
+        costCents: 72500,
       ),
       MarkupLine(
         id: 'excavator',
         category: MarkupCategory.equipment,
         quantity: 4,
         unitPriceCents: 14500,
+        costCents: 58000,
       ),
       MarkupLine(
         id: 'delivery',
         category: MarkupCategory.equipment,
         quantity: 1,
         unitPriceCents: 8500,
+        costCents: 8500,
       ),
     ];
     const fifteenPercent = MarkupConfiguration(
@@ -635,7 +638,7 @@ void main() {
 
     blocTest<PreviewBloc, PreviewState>(
       'with the markup in the prices, prints the three charges and the total',
-      setUp: () => fakeLines.setLines(estimateId, storyboardLines),
+      setUp: () => fakeLines.setLines(estimateId, markupLines: storyboardLines),
       build: buildBloc,
       act: (bloc) {
         bloc.add(const PreviewStarted(estimateId));
@@ -654,7 +657,7 @@ void main() {
 
     blocTest<PreviewBloc, PreviewState>(
       'with the markup as its own line, prints the costs, subtotal and markup',
-      setUp: () => fakeLines.setLines(estimateId, storyboardLines),
+      setUp: () => fakeLines.setLines(estimateId, markupLines: storyboardLines),
       build: buildBloc,
       act: (bloc) {
         bloc.add(const PreviewStarted(estimateId));

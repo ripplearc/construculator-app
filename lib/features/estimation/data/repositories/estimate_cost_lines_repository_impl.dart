@@ -7,7 +7,8 @@ import 'package:construculator/libraries/estimation/domain/estimation_error_type
 import 'package:construculator/libraries/estimation/domain/repositories/estimate_cost_lines_repository.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
 
-/// Reads the cost items of an estimate and turns them into cost lines.
+/// Reads the cost items an estimate's total counts, with those the server
+/// refused, and turns them into cost lines.
 class EstimateCostLinesRepositoryImpl implements EstimateCostLinesRepository {
   static final _logger = AppLogger().tag('EstimateCostLinesRepositoryImpl');
 
@@ -21,7 +22,7 @@ class EstimateCostLinesRepositoryImpl implements EstimateCostLinesRepository {
   Future<Either<Failure, List<EstimateCostLine>>> getCostLines(
     String estimateId,
   ) async {
-    final result = await _costItems.getCostItemsForEstimate(estimateId);
+    final result = await _costItems.getCountedCostItemsForEstimate(estimateId);
     return result.fold(Left.new, (items) {
       try {
         return Right([for (final item in items) ..._mapper.map(item)]);
