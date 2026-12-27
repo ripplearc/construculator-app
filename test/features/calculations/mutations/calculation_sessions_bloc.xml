@@ -225,6 +225,12 @@
             <mutation text="outcome: outcome, ), ); emit(shown);"/>
             <mutation text="outcome: outcome, query: shown.query, ), ); emit(CalculationSessionsLoaded(shown.days ?? const [], query: shown.query));"/>
         </regex>
+
+        <!-- RULE 35 (V3): an ended rename does not say which save it answers -->
+        <regex pattern="request:\s*request,\s*outcome:\s*outcome," dotAll="true" id="calculation_sessions_bloc.rename.names_its_save">
+            <mutation text="request: CalculationSessionRenamed('', request.title), outcome: outcome,"/>
+            <mutation text="request: CalculationSessionRenamed(request.sessionId, ''), outcome: outcome,"/>
+        </regex>
     </rules>
 
     <commands>

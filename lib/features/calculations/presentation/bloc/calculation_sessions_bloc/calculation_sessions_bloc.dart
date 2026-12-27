@@ -125,7 +125,7 @@ class CalculationSessionsBloc
   ) async {
     final title = event.title.trim();
     if (title.isEmpty) {
-      _endRename(emit, CalculationSessionRenameOutcome.emptyName);
+      _endRename(emit, event, CalculationSessionRenameOutcome.emptyName);
       return;
     }
     final isUnchanged = _lastSessions.any(
@@ -133,12 +133,13 @@ class CalculationSessionsBloc
           session.id == event.sessionId && _rowOf(session).name == title,
     );
     if (isUnchanged) {
-      _endRename(emit, CalculationSessionRenameOutcome.done);
+      _endRename(emit, event, CalculationSessionRenameOutcome.done);
       return;
     }
     final result = await _repository.renameSession(event.sessionId, title);
     _endRename(
       emit,
+      event,
       result.isRight()
           ? CalculationSessionRenameOutcome.done
           : CalculationSessionRenameOutcome.failed,
@@ -147,12 +148,14 @@ class CalculationSessionsBloc
 
   void _endRename(
     Emitter<CalculationSessionsState> emit,
+    CalculationSessionRenamed request,
     CalculationSessionRenameOutcome outcome,
   ) {
     final shown = state;
     emit(
       CalculationSessionsRenameEnded(
         shown.days ?? const [],
+        request: request,
         outcome: outcome,
         query: shown.query,
       ),

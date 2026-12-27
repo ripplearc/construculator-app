@@ -67,6 +67,7 @@ void main() {
     database.releaseWriteLock();
     database.readError = null;
     database.writeError = null;
+    database.writeGate = null;
     supabase.setInternalUserId('user-1');
     clock.set(today);
     Modular.init(
@@ -109,11 +110,11 @@ void main() {
 
   // The fake database's write lock is a future of the real event loop, so
   // each round flushes that loop and the test's fake one.
-  Future<void> tapUntil(
+  Future<void> waitFor(
     WidgetTester tester,
-    Finder button,
-    bool Function(CalculationSessionsState state) reached,
-  ) async {
+    bool Function(CalculationSessionsState state) reached, {
+    Finder? afterTapping,
+  }) async {
     final bloc = BlocProvider.of<CalculationSessionsBloc>(
       tester.element(find.byType(CalculationsPage)),
     );
@@ -122,7 +123,7 @@ void main() {
       (state) => isReached = isReached || reached(state),
     );
     addTearDown(subscription.cancel);
-    await tester.tap(button);
+    if (afterTapping case final button?) await tester.tap(button);
     for (var round = 0; round < 20 && !isReached; round++) {
       await tester.pump();
       await tester.runAsync(() async {});
@@ -130,6 +131,12 @@ void main() {
     expect(isReached, isTrue);
     await tester.pumpAndSettle();
   }
+
+  Future<void> tapUntil(
+    WidgetTester tester,
+    Finder button,
+    bool Function(CalculationSessionsState state) reached,
+  ) => waitFor(tester, reached, afterTapping: button);
 
   group('CalculationsPage', () {
     testWidgets('says the phone holds no session yet', (tester) async {
@@ -663,6 +670,168 @@ void main() {
         );
         expect(save.hitTestable(), findsOneWidget);
         expect(tester.takeException(), isNull);
+      });
+
+      for (final (reopened, sameRow) in [
+        ('another row', false),
+        ('the same row', true),
+      ]) {
+        testWidgets(
+          'a name saved late leaves the sheet of $reopened open, with '
+          'what was typed in it',
+          (tester) async {
+            final id = await banked(tester, '3 × 4 =', at: today);
+            final other = await banked(tester, '5 × 5 =', at: today);
+            final written = Completer<void>();
+            await pumpPage(tester);
+            await openRename(tester, id);
+            await tester.enterText(field, 'Deck');
+            database.writeGate = written.future;
+            await tester.tap(save);
+            await tester.pump();
+            Navigator.of(tester.element(field)).pop();
+            await tester.pumpAndSettle();
+            expect(field, findsNothing);
+
+            await openRename(tester, sameRow ? id : other);
+            await tester.enterText(field, 'Fence');
+            written.complete();
+            await waitFor(tester, renameEnded);
+
+            expect(rowReading(id, 'Deck'), findsOneWidget);
+            expect(inField('Fence'), findsOneWidget);
+          },
+        );
+      }
+
+      // Saves 'Deck' for the first row, closes its sheet while the store
+      // writes, opens the sheet of [secondRow] and saves [secondName] there.
+      Future<void> saveOverASlowSave(
+        WidgetTester tester, {
+        required String firstRow,
+        required String secondRow,
+        required String secondName,
+        required Completer<void> firstWrite,
+        required Completer<void> secondWrite,
+      }) async {
+        await pumpPage(tester);
+        await openRename(tester, firstRow);
+        await tester.enterText(field, 'Deck');
+        database.writeGate = firstWrite.future;
+        await tester.tap(save);
+        await tester.pump();
+        Navigator.of(tester.element(field)).pop();
+        await tester.pumpAndSettle();
+        await openRename(tester, secondRow);
+        await tester.enterText(field, secondName);
+        database.writeGate = secondWrite.future;
+        await tester.tap(save);
+        await tester.pump();
+      }
+
+      for (final (reopened, sameRow, secondName) in [
+        ('another row', false, 'Fence'),
+        ('the same row', true, 'Fence'),
+        ('the same row and the same name', true, 'Deck'),
+      ]) {
+        testWidgets('a second save, of $reopened, closes its sheet when it '
+            'ends itself, not when the first one ends', (tester) async {
+          final id = await banked(tester, '3 × 4 =', at: today);
+          final other = await banked(tester, '5 × 5 =', at: today);
+          final secondRow = sameRow ? id : other;
+          final firstWrite = Completer<void>();
+          final secondWrite = Completer<void>();
+          await saveOverASlowSave(
+            tester,
+            firstRow: id,
+            secondRow: secondRow,
+            secondName: secondName,
+            firstWrite: firstWrite,
+            secondWrite: secondWrite,
+          );
+
+          firstWrite.complete();
+          await waitFor(tester, renameEnded);
+          expect(inField(secondName), findsOneWidget);
+
+          secondWrite.complete();
+          await waitFor(tester, renameEnded);
+          expect(field, findsNothing);
+          expect(rowReading(secondRow, secondName), findsOneWidget);
+        });
+      }
+
+      testWidgets('a second save of the same row that the store refuses keeps '
+          'its sheet open and says so in a red Alert', (tester) async {
+        final id = await banked(tester, '3 × 4 =', at: today);
+        final firstWrite = Completer<void>();
+        final secondWrite = Completer<void>();
+        await saveOverASlowSave(
+          tester,
+          firstRow: id,
+          secondRow: id,
+          secondName: 'Fence',
+          firstWrite: firstWrite,
+          secondWrite: secondWrite,
+        );
+        firstWrite.complete();
+        await waitFor(tester, renameEnded);
+
+        database.writeError = StateError('disk full');
+        secondWrite.complete();
+        await waitFor(tester, renameEnded);
+
+        expect(find.text(l10n.calculationsRenameFailedTitle), findsOneWidget);
+        expect(inField('Fence'), findsOneWidget);
+        expect(rowReading(id, 'Deck'), findsOneWidget);
+      });
+
+      testWidgets('Save tapped twice closes the sheet when the store refuses '
+          'the first save and takes the second', (tester) async {
+        final id = await banked(tester, '3 × 4 =', at: today);
+        final firstWrite = Completer<void>();
+        final secondWrite = Completer<void>();
+        await pumpPage(tester);
+        await openRename(tester, id);
+        await tester.enterText(field, 'Deck');
+        database.writeGate = firstWrite.future;
+        await tester.tap(save);
+        await tester.pump();
+        database.writeGate = secondWrite.future;
+        await tester.tap(save);
+        await tester.pump();
+
+        database.writeError = StateError('disk full');
+        firstWrite.complete();
+        await waitFor(tester, renameEnded);
+        expect(inField('Deck'), findsOneWidget);
+
+        database.writeError = null;
+        secondWrite.complete();
+        await waitFor(tester, renameEnded);
+        expect(field, findsNothing);
+        expect(rowReading(id, 'Deck'), findsOneWidget);
+      });
+
+      testWidgets('a save that ends while its sheet is closing leaves the page '
+          'open', (tester) async {
+        final id = await banked(tester, '3 × 4 =', at: today);
+        final written = Completer<void>();
+        await pumpPage(tester);
+        await openRename(tester, id);
+        await tester.enterText(field, 'Deck');
+        database.writeGate = written.future;
+        await tester.tap(save);
+        await tester.pump();
+
+        Navigator.of(tester.element(field)).pop();
+        await tester.pump();
+        expect(field, findsOneWidget);
+        written.complete();
+        await waitFor(tester, renameEnded);
+
+        expect(field, findsNothing);
+        expect(rowReading(id, 'Deck'), findsOneWidget);
       });
 
       testWidgets('Save tapped twice closes the sheet and leaves the page '

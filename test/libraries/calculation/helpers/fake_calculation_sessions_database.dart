@@ -26,6 +26,10 @@ class FakeCalculationSessionsDatabase extends FakePowerSyncDatabase {
   /// Thrown by every write when set.
   Object? writeError;
 
+  /// What a transaction waits on before it starts, when set as it is asked
+  /// for, as a store that is slow to write.
+  Future<void>? writeGate;
+
   /// Thrown by an `INSERT` into the table it is keyed by, when set.
   final Map<String, Object> insertErrors = {};
 
@@ -67,7 +71,9 @@ class FakeCalculationSessionsDatabase extends FakePowerSyncDatabase {
     final previous = _writeLock;
     final completer = Completer<void>();
     _writeLock = completer.future;
+    final gate = writeGate;
     return previous.then((_) async {
+      if (gate != null) await gate;
       final pending = _pending = {};
       final snapshot = {
         for (final MapEntry(key: table, value: rows) in tables.entries)
