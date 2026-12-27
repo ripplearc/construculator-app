@@ -57,6 +57,7 @@ class _CalculationSessionRenameSheetState
     extends State<CalculationSessionRenameSheet> {
   late final TextEditingController _controller;
   bool _isEmptyNameRefused = false;
+  CalculationSessionRenamed? _lastSave;
 
   @override
   void initState() {
@@ -71,17 +72,20 @@ class _CalculationSessionRenameSheetState
   }
 
   void _save() {
-    context.read<CalculationSessionsBloc>().add(
-      CalculationSessionRenamed(widget.sessionId, _controller.text),
-    );
+    final save = CalculationSessionRenamed(widget.sessionId, _controller.text);
+    _lastSave = save;
+    context.read<CalculationSessionsBloc>().add(save);
   }
 
   void _onStateChanged(BuildContext context, CalculationSessionsState state) {
     if (state is! CalculationSessionsRenameEnded) return;
+    // The answer may be to an earlier Save, of this sheet or of one closed
+    // while the store wrote; that Save can equal the last one.
+    if (!identical(state.request, _lastSave)) return;
     switch (state.outcome) {
       case CalculationSessionRenameOutcome.done:
-        // A second Save, or a swipe down while the store wrote, already
-        // closed the sheet; another pop would close the page under it.
+        // A swipe down while the store wrote may be closing the sheet
+        // already; another pop would close the page under it.
         if (ModalRoute.isCurrentOf(context) ?? false) {
           Navigator.of(context).pop();
         }

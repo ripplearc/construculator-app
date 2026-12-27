@@ -887,6 +887,35 @@ void main() {
       ],
     );
 
+    for (final (title, outcome) in [
+      ('Deck', CalculationSessionRenameOutcome.done),
+      ('12', CalculationSessionRenameOutcome.done),
+      (' ', CalculationSessionRenameOutcome.emptyName),
+    ]) {
+      var renamed = '';
+      blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+        'a rename to "$title" ends naming the save it answers',
+        build: () => Modular.get<CalculationSessionsBloc>(),
+        setUp: () async {
+          await banked('5 × 5 =', at: yesterday);
+          await banked('3 × 4 =', at: today);
+        },
+        act: (bloc) async {
+          final loaded = await watchedAndListed(bloc);
+          renamed = loaded.days.first.rows.single.sessionId;
+          bloc.add(CalculationSessionRenamed(renamed, title));
+        },
+        verify: (bloc) => expect(renamed, isNotEmpty),
+        expect: () => containsOnce(
+          renameEnded(outcome).having(
+            (state) => state.request,
+            'request',
+            CalculationSessionRenamed(renamed, title),
+          ),
+        ),
+      );
+    }
+
     blocTest<CalculationSessionsBloc, CalculationSessionsState>(
       'an empty name, spaces included, is refused before the store sees it',
       build: () => Modular.get<CalculationSessionsBloc>(),

@@ -140,8 +140,9 @@ enum CalculationSessionRenameOutcome {
   failed,
 }
 
-/// A rename ended with [outcome]: the rename sheet closes, or stays open
-/// with the reason. The bloc goes straight back to the state it was in.
+/// The rename asked by [request] ended with [outcome]: its rename sheet closes,
+/// or stays open with the reason. The bloc goes straight back to the state it
+/// was in.
 final class CalculationSessionsRenameEnded extends CalculationSessionsState {
   @override
   final List<CalculationSessionDay> days;
@@ -149,18 +150,24 @@ final class CalculationSessionsRenameEnded extends CalculationSessionsState {
   @override
   final String query;
 
+  /// The very event this answers, so that a sheet can tell the answer to its
+  /// own last Save from the answer to any other one.
+  final CalculationSessionRenamed request;
+
   /// How the rename ended.
   final CalculationSessionRenameOutcome outcome;
 
-  /// The rename ended with [outcome] while [days] stay on screen.
+  /// The rename asked by [request] ended with [outcome] while [days] stay on
+  /// screen.
   const CalculationSessionsRenameEnded(
     this.days, {
+    required this.request,
     required this.outcome,
     this.query = '',
   });
 
   @override
-  List<Object?> get props => [days, query, outcome];
+  List<Object?> get props => [days, query, request, outcome];
 }
 
 /// The watch failed; [lastKnownDays] stays on screen when there was one.
