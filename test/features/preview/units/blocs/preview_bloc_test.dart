@@ -849,6 +849,32 @@ void main() {
         isA<PreviewLoaded>(),
       ],
     );
+
+    blocTest<PreviewBloc, PreviewState>(
+      'ignores a level tap when an open document was started again and failed',
+      build: buildBloc,
+      act: (bloc) async {
+        bloc.add(const PreviewStarted(estimateId));
+        estimateStream.add(Right(estimate()));
+        await bloc.stream.firstWhere((s) => s is PreviewLoaded);
+
+        fakeLines.failure = ServerFailure();
+        bloc.add(const PreviewStarted(estimateId));
+        await bloc.stream.firstWhere((s) => s is PreviewFailure);
+
+        final handled = bloc.levelTapHandled;
+        bloc.add(
+          const PreviewDetailLevelSelected(EstimateDetailLevel.detailed),
+        );
+        await handled;
+      },
+      expect: () => [
+        const PreviewLoading(),
+        isA<PreviewLoaded>(),
+        const PreviewLoading(),
+        PreviewFailure(ServerFailure()),
+      ],
+    );
   });
 
   group('events', () {
