@@ -156,6 +156,25 @@
         <regex pattern="link\.path == '/'" dotAll="true" id="parser.callback.negate_slash_path">
             <mutation text="link.path != '/'"/>
         </regex>
+        <!-- RULE 31: Give fishfood the prod scheme -->
+        <regex pattern="=> 'construculator-fishfood'," id="parser.flavor.fishfood_as_prod">
+            <mutation text="=> 'construculator',"/>
+        </regex>
+
+        <!-- RULE 32: Give dogfood the prod scheme -->
+        <regex pattern="=> 'construculator-dogfood'," id="parser.flavor.dogfood_as_prod">
+            <mutation text="=> 'construculator',"/>
+        </regex>
+
+        <!-- RULE 33: Give prod and unflavored builds another scheme -->
+        <regex pattern="_ => 'construculator'," id="parser.flavor.wrong_default">
+            <mutation text="_ => 'construculator-prod',"/>
+        </regex>
+
+        <!-- RULE 34: Ignore the parser's flavor -->
+        <regex pattern="callbackSchemeFor\(_flavor\)" id="parser.flavor.ignored">
+            <mutation text="callbackSchemeFor(null)"/>
+        </regex>
     </rules>
 
     <commands>
