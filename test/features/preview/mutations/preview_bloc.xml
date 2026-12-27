@@ -44,8 +44,8 @@
         <regex pattern="events\.asyncExpand\(mapper\)" dotAll="false" id="bloc.taps_saved_at_the_same_time">
             <mutation text="events.flatMap(mapper)"/>
         </regex>
-        <regex pattern="if \(estimate == null\) return \(result, null\);" dotAll="false" id="bloc.estimate_kept_before_level_read">
-            <mutation text="if (estimate == null) return (result, null); _estimate = estimate;"/>
+        <regex pattern="if \(estimate == null\) return \(result, companyName, null\);" dotAll="false" id="bloc.estimate_kept_before_level_read">
+            <mutation text="if (estimate == null) return (result, companyName, null); _estimate = estimate;"/>
         </regex>
         <regex pattern="final current = _estimate;" dotAll="false" id="bloc.failed_save_uses_stale_estimate">
             <mutation text="final current = estimate;"/>

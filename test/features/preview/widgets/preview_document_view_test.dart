@@ -8,6 +8,7 @@ import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
@@ -783,9 +784,7 @@ void main() {
       final paragraph = tester.renderObject<RenderParagraph>(total);
       expect(
         paragraph.size.width,
-        greaterThanOrEqualTo(
-          paragraph.getMaxIntrinsicWidth(double.infinity),
-        ),
+        greaterThanOrEqualTo(paragraph.getMaxIntrinsicWidth(double.infinity)),
       );
       final drawn = tester.getRect(total);
       final block = tester.getRect(find.byKey(DocumentPriceList.totalKey));
@@ -921,6 +920,193 @@ void main() {
       await tester.pumpWidget(makeTestableWidget(document(list: null)));
 
       expect(find.text(l10n.estimateTotalLabel), findsNothing);
+    });
+  });
+
+  group('changing the names', () {
+    const company = 'Rivera Drywall';
+    const client = 'Judy Smith';
+
+    Future<void> pumpLetterhead(
+      WidgetTester tester,
+      PreviewDocument document, {
+      bool canEdit = true,
+      Future<void> Function()? onEdit,
+      double textScale = 1,
+    }) => tester.pumpWidget(
+      MaterialApp(
+        theme: createTestTheme(),
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: MediaQuery.withClampedTextScaling(
+          minScaleFactor: textScale,
+          maxScaleFactor: textScale,
+          child: Scaffold(
+            body: Align(
+              alignment: Alignment.topCenter,
+              child: DocumentLetterhead(
+                document: document,
+                onEditCompanyName: canEdit ? onEdit ?? () async {} : null,
+                onEditPreparedFor: canEdit ? onEdit ?? () async {} : null,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Rect rectOf(WidgetTester tester, Key key) =>
+        tester.getRect(find.byKey(key));
+
+    bool hasFocus(WidgetTester tester, Key key) =>
+        Focus.of(tester.element(find.byKey(key))).hasFocus;
+
+    for (final (name, texts) in [
+      (
+        'with both names',
+        document(companyName: company, preparedForName: client),
+      ),
+      ('with no names', document()),
+    ]) {
+      testWidgets('keeps every text and band in place $name', (tester) async {
+        final keys = [
+          texts.companyName == null
+              ? DocumentLetterhead.companyNamePlaceholderKey
+              : DocumentLetterhead.companyNameKey,
+          texts.preparedForName == null
+              ? DocumentLetterhead.preparedForPlaceholderKey
+              : DocumentLetterhead.preparedForNameKey,
+          DocumentLetterhead.estimateNameKey,
+          DocumentLetterhead.clientBandKey,
+          DocumentLetterhead.validUntilKey,
+        ];
+        for (final textScale in [1.0, 1.3, 2.0]) {
+          await pumpLetterhead(
+            tester,
+            texts,
+            canEdit: false,
+            textScale: textScale,
+          );
+          final readOnly = [
+            for (final key in keys) (rectOf(tester, key).topLeft, key),
+          ];
+          final band = rectOf(tester, DocumentLetterhead.clientBandKey);
+
+          await pumpLetterhead(tester, texts, textScale: textScale);
+
+          expect([
+            for (final key in keys) (rectOf(tester, key).topLeft, key),
+          ], readOnly);
+          expect(rectOf(tester, DocumentLetterhead.clientBandKey), band);
+        }
+      });
+    }
+
+    testWidgets('puts the company name pencil at the right margin', (
+      tester,
+    ) async {
+      await pumpLetterhead(tester, document(companyName: company));
+
+      final pencil = rectOf(tester, DocumentLetterhead.editCompanyNameKey);
+      final band = rectOf(tester, DocumentLetterhead.clientBandKey);
+      expect(pencil.right, band.right - CoreSpacing.space5);
+      expect(pencil.size, const Size.square(CoreSpacing.space12));
+    });
+
+    testWidgets('keeps the client pencil beside a short name', (tester) async {
+      await pumpLetterhead(tester, document(preparedForName: 'Al'));
+
+      final name = rectOf(tester, DocumentLetterhead.preparedForNameKey);
+      final pencil = rectOf(tester, DocumentLetterhead.editPreparedForKey);
+      expect(pencil.left, name.right);
+      expect(pencil.size, const Size.square(CoreSpacing.space12));
+    });
+
+    testWidgets('the placeholder is reached by Tab after the name is removed', (
+      tester,
+    ) async {
+      var opened = 0;
+      Future<void> onEdit() async => opened++;
+      await pumpLetterhead(
+        tester,
+        document(companyName: company),
+        onEdit: onEdit,
+      );
+      await pumpLetterhead(tester, document(), onEdit: onEdit);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+
+      expect(opened, 1);
+    });
+
+    final openers = {
+      'company name': (
+        pencil: DocumentLetterhead.editCompanyNameKey,
+        placeholder: DocumentLetterhead.companyNamePlaceholderKey,
+        named: document(companyName: company),
+      ),
+      'client name': (
+        pencil: DocumentLetterhead.editPreparedForKey,
+        placeholder: DocumentLetterhead.preparedForPlaceholderKey,
+        named: document(preparedForName: client),
+      ),
+    };
+
+    openers.forEach((what, opener) {
+      for (final (kind, key, shown) in [
+        ('pencil', opener.pencil, opener.named),
+        ('placeholder', opener.placeholder, document()),
+      ]) {
+        testWidgets('focus returns to the $what $kind when its sheet closes', (
+          tester,
+        ) async {
+          await pumpLetterhead(tester, shown);
+
+          await tester.tap(find.byKey(key));
+          await tester.pump();
+
+          expect(hasFocus(tester, key), isTrue);
+        });
+      }
+
+      testWidgets('focus moves to the pencil when the $what is added', (
+        tester,
+      ) async {
+        await pumpLetterhead(tester, document());
+        await tester.tap(find.byKey(opener.placeholder));
+        await tester.pump();
+
+        await pumpLetterhead(tester, opener.named);
+        await tester.pump();
+
+        expect(hasFocus(tester, opener.pencil), isTrue);
+      });
+
+      testWidgets('focus moves to the placeholder when the $what is removed', (
+        tester,
+      ) async {
+        await pumpLetterhead(tester, opener.named);
+        await tester.tap(find.byKey(opener.pencil));
+        await tester.pump();
+
+        await pumpLetterhead(tester, document());
+        await tester.pump();
+
+        expect(hasFocus(tester, opener.placeholder), isTrue);
+      });
+
+      testWidgets('focus stays where it is when the $what changes elsewhere', (
+        tester,
+      ) async {
+        await pumpLetterhead(tester, document());
+
+        await pumpLetterhead(tester, opener.named);
+        await tester.pump();
+
+        expect(hasFocus(tester, opener.pencil), isFalse);
+      });
     });
   });
 }
