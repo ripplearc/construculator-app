@@ -139,9 +139,9 @@
         <regex pattern="if\s*\(tape\.isAnEarlierChipOpen\)\s*return\s*null;" dotAll="true" id="arbiter.cost.offered_during_an_edit">
             <mutation text=""/>
         </regex>
-        <regex pattern="\.where\(\(weight\)\s*=&gt;\s*!tape\.formatter\.isTooLarge\(weight\.weight\)\);" dotAll="true" id="arbiter.weights.too_large_offered">
+        <regex pattern="\.where\(\s*\(weight\) =&gt; !_showsTooLarge\(tape, MaterialWeight\.key, weight\.weight\),\s*\);" dotAll="true" id="arbiter.weights.too_large_offered">
             <mutation text=";"/>
-            <mutation text=".where((weight) =&gt; tape.formatter.isTooLarge(weight.weight));"/>
+            <mutation text=".where((weight) =&gt; _showsTooLarge(tape, MaterialWeight.key, weight.weight));"/>
         </regex>
         <!-- the strip takes an edit of the last chip, or no edit at all, for one
              of an earlier chip, or offers a cost while an earlier chip is open -->

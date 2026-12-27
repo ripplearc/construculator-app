@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CA-1640: a converted chip keeps its exact value beside the decimals the user typed. The rules follow the changed code; the old ones stay in angle_memory.xml. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="value:\s*angle\.value,\s*spelled:\s*angle\.entry,\s*typed:\s*TypedDecimals\.none," dotAll="true" id="tape.recall.loses_precision.repaired">
+            <mutation text="value: Angle(angle.entry.tokens.single.value, spelling: angle.value.spelling), spelled: angle.entry, typed: TypedDecimals.none,"/>
+        </regex>
+
+        <regex pattern="entry:\s*entry,\s*exact:\s*\(\)\s*=&gt;\s*\(value:\s*angle,\s*spelled:\s*entry,\s*typed:\s*typed\)," dotAll="true" id="tape.dms_key.recalled_loses_exact.repaired">
+            <mutation text="entry: entry, exact: () =&gt; null,"/>
+            <mutation text="entry: entry,"/>
+        </regex>
+
+        <regex pattern="exact:\s*switch\s*\(chip\.exactValue\)\s*\{\s*final\s*value\?\s*=&gt;\s*\(\)\s*=&gt;\s*\(\s*value:\s*value,\s*spelled:\s*entry,\s*typed:\s*chip\.typed,?\s*\),\s*null\s*=&gt;\s*null,\s*\}," dotAll="true" id="tape.sealed.exact_value.repaired">
+            <mutation text=""/>
+            <mutation text="exact: switch (chip.exactValue) { final value? =&gt; () =&gt; (value: value, spelled: chip.entry, typed: chip.typed), null =&gt; null, },"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="typed_degrees" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/angle_memory_test.dart test/libraries/calculator_engine/units/tape_dms_test.dart test/libraries/calculator_engine/units/tape_typed_decimals_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

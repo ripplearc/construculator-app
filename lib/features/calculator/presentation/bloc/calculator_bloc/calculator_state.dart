@@ -309,7 +309,7 @@ class CalculatorState extends Equatable {
     BracketChip(isOpen: false, :final inner) => switch (tape.evaluator.fold(
       inner,
     )) {
-      ChainValue(:final value) => _offeredText(value),
+      ChainValue(:final value, :final typed) => _offeredText(value, typed),
       ChainFailed() || ChainEmpty() => '',
     },
     final chip => _valueTextOf(chip),
@@ -543,7 +543,10 @@ class CalculatorState extends Equatable {
       StripOfferKind.materialWeight => CalculatorSuggestionKind.materialWeight,
       StripOfferKind.cost => CalculatorSuggestionKind.cost,
     },
-    text: tape.formatter.format(offer.value),
+    text: tape.formatter.format(
+      offer.value,
+      typed: tape.typedBehind(offer.key, offer.value),
+    ),
     count: offer.count,
     weight: offer.weight,
     cost: offer.cost,
@@ -578,7 +581,7 @@ class CalculatorState extends Equatable {
     if (area == null) return null;
     final seenSizes = <String, int>{};
     return CalculatorSizeTable(
-      areaText: tape.formatter.format(area),
+      areaText: tape.formatter.format(area, typed: tape.countedAreaTyped),
       rows: [for (final count in materialCounts) _sizeRow(count, seenSizes)],
     );
   }
@@ -640,13 +643,14 @@ class CalculatorState extends Equatable {
   /// nothing else to show.
   List<CalculatorSuggestion> get conversions {
     if (stripNote != null) return const [];
+    final typed = _chipRead?.typed ?? TypedDecimals.none;
     return [
       for (final spelling in _arbitration.conversions)
         CalculatorSuggestion(
           key: null,
           value: spelling,
           kind: CalculatorSuggestionKind.conversion,
-          text: tape.formatter.format(spelling),
+          text: tape.formatter.format(spelling, typed: typed),
         ),
     ];
   }
@@ -776,8 +780,8 @@ class CalculatorState extends Equatable {
     final before = evaluator.fold(chain.sublist(0, chain.length - 1));
     final after = evaluator.fold(chain);
     if ((before, after) case (
-      ChainValue(value: final total),
-      ChainValue(value: final withPercent),
+      ChainValue(value: final total, typed: final totalTyped),
+      ChainValue(value: final withPercent, :final typed),
     )) {
       final adds = operator == Operator.add;
       final amount = adds
@@ -786,14 +790,21 @@ class CalculatorState extends Equatable {
       if (amount case ArithmeticValue(:final value)) {
         final formatter = tape.formatter;
         final offered =
-            formatter.isTooLarge(total) || formatter.isTooLarge(value)
+            formatter.isTooLarge(total, typed: totalTyped) ||
+                formatter.isTooLarge(value, typed: typed)
             ? formatter.asLanded(total)
             : total;
         return CalculatorPercentTipNote(
           addsToTheTotal: adds,
           percent: percent,
-          total: formatter.format(offered),
-          amount: formatter.format(_tipAmount(value, offered)),
+          total: formatter.format(
+            offered,
+            typed: totalTyped.withUnitChanged(total.unit, offered.unit),
+          ),
+          amount: formatter.format(
+            _tipAmount(value, offered),
+            typed: typed.withUnitChanged(total.unit, offered.unit),
+          ),
           ofTheBracket: openIndex != null,
         );
       }
@@ -801,8 +812,16 @@ class CalculatorState extends Equatable {
     return null;
   }
 
-  String _offeredText(Quantity value) =>
-      tape.formatter.format(tape.formatter.asOffered(value));
+  String _offeredText(
+    Quantity value, [
+    TypedDecimals typed = TypedDecimals.none,
+  ]) {
+    final offered = tape.formatter.asOffered(value);
+    return tape.formatter.format(
+      offered,
+      typed: typed.withUnitChanged(value.unit, offered.unit),
+    );
+  }
 
   double get _pitchDegrees => switch (tape.namedValues[DimensionKey.pitch.id]) {
     Angle(:final degrees) => degrees,
@@ -939,8 +958,8 @@ class CalculatorState extends Equatable {
   String _valueTextOf(TapeChip chip) => switch (chip) {
     final ValueChip chip =>
       '${_lead(chip.operator)}${_entryTextOf(chip)}${_percentSign(chip.isPercent)}',
-    ResultChip(:final operator, :final value) =>
-      '${_lead(operator)}${tape.formatter.format(value)}',
+    ResultChip(:final operator, :final value, :final typed) =>
+      '${_lead(operator)}${tape.formatter.format(value, typed: typed)}',
     BracketChip(
       :final operator,
       :final inner,
@@ -956,21 +975,15 @@ class CalculatorState extends Equatable {
 
   static String _percentSign(bool isPercent) => isPercent ? '%' : '';
 
-  // What a percent of a length total is worth, as the percent tip writes
-  // it: in inches under a foot of a total in feet (decision tree row 390:
-  // 5ft + 10 % "Adds 10% of the total 5ft = 6in"), else in the total's
-  // own unit (10ft + 10 % adds 1ft).
-  static Quantity _tipAmount(Quantity amount, Quantity total) => switch ((
-    amount,
-    total,
-  )) {
-    (Length(:final ticks), Length(unit: Unit.foot || Unit.footInch))
-        when ticks.abs() < Length.ticksPerFoot =>
-      Length(ticks, unit: Unit.inch),
-    (Length(:final ticks), Length(:final unit)) => Length(ticks, unit: unit),
-    (final Volume amount, Volume(:final unit)) => amount.spelledIn(unit),
-    _ => amount,
-  };
+  static Quantity _tipAmount(Quantity amount, Quantity total) =>
+      switch ((amount, total)) {
+        (final Length amount, Length(unit: Unit.foot || Unit.footInch))
+            when amount.ticks.abs() < Length.ticksPerFoot =>
+          amount.spelledIn(Unit.inch),
+        (final Length amount, Length(:final unit)) => amount.spelledIn(unit),
+        (final Volume amount, Volume(:final unit)) => amount.spelledIn(unit),
+        _ => amount,
+      };
 
   @override
   List<Object?> get props => [
@@ -1348,10 +1361,11 @@ class CalculatorState extends Equatable {
       :final leftChip,
       :final right,
       :final rightChip,
+      :final leftTyped,
     ) =>
       CalculatorIncompatibleKindsToast(
         left: left,
-        leftText: _clashTextOf(leftChip, left),
+        leftText: _clashTextOf(leftChip, left, leftTyped),
         right: right,
         rightText: _clashTextOf(rightChip, right),
         insideABracket: insideABracket,
@@ -1377,14 +1391,18 @@ class CalculatorState extends Equatable {
     return lead.isEmpty ? text : '$lead ${text.substring(lead.length)}';
   }
 
-  String _clashTextOf(TapeChip? chip, Quantity value) => switch (chip) {
+  String _clashTextOf(
+    TapeChip? chip,
+    Quantity value, [
+    TypedDecimals workedOut = TypedDecimals.none,
+  ]) => switch (chip) {
     final ValueChip typed => _entryTextOf(typed),
     final BracketChip bracket => _valueTextOf(
       bracket,
     ).substring(_lead(bracket.operator).length),
     ResultChip() ||
     ErrorChip() ||
-    null => _withoutZeroInches(_offeredText(value)),
+    null => _withoutZeroInches(_offeredText(value, chip?.typed ?? workedOut)),
   };
 
   static String _withoutZeroInches(String text) => text.endsWith(_zeroInches)

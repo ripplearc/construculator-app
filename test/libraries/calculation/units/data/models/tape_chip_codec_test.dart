@@ -49,6 +49,7 @@ void main() {
         exact: (
           value: Length(14336, unit: Unit.footInch),
           spelled: EntryBuffer([Token(digits: '6.222', unit: Unit.yard)]),
+          typed: TypedDecimals.none,
         ),
         isActive: false,
       );

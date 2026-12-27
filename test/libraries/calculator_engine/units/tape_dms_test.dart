@@ -138,7 +138,11 @@ void main() {
             ValueChip(
               key: PlainNumberKeys.pitch,
               entry: spelled,
-              exact: (value: angle, spelled: spelled),
+              exact: (
+                value: angle,
+                spelled: spelled,
+                typed: TypedDecimals.none,
+              ),
               keyWantsUnit: false,
               isActive: true,
             ),

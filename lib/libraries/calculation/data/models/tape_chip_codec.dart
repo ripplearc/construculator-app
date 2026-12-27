@@ -5,6 +5,7 @@ import 'package:construculator/libraries/calculator_engine/cost.dart';
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
+import 'package:construculator/libraries/calculator_engine/models/typed_decimals.dart';
 import 'package:construculator/libraries/calculator_engine/trades.dart';
 
 /// Writes a tape's chip list as the `computation` JSON of a
@@ -375,6 +376,7 @@ abstract final class TapeChipCodec {
   static ExactSpelling _exact(Map<String, Object?> json, String where) => (
     value: TapeValueCodec.quantityFrom(json[_valueKey], '$where.$_valueKey'),
     spelled: TapeValueCodec.entryFrom(json[_tokensKey], '$where.$_tokensKey'),
+    typed: TypedDecimals.none,
   );
 
   static int? _poundsPerTon(Map<String, Object?> json, String where) =>

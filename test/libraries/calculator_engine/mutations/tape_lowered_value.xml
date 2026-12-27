@@ -10,9 +10,9 @@
 
     <rules>
         <!-- the power goes off the digits only, so 1.333yd² of 12ft² holds 11.997ft² -->
-        <regex pattern="return\s+_replaceLast\(_respelled\(chip,\s+lowered,\s+buffer\.tokens\)\);" dotAll="true" id="tape.backspace.stored_value_kept">
+        <regex pattern="return\s+_replaceLast\(\s*_respelled\(chip,\s+lowered,\s+buffer\.tokens,\s+typed:\s+chip\.typed\),\s*\);" dotAll="true" id="tape.backspace.stored_value_kept">
             <mutation text=""/>
-            <mutation text="return _replaceLast(_respelled(chip, lowered, chip.entry.tokens));"/>
+            <mutation text="return _replaceLast(_respelled(chip, lowered, chip.entry.tokens, typed: chip.typed));"/>
         </regex>
         <!-- a unit taken off a converted length is read as a power -->
         <regex pattern="if\s+\(value\s+==\s+null\s+\|\|\s+chip\.entry\.tokens\.last\.power\s+==\s+1\)\s+return\s+null;" dotAll="true" id="tape.backspace.power_only">

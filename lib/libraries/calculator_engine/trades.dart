@@ -5,6 +5,7 @@ import 'package:construculator/libraries/calculator_engine/decimal_number_format
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
+import 'package:construculator/libraries/calculator_engine/models/typed_decimals.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_formatter.dart';
 import 'package:equatable/equatable.dart';
@@ -540,12 +541,14 @@ class Trades extends Equatable {
   /// a count of zero or less, as it has no weight or count (rows 407, 457
   /// and 460: such a value "must be more than zero"); a count above zero
   /// that shows 0.00 costs $0.00 (row 467). [isTyped] says [value] is shown
-  /// as it was typed, so it is priced as typed (row 624).
+  /// as it was typed, so it is priced as typed (row 624), and [typed] are the
+  /// decimals its text keeps.
   MaterialCost? costFor(
     Quantity value,
     List<CostRate> rates, {
     bool isSheetCount = false,
     bool isTyped = false,
+    TypedDecimals typed = TypedDecimals.none,
   }) {
     if (!_isPriceable(value)) return null;
     return MaterialCost.of(
@@ -553,6 +556,7 @@ class Trades extends Equatable {
       rates,
       isSheetCount: isSheetCount,
       isTyped: isTyped,
+      typed: typed,
     );
   }
 
@@ -565,6 +569,7 @@ class Trades extends Equatable {
     Quantity value, {
     bool isSheetCount = false,
     bool isTyped = false,
+    TypedDecimals typed = TypedDecimals.none,
   }) {
     if (!_isPriceable(value)) return null;
     return MaterialCost.at(
@@ -572,6 +577,7 @@ class Trades extends Equatable {
       value,
       isSheetCount: isSheetCount,
       isTyped: isTyped,
+      typed: typed,
     );
   }
 

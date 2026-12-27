@@ -125,9 +125,9 @@
         <regex pattern="ChainFailed\(\s*error: CalculationError\.dimensionError,\s*:final left\?,\s*:final leftChip," dotAll="true" id="calculator_state.toast.clash_of_any_error">
             <mutation text="ChainFailed( :final left?, :final leftChip,"/>
         </regex>
-        <regex pattern="leftText: _clashTextOf\(leftChip, left\)," dotAll="true" id="calculator_state.toast.clash_left_text">
-            <mutation text="leftText: _clashTextOf(null, left),"/>
-            <mutation text="leftText: _clashTextOf(rightChip, right),"/>
+        <regex pattern="leftText:\s*_clashTextOf\(leftChip,\s*left,\s*leftTyped\)," dotAll="true" id="calculator_state.toast.clash_left_text">
+            <mutation text="leftText: _clashTextOf(null, left, leftTyped),"/>
+            <mutation text="leftText: _clashTextOf(rightChip, right, leftTyped),"/>
         </regex>
         <regex pattern="rightText: _clashTextOf\(rightChip, right\)," dotAll="true" id="calculator_state.toast.clash_right_text">
             <mutation text="rightText: _clashTextOf(null, right),"/>

@@ -1,5 +1,6 @@
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
+import 'package:construculator/libraries/calculator_engine/models/typed_decimals.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_formatter.dart';
 import 'package:equatable/equatable.dart';
@@ -170,6 +171,11 @@ final class MaterialCost extends Equatable {
   /// rounded.
   final bool isTyped;
 
+  /// The decimals typed on the way to [quantity], which its text keeps and
+  /// its cost counts: 3.375yd³ × 1 at \$150.00/yd³ is \$506.25, and not
+  /// \$507.00 (number display rules of 17 December 2026, parts N3 and N10).
+  final TypedDecimals typed;
+
   /// [quantity] at [rate], typed when [isTyped]. The caller pairs them
   /// through [of], which picks the rate by the quantity's unit; a rate of
   /// another kind (a volume at a ft² rate) gives a wrong cost and no error.
@@ -177,6 +183,7 @@ final class MaterialCost extends Equatable {
     required this.quantity,
     required this.rate,
     this.isTyped = false,
+    this.typed = TypedDecimals.none,
   });
 
   /// [value] priced at the rate of its unit among [rates], or `null` when
@@ -189,12 +196,14 @@ final class MaterialCost extends Equatable {
   /// [Area.firstMadeIn], a volume in [Volume.firstShownIn], so 450ft³ that
   /// lands as 16.67yd³ is priced in yd³, ( 50ft³ ) = that lands as 50ft³ in
   /// ft³, and 2ft³ that a tap writes as 0.074yd³ in ft³. [isTyped] says
-  /// [value] is shown as it was typed.
+  /// [value] is shown as it was typed, and [typed] are the decimals its text
+  /// keeps.
   static MaterialCost? of(
     Quantity value,
     List<CostRate> rates, {
     bool isSheetCount = false,
     bool isTyped = false,
+    TypedDecimals typed = TypedDecimals.none,
   }) {
     final priced = switch (value) {
       Area(:final firstMadeIn) => value.spelledIn(firstMadeIn),
@@ -209,7 +218,12 @@ final class MaterialCost extends Equatable {
     for (final rate in rates) {
       if (rate.unit == unit) {
         return rate.isUsable
-            ? MaterialCost(quantity: priced, rate: rate, isTyped: isTyped)
+            ? MaterialCost(
+                quantity: priced,
+                rate: rate,
+                isTyped: isTyped,
+                typed: typed,
+              )
             : null;
       }
     }
@@ -224,12 +238,13 @@ final class MaterialCost extends Equatable {
   /// that lands as 1.33yd³ costs 1.33 × 27 × \$6.50, and 0.2548acre at a
   /// rate per ft² costs 0.2548 × 43,560 × the rate. A bare number is priced
   /// per sheet only when [isSheetCount] says so, and [isTyped] says [value]
-  /// is shown as it was typed.
+  /// is shown as it was typed. [typed] are the decimals its text keeps.
   static MaterialCost? at(
     CostRate rate,
     Quantity value, {
     bool isSheetCount = false,
     bool isTyped = false,
+    TypedDecimals typed = TypedDecimals.none,
   }) {
     final isPricedByRate = switch (value) {
       Area() => rate.unit.power == 2,
@@ -239,7 +254,12 @@ final class MaterialCost extends Equatable {
       _ => false,
     };
     if (!isPricedByRate || !rate.isUsable) return null;
-    return MaterialCost(quantity: value, rate: rate, isTyped: isTyped);
+    return MaterialCost(
+      quantity: value,
+      rate: rate,
+      isTyped: isTyped,
+      typed: typed,
+    );
   }
 
   /// The quantity as the display shows it, counted in the rate's unit: 50cm²
@@ -287,7 +307,12 @@ final class MaterialCost extends Equatable {
   /// refused so that the caller keeps the last good one.
   MaterialCost? recount(CostRate rate) {
     if (!rate.isUsable || rate.unit != this.rate.unit) return null;
-    return MaterialCost(quantity: quantity, rate: rate, isTyped: isTyped);
+    return MaterialCost(
+      quantity: quantity,
+      rate: rate,
+      isTyped: isTyped,
+      typed: typed,
+    );
   }
 
   double get _amountOnScreen {
@@ -304,10 +329,20 @@ final class MaterialCost extends Equatable {
       _ => 0.0,
     };
     if (isTyped) return stored;
+    final decimals = typed.countFor(quantity);
     final shown = switch (quantity) {
-      Area(unit: Unit.acre) => QuantityFormatter.acresAsWritten(stored),
-      Area() => QuantityFormatter.roundedAsWritten(stored),
-      _ => QuantityFormatter.volumeOrCountAsWritten(stored),
+      Area(unit: Unit.acre) => QuantityFormatter.acresAsWritten(
+        stored,
+        typedDecimals: decimals,
+      ),
+      Area() => QuantityFormatter.roundedAsWritten(
+        stored,
+        typedDecimals: decimals,
+      ),
+      _ => QuantityFormatter.volumeOrCountAsWritten(
+        stored,
+        typedDecimals: decimals,
+      ),
     };
     return shown == 0 && quantity is! Scalar ? stored : shown;
   }
@@ -353,5 +388,5 @@ final class MaterialCost extends Equatable {
   static const int _significantDigits = 15;
 
   @override
-  List<Object?> get props => [quantity, rate, isTyped];
+  List<Object?> get props => [quantity, rate, isTyped, typed];
 }

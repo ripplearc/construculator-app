@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A COST IS MADE FROM THE NUMBER ON SCREEN WITH ITS TYPED DECIMALS
+         (CA-1640; row 624 and number test rows 11, 14 and 21), AND THE LIMIT
+         OF 19,999,999.99 IS READ ON THAT NUMBER -->
+    <!-- A rule whose id ends in .repaired is the copy of the rule of that id in
+         arbiter.xml, cost.xml, quantity_formatter.xml or tape.xml, whose pattern no longer
+         fits the code. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/arbiter.dart</file>
+        <file>lib/libraries/calculator_engine/cost.dart</file>
+        <file>lib/libraries/calculator_engine/quantity_formatter.dart</file>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+        <file>lib/libraries/calculator_engine/trades.dart</file>
+    </files>
+
+    <rules>
+        <!-- the cost is priced at a rate that can price nothing, or forgets that
+             the value was typed, or its typed decimals -->
+        <regex pattern="return rate\.isUsable\s*\?\s*MaterialCost\(\s*quantity: priced,\s*rate: rate,\s*isTyped: isTyped,\s*typed: typed,\s*\)\s*:\s*null;" dotAll="true" id="cost.of.unusable_rate_used.repaired">
+            <mutation text="return MaterialCost(quantity: priced, rate: rate, isTyped: isTyped, typed: typed);"/>
+            <mutation text="return rate.isUsable ? MaterialCost(quantity: priced, rate: rate, typed: typed) : null;"/>
+            <mutation text="return rate.isUsable ? MaterialCost(quantity: priced, rate: rate, isTyped: isTyped) : null;"/>
+        </regex>
+        <regex pattern="return MaterialCost\(\s*quantity: quantity,\s*rate: rate,\s*isTyped: isTyped,\s*typed: typed,\s*\);" dotAll="true" id="cost.recount.old_rate_kept.repaired">
+            <mutation text="return MaterialCost(quantity: quantity, rate: this.rate, isTyped: isTyped, typed: typed);"/>
+            <mutation text="return MaterialCost(quantity: quantity, rate: rate, typed: typed);"/>
+            <mutation text="return MaterialCost(quantity: quantity, rate: rate, isTyped: isTyped);"/>
+        </regex>
+        <regex pattern="if \(!_isPriceable\(value\)\) return null;\s*return MaterialCost\.of\(\s*value,\s*rates,\s*isSheetCount: isSheetCount,\s*isTyped: isTyped,\s*typed: typed,\s*\);" dotAll="true" id="cost.trades.infinite_priced.repaired">
+            <mutation text="return MaterialCost.of(value, rates, isSheetCount: isSheetCount, isTyped: isTyped, typed: typed);"/>
+            <mutation text="if (!_isPriceable(value)) return null; return MaterialCost.of(value, rates, isSheetCount: isSheetCount, typed: typed);"/>
+            <mutation text="if (!_isPriceable(value)) return null; return MaterialCost.of(value, rates, isSheetCount: isSheetCount, isTyped: isTyped);"/>
+        </regex>
+        <regex pattern="value,\s*isSheetCount: isSheetCount,\s*isTyped: isTyped,\s*typed: typed,\s*\);\s*\}\s*static bool _isPriceable" dotAll="true" id="cost.trades.at_without_typed">
+            <mutation text="value, isSheetCount: isSheetCount, isTyped: isTyped); } static bool _isPriceable"/>
+        </regex>
+        <regex pattern="get props =&gt; \[quantity, rate, isTyped, typed\];" dotAll="true" id="cost.props.typed.repaired">
+            <mutation text="get props =&gt; [quantity, rate, typed];"/>
+            <mutation text="get props =&gt; [quantity, rate, isTyped];"/>
+        </regex>
+
+        <!-- the number on screen is read without its typed decimals, with those
+             of another unit, or an acre at two decimals -->
+        <regex pattern="final decimals = typed\.countFor\(quantity\);" dotAll="true" id="cost.shown.typed_decimals">
+            <mutation text="const decimals = 0;"/>
+            <mutation text="final decimals = typed.count;"/>
+        </regex>
+        <regex pattern="Area\(unit: Unit\.acre\) =&gt; QuantityFormatter\.acresAsWritten\(\s*stored,\s*typedDecimals: decimals,\s*\)," dotAll="true" id="cost.shown.acres.repaired">
+            <mutation text=""/>
+            <mutation text="Area(unit: Unit.acre) =&gt; QuantityFormatter.acresAsWritten(stored),"/>
+        </regex>
+        <regex pattern="QuantityFormatter\.roundedAsWritten\(\s*stored,\s*typedDecimals: decimals,\s*\)," dotAll="true" id="cost.shown.area_without">
+            <mutation text="QuantityFormatter.roundedAsWritten(stored),"/>
+        </regex>
+        <regex pattern="QuantityFormatter\.volumeOrCountAsWritten\(\s*stored,\s*typedDecimals: decimals,\s*\)," dotAll="true" id="cost.shown.volume_without">
+            <mutation text="QuantityFormatter.volumeOrCountAsWritten(stored),"/>
+        </regex>
+        <regex pattern="_numbers\.round\(amount, DecimalRules\.acres, typedDecimals: typedDecimals\);" dotAll="true" id="quantity_formatter.acres_as_written.repaired">
+            <mutation text="_numbers.round(amount, DecimalRules.area, typedDecimals: typedDecimals);"/>
+            <mutation text="amount;"/>
+            <mutation text="_numbers.round(amount, DecimalRules.acres);"/>
+        </regex>
+
+        <!-- the strip, or an edit, prices without the typed decimals -->
+        <regex pattern="typed: read\?\.typed \?\? TypedDecimals\.none," dotAll="true" id="cost.offer_without_typed">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="typed: priced\?\.typed \?\? TypedDecimals\.none," dotAll="true" id="cost.edit_without_typed">
+            <mutation text=""/>
+        </regex>
+
+        <!-- the limit is read on two decimals, though the screen shows more -->
+        <regex pattern="isTooLarge\(value, typed: tape\.typedBehind\(key, value\)\);" dotAll="true" id="limit.offer_without_typed">
+            <mutation text="isTooLarge(value);"/>
+        </regex>
+        <regex pattern="if \(!tape\.chips\.any\(\s*\(chip\) =&gt; chip is ResultChip &amp;&amp; _lands\(chip, answer\.key\),\s*\) &amp;&amp;\s*!_showsTooLarge\(\s*tape,\s*answer\.key,\s*tape\.formatter\.asLanded\(answer\.value\),\s*\)\)" dotAll="true" id="arbiter.rules.landed_answer_offered_again.repaired">
+            <mutation text="if (!_showsTooLarge(tape, answer.key, tape.formatter.asLanded(answer.value)))"/>
+            <mutation text="if (!tape.chips.any((chip) =&gt; chip is ResultChip &amp;&amp; _lands(chip, answer.key)))"/>
+        </regex>
+        <regex pattern="formatter\.isTooLarge\(\s*area,\s*typed: typedBehind\(DeterministicRules\.areaKey, area\),\s*\)" dotAll="true" id="limit.counted_area_without_typed">
+            <mutation text="formatter.isTooLarge(area)"/>
+        </regex>
+
+        <!-- a reading of "Read it as" is written by the speller, in feet and
+             inches -->
+        <regex pattern="tape\._respelled\(\s*chip,\s*value,\s*tape\.formatter\.tokens\(shown, typed: typed\)," dotAll="true" id="tape.accept_conversion.speller_text.repaired">
+            <mutation text="tape._respelled(chip, value, tape.ladder.spell(value),"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="typed_decimals_cost" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_typed_decimals_test.dart test/libraries/calculator_engine/units/cost_test.dart test/libraries/calculator_engine/units/tape_cost_test.dart test/libraries/calculator_engine/units/tape_test.dart test/libraries/calculator_engine/units/arbiter_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

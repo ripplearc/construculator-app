@@ -25,10 +25,17 @@
         <regex pattern="if\s*\(tape\._unfinished\s*case\s*final\s*refusal\?\)\s*return\s*refusal;\s*if\s*\(key\s*==\s*MaterialWeight\.key\)\s*\{" dotAll="true" id="tape.land_answer.lands_on_unfinished.repaired">
             <mutation text="if (key == MaterialWeight.key) {"/>
         </regex>
+
+        <regex pattern="final\s*sealed\s*=\s*_sealed\(\);\s*return\s*sealed\._with\(\[" dotAll="true" id="tape.append.no_seal.repaired">
+            <mutation text="final sealed = this; return sealed._with(["/>
+        </regex>
+        <regex pattern="if\s*\(unit\s*==\s*null\s*\|\|\s*unit\s*==\s*value\.unit\)\s*return\s*value;" dotAll="true" id="tape_edit.rebuilt.unit_lost.repaired">
+            <mutation text="if (unit == null || unit != value.unit) return value;"/>
+        </regex>
     </rules>
 
     <commands>
-        <command group="tape_repaired" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_test.dart</command>
+        <command group="tape_repaired" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_test.dart test/libraries/calculator_engine/units/tape_edit_recompute_test.dart</command>
     </commands>
 
     <threshold failure="85">
