@@ -19,6 +19,9 @@
         <regex pattern="if \(state != busy\) return;\n    final count" dotAll="false" id="message.stale_undo_shown">
             <mutation text="final count"/>
         </regex>
+        <regex pattern="if \(state != busy\) return;\n    final redone" dotAll="false" id="message.stale_redo_shown">
+            <mutation text="final redone"/>
+        </regex>
         <regex pattern="isUndone: count != null," dotAll="false" id="message.failed_undo_counts">
             <mutation text="isUndone: true,"/>
         </regex>

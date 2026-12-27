@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:construculator/features/preview/domain/entities/company_name_change_entity.dart';
 import 'package:construculator/features/preview/domain/entities/named_estimate_entity.dart';
 import 'package:construculator/features/preview/presentation/bloc/company_name_bloc/company_name_bloc.dart';
@@ -29,13 +31,13 @@ class CompanyNameSheet extends StatefulWidget {
   /// Key of the line and list of draft estimates.
   static const draftsKey = Key('company_name_drafts');
 
-  /// Called after each save.
-  final ValueChanged<CompanyNameChange> onSaved;
-
   /// Creates the sheet. It reads the [CompanyNameBloc] above it.
-  const CompanyNameSheet({super.key, required this.onSaved});
+  const CompanyNameSheet({super.key});
 
   /// Opens the sheet and completes when it has closed.
+  ///
+  /// Calls [onSaved] one time for each save, also for a save that ends after the
+  /// sheet has closed.
   static Future<void> show({
     required BuildContext context,
     required CompanyNameBloc Function() blocFactory,
@@ -46,9 +48,15 @@ class CompanyNameSheet extends StatefulWidget {
     context: context,
     useSafeArea: true,
     child: BlocProvider<CompanyNameBloc>(
-      create: (_) => blocFactory()
-        ..add(CompanyNameStarted(estimateId: estimateId, savedName: savedName)),
-      child: CompanyNameSheet(onSaved: onSaved),
+      create: (_) {
+        final bloc = blocFactory()
+          ..add(
+            CompanyNameStarted(estimateId: estimateId, savedName: savedName),
+          );
+        unawaited(bloc.savedChanges.forEach(onSaved));
+        return bloc;
+      },
+      child: const CompanyNameSheet(),
     ),
   );
 
@@ -104,11 +112,8 @@ class _CompanyNameSheetState extends State<CompanyNameSheet> {
     return BlocConsumer<CompanyNameBloc, CompanyNameState>(
       listenWhen: (previous, current) =>
           previous.status != current.status ||
-          previous.savedName != current.savedName ||
-          previous.change != current.change,
+          previous.savedName != current.savedName,
       listener: (context, state) {
-        final change = state.change;
-        if (change != null) widget.onSaved(change);
         if (state.status == CompanyNameStatus.saved) {
           if (ModalRoute.of(context)?.isCurrent ?? false) {
             Navigator.of(context).pop();

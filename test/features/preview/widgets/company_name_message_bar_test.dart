@@ -34,6 +34,8 @@ import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.
 import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -340,6 +342,170 @@ void main() {
       ),
     );
     expect(announced, findsOneWidget);
+  });
+
+  testWidgets('the live region holds the words of the message', (tester) async {
+    await saveName(tester);
+    final live = find.semantics
+        .byPredicate((node) => node.flagsCollection.isLiveRegion)
+        .evaluate()
+        .single;
+    expect(live.label, l10n.previewNameAdded(0, 'no'));
+  });
+
+  group('the end of the document', () {
+    final page = find.byKey(PreviewDocumentView.sheetKey);
+
+    ScrollController scrollOf(WidgetTester tester) => tester
+        .widget<SingleChildScrollView>(
+          find.byKey(PreviewDocumentView.documentKey),
+        )
+        .controller!;
+
+    Future<void> scrollToEnd(WidgetTester tester) async {
+      final scroll = scrollOf(tester);
+      scroll.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pump();
+    }
+
+    testWidgets('scrolls to 12 dp above the message '
+        'and the room goes with it', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openPage(tester);
+      final extent = scrollOf(tester).position.maxScrollExtent;
+      await tester.pumpWidget(const SizedBox.shrink());
+      unawaited(estimateStream.close());
+      estimateStream = StreamController<Either<Failure, CostEstimate>>();
+      fakeEstimates.watchEstimationStream = estimateStream.stream;
+
+      await saveName(tester);
+      await scrollToEnd(tester);
+
+      expect(
+        tester.getBottomLeft(page).dy,
+        moreOrLessEquals(tester.getTopLeft(bar).dy - CoreSpacing.space3),
+      );
+
+      await tester.tap(find.bySemanticsLabel(l10n.closeLabel));
+      await tester.pumpAndSettle();
+      expect(scrollOf(tester).position.maxScrollExtent, extent);
+    });
+  });
+
+  group('with a keyboard', () {
+    bool companyLineHasFocus(WidgetTester tester, Finder control) =>
+        Focus.of(tester.element(control)).hasFocus;
+
+    Future<void> press(WidgetTester tester, String label) async {
+      final addName = find.byKey(DocumentLetterhead.preparedForPlaceholderKey);
+      Focus.of(tester.element(addName)).requestFocus();
+      await tester.pump();
+      final link = find.text(label);
+      Focus.of(tester.element(link)).requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+      'Undo and Redo of a first name leave focus on the company line',
+      (tester) async {
+        await saveName(tester);
+        estimateStream.add(Right(estimate(companyName: 'Rivera Drywall')));
+        await tester.pumpAndSettle();
+
+        await press(tester, l10n.previewNameUndo);
+        expect(companyLineHasFocus(tester, pencil), isTrue);
+        estimateStream.add(Right(estimate()));
+        await tester.pumpAndSettle();
+        expect(companyLineHasFocus(tester, placeholder), isTrue);
+
+        await press(tester, l10n.previewNameRedo);
+        expect(companyLineHasFocus(tester, placeholder), isTrue);
+        estimateStream.add(Right(estimate(companyName: 'Rivera Drywall')));
+        await tester.pumpAndSettle();
+        expect(companyLineHasFocus(tester, pencil), isTrue);
+      },
+    );
+
+    testWidgets('a failed Undo leaves focus on the company line', (
+      tester,
+    ) async {
+      await saveName(tester, previous: 'Old name');
+      phone.writeTransactionError = Exception('disk');
+
+      await press(tester, l10n.previewNameUndo);
+
+      expect(find.text(l10n.previewNameRestoreFailed), findsOneWidget);
+      expect(companyLineHasFocus(tester, pencil), isTrue);
+    });
+  });
+
+  group('a sheet closed while its save is running', () {
+    late Completer<void> hold;
+
+    Future<void> saveAndClose(WidgetTester tester) async {
+      hold = Completer<void>();
+      phone.stubGetAll(
+        'SELECT id, estimate_name, prepared_for_name, company_name, '
+        'updated_at FROM cost_estimates WHERE creator_user_id = ? OR id = ?',
+        [
+          {'id': 'draft-1', 'estimate_name': 'Garage'},
+        ],
+      );
+      await openSheet(tester, placeholder);
+      fakeSent.hold = hold;
+      await tester.enterText(field, 'Rivera');
+      await tester.pump();
+      await tester.tap(save);
+      await tester.pump();
+      await tester.tap(find.byKey(CompanyNameSheet.closeKey));
+      await tester.pumpAndSettle();
+      expect(field, findsNothing);
+      expect(bar, findsNothing);
+    }
+
+    testWidgets('still shows the message, once, when the save ends', (
+      tester,
+    ) async {
+      await saveAndClose(tester);
+
+      hold.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.previewNameAdded(1, 'no')), findsOneWidget);
+      expect(
+        BlocProvider.of<CompanyNameMessageBloc>(
+          tester.element(bar),
+        ).state.revision,
+        1,
+      );
+    });
+
+    testWidgets('shows no error when Preview was left too', (tester) async {
+      await saveAndClose(tester);
+      await tester.pumpWidget(const SizedBox.shrink());
+
+      hold.complete();
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(savedAccountNames(phone), ['Rivera']);
+    });
+  });
+
+  testWidgets('a save with the sheet open shows the message once', (
+    tester,
+  ) async {
+    await saveName(tester);
+
+    expect(
+      BlocProvider.of<CompanyNameMessageBloc>(
+        tester.element(bar),
+      ).state.revision,
+      1,
+    );
   });
 
   testWidgets('on a sent estimate the others are not called other', (

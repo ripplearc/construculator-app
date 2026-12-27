@@ -6,6 +6,8 @@ import 'package:construculator/features/preview/presentation/bloc/preview_bloc/p
 import 'package:construculator/features/preview/presentation/widgets/company_name_message_bar.dart';
 import 'package:construculator/features/preview/presentation/widgets/company_name_sheet.dart';
 import 'package:construculator/features/preview/presentation/widgets/detail_level_switch.dart';
+import 'package:construculator/features/preview/presentation/widgets/document_letterhead.dart';
+import 'package:construculator/features/preview/presentation/widgets/document_with_message.dart';
 import 'package:construculator/features/preview/presentation/widgets/prepared_for_sheet.dart';
 import 'package:construculator/features/preview/presentation/widgets/preview_bottom_bar.dart';
 import 'package:construculator/features/preview/presentation/widgets/preview_document_view.dart';
@@ -75,6 +77,7 @@ class _PreviewPageState extends State<PreviewPage> {
   late final PreviewBloc _bloc;
   late final CompanyNameMessageBloc _messageBloc;
   final _documentScroll = ScrollController();
+  final _companyLineFocus = FocusNode();
 
   @override
   void initState() {
@@ -88,10 +91,12 @@ class _PreviewPageState extends State<PreviewPage> {
     _bloc.close();
     _messageBloc.close();
     _documentScroll.dispose();
+    _companyLineFocus.dispose();
     super.dispose();
   }
 
   void _nameSaved(CompanyNameChange change, {required bool estimateWasSent}) {
+    if (!mounted) return;
     _messageBloc.add(
       CompanyNameSaved(change, estimateWasSent: estimateWasSent),
     );
@@ -104,6 +109,11 @@ class _PreviewPageState extends State<PreviewPage> {
       current is PreviewLoaded &&
       previous.document.preparedForName != current.document.preparedForName;
 
+  bool _undoOrRedoEnded(
+    CompanyNameMessageState previous,
+    CompanyNameMessageState current,
+  ) => previous.isBusy && !current.isBusy && current.change != null;
+
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
@@ -111,7 +121,15 @@ class _PreviewPageState extends State<PreviewPage> {
         BlocProvider<PreviewBloc>.value(value: _bloc),
         BlocProvider<CompanyNameMessageBloc>.value(value: _messageBloc),
       ],
-      child: _listeners(context),
+      child: BlocListener<CompanyNameMessageBloc, CompanyNameMessageState>(
+        listenWhen: _undoOrRedoEnded,
+        listener: (context, _) {
+          if (ModalRoute.of(context)?.isCurrent ?? false) {
+            DocumentLetterhead.focusControlOf(_companyLineFocus);
+          }
+        },
+        child: _listeners(context),
+      ),
     );
   }
 
@@ -152,6 +170,7 @@ class _PreviewPageState extends State<PreviewPage> {
                   onBack: widget.router.pop,
                   markupSheet: widget.markupSheet,
                   documentScroll: _documentScroll,
+                  companyLineFocus: _companyLineFocus,
                   onEditCompanyName: () => CompanyNameSheet.show(
                     context: context,
                     blocFactory: widget.companyNameBlocFactory,
@@ -210,8 +229,10 @@ class _LoadedView extends StatelessWidget {
   final AsyncCallback onEditCompanyName;
   final AsyncCallback onEditPreparedFor;
   final ScrollController documentScroll;
+  final FocusNode companyLineFocus;
 
   const _LoadedView({
+    required this.companyLineFocus,
     required this.documentScroll,
     required this.onEditCompanyName,
     required this.onEditPreparedFor,
@@ -253,23 +274,16 @@ class _LoadedView extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: PreviewDocumentView(
-                  document: state.document,
-                  scrollController: documentScroll,
-                  onEditCompanyName: onEditCompanyName,
-                  onEditPreparedFor: onEditPreparedFor,
-                ),
-              ),
-              const Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: CompanyNameMessageBar(),
-              ),
-            ],
+          child: DocumentWithMessage(
+            message: const CompanyNameMessageBar(),
+            documentBuilder: (messageHeight) => PreviewDocumentView(
+              document: state.document,
+              scrollController: documentScroll,
+              companyLineFocus: companyLineFocus,
+              bottomRoom: messageHeight,
+              onEditCompanyName: onEditCompanyName,
+              onEditPreparedFor: onEditPreparedFor,
+            ),
           ),
         ),
         PreviewBottomBar(

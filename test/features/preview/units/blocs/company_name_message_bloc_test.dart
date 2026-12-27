@@ -28,6 +28,13 @@ void main() {
     previousName: null,
     otherPreviousNames: {'e2': null},
   );
+  const newerChange = CompanyNameChange(
+    estimateId: 'e1',
+    name: 'Rivera Drywall',
+    previousAccountName: null,
+    previousName: null,
+    otherPreviousNames: {},
+  );
   const saved = CompanyNameSaved(change, estimateWasSent: true);
 
   late FakePowerSyncDatabaseWrapper phone;
@@ -219,6 +226,32 @@ void main() {
       hold.complete();
     },
     verify: (bloc) => expect(bloc.state.change, isNull),
+  );
+
+  blocTest<CompanyNameMessageBloc, CompanyNameMessageState>(
+    'keeps the message of a new save made during a Redo',
+    build: build,
+    act: (bloc) async {
+      await save(bloc);
+      await next(
+        bloc,
+        const CompanyNameUndoRequested(),
+        (s) => s.isUndone && !s.isBusy,
+      );
+      final hold = Completer<void>();
+      fakeCompany.hold = hold;
+      await next(bloc, const CompanyNameRedoRequested(), (s) => s.isBusy);
+      await next(
+        bloc,
+        const CompanyNameSaved(newerChange, estimateWasSent: false),
+        (s) => s.change == newerChange,
+      );
+      hold.complete();
+    },
+    verify: (bloc) {
+      expect(bloc.state.change, newerChange);
+      expect(bloc.state.revision, 3);
+    },
   );
 
   blocTest<CompanyNameMessageBloc, CompanyNameMessageState>(

@@ -150,4 +150,69 @@ void main() {
       ..add(const CompanyNameSaveRequested()),
     verify: (bloc) => expect(bloc.state.change?.estimateId, 'e1'),
   );
+
+  group('closing during a save', () {
+    test('reports the save once, after a second tap on Save too', () async {
+      final hold = Completer<void>();
+      fakeCompany.hold = hold;
+      final bloc = build();
+      final reported = bloc.savedChanges.map((change) => change.name).toList();
+      final saving = bloc.stream.firstWhere(
+        (state) => state.status == CompanyNameStatus.saving,
+      );
+      bloc
+        ..add(const CompanyNameChanged('Rivera'))
+        ..add(const CompanyNameSaveRequested())
+        ..add(const CompanyNameSaveRequested());
+      await saving;
+
+      final closed = bloc.close();
+      hold.complete();
+      await closed;
+
+      expect(await reported, ['Rivera']);
+      expect(savedAccountNames(phone), ['Rivera']);
+    });
+
+    test('reports nothing when the save fails', () async {
+      final hold = Completer<void>();
+      fakeCompany.hold = hold;
+      phone.writeTransactionError = Exception('disk');
+      final bloc = build();
+      final reported = bloc.savedChanges.toList();
+      final saving = bloc.stream.firstWhere(
+        (state) => state.status == CompanyNameStatus.saving,
+      );
+      bloc
+        ..add(const CompanyNameChanged('Rivera'))
+        ..add(const CompanyNameSaveRequested());
+      await saving;
+
+      final closed = bloc.close();
+      hold.complete();
+      await closed;
+
+      expect(await reported, isEmpty);
+    });
+  });
+
+  test('reports each save once, not again while more text is typed', () async {
+    final bloc = build();
+    final reported = bloc.savedChanges.map((change) => change.name).toList();
+    for (final name in ['Rivera', 'Rivera Drywall']) {
+      final saved = bloc.stream.firstWhere((s) => s.change?.name == name);
+      bloc
+        ..add(CompanyNameChanged(name))
+        ..add(const CompanyNameSaveRequested());
+      await saved;
+      bloc.add(CompanyNameChanged('$name and more'));
+    }
+    await bloc.stream.firstWhere(
+      (state) => state.text == 'Rivera Drywall and more',
+    );
+
+    await bloc.close();
+
+    expect(await reported, ['Rivera', 'Rivera Drywall']);
+  });
 }

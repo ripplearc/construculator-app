@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:construculator/features/preview/domain/entities/preview_content_entity.dart';
 import 'package:construculator/features/preview/domain/entities/sent_estimate_snapshot_entity.dart';
 import 'package:construculator/features/preview/testing/fake_sent_estimate_repository.dart';
@@ -58,5 +60,23 @@ void main() {
     final result = await fake.getLastSentSnapshot('a');
 
     expect(result.getRightOrNull(), isNull);
+  });
+
+  test('waits for the hold before it answers', () async {
+    final hold = Completer<void>();
+    fake.hold = hold;
+    final order = <String>[];
+    final read = fake
+        .getLastSentSnapshot('e1')
+        .then((_) => order.add('answered'));
+    final released = hold.future.then((_) => order.add('released'));
+
+    expect(order, isEmpty);
+    hold.complete();
+    await Future.wait([read, released]);
+
+    expect(order, unorderedEquals(['released', 'answered']));
+    fake.reset();
+    expect(fake.hold, isNull);
   });
 }

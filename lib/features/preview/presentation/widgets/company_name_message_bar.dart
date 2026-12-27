@@ -43,26 +43,25 @@ class CompanyNameMessageBar extends StatelessWidget {
           CoreSpacing.space1,
         ),
         child: Semantics(
+          key: ValueKey(state.revision),
           container: true,
           liveRegion: true,
-          child: KeyedSubtree(
-            key: ValueKey(state.revision),
-            child: state.hasFailed
-                ? Toast.error(
-                    description: description,
-                    closeLabel: l10n.closeLabel,
-                    actionLabel: link,
-                    onAction: onAction,
-                    onClose: onClose,
-                  )
-                : Toast.info(
-                    description: description,
-                    closeLabel: l10n.closeLabel,
-                    actionLabel: link,
-                    onAction: onAction,
-                    onClose: onClose,
-                  ),
-          ),
+          label: description,
+          child: state.hasFailed
+              ? Toast.error(
+                  description: description,
+                  closeLabel: l10n.closeLabel,
+                  actionLabel: link,
+                  onAction: onAction,
+                  onClose: onClose,
+                )
+              : Toast.info(
+                  description: description,
+                  closeLabel: l10n.closeLabel,
+                  actionLabel: link,
+                  onAction: onAction,
+                  onClose: onClose,
+                ),
         ),
       );
     },
