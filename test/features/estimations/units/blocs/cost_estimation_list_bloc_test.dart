@@ -13,6 +13,7 @@ import 'package:construculator/libraries/estimation/testing/fake_cost_estimates_
 import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
 import 'package:construculator/libraries/project/interfaces/current_project_notifier.dart';
 import 'package:construculator/libraries/project/testing/fake_current_project_notifier.dart';
+import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
 import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
@@ -23,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../libraries/estimation/helpers/estimation_test_data_map_factory.dart';
 import '../../../../utils/fake_app_bootstrap_factory.dart';
+import '../../../../utils/sentry_text_expectations.dart';
 
 void main() {
   group('CostEstimationListBloc', () {
@@ -35,6 +37,8 @@ void main() {
     const String testProjectId = 'test-project-123';
     const String secondProjectId = 'test-project-456';
     const Duration streamDebounceWaitDuration = Duration(milliseconds: 450);
+
+    late FakeSentryWrapper sentry;
 
     setUpAll(() {
       fakeClock = FakeClockImpl();
@@ -232,6 +236,7 @@ void main() {
       blocTest<CostEstimationListBloc, CostEstimationListState>(
         'should emit error with unexpected failure when start watching with null project id',
         build: () {
+          sentry = captureSentryForThisTest();
           fakeCurrentProjectNotifier.setCurrentProjectId(null);
           return bloc;
         },
@@ -242,6 +247,7 @@ void main() {
               .having((s) => s.estimates, 'estimates', isEmpty)
               .having((s) => s.hasMore, 'hasMore', isTrue),
         ],
+        verify: (_) => expectWarnedWithoutEvent(sentry),
       );
 
       blocTest<CostEstimationListBloc, CostEstimationListState>(
@@ -526,6 +532,7 @@ void main() {
       blocTest<CostEstimationListBloc, CostEstimationListState>(
         'should emit unexpected failure with preserved estimates when load more is called with null project id',
         build: () {
+          sentry = captureSentryForThisTest();
           final allMaps = List.generate(
             CostEstimationRepositoryImpl.defaultPageSize,
             (i) => buildEstimationMap(
@@ -562,6 +569,7 @@ void main() {
               .having((s) => s.estimates, 'estimates', isNotEmpty)
               .having((s) => s.hasMore, 'hasMore', isTrue),
         ],
+        verify: (_) => expectWarnedWithoutEvent(sentry),
       );
     });
 
@@ -627,6 +635,7 @@ void main() {
       blocTest<CostEstimationListBloc, CostEstimationListState>(
         'should emit unexpected failure when refresh is called with null project id',
         build: () {
+          sentry = captureSentryForThisTest();
           fakeCurrentProjectNotifier.setCurrentProjectId(null);
           final estimationMap = buildEstimationMap(
             id: 'est-1',
@@ -646,6 +655,7 @@ void main() {
               .having((s) => s.estimates, 'estimates', isEmpty)
               .having((s) => s.hasMore, 'hasMore', isTrue),
         ],
+        verify: (_) => expectWarnedWithoutEvent(sentry),
       );
     });
 

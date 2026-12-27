@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
+import '../../../utils/sentry_text_expectations.dart';
 import '../projects_bottom_sheet_test_harness.dart';
 
 void main() {
@@ -285,8 +286,10 @@ void main() {
     );
 
     testWidgets(
-      'shows an error toast and re-enables the gear when navigation fails',
+      'shows an error toast, re-enables the gear and leaves the error for '
+      'Sentry when navigation fails',
       (tester) async {
+        final sentry = captureSentryForThisTest();
         harness.fakeRepository.setAccessibleProjects([
           buildProject(id: 'project-1', projectName: 'My project'),
         ]);
@@ -297,11 +300,19 @@ void main() {
 
         await harness.pumpSheet(tester);
 
-        await tester.tap(settingsGear());
+        final uncaughtErrors = <Object>[];
+        await runZonedGuarded(
+          () => tester.tap(settingsGear()),
+          (error, _) => uncaughtErrors.add(error),
+        );
         await tester.pump();
 
         expect(find.text(l10n.projectSettingsNavigationError), findsOneWidget);
         expect(settingsGear(), findsOneWidget);
+        expect(uncaughtErrors.map((error) => error.toString()), [
+          contains('pushNamed failed for $fullViewProjectRoute'),
+        ]);
+        expect(sentry.exceptions, isEmpty);
       },
     );
   });
