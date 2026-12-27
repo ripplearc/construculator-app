@@ -42,7 +42,11 @@ class MarkupFormBloc extends Bloc<MarkupFormEvent, MarkupFormState> {
     final rows = {
       for (final category in MarkupCategory.values)
         if (categories.contains(category))
-          category: _rowFor(event.markup, category),
+          category: _rowFor(
+            event.markup,
+            category,
+            event.request.keptPerCategory,
+          ),
     };
     final request = event.request;
     final focusCategory = request.mode == MarkupMode.perCategory
@@ -81,9 +85,12 @@ class MarkupFormBloc extends Bloc<MarkupFormEvent, MarkupFormState> {
         : draft;
   }
 
-  // TODO: [CA-1580] start the rows from the per-category rates the account keeps before falling back to 0% https://ripplearc.youtrack.cloud/issue/CA-1580
-  MarkupFieldDraft _rowFor(AppliedMarkup markup, MarkupCategory category) {
-    final rate = markup.rowRateOf(category);
+  MarkupFieldDraft _rowFor(
+    AppliedMarkup markup,
+    MarkupCategory category,
+    Map<MarkupCategory, MarkupRate> kept,
+  ) {
+    final rate = markup.rowRateOf(category, kept: kept);
     return switch (rate) {
       PercentMarkupRate() => MarkupFieldDraft(
         percentText: _percentText(rate.percent),

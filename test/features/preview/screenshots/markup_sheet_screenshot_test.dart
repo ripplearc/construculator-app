@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:construculator/features/preview/domain/entities/applied_markup_entity.dart';
+import 'package:construculator/features/preview/domain/entities/kept_markup_rates_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_category.dart';
 import 'package:construculator/features/preview/domain/entities/markup_line_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_rate_entity.dart';
@@ -22,6 +23,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../utils/fake_kept_rates_account.dart';
 import '../../../utils/screenshot/font_loader.dart';
 
 const _lines = [
@@ -91,11 +93,22 @@ const _perCategory = AppliedMarkup(
 );
 
 class _TestModule extends Module {
+  _TestModule(this._account);
+
+  final FakeKeptRatesAccount _account;
+
   @override
   void binds(Injector i) {
     i.addSingleton<CostEstimationRepository>(FakeCostEstimationRepository.new);
     i.addSingleton<MarkupLinesRepository>(FakeMarkupLinesRepository.new);
-    i.add<MarkupSheetBloc>(() => MarkupSheetBloc(estimations: i(), lines: i()));
+    _account.bindIn(i);
+    i.add<MarkupSheetBloc>(
+      () => MarkupSheetBloc(
+        estimations: i(),
+        lines: i(),
+        keptRatesRepository: i(),
+      ),
+    );
   }
 }
 
@@ -114,6 +127,7 @@ CostEstimate estimate(AppliedMarkup markup, {bool showMarkup = false}) =>
 
 void main() {
   const size = Size(412, 917);
+  late FakeKeptRatesAccount account;
   late FakeCostEstimationRepository estimations;
   late StreamController<Either<Failure, CostEstimate>> row;
   late MarkupSheetBloc bloc;
@@ -121,7 +135,8 @@ void main() {
   setUpAll(loadAppFontsAll);
 
   setUp(() {
-    Modular.init(_TestModule());
+    account = FakeKeptRatesAccount();
+    Modular.init(_TestModule(account));
     estimations =
         Modular.get<CostEstimationRepository>() as FakeCostEstimationRepository;
     (Modular.get<MarkupLinesRepository>() as FakeMarkupLinesRepository).lines =
@@ -133,6 +148,7 @@ void main() {
     unawaited(bloc.close());
     unawaited(row.close());
     Modular.destroy();
+    account.dispose();
   });
 
   Future<void> openSheet(
@@ -190,6 +206,14 @@ void main() {
       await openSheet(tester, theme, _none);
 
       await matchesGolden(tester, 'markup_sheet_expanded_none', suffix);
+    });
+
+    testWidgets('the sheet with a rate the account keeps', (tester) async {
+      account.keep(const KeptMarkupRates(overall: PercentMarkupRate(12)));
+      await openSheet(tester, theme, _none);
+      expect(find.byKey(MarkupSheet.percentChipKey(12)), findsOneWidget);
+
+      await matchesGolden(tester, 'markup_sheet_kept_rate', suffix);
     });
 
     testWidgets('the Per category sheet', (tester) async {

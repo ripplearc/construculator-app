@@ -1,4 +1,5 @@
 import 'package:construculator/features/preview/domain/entities/applied_markup_entity.dart';
+import 'package:construculator/features/preview/domain/entities/markup_category.dart';
 import 'package:construculator/features/preview/domain/entities/markup_change_source.dart';
 import 'package:construculator/features/preview/domain/entities/markup_message_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_rate_entity.dart';
@@ -10,12 +11,14 @@ class MarkupMessageMapper {
   const MarkupMessageMapper._();
 
   /// The message for a change from [before] to [after], or null when none
-  /// shows.
+  /// shows. [kept] are the per-category rates the account keeps, which the
+  /// form's rows may have started from.
   static MarkupMessage? forChange({
     required AppliedMarkup before,
     required AppliedMarkup after,
     required bool showMarkup,
     required MarkupChangeSource source,
+    Map<MarkupCategory, MarkupRate> kept = const {},
   }) {
     if (before == after) return null;
     if (source == MarkupChangeSource.formApply &&
@@ -38,7 +41,7 @@ class MarkupMessageMapper {
             )
           : _overallChange(before, after, showMarkup);
     }
-    return _perCategoryChange(before, after, source);
+    return _perCategoryChange(before, after, source, kept);
   }
 
   /// The message after a tap on the markup switch, or null for a % rate.
@@ -87,11 +90,12 @@ class MarkupMessageMapper {
     AppliedMarkup before,
     AppliedMarkup after,
     MarkupChangeSource source,
+    Map<MarkupCategory, MarkupRate> kept,
   ) {
     final firstTime =
         before.mode == MarkupMode.overall && !before.hasSavedPerCategory;
     if (source == MarkupChangeSource.formApply && firstTime) return null;
-    final changed = before.categoriesChangedBy(after);
+    final changed = before.categoriesChangedBy(after, kept: kept);
     final fromForm =
         source == MarkupChangeSource.formApply ||
         source == MarkupChangeSource.messageApply;
