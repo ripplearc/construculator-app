@@ -438,7 +438,7 @@ BLoCs should NOT log errors - they receive `Either<Failure, T>` and emit states.
 ### 7.3 What You'll See in Sentry
 
 When an error occurs, Sentry shows:
-- Exception type and message
+- Exception type and log message (`AppLogger` does not send the error text)
 - Stack trace
 - Breadcrumb trail (all `info()` / `warning()` calls before the error)
 - Tags: `logger_tag`, `environment`
@@ -557,7 +557,7 @@ SENTRY_DSN=  # Empty - disabled
 ```dotenv
 SENTRY_DSN=https://your-qa-dsn@sentry.io/project
 ```
-- Separate Sentry project for QA
+- Same Sentry project as prod, filter by the `QA` environment
 - Catch bugs before production
 
 **Production (.env.prod):**
