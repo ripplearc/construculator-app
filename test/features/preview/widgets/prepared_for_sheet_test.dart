@@ -181,6 +181,7 @@ void main() {
 
       expect(inRow(judy, 'JS'), findsOneWidget);
       expect(inRow(judy, 'Homeowner'), findsOneWidget);
+      expect(find.textContaining('@example.com'), findsNothing);
       expect(
         inRow(find.byKey(PreparedForSheet.rowKey('marco')), 'MR'),
         findsOneWidget,
