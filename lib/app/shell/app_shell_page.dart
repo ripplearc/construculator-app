@@ -128,8 +128,6 @@ class _AppShellPageState extends State<AppShellPage> {
           canPop: false,
           onPopInvokedWithResult: (didPop, _) => _onPopInvoked(didPop),
           child: Scaffold(
-            // TODO: [CA-1714] rebuild this header when the current project changes.
-            // https://ripplearc.youtrack.cloud/issue/CA-1714
             appBar: AppHeaderModule.buildHeader(
               currentProjectNotifier: widget.currentProjectNotifier,
               router: widget.router,

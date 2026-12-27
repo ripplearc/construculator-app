@@ -22,6 +22,7 @@ import '../../../utils/auth_manager_test_module.dart';
 void main() {
   late FakeAuthNotifier authNotifier;
   late FakeAuthRepository authRepository;
+  late FakeSupabaseWrapper supabaseWrapper;
   late AuthManager authManager;
   late Clock clock;
   const testEmail = 'test@example.com';
@@ -45,6 +46,7 @@ void main() {
     Modular.init(AuthManagerTestModule());
     authNotifier = Modular.get<AuthNotifierController>() as FakeAuthNotifier;
     authRepository = Modular.get<AuthRepository>() as FakeAuthRepository;
+    supabaseWrapper = Modular.get<SupabaseWrapper>() as FakeSupabaseWrapper;
     authManager = Modular.get<AuthManager>();
     clock = Modular.get<Clock>();
   });
@@ -79,6 +81,18 @@ void main() {
       expect(result.isSuccess, true);
       expect(result.data, 'profile-id');
       expect(authNotifier.userProfileChangedEvents, isEmpty);
+    });
+
+    test('returns the profile id of the token without a request', () async {
+      signIn();
+      supabaseWrapper.setInternalUserId('token-profile-id');
+      authRepository.shouldThrowOnGetUserProfile = true;
+
+      final result = await authManager.getCurrentProfileId();
+
+      expect(result.isSuccess, true);
+      expect(result.data, 'token-profile-id');
+      expect(authRepository.getUserProfileCalls, isEmpty);
     });
 
     test('returns null and looks nothing up when signed out', () async {

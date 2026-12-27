@@ -161,6 +161,9 @@
         <literal text="return AuthResult.success(profile?.id);" id="profile-id-not-sign-in-id">
             <mutation text="return AuthResult.success(credentialId);"/>
         </literal>
+        <literal text="if (tokenProfileId != null) return AuthResult.success(tokenProfileId);" id="profile-id-token-ignored">
+            <mutation text=""/>
+        </literal>
         <literal text="if (credentialId == null) return AuthResult.success(null);" id="profile-id-signed-out">
             <mutation text="if (credentialId == null) return AuthResult.success('');"/>
         </literal>

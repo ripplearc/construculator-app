@@ -498,6 +498,9 @@ class AuthManagerImpl implements AuthManager {
     try {
       final credentialId = credentials.data?.id;
       if (credentialId == null) return AuthResult.success(null);
+      final tokenProfileId = _wrapper.getInternalUserId();
+      if (tokenProfileId != null) return AuthResult.success(tokenProfileId);
+      // Right after sign-up the token has no profile id yet.
       final profile = await _authRepository.getUserProfile(credentialId);
       return AuthResult.success(profile?.id);
     } on TimeoutException {
