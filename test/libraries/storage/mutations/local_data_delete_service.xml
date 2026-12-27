@@ -12,8 +12,8 @@
     </exclude>
 
     <rules>
-        <regex pattern="await _setPendingDeleteFlag\(arrivingUserId\);" dotAll="true" id="delete.skip_flag">
-            <mutation text=""/>
+        <regex pattern="final \(:recordBefore, :flag\) = await _setPendingDeleteFlag\(arrivingUserId\);" dotAll="true" id="delete.skip_flag">
+            <mutation text="final (:recordBefore, :flag) = (recordBefore: null as OwnerRecord?, flag: const PendingDelete.logoutOrNoOwnerRecord());"/>
         </regex>
         <regex pattern="await registration\.clearForUserChange\(_database\);" dotAll="true" id="delete.skip_clear_steps">
             <mutation text=""/>
@@ -42,8 +42,8 @@
         <regex pattern="signOutDate: current\?\.signOutDate," dotAll="true" id="delete.forget_sign_out_date">
             <mutation text="signOutDate: null,"/>
         </regex>
-        <regex pattern="pendingDelete: _flagFor\(arrivingUserId, current\?\.pendingDelete\)," dotAll="true" id="delete.ignore_flag_choice">
-            <mutation text="pendingDelete: const PendingDelete.logoutOrNoOwnerRecord(),"/>
+        <regex pattern="final flag = _flagFor\(arrivingUserId, current\?\.pendingDelete\);" dotAll="true" id="delete.ignore_flag_choice">
+            <mutation text="final flag = const PendingDelete.logoutOrNoOwnerRecord();"/>
         </regex>
         <regex pattern="if \(arrivingUserId != null\) return PendingDelete\.arrivalOf\(arrivingUserId\);" dotAll="true" id="delete.flag_names_nobody_on_arrival">
             <mutation text=""/>
@@ -62,6 +62,42 @@
         </regex>
         <regex pattern="this\._registrations = LocalOnlyTableRegistry\.registrations" dotAll="true" id="delete.empty_default_registry">
             <mutation text="this._registrations = const []"/>
+        </regex>
+        <regex pattern="await _counts\.add\(\s*DeleteCounts\(" dotAll="true" id="count.skip_add">
+            <mutation text="await Future&lt;void&gt;.value(DeleteCounts("/>
+        </regex>
+        <regex pattern="flag\.kind == PendingDeleteKind\.arrivalOfNewUser &amp;&amp;\s*ownerBefore != null" dotAll="true" id="count.owner_change_ignores_arrival">
+            <mutation text="flag.kind == PendingDeleteKind.logoutOrNoOwnerRecord &amp;&amp; ownerBefore != null"/>
+        </regex>
+        <regex pattern="ownerBefore != null &amp;&amp;\s*ownerBefore != flag\.arrivingUserId" dotAll="true" id="count.owner_change_without_owner">
+            <mutation text="ownerBefore != flag.arrivingUserId"/>
+        </regex>
+        <regex pattern="ownerBefore != flag\.arrivingUserId;" dotAll="true" id="count.owner_change_same_user">
+            <mutation text="true;"/>
+        </regex>
+        <regex pattern="flag\.kind == PendingDeleteKind\.logoutOrNoOwnerRecord &amp;&amp;\s*recordBefore\?\.userId == null" dotAll="true" id="count.no_owner_ignores_logout_kind">
+            <mutation text="flag.kind == PendingDeleteKind.arrivalOfNewUser &amp;&amp; recordBefore?.userId == null"/>
+        </regex>
+        <regex pattern="recordBefore\?\.userId == null;" dotAll="true" id="count.no_owner_inverted">
+            <mutation text="recordBefore?.userId != null;"/>
+        </regex>
+        <regex pattern="return await _database\.countUnsentEdits\(\);" dotAll="true" id="count.skip_unsent_count">
+            <mutation text="return 0;"/>
+        </regex>
+        <regex pattern="holdUnsentEdits\(\s*await _countUnsentEdits\(\),\s*\)" dotAll="true" id="count.skip_unsent_counting">
+            <mutation text="holdUnsentEdits(0)"/>
+        </regex>
+        <regex pattern="return 0;" dotAll="true" id="count.unreadable_queue_fails_delete">
+            <mutation text="rethrow;"/>
+        </regex>
+        <regex pattern="isOwnerChange: _isOwnerChange\(recordBefore, flag\)," dotAll="true" id="count.owner_change_always">
+            <mutation text="isOwnerChange: true,"/>
+        </regex>
+        <regex pattern="isNoOwnerRecordSignOut: _isNoOwnerRecordSignOut\(recordBefore, flag\)," dotAll="true" id="count.no_owner_always">
+            <mutation text="isNoOwnerRecordSignOut: true,"/>
+        </regex>
+        <regex pattern="await _counts\.holdUnsentEdits\(\s*await _countUnsentEdits\(\),\s*\)" dotAll="true" id="count.drop_carried_edits">
+            <mutation text="await _countUnsentEdits()"/>
         </regex>
     </rules>
 

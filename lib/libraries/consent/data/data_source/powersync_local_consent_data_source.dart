@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:construculator/libraries/consent/data/data_source/interfaces/local_consent_data_source.dart';
 import 'package:construculator/libraries/consent/data/models/consent_version_dto.dart';
@@ -47,13 +48,10 @@ class PowerSyncLocalConsentDataSource implements LocalConsentDataSource {
   final PowerSyncDatabase _database;
   final Clock _clock;
 
-  /// Live [watchLatestUserConsent] subscriptions, keyed by the controller
-  /// feeding the caller and valued by the query subscription feeding it, so
-  /// [dispose] can end the streams this source handed out.
-  final Map<
-    MultiStreamController<UserConsentDto?>,
-    StreamSubscription<UserConsentDto?>
-  >
+  /// Live watch subscriptions, keyed by the controller feeding the caller and
+  /// valued by the query subscription feeding it, so [dispose] can end the
+  /// streams this source handed out.
+  final Map<MultiStreamController<Object?>, StreamSubscription<Object?>>
   _watchers = {};
 
   var _disposed = false;
@@ -180,6 +178,21 @@ class PowerSyncLocalConsentDataSource implements LocalConsentDataSource {
   }
 
   @override
+  Stream<void> watchPublishedVersionChanges(ConsentType type) {
+    final rows = _database.watch(
+      _publishedVersionsSql,
+      parameters: [type.toJson()],
+      triggerOnTables: const [DatabaseConstants.consentVersionsTable],
+    );
+
+    return _tracked(
+      rows
+          .map((result) => jsonEncode([for (final row in result) row.values]))
+          .distinct(),
+    );
+  }
+
+  @override
   Future<UserConsentDto> insertUserConsent(UserConsentDto dto) async {
     // `uuid` is PowerSync's own generator, exported from the SDK for exactly
     // this -- a client-assigned primary key for a row the server has not seen
@@ -214,7 +227,7 @@ class PowerSyncLocalConsentDataSource implements LocalConsentDataSource {
     );
   }
 
-  /// Ends every stream [watchLatestUserConsent] handed out.
+  /// Ends every watch stream this source handed out.
   ///
   /// The database itself is not closed here: `PowerSyncModule` owns it and
   /// other libraries read the same instance. What this source owns is the
@@ -267,29 +280,28 @@ class PowerSyncLocalConsentDataSource implements LocalConsentDataSource {
   }
 
   // Re-exposes the source stream through a controller this source can close.
-  Stream<UserConsentDto?> _tracked(Stream<UserConsentDto?> source) =>
-      Stream<UserConsentDto?>.multi((controller) {
-        // Read on listen, not when the stream was built: a caller can hold a
-        // stream across dispose, and only a live subscription can be tracked.
-        // After dispose there is nothing left to keep watching, so a late
-        // subscriber gets the current answer once and then a done event --
-        // what closing the in-memory store's change controller did to one.
-        final disposed = _disposed;
-        final subscription = (disposed ? source.take(1) : source).listen(
-          controller.add,
-          onError: controller.addError,
-          onDone: controller.close,
-        );
+  Stream<T> _tracked<T>(Stream<T> source) => Stream<T>.multi((controller) {
+    // Read on listen, not when the stream was built: a caller can hold a
+    // stream across dispose, and only a live subscription can be tracked.
+    // After dispose there is nothing left to keep watching, so a late
+    // subscriber gets the current answer once and then a done event --
+    // what closing the in-memory store's change controller did to one.
+    final disposed = _disposed;
+    final subscription = (disposed ? source.take(1) : source).listen(
+      controller.add,
+      onError: controller.addError,
+      onDone: controller.close,
+    );
 
-        if (disposed) {
-          controller.onCancel = subscription.cancel;
-          return;
-        }
+    if (disposed) {
+      controller.onCancel = subscription.cancel;
+      return;
+    }
 
-        _watchers[controller] = subscription;
-        controller.onCancel = () {
-          _watchers.remove(controller);
-          return subscription.cancel();
-        };
-      });
+    _watchers[controller] = subscription;
+    controller.onCancel = () {
+      _watchers.remove(controller);
+      return subscription.cancel();
+    };
+  });
 }

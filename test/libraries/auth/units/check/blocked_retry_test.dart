@@ -28,6 +28,7 @@ import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dar
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../../../utils/sign_out_counts_test_helpers.dart';
 
 /// A [RetryAttempts] that tells a test when the last storage call of the settle
 /// step has ended, so the test waits for it instead of for a number of turns.
@@ -91,6 +92,7 @@ void main() {
       database: FakePowerSyncDatabaseWrapper(),
       syncedData: syncedData,
       userSpace: FakeStorageService(),
+      counts: buildSignOutCountsService(),
       registrations: const [],
     );
     // ignore: no_direct_instantiation, reason: the real check runs on fakes

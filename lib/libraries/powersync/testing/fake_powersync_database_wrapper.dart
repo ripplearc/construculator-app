@@ -103,14 +103,23 @@ class FakePowerSyncDatabaseWrapper implements PowerSyncDatabaseWrapper {
   /// handle is unsubscribed. Same rationale as [syncStreamInvokedSignal].
   Completer<void>? syncStreamUnsubscribeSignal;
 
-  /// What [hasUnsentEdits] returns. Tests set it by hand: it does not change
-  /// when [execute] or [writeTransaction] run.
+  /// What [hasUnsentEdits] returns when [unsentEditsCount] is zero. Tests set
+  /// it by hand: it does not change when [execute] or [writeTransaction] run.
   bool unsentEditsQueued = false;
 
   /// When set, [hasUnsentEdits] throws this error on every call until
   /// explicitly cleared (`hasUnsentEditsError = null`) or [reset] is called.
   /// It does NOT self-clear after one use.
   Object? hasUnsentEditsError;
+
+  /// What [countUnsentEdits] returns. Tests set it by hand, like
+  /// [unsentEditsQueued]. A count above zero also makes [hasUnsentEdits] true,
+  /// and [unsentEditsQueued] with a count of zero counts as one edit.
+  int unsentEditsCount = 0;
+
+  /// When set, [countUnsentEdits] throws this error on every call until
+  /// explicitly cleared or [reset] is called.
+  Object? countUnsentEditsError;
 
   /// Scripts [rows] as the result of [getAll] for [sql].
   void stubGetAll(String sql, List<Map<String, dynamic>> rows) {
@@ -248,7 +257,17 @@ class FakePowerSyncDatabaseWrapper implements PowerSyncDatabaseWrapper {
     if (error != null) {
       throw error;
     }
-    return unsentEditsQueued;
+    return unsentEditsQueued || unsentEditsCount > 0;
+  }
+
+  @override
+  Future<int> countUnsentEdits() async {
+    final error = countUnsentEditsError ?? hasUnsentEditsError;
+    if (error != null) {
+      throw error;
+    }
+    if (unsentEditsCount == 0 && unsentEditsQueued) return 1;
+    return unsentEditsCount;
   }
 
   /// Clears recorded calls, scripted results, errors, and watch seeds, and
@@ -270,6 +289,8 @@ class FakePowerSyncDatabaseWrapper implements PowerSyncDatabaseWrapper {
     syncStreamError = null;
     unsentEditsQueued = false;
     hasUnsentEditsError = null;
+    unsentEditsCount = 0;
+    countUnsentEditsError = null;
     syncStreamActivationGate = null;
     syncStreamInvokedSignal = null;
     watchInvokedSignal = null;

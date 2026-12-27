@@ -2,16 +2,21 @@ import 'package:construculator/libraries/powersync/models/local_only_table_regis
 import 'package:construculator/libraries/powersync/testing/fake_powersync_database_wrapper.dart';
 import 'package:construculator/libraries/powersync/testing/fake_synced_data_service.dart';
 import 'package:construculator/libraries/storage/local_data_delete_service.dart';
+import 'package:construculator/libraries/storage/models/device_setting.dart';
 import 'package:construculator/libraries/storage/models/owner_record.dart';
+import 'package:construculator/libraries/storage/testing/fake_device_space_storage_service.dart';
 import 'package:construculator/libraries/storage/testing/fake_owner_record_storage_service.dart';
 import 'package:construculator/libraries/storage/testing/fake_storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../utils/sign_out_counts_test_helpers.dart';
 
 LocalDataDeleteService buildService({
   required FakeOwnerRecordStorageService ownerRecords,
   required FakePowerSyncDatabaseWrapper database,
   required FakeSyncedDataService syncedData,
   required FakeStorageService userSpace,
+  required FakeDeviceSpaceStorageService deviceSpace,
   List<LocalOnlyTableRegistration>? registrations,
 }) =>
     // ignore: no_direct_instantiation, reason: the service under test is built from its fakes
@@ -20,6 +25,7 @@ LocalDataDeleteService buildService({
       database: database,
       syncedData: syncedData,
       userSpace: userSpace,
+      counts: buildSignOutCountsService(deviceSpace),
       registrations: registrations ?? LocalOnlyTableRegistry.registrations,
     );
 
@@ -42,6 +48,7 @@ void main() {
     late FakePowerSyncDatabaseWrapper database;
     late FakeSyncedDataService syncedData;
     late FakeStorageService userSpace;
+    late FakeDeviceSpaceStorageService deviceSpace;
     late LocalDataDeleteService service;
 
     final signedOutAt = DateTime.utc(2026, 11, 1);
@@ -55,11 +62,13 @@ void main() {
       database = FakePowerSyncDatabaseWrapper();
       syncedData = FakeSyncedDataService();
       userSpace = FakeStorageService();
+      deviceSpace = FakeDeviceSpaceStorageService();
       service = buildService(
         ownerRecords: ownerRecords,
         database: database,
         syncedData: syncedData,
         userSpace: userSpace,
+        deviceSpace: deviceSpace,
         registrations: [clearedNotes, keptSetting, clearedDrafts],
       );
     });
@@ -351,6 +360,7 @@ void main() {
         database: database,
         syncedData: syncedData,
         userSpace: userSpace,
+        counts: buildSignOutCountsService(deviceSpace),
       );
 
       await production.deleteLocalData();
@@ -360,6 +370,251 @@ void main() {
           if (entry.policy == LocalOnlyTablePolicy.clearWhenUserChanges)
             'DELETE FROM ${entry.tableName}',
       ]);
+    });
+
+    group('counts', () {
+      int? countOf(DeviceSetting setting) =>
+          deviceSpace.valueOf(setting) as int?;
+
+      test('counts an owner change when another user arrives', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-1'));
+
+        await service.deleteLocalData(arrivingUserId: 'user-2');
+
+        expect(countOf(DeviceSetting.ownerChangeCount), 1);
+        expect(countOf(DeviceSetting.noOwnerRecordSignOutCount), isNull);
+      });
+
+      test('counts no owner change when the phone had no owner', () async {
+        await service.deleteLocalData(arrivingUserId: 'user-2');
+
+        expect(countOf(DeviceSetting.ownerChangeCount), isNull);
+        expect(countOf(DeviceSetting.noOwnerRecordSignOutCount), isNull);
+      });
+
+      test('counts no owner change when the owner arrives again', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-1'));
+
+        await service.deleteLocalData(arrivingUserId: 'user-1');
+
+        expect(countOf(DeviceSetting.ownerChangeCount), isNull);
+      });
+
+      test(
+        'counts an owner change when it finishes a flagged arrival',
+        () async {
+          ownerRecords.seed(
+            OwnerRecord(
+              userId: 'user-1',
+              pendingDelete: const PendingDelete.arrivalOf('user-2'),
+            ),
+          );
+
+          await service.deleteLocalData();
+
+          expect(countOf(DeviceSetting.ownerChangeCount), 1);
+          expect(countOf(DeviceSetting.noOwnerRecordSignOutCount), isNull);
+        },
+      );
+
+      test('counts a sign-out when the phone had no owner record', () async {
+        await service.deleteLocalData();
+
+        expect(countOf(DeviceSetting.noOwnerRecordSignOutCount), 1);
+        expect(countOf(DeviceSetting.ownerChangeCount), isNull);
+      });
+
+      test('counts a sign-out when the record held no user', () async {
+        ownerRecords.seed(
+          OwnerRecord(
+            pendingDelete: const PendingDelete.logoutOrNoOwnerRecord(),
+          ),
+        );
+
+        await service.deleteLocalData();
+
+        expect(countOf(DeviceSetting.noOwnerRecordSignOutCount), 1);
+      });
+
+      test('counts neither for a logout of a known user', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-1'));
+
+        await service.deleteLocalData();
+
+        expect(countOf(DeviceSetting.ownerChangeCount), isNull);
+        expect(countOf(DeviceSetting.noOwnerRecordSignOutCount), isNull);
+      });
+
+      test('adds up over several deletes', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-1'));
+        await service.deleteLocalData(arrivingUserId: 'user-2');
+        await service.deleteLocalData(arrivingUserId: 'user-3');
+
+        expect(countOf(DeviceSetting.ownerChangeCount), 2);
+      });
+
+      test('counts the unsent edits the delete removes', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-1'));
+        database.unsentEditsCount = 3;
+
+        await service.deleteLocalData();
+
+        expect(countOf(DeviceSetting.unsentEditsDeletedCount), 3);
+      });
+
+      test('reads the unsent edits before the delete removes them', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-1'));
+        database.unsentEditsCount = 3;
+        syncedData.afterDelete = () => database.unsentEditsCount = 0;
+
+        await service.deleteLocalData();
+
+        expect(countOf(DeviceSetting.unsentEditsDeletedCount), 3);
+      });
+
+      test('adds no count when a delete step fails', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-1'));
+        database.unsentEditsCount = 3;
+        syncedData.shouldThrowOnDelete = true;
+
+        await expectLater(
+          service.deleteLocalData(arrivingUserId: 'user-2'),
+          throwsException,
+        );
+
+        expect(countOf(DeviceSetting.ownerChangeCount), isNull);
+        expect(countOf(DeviceSetting.unsentEditsDeletedCount), isNull);
+      });
+
+      test('adds no count when the record is not finished', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-1'));
+        database.unsentEditsCount = 3;
+        ownerRecords.shouldThrowOnRemove = true;
+
+        await expectLater(service.deleteLocalData(), throwsException);
+
+        expect(countOf(DeviceSetting.unsentEditsDeletedCount), isNull);
+      });
+
+      test(
+        'counts an owner change once when a retry finishes a failed run',
+        () async {
+          ownerRecords.seed(OwnerRecord(userId: 'user-1'));
+          syncedData.shouldThrowOnDelete = true;
+          await expectLater(
+            service.deleteLocalData(arrivingUserId: 'user-2'),
+            throwsException,
+          );
+          syncedData.shouldThrowOnDelete = false;
+
+          await service.deleteLocalData();
+
+          expect(countOf(DeviceSetting.ownerChangeCount), 1);
+        },
+      );
+
+      test(
+        'counts the edits a failed run already removed when the retry finds none',
+        () async {
+          ownerRecords.seed(OwnerRecord(userId: 'user-1'));
+          database.unsentEditsCount = 4;
+          syncedData.shouldThrowOnDelete = true;
+          await expectLater(service.deleteLocalData(), throwsException);
+          syncedData.shouldThrowOnDelete = false;
+          database.unsentEditsCount = 0;
+
+          await service.deleteLocalData();
+
+          expect(countOf(DeviceSetting.unsentEditsDeletedCount), 4);
+        },
+      );
+
+      test(
+        'counts the larger number when the retry finds more edits',
+        () async {
+          ownerRecords.seed(OwnerRecord(userId: 'user-1'));
+          database.unsentEditsCount = 4;
+          syncedData.shouldThrowOnDelete = true;
+          await expectLater(service.deleteLocalData(), throwsException);
+          syncedData.shouldThrowOnDelete = false;
+          database.unsentEditsCount = 6;
+
+          await service.deleteLocalData();
+
+          expect(countOf(DeviceSetting.unsentEditsDeletedCount), 6);
+        },
+      );
+
+      test(
+        'counts the edits of a run whose record was not finished when the retry finds none',
+        () async {
+          ownerRecords.seed(OwnerRecord(userId: 'user-1'));
+          database.unsentEditsCount = 4;
+          ownerRecords.shouldThrowOnRemove = true;
+          await expectLater(service.deleteLocalData(), throwsException);
+          ownerRecords.shouldThrowOnRemove = false;
+          database.unsentEditsCount = 0;
+
+          await service.deleteLocalData();
+
+          expect(countOf(DeviceSetting.unsentEditsDeletedCount), 4);
+        },
+      );
+
+      test(
+        'counts the edits of a failed run when a service built after a restart finishes it',
+        () async {
+          ownerRecords.seed(OwnerRecord(userId: 'user-1'));
+          database.unsentEditsCount = 4;
+          syncedData.shouldThrowOnDelete = true;
+          await expectLater(service.deleteLocalData(), throwsException);
+          syncedData.shouldThrowOnDelete = false;
+          database.unsentEditsCount = 0;
+          final afterRestart = buildService(
+            ownerRecords: ownerRecords,
+            database: database,
+            syncedData: syncedData,
+            userSpace: userSpace,
+            deviceSpace: deviceSpace,
+          );
+
+          await afterRestart.deleteLocalData();
+
+          expect(countOf(DeviceSetting.unsentEditsDeletedCount), 4);
+        },
+      );
+
+      test('does not carry a count into the next finished delete', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-1'));
+        database.unsentEditsCount = 4;
+        await service.deleteLocalData();
+        ownerRecords.seed(OwnerRecord(userId: 'user-1'));
+        database.unsentEditsCount = 1;
+
+        await service.deleteLocalData();
+
+        expect(countOf(DeviceSetting.unsentEditsDeletedCount), 5);
+      });
+
+      test('finishes the delete when the queue cannot be counted', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-1'));
+        database.countUnsentEditsError = Exception('unreadable');
+
+        await service.deleteLocalData(arrivingUserId: 'user-2');
+
+        expect(ownerRecords.record, OwnerRecord(userId: 'user-2'));
+        expect(countOf(DeviceSetting.unsentEditsDeletedCount), isNull);
+        expect(countOf(DeviceSetting.ownerChangeCount), 1);
+      });
+
+      test('finishes the delete when a count cannot be written', () async {
+        ownerRecords.seed(OwnerRecord(userId: 'user-1'));
+        deviceSpace.shouldThrowOnWrite = true;
+
+        await service.deleteLocalData(arrivingUserId: 'user-2');
+
+        expect(ownerRecords.record, OwnerRecord(userId: 'user-2'));
+      });
     });
   });
 }

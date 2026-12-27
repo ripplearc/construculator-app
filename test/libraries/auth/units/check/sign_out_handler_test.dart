@@ -23,6 +23,7 @@ import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
+import '../../../../utils/sign_out_counts_test_helpers.dart';
 
 void main() {
   late FakeOwnerRecordStorageService ownerRecords;
@@ -93,6 +94,7 @@ void main() {
       database: FakePowerSyncDatabaseWrapper(),
       syncedData: syncedData,
       userSpace: FakeStorageService(),
+      counts: buildSignOutCountsService(),
       registrations: const [],
     );
     // ignore: no_direct_instantiation, reason: the handler uses the real check to stop syncing

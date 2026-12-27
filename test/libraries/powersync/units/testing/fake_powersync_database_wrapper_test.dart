@@ -408,6 +408,54 @@ void main() {
       );
     });
 
+    group('countUnsentEdits', () {
+      test('returns zero when the test queued nothing', () async {
+        expect(await fakeWrapper.countUnsentEdits(), 0);
+      });
+
+      test('returns the count the test set', () async {
+        fakeWrapper.unsentEditsCount = 4;
+
+        expect(await fakeWrapper.countUnsentEdits(), 4);
+      });
+
+      test('throws the configured error on every call', () async {
+        final error = Exception('local database unreadable');
+        fakeWrapper.countUnsentEditsError = error;
+
+        await expectLater(fakeWrapper.countUnsentEdits(), throwsA(error));
+        await expectLater(fakeWrapper.countUnsentEdits(), throwsA(error));
+      });
+
+      test('makes hasUnsentEdits true while the count is above zero', () async {
+        fakeWrapper.unsentEditsCount = 1;
+
+        expect(await fakeWrapper.hasUnsentEdits(), isTrue);
+      });
+
+      test('reset puts the count back to zero and clears the error', () async {
+        fakeWrapper.unsentEditsCount = 4;
+        fakeWrapper.countUnsentEditsError = Exception('x');
+
+        fakeWrapper.reset();
+
+        expect(fakeWrapper.countUnsentEditsError, isNull);
+        expect(await fakeWrapper.countUnsentEdits(), 0);
+      });
+
+      test('counts one edit when edits are only marked as queued', () async {
+        fakeWrapper.unsentEditsQueued = true;
+
+        expect(await fakeWrapper.countUnsentEdits(), 1);
+      });
+
+      test('throws the error set for hasUnsentEdits', () async {
+        fakeWrapper.hasUnsentEditsError = StateError('unreadable');
+
+        await expectLater(fakeWrapper.countUnsentEdits(), throwsStateError);
+      });
+    });
+
     group('hasUnsentEdits', () {
       test('returns false when no write is waiting to upload', () async {
         expect(await fakeWrapper.hasUnsentEdits(), isFalse);
