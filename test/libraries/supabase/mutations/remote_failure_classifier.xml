@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- REMOTE FAILURE CLASSIFIER MUTATION TESTING -->
+    <!-- Targets: which server failures are expected, and the level each one is logged at -->
+
+    <files>
+        <file>lib/libraries/supabase/remote_failure_classifier.dart</file>
+    </files>
+
+    <exclude>
+        <regex pattern="^\s*///.*$" dotAll="false"/>
+        <regex pattern="^\s*//.*$" dotAll="false"/>
+        <regex pattern="^import\s" dotAll="false"/>
+    </exclude>
+
+    <rules>
+        <regex pattern="TimeoutException\(\) \|\|\s*" dotAll="true" id="classifier.timeoutexception">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="SocketException\(\) \|\|\s*" dotAll="true" id="classifier.socketexception">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="http\.ClientException\(\) \|\|\s*" dotAll="true" id="classifier.http_client">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="http\.ClientException\(\) \|\|\s*NetworkException\(\) =&gt; true" dotAll="true" id="classifier.network_exception_dropped">
+            <mutation text="http.ClientException() =&gt; true"/>
+        </regex>
+        <regex pattern="statusCode == null" dotAll="true" id="classifier.auth_no_answer_inverted">
+            <mutation text="statusCode != null"/>
+        </regex>
+        <regex pattern=" &amp;&amp; !message\.startsWith\('FormatException'\)" dotAll="true" id="classifier.unreadable_answer_expected">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="!_sessionTokenCodes\.contains\(code\) &amp;&amp;\s*" dotAll="true" id="classifier.session_token_expected">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="    '(bad_jwt|no_authorization|session_expired|session_not_found|refresh_token_not_found|refresh_token_already_used)',\n" dotAll="true" id="classifier.session_token_code_dropped">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="code == _connectionExceptionCode \|\|" dotAll="true" id="classifier.connection_exception_dropped">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="PostgresErrorCode\.connectionFailure \|\|\s*" dotAll="true" id="classifier.connection_failure_dropped">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="PostgresErrorCode\.unableToConnect \|\|\s*" dotAll="true" id="classifier.unable_to_connect_dropped">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="PostgresErrorCode\.unableToConnect \|\|\s*PostgresErrorCode\.connectionDoesNotExist =&gt; true" dotAll="true" id="classifier.no_connection_dropped">
+            <mutation text="PostgresErrorCode.unableToConnect =&gt; true"/>
+        </regex>
+        <regex pattern="if \(isConnectionFailure\(error\)\) return true;" dotAll="true" id="classifier.connection_not_expected">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="code == _foreignKeyViolationCode \|\|" dotAll="true" id="classifier.foreign_key_dropped">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="    PostgresErrorCode\.noDataFound,\n" dotAll="true" id="classifier.noDataFound">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="    PostgresErrorCode\.uniqueViolation,\n" dotAll="true" id="classifier.uniqueViolation">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="    SupabaseAuthErrorCode\.invalidCredentials,\n" dotAll="true" id="classifier.invalidCredentials">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="    SupabaseAuthErrorCode\.emailExists,\n" dotAll="true" id="classifier.emailExists">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="    SupabaseAuthErrorCode\.registrationFailure,\n" dotAll="true" id="classifier.registrationFailure">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="    SupabaseAuthErrorCode\.samePassword,\n" dotAll="true" id="classifier.samePassword">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="    SupabaseAuthErrorCode\.timeout,\n" dotAll="true" id="classifier.timeout">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="SupabaseAuthErrorCode\.timeout,\n  \}" dotAll="true" id="classifier.rate_limit_expected">
+            <mutation text="SupabaseAuthErrorCode.timeout,&#10;    SupabaseAuthErrorCode.rateLimited,&#10;  }"/>
+        </regex>
+        <regex pattern="if \(RemoteFailureClassifier\.isExpected\(error\)\) \{" dotAll="true" id="classifier.level_inverted">
+            <mutation text="if (!RemoteFailureClassifier.isExpected(error)) {"/>
+        </regex>
+        <regex pattern="this\.error\(message, error, stackTrace\);" dotAll="true" id="classifier.stack_dropped">
+            <mutation text="this.error(message, error);"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="remote_failure_classifier" expected-return="0" timeout="90">flutter test --no-pub --timeout 2s test/libraries/supabase/units/remote_failure_classifier_test.dart</command>
+    </commands>
+
+    <threshold failure="85"/>
+</mutations>
