@@ -1,4 +1,5 @@
 import 'package:construculator/libraries/analytics/domain/entities/analytics_event.dart';
+import 'package:construculator/libraries/analytics/domain/entities/analytics_group.dart';
 import 'package:construculator/libraries/analytics/domain/entities/analytics_user_properties.dart';
 import 'package:construculator/libraries/analytics/domain/repositories/analytics_repository.dart';
 import 'package:construculator/libraries/either/either.dart';
@@ -42,6 +43,11 @@ class NoOpAnalyticsRepository implements AnalyticsRepository {
     required String groupKey,
     Map<String, dynamic>? properties,
   }) async {
+    return const Right(null);
+  }
+
+  @override
+  Future<Either<Failure, void>> setGroups(List<AnalyticsGroup> groups) async {
     return const Right(null);
   }
 }

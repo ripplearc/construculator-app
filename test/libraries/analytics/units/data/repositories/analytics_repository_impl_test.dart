@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:construculator/libraries/analytics/current_screen_tracker.dart';
 import 'package:construculator/libraries/analytics/data/repositories/analytics_repository_impl.dart';
 import 'package:construculator/libraries/analytics/domain/entities/analytics_event.dart';
+import 'package:construculator/libraries/analytics/domain/entities/analytics_group.dart';
 import 'package:construculator/libraries/analytics/domain/entities/analytics_user_properties.dart';
 import 'package:construculator/libraries/analytics/domain/types/analytics_error_type.dart';
 import 'package:construculator/libraries/analytics/testing/fake_posthog_wrapper.dart';
@@ -380,6 +381,127 @@ void main() {
         );
 
         _expectLeft(result, (failure) => expect(failure, isA<Failure>()));
+      });
+    });
+
+    group('setGroups', () {
+      const project = AnalyticsGroup(
+        groupType: 'project',
+        groupKey: 'proj-1',
+        properties: {'project_name': 'Test Project'},
+      );
+      const company = AnalyticsGroup(groupType: 'company', groupKey: 'comp-1');
+      const team = AnalyticsGroup(groupType: 'team', groupKey: 'team-1');
+      const projectCall = GroupCall(
+        groupType: 'project',
+        groupKey: 'proj-1',
+        groupProperties: {'project_name': 'Test Project'},
+      );
+      const companyCall = GroupCall(groupType: 'company', groupKey: 'comp-1');
+
+      test('associates every group in list order', () async {
+        final result = await repository.setGroups([project, company]);
+
+        _expectRight(result, (_) {
+          expect(fakePosthogWrapper.groupCalls, [projectCall, companyCall]);
+        });
+      });
+
+      test('sends the list as it was when called', () async {
+        final groups = [project, company];
+
+        final pending = repository.setGroups(groups);
+        groups.add(team);
+        final result = await pending;
+
+        _expectRight(result, (_) {
+          expect(fakePosthogWrapper.groupCalls, [projectCall, companyCall]);
+        });
+      });
+
+      test('sends two groups of one type, the later one last', () async {
+        const other = AnalyticsGroup(groupType: 'company', groupKey: 'comp-2');
+
+        final result = await repository.setGroups([company, other]);
+
+        _expectRight(result, (_) {
+          expect(fakePosthogWrapper.groupCalls, [
+            companyCall,
+            const GroupCall(groupType: 'company', groupKey: 'comp-2'),
+          ]);
+        });
+      });
+
+      test('stops sending when a reset starts during the call', () async {
+        final pending = repository.setGroups([project, company]);
+        await repository.reset();
+        final result = await pending;
+
+        _expectRight(result, (_) {
+          expect(fakePosthogWrapper.groupCalls, [projectCall]);
+        });
+      });
+
+      test('sends every group after an earlier reset', () async {
+        await repository.reset();
+
+        final result = await repository.setGroups([project, company]);
+
+        _expectRight(result, (_) {
+          expect(fakePosthogWrapper.groupCalls, [projectCall, companyCall]);
+        });
+      });
+
+      test('sends nothing when the first group fails', () async {
+        fakePosthogWrapper.groupErrors['project'] = Exception('boom');
+
+        final result = await repository.setGroups([project, company]);
+
+        _expectLeft(result, (failure) {
+          expect(failure, isA<UnexpectedFailure>());
+          expect(fakePosthogWrapper.groupCalls, isEmpty);
+        });
+      });
+
+      test('sends empty values as they are given', () async {
+        const blank = AnalyticsGroup(
+          groupType: '',
+          groupKey: '',
+          properties: {},
+        );
+
+        final result = await repository.setGroups([blank]);
+
+        _expectRight(result, (_) {
+          expect(fakePosthogWrapper.groupCalls, [
+            const GroupCall(groupType: '', groupKey: '', groupProperties: {}),
+          ]);
+        });
+      });
+
+      test('sends nothing for an empty list', () async {
+        final result = await repository.setGroups([]);
+
+        _expectRight(result, (_) {
+          expect(fakePosthogWrapper.groupCalls, isEmpty);
+        });
+      });
+
+      test('returns the first failure, keeping the groups before it and not '
+          'sending the ones after it', () async {
+        fakePosthogWrapper.groupErrors['company'] = TimeoutException(
+          'timed out',
+        );
+
+        final result = await repository.setGroups([project, company, team]);
+
+        _expectLeft(result, (failure) {
+          expect(
+            failure,
+            const AnalyticsFailure(errorType: AnalyticsErrorType.timeoutError),
+          );
+          expect(fakePosthogWrapper.groupCalls, [projectCall]);
+        });
       });
     });
   });
