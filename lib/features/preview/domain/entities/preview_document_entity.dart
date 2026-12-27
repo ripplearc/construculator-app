@@ -59,7 +59,7 @@ class PreviewDocument extends Equatable {
   /// The number and date of the last send, or null before the first send.
   final PreviewReference? reference;
 
-  /// Whether this detail level prints "Valid until".
+  /// Whether this detail level prints "Price good until".
   ///
   /// This is separate from [validUntil], which is null on a draft where the
   /// page shows the default of 30 days after sending.

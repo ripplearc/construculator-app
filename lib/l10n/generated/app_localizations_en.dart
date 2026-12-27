@@ -4657,7 +4657,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get previewPreparedForPlaceholder => 'Add a name';
 
   @override
-  String get previewValidUntilLabel => 'Valid until';
+  String get previewValidUntilLabel => 'Price good until';
 
   @override
   String previewValidUntilBeforeSend(int days) {

@@ -7,7 +7,7 @@ import 'package:construculator/libraries/estimation/domain/entities/enums.dart';
 
 /// Builds the [PreviewDocument] for a detail level.
 ///
-/// The reference line and "Valid until" come from the last send, not from the
+/// The reference line and "Price good until" come from the last send, not from the
 /// estimate as it is now, because they describe the copy the client has.
 class PreviewDocumentMapper {
   final SummaryPriceListMapper _summaryPriceList;

@@ -7433,10 +7433,10 @@ abstract class AppLocalizations {
   /// Label of the date the sent estimate stays valid
   ///
   /// In en, this message translates to:
-  /// **'Valid until'**
+  /// **'Price good until'**
   String get previewValidUntilLabel;
 
-  /// Text under Valid until before the first send. {days} is how many days after the send the estimate stays valid
+  /// Text under Price good until before the first send. {days} is how many days after the send the estimate stays valid
   ///
   /// In en, this message translates to:
   /// **'{days, plural, one{{days} day after sending} other{{days} days after sending}}'**
