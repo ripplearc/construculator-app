@@ -1,8 +1,12 @@
+import 'dart:io';
+
 import 'package:construculator/libraries/app_links/testing/fake_app_links_wrapper.dart';
 import 'package:construculator/libraries/auth/sign_in_links/sign_in_link_handler.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../../utils/sentry_text_expectations.dart';
 
 void main() {
   group('SignInLinkHandler', () {
@@ -83,6 +87,23 @@ void main() {
         expect(supabaseWrapper.isAuthenticated, isFalse);
       },
     );
+
+    for (final failure in [
+      (error: Exception('storage failed'), events: 1),
+      (error: const SocketException('no signal'), events: 0),
+    ]) {
+      test('a sign-in that fails with ${failure.error} sends '
+          '${failure.events} Sentry events', () async {
+        final sentry = captureSentryForThisTest();
+        supabaseWrapper.exchangeCodeFailure = failure.error;
+
+        await handler.handle(
+          Uri.parse('construculator://login-callback?code=abc123'),
+        );
+
+        expect(sentry.exceptions, hasLength(failure.events));
+      });
+    }
 
     test(
       'a link whose query cannot be read does not escape or sign in',

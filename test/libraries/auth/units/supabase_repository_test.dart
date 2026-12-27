@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:construculator/libraries/auth/data/models/auth_user.dart';
 import 'package:construculator/libraries/auth/domain/types/auth_types.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_repository.dart';
@@ -688,6 +690,23 @@ void main() {
             },
           );
         }
+      });
+
+      test('a lost connection is a breadcrumb, not a Sentry event', () async {
+        fakeSupabaseWrapper
+          ..shouldThrowOnSelect = true
+          ..selectExceptionType = SupabaseExceptionType.socket;
+
+        await expectLater(
+          authRepository.getUserProfile('cred-1'),
+          throwsA(isA<SocketException>()),
+        );
+
+        expect(sentryWrapper.exceptions, isEmpty);
+        expect(
+          breadcrumbMessages(),
+          contains('$logTag Error getting user profile: SocketException'),
+        );
       });
 
       test('createUserProfile names the operation and outcome only', () async {
