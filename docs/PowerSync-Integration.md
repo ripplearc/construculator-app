@@ -376,7 +376,7 @@ local-only table. `LocalDataDeleteService` runs `clearForUserChange` of every
 registration (a device setting is kept). The sign-in check, start-up recovery and the
 sign-out handler call the service. Outside the service, `current_company`
 is deleted on sign-out, by `CurrentCompanyResolver.clearCache()`, and a failed delete is
-only logged. Nothing empties `your_rate_refusals` on sign-out.
+only logged. A Log out empties `your_rate_refusals`. An expired session keeps it.
 
 `FakeSupabaseWrapper._authStateController` was changed from `.broadcast()` to
 `.broadcast(sync: true)` (PR #364) specifically so tests can assert on both listeners'

@@ -32,8 +32,8 @@
         <regex pattern="userId == null \|\| _isReportingOrReported" dotAll="true" id="report.watch_without_user">
             <mutation text="_isReportingOrReported"/>
         </regex>
-        <regex pattern="ConsentType\.analytics" dotAll="true" id="report.wrong_consent_type">
-            <mutation text="ConsentType.termsAndPrivacy"/>
+        <regex pattern="ConsentType\.termsAndPrivacy" dotAll="true" id="report.wrong_consent_type">
+            <mutation text="ConsentType.analytics"/>
         </regex>
         <regex pattern="unawaited\(_stopWatchingConsent\(\)\);\s*if \(userId == null \|\| _isReportingOrReported\)" dotAll="true" id="report.keep_previous_watch">
             <mutation text="if (userId == null || _isReportingOrReported)"/>
