@@ -62,9 +62,11 @@ class DocumentLetterhead extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: CoreSpacing.space5,
-            vertical: CoreSpacing.space4,
+          padding: const EdgeInsets.fromLTRB(
+            CoreSpacing.space5,
+            CoreSpacing.space4,
+            CoreSpacing.space5,
+            CoreSpacing.space3,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -113,7 +115,7 @@ class DocumentLetterhead extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: CoreSpacing.space5,
-              vertical: CoreSpacing.space4,
+              vertical: CoreSpacing.space3,
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
