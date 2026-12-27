@@ -52,7 +52,16 @@ Flutter's own deep linking is off on both (`flutter_deeplinking_enabled` is `fal
 
 `sign_in_link_registration_test.dart` reads the manifest and `Info.plist` as XML and fails when the intent filter, the URL type or the two deep-linking flags are missing, commented out, or in the wrong element. It also fails when `flavorizr.gradle` or an xcconfig gives a flavor another scheme than the parser accepts. It does not show that a phone opens the app from a link.
 
-Supabase sends a user to a redirect link only when it is on the redirect URL allow list. Each of the callbacks above needs its own entry, and a request should send exactly that text as its redirect URL. How Supabase matches a redirect URL with a different form, such as a trailing `/`, was not tested here. The parser accepts a trailing `/` either way. Locally the entry belongs in `additional_redirect_urls` in the backend repository's `supabase/config.toml`. For a hosted project it is set by hand under Authentication, URL Configuration, once for each hosted project.
+Supabase sends a user to a redirect link only when it is on the redirect URL allow list. Each callback that a project uses needs its own entry, and a request should send exactly that text as its redirect URL. How Supabase matches a redirect URL with a different form, such as a trailing `/`, was not tested here. The parser accepts a trailing `/` either way. Locally the entry belongs in `additional_redirect_urls` in the backend repository's `supabase/config.toml`. For a hosted project it is set by hand under Authentication, URL Configuration.
+Each hosted project lists only the callback of the flavor that uses it:
+
+| Hosted project | Flavor | Entry |
+|---|---|---|
+| dev | fishfood | `construculator-fishfood://login-callback` |
+| qa | dogfood | `construculator-dogfood://login-callback` |
+| prod | prod | `construculator://login-callback` |
+
+The local stack lists all three.
 
 ### What the parser decides
 

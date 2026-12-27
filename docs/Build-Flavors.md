@@ -49,6 +49,10 @@ Release / Profile:
   `PRODUCT_BUNDLE_IDENTIFIER` set to the flavor bundle id.
 - a shared scheme `ios/Runner.xcodeproj/xcshareddata/xcschemes/<flavor>.xcscheme`.
 
+When the flavors already exist, the generator also adds Xcode build configurations
+to `project.pbxproj` again and removes two final newlines. Do not commit those changes.
+`Debug.xcconfig` and `Release.xcconfig` are not generated. Edit them by hand.
+
 It also rewrites `ios/Runner/Info.plist` so `CFBundleDisplayName` reads
 `$(BUNDLE_DISPLAY_NAME)` and `CFBundleName` reads `$(BUNDLE_NAME)`.
 `BUNDLE_DISPLAY_NAME` is `Construculator` for every flavor; `BUNDLE_NAME` is
@@ -63,7 +67,7 @@ Those entries are maintained by hand next to the plain three, not generated.
 `android/app/flavorizr.gradle`, `ios/Flutter/<flavor><Mode>.xcconfig`, and the
 generated schemes are produced by `flutter_flavorizr`. Do not edit them by hand.
 To change a flavor, edit the `flavorizr:` block in `pubspec.yaml`, re-run
-`dart run flutter_flavorizr -f`, then commit the changed files. The
+`dart run flutter_flavorizr -f`, then commit the changed files, except the changes named in the note above. The
 `ios/Runner.xcodeproj/project.pbxproj` and `ios/Runner/Info.plist` changes are
 also produced by that command.
 
