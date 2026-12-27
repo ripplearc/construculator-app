@@ -173,6 +173,20 @@ void main() {
   });
 
   group('the look of the document', () {
+    testWidgets('leaves 12 dp under the estimate name and in the client band', (
+      tester,
+    ) async {
+      await tester.pumpWidget(makeTestableWidget(document()));
+
+      final rule = tester.getRect(find.byKey(DocumentLetterhead.ruleKey));
+      final name = tester.getRect(
+        find.byKey(DocumentLetterhead.estimateNameKey),
+      );
+      final label = tester.getRect(find.text(l10n.previewPreparedForLabel));
+      expect(rule.top - name.bottom, CoreSpacing.space3);
+      expect(label.top - rule.bottom, CoreSpacing.space3);
+    });
+
     testWidgets('paints the border in front of the bands and the text', (
       tester,
     ) async {
@@ -216,7 +230,11 @@ void main() {
       for (final box in [band, total]) {
         expect(
           (box.decoration as BoxDecoration).border,
-          Border(bottom: BorderSide(color: colors.lineLight)),
+          isA<Border>().having(
+            (border) => border.bottom,
+            'bottom',
+            BorderSide(color: colors.lineLight),
+          ),
         );
       }
     });
@@ -320,10 +338,35 @@ void main() {
                 DocumentPriceList.categoryRowKey(MarkupCategory.material),
               )!
               as Border;
-      expect(subtotal.top.width, greaterThan(category.bottom.width));
+      expect(subtotal.top, BorderSide(color: colors.lineLight, width: 2));
+      expect(category.bottom, BorderSide.none);
       expect(subtotal.bottom, BorderSide.none);
       expect(markup.top, BorderSide.none);
       expect(markup.bottom, BorderSide(color: colors.lineLight));
+    });
+
+    testWidgets('leave one thick line above Total when they are not printed', (
+      tester,
+    ) async {
+      final thin = BorderSide(color: colors.lineLight);
+      final thick = BorderSide(color: colors.lineLight, width: 2);
+      Border ruleOf(Key key) => borderOf(tester, key)! as Border;
+
+      await tester.pumpWidget(makeTestableWidget(document()));
+      expect(ruleOf(DocumentPriceList.totalKey).top, thick);
+      expect(
+        ruleOf(DocumentPriceList.categoryRowKey(MarkupCategory.labor)).bottom,
+        thin,
+      );
+      expect(
+        ruleOf(
+          DocumentPriceList.categoryRowKey(MarkupCategory.equipment),
+        ).bottom,
+        BorderSide.none,
+      );
+
+      await tester.pumpWidget(makeTestableWidget(document(list: withMarkup)));
+      expect(ruleOf(DocumentPriceList.totalKey).top, BorderSide.none);
     });
 
     testWidgets('use a smaller label, and only the Subtotal amount is grey', (
@@ -707,6 +750,97 @@ void main() {
           );
         }
       }
+    });
+
+    testWidgets('never cuts the Total at the largest text size', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 3600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(3)),
+          child: makeTestableWidget(
+            document(
+              list: const PreviewPriceList(
+                rows: [
+                  PreviewPriceRow(
+                    category: MarkupCategory.equipment,
+                    amountCents: 100,
+                  ),
+                ],
+                subtotalCents: null,
+                markup: null,
+                totalCents: 256975306,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final total = find.text(r'$2,569,753.06');
+      final paragraph = tester.renderObject<RenderParagraph>(total);
+      expect(
+        paragraph.size.width,
+        greaterThanOrEqualTo(
+          paragraph.getMaxIntrinsicWidth(double.infinity),
+        ),
+      );
+      final drawn = tester.getRect(total);
+      final block = tester.getRect(find.byKey(DocumentPriceList.totalKey));
+      expect(drawn.left, greaterThanOrEqualTo(block.left));
+      expect(drawn.right, lessThanOrEqualTo(block.right));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('gives the Markup row less padding than a category row', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        makeTestableWidget(
+          document(
+            list: const PreviewPriceList(
+              rows: [
+                PreviewPriceRow(
+                  category: MarkupCategory.material,
+                  amountCents: 100,
+                ),
+              ],
+              subtotalCents: 100,
+              markup: PreviewMarkupRow(
+                ratePercent: 15,
+                amountCents: 15,
+                basis: PreviewMarkupBasis.rate,
+              ),
+              totalCents: 115,
+            ),
+          ),
+        ),
+      );
+
+      double verticalPadding(Key row, String amount) =>
+          tester.getSize(find.byKey(row)).height -
+          tester
+              .getSize(
+                find.descendant(
+                  of: find.byKey(row),
+                  matching: find.text(amount),
+                ),
+              )
+              .height;
+
+      expect(
+        verticalPadding(DocumentPriceList.markupKey, r'$0.15'),
+        CoreSpacing.space3 * 2,
+      );
+      expect(
+        verticalPadding(
+          DocumentPriceList.categoryRowKey(MarkupCategory.material),
+          r'$1.00',
+        ),
+        CoreSpacing.space4 * 2,
+      );
     });
 
     testWidgets('puts the amount under the label when both do not fit', (

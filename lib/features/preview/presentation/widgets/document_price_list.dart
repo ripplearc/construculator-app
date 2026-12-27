@@ -6,6 +6,8 @@ import 'package:construculator/libraries/extensions/build_context_extensions.dar
 import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
+const double _groupRuleWidth = 2;
+
 /// The price list of the Summary level: a row for each category, the Subtotal
 /// and the markup when the markup is its own line, and the Total.
 // TODO: [CA-1504] Make the markup row open the Markup sheet and add its Edit markup pencil. https://ripplearc.youtrack.cloud/issue/CA-1504
@@ -43,6 +45,7 @@ class DocumentPriceList extends StatelessWidget {
             key: categoryRowKey(row.category),
             label: _labelOf(context, row.category),
             amount: PreviewMoneyFormatter.format(row.amountCents, locale),
+            hasRuleBelow: row != priceList.rows.last,
           ),
         if (subtotal != null)
           _PriceRow(
@@ -64,6 +67,7 @@ class DocumentPriceList extends StatelessWidget {
           ),
         _TotalBlock(
           key: totalKey,
+          hasRuleAbove: subtotal == null,
           label: l10n.estimateTotalLabel,
           amount: PreviewMoneyFormatter.format(priceList.totalCents, locale),
         ),
@@ -118,8 +122,6 @@ class DocumentPriceList extends StatelessWidget {
 }
 
 class _PriceRow extends StatelessWidget {
-  static const double _subtotalRuleWidth = 2;
-
   final String label;
   final String amount;
   final String? note;
@@ -156,7 +158,7 @@ class _PriceRow extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border(
             top: hasRuleAbove
-                ? BorderSide(color: colors.lineLight, width: _subtotalRuleWidth)
+                ? BorderSide(color: colors.lineLight, width: _groupRuleWidth)
                 : BorderSide.none,
             bottom: hasRuleBelow
                 ? BorderSide(color: colors.lineLight)
@@ -164,9 +166,11 @@ class _PriceRow extends StatelessWidget {
           ),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(
+          padding: EdgeInsets.symmetric(
             horizontal: CoreSpacing.space5,
-            vertical: CoreSpacing.space4,
+            vertical: isSubtotalGroup
+                ? CoreSpacing.space3
+                : CoreSpacing.space4,
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -246,8 +250,14 @@ class _PriceRow extends StatelessWidget {
 class _TotalBlock extends StatelessWidget {
   final String label;
   final String amount;
+  final bool hasRuleAbove;
 
-  const _TotalBlock({super.key, required this.label, required this.amount});
+  const _TotalBlock({
+    super.key,
+    required this.label,
+    required this.amount,
+    required this.hasRuleAbove,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -256,7 +266,12 @@ class _TotalBlock extends StatelessWidget {
     return MergeSemantics(
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: colors.lineLight)),
+          border: Border(
+            top: hasRuleAbove
+                ? BorderSide(color: colors.lineLight, width: _groupRuleWidth)
+                : BorderSide.none,
+            bottom: BorderSide(color: colors.lineLight),
+          ),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(
@@ -270,11 +285,15 @@ class _TotalBlock extends StatelessWidget {
                 label,
                 style: text.bodyMediumRegular.copyWith(color: colors.textBody),
               ),
-              Text(
-                amount,
-                softWrap: false,
-                style: text.headlineMediumSemiBold.copyWith(
-                  color: colors.textHeadline,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  amount,
+                  softWrap: false,
+                  style: text.headlineMediumSemiBold.copyWith(
+                    color: colors.textHeadline,
+                  ),
                 ),
               ),
             ],
