@@ -41,6 +41,7 @@ Is this error expected in normal operation?
 
 ├─ YES (expected business/system error)
 │  ├─ User input validation failed?     → debug() or warning()  (no Sentry)
+│  ├─ No signal, timeout, lost connection? → warning()          (breadcrumb)
 │  ├─ Expected API error (404, 409)?    → warning() or info()   (breadcrumb)
 │  └─ Duplicate entry (unique constraint)? → warning()           (breadcrumb)
 │
@@ -98,7 +99,8 @@ class UserRepositoryImpl {
 Inside a `catch` block, branch on the error code/type before choosing a log level:
 
 - **Supabase / Postgrest:** `PGRST116` (not found), `23505` (duplicate), `23503` (FK) → `warning()`. Unknown PG codes, server errors → `error()`.
-- **HTTP / Dio:** `404` → `info()`; `401` (token expired) → `error()`; other 5xx / network → `error()`.
+- **Connection:** no signal, a timeout or a lost connection → `warning()`, because the app is used where the signal is weak.
+- **HTTP / Dio:** `404` → `info()`; `401` (token expired) → `error()`; other 5xx → `error()`.
 - **Validation:** invalid input from the user is always `debug()` or `warning()`, **never** `error()`.
 - **Auth:** wrong credentials → `warning()`; unexpected auth exception → `error()`.
 
