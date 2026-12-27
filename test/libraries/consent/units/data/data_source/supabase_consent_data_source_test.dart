@@ -7,6 +7,8 @@ import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
+import '../../../../../utils/sentry_text_expectations.dart';
+
 Map<String, dynamic> _versionRow({
   Object? id = 'version-1',
   Object? consentType = 'terms_and_privacy',
@@ -107,6 +109,25 @@ void main() {
         throwsA(isA<supabase.PostgrestException>()),
       );
     });
+
+    for (final failure in [
+      (type: SupabaseExceptionType.unknown, events: 1),
+      (type: SupabaseExceptionType.socket, events: 0),
+    ]) {
+      test('a read that fails with a ${failure.type} error sends '
+          '${failure.events} Sentry events', () async {
+        final sentry = captureSentryForThisTest();
+        supabaseWrapper.shouldThrowOnSelectMatch = true;
+        supabaseWrapper.selectMatchExceptionType = failure.type;
+
+        await expectLater(
+          () => dataSource.fetchPublishedVersions(),
+          throwsA(anything),
+        );
+
+        expect(sentry.exceptions, hasLength(failure.events));
+      });
+    }
 
     // A blank document_url is a corrupt row of a type this build DOES gate
     // on, not an unrecognised type — dropping it would silently satisfy a

@@ -10,6 +10,7 @@ import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
+import 'package:construculator/libraries/supabase/remote_failure_classifier.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 /// Supabase-backed [CurrentCompanyResolver].
@@ -148,7 +149,7 @@ class CurrentCompanyResolverImpl implements CurrentCompanyResolver {
       );
       return;
     }
-    _logger.error(
+    _logger.remoteFailure(
       'Could not ensure the company exists: ${error.runtimeType}',
       error,
     );
@@ -232,7 +233,7 @@ class CurrentCompanyResolverImpl implements CurrentCompanyResolver {
     }
 
     if (error is supabase.PostgrestException) {
-      _logger.error(
+      _logger.remoteFailure(
         'PostgreSQL error resolving current company id: '
         'code=${error.code}',
         error,
@@ -242,7 +243,7 @@ class CurrentCompanyResolverImpl implements CurrentCompanyResolver {
       );
     }
 
-    _logger.error(
+    _logger.remoteFailure(
       'Unexpected error resolving current company id: ${error.runtimeType}',
       error,
     );

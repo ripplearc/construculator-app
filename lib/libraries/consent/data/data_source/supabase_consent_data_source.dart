@@ -4,6 +4,7 @@ import 'package:construculator/libraries/consent/data/models/consent_wire_values
 import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
+import 'package:construculator/libraries/supabase/remote_failure_classifier.dart';
 
 /// Reads published consent versions directly from Supabase.
 ///
@@ -54,7 +55,7 @@ class SupabaseConsentDataSource implements RemoteConsentDataSource {
       }
       return versions;
     } catch (error, stackTrace) {
-      _logger.error(
+      _logger.remoteFailure(
         'Error while fetching published consent versions',
         error,
         stackTrace,
