@@ -10,11 +10,11 @@
         <regex pattern="if \(hasSavedPerCategory\) \{" dotAll="false" id="entity.row.saved_check_negated">
             <mutation text="if (!hasSavedPerCategory) {"/>
         </regex>
-        <regex pattern="return overall is PercentMarkupRate \? overall : PercentMarkupRate\.zero;" dotAll="false" id="entity.row.dollar_copied">
-            <mutation text="return overall ?? PercentMarkupRate.zero;"/>
+        <regex pattern="if \(overall is PercentMarkupRate\) return overall;" dotAll="false" id="entity.row.dollar_copied">
+            <mutation text="if (overall != null) return overall;"/>
         </regex>
-        <regex pattern="rate != rowRateOf\(category\)" dotAll="false" id="entity.changed.compare_negated">
-            <mutation text="rate == rowRateOf(category)"/>
+        <regex pattern="rate != rowRateOf\(category, kept: kept\)" dotAll="false" id="entity.changed.compare_negated">
+            <mutation text="rate == rowRateOf(category, kept: kept)"/>
         </regex>
         <regex pattern="return kept\[category\] \?\? PercentMarkupRate\.zero;" dotAll="true" id="applied.kept_row_ignored">
             <mutation text="return PercentMarkupRate.zero;"/>

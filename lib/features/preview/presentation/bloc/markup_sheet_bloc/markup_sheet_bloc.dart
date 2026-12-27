@@ -18,6 +18,7 @@ import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/domain/entities/cost_estimate_entity.dart';
 import 'package:construculator/libraries/estimation/domain/repositories/cost_estimation_repository.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rxdart/rxdart.dart';
 
@@ -35,13 +36,15 @@ part 'markup_sheet_state.dart';
 ///
 /// The rates the account keeps are offered, never applied. Each change first
 /// records the rates from before it, and [MarkupSheetLeft] keeps the rates
-/// still applied. Opening the sheet sends a kept rate that the account could
+/// still applied. If the visit changed the rates, the state offers the new ones
+/// at once, and a tap does not wait for the send. Opening the sheet sends a kept rate that the account could
 /// not take before. Kept rates that cannot be read read as none, and a record
 /// that cannot be written does not stop the change itself.
 ///
 /// Saves run one after the other, whatever their event. Each save puts the
-/// saved estimate into the state at once, so the next save reads it. Dispose by closing the bloc: it follows the
-/// estimate stream until then, and a second start replaces the first.
+/// saved estimate into the state at once, so the next save reads it. Dispose by
+/// closing the bloc: it follows the estimate stream until then, and a second
+/// start replaces the first.
 class MarkupSheetBloc extends Bloc<MarkupSheetEvent, MarkupSheetState> {
   final CostEstimationRepository _estimations;
   final MarkupLinesRepository _lines;
@@ -49,6 +52,8 @@ class MarkupSheetBloc extends Bloc<MarkupSheetEvent, MarkupSheetState> {
   final MarkupChargeCalculator _calculator;
   KeptMarkupRates _keptRates = KeptMarkupRates.none;
   AppliedMarkup? _savedMarkup;
+  KeptMarkupRates? _ratesBeforeVisit;
+  Completer<void> _leftHandled = Completer<void>();
   Future<void> _lastSave = Future.value();
   List<MarkupLine> _loadedLines = const [];
 
@@ -347,16 +352,37 @@ class MarkupSheetBloc extends Bloc<MarkupSheetEvent, MarkupSheetState> {
     emit(current.copyWith(formRequest: null, message: message));
   }
 
+  /// Completes when the next [MarkupSheetLeft] has been fully handled: the
+  /// rates of the visit were sent, had not changed, or could not be sent.
+  @visibleForTesting
+  Future<void> get leftHandled => _leftHandled.future;
+
   Future<void> _onLeft(MarkupSheetLeft event, Emitter<MarkupSheetState> emit) =>
       _inOrder(() async {
         final current = state;
         final markup = _savedMarkup;
-        if (current is! MarkupSheetLoaded || markup == null) return;
-        await _keptRatesRepository.keepVisit(
-          current.estimationId,
-          markup.appliedRates,
+        if (current is! MarkupSheetLoaded || markup == null) {
+          _completeLeft();
+          return;
+        }
+        final applied = markup.appliedRates;
+        final before = _ratesBeforeVisit;
+        _ratesBeforeVisit = null;
+        if (before != null && before != applied) {
+          _keptRates = current.keptRates.keeping(applied);
+          emit(current.copyWith(keptRates: _keptRates));
+        }
+        unawaited(
+          _keptRatesRepository
+              .keepVisit(current.estimationId, applied)
+              .whenComplete(_completeLeft),
         );
       });
+
+  void _completeLeft() {
+    _leftHandled.complete();
+    _leftHandled = Completer<void>();
+  }
 
   Future<void> _apply(
     Emitter<MarkupSheetState> emit,
@@ -367,6 +393,7 @@ class MarkupSheetBloc extends Bloc<MarkupSheetEvent, MarkupSheetState> {
     if (current is! MarkupSheetLoaded) return;
     final before = current.markup;
     if (before == after) return;
+    _ratesBeforeVisit ??= before.appliedRates;
     await _keptRatesRepository.holdVisit(
       current.estimationId,
       before.appliedRates,
