@@ -4,8 +4,10 @@ import 'package:construculator/features/preview/domain/usecases/save_company_nam
 import 'package:construculator/features/preview/testing/fake_markup_lines_repository.dart';
 import 'package:construculator/features/preview/testing/fake_sent_estimate_repository.dart';
 import 'package:construculator/libraries/company/domain/repositories/company_letterhead_repository.dart';
+import 'package:construculator/libraries/company/domain/types/company_error_type.dart';
 import 'package:construculator/libraries/company/testing/fake_company_letterhead_repository.dart';
 import 'package:construculator/libraries/either/either.dart';
+import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_database_wrapper.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
@@ -99,6 +101,44 @@ void main() {
       expect(
         writes(),
         contains(equals([updateEstimateSql, 'Rivera', 'current'])),
+      );
+    });
+
+    for (final (words, name) in [
+      ('of three spaces', '   '),
+      ('of 501 letters', 'a' * 501),
+      ('of 501 emoji', '\u{1F528}' * 501),
+    ]) {
+      test('refuses a name $words before any write', () async {
+        phone.stubGetAll(estimatesSql, [row('current')]);
+
+        final result = await Modular.get<SaveCompanyNameUseCase>()(
+          estimateId: 'current',
+          name: name,
+        );
+
+        expect(
+          result.getLeftOrNull(),
+          const CompanyFailure(
+            errorType: CompanyErrorType.unexpectedDatabaseError,
+          ),
+        );
+        expect(phone.executeCalls, isEmpty);
+      });
+    }
+
+    test('saves a name of 500 emoji with spaces around it', () async {
+      phone.stubGetAll(estimatesSql, [row('current')]);
+      final longest = '\u{1F528}' * 500;
+
+      await Modular.get<SaveCompanyNameUseCase>()(
+        estimateId: 'current',
+        name: ' $longest ',
+      );
+
+      expect(
+        writes(),
+        contains(equals([updateEstimateSql, longest, 'current'])),
       );
     });
 

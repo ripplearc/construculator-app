@@ -3,6 +3,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:powersync/powersync.dart';
 
 void main() {
+  for (final name in ['companies', 'cost_estimates']) {
+    test('an update of $name that changes nothing is not uploaded', () {
+      final table = schema.tables.singleWhere((table) => table.name == name);
+
+      expect(table.ignoreEmptyUpdates, isTrue);
+    });
+  }
+
+  test('cost_estimates keeps the company name as text', () {
+    final column = schema.tables
+        .singleWhere((table) => table.name == 'cost_estimates')
+        .columns
+        .singleWhere((column) => column.name == 'company_name');
+
+    expect(column.type, ColumnType.text);
+  });
+
   group('cost_items table', () {
     test(
       'has exactly the columns the server table accepts from the app, with their types',
