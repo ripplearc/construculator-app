@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- TOO LARGE OFFERS MUTATION TESTING: the strip leaves out what is over the limit (CA-1571; decision tree rows 368, 427, 705 to 707, 731 and 796) -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/arbiter.dart</file>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="if\s+\(!tape\.formatter\.isTooLarge\(count\.value\)\)\s+count," dotAll="true" id="arbiter.counts.above_the_limit_offered">
+            <mutation text="count,"/>
+        </regex>
+
+        <regex pattern="final\s+area\?\s+=&gt;\s+_areaShown\(area\)," dotAll="true" id="tape.trade_key.area_kept_in_feet">
+            <mutation text="final area? =&gt; area,"/>
+        </regex>
+
+        <regex pattern="chips\.isNotEmpty\s+&amp;&amp;\s+chips\.last\s+is\s+ErrorChip\s+&amp;&amp;\s+evaluator\.isBelowTheLimit\(chips\.sublist\(0,\s+chips\.length\s+-\s+1\)\);" dotAll="true" id="tape.below_the_limit.never">
+            <mutation text="false;"/>
+            <mutation text="chips.isNotEmpty &amp;&amp; chips.last is ErrorChip;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="too_large_offers" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/arbiter_too_large_test.dart test/libraries/calculator_engine/units/tape_larger_unit_test.dart test/features/calculator/units/blocs/calculator_larger_unit_bloc_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

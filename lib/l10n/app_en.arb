@@ -3270,7 +3270,15 @@
   },
   "calculatorValueError": "Error",
   "@calculatorValueError": {
-    "description": "The calculator's value row under an error chip's title (Dimension Error, Division by zero, Too large), Section 5 of the UX design doc"
+    "description": "The calculator's value row under an error chip's title (Dimension Error, Division by zero), Section 5 of the UX design doc"
+  },
+  "calculatorValueTooLarge": "Over 19,999,999.99",
+  "@calculatorValueTooLarge": {
+    "description": "The calculator's value row under the title Too large, and a count in the sheet table above the limit. Never the raw number and never a unit (UX Design Doc Section 5.3; decision tree rows 34, 147 and 522)"
+  },
+  "calculatorValueBelowTheLimit": "Below -19,999,999.99",
+  "@calculatorValueBelowTheLimit": {
+    "description": "The calculator's value row under the title Too large when the result is below -19,999,999.99 (decision tree row 707)"
   },
   "calculatorAnswerArea": "Area",
   "@calculatorAnswerArea": {

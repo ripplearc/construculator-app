@@ -131,27 +131,64 @@ void main() {
     });
 
     test('a covered area an edit makes too large for the unit it is read in '
-        'goes and is named, as a rule answer does', () {
-      for (final (keys, edit, left) in const [
-        ('5 ft × 5 ft = [Drywal] in', 'tap:0 ⌫ ⌫ 9 9 9 9 9 ft', '99999ft|×5ft'),
+        'reads in the larger unit that shows it, and in its own again once '
+        'the edit is taken back (CA-1571; rule 4.8)', () {
+      for (final (keys, edit, moved, back, again) in const [
+        (
+          '5 ft × 5 ft = [Drywal] in',
+          'tap:0 ⌫ ⌫ 9 9 9 9 9 ft tap:0',
+          '99999ft|×5ft|Drywall covered area499,995ft²',
+          'tap:0 ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ 5 ft tap:0',
+          '5ft|×5ft|Drywall covered area3,600in²',
+        ),
         (
           '5 ft ft [Drywal] in',
-          'tap:0 ⌫ ⌫ ⌫ 1 9 9 9 9 9 9 9 ft ft',
-          '19999999ft²',
+          'tap:0 ⌫ ⌫ ⌫ 1 9 9 9 9 9 9 9 ft ft tap:0',
+          '19999999ft²|Drywall covered area19,999,999ft²',
+          'tap:0 ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ 5 ft ft tap:0',
+          '5ft²|Drywall covered area720in²',
         ),
       ]) {
-        final edited = pressed(edit, tape: pressed(keys));
-        final outcome = edited.tapChip(0);
-        expect(texts(changed(outcome)).join('|'), left, reason: keys);
-        expect((outcome as TapeChanged).removed, ['Drywall covered area']);
+        final large = pressed(edit, tape: pressed(keys));
+        expect(texts(large).join('|'), moved, reason: keys);
+        expect(texts(pressed(back, tape: large)).join('|'), again);
       }
     });
 
-    test('an Area the sides make above the limit is not named by either key '
-        '(Section 5.3)', () {
+    test('a covered area an edit takes above the limit in acres too goes, '
+        'and the edit names it (CA-1571; Section 5.3)', () {
+      final named = pressed(
+        '5 ft × 5 ft = [Drywal] tap:0 ⌫ ⌫ 9 9 9 9 9 9 9 ft tap:0',
+      );
+      expect(texts(named).last, startsWith('Drywall covered area'));
+
+      final sealed =
+          pressed('tap:1 ⌫ ⌫ 9 9 9 9 9 9 9 ft', tape: named).tapChip(1)
+              as TapeChanged;
+
+      expect(texts(sealed.tape), ['9999999ft', '×9999999ft']);
+      expect(sealed.removed, ['Drywall covered area']);
+    });
+
+    test('a covered area of two sides an edit widens reads in the acres that '
+        'show it (CA-1571)', () {
+      final wide = pressed(
+        'tap:0 ⌫ ⌫ 9 9 9 9 9 ft = tap:1 ⌫ ⌫ 9 9 9 9 9 ft =',
+        tape: pressed('[Length] 9 ft [Width] 2 ft [Drywal]'),
+      );
+      expect(texts(wide).last, 'Drywall covered area229,563.82acre');
+    });
+
+    test('an Area the sides make above the limit in square feet is named in '
+        'the acres that show it (CA-1571; decision tree row 368)', () {
       final sides = pressed('[Length] 1 9 9 9 9 9 9 9 ft [Width] 2 ft');
       for (final trade in Trade.values) {
-        expect(sides.pressTradeKey(trade), isNot(isA<TapeChanged>()));
+        final named = changed(sides.pressTradeKey(trade)!);
+        expect(texts(named).last, '${trade.coveredAreaKey}918.2736acre');
+        expect(
+          (named.chips.last as ResultChip).namedFrom,
+          DeterministicRules.areaKey,
+        );
       }
     });
 
@@ -180,9 +217,10 @@ void main() {
       }
     });
 
-    test('an Area the named values make above the limit is refused as Too '
-        'large, and a length that goes on a chain has no area to name', () {
-      const sides = '[Length] 1 9 9 9 9 9 9 9 ft [Width] 2 ft';
+    test('an Area the named values make above the limit in acres too is '
+        'refused as Too large, and a length that goes on a chain has no area '
+        'to name', () {
+      const sides = '[Length] 9 9 9 9 9 9 9 ft [Width] 9 9 9 9 9 9 9 ft';
       for (final trade in Trade.values) {
         expect(
           pressed(sides).pressTradeKey(trade),

@@ -125,18 +125,11 @@ void main() {
       },
     );
 
-    test('a rule answer read in a smaller unit, or a pitch in its spelling, '
-        'stands while the edit is open, and is removed and named when it is '
-        'above the limit there', () {
-      final area = press(
-        land(press(const Tape(), '[Length] 1 0 0 ft [Width] 1 0 0 ft'), 'Area'),
-        'in',
-      );
-      expect(texts(area).last, 'Area1,440,000in²');
+    test('a pitch in its spelling stands while the edit is open, and is '
+        'removed and named when it is above the limit there', () {
       const steep = '⌫ ⌫ 8 9 . 9 9 9 9 9 9 9';
       const steeper = '$steep 9 9 9 9 9';
       for (final (name, landed, edit) in [
-        ('Area', area, 'tap:0 ⌫ 0 0 ft'),
         for (final edit in [steep, steeper]) ...[
           (
             'Pitch-grade',

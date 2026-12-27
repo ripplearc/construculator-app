@@ -22,7 +22,7 @@ void main() {
 
   List<String> texts(List<Answer> answers) => [
     for (final answer in answers)
-      '${answer.key}: ${formatter.format(answer.value)}',
+      '${answer.key}: ${formatter.format(formatter.asOffered(answer.value))}',
   ];
 
   Tape press(Tape tape, String keys) {
@@ -123,15 +123,36 @@ void main() {
           'Length': tenMillionFeet,
           'Width': tenMillionFeet,
         });
-        expect(
-          texts(answers),
-          ['Diagonal: 14,142,135.62ft'],
-          reason: 'the area and the perimeter are above the limit (CA-1201)',
-        );
+        expect(texts(answers), [
+          'Diagonal: 14,142,135.62ft',
+          'Perimeter: 13,333,333.33yd',
+        ]);
       });
 
-      test('a diagonal past 2⁵³ ticks is left out, and so are the area and '
-          'the perimeter above the limit (CA-1201)', () {
+      test('Length and Width of 99999ft make an Area in acres, and of '
+          '9999999ft none, only the Diagonal and the Perimeter (CA-1571; '
+          'decision tree row 368)', () {
+        List<String> sides(String typed) => texts(
+          rules.answersFor(
+            press(
+              const Tape(),
+              '[Length] $typed ft [Width] $typed ft',
+            ).namedValues,
+          ),
+        );
+        expect(sides('9 9 9 9 9'), [
+          'Area: 229,563.82acre',
+          'Diagonal: 141,419.94ft',
+          'Perimeter: 399,996ft',
+        ]);
+        expect(sides('9 9 9 9 9 9 9'), [
+          'Diagonal: 14,142,134.21ft',
+          'Perimeter: 13,333,332yd',
+        ]);
+      });
+
+      test('a diagonal and a perimeter past 2⁵³ ticks are left out, and so is '
+          'the area above the limit in every unit (CA-1201)', () {
         const twelveTrillionFeet = Length(
           12000000000000 * Length.ticksPerFoot,
           unit: Unit.foot,
@@ -360,30 +381,34 @@ void main() {
         expect(() => texts(answers), returnsNormally);
       });
 
-      test('a volume is left out by the unit it lands in: 27,000,000ft³ '
-          'lands as 1,000,000yd³ under Imperial and is above the limit in '
-          'cubic feet under Metric', () {
-        const thousandFeet = Length(
-          1000 * Length.ticksPerFoot,
-          unit: Unit.foot,
-        );
-        const box = {
-          'Length': thousandFeet,
-          'Width': thousandFeet,
-          'Height': Length(27 * Length.ticksPerFoot, unit: Unit.foot),
-        };
-        const metric = QuantityFormatter(
-          preferences: CalculatorPreferences(system: MeasurementSystem.metric),
-        );
-        expect(
-          rules.answersFor(box).map((answer) => answer.key),
-          contains('Volume'),
-        );
-        expect(
-          rules.answersFor(box, formatter: metric).map((answer) => answer.key),
-          isNot(contains('Volume')),
-        );
-      });
+      test(
+        'a volume is offered by the unit it lands in: 27,000,000ft³ '
+        'lands as 1,000,000yd³ under Imperial and under Metric (CA-1571)',
+        () {
+          const thousandFeet = Length(
+            1000 * Length.ticksPerFoot,
+            unit: Unit.foot,
+          );
+          const box = {
+            'Length': thousandFeet,
+            'Width': thousandFeet,
+            'Height': Length(27 * Length.ticksPerFoot, unit: Unit.foot),
+          };
+          const metric = QuantityFormatter(
+            preferences: CalculatorPreferences(
+              system: MeasurementSystem.metric,
+            ),
+          );
+          for (final settings in [formatter, metric]) {
+            final volume = rules.answersFor(box, formatter: settings).first;
+            expect(volume.key, 'Volume');
+            expect(
+              settings.format(settings.asOffered(volume.value)),
+              '1,000,000yd³',
+            );
+          }
+        },
+      );
 
       test('the one area is the Area two sides make, above the limit or not; '
           'a room has several, also when its walls are above the limit, and '
@@ -643,9 +668,25 @@ void main() {
         ]);
       });
 
+      test('a pitch over the limit is left out, beside a '
+          'Diagonal that moves to yards', () {
+        final answers = texts(
+          rules.answersFor({
+            'Rise': const Length(
+              19999999 * Length.ticksPerFoot,
+              unit: Unit.foot,
+            ),
+            'Run': const Length(Length.ticksPerInch, unit: Unit.inch),
+          }),
+        );
+        expect(answers, contains(startsWith('Diagonal: ')));
+        expect(answers, isNot(contains(startsWith('Pitch-grade'))));
+        expect(answers, contains(startsWith('Pitch-degrees: ')));
+      });
+
       test('a Radius of 9,999,999ft doubles to a Diameter under the limit, '
-          'and its Circumference above it is left out; at the limit itself '
-          'nothing is offered (CA-1201)', () {
+          'and its Circumference above it in yards as well is left out; at '
+          'the limit itself the Diameter moves to yards (CA-1571)', () {
         const nearLimit = Length(
           9999999 * Length.ticksPerFoot,
           unit: Unit.foot,
@@ -654,7 +695,10 @@ void main() {
         expect(answers, contains('Diameter: 19,999,998ft'));
         expect(answers, everyElement(isNot(contains('Circumference'))));
         const limit = Length(19999999 * Length.ticksPerFoot, unit: Unit.foot);
-        expect(rules.answersFor({'Radius': limit}), isEmpty);
+        expect(
+          texts(rules.answersFor({'Radius': limit})),
+          contains('Diameter: 13,333,332.67yd'),
+        );
       });
 
       test('a metric radius answers in metres', () {
@@ -696,6 +740,15 @@ void main() {
         expect(
           texts(rules.answersFor(tape.namedValues)).first,
           'Polygon area: 93.53ft²',
+        );
+      });
+
+      test('Diameter 9000ft and 6 sides make a Polygon area in acres '
+          '(CA-1571; decision tree row 461)', () {
+        final tape = press(const Tape(), '[Diameter] 9 0 0 0 ft [Sides] 6');
+        expect(
+          texts(rules.answersFor(tape.namedValues)).first,
+          'Polygon area: 1,207.7834acre',
         );
       });
 

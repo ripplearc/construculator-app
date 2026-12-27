@@ -709,15 +709,15 @@ void main() {
       });
 
       test('a number past 19,999,999.99 cannot be typed, and a length sum past '
-          '19,999,999.99 lands an out-of-range error chip', () {
+          '19,999,999.99 lands in yards (CA-1571; decision tree row 130)', () {
         String typed(String digits) => digits.split('').join(' ');
         expect(
           press(const Tape(), typed('9999999')).typeDigit('9'),
           const TapeEntryRefused(EntryRefusal.tooLarge),
         );
         expect(
-          press(const Tape(), '${typed('19999999')} ft + 1 ft =').chips.last,
-          const ErrorChip(CalculationError.outOfRange),
+          lastResult(press(const Tape(), '${typed('19999999')} ft + 1 ft =')),
+          'Calc 6,666,666.67yd',
         );
       });
 
@@ -938,7 +938,7 @@ void main() {
 
     test('a volume answer is judged in the cubic yards it lands in, and the '
         'chain goes on from it: 27,000,000ft³ is 1,000,000yd³ under Imperial '
-        '(row 589 Case 4) and Too large in cubic feet under Metric', () {
+        '(row 589 Case 4) and under Metric (CA-1571)', () {
       const keys = '1 0 0 0 ft × 1 0 0 0 ft × 2 7 ft =';
       final large = press(const Tape(), keys);
       expect(lastResult(large), 'Calc 1,000,000yd³');
@@ -950,10 +950,7 @@ void main() {
       const metric = Tape(
         preferences: CalculatorPreferences(system: MeasurementSystem.metric),
       );
-      expect(
-        press(metric, keys).chips.last,
-        const ErrorChip(CalculationError.outOfRange),
-      );
+      expect(lastResult(press(metric, keys)), 'Calc 1,000,000yd³');
     });
 
     test('19,999,999.99 is shown, a cent more is Too large', () {
@@ -968,8 +965,8 @@ void main() {
     test('the limit is the number the answer shows', () {
       String typed(String number) => number.split('').join(' ');
       expect(
-        press(const Tape(), '${typed('19999999')} mm + 0 . 6 mm =').chips.last,
-        const ErrorChip(CalculationError.outOfRange),
+        landed(press(const Tape(), '${typed('19999999')} mm + 0 . 6 mm =')),
+        '20,000m',
       );
       expect(
         landed(
@@ -998,10 +995,12 @@ void main() {
       );
     });
 
-    test('the limit is in the unit shown, which never changes by itself', () {
+    test('an answer above the limit in its unit is Too large only when it is '
+        'above it in the largest unit too (CA-1571; decision tree row '
+        '384)', () {
       expect(
-        press(const Tape(), '1 0 0 0 0 0 0 0 ft × 2 =').chips.last,
-        const ErrorChip(CalculationError.outOfRange),
+        landed(press(const Tape(), '1 0 0 0 0 0 0 0 ft × 2 =')),
+        '6,666,666.67yd',
       );
       expect(
         landed(press(const Tape(), '9 9 9 9 9 9 9 ft × 2 =')),

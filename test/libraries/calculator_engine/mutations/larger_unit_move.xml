@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR ENGINE: A RESULT OVER 19,999,999.99 MOVES TO THE NEXT
+         LARGER UNIT (CA-1571; UX Design Doc Section 5.3, "Too large") -->
+    <!-- Targets: every step of the four unit chains, how many steps a value
+         takes, the limit itself, the decimals of an area that moved to acres,
+         and the results a saved tape or a new System of units moves. -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/larger_unit_move.dart</file>
+        <file>lib/libraries/calculator_engine/quantity_formatter.dart</file>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+        <file>lib/libraries/calculator_engine/models/chip.dart</file>
+        <file>lib/libraries/calculator_engine/chain_evaluator.dart</file>
+        <file>lib/libraries/calculator_engine/cost.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE CA-1571: a step of the length chain is missing or goes to another unit -->
+        <regex pattern="static const Map&lt;Unit, Unit&gt; _largerLengthUnits = \{\s*Unit\.inch: Unit\.footInch,\s*Unit\.foot: Unit\.yard,\s*Unit\.footInch: Unit\.yard,\s*Unit\.millimetre: Unit\.metre,\s*Unit\.centimetre: Unit\.metre,\s*\};" dotAll="true" id="larger_unit_move.length_steps">
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerLengthUnits = { Unit.foot: Unit.yard, Unit.footInch: Unit.yard, Unit.millimetre: Unit.metre, Unit.centimetre: Unit.metre, };"/>
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerLengthUnits = { Unit.inch: Unit.yard, Unit.foot: Unit.yard, Unit.footInch: Unit.yard, Unit.millimetre: Unit.metre, Unit.centimetre: Unit.metre, };"/>
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerLengthUnits = { Unit.inch: Unit.footInch, Unit.footInch: Unit.yard, Unit.millimetre: Unit.metre, Unit.centimetre: Unit.metre, };"/>
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerLengthUnits = { Unit.inch: Unit.footInch, Unit.foot: Unit.yard, Unit.millimetre: Unit.metre, Unit.centimetre: Unit.metre, };"/>
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerLengthUnits = { Unit.inch: Unit.footInch, Unit.foot: Unit.yard, Unit.footInch: Unit.yard, Unit.centimetre: Unit.metre, };"/>
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerLengthUnits = { Unit.inch: Unit.footInch, Unit.foot: Unit.yard, Unit.footInch: Unit.yard, Unit.millimetre: Unit.centimetre, Unit.centimetre: Unit.metre, };"/>
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerLengthUnits = { Unit.inch: Unit.footInch, Unit.foot: Unit.yard, Unit.footInch: Unit.yard, Unit.millimetre: Unit.metre, };"/>
+        </regex>
+
+        <!-- RULE CA-1571: a step of the area chain is missing or goes to another unit -->
+        <regex pattern="static const Map&lt;Unit, Unit&gt; _largerAreaUnits = \{\s*Unit\.inch: Unit\.foot,\s*Unit\.foot: Unit\.acre,\s*Unit\.yard: Unit\.acre,\s*Unit\.millimetre: Unit\.metre,\s*Unit\.centimetre: Unit\.metre,\s*\};" dotAll="true" id="larger_unit_move.area_steps">
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerAreaUnits = { Unit.foot: Unit.acre, Unit.yard: Unit.acre, Unit.millimetre: Unit.metre, Unit.centimetre: Unit.metre, };"/>
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerAreaUnits = { Unit.inch: Unit.acre, Unit.foot: Unit.acre, Unit.yard: Unit.acre, Unit.millimetre: Unit.metre, Unit.centimetre: Unit.metre, };"/>
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerAreaUnits = { Unit.inch: Unit.foot, Unit.yard: Unit.acre, Unit.millimetre: Unit.metre, Unit.centimetre: Unit.metre, };"/>
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerAreaUnits = { Unit.inch: Unit.foot, Unit.foot: Unit.yard, Unit.yard: Unit.acre, Unit.millimetre: Unit.metre, Unit.centimetre: Unit.metre, };"/>
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerAreaUnits = { Unit.inch: Unit.foot, Unit.foot: Unit.acre, Unit.millimetre: Unit.metre, Unit.centimetre: Unit.metre, };"/>
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerAreaUnits = { Unit.inch: Unit.foot, Unit.foot: Unit.acre, Unit.yard: Unit.acre, Unit.centimetre: Unit.metre, };"/>
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerAreaUnits = { Unit.inch: Unit.foot, Unit.foot: Unit.acre, Unit.yard: Unit.acre, Unit.millimetre: Unit.centimetre, Unit.centimetre: Unit.metre, };"/>
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerAreaUnits = { Unit.inch: Unit.foot, Unit.foot: Unit.acre, Unit.yard: Unit.acre, Unit.millimetre: Unit.metre, };"/>
+        </regex>
+
+        <!-- RULE CA-1571: a step of the volume chain is missing or goes to another unit -->
+        <regex pattern="static const Map&lt;Unit, Unit&gt; _largerVolumeUnits = \{\s*Unit\.inch: Unit\.foot,\s*Unit\.foot: Unit\.yard,\s*Unit\.millimetre: Unit\.metre,\s*Unit\.centimetre: Unit\.metre,\s*\};" dotAll="true" id="larger_unit_move.volume_steps">
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerVolumeUnits = { Unit.foot: Unit.yard, Unit.millimetre: Unit.metre, Unit.centimetre: Unit.metre, };"/>
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerVolumeUnits = { Unit.inch: Unit.yard, Unit.foot: Unit.yard, Unit.millimetre: Unit.metre, Unit.centimetre: Unit.metre, };"/>
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerVolumeUnits = { Unit.inch: Unit.foot, Unit.millimetre: Unit.metre, Unit.centimetre: Unit.metre, };"/>
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerVolumeUnits = { Unit.inch: Unit.foot, Unit.foot: Unit.yard, Unit.centimetre: Unit.metre, };"/>
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerVolumeUnits = { Unit.inch: Unit.foot, Unit.foot: Unit.yard, Unit.millimetre: Unit.centimetre, Unit.centimetre: Unit.metre, };"/>
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerVolumeUnits = { Unit.inch: Unit.foot, Unit.foot: Unit.yard, Unit.millimetre: Unit.metre, };"/>
+        </regex>
+
+        <!-- RULE CA-1571: a step of the weight chain is missing or goes to another unit -->
+        <regex pattern="static const Map&lt;Unit, Unit&gt; _largerWeightUnits = \{\s*Unit\.pound: Unit\.ton,\s*Unit\.kilogram: Unit\.metricTon,\s*\};" dotAll="true" id="larger_unit_move.weight_steps">
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerWeightUnits = { Unit.kilogram: Unit.metricTon, };"/>
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerWeightUnits = { Unit.pound: Unit.metricTon, Unit.kilogram: Unit.metricTon, };"/>
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerWeightUnits = { Unit.pound: Unit.ton, };"/>
+            <mutation text="static const Map&lt;Unit, Unit&gt; _largerWeightUnits = { Unit.pound: Unit.ton, Unit.kilogram: Unit.ton, };"/>
+        </regex>
+
+        <!-- RULE CA-1571: a value moves one step and stops, or moves when it fits -->
+        <regex pattern="final\s+larger\?\s*=&gt;\s*_inAUnitThatShowsIt\(larger\)," dotAll="true" id="larger_unit_move.one_step_only">
+            <mutation text="final larger? =&gt; larger,"/>
+        </regex>
+
+        <!-- RULE CA-1571: a value exactly at 19,999,999.99 moves too -->
+        <regex pattern="return _leadingNumber\(format\(value\)\) &gt; Quantity\.largestShown;" dotAll="true" id="larger_unit_move.limit_edge">
+            <mutation text="return _leadingNumber(format(value)) &gt;= Quantity.largestShown;"/>
+        </regex>
+
+        <!-- RULE CA-1571: a value moves before it is over the limit -->
+        <regex pattern="if\s*\(!isTooLarge\(value\)\)\s*return\s+value;" dotAll="true" id="larger_unit_move.moves_too_early">
+            <mutation text=""/>
+            <mutation text="if (isTooLarge(value)) return value;"/>
+        </regex>
+
+        <!-- RULE CA-1571: a new System of units leaves the moved answer in its old unit -->
+        <regex pattern="ChainValue\(:final\s+value\)\s*=&gt;\s*formatter\.asOffered\(value\)," dotAll="true" id="larger_unit_move.system_not_followed">
+            <mutation text="ChainValue(:final value) =&gt; value,"/>
+        </regex>
+
+        <!-- RULE CA-1571: a unit picked by a unit tap cannot show the answer: it stays over the limit there, or no unit of its system is tried -->
+        <regex pattern="final\s+shown\s+when\s*!formatter\.isTooLarge\(shown\)\s*=&gt;\s*shown," dotAll="true" id="larger_unit_move.picked_unit_over_the_limit">
+            <mutation text="final shown =&gt; shown,"/>
+        </regex>
+        <regex pattern="switch\s*\(formatter\.asOffered\(\s*converted,\s*\)\)\s*\{" dotAll="true" id="larger_unit_move.picked_unit_never_moves">
+            <mutation text="switch (converted) {"/>
+        </regex>
+
+        <!-- RULE CA-1571: a result of a saved tape stays over the limit in its own unit -->
+        <regex pattern="_orTooLarge\(chip\.withValue\(formatter\.asOffered\(chip\.value\)\)\)" dotAll="true" id="larger_unit_move.saved_result_not_moved">
+            <mutation text="_orTooLarge(chip)"/>
+        </regex>
+
+        <!-- RULE CA-1571: a saved result loses what it kept beside its value -->
+        <regex pattern="value:\s+value,\s+operator:\s+operator,\s+isUnitTapped:\s+isUnitTapped,\s+readIn:\s+readIn,\s+size:\s+size,\s+namedFrom:\s+namedFrom,\s+rate:\s+rate,\s+density:\s+density," dotAll="true" id="larger_unit_move.with_value.operator">
+            <mutation text="value: value, isUnitTapped: isUnitTapped, readIn: readIn, size: size, namedFrom: namedFrom, rate: rate, density: density,"/>
+        </regex>
+        <regex pattern="value:\s+value,\s+operator:\s+operator,\s+isUnitTapped:\s+isUnitTapped,\s+readIn:\s+readIn,\s+size:\s+size,\s+namedFrom:\s+namedFrom,\s+rate:\s+rate,\s+density:\s+density," dotAll="true" id="larger_unit_move.with_value.isUnitTapped">
+            <mutation text="value: value, operator: operator, readIn: readIn, size: size, namedFrom: namedFrom, rate: rate, density: density,"/>
+        </regex>
+        <regex pattern="value:\s+value,\s+operator:\s+operator,\s+isUnitTapped:\s+isUnitTapped,\s+readIn:\s+readIn,\s+size:\s+size,\s+namedFrom:\s+namedFrom,\s+rate:\s+rate,\s+density:\s+density," dotAll="true" id="larger_unit_move.with_value.readIn">
+            <mutation text="value: value, operator: operator, isUnitTapped: isUnitTapped, size: size, namedFrom: namedFrom, rate: rate, density: density,"/>
+        </regex>
+        <regex pattern="value:\s+value,\s+operator:\s+operator,\s+isUnitTapped:\s+isUnitTapped,\s+readIn:\s+readIn,\s+size:\s+size,\s+namedFrom:\s+namedFrom,\s+rate:\s+rate,\s+density:\s+density," dotAll="true" id="larger_unit_move.with_value.size">
+            <mutation text="value: value, operator: operator, isUnitTapped: isUnitTapped, readIn: readIn, namedFrom: namedFrom, rate: rate, density: density,"/>
+        </regex>
+        <regex pattern="value:\s+value,\s+operator:\s+operator,\s+isUnitTapped:\s+isUnitTapped,\s+readIn:\s+readIn,\s+size:\s+size,\s+namedFrom:\s+namedFrom,\s+rate:\s+rate,\s+density:\s+density," dotAll="true" id="larger_unit_move.with_value.namedFrom">
+            <mutation text="value: value, operator: operator, isUnitTapped: isUnitTapped, readIn: readIn, size: size, rate: rate, density: density,"/>
+        </regex>
+
+        <!-- RULE CA-1571: a named answer that is not the total of its chain takes the setting's unit -->
+        <regex pattern="_\s+when\s+!_isTheSameAnswer\(was,\s+stored\)\s+=&gt;\s+stored," dotAll="true" id="tape.with_preferences.unit_tap_overridden">
+            <mutation text=""/>
+        </regex>
+
+        <!-- RULE CA-1571: the unit picked for a result is forgotten while it is Too large -->
+
+        <regex pattern="value:\s+value,\s+operator:\s+operator,\s+isUnitTapped:\s+isUnitTapped,\s+readIn:\s+readIn,\s+size:\s+size,\s+namedFrom:\s+namedFrom,\s+rate:\s+rate,\s+density:\s+density," dotAll="true" id="larger_unit_move.with_value.rate">
+            <mutation text="value: value, operator: operator, isUnitTapped: isUnitTapped, readIn: readIn, size: size, namedFrom: namedFrom, density: density,"/>
+        </regex>
+
+        <regex pattern="value:\s+value,\s+operator:\s+operator,\s+isUnitTapped:\s+isUnitTapped,\s+readIn:\s+readIn,\s+size:\s+size,\s+namedFrom:\s+namedFrom,\s+rate:\s+rate,\s+density:\s+density," dotAll="true" id="larger_unit_move.with_value.density">
+            <mutation text="value: value, operator: operator, isUnitTapped: isUnitTapped, readIn: readIn, size: size, namedFrom: namedFrom, rate: rate,"/>
+        </regex>
+
+        <!-- RULE CA-1571: a volume over the limit does not move -->
+        <regex pattern="Quantity\s+asLanded\(Quantity\s+value\)\s+=&gt;\s+_inAUnitThatShowsIt\(switch\s+\(value\)\s+\{\s+final\s+Volume\s+volume\s+=&gt;\s+volume\.shownAsAnswerUnder\(preferences\.system\),\s+_\s+=&gt;\s+value,\s+\}\);" dotAll="true" id="larger_unit_move.volume_never_moves">
+            <mutation text="Quantity asLanded(Quantity value) =&gt; switch (value) { final Volume volume =&gt; volume.shownAsAnswerUnder(preferences.system), _ =&gt; _inAUnitThatShowsIt(value), };"/>
+        </regex>
+        <!-- RULE CA-1571: a step after an area or a volume that moved goes on in the larger unit, or in the first unit also when it did not move, or when the user picked the unit; a cost is priced by the rounded acres (row 810) -->
+        <regex pattern="Area\(:final firstMadeIn\) =&gt; answer\.spelledIn\(firstMadeIn\),\s*Volume\(:final firstShownIn\) =&gt; answer\.spelledIn\(firstShownIn\)," dotAll="true" id="larger_unit_move.next_step_kinds">
+            <mutation text="Area(:final firstMadeIn) =&gt; answer.spelledIn(firstMadeIn),"/>
+            <mutation text="Volume(:final firstShownIn) =&gt; answer.spelledIn(firstShownIn),"/>
+            <mutation text="Area(:final firstMadeIn) =&gt; answer.spelledIn(firstMadeIn), Volume(:final firstMadeIn) =&gt; answer.spelledIn(firstMadeIn),"/>
+        </regex>
+        <regex pattern="return isTooLarge\(before\) \? before : answer;" dotAll="true" id="larger_unit_move.next_step_unit">
+            <mutation text="return answer;"/>
+            <mutation text="return before;"/>
+        </regex>
+        <regex pattern="_asFirstMade\(\s*isUnitTapped \? value : formatter\.beforeTheMove\(value\),?\s*\)" dotAll="true" id="larger_unit_move.next_step_after_a_picked_unit">
+            <mutation text="_asFirstMade(formatter.beforeTheMove(value))"/>
+        </regex>
+        <regex pattern="RateUnit\.of\(value\) == null \? formatter\.beforeTheMove\(value\) : value," dotAll="true" id="larger_unit_move.cost_after_the_move">
+            <mutation text="value,"/>
+            <mutation text="formatter.beforeTheMove(value),"/>
+        </regex>
+        <regex pattern="RateUnit\.of\(onScreen\) != null &amp;&amp;\s*const QuantityFormatter\(\)\.isTooLarge\(asMade\)\s*\? onScreen" dotAll="true" id="larger_unit_move.cost_on_screen">
+            <mutation text="false ? onScreen"/>
+            <mutation text="const QuantityFormatter().isTooLarge(asMade) ? onScreen"/>
+            <mutation text="RateUnit.of(onScreen) != null ? onScreen"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="larger_unit_move" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/larger_unit_move_test.dart test/libraries/calculator_engine/units/tape_larger_unit_test.dart test/libraries/calculator_engine/units/tape_larger_unit_chain_test.dart test/libraries/calculator_engine/units/tape_larger_unit_edit_test.dart test/libraries/calculator_engine/units/tape_cost_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

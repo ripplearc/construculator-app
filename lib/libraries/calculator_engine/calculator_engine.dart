@@ -8,6 +8,7 @@ export 'cost.dart';
 export 'decimal_number_formatter.dart';
 export 'deterministic_rules.dart';
 export 'entry_buffer.dart';
+export 'larger_unit_move.dart';
 export 'models/arbitration.dart';
 export 'models/calculator_preferences.dart';
 export 'models/chip.dart';

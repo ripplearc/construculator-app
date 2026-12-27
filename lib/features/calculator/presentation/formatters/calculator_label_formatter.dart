@@ -112,10 +112,21 @@ class CalculatorLabelFormatter {
 
   /// The text of the value row: the state's reading of the chip, a count
   /// with its unit word ("12.83 Sheets", walkthrough 11.1), or the word
-  /// "Error" under an error chip's title (Section 5).
-  String valueText(CalculatorState state) => state.valueReadsError
-      ? l10n.calculatorValueError
-      : countText(state.displayLabel?.keyId, state.valueText);
+  /// "Error" under an error chip's title (Section 5), except under "Too
+  /// large", which reads "Over 19,999,999.99", or "Below -19,999,999.99"
+  /// (Section 5.3; decision tree rows 34, 147 and 707).
+  String valueText(CalculatorState state) {
+    if (state.valueReadsTooLarge) {
+      return _limitText(isBelow: state.tape.endsBelowTheLimit);
+    }
+    return state.valueReadsError
+        ? l10n.calculatorValueError
+        : countText(state.displayLabel?.keyId, state.valueText);
+  }
+
+  String _limitText({required bool isBelow}) => isBelow
+      ? l10n.calculatorValueBelowTheLimit
+      : l10n.calculatorValueTooLarge;
 
   /// [value] as it reads under the key [keyId]: a sheet count says what it
   /// counts, "12.83 Sheets"; any other value reads as it is.
@@ -952,20 +963,23 @@ class CalculatorLabelFormatter {
 
   /// The result named beside a card's message — "Calc 60ft²", or "Calc
   /// 60ft² carried forward" (rule 4.9) — or the keys and the error of a
-  /// tape that ended in one, in the error chip's own words ("9999999ft ×
-  /// 9999999 = Too large", decision tree rows 35 and 153); `null` when the
-  /// toast names none.
+  /// tape that ended in one ("9999999 × 9999999 = Over 19,999,999.99",
+  /// decision tree rows 35 and 153); `null` when the toast names none.
   String? toastHighlight(CalculatorToast toast) => switch (toast) {
     CalculatorSavedToHistoryToast(
       resultText: final text?,
       :final resultKey,
       :final error,
+      :final isBelowTheLimit,
       :final carriedForward,
     ) =>
       switch ([
         if (resultKey != null) displayLabel(resultKey),
         text,
-        if (error != null) ...[equalsSign, errorTitle(error)],
+        if (error != null) ...[
+          equalsSign,
+          _errorOnTheCard(error, isBelowTheLimit: isBelowTheLimit),
+        ],
       ].join(' ')) {
         final named when carriedForward =>
           l10n.calculatorToastSavedToHistoryCarriedForward(named),
@@ -987,6 +1001,13 @@ class CalculatorLabelFormatter {
             if (step.text.isNotEmpty) step.text,
           ].join(' '),
       ].join(' ');
+
+  String _errorOnTheCard(
+    CalculationError error, {
+    required bool isBelowTheLimit,
+  }) => error == CalculationError.outOfRange
+      ? _limitText(isBelow: isBelowTheLimit)
+      : errorTitle(error);
 
   /// The body of [toast], in the words of UX Design Doc Section 5.
   String toastBody(CalculatorToast toast) => switch (toast) {

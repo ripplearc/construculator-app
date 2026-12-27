@@ -182,25 +182,30 @@ void main() {
     });
   });
 
-  group('Tape — a length really above 19,999,999.99 stays Too large (Section '
-      '5.3)', () {
-    test('and just under it the same steps are answers, by ×, + and −', () {
+  group('Tape — a length really above 19,999,999.99 in feet moves to yards, '
+      'and one above it in yards is Too large (CA-1571; Section 5.3)', () {
+    test('and just under it the same steps answer in feet, by ×, + and −', () {
       final tooLarge = CalculationError.outOfRange.name;
       expectAnswers({
         '19999999.99 ft ÷ 7.7777777 × 7.654321 =': 'Calc 19682539ft 10-13/16in',
-        '19999999.99 ft ÷ 7.7777777 × 7.854321 =': tooLarge,
+        '19999999.99 ft ÷ 7.7777777 × 7.854321 =': 'Calc 6,732,275.21yd',
+        '19999999.99 yd ÷ 7.7777777 × 7.854321 =': tooLarge,
         '19999999.99 ft ÷ 7.7777777 + 1.12345678 m =': 'Calc 2571432ft 3-3/8in',
-        '19999999.99 ft ÷ 7.7777777 + 17654321.12 ft =': tooLarge,
+        '19999999.99 ft ÷ 7.7777777 + 17654321.12 ft =': 'Calc 6,741,916.57yd',
+        '19999999.99 yd ÷ 7.7777777 + 17654321.12 yd =': tooLarge,
         '0.1 in ÷ 7.7777777 − 6095999.12 m =': 'Calc -19999997ft 1-5/16in',
-        '0.1 in ÷ 7.7777777 − 6096012.12 m =': tooLarge,
+        '0.1 in ÷ 7.7777777 − 6096012.12 m =': 'Calc -6,666,679.92yd',
+        '0.1 in ÷ 7.7777777 − 19999999 m =': tooLarge,
       });
     });
 
     test('after a trig step too, by × and ÷', () {
       final tooLarge = CalculationError.outOfRange.name;
       expectAnswers({
-        '19999999 ft × COS 1 × 1.15 =': tooLarge,
-        '19999999.99 ft ÷ COS 1.23456789 ÷ 0.87654321 =': tooLarge,
+        '19999999 ft × COS 1 × 1.15 =': 'Calc 7,665,498.61yd',
+        '19999999 yd × COS 1 × 1.15 =': tooLarge,
+        '19999999.99 ft ÷ COS 1.23456789 ÷ 0.87654321 =': 'Calc 7,607,399.73yd',
+        '19999999.99 yd ÷ COS 1.23456789 ÷ 0.87654321 =': tooLarge,
       });
     });
   });

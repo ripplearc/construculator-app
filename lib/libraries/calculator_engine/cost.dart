@@ -188,8 +188,11 @@ final class MaterialCost extends Equatable {
   /// "Cost keeps the amount as it was first shown"): an area in
   /// [Area.firstMadeIn], a volume in [Volume.firstShownIn], so 450ft³ that
   /// lands as 16.67yd³ is priced in yd³, ( 50ft³ ) = that lands as 50ft³ in
-  /// ft³, and 2ft³ that a tap writes as 0.07yd³ in ft³. [isTyped] says
-  /// [value] is shown as it was typed.
+  /// ft³, and 2ft³ that a tap writes as 0.07yd³ in ft³. A value above the
+  /// limit in that unit is priced by the number on screen: 3m × 7811mm shows
+  /// 23.43m² and costs 23.43 × the m² rate; only an acre, which has no rate,
+  /// is priced in its ft² or yd². [isTyped] says [value] is shown as it was
+  /// typed.
   static MaterialCost? of(
     Quantity value,
     List<CostRate> rates, {
@@ -197,8 +200,14 @@ final class MaterialCost extends Equatable {
     bool isTyped = false,
   }) {
     final priced = switch (value) {
-      Area(:final firstMadeIn) => value.spelledIn(firstMadeIn),
-      Volume(:final firstShownIn) => value.spelledIn(firstShownIn),
+      Area(:final firstMadeIn) => _asFirstShown(
+        value,
+        value.spelledIn(firstMadeIn),
+      ),
+      Volume(:final firstShownIn) => _asFirstShown(
+        value,
+        value.spelledIn(firstShownIn),
+      ),
       _ => value,
     };
     final unit = switch (priced) {
@@ -215,6 +224,12 @@ final class MaterialCost extends Equatable {
     }
     return null;
   }
+
+  static Quantity _asFirstShown(Quantity onScreen, Quantity asMade) =>
+      RateUnit.of(onScreen) != null &&
+          const QuantityFormatter().isTooLarge(asMade)
+      ? onScreen
+      : asMade;
 
   /// [value] priced at [rate] by the number on screen, or `null` when [rate]
   /// prices another kind of quantity (lumber is priced per thousand board

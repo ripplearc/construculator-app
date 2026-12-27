@@ -404,8 +404,8 @@ sealed class CalculatorHistoryToast extends CalculatorToast {
 
 /// The "Saved to history" card (Section 1.7, term 2.19): a session was
 /// banked; the card names the result it took ("Calc 60ft²"), or the keys
-/// and the error of a tape that ended in one ("9999999ft × 9999999 = Too
-/// large", decision tree rows 35 and 153), says "carried forward" when an
+/// and the error of a tape that ended in one ("9999999 × 9999999 = Over
+/// 19,999,999.99", decision tree rows 35 and 153), says "carried forward" when an
 /// operator took the result into the new tape (rule 4.9), and offers Undo
 /// and View. It has no timer: it stays until the next key press.
 final class CalculatorSavedToHistoryToast extends CalculatorHistoryToast {
@@ -423,6 +423,10 @@ final class CalculatorSavedToHistoryToast extends CalculatorHistoryToast {
   /// for a tape that did not end in one.
   final CalculationError? error;
 
+  /// Whether [error] is a Too large below zero, "Below -19,999,999.99"
+  /// (decision tree row 707).
+  final bool isBelowTheLimit;
+
   /// Whether the result opened the new tape as a Calc chip.
   final bool carriedForward;
 
@@ -431,10 +435,17 @@ final class CalculatorSavedToHistoryToast extends CalculatorHistoryToast {
     required this.resultText,
     required this.carriedForward,
     this.error,
+    this.isBelowTheLimit = false,
   });
 
   @override
-  List<Object?> get props => [resultKey, resultText, error, carriedForward];
+  List<Object?> get props => [
+    resultKey,
+    resultText,
+    error,
+    isBelowTheLimit,
+    carriedForward,
+  ];
 }
 
 /// "% needs an operator first": % on a number no operator leads, inside an

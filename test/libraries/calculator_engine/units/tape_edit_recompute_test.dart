@@ -480,19 +480,6 @@ void main() {
       );
     });
 
-    test('a unit key that brings the chain above the limit is no clash of '
-        'units: it is taken inside the edit, and the seal lands Too large', () {
-      for (final (keys, sealed) in [
-        ('1 0 ft + 5 ft = tap:1 ⌫ ⌫', ['10ft', '+19999999ft', 'outOfRange']),
-        ('1 0 ft + 5 ft = tap:0 ⌫ ⌫ ⌫', ['19999999ft', '+5ft', 'outOfRange']),
-      ]) {
-        final edited = press(const Tape(), '$keys 1 9 9 9 9 9 9 9');
-        final read = press(edited, 'ft');
-        expect(read.editing, isNotNull, reason: keys);
-        expect(texts(press(read, '=')), sealed, reason: keys);
-      }
-    });
-
     test('a trig answer an edit brings above the limit stands while the edit '
         'is open, and the seal lands Too large in its place, as typing the '
         'same angle does', () {
@@ -642,28 +629,28 @@ void main() {
       ], reason: 'the lost Calc is not the cosine');
     });
 
-    test('a result read in a smaller unit is Too large when the edit brings '
-        'it above the limit in that unit, and reads in it again once the '
-        'edit is taken back', () {
+    test('a result read in a smaller unit reads in the larger unit that '
+        'shows it when the edit brings it above the limit, and in its own '
+        'again once the edit is taken back (CA-1571)', () {
       for (final (keys, more, large, less, fits) in [
         (
           '1 0 0 0 m + 1 m = mm tap:0 ⌫',
           '0 0 m',
-          ['100000m', '+1m', 'outOfRange'],
+          ['100000m', '+1m', 'Calc100,001m'],
           'tap:0 ⌫ ⌫ ⌫ m =',
           ['1000m', '+1m', 'Calc1,001,000mm'],
         ),
         (
           '1 0 0 0 ton + 1 ton = lbs tap:0 ⌫',
           '0 0 ton',
-          ['100000ton', '+1ton', 'outOfRange'],
+          ['100000ton', '+1ton', 'Calc100,001 ton'],
           'tap:0 ⌫ ⌫ ⌫ ton =',
           ['1000ton', '+1ton', 'Calc2,002,000lbs'],
         ),
         (
           '. 1 m × . 1 m × . 1 m = mm tap:0 ⌫ ⌫ ⌫ ⌫',
           '1 9 9 9 9 9 9 9 m',
-          ['19999999m', '×0.1m', '×0.1m', 'outOfRange'],
+          ['19999999m', '×0.1m', '×0.1m', 'Calc199,999.99m³'],
           'tap:0 ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ ⌫ . 1 m =',
           ['0.1m', '×0.1m', '×0.1m', 'Calc1,000,000mm³'],
         ),
@@ -682,11 +669,11 @@ void main() {
       }
     });
 
-    test('the Calc of a lone bracket is Too large when feet and inches, the '
-        'reading = lands it in, are above the limit, and comes back once the '
-        'bracket is edited', () {
+    test('the Calc of a lone bracket lands in yards when feet and inches, '
+        'the reading = lands it in, are above the limit, and in feet and '
+        'inches again once the bracket is edited (CA-1571)', () {
       final large = press(const Tape(), '( 9 9 9 9 9 9 9 yd =');
-      expect(texts(large), ['(9999999yd)', 'outOfRange']);
+      expect(texts(large), ['(9999999yd)', 'Calc9,999,999yd']);
       expect(texts(press(large, 'tap:0 ⌫ ⌫ yd =')), [
         '(999999yd)',
         'Calc2999997ft 0in',
@@ -705,7 +692,7 @@ void main() {
       expect(texts(press(edited, '6 yd =')), ['(6yd)', 'Calc18ft 0in']);
       expect(texts(press(edited, '9 9 9 9 9 9 9 yd =')), [
         '(9999999yd)',
-        'outOfRange',
+        'Calc9,999,999yd',
       ]);
     });
 
@@ -769,15 +756,15 @@ void main() {
     });
 
     test(
-      'a Too large result an edit brings back inside the limit in feet or '
-      'metres stays Too large while the unit it was read in cannot hold it',
+      'a result an edit takes above the limit keeps reading in metres while '
+      'the unit it was read in cannot hold it, and in that unit once it can',
       () {
         final large = press(
           const Tape(),
           '1 0 0 0 m + 1 m = mm tap:0 ⌫ 0 0 m =',
         );
         final smaller = press(large, 'tap:0 ⌫ ⌫ 0 m =');
-        expect(texts(smaller), ['100000m', '+1m', 'outOfRange']);
+        expect(texts(smaller), ['100000m', '+1m', 'Calc100,001m']);
         expect(texts(press(smaller, 'tap:0 ⌫ ⌫ m =')), [
           '10000m',
           '+1m',

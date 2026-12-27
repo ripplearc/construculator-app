@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR LARGER UNIT (LABEL FORMATTER) MUTATION TESTING -->
+    <!-- Target: "Over 19,999,999.99" in the value row and on the card (CA-1571). Runs only their own test file. -->
+
+    <files>
+        <file>lib/features/calculator/presentation/formatters/calculator_label_formatter.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE CA-1571: a value over the limit is written as Error, as nothing or
+             as its count -->
+        <regex pattern="if\s+\(state\.valueReadsTooLarge\)\s+\{\s+return\s+_limitText\(isBelow:\s+state\.tape\.endsBelowTheLimit\);\s+\}" dotAll="true" id="calculator_label_formatter.value.too_large">
+            <mutation text=""/>
+            <mutation text="if (state.valueReadsTooLarge) { return _limitText(isBelow: false); }"/>
+        </regex>
+
+        <!-- RULE CA-1571: the card says "Too large", or takes the limit words for every error -->
+        <regex pattern="error\s+==\s+CalculationError\.outOfRange\s+\?\s+_limitText\(isBelow:\s+isBelowTheLimit\)\s+:\s+errorTitle\(error\);" dotAll="true" id="calculator_label_formatter.card.too_large">
+            <mutation text="errorTitle(error);"/>
+            <mutation text="_limitText(isBelow: isBelowTheLimit);"/>
+            <mutation text="error == CalculationError.outOfRange ? _limitText(isBelow: false) : errorTitle(error);"/>
+        </regex>
+        <!-- RULE CA-1571: the card of a failed chain loses its error, or the equals sign before it -->
+        <regex pattern="if\s+\(error\s+!=\s+null\)\s+\.\.\.\[\s*equalsSign,\s+_errorOnTheCard\(error,\s+isBelowTheLimit:\s+isBelowTheLimit\),\s*\]," dotAll="true" id="calculator_label_formatter.card.error_dropped.repaired">
+            <mutation text=""/>
+            <mutation text="if (error != null) _errorOnTheCard(error, isBelowTheLimit: isBelowTheLimit),"/>
+        </regex>
+
+        <regex pattern="isBelow\s+\?\s+l10n\.calculatorValueBelowTheLimit\s+:\s+l10n\.calculatorValueTooLarge;" dotAll="true" id="calculator_label_formatter.limit.same_words">
+            <mutation text="l10n.calculatorValueTooLarge;"/>
+            <mutation text="l10n.calculatorValueBelowTheLimit;"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_larger_unit_formatter" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/formatters/calculator_larger_unit_formatter_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

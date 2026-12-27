@@ -350,7 +350,8 @@ class CalculatorState extends Equatable {
   /// worth its inside's value (Section 7: "Addition · (3×4)" over 12); an
   /// error chip has no value of its own: the row reads "Error" under its
   /// title (Section 5, "Dimension Error", "Division by zero"), a word the
-  /// page supplies when [valueReadsError] is true.
+  /// page supplies when [valueReadsError] is true, or the limit under "Too
+  /// large" when [valueReadsTooLarge] is.
   String get valueText => switch (_chipRead) {
     null || ErrorChip() || BracketChip(isOpen: true) => '',
     final ValueChip chip => _entryTextOf(chip),
@@ -403,6 +404,15 @@ class CalculatorState extends Equatable {
   bool get valueReadsError => switch (_chipRead) {
     ErrorChip() => true,
     ValueChip() => _readsTheReopenedDivisor,
+    _ => false,
+  };
+
+  /// Whether the value row reads "Over 19,999,999.99", or "Below
+  /// -19,999,999.99" when the tape [Tape.endsBelowTheLimit]: the chip read is
+  /// a Too large error chip (Section 5.3; decision tree rows 34, 147 and
+  /// 707).
+  bool get valueReadsTooLarge => switch (_chipRead) {
+    ErrorChip(error: CalculationError.outOfRange) => true,
     _ => false,
   };
 
@@ -839,7 +849,7 @@ class CalculatorState extends Equatable {
           addsToTheTotal: adds,
           percent: percent,
           total: formatter.format(offered),
-          amount: formatter.format(_tipAmount(value, offered)),
+          amount: _offeredText(_tipAmount(value, offered)),
           ofTheBracket: openIndex != null,
         );
       }
@@ -957,6 +967,7 @@ class CalculatorState extends Equatable {
               _typedStepOf(chip),
           ].join(' '),
           error: error,
+          isBelowTheLimit: banked.endsBelowTheLimit,
           carriedForward: carriedForward,
         );
       default:
@@ -1054,7 +1065,9 @@ class CalculatorState extends Equatable {
         when ticks.abs() < Length.ticksPerFoot =>
       Length(ticks, unit: Unit.inch),
     (Length(:final ticks), Length(:final unit)) => Length(ticks, unit: unit),
+    (final Area amount, Area(:final unit)) => amount.spelledIn(unit),
     (final Volume amount, Volume(:final unit)) => amount.spelledIn(unit),
+    (final Weight amount, Weight(:final unit)) => amount.spelledIn(unit),
     _ => amount,
   };
 
