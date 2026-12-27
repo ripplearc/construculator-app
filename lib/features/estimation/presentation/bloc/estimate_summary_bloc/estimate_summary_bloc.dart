@@ -23,7 +23,7 @@ part 'estimate_summary_state.dart';
 /// the saved markup adds, and the total of the two. The cost is the sum of the
 /// cost items. The markup comes from [EstimateMarkupProvider] and is asked for
 /// again whenever the estimate row changes, so a saved markup shows at once once
-/// a provider that reads it is bound (CA-1611).
+/// a provider that reads it is bound (CA-1725).
 ///
 /// The sum of the cost items is read once for each request, not again for each
 /// change to the estimate row. A new request replaces the one before it: only

@@ -1,9 +1,10 @@
 /// The units a quantity line can be printed in.
 ///
 /// Preview keeps its own copy of the estimation units, because one feature
-/// must not import another. Equipment also prints weeks, which the estimation
-/// units do not have yet.
-// TODO: [CA-1611] Read weeks from the equipment lines once the estimation units have them. https://ripplearc.youtrack.cloud/issue/CA-1611
+/// must not import another. It also has weeks, which the estimation units do not
+/// have, so no line prints them today.
+// TODO: [CA-1726] Decide if equipment can be entered in weeks, then fill or remove [weeks]
+// https://ripplearc.youtrack.cloud/issue/CA-1726
 enum QuantityUnit {
   /// Individual countable items.
   pieces,

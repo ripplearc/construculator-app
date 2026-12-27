@@ -8,7 +8,7 @@ import 'package:construculator/libraries/estimation/domain/entities/markup_confi
 /// Consumers in any feature depend only on this contract. The implementation
 /// is meant to read the cost lines of the estimate and apply the markup maths,
 /// so the estimate bar, the Markup sheet and the Preview page can agree on one
-/// number. Until CA-1611 binds that implementation, `ZeroEstimateMarkupProvider`
+/// number. Until CA-1725 binds that implementation, `ZeroEstimateMarkupProvider`
 /// reports no markup.
 abstract class EstimateMarkupProvider {
   /// The markup, in whole cents, that [configuration] adds to the cost lines
