@@ -1,13 +1,16 @@
 import 'package:construculator/features/preview/domain/entities/applied_markup_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_category.dart';
+import 'package:construculator/features/preview/domain/entities/markup_charge_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_rate_entity.dart';
 import 'package:construculator/features/preview/domain/validators/markup_field_validator.dart';
 import 'package:construculator/features/preview/presentation/bloc/markup_form_bloc/markup_form_bloc.dart';
 import 'package:construculator/features/preview/presentation/helpers/markup_sheet_formatter.dart';
 import 'package:construculator/features/preview/presentation/widgets/markup_choice_chip.dart';
+import 'package:construculator/features/preview/presentation/widgets/markup_field_layout.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
@@ -210,11 +213,13 @@ class MarkupFormSheet extends StatelessWidget {
                             color: colors.textBody,
                           ),
                         ),
-                        Text(
-                          total,
-                          key: totalKey,
-                          style: context.textTheme.titleLargeSemiBold.copyWith(
-                            color: colors.textLink,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            total,
+                            key: totalKey,
+                            style: context.textTheme.titleLargeSemiBold
+                                .copyWith(color: colors.textLink),
                           ),
                         ),
                         Text(
@@ -242,25 +247,33 @@ class MarkupFormSheet extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _MarkupValueBox(
-          fieldKey: overallFieldKey,
-          label: percentKind
-              ? context.l10n.markupFormRateLabel
-              : context.l10n.markupFormAmountLabel,
-          leading: ExcludeSemantics(
-            child: Text(
-              percentKind
-                  ? context.l10n.markupFormRateLabel
-                  : context.l10n.markupFormAmountLabel,
-              style: context.textTheme.bodyMediumRegular.copyWith(
-                color: context.colorTheme.textHeadline,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final lines = [
+              MarkupFieldLine(
+                percentKind
+                    ? context.l10n.markupFormRateLabel
+                    : context.l10n.markupFormAmountLabel,
+                context.textTheme.bodyMediumRegular.copyWith(
+                  color: context.colorTheme.textHeadline,
+                ),
               ),
-            ),
-          ),
-          draft: overall,
-          hasFocus: state.isFocusOnOverall,
-          onTap: () => bloc.add(const MarkupFormFieldFocused()),
-          onKind: (kind) => bloc.add(MarkupFormKindSelected(kind)),
+            ];
+            return _MarkupValueBox(
+              fieldKey: overallFieldKey,
+              label: lines.first.text,
+              lines: lines,
+              layout: MarkupFieldLayout.fitting(
+                context,
+                width: constraints.maxWidth,
+                fields: [lines],
+              ),
+              draft: overall,
+              hasFocus: state.isFocusOnOverall,
+              onTap: () => bloc.add(const MarkupFormFieldFocused()),
+              onKind: (kind) => bloc.add(MarkupFormKindSelected(kind)),
+            );
+          },
         ),
         if (state.isFocusOnOverall) _hint(context, state),
         if (percentKind) ...[
@@ -313,58 +326,76 @@ class MarkupFormSheet extends StatelessWidget {
 
   Widget _rows(BuildContext context, MarkupFormState state) {
     final l10n = context.l10n;
-    final colors = context.colorTheme;
     final bloc = context.read<MarkupFormBloc>();
-    final charges = state.categoryCharges;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final entry in state.rows.entries) ...[
-          _MarkupValueBox(
-            fieldKey: rowFieldKey(entry.key),
-            label: entry.value.kind == MarkupFieldKind.percent
-                ? l10n.markupFormRateLabel
-                : l10n.markupFormAmountLabel,
-            leading: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  MarkupSheetFormatter.categoryName(l10n, entry.key),
-                  style: context.textTheme.bodyMediumRegular.copyWith(
-                    color: colors.textHeadline,
-                  ),
-                ),
-                if (charges[entry.key] case final charge?) ...[
-                  Text(
-                    l10n.markupFormRowCost(
-                      MarkupSheetFormatter.money(charge.costCents),
-                    ),
-                    style: context.textTheme.bodySmallRegular.copyWith(
-                      color: colors.textBody,
-                    ),
-                  ),
-                  if (charge.markupCents != 0)
-                    Text(
-                      l10n.markupFormRowMarkup(
-                        MarkupSheetFormatter.money(charge.markupCents),
-                      ),
-                      style: context.textTheme.bodySmallRegular.copyWith(
-                        color: colors.textBody,
-                      ),
-                    ),
-                ],
-              ],
-            ),
-            draft: entry.value,
-            hasFocus: state.focus == entry.key,
-            onTap: () => bloc.add(MarkupFormFieldFocused(entry.key)),
-            onKind: (kind) => bloc.add(MarkupFormKindSelected(kind, entry.key)),
-            footer: state.focus == entry.key ? _hint(context, state) : null,
-          ),
-          const SizedBox(height: CoreSpacing.space3),
-        ],
-      ],
+    final lines = {
+      for (final category in state.rows.keys)
+        category: _rowLines(context, category, state.categoryCharges[category]),
+    };
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final layout = MarkupFieldLayout.fitting(
+          context,
+          width: constraints.maxWidth,
+          fields: lines.values.toList(),
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final MapEntry(key: category, value: draft)
+                in state.rows.entries) ...[
+              _MarkupValueBox(
+                fieldKey: rowFieldKey(category),
+                label: draft.kind == MarkupFieldKind.percent
+                    ? l10n.markupFormRateLabel
+                    : l10n.markupFormAmountLabel,
+                lines: lines[category] ?? const [],
+                layout: layout,
+                draft: draft,
+                hasFocus: state.focus == category,
+                onTap: () => bloc.add(MarkupFormFieldFocused(category)),
+                onKind: (kind) =>
+                    bloc.add(MarkupFormKindSelected(kind, category)),
+                footer: state.focus == category ? _hint(context, state) : null,
+              ),
+              const SizedBox(height: CoreSpacing.space3),
+            ],
+          ],
+        );
+      },
     );
+  }
+
+  List<MarkupFieldLine> _rowLines(
+    BuildContext context,
+    MarkupCategory category,
+    MarkupCategoryCharge? charge,
+  ) {
+    final l10n = context.l10n;
+    final colors = context.colorTheme;
+    final detail = context.textTheme.bodySmallRegular.copyWith(
+      color: colors.textBody,
+    );
+    return [
+      MarkupFieldLine(
+        MarkupSheetFormatter.categoryName(l10n, category),
+        context.textTheme.bodyMediumRegular.copyWith(
+          color: colors.textHeadline,
+        ),
+      ),
+      if (charge != null) ...[
+        MarkupFieldLine(
+          l10n.markupFormRowCost(MarkupSheetFormatter.money(charge.costCents)),
+          detail,
+        ),
+        if (charge.markupCents != 0)
+          MarkupFieldLine(
+            l10n.markupFormRowMarkup(
+              MarkupSheetFormatter.money(charge.markupCents),
+            ),
+            detail,
+          ),
+      ],
+    ];
   }
 
   Widget _hint(BuildContext context, MarkupFormState state) {
@@ -415,7 +446,8 @@ class _MarkupValueBox extends StatelessWidget {
   const _MarkupValueBox({
     required this.fieldKey,
     required this.label,
-    required this.leading,
+    required this.lines,
+    required this.layout,
     required this.draft,
     required this.hasFocus,
     required this.onTap,
@@ -425,7 +457,8 @@ class _MarkupValueBox extends StatelessWidget {
 
   final Key fieldKey;
   final String label;
-  final Widget leading;
+  final List<MarkupFieldLine> lines;
+  final MarkupFieldLayout layout;
   final MarkupFieldDraft draft;
   final bool hasFocus;
   final VoidCallback onTap;
@@ -440,79 +473,133 @@ class _MarkupValueBox extends StatelessWidget {
     final shown = text.isEmpty
         ? (isPercent ? '0%' : r'$0.00')
         : (isPercent ? '$text%' : '\$$text');
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      excludeFromSemantics: true,
-      onTap: onTap,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: hasFocus ? colors.backgroundBlueLight : null,
-          border: Border.all(
-            color: hasFocus ? colors.outlineFocus : colors.lineMid,
-            width: hasFocus ? 2 : 1,
-          ),
-          borderRadius: BorderRadius.circular(CoreRadius.radius8),
+    final spokenLines = [
+      for (final line in lines)
+        if (line.text != label) line.text,
+    ];
+    final value = Text(
+      shown,
+      softWrap: false,
+      style: context.textTheme.titleMediumSemiBold.copyWith(
+        color: text.isEmpty ? colors.textDisable : colors.textDark,
+      ),
+    );
+    final buttons = Semantics(
+      container: true,
+      label: context.l10n.markupKindLabel,
+      sortKey: const OrdinalSortKey(1),
+      child: CoreSelectButton(
+        key: kindButtonsKey,
+        tabs: MarkupFieldLayout.kindLabels,
+        selectedIndex: isPercent ? 0 : 1,
+        onChanged: (index) => onKind(
+          index == 0 ? MarkupFieldKind.percent : MarkupFieldKind.amount,
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(CoreSpacing.space3),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      ),
+    );
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: onTap,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: hasFocus ? colors.backgroundBlueLight : null,
+            border: Border.all(
+              color: hasFocus ? colors.outlineFocus : colors.lineMid,
+              width: hasFocus ? 2 : 1,
+            ),
+            borderRadius: BorderRadius.circular(CoreRadius.radius8),
+          ),
+          child: Stack(
             children: [
-              Row(
-                key: fieldKey,
-                children: [
-                  Expanded(
-                    child: Semantics(
-                      container: true,
-                      label: label,
-                      value: shown,
-                      textField: true,
-                      onTap: onTap,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minHeight: CoreSpacing.space12,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(child: leading),
-                            const SizedBox(width: CoreSpacing.space2),
-                            ExcludeSemantics(
-                              child: Text(
-                                shown,
-                                style: context.textTheme.titleMediumSemiBold
-                                    .copyWith(
-                                      color: text.isEmpty
-                                          ? colors.textDisable
-                                          : colors.textDark,
-                                    ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: CoreSpacing.space3),
-                  Semantics(
-                    label: context.l10n.markupKindLabel,
-                    child: CoreSelectButton(
-                      key: kindButtonsKey,
-                      tabs: const ['%', r'$'],
-                      selectedIndex: isPercent ? 0 : 1,
-                      onChanged: (index) => onKind(
-                        index == 0
-                            ? MarkupFieldKind.percent
-                            : MarkupFieldKind.amount,
-                      ),
-                    ),
-                  ),
-                ],
+              Positioned.fill(
+                child: Semantics(
+                  container: true,
+                  sortKey: const OrdinalSortKey(0),
+                  label: [label, ...spokenLines].join('\n'),
+                  value: shown,
+                  textField: true,
+                  onTap: onTap,
+                ),
               ),
-              ?footer,
+              Padding(
+                padding: const EdgeInsets.all(MarkupFieldLayout.padding),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    KeyedSubtree(
+                      key: fieldKey,
+                      child: layout == MarkupFieldLayout.sideBySide
+                          ? _sideBySide(value, buttons)
+                          : _stacked(value, buttons),
+                    ),
+                    if (footer case final footer?)
+                      Semantics(
+                        sortKey: const OrdinalSortKey(2),
+                        child: footer,
+                      ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
       ),
     );
   }
+
+  Widget _sideBySide(Widget value, Widget buttons) => Row(
+    children: [
+      Expanded(child: _text(lines)),
+      const SizedBox(width: MarkupFieldLayout.valueGap),
+      ExcludeSemantics(child: value),
+      const SizedBox(width: MarkupFieldLayout.buttonsGap),
+      buttons,
+    ],
+  );
+
+  Widget _stacked(Widget value, Widget buttons) {
+    final name = _text(lines.take(1));
+    final buttonsAtEnd = Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: buttons,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (layout == MarkupFieldLayout.stacked)
+          Row(
+            children: [
+              Expanded(child: name),
+              const SizedBox(width: MarkupFieldLayout.buttonsGap),
+              buttons,
+            ],
+          )
+        else ...[
+          name,
+          const SizedBox(height: CoreSpacing.space2),
+          buttonsAtEnd,
+          const SizedBox(height: CoreSpacing.space2),
+        ],
+        _text(lines.skip(1)),
+        const SizedBox(height: CoreSpacing.space2),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: ExcludeSemantics(
+            child: FittedBox(fit: BoxFit.scaleDown, child: value),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _text(Iterable<MarkupFieldLine> lines) => ExcludeSemantics(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [for (final line in lines) Text(line.text, style: line.style)],
+    ),
+  );
 }
