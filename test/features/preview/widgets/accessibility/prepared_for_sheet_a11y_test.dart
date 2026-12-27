@@ -22,6 +22,7 @@ import 'package:construculator/libraries/estimation/domain/entities/markup_confi
 import 'package:construculator/libraries/estimation/domain/repositories/cost_estimation_repository.dart';
 import 'package:construculator/libraries/estimation/testing/fake_cost_estimation_repository.dart';
 import 'package:construculator/libraries/project/domain/entities/project_contact.dart';
+import 'package:construculator/libraries/project/domain/entities/project_contact_role.dart';
 import 'package:construculator/libraries/project/domain/repositories/project_contact_repository.dart';
 import 'package:construculator/libraries/project/testing/fake_project_contact_repository.dart';
 import 'package:construculator/libraries/router/testing/fake_router.dart';
@@ -124,7 +125,7 @@ void main() {
         id: 'judy',
         projectId: 'project-1',
         name: 'Judy Smith',
-        role: 'Homeowner',
+        role: ProjectContactRole.homeowner,
         email: 'judy@example.com',
       ),
     ]);

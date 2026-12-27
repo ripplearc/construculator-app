@@ -54,6 +54,7 @@ class FakeCostEstimationRepository implements CostEstimationRepository {
 
   /// The estimation id of each call to [updateDetailLevel], in call order.
   final List<String> savedDetailLevelEstimationIds = [];
+
   /// The switch values passed to [updateShowMarkup], in call order.
   final List<bool> savedShowMarkups = [];
 
@@ -63,6 +64,12 @@ class FakeCostEstimationRepository implements CostEstimationRepository {
   /// The names passed to [updatePreparedForName], in call order. Null is a
   /// removal.
   final List<String?> savedPreparedForNames = [];
+
+  /// The last estimate id passed to [updatePreparedForName].
+  String? lastPreparedForEstimationId;
+
+  /// The last project id passed to [updatePreparedForName].
+  String? lastPreparedForProjectId;
 
   @override
   Future<Either<Failure, CostEstimate>> updateMarkupConfiguration({
@@ -145,6 +152,8 @@ class FakeCostEstimationRepository implements CostEstimationRepository {
     required String projectId,
   }) async {
     savedPreparedForNames.add(name);
+    lastPreparedForEstimationId = estimationId;
+    lastPreparedForProjectId = projectId;
     await preparedForHold?.future;
     return saveResult ?? (throw UnimplementedError());
   }

@@ -209,6 +209,8 @@ void main() {
 
         expect(nameResult.getRightOrNull(), saved);
         expect(repository.savedPreparedForNames, ['Judy Smith']);
+        expect(repository.lastPreparedForEstimationId, 'e1');
+        expect(repository.lastPreparedForProjectId, 'p1');
         expect(markupResult.getRightOrNull(), saved);
         expect(levelResult.getRightOrNull(), saved);
         expect(switchResult.getRightOrNull(), saved);

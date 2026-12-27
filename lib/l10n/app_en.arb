@@ -7214,7 +7214,44 @@
   },
   "previewRecipientSaveFailed": "Unable to save the name. Tap it to try again.",
   "@previewRecipientSaveFailed": {
-    "description": "Shown when the picked client name could not be saved"
+    "description": "Shown when the client name could not be taken off the estimate"
+  },
+  "previewRecipientPickFailed": "The name was not saved. Tap {name} to try again.",
+  "@previewRecipientPickFailed": {
+    "description": "Shown when the picked client name could not be saved",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contactRoleHomeowner": "Homeowner",
+  "@contactRoleHomeowner": {
+    "description": "Role of a project contact"
+  },
+  "contactRoleGeneralContractor": "General contractor",
+  "@contactRoleGeneralContractor": {
+    "description": "Role of a project contact"
+  },
+  "contactRolePropertyManager": "Property manager",
+  "@contactRolePropertyManager": {
+    "description": "Role of a project contact"
+  },
+  "contactRoleArchitect": "Architect",
+  "@contactRoleArchitect": {
+    "description": "Role of a project contact"
+  },
+  "contactRoleSubcontractor": "Subcontractor",
+  "@contactRoleSubcontractor": {
+    "description": "Role of a project contact"
+  },
+  "contactRoleSupplier": "Supplier",
+  "@contactRoleSupplier": {
+    "description": "Role of a project contact"
+  },
+  "contactRoleOther": "Other",
+  "@contactRoleOther": {
+    "description": "Role of a project contact"
   },
   "previewRecipientLoadFailed": "Unable to load the contacts.",
   "@previewRecipientLoadFailed": {

@@ -1,5 +1,7 @@
 import 'package:construculator/features/preview/presentation/bloc/prepared_for_bloc/prepared_for_bloc.dart';
+import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/libraries/extensions/build_context_extensions.dart';
+import 'package:construculator/libraries/project/domain/entities/project_contact_role.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -7,7 +9,7 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// The sheet that picks the project contact named under Prepared for.
 // TODO: [CA-1646] Add the "Add contact" row and its form. https://ripplearc.youtrack.cloud/issue/CA-1646
 // TODO: [CA-1698] Use the CoreUI text link button for Remove. https://ripplearc.youtrack.cloud/issue/CA-1698
-// TODO: [CA-1699] Match the failure messages to the storyboard once it has them. https://ripplearc.youtrack.cloud/issue/CA-1699
+// TODO: [CA-1699] Match the messages of a failed removal and a failed load to the storyboard once it has them, and show a failed pick in the red box of frame 2a. https://ripplearc.youtrack.cloud/issue/CA-1699
 class PreparedForSheet extends StatelessWidget {
   /// Key of the line shown when the project has no contacts.
   static const emptyKey = Key('prepared_for_empty');
@@ -49,11 +51,13 @@ class PreparedForSheet extends StatelessWidget {
       },
       builder: (context, state) {
         final rows = state.rows;
-        final error = state.saveFailed
-            ? l10n.previewRecipientSaveFailed
-            : state.loadFailed
-            ? l10n.previewRecipientLoadFailed
-            : null;
+        final error = switch (state) {
+          PreparedForState(saveFailed: true, :final failedName?) =>
+            l10n.previewRecipientPickFailed(failedName),
+          PreparedForState(saveFailed: true) => l10n.previewRecipientSaveFailed,
+          PreparedForState(loadFailed: true) => l10n.previewRecipientLoadFailed,
+          _ => null,
+        };
         final list = SingleChildScrollView(
           padding: const EdgeInsets.only(bottom: CoreSpacing.space4),
           child: Column(
@@ -76,14 +80,16 @@ class PreparedForSheet extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: CoreSpacing.space2),
+                    const SizedBox(height: CoreSpacing.space1),
                     Text(
                       l10n.previewRecipientSheetSubtitle,
                       style: text.bodySmallRegular.copyWith(
                         color: colors.textBody,
                       ),
                     ),
-                    const SizedBox(height: CoreSpacing.space6),
+                    const SizedBox(
+                      height: CoreSpacing.space6 + CoreSpacing.space1,
+                    ),
                     Text(
                       l10n.previewRecipientContactsLabel,
                       style: text.bodySmallSemiBold.copyWith(
@@ -93,6 +99,7 @@ class PreparedForSheet extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: CoreSpacing.space2),
               if (rows != null && rows.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(CoreSpacing.space4),
@@ -104,15 +111,8 @@ class PreparedForSheet extends StatelessWidget {
                     ),
                   ),
                 ),
-              for (final row in rows ?? const <PreparedForRow>[]) ...[
+              for (final row in rows ?? const <PreparedForRow>[])
                 _ContactRow(key: rowKey(row.contactId), row: row),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: CoreSpacing.space4,
-                  ),
-                  child: CoreDivider(),
-                ),
-              ],
               if (state.currentName != null)
                 Semantics(
                   button: true,
@@ -160,16 +160,26 @@ class PreparedForSheet extends StatelessWidget {
 
 // TODO: [CA-1508] Use the CoreUI radio row. https://ripplearc.youtrack.cloud/issue/CA-1508
 class _ContactRow extends StatelessWidget {
-  static const double _avatarSize = CoreSpacing.space10;
-
   final PreparedForRow row;
 
   const _ContactRow({super.key, required this.row});
+
+  String _roleWords(AppLocalizations l10n) => switch (row.role) {
+    null => '',
+    ProjectContactRole.homeowner => l10n.contactRoleHomeowner,
+    ProjectContactRole.generalContractor => l10n.contactRoleGeneralContractor,
+    ProjectContactRole.propertyManager => l10n.contactRolePropertyManager,
+    ProjectContactRole.architect => l10n.contactRoleArchitect,
+    ProjectContactRole.subcontractor => l10n.contactRoleSubcontractor,
+    ProjectContactRole.supplier => l10n.contactRoleSupplier,
+    _ => row.otherRole ?? l10n.contactRoleOther,
+  };
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colorTheme;
     final text = context.textTheme;
+    final role = _roleWords(context.l10n);
     return MergeSemantics(
       child: Semantics(
         button: true,
@@ -187,24 +197,22 @@ class _ContactRow extends StatelessWidget {
             child: Row(
               children: [
                 ExcludeSemantics(
-                  child: Container(
-                    width: _avatarSize,
-                    height: _avatarSize,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: colors.backgroundBlueLight,
-                      shape: BoxShape.circle,
-                    ),
+                  child: CoreAvatar(
+                    radius: CoreSpacing.space5,
+                    backgroundColor: colors.backgroundBlueLight,
                     child: row.initials.isEmpty
                         ? CoreIconWidget(
                             icon: CoreIcons.person,
                             size: CoreIconSize.size24,
                             color: colors.iconDark,
                           )
-                        : Text(
-                            row.initials,
-                            style: text.bodyMediumSemiBold.copyWith(
-                              color: colors.iconDark,
+                        : FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              row.initials,
+                              style: text.bodyLargeSemiBold.copyWith(
+                                color: colors.textLink,
+                              ),
                             ),
                           ),
                   ),
@@ -222,15 +230,8 @@ class _ContactRow extends StatelessWidget {
                           color: colors.textHeadline,
                         ),
                       ),
-                      if (row.detail.isNotEmpty)
-                        Text(
-                          row.detail,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.bodyMediumRegular.copyWith(
-                            color: colors.textBody,
-                          ),
-                        ),
+                      if (role.isNotEmpty || row.email.isNotEmpty)
+                        _RoleAndEmail(role: role, email: row.email),
                     ],
                   ),
                 ),
@@ -244,6 +245,44 @@ class _ContactRow extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _RoleAndEmail extends StatelessWidget {
+  final String role;
+  final String email;
+
+  const _RoleAndEmail({required this.role, required this.email});
+
+  @override
+  Widget build(BuildContext context) {
+    final style = context.textTheme.bodyMediumRegular.copyWith(
+      color: context.colorTheme.textBody,
+    );
+    return LayoutBuilder(
+      builder: (context, line) => Row(
+        children: [
+          Flexible(
+            child: Text(
+              role,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: style,
+            ),
+          ),
+          if (email.isNotEmpty)
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: line.maxWidth),
+              child: Text(
+                role.isEmpty ? email : ' · $email',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: style,
+              ),
+            ),
+        ],
       ),
     );
   }

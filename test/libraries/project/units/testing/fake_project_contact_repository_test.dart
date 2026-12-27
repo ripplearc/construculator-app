@@ -14,4 +14,17 @@ void main() {
     expect(result.getLeftOrNull(), UnexpectedFailure());
     expect(fake.watchedProjectIds, ['project-1']);
   });
+
+  test('emits the events of the stream when one is set', () async {
+    // ignore: no_direct_instantiation, reason: the fake under test
+    final fake = FakeProjectContactRepository()
+      ..contactsStream = Stream.fromIterable([
+        Left(UnexpectedFailure()),
+        const Right([]),
+      ]);
+
+    final results = await fake.watchContacts('project-1').toList();
+
+    expect(results.map((result) => result.isRight()), [false, true]);
+  });
 }

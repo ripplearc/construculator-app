@@ -1,8 +1,9 @@
+import 'package:characters/characters.dart';
 import 'package:construculator/libraries/estimation/domain/repositories/cost_estimation_repository.dart';
 import 'package:construculator/libraries/project/domain/entities/project_contact.dart';
+import 'package:construculator/libraries/project/domain/entities/project_contact_role.dart';
 import 'package:construculator/libraries/project/domain/repositories/project_contact_repository.dart';
 import 'package:equatable/equatable.dart';
-import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 part 'prepared_for_event.dart';
@@ -10,8 +11,8 @@ part 'prepared_for_state.dart';
 
 /// Drives the sheet that picks the name printed under Prepared for.
 ///
-/// The estimate keeps the name itself, so the row of every contact with that
-/// name is marked.
+/// The estimate keeps the name itself and not the contact, so the first contact
+/// with that name is marked, and only that one.
 class PreparedForBloc extends Bloc<PreparedForEvent, PreparedForState> {
   final ProjectContactRepository _contacts;
   final CostEstimationRepository _estimates;
@@ -69,7 +70,7 @@ class PreparedForBloc extends Bloc<PreparedForEvent, PreparedForState> {
     emit(
       result.isRight()
           ? state.copyWith(done: true)
-          : state.copyWith(saveFailed: true),
+          : state.copyWith(saveFailed: true, failedName: name),
     );
   }
 
@@ -82,17 +83,21 @@ class PreparedForBloc extends Bloc<PreparedForEvent, PreparedForState> {
       final key = contact.name.toLowerCase();
       counts[key] = (counts[key] ?? 0) + 1;
     }
+    final marked = contacts.indexWhere(
+      (contact) => contact.name == currentName,
+    );
     return [
-      for (final contact in contacts)
+      for (final (index, contact) in contacts.indexed)
         PreparedForRow(
           contactId: contact.id,
           name: contact.name,
           initials: _initials(contact.name),
-          detail: [
-            ?contact.role,
-            if ((counts[contact.name.toLowerCase()] ?? 0) > 1) contact.email,
-          ].join(' · '),
-          selected: contact.name == currentName,
+          role: contact.role,
+          otherRole: contact.otherRole,
+          email: (counts[contact.name.toLowerCase()] ?? 0) > 1
+              ? contact.email
+              : '',
+          selected: index == marked,
         ),
     ];
   }

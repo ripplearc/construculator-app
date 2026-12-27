@@ -4673,5 +4673,31 @@ class AppLocalizationsEn extends AppLocalizations {
       'Unable to save the name. Tap it to try again.';
 
   @override
+  String previewRecipientPickFailed(String name) {
+    return 'The name was not saved. Tap $name to try again.';
+  }
+
+  @override
+  String get contactRoleHomeowner => 'Homeowner';
+
+  @override
+  String get contactRoleGeneralContractor => 'General contractor';
+
+  @override
+  String get contactRolePropertyManager => 'Property manager';
+
+  @override
+  String get contactRoleArchitect => 'Architect';
+
+  @override
+  String get contactRoleSubcontractor => 'Subcontractor';
+
+  @override
+  String get contactRoleSupplier => 'Supplier';
+
+  @override
+  String get contactRoleOther => 'Other';
+
+  @override
   String get previewRecipientLoadFailed => 'Unable to load the contacts.';
 }

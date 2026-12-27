@@ -23,6 +23,7 @@ import 'package:construculator/libraries/estimation/domain/entities/markup_confi
 import 'package:construculator/libraries/estimation/domain/repositories/cost_estimation_repository.dart';
 import 'package:construculator/libraries/estimation/testing/fake_cost_estimation_repository.dart';
 import 'package:construculator/libraries/project/domain/entities/project_contact.dart';
+import 'package:construculator/libraries/project/domain/entities/project_contact_role.dart';
 import 'package:construculator/libraries/project/domain/repositories/project_contact_repository.dart';
 import 'package:construculator/libraries/project/testing/fake_project_contact_repository.dart';
 import 'package:construculator/libraries/router/testing/fake_router.dart';
@@ -31,6 +32,7 @@ import 'package:construculator/libraries/storage/testing/fake_device_space_stora
 import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
@@ -45,6 +47,7 @@ void main() {
   final l10n = AppLocalizationsEn();
 
   const estimateId = 'test-id';
+  const projectId = 'project-1';
   const line = MarkupLine(
     id: 'line-1',
     category: MarkupCategory.material,
@@ -66,6 +69,7 @@ void main() {
 
   CostEstimate estimate({String? preparedFor}) => CostEstimate.defaultEstimate(
     id: estimateId,
+    projectId: projectId,
     estimateName: 'Bedroom 2',
     markupConfiguration: tenPercent,
   ).copyWith(preparedForName: preparedFor);
@@ -136,13 +140,15 @@ void main() {
   ProjectContact contact(
     String id,
     String name, {
-    String? role,
+    ProjectContactRole? role,
+    String? otherRole,
     String? email,
   }) => ProjectContact(
     id: id,
-    projectId: 'project-1',
+    projectId: projectId,
     name: name,
     role: role,
+    otherRole: otherRole,
     email: email ?? '$id@example.com',
   );
 
@@ -164,7 +170,7 @@ void main() {
 
   setUp(() {
     fakeContacts.contacts = Right([
-      contact('judy', 'Judy Smith', role: 'Homeowner'),
+      contact('judy', 'Judy Smith', role: ProjectContactRole.homeowner),
       contact('marco', 'marco reyes'),
     ]);
   });
@@ -187,17 +193,112 @@ void main() {
       tester,
     ) async {
       fakeContacts.contacts = Right([
-        contact('judy', 'Judy Smith', role: 'Homeowner', email: 'a@x.com'),
+        contact(
+          'judy',
+          'Judy Smith',
+          role: ProjectContactRole.homeowner,
+          email: 'a@x.com',
+        ),
         contact('other', 'judy smith', email: 'b@x.com'),
       ]);
 
       await openSheet(tester);
 
-      expect(inRow(judy, 'Homeowner · a@x.com'), findsOneWidget);
+      expect(inRow(judy, 'Homeowner'), findsOneWidget);
+      expect(inRow(judy, ' · a@x.com'), findsOneWidget);
       expect(
         inRow(find.byKey(PreparedForSheet.rowKey('other')), 'b@x.com'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('keeps the whole email when the role is long', (tester) async {
+      fakeContacts.contacts = Right([
+        contact(
+          'judy',
+          'Judy Smith',
+          role: ProjectContactRole.generalContractor,
+          email: 'judy.smith@smithbuild.com',
+        ),
+        contact(
+          'other',
+          'Judy Smith',
+          role: ProjectContactRole.propertyManager,
+          email: 'judy.smith@smithhomes.com',
+        ),
+      ]);
+      await openPage(tester);
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpAndSettle();
+      await tester.tap(placeholder);
+      await tester.pumpAndSettle();
+
+      final email = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: judy,
+          matching: find.textContaining('judy.smith@smithbuild.com'),
+        ),
+      );
+      expect(email.didExceedMaxLines, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('marks one row when two contacts have the printed name', (
+      tester,
+    ) async {
+      fakeContacts.contacts = Right([
+        contact('judy', 'Judy Smith'),
+        contact('other', 'Judy Smith'),
+      ]);
+
+      await openSheet(tester, preparedFor: 'Judy Smith');
+
+      expect(radioIn(judy, CoreIcons.radioChecked), findsOneWidget);
+      expect(
+        radioIn(find.byKey(PreparedForSheet.rowKey('other')), CoreIcons.radio),
+        findsOneWidget,
+      );
+    });
+
+    for (final (role, otherRole, words) in [
+      (ProjectContactRole.homeowner, null, 'Homeowner'),
+      (ProjectContactRole.generalContractor, null, 'General contractor'),
+      (ProjectContactRole.propertyManager, null, 'Property manager'),
+      (ProjectContactRole.architect, null, 'Architect'),
+      (ProjectContactRole.subcontractor, null, 'Subcontractor'),
+      (ProjectContactRole.supplier, null, 'Supplier'),
+      (ProjectContactRole.other, null, 'Other'),
+      (ProjectContactRole.other, 'Site lead', 'Site lead'),
+      (const ProjectContactRole('inspector'), null, 'Other'),
+    ]) {
+      testWidgets('prints ${role.code} with $otherRole typed as "$words"', (
+        tester,
+      ) async {
+        fakeContacts.contacts = Right([
+          contact('judy', 'Judy Smith', role: role, otherRole: otherRole),
+        ]);
+
+        await openSheet(tester);
+
+        expect(inRow(judy, words), findsOneWidget);
+      });
+    }
+
+    testWidgets('keeps both initials inside the circle at 200% text', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await openSheet(tester);
+
+      final circle = tester.getRect(
+        find.descendant(of: judy, matching: find.byType(CoreAvatar)),
+      );
+      final initials = tester.getRect(inRow(judy, 'JS'));
+      expect(circle.expandToInclude(initials), circle);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('shows a person icon for a name with no letter or digit', (
@@ -225,6 +326,24 @@ void main() {
 
       expect(find.text(l10n.previewRecipientLoadFailed), findsOneWidget);
     });
+
+    testWidgets('takes the error away when the contacts arrive', (
+      tester,
+    ) async {
+      final events = StreamController<Either<Failure, List<ProjectContact>>>();
+      addTearDown(events.close);
+      fakeContacts.contactsStream = events.stream;
+      await openSheet(tester);
+      events.add(Left(UnexpectedFailure()));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.previewRecipientLoadFailed), findsOneWidget);
+
+      events.add(Right([contact('judy', 'Judy Smith')]));
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.previewRecipientLoadFailed), findsNothing);
+      expect(judy, findsOneWidget);
+    });
   });
 
   group('picking', () {
@@ -235,6 +354,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(fakeEstimates.savedPreparedForNames, ['Judy Smith']);
+      expect(fakeEstimates.lastPreparedForEstimationId, estimateId);
+      expect(fakeEstimates.lastPreparedForProjectId, projectId);
       expect(judy, findsNothing);
     });
 
@@ -268,8 +389,54 @@ void main() {
       await tester.tap(judy);
       await tester.pumpAndSettle();
 
-      expect(find.text(l10n.previewRecipientSaveFailed), findsOneWidget);
+      expect(
+        find.text('The name was not saved. Tap Judy Smith to try again.'),
+        findsOneWidget,
+      );
       expect(judy, findsOneWidget);
+    });
+
+    testWidgets('keeps its own words when a removal fails after a pick', (
+      tester,
+    ) async {
+      fakeEstimates.saveResult = Left(UnexpectedFailure());
+      await openSheet(tester, preparedFor: 'marco reyes');
+      await tester.tap(judy);
+      await tester.pumpAndSettle();
+
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.previewRecipientSaveFailed), findsOneWidget);
+      expect(
+        find.text(l10n.previewRecipientPickFailed('Judy Smith')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('takes the message away when the next try is saved', (
+      tester,
+    ) async {
+      fakeEstimates.saveResult = Left(UnexpectedFailure());
+      await openSheet(tester);
+      await tester.tap(judy);
+      await tester.pumpAndSettle();
+      final hold = Completer<void>();
+      fakeEstimates
+        ..saveResult = Right(estimate())
+        ..preparedForHold = hold;
+
+      await tester.tap(judy);
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        find.text(l10n.previewRecipientPickFailed('Judy Smith')),
+        findsNothing,
+      );
+      hold.complete();
+      await tester.pumpAndSettle();
+      expect(judy, findsNothing);
     });
   });
 
@@ -308,7 +475,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text(l10n.previewRecipientSaveFailed).hitTestable(),
+        find.text(l10n.previewRecipientPickFailed('Contact 14')).hitTestable(),
         findsOneWidget,
       );
     });
@@ -349,7 +516,12 @@ void main() {
 
   testWidgets('cuts a long name and role to one line each', (tester) async {
     fakeContacts.contacts = Right([
-      contact('judy', 'Judy ' * 12, role: 'Owner ' * 7),
+      contact(
+        'judy',
+        'Judy ' * 12,
+        role: ProjectContactRole.other,
+        otherRole: 'Owner ' * 6,
+      ),
     ]);
 
     await openSheet(tester);

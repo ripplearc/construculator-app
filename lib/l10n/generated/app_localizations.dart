@@ -7462,11 +7462,59 @@ abstract class AppLocalizations {
   /// **'Remove name from the estimate'**
   String get previewRecipientRemove;
 
-  /// Shown when the picked client name could not be saved
+  /// Shown when the client name could not be taken off the estimate
   ///
   /// In en, this message translates to:
   /// **'Unable to save the name. Tap it to try again.'**
   String get previewRecipientSaveFailed;
+
+  /// Shown when the picked client name could not be saved
+  ///
+  /// In en, this message translates to:
+  /// **'The name was not saved. Tap {name} to try again.'**
+  String previewRecipientPickFailed(String name);
+
+  /// Role of a project contact
+  ///
+  /// In en, this message translates to:
+  /// **'Homeowner'**
+  String get contactRoleHomeowner;
+
+  /// Role of a project contact
+  ///
+  /// In en, this message translates to:
+  /// **'General contractor'**
+  String get contactRoleGeneralContractor;
+
+  /// Role of a project contact
+  ///
+  /// In en, this message translates to:
+  /// **'Property manager'**
+  String get contactRolePropertyManager;
+
+  /// Role of a project contact
+  ///
+  /// In en, this message translates to:
+  /// **'Architect'**
+  String get contactRoleArchitect;
+
+  /// Role of a project contact
+  ///
+  /// In en, this message translates to:
+  /// **'Subcontractor'**
+  String get contactRoleSubcontractor;
+
+  /// Role of a project contact
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier'**
+  String get contactRoleSupplier;
+
+  /// Role of a project contact
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get contactRoleOther;
 
   /// Shown when the contacts could not be read
   ///
