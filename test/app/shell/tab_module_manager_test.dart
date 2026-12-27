@@ -81,6 +81,7 @@ void main() {
 
     group('with custom providers', () {
       late _FakeTabModuleProvider fakeProvider;
+      late _TestShellModule module;
       late TabModuleManager customManager;
 
       setUp(() {
@@ -98,7 +99,8 @@ void main() {
           appVersion: '1.0.0',
           sessionService: FakeSessionService(),
         );
-        Modular.init(_TestShellModule(appBootstrap));
+        module = _TestShellModule(appBootstrap);
+        Modular.init(module);
         customManager = Modular.get<TabModuleManager>();
         fakeProvider = Modular.get<_FakeTabModuleProvider>();
       });
@@ -114,9 +116,14 @@ void main() {
       });
 
       test('providerFor returns the registered provider for each tab', () {
-        for (final tab in ShellTab.values) {
-          expect(customManager.providerFor(tab), same(fakeProvider));
-        }
+        expect(
+          customManager.providerFor(ShellTab.calculations),
+          same(fakeProvider),
+        );
+        expect(
+          customManager.providerFor(ShellTab.estimates),
+          same(module.estimatesProvider),
+        );
       });
     });
 
@@ -234,6 +241,7 @@ class _FakeTabModuleProvider implements TabModuleProvider {
 
 class _TestShellModule extends Module {
   final AppBootstrap appBootstrap;
+  final estimatesProvider = _FakeTabModuleProvider();
 
   _TestShellModule(this.appBootstrap);
 
@@ -245,10 +253,7 @@ class _TestShellModule extends Module {
         appBootstrap,
         providers: {
           ShellTab.calculations: i.get<_FakeTabModuleProvider>(),
-          // Only calculations' load-call-count is asserted on below; this
-          // second entry exists solely to satisfy the minimum-tab-floor
-          // check.
-          ShellTab.estimates: i.get<_FakeTabModuleProvider>(),
+          ShellTab.estimates: estimatesProvider,
         },
       ),
     );
