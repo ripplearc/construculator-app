@@ -11,6 +11,7 @@ EstimateCostLine _line({
   CostLineUnit? unit = CostLineUnit.pieces,
   double wastePercent = 0,
   int unitPriceCents = 100,
+  int costCents = 100,
 }) => EstimateCostLine(
   id: id,
   category: category,
@@ -19,6 +20,7 @@ EstimateCostLine _line({
   unit: unit,
   wastePercent: wastePercent,
   unitPriceCents: unitPriceCents,
+  costCents: costCents,
 );
 
 void main() {
@@ -36,6 +38,7 @@ void main() {
           quantity: 1,
           unit: null,
           unitPriceCents: 1,
+          costCents: 1,
         ).wastePercent,
         0,
       );
@@ -49,6 +52,7 @@ void main() {
       'unit': _line(unit: null),
       'waste': _line(wastePercent: 5),
       'price': _line(unitPriceCents: 101),
+      'cost': _line(costCents: 101),
     };
     changes.forEach((field, changed) {
       test('differs from a line with another $field', () {

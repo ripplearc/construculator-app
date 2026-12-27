@@ -140,6 +140,7 @@ void main() {
           quantity: 410.67,
           unit: CostLineUnit.squareFeet,
           unitPriceCents: 250,
+          costCents: 102668,
         ),
         EstimateCostLine(
           id: 'hang',
@@ -148,6 +149,7 @@ void main() {
           quantity: 16,
           unit: CostLineUnit.hours,
           unitPriceCents: 5200,
+          costCents: 83200,
         ),
         EstimateCostLine(
           id: 'excavator',
@@ -156,6 +158,7 @@ void main() {
           quantity: 4,
           unit: CostLineUnit.days,
           unitPriceCents: 14500,
+          costCents: 58000,
         ),
         EstimateCostLine(
           id: 'excavator-delivery',
@@ -164,6 +167,7 @@ void main() {
           quantity: 1,
           unit: null,
           unitPriceCents: 8500,
+          costCents: 8500,
         ),
       ]);
     });

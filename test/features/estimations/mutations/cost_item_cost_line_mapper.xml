@@ -67,13 +67,13 @@
         <regex pattern="\(isByDay \? item\.dailyRate : item\.jobAmount\)" dotAll="false" id="cost_item_cost_line_mapper.equipment_rate_swapped">
             <mutation text="(isByDay ? item.jobAmount : item.dailyRate)"/>
         </regex>
-        <regex pattern="_cents\(deliveryFee\.amount\) &gt; 0\)" dotAll="false" id="cost_item_cost_line_mapper.delivery_free_gets_a_line">
-            <mutation text="_cents(deliveryFee.amount) &gt;= 0)"/>
+        <regex pattern="if \(deliveryCents &gt; 0\)" dotAll="false" id="cost_item_cost_line_mapper.delivery_free_gets_a_line">
+            <mutation text="if (deliveryCents &gt;= 0)"/>
         </regex>
-        <regex pattern="if \(deliveryFee != null &amp;&amp; _cents\(deliveryFee\.amount\) &gt; 0\)" dotAll="false" id="cost_item_cost_line_mapper.delivery_always_dropped">
+        <regex pattern="if \(deliveryCents &gt; 0\)" dotAll="false" id="cost_item_cost_line_mapper.delivery_always_dropped">
             <mutation text="if (false)"/>
         </regex>
-        <regex pattern="unitPriceCents: _cents\(deliveryFee\.amount\)," dotAll="false" id="cost_item_cost_line_mapper.delivery_price_zeroed">
+        <regex pattern="unitPriceCents: deliveryCents," dotAll="false" id="cost_item_cost_line_mapper.delivery_price_zeroed">
             <mutation text="unitPriceCents: 0,"/>
         </regex>
         <regex pattern="id: '\$\{item\.id\}\$_deliverySuffix'," dotAll="false" id="cost_item_cost_line_mapper.delivery_id_is_the_item_id">
@@ -99,6 +99,15 @@
         </regex>
         <regex pattern="quantity &gt; 0 \?" dotAll="false" id="cost_item_cost_line_mapper.labor_quantity_boundary_gte">
             <mutation text="quantity &gt;= 0 ?"/>
+        </regex>
+        <regex pattern="costCents: _cents\(item\.itemTotalCost\)," dotAll="false" id="cost_item_cost_line_mapper.cost_zeroed">
+            <mutation text="costCents: 0,"/>
+        </regex>
+        <regex pattern="costCents: _cents\(item\.itemTotalCost\) - deliveryCents," dotAll="false" id="cost_item_cost_line_mapper.equipment_cost_keeps_delivery">
+            <mutation text="costCents: _cents(item.itemTotalCost),"/>
+        </regex>
+        <regex pattern="          costCents: deliveryCents," dotAll="false" id="cost_item_cost_line_mapper.delivery_cost_zeroed">
+            <mutation text="          costCents: 0,"/>
         </regex>
     </rules>
 

@@ -34,6 +34,10 @@ class EstimateCostLine extends Equatable {
   /// burden. Waste is not in it, because waste adds to [quantity].
   final int unitPriceCents;
 
+  /// The cost of the whole line in whole cents, as the estimate shows it. It
+  /// carries waste and burden. A delivery fee is not in the equipment line.
+  final int costCents;
+
   /// Creates a cost line.
   const EstimateCostLine({
     required this.id,
@@ -42,6 +46,7 @@ class EstimateCostLine extends Equatable {
     required this.quantity,
     required this.unit,
     required this.unitPriceCents,
+    required this.costCents,
     this.wastePercent = 0,
   });
 
@@ -54,5 +59,6 @@ class EstimateCostLine extends Equatable {
     unit,
     wastePercent,
     unitPriceCents,
+    costCents,
   ];
 }

@@ -8,8 +8,9 @@ import 'package:construculator/libraries/estimation/domain/entities/estimate_cos
 /// The unit price of a labor line is the item total divided by its quantity,
 /// so it carries the burden. A labor line with no quantity uses its labor rate.
 /// A material line keeps its exact quantity and its waste apart. An equipment
-/// delivery fee is its own line with a quantity of 1. Every amount is whole
-/// cents, rounded half up.
+/// delivery fee is its own line with a quantity of 1. The cost of a line is the
+/// saved total of its item, so it is the cost the estimate shows. Every amount
+/// is whole cents, rounded half up.
 class CostItemCostLineMapper {
   static const int _centsPerDollar = 100;
   static const double _halfUpGuard = 1e-7;
@@ -37,6 +38,7 @@ class CostItemCostLineMapper {
     unit: _unitOf(item.quantity.unit),
     wastePercent: item.wastePercent ?? 0,
     unitPriceCents: _cents(item.unitPrice.amount),
+    costCents: _cents(item.itemTotalCost),
   );
 
   EstimateCostLine _labor(LaborCostItem item) {
@@ -62,12 +64,13 @@ class CostItemCostLineMapper {
             ? item.itemTotalCost / quantity
             : item.calculation[_laborRateKey] ?? 0,
       ),
+      costCents: _cents(item.itemTotalCost),
     );
   }
 
   List<EstimateCostLine> _equipment(EquipmentCostItem item) {
     final isByDay = item.pricingMethod == EquipmentPricingMethod.day;
-    final deliveryFee = item.deliveryFee;
+    final deliveryCents = _cents(item.deliveryFee?.amount ?? 0);
     return [
       EstimateCostLine(
         id: item.id,
@@ -78,15 +81,17 @@ class CostItemCostLineMapper {
         unitPriceCents: _cents(
           (isByDay ? item.dailyRate : item.jobAmount)?.amount ?? 0,
         ),
+        costCents: _cents(item.itemTotalCost) - deliveryCents,
       ),
-      if (deliveryFee != null && _cents(deliveryFee.amount) > 0)
+      if (deliveryCents > 0)
         EstimateCostLine(
           id: '${item.id}$_deliverySuffix',
           category: CostLineCategory.equipment,
           name: item.itemName,
           quantity: 1,
           unit: null,
-          unitPriceCents: _cents(deliveryFee.amount),
+          unitPriceCents: deliveryCents,
+          costCents: deliveryCents,
         ),
     ];
   }

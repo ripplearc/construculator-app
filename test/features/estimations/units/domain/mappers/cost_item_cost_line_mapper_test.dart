@@ -14,12 +14,13 @@ MaterialCostItem _material({
   required double quantity,
   required Unit unit,
   double? waste,
+  double? total,
 }) => MaterialCostItem(
   id: id,
   estimateId: 'estimate-1',
   itemName: name,
   calculation: const {},
-  itemTotalCost: price * quantity,
+  itemTotalCost: total ?? price * quantity,
   createdAt: _moment,
   updatedAt: _moment,
   currency: 'USD',
@@ -62,7 +63,11 @@ EquipmentCostItem _equipment({
   estimateId: 'estimate-1',
   itemName: 'Equipment $id',
   calculation: const {},
-  itemTotalCost: 0,
+  itemTotalCost:
+      (method == EquipmentPricingMethod.day
+          ? (days ?? 0) * (dailyRate ?? 0)
+          : jobAmount ?? 0) +
+      (delivery ?? 0),
   createdAt: _moment,
   updatedAt: _moment,
   currency: 'USD',
@@ -99,6 +104,7 @@ void main() {
             quantity: 410.67,
             unit: CostLineUnit.squareFeet,
             unitPriceCents: 250,
+            costCents: 102668,
           ),
         ]);
       });
@@ -137,6 +143,25 @@ void main() {
             .single;
 
         expect(line.wastePercent, 0);
+      });
+
+      test('costs the total of the estimate, where the cost and the waste are '
+          r'rounded apart (22.5 ft² at $8.75 with 10 percent is $216.57)', () {
+        final line = mapper
+            .map(
+              _material(
+                id: 'tile',
+                name: 'Tile',
+                price: 8.75,
+                quantity: 22.5,
+                unit: Unit.squareFeet,
+                waste: 10,
+                total: 216.57,
+              ),
+            )
+            .single;
+
+        expect(line.costCents, 21657);
       });
 
       test('rounds the price half up to the cent', () {
@@ -232,6 +257,37 @@ void main() {
           expect(line.unitPriceCents, 5868);
         },
       );
+
+      test('costs the total of the estimate, not the hours times the rounded '
+          r'price (10 h, $731.25)', () {
+        final line = mapper
+            .map(
+              _labor(
+                id: 'burdened',
+                total: 731.25,
+                method: LaborCalculationMethodType.perHour,
+                hours: 10,
+              ),
+            )
+            .single;
+
+        expect(line.costCents, 73125);
+      });
+
+      test('keeps the total of a line with no hours', () {
+        final line = mapper
+            .map(
+              _labor(
+                id: 'no-hours',
+                total: 500,
+                method: LaborCalculationMethodType.perHour,
+              ),
+            )
+            .single;
+
+        expect(line.quantity, 0);
+        expect(line.costCents, 50000);
+      });
 
       test('counts days for labor priced per day', () {
         final line = mapper
@@ -335,6 +391,7 @@ void main() {
             quantity: 4,
             unit: CostLineUnit.days,
             unitPriceCents: 14500,
+            costCents: 58000,
           ),
           EstimateCostLine(
             id: 'excavator-delivery',
@@ -343,6 +400,7 @@ void main() {
             quantity: 1,
             unit: null,
             unitPriceCents: 8500,
+            costCents: 8500,
           ),
         ]);
       });
@@ -360,6 +418,7 @@ void main() {
         expect(lines.single.quantity, 1);
         expect(lines.single.unit, isNull);
         expect(lines.single.unitPriceCents, 120050);
+        expect(lines.single.costCents, 120050);
       });
 
       test('gives no delivery line when the fee is not quoted', () {

@@ -13,6 +13,7 @@ void main() {
     quantity: 1,
     unit: CostLineUnit.pieces,
     unitPriceCents: 100,
+    costCents: 100,
   );
   late FakeEstimateCostLinesRepository fake;
 
