@@ -10,6 +10,7 @@ import 'package:construculator/libraries/project/domain/entities/project_entity.
 import 'package:construculator/libraries/project/domain/project_error_type.dart';
 import 'package:construculator/libraries/project/domain/repositories/project_repository.dart';
 import 'package:construculator/libraries/project/interfaces/current_project_notifier.dart';
+import 'package:construculator/libraries/supabase/remote_failure_classifier.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
 
 /// Remote implementation of the project repository.
@@ -167,16 +168,8 @@ class ProjectRepositoryImpl implements ProjectRepository {
               ? await getProjects(userId)
               : <Project>[];
           _emitProjects(projects);
-        } catch (error, stackTrace) {
-          final failure = error is ProjectFailure
-              ? error
-              : ProjectErrorMapper.toFailure(error);
-          _logFailure(
-            'refreshing accessible projects',
-            error,
-            failure,
-            stackTrace,
-          );
+        } on ProjectFailure catch (failure, stackTrace) {
+          // getProjects has already logged it.
           _projectsController?.addError(failure, stackTrace);
           break;
         }
@@ -203,6 +196,7 @@ class ProjectRepositoryImpl implements ProjectRepository {
     ProjectErrorType.unexpectedError,
     ProjectErrorType.unexpectedDatabaseError,
     ProjectErrorType.parsingError,
+    ProjectErrorType.permissionDenied,
   };
 
   void _logFailure(
@@ -213,7 +207,7 @@ class ProjectRepositoryImpl implements ProjectRepository {
   ) {
     final message = 'Error while $operation: ${failure.errorType.name}';
     if (_unexpectedErrorTypes.contains(failure.errorType)) {
-      _logger.error(message, error, stackTrace);
+      _logger.remoteFailure(message, error, stackTrace);
     } else {
       _logger.warning(message, error, stackTrace);
     }

@@ -9,6 +9,7 @@ import 'package:construculator/libraries/project/data/data_source/interfaces/pro
 import 'package:construculator/libraries/project/domain/entities/project_entity.dart';
 import 'package:construculator/libraries/project/domain/repositories/project_search_repository.dart';
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
+import 'package:construculator/libraries/supabase/remote_failure_classifier.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 /// Supabase-backed implementation of [ProjectSearchRepository].
@@ -22,7 +23,7 @@ class ProjectSearchRepositoryImpl implements ProjectSearchRepository {
   /// Creates a [ProjectSearchRepositoryImpl] with the given [_dataSource].
   ProjectSearchRepositoryImpl({required this._dataSource});
 
-  Failure _handleError(Object error, String operation) {
+  Failure _handleError(Object error, StackTrace stackTrace, String operation) {
     if (error is TimeoutException) {
       _logger.warning(
         'Timeout error $operation: '
@@ -40,7 +41,11 @@ class ProjectSearchRepositoryImpl implements ProjectSearchRepository {
     }
 
     if (error is TypeError) {
-      _logger.error('Parsing error $operation: ${error.runtimeType}', error);
+      _logger.error(
+        'Parsing error $operation: ${error.runtimeType}',
+        error,
+        stackTrace,
+      );
       return SearchFailure(errorType: SearchErrorType.parsingError);
     }
 
@@ -59,7 +64,7 @@ class ProjectSearchRepositoryImpl implements ProjectSearchRepository {
       if (postgresErrorCode == PostgresErrorCode.connectionFailure ||
           postgresErrorCode == PostgresErrorCode.unableToConnect ||
           postgresErrorCode == PostgresErrorCode.connectionDoesNotExist) {
-        _logger.error(
+        _logger.warning(
           'PostgreSQL connection error $operation: '
           'code=${error.code}',
           error,
@@ -67,15 +72,20 @@ class ProjectSearchRepositoryImpl implements ProjectSearchRepository {
         return SearchFailure(errorType: SearchErrorType.connectionError);
       }
 
-      _logger.error(
+      _logger.remoteFailure(
         'Unexpected PostgreSQL error $operation: '
         'code=${error.code}',
         error,
+        stackTrace,
       );
       return SearchFailure(errorType: SearchErrorType.unexpectedDatabaseError);
     }
 
-    _logger.error('Unexpected error $operation: ${error.runtimeType}', error);
+    _logger.remoteFailure(
+      'Unexpected error $operation: ${error.runtimeType}',
+      error,
+      stackTrace,
+    );
     return UnexpectedFailure();
   }
 
@@ -104,8 +114,8 @@ class ProjectSearchRepositoryImpl implements ProjectSearchRepository {
       );
       _logger.debug('Search completed: ${dtos.length} projects found');
       return Right(dtos.map((dto) => dto.toDomain()).toList());
-    } catch (e) {
-      return Left(_handleError(e, 'searching projects'));
+    } catch (e, stackTrace) {
+      return Left(_handleError(e, stackTrace, 'searching projects'));
     }
   }
 
@@ -129,8 +139,8 @@ class ProjectSearchRepositoryImpl implements ProjectSearchRepository {
         hasResults: hasResults,
       );
       return const Right(null);
-    } catch (e) {
-      return Left(_handleError(e, 'saving recent project search'));
+    } catch (e, stackTrace) {
+      return Left(_handleError(e, stackTrace, 'saving recent project search'));
     }
   }
 
@@ -147,8 +157,10 @@ class ProjectSearchRepositoryImpl implements ProjectSearchRepository {
       final terms = await _dataSource.getRecentProjectSearches(userId: userId);
       _logger.debug('Fetched ${terms.length} recent project searches');
       return Right(terms);
-    } catch (e) {
-      return Left(_handleError(e, 'fetching recent project searches'));
+    } catch (e, stackTrace) {
+      return Left(
+        _handleError(e, stackTrace, 'fetching recent project searches'),
+      );
     }
   }
 
@@ -168,8 +180,10 @@ class ProjectSearchRepositoryImpl implements ProjectSearchRepository {
         searchTerm: searchTerm,
       );
       return const Right(null);
-    } catch (e) {
-      return Left(_handleError(e, 'deleting recent project search'));
+    } catch (e, stackTrace) {
+      return Left(
+        _handleError(e, stackTrace, 'deleting recent project search'),
+      );
     }
   }
 
@@ -188,8 +202,10 @@ class ProjectSearchRepositoryImpl implements ProjectSearchRepository {
       );
       _logger.debug('Fetched ${suggestions.length} project search suggestions');
       return Right(suggestions);
-    } catch (e) {
-      return Left(_handleError(e, 'fetching project search suggestions'));
+    } catch (e, stackTrace) {
+      return Left(
+        _handleError(e, stackTrace, 'fetching project search suggestions'),
+      );
     }
   }
 }

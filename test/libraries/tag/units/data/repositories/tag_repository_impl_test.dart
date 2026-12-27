@@ -161,7 +161,7 @@ void main() {
 
     for (final failure in failureCasesThatAreLogged) {
       test(
-        'getTags keeps the text of a $failure error out of Sentry',
+        'getTags keeps the text of a $failure error out of Sentry, and reports it at most once',
         () async {
           final sentry = captureSentryForThisTest();
           fakeSupabaseWrapper.shouldThrowOnSelectMatch = true;
@@ -171,10 +171,7 @@ void main() {
 
           await repository.getTags();
 
-          expectNoTextReachedSentry(
-            sentry,
-            textThatMustNotReachSentry(failure.type),
-          );
+            expectReportedOnce(sentry, failure);
         },
       );
     }

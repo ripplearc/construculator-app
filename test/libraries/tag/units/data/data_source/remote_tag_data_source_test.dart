@@ -6,6 +6,8 @@ import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
+import '../../../../../utils/sentry_text_expectations.dart';
+
 Map<String, dynamic> _tagRow({required String id, required String name}) {
   return {
     DatabaseConstants.idColumn: id,
@@ -62,7 +64,9 @@ void main() {
       expect(result, isEmpty);
     });
 
-    test('getTags rethrows when supabaseWrapper.selectMatch throws', () async {
+    test('getTags passes on a failure of supabaseWrapper.selectMatch '
+        'without reporting it', () async {
+      final sentry = captureSentryForThisTest();
       supabaseWrapper.shouldThrowOnSelectMatch = true;
       supabaseWrapper.selectMatchExceptionType = SupabaseExceptionType.postgrest;
 
@@ -70,6 +74,7 @@ void main() {
         () => dataSource.getTags(),
         throwsA(isA<supabase.PostgrestException>()),
       );
+      expectNothingReported(sentry);
     });
   });
 }

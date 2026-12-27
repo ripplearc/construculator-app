@@ -15,94 +15,65 @@ class RemoteProjectDataSource implements ProjectDataSource {
 
   @override
   Future<List<ProjectDto>> getOwnedProjects(String userId) async {
-    try {
-      _logger.debug('Getting owned projects for userId: $userId');
+    _logger.debug('Getting owned projects for userId: $userId');
 
-      final response = await _supabaseWrapper.select(
-        table: DatabaseConstants.projectsTable,
-        filterColumn: DatabaseConstants.creatorUserIdColumn,
-        filterValue: userId,
-      );
+    final response = await _supabaseWrapper.select(
+      table: DatabaseConstants.projectsTable,
+      filterColumn: DatabaseConstants.creatorUserIdColumn,
+      filterValue: userId,
+    );
 
-      return response.map(ProjectDto.fromJson).toList();
-    } catch (error, stackTrace) {
-      _logger.error(
-        'Error while getting owned projects for userId: $userId, error: ${error.runtimeType}',
-        error,
-        stackTrace,
-      );
-      rethrow;
-    }
+    return response.map(ProjectDto.fromJson).toList();
   }
 
   @override
   Future<List<ProjectDto>> getSharedProjects(String userId) async {
-    try {
-      _logger.debug('Getting shared projects for userId: $userId');
+    _logger.debug('Getting shared projects for userId: $userId');
 
-      final memberships = await _supabaseWrapper.select(
-        table: DatabaseConstants.projectMembersTable,
-        filterColumn: DatabaseConstants.userIdColumn,
-        filterValue: userId,
-      );
+    final memberships = await _supabaseWrapper.select(
+      table: DatabaseConstants.projectMembersTable,
+      filterColumn: DatabaseConstants.userIdColumn,
+      filterValue: userId,
+    );
 
-      final projectIds = memberships
-          .map((row) => row[DatabaseConstants.projectIdColumn] as String?)
-          .whereType<String>()
-          .toSet()
-          .toList();
+    final projectIds = memberships
+        .map((row) => row[DatabaseConstants.projectIdColumn] as String?)
+        .whereType<String>()
+        .toSet()
+        .toList();
 
-      if (projectIds.isEmpty) {
-        return [];
-      }
-
-      final projectRows = await _supabaseWrapper.selectWhereIn(
-        table: DatabaseConstants.projectsTable,
-        filterColumn: DatabaseConstants.idColumn,
-        filterValues: projectIds,
-      );
-
-      return projectRows.map(ProjectDto.fromJson).toList();
-    } catch (error, stackTrace) {
-      _logger.error(
-        'Error while getting shared projects for userId: $userId, error: ${error.runtimeType}',
-        error,
-        stackTrace,
-      );
-      rethrow;
+    if (projectIds.isEmpty) {
+      return [];
     }
+
+    final projectRows = await _supabaseWrapper.selectWhereIn(
+      table: DatabaseConstants.projectsTable,
+      filterColumn: DatabaseConstants.idColumn,
+      filterValues: projectIds,
+    );
+
+    return projectRows.map(ProjectDto.fromJson).toList();
   }
 
   @override
   Future<ProjectDto> getProject(String projectId) async {
-    try {
-      _logger.debug('Getting project for projectId: $projectId');
+    _logger.debug('Getting project for projectId: $projectId');
 
-      final row = await _supabaseWrapper.selectSingle(
-        table: DatabaseConstants.projectsTable,
-        filterColumn: DatabaseConstants.idColumn,
-        filterValue: projectId,
+    final row = await _supabaseWrapper.selectSingle(
+      table: DatabaseConstants.projectsTable,
+      filterColumn: DatabaseConstants.idColumn,
+      filterValue: projectId,
+    );
+
+    if (row == null) {
+      _logger.warning('Project not found for projectId: $projectId');
+      throw NotFoundException(
+        Trace.current(),
+        Exception('Project not found for id: $projectId'),
       );
-
-      if (row == null) {
-        _logger.warning('Project not found for projectId: $projectId');
-        throw NotFoundException(
-          Trace.current(),
-          Exception('Project not found for id: $projectId'),
-        );
-      }
-
-      return ProjectDto.fromJson(row);
-    } on NotFoundException {
-      rethrow;
-    } catch (error, stackTrace) {
-      _logger.error(
-        'Error while getting project for projectId: $projectId, error: ${error.runtimeType}',
-        error,
-        stackTrace,
-      );
-      rethrow;
     }
+
+    return ProjectDto.fromJson(row);
   }
 
   @override
@@ -125,15 +96,6 @@ class RemoteProjectDataSource implements ProjectDataSource {
         )
         .map((_) {});
 
-    return MergeStream<void>([
-      ownedProjectsStream,
-      sharedMembershipsStream,
-    ]).doOnError((Object error, StackTrace stackTrace) {
-      _logger.error(
-        'Error while watching project changes for userId: $userId, error: ${error.runtimeType}',
-        error,
-        stackTrace,
-      );
-    });
+    return MergeStream<void>([ownedProjectsStream, sharedMembershipsStream]);
   }
 }

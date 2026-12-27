@@ -226,6 +226,37 @@ void main() {
     });
 
     group('watchProjects', () {
+      for (final failure in [
+        (type: SupabaseExceptionType.unknown, code: null, events: 1),
+        (type: SupabaseExceptionType.timeout, code: null, events: 0),
+        (
+          type: SupabaseExceptionType.postgrest,
+          code: PostgresErrorCode.uniqueViolation,
+          events: 0,
+        ),
+        (
+          type: SupabaseExceptionType.postgrest,
+          code: PostgresErrorCode.rlsViolation,
+          events: 1,
+        ),
+      ]) {
+        test('a refresh that fails with ${failure.type} (${failure.code}) '
+            'sends ${failure.events} Sentry events', () async {
+          final sentry = captureSentryForThisTest();
+          supabaseWrapper.shouldThrowOnSelectMultiple = true;
+          supabaseWrapper.selectMultipleExceptionType = failure.type;
+          supabaseWrapper.postgrestErrorCode = failure.code;
+
+          await expectLater(
+            repository.watchProjects('user-123'),
+            emitsError(isA<ProjectFailure>()),
+          );
+
+          expect(sentry.exceptions, hasLength(failure.events));
+          expect(sentry.messages, isEmpty);
+        });
+      }
+
       test('emits empty list when userId is empty', () async {
         final emittedBatches = <List<Project>>[];
         final emissionReceived = Completer<void>();

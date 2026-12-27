@@ -6,6 +6,8 @@ import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
+import '../../../../../utils/sentry_text_expectations.dart';
+
 Map<String, dynamic> _ownerRow({
   required String id,
   required String firstName,
@@ -81,7 +83,9 @@ void main() {
       expect(result, isEmpty);
     });
 
-    test('fetchOwners rethrows when supabaseWrapper.rpc throws', () async {
+    test('fetchOwners passes on a failure of supabaseWrapper.rpc '
+        'without reporting it', () async {
+      final sentry = captureSentryForThisTest();
       supabaseWrapper.shouldThrowOnRpc = true;
       supabaseWrapper.rpcExceptionType = SupabaseExceptionType.postgrest;
 
@@ -89,6 +93,7 @@ void main() {
         () => dataSource.fetchOwners(),
         throwsA(isA<supabase.PostgrestException>()),
       );
+      expectNothingReported(sentry);
     });
 
     test('fetchOwners skips rows that are not Map<String, dynamic>', () async {

@@ -172,7 +172,7 @@ void main() {
 
     for (final failure in failureCasesThatAreLogged) {
       test(
-        'getOwners keeps the text of a $failure error out of Sentry',
+        'getOwners keeps the text of a $failure error out of Sentry, and reports it at most once',
         () async {
           final sentry = captureSentryForThisTest();
           fakeSupabaseWrapper.shouldThrowOnRpc = true;
@@ -182,10 +182,7 @@ void main() {
 
           await repository.getOwners();
 
-          expectNoTextReachedSentry(
-            sentry,
-            textThatMustNotReachSentry(failure.type),
-          );
+            expectReportedOnce(sentry, failure);
         },
       );
     }

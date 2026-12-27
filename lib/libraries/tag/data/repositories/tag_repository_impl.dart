@@ -6,6 +6,7 @@ import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/global_search/domain/search_error_type.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/supabase/data/supabase_types.dart';
+import 'package:construculator/libraries/supabase/remote_failure_classifier.dart';
 import 'package:construculator/libraries/tag/data/data_source/interfaces/tag_data_source.dart';
 import 'package:construculator/libraries/tag/domain/entities/tag_entity.dart';
 import 'package:construculator/libraries/tag/domain/repositories/tag_repository.dart';
@@ -25,7 +26,7 @@ class TagRepositoryImpl implements TagRepository {
   /// Creates a [TagRepositoryImpl].
   TagRepositoryImpl({required this._dataSource});
 
-  Failure _handleError(Object error, String operation) {
+  Failure _handleError(Object error, StackTrace stackTrace, String operation) {
     if (error is TimeoutException) {
       _logger.warning(
         'Timeout error $operation: '
@@ -43,7 +44,11 @@ class TagRepositoryImpl implements TagRepository {
     }
 
     if (error is TypeError) {
-      _logger.error('Parsing error $operation: ${error.runtimeType}', error);
+      _logger.error(
+        'Parsing error $operation: ${error.runtimeType}',
+        error,
+        stackTrace,
+      );
       return SearchFailure(errorType: SearchErrorType.parsingError);
     }
 
@@ -53,7 +58,7 @@ class TagRepositoryImpl implements TagRepository {
       if (postgresErrorCode == PostgresErrorCode.connectionFailure ||
           postgresErrorCode == PostgresErrorCode.unableToConnect ||
           postgresErrorCode == PostgresErrorCode.connectionDoesNotExist) {
-        _logger.error(
+        _logger.warning(
           'PostgreSQL connection error $operation: '
           'code=${error.code}',
           error,
@@ -61,15 +66,20 @@ class TagRepositoryImpl implements TagRepository {
         return SearchFailure(errorType: SearchErrorType.connectionError);
       }
 
-      _logger.error(
+      _logger.remoteFailure(
         'Unexpected PostgreSQL error $operation: '
         'code=${error.code}',
         error,
+        stackTrace,
       );
       return SearchFailure(errorType: SearchErrorType.unexpectedDatabaseError);
     }
 
-    _logger.error('Unexpected error $operation: ${error.runtimeType}', error);
+    _logger.remoteFailure(
+      'Unexpected error $operation: ${error.runtimeType}',
+      error,
+      stackTrace,
+    );
     return UnexpectedFailure();
   }
 
@@ -79,8 +89,8 @@ class TagRepositoryImpl implements TagRepository {
       _logger.debug('Fetching tags');
       final dtos = await _dataSource.getTags();
       return Right(dtos.map((dto) => dto.toDomain()).toList());
-    } catch (error) {
-      return Left(_handleError(error, 'fetching tags'));
+    } catch (error, stackTrace) {
+      return Left(_handleError(error, stackTrace, 'fetching tags'));
     }
   }
 }

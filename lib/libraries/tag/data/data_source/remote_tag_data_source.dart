@@ -14,19 +14,14 @@ class RemoteTagDataSource implements TagDataSource {
 
   @override
   Future<List<TagDto>> getTags() async {
-    try {
-      _logger.debug('Fetching all tags');
+    _logger.debug('Fetching all tags');
 
-      final rows = await _supabaseWrapper.selectMatch(
-        table: DatabaseConstants.tagsTable,
-        filters: const {},
-        orderBy: DatabaseConstants.nameColumn,
-      );
+    final rows = await _supabaseWrapper.selectMatch(
+      table: DatabaseConstants.tagsTable,
+      filters: const {},
+      orderBy: DatabaseConstants.nameColumn,
+    );
 
-      return rows.map(TagDto.fromJson).toList();
-    } catch (error, stackTrace) {
-      _logger.error('Error while fetching tags', error, stackTrace);
-      rethrow;
-    }
+    return rows.map(TagDto.fromJson).toList();
   }
 }

@@ -21,18 +21,13 @@ class RemoteOwnerDataSource implements OwnerDataSource {
   Future<List<UserProfileDto>> fetchOwners() async {
     _logger.debug('Fetching project owners');
 
-    try {
-      final rows = await _supabaseWrapper.rpc<List<dynamic>>(
-        DatabaseConstants.projectOwnersRpcFunction,
-      );
+    final rows = await _supabaseWrapper.rpc<List<dynamic>>(
+      DatabaseConstants.projectOwnersRpcFunction,
+    );
 
-      return rows
-          .whereType<Map<String, dynamic>>()
-          .map(UserProfileDto.fromJson)
-          .toList();
-    } catch (error, stackTrace) {
-      _logger.error('Error while fetching project owners', error, stackTrace);
-      rethrow;
-    }
+    return rows
+        .whereType<Map<String, dynamic>>()
+        .map(UserProfileDto.fromJson)
+        .toList();
   }
 }
