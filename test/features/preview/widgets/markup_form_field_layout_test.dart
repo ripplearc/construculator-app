@@ -490,6 +490,56 @@ void main() {
     });
   }
 
+  group('fitting', () {
+    const longWord = 'Subcontractorsandsuppliers';
+
+    Future<MarkupFieldLayout> fitting(
+      WidgetTester tester,
+      List<List<String>> fields,
+    ) async {
+      await openAt(tester, width: 360, textScale: 1, mode: MarkupMode.overall);
+      final context = tester.element(find.byType(MarkupFormSheet));
+      const style = TextStyle(fontSize: 14);
+      return MarkupFieldLayout.fitting(
+        context,
+        width: 328,
+        fields: [
+          for (final lines in fields)
+            [for (final line in lines) MarkupFieldLine(line, style)],
+        ],
+      );
+    }
+
+    testWidgets('puts the buttons under the name when the name of any field '
+        'does not fit beside them', (tester) async {
+      final layout = await fitting(tester, [
+        [longWord, 'Cost'],
+        ['Labor', 'Cost'],
+      ]);
+
+      expect(layout, buttonsUnderName);
+    });
+
+    testWidgets('stacks when a line under the name of any field does not fit '
+        'beside the value', (tester) async {
+      final layout = await fitting(tester, [
+        ['Materials', longWord],
+        ['Labor', 'Cost'],
+      ]);
+
+      expect(layout, stacked);
+    });
+
+    testWidgets('keeps one row when every word fits', (tester) async {
+      final layout = await fitting(tester, [
+        ['Materials', 'Cost'],
+        ['Labor', 'Cost'],
+      ]);
+
+      expect(layout, sideBySide);
+    });
+  });
+
   for (final textScale in [1.0, 1.3, 2.0]) {
     testWidgets('measures the % and \$ buttons at the width they are drawn at '
         '${textScale}x text', (tester) async {
