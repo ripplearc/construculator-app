@@ -6,12 +6,10 @@ import 'package:construculator/features/preview/domain/entities/markup_category.
 import 'package:construculator/features/preview/domain/entities/markup_line_entity.dart';
 import 'package:construculator/features/preview/domain/entities/markup_rate_entity.dart';
 import 'package:construculator/features/preview/domain/mappers/applied_markup_mapper.dart';
-import 'package:construculator/features/preview/domain/repositories/kept_markup_rates_repository.dart';
 import 'package:construculator/features/preview/domain/repositories/markup_lines_repository.dart';
 import 'package:construculator/features/preview/presentation/bloc/markup_sheet_bloc/markup_sheet_bloc.dart';
 import 'package:construculator/features/preview/presentation/widgets/markup_message_bar.dart';
 import 'package:construculator/features/preview/presentation/widgets/markup_sheet.dart';
-import 'package:construculator/features/preview/testing/fake_kept_markup_rates_repository.dart';
 import 'package:construculator/features/preview/testing/fake_markup_lines_repository.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
@@ -27,6 +25,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
+import '../../../utils/fake_kept_rates_account.dart';
 import '../../../utils/screenshot/font_loader.dart';
 
 const _lines = [
@@ -96,13 +95,15 @@ const _perCategory = AppliedMarkup(
 );
 
 class _TestModule extends Module {
+  _TestModule(this._account);
+
+  final FakeKeptRatesAccount _account;
+
   @override
   void binds(Injector i) {
     i.addSingleton<CostEstimationRepository>(FakeCostEstimationRepository.new);
     i.addSingleton<MarkupLinesRepository>(FakeMarkupLinesRepository.new);
-    i.addSingleton<KeptMarkupRatesRepository>(
-      FakeKeptMarkupRatesRepository.new,
-    );
+    _account.bindIn(i);
     i.add<MarkupSheetBloc>(
       () => MarkupSheetBloc(
         estimations: i(),
@@ -128,6 +129,7 @@ CostEstimate estimate(AppliedMarkup markup, {bool showMarkup = false}) =>
 
 void main() {
   final l10n = AppLocalizationsEn();
+  late FakeKeptRatesAccount account;
   late FakeCostEstimationRepository estimations;
   late StreamController<Either<Failure, CostEstimate>> row;
   late MarkupSheetBloc bloc;
@@ -135,7 +137,8 @@ void main() {
   setUpAll(loadAppFontsAll);
 
   setUp(() {
-    Modular.init(_TestModule());
+    account = FakeKeptRatesAccount();
+    Modular.init(_TestModule(account));
     estimations =
         Modular.get<CostEstimationRepository>() as FakeCostEstimationRepository;
     (Modular.get<MarkupLinesRepository>() as FakeMarkupLinesRepository).lines =
@@ -147,6 +150,7 @@ void main() {
     unawaited(bloc.close());
     unawaited(row.close());
     Modular.destroy();
+    account.dispose();
   });
 
   Future<void> openSheet(

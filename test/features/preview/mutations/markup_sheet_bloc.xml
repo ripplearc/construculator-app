@@ -91,11 +91,26 @@
         <regex pattern="before\.appliedRates," dotAll="true" id="sheet.visit_holds_new_rate">
             <mutation text="after.appliedRates,"/>
         </regex>
-        <regex pattern="await _keptRatesRepository\.keepVisit\(\s*current\.estimationId,\s*markup\.appliedRates,\s*\);" dotAll="true" id="sheet.visit_not_kept">
-            <mutation text=""/>
+        <regex pattern="_keptRatesRepository\s*\.keepVisit\(current\.estimationId, applied\)" dotAll="true" id="sheet.visit_not_kept">
+            <mutation text="Future&lt;void&gt;.value()"/>
         </regex>
         <regex pattern="request\.withKept\(loaded\.keptRates\.perCategory\)" dotAll="true" id="sheet.form_without_kept">
             <mutation text="request"/>
+        </regex>
+        <regex pattern="unawaited\(\s*_keptRatesRepository\s*\.keepVisit" dotAll="true" id="sheet.left.taps_wait_for_send">
+            <mutation text="await (_keptRatesRepository.keepVisit"/>
+        </regex>
+        <regex pattern="emit\(current\.copyWith\(keptRates: _keptRates\)\);" dotAll="true" id="sheet.left.new_rates_not_offered">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="before != null &amp;&amp; before != applied" dotAll="true" id="sheet.left.unchanged_visit_kept">
+            <mutation text="true"/>
+        </regex>
+        <regex pattern="_ratesBeforeVisit \?\?= before\.appliedRates;" dotAll="true" id="sheet.left.compares_with_last_change">
+            <mutation text="_ratesBeforeVisit = before.appliedRates;"/>
+        </regex>
+        <regex pattern="_ratesBeforeVisit = null;" dotAll="true" id="sheet.left.compares_with_first_visit">
+            <mutation text=""/>
         </regex>
         <regex pattern="kept: current\.keptRates\.perCategory," dotAll="true" id="sheet.dismiss_without_kept">
             <mutation text=""/>

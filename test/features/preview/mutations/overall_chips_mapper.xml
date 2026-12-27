@@ -22,7 +22,7 @@
         <regex pattern="\n\s*_zero,\n" dotAll="false" id="chips.list.zero_replaced">
             <mutation text="&#10;      10.0,&#10;"/>
         </regex>
-        <regex pattern="preset == replaced \? \(custom as PercentMarkupRate\)\.percent : preset" dotAll="false" id="chips.list.replacement_ignored">
+        <regex pattern="custom != null &amp;&amp; preset == replaced \? custom : preset" dotAll="false" id="chips.list.replacement_ignored">
             <mutation text="preset"/>
         </regex>
         <regex pattern="\? noneIsApplied\s*:" dotAll="false" id="chips.select.zero_ignores_none">

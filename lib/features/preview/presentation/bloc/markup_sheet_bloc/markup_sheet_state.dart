@@ -141,6 +141,7 @@ class MarkupSheetLoaded extends MarkupSheetState {
     bool? showMarkup,
     MarkupCharge? charge,
     MarkupSheetHeight? height,
+    KeptMarkupRates? keptRates,
     Object? message = _keep,
     Object? formRequest = _keep,
   }) => MarkupSheetLoaded(
@@ -150,7 +151,7 @@ class MarkupSheetLoaded extends MarkupSheetState {
     showMarkup: showMarkup ?? this.showMarkup,
     charge: charge ?? this.charge,
     height: height ?? this.height,
-    keptRates: keptRates,
+    keptRates: keptRates ?? this.keptRates,
     message: identical(message, _keep)
         ? this.message
         : message as MarkupMessage?,
