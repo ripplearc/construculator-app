@@ -114,6 +114,7 @@ pre_check() {
   # self-test the iOS and Android decisions from a pull request's file list and the "Ios Debug Build" status
   bash scripts/ci/decide_build_for_pr_test.sh
   bash scripts/ci/post_ios_skip_status_test.sh
+  bash scripts/ci/android_build_step_should_skip_test.sh
 
   # CA-1240, CA-1346: self-test the #RunCheck plan, the build cancel, the build list and the PR comment
   bash scripts/ci/plan_runcheck_test.sh
