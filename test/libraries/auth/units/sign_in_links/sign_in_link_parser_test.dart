@@ -36,6 +36,26 @@ void main() {
       }
     });
 
+    group('callbackLink', () {
+      for (final MapEntry(key: flavor, value: link) in {
+        'fishfood': 'construculator-fishfood://login-callback',
+        'dogfood': 'construculator-dogfood://login-callback',
+        'prod': 'construculator://login-callback',
+        null: 'construculator://login-callback',
+      }.entries) {
+        test('of the flavor $flavor is $link and is accepted with a code', () {
+          // ignore: no_direct_instantiation, reason: the parser under test is built by hand
+          parser = SignInLinkParser(flavor: flavor);
+
+          expect(parser.callbackLink, link);
+          expect(
+            read('${parser.callbackLink}?code=abc123'),
+            _acceptedWith('abc123'),
+          );
+        });
+      }
+    });
+
     group('a flavored build', () {
       for (final flavor in ['fishfood', 'dogfood']) {
         test('$flavor accepts a code on its own scheme only', () {

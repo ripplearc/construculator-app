@@ -61,6 +61,11 @@ class SignInLinkParser {
   /// The host of the sign-in callback link.
   static const callbackHost = 'login-callback';
 
+  /// The sign-in callback link of this build, without a code. A request for a
+  /// sign-in email sends exactly this text as its redirect URL, because
+  /// Supabase compares it with the redirect allow list of the project.
+  String get callbackLink => '$callbackScheme://$callbackHost';
+
   static const _signInParameters = {
     'code',
     'access_token',

@@ -175,6 +175,16 @@
         <regex pattern="callbackSchemeFor\(_flavor\)" id="parser.flavor.ignored">
             <mutation text="callbackSchemeFor(null)"/>
         </regex>
+
+        <!-- RULE 35: Ask for emails with the prod link in every flavor -->
+        <regex pattern="'\$callbackScheme://\$callbackHost'" id="parser.callback_link.ignore_flavor">
+            <mutation text="'construculator://$callbackHost'"/>
+        </regex>
+
+        <!-- RULE 36: Add a slash that the allow list entries do not have -->
+        <regex pattern="'\$callbackScheme://\$callbackHost'" id="parser.callback_link.trailing_slash">
+            <mutation text="'$callbackScheme://$callbackHost/'"/>
+        </regex>
     </rules>
 
     <commands>
