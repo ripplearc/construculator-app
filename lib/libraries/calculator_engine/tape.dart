@@ -2119,6 +2119,9 @@ class Tape extends Equatable {
       }
       return _sealed().typeDigit(digit);
     }
+    // TODO: [CA-1719] Say in an Alert why the digit is refused in an edit,
+    // and name a key that works there, as ⌫ does.
+    // https://ripplearc.youtrack.cloud/issue/CA-1719
     if (active case final chip? when _takesNoMoreDigits(chip)) {
       if (editing != null) {
         return chip.entry.endsWithClosedInchFraction
