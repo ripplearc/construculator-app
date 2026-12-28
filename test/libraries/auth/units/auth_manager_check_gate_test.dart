@@ -335,7 +335,7 @@ void main() {
 
       final answers = <bool>[];
       final answered = manager.isAuthenticatedOnceChecked().then(answers.add);
-      await Future<void>.value();
+      await null;
       expect(answers, isEmpty);
 
       checkState.settle(
@@ -371,7 +371,7 @@ void main() {
 
       final answers = <bool>[];
       final answered = manager.isAuthenticatedOnceChecked().then(answers.add);
-      await Future<void>.value();
+      await null;
       expect(answers, isEmpty);
 
       checkState.settle(
