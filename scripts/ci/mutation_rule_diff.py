@@ -56,11 +56,39 @@ def git_show(ref, path):
 COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 
 
+ATTRIBUTE_WHITESPACE = {"\n": "&#10;", "\t": "&#9;", "\r": "&#13;"}
+
+
+def keep_attribute_whitespace(text):
+    """Write line breaks and tabs inside attribute values as character
+    references. A strict XML parser turns a raw line break in an attribute
+    into a space. mutation_test keeps it. Without this, a multi-line
+    pattern or mutation text would change in the reduced XML."""
+    out = []
+    in_tag = False
+    quote = None
+    for char in text:
+        if quote:
+            if char == quote:
+                quote = None
+            elif char in ATTRIBUTE_WHITESPACE:
+                char = ATTRIBUTE_WHITESPACE[char]
+        elif in_tag:
+            if char in "\"'":
+                quote = char
+            elif char == ">":
+                in_tag = False
+        elif char == "<":
+            in_tag = True
+        out.append(char)
+    return "".join(out)
+
+
 def parse_xml(text):
     """Parse a mutation XML. Comments are removed first: some of our files
     have "--" inside a comment, which mutation_test accepts but strict XML
     parsers do not."""
-    return ET.fromstring(COMMENT.sub("", text))
+    return ET.fromstring(keep_attribute_whitespace(COMMENT.sub("", text)))
 
 
 def parse_xml_file(path):

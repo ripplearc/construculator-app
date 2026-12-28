@@ -148,6 +148,25 @@ run_plan "$XML"
 assert_true "runs a rule whose mutation changed under the same id" file_contains "$REDUCED" 'text="a + b"'
 assert_true "still skips the other rule" file_lacks "$REDUCED" 'id="calc.add_to_sub"'
 
+MULTI_LINE_RULE="$(rule 'a,
+	b // c' calc.multi_line 'a,
+	b')"
+new_repo
+write_xml "$XML" "$FILE_A" "$RULE_1
+$MULTI_LINE_RULE"
+commit "multi-line rule"
+BASE=$(git -C "$REPO" rev-parse HEAD)
+write_xml "$XML" "$FILE_A" "$RULE_1
+$MULTI_LINE_RULE
+$RULE_3"
+run_plan "$XML"
+assert_true "an unchanged multi-line rule is still skipped" output_contains "1 of 3 rules run, 2 unchanged rules skipped"
+write_xml "$XML" "$FILE_A" "$MULTI_LINE_RULE"
+BASE=$(git -C "$REPO" rev-parse HEAD~1)
+run_plan "$XML"
+assert_true "keeps the line break in a multi-line pattern" file_contains "$REDUCED" 'pattern="a,&#10;&#09;b // c"'
+assert_true "keeps the line break in a multi-line mutation text" file_contains "$REDUCED" 'text="a,&#10;&#09;b"'
+
 new_repo
 write_xml "$XML" "$FILE_A" "$RULE_2"
 run_plan "$XML"
