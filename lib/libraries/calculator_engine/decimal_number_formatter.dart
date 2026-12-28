@@ -43,6 +43,9 @@ class DecimalRules extends Equatable {
   /// Counts of sheets and pieces, which keep their zeros and never take
   /// typed decimals: 572.00, and 0.031 below a tenth.
   static const DecimalRules count = DecimalRules(
+    // TODO: [CA-1639] Say a count below the smallest step in words, "Under
+    // 0.0001 sheets" or "Below zero", where it reads 0.00 now.
+    // https://ripplearc.youtrack.cloud/issue/CA-1639
     decimals: 2,
     keptZeros: 2,
     smallDecimals: mostSmallDecimals,
