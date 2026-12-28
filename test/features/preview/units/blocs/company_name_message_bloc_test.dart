@@ -67,6 +67,36 @@ void main() {
 
   CompanyNameMessageBloc build() => Modular.get<CompanyNameMessageBloc>();
 
+  group('CompanyNameMessageEvent', () {
+    test('a save is told apart by the change and by whether it was sent', () {
+      expect(saved, const CompanyNameSaved(change, estimateWasSent: true));
+      expect(
+        saved,
+        isNot(const CompanyNameSaved(newerChange, estimateWasSent: true)),
+      );
+      expect(
+        saved,
+        isNot(const CompanyNameSaved(change, estimateWasSent: false)),
+      );
+    });
+
+    test('a close is told apart by the showing it closes', () {
+      expect(
+        const CompanyNameMessageClosed(revision: 1),
+        const CompanyNameMessageClosed(revision: 1),
+      );
+      expect(
+        const CompanyNameMessageClosed(revision: 1),
+        isNot(const CompanyNameMessageClosed()),
+      );
+    });
+
+    test('Undo and Redo carry nothing to compare', () {
+      expect(const CompanyNameUndoRequested().props, isEmpty);
+      expect(const CompanyNameRedoRequested().props, isEmpty);
+    });
+  });
+
   Future<CompanyNameMessageState> next(
     CompanyNameMessageBloc bloc,
     CompanyNameMessageEvent event,
