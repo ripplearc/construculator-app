@@ -9110,14 +9110,14 @@ void main() {
           CalculatorStoredSizePill(
             id: DependentKeyId.sheetSize,
             sizeText: '48in x 96in',
-            editorFields: ['48Inch', '96Inch'],
+            editorFields: ['48 Inch', '96 Inch'],
           ),
         ]);
         expect(second.dependentKeys, const [
           CalculatorStoredSizePill(
             id: DependentKeyId.sheetSize,
             sizeText: '48in x 108in',
-            editorFields: ['48Inch', '108Inch'],
+            editorFields: ['48 Inch', '108 Inch'],
           ),
         ]);
       });
@@ -9170,7 +9170,7 @@ void main() {
             CalculatorStoredSizePill(
               id: DependentKeyId.pieceSize,
               sizeText: '8in x 16in',
-              editorFields: ['8Inch', '16Inch'],
+              editorFields: ['8 Inch', '16 Inch'],
             ),
           ],
         );
@@ -11115,7 +11115,7 @@ void main() {
 
         blocTest<CalculatorBloc, CalculatorState>(
           'a field left as the editor opened it keeps the stored measure '
-          'exactly: 7-5/8in shows as 7.63Inch, and Update on the other '
+          'exactly: 7-5/8in shows as 7.63 Inch, and Update on the other '
           'field alone leaves it 7-5/8in (row 513)',
           build: () => bloc,
           act: (bloc) async {
@@ -11138,7 +11138,7 @@ void main() {
             final pill =
                 (await counted).dependentKeys.single
                     as CalculatorStoredSizePill;
-            expect(pill.editorFields, ['7.63Inch', '15.63Inch']);
+            expect(pill.editorFields, ['7.63 Inch', '15.63 Inch']);
             final updated = bloc.stream.firstWhere(
               (state) => saysTheSize(state, '7.63in x 16in'),
             );

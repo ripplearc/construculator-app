@@ -599,7 +599,7 @@ class CalculatorState extends Equatable {
 
   /// The field of the size editor that spells [length] under the unit
   /// system in force, as the editor opened from a pill starts on it
-  /// ("48Inch"); the number is the one the pill writes.
+  /// ("48 Inch"); the number is the one the pill writes.
   String sizeEntryFaces(Length length) =>
       const SizeEntryParser().facesOf(length, tape.preferences.system);
 
