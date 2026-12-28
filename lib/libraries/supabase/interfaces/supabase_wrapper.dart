@@ -37,9 +37,11 @@ abstract class SupabaseWrapper {
   ///
   /// [email] The email of the user
   /// [password] The password of the user
+  /// [redirectTo] The link that the confirmation email brings the user back to
   Future<supabase.AuthResponse> signUp({
     required String email,
     required String password,
+    String? redirectTo,
   });
 
   /// Sign in a user with an OTP/Used in this app for the purposes of sending OTPs
@@ -47,10 +49,13 @@ abstract class SupabaseWrapper {
   /// [email] The email of the user
   /// [phone] The phone number of the user
   /// [shouldCreateUser] Whether to create the user if they don't exist
+  /// [redirectTo] The link that a magic link email brings the user back to. It
+  /// has no effect for a [phone]
   Future<void> signInWithOtp({
     String? email,
     String? phone,
     bool shouldCreateUser = false,
+    String? redirectTo,
   });
 
   /// Verify an OTP sent to an email or phone
@@ -69,8 +74,7 @@ abstract class SupabaseWrapper {
   /// Reset a user's password for email
   ///
   /// [email] The email of the user
-  /// [redirectTo] The URL to redirect to after password reset,
-  /// this is currently not used in the app
+  /// [redirectTo] The link that the recovery email brings the user back to
   Future<void> resetPasswordForEmail(String email, {String? redirectTo});
 
   /// Finishes a sign-in link made with PKCE: swaps [authCode] for a session
