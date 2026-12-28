@@ -36,14 +36,11 @@
         <regex pattern="_ =&gt; const CalculatorSizeNotAddedToast\(\),\s*\},\s*\(_\) =&gt; null," dotAll="true" id="calculator_bloc.size_submitted.refusal_closes">
             <mutation text="_ =&gt; null, }, (_) =&gt; null,"/>
         </regex>
-        <regex pattern="if \(width == null \|\| height == null\) \{\s*return const CalculatorSizeNotAddedToast\(\);\s*\}" dotAll="true" id="calculator_bloc.size_submitted.unreadable_size_closes">
-            <mutation text="if (width == null || height == null) return null;"/>
+        <regex pattern="if \(size == null\) return const CalculatorSizeNotAddedToast\(\);\s*return _storeAnswer\(\s*await _addMaterialSize" dotAll="true" id="calculator_bloc.size_submitted.unreadable_size_closes">
+            <mutation text="if (size == null) return null; return _storeAnswer(await _addMaterialSize"/>
         </regex>
-        <regex pattern="return const CalculatorSizeNotAddedToast\(\);\s*\}\s*Future&lt;void&gt; _onSizePillEdited" dotAll="true" id="calculator_bloc.size_submitted.one_field_or_none_closes">
-            <mutation text="return null; } Future&lt;void&gt; _onSizePillEdited"/>
-        </regex>
-        <regex pattern="event\.answer\.complete\(said\);" dotAll="true" id="calculator_bloc.size_submitted.never_answered">
-            <mutation text="event.answer.complete(null);"/>
+        <regex pattern="answer\.complete\(said\);" dotAll="true" id="calculator_bloc.size_submitted.never_answered">
+            <mutation text="answer.complete(null);"/>
         </regex>
         <regex pattern="said = const CalculatorSizeNotAddedToast\(\);\s*addError\(error, stackTrace\);" dotAll="true" id="calculator_bloc.size_submitted.broken_store_closes">
             <mutation text="said = null; addError(error, stackTrace);"/>
@@ -53,17 +50,17 @@
         </regex>
 
         <!-- the editor closed first: the page says it in its red Alert, until the next key or "+ Add size" (row 683) -->
-        <regex pattern="said != null &amp;&amp; !event\.isEditorOpen\(\)" dotAll="true" id="calculator_bloc.size_submitted.closed_editor_ignored">
+        <regex pattern="said != null &amp;&amp; !isEditorOpen\(\)" dotAll="true" id="calculator_bloc.size_submitted.closed_editor_ignored">
             <mutation text="false"/>
             <mutation text="said != null"/>
-            <mutation text="!event.isEditorOpen()"/>
+            <mutation text="!isEditorOpen()"/>
         </regex>
         <regex pattern="emit,\s*state\.copyWith\(sizeNotAdded: true, toastClosed: false\)" dotAll="true" id="calculator_bloc.size_submitted.closed_editor_alert">
             <mutation text="emit, state.copyWith(sizeNotAdded: false, toastClosed: false)"/>
             <mutation text="emit, state.copyWith(sizeNotAdded: true, toastClosed: true)"/>
         </regex>
-        <regex pattern="said = null;\s*\}\s*event\.answer" dotAll="true" id="calculator_bloc.size_submitted.closed_editor_still_answered">
-            <mutation text="} event.answer"/>
+        <regex pattern="said = null;\s*\}\s*answer" dotAll="true" id="calculator_bloc.size_submitted.closed_editor_still_answered">
+            <mutation text="} answer"/>
         </regex>
         <regex pattern="sizeNotAdded: false,\s*toastClosed: state\.toastClosed \|\| state\.sizeNotAdded," dotAll="true" id="calculator_bloc.size_editor_opened.alert_stays">
             <mutation text="toastClosed: state.toastClosed || state.sizeNotAdded,"/>

@@ -13,6 +13,10 @@ class CalculatorSizeTable extends Equatable {
   /// Creates a table over [rows] for [areaText].
   const CalculatorSizeTable({required this.areaText, required this.rows});
 
+  /// The row called [id], or `null` once it has left the table.
+  CalculatorSizeRow? rowById(String id) =>
+      rows.where((row) => row.id == id).firstOrNull;
+
   @override
   List<Object?> get props => [areaText, rows];
 }
@@ -36,14 +40,50 @@ class CalculatorSizeRow extends Equatable {
   /// The count the row shows, which a delete removes the size of.
   final TradeCount count;
 
+  /// What the size editor's Length and Width fields hold when the row's
+  /// pencil opens it: the width, then the height, spelled in key faces
+  /// ("48 Inch"; term 2.16, decision tree row 633).
+  final List<String> editorFields;
+
+  /// The width as a number of [sideUnit], as the table writes it (48), for
+  /// a screen reader, which reads "48in x 96in" aloud badly and is given
+  /// "48 inches by 96 inches" instead (decision tree row 633).
+  final String widthNumber;
+
+  /// The height as a number of [sideUnit] (96), as [widthNumber].
+  final String heightNumber;
+
+  /// The unit both sides are written in: inches under Imperial,
+  /// millimetres under Metric.
+  final Unit sideUnit;
+
   /// Creates a row.
   const CalculatorSizeRow({
     required this.id,
     required this.sizeText,
     required this.countText,
     required this.count,
+    required this.editorFields,
+    required this.widthNumber,
+    required this.heightNumber,
+    required this.sideUnit,
   });
 
+  /// Whether [fields] still hold what the size editor started on, field
+  /// for field, so an Update of them has nothing to change.
+  bool isStartedBy(List<String> fields) =>
+      fields.length == editorFields.length &&
+      fields.indexed.every((field) => field.$2 == editorFields[field.$1]);
+
   @override
-  List<Object?> get props => [id, sizeText, countText, count];
+  List<Object?> get props => [
+    id,
+    sizeText,
+    countText,
+    count,
+    editorFields,
+    widthNumber,
+    heightNumber,
+    sideUnit,
+  ];
 }

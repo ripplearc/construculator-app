@@ -10,8 +10,8 @@
     </files>
 
     <rules>
-        <regex pattern="onSubmit: \(result\) =&gt;\s*_submitSize\(labels, result\.values, \(\) =&gt; editorOpen\)," dotAll="true" id="calculator_page.add_size.never_submitted">
-            <mutation text=""/>
+        <regex pattern="CalculatorSizeSubmitted\(fields, answer," dotAll="true" id="calculator_page.add_size.never_submitted">
+            <mutation text="CalculatorSizeSubmitted(const [], answer,"/>
         </regex>
         <regex pattern="\);\s*editorOpen = false;" dotAll="true" id="calculator_page.add_size.closed_editor_reads_open">
             <mutation text=");"/>

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CALCULATOR BLOC: UPDATE FROM A SHEET TABLE ROW (T2a, CA-1524) -->
+    <!-- Targets: the row the pencil opened on is rewritten in its place, a
+         field left as it opened keeps the stored side, a deleted row is added
+         back, a refusal is answered, and what the row gives the editor and
+         the screen reader -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_size_table.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="if \(fields case \[final lengthText, final widthText\]\) \{" dotAll="true" id="calculator_bloc.size_of.one_field_or_none_read">
+            <mutation text="if (fields case [final lengthText, final widthText, ...]) {"/>
+        </regex>
+        <regex pattern="if \(row\.isStartedBy\(fields\)\) \{" dotAll="true" id="calculator_bloc.size_row_edited.changed_read_as_unchanged">
+            <mutation text="if (!row.isStartedBy(fields)) {"/>
+        </regex>
+        <regex pattern="if \(stored != null\) return null;" dotAll="true" id="calculator_bloc.size_row_edited.unchanged_written">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(stored != null\) return null;" dotAll="true" id="calculator_bloc.size_row_edited.deleted_row_not_added_back">
+            <mutation text="return null;"/>
+        </regex>
+        <regex pattern="if \(stored != null\) return null;" dotAll="true" id="calculator_bloc.size_row_edited.edit_elsewhere_overwritten">
+            <mutation text="if (stored == null) return null;"/>
+        </regex>
+        <regex pattern="final width = lengthText == openedLength" dotAll="true" id="calculator_bloc.size_row_edited.opened_length_read_back">
+            <mutation text="final width = false"/>
+        </regex>
+        <regex pattern="final height = widthText == openedWidth" dotAll="true" id="calculator_bloc.size_row_edited.opened_width_read_back">
+            <mutation text="final height = false"/>
+        </regex>
+        <regex pattern="fields\.indexed\.every\(\(field\) =&gt; field\.\$2 == editorFields\[field\.\$1\]\);" dotAll="true" id="calculator_size_row.started_by.any_fields">
+            <mutation text="true;"/>
+        </regex>
+        <regex pattern="if \(size == null\) return const CalculatorSizeNotAddedToast\(\);\s*return _storeAnswer\(\s*await _updateMaterialSize" dotAll="true" id="calculator_bloc.size_row_edited.unreadable_closes">
+            <mutation text="if (size == null) return null; return _storeAnswer(await _updateMaterialSize"/>
+        </regex>
+        <regex pattern="trade: row\.count\.trade,\s*size: row\.count\.size,\s*width: size\.width,\s*height: size\.height,\s*system: state\.tape\.preferences\.system," dotAll="true" id="calculator_bloc.size_row_edited.wrong_row_or_measure">
+            <mutation text="trade: row.count.trade, size: PieceSize(width: size.width, height: size.height), width: size.width, height: size.height, system: state.tape.preferences.system,"/>
+            <mutation text="trade: row.count.trade, size: row.count.size, width: size.height, height: size.width, system: state.tape.preferences.system,"/>
+            <mutation text="trade: Trade.masonry, size: row.count.size, width: size.width, height: size.height, system: state.tape.preferences.system,"/>
+        </regex>
+        <regex pattern="write: \(\) =&gt; _rewriteSize\(event\.row, event\.fields\)," dotAll="true" id="calculator_bloc.size_row_edited.never_answered">
+            <mutation text="write: () async { await _rewriteSize(event.row, event.fields); return null; },"/>
+        </regex>
+        <regex pattern="return PieceSize\(width: width, height: height\);" dotAll="true" id="calculator_bloc.size_of.sides_swapped">
+            <mutation text="return PieceSize(width: height, height: width);"/>
+        </regex>
+        <regex pattern="isEditorOpen: event\.isEditorOpen,\s*write: \(\) =&gt; _rewriteSize" dotAll="true" id="calculator_bloc.size_row_edited.closed_editor_ignored">
+            <mutation text="isEditorOpen: () =&gt; true, write: () =&gt; _rewriteSize"/>
+            <mutation text="isEditorOpen: () =&gt; false, write: () =&gt; _rewriteSize"/>
+        </regex>
+        <regex pattern="on&lt;CalculatorSizeRowEdited&gt;\(_onSizeRowEdited\);" dotAll="true" id="calculator_bloc.size_row_edited.unhandled">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="final editorFields = \[\s*sizeEntryFaces\(count\.size\.width\),\s*sizeEntryFaces\(count\.size\.height\)," dotAll="true" id="calculator_state.size_table.editor_fields_swapped">
+            <mutation text="final editorFields = [ sizeEntryFaces(count.size.height), sizeEntryFaces(count.size.width),"/>
+        </regex>
+        <regex pattern="const SizeEntryParser\(\)\.facesOf\(length, tape\.preferences\.system\);" dotAll="true" id="calculator_state.size_table.editor_fields_always_imperial">
+            <mutation text="const SizeEntryParser().facesOf(length, MeasurementSystem.imperial);"/>
+        </regex>
+        <regex pattern="MeasurementSystem\.imperial =&gt; Unit\.inch,\s*MeasurementSystem\.metric =&gt; Unit\.millimetre," dotAll="true" id="calculator_state.size_table.spoken_unit_swapped">
+            <mutation text="MeasurementSystem.imperial =&gt; Unit.millimetre, MeasurementSystem.metric =&gt; Unit.inch,"/>
+            <mutation text="MeasurementSystem.imperial =&gt; Unit.inch, MeasurementSystem.metric =&gt; Unit.centimetre,"/>
+        </regex>
+        <regex pattern="String number\(String face\) =&gt; face\.split\(' '\)\.first;" dotAll="true" id="calculator_state.size_table.spoken_number_keeps_suffix">
+            <mutation text="String number(String face) =&gt; face;"/>
+        </regex>
+        <regex pattern="widthNumber: number\(editorFields\.first\),\s*heightNumber: number\(editorFields\.last\)," dotAll="true" id="calculator_state.size_table.spoken_sides_swapped">
+            <mutation text="widthNumber: number(editorFields.last), heightNumber: number(editorFields.first),"/>
+        </regex>
+        <regex pattern="if \(fields case \[final lengthText, final widthText\]\) \{\s*final \[openedLength" dotAll="true" id="calculator_bloc.size_row_edited.fields_swapped">
+            <mutation text="if (fields case [final widthText, final lengthText]) { final [openedLength"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="size_row_edited" expected-return="0">flutter test --timeout 2s test/features/calculator/units/blocs/calculator_bloc_size_row_edited_test.dart</command>
+        <command group="size_row_edited" expected-return="0">flutter test --timeout 2s test/features/calculator/units/blocs/calculator_bloc_size_not_added_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

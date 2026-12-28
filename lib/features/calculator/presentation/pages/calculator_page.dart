@@ -57,6 +57,8 @@ class CalculatorPage extends StatefulWidget {
 class _CalculatorPageState extends State<CalculatorPage> {
   late final CalculatorBloc _bloc;
 
+  bool _isSizeEditorOpen = false;
+
   @override
   void initState() {
     super.initState();
@@ -383,25 +385,81 @@ class _CalculatorPageState extends State<CalculatorPage> {
       for (final row in table.rows)
         CoreSizeCardData(id: row.id, values: [row.sizeText, row.countText]),
     ],
-    deleteRowSemanticsLabelBuilder: (row) =>
-        labels.l10n.calculatorSheetTableDeleteSemantics(row.values.first),
+    deleteRowSemanticsLabelBuilder: (row) => labels.l10n
+        .calculatorSheetTableDeleteSemantics(_spokenSize(labels, table, row)),
     onDeleted: (id) => _bloc.add(CalculatorSizeRowDeleted(id)),
+    editRowSemanticsLabelBuilder: (row) => labels.l10n
+        .calculatorSheetTableEditSemantics(_spokenSize(labels, table, row)),
+    onEdit: (row, _) => _editRowSize(labels, state, table, row.id),
     addLabel: labels.l10n.calculatorSheetTableAddButton,
     onAdd: () => _addSize(labels, state),
   );
 
+  static String _spokenSize(
+    CalculatorLabelFormatter labels,
+    CalculatorSizeTable table,
+    CoreSizeCardData card,
+  ) => switch (table.rowById(card.id)) {
+    final row? => labels.sizeRowSpoken(row),
+    null => card.values.first,
+  };
+
   Future<void> _addSize(
     CalculatorLabelFormatter labels,
     CalculatorState state,
+  ) => _showSubmittingEditor(
+    labels,
+    state,
+    resultLabel: labels.l10n.calculatorSizeEditorAddButton,
+    submitted: (fields, answer, isEditorOpen) =>
+        CalculatorSizeSubmitted(fields, answer, isEditorOpen: isEditorOpen),
+  );
+
+  Future<void> _editRowSize(
+    CalculatorLabelFormatter labels,
+    CalculatorState state,
+    CalculatorSizeTable table,
+    String rowId,
   ) async {
+    final row = table.rowById(rowId);
+    if (row == null) return;
+    await _showSubmittingEditor(
+      labels,
+      state,
+      resultLabel: labels.l10n.calculatorSizeEditorUpdateButton,
+      startsOn: CoreSizeCardData(id: row.id, values: row.editorFields),
+      submitted: (fields, answer, isEditorOpen) => CalculatorSizeRowEdited(
+        row,
+        fields,
+        answer,
+        isEditorOpen: isEditorOpen,
+      ),
+    );
+  }
+
+  Future<void> _showSubmittingEditor(
+    CalculatorLabelFormatter labels,
+    CalculatorState state, {
+    required String resultLabel,
+    required CalculatorEvent Function(
+      List<String> fields,
+      Completer<CalculatorToast?> answer,
+      bool Function() isEditorOpen,
+    )
+    submitted,
+    CoreSizeCardData? startsOn,
+  }) async {
     _bloc.add(const CalculatorSizeEditorOpened());
     var editorOpen = true;
     await _showSizeEditor(
       labels,
       state,
-      resultLabel: labels.l10n.calculatorSizeEditorAddButton,
-      onSubmit: (result) =>
-          _submitSize(labels, result.values, () => editorOpen),
+      resultLabel: resultLabel,
+      startsOn: startsOn,
+      onSubmit: (result) => _submitSize(
+        labels,
+        (answer) => submitted(result.values, answer, () => editorOpen),
+      ),
     );
     editorOpen = false;
   }
@@ -426,11 +484,15 @@ class _CalculatorPageState extends State<CalculatorPage> {
     required String resultLabel,
     CoreSizeCardData? startsOn,
     CoreSizeEntrySubmit? onSubmit,
-  }) {
+  }) async {
     // The value editor over the keyboard (Section 1.5), titled "Edit size"
     // when it starts on a stored size and "Add size" when it starts empty;
     // answers the fields as typed, or none when it closed any other way than
     // by its equals key: a swipe down, a tap above it or the back gesture.
+    // CoreUI calls onEdit and onAdd on every tap, so a tap while the editor
+    // is open is ignored.
+    if (_isSizeEditorOpen) return null;
+    _isSizeEditorOpen = true;
     final fields = [
       labels.l10n.calculatorSizeEditorLengthField,
       labels.l10n.calculatorSizeEditorWidthField,
@@ -438,35 +500,37 @@ class _CalculatorPageState extends State<CalculatorPage> {
     // CoreValueEditorSheet does not tell its validator which field it
     // reads; on Add it runs over every field in order, so the count names it.
     var validatedFields = 0;
-    return CoreValueEditorSheet.show(
-      context: context,
-      initialData: startsOn,
-      titles: fields,
-      addSizeTitle: labels.l10n.calculatorSheetTableAddButton,
-      editSizeTitle: labels.l10n.calculatorSizeEditorEditTitle,
-      resultLabel: resultLabel,
-      keyboardSemantics: labels.keyboardSemantics(isKeypadFolded: false),
-      keyboardLabels: labels.keyboardLabels,
-      validator: (text) => labels.sizeEntryError(
-        state.sizeEntry(text),
-        field: fields[validatedFields++ % fields.length],
-      ),
-      onSubmit: onSubmit,
-    );
+    try {
+      return await CoreValueEditorSheet.show(
+        context: context,
+        initialData: startsOn,
+        titles: fields,
+        addSizeTitle: labels.l10n.calculatorSheetTableAddButton,
+        editSizeTitle: labels.l10n.calculatorSizeEditorEditTitle,
+        resultLabel: resultLabel,
+        keyboardSemantics: labels.keyboardSemantics(isKeypadFolded: false),
+        keyboardLabels: labels.keyboardLabels,
+        validator: (text) => labels.sizeEntryError(
+          state.sizeEntry(text),
+          field: fields[validatedFields++ % fields.length],
+        ),
+        onSubmit: onSubmit,
+      );
+    } finally {
+      _isSizeEditorOpen = false;
+    }
   }
 
   Future<CoreValueEditorError?> _submitSize(
     CalculatorLabelFormatter labels,
-    List<String> fields,
-    bool Function() isEditorOpen,
+    CalculatorEvent Function(Completer<CalculatorToast?> answer) submitted,
   ) async {
-    // Add waits for the store's answer: nothing to say closes the editor,
-    // and "Size not added" keeps it open with the size as typed (rows 505
-    // and 525); once the editor has closed, the bloc says it on the page.
+    // Add and Update wait for the store's answer: nothing to say closes the
+    // editor, and "Size not added" keeps it open with the size as typed
+    // (rows 505 and 525); once the editor has closed, the bloc says a
+    // refusal on the page.
     final answer = Completer<CalculatorToast?>();
-    _bloc.add(
-      CalculatorSizeSubmitted(fields, answer, isEditorOpen: isEditorOpen),
-    );
+    _bloc.add(submitted(answer));
     final said = await answer.future;
     if (said == null) return null;
     return CoreValueEditorError(
