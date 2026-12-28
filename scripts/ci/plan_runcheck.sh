@@ -17,7 +17,9 @@ set -euo pipefail
 # A workflow is skipped when Codemagic has, on the head commit, a check run with
 # its name that is queued, running, successful or failed. A canceled or timed-out
 # run is not a result. `#RunCheck force` in the comment starts a workflow again
-# after a finished run, but never while one is still running.
+# after a finished run, but never while one is still running. `#RunCheck android`
+# does the same for comprehensive-check only, because a finished Comprehensive
+# Check may have skipped its Android build.
 #
 # Environment:
 #   GH_REPO, GITHUB_TOKEN, PR_NUMBER, HEAD_SHA   required
@@ -61,6 +63,10 @@ FORCE=false
 if comment_has_runcheck_word force; then
   FORCE=true
 fi
+FORCE_ANDROID=false
+if comment_has_runcheck_word android; then
+  FORCE_ANDROID=true
+fi
 
 SKIP=""
 COMMENT_LINES=""
@@ -69,7 +75,11 @@ if HEAD_RUNS=$(api_get "commits/$HEAD_SHA/check-runs?per_page=100") &&
   jq -e '.check_runs | type == "array"' <<< "$HEAD_RUNS" > /dev/null 2>&1; then
   for WORKFLOW_ID in "$@"; do
     CHECK_NAME=$(check_name_of "$WORKFLOW_ID") || continue
-    VERDICT=$(jq -r --arg app "$CODEMAGIC_APP_SLUG" --arg name "$CHECK_NAME" --arg force "$FORCE" '
+    WORKFLOW_FORCE=$FORCE
+    if [ "$WORKFLOW_ID" = "comprehensive-check" ] && [ "$FORCE_ANDROID" = "true" ]; then
+      WORKFLOW_FORCE=true
+    fi
+    VERDICT=$(jq -r --arg app "$CODEMAGIC_APP_SLUG" --arg name "$CHECK_NAME" --arg force "$WORKFLOW_FORCE" '
       [.check_runs[] | select(.app.slug == $app and .name == $name)] as $runs
       | ($runs | map(select(.status == "queued" or .status == "in_progress")) | first) as $running
       | ($runs | map(select(.status == "completed"

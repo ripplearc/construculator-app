@@ -11,6 +11,10 @@
 
 set -uo pipefail
 
+# A real #RunCheck build sends these variables into the Comprehensive Check,
+# where this test runs. Clear them so each case sees only the values it sets.
+unset ANDROID_BUILD_NEEDED ANDROID_DECIDED_SHA
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 TARGET="${SCRIPT_DIR}/trigger_codemagic_builds.sh"
@@ -117,10 +121,33 @@ assert_true "sends one request per workflow" requests_sent 3
 assert_true "sends the workflow id" body_field_is 2 .workflowId comprehensive-check
 assert_true "sends the app id" body_field_is 1 .appId test-app
 assert_true "disables FORCE_FAIL" body_field_is 3 .environment.variables.FORCE_FAIL false
+assert_true "asks for the Android build when ANDROID_BUILD_NEEDED is not set" \
+  body_field_is 2 .environment.variables.ANDROID_BUILD_NEEDED true
 assert_true "records each started build in the job summary" summary_contains "Started \`comprehensive-check\` on \`feature/x\`: build \`build-2\`"
 assert_true "sends the token header" args_contain 1 "x-auth-token: test-token"
 assert_true "posts to /builds" args_contain 1 "https://api.codemagic.io/builds"
 assert_true "fails on an HTTP error" args_contain 1 "--fail-with-body"
+
+assert_true "sends an empty ANDROID_DECIDED_SHA when it is not set" \
+  body_field_is 2 .environment.variables.ANDROID_DECIDED_SHA ""
+
+ANDROID_BUILD_NEEDED=false ANDROID_DECIDED_SHA=abc123 run_target ok feature/x comprehensive-check
+assert_true "sends ANDROID_BUILD_NEEDED=false when it is false" \
+  body_field_is 1 .environment.variables.ANDROID_BUILD_NEEDED false
+assert_true "sends the commit the Android answer is for" \
+  body_field_is 1 .environment.variables.ANDROID_DECIDED_SHA abc123
+
+ANDROID_BUILD_NEEDED=false run_target ok feature/x comprehensive-check
+assert_true "sends ANDROID_BUILD_NEEDED=true when false has no decided commit" \
+  body_field_is 1 .environment.variables.ANDROID_BUILD_NEEDED true
+assert_true "says why it sends true without a decided commit" \
+  output_contains "ANDROID_DECIDED_SHA is empty"
+
+for value in "" true FALSE no 0 "false "; do
+  ANDROID_BUILD_NEEDED="$value" ANDROID_DECIDED_SHA=abc123 run_target ok feature/x comprehensive-check
+  assert_true "sends ANDROID_BUILD_NEEDED=true for \"$value\"" \
+    body_field_is 1 .environment.variables.ANDROID_BUILD_NEEDED true
+done
 
 # shellcheck disable=SC2016 # the shell metacharacters must stay literal
 HOSTILE_BRANCH='a";touch pwned;"$(touch pwned)'
@@ -186,6 +213,10 @@ assert_true "the #RunCheck workflow can start the iOS build" \
   grep -Fq 'ios-debug-build' "$REPO_ROOT/.github/workflows/run_c_check.yml"
 assert_true "the nightly build still starts the iOS build, which then always builds" \
   grep -Fq "trigger_codemagic_builds.sh main ios-debug-build" "$REPO_ROOT/.github/workflows/nightly_ios_build.yml"
+assert_true "the nightly Android build starts android-debug-build on main" \
+  grep -Fq "trigger_codemagic_builds.sh main android-debug-build" "$REPO_ROOT/.github/workflows/nightly_android_build.yml"
+# The exact lines that turn the Android build off are checked in
+# android_build_step_should_skip_test.sh.
 
 if [ "$FAILURES" -gt 0 ]; then
   echo "❌ ${FAILURES} case(s) failed"

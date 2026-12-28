@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Manual test harness for scripts/ci/decide_ios_build_for_pr.sh.
+# Manual test harness for scripts/ci/decide_build_for_pr.sh.
 #
 # Follows the repo's bash test convention (see assert_flavor_environment_test.sh):
 # no shell-test framework, non-zero exit if any case fails. curl is replaced by
@@ -8,14 +8,15 @@
 # and fails when a page has no file.
 #
 # Usage:
-#   scripts/ci/decide_ios_build_for_pr_test.sh
+#   scripts/ci/decide_build_for_pr_test.sh
 
 set -uo pipefail
 
 unset COMMENT_BODY
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TARGET="${SCRIPT_DIR}/decide_ios_build_for_pr.sh"
+TARGET="${SCRIPT_DIR}/decide_build_for_pr.sh"
+PLATFORM=ios
 
 FAILURES=0
 
@@ -90,7 +91,7 @@ run_target() {
     cd "$WORK_DIR" &&
       PATH="${WORK_DIR}/bin:${PATH}" FAKE_DIR="$WORK_DIR" \
       GH_REPO="owner/repo" GITHUB_TOKEN="token" PR_NUMBER=7 HEAD_SHA=headsha \
-      "$TARGET" 2>&1
+      "$TARGET" "$PLATFORM" 2>&1
   )"
   EXIT_CODE=$?
 }
@@ -180,7 +181,7 @@ assert_true "#RunCheck ios does not read the files" test ! -e "${WORK_DIR}/urls"
 COMMENT_BODY="#RunCheck force" run_target
 assert_true "other words do not force a run" answer_starts_with "skip:"
 
-OUTPUT="$(cd "$WORK_DIR" && PATH="${WORK_DIR}/bin:${PATH}" GH_REPO='' GITHUB_TOKEN='' PR_NUMBER='' HEAD_SHA='' "$TARGET" 2>&1)"
+OUTPUT="$(cd "$WORK_DIR" && PATH="${WORK_DIR}/bin:${PATH}" GH_REPO='' GITHUB_TOKEN='' PR_NUMBER='' HEAD_SHA='' "$TARGET" ios 2>&1)"
 assert_true "runs when the token is missing" answer_starts_with "run: GH_REPO, GITHUB_TOKEN, PR_NUMBER or HEAD_SHA is not set"
 
 reset_pages
@@ -245,7 +246,7 @@ assert_true "runs when the pull request cannot be read" answer_starts_with "run:
 
 for missing in GH_REPO GITHUB_TOKEN PR_NUMBER HEAD_SHA; do
   OUTPUT="$(cd "$WORK_DIR" && env "$missing=" PATH="${WORK_DIR}/bin:${PATH}" FAKE_DIR="$WORK_DIR" \
-    GH_REPO=owner/repo GITHUB_TOKEN=token PR_NUMBER=7 HEAD_SHA=headsha "$missing=" "$TARGET" 2>&1)"
+    GH_REPO=owner/repo GITHUB_TOKEN=token PR_NUMBER=7 HEAD_SHA=headsha "$missing=" "$TARGET" ios 2>&1)"
   assert_true "runs when only $missing is missing" answer_starts_with "run: GH_REPO, GITHUB_TOKEN, PR_NUMBER or HEAD_SHA is not set"
 done
 
@@ -253,9 +254,49 @@ reset_pages
 set_page 1 docs/b.md
 mkdir -p "${WORK_DIR}/stubbed"
 cp "$TARGET" "${SCRIPT_DIR}/runcheck_words.sh" "${WORK_DIR}/stubbed/"
-printf '#!/bin/bash\necho "maybe"\n' >"${WORK_DIR}/stubbed/ios_build_needed.sh"
-TARGET="${WORK_DIR}/stubbed/decide_ios_build_for_pr.sh" run_target
+printf '#!/bin/bash\necho "maybe"\n' >"${WORK_DIR}/stubbed/build_needed.sh"
+TARGET="${WORK_DIR}/stubbed/decide_build_for_pr.sh" run_target
 assert_true "runs when the decision script gives no answer" answer_starts_with "run: the decision script gave no answer (maybe)"
+
+# Android uses the same script with its own list
+PLATFORM=android
+
+reset_pages
+set_page 1 lib/a.dart ios/Runner/AppDelegate.swift docs/b.md
+run_target
+assert_true "android: skips when only non-Android files changed" answer_starts_with "skip: no Android-related files changed (3 files checked)"
+
+reset_pages
+set_page 1 lib/a.dart android/app/build.gradle
+run_target
+assert_true "android: builds when an Android file changed" answer_starts_with "run: android/app/build.gradle matches android/"
+
+reset_pages
+set_page 1 lib/libraries/config/build_features.dart
+run_target
+assert_true "android: builds when a file of the flavor manifest changed" answer_starts_with "run: lib/libraries/config/build_features.dart matches"
+
+reset_pages
+set_page 1 docs/b.md
+COMMENT_BODY="#RunCheck android" run_target
+assert_true "#RunCheck android always builds Android" answer_starts_with "run: the comment says #RunCheck android"
+
+COMMENT_BODY="#RunCheck ios" run_target
+assert_true "#RunCheck ios does not force Android" answer_starts_with "skip:"
+
+reset_pages
+run_target
+assert_true "android: builds when GitHub fails" answer_starts_with "run: could not read page 1"
+
+PLATFORM=""
+reset_pages
+set_page 1 docs/b.md
+run_target
+assert_true "runs when no platform is given" answer_starts_with "run: \"\" is not a known platform"
+
+PLATFORM=windows
+run_target
+assert_true "runs for an unknown platform" answer_starts_with "run: \"windows\" is not a known platform"
 
 if [ "$FAILURES" -gt 0 ]; then
   echo "❌ ${FAILURES} case(s) failed"

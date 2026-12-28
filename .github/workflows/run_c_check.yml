@@ -63,10 +63,24 @@ jobs:
           HEAD_SHA: ${{ steps.extract-branch.outputs.head_sha }}
           COMMENT_BODY: ${{ github.event.comment.body || inputs.comment }}
         run: |
-          DECISION=$(bash scripts/ci/decide_ios_build_for_pr.sh)
+          DECISION=$(bash scripts/ci/decide_build_for_pr.sh ios)
           echo "$DECISION"
           echo "decision=$DECISION" >> "$GITHUB_OUTPUT"
           echo "- iOS build: $DECISION" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Decide whether the Android build is needed
+        id: android
+        env:
+          GH_REPO: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.issue.number || inputs.pr_number }}
+          HEAD_SHA: ${{ steps.extract-branch.outputs.head_sha }}
+          COMMENT_BODY: ${{ github.event.comment.body || inputs.comment }}
+        run: |
+          DECISION=$(bash scripts/ci/decide_build_for_pr.sh android)
+          echo "$DECISION"
+          echo "decision=$DECISION" >> "$GITHUB_OUTPUT"
+          echo "- Android build in the Comprehensive Check: $DECISION" >> "$GITHUB_STEP_SUMMARY"
 
       - name: List the Codemagic builds on the branch
         continue-on-error: true
@@ -148,6 +162,10 @@ jobs:
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
           SKIP_WORKFLOWS: ${{ vars.RUNCHECK_SKIP_PRECHECK == 'true' && 'pre-check ' || '' }}${{ vars.RUNCHECK_DEDUPE == 'true' && steps.plan.outputs.skip || '' }}
           IOS_DECISION: ${{ steps.ios.outputs.decision }}
+          # Only a "skip: " answer sends false. A missing answer builds Android.
+          ANDROID_BUILD_NEEDED: "${{ startsWith(steps.android.outputs.decision, 'skip: ') && 'false' || 'true' }}"
+          # The commit the Android answer is for. Codemagic skips only on this commit.
+          ANDROID_DECIDED_SHA: ${{ steps.extract-branch.outputs.head_sha }}
         run: |
           WORKFLOWS="pre-check comprehensive-check"
           # The Mac build goes first: it is the short one, and with one build slot
