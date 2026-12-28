@@ -431,6 +431,9 @@ final class MaterialWeight extends Equatable {
     if (QuantityFormatter.volumeOrCountAsWritten(stored) == 0) {
       return cubicYardsAsFirstMade * poundsPerCubicYard * _hundredthsPerPound;
     }
+    // TODO: [CA-1644] Weigh the volume as it is kept, not as it is shown on
+    // the screen.
+    // https://ripplearc.youtrack.cloud/issue/CA-1644
     try {
       final cubicYards =
           _numbers.roundExactly(stored, DecimalRules.volume) *

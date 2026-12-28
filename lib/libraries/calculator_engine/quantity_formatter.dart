@@ -195,6 +195,9 @@ class QuantityFormatter extends Equatable {
   /// A length kept too finely to divide into steps exactly is returned as
   /// it is.
   Length lengthAsWritten(Length value) {
+    // TODO: [CA-1704] Count a typed length as it was typed, and round a
+    // worked-out one once, to the Fractional resolution (1 mm in metric).
+    // https://ripplearc.youtrack.cloud/issue/CA-1704
     final unit = value.unit;
     try {
       final inches = switch (unit) {
