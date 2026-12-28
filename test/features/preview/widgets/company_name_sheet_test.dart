@@ -318,10 +318,8 @@ void main() {
 
       expect(fakeCompany.savedNames, isEmpty);
       expect(find.byKey(CompanyNameSheet.fieldKey), findsNothing);
-      final opener = tester.widget<Focus>(
-        find.ancestor(of: pencil, matching: find.byType(Focus)).first,
-      );
-      expect(opener.focusNode?.hasFocus, isTrue);
+      final opener = Focus.of(tester.element(pencil), createDependency: false);
+      expect(opener.hasFocus, isTrue);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
