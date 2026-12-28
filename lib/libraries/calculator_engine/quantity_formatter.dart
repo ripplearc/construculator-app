@@ -765,6 +765,9 @@ class QuantityFormatter extends Equatable {
   );
 
   String _decimalDegrees(double degrees, bool group, int typed) {
+    // TODO: [CA-1639] Say an angle that six decimals cannot tell from 0° or
+    // 90° in words: 0.00000001° reads 0.00° now, and 89.99999999° 90.00°.
+    // https://ripplearc.youtrack.cloud/issue/CA-1639
     final writable = _GuardedNumberFormatter.writable(degrees);
     var decimals = math.max(typed, DecimalRules.degrees.decimals);
     while (decimals < DecimalRules.mostDegreeDecimals &&
@@ -821,6 +824,10 @@ class QuantityFormatter extends Equatable {
     bool group, {
     int secondsDecimals = 0,
   }) {
+    // TODO: [CA-1639] Give the seconds decimals where whole ones would read
+    // exactly 0° or 90°: 89.99994° reads 90°00'00" now.
+    // https://ripplearc.youtrack.cloud/issue/CA-1639
+
     // The seconds are counted in units of the last decimal, so that a
     // rounding that reaches 60 carries into the minutes.
     final scale = math.pow(10, secondsDecimals).toDouble();

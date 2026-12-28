@@ -67,6 +67,8 @@ class DecimalRules extends Equatable {
   /// The decimals of an angle typed in degrees say nothing about its
   /// percent, so they do not count. A grade typed as a percent will keep its
   /// typed decimals (CA-1640).
+  // TODO: [CA-1640] Keep the typed decimals of a grade typed as a percent.
+  // https://ripplearc.youtrack.cloud/issue/CA-1640
   static const DecimalRules grade = DecimalRules(
     decimals: 2,
     smallDecimals: mostSmallDecimals,
