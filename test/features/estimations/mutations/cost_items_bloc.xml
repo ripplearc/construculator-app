@@ -48,8 +48,8 @@
             <mutation text="items: const [],"/>
         </regex>
 
-        <regex pattern="(\(failure\) =&gt; emit\(CostItemsFailure\(failure\)\))" id="cost_items.failure.emit_loading">
-            <mutation text="(failure) =&gt; emit(const CostItemsLoading())"/>
+        <regex pattern="(emit\(CostItemsFailure\(failure, failedLoads: \+\+_failedLoads\)\))" id="cost_items.failure.emit_loading">
+            <mutation text="emit(const CostItemsLoading())"/>
         </regex>
 
         <regex pattern="(emit\(const CostItemsLoading\(\)\);)" id="cost_items.request.skip_loading">
