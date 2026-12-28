@@ -973,6 +973,10 @@ final class CalculatorNotSavedToHistoryToast extends CalculatorHistoryToast {
   /// The Alert over the tape [name].
   const CalculatorNotSavedToHistoryToast(this.name);
 
+  // TODO: [CA-1518] Say "Tap Last tape to bring back {name}." where the
+  // "Last tape" link shows (row 606).
+  // https://ripplearc.youtrack.cloud/issue/CA-1518
+
   @override
   List<Object?> get props => [name];
 }
