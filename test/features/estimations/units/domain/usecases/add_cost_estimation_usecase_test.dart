@@ -133,7 +133,7 @@ void main() {
       fakeSupabaseWrapper.reset();
       fakePhoneDatabase.reset();
       fakeCurrentProjectNotifier.reset(projectId: testProjectId);
-      fakeCompanyLetterhead.emit(const Right(null));
+      fakeCompanyLetterhead.result = const Right(null);
     });
 
     test(
@@ -175,7 +175,7 @@ void main() {
     test('gives a new estimate the account company name', () async {
       setCurrentUser();
       seedUserProfile();
-      fakeCompanyLetterhead.emit(const Right('Rivera Drywall'));
+      fakeCompanyLetterhead.result = const Right('Rivera Drywall');
 
       final result = await useCase(estimationName: testEstimationName);
 
@@ -188,10 +188,8 @@ void main() {
     test('creates the estimate with no name when it cannot be read', () async {
       setCurrentUser();
       seedUserProfile();
-      fakeCompanyLetterhead.emit(
-        const Left(
-          CompanyFailure(errorType: CompanyErrorType.unexpectedDatabaseError),
-        ),
+      fakeCompanyLetterhead.result = const Left(
+        CompanyFailure(errorType: CompanyErrorType.unexpectedDatabaseError),
       );
 
       final result = await useCase(estimationName: testEstimationName);

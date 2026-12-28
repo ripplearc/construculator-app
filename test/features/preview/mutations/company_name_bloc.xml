@@ -7,16 +7,22 @@
     </files>
 
     <rules>
-        <regex pattern="text: event\.savedName \?\? &#x27;&#x27;," dotAll="false" id="bloc.initial_name_lost">
-            <mutation text="text: &#x27;&#x27;,"/>
+        <regex pattern="text: savedName\)\);" dotAll="false" id="bloc.initial_text_lost">
+            <mutation text="text: &#x27;&#x27;));"/>
+        </regex>
+        <regex pattern="_estimateId = event\.estimateId;" dotAll="false" id="bloc.estimate_lost">
+            <mutation text="_estimateId = &#x27;&#x27;;"/>
+        </regex>
+        <regex pattern="if \(list != null\) emit" dotAll="false" id="bloc.drafts_dropped">
+            <mutation text="if (false) emit"/>
         </regex>
         <regex pattern="if \(!state\.canSave\) return;" dotAll="false" id="bloc.save_guard_dropped">
             <mutation text="if (false) return;"/>
         </regex>
-        <regex pattern="result\.isLeft\(\)" dotAll="false" id="bloc.result_inverted">
-            <mutation text="result.isRight()"/>
+        <regex pattern="change == null\) \{" dotAll="false" id="bloc.result_inverted">
+            <mutation text="change != null) {"/>
         </regex>
-        <regex pattern="state\.text\.trim\(\) == written" dotAll="false" id="bloc.typed_during_save_dropped">
+        <regex pattern="state\.text\.trim\(\) == change\.name" dotAll="false" id="bloc.typed_during_save_dropped">
             <mutation text="true"/>
         </regex>
         <regex pattern="state\.status == CompanyNameStatus\.saving$" dotAll="false" id="bloc.saving_forgotten_on_change">

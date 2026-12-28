@@ -1,4 +1,5 @@
-import 'package:async/async.dart';
+import 'dart:async';
+
 import 'package:construculator/libraries/company/testing/fake_company_letterhead_repository.dart';
 import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
@@ -12,28 +13,25 @@ void main() {
     fake = FakeCompanyLetterheadRepository();
   });
 
-  tearDown(() => fake.dispose());
+  test('answers no name until a result is set', () async {
+    expect((await fake.getName()).getRightOrNull(), isNull);
 
-  test('sends no name first, then each saved name trimmed', () async {
-    // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async
-    final names = StreamQueue(fake.watchName());
-    expect((await names.next).getRightOrNull(), isNull);
+    fake.result = Left(UnexpectedFailure());
 
-    await fake.saveName(' Rivera ');
-
-    expect((await names.next).getRightOrNull(), 'Rivera');
-    expect(fake.savedNames, [' Rivera ']);
-    await names.cancel();
+    expect((await fake.getName()).getLeftOrNull(), UnexpectedFailure());
   });
 
-  test('keeps the old name when told to fail', () async {
+  test('answers only once a hold is released', () async {
+    final hold = Completer<void>();
     fake
-      ..emit(const Right('Rivera'))
-      ..saveFailure = UnexpectedFailure();
+      ..hold = hold
+      ..result = const Right('Rivera');
+    var answered = false;
 
-    final result = await fake.saveName('Other');
+    final read = fake.getName().whenComplete(() => answered = true);
 
-    expect(result.getLeftOrNull(), UnexpectedFailure());
-    expect((await fake.watchName().first).getRightOrNull(), 'Rivera');
+    expect(answered, isFalse);
+    hold.complete();
+    expect((await read).getRightOrNull(), 'Rivera');
   });
 }

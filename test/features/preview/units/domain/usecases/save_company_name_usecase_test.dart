@@ -58,7 +58,7 @@ void main() {
 
   group('SaveCompanyNameUseCase', () {
     test('writes the account, this estimate and each draft at once', () async {
-      company.emit(const Right('Old account'));
+      company.result = const Right('Old account');
       phone.stubGetAll(estimatesSql, [
         row('current', companyName: 'Old here'),
         row('draft', companyName: 'Old draft'),
@@ -156,7 +156,7 @@ void main() {
     });
 
     test('writes nothing when the account name cannot be read', () async {
-      company.emit(const Left(storageFailure));
+      company.result = const Left(storageFailure);
 
       final result = await Modular.get<SaveCompanyNameUseCase>()(
         estimateId: 'current',

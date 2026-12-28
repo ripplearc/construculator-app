@@ -22,11 +22,7 @@ void main() {
     home: Scaffold(
       body: SizedBox(
         width: 360,
-        child: PreviewTopBar(
-          title: title,
-          status: status,
-          onBack: () {},
-        ),
+        child: PreviewTopBar(title: title, status: status, onBack: () {}),
       ),
     ),
   );
