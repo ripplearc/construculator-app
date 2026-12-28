@@ -1,9 +1,12 @@
+import 'package:construculator/features/preview/domain/entities/named_estimate_entity.dart';
 import 'package:construculator/features/preview/domain/repositories/sent_estimate_repository.dart';
 import 'package:construculator/features/preview/domain/usecases/get_other_draft_estimates_usecase.dart';
 import 'package:construculator/features/preview/testing/fake_markup_lines_repository.dart';
 import 'package:construculator/features/preview/testing/fake_sent_estimate_repository.dart';
 import 'package:construculator/libraries/company/domain/repositories/company_letterhead_repository.dart';
 import 'package:construculator/libraries/company/testing/fake_company_letterhead_repository.dart';
+import 'package:construculator/libraries/either/either.dart';
+import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
 import 'package:construculator/libraries/powersync/testing/fake_powersync_database_wrapper.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
@@ -48,6 +51,12 @@ void main() {
     phone.dispose();
   });
 
+  List<String> idsOf(Either<Failure, List<NamedEstimate>> result) =>
+      result.fold(
+        (failure) => fail('expected the drafts, got $failure'),
+        (drafts) => [for (final draft in drafts) draft.id],
+      );
+
   group('GetOtherDraftEstimatesUseCase', () {
     test('lists the other drafts, most recently changed first', () async {
       phone.stubGetAll(estimatesSql, [
@@ -62,7 +71,7 @@ void main() {
         'current',
       );
 
-      expect(result.getRightOrNull()?.map((e) => e.id), ['new', 'old']);
+      expect(idsOf(result), ['new', 'old']);
     });
 
     test('lists a draft with no change date last', () async {
@@ -75,7 +84,7 @@ void main() {
         'current',
       );
 
-      expect(result.getRightOrNull()?.map((e) => e.id), ['dated', 'undated']);
+      expect(idsOf(result), ['dated', 'undated']);
     });
 
     test('fails when nobody is signed in', () async {
