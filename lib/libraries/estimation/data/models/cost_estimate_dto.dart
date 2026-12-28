@@ -89,6 +89,9 @@ class CostEstimateDto extends Equatable {
   /// The name under Prepared for, or null when none is chosen.
   final String? preparedForName;
 
+  /// The estimate's own copy of the company name, or null when it has none.
+  final String? companyName;
+
   /// Whether the estimate is currently locked for editing.
   final bool isLocked;
 
@@ -127,6 +130,7 @@ class CostEstimateDto extends Equatable {
     this.detailLevel,
     this.showMarkup = false,
     this.preparedForName,
+    this.companyName,
     required this.isLocked,
     required this.lockedByUserID,
     required this.lockedAt,
@@ -171,6 +175,7 @@ class CostEstimateDto extends Equatable {
       detailLevel: json['detail_level'],
       showMarkup: json['show_markup'] ?? false,
       preparedForName: json['prepared_for_name'],
+      companyName: json['company_name'],
       isLocked: json['is_locked'],
       lockedByUserID: json['locked_by_user_id'],
       lockedAt: json['locked_at'],
@@ -223,6 +228,7 @@ class CostEstimateDto extends Equatable {
     'detail_level': detailLevel,
     'show_markup': showMarkup,
     'prepared_for_name': preparedForName,
+    'company_name': companyName,
     'is_locked': isLocked,
     'locked_by_user_id': lockedByUserID,
     'locked_at': lockedAt,
@@ -290,6 +296,7 @@ class CostEstimateDto extends Equatable {
       detailLevel: savedLevel == null ? null : _mapDetailLevel(savedLevel),
       showMarkup: showMarkup,
       preparedForName: preparedForName,
+      companyName: companyName,
       lockStatus: isLocked
           ? LockStatus.locked(
               lockedByUserID ?? '',
@@ -384,6 +391,7 @@ class CostEstimateDto extends Equatable {
       detailLevel: detailLevel == null ? null : detailLevelName(detailLevel),
       showMarkup: estimate.showMarkup,
       preparedForName: estimate.preparedForName,
+      companyName: estimate.companyName,
       isLocked: estimate.lockStatus.isLocked,
       lockedByUserID: estimate.lockStatus.isLocked
           ? (estimate.lockStatus as LockedStatus).lockedByUserId
@@ -466,6 +474,7 @@ class CostEstimateDto extends Equatable {
     detailLevel,
     showMarkup,
     preparedForName,
+    companyName,
     isLocked,
     lockedByUserID,
     lockedAt,

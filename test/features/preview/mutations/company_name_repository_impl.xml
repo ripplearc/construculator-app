@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- COMPANY NAME REPOSITORY -->
+
+    <files>
+        <file>lib/features/preview/data/repositories/company_name_repository_impl.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="if \(userId == null\) return const Left\(_failure\);\n" dotAll="false" id="repo.signed_out_reads">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_changedAt\(b\)\.compareTo\(_changedAt\(a\)\)" dotAll="false" id="repo.oldest_first">
+            <mutation text="_changedAt(a).compareTo(_changedAt(b))"/>
+        </regex>
+        <regex pattern="saved \? const Right\(null\) : const Left\(_failure\)" dotAll="false" id="repo.refused_write_succeeds">
+            <mutation text="const Right(null)"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command name="t0" group="test" expected-return="0">flutter test --timeout 2s test/features/preview/units/domain/usecases/get_other_draft_estimates_usecase_test.dart test/features/preview/units/domain/usecases/save_company_name_usecase_test.dart</command>
+    </commands>
+</mutations>

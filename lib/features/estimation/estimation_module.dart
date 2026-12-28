@@ -39,6 +39,7 @@ import 'package:construculator/libraries/auth/auth_library_module.dart';
 import 'package:construculator/libraries/auth/interfaces/auth_repository.dart';
 import 'package:construculator/libraries/company/company_library_module.dart';
 import 'package:construculator/libraries/company/domain/current_company_resolver.dart';
+import 'package:construculator/libraries/company/domain/repositories/company_letterhead_repository.dart';
 import 'package:construculator/libraries/estimation/data/estimation_tile_provider_impl.dart';
 import 'package:construculator/libraries/estimation/domain/estimation_tile_provider.dart';
 import 'package:construculator/libraries/estimation/domain/repositories/cost_estimation_repository.dart';
@@ -277,8 +278,7 @@ class EstimationModule extends Module {
 ///
 /// Only the session module calls this, so a new use case is built for the next
 /// user.
-void registerEstimationPerUserObjects(Injector i) =>
-    _registerPerUserObjects(i);
+void registerEstimationPerUserObjects(Injector i) => _registerPerUserObjects(i);
 
 void _registerPerUserObjects(Injector i) {
   i.addLazySingleton<AddCostEstimationUseCase>(
@@ -287,6 +287,7 @@ void _registerPerUserObjects(Injector i) {
       authRepository: Modular.get<AuthRepository>(),
       clock: Modular.get<Clock>(),
       currentProjectNotifier: i.get<CurrentProjectNotifier>(),
+      companyLetterhead: Modular.get<CompanyLetterheadRepository>(),
     ),
   );
 }

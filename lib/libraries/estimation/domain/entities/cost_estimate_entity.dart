@@ -58,6 +58,11 @@ class CostEstimate extends Equatable {
   /// is removed from the project.
   final String? preparedForName;
 
+  /// The estimate's own copy of the company name printed at the top of its
+  /// document, or null when it has none. A later change of the account name
+  /// does not change it.
+  final String? companyName;
+
   /// Current locking status of the estimate.
   /// Prevents concurrent editing and maintains data integrity.
   final LockStatus lockStatus;
@@ -89,6 +94,7 @@ class CostEstimate extends Equatable {
     this.detailLevel,
     this.showMarkup = false,
     this.preparedForName,
+    this.companyName,
     required this.lockStatus,
     required this.createdAt,
     required this.updatedAt,
@@ -110,6 +116,7 @@ class CostEstimate extends Equatable {
     EstimateDetailLevel? detailLevel,
     bool showMarkup = false,
     String? preparedForName,
+    String? companyName,
     LockStatus? lockStatus,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -135,6 +142,7 @@ class CostEstimate extends Equatable {
       detailLevel: detailLevel,
       showMarkup: showMarkup,
       preparedForName: preparedForName,
+      companyName: companyName,
       lockStatus: lockStatus ?? const UnlockedStatus(),
       createdAt: now,
       updatedAt: updatedAt ?? now,
@@ -156,6 +164,7 @@ class CostEstimate extends Equatable {
     EstimateDetailLevel? detailLevel,
     bool? showMarkup,
     String? preparedForName,
+    String? companyName,
     LockStatus? lockStatus,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -171,6 +180,7 @@ class CostEstimate extends Equatable {
       detailLevel: detailLevel ?? this.detailLevel,
       showMarkup: showMarkup ?? this.showMarkup,
       preparedForName: preparedForName ?? this.preparedForName,
+      companyName: companyName ?? this.companyName,
       lockStatus: lockStatus ?? this.lockStatus,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -189,6 +199,7 @@ class CostEstimate extends Equatable {
     detailLevel,
     showMarkup,
     preparedForName,
+    companyName,
     lockStatus,
     createdAt,
     updatedAt,

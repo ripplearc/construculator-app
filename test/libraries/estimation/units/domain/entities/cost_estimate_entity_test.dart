@@ -44,4 +44,24 @@ void main() {
       expect(base.copyWith(showMarkup: true), isNot(base));
     });
   });
+
+  group('CostEstimate company name', () {
+    test('copyWith replaces the name, and keeps it when not given', () {
+      final named = CostEstimate.defaultEstimate().copyWith(
+        companyName: 'Rivera Drywall',
+      );
+
+      expect(named.companyName, 'Rivera Drywall');
+      expect(
+        named.copyWith(estimateName: 'Renamed').companyName,
+        'Rivera Drywall',
+      );
+    });
+
+    test('estimates that differ only in the name are not equal', () {
+      final base = CostEstimate.defaultEstimate(createdAt: DateTime(2026));
+
+      expect(base.copyWith(companyName: 'Rivera Drywall'), isNot(base));
+    });
+  });
 }

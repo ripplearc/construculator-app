@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- COMPANY NAME CHANGE -->
+
+    <files>
+        <file>lib/features/preview/domain/entities/company_name_change_entity.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="previous != name\)\.length" dotAll="false" id="change.counts_unchanged">
+            <mutation text="previous == name).length"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command name="test" group="test" expected-return="0">flutter test --timeout 2s test/features/preview/units/domain/entities/company_name_change_entity_test.dart</command>
+    </commands>
+</mutations>
