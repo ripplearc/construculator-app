@@ -4,10 +4,11 @@ import 'package:construculator/libraries/network_status/interfaces/network_statu
 import 'package:construculator/libraries/network_status/interfaces/network_status_service.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
 
-/// [NetworkStatusService] that a test moves between online and offline.
+/// [NetworkStatusService] that a test moves between its statuses by hand.
 ///
-/// Starts online. Changes are delivered synchronously, so a test sees their
-/// effect without pumping.
+/// Starts online, as if the first check had already passed. A test for the time
+/// before that check sets [NetworkStatus.unknown]. Changes are delivered
+/// synchronously, so a test sees their effect without pumping.
 ///
 /// [onlineSince] is read from the clock passed in, when the fake is created and
 /// each time it goes online. With no clock it reads as [longAgo], so a test

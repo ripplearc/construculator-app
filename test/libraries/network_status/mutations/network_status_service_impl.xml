@@ -12,8 +12,20 @@
     </exclude>
 
     <rules>
-        <regex pattern="NetworkStatus _current = NetworkStatus\.online;" id="status.initial_offline">
+        <regex pattern="NetworkStatus _current = NetworkStatus\.unknown;" id="status.initial_offline">
             <mutation text="NetworkStatus _current = NetworkStatus.offline;"/>
+        </regex>
+
+        <regex pattern="NetworkStatus _current = NetworkStatus\.unknown;" id="status.initial_online">
+            <mutation text="NetworkStatus _current = NetworkStatus.online;"/>
+        </regex>
+
+        <regex pattern="_onlineSince = status == NetworkStatus\.online \? _clock\.now\(\) : null;" id="online_since.never_set">
+            <mutation text="_onlineSince = null;"/>
+        </regex>
+
+        <regex pattern="_onlineSince = status == NetworkStatus\.online \? _clock\.now\(\) : null;" id="online_since.set_when_offline">
+            <mutation text="_onlineSince = _clock.now();"/>
         </regex>
 
         <regex pattern="results\.any\(\(result\) =&gt; result != ConnectivityResult\.none\)" id="network.any_to_every">

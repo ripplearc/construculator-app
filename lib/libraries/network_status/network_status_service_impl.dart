@@ -23,12 +23,12 @@ import 'package:flutter/foundation.dart';
 /// While the app is in the background nothing is checked. Losing the network
 /// still reads as offline at once, but a network that appears is left unchecked
 /// until the app comes back, so the status keeps its last value until then.
-/// [current] is the starting value, online, until the first check finishes or
-/// the system reports no network. The first check starts once the app is on
-/// screen with a network attached.
+/// [current] is unknown until a check first gives an answer or the system
+/// reports no network. The first check starts once the app is on screen with a
+/// network attached. A check that throws is not an answer, so it leaves the
+/// status as it was.
 ///
-/// [onlineSince] is read from the clock each time the status becomes online,
-/// and at creation, because the starting value is online.
+/// [onlineSince] is read from the clock each time the status becomes online.
 ///
 /// Every check starts here, and only the newest one counts: a check that
 /// finishes after a newer one started, or after the network was lost, is
@@ -46,9 +46,7 @@ class NetworkStatusServiceImpl implements NetworkStatusService {
   late final StreamSubscription<List<ConnectivityResult>> _connectivitySub;
   late final StreamSubscription<bool> _lifecycleSub;
   StreamSubscription<void>? _ticksSub;
-  // TODO: [CA-1436] Tell "not checked yet" apart from online
-  // https://ripplearc.youtrack.cloud/issue/CA-1436
-  NetworkStatus _current = NetworkStatus.online;
+  NetworkStatus _current = NetworkStatus.unknown;
   DateTime? _onlineSince;
   bool _hasNetwork = true;
   bool _hasHeardFromSystem = false;
@@ -58,8 +56,8 @@ class NetworkStatusServiceImpl implements NetworkStatusService {
   /// Completes once the first read of the network has finished, whether it was
   /// applied, skipped or failed.
   ///
-  /// Does not wait for the internet check, so [current] can still be its
-  /// starting value. Meant for tests.
+  /// Does not wait for the internet check, so [current] can still be unknown.
+  /// Meant for tests.
   @visibleForTesting
   late final Future<void> ready;
 
@@ -72,7 +70,6 @@ class NetworkStatusServiceImpl implements NetworkStatusService {
     required this._appLifecycle,
     required this._clock,
   }) {
-    _onlineSince = _clock.now();
     _connectivitySub = _connectivitySdk.onConnectivityChanged.listen(
       _onSystemChange,
     );
