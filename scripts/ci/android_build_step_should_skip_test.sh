@@ -185,6 +185,15 @@ assert_true "the #RunCheck workflow sends the commit it decided for" \
 assert_true "the Android decision is made for the same commit" \
   grep -Fq 'DECISION=$(bash scripts/ci/decide_build_for_pr.sh android)' "$RUNCHECK_YML"
 
+DECIDE_STEP="$(awk '
+  { line = $0; sub(/^ +/, "", line) }
+  line == "- name: Decide whether the Android build is needed" { in_step = 1; next }
+  in_step && line ~ /^- name:/ { exit }
+  in_step { print line }
+' "$RUNCHECK_YML")"
+assert_true "the Android decision gets the comment, so \"#RunCheck android\" forces the build" \
+  grep -Fxq 'COMMENT_BODY: ${{ github.event.comment.body || inputs.comment }}' <<< "$DECIDE_STEP"
+
 if [ "$FAILURES" -gt 0 ]; then
   echo "❌ ${FAILURES} case(s) failed"
   exit 1
