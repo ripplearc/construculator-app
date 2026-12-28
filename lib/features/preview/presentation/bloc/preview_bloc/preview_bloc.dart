@@ -206,6 +206,7 @@ class PreviewBloc extends Bloc<PreviewEvent, PreviewState> {
         content: content,
         now: _clock.now(),
       ),
+      projectId: estimate.projectId,
       levelSaveFailure: levelSaveFailure,
     );
   }

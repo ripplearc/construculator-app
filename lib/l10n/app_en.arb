@@ -7191,5 +7191,70 @@
   "previewEditPreparedFor": "Edit name under Prepared for",
   "@previewEditPreparedFor": {
     "description": "Screen reader label of the pencil beside the client name"
+  },
+  "previewRecipientSheetTitle": "Name printed on the estimate",
+  "@previewRecipientSheetTitle": {
+    "description": "Title of the Prepared for sheet"
+  },
+  "previewRecipientSheetSubtitle": "Only one name goes under Prepared for. You pick who gets the estimate on the Send screen.",
+  "@previewRecipientSheetSubtitle": {
+    "description": "Line under the title of the Prepared for sheet"
+  },
+  "previewRecipientContactsLabel": "Contacts on this project",
+  "@previewRecipientContactsLabel": {
+    "description": "Label above the contact list"
+  },
+  "previewRecipientEmpty": "No contacts on this project yet.",
+  "@previewRecipientEmpty": {
+    "description": "Shown when the project has no contacts"
+  },
+  "previewRecipientRemove": "Remove name from the estimate",
+  "@previewRecipientRemove": {
+    "description": "Button that takes the client name off the estimate"
+  },
+  "previewRecipientSaveFailed": "Unable to save the name. Tap it to try again.",
+  "@previewRecipientSaveFailed": {
+    "description": "Shown when the client name could not be taken off the estimate"
+  },
+  "previewRecipientPickFailed": "The name was not saved. Tap {name} to try again.",
+  "@previewRecipientPickFailed": {
+    "description": "Shown when the picked client name could not be saved",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contactRoleHomeowner": "Homeowner",
+  "@contactRoleHomeowner": {
+    "description": "Role of a project contact"
+  },
+  "contactRoleGeneralContractor": "General contractor",
+  "@contactRoleGeneralContractor": {
+    "description": "Role of a project contact"
+  },
+  "contactRolePropertyManager": "Property manager",
+  "@contactRolePropertyManager": {
+    "description": "Role of a project contact"
+  },
+  "contactRoleArchitect": "Architect",
+  "@contactRoleArchitect": {
+    "description": "Role of a project contact"
+  },
+  "contactRoleSubcontractor": "Subcontractor",
+  "@contactRoleSubcontractor": {
+    "description": "Role of a project contact"
+  },
+  "contactRoleSupplier": "Supplier",
+  "@contactRoleSupplier": {
+    "description": "Role of a project contact"
+  },
+  "contactRoleOther": "Other",
+  "@contactRoleOther": {
+    "description": "Role of a project contact"
+  },
+  "previewRecipientLoadFailed": "Unable to load the contacts.",
+  "@previewRecipientLoadFailed": {
+    "description": "Shown when the contacts could not be read"
   }
 }

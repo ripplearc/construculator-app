@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- PREPARED FOR BLOC -->
+
+    <files>
+        <file>lib/features/preview/presentation/bloc/prepared_for_bloc/prepared_for_bloc.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="if \(event\.name == state\.currentName\) \{" dotAll="false" id="bloc.marked_tap_writes">
+            <mutation text="if (false) {"/>
+        </regex>
+        <regex pattern="result\.isRight\(\)" dotAll="false" id="bloc.save_result_inverted">
+            <mutation text="result.isLeft()"/>
+        </regex>
+        <regex pattern="_save\(null, emit\)" dotAll="false" id="bloc.remove_keeps_name">
+            <mutation text="_save(state.currentName, emit)"/>
+        </regex>
+        <regex pattern="\?\? 0\) &gt; 1$" dotAll="false" id="bloc.email_always">
+            <mutation text="?? 0) &gt; 0"/>
+        </regex>
+        <regex pattern="final key = contact\.name\.toLowerCase\(\);" dotAll="false" id="bloc.duplicate_case_sensitive">
+            <mutation text="final key = contact.name;"/>
+        </regex>
+        <regex pattern="selected: index == marked," dotAll="false" id="bloc.selection_inverted">
+            <mutation text="selected: index != marked,"/>
+            <mutation text="selected: contact.name == currentName,"/>
+        </regex>
+        <regex pattern="\.take\(2\)" dotAll="false" id="bloc.one_initial">
+            <mutation text=".take(1)"/>
+        </regex>
+        <regex pattern="\.toUpperCase\(\);" dotAll="false" id="bloc.lower_initials">
+            <mutation text=".toString();"/>
+        </regex>
+        <regex pattern="loadFailed: true" dotAll="false" id="bloc.load_failure_hidden">
+            <mutation text="loadFailed: false"/>
+        </regex>
+        <regex pattern="loadFailed: false," dotAll="false" id="bloc.load_failure_stays">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_projectId = event\.projectId;" dotAll="false" id="bloc.project_not_kept">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_estimateId = event\.estimateId;" dotAll="false" id="bloc.estimate_not_kept">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="failedName: name" dotAll="false" id="bloc.failed_name_dropped">
+            <mutation text="failedName: null"/>
+        </regex>
+        <regex pattern="emit\(state\.copyWith\(saveFailed: false\)\);" dotAll="false" id="bloc.save_failure_stays">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command name="test" group="test" expected-return="0">flutter test --timeout 2s test/features/preview/widgets/prepared_for_sheet_test.dart</command>
+    </commands>
+</mutations>
