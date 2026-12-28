@@ -73,7 +73,17 @@ class DocumentLetterhead extends StatefulWidget {
     required this.document,
     this.onEditCompanyName,
     this.onEditPreparedFor,
+    this.companyLineFocus,
   });
+
+  /// Holds the focus of the company line. The letterhead makes its own when
+  /// this is null. Focus it with [focusControlOf].
+  final FocusNode? companyLineFocus;
+
+  /// Moves focus to the control under [line], or to [line] when it is the
+  /// control itself.
+  static void focusControlOf(FocusNode line) =>
+      (line.traversalDescendants.firstOrNull ?? line).requestFocus();
 
   @override
   State<DocumentLetterhead> createState() => _DocumentLetterheadState();
@@ -84,10 +94,12 @@ class _DocumentLetterheadState extends State<DocumentLetterhead> {
   static const double _pencilSize = CoreSpacing.space5;
   static const double _bandPadding = CoreSpacing.space3;
 
-  final _companyFocus = FocusNode();
+  final _ownCompanyFocus = FocusNode();
   final _preparedForFocus = FocusNode();
 
   PreviewDocument get document => widget.document;
+
+  FocusNode get _companyFocus => widget.companyLineFocus ?? _ownCompanyFocus;
 
   @override
   void didUpdateWidget(DocumentLetterhead oldWidget) {
@@ -103,7 +115,7 @@ class _DocumentLetterheadState extends State<DocumentLetterhead> {
 
   @override
   void dispose() {
-    _companyFocus.dispose();
+    _ownCompanyFocus.dispose();
     _preparedForFocus.dispose();
     super.dispose();
   }
@@ -111,16 +123,13 @@ class _DocumentLetterheadState extends State<DocumentLetterhead> {
   void _keepFocus(FocusNode opener, String? before, String? after) {
     if ((before == null) == (after == null) || !opener.hasFocus) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focusOpener(opener);
+      if (mounted) DocumentLetterhead.focusControlOf(opener);
     });
   }
 
-  void _focusOpener(FocusNode opener) =>
-      (opener.traversalDescendants.firstOrNull ?? opener).requestFocus();
-
   Future<void> _edit(AsyncCallback open, FocusNode opener) async {
     await open();
-    if (mounted) _focusOpener(opener);
+    if (mounted) DocumentLetterhead.focusControlOf(opener);
   }
 
   VoidCallback? _opening(AsyncCallback? open, FocusNode opener) =>

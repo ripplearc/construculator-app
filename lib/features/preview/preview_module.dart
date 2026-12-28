@@ -15,7 +15,9 @@ import 'package:construculator/features/preview/domain/usecases/get_opening_deta
 import 'package:construculator/features/preview/domain/usecases/get_other_draft_estimates_usecase.dart';
 import 'package:construculator/features/preview/domain/usecases/save_company_name_usecase.dart';
 import 'package:construculator/features/preview/domain/usecases/save_detail_level_usecase.dart';
+import 'package:construculator/features/preview/domain/usecases/undo_company_name_usecase.dart';
 import 'package:construculator/features/preview/presentation/bloc/company_name_bloc/company_name_bloc.dart';
+import 'package:construculator/features/preview/presentation/bloc/company_name_message_bloc/company_name_message_bloc.dart';
 import 'package:construculator/features/preview/presentation/bloc/prepared_for_bloc/prepared_for_bloc.dart';
 import 'package:construculator/features/preview/presentation/bloc/preview_bloc/preview_bloc.dart';
 import 'package:construculator/libraries/company/company_library_module.dart';
@@ -74,6 +76,13 @@ class PreviewModule extends Module {
         getOtherDrafts: i(),
       ),
     );
+    i.add<UndoCompanyNameUseCase>(
+      () => UndoCompanyNameUseCase(
+        names: i(),
+        companyLetterhead: i(),
+        getOtherDrafts: i(),
+      ),
+    );
     i.addLazySingleton<MarkupChargeCalculator>(
       () => const MarkupChargeCalculator(),
     );
@@ -87,6 +96,9 @@ class PreviewModule extends Module {
     // TODO: [CA-1611] Bind the real MarkupLinesRepository. https://ripplearc.youtrack.cloud/issue/CA-1611
     i.add<CompanyNameBloc>(
       () => CompanyNameBloc(saveName: i(), getOtherDrafts: i()),
+    );
+    i.add<CompanyNameMessageBloc>(
+      () => CompanyNameMessageBloc(saveName: i(), undoName: i()),
     );
     i.add<PreparedForBloc>(
       () => PreparedForBloc(contacts: i(), estimates: i()),

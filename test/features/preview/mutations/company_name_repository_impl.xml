@@ -19,6 +19,6 @@
     </rules>
 
     <commands>
-        <command name="t0" group="test" expected-return="0">flutter test --timeout 2s test/features/preview/units/domain/usecases/get_other_draft_estimates_usecase_test.dart test/features/preview/units/domain/usecases/save_company_name_usecase_test.dart</command>
+        <command name="t0" group="test" expected-return="0">flutter test --timeout 2s test/features/preview/units/domain/usecases/get_other_draft_estimates_usecase_test.dart test/features/preview/units/domain/usecases/save_company_name_usecase_test.dart test/features/preview/units/domain/usecases/undo_company_name_usecase_test.dart</command>
     </commands>
 </mutations>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- UNDO COMPANY NAME -->
+
+    <files>
+        <file>lib/features/preview/domain/usecases/undo_company_name_usecase.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="if \(!change\.otherPreviousNames\.containsKey\(draft\.id\)\) continue;" dotAll="false" id="undo.new_draft_changed">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(draft\.companyName != change\.name\) continue;" dotAll="false" id="undo.renamed_draft_overwritten">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(previous != change\.name\) restored" dotAll="false" id="undo.unchanged_counted">
+            <mutation text="restored"/>
+        </regex>
+        <regex pattern="change\.estimateId: change\.previousName," dotAll="false" id="undo.this_estimate_left">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="account\.getRightOrNull\(\) == change\.name" dotAll="false" id="undo.account_always">
+            <mutation text="true"/>
+        </regex>
+        <regex pattern="accountName: change\.previousAccountName," dotAll="false" id="undo.account_wrong_name">
+            <mutation text="accountName: change.name,"/>
+        </regex>
+        <regex pattern="Right\(restored\.length\)" dotAll="false" id="undo.count_all">
+            <mutation text="Right(change.otherCount)"/>
+        </regex>
+        <regex pattern="if \(accountFailure != null\) return Left\(accountFailure\);" dotAll="false" id="undo.account_failure_ignored">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(draftsFailure != null\) return Left\(draftsFailure\);" dotAll="false" id="undo.drafts_failure_ignored">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command name="t0" group="test" expected-return="0">flutter test --timeout 2s test/features/preview/units/domain/usecases/undo_company_name_usecase_test.dart</command>
+    </commands>
+</mutations>

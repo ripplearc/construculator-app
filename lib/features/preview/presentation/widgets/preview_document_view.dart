@@ -38,7 +38,20 @@ class PreviewDocumentView extends StatelessWidget {
     required this.document,
     this.onEditCompanyName,
     this.onEditPreparedFor,
+    this.scrollController,
+    this.companyLineFocus,
+    this.bottomRoom = 0,
   });
+
+  /// Scrolls the document.
+  final ScrollController? scrollController;
+
+  /// See [DocumentLetterhead.companyLineFocus].
+  final FocusNode? companyLineFocus;
+
+  /// Extra room after the end of the document, so it can scroll above what lies
+  /// over it.
+  final double bottomRoom;
 
   /// Opens the company name sheet. See [DocumentLetterhead.onEditCompanyName].
   final AsyncCallback? onEditCompanyName;
@@ -53,7 +66,10 @@ class PreviewDocumentView extends StatelessWidget {
     final priceList = document.priceList;
     return SingleChildScrollView(
       key: documentKey,
-      padding: const EdgeInsets.all(CoreSpacing.space3),
+      controller: scrollController,
+      padding: const EdgeInsets.all(
+        CoreSpacing.space3,
+      ).copyWith(bottom: CoreSpacing.space3 + bottomRoom),
       child: DecoratedBox(
         key: sheetKey,
         position: DecorationPosition.foreground,
@@ -67,6 +83,7 @@ class PreviewDocumentView extends StatelessWidget {
                 document: document,
                 onEditCompanyName: onEditCompanyName,
                 onEditPreparedFor: onEditPreparedFor,
+                companyLineFocus: companyLineFocus,
               ),
               DocumentTextBlock(
                 key: scopeKey,

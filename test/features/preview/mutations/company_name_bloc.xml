@@ -7,6 +7,12 @@
     </files>
 
     <rules>
+        <regex pattern="await _runningSave;" dotAll="false" id="bloc.close_drops_running_save">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="\.distinct\(\)" dotAll="false" id="bloc.save_reported_again">
+            <mutation text=""/>
+        </regex>
         <regex pattern="text: savedName\)\);" dotAll="false" id="bloc.initial_text_lost">
             <mutation text="text: &#x27;&#x27;));"/>
         </regex>

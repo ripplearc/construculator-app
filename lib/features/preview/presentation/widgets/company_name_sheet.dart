@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:construculator/features/preview/domain/entities/company_name_change_entity.dart';
 import 'package:construculator/features/preview/domain/entities/named_estimate_entity.dart';
 import 'package:construculator/features/preview/presentation/bloc/company_name_bloc/company_name_bloc.dart';
 import 'package:construculator/libraries/company/domain/repositories/company_letterhead_repository.dart';
@@ -32,17 +35,27 @@ class CompanyNameSheet extends StatefulWidget {
   const CompanyNameSheet({super.key});
 
   /// Opens the sheet and completes when it has closed.
+  ///
+  /// Calls [onSaved] one time for each save, also for a save that ends after the
+  /// sheet has closed.
   static Future<void> show({
     required BuildContext context,
     required CompanyNameBloc Function() blocFactory,
     required String estimateId,
     required String? savedName,
+    required ValueChanged<CompanyNameChange> onSaved,
   }) => CoreQuickSheet.show<void>(
     context: context,
     useSafeArea: true,
     child: BlocProvider<CompanyNameBloc>(
-      create: (_) => blocFactory()
-        ..add(CompanyNameStarted(estimateId: estimateId, savedName: savedName)),
+      create: (_) {
+        final bloc = blocFactory()
+          ..add(
+            CompanyNameStarted(estimateId: estimateId, savedName: savedName),
+          );
+        unawaited(bloc.savedChanges.forEach(onSaved));
+        return bloc;
+      },
       child: const CompanyNameSheet(),
     ),
   );
@@ -99,8 +112,7 @@ class _CompanyNameSheetState extends State<CompanyNameSheet> {
     return BlocConsumer<CompanyNameBloc, CompanyNameState>(
       listenWhen: (previous, current) =>
           previous.status != current.status ||
-          previous.savedName != current.savedName ||
-          previous.change != current.change,
+          previous.savedName != current.savedName,
       listener: (context, state) {
         if (state.status == CompanyNameStatus.saved) {
           if (ModalRoute.of(context)?.isCurrent ?? false) {

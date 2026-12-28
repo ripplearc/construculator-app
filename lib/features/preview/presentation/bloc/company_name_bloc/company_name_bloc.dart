@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:construculator/features/preview/domain/entities/company_name_change_entity.dart';
 import 'package:construculator/features/preview/domain/entities/named_estimate_entity.dart';
 import 'package:construculator/features/preview/domain/usecases/get_other_draft_estimates_usecase.dart';
@@ -6,6 +8,7 @@ import 'package:construculator/libraries/company/domain/repositories/company_let
 import 'package:equatable/equatable.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rxdart/rxdart.dart';
 
 part 'company_name_event.dart';
 part 'company_name_state.dart';
@@ -19,6 +22,7 @@ class CompanyNameBloc extends Bloc<CompanyNameEvent, CompanyNameState> {
   final SaveCompanyNameUseCase _saveName;
   final GetOtherDraftEstimatesUseCase _getOtherDrafts;
   String _estimateId = '';
+  Future<void>? _runningSave;
 
   /// Creates the bloc.
   CompanyNameBloc({required this._saveName, required this._getOtherDrafts})
@@ -35,6 +39,18 @@ class CompanyNameBloc extends Bloc<CompanyNameEvent, CompanyNameState> {
       ),
     );
     on<CompanyNameSaveRequested>(_onSaveRequested);
+  }
+
+  /// What each save replaced, once for each save. It ends when the bloc closes.
+  Stream<CompanyNameChange> get savedChanges =>
+      stream.map((state) => state.change).distinct().whereNotNull();
+
+  /// Closes the bloc after a running save has ended, so its result still
+  /// reaches [savedChanges].
+  @override
+  Future<void> close() async {
+    await _runningSave;
+    return super.close();
   }
 
   Future<void> _onStarted(
@@ -56,6 +72,12 @@ class CompanyNameBloc extends Bloc<CompanyNameEvent, CompanyNameState> {
     Emitter<CompanyNameState> emit,
   ) async {
     if (!state.canSave) return;
+    final save = _save(emit);
+    _runningSave = save;
+    await save;
+  }
+
+  Future<void> _save(Emitter<CompanyNameState> emit) async {
     final text = state.text;
     emit(state.copyWith(status: CompanyNameStatus.saving));
     final result = await _saveName(estimateId: _estimateId, name: text);
