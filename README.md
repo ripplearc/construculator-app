@@ -584,7 +584,7 @@ To manually trigger CI checks on a PR, add a comment with:
 
 This will trigger the `comprehensive-check` and `pre-check` workflows. `pre-check` is left out when `RUNCHECK_SKIP_PRECHECK` is `true`. The workflow also decides from the names of the changed files whether an iOS file changed. When one did, it starts `ios-debug-build`. Otherwise it posts a passing "Ios Debug Build" status itself, so no Mac build runs.
 
-The workflow decides the Android build in the same way. When no Android-related file changed, the Comprehensive Check skips its Android build. Write `#RunCheck android` to build it anyway. To force both platforms, write `#RunCheck ios #RunCheck android`.
+The workflow decides the Android build in the same way. When no Android-related file changed, the Comprehensive Check skips its Android build. Write `#RunCheck android` to build it anyway. To force both platforms, write `#RunCheck ios #RunCheck android`. `#RunCheck ios android` forces only iOS. `#RunCheck force` does not force the Android build.
 
 A second `#RunCheck` on a commit that already has results starts nothing and says so in a pull request comment, and `#RunCheck force` runs it again. A new `#RunCheck` cancels builds still running on older commits of the pull request. Both are off until the repository variable `RUNCHECK_DEDUPE` is `true` (`docs/Testing/CI-Scripts.md`).
 

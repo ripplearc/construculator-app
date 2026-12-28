@@ -231,10 +231,10 @@ workflows:
       - name: Generate env file
         script: |
           # Only the Android build reads the env file and the flavor manifest.
-          # GitHub sends ANDROID_BUILD_NEEDED=false when the pull request changes
-          # no Android-related file. Any other value, or none, builds.
-          if [ "${ANDROID_BUILD_NEEDED:-}" = "false" ]; then
-            echo "Not needed: the Android build is skipped (ANDROID_BUILD_NEEDED=false)."
+          # The script exits 0 (skip) only when GitHub sent
+          # ANDROID_BUILD_NEEDED=false for this exact commit. Every other case
+          # builds, and the log says why.
+          if bash scripts/ci/android_build_step_should_skip.sh; then
             exit 0
           fi
           export PATH="$PATH":"$HOME/.pub-cache/bin":"$FCI_BUILD_DIR/.fvm/flutter_sdk/bin"
@@ -244,14 +244,10 @@ workflows:
 
       - name: Build Android Debug
         script: |
-          if [ "${ANDROID_BUILD_NEEDED:-}" = "false" ]; then
-            echo "Skipping the Android build: the pull request changes no Android-related file."
-            echo "The reason is in the GitHub run of the #RunCheck comment."
-            echo "The nightly Android Debug Build on main still builds it."
-            echo "Write #RunCheck android to build it on this pull request."
+          # Same rule as "Generate env file". See android_build_step_should_skip.sh.
+          if bash scripts/ci/android_build_step_should_skip.sh; then
             exit 0
           fi
-          echo "Building Android (ANDROID_BUILD_NEEDED=${ANDROID_BUILD_NEEDED:-not set})."
           export PATH="$PATH":"$HOME/.pub-cache/bin":"$FCI_BUILD_DIR/.fvm/flutter_sdk/bin"
           bash scripts/ci/assert_flavor_environment.sh fishfood dev
           fvm flutter build apk \

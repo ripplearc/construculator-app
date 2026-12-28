@@ -164,6 +164,8 @@ jobs:
           IOS_DECISION: ${{ steps.ios.outputs.decision }}
           # Only a "skip: " answer sends false. A missing answer builds Android.
           ANDROID_BUILD_NEEDED: "${{ startsWith(steps.android.outputs.decision, 'skip: ') && 'false' || 'true' }}"
+          # The commit the Android answer is for. Codemagic skips only on this commit.
+          ANDROID_DECIDED_SHA: ${{ steps.extract-branch.outputs.head_sha }}
         run: |
           WORKFLOWS="pre-check comprehensive-check"
           # The Mac build goes first: it is the short one, and with one build slot

@@ -226,14 +226,17 @@ The owner decided this on 2026-12-22. No test uses the APK. Most pull requests c
 The Android build is a step inside the Comprehensive Check. It is not its own Codemagic build. So GitHub decides, and the Comprehensive Check reads the answer from one variable.
 
 1. **Decide:** the `#RunCheck` workflow runs `scripts/ci/decide_build_for_pr.sh android`. This is the same script as for iOS, with the list `android_build_paths.conf`. All the iOS rules above apply: the names come from the GitHub API, the rules come from `main`, a stacked pull request is compared with `main`, and anything unclear answers `run`.
-2. **Pass the answer:** only a `skip: ` answer makes `trigger_codemagic_builds.sh` send `ANDROID_BUILD_NEEDED=false` to Codemagic. Every other answer, an empty answer, or no variable at all sends `true`.
-3. **Build or skip:** in the Comprehensive Check, "Generate env file" and "Build Android Debug" end at once only when `ANDROID_BUILD_NEEDED` is exactly `false`, and they say so in the log. No other step reads the env file or the flavor manifest. Any other value builds. So a Comprehensive Check started by hand in Codemagic, or from a branch based on an older `main`, still builds.
+2. **Pass the answer:** only a `skip: ` answer makes `trigger_codemagic_builds.sh` send `ANDROID_BUILD_NEEDED=false` to Codemagic. Every other answer, an empty answer, or no variable at all sends `true`. It also sends `ANDROID_DECIDED_SHA`, the commit the answer is for. Without that commit it sends `true`.
+3. **Build or skip:** in the Comprehensive Check, "Generate env file" and "Build Android Debug" first run `scripts/ci/android_build_step_should_skip.sh`. The steps end at once only when `ANDROID_BUILD_NEEDED` is exactly `false` and `CM_COMMIT` (the commit Codemagic builds) is exactly `ANDROID_DECIDED_SHA`. Every other case builds, and the log says why. No other step reads the env file or the flavor manifest. So a Comprehensive Check started by hand in Codemagic, or from a branch based on an older `main`, still builds.
+4. **A push after the decision:** Codemagic is started by branch name, so it builds the newest commit of the branch. If a commit is pushed after GitHub decided, `CM_COMMIT` differs from `ANDROID_DECIDED_SHA`, and the Android build runs.
 
 The list covers `android/`, `pubspec.yaml`, `pubspec.lock`, `pubspec_overrides.yaml`, `.fvmrc`, `.fvm/`, `codemagic.yaml`, `.github/workflows/run_c_check.yml`, `.github/workflows/nightly_android_build.yml`, `assets/`, `config/`, `scripts/ci/`, `l10n.yaml`, `build.yaml`, `flutter_launcher_icons-*.yaml`, and the two Dart files that `resolve_build_features.dart` reads: `lib/libraries/config/feature_availability.dart` and `lib/libraries/config/build_features.dart`. Native plugins come from `pubspec.yaml` and `pubspec.lock`, so a plugin change builds. A file the list does not mention builds. When you are not sure, add a path as `android`. A missed build costs more than a spare one.
 
 - **Force it:** `#RunCheck android` always builds Android. `plan_runcheck.sh` also starts a finished Comprehensive Check again for this word, because the finished one may have skipped the build. It never starts a second copy of a running one. To force both platforms, write `#RunCheck ios #RunCheck android`. `#RunCheck ios android` forces only iOS, because each word must follow its own `#RunCheck`.
+- **Force does not build Android:** `#RunCheck force` starts the Comprehensive Check again, but it still skips the Android build when no Android-related file changed. Write `#RunCheck android` to build it.
 - **No ruleset change:** the Comprehensive Check still posts one check. A skipped step lets it pass. No new status is posted for Android.
-- **Where to read the reason:** the job summary of the GitHub run for the `#RunCheck` comment has a line "Android build in the Comprehensive Check". The Codemagic log only says that the build was skipped.
+- **Where to read the reason:** the job summary of the GitHub run for the `#RunCheck` comment has a line "Android build in the Comprehensive Check". The Codemagic log says whether the build was skipped, and for which commit.
+- **Tests:** `android_build_step_should_skip_test.sh` tests the script. It also checks that both Codemagic steps call it and stop only when it says skip, and that `run_c_check.yml` sends `false` only on a `skip: ` answer.
 
 
 Writing `#RunCheck` twice on the same commit starts every build twice and gives the same answer. Pushing a fix while an earlier run is still going keeps paying for a run on an outdated commit. `scripts/ci/plan_runcheck.sh` plans both:
@@ -328,7 +331,7 @@ CI mirrors this full validation:
 - Runs every `scripts/ci/*_test.sh` and `scripts/perf/*_test.sh` self-test.
 - Runs screenshot (golden) tests (if present).
 - Runs mutation tests when mutation XML files changed from base. Only the added or changed rules run (see "Mutation testing behavior").
-- Asserts flavor/environment pairing, then builds Android debug APK (`--flavor fishfood`) to verify no build regressions. It skips these two steps when GitHub sends `ANDROID_BUILD_NEEDED=false` (see "Deciding on the Android build in GitHub").
+- Asserts flavor/environment pairing, then builds Android debug APK (`--flavor fishfood`) to verify no build regressions. It skips these two steps when GitHub sends `ANDROID_BUILD_NEEDED=false` for the commit it builds (see "Deciding on the Android build in GitHub").
 - Exports APK, coverage, test report, and mutation report artifacts.
 
 This is the heaviest local check and also the most expensive CI run. Always pass it locally before creating PR, especially for high-impact or release-sensitive changes.
