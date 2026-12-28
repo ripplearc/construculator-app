@@ -34,8 +34,9 @@ part 'cost_items_state.dart';
 /// waited [syncOverdueAfter] while the phone has signal: the time counts from
 /// when the line was created, or from when the phone last came online if that
 /// was later ([NetworkStatusService.onlineSince]). Losing the signal stops
-/// the count, and the next return starts it again, as does an app restart. A
-/// timer checks again when that time comes.
+/// the count, and the next return starts it again, as does an app restart.
+/// Nothing is counted while the network status is unknown, because the phone
+/// may have no signal. A timer checks again when that time comes.
 class CostItemsBloc extends Bloc<CostItemsEvent, CostItemsState> {
   final CostItemRepository _repository;
   final UnfinishedCostLineRepository _unfinishedLineRepository;

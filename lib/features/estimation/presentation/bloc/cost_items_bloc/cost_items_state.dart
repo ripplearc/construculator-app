@@ -70,7 +70,8 @@ class CostItemsLoaded extends CostItemsState {
   /// Whether a line in [notSyncedIds] has waited
   /// [CostItemsBloc.syncOverdueAfter] while the phone has signal, counted from
   /// when it was created or from when the phone last came online, whichever is
-  /// later. Always false while the phone is offline.
+  /// later. Always false while the phone is offline or its network status is
+  /// unknown.
   final bool isSyncOverdue;
 
   /// How many lines in [items] the server has not received yet.

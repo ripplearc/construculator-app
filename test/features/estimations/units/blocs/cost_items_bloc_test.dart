@@ -564,6 +564,34 @@ void main() {
       });
     });
 
+    test('counts the 24 hours only from when an unknown status becomes '
+        'online', () {
+      fakeAsync((async) {
+        unawaited(addOnPhone('m1'));
+        network.setStatus(NetworkStatus.unknown);
+        clock.set(createdAt.add(const Duration(hours: 30)));
+        final bloc = Modular.get<CostItemsBloc>()
+          ..add(const CostItemsRequested(estimateId));
+        async.flushMicrotasks();
+        final unknown = bloc.state as CostItemsLoaded;
+
+        network.setStatus(NetworkStatus.online);
+        async.flushMicrotasks();
+        clock.advance(const Duration(hours: 23, minutes: 59));
+        async.elapse(const Duration(hours: 23, minutes: 59));
+        final minuteBefore = bloc.state as CostItemsLoaded;
+        clock.advance(const Duration(minutes: 1));
+        async.elapse(const Duration(minutes: 1));
+
+        expect(unknown.notSyncedIds, {'m1'});
+        expect(unknown.isSyncOverdue, isFalse);
+        expect(minuteBefore.isSyncOverdue, isFalse);
+        expect((bloc.state as CostItemsLoaded).isSyncOverdue, isTrue);
+        unawaited(bloc.close());
+        async.flushMicrotasks();
+      });
+    });
+
     test('is not overdue right after the app starts with signal, however old '
         'the line is', () async {
       await addOnPhone('m1');

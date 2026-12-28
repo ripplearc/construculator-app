@@ -20,6 +20,10 @@
             <mutation text="_networkStatus.current == NetworkStatus.online"/>
         </regex>
 
+        <regex pattern="(_networkStatus\.current == NetworkStatus\.offline)" id="wait_for_server.unknown_read_as_offline">
+            <mutation text="_networkStatus.current != NetworkStatus.online"/>
+        </regex>
+
         <regex pattern="(if \(!answer\.isCompleted\) answer\.complete\(false\);)" id="wait_for_server.deadline_says_on_server">
             <mutation text="if (!answer.isCompleted) answer.complete(true);"/>
         </regex>
