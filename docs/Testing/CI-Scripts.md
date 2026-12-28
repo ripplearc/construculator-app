@@ -137,9 +137,10 @@ This keeps pre-checks faster while preserving quality on authored code.
 - A source file that is new in `<files>` runs with every rule (`*.new-files.xml`).
 - The whole XML runs when anything outside `<rules>` and `<files>` changed (commands, exclude, threshold, directories), or when the XML cannot be read. This is the safe default.
 - A removed rule runs nothing.
-- When the branch changes a source file that an XML lists, but not the XML, nothing runs on the PR. The log lists these XML files. The nightly mutation run on `main` runs them in full.
+- When the branch changes a source file that an XML lists, but not the XML, nothing runs on the PR. The log lists these XML files.
+- A PR runs only the rules it added or changed. The full mutation run of main runs every Friday night on a team Mac, outside Codemagic. A change to app code with no rule change is checked only by that Friday run.
 - `mutation_test` 1.8.0 has no option to pick rules or ids. It only has `<lines>` inside a `<file>`. So the script builds the smaller XML itself.
-- To run whole files by hand: `bash scripts/ci/run_mutation_tests.sh --files <xml>...`. To run what the nightly run would run: `bash scripts/ci/run_mutation_tests.sh --nightly <commit>`.
+- To run whole files by hand: `dart run mutation_test <xml files> --no-builtin`.
 - Set `MUTATION_DRY_RUN=true` to print the plan without running `mutation_test`.
 
 ### Build behavior
@@ -350,19 +351,6 @@ MacOS developers should always verify iOS builds pass locally before creating PR
 - A failing nightly build reports through the normal Codemagic failure message to `#build-notifications`.
 - If Codemagic does not start the build (for example, an expired API token), only the GitHub run turns red. GitHub emails the person who last changed the cron line. Check the Actions tab after a token change.
 - Run it by hand with `gh workflow run nightly_ios_build.yml -f dry_run=false` (`dry_run` defaults to `true` for manual runs and prints the request without sending it).
-
-### Nightly mutation run
-
-`.github/workflows/nightly_mutation.yml` runs at 02:37 UTC every day. Pull requests run only their new or changed mutation rules. This job checks the rest on `main`.
-
-- It compares `main` with the commit of the last successful scheduled run. With no earlier run, it uses `main` as of 24 hours ago.
-- If `main` did not change, it starts nothing.
-- It picks every mutation XML whose XML or listed source files (`<files>`, `<directories>`) changed. Each picked XML runs in full.
-- `python3 scripts/ci/mutation_rule_diff.py shards <commit> 550` splits the files into groups of about 550 mutations or fewer. The count is an estimate: rule matches in the source files times the `<mutation>` children.
-- It starts one `nightly-mutation` Codemagic build per group. The group is passed in the `MUTATION_FILES` build variable (`CODEMAGIC_EXTRA_VARIABLES` in `scripts/ci/trigger_codemagic_builds.sh`).
-- 550 mutations take about 70 minutes at 7.6 seconds each (the slowest file measured, `calculator_bloc.xml`). This keeps each build under the 90-minute limit. One XML that is larger than 550 gets its own build. Today the largest XML has 209 mutations.
-- A failing build reports to `#build-notifications`.
-- Run it by hand with `gh workflow run nightly_mutation.yml -f dry_run=false`. Add `-f since=<commit>` to compare with another commit.
 
 ## Environment and Configuration
 

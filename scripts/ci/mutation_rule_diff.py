@@ -18,16 +18,9 @@ Two commands:
       Reduced XML files are written under <out-dir>.
 
   targets <base-ref>
-      For the nightly run. Prints every mutation XML (at HEAD) whose XML or
-      listed source files changed between <base-ref> and HEAD.
-
-  shards <base-ref> <max-mutations>
-      Like targets, but groups the XML files into shards. Prints one shard
-      per line (XML paths split by spaces). Each shard holds about
-      <max-mutations> mutations or fewer, so one Codemagic build stays
-      under its time limit. The count is an estimate: rule matches in the
-      listed source files times the <mutation> children. A single XML that
-      is larger than the limit gets its own shard.
+      Prints every mutation XML (at HEAD) whose XML or listed source files
+      changed between <base-ref> and HEAD. A pull request run uses it to
+      list the XML files that do not run there.
 """
 
 import os
@@ -214,53 +207,6 @@ def all_mutation_xmls():
     return sorted(found)
 
 
-def estimate_mutations(xml_path):
-    """About how many mutations mutation_test makes for one XML."""
-    try:
-        root = parse_xml_file(xml_path)
-    except ET.ParseError:
-        return 1
-    sources = []
-    for element in files_of(root):
-        path = (element.text or "").strip()
-        if os.path.isfile(path):
-            with open(path, encoding="utf-8", errors="replace") as handle:
-                sources.append(handle.read())
-    total = 0
-    for rule in rules_of(root):
-        replacements = max(1, len(rule.findall("mutation")) + (1 if "text" in rule.attrib else 0))
-        for text in sources:
-            if rule.tag == "literal":
-                hits = text.count(rule.attrib.get("text", "\0"))
-            else:
-                flags = re.DOTALL if rule.attrib.get("dotAll") == "true" else 0
-                try:
-                    hits = len(re.findall(rule.attrib.get("pattern", ""), text, flags))
-                except re.error:
-                    hits = 1
-            total += hits * replacements
-    return max(total, 1)
-
-
-def command_shards(base_ref, max_mutations):
-    weighted = sorted(
-        ((estimate_mutations(x), x) for x in changed_targets(base_ref)),
-        reverse=True,
-    )
-    shards = []
-    for weight, xml_path in weighted:
-        for shard in shards:
-            if shard[0] + weight <= max_mutations:
-                shard[0] += weight
-                shard[1].append(xml_path)
-                break
-        else:
-            shards.append([weight, [xml_path]])
-    for weight, paths in shards:
-        log(f"  shard: about {weight} mutations in {len(paths)} file(s)")
-        print(" ".join(sorted(paths)))
-
-
 def command_targets(base_ref):
     for xml_path in changed_targets(base_ref):
         print(xml_path)
@@ -303,9 +249,6 @@ def changed_targets(base_ref):
 def main(argv):
     if len(argv) >= 4 and argv[1] == "plan":
         command_plan(argv[2], argv[3], argv[4:])
-        return 0
-    if len(argv) == 4 and argv[1] == "shards":
-        command_shards(argv[2], int(argv[3]))
         return 0
     if len(argv) == 3 and argv[1] == "targets":
         command_targets(argv[2])

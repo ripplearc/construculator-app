@@ -122,14 +122,6 @@ assert_true "sends the token header" args_contain 1 "x-auth-token: test-token"
 assert_true "posts to /builds" args_contain 1 "https://api.codemagic.io/builds"
 assert_true "fails on an HTTP error" args_contain 1 "--fail-with-body"
 
-CODEMAGIC_EXTRA_VARIABLES='{"MUTATION_FILES":"a.xml b.xml"}' run_target ok main nightly-mutation
-assert_true "sends extra build variables" body_field_is 1 .environment.variables.MUTATION_FILES "a.xml b.xml"
-assert_true "keeps FORCE_FAIL next to extra variables" body_field_is 1 .environment.variables.FORCE_FAIL false
-
-CODEMAGIC_EXTRA_VARIABLES='not json' run_target ok main nightly-mutation
-assert_true "refuses extra variables that are not a JSON object" exit_code_is 2
-assert_true "sends nothing when the extra variables are wrong" requests_sent 0
-
 # shellcheck disable=SC2016 # the shell metacharacters must stay literal
 HOSTILE_BRANCH='a";touch pwned;"$(touch pwned)'
 run_target ok "$HOSTILE_BRANCH" comprehensive-check

@@ -180,7 +180,7 @@ assert_true "runs every rule on a newly listed source file" planned_is "$NEW_FIL
 assert_true "the new-file XML lists only the new file" file_lacks "$NEW_FILES" "lib/calc/a.dart"
 assert_true "the new-file XML keeps every rule" file_contains "$NEW_FILES" 'id="calc.add_to_sub"'
 
-# --- targets and shards: the nightly run ---
+# --- targets: XML files that cover changed source files ---
 
 new_repo
 echo "// changed" >>"$REPO/lib/calc/a.dart"
@@ -209,20 +209,6 @@ OUTPUT="$TARGETS"
 targets_is_glob() { [ "$TARGETS" = "test/features/calc/mutations/glob.xml" ]; }
 assert_true "a wildcard <file> pattern matches a changed file" targets_is_glob
 
-new_repo
-write_xml "test/features/calc/mutations/second.xml" "$FILE_A" "$RULE_1
-$RULE_2"
-echo "// changed" >>"$REPO/lib/calc/a.dart"
-commit "two xml files"
-SHARDS="$(cd "$REPO" && python3 "$RULE_DIFF" shards "$BASE" 2 2>/dev/null)"
-OUTPUT="$SHARDS"
-two_shards() { [ "$(echo "$SHARDS" | grep -c .)" -eq 2 ]; }
-assert_true "splits into shards that stay under the limit" two_shards
-SHARDS="$(cd "$REPO" && python3 "$RULE_DIFF" shards "$BASE" 100 2>/dev/null)"
-OUTPUT="$SHARDS"
-one_shard() { [ "$SHARDS" = "test/features/calc/mutations/calc.xml test/features/calc/mutations/second.xml" ]; }
-assert_true "keeps files together when they fit in one shard" one_shard
-
 # --- run_mutation_tests.sh ---
 
 new_repo
@@ -230,7 +216,7 @@ echo "// changed" >>"$REPO/lib/calc/a.dart"
 commit "source only"
 run_runner "$BASE"
 assert_true "runner passes when no XML changed" exit_code_is 0
-assert_true "runner names the XML the nightly run will cover" output_contains "$XML"
+assert_true "runner names the XML that covers the changed source" output_contains "$XML"
 assert_true "runner skips when no XML changed" output_contains "No changed mutation config files detected"
 
 new_repo
@@ -241,13 +227,6 @@ commit "add rule"
 run_runner "$BASE"
 assert_true "runner runs the reduced XML" output_contains "calc.changed-rules.xml"
 assert_true "runner reports the rule counts" output_contains "1 of 3 rules run"
-
-run_runner --files "$XML" test/features/gone/mutations/gone.xml
-assert_true "--files runs the given XML" output_contains "  $XML"
-assert_true "--files skips a file that is gone" output_contains "gone.xml no longer exists"
-
-run_runner --nightly "$BASE"
-assert_true "--nightly runs the XML that changed" output_contains "  $XML"
 
 if [ "$FAILURES" -gt 0 ]; then
   echo "❌ $FAILURES case(s) failed"
