@@ -33,6 +33,15 @@ class CalculatorRatesRepositoryImpl implements CalculatorRatesRepository {
 
   @override
   Future<Either<Failure, StoredRate>> updateRate(StoredRate rate) async {
+    // TODO: [CA-1569] Save the first price through the price sheet, and price
+    // the other units of its kind from it (rows 593 and 626).
+    // https://ripplearc.youtrack.cloud/issue/CA-1569
+    // TODO: [CA-1525] Save a price from the rates and waste table too
+    // (row 629).
+    // https://ripplearc.youtrack.cloud/issue/CA-1525
+    // TODO: [CA-1304] Keep the price with the company's saved rates in
+    // `your_rates`; here it is lost when the app ends.
+    // https://ripplearc.youtrack.cloud/issue/CA-1304
     _rates[rate.unit] = rate;
     if (!_changes.isClosed) _changes.add(null);
     return Right(rate);
