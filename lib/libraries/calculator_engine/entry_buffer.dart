@@ -732,6 +732,9 @@ class EntryBuffer extends Equatable {
         !_stepsDownWithinOneSystem(previous, unit) &&
         !(unit == Unit.inch && endsWithFractionAfterWholeInches)) {
       if (editing) return const EntryRefused(EntryRefusal.cannotAppendUnit);
+      // TODO: [CA-1719] Say in an Alert why the key does nothing after a
+      // fraction: in 7in 1/2 the 1/2 belongs to the inches.
+      // https://ripplearc.youtrack.cloud/issue/CA-1719
       if (_takesACompoundPart(previous) || endsWithFractionAfterWholeInches) {
         return const EntryRefused(EntryRefusal.compoundPartNeedsItsUnit);
       }

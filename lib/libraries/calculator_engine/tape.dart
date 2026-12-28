@@ -2017,6 +2017,9 @@ class Tape extends Equatable {
   TapeOutcome typeDigit(String digit) {
     if (openBracketIndex case final index?) {
       final bracket = chips[index] as BracketChip;
+      // TODO: [CA-1719] Say in an Alert why the digit is refused: 6.22yd
+      // from [Yards] takes none, and an operator comes first.
+      // https://ripplearc.youtrack.cloud/issue/CA-1719
       if (_with(bracket.inner).active case final chip?
           when _takesNoMoreDigits(chip)) {
         return const TapeRefused(TapeRefusal.addAnOperatorFirst);
@@ -2042,6 +2045,9 @@ class Tape extends Equatable {
       }
       return _sealed().typeDigit(digit);
     }
+    // TODO: [CA-1719] Say in an Alert why the digit is refused in an edit,
+    // and name a key that works there, as ⌫ does.
+    // https://ripplearc.youtrack.cloud/issue/CA-1719
     if (active case final chip? when _takesNoMoreDigits(chip)) {
       if (editing != null) {
         return const TapeRefused(TapeRefusal.addAnOperatorFirst);
@@ -3100,6 +3106,9 @@ class Tape extends Equatable {
       }
     }
     return switch (tape.runningTotal) {
+      // TODO: [CA-1640] Keep the decimals that were typed: 1.5yd³ + 0.734yd³
+      // reads 2.23yd³ now, and is 2.234yd³.
+      // https://ripplearc.youtrack.cloud/issue/CA-1640
       ChainValue(:final value, isCalculation: true) => TapeChanged(
         tape.append(ResultChip(key: calcKey, value: formatter.asLanded(value))),
       ),

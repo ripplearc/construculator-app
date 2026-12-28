@@ -654,6 +654,8 @@ class QuantityFormatter extends Equatable {
   String _weight(Weight value, bool group, int typed) => _numberOrWords(
     _weightInUnit(value),
     DecimalRules.weight,
+    // TODO: [CA-1686] Name the 2,240 lb ton "long ton".
+    // https://ripplearc.youtrack.cloud/issue/CA-1686
     value.unit == Unit.ton ? ' ${Unit.ton.suffix}' : value.unit.suffix,
     typed: typed,
     group: group,

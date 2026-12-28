@@ -84,6 +84,9 @@ class DecimalRules extends Equatable {
 
   /// Numbers with no unit: 14.29, and 0.013 for 1 ÷ 78.
   static const DecimalRules plain = DecimalRules(
+    // TODO: [CA-1641] Show every decimal of a number that ends within six:
+    // 1 ÷ 8 reads 0.13 now, and is 0.125.
+    // https://ripplearc.youtrack.cloud/issue/CA-1641
     decimals: 2,
     smallDecimals: 20,
   );
