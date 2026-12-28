@@ -498,10 +498,8 @@ void main() {
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
 
-      final opener = tester.widget<Focus>(
-        find.ancestor(of: pencil, matching: find.byType(Focus)).first,
-      );
-      expect(opener.focusNode?.hasFocus, isTrue);
+      final opener = Focus.of(tester.element(pencil), createDependency: false);
+      expect(opener.hasFocus, isTrue);
       expect(fakeEstimates.savedPreparedForNames, isEmpty);
     });
 
