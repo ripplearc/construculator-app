@@ -1,11 +1,13 @@
 import 'package:construculator/features/preview/data/repositories/preview_lines_repository_impl.dart';
 import 'package:construculator/features/preview/domain/entities/markup_category.dart';
 import 'package:construculator/features/preview/domain/entities/markup_line_entity.dart';
+import 'package:construculator/features/preview/domain/entities/preview_lines_entity.dart';
 import 'package:construculator/features/preview/domain/entities/quantity_line_entity.dart';
 import 'package:construculator/features/preview/domain/entities/quantity_unit.dart';
 import 'package:construculator/features/preview/domain/mappers/markup_line_mapper.dart';
 import 'package:construculator/features/preview/domain/mappers/quantity_line_mapper.dart';
 import 'package:construculator/features/preview/domain/validators/estimate_cost_line_validator.dart';
+import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/domain/entities/cost_line_category.dart';
 import 'package:construculator/libraries/estimation/domain/entities/cost_line_unit.dart';
@@ -27,6 +29,11 @@ void main() {
       const EstimateCostLineValidator(),
     );
   });
+
+  PreviewLines linesOf(Either<Failure, PreviewLines> result) => result.fold(
+    (failure) => fail('expected the lines, got $failure'),
+    (lines) => lines,
+  );
 
   group('PreviewLinesRepositoryImpl', () {
     test('gives the priced lines with their waste and the printed lines with '
@@ -56,7 +63,7 @@ void main() {
       final result = await repository.getPreviewLines('estimate-1');
 
       expect(costLines.readCount, 1);
-      expect(result.getRightOrNull()?.markupLines, const [
+      expect(linesOf(result).markupLines, const [
         MarkupLine(
           id: 'drywall',
           category: MarkupCategory.material,
@@ -72,7 +79,7 @@ void main() {
           costCents: 8500,
         ),
       ]);
-      expect(result.getRightOrNull()?.quantityLines, const [
+      expect(linesOf(result).quantityLines, const [
         QuantityLine(
           id: 'drywall',
           category: MarkupCategory.material,
@@ -87,8 +94,8 @@ void main() {
     test('reads no lines for an estimate with no cost lines', () async {
       final result = await repository.getPreviewLines('estimate-1');
 
-      expect(result.getRightOrNull()?.markupLines, isEmpty);
-      expect(result.getRightOrNull()?.quantityLines, isEmpty);
+      expect(linesOf(result).markupLines, isEmpty);
+      expect(linesOf(result).quantityLines, isEmpty);
     });
 
     test('reads the cost lines again on the next call', () async {
@@ -107,7 +114,7 @@ void main() {
 
       final result = await repository.getPreviewLines('estimate-1');
 
-      expect(result.getRightOrNull()?.markupLines.single.id, 'new');
+      expect(linesOf(result).markupLines.single.id, 'new');
     });
 
     test('returns the failure of the cost lines read', () async {
@@ -136,8 +143,8 @@ void main() {
 
         final result = await repository.getPreviewLines('estimate-1');
 
-        expect(result.getRightOrNull()?.markupLines.single.id, 'big');
-        expect(result.getRightOrNull()?.quantityLines, isEmpty);
+        expect(linesOf(result).markupLines.single.id, 'big');
+        expect(linesOf(result).quantityLines, isEmpty);
       },
     );
 

@@ -1,4 +1,5 @@
 import 'package:construculator/features/estimation/estimation_module.dart';
+import 'package:construculator/features/preview/domain/entities/preview_lines_entity.dart';
 import 'package:construculator/features/preview/domain/repositories/markup_lines_repository.dart';
 import 'package:construculator/features/preview/domain/repositories/preview_lines_repository.dart';
 import 'package:construculator/features/preview/presentation/bloc/preview_bloc/preview_bloc.dart';
@@ -37,7 +38,14 @@ void main() {
       );
 
       expect(markup.getRightOrNull(), isEmpty);
-      expect(lines.getRightOrNull()?.quantityLines, isEmpty);
+      expect(
+        lines.getRightOrNull(),
+        isA<PreviewLines>().having(
+          (lines) => lines.quantityLines,
+          'quantityLines',
+          isEmpty,
+        ),
+      );
     });
   });
 }
