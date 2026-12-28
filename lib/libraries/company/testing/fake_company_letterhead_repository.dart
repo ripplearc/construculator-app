@@ -16,6 +16,9 @@ class FakeCompanyLetterheadRepository implements CompanyLetterheadRepository {
   /// When set, [saveName] fails with it and keeps the old name.
   Failure? saveFailure;
 
+  /// When set, [saveName] waits for it before it answers.
+  Completer<void>? saveHold;
+
   /// Sends [result] to the watchers, as a sync or a failed read would.
   void emit(Either<Failure, String?> result) {
     _current = result;
@@ -32,6 +35,7 @@ class FakeCompanyLetterheadRepository implements CompanyLetterheadRepository {
   @override
   Future<Either<Failure, void>> saveName(String name) async {
     savedNames.add(name);
+    await saveHold?.future;
     final failure = saveFailure;
     if (failure != null) return Left(failure);
     emit(Right(name.trim()));
