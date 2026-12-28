@@ -302,12 +302,23 @@ run_mutation_tests() {
   echo "🧬 Running mutation tests..."
   local start=$(date +%s)
   echo "⏳ [$(date +'%H:%M:%S')] Starting mutation tests..."
-  BASE_COMMIT=$(git merge-base HEAD origin/$TARGET_BRANCH)
+  if ! BASE_COMMIT=$(git merge-base HEAD "origin/$TARGET_BRANCH") || [ -z "$BASE_COMMIT" ]; then
+    echo "❌ Cannot find the merge base with origin/$TARGET_BRANCH. Run git fetch origin first."
+    return 1
+  fi
 
   # Same script as the Comprehensive Check on Codemagic: only the rules this
   # branch added or changed run. See docs/Testing/CI-Scripts.md.
-  MUTATION_DART="${MUTATION_DART:-dart}" bash scripts/ci/run_mutation_tests.sh "$BASE_COMMIT"
+  # The runner uses MUTATION_DART if it is set, else "fvm dart" when fvm is
+  # installed, else "dart". This function is called inside "if !", so set -e
+  # does not apply here: the exit code must be returned by hand.
+  local status=0
+  bash scripts/ci/run_mutation_tests.sh "$BASE_COMMIT" || status=$?
   local end=$(date +%s)
+  if [ "$status" -ne 0 ]; then
+    echo "❌ [$(date +'%H:%M:%S')] Mutation tests failed (exit code $status) after $((end - start)) seconds"
+    return "$status"
+  fi
   echo "✅ [$(date +'%H:%M:%S')] Mutation tests completed in $((end - start)) seconds"
   return 0
 }

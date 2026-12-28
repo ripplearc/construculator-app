@@ -228,6 +228,108 @@ run_runner "$BASE"
 assert_true "runner runs the reduced XML" output_contains "calc.changed-rules.xml"
 assert_true "runner reports the rule counts" output_contains "1 of 3 rules run"
 
+# --- plan: layouts the script does not understand run in full ---
+
+new_repo
+write_xml "$XML" "$FILE_A" "$RULE_1
+$RULE_2"
+# A second <rules> block with a new rule.
+sed -i.bak "s#</mutations>#    <rules>\n$(rule 'a - b' calc.second_block 'a + b' | sed 's/$/\\n/' | tr -d '\n')    </rules>\n</mutations>#" "$REPO/$XML"
+rm -f "$REPO/$XML.bak"
+commit "second rules block"
+run_plan "$XML"
+assert_true "runs the full XML when it has a second <rules>" planned_is "$XML"
+assert_true "says the layout is unusual" output_contains "more than one <rules>"
+
+new_repo
+write_xml "$XML" "$FILE_A" "$RULE_1
+$RULE_2
+        <group>
+$(rule 'a - b' calc.nested 'a + b')
+        </group>"
+commit "nested rule"
+run_plan "$XML"
+assert_true "runs the full XML when a rule is nested in an unknown element" planned_is "$XML"
+assert_true "names the unknown element" output_contains "<group> inside <rules>"
+
+new_repo
+write_xml "$XML" "$FILE_A" "$RULE_1
+$RULE_2"
+sed -i.bak "s#</mutations>#    <files>\n        <file>lib/calc/b.dart</file>\n    </files>\n</mutations>#" "$REPO/$XML"
+rm -f "$REPO/$XML.bak"
+commit "second files block"
+run_plan "$XML"
+assert_true "runs the full XML when it has a second <files>" planned_is "$XML"
+assert_true "says there is more than one <files>" output_contains "more than one <files>"
+
+new_repo
+write_xml "$XML" "$FILE_A" "$RULE_1
+$RULE_2"
+printf '<!-- caf\xe9 -->\n' >>"$REPO/$XML"
+commit "non-UTF-8 byte"
+run_plan "$XML"
+assert_true "runs the full XML when it is not valid UTF-8" planned_is "$XML"
+assert_true "does not crash on a non-UTF-8 byte" output_contains "cannot compare"
+
+# --- run_mutation_tests.sh: exit code, threshold note, zero matches ---
+
+FAKE_FAIL="${WORK_DIR}/fake_dart_fail.sh"
+printf '#!/bin/bash\necho "Found 3 mutations in 1 source files!"\nexit 1\n' >"$FAKE_FAIL"
+FAKE_ZERO="${WORK_DIR}/fake_dart_zero.sh"
+printf '#!/bin/bash\necho "Found 0 mutations in 1 source files!"\nexit 0\n' >"$FAKE_ZERO"
+chmod +x "$FAKE_FAIL" "$FAKE_ZERO"
+
+run_runner_with_dart() {
+  local dart="$1"
+  shift
+  OUTPUT="$(cd "$REPO" && MUTATION_DART="$dart" MUTATION_PLAN_DIR="${WORK_DIR}/plan" bash "$RUNNER" "$@" 2>&1)"
+  EXIT_CODE=$?
+}
+exit_code_is_not_zero() { [ "$EXIT_CODE" -ne 0 ]; }
+
+new_repo
+write_xml "$XML" "$FILE_A" "$RULE_1
+$RULE_2
+$RULE_3"
+commit "add rule"
+run_runner_with_dart "$FAKE_FAIL" "$BASE"
+assert_true "runner fails when mutation_test fails" exit_code_is_not_zero
+assert_true "runner says the threshold applied to the changed rules only" output_contains "the threshold applied to 1 new or changed rule(s) only"
+run_runner_with_dart "$FAKE_ZERO" "$BASE"
+assert_true "runner passes when mutation_test passes" exit_code_is 0
+assert_true "runner warns when the rules match no code" output_contains "found 0 mutations"
+
+# --- run_check.sh --mutations: a failed run must fail the check ---
+
+# Copy the run_mutation_tests function out of run_check.sh and call it the
+# way run_check.sh does ("if ! run_mutation_tests"), where set -e is off.
+RUN_CHECK="${SCRIPT_DIR}/../run_check.sh"
+FUNCTION_FILE="${WORK_DIR}/run_mutation_tests_function.sh"
+awk '/^run_mutation_tests\(\) \{/{on=1} on{print} on && /^\}/{exit}' "$RUN_CHECK" >"$FUNCTION_FILE"
+mkdir -p "$REPO/scripts/ci"
+cp "$RUNNER" "$RULE_DIFF" "$REPO/scripts/ci/"
+git -C "$REPO" update-ref refs/remotes/origin/main "$BASE"
+
+run_check_function() {
+  OUTPUT="$(cd "$REPO" && MUTATION_DART="$1" MUTATION_PLAN_DIR="${WORK_DIR}/plan" TARGET_BRANCH=main bash -c "
+    set -e
+    source '$FUNCTION_FILE'
+    if ! run_mutation_tests; then
+      echo 'CHECK FAILED'
+      exit 1
+    fi
+    echo 'CHECK PASSED'
+  " 2>&1)"
+  EXIT_CODE=$?
+}
+
+assert_true "found the run_mutation_tests function in run_check.sh" file_contains "$FUNCTION_FILE" "run_mutation_tests.sh"
+run_check_function "$FAKE_FAIL"
+assert_true "run_check.sh fails when the mutation run fails" exit_code_is_not_zero
+assert_true "run_check.sh does not report a pass" output_contains "CHECK FAILED"
+run_check_function "$FAKE_ZERO"
+assert_true "run_check.sh passes when the mutation run passes" exit_code_is 0
+
 if [ "$FAILURES" -gt 0 ]; then
   echo "❌ $FAILURES case(s) failed"
   exit 1

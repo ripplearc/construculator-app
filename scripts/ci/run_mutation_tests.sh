@@ -38,8 +38,36 @@ run_xml_files() {
     echo "DRY RUN: mutation_test was not started."
     return 0
   fi
+  local log_file
+  log_file="$(mktemp)"
+  local status
+  set +e
   # shellcheck disable=SC2086
-  $DART_CMD run mutation_test "$@" --no-builtin
+  $DART_CMD run mutation_test "$@" --no-builtin 2>&1 | tee "$log_file"
+  status=${PIPESTATUS[0]}
+  set -e
+  if grep -q "^Found 0 mutations" "$log_file"; then
+    echo "⚠️  mutation_test found 0 mutations. The rules that ran match no code."
+    echo "   Check the pattern of each new or changed rule. A rule that matches nothing tests nothing."
+  fi
+  rm -f "$log_file"
+  return "$status"
+}
+
+# Number of rules in the reduced "changed rules" XML files among the arguments.
+count_changed_rules() {
+  python3 - "$@" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+total = 0
+for path in sys.argv[1:]:
+    if path.endswith(".changed-rules.xml"):
+        root = ET.parse(path).getroot()
+        total += sum(
+            1 for rules in root.iter("rules") for e in rules if e.tag in ("regex", "literal")
+        )
+print(total)
+PY
 }
 
 pr_mode() {
@@ -83,8 +111,19 @@ pr_mode() {
     echo "✅ No added or changed mutation rules. Skipping mutation tests."
     return 0
   fi
+  local status=0
   # shellcheck disable=SC2086
-  run_xml_files $planned
+  run_xml_files $planned || status=$?
+  if [ "$status" -ne 0 ]; then
+    local reduced_rules
+    # shellcheck disable=SC2086
+    reduced_rules=$(count_changed_rules $planned 2>/dev/null || echo 0)
+    if [ "${reduced_rules:-0}" -gt 0 ]; then
+      echo "❌ If the mutation score is below the threshold: the threshold applied to $reduced_rules new or changed rule(s) only, not to the whole XML."
+      echo "   A rule whose mutant no test can kill should be removed or fixed, not added."
+    fi
+  fi
+  return "$status"
 }
 
 if [ -n "${1:-}" ]; then

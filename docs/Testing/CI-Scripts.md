@@ -136,6 +136,10 @@ This keeps pre-checks faster while preserving quality on authored code.
 - A new XML runs in full.
 - A source file that is new in `<files>` runs with every rule (`*.new-files.xml`).
 - The whole XML runs when anything outside `<rules>` and `<files>` changed (commands, exclude, threshold, directories), or when the XML cannot be read. This is the safe default.
+- The whole XML also runs when its layout is unusual: more than one `<rules>` or `<files>`, a nested one, or an unknown element inside them. `mutation_test` reads these elements at any depth.
+- The threshold applies to the new and changed rules only, not to the whole XML. So a new rule must reach the threshold on its own. A rule whose mutant no test can kill should be removed or fixed, not added.
+- The log warns when `mutation_test` finds 0 mutations. Then the rules that ran match no code.
+- `./scripts/run_check.sh --mutations` fails when the mutation run fails. It uses `MUTATION_DART` if set, else `fvm dart` when fvm is installed, else `dart`.
 - A removed rule runs nothing.
 - When the branch changes a source file that an XML lists, but not the XML, nothing runs on the PR. The log lists these XML files.
 - A PR runs only the rules it added or changed. The full mutation run of main runs every Friday night on a team Mac, outside Codemagic. A change to app code with no rule change is checked only by that Friday run.

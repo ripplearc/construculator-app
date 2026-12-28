@@ -15,6 +15,10 @@ Two commands:
       - If anything outside <rules> and <files> changed (commands, exclude,
         threshold, directories), or a file cannot be read or parsed, the XML
         runs in full. This is the safe default.
+      - If the XML has a layout this script does not understand (more than
+        one <rules> or <files>, a nested one, or an unknown element inside
+        them), the XML runs in full. mutation_test reads these elements at
+        any depth, so a rule there must not be skipped.
       Reduced XML files are written under <out-dir>.
 
   targets <base-ref>
@@ -38,7 +42,7 @@ def log(message):
 
 
 def git_show(ref, path):
-    """Return the file text at ref, or None when it does not exist there."""
+    """Return the file bytes at ref, or None when it does not exist there."""
     result = subprocess.run(
         ["git", "show", f"{ref}:{path}"],
         stdout=subprocess.PIPE,
@@ -46,7 +50,7 @@ def git_show(ref, path):
     )
     if result.returncode != 0:
         return None
-    return result.stdout.decode("utf-8")
+    return result.stdout
 
 
 COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
@@ -64,6 +68,40 @@ def parse_xml_file(path):
         return parse_xml(handle.read())
 
 
+def layout_problem(root):
+    """Return why the layout is unusual, or None when this script understands it.
+
+    The script understands one <mutations> root with at most one <rules> and
+    one <files>, both direct children of the root, where <rules> holds only
+    <regex> and <literal>, and <files> holds only <file>. mutation_test reads
+    <rules>, <files>, <regex>, <literal> and <file> at any depth. Any other
+    layout runs the whole XML.
+    """
+    if root.tag != "mutations":
+        return f"root element is <{root.tag}>"
+    if any(e is not root and e.tag == "mutations" for e in root.iter()):
+        return "nested <mutations>"
+    direct = list(root)
+    for tag, allowed in (("rules", RULE_TAGS), ("files", ("file",))):
+        found = list(root.iter(tag))
+        if len(found) > 1:
+            return f"more than one <{tag}>"
+        if found and found[0] not in direct:
+            return f"<{tag}> is not a direct child of <mutations>"
+        for block in found:
+            for child in block:
+                if child.tag not in allowed:
+                    return f"<{child.tag}> inside <{tag}>"
+    # A rule or a file outside <rules>, <files> and <exclude>.
+    parent_of = {child: parent for parent in root.iter() for child in parent}
+    for element in root.iter():
+        if element.tag in RULE_TAGS + ("file",):
+            parent = parent_of.get(element)
+            if parent is None or parent.tag not in ("rules", "files", "exclude"):
+                return f"<{element.tag}> outside <rules>, <files> and <exclude>"
+    return None
+
+
 def canonical(element):
     """A text form of an element that ignores comments, layout and attribute order."""
     attrs = ",".join(f"{k}={v!r}" for k, v in sorted(element.attrib.items()))
@@ -73,17 +111,18 @@ def canonical(element):
 
 
 def rules_of(root):
-    rules = root.find("rules")
-    if rules is None:
-        return []
-    return [child for child in rules if child.tag in RULE_TAGS]
+    """Every rule in every <rules> element, at any depth, as mutation_test reads them."""
+    return [
+        element
+        for rules in root.iter("rules")
+        for element in rules.iter()
+        if element.tag in RULE_TAGS
+    ]
 
 
 def files_of(root):
-    files = root.find("files")
-    if files is None:
-        return []
-    return [child for child in files if child.tag == "file"]
+    """Every <file> in every <files> element, at any depth, as mutation_test reads them."""
+    return [element for files in root.iter("files") for element in files.iter("file")]
 
 
 def settings_of(root):
@@ -127,10 +166,16 @@ def plan_one(base_ref, out_dir, xml_path):
         return [xml_path]
     try:
         head = parse_xml_file(xml_path)
-        base = parse_xml(base_text)
-    except (OSError, ET.ParseError) as error:
+        base = parse_xml(base_text.decode("utf-8"))
+    except (OSError, ET.ParseError, UnicodeDecodeError) as error:
         log(f"  {xml_path}: cannot compare ({error}), all rules run")
         return [xml_path]
+
+    for name, root in (("this branch", head), ("the base", base)):
+        problem = layout_problem(root)
+        if problem:
+            log(f"  {xml_path}: unusual layout on {name} ({problem}), all rules run")
+            return [xml_path]
 
     if settings_of(head) != settings_of(base):
         log(f"  {xml_path}: commands, exclude or threshold changed, all rules run")
@@ -227,7 +272,7 @@ def changed_targets(base_ref):
             continue
         try:
             root = parse_xml_file(xml_path)
-        except ET.ParseError:
+        except (OSError, ET.ParseError, UnicodeDecodeError):
             # mutation_test will report the broken file. Run it so it is seen.
             found.append(xml_path)
             continue
