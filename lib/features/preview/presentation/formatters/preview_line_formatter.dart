@@ -4,9 +4,7 @@ import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:intl/intl.dart';
 
 /// Writes the second line of a Detailed line, under its name.
-class PreviewLineFormatter {
-  PreviewLineFormatter._();
-
+abstract final class PreviewLineFormatter {
   /// The quantity of [line], with its price when it has one: `410.67 ft²`,
   /// `16 h at $52.00/h` or `4 days at $145.00/day + $85.00 delivery`.
   static String format(PreviewPriceLine line, AppLocalizations l10n) {
