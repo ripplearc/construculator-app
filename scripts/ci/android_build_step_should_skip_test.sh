@@ -109,10 +109,36 @@ step_script() {
   ' "$CODEMAGIC_YAML"
 }
 
-# guard_of <script>: the lines before the first real build work, plus a marker.
-guard_of() {
-  awk '/export PATH=/ { exit } { print }' <<< "$1"
-  echo 'echo BUILD_REACHED'
+# run_step <needed|-> <decided|-> <commit|-> <step script>
+# Runs the whole step in a copy of the repo with a fake fvm and fake build
+# scripts. Each fake prints "RAN: <command>", so a case can see whether the
+# real build command was reached. An early exit anywhere in the step shows.
+STEP_SANDBOX="$(mktemp -d)"
+trap 'rm -rf "$STEP_SANDBOX"' EXIT
+mkdir -p "$STEP_SANDBOX/repo/scripts/ci" "$STEP_SANDBOX/bin"
+cp "$TARGET" "$STEP_SANDBOX/repo/scripts/ci/"
+for fake in generate_env_file.sh assert_flavor_environment.sh; do
+  printf '#!/bin/bash\necho "RAN: %s $*"\n' "$fake" >"$STEP_SANDBOX/repo/scripts/ci/$fake"
+done
+printf '#!/bin/bash\necho "RAN: fvm $*"\n' >"$STEP_SANDBOX/bin/fvm"
+chmod +x "$STEP_SANDBOX/bin/fvm"
+
+run_step() {
+  local needed="$1" decided="$2" commit="$3" script="$4"
+  local -a vars=("PATH=$STEP_SANDBOX/bin:$PATH" "HOME=$STEP_SANDBOX" "FCI_BUILD_DIR=$STEP_SANDBOX/repo")
+  [ "$needed" != "-" ] && vars+=("ANDROID_BUILD_NEEDED=$needed")
+  [ "$decided" != "-" ] && vars+=("ANDROID_DECIDED_SHA=$decided")
+  [ "$commit" != "-" ] && vars+=("CM_COMMIT=$commit")
+  OUTPUT="$(cd "$STEP_SANDBOX/repo" && env -i "${vars[@]}" bash -c "$script" 2>&1)"
+  EXIT_CODE=$?
+}
+
+# The last command of each step. The step built only if it ran.
+step_work() {
+  case "$1" in
+    "Generate env file") echo "RAN: fvm dart run scripts/ci/resolve_build_features.dart fishfood" ;;
+    "Build Android Debug") echo "RAN: fvm flutter build apk" ;;
+  esac
 }
 
 for step in "Generate env file" "Build Android Debug"; do
@@ -121,24 +147,22 @@ for step in "Generate env file" "Build Android Debug"; do
     test -n "$STEP_SCRIPT"
   assert_true "\"$step\" calls android_build_step_should_skip.sh" \
     grep -Fq "bash scripts/ci/android_build_step_should_skip.sh" <<< "$STEP_SCRIPT"
-  assert_true "\"$step\" starts its build work after the guard" \
-    grep -Fq "export PATH=" <<< "$STEP_SCRIPT"
 
-  GUARD="$(guard_of "$STEP_SCRIPT")"
+  WORK="$(step_work "$step")"
 
-  run_with false "$SHA_A" "$SHA_A" bash -c "$GUARD"
+  run_step false "$SHA_A" "$SHA_A" "$STEP_SCRIPT"
   assert_true "\"$step\" stops before the build when the script says skip" \
-    output_lacks "BUILD_REACHED"
+    output_lacks "RAN: "
   assert_true "\"$step\" ends with success when it skips" exit_code_is 0
 
-  run_with - - - bash -c "$GUARD"
-  assert_true "\"$step\" builds when no variable is set" output_contains "BUILD_REACHED"
+  run_step - - - "$STEP_SCRIPT"
+  assert_true "\"$step\" builds when no variable is set" output_contains "$WORK"
 
-  run_with true "$SHA_A" "$SHA_A" bash -c "$GUARD"
-  assert_true "\"$step\" builds when the answer is true" output_contains "BUILD_REACHED"
+  run_step true "$SHA_A" "$SHA_A" "$STEP_SCRIPT"
+  assert_true "\"$step\" builds when the answer is true" output_contains "$WORK"
 
-  run_with false "$SHA_A" "$SHA_B" bash -c "$GUARD"
-  assert_true "\"$step\" builds a commit pushed after the decision" output_contains "BUILD_REACHED"
+  run_step false "$SHA_A" "$SHA_B" "$STEP_SCRIPT"
+  assert_true "\"$step\" builds a commit pushed after the decision" output_contains "$WORK"
 done
 
 STEP_SCRIPT="$(step_script android-debug-build "Build Android Debug")"
