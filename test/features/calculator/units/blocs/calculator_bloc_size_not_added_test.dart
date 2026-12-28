@@ -314,6 +314,70 @@ void main() {
     );
 
     blocTest<CalculatorBloc, CalculatorState>(
+      '"+ Add size" closes "Size not added" and does not bring back the '
+      'Alert that was closed before it (row 683)',
+      build: blocOverStores,
+      act: (bloc) async {
+        type180SquareFeet(bloc);
+        await bloc.stream.firstWhere(
+          (state) => state.materialCounts.isNotEmpty,
+        );
+        bloc.add(const CalculatorPercentPressed());
+        await bloc.stream.firstWhere((state) => state.toast != null);
+        bloc.add(const CalculatorToastClosed());
+        await bloc.stream.firstWhere((state) => state.toastClosed);
+        stores.writeFailure = const CalculatorFailure(
+          errorType: CalculatorErrorType.storageError,
+        );
+        await submitFromAClosedEditor(bloc, ['4Feet', '8Feet']);
+        expect(bloc.state.toast, const CalculatorSizeNotAddedToast());
+        expect(bloc.state.toastClosed, isFalse);
+        bloc.add(const CalculatorSizeEditorOpened());
+        await bloc.stream.firstWhere((state) => !state.sizeNotAdded);
+      },
+      verify: (bloc) => expect(bloc.state.toastClosed, isTrue),
+    );
+
+    blocTest<CalculatorBloc, CalculatorState>(
+      '"+ Add size" leaves an Alert of the tape open when no size was '
+      'refused',
+      build: blocOverStores,
+      act: (bloc) async {
+        type180SquareFeet(bloc);
+        await bloc.stream.firstWhere(
+          (state) => state.materialCounts.isNotEmpty,
+        );
+        bloc.add(const CalculatorPercentPressed());
+        await bloc.stream.firstWhere((state) => state.toast != null);
+        bloc
+          ..add(const CalculatorSizeEditorOpened())
+          ..add(const CalculatorKeypadFoldChanged(true));
+        await bloc.stream.firstWhere((state) => state.isKeypadFolded);
+      },
+      verify: (bloc) => expect(bloc.state.toastClosed, isFalse),
+    );
+
+    blocTest<CalculatorBloc, CalculatorState>(
+      'an Alert the user closed stays closed when "+ Add size" opens its '
+      'editor and no size was refused: 180 Feet Feet, %, ✕ (row 457)',
+      build: blocOverStores,
+      act: (bloc) async {
+        type180SquareFeet(bloc);
+        await bloc.stream.firstWhere(
+          (state) => state.materialCounts.isNotEmpty,
+        );
+        bloc.add(const CalculatorPercentPressed());
+        await bloc.stream.firstWhere((state) => state.toast != null);
+        bloc
+          ..add(const CalculatorToastClosed())
+          ..add(const CalculatorSizeEditorOpened())
+          ..add(const CalculatorKeypadFoldChanged(true));
+        await bloc.stream.firstWhere((state) => state.isKeypadFolded);
+      },
+      verify: (bloc) => expect(bloc.state.toastClosed, isTrue),
+    );
+
+    blocTest<CalculatorBloc, CalculatorState>(
       'with nobody signed in a closed editor\'s add raises no Alert: the '
       'app answers that with the sign-in screen (N2)',
       build: blocOverStores,

@@ -54,8 +54,14 @@
         <regex pattern="said = null;\s*\}\s*event\.answer" dotAll="true" id="calculator_bloc.size_submitted.closed_editor_still_answered">
             <mutation text="} event.answer"/>
         </regex>
-        <regex pattern="\) =&gt; emit\(state\.copyWith\(sizeNotAdded: false\)\);" dotAll="true" id="calculator_bloc.size_editor_opened.alert_stays">
-            <mutation text=") =&gt; emit(state);"/>
+        <regex pattern="sizeNotAdded: false,\s*toastClosed: state\.toastClosed \|\| state\.sizeNotAdded," dotAll="true" id="calculator_bloc.size_editor_opened.alert_stays">
+            <mutation text="toastClosed: state.toastClosed || state.sizeNotAdded,"/>
+            <mutation text="sizeNotAdded: false,"/>
+            <mutation text="sizeNotAdded: false, toastClosed: true,"/>
+        </regex>
+        <!-- row 457: an Alert the user closed opens again with the editor -->
+        <regex pattern="toastClosed: state\.toastClosed \|\| state\.sizeNotAdded," dotAll="true" id="calculator_bloc.size_editor_opened.closed_alert_comes_back">
+            <mutation text="toastClosed: state.sizeNotAdded,"/>
         </regex>
         <regex pattern="on&lt;CalculatorSizeEditorOpened&gt;\(_onSizeEditorOpened\);" dotAll="true" id="calculator_bloc.size_editor_opened.unhandled">
             <mutation text=""/>

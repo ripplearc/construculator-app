@@ -570,7 +570,12 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   void _onSizeEditorOpened(
     CalculatorSizeEditorOpened event,
     Emitter<CalculatorState> emit,
-  ) => emit(state.copyWith(sizeNotAdded: false));
+  ) => emit(
+    state.copyWith(
+      sizeNotAdded: false,
+      toastClosed: state.toastClosed || state.sizeNotAdded,
+    ),
+  );
 
   Future<CalculatorToast?> _addSize(List<String> fields) async {
     // The editor refuses a field that spells no size before Add, so a size
