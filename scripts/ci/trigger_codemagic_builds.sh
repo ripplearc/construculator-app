@@ -9,6 +9,9 @@ set -euo pipefail
 #   CODEMAGIC_API_URL                      defaults to https://api.codemagic.io
 #   DRY_RUN=true                           print each request body and send nothing
 #   SKIP_WORKFLOWS                         space-separated workflow ids to leave out
+#   ANDROID_BUILD_NEEDED                   "false" tells the Comprehensive Check to
+#                                          skip its Android build. Any other value,
+#                                          or none, sends "true", so it builds.
 #
 # Every workflow is attempted even if an earlier one fails. The script exits
 # non-zero if any request fails or the response has no buildId.
@@ -34,6 +37,12 @@ write_summary() {
   fi
 }
 
+# Only the exact word "false" turns the Android build off.
+ANDROID_BUILD_NEEDED_SENT=true
+if [ "${ANDROID_BUILD_NEEDED:-}" = "false" ]; then
+  ANDROID_BUILD_NEEDED_SENT=false
+fi
+
 FAILURES=0
 
 is_skipped() {
@@ -55,8 +64,10 @@ for WORKFLOW_ID in "$@"; do
     --arg appId "${CODEMAGIC_APP_ID:-}" \
     --arg workflowId "$WORKFLOW_ID" \
     --arg branch "$BRANCH" \
+    --arg androidBuildNeeded "$ANDROID_BUILD_NEEDED_SENT" \
     '{appId: $appId, workflowId: $workflowId, branch: $branch,
-      environment: {variables: {FORCE_FAIL: "false"}}}')
+      environment: {variables: {FORCE_FAIL: "false",
+        ANDROID_BUILD_NEEDED: $androidBuildNeeded}}}')
 
   if [ "$DRY_RUN" = "true" ]; then
     echo "DRY RUN: would start $WORKFLOW_ID on $BRANCH: $BODY"

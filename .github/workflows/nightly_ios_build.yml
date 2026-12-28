@@ -28,7 +28,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          DECISION=$(bash scripts/ci/main_needs_ios_build.sh)
+          DECISION=$(bash scripts/ci/main_needs_build.sh ios)
           echo "decision=$DECISION" >> "$GITHUB_OUTPUT"
           echo "Decision: $DECISION" >> "$GITHUB_STEP_SUMMARY"
 

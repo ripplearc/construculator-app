@@ -105,14 +105,14 @@ pre_check() {
   # CA-1240: self-test the changed-tests coverage gate against real git repos
   bash scripts/ci/run_changed_tests_with_coverage_test.sh
 
-  # CA-1240: self-test the nightly iOS build decision against a fake curl
-  bash scripts/ci/main_needs_ios_build_test.sh
+  # CA-1240: self-test the nightly iOS and Android build decisions against a fake curl
+  bash scripts/ci/main_needs_build_test.sh
 
-  # CA-1240, CA-1346, CA-1534: self-test the iOS skip rules against real git repos
-  bash scripts/ci/ios_build_needed_test.sh
+  # CA-1240, CA-1346, CA-1534: self-test the iOS and Android skip rules against the real repository
+  bash scripts/ci/build_needed_test.sh
 
-  # self-test the iOS decision from a pull request's file list and the "Ios Debug Build" status
-  bash scripts/ci/decide_ios_build_for_pr_test.sh
+  # self-test the iOS and Android decisions from a pull request's file list and the "Ios Debug Build" status
+  bash scripts/ci/decide_build_for_pr_test.sh
   bash scripts/ci/post_ios_skip_status_test.sh
 
   # CA-1240, CA-1346: self-test the #RunCheck plan, the build cancel, the build list and the PR comment

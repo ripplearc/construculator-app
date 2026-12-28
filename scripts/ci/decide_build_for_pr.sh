@@ -1,13 +1,17 @@
 #!/bin/bash
 set -uo pipefail
 
-# Decide whether a pull request needs the Codemagic iOS debug build, from the
-# names of the files it changes. The names come from the GitHub API, so no code
-# of the pull request is checked out or run.
-# Usage: ./scripts/ci/decide_ios_build_for_pr.sh
+# Decide whether a pull request needs a platform build, from the names of the
+# files it changes. The names come from the GitHub API, so no code of the pull
+# request is checked out or run.
+# Usage: ./scripts/ci/decide_build_for_pr.sh <ios|android>
+#
+#   ios       the Codemagic ios-debug-build workflow
+#   android   the "Build Android Debug" step of the Comprehensive Check
 #
 # Prints one line on stdout, "run: <reason>" or "skip: <reason>", and exits 0.
-# The rules are ios_build_needed.sh and ios_build_paths.conf next to this script.
+# The rules are build_needed.sh and <platform>_build_paths.conf next to this
+# script. An unknown platform answers "run".
 # Anything that goes wrong answers "run": a missing token, a failed request, a
 # list that is not an array, or a list GitHub cuts off at 3000 files. A renamed
 # file counts under both its old and its new name. A pull request that does not
@@ -20,7 +24,7 @@ set -uo pipefail
 # Environment:
 #   GH_REPO, GITHUB_TOKEN, PR_NUMBER   required
 #   HEAD_SHA                           the commit the answer is for, required
-#   COMMENT_BODY                       "#RunCheck ios" always answers "run"
+#   COMMENT_BODY                       "#RunCheck <platform>" always answers "run"
 #   GITHUB_API_URL                     defaults to https://api.github.com
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -39,8 +43,14 @@ run_because() {
   exit 0
 }
 
-if comment_has_runcheck_word ios; then
-  run_because "the comment says #RunCheck ios"
+PLATFORM="${1:-}"
+case "$PLATFORM" in
+  ios | android) ;;
+  *) run_because "\"$PLATFORM\" is not a known platform" ;;
+esac
+
+if comment_has_runcheck_word "$PLATFORM"; then
+  run_because "the comment says #RunCheck $PLATFORM"
 fi
 
 [ -n "${GH_REPO:-}" ] && [ -n "${GITHUB_TOKEN:-}" ] && [ -n "${PR_NUMBER:-}" ] && [ -n "${HEAD_SHA:-}" ] ||
@@ -81,7 +91,7 @@ if [ "$PR_BASE" != "$BASE_BRANCH" ]; then
     run_because "the stack has $COMPARE_FILE_LIMIT or more changed files"
   CHANGED_PATHS=$(jq -r '.files[] | .filename, (.previous_filename // empty)' <<< "$COMPARE_JSON")
   run_if_head_moved
-  DECISION=$(printf '%s' "$CHANGED_PATHS" | bash "$SCRIPT_DIR/ios_build_needed.sh") ||
+  DECISION=$(printf '%s' "$CHANGED_PATHS" | bash "$SCRIPT_DIR/build_needed.sh" "$PLATFORM") ||
     run_because "the decision script failed"
   case "$DECISION" in
     "run: "* | "skip: "*) echo "$DECISION"; exit 0 ;;
@@ -102,7 +112,7 @@ for PAGE in $(seq 1 "$MAX_PAGES"); do
   CHANGED_PATHS="${CHANGED_PATHS}${PAGE_PATHS}"$'\n'
   if [ "$(jq 'length' <<< "$PAGE_JSON")" -lt "$FILES_PER_PAGE" ]; then
     run_if_head_moved
-    DECISION=$(printf '%s' "${CHANGED_PATHS%$'\n'}" | bash "$SCRIPT_DIR/ios_build_needed.sh") ||
+    DECISION=$(printf '%s' "${CHANGED_PATHS%$'\n'}" | bash "$SCRIPT_DIR/build_needed.sh" "$PLATFORM") ||
       run_because "the decision script failed"
     case "$DECISION" in
       "run: "* | "skip: "*) echo "$DECISION"; exit 0 ;;

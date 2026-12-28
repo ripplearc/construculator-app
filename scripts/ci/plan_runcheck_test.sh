@@ -197,6 +197,14 @@ assert_true "#RunCheck ios does not start a finished build again" field_is .skip
 COMMENT_BODY="#RunCheck force" run_target pre-check ios-debug-build
 assert_true "force starts a finished iOS build again" field_is .skip '[]'
 
+set_runs headsha0123456 "$(run_json $CM 'Pre-check' completed success b1)" "$(run_json $CM 'Comprehensive Check' completed success b2)"
+COMMENT_BODY="#RunCheck android" run_target pre-check comprehensive-check
+assert_true "#RunCheck android starts a finished Comprehensive Check again, and only that one" field_is .skip '["pre-check"]'
+
+set_runs headsha0123456 "$(run_json $CM 'Comprehensive Check' in_progress null b2)"
+COMMENT_BODY="#RunCheck android" run_target
+assert_true "#RunCheck android never starts a second copy of a running Comprehensive Check" field_is .skip '["comprehensive-check"]'
+
 set_runs headsha0123456 "$(run_json $CM 'Comprehensive Check' completed success b1)"
 COMMENT_BODY="#RunCheck forced" run_target
 assert_true "does not read #RunCheck forced as the force word" field_is .skip '["comprehensive-check"]'
