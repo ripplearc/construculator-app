@@ -205,13 +205,7 @@ void main() {
     tester,
   ) async {
     bool companyLineHasFocus(Finder control) =>
-        tester
-            .widget<Focus>(
-              find.ancestor(of: control, matching: find.byType(Focus)).first,
-            )
-            .focusNode
-            ?.hasFocus ??
-        false;
+        Focus.of(tester.element(control), createDependency: false).hasFocus;
     await saveName(tester);
     estimateStream.add(Right(estimate(companyName: 'Rivera Drywall')));
     await tester.pumpAndSettle();
@@ -288,18 +282,21 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await openSheet(tester, placeholder);
     final scroll = tester
-        .widget<SingleChildScrollView>(
-          find.byKey(PreviewDocumentView.documentKey),
+        .state<ScrollableState>(
+          find.descendant(
+            of: find.byKey(PreviewDocumentView.documentKey),
+            matching: find.byType(Scrollable),
+          ),
         )
-        .controller;
-    scroll?.jumpTo(40);
+        .position;
+    scroll.jumpTo(40);
     await tester.enterText(field, 'Rivera Drywall');
     await tester.pump();
 
     await tester.tap(save);
     await tester.pumpAndSettle();
 
-    expect(scroll?.offset, 0);
+    expect(scroll.pixels, 0);
   });
 
   testWidgets('a long message stays above a 48 dp navigation bar', (

@@ -200,7 +200,12 @@ void main() {
     final bloc = build();
     final reported = bloc.savedChanges.map((change) => change.name).toList();
     for (final name in ['Rivera', 'Rivera Drywall']) {
-      final saved = bloc.stream.firstWhere((s) => s.change?.name == name);
+      final saved = bloc.stream.firstWhere(
+        (state) => switch (state.change) {
+          final change? => change.name == name,
+          null => false,
+        },
+      );
       bloc
         ..add(CompanyNameChanged(name))
         ..add(const CompanyNameSaveRequested());
