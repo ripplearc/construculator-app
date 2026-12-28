@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:construculator/features/calculator/domain/entities/trade_store_entities.dart';
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/features/calculator/presentation/formatters/size_entry_parser.dart';
@@ -309,6 +311,109 @@ void main() {
         (kept.width, kept.height),
         (largest, const Length(96 * Length.ticksPerInch, unit: Unit.inch)),
       );
+    });
+
+    Finder inPageAlert(Finder finder) => find.descendant(
+      of: find.byKey(const ValueKey('calculator_alert')),
+      matching: finder,
+    );
+
+    Future<Completer<void>> holdARefusedUpdate(
+      WidgetTester tester,
+      AppLocalizations l10n,
+      FakeTradeStoresRepository stores,
+    ) async {
+      final storeAnswers = Completer<void>();
+      stores
+        ..writeGate = storeAnswers.future
+        ..writeFailure = const CalculatorFailure(
+          errorType: CalculatorErrorType.storageError,
+        );
+      await openPencilOf48By96(tester);
+      await retypeWidthAs(tester, l10n, const [
+        'calc_key_one',
+        'calc_key_zero',
+        'calc_key_zero',
+        'calc_key_inch',
+      ]);
+      await tester.tap(inEditor(find.byKey(CoreResultButton.testKey)));
+      await tester.pump();
+      return storeAnswers;
+    }
+
+    Future<void> dragEditorClosed(
+      WidgetTester tester,
+      AppLocalizations l10n,
+    ) async {
+      await tester.drag(
+        inEditor(find.text(l10n.calculatorSizeEditorEditTitle)),
+        const Offset(0, 600),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(CoreValueEditorSheet), findsNothing);
+    }
+
+    testWidgets('the editor dragged closed while Update waits for the store '
+        'stays closed: a refusal that comes after it shows the page\'s red '
+        'Alert "Size not added", the row stays, and the pencil closes the '
+        'Alert as it opens the editor again (rows 505, 525 and 683)', (
+      tester,
+    ) async {
+      final stores = FakeTradeStoresRepository();
+      addTearDown(stores.dispose);
+      await pumpPage(tester, stores: stores);
+      final l10n = l10nOf(tester);
+      await foldOn180SquareFeet(tester);
+
+      final storeAnswers = await holdARefusedUpdate(tester, l10n, stores);
+      await dragEditorClosed(tester, l10n);
+      expect(inPageAlert(find.byType(Text)), findsNothing);
+      storeAnswers.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CoreValueEditorSheet), findsNothing);
+      expect(
+        inPageAlert(find.text(l10n.calculatorToastSizeNotAddedTitle)),
+        findsOneWidget,
+      );
+      expect(
+        inPageAlert(find.text(l10n.calculatorToastSizeNotAddedBody)),
+        findsOneWidget,
+      );
+      expect(inPanel('48in x 96in'), findsOneWidget);
+
+      await openPencilOf48By96(tester);
+
+      expect(find.byType(CoreValueEditorSheet), findsOneWidget);
+      expect(find.text(l10n.calculatorToastSizeNotAddedTitle), findsNothing);
+    });
+
+    testWidgets('a refusal that comes while the Update editor is still open '
+        'stays in the editor: the page shows no second Alert, not even once '
+        'the editor is dragged closed (rows 505 and 525)', (tester) async {
+      final stores = FakeTradeStoresRepository();
+      addTearDown(stores.dispose);
+      await pumpPage(tester, stores: stores);
+      final l10n = l10nOf(tester);
+      await foldOn180SquareFeet(tester);
+
+      final storeAnswers = await holdARefusedUpdate(tester, l10n, stores);
+      storeAnswers.complete();
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: inEditor(find.byKey(CoreValueEditorSheet.submitErrorKey)),
+          matching: find.text(l10n.calculatorToastSizeNotAddedTitle),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.calculatorToastSizeNotAddedTitle), findsOneWidget);
+
+      await dragEditorClosed(tester, l10n);
+
+      expect(find.text(l10n.calculatorToastSizeNotAddedTitle), findsNothing);
+      expect(inPanel('48in x 96in'), findsOneWidget);
     });
 
     testWidgets('a size the store refuses keeps the editor open with the '

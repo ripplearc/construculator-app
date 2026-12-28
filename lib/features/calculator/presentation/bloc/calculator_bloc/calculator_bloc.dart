@@ -507,27 +507,12 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   Future<void> _onSizeSubmitted(
     CalculatorSizeSubmitted event,
     Emitter<CalculatorState> emit,
-  ) async {
-    CalculatorToast? said;
-    try {
-      said = await _addSize(event.fields);
-    } catch (error, stackTrace) {
-      // A store that broke instead of answering still answers the editor,
-      // or its Add key would stay held; the error is reported on the bloc.
-      said = const CalculatorSizeNotAddedToast();
-      addError(error, stackTrace);
-    }
-    if (said != null && !event.isEditorOpen()) {
-      // The editor was dragged closed while Add waited, so its words have
-      // nowhere to go: the page says them in its red Alert (row 683).
-      _emitCountingToast(
-        emit,
-        state.copyWith(sizeNotAdded: true, toastClosed: false),
-      );
-      said = null;
-    }
-    event.answer.complete(said);
-  }
+  ) => _answerSizeEditor(
+    emit,
+    answer: event.answer,
+    isEditorOpen: event.isEditorOpen,
+    write: () => _addSize(event.fields),
+  );
 
   void _onSizeEditorOpened(
     CalculatorSizeEditorOpened event,
@@ -542,13 +527,40 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   Future<void> _onSizeRowEdited(
     CalculatorSizeRowEdited event,
     Emitter<CalculatorState> emit,
-  ) async {
+  ) => _answerSizeEditor(
+    emit,
+    answer: event.answer,
+    isEditorOpen: event.isEditorOpen,
+    write: () => _rewriteSize(event.row, event.fields),
+  );
+
+  Future<void> _answerSizeEditor(
+    Emitter<CalculatorState> emit, {
+    required Completer<CalculatorToast?> answer,
+    required bool Function() isEditorOpen,
+    required Future<CalculatorToast?> Function() write,
+  }) async {
+    CalculatorToast? said;
     try {
-      event.answer.complete(await _rewriteSize(event.row, event.fields));
+      said = await write();
     } catch (error, stackTrace) {
-      event.answer.complete(const CalculatorSizeNotAddedToast());
+      // A store that broke instead of answering still answers the editor,
+      // or its equals key would stay held; the error is reported on the
+      // bloc.
+      said = const CalculatorSizeNotAddedToast();
       addError(error, stackTrace);
     }
+    if (said != null && !isEditorOpen()) {
+      // The editor was dragged closed while Add or Update waited, so its
+      // words have nowhere to go: the page says them in its red Alert
+      // (row 683).
+      _emitCountingToast(
+        emit,
+        state.copyWith(sizeNotAdded: true, toastClosed: false),
+      );
+      said = null;
+    }
+    answer.complete(said);
   }
 
   Future<CalculatorToast?> _addSize(List<String> fields) async {

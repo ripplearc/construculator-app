@@ -39,8 +39,8 @@
             <mutation text="l10n.calculatorSheetTableSpokenSide(2, number, unit.name)"/>
             <mutation text="l10n.calculatorSheetTableSpokenSide(num.parse(number), number, unit.suffix)"/>
         </regex>
-        <regex pattern="if \(row == null\) return;\s*await _showSizeEditor\(" dotAll="true" id="calculator_page.edit_size.known_row_opens_nothing">
-            <mutation text="if (row != null) return; await _showSizeEditor("/>
+        <regex pattern="if \(row == null\) return;\s*await _showSubmittingEditor\(" dotAll="true" id="calculator_page.edit_size.known_row_opens_nothing">
+            <mutation text="if (row != null) return; await _showSubmittingEditor("/>
         </regex>
         <regex pattern="resultLabel: labels\.l10n\.calculatorSizeEditorUpdateButton,\s*startsOn: CoreSizeCardData\(id: row\.id" dotAll="true" id="calculator_page.edit_size.key_reads_add">
             <mutation text="resultLabel: labels.l10n.calculatorSizeEditorAddButton, startsOn: CoreSizeCardData(id: row.id"/>
@@ -51,8 +51,11 @@
         <regex pattern="editSizeTitle: labels\.l10n\.calculatorSizeEditorEditTitle," dotAll="true" id="calculator_page.edit_size.titled_add">
             <mutation text="editSizeTitle: labels.l10n.calculatorSheetTableAddButton,"/>
         </regex>
-        <regex pattern="CalculatorSizeRowEdited\(row, result\.values, answer\)" dotAll="true" id="calculator_page.edit_size.never_submitted">
-            <mutation text="CalculatorSizeRowEdited(row, const [], answer)"/>
+        <regex pattern="CalculatorSizeRowEdited\(\s*row,\s*fields,\s*answer," dotAll="true" id="calculator_page.edit_size.never_submitted">
+            <mutation text="CalculatorSizeRowEdited(row, const [], answer,"/>
+        </regex>
+        <regex pattern="answer,\s*isEditorOpen: isEditorOpen,\s*\)," dotAll="true" id="calculator_page.edit_size.editor_state_unsent">
+            <mutation text="answer,),"/>
         </regex>
     </rules>
 

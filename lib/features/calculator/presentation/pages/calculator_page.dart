@@ -407,24 +407,13 @@ class _CalculatorPageState extends State<CalculatorPage> {
   Future<void> _addSize(
     CalculatorLabelFormatter labels,
     CalculatorState state,
-  ) async {
-    _bloc.add(const CalculatorSizeEditorOpened());
-    var editorOpen = true;
-    await _showSizeEditor(
-      labels,
-      state,
-      resultLabel: labels.l10n.calculatorSizeEditorAddButton,
-      onSubmit: (result) => _submitSize(
-        labels,
-        (answer) => CalculatorSizeSubmitted(
-          result.values,
-          answer,
-          isEditorOpen: () => editorOpen,
-        ),
-      ),
-    );
-    editorOpen = false;
-  }
+  ) => _showSubmittingEditor(
+    labels,
+    state,
+    resultLabel: labels.l10n.calculatorSizeEditorAddButton,
+    submitted: (fields, answer, isEditorOpen) =>
+        CalculatorSizeSubmitted(fields, answer, isEditorOpen: isEditorOpen),
+  );
 
   Future<void> _editRowSize(
     CalculatorLabelFormatter labels,
@@ -434,16 +423,45 @@ class _CalculatorPageState extends State<CalculatorPage> {
   ) async {
     final row = table.rowById(rowId);
     if (row == null) return;
-    await _showSizeEditor(
+    await _showSubmittingEditor(
       labels,
       state,
       resultLabel: labels.l10n.calculatorSizeEditorUpdateButton,
       startsOn: CoreSizeCardData(id: row.id, values: row.editorFields),
-      onSubmit: (result) => _submitSize(
-        labels,
-        (answer) => CalculatorSizeRowEdited(row, result.values, answer),
+      submitted: (fields, answer, isEditorOpen) => CalculatorSizeRowEdited(
+        row,
+        fields,
+        answer,
+        isEditorOpen: isEditorOpen,
       ),
     );
+  }
+
+  Future<void> _showSubmittingEditor(
+    CalculatorLabelFormatter labels,
+    CalculatorState state, {
+    required String resultLabel,
+    required CalculatorEvent Function(
+      List<String> fields,
+      Completer<CalculatorToast?> answer,
+      bool Function() isEditorOpen,
+    )
+    submitted,
+    CoreSizeCardData? startsOn,
+  }) async {
+    _bloc.add(const CalculatorSizeEditorOpened());
+    var editorOpen = true;
+    await _showSizeEditor(
+      labels,
+      state,
+      resultLabel: resultLabel,
+      startsOn: startsOn,
+      onSubmit: (result) => _submitSize(
+        labels,
+        (answer) => submitted(result.values, answer, () => editorOpen),
+      ),
+    );
+    editorOpen = false;
   }
 
   Future<void> _editSize(
@@ -510,7 +528,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     // Add and Update wait for the store's answer: nothing to say closes the
     // editor, and "Size not added" keeps it open with the size as typed
     // (rows 505 and 525); once the editor has closed, the bloc says a
-    // refused Add on the page.
+    // refusal on the page.
     final answer = Completer<CalculatorToast?>();
     _bloc.add(submitted(answer));
     final said = await answer.future;

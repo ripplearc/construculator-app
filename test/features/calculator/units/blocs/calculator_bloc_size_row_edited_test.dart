@@ -64,6 +64,18 @@ void main() {
       return answer.future;
     }
 
+    Future<CalculatorToast?> editFromAClosedEditor(
+      CalculatorBloc bloc,
+      CalculatorSizeRow row,
+      List<String> fields,
+    ) {
+      final answer = Completer<CalculatorToast?>();
+      bloc.add(
+        CalculatorSizeRowEdited(row, fields, answer, isEditorOpen: () => false),
+      );
+      return answer.future;
+    }
+
     blocTest<CalculatorBloc, CalculatorState>(
       'a row starts the editor on its size in key faces, width first: '
       '48in x 96in opens on 48 Inch and 96 Inch (term 2.16, row 633), and '
@@ -230,6 +242,105 @@ void main() {
       verify: (bloc) {
         expect(rows(bloc.state).first, '48in x 100in 5.40');
         expect(bloc.state.toastsRaised, 0);
+      },
+    );
+
+    blocTest<CalculatorBloc, CalculatorState>(
+      'an Update the store refuses after its editor closed raises the '
+      'page\'s red Alert "Size not added" and answers the editor with '
+      'nothing, the row stays, and the next editor closes the Alert (rows '
+      '505, 525 and 683)',
+      build: blocOverStores,
+      act: (bloc) async {
+        type180SquareFeet(bloc);
+        await counted(bloc);
+        stores.writeFailure = const CalculatorFailure(
+          errorType: CalculatorErrorType.storageError,
+        );
+        expect(
+          await editFromAClosedEditor(bloc, bloc.state.sizeTable!.rows.first, [
+            '48 Inch',
+            '100 Inch',
+          ]),
+          isNull,
+        );
+        expect(bloc.state.toast, const CalculatorSizeNotAddedToast());
+        expect(bloc.state.toastClosed, isFalse);
+        expect(bloc.state.toastsRaised, 1);
+        expect(rows(bloc.state).first, '48in x 96in 5.63');
+        bloc.add(const CalculatorSizeEditorOpened());
+        await bloc.stream.firstWhere((state) => !state.sizeNotAdded);
+      },
+      verify: (bloc) => expect(bloc.state.toast, isNull),
+    );
+
+    blocTest<CalculatorBloc, CalculatorState>(
+      'an Update the store takes after its editor closed rewrites the row '
+      'and raises nothing (row 683)',
+      build: blocOverStores,
+      act: (bloc) async {
+        type180SquareFeet(bloc);
+        await counted(bloc);
+        final rewritten = bloc.stream.firstWhere(
+          (state) => rows(state).first == '48in x 100in 5.40',
+        );
+        expect(
+          await editFromAClosedEditor(bloc, bloc.state.sizeTable!.rows.first, [
+            '48 Inch',
+            '100 Inch',
+          ]),
+          isNull,
+        );
+        await rewritten;
+      },
+      verify: (bloc) {
+        expect(bloc.state.toast, isNull);
+        expect(bloc.state.toastsRaised, 0);
+      },
+    );
+
+    blocTest<CalculatorBloc, CalculatorState>(
+      'a store that throws on an Update after its editor closed raises the '
+      'same page Alert, and the error is reported on the bloc (row 683)',
+      build: blocOverStores,
+      act: (bloc) async {
+        type180SquareFeet(bloc);
+        await counted(bloc);
+        stores.writeError = StateError('the store broke');
+        expect(
+          await editFromAClosedEditor(bloc, bloc.state.sizeTable!.rows.first, [
+            '48 Inch',
+            '100 Inch',
+          ]),
+          isNull,
+        );
+      },
+      verify: (bloc) {
+        expect(bloc.state.toast, const CalculatorSizeNotAddedToast());
+        expect(rows(bloc.state).first, '48in x 96in 5.63');
+      },
+      errors: () => [isA<StateError>()],
+    );
+
+    blocTest<CalculatorBloc, CalculatorState>(
+      'with nobody signed in a closed editor\'s Update raises no Alert: the '
+      'sign-in screen answers it (row 505)',
+      build: blocOverStores,
+      act: (bloc) async {
+        type180SquareFeet(bloc);
+        await counted(bloc);
+        stores.signedIn = false;
+        expect(
+          await editFromAClosedEditor(bloc, bloc.state.sizeTable!.rows.first, [
+            '48 Inch',
+            '100 Inch',
+          ]),
+          isNull,
+        );
+      },
+      verify: (bloc) {
+        expect(bloc.state.toast, isNull);
+        expect(bloc.state.sizeNotAdded, isFalse);
       },
     );
 

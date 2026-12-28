@@ -398,8 +398,8 @@ class CalculatorSizePillEdited extends CalculatorEvent {
   List<Object?> get props => [fields];
 }
 
-/// "+ Add size" in the detail panel's sheet table opened the size editor
-/// (Section 1.4): it closes the page's red Alert "Size not added" if one
+/// "+ Add size" or a row's pencil in the detail panel's sheet table opened
+/// the size editor (Section 1.4): it closes the page's red Alert "Size not added" if one
 /// shows (row 683). Not a key: the tape and what the last key said stay.
 class CalculatorSizeEditorOpened extends CalculatorEvent {
   /// Creates the event.
@@ -416,8 +416,10 @@ class CalculatorSizeEditorOpened extends CalculatorEvent {
 /// on write nothing. The editor waits for [answer] as it does for Add: it
 /// closes once the row is rewritten, and stays open with every field as
 /// typed when the store refused it, showing "Size not added" above the
-/// fields (decision tree rows 505 and 525). Not a key: the tape and what
-/// the last key said stay.
+/// fields (decision tree rows 505 and 525). When the store refuses after
+/// the editor has closed, which [isEditorOpen] tells, the page says "Size
+/// not added" in its red Alert instead, as it does for Add (row 683). Not a
+/// key: the tape and what the last key said stay.
 class CalculatorSizeRowEdited extends CalculatorEvent {
   /// The row the pencil was tapped on, as it read when the editor opened.
   final CalculatorSizeRow row;
@@ -432,8 +434,17 @@ class CalculatorSizeRowEdited extends CalculatorEvent {
   /// store refused the size.
   final Completer<CalculatorToast?> answer;
 
+  /// Whether the editor that sent the Update is still open when the store
+  /// answers; open unless the caller says otherwise.
+  final bool Function() isEditorOpen;
+
   /// Creates the Update of [row] to [fields], answered through [answer].
-  const CalculatorSizeRowEdited(this.row, this.fields, this.answer);
+  const CalculatorSizeRowEdited(
+    this.row,
+    this.fields,
+    this.answer, {
+    this.isEditorOpen = CalculatorSizeSubmitted._editorStaysOpen,
+  });
 
   @override
   List<Object?> get props => [row, fields, answer];
