@@ -9,6 +9,8 @@ set -euo pipefail
 #   CODEMAGIC_API_URL                      defaults to https://api.codemagic.io
 #   DRY_RUN=true                           print each request body and send nothing
 #   SKIP_WORKFLOWS                         space-separated workflow ids to leave out
+#   CODEMAGIC_EXTRA_VARIABLES              a JSON object of more build variables,
+#                                          for example {"MUTATION_FILES": "a.xml b.xml"}
 #
 # Every workflow is attempted even if an earlier one fails. The script exits
 # non-zero if any request fails or the response has no buildId.
@@ -34,6 +36,13 @@ write_summary() {
   fi
 }
 
+EXTRA_VARIABLES="${CODEMAGIC_EXTRA_VARIABLES:-}"
+[ -n "$EXTRA_VARIABLES" ] || EXTRA_VARIABLES='{}'
+if ! echo "$EXTRA_VARIABLES" | jq -e 'type == "object"' >/dev/null 2>&1; then
+  echo "CODEMAGIC_EXTRA_VARIABLES must be a JSON object: $EXTRA_VARIABLES" >&2
+  exit 2
+fi
+
 FAILURES=0
 
 is_skipped() {
@@ -55,8 +64,9 @@ for WORKFLOW_ID in "$@"; do
     --arg appId "${CODEMAGIC_APP_ID:-}" \
     --arg workflowId "$WORKFLOW_ID" \
     --arg branch "$BRANCH" \
+    --argjson extra "$EXTRA_VARIABLES" \
     '{appId: $appId, workflowId: $workflowId, branch: $branch,
-      environment: {variables: {FORCE_FAIL: "false"}}}')
+      environment: {variables: ({FORCE_FAIL: "false"} + $extra)}}')
 
   if [ "$DRY_RUN" = "true" ]; then
     echo "DRY RUN: would start $WORKFLOW_ID on $BRANCH: $BODY"

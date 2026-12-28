@@ -129,11 +129,18 @@ This keeps pre-checks faster while preserving quality on authored code.
    - `test/app/**/mutations/*.xml`
    - `test/tools/**/mutations/*.xml`
 - If no mutation config changed, mutation run is skipped with a success exit.
-- If configs changed, the script runs:
-
-```bash
-dart run mutation_test <changed-configs> --no-builtin
-```
+- If configs changed, the script runs `scripts/ci/run_mutation_tests.sh <merge-base>`. The Comprehensive Check on Codemagic runs the same script.
+- Only the rules that the branch added or changed run. The script compares each XML with the same file on the base, rule by rule (tag, attributes and `<mutation>` children). Comments and layout do not count.
+- It writes a smaller XML under `build/mutation-plan/` with the same `<files>` and `<commands>`, and only the new or changed rules. Then it runs `dart run mutation_test <xml files> --no-builtin`.
+- The log says how many rules run and how many are skipped, for each XML.
+- A new XML runs in full.
+- A source file that is new in `<files>` runs with every rule (`*.new-files.xml`).
+- The whole XML runs when anything outside `<rules>` and `<files>` changed (commands, exclude, threshold, directories), or when the XML cannot be read. This is the safe default.
+- A removed rule runs nothing.
+- When the branch changes a source file that an XML lists, but not the XML, nothing runs on the PR. The log lists these XML files. The nightly mutation run on `main` runs them in full.
+- `mutation_test` 1.8.0 has no option to pick rules or ids. It only has `<lines>` inside a `<file>`. So the script builds the smaller XML itself.
+- To run whole files by hand: `bash scripts/ci/run_mutation_tests.sh --files <xml>...`. To run what the nightly run would run: `bash scripts/ci/run_mutation_tests.sh --nightly <commit>`.
+- Set `MUTATION_DRY_RUN=true` to print the plan without running `mutation_test`.
 
 ### Build behavior
 
@@ -300,7 +307,7 @@ CI mirrors this full validation:
 - Runs the changed tests again with coverage (`scripts/ci/run_changed_tests_with_coverage.sh`, same rules as the Pre-check). It writes to `coverage/changed/`, so the full run's `coverage/lcov.info` is not overwritten.
 - Runs every `scripts/ci/*_test.sh` and `scripts/perf/*_test.sh` self-test.
 - Runs screenshot (golden) tests (if present).
-- Runs mutation tests when mutation XML files changed from base.
+- Runs mutation tests when mutation XML files changed from base. Only the added or changed rules run (see "Mutation testing behavior").
 - Asserts flavor/environment pairing, then builds Android debug APK (`--flavor fishfood`) to verify no build regressions.
 - Exports APK, coverage, test report, and mutation report artifacts.
 
@@ -343,6 +350,19 @@ MacOS developers should always verify iOS builds pass locally before creating PR
 - A failing nightly build reports through the normal Codemagic failure message to `#build-notifications`.
 - If Codemagic does not start the build (for example, an expired API token), only the GitHub run turns red. GitHub emails the person who last changed the cron line. Check the Actions tab after a token change.
 - Run it by hand with `gh workflow run nightly_ios_build.yml -f dry_run=false` (`dry_run` defaults to `true` for manual runs and prints the request without sending it).
+
+### Nightly mutation run
+
+`.github/workflows/nightly_mutation.yml` runs at 02:37 UTC every day. Pull requests run only their new or changed mutation rules. This job checks the rest on `main`.
+
+- It compares `main` with the commit of the last successful scheduled run. With no earlier run, it uses `main` as of 24 hours ago.
+- If `main` did not change, it starts nothing.
+- It picks every mutation XML whose XML or listed source files (`<files>`, `<directories>`) changed. Each picked XML runs in full.
+- `python3 scripts/ci/mutation_rule_diff.py shards <commit> 550` splits the files into groups of about 550 mutations or fewer. The count is an estimate: rule matches in the source files times the `<mutation>` children.
+- It starts one `nightly-mutation` Codemagic build per group. The group is passed in the `MUTATION_FILES` build variable (`CODEMAGIC_EXTRA_VARIABLES` in `scripts/ci/trigger_codemagic_builds.sh`).
+- 550 mutations take about 70 minutes at 7.6 seconds each (the slowest file measured, `calculator_bloc.xml`). This keeps each build under the 90-minute limit. One XML that is larger than 550 gets its own build. Today the largest XML has 209 mutations.
+- A failing build reports to `#build-notifications`.
+- Run it by hand with `gh workflow run nightly_mutation.yml -f dry_run=false`. Add `-f since=<commit>` to compare with another commit.
 
 ## Environment and Configuration
 

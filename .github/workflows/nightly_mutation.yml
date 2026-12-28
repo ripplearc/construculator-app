@@ -1,0 +1,90 @@
+name: Nightly Mutation Run
+# Pull requests run only the mutation rules they add or change
+# (scripts/ci/run_mutation_tests.sh). This job runs the whole mutation XML
+# on main for every XML whose XML or listed source files changed since the
+# last scheduled run. It starts one Codemagic "nightly-mutation" build per
+# shard, so each build stays under the 90-minute limit.
+on:
+  schedule:
+    - cron: "37 2 * * *"
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "Compare with this commit instead of the last scheduled run."
+        type: string
+        default: ""
+      dry_run:
+        description: "Print the Codemagic requests instead of sending them."
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  # About 7.6 seconds per mutation (measured on Codemagic, Dec 2026):
+  # 550 mutations take about 70 minutes, under the 90-minute limit.
+  MUTATION_SHARD_MAX: 550
+
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find the commit of the last scheduled run
+        id: base
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          SINCE_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.since || '' }}
+        run: |
+          BASE="$SINCE_INPUT"
+          if [ -z "$BASE" ]; then
+            BASE=$(gh run list --workflow nightly_mutation.yml --branch main \
+              --event schedule --status success --limit 1 \
+              --json headSha --jq '.[0].headSha // ""' || true)
+          fi
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            BASE=$(git rev-list -1 --first-parent --before="24 hours ago" HEAD)
+            echo "No earlier scheduled run found. Using main as of 24 hours ago."
+          fi
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          echo "Compare $BASE..$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Plan the shards
+        id: plan
+        env:
+          BASE: ${{ steps.base.outputs.base }}
+        run: |
+          if [ "$BASE" = "$(git rev-parse HEAD)" ]; then
+            echo "main did not change. Nothing to run." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "count=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 scripts/ci/mutation_rule_diff.py shards "$BASE" "$MUTATION_SHARD_MAX" > shards.txt
+          COUNT=$(grep -c . shards.txt || true)
+          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+          echo "$COUNT shard(s):" >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/- /' shards.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Start one Codemagic build per shard
+        if: steps.plan.outputs.count != '0'
+        env:
+          CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+          CODEMAGIC_APP_ID: ${{ secrets.CODEMAGIC_APP_ID }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          FAILED=0
+          while IFS= read -r FILES; do
+            [ -n "$FILES" ] || continue
+            export CODEMAGIC_EXTRA_VARIABLES
+            CODEMAGIC_EXTRA_VARIABLES=$(jq -nc --arg files "$FILES" '{MUTATION_FILES: $files}')
+            bash scripts/ci/trigger_codemagic_builds.sh main nightly-mutation || FAILED=1
+          done < shards.txt
+          exit "$FAILED"

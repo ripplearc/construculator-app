@@ -304,23 +304,9 @@ run_mutation_tests() {
   echo "⏳ [$(date +'%H:%M:%S')] Starting mutation tests..."
   BASE_COMMIT=$(git merge-base HEAD origin/$TARGET_BRANCH)
 
-  echo "🧬 Checking for changed mutation config files..."
-  CHANGED_FILES=$(git diff --name-only --diff-filter=d "$TARGET_BRANCH" -- \
-    "test/features/**/mutations/*.xml" \
-    "test/libraries/**/mutations/*.xml" \
-    "test/app/**/mutations/*.xml" \
-    "test/tools/**/mutations/*.xml")
-
-  if [ -z "$CHANGED_FILES" ]; then
-  echo "✅ No changed mutation config files detected (checked test/features/**/mutations, test/libraries/**/mutations, test/app/**/mutations, test/tools/**/mutations). Skipping mutation tests."
-  exit 0
-  fi
-
-  echo "Found changed mutation config files:"
-  echo "$CHANGED_FILES"
-
-  echo "🧪 Running mutation tests..."
-  dart run mutation_test $CHANGED_FILES --no-builtin
+  # Same script as the Comprehensive Check on Codemagic: only the rules this
+  # branch added or changed run. See docs/Testing/CI-Scripts.md.
+  MUTATION_DART="${MUTATION_DART:-dart}" bash scripts/ci/run_mutation_tests.sh "$BASE_COMMIT"
   local end=$(date +%s)
   echo "✅ [$(date +'%H:%M:%S')] Mutation tests completed in $((end - start)) seconds"
   return 0
