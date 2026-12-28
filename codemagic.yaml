@@ -224,23 +224,9 @@ workflows:
           echo "⚠️ Warning: Unable to determine base commit. Skipping mutation tests to avoid false negatives."
           exit 0
           fi
-          echo "🧬 Checking for changed mutation config files..."
-          CHANGED_FILES=$(git diff --name-only --diff-filter=d "$BASE_COMMIT" -- \
-            "test/features/**/mutations/*.xml" \
-            "test/libraries/**/mutations/*.xml" \
-            "test/app/**/mutations/*.xml" \
-            "test/tools/**/mutations/*.xml")
-
-          if [ -z "$CHANGED_FILES" ]; then
-          echo "✅ No changed mutation config files detected (checked test/features/**/mutations, test/libraries/**/mutations, test/app/**/mutations, test/tools/**/mutations). Skipping mutation tests."
-          exit 0
-          fi
-
-          echo "Found changed mutation config files:"
-          echo "$CHANGED_FILES"
-
-          echo "🧪 Running mutation tests..."
-          fvm dart run mutation_test $CHANGED_FILES --no-builtin
+          # Only the rules this PR added or changed run. A new XML runs in
+          # full. The Friday full run on a team Mac runs every rule of main.
+          bash scripts/ci/run_mutation_tests.sh "$BASE_COMMIT"
 
       - name: Generate env file
         script: |

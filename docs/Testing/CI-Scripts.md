@@ -129,11 +129,23 @@ This keeps pre-checks faster while preserving quality on authored code.
    - `test/app/**/mutations/*.xml`
    - `test/tools/**/mutations/*.xml`
 - If no mutation config changed, mutation run is skipped with a success exit.
-- If configs changed, the script runs:
-
-```bash
-dart run mutation_test <changed-configs> --no-builtin
-```
+- If configs changed, the script runs `scripts/ci/run_mutation_tests.sh <merge-base>`. The Comprehensive Check on Codemagic runs the same script.
+- Only the rules that the branch added or changed run. The script compares each XML with the same file on the base, rule by rule (tag, attributes and `<mutation>` children). Comments and layout do not count.
+- It writes a smaller XML under `build/mutation-plan/` with the same `<files>` and `<commands>`, and only the new or changed rules. Then it runs `dart run mutation_test <xml files> --no-builtin`.
+- The log says how many rules run and how many are skipped, for each XML.
+- A new XML runs in full.
+- A source file that is new in `<files>` runs with every rule (`*.new-files.xml`).
+- The whole XML runs when anything outside `<rules>` and `<files>` changed (commands, exclude, threshold, directories), or when the XML cannot be read. This is the safe default.
+- The whole XML also runs when its layout is unusual: more than one `<rules>` or `<files>`, a nested one, or an unknown element inside them. `mutation_test` reads these elements at any depth.
+- The threshold applies to the new and changed rules only, not to the whole XML. So a new rule must reach the threshold on its own. A rule whose mutant no test can kill should be removed or fixed, not added.
+- The log warns when `mutation_test` finds 0 mutations. Then the rules that ran match no code.
+- `./scripts/run_check.sh --mutations` fails when the mutation run fails. It uses `MUTATION_DART` if set, else `fvm dart` when fvm is installed, else `dart`.
+- A removed rule runs nothing.
+- When the branch changes a source file that an XML lists, but not the XML, nothing runs on the PR. The log lists these XML files.
+- A PR runs only the rules it added or changed. The full mutation run of main runs every Friday night on a team Mac, outside Codemagic. A change to app code with no rule change is checked only by that Friday run.
+- `mutation_test` 1.8.0 has no option to pick rules or ids. It only has `<lines>` inside a `<file>`. So the script builds the smaller XML itself.
+- To run whole files by hand: `dart run mutation_test <xml files> --no-builtin`.
+- Set `MUTATION_DRY_RUN=true` to print the plan without running `mutation_test`.
 
 ### Build behavior
 
@@ -300,7 +312,7 @@ CI mirrors this full validation:
 - Runs the changed tests again with coverage (`scripts/ci/run_changed_tests_with_coverage.sh`, same rules as the Pre-check). It writes to `coverage/changed/`, so the full run's `coverage/lcov.info` is not overwritten.
 - Runs every `scripts/ci/*_test.sh` and `scripts/perf/*_test.sh` self-test.
 - Runs screenshot (golden) tests (if present).
-- Runs mutation tests when mutation XML files changed from base.
+- Runs mutation tests when mutation XML files changed from base. Only the added or changed rules run (see "Mutation testing behavior").
 - Asserts flavor/environment pairing, then builds Android debug APK (`--flavor fishfood`) to verify no build regressions.
 - Exports APK, coverage, test report, and mutation report artifacts.
 
