@@ -9,6 +9,7 @@ import 'package:construculator/features/preview/presentation/widgets/markup_fiel
 import 'package:construculator/features/preview/presentation/widgets/markup_form_sheet.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
+import 'package:construculator/libraries/extensions/build_context_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -491,7 +492,7 @@ void main() {
   }
 
   group('fitting', () {
-    const longWord = 'Subcontractorsandsuppliers';
+    const longWord = 'Subcontractorsandsuppliersandinstallers';
 
     Future<MarkupFieldLayout> fitting(
       WidgetTester tester,
@@ -499,7 +500,7 @@ void main() {
     ) async {
       await openAt(tester, width: 360, textScale: 1, mode: MarkupMode.overall);
       final context = tester.element(find.byType(MarkupFormSheet));
-      const style = TextStyle(fontSize: 14);
+      final style = context.textTheme.bodyMediumRegular;
       return MarkupFieldLayout.fitting(
         context,
         width: 328,
