@@ -1135,17 +1135,29 @@ void main() {
       );
       await after(
         () => bloc.add(const MarkupFormDismissed(unapplied: changed)),
-        (s) => s.message?.kind == MarkupMessageKind.categoryNotApplied,
+        (s) => switch (s.message) {
+          final message? =>
+            message.kind == MarkupMessageKind.categoryNotApplied,
+          null => false,
+        },
       );
       estimations.saveResult = Right(estimate(changed));
 
       final state = await after(
         () => bloc.add(const MarkupMessageLinkTapped()),
-        (s) => s.message?.kind != MarkupMessageKind.categoryNotApplied,
+        (s) => switch (s.message) {
+          final message? =>
+            message.kind != MarkupMessageKind.categoryNotApplied,
+          null => true,
+        },
       );
 
-      expect(state.message?.kind, MarkupMessageKind.categoryApplied);
-      expect(state.message?.category, MarkupCategory.labor);
+      expect(
+        state.message,
+        isA<MarkupMessage>()
+            .having((m) => m.kind, 'kind', MarkupMessageKind.categoryApplied)
+            .having((m) => m.category, 'category', MarkupCategory.labor),
+      );
     });
 
     test('that cannot be read leave the sheet open with none', () async {
@@ -1167,7 +1179,14 @@ void main() {
         (s) => s.formRequest != null,
       );
 
-      expect(state.formRequest?.keptPerCategory, kept.perCategory);
+      expect(
+        state.formRequest,
+        isA<MarkupFormRequest>().having(
+          (r) => r.keptPerCategory,
+          'keptPerCategory',
+          kept.perCategory,
+        ),
+      );
     });
 
     test('closing the form filled from them offers no rate', () async {

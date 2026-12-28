@@ -837,9 +837,16 @@ void main() {
       'fill the rows of an estimate with no markup, with Apply on',
       events: [open(_none, request)],
       verify: (state) {
-        expect(state.rows[MarkupCategory.material]?.text, '20');
-        expect(state.rows[MarkupCategory.labor]?.kind, MarkupFieldKind.amount);
-        expect(state.rows[MarkupCategory.labor]?.text, '200.00');
+        expect(
+          state.rows[MarkupCategory.material],
+          isA<MarkupFieldDraft>().having((d) => d.text, 'text', '20'),
+        );
+        expect(
+          state.rows[MarkupCategory.labor],
+          isA<MarkupFieldDraft>()
+              .having((d) => d.kind, 'kind', MarkupFieldKind.amount)
+              .having((d) => d.text, 'text', '200.00'),
+        );
         expect(state.canApply, isTrue);
         expect(state.applied.mode, MarkupMode.perCategory);
       },

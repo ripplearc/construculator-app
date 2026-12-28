@@ -65,8 +65,12 @@ void main() {
         },
       );
 
-      expect(message?.kind, MarkupMessageKind.categoryApplied);
-      expect(message?.category, MarkupCategory.labor);
+      expect(
+        message,
+        isA<MarkupMessage>()
+            .having((m) => m.kind, 'kind', MarkupMessageKind.categoryApplied)
+            .having((m) => m.category, 'category', MarkupCategory.labor),
+      );
     });
   });
 
