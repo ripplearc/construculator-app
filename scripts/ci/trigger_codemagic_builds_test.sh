@@ -11,6 +11,10 @@
 
 set -uo pipefail
 
+# A real #RunCheck build sends these variables into the Comprehensive Check,
+# where this test runs. Clear them so each case sees only the values it sets.
+unset ANDROID_BUILD_NEEDED ANDROID_DECIDED_SHA
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 TARGET="${SCRIPT_DIR}/trigger_codemagic_builds.sh"
