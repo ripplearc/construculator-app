@@ -185,18 +185,14 @@ class _CostItemFormScreenState extends State<CostItemFormScreen> {
           : () => FocusManager.instance.primaryFocus?.unfocus(),
       child: child,
     );
-    final phoneKeyboardHeight = MediaQuery.viewInsetsOf(context).bottom;
-    // Over the phone's own keyboard the card stays pinned, however short the
-    // form gets.
-    final alwaysPinsCard =
-        widget.type != CostItemType.material ||
-        (numberPad == null && phoneKeyboardHeight > 0);
     return ColoredBox(
       key: const Key('cost_item_form_screen'),
       color: sheetSurface(context),
       child: Padding(
-        padding: EdgeInsets.only(bottom: phoneKeyboardHeight),
-        child: alwaysPinsCard
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: widget.type != CostItemType.material
             ? Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,

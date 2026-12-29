@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:construculator/features/estimation/domain/entities/cost_item_entity.dart';
 import 'package:construculator/features/estimation/estimation_module.dart';
 import 'package:construculator/features/estimation/presentation/bloc/material_cost_form_bloc/material_cost_form_bloc.dart';
@@ -59,10 +61,11 @@ void main() {
   // Roboto, as on a phone: the test font makes the rows taller.
   setUp(loadAppFontsAll);
 
-  Future<void> openDrywallSheet(
+  Future<void> openSheet(
     WidgetTester tester, {
     required Size size,
     required double textScale,
+    YourRateEntry? savedRate,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -93,7 +96,7 @@ void main() {
                     yourRatesBlocFactory: () => Modular.get<YourRatesBloc>(),
                     clock: FakeClockImpl(),
                     presentAsSheet: true,
-                    initialRateEntry: drywall,
+                    initialRateEntry: savedRate,
                     estimate: CostEstimate.defaultEstimate(
                       estimateName: 'Bedroom 2',
                       totalCost: 1238.02,
@@ -110,6 +113,12 @@ void main() {
     await tester.tap(find.byKey(const Key('open_sheet')));
     await tester.pumpAndSettle();
   }
+
+  Future<void> openDrywallSheet(
+    WidgetTester tester, {
+    required Size size,
+    required double textScale,
+  }) => openSheet(tester, size: size, textScale: textScale, savedRate: drywall);
 
   Future<void> closePad(WidgetTester tester) async {
     await tester.tap(find.textContaining('Type-X'));
@@ -152,10 +161,13 @@ void main() {
       expectWholeInView(tester, quantity);
       expect(button.hitTestable(), findsOneWidget);
     });
+  });
 
-    testWidgets('opening and closing the number pad keeps the typed number, '
-        'whole and in view', (tester) async {
-      await openDrywallSheet(tester, size: shortPhone, textScale: 2);
+  for (final size in const [shortPhone, Size(360, 740)]) {
+    testWidgets('on a ${size.width.toInt()} x ${size.height.toInt()} phone at '
+        '200% text, the question and the typed number are whole and in view '
+        'again once the number pad closes', (tester) async {
+      await openDrywallSheet(tester, size: size, textScale: 2);
       await tester.enterText(quantity, '25');
       await tester.pumpAndSettle();
       await closePad(tester);
@@ -165,10 +177,98 @@ void main() {
       expect(numberPad, findsOneWidget);
       await closePad(tester);
 
-      expectWholeInView(
-        tester,
+      expectWholeInView(tester, quantity);
+      expect(
         find.descendant(of: quantity, matching: find.text('25')),
+        findsOneWidget,
       );
+    });
+  }
+
+  testWidgets('moving from the quantity to the waste number scrolls down to '
+      'it, with no jump back up to the question first', (tester) async {
+    final waste = find.byKey(const Key('material_waste_field'));
+    final wasteLabel = find.descendant(
+      of: find.byKey(const Key('material_waste_row')),
+      matching: find.textContaining('Waste', findRichText: true),
+    );
+    await openDrywallSheet(tester, size: const Size(360, 740), textScale: 2);
+    await tester.ensureVisible(wasteLabel);
+    await tester.tap(wasteLabel);
+    await tester.pumpAndSettle();
+    await tester.showKeyboard(quantity);
+    await tester.pumpAndSettle();
+
+    final scroll = Scrollable.of(tester.element(quantity)).position;
+    final start = scroll.pixels;
+    var highest = start;
+    void keepHighest() => highest = math.min(highest, scroll.pixels);
+    scroll.addListener(keepHighest);
+
+    await tester.showKeyboard(waste);
+    await tester.pumpAndSettle();
+    scroll.removeListener(keepHighest);
+
+    expect(highest, start);
+    expect(scroll.pixels, greaterThan(start));
+
+    expect(numberPad, findsOneWidget);
+    expectWholeInView(
+      tester,
+      find.descendant(of: waste, matching: find.byType(EditableText)),
+    );
+  });
+
+  group("over the phone's own keyboard, on the name", () {
+    const keyboardHeight = 300.0;
+    final name = find.byKey(const Key('material_name_field'));
+    final nameRow = find.byKey(const Key('material_name_row'));
+
+    Future<void> typeName(
+      WidgetTester tester, {
+      required Size size,
+      required double textScale,
+    }) async {
+      await openSheet(tester, size: size, textScale: textScale);
+      await tester.showKeyboard(name);
+      tester.view.viewInsets = const FakeViewPadding(bottom: keyboardHeight);
+      await tester.pumpAndSettle();
+      expect(numberPad, findsNothing);
+      expect(tester.takeException(), isNull);
+    }
+
+    for (final (size, textScale) in const [
+      (shortPhone, 1.5),
+      (shortPhone, 2.0),
+      (Size(360, 640), 2.0),
+    ]) {
+      testWidgets('a ${size.width.toInt()} x ${size.height.toInt()} phone at '
+          '${(textScale * 100).toInt()}% text has no room for the card: it '
+          'scrolls with the form, and the name and the button stay in view', (
+        tester,
+      ) async {
+        await typeName(tester, size: size, textScale: textScale);
+
+        expect(find.descendant(of: form, matching: card), findsOneWidget);
+        expectWholeInView(tester, nameRow);
+        expect(button.hitTestable(), findsOneWidget);
+        expect(
+          tester.getRect(button).bottom,
+          lessThanOrEqualTo(size.height - keyboardHeight),
+        );
+      });
+    }
+
+    testWidgets('a 393 x 780 phone has room for the card: it stays pinned '
+        'above the button', (tester) async {
+      await typeName(tester, size: const Size(393, 780), textScale: 1);
+
+      expect(find.descendant(of: form, matching: card), findsNothing);
+      expect(
+        tester.getRect(button).top - tester.getRect(card).bottom,
+        CoreSpacing.space4,
+      );
+      expectWholeInView(tester, nameRow);
     });
   });
 

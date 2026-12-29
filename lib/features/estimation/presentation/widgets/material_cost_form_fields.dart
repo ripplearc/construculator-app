@@ -155,6 +155,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
   double? _rateBeingSaved;
   String? _savedItemName;
   final _fieldRowHeights = <_FieldRow, double>{};
+  final _quantityQuestionKey = GlobalKey();
   bool _isTallestFieldRowScheduled = false;
   bool _isAskingForLabel = false;
 
@@ -165,14 +166,15 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
     // Made before the pad's focus listener below, so the controller's caret
     // move on focus runs first and the pad's select-all wins.
     _rateController = CurrencyDisplayController(focusNode: _rateFocus);
-    _quantityFocus.addListener(
-      () => _followFocus(
+    _quantityFocus.addListener(() {
+      _followFocus(
         _quantityFocus,
         _quantityController,
         _quantityFormatter,
         (value) => _bloc.add(MaterialQuantityUpdated(value)),
-      ),
-    );
+      );
+      if (!_quantityFocus.hasFocus) _showWholeQuantityQuestion();
+    });
     _rateFocus.addListener(
       () => _followFocus(
         _rateFocus,
@@ -673,6 +675,7 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           HeightReporter(
+            key: _quantityQuestionKey,
             onHeightChanged: _reportsFieldRow(_FieldRow.quantityQuestion),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -714,6 +717,15 @@ class _MaterialCostFormFieldsState extends State<MaterialCostFormFields> {
         ],
       ),
     );
+  }
+
+  void _showWholeQuantityQuestion() {
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _wasteFocus.hasFocus || _noteFocus.hasFocus) return;
+      // On a short phone the pad scrolls the form to the number, which cuts
+      // the question above it. Without the pad there is room for both.
+      _quantityQuestionKey.currentContext?.findRenderObject()?.showOnScreen();
+    });
   }
 
   void _showAttachedRate(MaterialCostFormData data) {

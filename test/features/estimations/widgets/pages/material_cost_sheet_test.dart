@@ -1261,7 +1261,7 @@ void main() {
     testWidgets('the phone keyboard on the name: no pad, the form button is '
         'back between the card and the keyboard, and the name stays clear '
         'of the card', (tester) async {
-      await openSheet(tester, size: const Size(393, 726));
+      await openSheet(tester, size: const Size(393, 780));
       await focus(tester, quantity);
 
       await focus(tester, name);
