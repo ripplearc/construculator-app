@@ -27,11 +27,11 @@
 
         <!-- RULE 17: the compound's inches are the whole length, or are not
              rounded to their decimals before the carry is decided -->
-        <regex pattern="var leftover = _roundedTo\(\s*\(inches\.numerator - feet \* _inchesPerFoot \* inches\.denominator\) /\s*inches\.denominator,\s*compoundInchDecimals,\s*\);" dotAll="true" id="quantity_speller.compound.whole_length_as_inches.repaired">
-            <mutation text="var leftover = _roundedTo(inches.toDouble(), compoundInchDecimals);"/>
+        <regex pattern="var leftover = _numbers\.round\(\s*\(inches\.numerator - feet \* _inchesPerFoot \* inches\.denominator\) /\s*inches\.denominator,\s*const DecimalRules\.fixed\(compoundInchDecimals\),\s*\);" dotAll="true" id="quantity_speller.compound.whole_length_as_inches.repaired">
+            <mutation text="var leftover = _numbers.round(inches.toDouble(), const DecimalRules.fixed(compoundInchDecimals));"/>
             <mutation text="var leftover = (inches - Rational(feet * _inchesPerFoot)).toDouble();"/>
-            <mutation text="var leftover = _roundedTo((inches - Rational(feet * _inchesPerFoot)).toDouble(), compoundInchDecimals);"/>
-            <mutation text="var leftover = _roundedTo((inches.numerator - feet * _inchesPerFoot * inches.denominator) / inches.denominator, compoundInchDecimals + 1);"/>
+            <mutation text="var leftover = _numbers.round((inches - Rational(feet * _inchesPerFoot)).toDouble(), const DecimalRules.fixed(compoundInchDecimals));"/>
+            <mutation text="var leftover = _numbers.round((inches.numerator - feet * _inchesPerFoot * inches.denominator) / inches.denominator, const DecimalRules.fixed(compoundInchDecimals + 1));"/>
         </regex>
         <regex pattern="var feet = \(inches\.floor\(\) / _inchesPerFoot\)\.floor\(\);" dotAll="true" id="quantity_speller.compound.feet">
             <mutation text="var feet = (inches / const Rational(_inchesPerFoot)).floor();"/>

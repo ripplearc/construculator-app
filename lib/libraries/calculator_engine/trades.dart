@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:construculator/libraries/calculator_engine/cost.dart';
+import 'package:construculator/libraries/calculator_engine/decimal_number_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/models/calculator_preferences.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
@@ -425,19 +426,17 @@ final class MaterialWeight extends Equatable {
       return double.parse(hundredths.toStringAsPrecision(_exactDigits));
     }
     final asFirstMade = _asFirstMade;
-    final shown = QuantityFormatter.volumeOrCountAsWritten(
-      _amountInItsUnit(asFirstMade),
-    );
+    final stored = _amountInItsUnit(asFirstMade);
     final poundsPerCubicYard = density.poundsPerCubicYard;
-    if (shown == 0) {
+    if (QuantityFormatter.volumeOrCountAsWritten(stored) == 0) {
       return cubicYardsAsFirstMade * poundsPerCubicYard * _hundredthsPerPound;
     }
+    // TODO: [CA-1644] Weigh the volume as it is kept, not as it is shown on
+    // the screen.
+    // https://ripplearc.youtrack.cloud/issue/CA-1644
     try {
       final cubicYards =
-          Rational(
-            (shown * _hundredthsPerResult).round(),
-            _hundredthsPerResult,
-          ) *
+          _numbers.roundExactly(stored, DecimalRules.volume) *
           _cubicYardsPerUnit(asFirstMade.unit);
       return cubicYards.numerator *
           poundsPerCubicYard *
@@ -483,7 +482,8 @@ int _spacingsIn(Length length, Length spacing) {
     final ratio = length.inches / spacing.inches;
     return max(1, ratio.isWhole ? ratio.floor() : ratio.floor() + 1);
   } on RationalOverflow {
-    return max(1, (length.preciseTicks / spacing.preciseTicks).ceil());
+    final ratio = length.preciseTicks / spacing.preciseTicks;
+    return max(1, DecimalNumberFormatter.clean(ratio).ceil());
   }
 }
 
@@ -499,7 +499,7 @@ double _amountInItsUnit(Volume volume) {
   return volume.cubicFeet * feetPerUnit * feetPerUnit * feetPerUnit;
 }
 
-const int _hundredthsPerResult = 100;
+const _numbers = DecimalNumberFormatter();
 
 Rational _cubicYardsPerUnit(Unit unit) {
   if (unit == Unit.boardFoot) {
