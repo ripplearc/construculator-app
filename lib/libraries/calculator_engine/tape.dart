@@ -1375,12 +1375,16 @@ class Tape extends Equatable {
   /// then Fence, a closed bracket being read as its value. It is refused on
   /// the empty divisor a ÷ 0 reopened too, which stays open: 5 ÷ 0 = then
   /// Fence never names the divisor "÷Fence" and never starts a clean tape
-  /// (row 649), and so is Cost there. A bare number, a value behind an
+  /// (row 649), and so is Cost there. That holds also when the tape has a
+  /// value the key reads: Length 20ft ÷ 0 = then Fence. A bare number, a value behind an
   /// operator and a value of the kind the key takes (Width 5ft then Fence,
   /// with no Length on the tape) are left to the caller, as is Cost on any
   /// other tape, whose kinds come with the cost rule.
   TapeOutcome? pressMaterialsKey(MaterialsKey key) {
     if (editing != null || openBracket != null) return null;
+    if (_endsWithTheReopenedDivisor) {
+      return TapeMaterialsKeyRefused(key, afterDivisionByZero: true);
+    }
     return switch (quantityAMaterialsKeyReads(key)) {
       Length(:final preciseTicks) when preciseTicks <= 0 => const TapeRefused(
         TapeRefusal.lengthMustBeMoreThanZero,
@@ -1395,9 +1399,6 @@ class Tape extends Equatable {
   }
 
   TapeOutcome? _refusedForItsKind(MaterialsKey key) {
-    if (_endsWithTheReopenedDivisor) {
-      return TapeMaterialsKeyRefused(key, afterDivisionByZero: true);
-    }
     final takes = key.takes;
     if (takes == null) return null;
     if (chips.isEmpty) return TapeMaterialsKeyRefused(key);
