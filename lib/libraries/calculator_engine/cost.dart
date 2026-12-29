@@ -152,7 +152,7 @@ final class CostRate extends Equatable {
 /// m² or m³, so 50cm² at \$132.00/m² costs 0.005 × \$132.00 = \$0.66. An
 /// area or a volume is priced as it was first shown, before any unit tap, at
 /// the rate of that unit (rule 4.15: "A unit tap never changes the cost"):
-/// 2ft³ keeps its cost once the Yards key writes it as 0.07yd³ (row 624,
+/// 2ft³ keeps its cost once the Yards key writes it as 0.074yd³ (row 624,
 /// Case 4), and 450ft³ that lands as 16.67yd³ is priced in yd³. A count that
 /// shows 0.00 costs \$0.00 (row 467: "0.00 is a number, not words").
 final class MaterialCost extends Equatable {
@@ -188,7 +188,7 @@ final class MaterialCost extends Equatable {
   /// "Cost keeps the amount as it was first shown"): an area in
   /// [Area.firstMadeIn], a volume in [Volume.firstShownIn], so 450ft³ that
   /// lands as 16.67yd³ is priced in yd³, ( 50ft³ ) = that lands as 50ft³ in
-  /// ft³, and 2ft³ that a tap writes as 0.07yd³ in ft³. [isTyped] says
+  /// ft³, and 2ft³ that a tap writes as 0.074yd³ in ft³. [isTyped] says
   /// [value] is shown as it was typed.
   static MaterialCost? of(
     Quantity value,

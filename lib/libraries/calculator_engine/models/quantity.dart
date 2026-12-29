@@ -87,6 +87,18 @@ final class Length extends Quantity {
   /// compare by their kept ticks and unit alone.
   final double? unroundedTicks;
 
+  /// Whether a sum or a rule worked the length out, where a typed length was
+  /// entered by the user. A unit key does not change it. A count over a
+  /// worked-out length rounds it once first (UX Design Doc Section 9,
+  /// "Fence"). Two lengths still compare by their ticks and unit alone.
+  final bool isWorkedOut;
+
+  /// The unit the length was first made in, before any unit tap, as an area
+  /// keeps it ([Area.firstMadeIn]). It decides the step a worked-out length
+  /// is counted at: 1mm for a metric unit. Two lengths still compare by
+  /// their ticks and unit alone.
+  final Unit firstMadeIn;
+
   /// Whether the length was rounded to the nearest [partsPerTick]th of a
   /// tick on its way here, because its exact value was not known or
   /// outgrew a [Rational] ([Length.computed]). A difference as small as
@@ -106,30 +118,16 @@ final class Length extends Quantity {
 
   /// A length of a whole number of ticks of 1/64 inch, which is every
   /// feet-inch-fraction value and the prototype's rounding points.
-  const Length(int ticks, {required this.unit})
-    : _wholeTicks = ticks,
-      _exactInches = null,
-      cameThroughDoubleMath = false,
-      unroundedTicks = null,
-      assert(
-        unit == Unit.inch ||
-            unit == Unit.foot ||
-            unit == Unit.footInch ||
-            unit == Unit.yard ||
-            unit == Unit.metre ||
-            unit == Unit.centimetre ||
-            unit == Unit.millimetre,
-        'a length needs a length unit',
-      );
-
-  /// A length of exactly [inches], as the parser keeps a typed value.
-  const Length.exact(
-    Rational inches, {
+  const Length(
+    int ticks, {
     required this.unit,
-    this.cameThroughDoubleMath = false,
-  }) : _wholeTicks = 0,
-       _exactInches = inches,
+    this.isWorkedOut = false,
+    Unit? firstMadeIn,
+  }) : _wholeTicks = ticks,
+       _exactInches = null,
+       cameThroughDoubleMath = false,
        unroundedTicks = null,
+       firstMadeIn = firstMadeIn ?? unit,
        assert(
          unit == Unit.inch ||
              unit == Unit.foot ||
@@ -141,11 +139,38 @@ final class Length extends Quantity {
          'a length needs a length unit',
        );
 
-  const Length._kept(Rational inches, double ticks, {required this.unit})
-    : _wholeTicks = 0,
-      _exactInches = inches,
-      cameThroughDoubleMath = true,
-      unroundedTicks = ticks;
+  /// A length of exactly [inches], as the parser keeps a typed value.
+  const Length.exact(
+    Rational inches, {
+    required this.unit,
+    this.cameThroughDoubleMath = false,
+    this.isWorkedOut = false,
+    Unit? firstMadeIn,
+  }) : _wholeTicks = 0,
+       _exactInches = inches,
+       unroundedTicks = null,
+       firstMadeIn = firstMadeIn ?? unit,
+       assert(
+         unit == Unit.inch ||
+             unit == Unit.foot ||
+             unit == Unit.footInch ||
+             unit == Unit.yard ||
+             unit == Unit.metre ||
+             unit == Unit.centimetre ||
+             unit == Unit.millimetre,
+         'a length needs a length unit',
+       );
+
+  const Length._kept(
+    Rational inches,
+    double ticks, {
+    required this.unit,
+    required this.isWorkedOut,
+    required this.firstMadeIn,
+  }) : _wholeTicks = 0,
+       _exactInches = inches,
+       cameThroughDoubleMath = true,
+       unroundedTicks = ticks;
 
   /// A length a rule computed — a diagonal, a rise, a run — kept to the
   /// nearest [partsPerTick]th of a tick so that it is rounded once, at
@@ -161,7 +186,15 @@ final class Length extends Quantity {
   /// the numerator is at most 2⁵³. From 2⁴⁴ ticks on, a double holds no more
   /// than 512 parts of a tick, so the count is taken in those and still fits
   /// an `int`.
-  factory Length.computed(double ticks, {required Unit unit}) {
+  ///
+  /// [isWorkedOut] is false only for a typed length whose exact fraction
+  /// outgrew a [Rational].
+  factory Length.computed(
+    double ticks, {
+    required Unit unit,
+    bool isWorkedOut = true,
+    Unit? firstMadeIn,
+  }) {
     assert(
       ticks.isFinite && ticks.abs() <= maxTicks,
       'a computed length is finite and within range',
@@ -175,6 +208,8 @@ final class Length extends Quantity {
       Rational(keptParts, ticksPerInch * parts).reduced,
       ticks,
       unit: unit,
+      isWorkedOut: isWorkedOut,
+      firstMadeIn: firstMadeIn ?? unit,
     );
   }
 
@@ -208,19 +243,32 @@ final class Length extends Quantity {
     return _wholeTicks.toDouble();
   }
 
-  /// The same distance written in another length unit.
+  /// The same distance written in another length unit, still first made in
+  /// [firstMadeIn].
   Length spelledIn(Unit unit) {
     if (unroundedTicks case final ticks?) {
-      return Length.computed(ticks, unit: unit);
+      return Length.computed(
+        ticks,
+        unit: unit,
+        isWorkedOut: isWorkedOut,
+        firstMadeIn: firstMadeIn,
+      );
     }
     if (_exactInches case final exact?) {
       return Length.exact(
         exact,
         unit: unit,
         cameThroughDoubleMath: cameThroughDoubleMath,
+        isWorkedOut: isWorkedOut,
+        firstMadeIn: firstMadeIn,
       );
     }
-    return Length(_wholeTicks, unit: unit);
+    return Length(
+      _wholeTicks,
+      unit: unit,
+      isWorkedOut: isWorkedOut,
+      firstMadeIn: firstMadeIn,
+    );
   }
 
   /// How many [unit]s the length is, for a decimal rendering. Exact while

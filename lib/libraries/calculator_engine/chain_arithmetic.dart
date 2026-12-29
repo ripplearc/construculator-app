@@ -140,13 +140,13 @@ final class ArithmeticFailed extends ArithmeticOutcome {
 /// scaling by an exact number (Section 6, "Every typed length is stored
 /// exactly as typed"): 100m² − 99.9m² − 0.1m² is exactly 0, (100m² −
 /// 99.9m²) ÷ 0.1m² is exactly 1, and 19999999m² − 19999999m² + 0.00000001m²
-/// is the 0.00000001m² that reads "Under 0.01m²" (rows 340 and 353).
+/// is the 0.00000001m² that reads "Under 0.0001m²" (rows 340 and 353).
 ///
 /// A sum or difference with an operand kept as a double only (an angle, a
 /// rule's answer, a bare number that came through double math such as a
 /// trig ratio, or a step whose exact value outgrew a [Rational]) that is
 /// zero within the floating-point error of its operands is zero: a residue
-/// of a few ulps would otherwise read "Under 0.01m²" for a true zero
+/// of a few ulps would otherwise read "Under 0.0001m²" for a true zero
 /// (Section 6, "A true zero still reads 0"). The band is two parts in 10¹⁵
 /// of the operands' size, about seven times the residue a product and a
 /// difference leave (under 3 × 10⁻¹⁶ across metric and imperial areas and
@@ -676,6 +676,7 @@ class ChainArithmetic extends Equatable {
       inches,
       unit: unit,
       cameThroughDoubleMath: cameThroughDoubleMath,
+      isWorkedOut: true,
     );
   }
 

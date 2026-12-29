@@ -60,7 +60,7 @@
             <mutation text=""/>
             <mutation text="return null;"/>
         </regex>
-        <regex pattern="return Length\.computed\(ticks, unit: lengthUnit\);" id="quantity_parser.long_sum.unit">
+        <regex pattern="return Length\.computed\(ticks, unit: lengthUnit, isWorkedOut: false\);" id="quantity_parser.long_sum.unit">
             <mutation text="return Length.computed(ticks, unit: unit);"/>
             <mutation text="return Length.computed(ticks, unit: Unit.footInch);"/>
         </regex>

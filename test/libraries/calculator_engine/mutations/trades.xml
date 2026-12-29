@@ -171,13 +171,13 @@
         <!-- RULE 17a (R3, decision C6): the fence and the members count the
              length as typed or computed instead of as the screen writes it,
              or as the default settings write it whatever the user chose -->
-        <regex pattern="length: QuantityFormatter\(\s*preferences: preferences,\s*\)\.lengthAsWritten\(length\)," dotAll="true" id="trades.fence.counts_the_written_length">
+        <regex pattern="length: QuantityFormatter\(\s*preferences: preferences,\s*\)\.lengthAsCounted\(length\)," dotAll="true" id="trades.fence.counts_the_written_length">
             <mutation text="length: length,"/>
-            <mutation text="length: const QuantityFormatter().lengthAsWritten(length),"/>
+            <mutation text="length: const QuantityFormatter().lengthAsCounted(length),"/>
         </regex>
-        <regex pattern="final written = QuantityFormatter\(\s*preferences: preferences,\s*\)\.lengthAsWritten\(span\);" dotAll="true" id="trades.spacing.counts_the_written_length">
-            <mutation text="final written = span;"/>
-            <mutation text="final written = const QuantityFormatter().lengthAsWritten(span);"/>
+        <regex pattern="final counted = QuantityFormatter\(\s*preferences: preferences,\s*\)\.lengthAsCounted\(span\);" dotAll="true" id="trades.spacing.counts_the_written_length">
+            <mutation text="final counted = span;"/>
+            <mutation text="final counted = const QuantityFormatter().lengthAsCounted(span);"/>
         </regex>
 
         <!-- RULE 17c (R3, nit 4): rails per section whose count passes 2⁵³
@@ -214,8 +214,8 @@
         <regex pattern="if \(!_isAboveZero\(span\)\) return const \[\];" dotAll="true" id="trades.spacing.guards">
             <mutation text=""/>
         </regex>
-        <regex pattern="if \(_isAboveZero\(spacing\)\)\s*SpacingCount\(span: written, spacing: spacing\)," dotAll="true" id="trades.spacing.spacing_guard">
-            <mutation text="SpacingCount(span: written, spacing: spacing),"/>
+        <regex pattern="if \(_isAboveZero\(spacing\)\)\s*SpacingCount\(span: counted, spacing: spacing\)," dotAll="true" id="trades.spacing.spacing_guard">
+            <mutation text="SpacingCount(span: counted, spacing: spacing),"/>
         </regex>
 
         <!-- E2 (CA-1068) -->

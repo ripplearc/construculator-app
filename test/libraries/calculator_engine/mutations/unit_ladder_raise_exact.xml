@@ -26,7 +26,7 @@
             <mutation text="const Rational(_cubicInchesPerCubicFoot),"/>
             <mutation text="const Rational(1) / unit.inchesPer,"/>
         </regex>
-        <regex pattern="return exactInches == null\s*\?\s*Length\.computed\(ticks, unit: unit\)\s*:\s*Length\.exact\(exactInches, unit: unit\);" dotAll="true" id="unit_ladder.lowered.exact_length">
+        <regex pattern="return exactInches == null\s*\?\s*Length\.computed\(ticks, unit: unit, isWorkedOut: false\)\s*:\s*Length\.exact\(exactInches, unit: unit\);" dotAll="true" id="unit_ladder.lowered.exact_length">
             <mutation text="return Length.computed(ticks, unit: unit);"/>
         </regex>
         <!-- an exact value too long to keep throws -->

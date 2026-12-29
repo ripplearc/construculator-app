@@ -216,12 +216,12 @@
         <regex pattern="value: polygonArea\(span, sides, unit: unit\)," dotAll="true" id="deterministic_rules.polygon.area_unit">
             <mutation text="value: polygonArea(span, sides),"/>
         </regex>
-        <regex pattern="value: Length\(_wholeTicks\(side\), unit: unit\)," dotAll="true" id="deterministic_rules.polygon.side_unit">
-            <mutation text="value: Length(_wholeTicks(side), unit: Unit.foot),"/>
+        <regex pattern="value: Length\(\s*_wholeTicks\(side\),\s*unit: unit,\s*isWorkedOut: true,?\s*\)," dotAll="true" id="deterministic_rules.polygon.side_unit">
+            <mutation text="value: Length(_wholeTicks(side), unit: Unit.foot, isWorkedOut: true),"/>
         </regex>
-        <regex pattern="value: Length\(_wholeTicks\(sides \* side\), unit: unit\)," dotAll="true" id="deterministic_rules.polygon.perimeter_unit">
-            <mutation text="value: Length(_wholeTicks(sides * side), unit: Unit.foot),"/>
-            <mutation text="value: Length(sides * _wholeTicks(side), unit: unit),"/>
+        <regex pattern="value: Length\(\s*_wholeTicks\(sides \* side\),\s*unit: unit,\s*isWorkedOut: true,?\s*\)," dotAll="true" id="deterministic_rules.polygon.perimeter_unit">
+            <mutation text="value: Length(_wholeTicks(sides * side), unit: Unit.foot, isWorkedOut: true),"/>
+            <mutation text="value: Length(sides * _wholeTicks(side), unit: unit, isWorkedOut: true),"/>
         </regex>
 
         <!-- RULE 23: an odd span loses half a tick before the circle or the
@@ -272,12 +272,12 @@
 
         <!-- RULE 29: the arc radius and length are truncated instead of
              rounded, or the length is taken from the rounded radius -->
-        <regex pattern="value: Length\(_wholeTicks\(radius\), unit: unit\)," dotAll="true" id="deterministic_rules.arc.radius_truncated">
-            <mutation text="value: Length(radius.floor(), unit: unit),"/>
+        <regex pattern="value: Length\(\s*_wholeTicks\(radius\),\s*unit: unit,\s*isWorkedOut: true,?\s*\)," dotAll="true" id="deterministic_rules.arc.radius_truncated">
+            <mutation text="value: Length(radius.floor(), unit: unit, isWorkedOut: true),"/>
         </regex>
-        <regex pattern="value: Length\(_wholeTicks\(radius \* angle \* math\.pi / 180\), unit: unit\)," dotAll="true" id="deterministic_rules.arc.length_rounding">
-            <mutation text="value: Length((radius * angle * math.pi / 180).floor(), unit: unit),"/>
-            <mutation text="value: Length(_wholeTicks(_wholeTicks(radius) * angle * math.pi / 180), unit: unit),"/>
+        <regex pattern="value: Length\(\s*_wholeTicks\(radius \* angle \* math\.pi / 180\),\s*unit: unit,\s*isWorkedOut: true,?\s*\)," dotAll="true" id="deterministic_rules.arc.length_rounding">
+            <mutation text="value: Length((radius * angle * math.pi / 180).floor(), unit: unit, isWorkedOut: true),"/>
+            <mutation text="value: Length(_wholeTicks(_wholeTicks(radius) * angle * math.pi / 180), unit: unit, isWorkedOut: true),"/>
         </regex>
 
         <!-- RULE 23: the radius forgets the height's own square -->

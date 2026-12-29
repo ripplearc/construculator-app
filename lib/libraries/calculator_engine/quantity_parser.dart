@@ -126,7 +126,7 @@ class QuantityParser extends Equatable {
     final lengthUnit = _footInchForImperialCompound(tokens, unit);
     if (inches != null) return Length.exact(inches, unit: lengthUnit);
     if (ticks > Length.maxTicks) return null;
-    return Length.computed(ticks, unit: lengthUnit);
+    return Length.computed(ticks, unit: lengthUnit, isWorkedOut: false);
   }
 
   /// The number [token] spells, exactly: its digits over the fraction's

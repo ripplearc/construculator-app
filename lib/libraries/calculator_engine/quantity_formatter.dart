@@ -193,8 +193,7 @@ class QuantityFormatter extends Equatable {
   /// A length kept too finely to divide into steps exactly is returned as
   /// it is.
   Length lengthAsWritten(Length value) {
-    // TODO: [CA-1704] Count a typed length as it was typed, and round a
-    // worked-out one once, to the Fractional resolution (1 mm in metric).
+    // TODO: [CA-1704] Count a typed length as it was typed.
     // https://ripplearc.youtrack.cloud/issue/CA-1704
     final unit = value.unit;
     try {
@@ -208,6 +207,33 @@ class QuantityFormatter extends Equatable {
               unit.inchesPer,
       };
       return Length.exact(inches, unit: unit);
+    } on RationalOverflow {
+      return value;
+    }
+  }
+
+  /// The length a fence or a spacing count is made over (Section 9,
+  /// "Fence"). A worked-out [value] is rounded once: to 1mm when it first
+  /// appeared in a metric unit, else to the fractional resolution, and never
+  /// to the unit on screen. So 80ft + 1/64in is 80ft at 1/16, also when it
+  /// reads 24,384.4mm, and 4800.2mm × 2 is 9,600mm. A typed one is
+  /// [lengthAsWritten]. A length too long to round exactly is returned as it
+  /// is.
+  Length lengthAsCounted(Length value) {
+    if (!value.isWorkedOut) return lengthAsWritten(value);
+    try {
+      return Length.exact(
+        value.firstMadeIn.isMetric
+            ? _numbers.roundExactly(
+                    value.amountIn(Unit.millimetre),
+                    DecimalRules.whole,
+                  ) *
+                  Unit.millimetre.inchesPer
+            : _nearestFraction(value.inches),
+        unit: value.unit,
+        isWorkedOut: true,
+        firstMadeIn: value.firstMadeIn,
+      );
     } on RationalOverflow {
       return value;
     }

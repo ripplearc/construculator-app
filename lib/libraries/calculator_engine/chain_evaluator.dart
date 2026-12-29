@@ -327,7 +327,7 @@ class ChainEvaluator extends Equatable {
   /// small to keep, which fails with [CalculationError.tooSmall] (Section 5,
   /// "Too small"). Only the answer is refused, never a step on the way to
   /// it: 1mm × SIN 1 ÷ 100 is Too small to land, and × 100 after it reads
-  /// Under 1mm.
+  /// 0.017mm.
   ChainOutcome answerOf(List<TapeChip> chips) => switch (fold(chips)) {
     ChainValue(value: final Length length, isCalculation: true)
         when length.isTooSmallToKeep =>

@@ -219,7 +219,7 @@
         <regex pattern="step \* Rational\(negative \? -nearest : nearest\);" dotAll="true" id="formatter.written.sign">
             <mutation text="step * Rational(nearest);"/>
         </regex>
-        <regex pattern="\} on RationalOverflow \{\s*return value;" dotAll="true" id="formatter.written.too_fine">
+        <regex pattern="\} on RationalOverflow \{\s*return value;(?=\s*\}\s*\}\s*///)" dotAll="true" id="formatter.written.too_fine">
             <mutation text="} on FormatException { return value;"/>
         </regex>
 

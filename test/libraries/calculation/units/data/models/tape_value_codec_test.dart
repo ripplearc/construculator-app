@@ -196,6 +196,55 @@ void main() {
       );
     });
 
+    test('a worked-out length keeps its mark and its first unit, and one saved '
+        'without them reads as a typed length first made in its unit', () {
+      for (final length in [
+        const Length.exact(
+          Rational(10, 3),
+          unit: Unit.metre,
+          isWorkedOut: true,
+        ),
+        Length.computed(1.5, unit: Unit.metre),
+      ]) {
+        final read =
+            TapeValueCodec.quantityFrom(
+                  TapeValueCodec.quantity(length.spelledIn(Unit.yard)),
+                  'value',
+                )
+                as Length;
+        expect(read, length.spelledIn(Unit.yard));
+        expect(read.isWorkedOut, isTrue);
+        expect(read.firstMadeIn, Unit.metre);
+      }
+      final typedLong = Length.computed(
+        1.5,
+        unit: Unit.metre,
+        isWorkedOut: false,
+      );
+      final readLong =
+          TapeValueCodec.quantityFrom(
+                TapeValueCodec.quantity(typedLong),
+                'value',
+              )
+              as Length;
+      expect(readLong.isWorkedOut, isFalse);
+      const typed = Length.exact(Rational(10, 3), unit: Unit.metre);
+      final json = TapeValueCodec.quantity(typed);
+      expect(json, isNot(contains('worked')));
+      expect(json, isNot(contains('first')));
+      final read = TapeValueCodec.quantityFrom(json, 'value') as Length;
+      expect(read.isWorkedOut, isFalse);
+      expect(read.firstMadeIn, Unit.metre);
+      expect(
+        () => TapeValueCodec.quantityFrom({...json, 'worked': 1}, 'value'),
+        unreadable('value.worked'),
+      );
+      expect(
+        () => TapeValueCodec.quantityFrom({...json, 'first': 'acre'}, 'value'),
+        unreadable('value.first.unit'),
+      );
+    });
+
     test('a length of nothing is written as a fraction of zero inches and '
         'reads back as zero', () {
       final json = TapeValueCodec.quantity(const Length(0, unit: Unit.inch));

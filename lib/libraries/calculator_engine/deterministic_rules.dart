@@ -460,12 +460,16 @@ class DeterministicRules extends Equatable {
       Answer(key: arcAngleKey, value: Angle(angle), sources: sources),
       Answer(
         key: arcRadiusKey,
-        value: Length(_wholeTicks(radius), unit: unit),
+        value: Length(_wholeTicks(radius), unit: unit, isWorkedOut: true),
         sources: sources,
       ),
       Answer(
         key: arcLengthKey,
-        value: Length(_wholeTicks(radius * angle * math.pi / 180), unit: unit),
+        value: Length(
+          _wholeTicks(radius * angle * math.pi / 180),
+          unit: unit,
+          isWorkedOut: true,
+        ),
         sources: sources,
       ),
     ];
@@ -498,12 +502,16 @@ class DeterministicRules extends Equatable {
     final missingHalf = diameter == null
         ? Answer(
             key: diameterKey,
-            value: Length(span.ticks, unit: unit),
+            value: Length(span.ticks, unit: unit, isWorkedOut: true),
             sources: sources,
           )
         : Answer(
             key: radiusKey,
-            value: Length(_wholeTicks(span.ticks / 2), unit: unit),
+            value: Length(
+              _wholeTicks(span.ticks / 2),
+              unit: unit,
+              isWorkedOut: true,
+            ),
             sources: sources,
           );
     final halfTicks = span.ticks / 2;
@@ -516,7 +524,11 @@ class DeterministicRules extends Equatable {
       ),
       Answer(
         key: circumferenceKey,
-        value: Length(_wholeTicks(math.pi * span.ticks), unit: unit),
+        value: Length(
+          _wholeTicks(math.pi * span.ticks),
+          unit: unit,
+          isWorkedOut: true,
+        ),
         sources: sources,
       ),
     ];
@@ -538,12 +550,12 @@ class DeterministicRules extends Equatable {
       ),
       Answer(
         key: sideLengthKey,
-        value: Length(_wholeTicks(side), unit: unit),
+        value: Length(_wholeTicks(side), unit: unit, isWorkedOut: true),
         sources: sources,
       ),
       Answer(
         key: perimeterKey,
-        value: Length(_wholeTicks(sides * side), unit: unit),
+        value: Length(_wholeTicks(sides * side), unit: unit, isWorkedOut: true),
         sources: sources,
       ),
       Answer(

@@ -290,7 +290,7 @@ class UnitLadder extends Equatable {
           const Rational(1) / unit.inchesPer,
         );
         return exactInches == null
-            ? Length.computed(ticks, unit: unit)
+            ? Length.computed(ticks, unit: unit, isWorkedOut: false)
             : Length.exact(exactInches, unit: unit);
       case Length() || Weight() || Angle() || Scalar() || Money():
         return null;

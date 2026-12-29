@@ -559,8 +559,8 @@ class Trades extends Equatable {
   }
 
   /// The fence along [length] with posts [onCentre] and [railsPerSection]
-  /// rails between them, counted on [length] as the screen writes it under
-  /// [preferences] (decision C6); `null` for a length of zero or less, a
+  /// rails between them, counted on [QuantityFormatter.lengthAsCounted] of
+  /// [length] under [preferences]; `null` for a length of zero or less, a
   /// spacing of zero or less, rails below zero, none of which the screen
   /// lets through, or so many rails per section that the rails count
   /// passes 2⁵³, the last whole number a count holds exactly, so that a
@@ -579,15 +579,15 @@ class Trades extends Equatable {
     return FenceCount(
       length: QuantityFormatter(
         preferences: preferences,
-      ).lengthAsWritten(length),
+      ).lengthAsCounted(length),
       onCentre: onCentre,
       railsPerSection: railsPerSection,
     )._withRailsCounted();
   }
 
   /// The members along [span] at each of [spacings], in their order,
-  /// counted on [span] as the screen writes it under [preferences]
-  /// (decision C6). A span of zero or less has no members at all; a
+  /// counted on [QuantityFormatter.lengthAsCounted] of [span] under
+  /// [preferences]. A span of zero or less has no members at all; a
   /// spacing of zero or less is left out.
   List<SpacingCount> spacingCountsFor(
     Length span,
@@ -595,13 +595,13 @@ class Trades extends Equatable {
     CalculatorPreferences preferences = CalculatorPreferences.defaults,
   }) {
     if (!_isAboveZero(span)) return const [];
-    final written = QuantityFormatter(
+    final counted = QuantityFormatter(
       preferences: preferences,
-    ).lengthAsWritten(span);
+    ).lengthAsCounted(span);
     return [
       for (final spacing in spacings)
         if (_isAboveZero(spacing))
-          SpacingCount(span: written, spacing: spacing),
+          SpacingCount(span: counted, spacing: spacing),
     ];
   }
 

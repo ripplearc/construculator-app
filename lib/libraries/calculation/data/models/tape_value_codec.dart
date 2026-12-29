@@ -17,7 +17,7 @@ import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 /// with its spelling, a bare number with the decimals it shows. A value
 /// the engine still holds exactly is written with that fraction too, and a
 /// length a trig number scaled with a mark, so a restored tape goes on to
-/// the same answers as one that was never saved. An area or a volume a unit
+/// the same answers as one that was never saved. A length, an area or a volume a unit
 /// tap wrote in another unit also names the unit it was first made in, and
 /// a volume the unit it was first shown in, which its cost keeps (decision
 /// tree row 624); one written without them reads as first made and first
@@ -55,6 +55,10 @@ abstract final class TapeValueCodec {
   /// ([Length.cameThroughDoubleMath]) while it is still an exact fraction.
   static const String doubleMathKey = 'double';
 
+  /// The key that marks a length a sum or a rule worked out
+  /// ([Length.isWorkedOut]); one read without it counts as a typed length.
+  static const String workedOutKey = 'worked';
+
   /// The key a quantity's, or a token's, unit name is written under.
   static const String unitKey = 'unit';
 
@@ -81,7 +85,10 @@ abstract final class TapeValueCodec {
       unroundedTicksKey: ?value.unroundedTicks,
       if (value.cameThroughDoubleMath && !value.isKeptToPartOfATick)
         doubleMathKey: true,
+      if (value.isWorkedOut) workedOutKey: true,
       unitKey: value.unit.name,
+      if (value.firstMadeIn != value.unit)
+        _firstMadeInKey: value.firstMadeIn.name,
     },
     Area() => {
       dimensionKey: value.dimension.name,
@@ -247,15 +254,26 @@ abstract final class TapeValueCodec {
   static Length _length(Map<String, Object?> json, String where) {
     final inches = _rational(json, inchesKey, where);
     final unit = _unitOf(json, where, Dimension.length);
+    final isWorkedOut = optionalFlag(json, workedOutKey, where);
+    final firstMadeIn = _unitUnder(
+      _firstMadeInKey,
+      json,
+      where,
+      Dimension.length,
+    );
     return switch (json[unroundedTicksKey]) {
       null => Length.exact(
         inches,
         unit: unit,
         cameThroughDoubleMath: optionalFlag(json, doubleMathKey, where),
+        isWorkedOut: isWorkedOut,
+        firstMadeIn: firstMadeIn,
       ),
       final num ticks when ticks.abs() <= Length.maxTicks => Length.computed(
         ticks.toDouble(),
         unit: unit,
+        isWorkedOut: isWorkedOut,
+        firstMadeIn: firstMadeIn,
       ),
       _ => throw FormatException('Unreadable tape: $where.$unroundedTicksKey'),
     };
