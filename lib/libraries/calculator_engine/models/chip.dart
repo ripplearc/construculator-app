@@ -461,6 +461,12 @@ final class ResultChip extends TapeChip {
   /// from when a chip before it is edited. `null` for every other result.
   final CostRate? rate;
 
+  /// The quantity a cost was priced from: what a new rate or waste prices
+  /// again, whatever unit the result before the cost is written in since.
+  /// `null` for every other result, and for a cost on a tape saved before
+  /// the quantity was kept, which is priced from the value before it.
+  final PricedQuantity? pricedFrom;
+
   /// The stored material a weight was weighed as (Section 9, "Weight"; rule
   /// 4.7): what the weight is made again from when a chip before it is
   /// edited, and which material the strip offers no more. `null` for every
@@ -476,6 +482,7 @@ final class ResultChip extends TapeChip {
     this.size,
     this.namedFrom,
     this.rate,
+    this.pricedFrom,
     this.density,
   });
 
@@ -483,6 +490,7 @@ final class ResultChip extends TapeChip {
   List<Object?> get props => [
     key,
     value,
+    pricedFrom,
     operator,
     isUnitTapped,
     readIn,

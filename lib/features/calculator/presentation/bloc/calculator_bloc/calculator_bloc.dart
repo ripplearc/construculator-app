@@ -22,6 +22,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
+part 'calculator_cost_entry_refusal.dart';
 part 'calculator_dependent_key.dart';
 part 'calculator_display_label.dart';
 part 'calculator_event.dart';
@@ -589,8 +590,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
           toastClosed: false,
         ),
       ),
-      (stored) =>
-          _repriceIfStill(emit, priced, rate.copyWith(dollars: stored.dollars)),
+      (stored) => _repriceIfStill(emit, priced, dollars: stored.dollars),
     );
   }
 
@@ -618,11 +618,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
           toastClosed: false,
         ),
       ),
-      (stored) => _repriceIfStill(
-        emit,
-        priced,
-        rate.copyWith(wastePercent: stored.percent),
-      ),
+      (stored) => _repriceIfStill(emit, priced, wastePercent: stored.percent),
     );
   }
 
@@ -631,33 +627,39 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     String field, {
     required double stored,
   }) {
-    // A field left as the editor opened it shows the number rounded (a waste
-    // of 2.555 reads 2.56); reading that back would round the store.
-    if (field == state._editorNumber(pill, stored)) return null;
+    // The editor opens on the exact number, so only a field left as it
+    // opened changes nothing: 2.56 over a waste of 2.555 is a new number.
+    if (field == state.tape.formatter.formatCostEntry(stored)) return null;
     final number = _editedNumber(pill, field);
     return number == stored ? null : number;
   }
 
-  double? _editedNumber(DependentKeyId pill, String field) {
-    // A price of $0 is a real price (row 529); a field that spells no number
-    // changes nothing, as one that spells no size does.
-    if (state.costEntryTooLarge(pill, field)) return null;
-    final number = double.tryParse(field.trim());
-    return number != null && number >= 0 ? number : null;
-  }
+  double? _editedNumber(DependentKeyId pill, String field) =>
+      state.costEntryRefusal(pill, field) == null
+      ? double.parse(field.trim())
+      : null;
 
   void _repriceIfStill(
     Emitter<CalculatorState> emit,
-    Tape priced,
-    CostRate rate,
-  ) {
+    Tape priced, {
+    double? dollars,
+    double? wastePercent,
+  }) {
     // A key pressed while the store answered put another tape on the display:
-    // the store keeps the new rate and that tape is left as it is.
-    if (state.tape != priced) return;
-    final repriced = priced.withLastCostAt(rate);
+    // the store keeps the new rate and that tape is left as it is. An edit of
+    // the other pill that was stored first only priced the same cost again,
+    // so its number is kept and this one is added to it (row 675).
+    final rate = state.rateOnDisplay;
+    if (rate == null || !_isTheCostOf(priced, rate)) return;
+    final repriced = state.tape.withLastCostAt(
+      rate.copyWith(dollars: dollars, wastePercent: wastePercent),
+    );
     if (repriced == null) return;
     emit(state.copyWith(tape: repriced, refusedWrite: () => null));
   }
+
+  bool _isTheCostOf(Tape priced, CostRate rate) =>
+      state.tape == priced || state.tape == priced.withLastCostAt(rate);
 
   // A field left as the editor opened it keeps the stored measure exactly:
   // the field shows it as the pill does, to two decimals (7-5/8in reads
@@ -894,13 +896,14 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
           ),
         );
       // the cost lands with the rate it was priced at, which its Rate and
-      // Waste pills state
+      // Waste pills state, and the quantity they price again
       case (CalculatorSuggestionKind.cost, _, _):
         land(
           (tape) => tape.landAnswer(
             MaterialCost.key,
             suggestion.value,
             rate: suggestion.cost?.rate,
+            pricedFrom: suggestion.cost?.pricedFrom,
           ),
         );
       case (CalculatorSuggestionKind.answer, null, _) ||

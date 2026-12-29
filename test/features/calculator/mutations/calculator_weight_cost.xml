@@ -20,7 +20,7 @@
         </regex>
 
         <!-- A cost accepted lands nothing, or lands without its rate -->
-        <regex pattern="\(tape\) =&gt; tape\.landAnswer\(\s*MaterialCost\.key,\s*suggestion\.value,\s*rate: suggestion\.cost\?\.rate,\s*\)," dotAll="true" id="calculator_bloc.accept.cost_lands_nothing">
+        <regex pattern="\(tape\)\s*=&gt;\s*tape\.landAnswer\(\s*MaterialCost\.key,\s*suggestion\.value,\s*rate:\s*suggestion\.cost\?\.rate,\s*pricedFrom:\s*suggestion\.cost\?\.pricedFrom,\s*\)," dotAll="true" id="calculator_bloc.accept.cost_lands_nothing">
             <mutation text="(tape) =&gt; TapeChanged(tape),"/>
             <mutation text="(tape) =&gt; tape.landAnswer(MaterialCost.key, suggestion.value),"/>
         </regex>

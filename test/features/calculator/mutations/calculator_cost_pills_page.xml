@@ -32,9 +32,9 @@
             <mutation text="DependentKeyId.waste =&gt; CalculatorWastePillEdited(''), _ =&gt; CalculatorRatePillEdited(entry.value),"/>
         </regex>
 
-        <regex pattern="validator: \(field\) =&gt; state\.refusesCostEntry\(pill, field\)\s*\? labels\.l10n\.calculatorCostEditorTooLargeError\s*: null," dotAll="true" id="calculator_page.edit_cost.too_large_taken">
+        <regex pattern="validator:\s*\(field\)\s*=&gt;\s*labels\.costEditorError\(pill,\s*state\.costEntryRefusal\(pill\.id,\s*field\)\)," dotAll="true" id="calculator_page.edit_cost.too_large_taken">
             <mutation text=""/>
-            <mutation text="validator: (field) =&gt; state.costEntryTooLarge(pill.id, field) ? labels.l10n.calculatorCostEditorTooLargeError : null,"/>
+            <mutation text="validator: (field) =&gt; labels.costEditorError(pill, state.costEntryRefusal(DependentKeyId.rate, field)),"/>
         </regex>
     </rules>
 

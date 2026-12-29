@@ -333,10 +333,10 @@ void main() {
           bloc.add(
             CalculatorPreferencesArrived(CalculatorPreferences(system: system)),
           );
-          await bloc.stream.firstWhere(
+          final changed = await bloc.stream.firstWhere(
             (state) => state.tape.preferences.system == system,
           );
-          await pumpEventQueue();
+          expect(changed.valueText, '\$2,500.50');
         }
       },
       verify: (bloc) => expect(bloc.state.valueText, '\$2,500.50'),
@@ -372,16 +372,54 @@ void main() {
     test('the editors refuse a waste of 100% and a rate above 19,999,999.99 '
         'as too large, and take the last number under each (row 529)', () {
       final state = tapeState(const Tape());
-      bool refuses(DependentKeyId pill, String field) =>
-          state.costEntryTooLarge(pill, field);
+      const tooLarge = CalculatorCostEntryRefusal.tooLarge;
 
-      expect(refuses(DependentKeyId.waste, '100'), isTrue);
-      expect(refuses(DependentKeyId.waste, '150'), isTrue);
-      expect(refuses(DependentKeyId.waste, '99.99'), isFalse);
-      expect(refuses(DependentKeyId.rate, '19999999.99'), isFalse);
-      expect(refuses(DependentKeyId.rate, '20000000'), isTrue);
-      expect(refuses(DependentKeyId.rate, '150'), isFalse);
-      expect(refuses(DependentKeyId.rate, ''), isFalse);
+      for (final (pill, field, refusal) in const [
+        (DependentKeyId.waste, '100', tooLarge),
+        (DependentKeyId.waste, '150', tooLarge),
+        (DependentKeyId.waste, '99.99', null),
+        (DependentKeyId.waste, '99.999', null),
+        (DependentKeyId.rate, '19999999.99', null),
+        (DependentKeyId.rate, '20000000', tooLarge),
+        (DependentKeyId.rate, '150', null),
+        (DependentKeyId.rate, '0', null),
+      ]) {
+        expect(state.costEntryRefusal(pill, field), refusal, reason: field);
+      }
+    });
+
+    test('the editors refuse a field that is no plain number of zero or '
+        'more, and never read 10% as 10', () {
+      final state = tapeState(const Tape());
+
+      for (final pill in const [DependentKeyId.rate, DependentKeyId.waste]) {
+        for (final field in const [
+          '',
+          ' ',
+          '.',
+          '10%',
+          '15+2',
+          '1.2.3',
+          '-5',
+          '1e5',
+          'fifteen',
+          'NaN',
+          'Infinity',
+        ]) {
+          expect(
+            state.costEntryRefusal(pill, field),
+            CalculatorCostEntryRefusal.notANumber,
+            reason: '"$field"',
+          );
+        }
+        for (final field in const ['7', ' 7 ', '7.', '.5', '12.5']) {
+          expect(
+            state.costEntryRefusal(pill, field),
+            isNull,
+            reason: '"$field"',
+          );
+        }
+      }
     });
 
     blocTest<CalculatorBloc, CalculatorState>(
@@ -398,6 +436,7 @@ void main() {
         bloc
           ..add(const CalculatorRatePillEdited(''))
           ..add(const CalculatorRatePillEdited('fifteen'))
+          ..add(const CalculatorRatePillEdited('15+2'))
           ..add(const CalculatorRatePillEdited('-5'))
           ..add(const CalculatorRatePillEdited('NaN'))
           ..add(const CalculatorRatePillEdited('Infinity'))
@@ -409,16 +448,21 @@ void main() {
           ..add(const CalculatorWastePillEdited('-1'))
           ..add(const CalculatorWastePillEdited('100'))
           ..add(const CalculatorWastePillEdited('150'))
+          ..add(const CalculatorWastePillEdited('10%'))
+          ..add(const CalculatorWastePillEdited(''))
           ..add(const CalculatorWastePillEdited('NaN'));
-        await pumpEventQueue();
+        final cleared = bloc.stream.firstWhere((s) => s.tape == const Tape());
+        type(bloc, 'C');
+        await cleared;
         expect(rates.rates[unit], same(openedRate));
         expect(stores.waste[unit], same(openedWaste));
-        type(bloc, 'C');
+        final typed = bloc.stream.firstWhere((s) => s.valueText == '7');
         bloc.add(const CalculatorRatePillEdited('15'));
-        await pumpEventQueue();
+        type(bloc, '7');
+        await typed;
       },
       verify: (bloc) async {
-        expect(bloc.state.tape, const Tape());
+        expect(bloc.state.tape, pressed('7'));
         expect(
           (await rates.watchRates().first)
               .firstWhere((r) => r.unit == RateUnit.squareFoot)
@@ -580,13 +624,15 @@ void main() {
           await acceptCost(bloc, '2 0 0 ft × 8 0 ft =');
           rates.signedIn = false;
           stores.signedIn = false;
+          final cost = bloc.state.tape;
+          final refused = bloc.stream.firstWhere((s) => s.refusal != null);
           bloc.add(edit);
-          await pumpEventQueue();
+          bloc.add(const CalculatorFractionPressed());
+          await refused;
+          expect(bloc.state.tape, cost);
+          expect(bloc.state.toastsRaised, 0);
         },
-        verify: (bloc) {
-          expect(bloc.state.valueText, '\$196,800.00');
-          expect(bloc.state.toast, isNull);
-        },
+        verify: (bloc) => expect(bloc.state.valueText, '\$196,800.00'),
       );
     }
 
@@ -595,9 +641,19 @@ void main() {
       'keep the 7 on the display, and the store has the new number',
       build: () => bloc,
       act: (bloc) async {
-        for (final edit in const [
-          CalculatorRatePillEdited('15'),
-          CalculatorWastePillEdited('7'),
+        for (final (edit, stored) in [
+          (
+            const CalculatorRatePillEdited('15'),
+            () => rates.watchRates().firstWhere(
+              (all) => all.any((r) => r.dollars == 15),
+            ),
+          ),
+          (
+            const CalculatorWastePillEdited('7'),
+            () => stores.watchWaste().firstWhere(
+              (all) => all.any((w) => w.percent == 7),
+            ),
+          ),
         ]) {
           type(bloc, 'C');
           await acceptCost(bloc, '2 0 0 ft × 8 0 ft =');
@@ -610,10 +666,16 @@ void main() {
           bloc.add(edit);
           type(bloc, 'C 7');
           await typed;
+          final taken = stored();
           answer.complete();
-          await pumpEventQueue();
+          await taken;
+          final next = bloc.stream.firstWhere(
+            (state) => state.valueText == '75',
+          );
+          type(bloc, '5');
+          await next;
 
-          expect(bloc.state.tape, pressed('7'));
+          expect(bloc.state.tape, pressed('7 5'));
         }
       },
       verify: (bloc) {
@@ -626,7 +688,7 @@ void main() {
     blocTest<CalculatorBloc, CalculatorState>(
       'Update on a field left as the editor opened it keeps the stored '
       'number exactly: 2yd³ at 12.34567 and a waste of 2.555% keep every '
-      'decimal, though the fields show 12.3457 and 2.56',
+      'decimal, and the cost does not change',
       build: () => bloc,
       act: (bloc) async {
         final unit = RateUnit.cubicYard;
@@ -638,22 +700,25 @@ void main() {
               in bloc.state.dependentKeys.whereType<CalculatorCostPill>())
             pill.editorValue,
         ];
-        expect([price, waste], ['12.3457', '2.56']);
+        expect([price, waste], ['12.34567', '2.555']);
+        final next = bloc.stream.first;
         bloc
           ..add(CalculatorRatePillEdited(price))
           ..add(CalculatorWastePillEdited(waste));
-        await pumpEventQueue();
+        type(bloc, '7');
+        expect((await next).valueText, '7');
       },
       verify: (bloc) {
         final unit = RateUnit.cubicYard.index;
         expect(rates.rates[unit].dollars, 12.34567);
         expect(stores.waste[unit].percent, 2.555);
-        expect(bloc.state.valueText, '\$25.32');
       },
     );
 
     for (final (dollars, pill, field) in const [
       (0.0854, r'$0.0854/ft²', '0.0854'),
+      (0.00001, r'$0.00001/ft²', '0.00001'),
+      (0.12345, r'$0.12345/ft²', '0.12345'),
       (0.004, r'$0.004/ft²', '0.004'),
       (12.3, r'$12.30/ft²', '12.3'),
       (1250.0, r'$1,250.00/ft²', '1250'),
@@ -691,34 +756,42 @@ void main() {
       }
     });
 
-    test('a waste of 99.999% opens as 100, which Update takes back as it '
-        'is, while 100.0 and 150 typed there are refused (row 529)', () {
-      const waste = CalculatorCostPill(
-        id: DependentKeyId.waste,
-        text: '100%',
-        editorValue: '100',
-      );
-      final state = CalculatorState.initial();
-
-      expect(state.refusesCostEntry(waste, '100'), isFalse);
-      expect(state.refusesCostEntry(waste, '100.0'), isTrue);
-      expect(state.refusesCostEntry(waste, '150'), isTrue);
-      expect(state.refusesCostEntry(waste, '15'), isFalse);
-    });
-
     test('a number of 8 digits before the point or 15 in all is taken, and '
         'the 9th or the 16th digit makes it too long to store (row 521)', () {
       final state = CalculatorState.initial();
 
-      expect(state.isTooLongANumber(' 19999999 '), isFalse);
-      expect(state.isTooLongANumber('199999999'), isTrue);
-      expect(state.isTooLongANumber('1.12345678901234'), isFalse);
-      expect(state.isTooLongANumber('1.123456789012345'), isTrue);
-      expect(state.isTooLongANumber(''), isFalse);
       for (final pill in const [DependentKeyId.rate, DependentKeyId.waste]) {
-        expect(state.costEntryTooLarge(pill, '1.12345678901234'), isFalse);
-        expect(state.costEntryTooLarge(pill, '1.123456789012345'), isTrue);
+        for (final (field, isTooLong) in const [
+          (' 19999999 ', false),
+          ('199999999', true),
+          ('1.12345678901234', false),
+          ('1.123456789012345', true),
+          ('', false),
+        ]) {
+          expect(
+            state.isTooLongANumber(pill, field),
+            isTooLong,
+            reason: '${pill.name} "$field"',
+          );
+        }
+        expect(state.costEntryRefusal(pill, '1.12345678901234'), isNull);
+        expect(
+          state.costEntryRefusal(pill, '1.123456789012345'),
+          CalculatorCostEntryRefusal.tooLarge,
+        );
       }
+    });
+
+    test('a price takes as many digits before the point as the largest '
+        'amount of money has, so its limit follows moneyLimit', () {
+      final state = CalculatorState.initial();
+      final largest = QuantityFormatter.moneyLimit.truncate().toString();
+
+      expect(state.isTooLongANumber(DependentKeyId.rate, largest), isFalse);
+      expect(
+        state.isTooLongANumber(DependentKeyId.rate, '${largest}0'),
+        isTrue,
+      );
     });
   });
 }

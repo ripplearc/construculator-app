@@ -2402,6 +2402,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculatorCostEditorTooLargeError => 'Type a smaller number.';
 
   @override
+  String get calculatorRateEditorNotANumberError =>
+      'Type only a number, for example 2.50.';
+
+  @override
+  String get calculatorWasteEditorNotANumberError =>
+      'Type only a number, for example 12.5.';
+
+  @override
   String get calculatorSizeEditorAddButton => 'Add';
 
   @override

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE QUANTITY AN ACCEPTED COST KEEPS (CA-1633): a new price or waste prices
+         it again, whatever unit the result before the cost is written in -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+        <file>lib/libraries/calculator_engine/cost.dart</file>
+        <file>lib/libraries/calculator_engine/models/chip.dart</file>
+    </files>
+
+    <rules>
+        <!-- the cost is priced again from the value before it -->
+        <regex pattern="if\s*\(cost\.pricedFrom\s*case\s*final\s*from\?\)\s*\{\s*return\s*before\._costOf\(cost,\s*from,\s*rate\);\s*\}" dotAll="true" id="tape_priced_quantity.not_used">
+            <mutation text=""/>
+        </regex>
+
+        <!-- the quantity is lost when the cost lands, or with a new System of
+             units -->
+        <regex pattern="pricedFrom:\s*pricedFrom,\s*value:\s*formatter\.asLanded\(value\)," dotAll="true" id="tape_priced_quantity.landed_without">
+            <mutation text="value: formatter.asLanded(value),"/>
+        </regex>
+
+        <regex pattern="pricedFrom:\s*pricedFrom,\s*operator:\s*operator,\s*size:\s*size," dotAll="true" id="tape_priced_quantity.lost_with_the_units">
+            <mutation text="operator: operator, size: size,"/>
+        </regex>
+
+        <!-- a sheet count has no cost again, or a typed quantity is rounded -->
+        <regex pattern="isSheetCount:\s*from\.quantity\s*is\s*Scalar," dotAll="true" id="tape_priced_quantity.sheets">
+            <mutation text="isSheetCount: false,"/>
+        </regex>
+
+        <regex pattern="isTyped:\s*from\.isTyped," dotAll="true" id="tape_priced_quantity.typed">
+            <mutation text="isTyped: false,"/>
+            <mutation text="isTyped: true,"/>
+        </regex>
+
+        <regex pattern="PricedQuantity\(quantity,\s*isTyped:\s*isTyped\);" dotAll="true" id="tape_priced_quantity.getter">
+            <mutation text="PricedQuantity(quantity);"/>
+        </regex>
+
+        <regex pattern="List&lt;Object\?&gt;\s*get\s*props\s*=&gt;\s*\[quantity,\s*isTyped\];" dotAll="true" id="tape_priced_quantity.props">
+            <mutation text="List&lt;Object?&gt; get props =&gt; [quantity];"/>
+            <mutation text="List&lt;Object?&gt; get props =&gt; [isTyped];"/>
+        </regex>
+
+        <regex pattern="value,\s*pricedFrom,\s*operator," dotAll="true" id="tape_priced_quantity.chip_props">
+            <mutation text="value, operator,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_priced_quantity" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_cost_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

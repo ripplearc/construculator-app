@@ -70,6 +70,10 @@ final class CalculatorStoredSizePill extends CalculatorDependentKey {
 /// at 0% and "Waste: 7%" after a change (decision tree rows 233 and 235),
 /// each opening the single-value editor on the number it holds (term 2.18;
 /// walkthroughs 20.1 and 20.2).
+// TODO: [CA-1633] Draw both pills as text with a pencil, with no box and no
+// border, once CoreUI has that look. "Add waste" is then a name with no value,
+// so that CoreUI writes it in regular weight.
+// https://ripplearc.youtrack.cloud/issue/CA-1633
 final class CalculatorCostPill extends CalculatorDependentKey {
   /// Which of the two the pill is: [DependentKeyId.rate] or
   /// [DependentKeyId.waste].

@@ -393,6 +393,70 @@ void main() {
       );
     });
 
+    test('a cost keeps the quantity it was priced from, in the unit it was '
+        'priced in and typed or not, and one saved without it reads with '
+        'none; one with no quantity or no typed flag is refused naming where '
+        'it sits', () {
+      const rate = CostRate(unit: RateUnit.squareFoot, dollars: 12.3);
+      final chips = <TapeChip>[
+        for (final from in const [
+          PricedQuantity(Area(98.43 * 147456 * 4, unit: Unit.foot)),
+          PricedQuantity(
+            Volume(54, unit: Unit.yard, firstShownIn: Unit.foot),
+            isTyped: true,
+          ),
+          PricedQuantity(Scalar(5.63, decimals: 2)),
+        ])
+          ResultChip(
+            key: 'Cost',
+            value: const Money(121069),
+            rate: rate,
+            pricedFrom: from,
+          ),
+        const ResultChip(key: 'Cost', value: Money(121069), rate: rate),
+      ];
+
+      final json = TapeChipCodec.encode(chips);
+      final written = [
+        for (final chip
+            in (jsonDecode(json) as Map<String, Object?>)['chips']!
+                as List<Object?>)
+          chip! as Map<String, Object?>,
+      ];
+
+      expect(TapeChipCodec.decode(json), chips);
+      expect(
+        (written.first['priced_from']! as Map<String, Object?>)['typed'],
+        isFalse,
+      );
+      expect(written.last.containsKey('priced_from'), isFalse);
+
+      for (final (field, value) in const [('value', 'much'), ('typed', 1)]) {
+        final broken = {
+          ...written.first,
+          'priced_from': {
+            ...written.first['priced_from']! as Map<String, Object?>,
+            field: value,
+          },
+        };
+        expect(
+          () => TapeChipCodec.decode(
+            jsonEncode({
+              'schema_version': 1,
+              'chips': [broken],
+            }),
+          ),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'message',
+              contains('chips[0].priced_from.$field'),
+            ),
+          ),
+        );
+      }
+    });
+
     test('a weight keeps the material it was weighed as, name and pounds '
         'per cubic yard; a weight with no material writes none, and a '
         'material with no number is refused naming where it sits (E1, '

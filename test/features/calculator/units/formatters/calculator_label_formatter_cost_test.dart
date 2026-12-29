@@ -78,6 +78,39 @@ void main() {
       expect(labels.costEditorField(noWaste, stored), 'Waste (%)');
     });
 
+    test('each editor says why it stays open: an example of its own number '
+        'for a field that is no number, one text for a number that is too '
+        'large, and nothing for a number it takes', () {
+      const rate = CalculatorCostPill(
+        id: DependentKeyId.rate,
+        text: '\$12.30/ft²',
+        editorValue: '12.3',
+      );
+      const waste = CalculatorCostPill(
+        id: DependentKeyId.waste,
+        text: '7%',
+        editorValue: '7',
+      );
+      const notANumber = CalculatorCostEntryRefusal.notANumber;
+      const tooLarge = CalculatorCostEntryRefusal.tooLarge;
+
+      expect(
+        labels.costEditorError(rate, notANumber),
+        'Type only a number, for example 2.50.',
+      );
+      expect(
+        labels.costEditorError(waste, notANumber),
+        'Type only a number, for example 12.5.',
+      );
+      for (final pill in const [rate, waste]) {
+        expect(
+          labels.costEditorError(pill, tooLarge),
+          l10n.calculatorCostEditorTooLargeError,
+        );
+        expect(labels.costEditorError(pill, null), isNull);
+      }
+    });
+
     test('"Rate not saved" and "Waste not saved" name the number the store '
         'refused (rows 505 and 525)', () {
       const rate = CalculatorRateNotSavedToast();

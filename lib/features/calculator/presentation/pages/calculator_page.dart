@@ -4,9 +4,12 @@ import 'dart:math' as math;
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/features/calculator/presentation/formatters/calculator_label_formatter.dart';
 import 'package:construculator/features/calculator/presentation/formatters/calculator_setting_formatter.dart';
+import 'package:construculator/features/calculator/presentation/widgets/calculator_display_fit.dart';
+import 'package:construculator/features/calculator/presentation/widgets/newest_tape_line.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
 import 'package:construculator/libraries/extensions/extensions.dart';
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -158,6 +161,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
   final GlobalKey _displayKey = GlobalKey();
   final GlobalKey _alertKey = GlobalKey();
   double? _displayOffsetBeforeAlert;
+  (Tape, CalculatorDisplayFit)? _scrolledTo;
 
   void _keepValueAboveAlert(String value) {
     if (!mounted || !_displayScroll.hasClients) return;
@@ -181,6 +185,20 @@ class _CalculatorPageState extends State<CalculatorPage> {
         0.0,
         _displayScroll.position.maxScrollExtent,
       ),
+    );
+  }
+
+  void _scrollToTheAnswer(Tape tape, CalculatorDisplayFit fit) {
+    // Once for each answer and each room, so the user can scroll away.
+    if (!mounted || !_displayScroll.hasClients) return;
+    final scrolledTo = (tape, fit);
+    if (_scrolledTo == scrolledTo) return;
+    final wasMoved = (_scrolledTo?.$2.scrollOffset ?? 0) > 0;
+    _scrolledTo = scrolledTo;
+    if (fit == CalculatorDisplayFit.unchanged && !wasMoved) return;
+    _displayOffsetBeforeAlert = null;
+    _displayScroll.jumpTo(
+      math.min(fit.scrollOffset, _displayScroll.position.maxScrollExtent),
     );
   }
 
@@ -423,15 +441,19 @@ class _CalculatorPageState extends State<CalculatorPage> {
   ) async {
     final rate = state.rateOnDisplay;
     if (rate == null) return;
+    // TODO: [CA-1741] Keep the editor open when the store refuses the number
+    // (row 630), and show its unit keys as grey (row 531).
+    // https://ripplearc.youtrack.cloud/issue/CA-1741
+    // TODO: [CA-1543] Show its operator keys as grey too (row 531).
+    // https://ripplearc.youtrack.cloud/issue/CA-1543
     final entry = await CoreValueEditorSheet.showSingleValue(
       context: context,
       title: labels.costEditorTitle(pill),
       label: labels.costEditorField(pill, rate),
       resultLabel: labels.l10n.calculatorSizeEditorUpdateButton,
       initialValue: pill.editorValue,
-      validator: (field) => state.refusesCostEntry(pill, field)
-          ? labels.l10n.calculatorCostEditorTooLargeError
-          : null,
+      validator: (field) =>
+          labels.costEditorError(pill, state.costEntryRefusal(pill.id, field)),
       keyboardSemantics: labels.keyboardSemantics(isKeypadFolded: false),
       keyboardLabels: labels.keyboardLabels,
     );
@@ -506,6 +528,103 @@ class _CalculatorPageState extends State<CalculatorPage> {
       ),
   };
 
+  Widget _display(
+    BuildContext context,
+    BoxConstraints constraints, {
+    required CalculatorLabelFormatter labels,
+    required CalculatorSettingFormatter settings,
+    required CalculatorState state,
+  }) {
+    final l10n = context.l10n;
+    final title = switch (state.displayLabel) {
+      final label? => labels.labelText(label),
+      null => null,
+    };
+    final chips = labels.localizeChips(
+      state.chipsList,
+      onChipTap: (index) => _bloc.add(CalculatorChipTapped(index)),
+    );
+    final isCollapsed = state.historyStage == DisplayAreaStage.collapsed;
+    final fit = isCollapsed && state.rateOnDisplay != null
+        ? CalculatorDisplayFit.of(
+            context,
+            width: constraints.maxWidth,
+            room: constraints.maxHeight,
+            title: title ?? '',
+            value: labels.valueText(state),
+          )
+        : CalculatorDisplayFit.unchanged;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _scrollToTheAnswer(state.tape, fit),
+    );
+    final media = MediaQuery.of(context);
+
+    return SingleChildScrollView(
+      key: _displayKey,
+      controller: _displayScroll,
+      physics: isCollapsed
+          ? const AlwaysScrollableScrollPhysics()
+          : const NeverScrollableScrollPhysics(),
+      child: MediaQuery(
+        // The display takes a vertical drag for its history before the scroll
+        // around it does; one that waits longer leaves the drag to the scroll.
+        data: fit.scrolls
+            ? media.copyWith(
+                gestureSettings: const DeviceGestureSettings(
+                  touchSlop: kPanSlop,
+                ),
+              )
+            : media,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: fit.minHeight),
+          // TODO: [CA-1594] Pass the bloc's stage once CoreDisplayArea takes
+          // one: it keeps its stage to itself, so C and Undo close the
+          // history (row 607) by drawing it anew.
+          // https://ripplearc.youtrack.cloud/issue/CA-1594
+          child: CoreDisplayArea(
+            key: ValueKey(state.historyStageResets),
+            emptyTapeTrailing: state.showsUnitsPill
+                ? _unitsPill(settings, state)
+                : null,
+            label: fit.hidesTitle ? null : title,
+            value: labels.valueText(state),
+            isTyping: state.displayLabel?.isTyping ?? false,
+            closeSemanticLabel: l10n.closeButton,
+            historyPlaceholder: l10n.calculatorHistoryPlaceholder,
+            chipsList: fit.showsOnlyNewestLine
+                ? NewestTapeLine.of(chips)
+                : chips,
+            previousSessions: labels.historySessions(state.historyCards),
+            dependentKeys: [
+              for (final key in state.dependentKeys)
+                labels.dependentKey(
+                  key,
+                  onPressed: switch (key) {
+                    CalculatorReadAsPill() => () => _bloc.add(
+                      const CalculatorReadAsAccepted(),
+                    ),
+                    final CalculatorStoredSizePill pill => () => _editSize(
+                      labels,
+                      state,
+                      pill,
+                    ),
+                    final CalculatorCostPill pill => () => _editCostPill(
+                      labels,
+                      state,
+                      pill,
+                    ),
+                  },
+                ),
+            ],
+            onClose: () => _bloc.add(const CalculatorCloseRequested()),
+            onStageChanged: (stage) =>
+                _bloc.add(CalculatorHistoryStageChanged(stage)),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colorTheme;
@@ -553,7 +672,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
                   : _onSettingsChanged(context, state),
               builder: (context, state) {
                 final bloc = context.read<CalculatorBloc>();
-                final dependentKeys = state.dependentKeys;
                 final groups = _groupsInOrder(groupsById, state.groupOrder);
                 WidgetsBinding.instance.addPostFrameCallback(
                   (_) => _keepValueAboveAlert(labels.valueText(state)),
@@ -571,73 +689,13 @@ class _CalculatorPageState extends State<CalculatorPage> {
                             children: [
                               LayoutId(
                                 id: _PageSlot.display,
-                                child: SingleChildScrollView(
-                                  key: _displayKey,
-                                  controller: _displayScroll,
-                                  physics:
-                                      state.historyStage !=
-                                          DisplayAreaStage.collapsed
-                                      ? const NeverScrollableScrollPhysics()
-                                      : const AlwaysScrollableScrollPhysics(),
-                                  // TODO: [CA-1594] Pass the bloc's stage once
-                                  // CoreDisplayArea takes one: it keeps its
-                                  // stage to itself, so C and Undo close the
-                                  // history (row 607) by drawing it anew.
-                                  // https://ripplearc.youtrack.cloud/issue/CA-1594
-                                  child: CoreDisplayArea(
-                                    key: ValueKey(state.historyStageResets),
-                                    emptyTapeTrailing: state.showsUnitsPill
-                                        ? _unitsPill(settings, state)
-                                        : null,
-                                    label: switch (state.displayLabel) {
-                                      final label? => labels.labelText(label),
-                                      null => null,
-                                    },
-                                    value: labels.valueText(state),
-                                    isTyping:
-                                        state.displayLabel?.isTyping ?? false,
-                                    closeSemanticLabel: l10n.closeButton,
-                                    historyPlaceholder:
-                                        l10n.calculatorHistoryPlaceholder,
-                                    chipsList: labels.localizeChips(
-                                      state.chipsList,
-                                      onChipTap: (index) =>
-                                          bloc.add(CalculatorChipTapped(index)),
-                                    ),
-                                    previousSessions: labels.historySessions(
-                                      state.historyCards,
-                                    ),
-                                    dependentKeys: [
-                                      for (final key in dependentKeys)
-                                        labels.dependentKey(
-                                          key,
-                                          onPressed: switch (key) {
-                                            CalculatorReadAsPill() =>
-                                              () => bloc.add(
-                                                const CalculatorReadAsAccepted(),
-                                              ),
-                                            final CalculatorStoredSizePill
-                                            pill =>
-                                              () => _editSize(
-                                                labels,
-                                                state,
-                                                pill,
-                                              ),
-                                            final CalculatorCostPill pill =>
-                                              () => _editCostPill(
-                                                labels,
-                                                state,
-                                                pill,
-                                              ),
-                                          },
-                                        ),
-                                    ],
-                                    onClose: () => bloc.add(
-                                      const CalculatorCloseRequested(),
-                                    ),
-                                    onStageChanged: (stage) => bloc.add(
-                                      CalculatorHistoryStageChanged(stage),
-                                    ),
+                                child: LayoutBuilder(
+                                  builder: (context, constraints) => _display(
+                                    context,
+                                    constraints,
+                                    labels: labels,
+                                    settings: settings,
+                                    state: state,
                                   ),
                                 ),
                               ),

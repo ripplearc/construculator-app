@@ -113,9 +113,29 @@
             <mutation text="shortMoney = DecimalRules.fixed(1);"/>
             <mutation text="shortMoney = DecimalRules.fixed(2, keptZeros: 1);"/>
         </regex>
-        <regex pattern="rate\s*=\s*DecimalRules\.fixed\(4,\s*keptZeros:\s*2\);" dotAll="true" id="decimal_rules.rate">
-            <mutation text="rate = DecimalRules.fixed(3, keptZeros: 2);"/>
-            <mutation text="rate = DecimalRules.fixed(4);"/>
+        <regex pattern="rate\s*=\s*DecimalRules\.asTyped\(keptZeros:\s*2\);" dotAll="true" id="decimal_rules.rate">
+            <mutation text="rate = DecimalRules.fixed(4, keptZeros: 2);"/>
+            <mutation text="rate = DecimalRules.asTyped();"/>
+        </regex>
+
+        <!-- A typed number is cleaned to twelve digits, or loses its own
+             decimals or the two a price keeps -->
+        <regex pattern="typed\s*=\s*DecimalRules\.asTyped\(\);" dotAll="true" id="decimal_rules.typed">
+            <mutation text="typed = DecimalRules.asTyped(keptZeros: 1);"/>
+            <mutation text="typed = DecimalRules.fixed(2);"/>
+        </regex>
+
+        <regex pattern="rules\.keepsEveryDecimal\s*\?\s*value\s*:\s*clean\(value\);" dotAll="true" id="decimal_number_formatter.typed.cleaned">
+            <mutation text="clean(value);"/>
+        </regex>
+
+        <regex pattern="return\s*math\.max\(rules\.decimals,\s*spelled\.fraction\.length\);" dotAll="true" id="decimal_number_formatter.typed.decimals_lost">
+            <mutation text="return rules.decimals;"/>
+            <mutation text="return spelled.fraction.length;"/>
+        </regex>
+
+        <regex pattern="keepsEveryDecimal,\s*decimals,\s*keptZeros," dotAll="true" id="decimal_rules.props.typed_left_out">
+            <mutation text="decimals, keptZeros,"/>
         </regex>
 
         <!-- a number past 1e21 is read off its scientific spelling, or loses its zeros -->

@@ -383,7 +383,7 @@ class CalculatorSizePillEdited extends CalculatorEvent {
 /// with Update (rule 4.7; term 2.18; walkthrough 20.1; decision tree row
 /// 234): [field] holds the dollars per unit as typed; the rate of that unit
 /// is rewritten in the store and the cost is priced again in place. A
-/// field that reads no number of zero or more, or one too large, changes
+/// field the editor refuses ([CalculatorState.costEntryRefusal]) changes
 /// nothing. Not a key: what the last key said stays.
 class CalculatorRatePillEdited extends CalculatorEvent {
   /// The editor's field as typed: "15", "12.5".
@@ -399,9 +399,9 @@ class CalculatorRatePillEdited extends CalculatorEvent {
 /// The editor opened from the Waste pill of the cost on the display closed
 /// with Update (walkthrough 20.2; row 235): [field] holds the waste in
 /// percent as typed; the waste factor of the rate's unit is rewritten in
-/// the store and the cost is priced again in place. A field that reads no
-/// number of zero or more, or 100% and more (row 529), changes nothing. Not a
-/// key.
+/// the store and the cost is priced again in place. A field the editor
+/// refuses ([CalculatorState.costEntryRefusal]), 100% and more included (row
+/// 529), changes nothing. Not a key.
 class CalculatorWastePillEdited extends CalculatorEvent {
   /// The editor's field as typed: "7", "12.5".
   final String field;

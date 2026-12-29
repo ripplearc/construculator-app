@@ -237,8 +237,62 @@ void main() {
       expect(bloc.state.valueText, '\$345.00');
     });
 
-    testWidgets('a waste of 99.999% opens the editor on 100, and Update on it '
-        'untouched closes the editor and keeps the stored waste', (
+    for (final (pill, keys, shown) in const [
+      (1, ['calc_key_one', 'calc_key_zero', 'calc_key_percent'], '10%'),
+      (1, <String>[], ''),
+      (
+        0,
+        ['calc_key_one', 'calc_key_five', 'calc_key_add', 'calc_key_two'],
+        '15+2',
+      ),
+      (0, <String>[], ''),
+    ]) {
+      final name = pill == 0 ? 'price' : 'waste';
+      testWidgets('"$shown" and Update in the $name editor keep it open with '
+          'an example of a $name under the field, and the cost stays', (
+        tester,
+      ) async {
+        await pumpPage(tester, size: wideEnoughForACostChip);
+        final l10n = l10nOf(tester);
+        await acceptCostOfAVolume(tester);
+        final bloc = blocOf(tester);
+        final error = inEditor(
+          find.text(
+            pill == 0
+                ? l10n.calculatorRateEditorNotANumberError
+                : l10n.calculatorWasteEditorNotANumberError,
+          ),
+        );
+
+        await openPill(tester, pill);
+        await typeInEditor(tester, ['calc_key_clearAll', ...keys]);
+        if (shown.isNotEmpty) {
+          expect(inEditor(find.text(shown)), findsOneWidget);
+        }
+        expect(error, findsNothing);
+        await tester.tap(inEditor(find.byKey(CoreResultButton.testKey)));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CoreValueEditorSheet), findsOneWidget);
+        expect(error, findsOneWidget);
+        expect(bloc.state.valueText, '\$300.00');
+
+        await typeInEditor(tester, const [
+          'calc_key_clearAll',
+          'calc_key_one',
+          'calc_key_five',
+        ]);
+        expect(error, findsNothing);
+        await tester.tap(inEditor(find.byKey(CoreResultButton.testKey)));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CoreValueEditorSheet), findsNothing);
+        expect(bloc.state.valueText, pill == 0 ? '\$30.00' : '\$345.00');
+      });
+    }
+
+    testWidgets('a waste of 99.999% reads so on its pill and in the editor, '
+        'and Update on it untouched closes the editor and keeps it', (
       tester,
     ) async {
       final stores = FakeTradeStoresRepository();
@@ -248,9 +302,10 @@ void main() {
       );
       await pumpPage(tester, size: wideEnoughForACostChip, stores: stores);
       await acceptCostOfAVolume(tester);
+      expect(find.textContaining('99.999%'), findsOneWidget);
 
       await openPill(tester, 1);
-      expect(inEditor(find.text('100')), findsOneWidget);
+      expect(inEditor(find.text('99.999')), findsOneWidget);
       await tester.tap(inEditor(find.byKey(CoreResultButton.testKey)));
       await tester.pumpAndSettle();
 

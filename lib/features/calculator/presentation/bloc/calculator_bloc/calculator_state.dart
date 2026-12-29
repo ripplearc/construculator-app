@@ -407,14 +407,14 @@ class CalculatorState extends Equatable {
       CalculatorCostPill(
         id: DependentKeyId.rate,
         text: tape.formatter.formatRate(rate),
-        editorValue: _editorNumber(DependentKeyId.rate, rate.dollars),
+        editorValue: tape.formatter.formatCostEntry(rate.dollars),
       ),
       CalculatorCostPill(
         id: DependentKeyId.waste,
         text: rate.wastePercent == 0
             ? null
             : tape.formatter.formatWaste(rate.wastePercent),
-        editorValue: _editorNumber(DependentKeyId.waste, rate.wastePercent),
+        editorValue: tape.formatter.formatCostEntry(rate.wastePercent),
       ),
     ],
   ];
@@ -427,47 +427,49 @@ class CalculatorState extends Equatable {
     _ => null,
   };
 
-  /// Whether the editor of the cost pill [pill] refuses [field] as too
-  /// large: a waste of 100% or more (decision tree row 529), a price above
-  /// the largest number the calculator writes, or either of them too long to
-  /// store ([isTooLongANumber]). The editor stays open and says so under the
-  /// field (term 2.16).
-  bool costEntryTooLarge(DependentKeyId pill, String field) {
-    final number = double.tryParse(field.trim());
-    if (number == null) return false;
-    if (isTooLongANumber(field)) return true;
-    return pill == DependentKeyId.waste
+  /// Why the editor of the cost pill [pill] refuses [field] on Update, or
+  /// `null` when it takes it. A field that is no plain number of zero or more
+  /// is refused first — an empty one, 10%, 15+2 — and so is a number that is
+  /// too large: a waste of 100% or more (decision tree row 529), a price
+  /// above the largest number the calculator writes, or either of them too
+  /// long to store ([isTooLongANumber]). The editor stays open and says so
+  /// under the field (term 2.16), and the last good number stays.
+  CalculatorCostEntryRefusal? costEntryRefusal(
+    DependentKeyId pill,
+    String field,
+  ) {
+    final entry = field.trim();
+    if (!_plainNumber.hasMatch(entry)) {
+      return CalculatorCostEntryRefusal.notANumber;
+    }
+    final number = double.parse(entry);
+    final isTooLarge = pill == DependentKeyId.waste
         ? number >= _wasteLimit
         : number > QuantityFormatter.moneyLimit;
+    return isTooLarge || isTooLongANumber(pill, entry)
+        ? CalculatorCostEntryRefusal.tooLarge
+        : null;
   }
 
+  static final RegExp _plainNumber = RegExp(r'^(\d+\.?\d*|\.\d+)$');
   static const double _wasteLimit = 100;
 
-  /// Whether the editor of the cost pill [pill] refuses [field] on Update:
-  /// it is too large ([costEntryTooLarge]) and not the number the editor
-  /// opened on, which the store holds already (a waste of 99.999% opens as
-  /// 100).
-  bool refusesCostEntry(CalculatorCostPill pill, String field) =>
-      field != pill.editorValue && costEntryTooLarge(pill.id, field);
-
-  /// Whether [field] of a store editor spells a number the calculator does
-  /// not take: more than 8 digits before the point, or more than 15 digits
-  /// (decision tree row 521: the 9th and the 16th digit are refused).
-  bool isTooLongANumber(String field) {
+  /// Whether [field] of the editor of the cost pill [pill] spells a number
+  /// the calculator does not take: more digits before the point than the
+  /// largest amount of money has for a price, or than 8 for a waste, or more
+  /// than 15 digits in all (decision tree row 521: the first digit over a
+  /// limit is refused).
+  bool isTooLongANumber(DependentKeyId pill, String field) {
     final [whole, ...decimals] = field.trim().split('.');
-    return whole.length > _wholeDigitLimit ||
+    final wholeDigitLimit = pill == DependentKeyId.rate
+        ? QuantityFormatter.moneyLimit.truncate().toString().length
+        : _wasteWholeDigitLimit;
+    return whole.length > wholeDigitLimit ||
         whole.length + decimals.join().length > _digitLimit;
   }
 
-  static const int _wholeDigitLimit = 8;
+  static const int _wasteWholeDigitLimit = 8;
   static const int _digitLimit = 15;
-
-  String _editorNumber(DependentKeyId pill, double value) =>
-      // A number as the single-value editor's keys type it: 12.3, 150, 7. A
-      // price keeps the decimals its pill shows: 0.0854.
-      pill == DependentKeyId.rate
-      ? tape.formatter.formatRateEntry(value)
-      : tape.formatter.format(Scalar(value), groupThousands: false);
 
   /// The count on the display with the stored size it was made at (rule
   /// 4.7): the trade that counted it and the size its pill states. `null`

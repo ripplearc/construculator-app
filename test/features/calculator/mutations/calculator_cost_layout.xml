@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE ROOM A COST AND ITS PILLS TAKE ON A SMALL PHONE (CA-1633; decision
+         tree rows 840 and 842) -->
+
+    <files>
+        <file>lib/features/calculator/presentation/widgets/calculator_display_fit.dart</file>
+        <file>lib/features/calculator/presentation/widgets/newest_tape_line.dart</file>
+        <file>lib/features/calculator/presentation/pages/calculator_page.dart</file>
+    </files>
+
+    <rules>
+        <!-- the display never adapts, or its history stage does too -->
+        <regex pattern="final\s*fit\s*=\s*isCollapsed\s*&amp;&amp;\s*state\.rateOnDisplay\s*!=\s*null" dotAll="true" id="calculator_cost_layout.never_fits">
+            <mutation text="final fit = false"/>
+            <mutation text="final fit = state.rateOnDisplay != null"/>
+        </regex>
+
+        <!-- a step is taken too early, or never -->
+        <regex pattern="if\s*\(whole\s*&lt;=\s*room\)\s*return\s*CalculatorDisplayFit\._\(minHeight:\s*whole\);" dotAll="true" id="calculator_cost_layout.whole_tape">
+            <mutation text=""/>
+            <mutation text="return CalculatorDisplayFit._(minHeight: whole);"/>
+        </regex>
+
+        <regex pattern="if\s*\(oneLine\s*&lt;=\s*room\)\s*\{" dotAll="true" id="calculator_cost_layout.one_line">
+            <mutation text="if (false) {"/>
+            <mutation text="if (true) {"/>
+        </regex>
+
+        <regex pattern="scrolls:\s*untitled\s*&gt;\s*room," dotAll="true" id="calculator_cost_layout.not_scrolled">
+            <mutation text=""/>
+            <mutation text="scrolls: true,"/>
+        </regex>
+
+        <regex pattern="scrollOffset:\s*\(untitled\s*-\s*room\)\.clamp\(0,\s*aroundTape\s*\+\s*newestLine\)," dotAll="true" id="calculator_cost_layout.offset">
+            <mutation text=""/>
+            <mutation text="scrollOffset: untitled - room,"/>
+        </regex>
+
+        <!-- the display is not scrolled to the answer, is scrolled back at every
+             frame, or stays scrolled for the next number -->
+        <regex pattern="if\s*\(_scrolledTo\s*==\s*scrolledTo\)\s*return;" dotAll="true" id="calculator_cost_layout.scrolled_never">
+            <mutation text="return;"/>
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="if\s*\(fit\s*==\s*CalculatorDisplayFit\.unchanged\s*&amp;&amp;\s*!wasMoved\)\s*return;" dotAll="true" id="calculator_cost_layout.stays_scrolled">
+            <mutation text="if (fit == CalculatorDisplayFit.unchanged) return;"/>
+        </regex>
+
+        <regex pattern="label:\s*fit\.hidesTitle\s*\?\s*null\s*:\s*title," dotAll="true" id="calculator_cost_layout.title_kept">
+            <mutation text="label: title,"/>
+            <mutation text="label: null,"/>
+        </regex>
+
+        <regex pattern="chipsList:\s*fit\.showsOnlyNewestLine\s*\?\s*NewestTapeLine\.of\(chips\)\s*:\s*chips," dotAll="true" id="calculator_cost_layout.tape_kept">
+            <mutation text="chipsList: chips,"/>
+            <mutation text="chipsList: NewestTapeLine.of(chips),"/>
+        </regex>
+
+        <!-- a drag on a display that scrolls opens the history instead -->
+        <regex pattern="data:\s*fit\.scrolls\s*\?" dotAll="true" id="calculator_cost_layout.drag_opens_history">
+            <mutation text="data: false ?"/>
+        </regex>
+
+        <!-- a swipe no longer opens the lines that do not show, or the first
+             line shows instead of the newest -->
+        <regex pattern="for\s*\(var\s*index\s*=\s*0;\s*index\s*&lt;\s*_emptyChips;\s*index\+\+\)\s*const\s*_EmptyChip\(\)," dotAll="true" id="calculator_cost_layout.whole_tape_out_of_reach">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="reverse:\s*true," dotAll="true" id="calculator_cost_layout.oldest_line">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_cost_layout" expected-return="0">flutter test --timeout 10s --fail-fast test/features/calculator/widgets/calculator_page_cost_layout_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

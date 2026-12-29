@@ -403,6 +403,22 @@ class CalculatorLabelFormatter {
       ? l10n.calculatorRateEditorField(rate.unit.basis)
       : l10n.calculatorWasteEditorField;
 
+  /// The words under that field while the editor refuses it, or `null` when
+  /// it takes the number: "Type only a number, for example 12.5." or "Type a
+  /// smaller number."
+  String? costEditorError(
+    CalculatorCostPill pill,
+    CalculatorCostEntryRefusal? refusal,
+  ) => switch (refusal) {
+    null => null,
+    CalculatorCostEntryRefusal.tooLarge =>
+      l10n.calculatorCostEditorTooLargeError,
+    CalculatorCostEntryRefusal.notANumber =>
+      pill.id == DependentKeyId.rate
+          ? l10n.calculatorRateEditorNotANumberError
+          : l10n.calculatorWasteEditorNotANumberError,
+  };
+
   /// The words of a strip note (Section 1.8), or `null` when no note shows.
   String? noteText(CalculatorStripNote? note) => switch (note) {
     null => null,

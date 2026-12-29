@@ -322,7 +322,7 @@
         </regex>
 
         <!-- RULE M5: a rate is written per nothing, keeps two decimals so
-             $0.004/ft² reads $0.00/ft² (rows 593 and 679), or loses the two
+             $0.004/ft² reads $0.00/ft² (row 593), or loses the two
              decimals a whole-cent price keeps ($6.5/ft²) -->
         <regex pattern="'\\\$\$\{_numbers\.write\(rate\.dollars,\s*DecimalRules\.rate,\s*groupThousands:\s*true\)\}'\s*'/\$\{rate\.unit\.basis\}';" dotAll="true" id="quantity_formatter.rate.no_basis">
             <mutation text="'\$${_numbers.write(rate.dollars, DecimalRules.rate, groupThousands: true)}';"/>
@@ -331,8 +331,8 @@
         </regex>
 
         <!-- RULE M6: a waste factor is written without its sign -->
-        <regex pattern="String\s*formatWaste\(double\s*percent\)\s*=&gt;\s*'\$\{_numbers\.write\(percent,\s*DecimalRules\.plain\)\}%';" dotAll="true" id="quantity_formatter.waste.no_sign">
-            <mutation text="String formatWaste(double percent) =&gt; _numbers.write(percent, DecimalRules.plain);"/>
+        <regex pattern="String\s*formatWaste\(double\s*percent\)\s*=&gt;\s*'\$\{_numbers\.write\(percent,\s*DecimalRules\.typed\)\}%';" dotAll="true" id="quantity_formatter.waste.no_sign">
+            <mutation text="String formatWaste(double percent) =&gt; _numbers.write(percent, DecimalRules.typed);"/>
         </regex>
 
         <!-- RULE CA-1067: an area in acres is read back at two decimals, or

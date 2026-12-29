@@ -33,6 +33,17 @@
             <mutation text="? l10n.calculatorWasteEditorField : l10n.calculatorWasteEditorField;"/>
         </regex>
 
+        <!-- the editor shows the example of the other number, or the wrong
+             reason -->
+        <regex pattern="\?\s*l10n\.calculatorRateEditorNotANumberError\s*:\s*l10n\.calculatorWasteEditorNotANumberError," dotAll="true" id="calculator_label_formatter.cost_editor.error_swapped">
+            <mutation text="? l10n.calculatorWasteEditorNotANumberError : l10n.calculatorWasteEditorNotANumberError,"/>
+            <mutation text="? l10n.calculatorRateEditorNotANumberError : l10n.calculatorRateEditorNotANumberError,"/>
+        </regex>
+
+        <regex pattern="CalculatorCostEntryRefusal\.tooLarge\s*=&gt;\s*l10n\.calculatorCostEditorTooLargeError," dotAll="true" id="calculator_label_formatter.cost_editor.too_large_unsaid">
+            <mutation text="CalculatorCostEntryRefusal.tooLarge =&gt; null,"/>
+        </regex>
+
         <!-- RULE E1-W (rows 233 and 628; design owner, 20 December 2026):
              the price or "Add waste" is led by a label, "Waste: 7%" by
              none, or "Add waste" loses its words -->

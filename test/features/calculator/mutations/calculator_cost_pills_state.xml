@@ -26,16 +26,16 @@
             <mutation text="if (null case final rate?) ...["/>
         </regex>
 
-        <regex pattern="id: DependentKeyId\.rate,\s*text: tape\.formatter\.formatRate\(rate\),\s*editorValue: _editorNumber\(DependentKeyId\.rate, rate\.dollars\)," dotAll="true" id="calculator_state.cost_pills.rate_wrong">
-            <mutation text="id: DependentKeyId.waste, text: tape.formatter.formatRate(rate), editorValue: _editorNumber(DependentKeyId.rate, rate.dollars),"/>
-            <mutation text="id: DependentKeyId.rate, text: tape.formatter.formatRate(rate), editorValue: _editorNumber(DependentKeyId.rate, rate.wastePercent),"/>
+        <regex pattern="id:\s*DependentKeyId\.rate,\s*text:\s*tape\.formatter\.formatRate\(rate\),\s*editorValue:\s*tape\.formatter\.formatCostEntry\(rate\.dollars\)," dotAll="true" id="calculator_state.cost_pills.rate_wrong">
+            <mutation text="id: DependentKeyId.waste, text: tape.formatter.formatRate(rate), editorValue: tape.formatter.formatCostEntry(rate.dollars),"/>
+            <mutation text="id: DependentKeyId.rate, text: tape.formatter.formatRate(rate), editorValue: tape.formatter.formatCostEntry(rate.wastePercent),"/>
         </regex>
 
-        <!-- the editor opens on another number than its pill shows: a price
-             of 0.0854 as 0.085, a waste of 2.555 as 2.555 -->
-        <regex pattern="pill == DependentKeyId\.rate\s*\? tape\.formatter\.formatRateEntry\(value\)\s*: tape\.formatter\.format\(Scalar\(value\), groupThousands: false\);" dotAll="true" id="calculator_state.cost_pills.editor_number_wrong">
-            <mutation text="tape.formatter.format(Scalar(value), groupThousands: false);"/>
-            <mutation text="tape.formatter.formatRateEntry(value);"/>
+        <!-- the waste editor opens on a rounded number, 2.555 as 2.56, or on
+             the price -->
+        <regex pattern="editorValue:\s*tape\.formatter\.formatCostEntry\(rate\.wastePercent\)," dotAll="true" id="calculator_state.cost_pills.editor_number_wrong">
+            <mutation text="editorValue: tape.formatter.format(Scalar(rate.wastePercent), groupThousands: false),"/>
+            <mutation text="editorValue: tape.formatter.formatCostEntry(rate.dollars),"/>
         </regex>
 
         <regex pattern="ResultChip\(key: MaterialCost\.key, rate: final rate\?\) =&gt; rate," dotAll="true" id="calculator_state.rate_on_display.none">
@@ -59,23 +59,40 @@
 
         <!-- CA-1633 (row 521): a number too long to store is taken, or the
              8th or the 15th digit is refused -->
-        <regex pattern="if \(isTooLongANumber\(field\)\) return true;" dotAll="true" id="calculator_state.cost_entry.too_long_taken">
-            <mutation text=""/>
+        <regex pattern="return\s*isTooLarge\s*\|\|\s*isTooLongANumber\(pill,\s*entry\)" dotAll="true" id="calculator_state.cost_entry.too_long_taken">
+            <mutation text="return isTooLarge"/>
+            <mutation text="return isTooLongANumber(pill, entry)"/>
         </regex>
 
-        <regex pattern="return\s+whole\.length\s+&gt;\s+_wholeDigitLimit\s+\|\|\s+whole\.length\s+\+\s+decimals\.join\(\)\.length\s+&gt;\s+_digitLimit;" dotAll="true" id="calculator_state.too_long.digits">
-            <mutation text="return whole.length &gt; _wholeDigitLimit;"/>
+        <regex pattern="return\s*whole\.length\s*&gt;\s*wholeDigitLimit\s*\|\|\s*whole\.length\s*\+\s*decimals\.join\(\)\.length\s*&gt;\s*_digitLimit;" dotAll="true" id="calculator_state.too_long.digits">
+            <mutation text="return whole.length &gt; wholeDigitLimit;"/>
             <mutation text="return whole.length + decimals.join().length &gt; _digitLimit;"/>
-            <mutation text="return whole.length &gt;= _wholeDigitLimit || whole.length + decimals.join().length &gt; _digitLimit;"/>
-            <mutation text="return whole.length &gt; _wholeDigitLimit || whole.length + decimals.join().length &gt;= _digitLimit;"/>
-            <mutation text="return whole.length &gt; _wholeDigitLimit || decimals.join().length &gt; _digitLimit;"/>
+            <mutation text="return whole.length &gt;= wholeDigitLimit || whole.length + decimals.join().length &gt; _digitLimit;"/>
+            <mutation text="return whole.length &gt; wholeDigitLimit || whole.length + decimals.join().length &gt;= _digitLimit;"/>
+            <mutation text="return whole.length &gt; wholeDigitLimit || decimals.join().length &gt; _digitLimit;"/>
         </regex>
 
-        <!-- CA-1633: the number the editor opened on is refused, or every
-             number is taken -->
-        <regex pattern="field != pill\.editorValue &amp;&amp; costEntryTooLarge\(pill\.id, field\);" dotAll="true" id="calculator_state.cost_entry.untouched_refused">
-            <mutation text="costEntryTooLarge(pill.id, field);"/>
-            <mutation text="false;"/>
+        <!-- a field that is no plain number is taken, or read as far as its
+             number goes: 10% as 10 -->
+        <regex pattern="RegExp\(r'\^\(\\d\+\\\.\?\\d\*\|\\\.\\d\+\)\$'\)" dotAll="true" id="calculator_state.cost_entry.not_a_number_taken">
+            <mutation text="RegExp(r'^(\d+\.?\d*|\.\d+)')"/>
+            <mutation text="RegExp(r'^(\d+\.?\d*)$')"/>
+            <mutation text="RegExp(r'^(\d+|\.\d+)$')"/>
+            <mutation text="RegExp(r'(\d+\.?\d*|\.\d+)$')"/>
+        </regex>
+
+        <regex pattern="final\s*entry\s*=\s*field\.trim\(\);" dotAll="true" id="calculator_state.cost_entry.not_trimmed">
+            <mutation text="final entry = field;"/>
+        </regex>
+
+        <regex pattern="\?\s*CalculatorCostEntryRefusal\.tooLarge\s*:\s*null;" dotAll="true" id="calculator_state.cost_entry.refusals_swapped">
+            <mutation text="? CalculatorCostEntryRefusal.notANumber : null;"/>
+        </regex>
+
+        <!-- the digits before the point no longer follow the largest amount of
+             money (row 521) -->
+        <regex pattern="final\s*wholeDigitLimit\s*=\s*pill\s*==\s*DependentKeyId\.rate\s*\?\s*QuantityFormatter\.moneyLimit\.truncate\(\)\.toString\(\)\.length\s*:\s*_wasteWholeDigitLimit;" dotAll="true" id="calculator_state.too_long.limit_of_the_other">
+            <mutation text="final wholeDigitLimit = QuantityFormatter.moneyLimit.toString().length;"/>
         </regex>
 
         <!-- CA-1633 (row 525): a write the store refused says nothing -->
@@ -83,8 +100,7 @@
             <mutation text=""/>
         </regex>
 
-        <!-- a refused size or price, or the close, is left out of the equality
-             (with calculator_state.props.drop_close of calculator_bloc.xml) -->
+        <!-- a refused size or price, or the close, is left out of the equality -->
         <regex pattern="refusal,\s+sizeNotAdded,\s+refusedWrite,\s+closesCalculator,\s+openSettingSheet," dotAll="true" id="calculator_state.props.size_not_added_ignored.repaired">
             <mutation text="refusal, refusedWrite, closesCalculator, openSettingSheet,"/>
             <mutation text="refusal, sizeNotAdded, closesCalculator, openSettingSheet,"/>

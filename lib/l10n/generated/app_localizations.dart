@@ -4222,6 +4222,18 @@ abstract class AppLocalizations {
   /// **'Type a smaller number.'**
   String get calculatorCostEditorTooLargeError;
 
+  /// Error under the one field of the editor opened from the Rate pill of a cost, when the field is empty or holds more than a plain number, such as 15+2. The editor stays open and the last good rate stays
+  ///
+  /// In en, this message translates to:
+  /// **'Type only a number, for example 2.50.'**
+  String get calculatorRateEditorNotANumberError;
+
+  /// Error under the one field of the editor opened from the Waste pill of a cost, when the field is empty or holds more than a plain number, such as 10%. The editor stays open and the last good waste stays
+  ///
+  /// In en, this message translates to:
+  /// **'Type only a number, for example 12.5.'**
+  String get calculatorWasteEditorNotANumberError;
+
   /// Equals key of the calculator's size editor that adds the typed size to the stored sheet sizes
   ///
   /// In en, this message translates to:

@@ -26,23 +26,13 @@
             <mutation text=""/>
         </regex>
 
-        <regex pattern="return number != null &amp;&amp; number &gt;= 0 \? number : null;" dotAll="true" id="calculator_bloc.pill_field.unguarded">
-            <mutation text="return number;"/>
-            <mutation text="return number != null &amp;&amp; number &gt; 0 ? number : null;"/>
+        <regex pattern="state\.costEntryRefusal\(pill,\s*field\)\s*==\s*null\s*\?\s*double\.parse\(field\.trim\(\)\)\s*:\s*null;" dotAll="true" id="calculator_bloc.pill_field.unguarded">
+            <mutation text="double.tryParse(field.trim());"/>
+            <mutation text="state.costEntryRefusal(pill, field) == null ? double.parse(field.trim()) : 0;"/>
         </regex>
 
-        <!-- row 529: a waste of 100% or more, or a rate too large, is
-             stored -->
-        <regex pattern="if \(state\.costEntryTooLarge\(pill, field\)\) return null;" dotAll="true" id="calculator_bloc.pill_field.too_large_stored">
-            <mutation text=""/>
-        </regex>
-
-        <!-- a field left as the editor opened it writes back the two
-             decimals it shows; the stored number typed another way is
-             stored again; each pill is held to its own number -->
-        <regex pattern="if \(field == state\._editorNumber\(pill, stored\)\) return null;" dotAll="true" id="calculator_bloc.pill_field.untouched_rounds_the_store">
-            <mutation text=""/>
-        </regex>
+        <!-- the stored number typed another way is stored again; each pill
+             is held to its own number -->
 
         <regex pattern="return number == stored \? null : number;" dotAll="true" id="calculator_bloc.pill_field.same_number_stored">
             <mutation text="return number;"/>
@@ -86,18 +76,29 @@
             <mutation text="state.copyWith(tape: repriced)"/>
         </regex>
 
-        <regex pattern="_repriceIfStill\(emit, priced, rate\.copyWith\(dollars: stored\.dollars\)\)," dotAll="true" id="calculator_bloc.rate_edited.not_repriced">
+        <regex pattern="_repriceIfStill\(emit,\s*priced,\s*dollars:\s*stored\.dollars\)," dotAll="true" id="calculator_bloc.rate_edited.not_repriced">
             <mutation text="null,"/>
-            <mutation text="_repriceIfStill(emit, priced, rate.copyWith(wastePercent: stored.dollars)),"/>
+            <mutation text="_repriceIfStill(emit, priced, wastePercent: stored.dollars),"/>
         </regex>
 
-        <regex pattern="rate\.copyWith\(wastePercent: stored\.percent\),\s*\)," dotAll="true" id="calculator_bloc.waste_edited.stored_as_dollars">
-            <mutation text="rate.copyWith(dollars: stored.percent), ),"/>
+        <regex pattern="_repriceIfStill\(emit,\s*priced,\s*wastePercent:\s*stored\.percent\)," dotAll="true" id="calculator_bloc.waste_edited.stored_as_dollars">
+            <mutation text="null,"/>
+            <mutation text="_repriceIfStill(emit, priced, dollars: stored.percent),"/>
         </regex>
 
-        <regex pattern="if \(state\.tape != priced\) return;\s*final repriced = priced\.withLastCostAt\(rate\);" dotAll="true" id="calculator_bloc.reprice.over_another_tape">
-            <mutation text="final repriced = priced.withLastCostAt(rate);"/>
-            <mutation text="if (state.tape != priced) return; final repriced = state.tape.withLastCostAt(rate.copyWith(dollars: 0));"/>
+        <regex pattern="if\s*\(rate\s*==\s*null\s*\|\|\s*!_isTheCostOf\(priced,\s*rate\)\)\s*return;" dotAll="true" id="calculator_bloc.reprice.over_another_tape">
+            <mutation text="if (rate == null) return;"/>
+        </regex>
+
+        <!-- row 675: a second edit stored after the first is dropped, or prices
+             the cost without the first -->
+        <regex pattern="state\.tape\s*==\s*priced\s*\|\|\s*state\.tape\s*==\s*priced\.withLastCostAt\(rate\);" dotAll="true" id="calculator_bloc.reprice.second_edit_dropped">
+            <mutation text="state.tape == priced;"/>
+        </regex>
+
+        <regex pattern="final\s*repriced\s*=\s*state\.tape\.withLastCostAt\(\s*rate\.copyWith\(dollars:\s*dollars,\s*wastePercent:\s*wastePercent\),\s*\);" dotAll="true" id="calculator_bloc.reprice.first_edit_lost">
+            <mutation text="final repriced = state.tape.withLastCostAt(CostRate(unit: rate.unit, dollars: dollars ?? rate.dollars, wastePercent: wastePercent ?? 0));"/>
+            <mutation text="final repriced = priced.withLastCostAt(CostRate(unit: rate.unit, dollars: dollars ?? 12.3, wastePercent: wastePercent ?? rate.wastePercent));"/>
         </regex>
 
         <!-- the next key, a refused one too, leaves the Alert of a refused write -->
@@ -111,7 +112,7 @@
     </rules>
 
     <commands>
-        <command group="calculator_cost_pills_bloc" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_bloc_cost_pills_test.dart</command>
+        <command group="calculator_cost_pills_bloc" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_bloc_cost_pills_test.dart test/features/calculator/units/blocs/calculator_bloc_cost_repricing_test.dart</command>
     </commands>
 
     <threshold failure="85">
