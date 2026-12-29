@@ -1020,6 +1020,23 @@ void main() {
       );
     });
 
+    testWidgets('puts no band and no line on a Summary category row', (
+      tester,
+    ) async {
+      await tester.pumpWidget(makeTestableWidget(document()));
+
+      for (final category in MarkupCategory.values) {
+        expect(
+          find.byKey(DocumentPriceList.categoryBandKey(category)),
+          findsNothing,
+        );
+      }
+      expect(
+        find.byKey(DocumentPriceList.categoryRowKey(MarkupCategory.material)),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('has no price list where none is built yet', (tester) async {
       await tester.pumpWidget(makeTestableWidget(document(list: null)));
 

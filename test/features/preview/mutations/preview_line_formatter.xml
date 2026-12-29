@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- PREVIEW LINE FORMATTER MUTATION TESTING -->
+    <!-- Targets: which parts of a Detailed line's second line print, and how the quantity is written -->
+
+    <files>
+        <file>lib/features/preview/presentation/formatters/preview_line_formatter.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="if \(unitPrice == null\) return quantity;" dotAll="false" id="line_formatter.price_always_printed">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(unitPrice == null\) return quantity;" dotAll="false" id="line_formatter.price_check_negated">
+            <mutation text="if (unitPrice != null) return quantity;"/>
+        </regex>
+        <regex pattern="if \(deliveryFee == null\) \{" dotAll="false" id="line_formatter.delivery_check_negated">
+            <mutation text="if (deliveryFee != null) {"/>
+        </regex>
+        <regex pattern="if \(deliveryFee == null\) \{" dotAll="false" id="line_formatter.delivery_never_printed">
+            <mutation text="if (true) {"/>
+        </regex>
+        <regex pattern="if \(line\.quantityUnit\.isEmpty\) return number;" dotAll="false" id="line_formatter.empty_unit_prints_a_gap">
+            <mutation text="if (line.quantityUnit.isNotEmpty) return number;"/>
+        </regex>
+        <regex pattern="if \(line\.quantityUnit\.isEmpty\) return number;" dotAll="false" id="line_formatter.unit_always_printed">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="'#,##0\.##'," dotAll="false" id="line_formatter.one_decimal_only">
+            <mutation text="'#,##0.#',"/>
+        </regex>
+        <regex pattern="'#,##0\.##'," dotAll="false" id="line_formatter.no_thousands_separator">
+            <mutation text="'0.##',"/>
+        </regex>
+        <regex pattern="PreviewMoneyFormatter\.format\(unitPrice, l10n\.localeName\)" dotAll="false" id="line_formatter.price_is_the_fee">
+            <mutation text="PreviewMoneyFormatter.format(line.deliveryFeeCents ?? 0, l10n.localeName)"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="preview_line_formatter" expected-return="0">flutter test --timeout 2s --no-pub test/features/preview/units/presentation/formatters/preview_line_formatter_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="40" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

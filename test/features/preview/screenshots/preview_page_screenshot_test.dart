@@ -59,10 +59,83 @@ void main() {
       unitPriceCents: 14500,
     ),
   ];
+  const detailedSize = Size(390, 1500);
+  const detailedLines = [
+    MarkupLine(
+      id: 'flooring',
+      category: MarkupCategory.material,
+      quantity: 410.67,
+      unitPriceCents: 250,
+      name: 'Flooring — floor area',
+      quantityUnit: 'ft²',
+    ),
+    MarkupLine(
+      id: 'paint',
+      category: MarkupCategory.material,
+      quantity: 3.3,
+      printedQuantity: 3,
+      unitPriceCents: 5200,
+      name: 'Interior paint · ProClassic',
+      quantityUnit: 'gal',
+    ),
+    MarkupLine(
+      id: 'drywall',
+      category: MarkupCategory.material,
+      quantity: 14.575,
+      printedQuantity: 13.25,
+      unitPriceCents: 1450,
+      name: 'Drywall sheets ½"',
+      quantityUnit: 'sheets',
+    ),
+    MarkupLine(
+      id: 'seamTape',
+      category: MarkupCategory.material,
+      quantity: 3,
+      unitPriceCents: 900,
+      name: '3" Seam Tape',
+      quantityUnit: 'rolls',
+    ),
+    MarkupLine(
+      id: 'hang',
+      category: MarkupCategory.labor,
+      quantity: 16,
+      unitPriceCents: 5200,
+      name: 'Hang & finish',
+      quantityUnit: 'h',
+      rateUnit: 'h',
+    ),
+    MarkupLine(
+      id: 'closet',
+      category: MarkupCategory.labor,
+      quantity: 10,
+      unitPriceCents: 7250,
+      name: 'Closet shelving',
+      quantityUnit: 'h',
+      rateUnit: 'h',
+    ),
+    MarkupLine(
+      id: 'excavator',
+      category: MarkupCategory.equipment,
+      quantity: 4,
+      unitPriceCents: 14500,
+      name: 'Mini excavator',
+      quantityUnit: 'days',
+      rateUnit: 'day',
+    ),
+    MarkupLine(
+      id: 'excavator-delivery',
+      category: MarkupCategory.equipment,
+      quantity: 1,
+      unitPriceCents: 8500,
+      name: 'Delivery',
+      deliveryOfLineId: 'excavator',
+    ),
+  ];
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late StreamController<Either<Failure, CostEstimate>> estimateStream;
   late FakeSentEstimateRepository fakeSent;
+  late FakeMarkupLinesRepository fakeLines;
 
   setUpAll(loadAppFontsAll);
 
@@ -71,7 +144,7 @@ void main() {
     fakeSent = FakeSentEstimateRepository();
     final fakeEstimates = FakeCostEstimationRepository()
       ..watchEstimationStream = estimateStream.stream;
-    final fakeLines = FakeMarkupLinesRepository()..setLines(estimateId, lines);
+    fakeLines = FakeMarkupLinesRepository()..setLines(estimateId, lines);
     Modular.init(
       PreviewTestModule(FakeAppBootstrapFactory.create(), fakeLines),
     );
@@ -89,20 +162,25 @@ void main() {
     Modular.destroy();
   });
 
-  CostEstimate estimate({bool showMarkup = false}) =>
-      CostEstimate.defaultEstimate(
-        id: estimateId,
-        estimateName: 'Bedroom 2 — flooring & drywall',
-        markupConfiguration: fifteenPercent,
-        showMarkup: showMarkup,
-      );
+  CostEstimate estimate({
+    bool showMarkup = false,
+    EstimateDetailLevel? detailLevel,
+    MarkupConfiguration markup = fifteenPercent,
+  }) => CostEstimate.defaultEstimate(
+    id: estimateId,
+    estimateName: 'Bedroom 2 — flooring & drywall',
+    markupConfiguration: markup,
+    showMarkup: showMarkup,
+    detailLevel: detailLevel,
+  );
 
   Future<void> openPage(
     WidgetTester tester,
     ThemeData theme,
-    CostEstimate shown,
-  ) async {
-    tester.view.physicalSize = size;
+    CostEstimate shown, {
+    Size viewSize = size,
+  }) async {
+    tester.view.physicalSize = viewSize;
     tester.view.devicePixelRatio = ratio;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -159,6 +237,80 @@ void main() {
         find.byType(PreviewPage),
         matchesGoldenFile(
           'goldens/$testName/${size.width}x${size.height}/$testName$suffix.png',
+        ),
+      );
+    });
+
+    Future<void> expectDetailedGolden(
+      WidgetTester tester,
+      ThemeData theme,
+      String suffix,
+      String testName,
+      CostEstimate shown,
+    ) async {
+      fakeLines.setLines(estimateId, detailedLines);
+      await openPage(tester, theme, shown, viewSize: detailedSize);
+
+      await expectLater(
+        find.byType(PreviewPage),
+        matchesGoldenFile(
+          'goldens/$testName/${detailedSize.width}x${detailedSize.height}/$testName$suffix.png',
+        ),
+      );
+    }
+
+    testWidgets('Detailed, the markup as its own line', (tester) async {
+      await expectDetailedGolden(
+        tester,
+        theme,
+        suffix,
+        'preview_detailed_markup_own_line',
+        estimate(showMarkup: true, detailLevel: EstimateDetailLevel.detailed),
+      );
+    });
+
+    testWidgets('Detailed, the markup in the prices', (tester) async {
+      await expectDetailedGolden(
+        tester,
+        theme,
+        suffix,
+        'preview_detailed_markup_in_prices',
+        estimate(detailLevel: EstimateDetailLevel.detailed),
+      );
+    });
+
+    testWidgets('Detailed, a dollar markup in the prices', (tester) async {
+      await expectDetailedGolden(
+        tester,
+        theme,
+        suffix,
+        'preview_detailed_dollar_markup_in_prices',
+        estimate(
+          detailLevel: EstimateDetailLevel.detailed,
+          markup: const MarkupConfiguration(
+            overallType: MarkupType.overall,
+            overallValue: MarkupValue(type: MarkupValueType.amount, value: 500),
+          ),
+        ),
+      );
+    });
+
+    testWidgets('Detailed, 0%', (tester) async {
+      await expectDetailedGolden(
+        tester,
+        theme,
+        suffix,
+        'preview_detailed_zero_markup',
+        estimate(
+          showMarkup: true,
+          detailLevel: EstimateDetailLevel.detailed,
+          markup: const MarkupConfiguration(
+            overallType: MarkupType.overall,
+            overallValue: MarkupValue(
+              type: MarkupValueType.percentage,
+              value: 0,
+            ),
+          ),
         ),
       );
     });
