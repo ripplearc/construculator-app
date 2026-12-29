@@ -881,7 +881,7 @@ class _SaveAsDefaultHint extends StatelessWidget {
   }
 }
 
-// TODO: [CA-1510] use CoreUI's text link once it exists. https://ripplearc.youtrack.cloud/issue/CA-1510
+// TODO: [CA-1510] use CoreTextLink here. https://ripplearc.youtrack.cloud/issue/CA-1510
 class _SaveAsDefaultLink extends StatelessWidget {
   final bool isSaving;
   final VoidCallback onTap;

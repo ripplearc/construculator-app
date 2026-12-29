@@ -183,7 +183,7 @@ class _MaterialRateLookupSheetState extends State<MaterialRateLookupSheet> {
                                 setState(() => _search(query)),
                           ),
                         ),
-                        // TODO: [CA-1482] show CoreUI's progress bar here while a search runs, above the rows kept from the last search. https://ripplearc.youtrack.cloud/issue/CA-1482
+                        // TODO: [CA-1755] show CoreProgressBar here while a search runs, above the rows kept from the last search. https://ripplearc.youtrack.cloud/issue/CA-1755
                         const SizedBox(height: CoreSpacing.space6),
                         if (entries.isNotEmpty || hasReadError)
                           Padding(
@@ -331,7 +331,7 @@ class _SampleGroup extends StatelessWidget {
           ),
         ),
         const SizedBox(height: CoreSpacing.space2),
-        // TODO: [CA-1510] use CoreUI's inline notice once it exists. https://ripplearc.youtrack.cloud/issue/CA-1510
+        // TODO: [CA-1510] use CoreAlertNote here. https://ripplearc.youtrack.cloud/issue/CA-1510
         Padding(
           padding: _textInset,
           child: Container(
@@ -386,7 +386,7 @@ class _SampleGroup extends StatelessWidget {
           CoreListRow.selectable(
             key: Key('sample_rate_row_${row.id}'),
             title: row.productName,
-            // TODO: [CA-1510] show the price per unit as a second line under the price once CoreListRow has one. https://ripplearc.youtrack.cloud/issue/CA-1510
+            // TODO: [CA-1510] show the price per unit under the price with valueSubtitle. https://ripplearc.youtrack.cloud/issue/CA-1510
             subtitle: [
               ?row.details,
               if (columnUnit != null)
