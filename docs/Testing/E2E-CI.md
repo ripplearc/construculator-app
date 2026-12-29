@@ -33,7 +33,7 @@ policy below exists largely to absorb it.
 ## What the workflow does
 
 1. Checks out the app (the PR's head branch for `#RunE2E`, else the triggering ref).
-2. Installs Flutter (pinned to `.fvmrc`'s `3.44.4`) and the Patrol CLI.
+2. Installs Flutter (pinned to `.fvmrc`'s `3.44.9`) and the Patrol CLI.
 3. Starts the E2E backend via `.github/actions/e2e-env` (full `supabase start`
    plus PowerSync — the same stack `scripts/e2e/start_env.sh` starts locally).
 4. Writes `assets/env/.env.dev` from the running stack via
