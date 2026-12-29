@@ -11,6 +11,7 @@ void main() {
     late List<Uri> launchedUris;
 
     UrlLauncherImpl launcherWith(LaunchExternalApplication launch) =>
+        // ignore: no_direct_instantiation, reason: the test hands in its own launch call, which the module cannot take
         UrlLauncherImpl(launch: launch);
 
     UrlLauncherImpl launcherThatOpens({required bool opens}) =>
@@ -39,6 +40,7 @@ void main() {
     });
 
     test('reports false instead of throwing when the platform fails', () async {
+      // ignore: no_direct_instantiation, reason: the test hands in its own launch call, which the module cannot take
       final launcher = UrlLauncherImpl(
         launch: (_) async => throw PlatformException(code: 'ACTIVITY_NOT_FOUND'),
       );
@@ -49,6 +51,7 @@ void main() {
     });
 
     test('reports false instead of throwing when the plugin is missing', () async {
+      // ignore: no_direct_instantiation, reason: the test hands in its own launch call, which the module cannot take
       final launcher = UrlLauncherImpl(
         launch: (_) async => throw MissingPluginException('launch'),
       );

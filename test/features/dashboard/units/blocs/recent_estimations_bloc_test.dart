@@ -6,13 +6,13 @@ import 'package:construculator/libraries/auth/auth_library_module.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/estimation/data/models/cost_estimate_dto.dart';
 import 'package:construculator/libraries/estimation/domain/estimation_error_type.dart';
+import 'package:construculator/libraries/estimation/domain/repositories/cost_estimation_repository.dart';
 import 'package:construculator/libraries/estimation/estimation_library_module.dart';
 import 'package:construculator/libraries/estimation/testing/fake_cost_estimates_database.dart';
 import 'package:construculator/libraries/estimation/testing/fake_cost_estimation_repository.dart';
 import 'package:construculator/libraries/powersync/interfaces/powersync_database_wrapper.dart';
 import 'package:construculator/libraries/project/interfaces/current_project_notifier.dart';
 import 'package:construculator/libraries/project/project_library_module.dart';
-import 'package:construculator/libraries/project/testing/fake_current_project_notifier.dart';
 import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
 import 'package:flutter_modular/flutter_modular.dart';
@@ -82,6 +82,15 @@ void main() {
 
   void seedEstimationTable(List<Map<String, dynamic>> rows) {
     fakePhoneDatabase.seedRows(rows);
+  }
+
+  RecentEstimationsBloc blocOver(CostEstimationRepository repository) {
+    final original = Modular.get<CostEstimationRepository>();
+    addTearDown(
+      () => Modular.replaceInstance<CostEstimationRepository>(original),
+    );
+    Modular.replaceInstance<CostEstimationRepository>(repository);
+    return Modular.get<RecentEstimationsBloc>();
   }
 
   final tDate = DateTime(2025, 1, 1, 8, 0);
@@ -158,21 +167,11 @@ void main() {
     'emits RecentEstimationsError when the estimations stream errors '
     'instead of leaving the section stuck on loading',
     build: () {
-      // Constructed directly over a repository fake whose stream errors:
-      // the module-bound repository surfaces failures as Left values, so a
-      // raw stream error is only reachable this way.
+      // The module's own repository surfaces failures as Left values, so a
+      // raw stream error needs a repository fake.
       final fakeRepository = FakeCostEstimationRepository()
         ..streamFactory = (() => Stream.error(Exception('stream broke')));
-      final notifier = FakeCurrentProjectNotifier(
-        initialProjectId: testProjectId,
-      );
-      return RecentEstimationsBloc(
-        watchRecentEstimationsUseCase: WatchRecentEstimationsUseCase(
-          fakeRepository,
-          notifier,
-        ),
-        currentProjectNotifier: notifier,
-      );
+      return blocOver(fakeRepository);
     },
     act: (bloc) => bloc.add(const RecentEstimationsWatchStarted()),
     expect: () => [
@@ -189,16 +188,7 @@ void main() {
         ..streamFactory = (() => Stream.error(
           const EstimationFailure(errorType: EstimationErrorType.timeoutError),
         ));
-      final notifier = FakeCurrentProjectNotifier(
-        initialProjectId: testProjectId,
-      );
-      return RecentEstimationsBloc(
-        watchRecentEstimationsUseCase: WatchRecentEstimationsUseCase(
-          fakeRepository,
-          notifier,
-        ),
-        currentProjectNotifier: notifier,
-      );
+      return blocOver(fakeRepository);
     },
     act: (bloc) => bloc.add(const RecentEstimationsWatchStarted()),
     expect: () => [

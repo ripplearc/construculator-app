@@ -45,6 +45,7 @@ void main() {
 
   setUp(() {
     database = FakeCalculationSessionsDatabase();
+    // ignore: no_direct_instantiation, reason: the module does not export the data source
     dataSource = PowerSyncLocalCalculationSessionDataSource(database: database);
   });
 

@@ -2,21 +2,36 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:async/async.dart';
+import 'package:construculator/libraries/consent/consent_library_module.dart';
+import 'package:construculator/libraries/consent/data/data_source/interfaces/local_consent_data_source.dart';
+import 'package:construculator/libraries/consent/data/data_source/interfaces/remote_consent_data_source.dart';
 import 'package:construculator/libraries/consent/data/models/consent_version_dto.dart';
 import 'package:construculator/libraries/consent/data/models/user_consent_dto.dart';
-import 'package:construculator/libraries/consent/data/repositories/consent_repository_impl.dart';
 import 'package:construculator/libraries/consent/domain/entities/consent_status_entity.dart';
+import 'package:construculator/libraries/consent/domain/repositories/consent_repository.dart';
 import 'package:construculator/libraries/consent/domain/types/consent_error_type.dart';
 import 'package:construculator/libraries/consent/domain/types/consent_types.dart';
+import 'package:construculator/libraries/consent/interfaces/consent_audit_metadata.dart';
 import 'package:construculator/libraries/consent/testing/fake_consent_audit_metadata.dart';
 import 'package:construculator/libraries/consent/testing/fake_local_consent_data_source.dart';
 import 'package:construculator/libraries/consent/testing/fake_remote_consent_data_source.dart';
 import 'package:construculator/libraries/errors/failures.dart';
+import 'package:construculator/libraries/supabase/interfaces/supabase_wrapper.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
+import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
+import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../../../utils/sentry_text_expectations.dart';
+
+class _ConsentTestModule extends Module {
+  @override
+  List<Module> get imports => [
+    ConsentLibraryModule(FakeAppBootstrapFactory.create()),
+  ];
+}
 
 void main() {
   const type = ConsentType.termsAndPrivacy;
@@ -26,7 +41,7 @@ void main() {
   late FakeRemoteConsentDataSource remote;
   late FakeSupabaseWrapper supabase;
   late FakeClockImpl clock;
-  late ConsentRepositoryImpl repository;
+  late ConsentRepository repository;
 
   ConsentVersionDto version(int number) => ConsentVersionDto(
     id: 'version-$number',
@@ -52,19 +67,23 @@ void main() {
     supabase = FakeSupabaseWrapper(clock: clock);
     supabase.setInternalUserId(userId);
 
-    repository = ConsentRepositoryImpl(
-      localDataSource: local,
-      remoteDataSource: remote,
-      supabaseWrapper: supabase,
-      clock: clock,
-      auditMetadata: FakeConsentAuditMetadata(
-        appVersion: '2.3.1',
-        platform: 'android',
-      ),
+    Modular.init(_ConsentTestModule());
+    // Modular keeps the repository of the first test across destroy.
+    Modular.dispose<ConsentRepository>();
+    Modular.replaceInstance<LocalConsentDataSource>(local);
+    Modular.replaceInstance<RemoteConsentDataSource>(remote);
+    Modular.replaceInstance<SupabaseWrapper>(supabase);
+    Modular.replaceInstance<Clock>(clock);
+    Modular.replaceInstance<ConsentAuditMetadata>(
+      FakeConsentAuditMetadata(appVersion: '2.3.1', platform: 'android'),
     );
+    repository = Modular.get<ConsentRepository>();
   });
 
-  tearDown(() => local.dispose());
+  tearDown(() async {
+    await local.dispose();
+    Modular.destroy();
+  });
 
   group('getCachedConsentStatus', () {
     test(

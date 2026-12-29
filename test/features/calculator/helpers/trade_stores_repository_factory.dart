@@ -18,7 +18,9 @@ class TradeStoresRepositoryFactory {
     String userId = 'user-1',
   }) {
     final clock = FakeClockImpl(now);
+    // ignore: no_direct_instantiation, reason: some callers already run a module, and a second one cannot start
     return TradeStoresRepositoryImpl(
+      // ignore: no_direct_instantiation, reason: some callers already run a module, and a second one cannot start
       dataSource: PowerSyncLocalTradeStoresDataSource(database: database),
       supabaseWrapper: FakeSupabaseWrapper(clock: clock)
         ..setInternalUserId(userId),

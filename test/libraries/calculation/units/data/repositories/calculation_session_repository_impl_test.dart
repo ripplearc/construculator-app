@@ -1,28 +1,50 @@
 import 'dart:convert';
 
 import 'package:async/async.dart';
-import 'package:construculator/libraries/calculation/data/data_source/powersync_local_calculation_session_data_source.dart';
+import 'package:construculator/app/app_bootstrap.dart';
+import 'package:construculator/libraries/calculation/calculation_library_module.dart';
 import 'package:construculator/libraries/calculation/data/models/tape_chip_codec.dart';
-import 'package:construculator/libraries/calculation/data/repositories/calculation_session_repository_impl.dart';
 import 'package:construculator/libraries/calculation/domain/entities/calculation_session.dart';
+import 'package:construculator/libraries/calculation/domain/repositories/calculation_session_repository.dart';
 import 'package:construculator/libraries/calculator_engine/calculator_engine.dart';
 import 'package:construculator/libraries/either/either.dart';
 import 'package:construculator/libraries/errors/calculator_error_type.dart';
 import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
+import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
+import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:powersync/powersync.dart';
 
+import '../../../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../helpers/fake_calculation_sessions_database.dart';
+
+class _CalculationTestModule extends Module {
+  _CalculationTestModule(this.appBootstrap);
+
+  final AppBootstrap appBootstrap;
+
+  @override
+  List<Module> get imports => [CalculationLibraryModule(appBootstrap)];
+}
 
 void main() {
   late FakeCalculationSessionsDatabase database;
-  late PowerSyncLocalCalculationSessionDataSource dataSource;
-  late FakeSupabaseWrapper supabase;
   late FakeClockImpl clock;
-  late CalculationSessionRepositoryImpl repository;
+  late CalculationSessionRepository repository;
   final banked = DateTime.utc(2026, 11, 25, 9, 30);
+  final supabase = FakeSupabaseWrapper(clock: FakeClockImpl(banked));
+  final bootstrap = FakeAppBootstrapFactory.create(supabaseWrapper: supabase);
+
+  // Modular keeps the repository of the first test across destroy, so it is
+  // disposed before each new one.
+  CalculationSessionRepository repositoryWith(FakeClockImpl clock) {
+    Modular.dispose<CalculationSessionRepository>();
+    Modular.replaceInstance<Clock>(clock);
+    return Modular.get<CalculationSessionRepository>();
+  }
 
   Matcher isRight(Object? value) => predicate<Either<Failure, Object?>>(
     (result) => result.fold((_) => false, (v) => v == value),
@@ -81,21 +103,22 @@ void main() {
 
   setUp(() {
     database = FakeCalculationSessionsDatabase();
-    dataSource = PowerSyncLocalCalculationSessionDataSource(database: database);
     clock = FakeClockImpl(banked);
-    supabase = FakeSupabaseWrapper(clock: clock)..setInternalUserId('user-1');
-    repository = CalculationSessionRepositoryImpl(
-      dataSource: dataSource,
-      supabaseWrapper: supabase,
-      clock: clock,
-    );
+    supabase
+      ..reset()
+      ..setInternalUserId('user-1');
+    Modular.init(_CalculationTestModule(bootstrap));
+    Modular.replaceInstance<PowerSyncDatabase>(database);
+    repository = repositoryWith(clock);
   });
 
   tearDown(() async {
     repository.dispose();
     await database.closeChanges();
-    supabase.dispose();
+    Modular.destroy();
   });
+
+  tearDownAll(supabase.dispose);
 
   group('CalculationSessionRepositoryImpl', () {
     test('banking a tape that ends on a result keeps the result, its text '
@@ -405,11 +428,7 @@ void main() {
       'it equals the session read back and the one the watch lists',
       () async {
         final localClock = FakeClockImpl(DateTime(2026, 11, 25, 9, 30));
-        final local = CalculationSessionRepositoryImpl(
-          dataSource: dataSource,
-          supabaseWrapper: supabase,
-          clock: localClock,
-        );
+        final local = repositoryWith(localClock);
         final session = right(await local.bankSession(pressed('2 + 3 =')));
         expect(session.createdAt.isUtc, isTrue);
         expect(session.createdAt, localClock.now().toUtc());

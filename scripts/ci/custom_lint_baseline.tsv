@@ -3,27 +3,3 @@
 # problem is corrected. Do not add new problems.
 feature_module_isolation	lib/features/global_search/global_search_module.dart	import 'package:construculator/features/dashboard/presentation/bloc/project_dropdown_bloc/project_dropdown_bloc.dart';
 feature_module_isolation	lib/features/global_search/presentation/pages/global_search_page.dart	import 'package:construculator/features/dashboard/presentation/bloc/project_dropdown_bloc/project_dropdown_bloc.dart';
-no_direct_instantiation	test/features/calculator/helpers/trade_stores_repository_factory.dart	dataSource: PowerSyncLocalTradeStoresDataSource(database: database),
-no_direct_instantiation	test/features/calculator/helpers/trade_stores_repository_factory.dart	return TradeStoresRepositoryImpl(
-no_direct_instantiation	test/features/calculator/units/data/data_source/powersync_local_group_order_data_source_test.dart	dataSource = PowerSyncLocalGroupOrderDataSource(database: database);
-no_direct_instantiation	test/features/calculator/units/data/repositories/group_order_repository_impl_test.dart	dataSource = PowerSyncLocalGroupOrderDataSource(database: database);
-no_direct_instantiation	test/features/calculator/units/data/repositories/group_order_repository_impl_test.dart	dataSource: PowerSyncLocalGroupOrderDataSource(database: database),
-no_direct_instantiation	test/features/calculator/units/data/repositories/group_order_repository_impl_test.dart	final restarted = GroupOrderRepositoryImpl(
-no_direct_instantiation	test/features/calculator/units/data/repositories/group_order_repository_impl_test.dart	repository = GroupOrderRepositoryImpl(
-no_direct_instantiation	test/features/calculator/utils/calculator_test_harness.dart	CalculatorPreferencesRepositoryImpl(
-no_direct_instantiation	test/features/dashboard/units/blocs/recent_estimations_bloc_test.dart	return RecentEstimationsBloc(
-no_direct_instantiation	test/features/dashboard/units/blocs/recent_estimations_bloc_test.dart	return RecentEstimationsBloc(
-no_direct_instantiation	test/features/dashboard/units/blocs/recent_estimations_bloc_test.dart	watchRecentEstimationsUseCase: WatchRecentEstimationsUseCase(
-no_direct_instantiation	test/features/dashboard/units/blocs/recent_estimations_bloc_test.dart	watchRecentEstimationsUseCase: WatchRecentEstimationsUseCase(
-no_direct_instantiation	test/features/estimations/widgets/pages/cost_estimation_details_page_test.dart	LastUsedUnitRepositoryImpl(
-no_direct_instantiation	test/libraries/calculation/units/data/data_source/powersync_local_calculation_session_data_source_test.dart	dataSource = PowerSyncLocalCalculationSessionDataSource(database: database);
-no_direct_instantiation	test/libraries/calculation/units/data/repositories/calculation_session_repository_impl_test.dart	dataSource = PowerSyncLocalCalculationSessionDataSource(database: database);
-no_direct_instantiation	test/libraries/calculation/units/data/repositories/calculation_session_repository_impl_test.dart	final local = CalculationSessionRepositoryImpl(
-no_direct_instantiation	test/libraries/calculation/units/data/repositories/calculation_session_repository_impl_test.dart	repository = CalculationSessionRepositoryImpl(
-no_direct_instantiation	test/libraries/consent/units/data/consent_audit_metadata_impl_test.dart	metadata = ConsentAuditMetadataImpl(appVersion: '2.3.1');
-no_direct_instantiation	test/libraries/consent/units/data/repositories/consent_repository_impl_test.dart	repository = ConsentRepositoryImpl(
-no_direct_instantiation	test/libraries/powersync/units/connectors/supabase_powersync_connector_test.dart	clockedConnector = SupabasePowerSyncConnector(
-no_direct_instantiation	test/libraries/url_launcher/units/url_launcher_impl_test.dart	UrlLauncherImpl(launch: launch);
-no_direct_instantiation	test/libraries/url_launcher/units/url_launcher_impl_test.dart	final launcher = UrlLauncherImpl(
-no_direct_instantiation	test/libraries/url_launcher/units/url_launcher_impl_test.dart	final launcher = UrlLauncherImpl(
-no_direct_instantiation	test/utils/fake_project_dropdown_bloc_factory.dart	return ProjectDropdownBloc(

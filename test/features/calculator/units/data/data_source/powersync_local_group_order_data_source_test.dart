@@ -1,23 +1,36 @@
 import 'package:async/async.dart';
-import 'package:construculator/features/calculator/data/data_source/powersync_local_group_order_data_source.dart';
+import 'package:construculator/features/calculator/calculator_module.dart';
+import 'package:construculator/features/calculator/data/data_source/interfaces/local_group_order_data_source.dart';
+import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:powersync/powersync.dart';
 
+import '../../../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../helpers/fake_trade_stores_database.dart';
 
 void main() {
   late FakeTradeStoresDatabase database;
-  late PowerSyncLocalGroupOrderDataSource dataSource;
+  late LocalGroupOrderDataSource dataSource;
   final set = DateTime.utc(2026, 11, 25, 9);
   const basicFirst = ['Basic Geometry', 'Shapes', 'Materials', 'Unit', 'Trig'];
   const unitFirst = ['Unit', 'Basic Geometry', 'Shapes', 'Materials', 'Trig'];
 
   setUp(() {
     database = FakeTradeStoresDatabase();
-    dataSource = PowerSyncLocalGroupOrderDataSource(database: database);
+    Modular.init(
+      CalculatorModule(
+        FakeAppBootstrapFactory.create(powerSyncDatabase: database),
+      ),
+    );
+    // Modular keeps the first test's database across destroy; without this
+    // every later test would run on a closed one.
+    Modular.replaceInstance<PowerSyncDatabase>(database);
+    dataSource = Modular.get<LocalGroupOrderDataSource>();
   });
 
   tearDown(() async {
     await dataSource.dispose();
+    Modular.destroy();
     await database.closeChanges();
   });
 

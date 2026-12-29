@@ -39,6 +39,7 @@ class FakeProjectDropdownBlocFactory {
         ),
       );
     }
+    // ignore: no_direct_instantiation, reason: the module that the callers start does not bind this bloc
     return ProjectDropdownBloc(
       projectRepository: projectRepository ?? FakeProjectRepository(),
       authManager: authManager,

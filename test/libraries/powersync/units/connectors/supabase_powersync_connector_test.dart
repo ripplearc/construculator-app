@@ -5,7 +5,6 @@ import 'package:construculator/app/app_bootstrap.dart';
 import 'package:construculator/libraries/auth/check/interfaces/check_finished_state.dart';
 import 'package:construculator/libraries/auth/check/testing/fake_active_user_provider.dart';
 import 'package:construculator/libraries/config/testing/fake_env_loader.dart';
-import 'package:construculator/libraries/powersync/data/connectors/supabase_powersync_connector.dart';
 import 'package:construculator/libraries/powersync/models/schema.dart';
 import 'package:construculator/libraries/powersync/powersync_module.dart';
 import 'package:construculator/libraries/powersync/testing/fake_cost_item_refusal_database.dart';
@@ -14,6 +13,7 @@ import 'package:construculator/libraries/supabase/data/supabase_types.dart';
 import 'package:construculator/libraries/supabase/database_constants.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_user.dart';
 import 'package:construculator/libraries/supabase/testing/fake_supabase_wrapper.dart';
+import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_modular/flutter_modular.dart';
@@ -453,18 +453,25 @@ void main() {
           'calculation': '{"quantity": 2.0}',
         };
         late FakeCostItemRefusalDatabase phone;
-        late SupabasePowerSyncConnector clockedConnector;
+        late PowerSyncBackendConnector clockedConnector;
         late String? Function() activeUser;
+        late Clock moduleClock;
 
         setUp(() {
           activeUser = () => fakeSupabase.currentUser?.id;
           phone = FakeCostItemRefusalDatabase()..seedCostItem(phoneLine);
-          clockedConnector = SupabasePowerSyncConnector(
-            supabaseWrapper: fakeSupabase,
-            envLoader: fakeEnvLoader,
-            clock: FakeClockImpl(refusedAt),
-            activeUserId: () => activeUser(),
-          );
+          _activeUserOf = () => activeUser();
+          // Modular keeps the connector of the first test across destroy.
+          Modular.dispose<PowerSyncBackendConnector>();
+          moduleClock = Modular.get<Clock>();
+          Modular.replaceInstance<Clock>(FakeClockImpl(refusedAt));
+          clockedConnector = Modular.get<PowerSyncBackendConnector>();
+        });
+
+        tearDown(() {
+          // The other groups get a new connector with the module's clock.
+          Modular.replaceInstance<Clock>(moduleClock);
+          Modular.dispose<PowerSyncBackendConnector>();
         });
 
         void refuseWithRlsDenial({required bool onUpdate}) {

@@ -202,6 +202,7 @@ void main() {
     Modular.to.navigate(route);
     await pumpFrames(tester, settle: settle);
     Modular.replaceInstance<LastUsedUnitRepository>(
+      // ignore: no_direct_instantiation, reason: replaces the module's repository with one over the test's storage
       LastUsedUnitRepositoryImpl(
         storage: storage,
         authRepository: Modular.get<AuthRepository>(),

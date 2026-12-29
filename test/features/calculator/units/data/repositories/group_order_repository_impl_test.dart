@@ -1,5 +1,6 @@
 import 'package:async/async.dart';
-import 'package:construculator/features/calculator/data/data_source/powersync_local_group_order_data_source.dart';
+import 'package:construculator/features/calculator/calculator_module.dart';
+import 'package:construculator/features/calculator/data/data_source/interfaces/local_group_order_data_source.dart';
 import 'package:construculator/features/calculator/data/repositories/group_order_repository_impl.dart';
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/libraries/either/either.dart';
@@ -8,13 +9,16 @@ import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/logging/app_logger.dart';
 import 'package:construculator/libraries/sentry/fake_sentry_wrapper.dart';
 import 'package:construculator/libraries/time/testing/fake_clock_impl.dart';
+import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:powersync/powersync.dart';
 
+import '../../../../../utils/fake_app_bootstrap_factory.dart';
 import '../../../helpers/fake_trade_stores_database.dart';
 
 void main() {
   late FakeTradeStoresDatabase database;
-  late PowerSyncLocalGroupOrderDataSource dataSource;
+  late LocalGroupOrderDataSource dataSource;
   late FakeClockImpl clock;
   late GroupOrderRepositoryImpl repository;
   const defaults = ['Basic Geometry', 'Shapes', 'Materials', 'Unit', 'Trig'];
@@ -31,8 +35,16 @@ void main() {
 
   setUp(() {
     database = FakeTradeStoresDatabase();
-    dataSource = PowerSyncLocalGroupOrderDataSource(database: database);
+    Modular.init(
+      CalculatorModule(
+        FakeAppBootstrapFactory.create(powerSyncDatabase: database),
+      ),
+    );
+    // Modular keeps the first test's database across destroy.
+    Modular.replaceInstance<PowerSyncDatabase>(database);
+    dataSource = Modular.get<LocalGroupOrderDataSource>();
     clock = FakeClockImpl(DateTime.utc(2026, 11, 25, 9));
+    // ignore: no_direct_instantiation, reason: the test hands in its own default order, which the module cannot take
     repository = GroupOrderRepositoryImpl(
       dataSource: dataSource,
       clock: clock,
@@ -43,6 +55,7 @@ void main() {
   tearDown(() async {
     repository.dispose();
     await database.closeChanges();
+    Modular.destroy();
   });
 
   group('GroupOrderRepositoryImpl', () {
@@ -59,8 +72,10 @@ void main() {
       await events.cancel();
 
       // a restart: a new data source and repository over the same database
+      Modular.dispose<LocalGroupOrderDataSource>();
+      // ignore: no_direct_instantiation, reason: the test hands in its own default order, which the module cannot take
       final restarted = GroupOrderRepositoryImpl(
-        dataSource: PowerSyncLocalGroupOrderDataSource(database: database),
+        dataSource: Modular.get<LocalGroupOrderDataSource>(),
         clock: clock,
         defaultOrder: defaults,
       );

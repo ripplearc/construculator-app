@@ -1,16 +1,31 @@
-import 'package:construculator/libraries/consent/data/consent_audit_metadata_impl.dart';
+import 'package:construculator/libraries/consent/consent_library_module.dart';
+import 'package:construculator/libraries/consent/interfaces/consent_audit_metadata.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_modular/flutter_modular.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../../utils/fake_app_bootstrap_factory.dart';
+
+class _ConsentTestModule extends Module {
+  @override
+  List<Module> get imports => [
+    ConsentLibraryModule(FakeAppBootstrapFactory.create(appVersion: '2.3.1')),
+  ];
+}
 
 void main() {
   group('ConsentAuditMetadataImpl', () {
-    late ConsentAuditMetadataImpl metadata;
+    late ConsentAuditMetadata metadata;
 
     setUp(() {
-      metadata = ConsentAuditMetadataImpl(appVersion: '2.3.1');
+      Modular.init(_ConsentTestModule());
+      metadata = Modular.get<ConsentAuditMetadata>();
     });
 
-    tearDown(() => debugDefaultTargetPlatformOverride = null);
+    tearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      Modular.destroy();
+    });
 
     test('reports the app version it was built with', () {
       expect(metadata.appVersion, '2.3.1');

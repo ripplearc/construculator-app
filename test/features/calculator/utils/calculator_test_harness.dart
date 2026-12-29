@@ -74,8 +74,8 @@ class CalculatorTestHarness {
   );
 
   /// The real repository over the fakes.
-  // ignore: no_direct_instantiation
   late final CalculatorPreferencesRepositoryImpl repository =
+      // ignore: no_direct_instantiation, reason: the harness starts no module
       CalculatorPreferencesRepositoryImpl(
         authNotifier: authNotifier,
         authManager: authManager,
