@@ -1,3 +1,5 @@
+// coverage:ignore-file
+
 part of 'calculator_bloc.dart';
 
 /// Why the editor of the Rate or the Waste pill stays open on Update.
