@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- DETAILED PRICE LIST MAPPER MUTATION TESTING -->
+    <!-- Targets: cost versus charge per line, which lines print a unit price, and folding a delivery fee into its line -->
+
+    <files>
+        <file>lib/features/preview/domain/mappers/detailed_price_list_mapper.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="final markupIsOwnLine = summary\.markup != null;" dotAll="false" id="detailed.own_line.negated">
+            <mutation text="final markupIsOwnLine = summary.markup == null;"/>
+        </regex>
+        <regex pattern="final markupIsOwnLine = summary\.markup != null;" dotAll="false" id="detailed.own_line.always_false">
+            <mutation text="final markupIsOwnLine = false;"/>
+        </regex>
+        <regex pattern="markupIsOwnLine \? amount\.costCents : amount\.amountCents" dotAll="false" id="detailed.shown_amount.swaps_cost_and_charge">
+            <mutation text="markupIsOwnLine ? amount.amountCents : amount.costCents"/>
+        </regex>
+        <regex pattern="markupIsOwnLine \? amount\.costCents : amount\.amountCents" dotAll="false" id="detailed.shown_amount.always_charge">
+            <mutation text="amount.amountCents"/>
+        </regex>
+        <regex pattern="if \(line\.category == MarkupCategory\.material\) return null;" dotAll="false" id="detailed.unit_price.material_prints_a_price">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(line\.category == MarkupCategory\.material\) return null;" dotAll="false" id="detailed.unit_price.labor_loses_its_price">
+            <mutation text="if (line.category != MarkupCategory.material) return null;"/>
+        </regex>
+        <regex pattern="return markupIsOwnLine \? line\.unitPriceCents : amount\.unitPriceCents;" dotAll="false" id="detailed.unit_price.swaps_cost_and_marked_up_price">
+            <mutation text="return markupIsOwnLine ? amount.unitPriceCents : line.unitPriceCents;"/>
+        </regex>
+        <regex pattern="return markupIsOwnLine \? line\.unitPriceCents : amount\.unitPriceCents;" dotAll="false" id="detailed.unit_price.always_marked_up">
+            <mutation text="return amount.unitPriceCents;"/>
+        </regex>
+        <regex pattern="quantity: line\.printedQuantity \?\? line\.quantity," dotAll="false" id="detailed.quantity.prints_the_priced_quantity">
+            <mutation text="quantity: line.quantity,"/>
+        </regex>
+        <regex pattern="quantity: line\.printedQuantity \?\? line\.quantity," dotAll="false" id="detailed.quantity.ignores_the_quantity">
+            <mutation text="quantity: line.printedQuantity ?? 0,"/>
+        </regex>
+        <regex pattern="\+ shownFee," dotAll="false" id="detailed.delivery.not_added_to_the_amount">
+            <mutation text="+ 0,"/>
+        </regex>
+        <regex pattern="unitPrice == null \|\| shownFee == 0" dotAll="false" id="detailed.delivery.printed_without_a_unit_price">
+            <mutation text="shownFee == 0"/>
+        </regex>
+        <regex pattern="unitPrice == null \|\| shownFee == 0" dotAll="false" id="detailed.delivery.printed_when_zero">
+            <mutation text="unitPrice == null"/>
+        </regex>
+        <regex pattern="unitPrice == null \|\| shownFee == 0" dotAll="false" id="detailed.delivery.printed_when_either_is_missing">
+            <mutation text="unitPrice == null &amp;&amp; shownFee == 0"/>
+        </regex>
+        <regex pattern="if \(!foldedFees\.contains\(i\)\)" dotAll="false" id="detailed.delivery.keeps_its_own_line">
+            <mutation text="if (true)"/>
+        </regex>
+        <regex pattern="if \(!foldedFees\.contains\(i\)\)" dotAll="false" id="detailed.delivery.hides_every_line">
+            <mutation text="if (foldedFees.contains(i))"/>
+        </regex>
+        <regex pattern="feeIndexByOwner\.putIfAbsent\(ownerIndex, \(\) =&gt; i\)" dotAll="false" id="detailed.delivery.last_fee_wins">
+            <mutation text="feeIndexByOwner[ownerIndex] = i"/>
+        </regex>
+        <regex pattern="if \(ownerIndex == -1\) return null;" dotAll="false" id="detailed.delivery.folds_into_a_missing_line">
+            <mutation text="if (ownerIndex != -1) return null;"/>
+        </regex>
+        <regex pattern="owner\.deliveryOfLineId == null &amp;&amp;" dotAll="false" id="detailed.delivery.folds_into_a_fee">
+            <mutation text="true &amp;&amp;"/>
+        </regex>
+        <regex pattern="owner\.category != MarkupCategory\.material" dotAll="false" id="detailed.delivery.folds_into_materials">
+            <mutation text="true"/>
+        </regex>
+        <regex pattern="if \(ownerId == null\) return null;" dotAll="false" id="detailed.delivery.plain_line_is_a_fee">
+            <mutation text="if (ownerId != null) return null;"/>
+        </regex>
+        <regex pattern="if \(line\.category == row\.category\) line," dotAll="false" id="detailed.rows.mixes_categories">
+            <mutation text="if (true) line,"/>
+        </regex>
+        <regex pattern="subtotalCents: summary\.subtotalCents," dotAll="false" id="detailed.totals.drops_the_subtotal">
+            <mutation text="subtotalCents: null,"/>
+        </regex>
+        <regex pattern="markup: summary\.markup," dotAll="false" id="detailed.totals.drops_the_markup_row">
+            <mutation text="markup: null,"/>
+        </regex>
+        <regex pattern="totalCents: summary\.totalCents," dotAll="false" id="detailed.totals.drops_the_total">
+            <mutation text="totalCents: 0,"/>
+        </regex>
+        <regex pattern="amountCents: row\.amountCents," dotAll="false" id="detailed.rows.drops_the_band_amount">
+            <mutation text="amountCents: 0,"/>
+        </regex>
+        <regex pattern="lines\.length == amounts\.length," dotAll="false" id="detailed.pairing.accepts_a_charge_of_other_lines">
+            <mutation text="true,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="detailed_price_list_mapper" expected-return="0">flutter test --timeout 2s --no-pub test/features/preview/units/domain/mappers/detailed_price_list_mapper_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="40" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

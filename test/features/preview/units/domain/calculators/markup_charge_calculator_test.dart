@@ -101,6 +101,11 @@ int _amountOf(MarkupCharge charge, String lineId) => charge.categories
     .firstWhere((line) => line.lineId == lineId)
     .amountCents;
 
+int? _unitPriceOf(MarkupCharge charge, String lineId) => charge.categories
+    .expand((category) => category.lines)
+    .firstWhere((line) => line.lineId == lineId)
+    .unitPriceCents;
+
 List<int> _categoryCharges(MarkupCharge charge) =>
     charge.categories.map((category) => category.chargeCents).toList();
 
@@ -377,6 +382,87 @@ void main() {
         expect(_category(charge, MarkupCategory.equipment).markupCents, 0);
         expect(charge.markupCents, 10000);
       });
+    });
+
+    group('unit price in the amount', () {
+      test('is the line unit price when there is no markup', () {
+        final charge = _charge(_estimate, _overall(_percent(0)));
+
+        expect(_unitPriceOf(charge, 'hangAndFinish'), 5200);
+        expect(_unitPriceOf(charge, 'flooring'), 250);
+      });
+
+      test('is the line unit price when a category has no value', () {
+        final charge = _charge(_estimate, _granular(material: _percent(20)));
+
+        expect(_unitPriceOf(charge, 'hangAndFinish'), 5200);
+      });
+
+      test('at 15% is the unit price rounded to the cent', () {
+        final charge = _charge(_estimate, _overall(_percent(15)));
+
+        expect(_unitPriceOf(charge, 'hangAndFinish'), 5980);
+        expect(_unitPriceOf(charge, 'excavator'), 16675);
+        expect(_unitPriceOf(charge, 'delivery'), 9775);
+        expect(_unitPriceOf(charge, 'flooring'), 288);
+      });
+
+      test('multiplied by the quantity gives the line amount', () {
+        final charge = _charge(_estimate, _overall(_percent(15)));
+
+        expect(_amountOf(charge, 'hangAndFinish'), 95680);
+        expect(_amountOf(charge, 'excavator'), 66700);
+      });
+
+      test('for a flat amount on one category goes through the unit price', () {
+        final charge = _charge(
+          _estimate,
+          _granular(
+            material: _percent(20),
+            labor: _dollars(200),
+            equipment: _percent(10),
+          ),
+        );
+
+        expect(_unitPriceOf(charge, 'hangAndFinish'), 5868);
+        expect(_unitPriceOf(charge, 'closetShelving'), 8181);
+        expect(_unitPriceOf(charge, 'flooring'), 300);
+      });
+
+      test(
+        'for a flat amount on one category keeps a quantity 0 line price',
+        () {
+          const free = MarkupLine(
+            id: 'free',
+            category: MarkupCategory.material,
+            quantity: 0,
+            unitPriceCents: 1000,
+          );
+
+          final charge = _charge([free], _granular(material: _dollars(5)));
+
+          expect(_unitPriceOf(charge, 'free'), 1000);
+        },
+      );
+
+      test('is the line unit price when the whole-estimate amount is zero', () {
+        final charge = _charge(_estimate, _overall(_dollars(0)));
+
+        expect(_unitPriceOf(charge, 'hangAndFinish'), 5200);
+        expect(_unitPriceOf(charge, 'delivery'), 8500);
+        expect(charge.markupCents, 0);
+      });
+
+      test(
+        'is absent when a flat amount is spread over the whole estimate',
+        () {
+          final charge = _charge(_estimate, _overall(_dollars(500)));
+
+          expect(_unitPriceOf(charge, 'hangAndFinish'), isNull);
+          expect(_unitPriceOf(charge, 'flooring'), isNull);
+          expect(_unitPriceOf(charge, 'delivery'), isNull);
+        },
+      );
     });
 
     group('edge cases', () {

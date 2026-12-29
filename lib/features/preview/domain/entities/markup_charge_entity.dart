@@ -12,15 +12,23 @@ class MarkupLineAmount extends Equatable {
   /// The line cost plus its markup.
   final int amountCents;
 
+  /// The price of one unit once the markup is in it, rounded to the cent, or
+  /// null when a flat amount on the whole estimate was spread over the line
+  /// amounts, so no unit price adds up to the amount.
+  ///
+  /// It equals the line's own unit price when the line has no markup.
+  final int? unitPriceCents;
+
   /// Creates a line amount.
   const MarkupLineAmount({
     required this.lineId,
     required this.costCents,
     required this.amountCents,
+    required this.unitPriceCents,
   });
 
   @override
-  List<Object?> get props => [lineId, costCents, amountCents];
+  List<Object?> get props => [lineId, costCents, amountCents, unitPriceCents];
 }
 
 /// The lines of one category with the category's cost and charge.

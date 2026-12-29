@@ -6,11 +6,13 @@ const _flooring = MarkupLineAmount(
   lineId: 'flooring',
   costCents: 102668,
   amountCents: 118273,
+  unitPriceCents: 288,
 );
 const _paint = MarkupLineAmount(
   lineId: 'paint',
   costCents: 17160,
   amountCents: 19734,
+  unitPriceCents: 5980,
 );
 
 void main() {
@@ -55,6 +57,8 @@ void main() {
       expect(_flooringAmount(), isNot(_flooringAmount(lineId: 'paint')));
       expect(_flooringAmount(), isNot(_flooringAmount(costCents: 1)));
       expect(_flooringAmount(), isNot(_flooringAmount(amountCents: 1)));
+      expect(_flooringAmount(), isNot(_flooringAmount(unitPriceCents: 1)));
+      expect(_flooringAmount(), isNot(_flooringAmount(unitPriceCents: null)));
     });
   });
 
@@ -89,10 +93,12 @@ MarkupLineAmount _flooringAmount({
   String lineId = 'flooring',
   int costCents = 102668,
   int amountCents = 118273,
+  int? unitPriceCents = 288,
 }) => MarkupLineAmount(
   lineId: lineId,
   costCents: costCents,
   amountCents: amountCents,
+  unitPriceCents: unitPriceCents,
 );
 
 MarkupCharge _charge({
@@ -111,6 +117,7 @@ MarkupCharge _charge({
           lineId: 'labor',
           costCents: 83200,
           amountCents: laborAmountCents,
+          unitPriceCents: 5980,
         ),
       ],
     ),
