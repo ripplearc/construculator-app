@@ -238,13 +238,20 @@ class _PriceRow extends StatelessWidget {
     TextStyle amountStyle,
   ) {
     double widthOf(String value, TextStyle style) {
+      final drawnStyle = DefaultTextStyle.of(context).style
+          .merge(style)
+          .copyWith(
+            fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
+          );
       final painter = TextPainter(
-        text: TextSpan(text: value, style: style),
+        text: TextSpan(text: value, style: drawnStyle),
         textDirection: Directionality.of(context),
         textScaler: MediaQuery.textScalerOf(context),
         maxLines: 1,
       )..layout();
-      return painter.width;
+      final width = painter.width;
+      painter.dispose();
+      return width;
     }
 
     return widthOf(label, labelStyle) +
