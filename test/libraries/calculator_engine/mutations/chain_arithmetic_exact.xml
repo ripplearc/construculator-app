@@ -53,8 +53,8 @@
         </regex>
 
         <!-- RULE 16: volume ÷ length is no longer an area -->
-        <regex pattern="\(final Volume volume, final Length length\) =&gt; _areaOf\(" dotAll="true" id="chain_arithmetic.divide.volume_by_length.repaired">
-            <mutation text="(final Volume volume, final Length length) when false =&gt; _areaOf("/>
+        <regex pattern="\(final Volume volume, final Length length\) =&gt; _quotientArea\(" dotAll="true" id="chain_arithmetic.divide.volume_by_length.repaired">
+            <mutation text="(final Volume volume, final Length length) when false =&gt; _quotientArea("/>
         </regex>
 
         <!-- RULE 17: a length beyond the tick range is clamped, not refused -->

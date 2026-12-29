@@ -83,8 +83,8 @@
         </regex>
 
         <!-- RULE 14: a second press raises straight to cubic -->
-        <regex pattern="final raised = token\.copyWith\(power: token\.power \+ 1\);" dotAll="true" id="unit_ladder.raise.skip_a_power">
-            <mutation text="final raised = token.copyWith(power: token.power + 2);"/>
+        <regex pattern="token\.copyWith\(power: token\.power \+ 1\)" dotAll="true" id="unit_ladder.raise.skip_a_power">
+            <mutation text="token.copyWith(power: 3)"/>
         </regex>
 
         <!-- RULE 15: the ladder stops at square instead of cubic -->

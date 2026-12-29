@@ -1,5 +1,6 @@
 import 'package:construculator/libraries/calculator_engine/models/dimension.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
+import 'package:construculator/libraries/calculator_engine/models/rational.dart';
 import 'package:construculator/libraries/calculator_engine/models/token.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_parser.dart';
@@ -85,7 +86,10 @@ final class UnitKeyRefused extends UnitKeyOutcome {
 ///
 /// A unit key on a finished value converts it in place: 22ft then [Inch]
 /// reads 264in. The same length key pressed again raises the dimension,
-/// ft → ft² → ft³, and stops at cubic. [Feet] on a value with leftover
+/// ft → ft² → ft³, and stops at cubic. It raises the stored value and not the
+/// text: 4in then [Feet] reads 0.333ft, and [Feet] again is one third of a
+/// ft², since converting a value never changes it (rule 4.15). [Feet] on a
+/// value with leftover
 /// inches shows the trade compound (224in → 18ft 8in) and on a compound
 /// toggles back to decimal feet; a value under a foot converts to decimal
 /// feet, never "0ft 4in". A fraction (7/16in then [Inch] reads 0.438in) is
@@ -225,12 +229,54 @@ class UnitLadder extends Equatable {
     if (holdsLengthOnly) {
       return const UnitKeyRefused(UnitKeyRefusal.keepsLength);
     }
-    final raised = token.copyWith(power: token.power + 1);
-    final quantity = parser.parse([raised]);
+    final quantity = _raisedFrom(value, key);
     if (quantity == null) {
       return const UnitKeyRefused(UnitKeyRefusal.cannotConvert);
     }
-    return UnitKeyRaised(quantity, [raised]);
+    return UnitKeyRaised(quantity, [token.copyWith(power: token.power + 1)]);
+  }
+
+  Quantity? _raisedFrom(Quantity value, Unit key) {
+    final ticksPerUnit = key.ticksPerUnit;
+    switch (value) {
+      case Length():
+        return Area(
+          value.amountIn(key) * ticksPerUnit * ticksPerUnit,
+          unit: key,
+          exactSquareInches: value.cameThroughDoubleMath
+              ? null
+              : _exactProduct(value.inches, key.inchesPer),
+        );
+      case Area(:final squareTicks, :final exactSquareInches):
+        final feetPerUnit = ticksPerUnit / Length.ticksPerFoot;
+        return Volume(
+          squareTicks /
+              ticksPerUnit /
+              ticksPerUnit *
+              feetPerUnit *
+              feetPerUnit *
+              feetPerUnit,
+          unit: key,
+          exactCubicFeet: _exactProduct(
+            exactSquareInches,
+            key.inchesPer * const Rational(1, _cubicInchesPerCubicFoot),
+          ),
+        );
+      case Volume() || Weight() || Angle() || Scalar() || Money():
+        return null;
+    }
+  }
+
+  static const int _cubicInchesPerCubicFoot =
+      _inchesPerFoot * _inchesPerFoot * _inchesPerFoot;
+
+  static Rational? _exactProduct(Rational? value, Rational factor) {
+    if (value == null) return null;
+    try {
+      return value * factor;
+    } on RationalOverflow {
+      return null;
+    }
   }
 
   static const int _inchesPerFoot = Length.ticksPerFoot ~/ Length.ticksPerInch;
