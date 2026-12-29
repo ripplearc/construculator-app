@@ -302,15 +302,18 @@ class UnitLadder extends Equatable {
         formatter.lengthAsWritten(converted).inches.numerator == 0;
   }
 
-  List<Token> _decimalInches(Length value) => [
-    Token.converted(
-      digits: _numbers.write(
-        value.amountIn(Unit.inch),
-        DecimalRules.decimalInches,
+  List<Token> _decimalInches(Length value) {
+    final inches = value.amountIn(Unit.inch);
+    if (_numbers.round(inches, DecimalRules.decimalInches) == 0) {
+      return formatter.tokens(value);
+    }
+    return [
+      Token.converted(
+        digits: _numbers.write(inches, DecimalRules.decimalInches),
+        unit: Unit.inch,
       ),
-      unit: Unit.inch,
-    ),
-  ];
+    ];
+  }
 
   UnitKeyConverted _convert(Quantity value) =>
       UnitKeyConverted(value, _writtenTokens(value));

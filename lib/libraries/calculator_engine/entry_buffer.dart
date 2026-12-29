@@ -377,6 +377,10 @@ class EntryBuffer extends Equatable {
       token.denominator == null &&
       !token.digits.contains('.');
 
+  /// Whether a conversion wrote words in place of a number too small to show
+  /// ([Token.words]).
+  bool get holdsWords => tokens.isNotEmpty && tokens.last.words != null;
+
   /// The buffer exactly as the tape echoes it: "18ft 8", "7/16in", "2in³".
   /// A fraction closed in inches right after whole inches is written the
   /// way the trade writes it, 5ft 7-1/2in (Section 6), a zero whole part
@@ -384,9 +388,12 @@ class EntryBuffer extends Equatable {
   /// reads 0ft 0-7/16in on the tape (walkthrough 21.2, step 18). A ton
   /// made by a conversion keeps the space the strip writes (2.5 ton), where
   /// a typed ton reads 78ton ([Token.unitAfterSpace]), and a converted
-  /// number of 1,000 or more its separator ([Token.groupsThousands]). The
-  /// text is for reading only; a value comes from the [tokens].
+  /// number of 1,000 or more its separator ([Token.groupsThousands]). A value
+  /// too small to show is its words alone, "Under 1/16in" and never
+  /// 0ft Under 1/16in ([holdsWords]). The text is for reading only; a value
+  /// comes from the [tokens].
   String get text {
+    if (holdsWords) return _spelled(tokens.last);
     final text = StringBuffer();
     for (final (index, token) in tokens.indexed) {
       final isWholeOfMixed =

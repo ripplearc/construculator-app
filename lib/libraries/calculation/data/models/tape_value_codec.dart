@@ -76,6 +76,7 @@ abstract final class TapeValueCodec {
   static const String _startedWithPointKey = 'z';
   static const String _unitAfterSpaceKey = 'sp';
   static const String _groupsThousandsKey = 'gt';
+  static const String _wordsKey = 'w';
   static const int _mostDecimals = 20;
   static const int _highestPower = 3;
 
@@ -189,6 +190,7 @@ abstract final class TapeValueCodec {
         if (token.startedWithPoint) _startedWithPointKey: true,
         if (token.unitAfterSpace) _unitAfterSpaceKey: true,
         if (token.groupsThousands) _groupsThousandsKey: true,
+        _wordsKey: ?token.words,
       },
   ];
 
@@ -213,6 +215,7 @@ abstract final class TapeValueCodec {
     groupsThousands:
         json.containsKey(_groupsThousandsKey) &&
         flag(json, _groupsThousandsKey, where),
+    words: optionalText(json, _wordsKey, where),
   );
 
   static String _fraction(Rational exact) =>

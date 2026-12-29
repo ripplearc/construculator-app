@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mutations version="1.0">
-    <!-- The rules of the saved tape that CA-1644 adds: the space before a unit
-         and the thousands separator of a number. -->
+    <!-- The rules of the saved tape that CA-1644 adds: the space before a unit,
+         the thousands separator of a number and the words of an amount too
+         small to show. -->
 
     <files>
         <file>lib/libraries/calculation/data/models/tape_value_codec.dart</file>
@@ -16,6 +17,15 @@
         <regex pattern="if \(token\.groupsThousands\) _groupsThousandsKey: true," dotAll="true" id="tape_value_codec.token.separator_dropped">
             <mutation text=""/>
             <mutation text="_groupsThousandsKey: true,"/>
+        </regex>
+
+        <regex pattern="_wordsKey: \?token\.words," id="tape_value_codec.token.words_dropped">
+            <mutation text=""/>
+            <mutation text="_wordsKey: token.words,"/>
+        </regex>
+
+        <regex pattern="words: optionalText\(json, _wordsKey, where\)," id="tape_value_codec.words.read_back">
+            <mutation text=""/>
         </regex>
 
         <regex pattern="json\.containsKey\(_groupsThousandsKey\) &amp;&amp;" dotAll="true" id="tape_value_codec.separator.older_tape_reads">

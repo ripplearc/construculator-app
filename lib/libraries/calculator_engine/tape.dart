@@ -3441,9 +3441,9 @@ class Tape extends Equatable {
     if (chip != null && !chip.entry.isEmpty) {
       final outcome = chip.entry.backspace();
       if ((outcome, _finishedLengthBefore(chip)) case (
-        EntryChanged(buffer: EntryBuffer(isEmpty: true)),
+        EntryChanged(:final buffer),
         final previous?,
-      )) {
+      ) when buffer.isEmpty || _heldOnlyAPoint(chip)) {
         return TapeChanged(
           _with([
             ...chips.sublist(0, chips.length - 2),
@@ -3485,6 +3485,11 @@ class Tape extends Equatable {
       _ => null,
     };
   }
+
+  static bool _heldOnlyAPoint(ValueChip chip) => switch (chip.entry.tokens) {
+    [Token(digits: '0.', startedWithPoint: true, unit: null)] => true,
+    _ => false,
+  };
 
   /// [( )]: one key opens a bracket and, pressed again, closes it, so the
   /// keypad can never nest one. A close refused on an operator waiting for
@@ -4254,7 +4259,7 @@ class Tape extends Equatable {
   TapeOutcome _entry(ValueChip chip, EntryOutcome outcome) => switch (outcome) {
     EntryChanged(:final buffer) => _replaceLast(
       chip.copyWith(
-        entry: buffer,
+        entry: _withItsWords(chip, buffer),
         exact: buffer.isEmpty ? () => null : null,
         poundsPerTon: () => _tonTypedUnder(chip, buffer),
       ),
@@ -4276,6 +4281,12 @@ class Tape extends Equatable {
     ),
     EntryRefused(:final reason) => TapeEntryRefused(reason),
   };
+
+  EntryBuffer _withItsWords(ValueChip chip, EntryBuffer buffer) {
+    final spelled = chip.exact?.spelled;
+    if (spelled == null || !spelled.holdsWords) return buffer;
+    return buffer.readsAs(spelled) ? spelled : buffer;
+  }
 
   Quantity? _loweredValueOf(ValueChip chip) {
     final value = chip.exactValue;

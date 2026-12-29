@@ -64,11 +64,87 @@ void main() {
       (row: 131, keys: '2 5 0 0 lbs mton', shown: '1.13 m ton'),
     ];
 
+    const tooSmall = [
+      (keys: '0 . 0 1 lbs', key: 'ton', shown: 'Under 0.0001 ton'),
+      (keys: '5 mm mm', key: 'm', shown: 'Under 0.0001m²'),
+      (keys: '1 mm mm mm', key: 'yd', shown: 'Under 0.0001yd³'),
+      (keys: '0 . 0 1 mm', key: 'm', shown: 'Under 0.0001m'),
+      (keys: '0 . 0 0 1 mm', key: 'in', shown: 'Under 1/16in'),
+    ];
+
     for (final (:row, :keys, :shown) in rows) {
       test('row $row: $keys reads $shown', () {
         expect(press(const Tape(), keys).active!.entry.text, shown);
       });
     }
+
+    for (final (:keys, :key, :shown) in tooSmall) {
+      test('an amount too small to show reads the words of its chip: $keys '
+          '$key reads $shown, typed and as a result', () {
+        final typed = press(const Tape(), keys);
+        final landed = press(typed, key).active!;
+        final stored = landed.value(parser)!;
+        expect(landed.entry.text, shown);
+        expect(formatter.format(stored), shown);
+        expect(
+          changed(typed.acceptConversion(stored)).active!.entry.text,
+          shown,
+        );
+        final result = press(const Tape(), '$keys × 1 = $key').chips.last;
+        expect(formatter.format((result as ResultChip).value), shown);
+      });
+    }
+
+    test('the words stay with the amount: the next power, ⌫ on the power and '
+        'the unit typed again', () {
+      for (final (keys, text) in [
+        ('5 mm mm m m', 'Under 0.0001m³'),
+        ('5 mm mm m ⌫', 'Under 0.0001m'),
+        ('5 mm mm m ⌫ ⌫', '0'),
+        ('5 mm mm m ⌫ ⌫ m', 'Under 0.0001m'),
+        ('0 . 0 1 lbs ton ⌫ ton', 'Under 0.0001 ton'),
+        ('0 . 0 1 lbs ton ⌫ 5 ton', '05ton'),
+        ('0 . 0 1 lbs ton ⌫ ⌫', ''),
+        ('0 . 0 1 lbs ton lbs', '0.01lbs'),
+        ('0 ton', '0ton'),
+        ('0 lbs ton', '0 ton'),
+      ]) {
+        expect(texts(press(const Tape(), keys)), [text], reason: keys);
+      }
+      final again = press(const Tape(), '0 . 0 1 lbs ton ⌫ ton').active!;
+      expect((again.value(parser)! as Weight).hundredthsOfPound, 1);
+    });
+
+    test('a landed amount too small to show still counts: 0.01lbs in tons '
+        '× 200000 = is 1 ton', () {
+      final tape = press(const Tape(), '0 . 0 1 lbs ton × 2 0 0 0 0 0 =');
+      expect(
+        tape.formatter.format((tape.chips.last as ResultChip).value),
+        '1 ton',
+      );
+    });
+
+    test('a length in feet and inches or in inches too small for the '
+        'resolution is the words alone, a true zero is not', () {
+      for (final (length, text) in [
+        (const Length(1, unit: Unit.footInch), 'Under 1/16in'),
+        (const Length(1, unit: Unit.inch), 'Under 1/16in'),
+        (const Length(0, unit: Unit.footInch), '0ft 0in'),
+        (const Length(4, unit: Unit.footInch), '0ft 0-1/16in'),
+      ]) {
+        expect(EntryBuffer(formatter.tokens(length)).text, text);
+        expect(formatter.format(length), text);
+      }
+      const halves = QuantityFormatter(
+        preferences: CalculatorPreferences(
+          fractionResolution: FractionResolution.half,
+        ),
+      );
+      expect(
+        EntryBuffer(halves.tokens(const Length(4, unit: Unit.inch))).text,
+        'Under 1/2in',
+      );
+    });
 
     test('[Feet] on a whole number of feet lands the text and the value of '
         'the chip on the strip (row 201), and a typed 2ft stays', () {
@@ -395,7 +471,14 @@ void main() {
         ('3 / 4 in', '3/4in', '× 2 =', '0ft 1-1/2in'),
       ]) {
         final before = press(const Tape(), landed);
-        for (final slip in ['1 ⌫', '1 2 ⌫ ⌫', '. ⌫ ⌫', '1 / ⌫ ⌫', '1 ft ⌫ ⌫']) {
+        for (final slip in [
+          '1 ⌫',
+          '1 2 ⌫ ⌫',
+          '. ⌫',
+          '. 5 ⌫ ⌫',
+          '1 / ⌫ ⌫',
+          '1 ft ⌫ ⌫',
+        ]) {
           final tape = press(before, slip);
           expect(texts(tape), [shown], reason: '$landed $slip');
           expect(tape, before, reason: '$landed $slip');
@@ -406,6 +489,16 @@ void main() {
           );
         }
       }
+    });
+
+    test('one ⌫ removes a point typed by mistake, and the 0 the tape wrote '
+        'before it (row 755)', () {
+      expect(formatter.format(result('1 8 ft 8 in yd . ⌫ × 2 =')), '37ft 4in');
+      expect(texts(press(const Tape(), '1 8 ft 8 in yd 0 . ⌫')), [
+        '6.22yd',
+        '0',
+      ]);
+      expect(texts(press(const Tape(), '. ⌫')), ['0']);
     });
 
     test('an area, a volume and a weight a unit key landed go on after the '

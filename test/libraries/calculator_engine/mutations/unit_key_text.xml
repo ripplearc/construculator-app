@@ -62,9 +62,57 @@
         <!-- R1: a ⌫ that empties a chip typed after a finished length leaves
              the empty chip, or removes one that is edited, holds an operator
              or a name, or follows a value that takes digits -->
-        <regex pattern="if \(\(outcome, _finishedLengthBefore\(chip\)\) case \(\s*EntryChanged\(buffer: EntryBuffer\(isEmpty: true\)\)," dotAll="true" id="tape.backspace.own_chip_emptied">
-            <mutation text="if ((outcome, _finishedLengthBefore(chip)) case ( EntryChanged(),"/>
-            <mutation text="if ((outcome, null as ValueChip?) case ( EntryChanged(buffer: EntryBuffer(isEmpty: true)),"/>
+        <regex pattern="when buffer\.isEmpty \|\| _heldOnlyAPoint\(chip\)\) \{" id="tape.backspace.own_chip_emptied">
+            <mutation text="when true) {"/>
+            <mutation text="when false) {"/>
+        </regex>
+
+        <!-- R4 (row 755): a point typed by mistake leaves the 0 the tape wrote
+             before it, the last digit no longer empties the chip, or a 0 the
+             user typed goes with the point -->
+        <regex pattern="buffer\.isEmpty \|\| _heldOnlyAPoint\(chip\)" id="tape.backspace.only_a_point">
+            <mutation text="buffer.isEmpty"/>
+            <mutation text="_heldOnlyAPoint(chip)"/>
+        </regex>
+        <regex pattern="\[Token\(digits: '0\.', startedWithPoint: true, unit: null\)\] =&gt; true," id="tape.held_only_a_point.typed_zero">
+            <mutation text="[Token(digits: '0.', unit: null)] =&gt; true,"/>
+            <mutation text="[Token(startedWithPoint: true, unit: null)] =&gt; true,"/>
+        </regex>
+
+        <!-- R4 (B8): an amount too small to show reads 0 after a unit key, one
+             that shows reads words, or ⌫ and the unit typed again bring the 0
+             back -->
+        <regex pattern="words: _wordsFor\((value\.amountIn\(unit\), _decimalLengthRules\(unit\)|_areaInUnit\(value\), _areaRules\(unit\)|_volumeInUnit\(value\), DecimalRules\.volume|_weightInUnit\(value\), DecimalRules\.weight)\)," id="quantity_formatter.tokens.words">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_isTooSmall\(amount, rules\) \? '\$under \$\{rules\.smallestStep\}' : null;" id="quantity_formatter.words_for.when">
+            <mutation text="'$under ${rules.smallestStep}';"/>
+        </regex>
+        <regex pattern="whole == 0 &amp;&amp; fraction\.denominator == 0 &amp;&amp; magnitude\.numerator != 0;" id="quantity_formatter.inch_words.when">
+            <mutation text="fraction.denominator == 0 &amp;&amp; magnitude.numerator != 0;"/>
+            <mutation text="whole == 0 &amp;&amp; magnitude.numerator != 0;"/>
+            <mutation text="whole == 0 &amp;&amp; fraction.denominator == 0;"/>
+        </regex>
+        <regex pattern="'\$under 1/\$\{preferences\.fractionResolution\.denominator\}'" id="quantity_formatter.inch_words.resolution">
+            <mutation text="'$under 1/16'"/>
+        </regex>
+        <regex pattern="if \(holdsWords\) return _spelled\(tokens\.last\);" id="entry_buffer.text.words_alone">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="words: unit == null &amp;&amp; digits == null \? words : null," id="token.copy_with.words_outlive_unit">
+            <mutation text="words: words,"/>
+            <mutation text=""/>
+        </regex>
+        <regex pattern="if \(spelled == null \|\| !spelled\.holdsWords\) return buffer;" id="tape.entry.its_words.only_words">
+            <mutation text="if (spelled == null) return buffer;"/>
+        </regex>
+        <regex pattern="buffer\.readsAs\(spelled\) \? spelled : buffer;" id="tape.entry.its_words">
+            <mutation text="spelled;"/>
+            <mutation text="buffer;"/>
+        </regex>
+        <regex pattern="if \(_numbers\.round\(inches, DecimalRules\.decimalInches\) == 0\) \{" id="unit_ladder.decimal_inches.too_small">
+            <mutation text="if (false) {"/>
+            <mutation text="if (true) {"/>
         </regex>
         <regex pattern="_reactivated\(previous\),\s*\]\),\s*\);\s*\}\s*if" dotAll="true" id="tape.backspace.previous_not_active">
             <mutation text="previous, ]), ); } if"/>
@@ -89,7 +137,7 @@
             <mutation text="unitAfterSpace: false,"/>
             <mutation text="unitAfterSpace: true,"/>
         </regex>
-        <regex pattern="groupsThousands \? DecimalNumberFormatter\.withThousands\(digits\) : digits;" dotAll="true" id="token.written_digits.grouped">
+        <regex pattern="\(groupsThousands\s*\? DecimalNumberFormatter\.withThousands\(digits\)\s*: digits\);" dotAll="true" id="token.written_digits.grouped">
             <mutation text="digits;"/>
             <mutation text="DecimalNumberFormatter.withThousands(digits);"/>
         </regex>
@@ -103,8 +151,8 @@
         <regex pattern="return '\$\{token\.writtenDigits\}'" dotAll="true" id="entry_buffer.text.grouped">
             <mutation text="return '${token.digits}'"/>
         </regex>
-        <regex pattern="List&lt;Token&gt; _decimalInches\(Length value\) =&gt; \[\s*Token\.converted\(" dotAll="true" id="unit_ladder.decimal_inches.grouped">
-            <mutation text="List&lt;Token&gt; _decimalInches(Length value) =&gt; [ Token("/>
+        <regex pattern="Token\.converted\(\s*digits: _numbers\.write\(inches," dotAll="true" id="unit_ladder.decimal_inches.grouped">
+            <mutation text="Token( digits: _numbers.write(inches,"/>
         </regex>
 
         <!-- R1 (B6): a length of minus one foot or more reads in decimal feet -->

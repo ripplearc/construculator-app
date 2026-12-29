@@ -171,8 +171,8 @@
 
         <!-- RULE 18: an emptied chip keeps the exact quantity it was
              converted from -->
-        <regex pattern="chip\.copyWith\(\s*entry: buffer,\s*exact: buffer\.isEmpty \? \(\) =&gt; null : null,\s*poundsPerTon: \(\) =&gt; _tonTypedUnder\(chip, buffer\),\s*\)," dotAll="true" id="tape.entry.empty_keeps_exact">
-            <mutation text="chip.copyWith(entry: buffer, poundsPerTon: () =&gt; _tonTypedUnder(chip, buffer)),"/>
+        <regex pattern="chip\.copyWith\(\s*entry: _withItsWords\(chip, buffer\),\s*exact: buffer\.isEmpty \? \(\) =&gt; null : null,\s*poundsPerTon: \(\) =&gt; _tonTypedUnder\(chip, buffer\),\s*\)," dotAll="true" id="tape.entry.empty_keeps_exact">
+            <mutation text="chip.copyWith(entry: _withItsWords(chip, buffer), poundsPerTon: () =&gt; _tonTypedUnder(chip, buffer)),"/>
         </regex>
 
         <!-- RULE 19: new settings drop the chips, or keep the old settings -->

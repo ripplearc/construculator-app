@@ -489,11 +489,7 @@ class QuantityFormatter extends Equatable {
     required int typed,
     required bool group,
   }) {
-    final writable = _GuardedNumberFormatter.writable(amount);
-    final isTooSmall =
-        writable != 0 &&
-        _numbers.round(writable, rules, typedDecimals: typed) == 0;
-    if (isTooSmall) {
+    if (_isTooSmall(amount, rules, typed: typed)) {
       return _under('${rules.smallestStep}$suffix', negative: amount < 0);
     }
     final number = _numbers.write(
@@ -504,6 +500,15 @@ class QuantityFormatter extends Equatable {
     );
     return '$number$suffix';
   }
+
+  bool _isTooSmall(double amount, DecimalRules rules, {int typed = 0}) {
+    final writable = _GuardedNumberFormatter.writable(amount);
+    return writable != 0 &&
+        _numbers.round(writable, rules, typedDecimals: typed) == 0;
+  }
+
+  String? _wordsFor(double amount, DecimalRules rules) =>
+      _isTooSmall(amount, rules) ? '$under ${rules.smallestStep}' : null;
 
   static const int _inchesPerFoot = Length.ticksPerFoot ~/ Length.ticksPerInch;
 
@@ -544,20 +549,27 @@ class QuantityFormatter extends Equatable {
   /// value (Section 1.2; decision tree row 201), and a unit key pressed on
   /// the value writes the same text (number display rules of 17 December
   /// 2026). The tokens are only how the value is read, in plain digits with a
-  /// mark for the separator of the thousands ([Token.groupsThousands]); the
-  /// caller keeps the exact quantity beside them (rule 4.15). An angle or a
-  /// scalar is never offered as a conversion and has no tokens here.
+  /// mark for the separator of the thousands ([Token.groupsThousands]) and
+  /// the words of an amount too small to show ([Token.words]: Under 0.0001
+  /// ton for 0.01lbs); the caller keeps the exact quantity beside them (rule
+  /// 4.15). An angle or a scalar is never offered as a conversion and has no
+  /// tokens here.
   List<Token> tokens(Quantity value) => switch (value) {
     Length(unit: Unit.footInch) => footInchTokens(value),
     Length(unit: Unit.inch) => _inchTokens(value.inches),
     Length(:final unit) => [
-      Token.converted(digits: _decimalLengthNumber(value), unit: unit),
+      Token.converted(
+        digits: _decimalLengthNumber(value),
+        unit: unit,
+        words: _wordsFor(value.amountIn(unit), _decimalLengthRules(unit)),
+      ),
     ],
     Area(:final unit) => [
       Token.converted(
         digits: _areaNumber(value),
         unit: unit,
         power: unit == Unit.acre ? 1 : 2,
+        words: _wordsFor(_areaInUnit(value), _areaRules(unit)),
       ),
     ],
     Volume(:final unit) => [
@@ -565,21 +577,38 @@ class QuantityFormatter extends Equatable {
         digits: _volumeNumber(value),
         unit: unit,
         power: unit == Unit.boardFoot ? 1 : 3,
+        words: _wordsFor(_volumeInUnit(value), DecimalRules.volume),
       ),
     ],
     Weight(:final unit) => [
-      Token.converted(digits: _weightNumber(value), unit: unit),
+      Token.converted(
+        digits: _weightNumber(value),
+        unit: unit,
+        words: _wordsFor(_weightInUnit(value), DecimalRules.weight),
+      ),
     ],
     Angle() || Scalar() || Money() => const [],
   };
 
+  String? _inchWordsFor(Rational magnitude) {
+    final (:whole, :fraction) = _inchParts(magnitude);
+    final isTooSmall =
+        whole == 0 && fraction.denominator == 0 && magnitude.numerator != 0;
+    return isTooSmall
+        ? '$under 1/${preferences.fractionResolution.denominator}'
+        : null;
+  }
+
   List<Token> _inchTokens(Rational inches) {
-    final (:whole, :fraction) = _inchParts(
-      inches.numerator < 0 ? -inches : inches,
-    );
+    final magnitude = inches.numerator < 0 ? -inches : inches;
+    final (:whole, :fraction) = _inchParts(magnitude);
     return [
       if (whole != 0 || fraction.denominator == 0)
-        Token.converted(digits: '$whole', unit: Unit.inch),
+        Token.converted(
+          digits: '$whole',
+          unit: Unit.inch,
+          words: _inchWordsFor(magnitude),
+        ),
       if (fraction.denominator != 0)
         Token.converted(
           digits: '${fraction.numerator}',
@@ -600,7 +629,11 @@ class QuantityFormatter extends Equatable {
     final (:feet, :wholeInches, :fraction) = _feetInchParts(magnitude);
     return [
       Token.converted(digits: '$feet', unit: Unit.foot),
-      Token.converted(digits: '$wholeInches', unit: Unit.inch),
+      Token.converted(
+        digits: '$wholeInches',
+        unit: Unit.inch,
+        words: _inchWordsFor(magnitude),
+      ),
       if (fraction.denominator != 0)
         Token.converted(
           digits: '${fraction.numerator}',

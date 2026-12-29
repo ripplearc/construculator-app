@@ -46,8 +46,8 @@
         <regex pattern="return _withMinutesClosed\(\s*last\.digits,\s*minutes,\s*typedAs: last\.typedAs,\s*startedWithPoint: last\.startedWithPoint,\s*\);" dotAll="true" id="read_as.typed_as.dms_key_forgets.repaired">
             <mutation text="return _withMinutesClosed(last.digits, minutes, typedAs: null, startedWithPoint: last.startedWithPoint);"/>
         </regex>
-        <regex pattern="seconds,\s*typedAs,\s*unitAfterSpace,\s*startedWithPoint,\s*groupsThousands,\s*\];" dotAll="true" id="read_as.typed_as.not_in_props.repaired">
-            <mutation text="seconds, unitAfterSpace, startedWithPoint, groupsThousands, ];"/>
+        <regex pattern="seconds,\s*typedAs,\s*unitAfterSpace,\s*startedWithPoint,\s*groupsThousands,\s*words,\s*\];" dotAll="true" id="read_as.typed_as.not_in_props.repaired">
+            <mutation text="seconds, unitAfterSpace, startedWithPoint, groupsThousands, words, ];"/>
         </regex>
 
         <!-- RULE CA-1236 (R8, N2): the pill's reading forgets that the number

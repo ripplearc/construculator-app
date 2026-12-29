@@ -718,6 +718,30 @@ void main() {
       );
     });
 
+    test('the words of an amount too small to show are written as w over the '
+        '0 it rounds to, and a typed 0 or a tape saved before has none', () {
+      final [converted, typed] = [
+        for (final words in ['Under 0.0001', null])
+          TapeValueCodec.entry(
+            EntryBuffer([Token(digits: '0', unit: Unit.yard, words: words)]),
+          ),
+      ];
+      expect(converted.single['n'], '0');
+      expect(converted.single['w'], 'Under 0.0001');
+      expect(typed.single.containsKey('w'), isFalse);
+      expect(
+        TapeValueCodec.entryFrom(converted, 'tokens').text,
+        'Under 0.0001yd',
+      );
+      expect(TapeValueCodec.entryFrom(typed, 'tokens').text, '0yd');
+      expect(
+        () => TapeValueCodec.entryFrom([
+          {...converted.single, 'w': 1},
+        ], 'tokens'),
+        throwsFormatException,
+      );
+    });
+
     test('the separator of "5,000yd" is written as gt over plain digits, and '
         'a typed 5000yd or a tape saved before has none', () {
       final [converted, typed] = [
