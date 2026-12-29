@@ -302,6 +302,7 @@ void main() {
       wrapper.setCurrentUser(
         FakeUser(id: 'user-a', email: 'a@example.com', createdAt: '2026-11-01'),
       );
+      // ignore: no_direct_instantiation, reason: a test-local auth manager whose sign-out hangs
       final hangingLogout = _HangingLogoutAuthManager(
         authNotifier: FakeAuthNotifier(),
         authRepository: FakeAuthRepository(clock: FakeClockImpl()),

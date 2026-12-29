@@ -52,6 +52,7 @@ void main() {
     test('a watch on a drawer left empty by a reset sends the empty drawer '
         'once, and a reset of an empty drawer sends nothing', () async {
       await repository.saveRecents('Height', [eightFeet]);
+      // ignore: no_direct_instantiation, reason: StreamQueue is a test utility from package:async
       final events = StreamQueue(repository.watchRecents('Height'));
       expect(await events.next, [eightFeet]);
       repository.reset();

@@ -191,6 +191,7 @@ class CalculatorTestHarness {
 CalculatorBloc calculatorBlocForTests({
   FakeTradeStoresRepository? stores,
   FakeCalculationSessionRepository? history,
+  // ignore: no_direct_instantiation, reason: the harness is a test helper, not in a module
 }) => CalculatorTestHarness.disposedAfterTest(
   stores: stores,
   history: history,

@@ -366,6 +366,7 @@ void main() {
   });
 
   setUp(() {
+    // ignore: no_direct_instantiation, reason: the driver under test is a test tool, not in a module
     driver = BlocScenarioDriver();
   });
 

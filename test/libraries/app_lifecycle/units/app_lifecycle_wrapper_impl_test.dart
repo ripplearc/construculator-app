@@ -9,6 +9,7 @@ void main() {
       tester,
     ) async {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      // ignore: no_direct_instantiation, reason: the wrapper under test is built before the modules
       final wrapper = AppLifecycleWrapperImpl();
       addTearDown(wrapper.dispose);
       final changes = <bool>[];
@@ -44,6 +45,7 @@ void main() {
         ),
       );
 
+      // ignore: no_direct_instantiation, reason: the wrapper under test is built before the modules
       final wrapper = AppLifecycleWrapperImpl();
       addTearDown(wrapper.dispose);
 

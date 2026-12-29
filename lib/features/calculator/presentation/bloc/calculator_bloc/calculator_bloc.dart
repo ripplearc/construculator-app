@@ -333,6 +333,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     CalculatorPreferences Function(CalculatorPreferences) change, {
     CalculatorSetting? setting,
   }) async {
+    // ignore: no_direct_instantiation, reason: value holder owned by this bloc, not a service
     final save = _SaveInFlight(change);
     _savesInFlight.add(save);
     final result = await _preferencesRepository.updatePreferences(change);

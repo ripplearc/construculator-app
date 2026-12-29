@@ -69,6 +69,7 @@ void main() {
   NumberPadSession openPadOn(String text) {
     final controller = TextEditingController(text: text);
     addTearDown(controller.dispose);
+    // ignore: no_direct_instantiation, reason: a pad session is made for one text field and is not in a module
     return NumberPadSession(
       controller: controller,
       formatter: FilteringTextInputFormatter.digitsOnly,

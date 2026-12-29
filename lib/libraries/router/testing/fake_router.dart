@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:construculator/libraries/router/interfaces/app_router.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/services.dart';
 
 /// A class to store the route and arguments for a navigation call.
 class RouteCall extends Equatable {
@@ -42,7 +43,10 @@ class FakeAppRouter implements AppRouter {
     final error = pushError;
     if (error != null) throw error;
     if (shouldThrowOnPushNamed) {
-      throw Exception('FakeAppRouter: pushNamed failed for $route');
+      throw PlatformException(
+        code: 'push_failed',
+        message: 'FakeAppRouter: pushNamed failed for $route',
+      );
     }
     final completer = pushNamedCompleter;
     if (completer != null) {

@@ -544,6 +544,7 @@ void main() {
     NumberPadSession quantityPad() {
       quantity = TextEditingController(text: '7');
       addTearDown(quantity.dispose);
+      // ignore: no_direct_instantiation, reason: a pad session is made for one text field and is not in a module
       return NumberPadSession(
         controller: quantity,
         formatter: FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),

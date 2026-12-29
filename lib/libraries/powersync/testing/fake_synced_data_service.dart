@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:construculator/libraries/powersync/interfaces/synced_data_service.dart';
+import 'package:flutter/services.dart';
 
 /// [SyncedDataService] for tests that records its calls and can be made to
 /// fail.
@@ -24,7 +25,7 @@ class FakeSyncedDataService implements SyncedDataService {
   Future<void> deleteSyncedDataAndUnsentEdits() async {
     deleteCallCount++;
     await deleteGate?.future;
-    if (shouldThrowOnDelete) throw Exception('delete failed');
+    if (shouldThrowOnDelete) throw PlatformException(code: 'delete_failed');
     afterDelete?.call();
   }
 }

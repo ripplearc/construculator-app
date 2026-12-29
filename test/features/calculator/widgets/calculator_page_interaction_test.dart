@@ -1454,6 +1454,7 @@ void main() {
 
     setUpAll(loadAppFontsAll);
 
+    // ignore: no_direct_instantiation, reason: the harness is a test helper, not in a module
     setUp(() => harness = CalculatorTestHarness());
 
     tearDown(() => harness.dispose());

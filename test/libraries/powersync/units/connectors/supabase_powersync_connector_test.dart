@@ -1424,6 +1424,7 @@ void main() {
         test('records a refused rate without a price when the lookup of the '
             'last accepted price gets no answer', () {
           fakeAsync((async) {
+            // ignore: no_direct_instantiation, reason: a test-local fake database
             final phone = _PhoneWithYourRate({
               'id': 'rate-1',
               'company_id': 'company-1',

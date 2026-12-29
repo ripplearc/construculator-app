@@ -1,3 +1,4 @@
+// ignore_for_file: no_direct_instantiation, reason: the scripted driver is a test helper of this file
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../scripts/golden/check.dart';

@@ -88,6 +88,7 @@ class FakeAppBootstrapFactory {
       powerSyncDatabase: powerSyncDatabase ?? FakePowerSyncDatabase(),
       featureFlagRepository:
           featureFlagRepository ?? FakeFeatureFlagRepository(),
+      // ignore: no_direct_instantiation, reason: part of the bootstrap, which is built before the modules
       currentScreenTracker: CurrentScreenTracker(),
       appLifecycleWrapper: appLifecycleWrapper ?? FakeAppLifecycleWrapper(),
       appLinksWrapper: appLinksWrapper ?? FakeAppLinksWrapper(),

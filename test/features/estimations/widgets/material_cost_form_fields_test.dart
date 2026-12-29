@@ -3314,6 +3314,7 @@ class _HintWithoutBoldWordsDelegate
 
   @override
   Future<AppLocalizations> load(Locale locale) =>
+      // ignore: no_direct_instantiation, reason: a test-local translation
       SynchronousFuture(_HintWithoutBoldWords());
 
   @override

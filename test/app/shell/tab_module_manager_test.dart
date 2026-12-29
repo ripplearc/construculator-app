@@ -35,6 +35,7 @@ void main() {
           analyticsRepository: const NoOpAnalyticsRepository(),
           powerSyncDatabase: FakePowerSyncDatabase(),
           featureFlagRepository: FakeFeatureFlagRepository(),
+          // ignore: no_direct_instantiation, reason: part of the bootstrap, which is built before the modules
           currentScreenTracker: CurrentScreenTracker(),
           appLifecycleWrapper: FakeAppLifecycleWrapper(),
           appLinksWrapper: FakeAppLinksWrapper(),
@@ -92,6 +93,7 @@ void main() {
           analyticsRepository: const NoOpAnalyticsRepository(),
           powerSyncDatabase: FakePowerSyncDatabase(),
           featureFlagRepository: FakeFeatureFlagRepository(),
+          // ignore: no_direct_instantiation, reason: part of the bootstrap, which is built before the modules
           currentScreenTracker: CurrentScreenTracker(),
           appLifecycleWrapper: FakeAppLifecycleWrapper(),
           appLinksWrapper: FakeAppLinksWrapper(),

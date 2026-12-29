@@ -78,6 +78,7 @@ void main() {
         supabaseWrapper: FakeSupabaseWrapper(clock: FakeClockImpl()),
       );
       Modular.init(EstimationModule(bootstrap));
+      // ignore: no_direct_instantiation, reason: a test-local fake database
       phone = _PhoneWithEstimate();
       Modular.replaceInstance<PowerSyncDatabaseWrapper>(phone);
       markupProvider = FakeEstimateMarkupProvider();

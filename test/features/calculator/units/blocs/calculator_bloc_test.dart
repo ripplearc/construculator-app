@@ -138,17 +138,20 @@ void main() {
   // over the auth fakes, with the harness's fakes in place of the
   // bootstrap's so a test can sign a profile in and announce changes.
   setUp(() {
+    // ignore: no_direct_instantiation, reason: the harness is a test helper, not in a module
     harness = CalculatorTestHarness();
     Modular.init(CalculatorModule(FakeAppBootstrapFactory.create()));
     modularRoot ??= Modular.get<AutoInjector>();
     Modular.replaceInstance<AuthNotifier>(harness.authNotifier);
     Modular.replaceInstance<AuthManager>(harness.authManager);
     Modular.replaceInstance<ActiveUserProvider>(harness.activeUserProvider);
+    // ignore: no_direct_instantiation, reason: a test-local fake that holds its calls open
     stores = _GatedStores();
     // TODO: [CA-1536] Build the bloc over the real TradeStoresRepositoryImpl
     // and a fake database, as the use case tests do.
     // https://ripplearc.youtrack.cloud/issue/CA-1536
     Modular.replaceInstance<TradeStoresRepository>(stores);
+    // ignore: no_direct_instantiation, reason: a test-local fake that holds its calls open
     history = _GatedHistory();
     Modular.replaceInstance<CalculationSessionRepository>(history);
     clock = FakeClockImpl(history.now);

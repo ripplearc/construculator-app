@@ -1,80 +1,29 @@
 # Known ripplearc_linter problems: rule, file, text of the line. Made by
 # `python3 scripts/ci/custom_lint_check.py --update`. Remove a line when its
 # problem is corrected. Do not add new problems.
-avoid_test_timeouts	test/libraries/app_lifecycle/units/foreground_timeout_test.dart	Future<String>.delayed(
-avoid_test_timeouts	test/libraries/consent/units/data/repositories/consent_repository_impl_test.dart	await Future<void>.delayed(Duration.zero);
 feature_module_isolation	lib/features/global_search/global_search_module.dart	import 'package:construculator/features/dashboard/presentation/bloc/project_dropdown_bloc/project_dropdown_bloc.dart';
 feature_module_isolation	lib/features/global_search/presentation/pages/global_search_page.dart	import 'package:construculator/features/dashboard/presentation/bloc/project_dropdown_bloc/project_dropdown_bloc.dart';
-forbid_forced_unwrapping	scripts/golden/check.dart	otherText: (prefixes?.length ?? 0) > 1 ? prefixes![1] : null,
-no_direct_instantiation	lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart	final save = _SaveInFlight(change);
-no_direct_instantiation	test/app/shell/tab_module_manager_test.dart	currentScreenTracker: CurrentScreenTracker(),
-no_direct_instantiation	test/app/shell/tab_module_manager_test.dart	currentScreenTracker: CurrentScreenTracker(),
 no_direct_instantiation	test/features/calculator/helpers/trade_stores_repository_factory.dart	dataSource: PowerSyncLocalTradeStoresDataSource(database: database),
 no_direct_instantiation	test/features/calculator/helpers/trade_stores_repository_factory.dart	return TradeStoresRepositoryImpl(
-no_direct_instantiation	test/features/calculator/units/blocs/calculator_bloc_test.dart	harness = CalculatorTestHarness();
-no_direct_instantiation	test/features/calculator/units/blocs/calculator_bloc_test.dart	history = _GatedHistory();
-no_direct_instantiation	test/features/calculator/units/blocs/calculator_bloc_test.dart	stores = _GatedStores();
 no_direct_instantiation	test/features/calculator/units/data/data_source/powersync_local_group_order_data_source_test.dart	dataSource = PowerSyncLocalGroupOrderDataSource(database: database);
 no_direct_instantiation	test/features/calculator/units/data/repositories/group_order_repository_impl_test.dart	dataSource = PowerSyncLocalGroupOrderDataSource(database: database);
 no_direct_instantiation	test/features/calculator/units/data/repositories/group_order_repository_impl_test.dart	dataSource: PowerSyncLocalGroupOrderDataSource(database: database),
 no_direct_instantiation	test/features/calculator/units/data/repositories/group_order_repository_impl_test.dart	final restarted = GroupOrderRepositoryImpl(
 no_direct_instantiation	test/features/calculator/units/data/repositories/group_order_repository_impl_test.dart	repository = GroupOrderRepositoryImpl(
-no_direct_instantiation	test/features/calculator/units/fakes/fake_recents_repository_test.dart	final events = StreamQueue(repository.watchRecents('Height'));
 no_direct_instantiation	test/features/calculator/utils/calculator_test_harness.dart	CalculatorPreferencesRepositoryImpl(
-no_direct_instantiation	test/features/calculator/utils/calculator_test_harness.dart	}) => CalculatorTestHarness.disposedAfterTest(
-no_direct_instantiation	test/features/calculator/widgets/calculator_page_interaction_test.dart	setUp(() => harness = CalculatorTestHarness());
 no_direct_instantiation	test/features/dashboard/units/blocs/recent_estimations_bloc_test.dart	return RecentEstimationsBloc(
 no_direct_instantiation	test/features/dashboard/units/blocs/recent_estimations_bloc_test.dart	return RecentEstimationsBloc(
 no_direct_instantiation	test/features/dashboard/units/blocs/recent_estimations_bloc_test.dart	watchRecentEstimationsUseCase: WatchRecentEstimationsUseCase(
 no_direct_instantiation	test/features/dashboard/units/blocs/recent_estimations_bloc_test.dart	watchRecentEstimationsUseCase: WatchRecentEstimationsUseCase(
-no_direct_instantiation	test/features/estimations/units/blocs/estimate_summary_bloc_test.dart	phone = _PhoneWithEstimate();
-no_direct_instantiation	test/features/estimations/units/presentation/widgets/number_pad_session_test.dart	final session = NumberPadSession(
-no_direct_instantiation	test/features/estimations/units/presentation/widgets/number_pad_session_test.dart	final session = NumberPadSession(
-no_direct_instantiation	test/features/estimations/units/presentation/widgets/number_pad_session_test.dart	return NumberPadSession(
-no_direct_instantiation	test/features/estimations/widgets/accessibility/material_add_to_estimate_footer_a11y_test.dart	return NumberPadSession(
-no_direct_instantiation	test/features/estimations/widgets/material_cost_form_fields_test.dart	SynchronousFuture(_HintWithoutBoldWords());
 no_direct_instantiation	test/features/estimations/widgets/pages/cost_estimation_details_page_test.dart	LastUsedUnitRepositoryImpl(
-no_direct_instantiation	test/features/estimations/widgets/widgets/cost_line_row_test.dart	SynchronousFuture(_NoteWithoutBoldWords());
-no_direct_instantiation	test/features/estimations/widgets/widgets/material_add_to_estimate_footer_test.dart	return NumberPadSession(
-no_direct_instantiation	test/features/preview/screenshots/markup_message_bar_screenshot_test.dart	final bloc = MarkupSheetBloc(
-no_direct_instantiation	test/libraries/app_lifecycle/units/app_lifecycle_wrapper_impl_test.dart	final wrapper = AppLifecycleWrapperImpl();
-no_direct_instantiation	test/libraries/app_lifecycle/units/app_lifecycle_wrapper_impl_test.dart	final wrapper = AppLifecycleWrapperImpl();
-no_direct_instantiation	test/libraries/auth/units/check/blocked_sign_out_test.dart	final hangingLogout = _HangingLogoutAuthManager(
 no_direct_instantiation	test/libraries/calculation/units/data/data_source/powersync_local_calculation_session_data_source_test.dart	dataSource = PowerSyncLocalCalculationSessionDataSource(database: database);
 no_direct_instantiation	test/libraries/calculation/units/data/repositories/calculation_session_repository_impl_test.dart	dataSource = PowerSyncLocalCalculationSessionDataSource(database: database);
 no_direct_instantiation	test/libraries/calculation/units/data/repositories/calculation_session_repository_impl_test.dart	final local = CalculationSessionRepositoryImpl(
 no_direct_instantiation	test/libraries/calculation/units/data/repositories/calculation_session_repository_impl_test.dart	repository = CalculationSessionRepositoryImpl(
-no_direct_instantiation	test/libraries/company/units/data/current_company_resolver_impl_test.dart	final perCallWrapper = _PerCallRpcWrapper();
 no_direct_instantiation	test/libraries/consent/units/data/consent_audit_metadata_impl_test.dart	metadata = ConsentAuditMetadataImpl(appVersion: '2.3.1');
 no_direct_instantiation	test/libraries/consent/units/data/repositories/consent_repository_impl_test.dart	repository = ConsentRepositoryImpl(
 no_direct_instantiation	test/libraries/powersync/units/connectors/supabase_powersync_connector_test.dart	clockedConnector = SupabasePowerSyncConnector(
-no_direct_instantiation	test/libraries/powersync/units/connectors/supabase_powersync_connector_test.dart	final phone = _PhoneWithYourRate({
 no_direct_instantiation	test/libraries/url_launcher/units/url_launcher_impl_test.dart	UrlLauncherImpl(launch: launch);
 no_direct_instantiation	test/libraries/url_launcher/units/url_launcher_impl_test.dart	final launcher = UrlLauncherImpl(
 no_direct_instantiation	test/libraries/url_launcher/units/url_launcher_impl_test.dart	final launcher = UrlLauncherImpl(
-no_direct_instantiation	test/tools/golden/units/bloc_replay_test.dart	driver = BlocScenarioDriver();
-no_direct_instantiation	test/tools/golden/units/replay_test.dart	_ScriptedDriver(const [one]),
-no_direct_instantiation	test/tools/golden/units/replay_test.dart	_ScriptedDriver(const [one]),
-no_direct_instantiation	test/tools/golden/units/replay_test.dart	_ScriptedDriver(const [one]),
-no_direct_instantiation	test/tools/golden/units/replay_test.dart	_ScriptedDriver(const [one]),
-no_direct_instantiation	test/tools/golden/units/replay_test.dart	_ScriptedDriver(const [one]),
-no_direct_instantiation	test/tools/golden/units/replay_test.dart	_ScriptedDriver(const [twelve]),
-no_direct_instantiation	test/tools/golden/units/replay_test.dart	final driver = _ScriptedDriver(const [Snapshot(historyCount: 4)]);
-no_direct_instantiation	test/tools/golden/units/replay_test.dart	final driver = _ScriptedDriver(const [one, twelve]);
-no_direct_instantiation	test/tools/golden/units/replay_test.dart	final driver = _ScriptedDriver(const [one, twelve]);
-no_direct_instantiation	test/tools/golden/units/replay_test.dart	final driver = _ScriptedDriver(const [one, twelve]);
-no_direct_instantiation	test/tools/golden/units/replay_test.dart	final driver = _ScriptedDriver(const [one]);
-no_direct_instantiation	test/tools/golden/units/replay_test.dart	final driver = _ScriptedDriver(const [one]);
-no_direct_instantiation	test/tools/golden/units/replay_test.dart	final driver = _ScriptedDriver(const [one]);
-no_direct_instantiation	test/tools/golden/units/replay_test.dart	final driver = _ScriptedDriver(const [one]);
-no_direct_instantiation	test/tools/golden/units/replay_test.dart	final driver = _ScriptedDriver(const [seven, twelve]);
-no_direct_instantiation	test/tools/golden/units/replay_test.dart	final driver = _ScriptedDriver(const [twelve, twelve]);
-no_direct_instantiation	test/tools/golden/units/replay_test.dart	final driver = _ScriptedDriver(const [twelve, twelve]);
-no_direct_instantiation	test/tools/golden/units/replay_test.dart	final driver = _ScriptedDriver(const [twelve]);
-no_direct_instantiation	test/utils/fake_app_bootstrap_factory.dart	currentScreenTracker: CurrentScreenTracker(),
 no_direct_instantiation	test/utils/fake_project_dropdown_bloc_factory.dart	return ProjectDropdownBloc(
-specific_exception_types	lib/libraries/powersync/testing/fake_synced_data_service.dart	if (shouldThrowOnDelete) throw Exception('delete failed');
-specific_exception_types	lib/libraries/router/testing/fake_router.dart	throw Exception('FakeAppRouter: pushNamed failed for $route');
-specific_exception_types	lib/libraries/storage/testing/fake_device_space_storage_service.dart	if (shouldThrowOnRead) throw Exception('read failed');
-specific_exception_types	lib/libraries/storage/testing/fake_owner_record_storage_service.dart	if (shouldThrowOnRemove) throw Exception('remove failed');
-specific_exception_types	lib/libraries/storage/testing/fake_owner_record_storage_service.dart	if (shouldThrowOnWrite) throw Exception('write failed');

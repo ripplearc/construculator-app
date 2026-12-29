@@ -30,6 +30,7 @@ void main() {
       fakeAsync((async) {
         String? value;
         unawaited(
+          // ignore: avoid_test_timeouts, reason: runs on the simulated time of fakeAsync
           Future<String>.delayed(
             const Duration(seconds: 3),
             () => 'logs',

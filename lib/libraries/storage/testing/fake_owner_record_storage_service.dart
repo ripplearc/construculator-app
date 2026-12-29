@@ -1,5 +1,6 @@
 // coverage:ignore-file
 import 'dart:async';
+import 'dart:io';
 
 import 'package:construculator/libraries/storage/interfaces/owner_record_storage_service.dart';
 import 'package:construculator/libraries/storage/models/owner_record.dart';
@@ -63,7 +64,7 @@ class FakeOwnerRecordStorageService implements OwnerRecordStorageService {
 
   @override
   Future<void> write(OwnerRecord record) async {
-    if (shouldThrowOnWrite) throw Exception('write failed');
+    if (shouldThrowOnWrite) throw const FileSystemException('write failed');
     _current = OwnerRecordFound(record);
     writes.add(record);
     afterWrite?.call(record);
@@ -71,7 +72,7 @@ class FakeOwnerRecordStorageService implements OwnerRecordStorageService {
 
   @override
   Future<void> remove() async {
-    if (shouldThrowOnRemove) throw Exception('remove failed');
+    if (shouldThrowOnRemove) throw const FileSystemException('remove failed');
     _current = const OwnerRecordAbsent();
   }
 }

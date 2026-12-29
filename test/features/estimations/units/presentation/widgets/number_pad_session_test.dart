@@ -19,6 +19,7 @@ void main() {
       text: text,
       selection: selection ?? TextSelection.collapsed(offset: text.length),
     );
+    // ignore: no_direct_instantiation, reason: a pad session is made for one text field and is not in a module
     return NumberPadSession(
       controller: controller,
       formatter: _rateFormatter,
@@ -113,6 +114,7 @@ void main() {
 
     test('types at the end of a field whose selection was never set', () {
       controller.text = '4';
+      // ignore: no_direct_instantiation, reason: a pad session is made for one text field and is not in a module
       final session = NumberPadSession(
         controller: controller,
         formatter: _rateFormatter,
@@ -196,6 +198,7 @@ void main() {
         'deletes the last character of a field whose selection was never set',
         () {
           controller.text = '125';
+          // ignore: no_direct_instantiation, reason: a pad session is made for one text field and is not in a module
           final session = NumberPadSession(
             controller: controller,
             formatter: _rateFormatter,
