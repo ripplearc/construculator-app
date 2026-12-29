@@ -333,19 +333,26 @@ class QuantityFormatter extends Equatable {
       '${formatStoredLength(size.width)} x ${formatStoredLength(size.height)}';
 
   /// A rate as the Rate pill and the rates list write it: the dollars with
-  /// two decimals, or up to four for a price under a cent
+  /// two decimals, or all that were typed when they are more
   /// ([DecimalRules.rate]), a slash, and what they are per — "$12.30/ft²",
-  /// "$14.50/sheet", "$412.00/1,000bf", "$0.004/ft²" (Section 9, "Cost";
-  /// decision tree rows 233, 590, 593 and 679). The cost of a price under a
-  /// cent is still kept in cents.
+  /// "$14.50/sheet", "$412.00/1,000bf", "$0.12345/ft²" (Section 9, "Cost";
+  /// decision tree rows 233, 590 and 593), so the cost can be checked by
+  /// hand. The cost of a price under a cent is still kept in cents.
   String formatRate(CostRate rate) =>
       '\$${_numbers.write(rate.dollars, DecimalRules.rate, groupThousands: true)}'
       '/${rate.unit.basis}';
 
-  /// A waste factor as the Waste pill writes it: the percent as a plain
-  /// number and the sign, "0%", "7%", "12.5%" (rows 233 and 235).
+  /// The dollars of a rate, or the percent of a waste, as the pill's editor
+  /// opens on it: the exact number with no sign, no commas and no zeros at
+  /// its end — "12.3", "150", "0.12345", "2.555".
+  String formatCostEntry(double number) =>
+      _numbers.write(number, DecimalRules.typed);
+
+  /// A waste factor as the Waste pill writes it: the percent with every
+  /// decimal that was typed and the sign, "0%", "7%", "2.555%" (rows 233 and
+  /// 235).
   String formatWaste(double percent) =>
-      '${_numbers.write(percent, DecimalRules.plain)}%';
+      '${_numbers.write(percent, DecimalRules.typed)}%';
 
   /// A density stored in lbs/yd³ in the unit the setting chooses.
   String formatDensity(double poundsPerCubicYard) {

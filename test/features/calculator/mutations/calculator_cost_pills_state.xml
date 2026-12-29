@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE PRICE AND WASTE PILLS UNDER A COST, IN THE STATE (CA-1633; decision
+         tree rows 233, 235, 473, 521, 525 and 529) -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_suggestion.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE (hardening, row 473): = lands a cost in the short form, or a
+             short-form cost reads as one that can be accepted -->
+        <regex pattern="final leading = suggestions\s*\.where\(\(chip\) =&gt; chip\.canBeAccepted\)\s*\.firstOrNull;" dotAll="true" id="calculator_state.equals_lands.short_cost">
+            <mutation text="final leading = suggestions.firstOrNull;"/>
+        </regex>
+
+        <regex pattern="final Money cost =&gt; !QuantityFormatter\.isShortForm\(cost\)," dotAll="true" id="calculator_state.suggestion.short_cost_accepted">
+            <mutation text="final Money cost =&gt; true,"/>
+            <mutation text="final Money cost =&gt; QuantityFormatter.isShortForm(cost),"/>
+        </regex>
+
+        <!-- CA-1633 (row 233): a cost carries no pills, the pills are
+             swapped, or no cost is read as one -->
+        <regex pattern="if \(rateOnDisplay case final rate\?\) \.\.\.\[" dotAll="true" id="calculator_state.cost_pills.none">
+            <mutation text="if (null case final rate?) ...["/>
+        </regex>
+
+        <regex pattern="id:\s*DependentKeyId\.rate,\s*text:\s*tape\.formatter\.formatRate\(rate\),\s*editorValue:\s*tape\.formatter\.formatCostEntry\(rate\.dollars\)," dotAll="true" id="calculator_state.cost_pills.rate_wrong">
+            <mutation text="id: DependentKeyId.waste, text: tape.formatter.formatRate(rate), editorValue: tape.formatter.formatCostEntry(rate.dollars),"/>
+            <mutation text="id: DependentKeyId.rate, text: tape.formatter.formatRate(rate), editorValue: tape.formatter.formatCostEntry(rate.wastePercent),"/>
+        </regex>
+
+        <!-- the waste editor opens on a rounded number, 2.555 as 2.56, or on
+             the price -->
+        <regex pattern="editorValue:\s*tape\.formatter\.formatCostEntry\(rate\.wastePercent\)," dotAll="true" id="calculator_state.cost_pills.editor_number_wrong">
+            <mutation text="editorValue: tape.formatter.format(Scalar(rate.wastePercent), groupThousands: false),"/>
+            <mutation text="editorValue: tape.formatter.formatCostEntry(rate.dollars),"/>
+        </regex>
+
+        <regex pattern="ResultChip\(key: MaterialCost\.key, rate: final rate\?\) =&gt; rate," dotAll="true" id="calculator_state.rate_on_display.none">
+            <mutation text="ResultChip(key: MaterialCost.key, rate: final rate?) =&gt; null,"/>
+        </regex>
+
+        <!-- RULE E1-W (rows 233 and 235): a waste of 0% is stated as 0%,
+             or a set waste is offered to add -->
+        <regex pattern="text: rate\.wastePercent == 0\s*\?\s*null\s*:\s*tape\.formatter\.formatWaste\(rate\.wastePercent\)," dotAll="true" id="calculator_state.waste_pill.add_waste">
+            <mutation text="text: tape.formatter.formatWaste(rate.wastePercent),"/>
+            <mutation text="text: rate.wastePercent != 0 ? null : tape.formatter.formatWaste(rate.wastePercent),"/>
+        </regex>
+
+        <!-- CA-1633 (row 529): a waste of exactly 100% is taken, one under it
+             is refused, or the rate is held to the waste's limit -->
+        <regex pattern="\? number &gt;= _wasteLimit\s*: number &gt; QuantityFormatter\.moneyLimit;" dotAll="true" id="calculator_state.cost_entry.too_large">
+            <mutation text="? number &gt; _wasteLimit : number &gt; QuantityFormatter.moneyLimit;"/>
+            <mutation text="? number &gt;= _wasteLimit : number &gt;= QuantityFormatter.moneyLimit;"/>
+            <mutation text="? number &gt;= _wasteLimit : number &gt;= _wasteLimit;"/>
+        </regex>
+
+        <!-- CA-1633 (row 521): a number too long to store is taken, or the
+             8th or the 15th digit is refused -->
+        <regex pattern="return\s*isTooLarge\s*\|\|\s*isTooLongANumber\(pill,\s*entry\)" dotAll="true" id="calculator_state.cost_entry.too_long_taken">
+            <mutation text="return isTooLarge"/>
+            <mutation text="return isTooLongANumber(pill, entry)"/>
+        </regex>
+
+        <regex pattern="return\s*whole\.length\s*&gt;\s*wholeDigitLimit\s*\|\|\s*whole\.length\s*\+\s*decimals\.join\(\)\.length\s*&gt;\s*_digitLimit;" dotAll="true" id="calculator_state.too_long.digits">
+            <mutation text="return whole.length &gt; wholeDigitLimit;"/>
+            <mutation text="return whole.length + decimals.join().length &gt; _digitLimit;"/>
+            <mutation text="return whole.length &gt;= wholeDigitLimit || whole.length + decimals.join().length &gt; _digitLimit;"/>
+            <mutation text="return whole.length &gt; wholeDigitLimit || whole.length + decimals.join().length &gt;= _digitLimit;"/>
+            <mutation text="return whole.length &gt; wholeDigitLimit || decimals.join().length &gt; _digitLimit;"/>
+        </regex>
+
+        <!-- a field that is no plain number is taken, or read as far as its
+             number goes: 10% as 10 -->
+        <regex pattern="RegExp\(r'\^\(\\d\+\\\.\?\\d\*\|\\\.\\d\+\)\$'\)" dotAll="true" id="calculator_state.cost_entry.not_a_number_taken">
+            <mutation text="RegExp(r'^(\d+\.?\d*|\.\d+)')"/>
+            <mutation text="RegExp(r'^(\d+\.?\d*)$')"/>
+            <mutation text="RegExp(r'^(\d+|\.\d+)$')"/>
+            <mutation text="RegExp(r'(\d+\.?\d*|\.\d+)$')"/>
+        </regex>
+
+        <regex pattern="final\s*entry\s*=\s*field\.trim\(\);" dotAll="true" id="calculator_state.cost_entry.not_trimmed">
+            <mutation text="final entry = field;"/>
+        </regex>
+
+        <regex pattern="\?\s*CalculatorCostEntryRefusal\.tooLarge\s*:\s*null;" dotAll="true" id="calculator_state.cost_entry.refusals_swapped">
+            <mutation text="? CalculatorCostEntryRefusal.notANumber : null;"/>
+        </regex>
+
+        <!-- the digits before the point no longer follow the largest amount of
+             money (row 521) -->
+        <regex pattern="final\s*wholeDigitLimit\s*=\s*pill\s*==\s*DependentKeyId\.rate\s*\?\s*QuantityFormatter\.moneyLimit\.truncate\(\)\.toString\(\)\.length\s*:\s*_wasteWholeDigitLimit;" dotAll="true" id="calculator_state.too_long.limit_of_the_other">
+            <mutation text="final wholeDigitLimit = QuantityFormatter.moneyLimit.toString().length;"/>
+        </regex>
+
+        <!-- CA-1633 (row 525): a write the store refused says nothing -->
+        <regex pattern="if\s+\(refusedWrite\s+case\s+final\s+refused\?\)\s+return\s+refused;" dotAll="true" id="calculator_state.toast.refused_write_silent">
+            <mutation text=""/>
+        </regex>
+
+        <!-- a refused size or price, or the close, is left out of the equality -->
+        <regex pattern="refusal,\s+sizeNotAdded,\s+refusedWrite,\s+closesCalculator,\s+openSettingSheet," dotAll="true" id="calculator_state.props.size_not_added_ignored.repaired">
+            <mutation text="refusal, refusedWrite, closesCalculator, openSettingSheet,"/>
+            <mutation text="refusal, sizeNotAdded, closesCalculator, openSettingSheet,"/>
+            <mutation text="refusal, sizeNotAdded, refusedWrite, openSettingSheet,"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_cost_pills_state" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/blocs/calculator_bloc_cost_pills_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

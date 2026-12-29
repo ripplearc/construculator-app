@@ -134,6 +134,24 @@ final class CostRate extends Equatable {
   List<Object?> get props => [unit, dollars, wastePercent];
 }
 
+/// The quantity a cost on the tape was priced from, kept with the cost so
+/// that a new rate or waste prices the same number again: 98.43ft² stays
+/// 98.43ft² when a new System of units writes the result before the cost as
+/// 9.14m².
+final class PricedQuantity extends Equatable {
+  /// The quantity as the cost read it, in the unit it was priced in.
+  final Quantity quantity;
+
+  /// Whether [quantity] is a value the user typed ([MaterialCost.isTyped]).
+  final bool isTyped;
+
+  /// [quantity] as a cost priced it, typed when [isTyped].
+  const PricedQuantity(this.quantity, {this.isTyped = false});
+
+  @override
+  List<Object?> get props => [quantity, isTyped];
+}
+
 /// The cost of a quantity at a stored rate (UX Design Doc Section 9,
 /// "Cost": cost = quantity × rate × (1 + waste ÷ 100), where quantity is
 /// the value expressed in the rate's unit; "Sheets are priced by the
@@ -178,6 +196,10 @@ final class MaterialCost extends Equatable {
     required this.rate,
     this.isTyped = false,
   });
+
+  /// The quantity this cost was priced from, which the tape keeps with an
+  /// accepted cost ([PricedQuantity]).
+  PricedQuantity get pricedFrom => PricedQuantity(quantity, isTyped: isTyped);
 
   /// [value] priced at the rate of its unit among [rates], or `null` when
   /// no rate is quoted per that unit, or the rate cannot price anything.

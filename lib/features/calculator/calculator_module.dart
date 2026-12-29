@@ -19,7 +19,9 @@ import 'package:construculator/features/calculator/domain/usecases/add_material_
 import 'package:construculator/features/calculator/domain/usecases/bank_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/update_cost_rate_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/update_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/update_waste_factor_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_fence_count_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_footing_volumes_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_history_usecase.dart';
@@ -136,6 +138,14 @@ class CalculatorModule extends Module {
     i.add<UpdateMaterialSizeUseCase>(
       () => UpdateMaterialSizeUseCase(repository: i()),
     );
+    i.add<UpdateCostRateUseCase>(
+      () => UpdateCostRateUseCase(
+        repository: Modular.get<CalculatorRatesRepository>(),
+      ),
+    );
+    i.add<UpdateWasteFactorUseCase>(
+      () => UpdateWasteFactorUseCase(repository: i()),
+    );
     i.add<BankCalculationSessionUseCase>(
       () => BankCalculationSessionUseCase(repository: i()),
     );
@@ -152,6 +162,8 @@ class CalculatorModule extends Module {
         deleteMaterialSize: i(),
         addMaterialSize: i(),
         updateMaterialSize: i(),
+        updateCostRate: i(),
+        updateWasteFactor: i(),
         bankSession: i(),
         deleteSession: i(),
         watchHistory: i(),

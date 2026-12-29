@@ -3676,6 +3676,12 @@ abstract class AppLocalizations {
   /// **'Rate'**
   String get calculatorPillRate;
 
+  /// Dependent-key pill under a cost while its waste is 0%: a pencil that opens the waste editor (decision tree rows 233 and 235)
+  ///
+  /// In en, this message translates to:
+  /// **'Add waste'**
+  String get calculatorPillAddWaste;
+
   /// Dependent-key pill: the waste allowance behind a cost
   ///
   /// In en, this message translates to:
@@ -4174,6 +4180,60 @@ abstract class AppLocalizations {
   /// **'Edits the size'**
   String get calculatorPillEditSizeHint;
 
+  /// Screen-reader hint of the Rate pill under a cost in the calculator: what a tap does
+  ///
+  /// In en, this message translates to:
+  /// **'Edits the rate'**
+  String get calculatorPillEditRateHint;
+
+  /// Screen-reader hint of the Waste pill under a cost in the calculator: what a tap does
+  ///
+  /// In en, this message translates to:
+  /// **'Edits the waste'**
+  String get calculatorPillEditWasteHint;
+
+  /// Title of the calculator's single-value editor when it opens on a stored rate from the Rate pill of a cost (UX Design Doc term 2.18; walkthrough 20.1)
+  ///
+  /// In en, this message translates to:
+  /// **'Edit rate'**
+  String get calculatorRateEditorTitle;
+
+  /// Label of the rate editor's one field, over what the rate is per: ft², yd³, sheet, 1,000bf
+  ///
+  /// In en, this message translates to:
+  /// **'Rate per {basis}'**
+  String calculatorRateEditorField(String basis);
+
+  /// Title of the calculator's single-value editor when it opens on the waste factor from the Waste pill of a cost (walkthrough 20.2; decision tree row 628)
+  ///
+  /// In en, this message translates to:
+  /// **'Edit waste'**
+  String get calculatorWasteEditorTitle;
+
+  /// Label of the waste editor's one field, a percent (decision tree row 628)
+  ///
+  /// In en, this message translates to:
+  /// **'Waste (%)'**
+  String get calculatorWasteEditorField;
+
+  /// Error under the field of the calculator's rate or waste editor: a waste of 100% or more, or a rate above 19,999,999.99 (decision tree row 529; UX Design Doc term 2.16)
+  ///
+  /// In en, this message translates to:
+  /// **'Type a smaller number.'**
+  String get calculatorCostEditorTooLargeError;
+
+  /// Error under the one field of the editor opened from the Rate pill of a cost, when the field is empty or holds more than a plain number, such as 15+2. The editor stays open and the last good rate stays
+  ///
+  /// In en, this message translates to:
+  /// **'Type only a number, for example 2.50.'**
+  String get calculatorRateEditorNotANumberError;
+
+  /// Error under the one field of the editor opened from the Waste pill of a cost, when the field is empty or holds more than a plain number, such as 10%. The editor stays open and the last good waste stays
+  ///
+  /// In en, this message translates to:
+  /// **'Type only a number, for example 12.5.'**
+  String get calculatorWasteEditorNotANumberError;
+
   /// Equals key of the calculator's size editor that adds the typed size to the stored sheet sizes
   ///
   /// In en, this message translates to:
@@ -4191,6 +4251,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This size was not added. Try again.'**
   String get calculatorToastSizeNotAddedBody;
+
+  /// Title of the red Alert when the store refuses a rate sent from an editor of the calculator (CA-1633; decision tree rows 505 and 525)
+  ///
+  /// In en, this message translates to:
+  /// **'Rate not saved'**
+  String get calculatorToastRateNotSavedTitle;
+
+  /// Body of the 'Rate not saved' Alert of the calculator (CA-1633)
+  ///
+  /// In en, this message translates to:
+  /// **'This rate was not saved. Try again.'**
+  String get calculatorToastRateNotSavedBody;
+
+  /// Title of the red Alert when the store refuses a waste sent from an editor of the calculator (CA-1633; decision tree rows 505 and 525)
+  ///
+  /// In en, this message translates to:
+  /// **'Waste not saved'**
+  String get calculatorToastWasteNotSavedTitle;
+
+  /// Body of the 'Waste not saved' Alert of the calculator (CA-1633)
+  ///
+  /// In en, this message translates to:
+  /// **'This waste was not saved. Try again.'**
+  String get calculatorToastWasteNotSavedBody;
 
   /// Red Alert title when the Drywal or Msnry key is pressed on an area of zero or less (UX Design Doc Section 21.3, "Keys that must also answer")
   ///

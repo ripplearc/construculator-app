@@ -91,6 +91,7 @@ void main() {
           );
           expect(() => formatter.formatDensity(number), refused);
           expect(() => formatter.formatWaste(number), refused);
+          expect(() => formatter.formatCostEntry(number), refused);
           expect(
             () => formatter.formatDegrees(Angle(number), decimals: 3),
             refused,

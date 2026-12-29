@@ -381,6 +381,29 @@ final class CalculatorPercentDividesByZeroToast extends CalculatorToast {
   List<Object?> get props => [bracket];
 }
 
+/// "Rate not saved" / "This rate was not saved. Try again.": the store
+/// refused the rate sent from the Rate pill under a cost, for any reason but
+/// nobody being signed in, which the app answers with the sign-in screen
+/// (CA-1633; decision tree rows 505 and 525).
+final class CalculatorRateNotSavedToast extends CalculatorToast {
+  /// The Alert for a rate the store refused.
+  const CalculatorRateNotSavedToast();
+
+  @override
+  List<Object?> get props => const [];
+}
+
+/// "Waste not saved" / "This waste was not saved. Try again.": the store
+/// refused the waste sent from the Waste pill under a cost, as
+/// [CalculatorRateNotSavedToast] says of its rate.
+final class CalculatorWasteNotSavedToast extends CalculatorToast {
+  /// The Alert for a waste the store refused.
+  const CalculatorWasteNotSavedToast();
+
+  @override
+  List<Object?> get props => const [];
+}
+
 /// "Size not added" / "This size was not added. Try again.": the store
 /// refused the size the size editor sent, for any reason but nobody being
 /// signed in, which the app answers with the sign-in screen (CA-1095 3/3).

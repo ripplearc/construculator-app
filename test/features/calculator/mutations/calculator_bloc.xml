@@ -74,11 +74,6 @@
             <mutation text="refusal: () => refusal, closesCalculator: true,"/>
         </regex>
 
-        <!-- RULE 6: the close is left out of the state's equality -->
-        <regex pattern="sizeNotAdded,\s*closesCalculator,\s*openSettingSheet," dotAll="true" id="calculator_state.props.drop_close">
-            <mutation text="sizeNotAdded, openSettingSheet,"/>
-        </regex>
-
         <!-- RULE 7: no chip is ever inert -->
         <regex pattern="inert: openIndex != null &amp;&amp; index != openIndex," dotAll="true" id="calculator_state.chips.never_inert">
             <mutation text="inert: false,"/>
@@ -674,9 +669,6 @@
         </regex>
         <regex pattern="refusedUnit: \(\) =&gt; unit,\s*toastClosed: false,\s*sizeNotAdded: false," dotAll="true" id="calculator_bloc.size_added.alert_outlives_a_refused_key">
             <mutation text="refusedUnit: () =&gt; unit, toastClosed: false,"/>
-        </regex>
-        <regex pattern="refusal,\s*sizeNotAdded,\s*closesCalculator," dotAll="true" id="calculator_state.props.size_not_added_ignored">
-            <mutation text="refusal, closesCalculator,"/>
         </regex>
         <regex pattern="await _addMaterialSize\(\s*trade: Trade\.drywall," dotAll="true" id="calculator_bloc.size_added.to_masonry">
             <mutation text="await _addMaterialSize(trade: Trade.masonry,"/>

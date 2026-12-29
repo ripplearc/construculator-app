@@ -189,7 +189,8 @@ void main() {
 
     blocTest<CalculatorBloc, CalculatorState>(
       'accepting a cost lands it as a result under Cost with the rate it '
-      'was priced at, which its pills state (walkthrough 20.1)',
+      'was priced at, which its pills state, and the 16,000ft² it was priced '
+      'from (walkthrough 20.1)',
       build: calculatorBlocForTests,
       seed: () => priced('2 0 0 ft × 8 0 ft ='),
       act: (bloc) =>
@@ -201,6 +202,7 @@ void main() {
           const ResultChip(
             key: MaterialCost.key,
             value: Money(19680000),
+            pricedFrom: PricedQuantity(Area(9437184000, unit: Unit.foot)),
             rate: CostRate(unit: RateUnit.squareFoot, dollars: 12.3),
           ),
         );

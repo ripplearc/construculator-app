@@ -422,6 +422,58 @@
    "checkpoint": "the chain works: 18ft × 2 = 36ft",
    "reason": "As above: both values stay on the tape, so × takes the last finished one, 4yd, and 4yd × 2 is 24ft 0in. An operator still chains off a sealed value.",
    "dart": {"kind": "value", "equals": "24ft 0in"}
+  },
+  {
+   "scenario": "S30",
+   "checkpoint": "cost proposal leads the strip",
+   "reason": "Money has two decimals (decision tree row 590) and the chip has no \"?\", as the price is one the user saved (row 593): the Dart chip reads \"Cost: $196,800.00 ($12.30/ft²)\" where the prototype reads \"Cost: $196,800 ($12.3/ft²) ?\".",
+   "dart": {"kind": "stripAt", "index": 0, "equals": "Cost: $196,800.00 ($12.30/ft²)"}
+  },
+  {
+   "scenario": "S30",
+   "checkpoint": "cost result lands",
+   "reason": "Money has two decimals (decision tree row 590): the cost lands as $196,800.00.",
+   "dart": {"kind": "all", "checks": [{"kind": "tapeAt", "index": 3, "equals": "Cost$196,800.00"}, {"kind": "value", "equals": "$196,800.00"}]}
+  },
+  {
+   "scenario": "S30",
+   "checkpoint": "Rate + Waste dependent keys appear",
+   "reason": "A rate has two decimals (decision tree row 590), and the pills read the price alone (design owner, 20 December 2026) and \"Add waste\" while the waste is 0% (row 233): $12.30/ft² | Add waste.",
+   "dart": {"kind": "depKey", "equals": "$12.30/ft² | Add waste"}
+  },
+  {
+   "scenario": "S31",
+   "reason": "The prototype counts 180ft² at its own 47.24in x 94.49in sheet (5.81) and prices it $84.25; Appendix B's 48in x 96in sheet counts 5.63 and costs $81.64 (decision tree row 468). The scenario accepts the prototype's count by its text, so it cannot be replayed."
+  },
+  {
+   "scenario": "S32",
+   "checkpoint": "cost proposal from stored $150/yd³",
+   "reason": "Money has two decimals (decision tree row 590) and the chip has no \"?\", as the price is one the user saved (row 593): the Dart chip reads \"Cost: $262,605.00 ($150.00/yd³)\" where the prototype reads \"Cost: $262,605 ($150/yd³) ?\".",
+   "dart": {"kind": "stripAt", "index": 0, "equals": "Cost: $262,605.00 ($150.00/yd³)"}
+  },
+  {
+   "scenario": "S32",
+   "checkpoint": "base cost lands",
+   "reason": "Money has two decimals (decision tree row 590): the cost lands as $262,605.00.",
+   "dart": {"kind": "value", "equals": "$262,605.00"}
+  },
+  {
+   "scenario": "S54",
+   "checkpoint": "cost states the per-1,000 basis",
+   "reason": "Money has two decimals (decision tree row 590) and the chip has no \"?\", as the price is one the user saved (row 593): the Dart chip reads \"Cost: $23.07 ($412.00/1,000bf)\" where the prototype reads \"Cost: $23.07 ($412/1,000bf) ?\".",
+   "dart": {"kind": "stripAt", "index": 0, "equals": "Cost: $23.07 ($412.00/1,000bf)"}
+  },
+  {
+   "scenario": "S54",
+   "checkpoint": "doc anchor: $23.07",
+   "reason": "A rate has two decimals (decision tree row 590), and the pills read the price alone (design owner, 20 December 2026) and \"Add waste\" while the waste is 0% (row 233): $412.00/1,000bf | Add waste.",
+   "dart": {"kind": "all", "checks": [{"kind": "value", "equals": "$23.07"}, {"kind": "depKey", "equals": "$412.00/1,000bf | Add waste"}]}
+  },
+  {
+   "scenario": "S56",
+   "checkpoint": "doc anchor: $23.07 at $412/1,000bf",
+   "reason": "A rate has two decimals (decision tree row 590), and the pills read the price alone (design owner, 20 December 2026) and \"Add waste\" while the waste is 0% (row 233): $412.00/1,000bf | Add waste.",
+   "dart": {"kind": "all", "checks": [{"kind": "value", "equals": "$23.07"}, {"kind": "depKey", "equals": "$412.00/1,000bf | Add waste"}]}
   }
  ]
 }

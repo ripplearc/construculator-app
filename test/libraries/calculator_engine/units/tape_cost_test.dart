@@ -75,6 +75,33 @@ void main() {
     return changed(tape.landAnswer(MaterialCost.key, cost.cost, rate: rate));
   }
 
+  /// [tape] costed as the strip's Cost chip is accepted: the cost keeps the
+  /// quantity it was priced from.
+  Tape accepted(Tape tape, CostRate rate) {
+    final (value, isTyped) = switch (tape.chips.last) {
+      ResultChip(:final value) => (value, false),
+      final ValueChip chip => (chip.value(tape.parser)!, true),
+      _ => throw StateError('nothing to price'),
+    };
+    final cost = trades.costFor(
+      value,
+      [rate],
+      isSheetCount: value is Scalar,
+      isTyped: isTyped,
+    )!;
+    return changed(
+      tape.landAnswer(
+        MaterialCost.key,
+        cost.cost,
+        rate: rate,
+        pricedFrom: cost.pricedFrom,
+      ),
+    );
+  }
+
+  PricedQuantity pricedFromOf(Tape tape) =>
+      (tape.chips.last as ResultChip).pricedFrom!;
+
   Tape counted(Tape tape) {
     final size = PieceSize(
       width: const Length(48 * Length.ticksPerInch, unit: Unit.inch),
@@ -114,11 +141,17 @@ void main() {
       ])!;
 
       final landed = changed(
-        open.landAnswer(MaterialCost.key, cost.cost, rate: squareFoot),
+        open.landAnswer(
+          MaterialCost.key,
+          cost.cost,
+          rate: squareFoot,
+          pricedFrom: cost.pricedFrom,
+        ),
       );
 
       expect(landed.editing, isNull);
       expect(rateOf(landed), squareFoot);
+      expect(pricedFromOf(landed), cost.pricedFrom);
     });
   });
 
@@ -205,6 +238,99 @@ void main() {
       expect(
         texts(metric.withLastCostAt(feet.copyWith(dollars: 7))!).last,
         'Cost\$3,150.00',
+      );
+    });
+
+    test('an accepted cost is priced again from the quantity it was priced '
+        'from: 98.43ft² that a new System of units writes as 9.14m² costs '
+        '\$1,331.76 at 10% waste, not the \$1,331.11 of 9.14m²', () {
+      const metric = CalculatorPreferences(system: MeasurementSystem.metric);
+      final tape = accepted(pressed('1 0 ft × 3 m ='), squareFoot);
+      expect(texts(tape).skip(2), ['Calc98.43ft²', 'Cost\$1,210.69']);
+
+      final inMetric = tape.withPreferences(metric);
+      final wasted = inMetric.withLastCostAt(
+        squareFoot.copyWith(wastePercent: 10),
+      )!;
+      final back = wasted.withLastCostAt(squareFoot)!;
+
+      expect(texts(wasted).skip(2), ['Calc9.14m²', 'Cost\$1,331.76']);
+      expect(texts(back).last, 'Cost\$1,210.69');
+      expect(pricedFromOf(back), pricedFromOf(tape));
+    });
+
+    test('an edit before the cost prices the new value, and a new rate after '
+        'it prices that value again', () {
+      const metric = CalculatorPreferences(system: MeasurementSystem.metric);
+      final tape = accepted(
+        pressed('1 0 ft × 3 m ='),
+        squareFoot,
+      ).withPreferences(metric);
+
+      final edited = pressed('tap:0 ⌫ ⌫ ⌫ 2 0 ft tap:0', tape: tape);
+      final repriced = edited.withLastCostAt(squareFoot.copyWith(dollars: 10))!;
+
+      expect(texts(edited).skip(2), ['Calc18.29m²', 'Cost\$2,421.52']);
+      expect(pricedFromOf(edited), isNot(pricedFromOf(tape)));
+      expect(texts(repriced).last, 'Cost\$1,968.72');
+      expect(pricedFromOf(repriced), pricedFromOf(edited));
+    });
+
+    test('a typed value and a sheet count are priced again from the number '
+        'they were accepted with, as typed and as shown', () {
+      const yards = CostRate(unit: RateUnit.cubicYard, dollars: 150);
+      final typed = accepted(pressed('0 . 0 7 4 1 yd yd yd'), yards);
+      final count = accepted(counted(pressed('1 8 0 ft ft')), sheet);
+
+      expect(texts(typed).last, 'Cost\$11.12');
+      expect(
+        texts(typed.withLastCostAt(yards.copyWith(dollars: 300))!).last,
+        'Cost\$22.23',
+      );
+      expect(texts(count).last, 'Cost\$81.64');
+      expect(
+        texts(count.withLastCostAt(sheet.copyWith(dollars: 10))!).last,
+        'Cost\$56.30',
+      );
+    });
+
+    test('a cost saved before the quantity was kept is priced again from the '
+        'value before it', () {
+      const metric = CalculatorPreferences(system: MeasurementSystem.metric);
+      final tape = costed(pressed('1 0 ft × 3 m ='), squareFoot);
+
+      expect((tape.chips.last as ResultChip).pricedFrom, isNull);
+      expect(
+        texts(
+          tape
+              .withPreferences(metric)
+              .withLastCostAt(squareFoot.copyWith(wastePercent: 10))!,
+        ).last,
+        'Cost\$1,331.11',
+      );
+    });
+
+    test('two costs of the same amount and rate priced from different '
+        'quantities are different chips', () {
+      ResultChip cost(PricedQuantity from) => ResultChip(
+        key: MaterialCost.key,
+        value: const Money(0),
+        rate: squareFoot,
+        pricedFrom: from,
+      );
+      const area = Area(1, unit: Unit.foot);
+
+      expect(
+        cost(const PricedQuantity(area)),
+        cost(const PricedQuantity(area)),
+      );
+      expect(
+        cost(const PricedQuantity(area)),
+        isNot(cost(const PricedQuantity(area, isTyped: true))),
+      );
+      expect(
+        cost(const PricedQuantity(area)),
+        isNot(cost(const PricedQuantity(Area(2, unit: Unit.foot)))),
       );
     });
 

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE WORDS OF A COST'S PILLS, EDITORS AND ALERTS (CA-1633; decision tree
+         rows 233, 505, 525 and 628) -->
+
+    <files>
+        <file>lib/features/calculator/presentation/formatters/calculator_label_formatter.dart</file>
+    </files>
+
+    <rules>
+        <!-- CA-1633 (rows 505 and 525): the Alert names the other number -->
+        <regex pattern="CalculatorRateNotSavedToast\(\)\s+=&gt;\s+l10n\.calculatorToastRateNotSavedTitle,\s+CalculatorWasteNotSavedToast\(\)\s+=&gt;\s+l10n\.calculatorToastWasteNotSavedTitle," dotAll="true" id="calculator_label_formatter.rate_not_saved.title">
+            <mutation text="CalculatorRateNotSavedToast() =&gt; l10n.calculatorToastWasteNotSavedTitle, CalculatorWasteNotSavedToast() =&gt; l10n.calculatorToastWasteNotSavedTitle,"/>
+            <mutation text="CalculatorRateNotSavedToast() =&gt; l10n.calculatorToastRateNotSavedTitle, CalculatorWasteNotSavedToast() =&gt; l10n.calculatorToastRateNotSavedTitle,"/>
+        </regex>
+
+        <regex pattern="CalculatorRateNotSavedToast\(\)\s+=&gt;\s+l10n\.calculatorToastRateNotSavedBody,\s+CalculatorWasteNotSavedToast\(\)\s+=&gt;\s+l10n\.calculatorToastWasteNotSavedBody," dotAll="true" id="calculator_label_formatter.rate_not_saved.body">
+            <mutation text="CalculatorRateNotSavedToast() =&gt; l10n.calculatorToastWasteNotSavedBody, CalculatorWasteNotSavedToast() =&gt; l10n.calculatorToastWasteNotSavedBody,"/>
+            <mutation text="CalculatorRateNotSavedToast() =&gt; l10n.calculatorToastRateNotSavedBody, CalculatorWasteNotSavedToast() =&gt; l10n.calculatorToastRateNotSavedBody,"/>
+        </regex>
+
+        <!-- CA-1633: a cost's pill hint, editor title or field label is
+             the other pill's -->
+        <regex pattern="semanticsHint: id == DependentKeyId\.rate\s*\? l10n\.calculatorPillEditRateHint\s*: l10n\.calculatorPillEditWasteHint," dotAll="true" id="calculator_label_formatter.cost_pill.hint_swapped">
+            <mutation text="semanticsHint: l10n.calculatorPillEditRateHint,"/>
+        </regex>
+
+        <regex pattern="pill\.id == DependentKeyId\.rate\s*\? l10n\.calculatorRateEditorTitle\s*: l10n\.calculatorWasteEditorTitle;" dotAll="true" id="calculator_label_formatter.cost_editor.title_swapped">
+            <mutation text="l10n.calculatorRateEditorTitle;"/>
+        </regex>
+
+        <regex pattern="\? l10n\.calculatorRateEditorField\(rate\.unit\.basis\)\s*: l10n\.calculatorWasteEditorField;" dotAll="true" id="calculator_label_formatter.cost_editor.field_swapped">
+            <mutation text="? l10n.calculatorWasteEditorField : l10n.calculatorWasteEditorField;"/>
+        </regex>
+
+        <!-- the editor shows the example of the other number, or the wrong
+             reason -->
+        <regex pattern="\?\s*l10n\.calculatorRateEditorNotANumberError\s*:\s*l10n\.calculatorWasteEditorNotANumberError," dotAll="true" id="calculator_label_formatter.cost_editor.error_swapped">
+            <mutation text="? l10n.calculatorWasteEditorNotANumberError : l10n.calculatorWasteEditorNotANumberError,"/>
+            <mutation text="? l10n.calculatorRateEditorNotANumberError : l10n.calculatorRateEditorNotANumberError,"/>
+        </regex>
+
+        <regex pattern="CalculatorCostEntryRefusal\.tooLarge\s*=&gt;\s*l10n\.calculatorCostEditorTooLargeError," dotAll="true" id="calculator_label_formatter.cost_editor.too_large_unsaid">
+            <mutation text="CalculatorCostEntryRefusal.tooLarge =&gt; null,"/>
+        </regex>
+
+        <!-- RULE E1-W (rows 233 and 628; design owner, 20 December 2026):
+             the price or "Add waste" is led by a label, "Waste: 7%" by
+             none, or "Add waste" loses its words -->
+        <regex pattern="label: id == DependentKeyId\.rate \|\| text == null \? '' : pillLabel\(id\)," dotAll="true" id="labels.cost_pill.label">
+            <mutation text="label: text == null ? '' : pillLabel(id),"/>
+            <mutation text="label: id == DependentKeyId.rate ? '' : pillLabel(id),"/>
+            <mutation text="label: '',"/>
+        </regex>
+
+        <regex pattern="value: text \?\? l10n\.calculatorPillAddWaste," dotAll="true" id="labels.cost_pill.add_waste_value">
+            <mutation text="value: text ?? '',"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_cost_pills_formatter" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculator/units/formatters/calculator_label_formatter_cost_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

@@ -214,6 +214,8 @@ class BlocScenarioDriver implements ScenarioDriver {
   // toggle its label, a colon and its value.
   static String _pillText(CalculatorDependentKey key) {
     final pill = _labels.dependentKey(key, onPressed: () {});
+    // A pill with no label reads its value alone, as "Add waste" does.
+    if (pill.label.isEmpty) return pill.value;
     return switch (pill.kind) {
       CoreDependentKeyKind.offer => '${pill.label} ${pill.value}',
       CoreDependentKeyKind.editable ||

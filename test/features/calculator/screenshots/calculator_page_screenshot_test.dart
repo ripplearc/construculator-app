@@ -1,5 +1,6 @@
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/features/calculator/presentation/pages/calculator_page.dart';
+import 'package:construculator/features/calculator/testing/fake_calculator_rates_repository.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/calculation/testing/fake_calculation_session_repository.dart';
@@ -23,6 +24,7 @@ void main() {
     required WidgetTester tester,
     required ThemeData theme,
     FakeCalculationSessionRepository? history,
+    FakeCalculatorRatesRepository? rates,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -33,7 +35,8 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: CalculatorPage(
           router: FakeAppRouter(),
-          calculatorBlocFactory: () => calculatorBlocForTests(history: history),
+          calculatorBlocFactory: () =>
+              calculatorBlocForTests(history: history, rates: rates),
         ),
       ),
     );
@@ -678,6 +681,53 @@ void main() {
         find.byType(MaterialApp),
         matchesGoldenFile(
           'goldens/calculator_page/${size.width}x${size.height}/calculator_page_edit_size_editor$suffix.png',
+        ),
+      );
+    });
+
+    testWidgets('renders the price and the waste pill under an accepted cost '
+        r'of 2yd³ at $150.00/yd³ with 7% waste, and the editor "Edit rate" '
+        'opened from the price (CA-1633; rule 4.7; walkthroughs 20.1 and '
+        '20.2)', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = ratio;
+      addTearDown(tester.view.reset);
+      final rates = FakeCalculatorRatesRepository.withEveryPriceSaved();
+      addTearDown(rates.dispose);
+      await pumpCalculatorPage(tester: tester, theme: theme, rates: rates);
+
+      final bloc = blocOf(tester)
+        ..add(const CalculatorDigitPressed('2'))
+        ..add(const CalculatorUnitSelected(Unit.yard))
+        ..add(const CalculatorUnitSelected(Unit.yard))
+        ..add(const CalculatorUnitSelected(Unit.yard));
+      await tester.pump();
+      await tester.pump();
+      bloc.add(CalculatorSuggestionAccepted(bloc.state.suggestions.first));
+      await tester.pump();
+      await tester.pump();
+      bloc.add(const CalculatorWastePillEdited('7'));
+      await tester.pump();
+      await tester.pump();
+
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile(
+          'goldens/calculator_page/${size.width}x${size.height}/calculator_page_cost_pills$suffix.png',
+        ),
+      );
+
+      await tester.tap(find.byKey(CoreDisplayArea.dependentKeyTestKey(0)));
+      await tester.pump();
+      await tester.pump();
+      // the sheet slides up over the keypad for a second
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.byType(CoreValueEditorSheet), findsOneWidget);
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile(
+          'goldens/calculator_page/${size.width}x${size.height}/calculator_page_edit_rate_editor$suffix.png',
         ),
       );
     });

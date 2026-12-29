@@ -1080,9 +1080,9 @@ void main() {
         );
       });
 
-      test('a price under a cent keeps up to four decimals with trailing '
-          'zeros dropped and two always kept: \$0.004/ft², \$0.0125/ft², '
-          '\$6.50/ft² (decision tree rows 593 and 679)', () {
+      test('a price keeps every decimal it was typed with, trailing zeros '
+          'dropped and two always kept: \$0.004/ft², \$0.00004/ft², '
+          '\$6.50/ft² (decision tree row 593)', () {
         expect(
           formatter.formatRate(
             const CostRate(unit: RateUnit.squareFoot, dollars: 0.004),
@@ -1099,7 +1099,7 @@ void main() {
           formatter.formatRate(
             const CostRate(unit: RateUnit.squareFoot, dollars: 0.00004),
           ),
-          '\$0.00/ft²',
+          '\$0.00004/ft²',
         );
         expect(
           formatter.formatRate(

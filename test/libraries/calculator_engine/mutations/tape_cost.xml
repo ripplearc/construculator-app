@@ -20,24 +20,25 @@
         </regex>
 
         <!-- RULE 2: a cost accepted during an edit lands without its rate -->
-        <regex pattern="\(tape\) =&gt; tape\.landAnswer\(\s*key,\s*value,\s*size: size,\s*rate: rate,\s*density: density,\s*\)," dotAll="true" id="tape_cost.lands_without_rate_from_an_edit">
-            <mutation text="(tape) =&gt; tape.landAnswer(key, value, size: size, density: density),"/>
-            <mutation text="(tape) =&gt; tape.landAnswer(key, value, size: size, rate: rate),"/>
+        <regex pattern="\(tape\)\s*=&gt;\s*tape\.landAnswer\(\s*key,\s*value,\s*size:\s*size,\s*rate:\s*rate,\s*pricedFrom:\s*pricedFrom,\s*density:\s*density,\s*\)," dotAll="true" id="tape_cost.lands_without_rate_from_an_edit">
+            <mutation text="(tape) =&gt; tape.landAnswer(key, value, size: size, pricedFrom: pricedFrom, density: density),"/>
+            <mutation text="(tape) =&gt; tape.landAnswer(key, value, size: size, rate: rate, pricedFrom: pricedFrom),"/>
+            <mutation text="(tape) =&gt; tape.landAnswer(key, value, size: size, rate: rate, density: density),"/>
         </regex>
 
         <!-- RULE 3: the pills recompute a tape that does not end on a cost -->
-        <regex pattern="ResultChip\(rate:\s*final\s*was\?\)\s*&amp;&amp;\s*final\s*cost\s*when\s*was\.unit\s*==\s*rate\.unit\s*=&gt;\s*switch\s*\(_with\(" dotAll="true" id="tape_cost.recost.any_result">
-            <mutation text="ResultChip(rate: final was?) &amp;&amp; final cost =&gt; switch (_with("/>
+        <regex pattern="final\s*cost\s*when\s*was\.unit\s*==\s*rate\.unit\s*=&gt;\s*switch\s*\(_repriced\(" dotAll="true" id="tape_cost.recost.any_result">
+            <mutation text="final cost =&gt; switch (_repriced("/>
         </regex>
 
         <!-- RULE 4: the recomputed cost is priced from the cost itself -->
-        <regex pattern="\)\._recosted\(cost, rate\)\) \{\s*final recost\? =&gt; _with\(\[\.\.\.chips\.sublist\(0, chips\.length - 1\), recost\]\)," dotAll="true" id="tape_cost.recost.from_itself">
-            <mutation text=")._recosted(cost, rate)) { final recost? =&gt; _with([...chips, recost]),"/>
+        <regex pattern="final\s*recost\?\s*=&gt;\s*_with\(\[\.\.\.chips\.sublist\(0,\s*chips\.length\s*-\s*1\),\s*recost\]\)," dotAll="true" id="tape_cost.recost.from_itself">
+            <mutation text="final recost? =&gt; _with([...chips, recost]),"/>
         </regex>
 
         <!-- RULE 5: the pills' recount reads the whole tape -->
-        <regex pattern="ResultChip\(rate:\s*final\s*was\?\)\s*&amp;&amp;\s*final\s*cost\s*when\s*was\.unit\s*==\s*rate\.unit\s*=&gt;\s*switch\s*\(_with\(\s*chips\.sublist\(0,\s*chips\.length\s*-\s*1\)\)\._recosted\(cost,\s*rate\)\)\s*\{" dotAll="true" id="tape_cost.recost.whole_tape">
-            <mutation text="ResultChip(rate: final was?) &amp;&amp; final cost when was.unit == rate.unit =&gt; switch (_recosted(cost, rate)) {"/>
+        <regex pattern="final\s*before\s*=\s*_with\(chips\.sublist\(0,\s*chips\.length\s*-\s*1\)\);" dotAll="true" id="tape_cost.recost.whole_tape">
+            <mutation text="final before = this;"/>
         </regex>
 
         <!-- RULE 6: an edit before a cost does not price it again -->
@@ -52,9 +53,10 @@
 
         <!-- RULE 8: the cost made again keeps its old value, or loses its
              rate -->
-        <regex pattern="final made\? =&gt; ResultChip\(key: cost\.key, value: made\.cost, rate: rate\)," dotAll="true" id="tape_cost.recost.old_value_or_rate">
-            <mutation text="final made? =&gt; ResultChip(key: cost.key, value: cost.value, rate: rate),"/>
-            <mutation text="final made? =&gt; ResultChip(key: cost.key, value: made.cost),"/>
+        <regex pattern="value:\s*made\.cost,\s*rate:\s*rate,\s*pricedFrom:\s*made\.pricedFrom," dotAll="true" id="tape_cost.recost.old_value_or_rate">
+            <mutation text="value: cost.value, rate: rate, pricedFrom: made.pricedFrom,"/>
+            <mutation text="value: made.cost, pricedFrom: made.pricedFrom,"/>
+            <mutation text="value: made.cost, rate: rate,"/>
         </regex>
 
         <!-- RULE 9: two costs that differ by rate alone are equal -->
@@ -65,9 +67,9 @@
 
         <!-- RULE A1 (row 624): a typed value is priced again rounded, not
              as it was typed -->
-        <regex pattern="isTyped: priced is ValueChip," dotAll="true" id="tape_cost.recost_typed">
-            <mutation text="isTyped: false,"/>
-            <mutation text="isTyped: true,"/>
+        <regex pattern="isTyped:\s*priced\s*is\s*ValueChip\)" dotAll="true" id="tape_cost.recost_typed">
+            <mutation text="isTyped: false)"/>
+            <mutation text="isTyped: true)"/>
         </regex>
 
         <!-- RULE A2 (rows 624 and 625): a cost is priced again as an
@@ -117,8 +119,8 @@
             <mutation text=""/>
             <mutation text="final Weight weight when density != null =&gt; weight.spelledIn(MaterialWeight.tonUnder(preferences.system)),"/>
         </regex>
-        <regex pattern="const\s*Trades\(\)\.costAt\(\s*rate,\s*value," dotAll="true" id="tape_cost.recost.rate_of_the_new_unit">
-            <mutation text="const Trades().costFor( value, [rate],"/>
+        <regex pattern="const\s*Trades\(\)\.costAt\(\s*rate,\s*from\.quantity," dotAll="true" id="tape_cost.recost.rate_of_the_new_unit">
+            <mutation text="const Trades().costFor( from.quantity, [rate],"/>
         </regex>
 
         <!-- while an earlier chip is open its own value is priced instead of the

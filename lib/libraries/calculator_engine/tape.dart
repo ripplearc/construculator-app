@@ -777,6 +777,7 @@ class Tape extends Equatable {
           :final key,
           :final value,
           :final operator,
+          :final pricedFrom,
           :final size,
           :final namedFrom,
           :final rate,
@@ -795,6 +796,7 @@ class Tape extends Equatable {
                 now: next.fold(followed),
               ),
             },
+            pricedFrom: pricedFrom,
             operator: operator,
             size: size,
             namedFrom: namedFrom,
@@ -3150,7 +3152,9 @@ class Tape extends Equatable {
   /// ([ResultChip.size]; rule 4.7), so that an edit before it counts the
   /// new area at the same size, and a cost with the stored [rate] it was
   /// priced at ([ResultChip.rate]), so that its pills state it and an edit
-  /// before it prices the new value at the same rate; a weight with the
+  /// before it prices the new value at the same rate, and with the quantity
+  /// it was [pricedFrom], so that a pill prices that quantity again; a
+  /// weight with the
   /// stored [density] it was weighed as ([ResultChip.density]), so that an
   /// edit before it weighs the new volume as the same material. A weight
   /// landed right after a weight takes its place, so the tape holds one
@@ -3171,6 +3175,7 @@ class Tape extends Equatable {
     Quantity value, {
     PieceSize? size,
     CostRate? rate,
+    PricedQuantity? pricedFrom,
     NamedDensity? density,
   }) {
     if (editing != null) {
@@ -3180,6 +3185,7 @@ class Tape extends Equatable {
           value,
           size: size,
           rate: rate,
+          pricedFrom: pricedFrom,
           density: density,
         ),
       );
@@ -3198,6 +3204,7 @@ class Tape extends Equatable {
     final tape = _withFractionClosedAsInches()._withFieldClosed();
     final answer = ResultChip(
       key: key,
+      pricedFrom: pricedFrom,
       value: formatter.asLanded(value),
       size: size,
       rate: rate,
@@ -3241,18 +3248,28 @@ class Tape extends Equatable {
 
   /// The tape with the cost it ends on priced again at [rate] (rule 4.7:
   /// "editing the pill recomputes the result in place and updates the
-  /// store"; walkthroughs 20.1 and 20.2): the cost keeps its place and its
-  /// key, and carries [rate] from now on. `null` when the tape does not end
-  /// on a cost, or when the value before it has no cost at [rate] — a rate
+  /// store"; walkthroughs 20.1 and 20.2): the cost keeps its place, its key
+  /// and the quantity it was priced from ([ResultChip.pricedFrom]), and
+  /// carries [rate] from now on, so 98.43ft² that a new System of units
+  /// writes as 9.14m² is still priced as 98.43ft². `null` when the tape does
+  /// not end on a cost, or when the quantity has no cost at [rate] — a rate
   /// per another unit, or one that can price nothing.
   Tape? withLastCostAt(CostRate rate) => switch (chips.lastOrNull) {
     ResultChip(rate: final was?) && final cost when was.unit == rate.unit =>
-      switch (_with(chips.sublist(0, chips.length - 1))._recosted(cost, rate)) {
+      switch (_repriced(cost, rate)) {
         final recost? => _with([...chips.sublist(0, chips.length - 1), recost]),
         null => null,
       },
     _ => null,
   };
+
+  ResultChip? _repriced(ResultChip cost, CostRate rate) {
+    final before = _with(chips.sublist(0, chips.length - 1));
+    if (cost.pricedFrom case final from?) {
+      return before._costOf(cost, from, rate);
+    }
+    return before._recosted(cost, rate);
+  }
 
   bool get _endsOnAnErrorInsideTheBracket =>
       openBracket?.inner.lastOrNull is ErrorChip;
@@ -4031,17 +4048,29 @@ class Tape extends Equatable {
       final ValueChip chip => (chip.value(parser), false),
       _ => (null, false),
     };
-    if (value == null) return null;
-    return switch (const Trades().costAt(
+    if (value == null || (value is Scalar && !isSheetCount)) return null;
+    return _costOf(
+      cost,
+      PricedQuantity(value, isTyped: priced is ValueChip),
       rate,
-      value,
-      isSheetCount: isSheetCount,
-      isTyped: priced is ValueChip,
-    )) {
-      final made? => ResultChip(key: cost.key, value: made.cost, rate: rate),
-      null => null,
-    };
+    );
   }
+
+  ResultChip? _costOf(ResultChip cost, PricedQuantity from, CostRate rate) =>
+      switch (const Trades().costAt(
+        rate,
+        from.quantity,
+        isSheetCount: from.quantity is Scalar,
+        isTyped: from.isTyped,
+      )) {
+        final made? => ResultChip(
+          key: cost.key,
+          value: made.cost,
+          rate: rate,
+          pricedFrom: made.pricedFrom,
+        ),
+        null => null,
+      };
 
   ResultChip? _reweighed(ResultChip weight, NamedDensity density) {
     // A weight is made again from the volume before it, as a cost is priced

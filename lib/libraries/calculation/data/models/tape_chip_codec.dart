@@ -20,7 +20,9 @@ import 'package:construculator/libraries/calculator_engine/trades.dart';
 /// the stored size it was made at (`size`, written only for a result that
 /// carries one, so a tape with none reads and writes as before), and an
 /// area a trade key named the key of the answer it named (`named_from`,
-/// written the same way); a bracket
+/// written the same way), and a cost the quantity it was priced from
+/// (`priced_from`, left out by a build before it was kept: such a cost
+/// reads with none and is priced from the value before it); a bracket
 /// keeps what was typed inside it, whether it is open, and the list a
 /// reopened bracket can be restored to. The operator that leads a chip is
 /// its `op`; the values are written by `TapeValueCodec`.
@@ -71,6 +73,8 @@ abstract final class TapeChipCodec {
   static const String _unitKey = 'unit';
   static const String _dollarsKey = 'dollars';
   static const String _wasteKey = 'waste';
+  static const String _pricedFromKey = 'priced_from';
+  static const String _isTypedKey = 'typed';
   static const String _densityKey = 'density';
   static const String _nameKey = 'name';
   static const String _poundsPerCubicYardKey = 'lbs_per_yd3';
@@ -214,6 +218,11 @@ abstract final class TapeChipCodec {
             _dollarsKey: rate.dollars,
             _wasteKey: rate.wastePercent,
           },
+        if (chip.pricedFrom case final from?)
+          _pricedFromKey: {
+            _valueKey: TapeValueCodec.quantity(from.quantity),
+            _isTypedKey: from.isTyped,
+          },
         if (chip.density case final density?)
           _densityKey: {
             _nameKey: density.name,
@@ -303,6 +312,13 @@ abstract final class TapeChipCodec {
           '$where.$_rateKey',
         ),
       },
+      pricedFrom: switch (json[_pricedFromKey]) {
+        null => null,
+        final from => _pricedFrom(
+          TapeValueCodec.object(from, '$where.$_pricedFromKey'),
+          '$where.$_pricedFromKey',
+        ),
+      },
       density: switch (json[_densityKey]) {
         null => null,
         final density => _density(
@@ -347,6 +363,12 @@ abstract final class TapeChipCodec {
     dollars: _real(json, _dollarsKey, where),
     wastePercent: _real(json, _wasteKey, where),
   );
+
+  static PricedQuantity _pricedFrom(Map<String, Object?> json, String where) =>
+      PricedQuantity(
+        TapeValueCodec.quantityFrom(json[_valueKey], '$where.$_valueKey'),
+        isTyped: TapeValueCodec.flag(json, _isTypedKey, where),
+      );
 
   static NamedDensity _density(Map<String, Object?> json, String where) =>
       NamedDensity(

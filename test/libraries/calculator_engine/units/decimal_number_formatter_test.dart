@@ -214,7 +214,7 @@ void main() {
     });
 
     test('money keeps its two decimals, the short form one, and a price two '
-        'and up to four', () {
+        'and every other one it was typed with', () {
       String write(double value, DecimalRules rules) =>
           const DecimalNumberFormatter().write(value, rules);
       expect(write(196800, DecimalRules.money), '196800.00');
@@ -224,6 +224,25 @@ void main() {
       expect(write(6.5, DecimalRules.rate), '6.50');
       expect(write(0.0125, DecimalRules.rate), '0.0125');
       expect(write(0.004, DecimalRules.rate), '0.004');
+      expect(write(0.00001, DecimalRules.rate), '0.00001');
+      expect(write(19999999.1234567, DecimalRules.rate), '19999999.1234567');
+      expect(write(0, DecimalRules.rate), '0.00');
+    });
+
+    test('a typed number is written as it was typed: never rounded, not even '
+        'past twelve digits, and with no zeros at its end', () {
+      String write(double value) =>
+          const DecimalNumberFormatter().write(value, DecimalRules.typed);
+      expect(write(2.555), '2.555');
+      expect(write(99.999), '99.999');
+      expect(write(1.12345678901234), '1.12345678901234');
+      expect(write(0.0000001), '0.0000001');
+      expect(write(10), '10');
+      expect(write(0), '0');
+    });
+
+    test('the rules of a typed number are not those of a rounded one', () {
+      expect(DecimalRules.typed, isNot(const DecimalRules.fixed(0)));
     });
   });
 }

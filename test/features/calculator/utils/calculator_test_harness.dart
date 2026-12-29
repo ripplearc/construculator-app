@@ -7,7 +7,9 @@ import 'package:construculator/features/calculator/domain/usecases/add_material_
 import 'package:construculator/features/calculator/domain/usecases/bank_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/update_cost_rate_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/update_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/update_waste_factor_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_history_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_trade_stores_usecase.dart';
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
@@ -141,6 +143,10 @@ class CalculatorTestHarness {
     addMaterialSize: AddMaterialSizeUseCase(repository: stores),
     // ignore: no_direct_instantiation
     updateMaterialSize: UpdateMaterialSizeUseCase(repository: stores),
+    // ignore: no_direct_instantiation
+    updateCostRate: UpdateCostRateUseCase(repository: rates),
+    // ignore: no_direct_instantiation
+    updateWasteFactor: UpdateWasteFactorUseCase(repository: stores),
     // ignore: no_direct_instantiation
     bankSession: BankCalculationSessionUseCase(repository: history),
     // ignore: no_direct_instantiation

@@ -7,7 +7,9 @@ import 'package:construculator/features/calculator/domain/usecases/add_material_
 import 'package:construculator/features/calculator/domain/usecases/bank_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_calculation_session_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/delete_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/update_cost_rate_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/update_material_size_usecase.dart';
+import 'package:construculator/features/calculator/domain/usecases/update_waste_factor_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_history_usecase.dart';
 import 'package:construculator/features/calculator/domain/usecases/watch_trade_stores_usecase.dart';
 import 'package:construculator/features/calculator/presentation/formatters/size_entry_parser.dart';
@@ -20,6 +22,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
+part 'calculator_cost_entry_refusal.dart';
 part 'calculator_dependent_key.dart';
 part 'calculator_display_label.dart';
 part 'calculator_event.dart';
@@ -153,6 +156,8 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
   final DeleteMaterialSizeUseCase _deleteMaterialSize;
   final AddMaterialSizeUseCase _addMaterialSize;
   final UpdateMaterialSizeUseCase _updateMaterialSize;
+  final UpdateCostRateUseCase _updateCostRate;
+  final UpdateWasteFactorUseCase _updateWasteFactor;
   final BankCalculationSessionUseCase _bankSession;
   final DeleteCalculationSessionUseCase _deleteSession;
   final WatchHistoryUseCase _watchHistory;
@@ -186,8 +191,9 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
 
   /// Creates the bloc over the settings repository it watches, the use
   /// cases that read the trade stores, add a size to a store, rewrite one or
-  /// remove one, bank a tape to history or take it out again, and read the
-  /// history back for the history stage, and the order of the function-key
+  /// remove one, rewrite a rate or a waste factor, bank a tape to history or
+  /// take it out again, and read the history back for the history stage, and
+  /// the order of the function-key
   /// groups this phone keeps (L3): the bloc starts from that order, on its
   /// first group unless a group was picked before it arrived, and writes every
   /// drag in View all back to it. While a drag's order is being saved, the
@@ -203,6 +209,8 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     required this._deleteMaterialSize,
     required this._addMaterialSize,
     required this._updateMaterialSize,
+    required this._updateCostRate,
+    required this._updateWasteFactor,
     required this._bankSession,
     required this._deleteSession,
     required this._watchHistory,
@@ -220,6 +228,8 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     on<CalculatorSizeRowDeleted>(_onSizeRowDeleted);
     on<CalculatorSizeEditorClosed>(_onSizeEditorClosed);
     on<CalculatorSizePillEdited>(_onSizePillEdited);
+    on<CalculatorRatePillEdited>(_onRatePillEdited);
+    on<CalculatorWastePillEdited>(_onWastePillEdited);
     on<CalculatorKeySelected>(_onKeySelected);
     on<CalculatorDigitPressed>(_onDigitPressed);
     on<CalculatorFractionPressed>(_onFractionPressed);
@@ -556,6 +566,101 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     }
   }
 
+  Future<void> _onRatePillEdited(
+    CalculatorRatePillEdited event,
+    Emitter<CalculatorState> emit,
+  ) async {
+    final priced = state.tape;
+    final rate = state.rateOnDisplay;
+    if (rate == null) return;
+    final dollars = _changedNumber(
+      DependentKeyId.rate,
+      event.field,
+      stored: rate.dollars,
+    );
+    if (dollars == null) return;
+    final updated = await _updateCostRate(unit: rate.unit, dollars: dollars);
+    updated.fold(
+      (failure) => _tellUnlessSignedOut(
+        emit,
+        failure,
+        state.silenced.copyWith(
+          removedResults: const [],
+          refusedWrite: () => const CalculatorRateNotSavedToast(),
+          toastClosed: false,
+        ),
+      ),
+      (stored) => _repriceIfStill(emit, priced, dollars: stored.dollars),
+    );
+  }
+
+  Future<void> _onWastePillEdited(
+    CalculatorWastePillEdited event,
+    Emitter<CalculatorState> emit,
+  ) async {
+    final priced = state.tape;
+    final rate = state.rateOnDisplay;
+    if (rate == null) return;
+    final percent = _changedNumber(
+      DependentKeyId.waste,
+      event.field,
+      stored: rate.wastePercent,
+    );
+    if (percent == null) return;
+    final updated = await _updateWasteFactor(unit: rate.unit, percent: percent);
+    updated.fold(
+      (failure) => _tellUnlessSignedOut(
+        emit,
+        failure,
+        state.silenced.copyWith(
+          removedResults: const [],
+          refusedWrite: () => const CalculatorWasteNotSavedToast(),
+          toastClosed: false,
+        ),
+      ),
+      (stored) => _repriceIfStill(emit, priced, wastePercent: stored.percent),
+    );
+  }
+
+  double? _changedNumber(
+    DependentKeyId pill,
+    String field, {
+    required double stored,
+  }) {
+    // The editor opens on the exact number, so only a field left as it
+    // opened changes nothing: 2.56 over a waste of 2.555 is a new number.
+    if (field == state.tape.formatter.formatCostEntry(stored)) return null;
+    final number = _editedNumber(pill, field);
+    return number == stored ? null : number;
+  }
+
+  double? _editedNumber(DependentKeyId pill, String field) =>
+      state.costEntryRefusal(pill, field) == null
+      ? double.parse(field.trim())
+      : null;
+
+  void _repriceIfStill(
+    Emitter<CalculatorState> emit,
+    Tape priced, {
+    double? dollars,
+    double? wastePercent,
+  }) {
+    // A key pressed while the store answered put another tape on the display:
+    // the store keeps the new rate and that tape is left as it is. An edit of
+    // the other pill that was stored first only priced the same cost again,
+    // so its number is kept and this one is added to it (row 675).
+    final rate = state.rateOnDisplay;
+    if (rate == null || !_isTheCostOf(priced, rate)) return;
+    final repriced = state.tape.withLastCostAt(
+      rate.copyWith(dollars: dollars, wastePercent: wastePercent),
+    );
+    if (repriced == null) return;
+    emit(state.copyWith(tape: repriced, refusedWrite: () => null));
+  }
+
+  bool _isTheCostOf(Tape priced, CostRate rate) =>
+      state.tape == priced || state.tape == priced.withLastCostAt(rate);
+
   // A field left as the editor opened it keeps the stored measure exactly:
   // the field shows it as the pill does, to two decimals (7-5/8in reads
   // 7.63in), and reading that back would round the store.
@@ -760,8 +865,9 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
     // as every keypad key does (rows 56 and 609)
     void land(TapeOutcome Function(Tape tape) press) =>
         _press(emit, press, keepsTheCard: keepsTheCard);
-    if (!state.suggestions.contains(suggestion) &&
-        !state.conversions.contains(suggestion)) {
+    if (!suggestion.canBeAccepted ||
+        !state.suggestions.contains(suggestion) &&
+            !state.conversions.contains(suggestion)) {
       return land(TapeChanged.new);
     }
     switch ((suggestion.kind, suggestion.key, suggestion.count)) {
@@ -790,13 +896,14 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
           ),
         );
       // the cost lands with the rate it was priced at, which its Rate and
-      // Waste pills state
+      // Waste pills state, and the quantity they price again
       case (CalculatorSuggestionKind.cost, _, _):
         land(
           (tape) => tape.landAnswer(
             MaterialCost.key,
             suggestion.value,
             rate: suggestion.cost?.rate,
+            pricedFrom: suggestion.cost?.pricedFrom,
           ),
         );
       case (CalculatorSuggestionKind.answer, null, _) ||
@@ -1023,6 +1130,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
             refusedUnit: () => null,
             toastClosed: false,
             sizeNotAdded: false,
+            refusedWrite: () => null,
             groupEditsNoticed: notice == TapeNotice.editingThisGroup
                 ? state.groupEditsNoticed + 1
                 : null,
@@ -1044,6 +1152,7 @@ class CalculatorBloc extends Bloc<CalculatorEvent, CalculatorState> {
             refusedUnit: () => unit,
             toastClosed: false,
             sizeNotAdded: false,
+            refusedWrite: () => null,
           ),
         );
     }

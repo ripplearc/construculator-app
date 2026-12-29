@@ -1,5 +1,6 @@
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/features/calculator/presentation/pages/calculator_page.dart';
+import 'package:construculator/features/calculator/testing/fake_calculator_rates_repository.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
 import 'package:construculator/l10n/generated/app_localizations_en.dart';
 import 'package:construculator/libraries/calculation/testing/fake_calculation_session_repository.dart';
@@ -49,7 +50,10 @@ void main() {
     await loadAppFontsAll();
   });
 
-  Widget makeTestableWidget({ThemeData? theme}) {
+  Widget makeTestableWidget({
+    ThemeData? theme,
+    FakeCalculatorRatesRepository? rates,
+  }) {
     return MaterialApp(
       theme: theme ?? createTestTheme(),
       locale: const Locale('en'),
@@ -57,7 +61,7 @@ void main() {
       supportedLocales: AppLocalizations.supportedLocales,
       home: CalculatorPage(
         router: FakeAppRouter(),
-        calculatorBlocFactory: calculatorBlocForTests,
+        calculatorBlocFactory: () => calculatorBlocForTests(rates: rates),
       ),
     );
   }
@@ -1378,5 +1382,61 @@ void main() {
         }
       },
     );
+
+    testWidgets('the Rate and Waste pills under a cost meet the label and '
+        'contrast guidelines in both themes, and say what a tap does '
+        '(CA-1633)', (tester) async {
+      await setupA11yTest(tester);
+      final l10n = AppLocalizationsEn();
+      final rates = FakeCalculatorRatesRepository.withEveryPriceSaved();
+      addTearDown(rates.dispose);
+      Future<void> type(List<String> keys) async {
+        for (final key in keys) {
+          await tester.tap(find.byKey(ValueKey(key)));
+          await tester.pump();
+        }
+        await tester.pump();
+        await tester.pump(CoreSuggestionArea.animationDuration);
+        await tester.pump();
+      }
+
+      final ratePill = find.byKey(CoreDisplayArea.dependentKeyTestKey(0));
+      final wastePill = find.byKey(CoreDisplayArea.dependentKeyTestKey(1));
+      // Tap target size is disabled as in the close-button test.
+      for (final theme in kA11yTestThemes) {
+        await tester.pumpWidget(makeTestableWidget(theme: theme, rates: rates));
+        // 2yd yd yd: a volume, whose first chip is its cost at \$150.00/yd³
+        await type(const [
+          'calc_key_clearAll',
+          'calc_key_two',
+          'calc_key_yards',
+          'calc_key_yards',
+          'calc_key_yards',
+        ]);
+        await tester.tap(find.byKey(CoreSuggestionArea.chipTestKey(0)));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump();
+
+        for (final (pill, label, hint) in [
+          (ratePill, '\$150.00/yd³', l10n.calculatorPillEditRateHint),
+          (
+            wastePill,
+            l10n.calculatorPillAddWaste,
+            l10n.calculatorPillEditWasteHint,
+          ),
+        ]) {
+          await expectMeetsTapTargetAndLabelGuidelines(
+            tester,
+            pill,
+            checkTapTargetSize: false,
+            checkTextContrast: theme.brightness == Brightness.dark,
+          );
+          await _expectLightThemeContrastOf(tester, theme, pill);
+          expect(tester.getSemantics(pill).label, contains(label));
+          expect(tester.getSemantics(pill).hint, hint);
+        }
+      }
+    });
   });
 }

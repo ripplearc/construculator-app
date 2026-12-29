@@ -377,6 +377,46 @@ class CalculatorLabelFormatter {
         semanticsHint: l10n.calculatorPillEditSizeHint,
         onPressed: onPressed,
       ),
+    CalculatorCostPill(:final id, :final text) => CoreDependentKeyData(
+      label: id == DependentKeyId.rate || text == null ? '' : pillLabel(id),
+      value: text ?? l10n.calculatorPillAddWaste,
+      kind: id.kind,
+      semanticsHint: id == DependentKeyId.rate
+          ? l10n.calculatorPillEditRateHint
+          : l10n.calculatorPillEditWasteHint,
+      onPressed: onPressed,
+    ),
+  };
+
+  /// The title of the single-value editor a cost's pill opens: "Edit rate"
+  /// or "Edit waste" (term 2.18; walkthroughs 20.1 and 20.2; decision tree
+  /// row 628).
+  String costEditorTitle(CalculatorCostPill pill) =>
+      pill.id == DependentKeyId.rate
+      ? l10n.calculatorRateEditorTitle
+      : l10n.calculatorWasteEditorTitle;
+
+  /// The label of that editor's one field: "Rate per ft²" over the unit the
+  /// rate is per, or "Waste (%)".
+  String costEditorField(CalculatorCostPill pill, CostRate rate) =>
+      pill.id == DependentKeyId.rate
+      ? l10n.calculatorRateEditorField(rate.unit.basis)
+      : l10n.calculatorWasteEditorField;
+
+  /// The words under that field while the editor refuses it, or `null` when
+  /// it takes the number: "Type only a number, for example 12.5." or "Type a
+  /// smaller number."
+  String? costEditorError(
+    CalculatorCostPill pill,
+    CalculatorCostEntryRefusal? refusal,
+  ) => switch (refusal) {
+    null => null,
+    CalculatorCostEntryRefusal.tooLarge =>
+      l10n.calculatorCostEditorTooLargeError,
+    CalculatorCostEntryRefusal.notANumber =>
+      pill.id == DependentKeyId.rate
+          ? l10n.calculatorRateEditorNotANumberError
+          : l10n.calculatorWasteEditorNotANumberError,
   };
 
   /// The words of a strip note (Section 1.8), or `null` when no note shows.
@@ -791,6 +831,8 @@ class CalculatorLabelFormatter {
     CalculatorKeepsLengthToast(:final key, :final value) =>
       l10n.calculatorToastKeepsLengthTitle(displayLabel(key), value),
     CalculatorSizeNotAddedToast() => l10n.calculatorToastSizeNotAddedTitle,
+    CalculatorRateNotSavedToast() => l10n.calculatorToastRateNotSavedTitle,
+    CalculatorWasteNotSavedToast() => l10n.calculatorToastWasteNotSavedTitle,
     CalculatorIncompatibleKindsToast() =>
       l10n.calculatorToastIncompatibleKindsTitle,
     CalculatorAreaMoreThanZeroToast() =>
@@ -927,6 +969,8 @@ class CalculatorLabelFormatter {
         displayLabel(key),
       ),
     CalculatorSizeNotAddedToast() => l10n.calculatorToastSizeNotAddedBody,
+    CalculatorRateNotSavedToast() => l10n.calculatorToastRateNotSavedBody,
+    CalculatorWasteNotSavedToast() => l10n.calculatorToastWasteNotSavedBody,
     final CalculatorIncompatibleKindsToast toast => clashBody(toast),
     CalculatorAreaMoreThanZeroToast() =>
       l10n.calculatorToastAreaMoreThanZeroBody,

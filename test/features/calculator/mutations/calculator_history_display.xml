@@ -34,7 +34,7 @@
 
         <!-- U2 (CA-1098): the past sessions reach the display area from the
              state -->
-        <regex pattern="previousSessions: labels\.historySessions\(\s*state\.historyCards,\s*\)," dotAll="true" id="calculator_page.history.sessions_not_passed">
+        <regex pattern="previousSessions:\s*labels\.historySessions\(state\.historyCards\)," dotAll="true" id="calculator_page.history.sessions_not_passed">
             <mutation text="previousSessions: const [],"/>
         </regex>
 

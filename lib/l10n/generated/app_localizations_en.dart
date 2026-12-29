@@ -2091,6 +2091,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculatorPillRate => 'Rate';
 
   @override
+  String get calculatorPillAddWaste => 'Add waste';
+
+  @override
   String get calculatorPillWaste => 'Waste';
 
   @override
@@ -2376,6 +2379,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calculatorPillEditSizeHint => 'Edits the size';
 
   @override
+  String get calculatorPillEditRateHint => 'Edits the rate';
+
+  @override
+  String get calculatorPillEditWasteHint => 'Edits the waste';
+
+  @override
+  String get calculatorRateEditorTitle => 'Edit rate';
+
+  @override
+  String calculatorRateEditorField(String basis) {
+    return 'Rate per $basis';
+  }
+
+  @override
+  String get calculatorWasteEditorTitle => 'Edit waste';
+
+  @override
+  String get calculatorWasteEditorField => 'Waste (%)';
+
+  @override
+  String get calculatorCostEditorTooLargeError => 'Type a smaller number.';
+
+  @override
+  String get calculatorRateEditorNotANumberError =>
+      'Type only a number, for example 2.50.';
+
+  @override
+  String get calculatorWasteEditorNotANumberError =>
+      'Type only a number, for example 12.5.';
+
+  @override
   String get calculatorSizeEditorAddButton => 'Add';
 
   @override
@@ -2384,6 +2418,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get calculatorToastSizeNotAddedBody =>
       'This size was not added. Try again.';
+
+  @override
+  String get calculatorToastRateNotSavedTitle => 'Rate not saved';
+
+  @override
+  String get calculatorToastRateNotSavedBody =>
+      'This rate was not saved. Try again.';
+
+  @override
+  String get calculatorToastWasteNotSavedTitle => 'Waste not saved';
+
+  @override
+  String get calculatorToastWasteNotSavedBody =>
+      'This waste was not saved. Try again.';
 
   @override
   String get calculatorToastAreaMoreThanZeroTitle =>
