@@ -19,9 +19,12 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 ///
 /// The form changes nothing on the estimate. [onApply] receives the markup to
 /// save, and [onClose] is called by the X.
-class MarkupFormSheet extends StatelessWidget {
+class MarkupFormSheet extends StatefulWidget {
   /// Key of the close X.
   static const closeKey = Key('markup_form_close');
+
+  /// Key of the part that scrolls between the header and the number pad.
+  static const fieldsKey = Key('markup_form_fields');
 
   /// Key of the total.
   static const totalKey = Key('markup_form_total');
@@ -63,12 +66,67 @@ class MarkupFormSheet extends StatelessWidget {
   });
 
   @override
+  State<MarkupFormSheet> createState() => _MarkupFormSheetState();
+}
+
+class _MarkupFormSheetState extends State<MarkupFormSheet> {
+  final _sheetKey = GlobalKey();
+  final _headerKey = GlobalKey();
+  final _padKey = GlobalKey();
+  final _overallKey = GlobalKey();
+  final _rowKeys = {
+    for (final category in MarkupCategory.values) category: GlobalKey(),
+  };
+
+  bool _headerScrolls = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    MediaQuery.of(context);
+    // Until the parts are measured, a header that scrolls cannot overflow a
+    // short phone.
+    _headerScrolls = true;
+  }
+
+  double _heightOf(GlobalKey key) => key.currentContext?.size?.height ?? 0;
+
+  void _fitToFocusedField(MarkupFormState state) {
+    final sheet = _sheetKey.currentContext?.findRenderObject();
+    final fieldKey = state.isFocusOnOverall
+        ? _overallKey
+        : _rowKeys[state.focus];
+    final field = fieldKey?.currentContext?.findRenderObject();
+    if (!mounted || fieldKey == null || field == null || sheet is! RenderBox) {
+      return;
+    }
+    final fieldHeight = _heightOf(fieldKey) + CoreSpacing.space2;
+    final room =
+        sheet.constraints.maxHeight -
+        _heightOf(_headerKey) -
+        _heightOf(_padKey);
+    final headerScrolls = room < fieldHeight;
+    if (headerScrolls != _headerScrolls) {
+      setState(() => _headerScrolls = headerScrolls);
+      return;
+    }
+    field.showOnScreen(rect: Offset.zero & Size(sheet.size.width, fieldHeight));
+  }
+
+  @override
   Widget build(BuildContext context) {
     return BlocBuilder<MarkupFormBloc, MarkupFormState>(
       builder: (context, state) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _fitToFocusedField(state),
+        );
         final l10n = context.l10n;
         final colors = context.colorTheme;
         final bloc = context.read<MarkupFormBloc>();
+        final header = KeyedSubtree(
+          key: _headerKey,
+          child: _header(context, state),
+        );
         return DecoratedBox(
           decoration: BoxDecoration(
             color: colors.pageBackground,
@@ -77,52 +135,33 @@ class MarkupFormSheet extends StatelessWidget {
           ),
           child: SafeArea(
             top: false,
+            minimum: const EdgeInsets.only(bottom: CoreSpacing.space7),
             child: Column(
+              key: _sheetKey,
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _header(context, state),
+                if (!_headerScrolls) header,
                 Flexible(
+                  key: MarkupFormSheet.fieldsKey,
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: CoreSpacing.space4,
-                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // TODO: [CA-1692] full-width CoreSelectButton https://ripplearc.youtrack.cloud/issue/CA-1692
-                        Semantics(
-                          label: l10n.markupTabsLabel,
-                          child: CoreSelectButton(
-                            key: tabsKey,
-                            tabs: [
-                              l10n.markupTabOverall,
-                              l10n.markupTabPerCategory,
-                            ],
-                            selectedIndex: state.mode == MarkupMode.overall
-                                ? 0
-                                : 1,
-                            onChanged: (index) => bloc.add(
-                              MarkupFormTabSelected(
-                                index == 0
-                                    ? MarkupMode.overall
-                                    : MarkupMode.perCategory,
-                              ),
-                            ),
+                        if (_headerScrolls) header,
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: CoreSpacing.space4,
                           ),
+                          child: _fields(context, state),
                         ),
-                        const SizedBox(height: CoreSpacing.space3),
-                        if (state.mode == MarkupMode.overall)
-                          _overall(context, state)
-                        else
-                          _rows(context, state),
-                        const SizedBox(height: CoreSpacing.space3),
                       ],
                     ),
                   ),
                 ),
                 // TODO: [CA-1694] hide the Clear button so Apply fills the width https://ripplearc.youtrack.cloud/issue/CA-1694
                 CoreNumberKeypad(
+                  key: _padKey,
                   onDigitPressed: (digit) =>
                       bloc.add(MarkupFormKeyPressed('$digit')),
                   onDecimalPressed: () =>
@@ -130,7 +169,7 @@ class MarkupFormSheet extends StatelessWidget {
                   onBackspacePressed: () =>
                       bloc.add(const MarkupFormBackspacePressed()),
                   onClearPressed: () => bloc.add(const MarkupFormCleared()),
-                  onConfirmPressed: () => onApply(state.applied),
+                  onConfirmPressed: () => widget.onApply(state.applied),
                   clearLabel: l10n.markupFormClear,
                   confirmLabel: l10n.markupFormApply,
                   isConfirmEnabled: state.canApply,
@@ -140,6 +179,36 @@ class MarkupFormSheet extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _fields(BuildContext context, MarkupFormState state) {
+    final l10n = context.l10n;
+    final bloc = context.read<MarkupFormBloc>();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // TODO: [CA-1692] full-width CoreSelectButton https://ripplearc.youtrack.cloud/issue/CA-1692
+        Semantics(
+          label: l10n.markupTabsLabel,
+          child: CoreSelectButton(
+            key: MarkupFormSheet.tabsKey,
+            tabs: [l10n.markupTabOverall, l10n.markupTabPerCategory],
+            selectedIndex: state.mode == MarkupMode.overall ? 0 : 1,
+            onChanged: (index) => bloc.add(
+              MarkupFormTabSelected(
+                index == 0 ? MarkupMode.overall : MarkupMode.perCategory,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: CoreSpacing.space3),
+        if (state.mode == MarkupMode.overall)
+          _overall(context, state)
+        else
+          _rows(context, state),
+        const SizedBox(height: CoreSpacing.space3),
+      ],
     );
   }
 
@@ -160,7 +229,7 @@ class MarkupFormSheet extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(
         CoreSpacing.space4,
         CoreSpacing.space2,
-        CoreSpacing.space2,
+        0,
         CoreSpacing.space2,
       ),
       child: Column(
@@ -180,27 +249,27 @@ class MarkupFormSheet extends StatelessWidget {
                 ),
               ),
               CoreIconWidget(
-                key: closeKey,
+                key: MarkupFormSheet.closeKey,
                 icon: CoreIcons.cross,
                 size: CoreIconSize.size24,
                 color: colors.iconGrayMid,
                 padding: const EdgeInsets.all(CoreSpacing.space3),
                 semanticLabel: l10n.closeLabel,
-                onTap: onClose,
+                onTap: widget.onClose,
               ),
             ],
           ),
           Padding(
-            padding: const EdgeInsets.only(right: CoreSpacing.space2),
+            padding: const EdgeInsets.only(right: CoreSpacing.space4),
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: colors.backgroundBlueLight,
                 borderRadius: BorderRadius.circular(CoreRadius.radius8),
               ),
               child: Padding(
-                padding: const EdgeInsets.all(CoreSpacing.space3),
+                padding: const EdgeInsets.all(CoreSpacing.space4),
                 child: Semantics(
-                  label: l10n.markupFormTotal(total),
+                  label: '${l10n.markupFormTotal(total)}\n$costLine',
                   excludeSemantics: true,
                   child: SizedBox(
                     width: double.infinity,
@@ -217,14 +286,14 @@ class MarkupFormSheet extends StatelessWidget {
                           fit: BoxFit.scaleDown,
                           child: Text(
                             total,
-                            key: totalKey,
-                            style: context.textTheme.titleLargeSemiBold
+                            key: MarkupFormSheet.totalKey,
+                            style: context.textTheme.headlineMediumSemiBold
                                 .copyWith(color: colors.textLink),
                           ),
                         ),
                         Text(
                           costLine,
-                          style: context.textTheme.bodyMediumRegular.copyWith(
+                          style: context.textTheme.bodySmallRegular.copyWith(
                             color: colors.textBody,
                           ),
                         ),
@@ -247,37 +316,45 @@ class MarkupFormSheet extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final lines = [
-              MarkupFieldLine(
-                percentKind
-                    ? context.l10n.markupFormRateLabel
-                    : context.l10n.markupFormAmountLabel,
-                context.textTheme.bodyMediumRegular.copyWith(
-                  color: context.colorTheme.textHeadline,
-                ),
+        KeyedSubtree(
+          key: _overallKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final lines = [
+                    MarkupFieldLine(
+                      percentKind
+                          ? context.l10n.markupFormRateLabel
+                          : context.l10n.markupFormAmountLabel,
+                      context.textTheme.bodyMediumRegular.copyWith(
+                        color: context.colorTheme.textHeadline,
+                      ),
+                    ),
+                  ];
+                  return _MarkupValueBox(
+                    fieldKey: MarkupFormSheet.overallFieldKey,
+                    label: lines.first.text,
+                    lines: lines,
+                    layout: MarkupFieldLayout.fitting(
+                      context,
+                      width: constraints.maxWidth,
+                      fields: [lines],
+                    ),
+                    draft: overall,
+                    hasFocus: state.isFocusOnOverall,
+                    onTap: () => bloc.add(const MarkupFormFieldFocused()),
+                    onKind: (kind) => bloc.add(MarkupFormKindSelected(kind)),
+                  );
+                },
               ),
-            ];
-            return _MarkupValueBox(
-              fieldKey: overallFieldKey,
-              label: lines.first.text,
-              lines: lines,
-              layout: MarkupFieldLayout.fitting(
-                context,
-                width: constraints.maxWidth,
-                fields: [lines],
-              ),
-              draft: overall,
-              hasFocus: state.isFocusOnOverall,
-              onTap: () => bloc.add(const MarkupFormFieldFocused()),
-              onKind: (kind) => bloc.add(MarkupFormKindSelected(kind)),
-            );
-          },
+              if (state.isFocusOnOverall) _hint(context, state),
+            ],
+          ),
         ),
-        if (state.isFocusOnOverall) _hint(context, state),
         if (percentKind) ...[
-          const SizedBox(height: CoreSpacing.space3),
+          const SizedBox(height: CoreSpacing.space5),
           // TODO: [CA-1695] the presets and the selected preset come from the bloc https://ripplearc.youtrack.cloud/issue/CA-1695
           LayoutBuilder(
             builder: (context, constraints) {
@@ -294,7 +371,7 @@ class MarkupFormSheet extends StatelessWidget {
                     SizedBox(
                       width: width,
                       child: MarkupChoiceChip(
-                        key: presetKey(percent),
+                        key: MarkupFormSheet.presetKey(percent),
                         label: '$percent%',
                         isSelected:
                             overall.rate == PercentMarkupRate(percent * 1.0) &&
@@ -309,10 +386,10 @@ class MarkupFormSheet extends StatelessWidget {
         ] else ...[
           const SizedBox(height: CoreSpacing.space2),
           Text(
-            key: noteKey,
+            key: MarkupFormSheet.noteKey,
             MarkupSheetFormatter.dollarNote(
               context.l10n,
-              showMarkup: showMarkup,
+              showMarkup: widget.showMarkup,
               cents: MarkupFieldValidator.amountCents(overall.amountText) ?? 0,
             ),
             style: context.textTheme.bodyMediumRegular.copyWith(
@@ -343,21 +420,26 @@ class MarkupFormSheet extends StatelessWidget {
           children: [
             for (final MapEntry(key: category, value: draft)
                 in state.rows.entries) ...[
-              _MarkupValueBox(
-                fieldKey: rowFieldKey(category),
-                label: draft.kind == MarkupFieldKind.percent
-                    ? l10n.markupFormRateLabel
-                    : l10n.markupFormAmountLabel,
-                lines: lines[category] ?? const [],
-                layout: layout,
-                draft: draft,
-                hasFocus: state.focus == category,
-                onTap: () => bloc.add(MarkupFormFieldFocused(category)),
-                onKind: (kind) =>
-                    bloc.add(MarkupFormKindSelected(kind, category)),
-                footer: state.focus == category ? _hint(context, state) : null,
+              KeyedSubtree(
+                key: _rowKeys[category],
+                child: _MarkupValueBox(
+                  fieldKey: MarkupFormSheet.rowFieldKey(category),
+                  label: draft.kind == MarkupFieldKind.percent
+                      ? l10n.markupFormRateLabel
+                      : l10n.markupFormAmountLabel,
+                  lines: lines[category] ?? const [],
+                  layout: layout,
+                  draft: draft,
+                  hasFocus: state.focus == category,
+                  onTap: () => bloc.add(MarkupFormFieldFocused(category)),
+                  onKind: (kind) =>
+                      bloc.add(MarkupFormKindSelected(kind, category)),
+                  footer: state.focus == category
+                      ? _hint(context, state)
+                      : null,
+                ),
               ),
-              const SizedBox(height: CoreSpacing.space3),
+              const SizedBox(height: CoreSpacing.space2),
             ],
           ],
         );
@@ -408,7 +490,7 @@ class MarkupFormSheet extends StatelessWidget {
       child: Semantics(
         liveRegion: true,
         child: Row(
-          key: hintKey,
+          key: MarkupFormSheet.hintKey,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             CoreIconWidget(
@@ -477,8 +559,19 @@ class _MarkupValueBox extends StatelessWidget {
       for (final line in lines)
         if (line.text != label) line.text,
     ];
-    final value = Text(
-      shown,
+    final sign = TextSpan(
+      text: isPercent ? '%' : r'$',
+      style: text.isEmpty
+          ? null
+          : context.textTheme.titleMediumSemiBold.copyWith(
+              color: colors.textBody,
+            ),
+    );
+    final number = TextSpan(
+      text: text.isEmpty ? (isPercent ? '0' : '0.00') : text,
+    );
+    final value = Text.rich(
+      TextSpan(children: isPercent ? [number, sign] : [sign, number]),
       softWrap: false,
       style: context.textTheme.titleMediumSemiBold.copyWith(
         color: text.isEmpty ? colors.textDisable : colors.textDark,

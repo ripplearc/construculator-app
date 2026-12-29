@@ -239,6 +239,53 @@ void main() {
     expect(find.byKey(MarkupFormSheet.hintKey), findsNothing);
   });
 
+  testWidgets('the decimal and delete keys edit the value', (tester) async {
+    await openForm(
+      tester,
+      _none,
+      const MarkupFormRequest(mode: MarkupMode.overall),
+    );
+    final field = find.byKey(MarkupFormSheet.overallFieldKey);
+    await press(tester, '12.5');
+    await tester.pump();
+    expect(
+      find.descendant(of: field, matching: find.text('12.5%')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const Key('calc_key_delete')));
+    await tester.tap(find.byKey(const Key('calc_key_delete')));
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+      find.descendant(of: field, matching: find.text('12%')),
+      findsOneWidget,
+    );
+  });
+
+  for (final (mode, fieldKey) in [
+    (MarkupMode.overall, MarkupFormSheet.overallFieldKey),
+    (MarkupMode.perCategory, MarkupFormSheet.rowFieldKey(MarkupCategory.labor)),
+  ]) {
+    testWidgets('the dollar button turns the field of the ${mode.name} tab '
+        'into an amount', (tester) async {
+      await openForm(tester, _none, MarkupFormRequest(mode: mode));
+      final field = find.byKey(fieldKey);
+
+      await tester.tap(find.descendant(of: field, matching: find.text(r'$')));
+      await tester.pump();
+      await tester.pump();
+      await press(tester, '7');
+      await tester.pump();
+
+      expect(
+        find.descendant(of: field, matching: find.text(r'$7')),
+        findsOneWidget,
+      );
+    });
+  }
+
   testWidgets('a preset chip sets the rate', (tester) async {
     await openForm(
       tester,
@@ -411,6 +458,103 @@ void main() {
         ),
       );
       expect(value.style!.color, colors.textDark);
+      final (number, sign) = _partsOf(value, '%');
+      expect(number.style, isNull);
+      expect(sign.style!.color, colors.textBody);
+    });
+
+    testWidgets('greys the whole value of an empty field', (tester) async {
+      await openForm(
+        tester,
+        _none,
+        const MarkupFormRequest(mode: MarkupMode.overall),
+      );
+      bloc.add(const MarkupFormCleared());
+      await tester.pump();
+      await tester.pump();
+
+      final value = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(MarkupFormSheet.overallFieldKey),
+          matching: find.text('0%'),
+        ),
+      );
+      expect(value.style!.color, colors.textDisable);
+      expect(_partsOf(value, '%').$2.style, isNull);
+    });
+
+    testWidgets('uses the total sizes of the estimate screen', (tester) async {
+      await openForm(
+        tester,
+        _none,
+        const MarkupFormRequest(mode: MarkupMode.overall),
+      );
+
+      final total = tester.widget<Text>(find.byKey(MarkupFormSheet.totalKey));
+      final cost = tester.widget<Text>(
+        find.text(l10n.markupFormCostAndNoMarkup(r'$3,658.62')),
+      );
+      expect(total.style!.fontSize, 24);
+      expect(total.style!.fontWeight, FontWeight.w600);
+      expect(total.style!.color, colors.textLink);
+      expect(cost.style!.fontSize, 12);
+      expect(cost.style!.color, colors.textBody);
+    });
+
+    testWidgets('reads the cost and the markup with the total', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await openForm(
+        tester,
+        const AppliedMarkup(
+          mode: MarkupMode.overall,
+          lastOverall: PercentMarkupRate(10),
+        ),
+        const MarkupFormRequest(mode: MarkupMode.overall),
+      );
+
+      final costLine = l10n.markupFormCostAndMarkup(r'$3,658.62', r'$365.85');
+      expect(
+        find.bySemanticsLabel(
+          '${l10n.markupFormTotal(r'$4,024.47')}\n$costLine',
+        ),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('has the storyboard spaces around the total, the presets and '
+        'the buttons', (tester) async {
+      await openForm(
+        tester,
+        _none,
+        const MarkupFormRequest(mode: MarkupMode.overall),
+      );
+
+      final sheet = tester.getRect(find.byType(MarkupFormSheet));
+      final total = tester.getRect(find.text(l10n.estimateTotalLabel));
+      final field = tester.getRect(_boxOf(MarkupFormSheet.overallFieldKey));
+      final preset = tester.getRect(find.byKey(MarkupFormSheet.presetKey(0)));
+      final close = tester.getRect(find.byKey(MarkupFormSheet.closeKey));
+      final pad = tester.getRect(find.byType(CoreNumberKeypad));
+      expect(total.left - sheet.left, CoreSpacing.space4 * 2);
+      expect(preset.top - field.bottom, CoreSpacing.space5);
+      expect(close.right, sheet.right);
+      expect(sheet.bottom - pad.bottom, CoreSpacing.space7);
+    });
+
+    testWidgets('puts 8 dp between the category rows', (tester) async {
+      await openForm(
+        tester,
+        _perCategory,
+        const MarkupFormRequest(mode: MarkupMode.perCategory),
+      );
+
+      Rect boxOf(MarkupCategory category) =>
+          tester.getRect(_boxOf(MarkupFormSheet.rowFieldKey(category)));
+      expect(
+        boxOf(MarkupCategory.labor).top - boxOf(MarkupCategory.material).bottom,
+        CoreSpacing.space2,
+      );
     });
 
     testWidgets('shows a dollar value with the sign before the number', (
@@ -598,6 +742,23 @@ void main() {
     });
   });
 }
+
+(TextSpan, TextSpan) _partsOf(Text value, String sign) {
+  final parts = (value.textSpan! as TextSpan).children!.cast<TextSpan>();
+  return (
+    parts.singleWhere((part) => part.text != sign),
+    parts.singleWhere((part) => part.text == sign),
+  );
+}
+
+Finder _boxOf(Key fieldKey) => find.ancestor(
+  of: find.byKey(fieldKey),
+  matching: find.byWidgetPredicate(
+    (widget) =>
+        widget is DecoratedBox &&
+        (widget.decoration as BoxDecoration).border != null,
+  ),
+);
 
 const _digitNames = [
   'zero',

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mutations version="1.0">
     <!-- MARKUP FORM SHEET LAYOUT MUTATION TESTING -->
-    <!-- Targets: when a markup field stacks, and where its parts go -->
+    <!-- Targets: when a markup field stacks, and where its parts go. When the header scrolls, and that the focused field stays above the number pad -->
 
     <files>
         <file>lib/features/preview/presentation/widgets/markup_form_sheet.dart</file>
@@ -34,6 +34,26 @@
 
         <regex pattern="(layout == MarkupFieldLayout\.stacked\))" id="markup_form_sheet_layout.buttons_never_under_name">
             <mutation text="true)"/>
+        </regex>
+        <regex pattern="(room &lt; fieldHeight;)" id="markup_form_sheet_layout.header_never_scrolls">
+            <mutation text="false;"/>
+            <mutation text="true;"/>
+        </regex>
+
+        <regex pattern="(field\.showOnScreen\([^;]*\);)" id="markup_form_sheet_layout.focused_field_not_revealed" dotAll="true">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="(\? _overallKey\s*: _rowKeys\[state\.focus\];)" id="markup_form_sheet_layout.only_overall_revealed">
+            <mutation text="? _overallKey : null;"/>
+        </regex>
+
+        <regex pattern="(state\.isFocusOnOverall\s*\? _overallKey)" id="markup_form_sheet_layout.overall_not_revealed">
+            <mutation text="state.isFocusOnOverall ? null"/>
+        </regex>
+
+        <regex pattern="(    _headerScrolls = true;)" id="markup_form_sheet_layout.header_kept_fixed_on_a_shorter_phone">
+            <mutation text=""/>
         </regex>
     </rules>
 
