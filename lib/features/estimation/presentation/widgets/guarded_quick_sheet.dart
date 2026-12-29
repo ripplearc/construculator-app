@@ -9,8 +9,8 @@ import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 /// sheet can ask before it closes. [CoreQuickSheet] either closes on that swipe
 /// without asking or ignores it.
 ///
-/// It follows the storyboard's sheet, not [CoreQuickSheet]'s: the handle has
-/// 8 dp above and below it (`.sheet .handle`), and a tall sheet stops 44 dp
+/// It follows the storyboard's sheet: the handle has 8 dp above and below it
+/// (`.sheet .handle`), as in [CoreQuickSheet], and a tall sheet stops 44 dp
 /// below the top of the screen (`.sheet.scrolls`), or below the status bar
 /// when that is taller.
 ///

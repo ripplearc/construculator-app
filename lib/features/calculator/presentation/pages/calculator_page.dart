@@ -560,10 +560,10 @@ class _CalculatorPageState extends State<CalculatorPage> {
                                           DisplayAreaStage.collapsed
                                       ? const NeverScrollableScrollPhysics()
                                       : const AlwaysScrollableScrollPhysics(),
-                                  // TODO: [CA-1594] Pass the bloc's stage once
-                                  // CoreDisplayArea takes one: it keeps its
-                                  // stage to itself, so C and Undo close the
-                                  // history (row 607) by drawing it anew.
+                                  // TODO: [CA-1594] Pass the bloc's stage to
+                                  // CoreDisplayArea. Without it the area keeps
+                                  // its own, so C and Undo close the history
+                                  // (row 607) by drawing it anew.
                                   // https://ripplearc.youtrack.cloud/issue/CA-1594
                                   child: CoreDisplayArea(
                                     key: ValueKey(state.historyStageResets),
@@ -684,11 +684,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
                                 child: switch (toast) {
                                   // a plain message in the receipt look (Section 1.7),
                                   // with no timer (Section 5.6)
-                                  // TODO: [CA-1464] the receipt look holds its
-                                  // message to two lines, so the Section 5.6
-                                  // sentence is cut after "If you typ…" until
-                                  // CoreUI lets a message with no Undo wrap.
-                                  // https://ripplearc.youtrack.cloud/issue/CA-1464
                                   CalculatorEditingGroupToast() =>
                                     Toast.receipt(
                                       description: labels.toastBody(toast),

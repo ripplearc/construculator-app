@@ -75,16 +75,16 @@ class MaterialCostFormFields extends StatefulWidget {
   final ValueNotifier<NumberPadSession?>? numberPad;
 
   /// Drawn after the last row, inside the scrolling area, in place of the
-  /// 16 dp gap above the summary card. With the pad up the pinned card has
-  /// its own gap, so this is empty; on a phone too short to pin the card it
-  /// is the card, which ends the form right above the pad's own 16 dp gap.
+  /// 16 dp gap that ends the form. It is empty where the pinned summary card
+  /// brings its own gap; on a phone too short to pin the card it is the card,
+  /// which ends the form right above the 16 dp gap of the pad or the button.
   final Widget? trailing;
 
   /// Set to the height of the tallest field row after each layout that
   /// changes it: Name, Quantity and Rate, or the quantity question on the
   /// quantity screen. The screen pins the summary card over the number pad
-  /// only while the form has room for this row plus 12 (storyboard CUJ 4,
-  /// "When a keyboard comes up").
+  /// or the button only while the form has room for this row plus 12
+  /// (storyboard CUJ 4, "When a keyboard comes up").
   final ValueNotifier<double>? tallestFieldRow;
 
   /// The line already on the estimate that this form edits and fills its

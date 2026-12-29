@@ -1563,12 +1563,11 @@ void main() {
         (Size(320, 844), 1.0),
         (Size(390, 844), 1.3),
         (Size(360, 844), 1.5),
-        // TODO: [CA-1492] Add 320 x 844 at 2.0 once CoreDisplayArea's empty
-        // tape row grows to fit its placeholder there; today the last line is
-        // cut by 24 px. https://ripplearc.youtrack.cloud/issue/CA-1492
         (Size(360, 844), 2.0),
+        (Size(320, 844), 2.0),
       ]) {
         await pumpSignedIn(tester, size: size, textScale: textScale);
+        await tester.pumpAndSettle();
         final l10n = l10nOf(tester);
 
         final text = tester.getRect(

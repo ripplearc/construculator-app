@@ -3,11 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// A cost sheet while the app's own number pad is up: [header] pinned at the
-/// top, [controls] (the pad) at the bottom, [panel] pinned on top of the pad,
-/// and the form scrolling in the height left (storyboard CUJ 4, "When a
-/// keyboard comes up"). It is as tall as its content, up to the height it
-/// is given, as in a bottom sheet.
+/// The material cost sheet: [header] pinned at the top, [controls] (the
+/// app's own number pad while it is up, or else the button) at the bottom,
+/// [panel] pinned on top of the controls, and the form scrolling in the
+/// height left (storyboard CUJ 4, "When a keyboard comes up"). It is as tall
+/// as its content, up to the height it is given, as in a bottom sheet.
 ///
 /// On a phone too short to pin the panel and still show [minFormHeight] of
 /// the form, the panel scrolls with the form instead (Sabona, 2026-11-17).
@@ -26,7 +26,8 @@ class NumberPadSheetLayout extends StatefulWidget {
   /// The summary card, pinned on top of [controls] while it fits.
   final Widget panel;
 
-  /// The number pad and anything drawn with it, pinned at the bottom.
+  /// The number pad or the button, and anything drawn with it, pinned at the
+  /// bottom.
   final Widget controls;
 
   /// The least height of the form to keep in view, about one field row.

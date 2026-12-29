@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:construculator/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart';
 import 'package:construculator/features/calculator/presentation/pages/calculator_page.dart';
 import 'package:construculator/l10n/generated/app_localizations.dart';
@@ -42,6 +44,21 @@ Future<void> _expectLightThemeContrastOf(
     tester,
     meetsGuideline(CustomMinimumContrastGuideline(finder: text)),
   );
+}
+
+double _drawnContrastOnChip(WidgetTester tester, Finder label) {
+  final chip = tester.widget<Container>(
+    find.ancestor(of: label, matching: find.byKey(CoreCalculatorChip.pillKey)),
+  );
+  final textLuminance = tester
+      .widget<Text>(label)
+      .style!
+      .color!
+      .computeLuminance();
+  final chipLuminance = (chip.decoration! as BoxDecoration).color!
+      .computeLuminance();
+  return (max(textLuminance, chipLuminance) + 0.05) /
+      (min(textLuminance, chipLuminance) + 0.05);
 }
 
 void main() {
@@ -220,12 +237,9 @@ void main() {
           // the text of the section alone, in each theme of the loop: over
           // the whole section the sampler reads 0.78 in the dark theme,
           // below any text it draws
-          // TODO: [CA-1622] The history card's "Calc" chip label draws gray400
-          // on gray100 in the light theme (coreui 0.106.0), 2.42:1 in the x86
-          // CI image. Until CoreUI raises it to 4.5:1, the light theme reads
-          // the section's text without that label; the dark theme reads it
-          // all. https://ripplearc.youtrack.cloud/issue/CA-1622
-          final skipsCalcLabel = theme.brightness == Brightness.light;
+          // The "Calc" chip label is thin 12px text: the sampler reads its
+          // half-drawn edge as the text colour (2.34:1 in the dark theme), so
+          // that label is checked by the colours it is drawn with.
           final calcLabel = AppLocalizationsEn().calculatorResultCalc;
           final text = find.descendant(
             of: section,
@@ -233,10 +247,15 @@ void main() {
               (element) =>
                   element.widget is RichText &&
                   element.findAncestorWidgetOfExactType<Icon>() == null &&
-                  !(skipsCalcLabel &&
-                      (element.widget as RichText).text.toPlainText() ==
-                          calcLabel),
+                  (element.widget as RichText).text.toPlainText() != calcLabel,
             ),
+          );
+          expect(
+            _drawnContrastOnChip(
+              tester,
+              find.descendant(of: section, matching: find.text(calcLabel)),
+            ),
+            greaterThanOrEqualTo(4.5),
           );
           await expectLater(
             tester,
@@ -364,10 +383,10 @@ void main() {
         // sheet is a route, and a route survives a rebuild of the same app.
         // Tap target size is disabled as in the close-button test: CoreUI's
         // drag handle is 12px tall by design (CA-1446).
-        // TODO: [CA-1491] The unit-system switch on the sheet draws its
-        // "Imperial" face at 3.30:1 in the light theme, so the text contrast
-        // check stays off there until CoreUI fixes the switch's colours.
-        // https://ripplearc.youtrack.cloud/issue/CA-1491
+        // TODO: [CA-1474] The function keys on the sheet draw their text
+        // below 4.5:1 in the light theme, so the text contrast check stays
+        // off there until CoreUI fixes the keys' colours.
+        // https://ripplearc.youtrack.cloud/issue/CA-1474
         for (final theme in kA11yTestThemes) {
           await tester.pumpWidget(
             KeyedSubtree(
@@ -1307,16 +1326,8 @@ void main() {
       (tester) async {
         await setupA11yTest(tester);
         final l10n = AppLocalizationsEn();
-        // TODO: [CA-1521] A table with no pencil merges the trash button
-        // into its row's node in coreui 0.106.0, so the button's words are
-        // found inside the row's reading.
-        // https://ripplearc.youtrack.cloud/issue/CA-1521
         final deleteFirst = find.bySemanticsLabel(
-          RegExp(
-            RegExp.escape(
-              l10n.calculatorSheetTableDeleteSemantics('48in x 96in'),
-            ),
-          ),
+          l10n.calculatorSheetTableDeleteSemantics('48in x 96in'),
         );
         for (final theme in kA11yTestThemes) {
           await tester.pumpWidget(
@@ -1347,14 +1358,9 @@ void main() {
             checkTapTargetSize: false,
             checkTextContrast: theme.brightness == Brightness.dark,
           );
-          expect(
-            tester
-                .getSemantics(deleteFirst)
-                .getSemanticsData()
-                .customSemanticsActionIds,
-            isNotEmpty,
-            reason: 'the row offers Delete to a screen reader',
-          );
+          final delete = tester.getSemantics(deleteFirst).getSemanticsData();
+          expect(delete.flagsCollection.isButton, isTrue);
+          expect(delete.hasAction(SemanticsAction.tap), isTrue);
           final button = tester.getSize(
             find.byKey(
               CoreGeometryArea.deleteRowKey(
@@ -1416,9 +1422,6 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(seconds: 1));
 
-          // TODO: [CA-1522] CoreUI draws the add action 24 dp tall, so its
-          // tap target size is not checked until CoreUI gives it 48 dp.
-          // https://ripplearc.youtrack.cloud/issue/CA-1522
           await expectMeetsTapTargetAndLabelGuidelines(
             tester,
             addSize,
@@ -1426,6 +1429,9 @@ void main() {
             checkTextContrast: theme.brightness == Brightness.dark,
           );
           final data = tester.getSemantics(addSize).getSemanticsData();
+          // the tap target guideline reads the whole page, so the button is
+          // measured on its own
+          expect(data.rect.height, greaterThanOrEqualTo(48));
           expect(data.flagsCollection.isButton, isTrue);
           expect(data.hasAction(SemanticsAction.tap), isTrue);
           await _expectLightThemeContrastOf(
