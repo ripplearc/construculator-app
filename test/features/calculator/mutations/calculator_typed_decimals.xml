@@ -4,6 +4,7 @@
 
     <files>
         <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_bloc.dart</file>
     </files>
 
     <rules>
@@ -37,6 +38,18 @@
             <mutation text="ChainValue(:final value) =&gt; _offeredText(value),"/>
         </regex>
 
+        <regex pattern="ResultChip\(key:\s*Tape\.calcKey,\s*value:\s*value,\s*typed:\s*typed\)" dotAll="true" id="calculator_bloc.session.typed_not_carried">
+            <mutation text="ResultChip(key: Tape.calcKey, value: value)"/>
+        </regex>
+
+        <regex pattern="resultKey:\s*key,\s*resultText:\s*banked\.formatter\.format\(value,\s*typed:\s*typed\),\s*carriedForward:\s*bankedCarriedForward," dotAll="true" id="calculator_state.typed.saved_card">
+            <mutation text="resultKey: key, resultText: banked.formatter.format(value), carriedForward: bankedCarriedForward,"/>
+        </regex>
+
+        <regex pattern="if\s*\(from\s*!=\s*null\)\s*banked\.formatter\.format\(from\.value,\s*typed:\s*from\.typed\)," dotAll="true" id="calculator_state.typed.saved_card_steps">
+            <mutation text="if (from != null) banked.formatter.format(from.value),"/>
+        </regex>
+
         <regex pattern="leftText:\s*_clashTextOf\(leftChip,\s*left,\s*leftTyped\)," dotAll="true" id="calculator_state.typed.clash">
             <mutation text="leftText: _clashTextOf(leftChip, left),"/>
         </regex>
@@ -49,6 +62,15 @@
         <!-- CA-1640: the amount in the percent tip from a length rounded to 1/64in -->
         <regex pattern="=&gt;\s*amount\.spelledIn\(unit\),\s*\(final\s*Volume\s*amount" dotAll="true" id="calculator_state.tip.amount_keeps_its_fraction">
             <mutation text="=&gt; Length(amount.ticks, unit: unit), (final Volume amount"/>
+        </regex>
+
+        <regex pattern="_\s*=&gt;\s*_offeredText\(volume,\s*typed\)," dotAll="true" id="calculator_state.typed.beside_a_volume">
+            <mutation text="_ =&gt; _offeredText(volume),"/>
+            <mutation text="_ =&gt; tape.formatter.format(volume, typed: typed),"/>
+        </regex>
+
+        <regex pattern="tape\.formatter\.format\(made\.volume,\s*typed:\s*made\.typed\)" dotAll="true" id="calculator_state.typed.beside_an_area">
+            <mutation text="tape.formatter.format(made.volume)"/>
         </regex>
     </rules>
 

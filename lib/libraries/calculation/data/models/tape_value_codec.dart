@@ -62,7 +62,8 @@ abstract final class TapeValueCodec {
   /// The key a quantity's, or a token's, unit name is written under.
   static const String unitKey = 'unit';
 
-  static const String _spellingKey = 'spelling';
+  /// The key an angle's spelling is saved under.
+  static const String spellingKey = 'spelling';
   static const String _firstMadeInKey = 'first';
   static const String _firstShownInKey = 'shown';
   static const String _decimalsKey = 'decimals';
@@ -120,7 +121,7 @@ abstract final class TapeValueCodec {
     Angle() => {
       dimensionKey: value.dimension.name,
       valueKey: value.degrees,
-      _spellingKey: value.spelling.name,
+      spellingKey: value.spelling.name,
     },
     Scalar() => {
       dimensionKey: value.dimension.name,
@@ -167,8 +168,8 @@ abstract final class TapeValueCodec {
       'angle' => Angle(
         _real(map, where),
         spelling:
-            AngleSpelling.values.asNameMap()[map[_spellingKey]] ??
-            (throw FormatException('Unreadable tape: $where.$_spellingKey')),
+            optionalSpelling(map, where) ??
+            (throw FormatException('Unreadable tape: $where.$spellingKey')),
       ),
       'scalar' => _scalar(map, where),
       'money' => Money(_real(map, where)),
@@ -365,6 +366,17 @@ abstract final class TapeValueCodec {
           Unit.values.asNameMap()[name] ??
               (throw FormatException('Unreadable tape: $where.$unitKey')),
       };
+
+  /// The spelling named under [spellingKey], or `null` when there is none.
+  static AngleSpelling? optionalSpelling(
+    Map<String, Object?> json,
+    String where,
+  ) => switch (json[spellingKey]) {
+    null => null,
+    final name =>
+      AngleSpelling.values.asNameMap()[name] ??
+          (throw FormatException('Unreadable tape: $where.$spellingKey')),
+  };
 
   /// The boolean under [key], which must be there.
   static bool flag(Map<String, Object?> json, String key, String where) =>

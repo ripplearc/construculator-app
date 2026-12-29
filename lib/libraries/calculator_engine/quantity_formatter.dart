@@ -266,9 +266,12 @@ class QuantityFormatter extends Equatable {
   /// it in: the one it lands in ([asLanded]) once its own would show a
   /// number above [Quantity.largestShown], else its own. The strip reads
   /// 1,000,000yd³ over 1000ft × 1000ft × 27ft, never 27,000,000ft³, and
-  /// 480ft³ over 30ft × 4ft × 4ft.
-  Quantity asOffered(Quantity value) =>
-      isTooLarge(value) ? asLanded(value) : value;
+  /// 480ft³ over 30ft × 4ft × 4ft. [typed] is what [format] takes, since the
+  /// limit is read on the number written ([isTooLarge]).
+  Quantity asOffered(
+    Quantity value, {
+    TypedDecimals typed = TypedDecimals.none,
+  }) => isTooLarge(value, typed: typed) ? asLanded(value) : value;
 
   /// Whether [value] is written as a number other than 0, so the user can
   /// read it: 0.04m and -5/16in are, and a true zero, "Under 0.0001m" and

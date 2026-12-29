@@ -142,6 +142,7 @@ void main() {
                 value: angle,
                 spelled: spelled,
                 typed: TypedDecimals.none,
+                typedDegrees: null,
               ),
               keyWantsUnit: false,
               isActive: true,

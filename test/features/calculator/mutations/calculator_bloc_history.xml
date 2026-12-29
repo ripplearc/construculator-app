@@ -88,9 +88,9 @@
 
         <!-- S2b 2/2 (CA-1091): the card forgets its result, or says carried
              forward for every bank -->
-        <regex pattern="resultKey: key,\s*resultText: banked\.formatter\.format\(value\),\s*carriedForward: bankedCarriedForward," dotAll="true" id="calculator_state.card.result_forgotten">
+        <regex pattern="resultKey:\s*key,\s*resultText:\s*banked\.formatter\.format\(value,\s*typed:\s*typed\),\s*carriedForward:\s*bankedCarriedForward," dotAll="true" id="calculator_state.card.result_forgotten">
             <mutation text="resultKey: null, resultText: null, carriedForward: bankedCarriedForward,"/>
-            <mutation text="resultKey: key, resultText: banked.formatter.format(value), carriedForward: true,"/>
+            <mutation text="resultKey: key, resultText: banked.formatter.format(value, typed: typed), carriedForward: true,"/>
         </regex>
         <regex pattern="error: error,\s*carriedForward: bankedCarriedForward," dotAll="true" id="calculator_state.card.always_carried">
             <mutation text="error: error, carriedForward: true,"/>
@@ -108,7 +108,7 @@
             <mutation text="final start = chips.indexWhere((chip) =&gt; chip is ResultChip);"/>
             <mutation text="final start = -1;"/>
         </regex>
-        <regex pattern="if \(from != null\) banked\.formatter\.format\(from\.value\)," dotAll="true" id="calculator_state.error_card.result_dropped">
+        <regex pattern="if\s*\(from\s*!=\s*null\)\s*banked\.formatter\.format\(from\.value,\s*typed:\s*from\.typed\)," dotAll="true" id="calculator_state.error_card.result_dropped">
             <mutation text=""/>
         </regex>
         <regex pattern="chips\.sublist\(start \+ 1, chips\.length - 1\)" dotAll="true" id="calculator_state.error_card.steps_range">

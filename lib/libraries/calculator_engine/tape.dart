@@ -786,6 +786,7 @@ class Tape extends Equatable {
           :final rate,
           :final density,
           isUnitTapped: false,
+          :final typed,
         ) =>
           ResultChip(
             key: key,
@@ -804,6 +805,7 @@ class Tape extends Equatable {
             namedFrom: namedFrom,
             rate: rate,
             density: density,
+            typed: typed,
           ),
         _ => chip,
       });
@@ -1003,11 +1005,15 @@ class Tape extends Equatable {
   /// finished Height, or anything else on the tape, since = may then answer
   /// that and not the volume: a step (5in × 3, or 5in × still waiting), a
   /// trig key's number, a Pitch or Sides, an earlier result. `null` too when
-  /// the volume is above the limit, since no such number is shown.
-  Quantity? get volumeWithHeight {
-    final area = typedAreaOnItsOwn?.value(parser);
+  /// the volume is above the limit, since no such number is shown. `typed` is
+  /// the most decimals typed in either of the two, which the volume is
+  /// written with: Height 1.125m beside 1m² makes 1.125m³.
+  ({Quantity volume, TypedDecimals typed})? get volumeWithHeight {
+    final areaChip = typedAreaOnItsOwn;
+    final area = areaChip?.value(parser);
     final heightChip = namedSizes.firstOrNull;
-    if (heightChip == null ||
+    if (areaChip == null ||
+        heightChip == null ||
         heightChip.key != DimensionKey.height.id ||
         chips.length != 2) {
       return null;
@@ -1026,7 +1032,14 @@ class Tape extends Equatable {
         inInches ? volume.spelledIn(Unit.inch) : formatter.asLanded(volume),
       _ => null,
     };
-    return volume == null || formatter.isTooLarge(volume) ? null : volume;
+    if (volume == null) return null;
+    final typed = TypedDecimals(
+      math.max(areaChip.typed.count, heightChip.typed.count),
+      unit: volume.unit,
+    );
+    return formatter.isTooLarge(volume, typed: typed)
+        ? null
+        : (volume: volume, typed: typed);
   }
 
   /// The typed area that a named size other than Height would sit beside
@@ -1046,13 +1059,17 @@ class Tape extends Equatable {
   }
 
   /// The volume that no named size goes with (rule 4.5; review of 24
-  /// December 2026), and where its chip sits on the tape: a finished volume
-  /// with no key, typed, converted (0.074yd³) or worked out in a bracket,
-  /// standing alone as [typedAreaOnItsOwn] does. `null` when there is none.
-  ({int index, Volume volume})? get volumeOnItsOwn {
+  /// December 2026), where its chip sits on the tape and the decimals typed
+  /// on the way to it: a finished volume with no key, typed, converted
+  /// (0.074yd³) or worked out in a bracket, standing alone as
+  /// [typedAreaOnItsOwn] does. `null` when there is none.
+  ({int index, Volume volume, TypedDecimals typed})? get volumeOnItsOwn {
     for (final (:index, :chip) in _standingAlone) {
-      if (evaluator.fold([chip]) case ChainValue(value: final Volume volume)) {
-        return (index: index, volume: volume);
+      if (evaluator.fold([chip]) case ChainValue(
+        value: final Volume volume,
+        :final typed,
+      )) {
+        return (index: index, volume: volume, typed: typed);
       }
     }
     return null;
@@ -1529,10 +1546,12 @@ class Tape extends Equatable {
 
   AngleSpelling? _spellingTypedUnder(List<String> sources) => switch (sources) {
     [PlainNumberKeys.slope] => AngleSpelling.grade,
-    [PlainNumberKeys.pitch] => switch (namedValues[PlainNumberKeys.pitch]) {
-      Length() => AngleSpelling.risePerFoot,
-      _ => AngleSpelling.degrees,
-    },
+    [PlainNumberKeys.pitch] =>
+      _typedUnder(PlainNumberKeys.pitch).homeSpelling ??
+          switch (namedValues[PlainNumberKeys.pitch]) {
+            Length() => AngleSpelling.risePerFoot,
+            _ => AngleSpelling.degrees,
+          },
     _ => null,
   };
 
@@ -2207,12 +2226,20 @@ class Tape extends Equatable {
         return const TapeEntryRefused(EntryRefusal.tooLarge);
       }
       final typed = chip.typed;
-      final entry = AngleMemory.spelledAnswer(angle, formatter: formatter);
+      final typedDegrees = chip.typedDegrees;
+      final entry = angle.spelling == AngleSpelling.degrees
+          ? typedDegrees ?? _angleEntry(angle, typed)
+          : _angleEntry(angle, typed);
       if (entry == null) return TapeChanged(this);
       return _replaceLast(
         chip.copyWith(
           entry: entry,
-          exact: () => (value: angle, spelled: entry, typed: typed),
+          exact: () => (
+            value: angle,
+            spelled: entry,
+            typed: typed,
+            typedDegrees: typedDegrees,
+          ),
         ),
       );
     }
@@ -2227,6 +2254,9 @@ class Tape extends Equatable {
     }
     return _entry(chip, chip.entry.closeDegreesMinutesSeconds());
   }
+
+  EntryBuffer? _angleEntry(Angle angle, TypedDecimals typed) =>
+      AngleMemory.spelledAnswer(angle, formatter: formatter, typed: typed);
 
   bool get _isTypingASidesCount => switch (active) {
     final chip? => chip.key == PlainNumberKeys.sides && !chip.entry.isEmpty,
@@ -2266,7 +2296,8 @@ class Tape extends Equatable {
             exact: () => (
               value: angle.value,
               spelled: angle.entry,
-              typed: TypedDecimals.none,
+              typed: angle.typed,
+              typedDegrees: angle.typedDegrees,
             ),
           ),
         );
@@ -4235,7 +4266,10 @@ class Tape extends Equatable {
       density,
     ], system: preferences.system)) {
       [final made]
-          when !formatter.isTooLarge(made.weight) ||
+          when !formatter.isTooLarge(
+                made.weight,
+                typed: typedBehind(weight.key, made.weight),
+              ) ||
               _inTheReadingOf(weight, made.weight) == weight.value =>
         ResultChip(
           key: weight.key,
@@ -4419,7 +4453,8 @@ class Tape extends Equatable {
     final spelled = EntryBuffer(List.unmodifiable(tokens));
     return chip.copyWith(
       entry: spelled,
-      exact: () => (value: value, spelled: spelled, typed: typed),
+      exact: () =>
+          (value: value, spelled: spelled, typed: typed, typedDegrees: null),
       poundsPerTon: () => _tonTypedUnder(chip, spelled),
     );
   }
@@ -4440,7 +4475,8 @@ class Tape extends Equatable {
       key: unit,
     );
     return switch (outcome) {
-      UnitKeyConverted(:final value) when formatter.isTooLarge(value) =>
+      UnitKeyConverted(:final value)
+          when formatter.isTooLarge(value, typed: result.typed) =>
         const TapeEntryRefused(EntryRefusal.tooLarge),
       UnitKeyConverted(:final value) => TapeChanged(
         _with([
@@ -4524,7 +4560,12 @@ class Tape extends Equatable {
   ValueChip _withEntry(ValueChip chip, EntryBuffer entry) => chip.copyWith(
     entry: entry,
     exact: switch (chip.exactValue) {
-      final value? => () => (value: value, spelled: entry, typed: chip.typed),
+      final value? => () => (
+        value: value,
+        spelled: entry,
+        typed: chip.typed,
+        typedDegrees: chip.typedDegrees,
+      ),
       null => null,
     },
   );

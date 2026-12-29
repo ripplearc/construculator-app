@@ -85,6 +85,9 @@ void main() {
   Tape land(Tape tape, String key) =>
       changed(tape.landAnswer(key, ruleAnswer(tape, key)), 'landing $key');
 
+  Tape inSystem(Tape tape, MeasurementSystem system) =>
+      tape.withPreferences(CalculatorPreferences(system: system));
+
   Tape landSheets(Tape tape, PieceSize sheet) {
     final area = switch (tape.countedArea) {
       final area? => area,
@@ -228,7 +231,9 @@ void main() {
         on: land(press('[Length] 1 . 1 2 5 m [Width] 1 m'), 'Area'),
       );
       expect(lastText(named), '1.35yd²');
-      expect(lastText(press('m', on: named)), '1.125m²');
+      final metric = inSystem(named, MeasurementSystem.metric);
+      expect(lastText(metric), '1.35yd²');
+      expect(lastText(press('m', on: metric)), '1.125m²');
     });
 
     test('when it is edited after a unit key converted it', () {
@@ -249,6 +254,23 @@ void main() {
       final edited = press('tap0 ⌫ ⌫ ⌫ 6 2 5 m', on: named);
       expect(lastText(edited), '1.1625m²');
       expect(edited.chips.last.typed, TypedDecimals(4, unit: Unit.metre));
+    });
+
+    test('when the System of units changes and changes back', () {
+      final feet = press('3 . 3 7 5 yd yd yd × 1 = ft ×');
+      expect(textOf(feet.chips[2], feet), '91.13ft³');
+      final metric = inSystem(feet, MeasurementSystem.metric);
+      expect(textOf(metric.chips[2], metric), '91.13ft³');
+      final imperial = inSystem(metric, MeasurementSystem.imperial);
+      expect(textOf(imperial.chips[2], imperial), '91.13ft³');
+    });
+
+    test('when a new System of units reads a converted Calc', () {
+      final feet = press('2 . 5 5 5 5 yd yd × 1 = ft');
+      expect(lastText(feet), '23ft²');
+      final metric = inSystem(feet, MeasurementSystem.metric);
+      expect(lastText(metric), '23ft²');
+      expect(lastText(press('yd', on: metric)), '2.5555yd²');
     });
 
     test('when it is the left side of a clash', () {
@@ -573,6 +595,113 @@ void main() {
       expect(lastText(press('DMS', on: inSeconds)), '40.125°');
     });
 
+    test('and a recalled angle too', () {
+      final landed = press('ASIN . 5 + 1 0 . 1 2 5 =');
+      final sum = landed.chips.last as ResultChip;
+      final recalled = changed(
+        press('[Pitch]').recall(
+          const AngleMemory()
+              .filedAnswer(
+                sum.value as Angle,
+                formatter: const Tape().formatter,
+                typed: sum.typed,
+              )
+              .remembered
+              .single,
+        ),
+        'the recall',
+      );
+      expect(lastText(recalled), '40.125');
+      final inSeconds = press('DMS', on: recalled);
+      expect(lastText(inSeconds), "40°07'30\"");
+      expect(lastText(press('DMS', on: inSeconds)), '40.125');
+    });
+
+    for (final (typed, inSeconds) in [
+      ('38.5', "38°30'00\""),
+      ('38.50', "38°30'00\""),
+      ('38', "38°00'00\""),
+      ('38.125', "38°07'30\""),
+    ]) {
+      test('a typed $typed° out of the angle drawer, which reads as it was '
+          'typed again after D:M:S and back (decision tree row 772)', () {
+        final sine = press('SIN ${typed.split('').join(' ')}');
+        final filed = const AngleMemory().filed(
+          sine.chips.last as ValueChip,
+          parser: sine.parser,
+          formatter: sine.formatter,
+        );
+        for (final key in ['[Pitch]', 'SIN']) {
+          final recalled = changed(
+            press(key).recall(filed.remembered.single),
+            'the recall under $key',
+          );
+          expect(lastText(recalled), typed, reason: key);
+          final toggled = press('DMS', on: recalled);
+          expect(lastText(toggled), inSeconds, reason: key);
+          expect(lastText(press('DMS', on: toggled)), typed, reason: key);
+        }
+      });
+    }
+
+    test('and so does one that ⌫ comes back to', () {
+      final sine = press('SIN 3 8 . 5');
+      final filed = const AngleMemory().filed(
+        sine.chips.last as ValueChip,
+        parser: sine.parser,
+        formatter: sine.formatter,
+      );
+      final recalled = changed(
+        press('SIN').recall(filed.remembered.single),
+        'the recall',
+      );
+      final back = press('× ⌫', on: recalled);
+      expect(lastText(back), '38.5');
+      expect(lastText(press('DMS DMS', on: back)), '38.5');
+    });
+
+    test('an angle that was worked out, or typed in D:M:S, has no typed text '
+        'and reads two decimals in degrees (CA-1640)', () {
+      final sum = press('ASIN . 5 + 8 . 5 =');
+      expect(lastText(sum), '38.50°');
+      final answer = const AngleMemory().filedAnswer(
+        (sum.chips.last as ResultChip).value as Angle,
+        formatter: sum.formatter,
+        typed: sum.chips.last.typed,
+      );
+      final sine = press('SIN 3 8 DMS 3 0');
+      final inSeconds = const AngleMemory().filed(
+        sine.chips.last as ValueChip,
+        parser: sine.parser,
+        formatter: sine.formatter,
+      );
+      for (final (filed, toggles) in [(answer, 2), (inSeconds, 1)]) {
+        var recalled = changed(
+          press('SIN').recall(filed.remembered.single),
+          'the recall',
+        );
+        for (var i = 0; i < toggles; i++) {
+          recalled = press('DMS', on: recalled);
+        }
+        expect(lastText(recalled), '38.50');
+      }
+    });
+
+    test('a typed angle filed again while it shows D:M:S still reads as it '
+        'was typed', () {
+      final sine = press('SIN 3 8 . 5');
+      AngleMemory filed(Tape tape) => const AngleMemory().filed(
+        tape.chips.last as ValueChip,
+        parser: tape.parser,
+        formatter: tape.formatter,
+      );
+      Tape recall(AngleMemory memory) =>
+          changed(press('SIN').recall(memory.remembered.single), 'the recall');
+      final again = recall(filed(press('DMS', on: recall(filed(sine)))));
+      expect(lastText(again), "38°30'00\"");
+      expect(lastText(press('DMS', on: again)), '38.5');
+    });
+
     test('a chain with a trig ratio in it', () {
       expect(lastText(press('1 . 2 3 4 5 × SIN 3 0 =')), '0.6173');
     });
@@ -622,11 +751,116 @@ void main() {
       expect(press('$sides 9 0 5 m').pressTradeKey(Trade.drywall), isNull);
     });
 
+    test('so the strip offers a volume in the unit it lands in', () {
+      Quantity firstOffer(String keys) => const Arbiter()
+          .arbitrate(press(keys), const TradeStores())
+          .offers
+          .first
+          .value;
+      const box = '[Width] 1 ft [Height] 2 ft [Length] 9 9 9 9 9 9 9 . 9 9';
+      expect(firstOffer('$box 5 ft').unit, Unit.foot);
+      expect(firstOffer('$box 7 ft').unit, Unit.yard);
+      const chain = '1 ft × 2 ft × 9 9 9 9 9 9 9 . 9 9';
+      expect(firstOffer('$chain 5 ft').unit, Unit.foot);
+      expect(firstOffer('$chain 7 ft').unit, Unit.yard);
+    });
+
+    test('of a weight that an edit makes again', () {
+      const concrete = NamedDensity(name: 'Concrete', poundsPerCubicYard: 4050);
+      final typed = press('9 8 7 6 5 4 3 . 2 yd yd yd');
+      final offer = const Arbiter()
+          .arbitrate(typed, const TradeStores(densities: [concrete]))
+          .offers
+          .firstWhere((offer) => offer.key == MaterialWeight.key);
+      final weighed = changed(
+        typed.landAnswer(offer.key, offer.value, density: concrete),
+        'the weight',
+      );
+      expect(lastText(weighed), '19,999,999.98 ton');
+      final edited = press('tap0 ⌫ ⌫ ⌫ ⌫ 1 yd yd yd =', on: weighed);
+      expect(edited.acceptedWeights, isNotEmpty);
+      final above = press('tap0 ⌫ ⌫ ⌫ 0 5 3 yd yd yd =', on: weighed);
+      expect(above.acceptedWeights, isEmpty);
+    });
+
+    test('of a result that a unit key converts: 19,999,999.9932ft is refused, '
+        'and the result and its strip stay', () {
+      final total = press('6 6 6 6 6 6 6 . 6 6 yd + 0 . 0 0 4 4 yd =');
+      expect(lastText(total), '19,999,999ft 11-15/16in');
+      expect(
+        const Arbiter().arbitrate(total, const TradeStores()).conversions,
+        isNotEmpty,
+      );
+      expect(
+        total.pressUnit(Unit.foot),
+        const TapeEntryRefused(EntryRefusal.tooLarge),
+      );
+
+      expect(
+        lastText(press('6 6 6 6 6 6 6 . 6 6 yd + 0 . 0 0 3 3 yd = ft')),
+        '19,999,999.9899ft',
+      );
+    });
+
     test('after an edit too', () {
       final landed = press('1 m + 0 . 0 0 4 m =');
       expect(lastText(landed), '1.004m');
       final edited = press('tap0 ⌫ ⌫ 1 9 9 9 9 9 9 9 . 9 9 m =', on: landed);
       expect(lastText(edited), CalculationError.outOfRange.name);
+    });
+  });
+
+  test('the volume of a bracket on its own gives them to the Alert that names '
+      'it', () {
+    expect(
+      press('( 1 . 1 2 5 yd yd yd × 3 (').volumeOnItsOwn,
+      isA<({int index, Volume volume, TypedDecimals typed})>()
+          .having((found) => found.volume.unit, 'unit', Unit.yard)
+          .having(
+            (found) => found.typed,
+            'typed',
+            TypedDecimals(3, unit: Unit.yard),
+          ),
+    );
+  });
+
+  test('a new setting keeps the decimals typed on the way', () {
+    final landed = press('1 . 1 2 5 6 m × 1 =');
+    final changedSetting = landed.withPreferences(
+      const CalculatorPreferences(metreDisplay: MetreDisplay.oneDecimal),
+    );
+    expect(lastText(changedSetting), '1.1256m');
+  });
+
+  group('a new System of units is another unit, and they come back with the '
+      'first one', () {
+    test('for a result it moves out of its first unit', () {
+      final landed = press('1 . 1 2 5 6 m m + 1 ft ft =');
+      expect(lastText(landed), '13.1159ft²');
+      final metric = inSystem(landed, MeasurementSystem.metric);
+      expect(lastText(metric), '1.22m²');
+      final imperial = inSystem(metric, MeasurementSystem.imperial);
+      expect(lastText(imperial), '13.1159ft²');
+    });
+
+    test('for a saved result a unit key had converted', () {
+      final converted = press('1 . 1 2 5 6 m m + 1 ft ft = m');
+      expect(lastText(converted), '1.22m²');
+      final shown = converted.chips.last as ResultChip;
+      var tape = Tape(
+        chips: [
+          ...converted.chips.sublist(0, converted.chips.length - 1),
+          ResultChip(key: shown.key, value: shown.value, typed: shown.typed),
+        ],
+      );
+      for (final (system, text) in [
+        (MeasurementSystem.metric, '1.22m²'),
+        (MeasurementSystem.imperial, '13.1159ft²'),
+        (MeasurementSystem.metric, '1.22m²'),
+      ]) {
+        tape = inSystem(tape, system);
+        expect(lastText(tape), text, reason: '$system');
+      }
     });
   });
 
@@ -667,6 +901,33 @@ void main() {
       );
       expect(lastText(degrees), '25.29°');
       expect(lastText(press('cycle', on: degrees)), '47.255%');
+    });
+
+    test('the one it was typed in, after the angle drawer', () {
+      for (final (keys, degrees, first, firstText) in [
+        ('[Slope] 7 2 . 9 4 1 6 7', '36.11°', 'cycle', '72.94167%'),
+        ('[Pitch] 6 . 1 2 5 in', '27.04°', 'cycle cycle', '6-1/8in/12in'),
+      ]) {
+        final typed = pitchOf(keys, DeterministicRules.pitchDegreesKey);
+        expect(lastText(typed), degrees, reason: keys);
+        final pitch = typed.chips.last as ResultChip;
+        final recalled = changed(
+          press('[Pitch]').recall(
+            const AngleMemory()
+                .filedAnswer(
+                  pitch.value as Angle,
+                  formatter: const Tape().formatter,
+                  typed: pitch.typed,
+                )
+                .remembered
+                .single,
+          ),
+          'the recall',
+        );
+        final again = land(recalled, DeterministicRules.pitchDegreesKey);
+        expect(lastText(again), degrees, reason: '$keys recalled');
+        expect(lastText(press(first, on: again)), firstText, reason: keys);
+      }
     });
 
     test('a rise in 12 inches, and not in degrees', () {

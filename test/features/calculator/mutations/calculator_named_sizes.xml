@@ -12,8 +12,8 @@
 
     <rules>
         <!-- the Alert says "Press Height" though Height is on the tape -->
-        <regex pattern="if\s*\(volume\s*==\s*null\)\s*\{\s*return\s*CalculatorSizeDoesNotGoWithAnAreaToast\(key:\s*key,\s*area:\s*area\);\s*\}" dotAll="true" id="calculator_named_sizes.height_is_taken">
-            <mutation text="if (volume == null) { return CalculatorOnlyHeightGoesWithAnAreaToast(key: key, area: area); }"/>
+        <regex pattern="if\s*\(made\s*==\s*null\)\s*\{\s*return\s*CalculatorSizeDoesNotGoWithAnAreaToast\(key:\s*key,\s*area:\s*area\);\s*\}" dotAll="true" id="calculator_named_sizes.height_is_taken">
+            <mutation text="if (made == null) { return CalculatorOnlyHeightGoesWithAnAreaToast(key: key, area: area); }"/>
         </regex>
         <regex pattern="if\s*\(height\s*==\s*null\)\s*\{\s*return\s*CalculatorOnlyHeightGoesWithAnAreaToast\(key:\s*key,\s*area:\s*area\);\s*\}" dotAll="true" id="calculator_named_sizes.no_height">
             <mutation text="if (height == null) { return CalculatorSizeDoesNotGoWithAnAreaToast(key: key, area: area); }"/>
@@ -24,9 +24,9 @@
             <mutation text="area: null,"/>
         </regex>
         <!-- a typed volume is written anew, or a bracket has no text -->
-        <regex pattern="final\s*ValueChip\s*chip\s*=&gt;\s*chip\.entry\.text,\s*_\s*=&gt;\s*tape\.formatter\.format\(volume\)," dotAll="true" id="calculator_named_sizes.volume_text">
+        <regex pattern="final\s*ValueChip\s*chip\s*=&gt;\s*chip\.entry\.text,\s*_\s*=&gt;\s*_offeredText\(volume,\s*typed\)," dotAll="true" id="calculator_named_sizes.volume_text">
             <mutation text="_ =&gt; '',"/>
-            <mutation text="_ =&gt; tape.formatter.format(volume),"/>
+            <mutation text="_ =&gt; _offeredText(volume, typed),"/>
             <mutation text="final ValueChip chip =&gt; chip.entry.text, _ =&gt; '',"/>
         </regex>
         <regex pattern="l10n\.calculatorToastSizeDoesNotGoWithAnAreaBody\(displayLabel\(key\),\s*area\)," dotAll="true" id="calculator_named_sizes.area_body">
@@ -77,9 +77,9 @@
             <mutation text="final sizes = tape.namedSizes;"/>
             <mutation text="final sizes = sides;"/>
         </regex>
-        <regex pattern="height:\s*height\.entry\.text,\s*area:\s*area,\s*volume:\s*tape\.formatter\.format\(volume\)," dotAll="true" id="calculator_state.toast.area_and_height">
-            <mutation text="height: area, area: area, volume: tape.formatter.format(volume),"/>
-            <mutation text="height: height.entry.text, area: height.entry.text, volume: tape.formatter.format(volume),"/>
+        <regex pattern="height:\s*height\.entry\.text,\s*area:\s*area,\s*volume:\s*tape\.formatter\.format\(made\.volume,\s*typed:\s*made\.typed\)," dotAll="true" id="calculator_state.toast.area_and_height">
+            <mutation text="height: area, area: area, volume: tape.formatter.format(made.volume, typed: made.typed),"/>
+            <mutation text="height: height.entry.text, area: height.entry.text, volume: tape.formatter.format(made.volume, typed: made.typed),"/>
             <mutation text="height: height.entry.text, area: area, volume: area,"/>
         </regex>
     </rules>

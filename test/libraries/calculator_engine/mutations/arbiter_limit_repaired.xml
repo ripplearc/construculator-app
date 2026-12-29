@@ -19,6 +19,10 @@
         <regex pattern="value,\s*system: tape\.preferences\.system,\s*\)\)" dotAll="true" id="arbiter.conversions.system_ignored.repaired">
             <mutation text="value, system: const Tape().preferences.system, ))"/>
         </regex>
+
+        <regex pattern="ChainValue\(:final value, :final typed, isCalculation: true\) =&gt; StripOffer\(" dotAll="true" id="arbiter.rules.calc_without_a_calculation.repaired">
+            <mutation text="ChainValue(:final value, :final typed) =&gt; StripOffer("/>
+        </regex>
     </rules>
 
     <commands>

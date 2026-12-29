@@ -466,6 +466,7 @@ void main() {
         {'dim': 'volume', 'value': 1, 'unit': 7},
         {'dim': 'weight', 'value': null, 'unit': 'ton'},
         {'dim': 'angle', 'value': 1, 'spelling': 'radians'},
+        {'dim': 'angle', 'value': 1},
         {'dim': 'scalar', 'value': 1, 'decimals': 'two', 'pads': false},
         {'dim': 'scalar', 'value': 1, 'pads': 'no'},
         {'dim': 'scalar', 'value': 1, 'decimals': 21, 'pads': true},

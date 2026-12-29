@@ -527,14 +527,15 @@ void main() {
       expect(sides('[Radius] 3 in [Diameter] 5 in'), '');
     });
 
+    String volumeOf(Tape tape) => switch (tape.volumeWithHeight) {
+      (:final volume, :final typed) => formatter.format(volume, typed: typed),
+      null => 'none',
+    };
+
     test('volumeWithHeight is the typed area times Height, in either order '
         'and in the unit it lands in: in³ from inches (row 589), ft³ when '
-        'one of the two is in feet and yd³ from 27ft³ on, m³ from metres', () {
-      String volumeOf(Tape tape) => switch (tape.volumeWithHeight) {
-        final made? => formatter.format(made),
-        null => 'none',
-      };
-
+        'one of the two is in feet and yd³ from 27ft³ on, m³ from metres, '
+        'with the most decimals typed in either of the two (CA-1640)', () {
       for (final (keys, made) in [
         ('[Height] 9 in 5 0 in in', '450in³'),
         ('2 in in [Height] 9 in', '18in³'),
@@ -547,6 +548,9 @@ void main() {
         ('3 ft ft [Height] 9 ft', '1yd³'),
         ('5 0 in in [Height] 9 ft', '3.13ft³'),
         ('2 m m [Height] 3 m', '6m³'),
+        ('1 m m [Height] 1 . 1 2 5 m', '1.125m³'),
+        ('1 . 1 2 5 m m [Height] 1 . 5 m', '1.688m³'),
+        ('5 0 ft ft [Height] 1 . 1 2 5 ft', '2.083yd³'),
         ('0 in in [Height] 9 in', '0in³'),
       ]) {
         expect(volumeOf(pressed(keys)), made, reason: keys);
@@ -560,17 +564,15 @@ void main() {
         for (final (keys, made) in [
           ('1 9 9 9 9 9 9 9 ft ft [Height] 2 7 ft', '19,999,999yd³'),
           ('1 0 0 0 0 0 0 in in [Height] 1 9 in', '19,000,000in³'),
+          ('9 9 9 9 9 9 9 . 9 9 5 m m [Height] 2 m', '19,999,999.99m³'),
         ]) {
-          final volume = pressed(keys).volumeWithHeight;
-          expect(volume, isNotNull, reason: keys);
-          if (volume != null) {
-            expect(formatter.format(volume), made, reason: keys);
-          }
+          expect(volumeOf(pressed(keys)), made, reason: keys);
         }
         for (final keys in [
           '1 9 9 9 9 9 9 9 ft ft [Height] 2 8 ft',
           '1 0 0 0 0 0 0 in in [Height] 2 0 in',
           '1 9 9 9 9 9 9 9 m m [Height] 1 9 9 9 9 9 9 9 m',
+          '9 9 9 9 9 9 9 . 9 9 7 m m [Height] 2 m',
         ]) {
           expect(pressed(keys).volumeWithHeight, isNull, reason: keys);
         }

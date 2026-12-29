@@ -19,7 +19,7 @@
         </regex>
 
         <!-- RULE CA-1201 (R4): the value of a bracket, the percent tip and the Alert write a volume in a unit it is above the limit in -->
-        <regex pattern="final\s*offered\s*=\s*tape\.formatter\.asOffered\(value\);" dotAll="true" id="calculator_state.offered_text.above_the_limit">
+        <regex pattern="final\s*offered\s*=\s*tape\.formatter\.asOffered\(value,\s*typed:\s*typed\);" dotAll="true" id="calculator_state.offered_text.above_the_limit">
             <mutation text="final offered = value;"/>
             <mutation text="final offered = tape.formatter.asLanded(value);"/>
         </regex>

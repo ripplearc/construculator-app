@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CA-1640: the decimals typed on the way to a value, in the saved tape. The rules that end with .repaired follow the changed code; the old ones stay in the large files. -->
+
+    <files>
+        <file>lib/libraries/calculation/data/repositories/calculation_session_repository_impl.dart</file>
+        <file>lib/libraries/calculation/data/models/tape_chip_codec.dart</file>
+        <file>lib/libraries/calculation/data/models/tape_value_codec.dart</file>
+    </files>
+
+    <rules>
+        <!-- The text saved for an answer, with the decimals typed on the way to it -->
+        <regex pattern="final\s*answer\s*=\s*switch\s*\(tape\.chips\.lastOrNull\)\s*\{\s*final\s*ResultChip\s*answer\s*=&gt;\s*answer,\s*_\s*=&gt;\s*null,\s*\};" dotAll="true" id="session_repository.bank.result.repaired">
+            <mutation text="final answer = null as ResultChip?;"/>
+            <mutation text="final answer = tape.chips.whereType&lt;ResultChip&gt;().lastOrNull;"/>
+        </regex>
+
+        <regex pattern="resultText:\s*answer\s*==\s*null\s*\?\s*null\s*:\s*formatter\.format\(answer\.value,\s*typed:\s*answer\.typed\)," dotAll="true" id="session_repository.bank.result_text.repaired">
+            <mutation text="resultText: null,"/>
+            <mutation text="resultText: answer == null ? null : formatter.format(answer.value),"/>
+        </regex>
+
+        <regex pattern="\$\{formatter\.format\(value,\s*typed:\s*typed\)\}" dotAll="true" id="session_repository.chip_text.typed">
+            <mutation text="${formatter.format(value)}"/>
+        </regex>
+
+        <!-- The saved tape loses them, or takes a broken one -->
+        <regex pattern="spelling:\s*optionalSpelling\(map,\s*where\)\s*\?\?" dotAll="true" id="tape_value_codec.angle.spelling_dropped.repaired">
+            <mutation text="spelling: AngleSpelling.degrees ??"/>
+        </regex>
+
+        <regex pattern="if\s*\(typed\s*!=\s*TypedDecimals\.none\)" dotAll="true" id="tape_chip_codec.typed.not_saved">
+            <mutation text="if (false)"/>
+            <mutation text="if (true)"/>
+        </regex>
+
+        <regex pattern="TapeValueCodec\.unitKey:\s*\?typed\.homeUnit\?\.name," dotAll="true" id="tape_chip_codec.typed.unit_not_saved">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="if\s*\(count\s*&lt;\s*0\)\s*throw" dotAll="true" id="tape_chip_codec.typed.negative_count">
+            <mutation text="if (false) throw"/>
+            <mutation text="if (count &lt;= 3) throw"/>
+        </regex>
+
+        <regex pattern="if\s*\(typed\s*==\s*null\)\s*return\s*TypedDecimals\.none;" dotAll="true" id="tape_chip_codec.typed.old_tape_refused">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="TapeValueCodec\.spellingKey:\s*\?typed\.homeSpelling\?\.name," dotAll="true" id="tape_chip_codec.typed.spelling_not_saved">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="spelling:\s*TapeValueCodec\.optionalSpelling\(object,\s*path\)," dotAll="true" id="tape_chip_codec.typed.spelling_not_read">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="AngleSpelling\.values\.asNameMap\(\)\[name\]\s*\?\?\s*\(throw\s*FormatException\('Unreadable\s*tape:\s*\$where\.\$spellingKey'\)\)," dotAll="true" id="tape_value_codec.spelling.unknown">
+            <mutation text="AngleSpelling.values.asNameMap()[name],"/>
+        </regex>
+
+        <regex pattern="\.\.\._typed\(exact\.typed\)," dotAll="true" id="tape_chip_codec.typed.converted_not_saved">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="if\s*\(exact\.typedDegrees\s*case\s*final\s*typed\?\)\s*_typedDegreesKey:\s*TapeValueCodec\.entry\(typed\)," dotAll="true" id="tape_chip_codec.typed_degrees.not_saved">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="typedDegrees:\s*switch\s*\(json\[_typedDegreesKey\]\)\s*\{" dotAll="true" id="tape_chip_codec.typed_degrees.not_read">
+            <mutation text="typedDegrees: switch (json['none']) {"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_typed_decimals" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculation/units</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
