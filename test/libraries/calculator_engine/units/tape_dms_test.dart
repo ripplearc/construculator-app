@@ -588,6 +588,31 @@ void main() {
         expect(activeText(press(closed, '⌫ 7')), '38°30\'7"');
       });
 
+      for (final (keys, shown) in [
+        ('3 8 DMS 3 0 = ⌫', '38°3\'00"'),
+        ('3 8 DMS 0 5 = ⌫', '38°0\'00"'),
+        ('3 8 DMS 3 0 = ⌫ ⌫', '38°'),
+        ('3 8 DMS = ⌫', '38°'),
+        ('3 8 DMS 3 0 . ⌫', '38°30\'00"'),
+        ('3 8 DMS 3 0 . ⌫ ⌫', '38°3\'00"'),
+        ('3 8 DMS 3 0 + ⌫', '38°30\'00"'),
+        ('3 8 DMS 3 0 + ⌫ ⌫', '38°30\'00"'),
+      ]) {
+        test('the first ⌫ after = shows on the screen, and a ⌫ after a point '
+            'or an operator takes that key only (row 303; rule 4.10): '
+            '$keys reads $shown', () {
+          expect(activeText(press(const Tape(), keys)), shown);
+        });
+      }
+
+      test('the first ⌫ shows on the screen also after = closed an edit of the '
+          'angle (row 303)', () {
+        final edited = changed(press(const Tape(), '3 8 DMS 3 0').tapChip(0));
+        final closed = press(edited, '=');
+        expect(closed.active, isNull);
+        expect(activeText(press(closed, '⌫')), '38°3\'00"');
+      });
+
       test('R2 (review of 3 Dec, F5): ⌫ after the point that closed the '
           'minutes keeps every digit typed in them, a 0 included, so a third '
           'digit is still refused (Section 6; rule 4.10)', () {

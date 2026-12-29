@@ -811,6 +811,9 @@ class EntryBuffer extends Equatable {
   /// typed, since the seal never writes into either ([sealed]): 38
   /// [D:M:S] + ⌫ ⌫ leaves them empty, so 4 5 reads 38°45′, and 38 [D:M:S]
   /// 0 5 . ⌫ keeps 05, so a third digit is refused (Section 6; rule 4.10).
+  /// Seconds a key closed with nothing typed in them go with the last digit
+  /// of the minutes, so the ⌫ shows on the screen: 38 [D:M:S] 30 = ⌫ reads
+  /// 38°3'00" (decision tree row 303).
   EntryOutcome backspace() {
     final last = tokens.isEmpty ? null : tokens.last;
     if (last == null) return const EntryRefused(EntryRefusal.nothingToDelete);
@@ -822,7 +825,12 @@ class EntryBuffer extends Equatable {
     }
     if (last.seconds case final seconds?) {
       if (seconds.isEmpty) {
-        return _replaceLast(last.copyWith(seconds: () => null));
+        final minutesOpen = last.copyWith(seconds: () => null);
+        final hidesTheStep =
+            last.padsSeconds && (last.minutes?.isNotEmpty ?? false);
+        return hidesTheStep
+            ? EntryBuffer(List.unmodifiable([minutesOpen])).backspace()
+            : _replaceLast(minutesOpen);
       }
       return _replaceLast(
         last.copyWith(seconds: () => seconds.substring(0, seconds.length - 1)),

@@ -1114,7 +1114,7 @@ class CalculatorState extends Equatable {
     }
     if (bankedTape case final banked?) return _savedToHistoryToast(banked);
     if (notice == TapeNotice.entryClosedNothingToCompute) {
-      return _nothingToComputeToast;
+      return _nothingToComputeToast ?? _clashOfTheFailedStep;
     }
     final typed = tape.beingTyped;
     final partHasNoUnitYet = _partHasNoUnitYet(
@@ -1179,7 +1179,7 @@ class CalculatorState extends Equatable {
         const CalculatorTypeNewFirstValueToast(),
       (TapeDigitRefused(:final digit), _, _) => CalculatorDigitNotAddedToast(
         digit: digit,
-        value: valueText,
+        value: key == PlainNumberKeys.pitch ? _riseOf(valueText) : valueText,
       ),
       (
         TapeEntryRefused(reason: EntryRefusal.cannotAppendUnit),
@@ -1358,6 +1358,11 @@ class CalculatorState extends Equatable {
         ),
         _ => null,
       };
+
+  CalculatorToast? get _clashOfTheFailedStep => switch (tape.failedStep) {
+    final failure? => _clashOf(failure, insideABracket: false),
+    null => null,
+  };
 
   CalculatorToast? _clashOf(
     ChainFailed failure, {

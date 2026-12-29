@@ -230,6 +230,15 @@ void main() {
       editing: 0,
     );
 
+    afterKeys(
+      'rows 456, 622 and 642, a fraction under Pitch is named as typed, with '
+      'no /12in',
+      keys: '[Pitch] 3 / 4 in tap:0 5',
+      chips: ['3/4in/12in'],
+      alert: notAdded('5', '3/4in'),
+      editing: 0,
+    );
+
     blocTest<CalculatorBloc, CalculatorState>(
       'row 642, the same digit twice raises the Alert twice over (rule '
       '4.12)',
@@ -382,6 +391,26 @@ void main() {
       chips: ['5', '+3', '8'],
       alert: null,
       editing: null,
+    );
+
+    blocTest<CalculatorBloc, CalculatorState>(
+      'row 644, over an error chip = closes the edit and shows its Alert '
+      'again: 10ft + 2lbs =, a tap on 10ft, then =',
+      build: calculatorBlocForTests,
+      act: (bloc) => type(bloc, '1 0 ft + 2 lbs = tap:0 ='),
+      verify: (bloc) {
+        expect(chipsOf(bloc), ['10ft', '+2lbs', null]);
+        expect(editedChipOf(bloc), isNull);
+        expect(bloc.state.notice, TapeNotice.entryClosedNothingToCompute);
+        expect(
+          bloc.state.toast,
+          isA<CalculatorIncompatibleKindsToast>()
+              .having((toast) => toast.leftText, 'left', '10ft')
+              .having((toast) => toast.rightText, 'right', '2lbs')
+              .having((toast) => toast.insideABracket, 'in a bracket', isFalse),
+        );
+        expect(bloc.state.toastsRaised, 2);
+      },
     );
 
     afterKeys(

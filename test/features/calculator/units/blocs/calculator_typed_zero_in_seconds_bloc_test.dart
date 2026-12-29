@@ -12,6 +12,7 @@ void main() {
       bloc.add(switch (key) {
         'DMS' => const CalculatorKeySelected('DMS'),
         '+' => const CalculatorOperatorPressed(Operator.add),
+        '=' => const CalculatorEqualsPressed(),
         '⌫' => const CalculatorControlActioned(ControlAction.delete),
         _ => CalculatorDigitPressed(key),
       });
@@ -33,4 +34,19 @@ void main() {
       expect(bloc.state.toastsRaised, 1);
     },
   );
+
+  for (final (keys, shown) in [
+    ('3 8 DMS 3 0 =', '38°30\'00"'),
+    ('3 8 DMS 3 0 = ⌫', '38°3\'00"'),
+    ('3 8 DMS 3 0 = ⌫ ⌫', '38°'),
+    ('3 8 DMS 3 0 . 0 0 = ⌫', '38°30\'0"'),
+  ]) {
+    blocTest<CalculatorBloc, CalculatorState>(
+      'every ⌫ after = on an angle shows on the screen (row 303): $keys reads '
+      '$shown',
+      build: calculatorBlocForTests,
+      act: (bloc) => type(bloc, keys),
+      verify: (bloc) => expect(bloc.state.valueText, shown),
+    );
+  }
 }

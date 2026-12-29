@@ -3419,7 +3419,7 @@ class Tape extends Equatable {
           when !sealed.isActive && !sealed.followsARemovedResult) {
         return _with([
           ...chips.sublist(0, chips.length - 1),
-          _reactivated(sealed),
+          sealed.copyWith(isActive: true),
         ]).backspace();
       }
     }

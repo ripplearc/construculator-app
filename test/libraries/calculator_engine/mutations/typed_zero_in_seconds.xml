@@ -49,9 +49,20 @@
             <mutation text="padsSeconds ?? this.padsSeconds,"/>
             <mutation text="padsSeconds ?? false,"/>
         </regex>
-        <regex pattern="if \(seconds\.isEmpty\) \{\s*return _replaceLast\(last\.copyWith\(seconds: \(\) =&gt; null\)\);\s*\}" dotAll="true" id="entry_buffer.backspace.seconds_stay_open.repaired">
-            <mutation text="if (seconds.isEmpty) { return _replaceLast(last); }"/>
-            <mutation text="if (seconds.isEmpty) { return _replaceLast(last.copyWith(seconds: () =&gt; null, minutes: () =&gt; last.minutes?.replaceFirst(RegExp('^0+'), ''))); }"/>
+        <regex pattern="final minutesOpen = last\.copyWith\(seconds: \(\) =&gt; null\);" dotAll="true" id="entry_buffer.backspace.seconds_stay_open.repaired">
+            <mutation text="final minutesOpen = last;"/>
+            <mutation text="final minutesOpen = last.copyWith(seconds: () =&gt; null, minutes: () =&gt; last.minutes?.replaceFirst(RegExp('^0+'), ''));"/>
+        </regex>
+        <!-- Review of 29 December (row 303): after = the first ⌫ on an angle
+             with no typed seconds changes nothing on the screen, or a ⌫ on
+             seconds the user opened takes a digit of the minutes too -->
+        <regex pattern="last\.padsSeconds &amp;&amp; \(last\.minutes\?\.isNotEmpty \?\? false\);" id="entry_buffer.backspace.closed_seconds">
+            <mutation text="false;"/>
+            <mutation text="(last.minutes?.isNotEmpty ?? false);"/>
+            <mutation text="last.padsSeconds;"/>
+        </regex>
+        <regex pattern="sealed\.copyWith\(isActive: true\)," id="tape.backspace.sealed_angle">
+            <mutation text="_reactivated(sealed),"/>
         </regex>
         <regex pattern="seconds,\s*typedAs,\s*unitAfterSpace,\s*startedWithPoint,\s*padsSeconds,\s*\];" dotAll="true" id="read_as.typed_as.not_in_props.repaired">
             <mutation text="seconds, unitAfterSpace, startedWithPoint, padsSeconds, ];"/>
