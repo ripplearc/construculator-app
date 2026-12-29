@@ -121,6 +121,7 @@ void main() {
   Future<void> openAt(
     WidgetTester tester, {
     required double width,
+    double height = 917,
     required double textScale,
     required MarkupMode mode,
     AppliedMarkup? markup,
@@ -128,7 +129,7 @@ void main() {
     ThemeData? theme,
   }) async {
     bloc = Modular.get<MarkupFormBloc>();
-    tester.view.physicalSize = Size(width, 917);
+    tester.view.physicalSize = Size(width, height);
     tester.view.devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
@@ -166,6 +167,7 @@ void main() {
         ),
       ),
     );
+    await tester.pump();
     await tester.pump();
   }
 
@@ -475,6 +477,7 @@ void main() {
         bloc.add(MarkupFormKeyPressed(key));
         await tester.pump();
       }
+      await tester.pump();
 
       final spoken = tester.semantics
           .simulatedAccessibilityTraversal()
@@ -538,6 +541,220 @@ void main() {
       ]);
 
       expect(layout, sideBySide);
+    });
+  });
+
+  group('the focused field', () {
+    final equipmentKey = MarkupFormSheet.rowFieldKey(MarkupCategory.equipment);
+
+    Rect padRect(WidgetTester tester) =>
+        tester.getRect(find.byType(CoreNumberKeypad));
+
+    void expectInView(WidgetTester tester, Finder finder) {
+      final drawn = tester.getRect(finder);
+      final fields = tester.getRect(find.byKey(MarkupFormSheet.fieldsKey));
+      expect(drawn.top, greaterThanOrEqualTo(fields.top));
+      expect(drawn.bottom, lessThanOrEqualTo(padRect(tester).top));
+    }
+
+    Future<void> openPhone(
+      WidgetTester tester,
+      MarkupCategory focus, {
+      double height = 780,
+    }) => openAt(
+      tester,
+      width: 360,
+      height: height,
+      textScale: 1,
+      mode: MarkupMode.perCategory,
+      focus: focus,
+    );
+
+    testWidgets('is above the pad when the form opens on it at 360 x 780', (
+      tester,
+    ) async {
+      await openPhone(tester, MarkupCategory.equipment);
+
+      expectInView(tester, find.byKey(equipmentKey));
+    });
+
+    testWidgets('comes into view when the focus moves to it', (tester) async {
+      await openPhone(tester, MarkupCategory.material);
+      expect(
+        tester.getRect(find.byKey(equipmentKey)).bottom,
+        greaterThan(padRect(tester).top),
+      );
+
+      bloc.add(const MarkupFormFieldFocused(MarkupCategory.equipment));
+      await tester.pump();
+      await tester.pump();
+
+      expectInView(tester, find.byKey(equipmentKey));
+    });
+
+    testWidgets('keeps its hint in view on Per category', (tester) async {
+      await openPhone(tester, MarkupCategory.equipment);
+      for (final key in '9999'.split('')) {
+        bloc.add(MarkupFormKeyPressed(key));
+        await tester.pump();
+      }
+      await tester.pump();
+
+      expectInView(tester, find.byKey(MarkupFormSheet.hintKey));
+      expectInView(tester, find.byKey(equipmentKey));
+    });
+
+    testWidgets('keeps its hint in view on Overall', (tester) async {
+      await openAt(
+        tester,
+        width: 360,
+        height: 640,
+        textScale: 1,
+        mode: MarkupMode.overall,
+      );
+      for (final key in '9999999'.split('')) {
+        bloc.add(MarkupFormKeyPressed(key));
+        await tester.pump();
+      }
+      await tester.pump();
+
+      expectInView(tester, find.byKey(MarkupFormSheet.hintKey));
+      expectInView(tester, find.byKey(MarkupFormSheet.overallFieldKey));
+    });
+
+    testWidgets('comes back into view when the user types after scrolling '
+        'away', (tester) async {
+      await openPhone(tester, MarkupCategory.equipment);
+      await tester.drag(
+        find.byKey(MarkupFormSheet.fieldsKey),
+        const Offset(0, 300),
+      );
+      await tester.pump();
+      expect(
+        tester.getRect(find.byKey(equipmentKey)).bottom,
+        greaterThan(padRect(tester).top),
+      );
+
+      bloc.add(const MarkupFormKeyPressed('5'));
+      await tester.pump();
+      await tester.pump();
+
+      expectInView(tester, find.byKey(equipmentKey));
+    });
+
+    testWidgets('does not move the fields when it is already in view', (
+      tester,
+    ) async {
+      await openPhone(tester, MarkupCategory.material, height: 917);
+      final before = tester.getRect(find.byKey(laborKey));
+
+      bloc.add(const MarkupFormFieldFocused(MarkupCategory.labor));
+      await tester.pump();
+      await tester.pump();
+      bloc.add(const MarkupFormFieldFocused(MarkupCategory.material));
+      await tester.pump();
+      await tester.pump();
+
+      expect(tester.getRect(find.byKey(laborKey)).top, before.top);
+    });
+
+    for (final textScale in [1.0, 1.3, 2.0]) {
+      for (final mode in MarkupMode.values) {
+        testWidgets('has room on a 320 x 568 phone at ${textScale}x text on '
+            'the ${mode.name} tab, with Apply in view', (tester) async {
+          await openAt(
+            tester,
+            width: 320,
+            height: 568,
+            textScale: textScale,
+            mode: mode,
+            markup: AppliedMarkup.none,
+            focus: mode == MarkupMode.perCategory
+                ? MarkupCategory.equipment
+                : null,
+          );
+
+          expect(tester.takeException(), isNull);
+          final apply = tester.getRect(
+            find.byKey(CoreNumberKeypad.confirmButtonKey),
+          );
+          expect(apply.bottom, lessThanOrEqualTo(568));
+          expect(find.text(l10n.markupFormApply).hitTestable(), findsOneWidget);
+          final field = mode == MarkupMode.perCategory
+              ? equipmentKey
+              : MarkupFormSheet.overallFieldKey;
+          expectInView(tester, find.byKey(field));
+        });
+      }
+    }
+
+    testWidgets('lets the header scroll away on a short phone', (tester) async {
+      await openPhone(tester, MarkupCategory.material, height: 568);
+      final title = find.text(l10n.markupSheetTitle);
+      final scrollable = find.byKey(MarkupFormSheet.fieldsKey);
+
+      expect(find.descendant(of: scrollable, matching: title), findsOneWidget);
+      await tester.drag(scrollable, const Offset(0, 600));
+      await tester.pump();
+      expect(title.hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('leaves the header fixed where the field has room', (
+      tester,
+    ) async {
+      await openPhone(tester, MarkupCategory.material);
+      final title = find.text(l10n.markupSheetTitle);
+      final before = tester.getRect(title);
+
+      await tester.drag(
+        find.byKey(MarkupFormSheet.fieldsKey),
+        const Offset(0, -300),
+      );
+      await tester.pump();
+
+      expect(tester.getRect(title), before);
+    });
+
+    testWidgets('never overflows on the way to a short phone at 200% text', (
+      tester,
+    ) async {
+      await openAt(
+        tester,
+        width: 360,
+        height: 1000,
+        textScale: 2,
+        mode: MarkupMode.overall,
+      );
+
+      tester.view.physicalSize = const Size(320, 568);
+      for (var frame = 0; frame < 3; frame++) {
+        await tester.pump();
+        expect(tester.takeException(), isNull, reason: 'frame $frame');
+      }
+    });
+
+    testWidgets('moves the header when the phone gets shorter, with no '
+        'overflow', (tester) async {
+      await openPhone(tester, MarkupCategory.equipment);
+      final header = find.descendant(
+        of: find.byKey(MarkupFormSheet.fieldsKey),
+        matching: find.text(l10n.markupSheetTitle),
+      );
+      expect(header, findsNothing);
+
+      tester.view.physicalSize = const Size(320, 568);
+      await tester.pump();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(header, findsOneWidget);
+      expectInView(tester, find.byKey(equipmentKey));
+
+      tester.view.physicalSize = const Size(360, 780);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      expect(header, findsNothing);
+      expectInView(tester, find.byKey(equipmentKey));
     });
   });
 
