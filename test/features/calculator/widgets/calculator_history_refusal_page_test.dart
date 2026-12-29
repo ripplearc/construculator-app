@@ -153,6 +153,7 @@ void main() {
   testWidgets('✕ on a tape history refuses closes the calculator, and opening '
       'it again shows "Not saved to history" once and says it to a screen '
       'reader (CA-1555; decision tree row 600)', (tester) async {
+    // ignore: no_direct_instantiation
     final harness = CalculatorTestHarness();
     addTearDown(harness.dispose);
     harness.history.writeFailure = const CalculatorFailure(
@@ -251,8 +252,10 @@ void main() {
     }
 
     Future<void> typeOverAnUnansweredSave(WidgetTester tester) async {
+      // ignore: no_direct_instantiation
       history = _SlowlyRefusingHistory();
       addTearDown(history.dispose);
+      // ignore: no_direct_instantiation
       harness = CalculatorTestHarness.disposedAfterTest(history: history);
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
@@ -320,6 +323,7 @@ void main() {
 
       await open(tester);
       expect(alert, findsOneWidget);
+      // ignore: no_direct_instantiation
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
     testWidgets('but a swipe from the edge that is let go leaves nothing: the '
@@ -339,6 +343,7 @@ void main() {
 
       expect(tester.getTopLeft(find.byType(CalculatorPage)).dx, 0);
       expect(alert, findsOneWidget);
+      // ignore: no_direct_instantiation
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   });
 
@@ -419,5 +424,82 @@ void main() {
     await settle(tester);
 
     expect(alertOf('7'), findsOneWidget);
+  });
+
+  testWidgets('the close of a red Alert closes it and leaves the typed number '
+      '(CA-1555; row 600)', (tester) async {
+    await pumpPage(tester);
+    final bloc = blocOf(tester);
+    final l10n = l10nOf(tester);
+    await press(tester, 'calc_key_nine');
+    bloc.add(const CalculatorSessionNotBanked(Tape()));
+    await settle(tester);
+    final alert = find.text(
+      l10n.calculatorToastNotSavedToHistoryTitle,
+      findRichText: true,
+    );
+    expect(alert, findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Toast),
+        matching: find.bySemanticsLabel(l10n.closeButton),
+      ),
+    );
+    await settle(tester);
+
+    expect(alert, findsNothing);
+    expect(bloc.state.valueText, '9');
+  });
+
+  testWidgets('"Editing this group" has no timer, and its Close action closes '
+      'it while the bracket stays open (Section 5.6)', (tester) async {
+    await pumpPage(tester);
+    final bloc = blocOf(tester);
+    final message = find.text(l10nOf(tester).calculatorToastEditingGroup);
+    for (final key in const [
+      'calc_key_two',
+      'calc_key_add',
+      'calc_key_paren',
+      'calc_key_three',
+      'calc_key_paren',
+    ]) {
+      await press(tester, key);
+    }
+    await tester.tap(find.byKey(const ValueKey('calc_chip_1')));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 6));
+    expect(message, findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('toast_action_button')));
+    await settle(tester);
+
+    expect(message, findsNothing);
+    expect(bloc.state.tape.openBracketIndex, 1);
+  });
+
+  testWidgets('the "Saved to history" card has no timer (Section 1.7)', (
+    tester,
+  ) async {
+    final history = FakeCalculationSessionRepository();
+    addTearDown(history.dispose);
+    await pumpPage(tester, history: history);
+    final undo = find.text(l10nOf(tester).calculatorUndoButton);
+    for (final key in const [
+      'calc_key_two',
+      'calc_key_add',
+      'calc_key_three',
+    ]) {
+      await press(tester, key);
+    }
+    await tester.tap(find.byKey(CoreResultButton.testKey));
+    await tester.pump();
+    await press(tester, 'calc_key_nine');
+    await settle(tester);
+    expect(undo, findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 6));
+
+    expect(undo, findsOneWidget);
   });
 }

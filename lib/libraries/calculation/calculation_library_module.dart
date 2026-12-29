@@ -47,7 +47,11 @@ class CalculationLibraryModule extends Module {
 ///
 /// Only the session module calls this, so the next user starts with none.
 void registerCalculationPerUserObjects(Injector i) =>
-    i.addLazySingleton<UnsavedTapeRepository>(
-      UnsavedTapeRepositoryImpl.new,
-      config: BindConfig(onDispose: (repository) => repository.dispose()),
-    );
+    _registerPerUserObjects(i);
+
+void _registerPerUserObjects(Injector i) {
+  i.addLazySingleton<UnsavedTapeRepository>(
+    () => UnsavedTapeRepositoryImpl(),
+    config: BindConfig(onDispose: (repository) => repository.dispose()),
+  );
+}
