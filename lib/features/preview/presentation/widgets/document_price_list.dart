@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:ripplearc_coreui/ripplearc_coreui.dart';
 
 const double _groupRuleWidth = 2;
+const double _lineRuleWidth = 1;
 
 /// The price list of the Summary and Detailed levels: a row for each category,
 /// with its lines at the Detailed level, the Subtotal and the markup when the
@@ -46,6 +47,7 @@ class DocumentPriceList extends StatelessWidget {
     final locale = l10n.localeName;
     final subtotal = priceList.subtotalCents;
     final markup = priceList.markup;
+    final isDetailed = priceList.rows.any((row) => row.lines.isNotEmpty);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -81,6 +83,7 @@ class DocumentPriceList extends StatelessWidget {
             isSubtotalGroup: true,
             greyAmount: true,
             hasRuleAbove: true,
+            ruleAboveWidth: isDetailed ? _lineRuleWidth : _groupRuleWidth,
             hasRuleBelow: markup == null,
           ),
         if (markup != null)
@@ -169,36 +172,21 @@ class _CategoryBand extends StatelessWidget {
         header: true,
         child: Padding(
           key: bandKey,
-          padding: const EdgeInsets.symmetric(
-            horizontal: CoreSpacing.space5,
-            vertical: CoreSpacing.space2,
+          padding: const EdgeInsets.fromLTRB(
+            CoreSpacing.space5,
+            CoreSpacing.space5,
+            CoreSpacing.space5,
+            CoreSpacing.space2,
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Text(
-                  label,
-                  style: text.bodySmallSemiBold.copyWith(
-                    color: colors.textHeadline,
-                  ),
-                ),
-              ),
-              const SizedBox(width: CoreSpacing.space4),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    amount,
-                    softWrap: false,
-                    style: text.bodySmallSemiBold.copyWith(
-                      color: colors.textBody,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          child: _NameAndAmount(
+            name: label,
+            nameStyle: text.bodySmallSemiBold.copyWith(
+              color: colors.textHeadline,
+            ),
+            amount: amount,
+            amountStyle: text.bodySmallSemiBold.copyWith(
+              color: colors.textBody,
+            ),
           ),
         ),
       ),
@@ -232,37 +220,101 @@ class _LineRow extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: Text(
-                    name,
-                    style: text.bodyLargeRegular.copyWith(
-                      color: colors.textHeadline,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: CoreSpacing.space4),
-                Text(
-                  amount,
-                  textAlign: TextAlign.end,
-                  style: text.bodyLargeSemiBold.copyWith(
-                    color: colors.textHeadline,
-                  ),
-                ),
-              ],
+            _NameAndAmount(
+              name: name,
+              nameStyle: text.bodyLargeRegular.copyWith(
+                color: colors.textHeadline,
+              ),
+              amount: amount,
+              amountStyle: text.bodyLargeSemiBold.copyWith(
+                color: colors.textHeadline,
+              ),
             ),
             Text(
               detail,
-              style: text.bodyMediumRegular.copyWith(color: colors.textGrayMid),
+              style: text.bodyMediumRegular.copyWith(color: colors.textBody),
             ),
           ],
         ),
       ),
     );
   }
+}
+
+class _NameAndAmount extends StatelessWidget {
+  final String name;
+  final TextStyle nameStyle;
+  final String amount;
+  final TextStyle amountStyle;
+
+  const _NameAndAmount({
+    required this.name,
+    required this.nameStyle,
+    required this.amount,
+    required this.amountStyle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final nameText = Text(name, style: nameStyle);
+    final amountText = Text(
+      amount,
+      softWrap: false,
+      textAlign: TextAlign.end,
+      style: amountStyle,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (_fitsBesideName(context, constraints.maxWidth)) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: nameText),
+              const SizedBox(width: CoreSpacing.space4),
+              amountText,
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            nameText,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: amountText,
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  bool _fitsBesideName(BuildContext context, double maxWidth) {
+    final amountWidth = _widthOf(context, amount, amountStyle);
+    final nameRoom = maxWidth - CoreSpacing.space4 - amountWidth;
+    return amountWidth <= maxWidth / 2 &&
+        name
+            .split(' ')
+            .every((word) => _widthOf(context, word, nameStyle) <= nameRoom);
+  }
+}
+
+double _widthOf(BuildContext context, String value, TextStyle style) {
+  final drawnStyle = DefaultTextStyle.of(context).style
+      .merge(style)
+      .copyWith(
+        fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
+      );
+  final painter = TextPainter(
+    text: TextSpan(text: value, style: drawnStyle),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width;
 }
 
 // TODO: [CA-1628] Replace with CoreUI's Document Row once it exists. https://ripplearc.youtrack.cloud/issue/CA-1628
@@ -273,6 +325,7 @@ class _PriceRow extends StatelessWidget {
   final bool isSubtotalGroup;
   final bool greyAmount;
   final bool hasRuleAbove;
+  final double ruleAboveWidth;
   final bool hasRuleBelow;
 
   const _PriceRow({
@@ -283,6 +336,7 @@ class _PriceRow extends StatelessWidget {
     this.isSubtotalGroup = false,
     this.greyAmount = false,
     this.hasRuleAbove = false,
+    this.ruleAboveWidth = _groupRuleWidth,
     this.hasRuleBelow = true,
   });
 
@@ -307,7 +361,7 @@ class _PriceRow extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border(
             top: hasRuleAbove
-                ? BorderSide(color: colors.lineLight, width: _groupRuleWidth)
+                ? BorderSide(color: colors.lineLight, width: ruleAboveWidth)
                 : BorderSide.none,
             bottom: hasRuleBelow
                 ? BorderSide(color: colors.lineLight)
@@ -382,26 +436,9 @@ class _PriceRow extends StatelessWidget {
     TextStyle labelStyle,
     TextStyle amountStyle,
   ) {
-    double widthOf(String value, TextStyle style) {
-      final drawnStyle = DefaultTextStyle.of(context).style
-          .merge(style)
-          .copyWith(
-            fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
-          );
-      final painter = TextPainter(
-        text: TextSpan(text: value, style: drawnStyle),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-        maxLines: 1,
-      )..layout();
-      final width = painter.width;
-      painter.dispose();
-      return width;
-    }
-
-    return widthOf(label, labelStyle) +
+    return _widthOf(context, label, labelStyle) +
             CoreSpacing.space4 +
-            widthOf(amount, amountStyle) <=
+            _widthOf(context, amount, amountStyle) <=
         maxWidth;
   }
 }

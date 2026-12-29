@@ -1217,6 +1217,223 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    for (final (width, categoryCents, lineCents, category, line) in [
+      (320.0, 1026681, 1026681, r'$10,266.81', r'$10,266.81'),
+      (320.0, 12345678, 12345679, r'$123,456.78', r'$123,456.79'),
+      (320.0, 66500, 66500, r'$665.00', r'$665.00'),
+      (390.0, 66500, 66500, r'$665.00', r'$665.00'),
+    ]) {
+      testWidgets('breaks no word and no amount at $width dp and the largest '
+          'text size, with $line', (tester) async {
+        tester.view.physicalSize = Size(width, 4800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(3)),
+            child: makeTestableWidget(
+              document(
+                list: PreviewPriceList(
+                  rows: [
+                    PreviewPriceRow(
+                      category: MarkupCategory.equipment,
+                      amountCents: categoryCents,
+                      lines: [
+                        PreviewPriceLine(
+                          id: 'lift',
+                          name: 'Mini lift rental',
+                          quantity: 4,
+                          quantityUnit: 'days',
+                          amountCents: lineCents,
+                          unitPriceCents: null,
+                          rateUnit: '',
+                          deliveryFeeCents: null,
+                        ),
+                      ],
+                    ),
+                  ],
+                  subtotalCents: null,
+                  markup: null,
+                  totalCents: 100,
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final band = find.byKey(
+          DocumentPriceList.categoryBandKey(MarkupCategory.equipment),
+        );
+        final row = find.byKey(DocumentPriceList.lineRowKey('lift'));
+        for (final (scope, name, amount) in [
+          (band, l10n.costSectionEquipment, category),
+          (row, 'Mini lift rental', line),
+        ]) {
+          Finder inScope(String text) =>
+              find.descendant(of: scope, matching: find.text(text));
+          final amountText = tester.renderObject<RenderParagraph>(
+            inScope(amount),
+          );
+          final nameText = tester.renderObject<RenderParagraph>(inScope(name));
+          expect(
+            amountText.size.width,
+            greaterThanOrEqualTo(
+              amountText.getMaxIntrinsicWidth(double.infinity),
+            ),
+            reason: '$amount is cut or broken',
+          );
+          expect(
+            nameText.size.width,
+            greaterThanOrEqualTo(
+              nameText.getMinIntrinsicWidth(double.infinity),
+            ),
+            reason: '$name is broken inside a word',
+          );
+          final drawn = tester.getRect(inScope(amount));
+          final bounds = tester.getRect(scope);
+          expect(
+            drawn.left,
+            greaterThanOrEqualTo(bounds.left + CoreSpacing.space5),
+          );
+          expect(drawn.right, closeTo(bounds.right - CoreSpacing.space5, 0.01));
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('puts an amount that needs more than half of the width under '
+        'its name, also when the name is short', (tester) async {
+      tester.view.physicalSize = const Size(390, 4800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(3)),
+          child: makeTestableWidget(
+            document(
+              list: const PreviewPriceList(
+                rows: [
+                  PreviewPriceRow(
+                    category: MarkupCategory.material,
+                    amountCents: 143662,
+                    lines: [
+                      PreviewPriceLine(
+                        id: 'nail',
+                        name: 'Nail',
+                        quantity: 3,
+                        quantityUnit: 'lb',
+                        amountCents: 143662,
+                        unitPriceCents: null,
+                        rateUnit: '',
+                        deliveryFeeCents: null,
+                      ),
+                    ],
+                  ),
+                ],
+                subtotalCents: null,
+                markup: null,
+                totalCents: 100,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final line = find.byKey(DocumentPriceList.lineRowKey('nail'));
+      Finder inLine(String text) =>
+          find.descendant(of: line, matching: find.text(text));
+      final row = tester.getRect(line).deflate(CoreSpacing.space5);
+      final name = tester.renderObject<RenderParagraph>(inLine('Nail'));
+      final amount = tester.renderObject<RenderParagraph>(
+        inLine(r'$1,436.62'),
+      );
+      expect(
+        name.getMaxIntrinsicWidth(double.infinity) +
+            CoreSpacing.space4 +
+            amount.size.width,
+        lessThan(row.width),
+        reason: 'both would fit in one row',
+      );
+      expect(
+        tester.getTopLeft(inLine(r'$1,436.62')).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(inLine('Nail')).dy),
+      );
+    });
+
+    testWidgets('keeps a name and its amount side by side at the normal size', (
+      tester,
+    ) async {
+      await showDetailed(tester);
+
+      final line = find.byKey(DocumentPriceList.lineRowKey('hang'));
+      final name = find.descendant(
+        of: line,
+        matching: find.text('Hang & finish'),
+      );
+      final amount = find.descendant(of: line, matching: find.text(r'$832.00'));
+      expect(tester.getTopLeft(amount).dy, tester.getTopLeft(name).dy);
+    });
+
+    testWidgets('puts 20 dp above each heading and 8 dp under it', (
+      tester,
+    ) async {
+      await showDetailed(tester);
+
+      for (final category in MarkupCategory.values) {
+        final band = find.byKey(DocumentPriceList.categoryBandKey(category));
+        final label = find.descendant(
+          of: band,
+          matching: find.byType(RichText),
+        );
+        final bounds = tester.getRect(band);
+        for (final element in label.evaluate()) {
+          final text = tester.getRect(find.byWidget(element.widget));
+          expect(text.top - bounds.top, CoreSpacing.space5);
+          expect(bounds.bottom - text.bottom, CoreSpacing.space2);
+        }
+      }
+    });
+
+    testWidgets('prints the second line of a row in the body grey', (
+      tester,
+    ) async {
+      await showDetailed(tester);
+
+      final detail = tester.widget<Text>(find.text(r'16 h at $52.00/h'));
+      expect(detail.style!.color, colors.textBody);
+    });
+
+    for (final (level, list, width) in [
+      ('Detailed', detailedList, 1.0),
+      (
+        'Summary',
+        const PreviewPriceList(
+          rows: [
+            PreviewPriceRow(category: MarkupCategory.labor, amountCents: 100),
+          ],
+          subtotalCents: 100,
+          markup: null,
+          totalCents: 100,
+        ),
+        2.0,
+      ),
+    ]) {
+      testWidgets('draws the line above the Subtotal $width dp on $level', (
+        tester,
+      ) async {
+        await tester.pumpWidget(makeTestableWidget(document(list: list)));
+
+        final row = tester.widget<DecoratedBox>(
+          find.descendant(
+            of: find.byKey(DocumentPriceList.subtotalKey, skipOffstage: false),
+            matching: find.byType(DecoratedBox, skipOffstage: false),
+          ),
+        );
+        final border = (row.decoration as BoxDecoration).border! as Border;
+        expect(border.top.width, width);
+      });
+    }
+
     testWidgets('puts the lines of a category about 60 dp apart', (
       tester,
     ) async {
