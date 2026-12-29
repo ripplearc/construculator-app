@@ -74,8 +74,8 @@
 
         <!-- RULE (CA-1541, rows 456 and 622): Inch again under Pitch names
              the rise, "Pitch keeps 6in", never the pitch 6in/12in -->
-        <regex pattern="value: key == PlainNumberKeys\.pitch \? _riseOf\(valueText\) : valueText," dotAll="true" id="calculator_state.keeps_length.pitch_names_the_rise">
-            <mutation text="value: valueText,"/>
+        <regex pattern="unit: unit,\s*value: key == PlainNumberKeys\.pitch \? _riseOf\(valueText\) : valueText," dotAll="true" id="calculator_state.keeps_length.pitch_names_the_rise">
+            <mutation text="unit: unit, value: valueText,"/>
         </regex>
         <regex pattern="return pitch\.endsWith\(perFootOfRun\)\s*\? pitch\.substring\(0, pitch\.length - perFootOfRun\.length\)\s*: pitch;" dotAll="true" id="calculator_state.keeps_length.rise_without_the_run">
             <mutation text="return pitch;"/>

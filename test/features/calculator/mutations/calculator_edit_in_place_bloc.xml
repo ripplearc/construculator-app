@@ -12,8 +12,10 @@
              edit is silent, the Alert shows with no value on the display or
              over an answer the strip can land, or a digit refused on a
              reopened fraction is silent -->
-        <regex pattern="if \(notice == TapeNotice\.entryClosedNothingToCompute\) \{\s*return _nothingToComputeToast;\s*\}" dotAll="true" id="calculator_state.toast.edit_closed_silent">
+        <regex pattern="if \(notice == TapeNotice\.entryClosedNothingToCompute\) \{\s*return _nothingToComputeToast \?\? _clashOfTheFailedStep;\s*\}" dotAll="true" id="calculator_state.toast.edit_closed_silent">
             <mutation text=""/>
+            <mutation text="if (notice == TapeNotice.entryClosedNothingToCompute) { return _nothingToComputeToast; }"/>
+            <mutation text="if (notice == TapeNotice.entryClosedNothingToCompute) { return _nothingToComputeToast ?? _landedClash; }"/>
         </regex>
         <regex pattern="null when valueText\.isNotEmpty &amp;&amp; equalsLands == null =&gt;" id="calculator_state.toast.nothing_to_compute_guard">
             <mutation text="null when valueText.isNotEmpty =&gt;"/>
@@ -21,13 +23,19 @@
             <mutation text="null when equalsLands == null =&gt;"/>
             <mutation text="_ when valueText.isNotEmpty &amp;&amp; equalsLands == null =&gt;"/>
         </regex>
-        <regex pattern="\(TapeDigitRefused\(:final digit\), _, _\) =&gt; CalculatorDigitNotAddedToast\(\s*digit: digit,\s*value: valueText,\s*\)," dotAll="true" id="calculator_state.toast.digit_not_added_silent">
+        <regex pattern="\(TapeDigitRefused\(:final digit\), _, _\) =&gt; CalculatorDigitNotAddedToast\(\s*digit: digit,\s*value: key == PlainNumberKeys\.pitch \? _riseOf\(valueText\) : valueText,\s*\)," dotAll="true" id="calculator_state.toast.digit_not_added_silent">
             <mutation text="(TapeDigitRefused(), _, _) =&gt; null,"/>
+            <mutation text="(TapeDigitRefused(:final digit), _, _) =&gt; CalculatorDigitNotAddedToast(digit: digit, value: valueText),"/>
         </regex>
         <regex pattern="\(TapeRefused\(reason: TapeRefusal\.nothingToCompute\), _, _\) =&gt;\s*_nothingToComputeToast \?\? _landedClash," dotAll="true" id="calculator_state.toast.equals_on_a_warning_silent.repaired">
             <mutation text="(TapeRefused(reason: TapeRefusal.nothingToCompute), _, _) =&gt; null,"/>
             <mutation text="(TapeRefused(reason: TapeRefusal.nothingToCompute), _, _) =&gt; _nothingToComputeToast,"/>
             <mutation text="(TapeRefused(reason: TapeRefusal.nothingToCompute), _, _) =&gt; _landedClash,"/>
+        </regex>
+        <!-- Review of 29 December (row 644): the clash is told as one inside a
+             bracket -->
+        <regex pattern="final failure\? =&gt; _clashOf\(failure, insideABracket: false\)," dotAll="true" id="calculator_state.toast.clash_of_the_failed_step">
+            <mutation text="final failure? =&gt; _clashOf(failure, insideABracket: true),"/>
         </regex>
     </rules>
 
