@@ -5,6 +5,7 @@ import 'package:construculator/libraries/calculator_engine/models/chip.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/rational.dart';
 import 'package:construculator/libraries/calculator_engine/models/unit.dart';
+import 'package:construculator/libraries/calculator_engine/quantity_formatter.dart';
 import 'package:equatable/equatable.dart';
 
 /// What one step of a chain gave.
@@ -94,7 +95,9 @@ final class ArithmeticFailed extends ArithmeticOutcome {
 /// an area or a volume made from lengths answers in feet, or in that
 /// metric unit by the same vote (2cm × 3cm = 6cm²), while a volume in in³
 /// divided by a length in inches answers in in² (450in³ ÷ 9in = 50in², never
-/// 0.35ft²; decision tree row 648). A sum or difference of
+/// 0.35ft²; decision tree row 648), and in ft² once it is above
+/// [Quantity.largestShown] in in² (9999999in³ ÷ 0.1in = 694,444.38ft²;
+/// Section 5.3). A sum or difference of
 /// lengths or of areas that mixes imperial and metric follows the System of
 /// units setting, in either order (Section 6; owner decision of 3 October
 /// 2026): 12ft + 1m reads 15ft 3-3/8in under Imperial and 4.66m under
@@ -283,10 +286,9 @@ class ChainArithmetic extends Equatable {
         _cubicTicks(volume) / area.squareTicks,
         _lengthUnit([volume.unit, area.unit]),
       ),
-      (final Volume volume, final Length length) => _areaOf(
-        _exactQuotient(_exactCubicInches(volume), _exactOf(length)),
-        _cubicTicks(volume) / _magnitude(length),
-        _quotientAreaUnit(volume.unit, length.unit),
+      (final Volume volume, final Length length) => _quotientArea(
+        volume,
+        length,
       ),
       _ when left.dimension == right.dimension => switch (_exactQuotient(
         _exactOf(left),
@@ -716,6 +718,18 @@ class ChainArithmetic extends Equatable {
   Unit _lengthUnit(List<Unit> units) => _votedUnit(units, Unit.footInch);
 
   Unit _systemUnit(List<Unit> units) => _votedUnit(units, Unit.foot);
+
+  Area _quotientArea(Volume volume, Length length) {
+    Area areaIn(Unit unit) => _areaOf(
+      _exactQuotient(_exactCubicInches(volume), _exactOf(length)),
+      _cubicTicks(volume) / _magnitude(length),
+      unit,
+    );
+    final area = areaIn(_quotientAreaUnit(volume.unit, length.unit));
+    return area.unit == Unit.inch && const QuantityFormatter().isTooLarge(area)
+        ? areaIn(Unit.foot)
+        : area;
+  }
 
   Unit _quotientAreaUnit(Unit volume, Unit length) =>
       volume == Unit.inch && length == Unit.inch

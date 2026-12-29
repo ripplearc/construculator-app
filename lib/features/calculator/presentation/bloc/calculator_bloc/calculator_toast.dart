@@ -209,7 +209,8 @@ final class CalculatorAlreadyInUnitToast extends CalculatorToast {
 
   /// The unit whose key shows a volume in another cubic unit, or a length in
   /// feet in inches, which the body points at; `null` on an area, a weight or
-  /// board feet, and on a length in any other unit.
+  /// board feet, on a length in any other unit, and where that key would read
+  /// Too large, since an Alert names only a key that works (row 741).
   final Unit? otherUnit;
 
   /// The Alert for [unit] pressed on [value], written as [valueText].

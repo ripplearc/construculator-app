@@ -14,6 +14,13 @@
             <mutation text="volume == Unit.inch"/>
             <mutation text="length == Unit.inch"/>
         </regex>
+        <!-- RULE (review of PR #1246; UX Design Doc Section 5.3): an answer
+             above the limit in in² stays in in² and reads Too large, or every
+             answer in in² moves to ft² -->
+        <regex pattern="return area\.unit == Unit\.inch &amp;&amp; const QuantityFormatter\(\)\.isTooLarge\(area\)" dotAll="true" id="chain_arithmetic.divide.volume_above_the_limit">
+            <mutation text="return false"/>
+            <mutation text="return area.unit == Unit.inch"/>
+        </regex>
     </rules>
 
     <commands>

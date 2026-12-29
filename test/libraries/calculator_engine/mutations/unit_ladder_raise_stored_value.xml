@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- A RAISE STARTS FROM THE STORED VALUE (review of PR #1246; rule 4.15) -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/unit_ladder.dart</file>
+    </files>
+
+    <rules>
+        <!-- RULE: the raised value is read back from the text, so 4in, read as
+             0.333ft, raises to 0.333ft² and not to a third -->
+        <regex pattern="final quantity = _raisedFrom\(value, key\);" dotAll="true" id="unit_ladder.raise.from_the_text">
+            <mutation text="final quantity = parser.parse([token.copyWith(power: token.power + 1)]);"/>
+        </regex>
+        <!-- RULE: a length raised to an area loses its exact value, or a
+             length that came through double math is taken for an exact one -->
+        <regex pattern="exactSquareInches: value\.cameThroughDoubleMath\s*\?\s*null\s*:\s*_exactProduct\(value\.inches, key\.inchesPer\)," dotAll="true" id="unit_ladder.raise.exact_square_inches">
+            <mutation text="exactSquareInches: null,"/>
+            <mutation text="exactSquareInches: _exactProduct(value.inches, key.inchesPer),"/>
+            <mutation text="exactSquareInches: value.cameThroughDoubleMath ? null : value.inches,"/>
+        </regex>
+        <!-- RULE: an area raised to a volume loses its exact value or the unit -->
+        <regex pattern="key\.inchesPer \* const Rational\(1, _cubicInchesPerCubicFoot\)," dotAll="true" id="unit_ladder.raise.exact_cubic_feet">
+            <mutation text="const Rational(1, _cubicInchesPerCubicFoot),"/>
+            <mutation text="key.inchesPer,"/>
+        </regex>
+        <!-- RULE: an exact value too long to keep throws -->
+        <regex pattern="\} on RationalOverflow \{\s*return null;\s*\}" dotAll="true" id="unit_ladder.raise.too_long_to_keep">
+            <mutation text="} on FormatException { return null; }"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="unit_ladder_raise_stored_value" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/unit_ladder_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

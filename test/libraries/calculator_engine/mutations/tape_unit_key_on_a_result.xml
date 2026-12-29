@@ -29,6 +29,12 @@
         <regex pattern="final outcome = ladder\.pressOnResult\(result\.value, unit\);" dotAll="true" id="tape.convert_result.raises">
             <mutation text="final outcome = ladder.press(tokens: ladder.speller.spell(result.value), value: result.value, key: unit);"/>
         </regex>
+        <!-- RULE (review of PR #1246; decision tree row 741): the Alert names
+             a key that would read Too large, or names no key at all -->
+        <regex pattern="when formatter\.isTooLarge\(alternative\) =&gt;" dotAll="true" id="tape.convert_result.names_a_refused_key">
+            <mutation text="when false =&gt;"/>
+            <mutation text="when true =&gt;"/>
+        </regex>
     </rules>
 
     <commands>

@@ -4357,6 +4357,9 @@ class Tape extends Equatable {
       UnitKeyRaised() => const TapeUnitRefused(
         UnitKeyRefused(UnitKeyRefusal.keepsLength),
       ),
+      UnitKeyRefused(:final reason, :final alternative?)
+          when formatter.isTooLarge(alternative) =>
+        TapeUnitRefused(UnitKeyRefused(reason)),
       UnitKeyRefused() => TapeUnitRefused(outcome),
     };
   }

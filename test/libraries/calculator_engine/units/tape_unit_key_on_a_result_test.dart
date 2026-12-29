@@ -60,6 +60,25 @@ void main() {
     expect(texts(press(const Tape(), '6 1 6 . 5 ft in')), ['7398in']);
   });
 
+  test('a second [Feet] or [Yards] on a converted length raises the stored '
+      'value and not its text: a third of a ft² × 3000 is 1,000ft² and never '
+      '999ft² (rule 4.15)', () {
+    expect(
+      [
+        for (final keys in const [
+          '4 in ft ft × 3 0 0 0 =',
+          '4 in yd yd × 9 0 0 0 =',
+          '4 in ft ft ft × 3 0 0 0 =',
+        ])
+          const QuantityFormatter().format(
+            (press(const Tape(), keys).chips.last as ResultChip).value,
+          ),
+      ],
+      ['1,000ft²', '1,000yd²', '37.04yd³'],
+    );
+    expect(texts(press(const Tape(), '4 in ft ft')), ['0.333ft²']);
+  });
+
   group('the length key a result is already in is refused, and the result '
       'keeps its dimension (rule 4.15; decision tree row 653)', () {
     Tape closedBracket(String keys) => changed(
@@ -118,6 +137,26 @@ void main() {
               alternative: value.spelledIn(Unit.inch),
             ),
           ),
+          reason: keys,
+        );
+      }
+    });
+
+    test('no other key is named when it would read Too large: 15000000ft × 1 '
+        '= then Feet, and 27,000,000ft³ in yd³ then Yards (row 741)', () {
+      for (final (keys, unit, other) in const [
+        ('1 5 0 0 0 0 0 0 ft × 1 =', Unit.foot, Unit.inch),
+        ('1 0 0 0 ft × 1 0 0 0 ft × 2 7 ft =', Unit.yard, Unit.foot),
+      ]) {
+        final result = press(const Tape(), keys);
+        expect(
+          result.pressUnit(other),
+          const TapeEntryRefused(EntryRefusal.tooLarge),
+          reason: keys,
+        );
+        expect(
+          result.pressUnit(unit),
+          const TapeUnitRefused(UnitKeyRefused(UnitKeyRefusal.alreadyInUnit)),
           reason: keys,
         );
       }

@@ -25,5 +25,31 @@ void main() {
         expect(area.squareFeet * 144, closeTo(squareInches, 1e-9));
       }
     });
+
+    test('an answer above 19,999,999.99in² is in ft² and not Too large: '
+        '9999999in³ ÷ 0.1in = 694,444.38ft², while 19999999in³ ÷ 1in stays '
+        'in in² (UX Design Doc Section 5.3)', () {
+      final tenthOfAnInch = Length.exact(
+        const Rational(1, 10),
+        unit: Unit.inch,
+      );
+      for (final (cubicInches, length, text) in [
+        (9999999, tenthOfAnInch, '694,444.38ft²'),
+        (-9999999, tenthOfAnInch, '-694,444.38ft²'),
+        (19999999, inches(1), '19,999,999in²'),
+      ]) {
+        final area =
+            (arithmetic.combine(
+                          Volume(cubicInches / 1728, unit: Unit.inch),
+                          Operator.divide,
+                          length,
+                        )
+                        as ArithmeticValue)
+                    .value
+                as Area;
+        expect(const QuantityFormatter().format(area), text);
+        expect(area.firstMadeIn, area.unit);
+      }
+    });
   });
 }

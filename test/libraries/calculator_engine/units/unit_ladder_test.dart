@@ -290,6 +290,52 @@ void main() {
         expect((cubed.value as Volume).cubicFeet, 616.5);
       });
 
+      group('from the stored value and not from the text (rule 4.15)', () {
+        Quantity raised(Quantity value, int power, {Unit unit = Unit.foot}) {
+          final outcome = ladder.press(
+            tokens: [Token(digits: '0.333', unit: unit, power: power)],
+            value: value,
+            key: unit,
+          );
+          if (outcome case UnitKeyRaised(:final value, :final tokens)) {
+            expect(tokens.single.digits, '0.333');
+            expect(tokens.single.power, power + 1);
+            return value;
+          }
+          throw StateError('not raised: $outcome');
+        }
+
+        test('4in, read as 0.333ft, is exactly a third of a ft² and then of a '
+            'ft³', () {
+          final area =
+              raised(const Length.exact(Rational(4), unit: Unit.foot), 1)
+                  as Area;
+          expect(area.exactSquareInches, const Rational(48));
+          expect(area.squareFeet, closeTo(1 / 3, 1e-12));
+          final volume = raised(area, 2) as Volume;
+          expect(volume.exactCubicFeet, const Rational(1, 3));
+          expect(volume.cubicFeet, closeTo(1 / 3, 1e-12));
+        });
+
+        test('a length that came through double math gives an area that is '
+            'not exact, and so does one too long to keep', () {
+          for (final length in [
+            const Length.exact(
+              Rational(4),
+              unit: Unit.yard,
+              cameThroughDoubleMath: true,
+            ),
+            const Length.exact(
+              Rational(Rational.maxMagnitude, 7),
+              unit: Unit.yard,
+            ),
+          ]) {
+            final area = raised(length, 1, unit: Unit.yard) as Area;
+            expect(area.exactSquareInches, isNull);
+          }
+        });
+      });
+
       test('decimal feet under a key that only holds a length are kept: '
           'Width 18.67 [Feet] [Feet]', () {
         expect(
