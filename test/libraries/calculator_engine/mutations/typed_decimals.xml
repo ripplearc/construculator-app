@@ -82,9 +82,9 @@
             <mutation text="formatter.tokens(value)"/>
         </regex>
 
-        <regex pattern="typedDecimals:\s*typed\.countIn\(Unit\.inch\)," dotAll="true" id="typed.ladder.inches_without">
-            <mutation text=""/>
-            <mutation text="typedDecimals: typed.count,"/>
+        <regex pattern="final\s*decimals\s*=\s*typed\.countIn\(Unit\.inch\);" dotAll="true" id="typed.ladder.inches_without">
+            <mutation text="const decimals = 0;"/>
+            <mutation text="final decimals = typed.count;"/>
         </regex>
 
         <!-- CA-1640: a value keeps the unit it first appeared in, and an angle the spelling it was typed in -->
