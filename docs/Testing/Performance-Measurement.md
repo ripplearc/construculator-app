@@ -4,7 +4,7 @@ This page is the canonical reference for how Construculator measures rendering a
 
 It defines **what** each metric means, **where** its boundaries are, and **how** to measure it reproducibly. It does not hold baseline numbers — see [Baselines](#baselines) for why, and who supplies them.
 
-Verified against the toolchain pinned in `.fvmrc`: **Flutter 3.44.4**, **Dart 3.12.2**, **DevTools 2.57.0**.
+Verified with: **Flutter 3.44.4**, **Dart 3.12.2**, **DevTools 2.57.0**. `.fvmrc` has since moved to Flutter 3.44.9, and this page has not been checked again on it.
 
 ---
 
