@@ -35,6 +35,10 @@ class _RefusableHistory extends FakeCalculationSessionRepository {
 
   Completer<void>? deleteGate;
 
+  final saveAnswers = <Future<void>>[];
+
+  final deleteAnswers = <Future<void>>[];
+
   @override
   Stream<List<CalculationSession>> watchSessions() =>
       Stream.value(List.unmodifiable(sessions));
@@ -43,13 +47,28 @@ class _RefusableHistory extends FakeCalculationSessionRepository {
   Future<Either<Failure, CalculationSession>> bankSession(
     Tape tape, {
     String? title,
-  }) async {
+  }) {
+    final answer = _saveOnceOpen(tape, title);
+    saveAnswers.add(answer);
+    return answer;
+  }
+
+  @override
+  Future<Either<Failure, void>> deleteSession(String id) {
+    final answer = _deleteOnceOpen(id);
+    deleteAnswers.add(answer);
+    return answer;
+  }
+
+  Future<Either<Failure, CalculationSession>> _saveOnceOpen(
+    Tape tape,
+    String? title,
+  ) async {
     await gate?.future;
     return super.bankSession(tape, title: title);
   }
 
-  @override
-  Future<Either<Failure, void>> deleteSession(String id) async {
+  Future<Either<Failure, void>> _deleteOnceOpen(String id) async {
     await deleteGate?.future;
     return super.deleteSession(id);
   }
@@ -67,6 +86,7 @@ void main() {
   // over the auth fakes, with the harness's fakes in place of the
   // bootstrap's so a test can sign a profile in and announce changes.
   setUp(() {
+    // ignore: no_direct_instantiation
     harness = CalculatorTestHarness();
     Modular.init(CalculatorModule(FakeAppBootstrapFactory.create()));
     modularRoot ??= Modular.get<AutoInjector>();
@@ -79,6 +99,7 @@ void main() {
     // and a fake database, as the use case tests do.
     // https://ripplearc.youtrack.cloud/issue/CA-1536
     Modular.replaceInstance<TradeStoresRepository>(stores);
+    // ignore: no_direct_instantiation
     history = _RefusableHistory();
     Modular.replaceInstance<CalculationSessionRepository>(history);
     clock = FakeClockImpl(history.now);
@@ -106,6 +127,10 @@ void main() {
     var current = tape;
     for (final key in keys.split(' ')) {
       if (key.isEmpty) continue;
+      if (key == 'C') {
+        current = const Tape();
+        continue;
+      }
       final outcome = switch (key) {
         'ft' => current.pressUnit(Unit.foot),
         'in' => current.pressUnit(Unit.inch),
@@ -242,6 +267,23 @@ void main() {
     Future<void> tapeStays(CalculatorBloc bloc) =>
         bloc.stream.firstWhere((state) => state.tapeLeftInHistory != null);
 
+    Future<void> tapeShows(CalculatorBloc bloc, Tape tape) =>
+        bloc.stream.firstWhere((state) => state.tape == tape);
+
+    /// Types [keys] and waits until the display reads [value].
+    Future<void> typeUntil(CalculatorBloc bloc, String keys, String value) {
+      type(bloc, keys);
+      return bloc.stream.firstWhere((state) => state.valueText == value);
+    }
+
+    /// History has answered the last save it was asked for. The bloc waits
+    /// for the same answer and asked first, so it has it already.
+    Future<void> saveAnswered() => history.saveAnswers.last;
+
+    /// History has answered the last delete it was asked for, and the bloc
+    /// has that answer already, as in [saveAnswered].
+    Future<void> deleteAnswered() => history.deleteAnswers.last;
+
     /// The calculator opened again in the same session of the app.
     CalculatorBloc reopened() {
       final next = Modular.get<CalculatorBloc>();
@@ -373,9 +415,8 @@ void main() {
       await next.close();
 
       final third = reopened();
-      type(third, '9');
-      await third.stream.firstWhere((state) => state.valueText == '9');
-      expect(third.state.toast, isNull);
+      await typeUntil(third, '9', '9');
+      expect(third.state.toastsRaised, 0);
     });
 
     test('leaving the page with 12 × 5 + that history refuses keeps the '
@@ -403,7 +444,6 @@ void main() {
       final left = bloc.close();
       gate.complete();
       await left;
-      await pumpEventQueue();
 
       final next = reopened();
       await alertShows(next);
@@ -430,9 +470,8 @@ void main() {
       startTestSession();
 
       final next = reopened();
-      type(next, '9');
-      await next.stream.firstWhere((state) => state.valueText == '9');
-      expect(next.state.toast, isNull);
+      await typeUntil(next, '9', '9');
+      expect(next.state.toastsRaised, 0);
     });
 
     test('with nobody signed in a tape refused on leaving raises no '
@@ -535,16 +574,21 @@ void main() {
         history.writeFailure = refused;
         bloc.add(const CalculatorUndoPressed());
         await tapeStays(bloc);
-        bloc.add(const CalculatorToastClosed(raised: 1));
-        await pumpEventQueue();
+        // the late close gives no state of its own, so the fold after it,
+        // which leaves the Alert up, shows that the close was handled
+        bloc
+          ..add(const CalculatorToastClosed(raised: 1))
+          ..add(const CalculatorKeypadFoldChanged(true));
+        await bloc.stream.firstWhere((state) => state.isKeypadFolded);
         expect(bloc.state.toastClosed, isFalse);
+        expect(bloc.state.toast, isA<CalculatorStillInHistoryToast>());
         bloc.add(const CalculatorToastClosed(raised: 2));
       },
-      skip: 8,
+      skip: 9,
       expect: () => [
         tapeState(
           pressed('2 + 3 ='),
-        ).copyWith(toastsRaised: 2, toastClosed: true),
+        ).copyWith(toastsRaised: 2, toastClosed: true, isKeypadFolded: true),
       ],
     );
 
@@ -559,18 +603,19 @@ void main() {
       final left = bloc.close();
 
       final next = reopened();
-      await pumpEventQueue();
-      expect(next.state.toast, isNull);
+      await typeUntil(next, '9', '9');
+      expect(next.state.toastsRaised, 0);
       gate.complete();
-      await left;
-      await pumpEventQueue();
+      await alertShows(next);
       expect(next.state.unsavedTape, pressed('5 + 5 ='));
+      await left;
+      await typeUntil(next, '4', '94');
       expect(next.state.toastsRaised, 1);
 
       await next.close();
       final third = reopened();
-      await pumpEventQueue();
-      expect(third.state.toast, isNull);
+      await typeUntil(third, '9', '9');
+      expect(third.state.toastsRaised, 0);
     });
 
     test('a save refused while ✕ is closing the page waits for the next '
@@ -583,12 +628,13 @@ void main() {
       bloc.add(const CalculatorCloseRequested());
       await bloc.stream.firstWhere((state) => state.closesCalculator);
       gate.complete();
-      await pumpEventQueue();
-      expect(bloc.state.toast, isNull);
+      await saveAnswered();
+      await typeUntil(bloc, '4', '94');
+      expect(bloc.state.toastsRaised, 0);
       await bloc.close();
 
       final next = reopened();
-      await pumpEventQueue();
+      await alertShows(next);
       expect(next.state.unsavedTape, pressed('2 + 3 ='));
     });
 
@@ -601,15 +647,18 @@ void main() {
         ..gate = gate;
       type(bloc, '5 + 5 = 7');
       await bloc.stream.firstWhere((state) => state.valueText == '7');
+      // leaving gives no state of its own, so the key after it shows that
+      // the bloc knows the page has left
       bloc.add(const CalculatorPageLeft());
-      await pumpEventQueue();
+      await typeUntil(bloc, '4', '74');
       gate.complete();
-      await pumpEventQueue();
-      expect(bloc.state.toast, isNull);
+      await saveAnswered();
+      await typeUntil(bloc, '2', '742');
+      expect(bloc.state.toastsRaised, 0);
       await bloc.close();
 
       final next = reopened();
-      await pumpEventQueue();
+      await alertShows(next);
       expect(next.state.unsavedTape, pressed('5 + 5 ='));
     });
 
@@ -627,17 +676,19 @@ void main() {
       await left;
 
       final next = reopened();
-      await pumpEventQueue();
-      expect(next.state.toast, isNull);
+      await typeUntil(next, '9', '9');
+      expect(next.state.toastsRaised, 0);
     });
 
     group('a message that is over stays over (row 457: "X or the next '
         'key closes it")', () {
+      Future<void> editingNoteShows(CalculatorBloc bloc) => bloc.stream
+          .firstWhere((state) => state.toast is CalculatorEditingGroupToast);
+
       Future<void> closeTheMessage(CalculatorBloc bloc) async {
-        await pumpEventQueue();
         expect(bloc.state.toast, isNotNull);
         bloc.add(const CalculatorToastClosed());
-        await pumpEventQueue();
+        await bloc.stream.firstWhere((state) => state.toastClosed);
       }
 
       test('"Not saved to history", closed before the next tape is '
@@ -645,19 +696,17 @@ void main() {
         final first = Completer<void>();
         final second = Completer<void>();
         history.gate = first;
-        type(bloc, '5 + 5 = 9');
-        await pumpEventQueue();
+        await typeUntil(bloc, '5 + 5 = 9', '9');
         history.gate = second;
-        type(bloc, '+ 1 = 7');
-        await pumpEventQueue();
+        await typeUntil(bloc, '+ 1 = 7', '7');
         history.writeFailure = refused;
         first.complete();
-        await pumpEventQueue();
+        await alertShows(bloc);
         expect(bloc.state.unsavedTape, pressed('5 + 5 ='));
         await closeTheMessage(bloc);
         history.writeFailure = null;
         second.complete();
-        await pumpEventQueue();
+        await cardShows(bloc);
 
         expect(bloc.state.unsavedTape, isNull);
         expect(bloc.state.bankedTape, pressed('9 + 1 ='));
@@ -673,11 +722,10 @@ void main() {
             ..gate = gate
             ..writeFailure = refused;
           type(opened, '5 + 5 = 2 + ( 3 ( tap:1');
-          await pumpEventQueue();
-          expect(opened.state.toast, isA<CalculatorEditingGroupToast>());
+          await editingNoteShows(opened);
           if (closed) await closeTheMessage(opened);
           gate.complete();
-          await pumpEventQueue();
+          await alertShows(opened);
 
           expect(opened.state.toast, isA<CalculatorNotSavedToHistoryToast>());
           expect(opened.state.toastClosed, isFalse);
@@ -694,9 +742,10 @@ void main() {
         history.writeFailure = refused;
         bloc.add(const CalculatorUndoPressed());
         type(bloc, 'tap:1');
+        await editingNoteShows(bloc);
         await closeTheMessage(bloc);
         gate.complete();
-        await pumpEventQueue();
+        await tapeStays(bloc);
 
         expect(bloc.state.toast, isA<CalculatorStillInHistoryToast>());
         expect(bloc.state.toastClosed, isFalse);
@@ -724,17 +773,20 @@ void main() {
         type(bloc, '5 + 5 = 9');
         await cardShows(bloc);
         bloc.add(const CalculatorUndoPressed());
-        await pumpEventQueue();
+        await tapeShows(bloc, pressed('5 + 5 ='));
         Modular.get<UnsavedTapeRepository>().keep(refusedTape);
-        await pumpEventQueue();
+        await alertShows(bloc);
         history.writeFailure = refused;
         gate.complete();
-        await pumpEventQueue();
+        await deleteAnswered();
 
         expect(
           bloc.state.toast,
           CalculatorState(unsavedTape: refusedTape).toast,
         );
+        type(bloc, '⌫');
+        await tapeShows(bloc, pressed('5 + 5 = ⌫'));
+        expect(bloc.state.toastsRaised, 2);
       });
 
       test('a refusal that only a strip note words stays under a '
@@ -765,10 +817,10 @@ void main() {
       });
     });
 
-    for (final (keys, why) in const [
-      ('C', 'cleared'),
-      ('9', 'saved again by the key after its result'),
-      ('+', 'saved again by the operator that went on from its result'),
+    for (final (keys, why, afterFour) in const [
+      ('C', 'cleared', '4'),
+      ('9', 'saved again by the key after its result', '94'),
+      ('+', 'saved again by the operator that went on from its result', '4'),
     ]) {
       test('Case B: the tape Undo brought back was $why before history '
           'refused, so nothing says it is back on screen', () async {
@@ -781,10 +833,12 @@ void main() {
         await cardShows(bloc);
         history.writeFailure = refused;
         gate.complete();
-        await pumpEventQueue();
+        await deleteAnswered();
 
         expect(bloc.state.tapeLeftInHistory, isNull);
         expect(bloc.state.toast, isA<CalculatorSavedToHistoryToast>());
+        await typeUntil(bloc, '4', afterFour);
+        expect(bloc.state.toastsRaised, 2);
       });
     }
 
@@ -797,13 +851,13 @@ void main() {
       await cardShows(bloc);
       bloc.add(const CalculatorUndoPressed());
       type(bloc, '⌫ C');
-      await pumpEventQueue();
-      expect(bloc.state.tape.isEmpty, isTrue);
+      await tapeShows(bloc, const Tape());
       history.writeFailure = refused;
       gate.complete();
-      await pumpEventQueue();
+      await deleteAnswered();
+      await typeUntil(bloc, '4', '4');
 
-      expect(bloc.state.toast, isNull);
+      expect(bloc.state.toastsRaised, 1);
     });
 
     for (final keys in const ['⌫ C 7', '⌫ ⌫ ⌫ ⌫ 7']) {
@@ -816,13 +870,13 @@ void main() {
         await cardShows(bloc);
         bloc.add(const CalculatorUndoPressed());
         type(bloc, keys);
-        await pumpEventQueue();
-        expect(bloc.state.tape, pressed('7'));
+        await tapeShows(bloc, pressed('7'));
         history.writeFailure = refused;
         gate.complete();
-        await pumpEventQueue();
+        await deleteAnswered();
+        await typeUntil(bloc, '4', '74');
 
-        expect(bloc.state.toast, isNull);
+        expect(bloc.state.toastsRaised, 1);
       });
     }
 
@@ -835,14 +889,15 @@ void main() {
       await cardShows(bloc);
       bloc.add(const CalculatorUndoPressed());
       type(bloc, '⌫ ⌫ ⌫');
-      await pumpEventQueue();
+      await tapeShows(bloc, pressed('5'));
       expect(bloc.state.valueText, '5');
       expect(bloc.state.chipsList, hasLength(1));
       history.writeFailure = refused;
       gate.complete();
-      await pumpEventQueue();
+      await deleteAnswered();
+      await typeUntil(bloc, '4', '54');
 
-      expect(bloc.state.toast, isNull);
+      expect(bloc.state.toastsRaised, 1);
     });
 
     for (final (typed, keys, stays) in const [
@@ -870,16 +925,25 @@ void main() {
         final gate = Completer<void>();
         history.deleteGate = gate;
         bloc.add(const CalculatorUndoPressed());
-        type(bloc, keys);
-        await pumpEventQueue();
+        await tapeShows(bloc, pressed(typed));
+        // one key at a time: a key can give back the tape of a key before
+        for (final key in keys.split(' ')) {
+          final next = pressed(key, tape: bloc.state.tape);
+          type(bloc, key);
+          await tapeShows(bloc, next);
+        }
         history.writeFailure = refused;
         gate.complete();
-        await pumpEventQueue();
+        await deleteAnswered();
 
         expect(
           bloc.state.toast,
           stays ? isA<CalculatorStillInHistoryToast>() : isNull,
         );
+        final next = pressed('4', tape: bloc.state.tape);
+        type(bloc, '4');
+        await tapeShows(bloc, next);
+        expect(bloc.state.toastsRaised, stays ? 2 : 1);
       });
     }
 
@@ -891,20 +955,22 @@ void main() {
       bloc
         ..add(CalculatorSessionBanked(pressed('9'), sessionId: id))
         ..add(const CalculatorUndoPressed());
-      await pumpEventQueue();
+      await tapeShows(bloc, pressed('9'));
+      await deleteAnswered();
       type(bloc, 'C 5 + 5 = 9');
       await cardShows(bloc);
       final gate = Completer<void>();
       history.deleteGate = gate;
       bloc.add(const CalculatorUndoPressed());
       type(bloc, '⌫ ⌫ ⌫');
-      await pumpEventQueue();
+      await tapeShows(bloc, pressed('5'));
       expect(bloc.state.valueText, '5');
       history.writeFailure = refused;
       gate.complete();
-      await pumpEventQueue();
+      await deleteAnswered();
+      await typeUntil(bloc, '4', '54');
 
-      expect(bloc.state.toast, isNull);
+      expect(bloc.state.toastsRaised, 2);
     });
 
     for (final (firstAnswersFirst, refusesSecond) in const [
@@ -922,20 +988,18 @@ void main() {
         final saves = [Completer<void>(), Completer<void>()];
         final deletes = [Completer<void>(), Completer<void>()];
         history.gate = saves.first;
-        type(bloc, '5 + 5 = 6');
-        await pumpEventQueue();
+        await typeUntil(bloc, '5 + 5 = 6', '6');
         history.gate = saves.last;
-        type(bloc, '+ 6 = 7');
-        await pumpEventQueue();
-        for (final (save, delete) in [
-          (saves.first, deletes.first),
-          (saves.last, deletes.last),
+        await typeUntil(bloc, '+ 6 = 7', '7');
+        for (final (save, delete, broughtBack) in [
+          (saves.first, deletes.first, pressed('5 + 5 =')),
+          (saves.last, deletes.last, pressed('6 + 6 =')),
         ]) {
           history.deleteGate = delete;
           save.complete();
           await cardShows(bloc);
           bloc.add(const CalculatorUndoPressed());
-          await pumpEventQueue();
+          await tapeShows(bloc, broughtBack);
         }
         expect(bloc.state.tape, pressed('6 + 6 ='));
         expect(history.sessions, hasLength(2));
@@ -943,7 +1007,7 @@ void main() {
         Future<void> answer(int index) async {
           history.writeFailure = index == 0 || refusesSecond ? refused : null;
           deletes[index].complete();
-          await pumpEventQueue();
+          await history.deleteAnswers[index];
         }
 
         await answer(firstAnswersFirst ? 0 : 1);
@@ -956,6 +1020,9 @@ void main() {
               ? CalculatorState(tapeLeftInHistory: pressed('6 + 6 =')).toast
               : isNull,
         );
+        type(bloc, '⌫');
+        await tapeShows(bloc, pressed('6 + 6 = ⌫'));
+        expect(bloc.state.toastsRaised, refusesSecond ? 3 : 2);
       });
     }
 
