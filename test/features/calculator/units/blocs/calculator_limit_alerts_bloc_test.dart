@@ -183,6 +183,7 @@ void main() {
       // leaving banks the open tape: this history does not report the bank as
       // one more state
       CalculatorBloc blocOverAQuietHistory() =>
+          // ignore: no_direct_instantiation
           calculatorBlocForTests(history: GatedHistory());
 
       blocTest<CalculatorBloc, CalculatorState>(

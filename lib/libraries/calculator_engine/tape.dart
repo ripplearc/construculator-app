@@ -1291,6 +1291,9 @@ class Tape extends Equatable {
     if (editing != null || openBracket != null) return null;
     final area = _areaATradeKeyNames;
     if (area == null) {
+      // TODO: [CA-1571] Move an Area above the limit to the next larger unit
+      // instead of refusing the key (Section 5.3).
+      // https://ripplearc.youtrack.cloud/issue/CA-1571
       return _areaTypedOrMadeByTheSides == null
           ? null
           : const TapeEntryRefused(EntryRefusal.tooLarge);
