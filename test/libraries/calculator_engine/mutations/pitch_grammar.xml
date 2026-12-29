@@ -221,8 +221,8 @@
             <mutation text=") when DeterministicRules.isPitchKey(answered)) {"/>
             <mutation text=") when DeterministicRules.isPitchKey(key)) {"/>
         </regex>
-        <regex pattern="return _replaceLastChip\(\s*ResultChip\(key: key, value: value, operator: operator\),\s*\);" dotAll="true" id="pitch_grammar.strip_tap.appends">
-            <mutation text="return TapeChanged(append(ResultChip(key: key, value: value, operator: operator)));"/>
+        <regex pattern="return\s*_replaceLastChip\(\s*ResultChip\(key:\s*key,\s*value:\s*value,\s*operator:\s*operator,\s*typed:\s*typed\),\s*\);" dotAll="true" id="pitch_grammar.strip_tap.appends">
+            <mutation text="return TapeChanged(append(ResultChip(key: key, value: value, operator: operator, typed: typed)));"/>
         </regex>
 
         <!-- CA-1094 (decision tree row 339): a Sides count no polygon has is

@@ -761,20 +761,25 @@ class QuantityFormatter extends Equatable {
 
   /// [amount], zero or more, rounded as an area is written
   /// ([DecimalRules.area]): 1.015 gives 1.02 though its double is a hair
-  /// under.
-  static double roundedAsWritten(double amount) =>
-      _numbers.round(amount, DecimalRules.area);
+  /// under. It keeps [typedDecimals], as its text does.
+  static double roundedAsWritten(double amount, {int typedDecimals = 0}) =>
+      _numbers.round(amount, DecimalRules.area, typedDecimals: typedDecimals);
 
   /// [amount], zero or more, rounded as a volume, board feet or a count is
   /// written ([DecimalRules.volume]): the number the screen gives, which a
-  /// cost and a weight are made from (rule 4.15).
-  static double volumeOrCountAsWritten(double amount) =>
-      _numbers.round(amount, DecimalRules.volume);
+  /// cost and a weight are made from (rule 4.15). It keeps [typedDecimals],
+  /// as its text does.
+  static double volumeOrCountAsWritten(
+    double amount, {
+    int typedDecimals = 0,
+  }) =>
+      _numbers.round(amount, DecimalRules.volume, typedDecimals: typedDecimals);
 
   /// [amount], zero or more, rounded as an area in acres is written, at the
-  /// four decimals of [DecimalRules.acres].
-  static double acresAsWritten(double amount) =>
-      _numbers.round(amount, DecimalRules.acres);
+  /// four decimals of [DecimalRules.acres] or at [typedDecimals] when those
+  /// are more.
+  static double acresAsWritten(double amount, {int typedDecimals = 0}) =>
+      _numbers.round(amount, DecimalRules.acres, typedDecimals: typedDecimals);
 
   String _dollars(
     double dollars,

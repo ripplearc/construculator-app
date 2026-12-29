@@ -11,8 +11,8 @@
     </files>
 
     <rules>
-        <regex pattern="if\s*\(exact\s*case\s*\(:final\s*value,\s*:final\s*spelled\)\s*when\s*entry\.readsAs\(spelled\)\)\s*\{" dotAll="true" id="chip.exact_value.ignore_edit.repaired">
-            <mutation text="if (exact case (:final value, spelled: _)) {"/>
+        <regex pattern="final\s*exact\?\s*when\s*entry\.readsAs\(exact\.spelled\)\s*=&gt;\s*exact," dotAll="true" id="chip.exact_value.ignore_edit.repaired">
+            <mutation text="final exact? =&gt; exact,"/>
         </regex>
 
         <regex pattern="if \(_with\(bracket\.inner\)\.active case final chip\?\s*when _takesNoMoreDigits\(chip\)\) \{\s*return const TapeRefused\(TapeRefusal\.addAnOperatorFirst\);\s*\}" dotAll="true" id="tape.type_digit.second_value_in_bracket.repaired">

@@ -28,9 +28,10 @@
             <mutation text="Scalar() =&gt; isSheetCount,"/>
             <mutation text="Scalar() =&gt; false,"/>
         </regex>
-        <regex pattern="if \(!isPricedByRate \|\| !rate\.isUsable\) return null;\s*return MaterialCost\(quantity: value, rate: rate, isTyped: isTyped\);" dotAll="true" id="cost.at.unusable_rate">
-            <mutation text="if (!isPricedByRate) return null; return MaterialCost(quantity: value, rate: rate, isTyped: isTyped);"/>
-            <mutation text="if (!isPricedByRate || !rate.isUsable) return null; return MaterialCost(quantity: value, rate: rate);"/>
+        <regex pattern="if \(!isPricedByRate \|\| !rate\.isUsable\) return null;\s*return MaterialCost\(\s*quantity: value,\s*rate: rate,\s*isTyped: isTyped,\s*typed: typed,\s*\);" dotAll="true" id="cost.at.unusable_rate">
+            <mutation text="if (!isPricedByRate) return null; return MaterialCost(quantity: value, rate: rate, isTyped: isTyped, typed: typed);"/>
+            <mutation text="if (!isPricedByRate || !rate.isUsable) return null; return MaterialCost(quantity: value, rate: rate, typed: typed);"/>
+            <mutation text="if (!isPricedByRate || !rate.isUsable) return null; return MaterialCost(quantity: value, rate: rate, isTyped: isTyped);"/>
         </regex>
         <regex pattern="if\s*\(!_isPriceable\(value\)\)\s*return\s*null;\s*return\s*MaterialCost\.at\(" dotAll="true" id="cost.at.not_priceable">
             <mutation text="return MaterialCost.at("/>
@@ -38,7 +39,7 @@
     </rules>
 
     <commands>
-        <command group="cost_at_rate" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/cost_test.dart test/libraries/calculator_engine/units/tape_cost_test.dart</command>
+        <command group="cost_at_rate" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/cost_test.dart test/libraries/calculator_engine/units/tape_cost_test.dart test/libraries/calculator_engine/units/tape_typed_decimals_test.dart</command>
     </commands>
 
     <threshold failure="85">

@@ -572,7 +572,7 @@ class ChainEvaluator extends Equatable {
     if (operator != null && running.failure != null) return running;
     final total = running.total;
     if (total == null || operator == null) {
-      if (formatter.isTooLarge(formatter.asLanded(value))) {
+      if (_isTooLarge(value, decimals)) {
         return (
           total: null,
           steps: stepsInside,
@@ -601,7 +601,10 @@ class ChainEvaluator extends Equatable {
       isWrittenInFull: formatter.isWrittenInFull,
     )) {
       ArithmeticValue(value: final next)
-          when formatter.isTooLarge(formatter.asLanded(next)) =>
+          when _isTooLarge(
+            next,
+            TypedDecimals(mostDecimals, unit: next.unit),
+          ) =>
         const ArithmeticFailed(CalculationError.outOfRange),
       final ArithmeticOutcome outcome => outcome,
     };
@@ -631,6 +634,14 @@ class ChainEvaluator extends Equatable {
         noise: running.noise,
       ),
     };
+  }
+
+  bool _isTooLarge(Quantity value, TypedDecimals decimals) {
+    final landed = formatter.asLanded(value);
+    return formatter.isTooLarge(
+      landed,
+      typed: decimals.withUnitChanged(value.unit, landed.unit),
+    );
   }
 
   static double _noiseOfCalc(Quantity value, _RunningChain running) =>

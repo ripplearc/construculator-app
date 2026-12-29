@@ -9,6 +9,7 @@
         <file>lib/libraries/calculator_engine/models/typed_decimals.dart</file>
         <file>lib/libraries/calculator_engine/entry_buffer.dart</file>
         <file>lib/libraries/calculator_engine/chain_evaluator.dart</file>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
         <file>lib/libraries/calculator_engine/models/chip.dart</file>
         <file>lib/libraries/calculator_engine/unit_ladder.dart</file>
         <file>lib/libraries/calculator_engine/quantity_formatter.dart</file>
@@ -53,6 +54,10 @@
             <mutation text="[final number, ...] when number.denominator"/>
         </regex>
 
+        <regex pattern="_exactSpelling\?\.typed\s*\?\?" dotAll="true" id="typed.chip.converted_entry_read">
+            <mutation text=""/>
+        </regex>
+
         <regex pattern="TypedDecimals\(entry\.typedDecimals,\s*unit:\s*entry\.tokens\.singleOrNull\?\.unit\);" dotAll="true" id="typed.chip.no_home">
             <mutation text="TypedDecimals(entry.typedDecimals);"/>
         </regex>
@@ -74,8 +79,76 @@
             <mutation text="final mostDecimals = decimals.count;"/>
         </regex>
 
+        <regex pattern="typed:\s*decimals\.withUnitChanged\(value\.unit,\s*landed\.unit\)," dotAll="true" id="typed.chain.limit_without_them">
+            <mutation text=""/>
+            <mutation text="typed: decimals,"/>
+        </regex>
+
         <regex pattern="typed:\s*running\.decimals\);" dotAll="true" id="typed.chain.not_handed_on">
             <mutation text=");"/>
+        </regex>
+
+        <regex pattern="sources\.map\(\(key\)\s*=&gt;\s*_typedUnder\(key\)\.count\)\.fold\(0,\s*math\.max\),\s*unit:\s*value\.unit,\s*spelling:\s*value\s*is\s*Angle\s*\?\s*_spellingTypedUnder\(sources\)\s*:\s*null," dotAll="true" id="typed.tape.answer_of_the_chain">
+            <mutation text="0, unit: value.unit, spelling: value is Angle ? _spellingTypedUnder(sources) : null,"/>
+            <mutation text="sources.map((key) =&gt; _typedUnder(key).count).first, unit: value.unit, spelling: value is Angle ? _spellingTypedUnder(sources) : null,"/>
+            <mutation text="sources.map((key) =&gt; _typedUnder(key).count).fold(0, math.max), unit: null, spelling: value is Angle ? _spellingTypedUnder(sources) : null,"/>
+            <mutation text="sources.map((key) =&gt; _typedUnder(key).count).fold(0, math.max), unit: value.unit, spelling: null,"/>
+        </regex>
+
+        <regex pattern="chips\.reversed\s*\.whereType&lt;ValueChip&gt;\(\)\s*\.where\(\(chip\)\s*=&gt;\s*chip\.key\s*==\s*key" dotAll="true" id="typed.tape.first_value_of_a_key">
+            <mutation text="chips.whereType&lt;ValueChip&gt;().where((chip) =&gt; chip.key == key"/>
+        </regex>
+
+        <regex pattern="final\s*start\s*=\s*key\s*!=\s*calcKey\s*&amp;&amp;\s*asked\s*&gt;\s*_lastChainStart\s*\?\s*asked\s*:\s*_lastChainStart;" dotAll="true" id="typed.tape.trig_takes_the_chain">
+            <mutation text="final start = _lastChainStart;"/>
+        </regex>
+
+        <regex pattern="when\s*value\.dimension\s*==\s*answer\.dimension\s*=&gt;" dotAll="true" id="typed.tape.another_kind_loses_them">
+            <mutation text="when true =&gt;"/>
+            <mutation text="when false =&gt;"/>
+        </regex>
+
+        <regex pattern="ChainValue\(:final\s*typed\)\s*=&gt;\s*TypedDecimals\(typed\.count,\s*unit:\s*answer\.unit\)," dotAll="true" id="typed.tape.another_kind_without_its_unit">
+            <mutation text="ChainValue(:final typed) =&gt; TypedDecimals(typed.count),"/>
+            <mutation text="ChainValue() =&gt; TypedDecimals.none,"/>
+        </regex>
+
+        <regex pattern="chip\.withTyped\(sealed\.typedBehind\(key,\s*value\)\)" dotAll="true" id="typed.tape.landed_without">
+            <mutation text="chip"/>
+        </regex>
+
+        <regex pattern="typed:\s*typedBehind\(result\.key,\s*landed\)," dotAll="true" id="typed.tape.edited_without">
+            <mutation text="typed: result.typed,"/>
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="key\s*!=\s*calcKey\s*&amp;&amp;\s*asked\s*&gt;\s*_lastChainStart" dotAll="true" id="typed.tape.calc_takes_the_trig_alone">
+            <mutation text="asked &gt; _lastChainStart"/>
+        </regex>
+
+        <regex pattern="chip\.key\s*==\s*key\s*&amp;&amp;\s*chip\.value\(parser\)\s*!=\s*null" dotAll="true" id="typed.tape.value_without_its_unit">
+            <mutation text="chip.key == key"/>
+        </regex>
+
+
+        <regex pattern="namedFrom:\s*result\.namedFrom,\s*density:\s*result\.density,\s*typed:\s*result\.typed," dotAll="true" id="typed.tape.result_converted_without">
+            <mutation text="namedFrom: result.namedFrom, density: result.density,"/>
+        </regex>
+
+        <regex pattern="_replaceLast\(_respelled\(chip,\s*value,\s*tokens,\s*typed:\s*chip\.typed\)\)," dotAll="true" id="typed.tape.number_converted_without">
+            <mutation text="_replaceLast(_respelled(chip, value, tokens, typed: TypedDecimals.none)),"/>
+        </regex>
+
+        <regex pattern="_respelled\(chip,\s*lowered,\s*buffer\.tokens,\s*typed:\s*chip\.typed\)," dotAll="true" id="typed.tape.power_taken_off_without">
+            <mutation text="_respelled(chip, lowered, buffer.tokens, typed: TypedDecimals.none),"/>
+        </regex>
+
+        <regex pattern="holdsLengthOnly:\s*holdsLengthOnly,\s*typed:\s*chip\.typed," dotAll="true" id="typed.tape.number_put_back_without">
+            <mutation text="holdsLengthOnly: holdsLengthOnly,"/>
+        </regex>
+
+        <regex pattern="key:\s*DeterministicRules\.pitchKeyFor\(spelling\),\s*value:\s*spelled,\s*operator:\s*operator,\s*typed:\s*typed," dotAll="true" id="typed.tape.pitch_cycled_without">
+            <mutation text="key: DeterministicRules.pitchKeyFor(spelling), value: spelled, operator: operator,"/>
         </regex>
 
         <regex pattern="formatter\.tokens\(value,\s*typed:\s*typed\)" dotAll="true" id="typed.ladder.convert_without">
@@ -112,6 +185,47 @@
         <regex pattern="decimals:\s*TypedDecimals\(mostDecimals,\s*unit:\s*next\.unit\)," dotAll="true" id="typed.chain.home_of_a_step">
             <mutation text="decimals: TypedDecimals(mostDecimals),"/>
         </regex>
+        <regex pattern="if\s*\(value\s*case\s*Scalar\(padsDecimals:\s*true\)\s*\|\|\s*Money\(\)\)\s*\{\s*return\s*TypedDecimals\.none;\s*\}" dotAll="true" id="typed.tape.count_of_pieces">
+            <mutation text=""/>
+            <mutation text="if (value case Scalar(padsDecimals: true)) { return TypedDecimals.none; }"/>
+        </regex>
+        <regex pattern="ChainValue\(:final value, :final typed\)\s*when value\.dimension == answer\.dimension =&gt;\s*typed\.withUnitChanged\(value\.unit, answer\.unit\)," dotAll="true" id="typed.tape.converted_value_moves_home">
+            <mutation text="ChainValue(:final value, :final typed) when value.dimension == answer.dimension =&gt; typed,"/>
+            <mutation text="ChainValue(:final value, :final typed) =&gt; typed.withUnitChanged(value.unit, answer.unit),"/>
+            <mutation text=""/>
+        </regex>
+        <regex pattern="\[PlainNumberKeys\.slope\]\s*=&gt;\s*AngleSpelling\.grade," dotAll="true" id="typed.tape.slope_spelling">
+            <mutation text="[PlainNumberKeys.slope] =&gt; null,"/>
+        </regex>
+        <regex pattern="Length\(\)\s*=&gt;\s*AngleSpelling\.risePerFoot,\s*_\s*=&gt;\s*AngleSpelling\.degrees," dotAll="true" id="typed.tape.pitch_spelling">
+            <mutation text="_ =&gt; AngleSpelling.degrees,"/>
+            <mutation text="Length() =&gt; AngleSpelling.risePerFoot, _ =&gt; null,"/>
+        </regex>
+        <regex pattern="namedFrom:\s*shown\.namedFrom\s*\?\?\s*shown\.key,\s*typed:\s*shown\.typed," dotAll="true" id="typed.tape.named_without">
+            <mutation text="namedFrom: shown.namedFrom ?? shown.key,"/>
+        </regex>
+        <regex pattern="typed:\s*typedBehind\(DeterministicRules\.areaKey,\s*area\)," dotAll="true" id="typed.tape.named_answer_without">
+            <mutation text="typed: TypedDecimals.none,"/>
+        </regex>
+        <regex pattern="typed:\s*typedBehind\(from\s*\?\?\s*calcKey,\s*area\)," dotAll="true" id="typed.tape.covered_again_without">
+            <mutation text=""/>
+            <mutation text="typed: covered.typed,"/>
+        </regex>
+        <regex pattern="typed:\s*typedBehind\(key,\s*rebuilt\.value\)," dotAll="true" id="typed.tape.trig_rebuilt_without">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="ResultChip\(key:\s*key,\s*value:\s*value,\s*operator:\s*operator,\s*typed:\s*typed\)," dotAll="true" id="typed.tape.pitch_taken_without">
+            <mutation text="ResultChip(key: key, value: value, operator: operator),"/>
+        </regex>
+        <regex pattern="value:\s*_respelledAngle\(angle\),\s*operator:\s*operator,\s*typed:\s*typed," dotAll="true" id="typed.tape.dms_without">
+            <mutation text="value: _respelledAngle(angle), operator: operator,"/>
+        </regex>
+        <regex pattern="tape\.formatter\.tokens\(shown,\s*typed:\s*typed\)," dotAll="true" id="typed.tape.reading_without">
+            <mutation text="tape.formatter.tokens(shown),"/>
+        </regex>
+        <regex pattern="tape\.formatter\.tokens\(shown,\s*typed:\s*typed\),\s*typed:\s*typed," dotAll="true" id="typed.tape.reading_kept">
+            <mutation text="tape.formatter.tokens(shown, typed: typed), typed: TypedDecimals.none,"/>
+        </regex>
 
         <!-- CA-1640: two answers that differ only in their typed decimals -->
         <regex pattern="rate,\s*density,\s*typed,\s*\];" dotAll="true" id="typed.chip.result_not_compared">
@@ -125,10 +239,12 @@
         <regex pattern="_numbers\.round\(writable,\s*rules,\s*typedDecimals:\s*typed\)\s*==\s*0;" dotAll="true" id="typed.formatter.words_without">
             <mutation text="_numbers.round(writable, rules) == 0;"/>
         </regex>
+
+        <!-- the angle drawer loses them when an angle is filed, or when it is recalled -->
     </rules>
 
     <commands>
-        <command group="typed_decimals" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/models/typed_decimals_test.dart test/libraries/calculator_engine/units/chain_typed_decimals_test.dart test/libraries/calculator_engine/units/quantity_formatter_typed_decimals_test.dart test/libraries/calculator_engine/units/entry_buffer_test.dart test/libraries/calculator_engine/units/unit_ladder_test.dart</command>
+        <command group="typed_decimals" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/models/typed_decimals_test.dart test/libraries/calculator_engine/units/chain_typed_decimals_test.dart test/libraries/calculator_engine/units/quantity_formatter_typed_decimals_test.dart test/libraries/calculator_engine/units/tape_typed_decimals_test.dart test/libraries/calculator_engine/units/entry_buffer_test.dart test/libraries/calculator_engine/units/unit_ladder_test.dart</command>
     </commands>
 
     <threshold failure="85">

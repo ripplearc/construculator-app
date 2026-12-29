@@ -78,14 +78,14 @@
         <regex pattern="if \(result\.density case final density\?\) \{\s*return _reweighed\(result, density\);\s*\}" dotAll="true" id="tape_cost.weight_dropped_by_an_edit">
             <mutation text=""/>
         </regex>
-        <regex pattern="final\s*made\]\s*when\s*!formatter\.isTooLarge\(made\.weight\)\s*\|\|\s*_inTheReadingOf\(weight,\s*made\.weight\)\s*==\s*weight\.value\s*=&gt;\s*ResultChip\(\s*key:\s*weight\.key,\s*value:\s*_inTheReadingOf\(weight,\s*made\.weight\),\s*isUnitTapped:\s*weight\.isUnitTapped,\s*readIn:\s*weight\.readIn,\s*density:\s*density,\s*\)," dotAll="true" id="tape_cost.reweighed_keeps_old_weight">
-            <mutation text="final made] when !formatter.isTooLarge(made.weight) || _inTheReadingOf(weight, made.weight) == weight.value =&gt; ResultChip( key: weight.key, value: weight.value, isUnitTapped: weight.isUnitTapped, readIn: weight.readIn, density: density, ),"/>
-            <mutation text="final made] when !formatter.isTooLarge(made.weight) || _inTheReadingOf(weight, made.weight) == weight.value =&gt; ResultChip( key: weight.key, value: made.weight, isUnitTapped: weight.isUnitTapped, readIn: weight.readIn, density: density, ),"/>
-            <mutation text="final made] when !formatter.isTooLarge(made.weight) || _inTheReadingOf(weight, made.weight) == weight.value =&gt; ResultChip( key: weight.key, value: _inTheReadingOf(weight, made.weight), isUnitTapped: weight.isUnitTapped, readIn: weight.readIn, ),"/>
-            <mutation text="final made] when !formatter.isTooLarge(made.weight) || _inTheReadingOf(weight, made.weight) == weight.value =&gt; ResultChip( key: weight.key, value: _inTheReadingOf(weight, made.weight), readIn: weight.readIn, density: density, ),"/>
-            <mutation text="final made] when !formatter.isTooLarge(made.weight) || _inTheReadingOf(weight, made.weight) == weight.value =&gt; ResultChip( key: weight.key, value: _inTheReadingOf(weight, made.weight), isUnitTapped: weight.isUnitTapped, density: density, ),"/>
-            <mutation text="final made] =&gt; ResultChip( key: weight.key, value: _inTheReadingOf(weight, made.weight), isUnitTapped: weight.isUnitTapped, readIn: weight.readIn, density: density, ),"/>
-            <mutation text="final made] when !formatter.isTooLarge(made.weight) =&gt; ResultChip( key: weight.key, value: _inTheReadingOf(weight, made.weight), isUnitTapped: weight.isUnitTapped, readIn: weight.readIn, density: density, ),"/>
+        <regex pattern="final\s*made\]\s*when\s*!formatter\.isTooLarge\(made\.weight\)\s*\|\|\s*_inTheReadingOf\(weight,\s*made\.weight\)\s*==\s*weight\.value\s*=&gt;\s*ResultChip\(\s*key:\s*weight\.key,\s*value:\s*_inTheReadingOf\(weight,\s*made\.weight\),\s*isUnitTapped:\s*weight\.isUnitTapped,\s*readIn:\s*weight\.readIn,\s*density:\s*density," dotAll="true" id="tape_cost.reweighed_keeps_old_weight">
+            <mutation text="final made] when !formatter.isTooLarge(made.weight) || _inTheReadingOf(weight, made.weight) == weight.value =&gt; ResultChip( key: weight.key, value: weight.value, isUnitTapped: weight.isUnitTapped, readIn: weight.readIn, density: density,"/>
+            <mutation text="final made] when !formatter.isTooLarge(made.weight) || _inTheReadingOf(weight, made.weight) == weight.value =&gt; ResultChip( key: weight.key, value: made.weight, isUnitTapped: weight.isUnitTapped, readIn: weight.readIn, density: density,"/>
+            <mutation text="final made] when !formatter.isTooLarge(made.weight) || _inTheReadingOf(weight, made.weight) == weight.value =&gt; ResultChip( key: weight.key, value: _inTheReadingOf(weight, made.weight), isUnitTapped: weight.isUnitTapped, readIn: weight.readIn,"/>
+            <mutation text="final made] when !formatter.isTooLarge(made.weight) || _inTheReadingOf(weight, made.weight) == weight.value =&gt; ResultChip( key: weight.key, value: _inTheReadingOf(weight, made.weight), readIn: weight.readIn, density: density,"/>
+            <mutation text="final made] when !formatter.isTooLarge(made.weight) || _inTheReadingOf(weight, made.weight) == weight.value =&gt; ResultChip( key: weight.key, value: _inTheReadingOf(weight, made.weight), isUnitTapped: weight.isUnitTapped, density: density,"/>
+            <mutation text="final made] =&gt; ResultChip( key: weight.key, value: _inTheReadingOf(weight, made.weight), isUnitTapped: weight.isUnitTapped, readIn: weight.readIn, density: density,"/>
+            <mutation text="final made] when !formatter.isTooLarge(made.weight) =&gt; ResultChip( key: weight.key, value: _inTheReadingOf(weight, made.weight), isUnitTapped: weight.isUnitTapped, readIn: weight.readIn, density: density,"/>
         </regex>
         <regex pattern="static bool _isAWeight\(TapeChip chip\) =&gt;\s*chip is ResultChip &amp;&amp; chip\.key == MaterialWeight\.key;" dotAll="true" id="tape_cost.weights_not_recognised">
             <mutation text="static bool _isAWeight(TapeChip chip) =&gt; false;"/>
@@ -104,8 +104,8 @@
         <regex pattern="if\s*\(volume\s*==\s*null\s*\|\|\s*volume\.isMadeInBoardFeet\)\s*return\s*null;" dotAll="true" id="tape_cost.reweighed_board_feet">
             <mutation text="if (volume == null) return null;"/>
         </regex>
-        <regex pattern="namedFrom:\s*result\.namedFrom,\s*density:\s*result\.density,\s*\)," dotAll="true" id="tape_cost.convert.density_dropped">
-            <mutation text="namedFrom: result.namedFrom, ),"/>
+        <regex pattern="namedFrom:\s*result\.namedFrom,\s*density:\s*result\.density,\s*typed:\s*result\.typed," dotAll="true" id="tape_cost.convert.density_dropped">
+            <mutation text="namedFrom: result.namedFrom, typed: result.typed,"/>
         </regex>
         <regex pattern="final\s*Weight\s*weight\s*when\s*density\s*!=\s*null\s*=&gt;\s*weight\.spelledIn\(\s*MaterialWeight\.tonUnder\(next\.arithmetic\.system\),\s*\)," dotAll="true" id="tape_cost.with_preferences.weight_keeps_old_ton">
             <mutation text=""/>

@@ -5,6 +5,7 @@ import 'package:construculator/libraries/calculator_engine/models/arbitration.da
 import 'package:construculator/libraries/calculator_engine/models/chip.dart';
 import 'package:construculator/libraries/calculator_engine/models/quantity.dart';
 import 'package:construculator/libraries/calculator_engine/models/trade_stores.dart';
+import 'package:construculator/libraries/calculator_engine/models/typed_decimals.dart';
 import 'package:construculator/libraries/calculator_engine/quantity_formatter.dart';
 import 'package:construculator/libraries/calculator_engine/tape.dart';
 import 'package:construculator/libraries/calculator_engine/trades.dart';
@@ -204,7 +205,9 @@ class Arbiter extends Equatable {
     final weighed = [for (final chip in tape.acceptedWeights) chip.density];
     final weights = _trades
         .weightsFor(volume, stores.densities, system: tape.preferences.system)
-        .where((weight) => !tape.formatter.isTooLarge(weight.weight));
+        .where(
+          (weight) => !_showsTooLarge(tape, MaterialWeight.key, weight.weight),
+        );
     return [
       for (final weight
           in weighed.isEmpty
@@ -244,6 +247,7 @@ class Arbiter extends Equatable {
       stores.rates,
       isSheetCount: isSheetCount,
       isTyped: read is ValueChip,
+      typed: read?.typed ?? TypedDecimals.none,
     );
     if (cost == null) return null;
     return StripOffer(
@@ -264,10 +268,18 @@ class Arbiter extends Equatable {
       formatter: tape.formatter,
     ))
       if (!tape.chips.any(
-        (chip) => chip is ResultChip && _lands(chip, answer.key),
-      ))
+            (chip) => chip is ResultChip && _lands(chip, answer.key),
+          ) &&
+          !_showsTooLarge(
+            tape,
+            answer.key,
+            tape.formatter.asLanded(answer.value),
+          ))
         _answer(answer, tape.formatter),
   ];
+
+  static bool _showsTooLarge(Tape tape, String key, Quantity value) =>
+      tape.formatter.isTooLarge(value, typed: tape.typedBehind(key, value));
 
   // An area a trade key named is the answer it named, landed.
   static bool _lands(ResultChip chip, String key) =>

@@ -64,12 +64,12 @@
         <regex pattern="ofTheBracket: openIndex != null," dotAll="true" id="calculator_state.tip.of_the_total_in_a_bracket">
             <mutation text="ofTheBracket: false,"/>
         </regex>
-        <regex pattern="when ticks\.abs\(\) &lt; Length\.ticksPerFoot =&gt;" dotAll="true" id="calculator_state.tip.inches_boundary">
-            <mutation text="when ticks.abs() &lt;= Length.ticksPerFoot =&gt;"/>
+        <regex pattern="when\s*amount\.ticks\.abs\(\)\s*&lt;\s*Length\.ticksPerFoot\s*=&gt;" dotAll="true" id="calculator_state.tip.inches_boundary">
+            <mutation text="when amount.ticks.abs() &lt;= Length.ticksPerFoot =&gt;"/>
             <mutation text="when true =&gt;"/>
         </regex>
-        <regex pattern="\(Length\(:final ticks\), Length\(:final unit\)\) =&gt; Length\(ticks, unit: unit\)," dotAll="true" id="calculator_state.tip.amount_in_its_own_unit">
-            <mutation text="(Length(:final ticks), Length(:final unit)) =&gt; amount,"/>
+        <regex pattern="\(final\s*Length\s*amount,\s*Length\(:final\s*unit\)\)\s*=&gt;\s*amount\.spelledIn\(unit\)," dotAll="true" id="calculator_state.tip.amount_in_its_own_unit">
+            <mutation text="(final Length amount, Length()) =&gt; amount,"/>
         </regex>
 
         <!-- G1 (CA-1072): row 1 is the ladder's. Which area is counted,
@@ -89,8 +89,8 @@
         </regex>
 
         <!-- G2 (CA-1073): row 2 under a note -->
-        <regex pattern="if \(stripNote != null\) return const \[\];\s*return \[\s*for \(final spelling in _arbitration\.conversions\)" dotAll="true" id="calculator_state.conversions.under_a_note">
-            <mutation text="return [ for (final spelling in _arbitration.conversions)"/>
+        <regex pattern="if\s*\(stripNote\s*!=\s*null\)\s*return\s*const\s*\[\];\s*final\s*typed\s*=" dotAll="true" id="calculator_state.conversions.under_a_note">
+            <mutation text="final typed ="/>
         </regex>
     </rules>
 

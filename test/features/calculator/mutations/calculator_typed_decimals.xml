@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- CA-1640: a text on the page without the decimals typed on the way to its number (number display rules of 17 December 2026, part N3) -->
+
+    <files>
+        <file>lib/features/calculator/presentation/bloc/calculator_bloc/calculator_state.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="offer\.value,\s*typed:\s*tape\.typedBehind\(offer\.key,\s*offer\.value\)," dotAll="true" id="calculator_state.typed.strip">
+            <mutation text="offer.value,"/>
+        </regex>
+
+        <regex pattern="typed:\s*tape\.countedAreaTyped" dotAll="true" id="calculator_state.typed.size_table">
+            <mutation text="typed: TypedDecimals.none"/>
+        </regex>
+
+        <regex pattern="final\s*typed\s*=\s*_chipRead\?\.typed\s*\?\?\s*TypedDecimals\.none;" dotAll="true" id="calculator_state.typed.conversions">
+            <mutation text="const typed = TypedDecimals.none;"/>
+        </regex>
+
+        <regex pattern="offered,\s*typed:\s*totalTyped\.withUnitChanged\(total\.unit,\s*offered\.unit\)," dotAll="true" id="calculator_state.typed.tip_total">
+            <mutation text="offered,"/>
+            <mutation text="offered, typed: totalTyped,"/>
+        </regex>
+
+        <regex pattern="_tipAmount\(value,\s*offered\),\s*typed:\s*typed\.withUnitChanged\(total\.unit,\s*offered\.unit\)," dotAll="true" id="calculator_state.typed.tip_amount">
+            <mutation text="_tipAmount(value, offered),"/>
+            <mutation text="_tipAmount(value, offered), typed: typed,"/>
+        </regex>
+
+        <regex pattern="'\$\{_lead\(operator\)\}\$\{tape\.formatter\.format\(value,\s*typed:\s*typed\)\}'" dotAll="true" id="calculator_state.typed.value_row">
+            <mutation text="'${_lead(operator)}${tape.formatter.format(value)}'"/>
+        </regex>
+
+        <regex pattern="ChainValue\(:final\s*value,\s*:final\s*typed\)\s*=&gt;\s*_offeredText\(value,\s*typed\)," dotAll="true" id="calculator_state.typed.closed_bracket">
+            <mutation text="ChainValue(:final value) =&gt; _offeredText(value),"/>
+        </regex>
+
+        <regex pattern="leftText:\s*_clashTextOf\(leftChip,\s*left,\s*leftTyped\)," dotAll="true" id="calculator_state.typed.clash">
+            <mutation text="leftText: _clashTextOf(leftChip, left),"/>
+        </regex>
+
+        <regex pattern="offered,\s*typed:\s*typed\.withUnitChanged\(value\.unit,\s*offered\.unit\)," dotAll="true" id="calculator_state.typed.offered_unit">
+            <mutation text="offered,"/>
+            <mutation text="offered, typed: typed,"/>
+        </regex>
+
+        <!-- CA-1640: the amount in the percent tip from a length rounded to 1/64in -->
+        <regex pattern="=&gt;\s*amount\.spelledIn\(unit\),\s*\(final\s*Volume\s*amount" dotAll="true" id="calculator_state.tip.amount_keeps_its_fraction">
+            <mutation text="=&gt; Length(amount.ticks, unit: unit), (final Volume amount"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculator_typed_decimals" expected-return="0">flutter test --timeout 2s test/features/calculator/units/blocs/calculator_bloc_typed_decimals_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

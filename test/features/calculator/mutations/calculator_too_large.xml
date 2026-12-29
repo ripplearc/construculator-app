@@ -19,9 +19,9 @@
         </regex>
 
         <!-- RULE CA-1201 (R4): the value of a bracket, the percent tip and the Alert write a volume in a unit it is above the limit in -->
-        <regex pattern="tape\.formatter\.format\(tape\.formatter\.asOffered\(value\)\);" dotAll="true" id="calculator_state.offered_text.above_the_limit">
-            <mutation text="tape.formatter.format(value);"/>
-            <mutation text="tape.formatter.format(tape.formatter.asLanded(value));"/>
+        <regex pattern="final\s*offered\s*=\s*tape\.formatter\.asOffered\(value\);" dotAll="true" id="calculator_state.offered_text.above_the_limit">
+            <mutation text="final offered = value;"/>
+            <mutation text="final offered = tape.formatter.asLanded(value);"/>
         </regex>
 
         <!-- RULE CA-1201 (R5): a pitch fraction above the limit is written off its value -->
@@ -30,9 +30,9 @@
         </regex>
 
         <!-- RULE CA-1201 (R4): the percent tip keeps ft³ above the limit, or writes the amount in another unit than the total -->
-        <regex pattern="formatter\.isTooLarge\(total\) \|\| formatter\.isTooLarge\(value\)\s*\? formatter\.asLanded\(total\)\s*: total;" dotAll="true" id="calculator_state.percent_tip.unit">
-            <mutation text="formatter.isTooLarge(total) ? formatter.asLanded(total) : total;"/>
-            <mutation text="formatter.isTooLarge(value) ? formatter.asLanded(total) : total;"/>
+        <regex pattern="formatter\.isTooLarge\(total,\s*typed:\s*totalTyped\)\s*\|\|\s*formatter\.isTooLarge\(value,\s*typed:\s*typed\)\s*\?\s*formatter\.asLanded\(total\)\s*:\s*total;" dotAll="true" id="calculator_state.percent_tip.unit">
+            <mutation text="formatter.isTooLarge(total, typed: totalTyped) ? formatter.asLanded(total) : total;"/>
+            <mutation text="formatter.isTooLarge(value, typed: typed) ? formatter.asLanded(total) : total;"/>
             <mutation text="formatter.asLanded(total);"/>
             <mutation text="total;"/>
         </regex>
