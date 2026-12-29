@@ -174,7 +174,11 @@ void _registerDependencies(Injector i, AppBootstrap appBootstrap) {
   );
 
   i.add<OtpVerificationBloc>(
-    () => OtpVerificationBloc(verifyOtpUseCase: i(), sendOtpUseCase: i()),
+    () => OtpVerificationBloc(
+      verifyOtpUseCase: i(),
+      sendOtpUseCase: i(),
+      resetPasswordUseCase: i(),
+    ),
   );
 
   i.add<CreateAccountBloc>(

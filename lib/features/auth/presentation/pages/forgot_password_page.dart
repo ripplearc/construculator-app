@@ -196,7 +196,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
             onResend: () {
               BlocProvider.of<OtpVerificationBloc>(
                 callingContext,
-              ).add(OtpVerificationResendRequested(contact: email));
+              ).add(OtpVerificationRecoveryResendRequested(contact: email));
             },
             onEdit: () {
               Navigator.pop(context);
