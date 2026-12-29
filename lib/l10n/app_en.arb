@@ -5645,9 +5645,9 @@
   "@calculatorViewHistoryButton": {
     "description": "The View action on the receipt card: opens history (UX Design Doc Section 1.7)"
   },
-  "calculatorToastEditingGroup": "Editing this group. Press ( ) to close it. If you type nothing, everything stays as it was.",
+  "calculatorToastEditingGroup": "Editing this group. Press (\u00a0) to close it. If you type nothing, everything stays as it was.",
   "@calculatorToastEditingGroup": {
-    "description": "Toast when a closed bracket is reopened on the calculator tape, shown the first three times only (UX Design Doc Section 5.6, 'Editing this group')"
+    "description": "Toast when a closed bracket is reopened on the calculator tape, shown the first three times only (UX Design Doc Section 5.6, 'Editing this group'). The space inside (\u00a0) is a no-break space, so the two brackets stay on one line"
   },
   "calculatorToastPartUnderSixtyTitle": "Minutes must be under 60",
   "@calculatorToastPartUnderSixtyTitle": {
@@ -5769,9 +5769,9 @@
       }
     }
   },
-  "calculatorToastTypeANumberThenBracketBody": "Type the number after {operator}, then press ( ).",
+  "calculatorToastTypeANumberThenBracketBody": "Type the number after {operator}, then press (\u00a0).",
   "@calculatorToastTypeANumberThenBracketBody": {
-    "description": "Red Alert body when the bracket key would close a bracket on an operator still waiting for its number (decision tree row 154; UX Design Doc Section 7)",
+    "description": "Red Alert body when the bracket key would close a bracket on an operator still waiting for its number (decision tree row 154; UX Design Doc Section 7). The space inside (\u00a0) is a no-break space, so the two brackets stay on one line",
     "placeholders": {
       "operator": {
         "type": "String",
@@ -5791,9 +5791,9 @@
   "@calculatorToastFinishTheEditTitle": {
     "description": "Red Alert title when the bracket key is pressed while a chip is being edited (UX Design Doc Section 5.5, row \"Edit cannot be abandoned\")"
   },
-  "calculatorToastFinishTheEditBody": "Tap the chip again to finish the edit, then press ( ).",
+  "calculatorToastFinishTheEditBody": "Tap the chip again to finish the edit, then press (\u00a0).",
   "@calculatorToastFinishTheEditBody": {
-    "description": "Red Alert body when the bracket key is pressed while a chip is being edited (UX Design Doc Section 5.5, row \"Edit cannot be abandoned\")"
+    "description": "Red Alert body when the bracket key is pressed while a chip is being edited (UX Design Doc Section 5.5, row \"Edit cannot be abandoned\"). The space inside (\u00a0) is a no-break space, so the two brackets stay on one line"
   },
   "calculatorToastAddAnOperatorFirstTitle": "Add an operator first",
   "@calculatorToastAddAnOperatorFirstTitle": {

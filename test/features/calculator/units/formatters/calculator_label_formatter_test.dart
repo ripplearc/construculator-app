@@ -1279,7 +1279,7 @@ void main() {
       const toast = CalculatorEditingGroupToast();
       expect(labels.toastTitle(toast), isNull);
       expect(labels.toastBody(toast), l10n.calculatorToastEditingGroup);
-      expect(labels.toastBody(toast), contains('Press ( ) to close it'));
+      expect(labels.toastBody(toast), contains('Press (\u00a0) to close it'));
     });
 
     test('a removed result is one sentence naming the result by its label', () {
@@ -1373,7 +1373,7 @@ void main() {
       );
       expect(
         labels.toastBody(const CalculatorFinishTheEditToast()),
-        'Tap the chip again to finish the edit, then press ( ).',
+        'Tap the chip again to finish the edit, then press (\u00a0).',
       );
       expect(
         labels.toastTitle(const CalculatorTypeANumberFirstToast(operator: '×')),
@@ -1417,13 +1417,13 @@ void main() {
         labels.toastBody(
           const CalculatorBracketNeedsANumberToast(operator: '×'),
         ),
-        'Type the number after ×, then press ( ).',
+        'Type the number after ×, then press (\u00a0).',
       );
       expect(
         labels.toastBody(
           const CalculatorBracketNeedsANumberToast(operator: '+'),
         ),
-        'Type the number after +, then press ( ).',
+        'Type the number after +, then press (\u00a0).',
       );
     });
 
