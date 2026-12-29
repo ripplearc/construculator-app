@@ -428,7 +428,7 @@ void main() {
       final totalAmount = styleOf(DocumentPriceList.totalKey, r'$1.10')!;
 
       expect(categoryLabel.fontWeight, FontWeight.w500);
-      expect(subtotalLabel.fontWeight, FontWeight.w500);
+      expect(subtotalLabel.fontWeight, FontWeight.w400);
       expect(markupLabel.fontWeight, FontWeight.w500);
       expect(subtotalLabel.fontSize, markupLabel.fontSize);
       expect(markupAmount.fontSize, categoryAmount.fontSize);
@@ -792,6 +792,74 @@ void main() {
       expect(drawn.left, greaterThanOrEqualTo(block.left));
       expect(drawn.right, lessThanOrEqualTo(block.right));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('never cuts the amount of a row on a narrow phone at the '
+        'largest text size', (tester) async {
+      tester.view.physicalSize = const Size(320, 3600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(3)),
+          child: makeTestableWidget(
+            document(
+              list: const PreviewPriceList(
+                rows: [
+                  PreviewPriceRow(
+                    category: MarkupCategory.equipment,
+                    amountCents: 12345678,
+                  ),
+                ],
+                subtotalCents: 12345679,
+                markup: PreviewMarkupRow(
+                  ratePercent: 100,
+                  amountCents: 12345680,
+                  basis: PreviewMarkupBasis.rate,
+                ),
+                totalCents: 24691359,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      for (final (rowKey, amount) in [
+        (
+          DocumentPriceList.categoryRowKey(MarkupCategory.equipment),
+          r'$123,456.78',
+        ),
+        (DocumentPriceList.subtotalKey, r'$123,456.79'),
+        (DocumentPriceList.markupKey, r'$123,456.80'),
+      ]) {
+        final text = find.text(amount);
+        final paragraph = tester.renderObject<RenderParagraph>(text);
+        expect(
+          paragraph.size.width,
+          greaterThanOrEqualTo(paragraph.getMaxIntrinsicWidth(double.infinity)),
+          reason: '$amount is cut',
+        );
+        final drawn = tester.getRect(text);
+        final row = tester.getRect(find.byKey(rowKey));
+        expect(drawn.left, greaterThanOrEqualTo(row.left + CoreSpacing.space5));
+        expect(drawn.right, closeTo(row.right - CoreSpacing.space5, 0.01));
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('draws the Total block 72 dp tall between its two lines', (
+      tester,
+    ) async {
+      await tester.pumpWidget(makeTestableWidget(document()));
+
+      const lineAbove = 2;
+      const lineBelow = 1;
+      expect(
+        tester.getSize(find.byKey(DocumentPriceList.totalKey)).height -
+            lineAbove -
+            lineBelow,
+        72,
+      );
     });
 
     testWidgets('gives the Markup row less padding than a category row', (
