@@ -35,16 +35,24 @@ void main() {
     }
   }
 
-  Future<void> answered(CalculatorBloc bloc, String keys) async {
-    press(bloc, keys);
-    await pumpEventQueue();
+  Future<void> reaches(
+    CalculatorBloc bloc,
+    bool Function(CalculatorState state) isReached,
+    void Function() act,
+  ) async {
+    final reached = bloc.stream.firstWhere(isReached);
+    act();
+    await reached;
   }
 
-  List<String> costs(CalculatorBloc bloc) => [
-    for (final chip in bloc.state.suggestions)
+  List<String> costs(CalculatorState state) => [
+    for (final chip in state.suggestions)
       if (chip.kind == CalculatorSuggestionKind.cost)
         '${chip.text} (${chip.basis})',
   ];
+
+  bool isAnswered(CalculatorState state) =>
+      state.tape.chips.length == 3 && state.stores.densities.isNotEmpty;
 
   // TODO: [CA-1569] The chip "Tap to add your price" (row 593) comes with the
   // price sheet. https://ripplearc.youtrack.cloud/issue/CA-1569
@@ -53,22 +61,28 @@ void main() {
     'until the user saves \$12.30/ft²; a volume still has no cost (row 593)',
     build: () => calculatorBlocForTests(rates: rates),
     act: (bloc) async {
-      await answered(bloc, '2 0 0 ft × 8 0 ft =');
-      expect(bloc.state.stores.densities, isNotEmpty);
-      expect(costs(bloc), isEmpty);
-      await answered(bloc, '=');
-      expect(bloc.state.tape.chips, hasLength(3));
+      await reaches(bloc, isAnswered, () => press(bloc, '2 0 0 ft × 8 0 ft ='));
+      expect(costs(bloc.state), isEmpty);
 
-      await rates.updateRate(
-        const StoredRate(unit: RateUnit.squareFoot, dollars: 12.3),
+      press(bloc, '=');
+      await reaches(
+        bloc,
+        (state) => costs(state).isNotEmpty,
+        () => rates.updateRate(
+          const StoredRate(unit: RateUnit.squareFoot, dollars: 12.3),
+        ),
       );
-      await pumpEventQueue();
-      expect(costs(bloc), ['\$196,800.00 (\$12.30/ft²)']);
+      expect(bloc.state.tape.chips, hasLength(3));
+      expect(costs(bloc.state), ['\$196,800.00 (\$12.30/ft²)']);
 
-      await answered(bloc, 'C 2 yd yd yd');
+      await reaches(
+        bloc,
+        (state) => state.valueText == '2yd³' && state.suggestions.isNotEmpty,
+        () => press(bloc, 'C 2 yd yd yd'),
+      );
     },
     verify: (bloc) {
-      expect(costs(bloc), isEmpty);
+      expect(costs(bloc.state), isEmpty);
       expect(
         bloc.state.suggestions.map((chip) => chip.kind),
         everyElement(CalculatorSuggestionKind.materialWeight),
@@ -81,15 +95,20 @@ void main() {
     'in a row stays (row 627)',
     build: () => calculatorBlocForTests(rates: rates),
     act: (bloc) async {
-      await answered(bloc, '2 0 0 ft × 8 0 ft =');
-      for (final dollars in const [12.3, 14.0, 15.0]) {
-        await rates.updateRate(
-          StoredRate(unit: RateUnit.squareFoot, dollars: dollars),
-        );
-      }
-      await pumpEventQueue();
+      await reaches(bloc, isAnswered, () => press(bloc, '2 0 0 ft × 8 0 ft ='));
+      await reaches(
+        bloc,
+        (state) => costs(state).any((cost) => cost.contains('\$15.00/ft²')),
+        () async {
+          for (final dollars in const [12.3, 14.0, 15.0]) {
+            await rates.updateRate(
+              StoredRate(unit: RateUnit.squareFoot, dollars: dollars),
+            );
+          }
+        },
+      );
     },
-    verify: (bloc) => expect(costs(bloc), ['\$240,000.00 (\$15.00/ft²)']),
+    verify: (bloc) => expect(costs(bloc.state), ['\$240,000.00 (\$15.00/ft²)']),
   );
 
   group('with a price saved for every unit', () {
@@ -102,10 +121,13 @@ void main() {
     blocTest<CalculatorBloc, CalculatorState>(
       'an area over the sheet limit read in acres keeps its cost (row 624)',
       build: bloc,
-      act: (bloc) => answered(bloc, '2 0 0 ft × 8 0 ft = acre'),
+      act: (bloc) => reaches(
+        bloc,
+        (state) => state.valueText == '0.3673acre' && costs(state).isNotEmpty,
+        () => press(bloc, '2 0 0 ft × 8 0 ft = acre'),
+      ),
       verify: (bloc) {
-        expect(bloc.state.valueText, '0.3673acre');
-        expect(costs(bloc), ['\$196,800.00 (\$12.30/ft²)']);
+        expect(costs(bloc.state), ['\$196,800.00 (\$12.30/ft²)']);
       },
     );
 
@@ -113,26 +135,42 @@ void main() {
       'the cost comes before the weights of a volume, and = lands it',
       build: bloc,
       act: (bloc) async {
-        await answered(bloc, '2 yd yd yd');
+        await reaches(
+          bloc,
+          (state) => state.valueText == '2yd³' && state.suggestions.length > 1,
+          () => press(bloc, '2 yd yd yd'),
+        );
         expect(bloc.state.suggestions.first.text, '\$300.00');
-        expect(bloc.state.suggestions, hasLength(greaterThan(1)));
-        await answered(bloc, '=');
+        await reaches(
+          bloc,
+          (state) => state.labelKeyId == MaterialCost.key,
+          () => press(bloc, '='),
+        );
       },
-      verify: (bloc) {
-        expect(bloc.state.labelKeyId, MaterialCost.key);
-        expect(bloc.state.valueText, '\$300.00');
-      },
+      verify: (bloc) => expect(bloc.state.valueText, '\$300.00'),
     );
 
     blocTest<CalculatorBloc, CalculatorState>(
       'a length on the display reads no price, and C forgets the ones read',
       build: bloc,
       act: (bloc) async {
-        await answered(bloc, '2 2 ft');
+        await reaches(
+          bloc,
+          (state) => state.valueText == '22ft',
+          () => press(bloc, '2 2 ft'),
+        );
         expect(bloc.state.stores, const TradeStores());
-        await answered(bloc, 'C 1 8 0 ft ft');
-        expect(bloc.state.stores.rates, isNotEmpty);
-        await answered(bloc, 'C');
+        await reaches(
+          bloc,
+          (state) =>
+              state.valueText == '180ft²' && state.stores.rates.isNotEmpty,
+          () => press(bloc, 'C 1 8 0 ft ft'),
+        );
+        await reaches(
+          bloc,
+          (state) => state.tape == const Tape(),
+          () => press(bloc, 'C'),
+        );
       },
       verify: (bloc) => expect(bloc.state.stores, const TradeStores()),
     );
@@ -141,17 +179,25 @@ void main() {
       'a deleted sheet size leaves every price and the cost chip (row 666)',
       build: bloc,
       act: (bloc) async {
-        await answered(bloc, '1 8 0 ft ft');
-        bloc.add(CalculatorSizeRowDeleted(bloc.state.sizeTable!.rows.first.id));
-        await pumpEventQueue();
+        await reaches(
+          bloc,
+          (state) => state.valueText == '180ft²' && costs(state).isNotEmpty,
+          () => press(bloc, '1 8 0 ft ft'),
+        );
+        await reaches(
+          bloc,
+          (state) => state.stores.sheetSizes.length == 2,
+          () => bloc.add(
+            CalculatorSizeRowDeleted(bloc.state.sizeTable!.rows.first.id),
+          ),
+        );
       },
       verify: (bloc) {
-        expect(bloc.state.stores.sheetSizes, hasLength(2));
         expect(
           bloc.state.stores.rates,
           hasLength(FakeCalculatorRatesRepository.everyPrice.length),
         );
-        expect(costs(bloc), ['\$2,214.00 (\$12.30/ft²)']);
+        expect(costs(bloc.state), ['\$2,214.00 (\$12.30/ft²)']);
       },
     );
   });
@@ -166,19 +212,22 @@ void main() {
     },
     build: () => harness.createBloc(),
     act: (bloc) async {
-      await answered(bloc, '1 2 ft ft + 1 m m =');
-      expect(bloc.state.valueText, '22.76ft²');
-      harness.announce(
-        harness.userWith({
-          'calculator': {'system': 'metric'},
-        }),
+      await reaches(
+        bloc,
+        (state) => state.valueText == '22.76ft²' && isAnswered(state),
+        () => press(bloc, '1 2 ft ft + 1 m m ='),
       );
-      await pumpEventQueue();
+      await reaches(
+        bloc,
+        (state) =>
+            state.valueText == '2.11m²' && state.stores.densities.isNotEmpty,
+        () => harness.announce(
+          harness.userWith({
+            'calculator': {'system': 'metric'},
+          }),
+        ),
+      );
     },
-    verify: (bloc) {
-      expect(bloc.state.valueText, '2.11m²');
-      expect(bloc.state.tape.chips, hasLength(3));
-      expect(bloc.state.stores.densities, isNotEmpty);
-    },
+    verify: (bloc) => expect(bloc.state.tape.chips, hasLength(3)),
   );
 }
