@@ -71,6 +71,10 @@ final class CalculatorSuggestion extends Equatable {
   /// $12.30/ft²; `null` when the chip states none.
   final String? basis;
 
+  /// The price the user typed, $150.00/yd³, when [basis] is a price
+  /// converted from it, $5.5556/ft³; `null` for every other chip.
+  final String? typedPrice;
+
   /// A chip of the strip offering [value] under [key], drawn as [kind].
   const CalculatorSuggestion({
     required this.key,
@@ -81,6 +85,7 @@ final class CalculatorSuggestion extends Equatable {
     this.weight,
     this.cost,
     this.basis,
+    this.typedPrice,
   });
 
   @override
@@ -93,5 +98,6 @@ final class CalculatorSuggestion extends Equatable {
     weight,
     cost,
     basis,
+    typedPrice,
   ];
 }

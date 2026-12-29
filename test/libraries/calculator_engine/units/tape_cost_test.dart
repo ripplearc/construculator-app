@@ -360,11 +360,29 @@ void main() {
     });
 
     test('an edit of an answer that a unit key wrote in board feet or in '
-        'acres prices the number on screen: 10bf at \$6.50/ft³ costs \$5.42, '
+        'acres, on a tape saved while such a value had a cost, prices the '
+        'number on screen: 10bf at \$6.50/ft³ costs \$5.42, '
         'and 0.2548acre at \$12.30/ft² costs \$136,518.78', () {
       const cubicFoot = CostRate(unit: RateUnit.cubicFoot, dollars: 6.5);
-      final board = costed(pressed('2 in × 6 in × 5 ft = bf'), cubicFoot);
-      final lot = costed(pressed('1 0 0 ft × 1 0 0 ft = ac'), squareFoot);
+      Tape savedWithCost(Tape tape, CostRate rate) {
+        final value = (tape.chips.last as ResultChip).value;
+        return changed(
+          tape.landAnswer(
+            MaterialCost.key,
+            trades.costAt(rate, value)!.cost,
+            rate: rate,
+          ),
+        );
+      }
+
+      final board = savedWithCost(
+        pressed('2 in × 6 in × 5 ft = bf'),
+        cubicFoot,
+      );
+      final lot = savedWithCost(
+        pressed('1 0 0 ft × 1 0 0 ft = ac'),
+        squareFoot,
+      );
 
       final longer = pressed('tap:2 ⌫ ⌫ 1 0 ft tap:2', tape: board);
       final wider = pressed('tap:1 ⌫ ⌫ ⌫ ⌫ 1 1 1 ft tap:1', tape: lot);
@@ -399,6 +417,50 @@ void main() {
         ]);
       },
     );
+
+    test('an edit that turns the volume before a cost into board feet takes '
+        'the cost away, also when the number on screen stays: 1ft³ × 5 and '
+        '12bf × 5 both read 60bf, and lumber has no price per ft³', () {
+      const cubicFoot = CostRate(unit: RateUnit.cubicFoot, dollars: 6.5);
+      final answered = pressed('1 ft ft ft × 5 = bf');
+      final value = (answered.chips.last as ResultChip).value;
+      final tape = changed(
+        answered.landAnswer(
+          MaterialCost.key,
+          trades.costAt(cubicFoot, value)!.cost,
+          rate: cubicFoot,
+        ),
+      );
+
+      final edited = pressed('tap:0 ⌫ ⌫ ⌫ ⌫ 1 2 bf tap:0', tape: tape);
+
+      expect(texts(tape), ['1ft³', '×5', 'Calc60bf', 'Cost\$32.50']);
+      expect(texts(edited), ['12bf', '×5', 'Calc60bf']);
+    });
+
+    test('only a cost waits for its value to change: a Volume accepted after '
+        'an Area follows the height, though the edit leaves the Area as it '
+        'was: 10ft × 20ft × 8ft is 59.26yd³, and at 4ft it is 29.63yd³', () {
+      Tape accepted(Tape tape, String key) => changed(
+        tape.landAnswer(
+          key,
+          const DeterministicRules()
+              .answersFor(tape.namedValues, formatter: formatter)
+              .firstWhere((answer) => answer.key == key)
+              .value,
+        ),
+      );
+      final area = accepted(
+        pressed('[Length] 1 0 ft [Width] 2 0 ft [Height] 8 ft'),
+        DeterministicRules.areaKey,
+      );
+      final tape = accepted(area, DeterministicRules.volumeKey);
+
+      final edited = pressed('tap:2 ⌫ ⌫ 4 ft tap:2', tape: tape);
+
+      expect(texts(tape).skip(3), ['Area200ft²', 'Volume59.26yd³']);
+      expect(texts(edited).skip(3), ['Area200ft²', 'Volume29.63yd³']);
+    });
 
     test('a count\'s cost follows the count when the area before both is '
         'edited: 180ft² to 90ft² halves the sheets and the cost', () {

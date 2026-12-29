@@ -6,7 +6,8 @@
          can price (RULES 5-7); the shown quantity, the formula, the waste
          and the per-thousand basis (RULES 8-13); the recount after a pill
          edit (RULES 14-15); the trades' guard (RULE 16); a typed value and
-         the unit a volume was first shown in (RULES A1-A8, row 624). -->
+         the units an area and a volume were first made and shown in (RULES
+         A1, A3, A5, A6 and A8; row 624). -->
 
     <files>
         <file>lib/libraries/calculator_engine/cost.dart</file>
@@ -196,12 +197,6 @@
             <mutation text="if (!isTyped) return stored;"/>
         </regex>
 
-        <!-- RULE A4 (row 624): an area is priced in the unit a tap wrote it
-             in, not the one it was first made in -->
-        <regex pattern="Area\(:final firstMadeIn\) =&gt; value\.spelledIn\(firstMadeIn\)," dotAll="true" id="cost.of.area_first_made_in">
-            <mutation text="Area() =&gt; value,"/>
-        </regex>
-
         <!-- RULE A5 (row 624): a unit tap forgets the unit an area was first
              made in -->
         <regex pattern="Area\(squareTicks, unit: unit, firstMadeIn: firstMadeIn\);" dotAll="true" id="cost.area.tap_forgets_first_made">
@@ -211,14 +206,6 @@
         <!-- RULE A6: the first-made unit of an area is left out of equality -->
         <regex pattern="\[squareTicks, unit, firstMadeIn\]" dotAll="true" id="cost.area.props_first_made">
             <mutation text="[squareTicks, unit]"/>
-        </regex>
-
-        <!-- RULE A7 (rows 624 and 625): a volume is priced in the unit a tap
-             or a new System of units wrote it in, or in the ft³ it was made
-             in, not in the unit it was first shown in -->
-        <regex pattern="Volume\(:final firstShownIn\) =&gt; value\.spelledIn\(firstShownIn\)," dotAll="true" id="cost.of.first_shown">
-            <mutation text=""/>
-            <mutation text="Volume(:final firstMadeIn) =&gt; value.spelledIn(firstMadeIn),"/>
         </regex>
 
         <!-- RULE A8: a volume does not keep the unit it was first shown in: a

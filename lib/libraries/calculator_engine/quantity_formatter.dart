@@ -369,8 +369,8 @@ class QuantityFormatter extends Equatable {
   String formatPieceSize(PieceSize size) =>
       '${formatStoredLength(size.width)} x ${formatStoredLength(size.height)}';
 
-  /// A rate as the Rate pill and the rates list write it: the dollars with
-  /// two decimals, or up to four for a price under a cent
+  /// A rate as the Rate pill and the rates list write it: the dollars as
+  /// they were typed, with two decimals at least
   /// ([DecimalRules.rate]), a slash, and what they are per — "$12.30/ft²",
   /// "$14.50/sheet", "$412.00/1,000bf", "$0.004/ft²" (Section 9, "Cost";
   /// decision tree rows 233, 590, 593 and 679). The cost of a price under a
@@ -378,6 +378,21 @@ class QuantityFormatter extends Equatable {
   String formatRate(CostRate rate) =>
       '\$${_numbers.write(rate.dollars, DecimalRules.rate, groupThousands: true)}'
       '/${rate.unit.basis}';
+
+  /// A price converted from the one the user typed for another unit
+  /// ([MaterialCost.rateOnScreen]), by [DecimalRules.convertedRate]:
+  /// "$5.5556/ft³", "$0.00069/in²", and "Under $0.000001/in²" for one too
+  /// small to write, never "$0.00/in²" (number display rules of 17 December
+  /// 2026, part N10).
+  String formatConvertedRate(CostRate rate) {
+    const rules = DecimalRules.convertedRate;
+    final isTooSmall =
+        rate.dollars > 0 && _numbers.round(rate.dollars, rules) == 0;
+    final price = isTooSmall
+        ? '$under \$${rules.smallestStep}'
+        : '\$${_numbers.write(rate.dollars, rules, groupThousands: true)}';
+    return '$price/${rate.unit.basis}';
+  }
 
   /// A waste factor as the Waste pill writes it: the percent as a plain
   /// number and the sign, "0%", "7%", "12.5%" (rows 233 and 235).
@@ -643,10 +658,20 @@ class QuantityFormatter extends Equatable {
     ];
   }
 
+  /// The unit of an area or a volume as it is written after the number:
+  /// "ft²", "acre", "in³", "bf"; empty for any other quantity.
+  static String unitText(Quantity value) => switch (value) {
+    Area(unit: Unit.acre) => Unit.acre.suffix,
+    Area(:final unit) => '${unit.suffix}²',
+    Volume(unit: Unit.boardFoot) => Unit.boardFoot.suffix,
+    Volume(:final unit) => '${unit.suffix}³',
+    _ => '',
+  };
+
   String _area(Area value, bool group, int typed) => _numberOrWords(
     _areaInUnit(value),
     _areaRules(value.unit),
-    value.unit == Unit.acre ? Unit.acre.suffix : '${value.unit.suffix}²',
+    unitText(value),
     typed: typed,
     group: group,
   );
@@ -668,9 +693,7 @@ class QuantityFormatter extends Equatable {
   String _volume(Volume value, bool group, int typed) => _numberOrWords(
     _volumeInUnit(value),
     DecimalRules.volume,
-    value.unit == Unit.boardFoot
-        ? Unit.boardFoot.suffix
-        : '${value.unit.suffix}³',
+    unitText(value),
     typed: typed,
     group: group,
   );

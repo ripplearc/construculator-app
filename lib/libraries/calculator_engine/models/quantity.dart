@@ -319,8 +319,8 @@ final class Area extends Quantity {
   final Rational? exactSquareInches;
 
   /// The unit the answer was first made in, before any unit tap. A unit tap
-  /// ([spelledIn]) changes [unit] only and keeps this one, so the cost of
-  /// the answer stays as it was first made (row 624).
+  /// ([spelledIn]) changes [unit] only and keeps this one. The cost does not
+  /// read it: it follows [unit] (CA-1642).
   final Unit firstMadeIn;
 
   /// [squareTicks] written in [unit], first made in [firstMadeIn], which is
@@ -394,9 +394,8 @@ final class Volume extends Quantity {
   /// The unit the screen first showed the volume in: the unit an answer
   /// landed in ([shownAsAnswerUnder]), 450ft³ in yd³ under Imperial, and
   /// the unit it was written in for any other volume, so ( 50ft³ ) = is
-  /// first shown in ft³. A unit tap and a new System of units keep it, so
-  /// neither changes the cost of the answer (rules 4.14 and 4.15; row 624:
-  /// "Cost keeps the amount as it was first shown").
+  /// first shown in ft³. A unit tap and a new System of units keep it. The
+  /// cost does not read it: it follows [unit] (CA-1642).
   final Unit firstShownIn;
 
   /// [cubicFeet] written in [unit], first made in [firstMadeIn] and first

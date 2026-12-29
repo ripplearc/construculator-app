@@ -161,8 +161,9 @@ class CalculatorLabelFormatter {
   /// chip (term 2.10; decision tree rows 231 and 588): a sheet count with
   /// its size, "5.63 sheets (48in x 96in)", a weight with its material,
   /// "4.05 ton (concrete)", and a cost with its rate, "\$300.00
-  /// (\$150.00/yd³)"; every other chip its value as the tape's formatter
-  /// wrote it.
+  /// (\$150.00/yd³)", or with the price of the unit on screen and the typed
+  /// price it comes from, "\$11.11 (\$5.5556/ft³ (from your \$150.00/yd³))"
+  /// (CA-1642); every other chip its value as the tape's formatter wrote it.
   String suggestionText(CalculatorSuggestion suggestion) =>
       switch (suggestion) {
         CalculatorSuggestion(
@@ -177,6 +178,16 @@ class CalculatorLabelFormatter {
           basis: final material?,
         ) =>
           l10n.calculatorOfferWeight(text, material),
+        CalculatorSuggestion(
+          kind: CalculatorSuggestionKind.cost,
+          :final text,
+          basis: final price?,
+          typedPrice: final typed?,
+        ) =>
+          l10n.calculatorOfferCost(
+            text,
+            l10n.calculatorConvertedPrice(price, typed),
+          ),
         CalculatorSuggestion(
           kind: CalculatorSuggestionKind.cost,
           :final text,
@@ -812,6 +823,9 @@ class CalculatorLabelFormatter {
       ),
       _ => l10n.calculatorToastMaterialsNeedsLengthTitle(_keyName(key)),
     },
+    CalculatorNoPriceToast() => l10n.calculatorToastLastKeyPressDidNothingTitle(
+      _keyName(MaterialsKey.cost),
+    ),
     CalculatorBesideNamedSizesToast(:final unit) =>
       l10n.calculatorToastLastKeyPressDidNothingTitle(_unitKeyName(unit)),
     CalculatorOnlyHeightGoesWithAnAreaToast(:final key) ||
@@ -936,6 +950,16 @@ class CalculatorLabelFormatter {
     CalculatorVolumeMoreThanZeroToast() =>
       l10n.calculatorToastVolumeMoreThanZeroBody,
     final CalculatorMaterialsKeyNeedsToast toast => needsBody(toast),
+    CalculatorNoPriceToast(:final unitText, key: null) =>
+      l10n.calculatorToastNoPriceBody(unitText),
+    CalculatorNoPriceToast(:final unitText, :final key?, amountText: null) =>
+      l10n.calculatorToastNoPricePressBody(unitText, _unitKeyName(key)),
+    CalculatorNoPriceToast(:final unitText, :final key?, :final amountText?) =>
+      l10n.calculatorToastNoPricePressForBody(
+        unitText,
+        _unitKeyName(key),
+        amountText,
+      ),
     CalculatorBesideNamedSizesToast(
       raisesToAVolume: true,
       sizeKeys: [final key],

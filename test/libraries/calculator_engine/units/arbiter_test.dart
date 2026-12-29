@@ -1181,66 +1181,48 @@ void main() {
         );
       });
 
-      test('a unit tap never changes the cost: 2ft³ with \$150.00/yd³ saved '
-          'offers \$11.11, and still \$11.11 after Yards writes it in yd³, '
-          'never \$10.50 (row 624, Case 4)', () {
-        final linked = TradeStores(
-          rates: const [
-            CostRate(unit: RateUnit.cubicFoot, dollars: 150 / 27),
-            CostRate(unit: RateUnit.cubicYard, dollars: 150),
-          ],
+      test('the cost follows a unit tap: 2ft³ with \$150.00/yd³ saved offers '
+          '\$11.11, \$11.10 after Yards writes it as 0.074yd³, and \$11.11 '
+          'again after Feet (number display rules, rules B13 and N10)', () {
+        const linked = TradeStores(
+          rates: [CostRate(unit: RateUnit.cubicYard, dollars: 150)],
         );
         final made = pressed('2 ft ft ft');
         final tapped = pressed('yd', tape: made);
+        final back = pressed('ft', tape: tapped);
 
         expect(row(arbiter.arbitrate(made, linked)).first, 'Cost: \$11.11');
-        expect(row(arbiter.arbitrate(tapped, linked)).first, 'Cost: \$11.11');
-        expect(
-          arbiter.arbitrate(tapped, linked).offers.first.cost!.rate.unit,
-          RateUnit.cubicFoot,
-        );
+        expect(row(arbiter.arbitrate(tapped, linked)).first, 'Cost: \$11.10');
+        expect(row(arbiter.arbitrate(back, linked)).first, 'Cost: \$11.11');
       });
 
-      test(
-        'a volume that lands in yd³ is priced in yd³, the unit it was '
-        'first shown in: 50 Feet Feet × 9 Feet = shows 16.67yd³ and '
-        'offers 16.67yd³ × \$150.00 = \$2,500.50, still \$2,500.50 after '
-        'Feet writes it as 450ft³, and the box of Width 30ft, Length 4ft, '
-        'Height 4in lands 1.48yd³ that costs \$222.00 (rows 624 and 625)',
-        () {
-          final linked = TradeStores(
-            rates: const [
-              CostRate(unit: RateUnit.cubicFoot, dollars: 150 / 27),
-              CostRate(unit: RateUnit.cubicYard, dollars: 150),
-            ],
-          );
-          final calc = pressed('5 0 ft ft × 9 ft =');
-          final inFeet = pressed('ft', tape: calc);
-          final box = pressed('[Width] 3 0 ft [Length] 4 ft [Height] 4 in');
-          final volume = arbiter
-              .arbitrate(box, linked)
-              .offers
-              .firstWhere((offer) => offer.key == DeterministicRules.volumeKey);
-          final slab = accepted(box, volume);
+      test('a volume that lands in yd³ is priced in yd³: 50 Feet Feet × 9 '
+          'Feet = shows 16.67yd³ and offers \$2,500.50, then 450 × \$150.00 '
+          '÷ 27 = \$2,500.00 after Feet writes it as 450ft³, and the box of '
+          'Width 30ft, Length 4ft, Height 4in lands 1.48yd³ that costs '
+          '\$222.00', () {
+        const linked = TradeStores(
+          rates: [CostRate(unit: RateUnit.cubicYard, dollars: 150)],
+        );
+        final calc = pressed('5 0 ft ft × 9 ft =');
+        final inFeet = pressed('ft', tape: calc);
+        final box = pressed('[Width] 3 0 ft [Length] 4 ft [Height] 4 in');
+        final volume = arbiter
+            .arbitrate(box, linked)
+            .offers
+            .firstWhere((offer) => offer.key == DeterministicRules.volumeKey);
+        final slab = accepted(box, volume);
 
-          expect(
-            row(arbiter.arbitrate(calc, linked)).first,
-            'Cost: \$2,500.50',
-          );
-          expect(
-            arbiter.arbitrate(calc, linked).offers.first.cost!.rate.unit,
-            RateUnit.cubicYard,
-          );
-          expect(
-            row(arbiter.arbitrate(inFeet, linked)).first,
-            'Cost: \$2,500.50',
-          );
-          expect(
-            row(arbiter.arbitrate(slab, linked)),
-            contains('Cost: \$222.00'),
-          );
-        },
-      );
+        expect(row(arbiter.arbitrate(calc, linked)).first, 'Cost: \$2,500.50');
+        expect(
+          row(arbiter.arbitrate(inFeet, linked)).first,
+          'Cost: \$2,500.00',
+        );
+        expect(
+          row(arbiter.arbitrate(slab, linked)),
+          contains('Cost: \$222.00'),
+        );
+      });
 
       test('under Metric a Calc volume in feet stays in ft³ and is priced '
           'there: 50 Feet Feet × 9 Feet = offers 450ft³ × \$6.50 = '

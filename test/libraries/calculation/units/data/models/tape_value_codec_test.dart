@@ -314,15 +314,10 @@ void main() {
       expect((restored.last as Volume).unit, Unit.yard);
     });
 
-    test('a volume keeps the unit it was first shown in through the row, so a '
-        'restored cost is the same: 450ft³ that landed in yd³ and that Feet '
-        'wrote back names yd³ and costs \$2,500.50, a 50ft³ first shown in '
-        'ft³ that Yards wrote in yd³ names ft³, and a row without the unit '
-        'reads as first shown in the unit it is spelled in (row 624)', () {
-      const rates = [
-        CostRate(unit: RateUnit.cubicFoot, dollars: 6.5),
-        CostRate(unit: RateUnit.cubicYard, dollars: 150),
-      ];
+    test('a volume keeps the unit it was first shown in through the row: '
+        '450ft³ that landed in yd³ and that Feet wrote back names yd³, and a '
+        'row without the unit reads as first shown in the unit it is spelled '
+        'in', () {
       final landed = const Volume(
         450,
       ).shownAsAnswerUnder(MeasurementSystem.imperial);
@@ -334,9 +329,6 @@ void main() {
                 'chips[0].value',
               )
               as Volume;
-      String cost(Volume value) => const QuantityFormatter().format(
-        const Trades().costFor(value, rates)!.cost,
-      );
 
       expect(TapeValueCodec.quantity(landed), {
         'dim': 'volume',
@@ -353,9 +345,6 @@ void main() {
       for (final value in [landed, backInFeet, inYards]) {
         expect(restored(value), value);
       }
-      expect(cost(restored(landed)), '\$2,500.50');
-      expect(cost(restored(backInFeet)), '\$2,500.50');
-      expect(cost(restored(inYards)), '\$325.00');
       final older = TapeValueCodec.quantityFrom({
         'dim': 'volume',
         'value': 450,
@@ -380,16 +369,11 @@ void main() {
       );
     });
 
-    test('a restored 100ft² that Yards wrote as 11.11yd² is still priced at '
-        'the ft² rate, \$1,230.00, never the \$1,366.67 of 11.11yd² at '
-        '\$123.00/yd², and a row with no first unit reads as made in the unit '
-        'it is spelled in (row 624: a unit tap never changes the cost)', () {
+    test('a restored 100ft² that Yards wrote as 11.11yd² still names ft², and '
+        'a row with no first unit reads as made in the unit it is spelled '
+        'in', () {
       const squareTicksPerSquareFoot =
           Area.squareTicksPerSquareInch * Area.squareInchesPerSquareFoot;
-      const rates = [
-        CostRate(unit: RateUnit.squareFoot, dollars: 12.3),
-        CostRate(unit: RateUnit.squareYard, dollars: 123),
-      ];
       final inYards = const Area(
         100.0 * squareTicksPerSquareFoot,
       ).spelledIn(Unit.yard);
@@ -404,12 +388,7 @@ void main() {
         'unit': 'yard',
       }, 'chips[0].value');
 
-      expect(
-        const QuantityFormatter().format(
-          const Trades().costFor(restored, rates)!.cost,
-        ),
-        '\$1,230.00',
-      );
+      expect((restored as Area).firstMadeIn, Unit.foot);
       expect((older as Area).firstMadeIn, Unit.yard);
     });
 

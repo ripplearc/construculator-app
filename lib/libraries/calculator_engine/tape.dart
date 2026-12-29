@@ -565,6 +565,25 @@ final class TapeEditFailed extends TapeOutcome {
   List<Object?> get props => [failure, edited, workedFrom];
 }
 
+/// The Cost key refused on a value in a unit the app has no price per, an
+/// acre or an in³: "The app has no price per acre. Press Feet for 16,000ft²,
+/// then press Cost." (CA-1642). The tape stays as it was.
+final class TapeNoPriceRefused extends TapeOutcome {
+  /// The value on the display, in the unit with no price.
+  final Quantity value;
+
+  /// The unit key that writes [value] in a unit with a price, Feet or, when
+  /// that number is too large, Yards, and the value the display shows after
+  /// it; `null` when neither key does.
+  final ({Unit key, Quantity? value})? pricedAfter;
+
+  /// The refusal of Cost on [value], which [pricedAfter] can undo.
+  const TapeNoPriceRefused(this.value, {this.pricedAfter});
+
+  @override
+  List<Object?> get props => [value, pricedAfter];
+}
+
 /// A Materials key refused because the display shows a value of another
 /// kind than the key takes, or nothing at all (decision tree row 623):
 /// 5 Lbs then Fence is refused with "Fence needs a length" / "5lbs is a
@@ -1321,8 +1340,25 @@ class Tape extends Equatable {
       Area(:final squareTicks) when !squareTicks.isFinite || squareTicks <= 0 =>
         const TapeRefused(TapeRefusal.areaMustBeMoreThanZero),
       null => _refusedForItsKind(key),
+      final value when key == MaterialsKey.cost && RateUnit.of(value) == null =>
+        _refusedForNoPrice(value),
       _ => null,
     };
+  }
+
+  TapeOutcome _refusedForNoPrice(Quantity value) {
+    for (final unit in const [Unit.foot, Unit.yard]) {
+      if (pressUnit(unit) case TapeChanged(:final tape)) {
+        return TapeNoPriceRefused(
+          value,
+          pricedAfter: (
+            key: unit,
+            value: tape._valueShownBy(tape.beingTyped ?? tape.chips.last),
+          ),
+        );
+      }
+    }
+    return TapeNoPriceRefused(value);
   }
 
   TapeOutcome? _refusedForItsKind(MaterialsKey key) {
@@ -3816,7 +3852,15 @@ class Tape extends Equatable {
             when removesStale && broken.contains(index - 1):
           rebuilt = null;
         case final ResultChip result:
-          rebuilt = _with(kept)._rebuilt(result, failsAsError: removesStale);
+          final remade = _with(
+            kept,
+          )._rebuilt(result, failsAsError: removesStale);
+          rebuilt =
+              remade != null &&
+                  result.rate != null &&
+                  _with(kept)._pricesTheSameAs(_until(index))
+              ? result
+              : remade;
         case final ErrorChip error
             when !_isDivisionByZeroBeforeItsDivisor(index):
           rebuilt = _with(
@@ -4083,6 +4127,20 @@ class Tape extends Equatable {
     };
   }
 
+  Tape _until(int index) => _with(chips.sublist(0, index));
+
+  bool _pricesTheSameAs(Tape before) {
+    // An accepted cost is priced again only when the value it was made from
+    // changes: a chip opened and closed with no edit leaves the cost as it
+    // was accepted, also when a unit key or a new System of units has
+    // written that value in another unit since (row 761).
+    return switch ((pricedChip, before.pricedChip)) {
+      (ResultChip(value: final now), ResultChip(value: final was)) =>
+        _isSameAmount(now, was) && _unitOf(now) == _unitOf(was),
+      _ => false,
+    };
+  }
+
   ResultChip? _recosted(ResultChip cost, CostRate rate) {
     // A cost is made again from the value the tape ends on — the chips
     // before the cost, as the rebuild hands them — at the rate it was priced
@@ -4104,7 +4162,7 @@ class Tape extends Equatable {
       rate,
       value,
       isSheetCount: isSheetCount,
-      isTyped: priced is ValueChip,
+      isTyped: priced is ValueChip && priced.showsItsWholeValue(parser),
     )) {
       final made? => ResultChip(key: cost.key, value: made.cost, rate: rate),
       null => null,

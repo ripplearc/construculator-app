@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE COST FOLLOWS THE NUMBER ON SCREEN (CA-1642; number display
+         rules of 17 December 2026, part N10). The ids that end in .repaired
+         stand for rules of cost.xml, cost_at_rate.xml, arbiter_weight_cost.xml,
+         tape_cost.xml and decimal_number_formatter.xml whose code changed -->
+
+    <files>
+        <file>lib/libraries/calculator_engine/cost.dart</file>
+        <file>lib/libraries/calculator_engine/arbiter.dart</file>
+        <file>lib/libraries/calculator_engine/tape.dart</file>
+        <file>lib/libraries/calculator_engine/quantity_formatter.dart</file>
+        <file>lib/libraries/calculator_engine/decimal_number_formatter.dart</file>
+        <file>lib/libraries/calculator_engine/models/chip.dart</file>
+    </files>
+
+    <rules>
+        <!-- Which price a unit takes: its own, else the last one saved in its group -->
+        <regex pattern="power\s+&gt;=\s+2\s+&amp;&amp;\s+power\s+==\s+other\.power;" dotAll="true" id="cost.linked">
+            <mutation text="power == other.power;"/>
+            <mutation text="power &gt;= 2;"/>
+            <mutation text="power &gt; 2 &amp;&amp; power == other.power;"/>
+            <mutation text="power &gt;= 1 &amp;&amp; power == other.power;"/>
+        </regex>
+        <regex pattern="rates\.where\(\(rate\)\s+=&gt;\s+rate\.unit\s+==\s+unit\)\.firstOrNull\s+\?\?" dotAll="true" id="cost.of.own_price">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="rates\.where\(\(rate\)\s+=&gt;\s+rate\.unit\.isLinkedTo\(unit\)\)\.lastOrNull;" dotAll="true" id="cost.of.last_saved">
+            <mutation text="rates.where((rate) =&gt; rate.unit.isLinkedTo(unit)).firstOrNull;"/>
+            <mutation text="null;"/>
+        </regex>
+        <regex pattern="if\s+\(rate\s+==\s+null\s+\|\|\s+!rate\.isUsable\)\s+return\s+null;\s+return\s+MaterialCost\(quantity:\s+value,\s+rate:\s+rate,\s+isTyped:\s+isTyped\);" dotAll="true" id="cost.of.unusable_rate_used.repaired">
+            <mutation text="if (rate == null) return null; return MaterialCost(quantity: value, rate: rate, isTyped: isTyped);"/>
+            <mutation text="if (rate == null || !rate.isUsable) return null; return MaterialCost(quantity: value, rate: rate);"/>
+        </regex>
+        <regex pattern="_\s+=&gt;\s+RateUnit\.of\(value\),\s+\};\s+if\s+\(unit\s+==\s+null\)\s+return\s+null;" dotAll="true" id="cost.of.unit_on_screen">
+            <mutation text="_ =&gt; RateUnit.of(value) ?? RateUnit.squareFoot, }; if (unit == null) return null;"/>
+        </regex>
+
+        <!-- Which accepted price still prices a value after an edit -->
+        <regex pattern="rate\.unit\.power\s+==\s+1\s+\|\|\s+rate\.unit\.power\s+==\s+3\s+&amp;&amp;\s+!isMadeInBoardFeet," dotAll="true" id="cost.at.lumber.repaired">
+            <mutation text="rate.unit.power == 1,"/>
+            <mutation text="rate.unit.power == 3 &amp;&amp; !isMadeInBoardFeet,"/>
+            <mutation text="rate.unit.power == 1 || rate.unit.power == 3,"/>
+        </regex>
+        <regex pattern="rate\.unit\.power\s+==\s+3\s+\|\|\s+rate\.unit\.power\s+==\s+1\s+&amp;&amp;\s+isMadeInBoardFeet," dotAll="true" id="cost.at.volume.repaired">
+            <mutation text="rate.unit.power == 3,"/>
+            <mutation text="rate.unit.power == 1 &amp;&amp; isMadeInBoardFeet,"/>
+            <mutation text="rate.unit.power == 3 || rate.unit.power == 1,"/>
+        </regex>
+
+        <!-- The price of the unit on screen, shown next to the typed one -->
+        <regex pattern="rateOnScreen\.unit\s+!=\s+rate\.unit;" dotAll="true" id="cost.converted">
+            <mutation text="false;"/>
+            <mutation text="true;"/>
+        </regex>
+        <regex pattern="if\s+\(onScreen\.power\s+!=\s+rate\.unit\.power\)\s+return\s+rate;" dotAll="true" id="cost.on_screen.power">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="_inchesIn\(shown,\s+onScreen\.power\)\s+/\s+_inchesIn\(saved,\s+onScreen\.power\);" dotAll="true" id="cost.on_screen.ratio">
+            <mutation text="_inchesIn(saved, onScreen.power) / _inchesIn(shown, onScreen.power);"/>
+            <mutation text="const Rational(1);"/>
+        </regex>
+        <regex pattern="dollars:\s+rate\.dollars\s+\*\s+ratio\.numerator\s+/\s+ratio\.denominator,\s+wastePercent:\s+rate\.wastePercent," dotAll="true" id="cost.on_screen.waste">
+            <mutation text="dollars: rate.dollars * ratio.numerator / ratio.denominator,"/>
+            <mutation text="dollars: rate.dollars * ratio.denominator / ratio.numerator, wastePercent: rate.wastePercent,"/>
+        </regex>
+
+        <!-- How a typed and a converted price are written -->
+        <regex pattern="rate\s+=\s+DecimalRules\.fixed\(20,\s+keptZeros:\s+2\);" dotAll="true" id="decimal_rules.rate.repaired">
+            <mutation text="rate = DecimalRules.fixed(4, keptZeros: 2);"/>
+            <mutation text="rate = DecimalRules.fixed(20);"/>
+        </regex>
+        <regex pattern="decimals:\s+4,\s+keptZeros:\s+2,\s+smallDecimals:\s+6,\s+usesTypedDecimals:\s+false," dotAll="true" id="decimal_rules.converted_rate">
+            <mutation text="decimals: 3, keptZeros: 2, smallDecimals: 6, usesTypedDecimals: false,"/>
+            <mutation text="decimals: 4, smallDecimals: 6, usesTypedDecimals: false,"/>
+            <mutation text="decimals: 4, keptZeros: 2, usesTypedDecimals: false,"/>
+            <mutation text="decimals: 4, keptZeros: 2, smallDecimals: 5, usesTypedDecimals: false,"/>
+            <mutation text="decimals: 4, keptZeros: 2, smallDecimals: 7, usesTypedDecimals: false,"/>
+        </regex>
+        <regex pattern="rate\.dollars\s+&gt;\s+0\s+&amp;&amp;\s+_numbers\.round\(rate\.dollars,\s+rules\)\s+==\s+0;" dotAll="true" id="quantity_formatter.converted_rate.words">
+            <mutation text="_numbers.round(rate.dollars, rules) == 0;"/>
+            <mutation text="false;"/>
+        </regex>
+        <regex pattern="'\\\$\$\{_numbers\.write\(rate\.dollars,\s+rules,\s+groupThousands:\s+true\)\}';" dotAll="true" id="quantity_formatter.converted_rate.thousands">
+            <mutation text="'\$${_numbers.write(rate.dollars, rules)}';"/>
+        </regex>
+        <regex pattern="Area\(unit:\s+Unit\.acre\)\s+=&gt;\s+Unit\.acre\.suffix," dotAll="true" id="quantity_formatter.unit_text">
+            <mutation text=""/>
+        </regex>
+        <regex pattern="Volume\(unit:\s+Unit\.boardFoot\)\s+=&gt;\s+Unit\.boardFoot\.suffix," dotAll="true" id="quantity_formatter.unit_text_board_feet">
+            <mutation text=""/>
+        </regex>
+
+        <!-- A typed value is priced as typed, one a unit key wrote as it is written -->
+        <regex pattern="isTyped:\s+read\s+is\s+ValueChip\s+&amp;&amp;\s+read\.showsItsWholeValue\(tape\.parser\)," dotAll="true" id="arbiter.cost.typed.repaired">
+            <mutation text="isTyped: false,"/>
+            <mutation text="isTyped: true,"/>
+            <mutation text="isTyped: read is ValueChip,"/>
+        </regex>
+        <regex pattern="isTyped:\s+priced\s+is\s+ValueChip\s+&amp;&amp;\s+priced\.showsItsWholeValue\(parser\)," dotAll="true" id="tape_cost.recost_typed.repaired">
+            <mutation text="isTyped: false,"/>
+            <mutation text="isTyped: true,"/>
+            <mutation text="isTyped: priced is ValueChip,"/>
+        </regex>
+        <regex pattern="if\s+\(kept\s+==\s+null\)\s+return\s+true;" dotAll="true" id="chip.whole_value.typed">
+            <mutation text="if (kept == null) return false;"/>
+        </regex>
+        <regex pattern="DecimalNumberFormatter\.clean\(whole\)\s+==\s+DecimalNumberFormatter\.clean\(shown\)," dotAll="true" id="chip.whole_value.compared">
+            <mutation text="true,"/>
+            <mutation text="false,"/>
+            <mutation text="DecimalNumberFormatter.clean(whole) != DecimalNumberFormatter.clean(shown),"/>
+        </regex>
+
+        <!-- An accepted cost stays when the value it was made from did not
+             change (row 761), and is made again when it did (row 723) -->
+        <regex pattern="_with\(kept\)\._pricesTheSameAs\(_until\(index\)\)" dotAll="true" id="tape_cost.kept_with_no_edit">
+            <mutation text="false"/>
+            <mutation text="true"/>
+        </regex>
+        <regex pattern="_isSameAmount\(now,\s+was\)\s+&amp;&amp;\s+_unitOf\(now\)\s+==\s+_unitOf\(was\)," dotAll="true" id="tape_cost.same_value">
+            <mutation text="_isSameAmount(now, was),"/>
+            <mutation text="_unitOf(now) == _unitOf(was),"/>
+        </regex>
+        <regex pattern="remade\s+!=\s+null\s+&amp;&amp;\s+result\.rate\s+!=\s+null\s+&amp;&amp;" dotAll="true" id="tape_cost.kept_only_for_a_cost">
+            <mutation text="remade != null &amp;&amp;"/>
+            <mutation text="result.rate != null &amp;&amp;"/>
+        </regex>
+
+        <!-- The Cost key on a value in a unit with no price -->
+        <regex pattern="final\s+value\s+when\s+key\s+==\s+MaterialsKey\.cost\s+&amp;&amp;\s+RateUnit\.of\(value\)\s+==\s+null\s+=&gt;\s+_refusedForNoPrice\(value\)," dotAll="true" id="tape.no_price.refused">
+            <mutation text=""/>
+            <mutation text="final value when RateUnit.of(value) == null =&gt; _refusedForNoPrice(value),"/>
+            <mutation text="final value when key == MaterialsKey.cost =&gt; _refusedForNoPrice(value),"/>
+        </regex>
+        <regex pattern="for\s+\(final\s+unit\s+in\s+const\s+\[Unit\.foot,\s+Unit\.yard\]\)\s+\{" dotAll="true" id="tape.no_price.keys">
+            <mutation text="for (final unit in const [Unit.foot]) {"/>
+            <mutation text="for (final unit in const [Unit.yard]) {"/>
+            <mutation text="for (final unit in const [Unit.yard, Unit.foot]) {"/>
+        </regex>
+        <regex pattern="value:\s+tape\._valueShownBy\(tape\.beingTyped\s+\?\?\s+tape\.chips\.last\)," dotAll="true" id="tape.no_price.value_after">
+            <mutation text="value: value,"/>
+            <mutation text="value: tape._valueShownBy(tape.beingTyped),"/>
+        </regex>
+        <regex pattern="List&lt;Object\?&gt;\s+get\s+props\s+=&gt;\s+\[value,\s+pricedAfter\];" dotAll="true" id="tape.no_price.equality">
+            <mutation text="List&lt;Object?&gt; get props =&gt; [value];"/>
+            <mutation text="List&lt;Object?&gt; get props =&gt; [pricedAfter];"/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="cost_on_screen" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/cost_on_screen_test.dart test/libraries/calculator_engine/units/cost_test.dart test/libraries/calculator_engine/units/tape_cost_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
