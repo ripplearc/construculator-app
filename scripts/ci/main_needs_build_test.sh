@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Manual test harness for scripts/ci/main_needs_ios_build.sh (CA-1240).
+# Manual test harness for scripts/ci/main_needs_build.sh (CA-1240).
 #
 # Follows the repo's bash test convention (see assert_flavor_environment_test.sh):
 # no shell-test framework, non-zero exit if any case fails. curl is replaced by
@@ -8,12 +8,13 @@
 # and records every URL it is asked for.
 #
 # Usage:
-#   scripts/ci/main_needs_ios_build_test.sh
+#   scripts/ci/main_needs_build_test.sh
 
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TARGET="${SCRIPT_DIR}/main_needs_ios_build.sh"
+TARGET="${SCRIPT_DIR}/main_needs_build.sh"
+PLATFORM=ios
 
 FAILURES=0
 
@@ -72,7 +73,7 @@ run_target() {
       FAKE_DIR="${WORK_DIR}/fake" \
       GH_REPO="owner/repo" \
       GITHUB_TOKEN="token" \
-      "$TARGET" 2>"${WORK_DIR}/stderr"
+      "$TARGET" "$PLATFORM" 2>"${WORK_DIR}/stderr"
   )"
   EXIT_CODE=$?
   STDERR_TEXT="$(cat "${WORK_DIR}/stderr")"
@@ -183,6 +184,33 @@ assert_true "does not read the branch when MAIN_SHA is given" bash -c "! grep -F
 
 run_target
 assert_true "asks only for the iOS check name" asked_for "check_name=Ios%20Debug%20Build"
+
+# Android looks for its own check name
+PLATFORM=android
+set_main '{"sha":"abc123"}'
+
+set_checks "{\"check_runs\":[$(check_run codemagic-ci-cd completed success)]}"
+run_target
+assert_true "android: an iOS result does not count" answer_is build
+assert_true "android: asks only for the Android check name" asked_for "check_name=Android%20Debug%20Build"
+assert_true "android: names the check it looked for" stderr_contains "has no Android Debug Build result from Codemagic yet"
+
+set_checks "{\"check_runs\":[$(check_run codemagic-ci-cd completed success 'Android Debug Build')]}"
+run_target
+assert_true "android: skips when Codemagic already built Android on main's tip" answer_is skip
+
+set_checks "{\"check_runs\":[$(check_run codemagic-ci-cd completed cancelled 'Android Debug Build')]}"
+run_target
+assert_true "android: builds again after a canceled run" answer_is build
+
+PLATFORM=windows
+run_target
+assert_true "an unknown platform is a usage error" exit_code_is 2
+assert_true "an unknown platform prints no answer" answer_is ""
+
+PLATFORM=""
+run_target
+assert_true "no platform is a usage error" exit_code_is 2
 
 if [ "$FAILURES" -gt 0 ]; then
   echo "❌ ${FAILURES} case(s) failed"

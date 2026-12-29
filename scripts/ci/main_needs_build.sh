@@ -1,15 +1,19 @@
 #!/bin/bash
 set -euo pipefail
 
-# Decide whether the nightly iOS debug build should run on main.
-# Usage: ./scripts/ci/main_needs_ios_build.sh
+# Decide whether a nightly debug build should run on main.
+# Usage: ./scripts/ci/main_needs_build.sh <ios|android>
+#
+#   ios       looks for the "Ios Debug Build" check (ios-debug-build)
+#   android   looks for the "Android Debug Build" check (android-debug-build)
 #
 # Prints exactly one word on stdout: "build" or "skip". Everything else goes to
-# stderr. The answer is "skip" only when the tip of main already has an
-# "Ios Debug Build" check run from the Codemagic app that is queued, running,
+# stderr. The answer is "skip" only when the tip of main already has a check
+# run with that name from the Codemagic app that is queued, running,
 # successful or failed. A canceled or timed-out run does not count as a result.
 # If anything about the lookup fails, the answer is "build", so an API problem
-# can cost one build but never hides a broken main.
+# can cost one build but never hides a broken main. An unknown platform is a
+# usage error (exit 2), so a typo in a workflow fails the run.
 #
 # Environment:
 #   GH_REPO            owner/name of the repository (required)
@@ -17,11 +21,19 @@ set -euo pipefail
 #   GITHUB_API_URL     defaults to https://api.github.com
 #   MAIN_SHA           use this commit instead of looking up the tip of main
 
+case "${1:-}" in
+  ios) CHECK_NAME="Ios Debug Build" ;;
+  android) CHECK_NAME="Android Debug Build" ;;
+  *)
+    echo "Usage: $0 <ios|android>" >&2
+    exit 2
+    ;;
+esac
+
 : "${GH_REPO:?GH_REPO is not set}"
 : "${GITHUB_TOKEN:?GITHUB_TOKEN is not set}"
 
 API_URL="${GITHUB_API_URL:-https://api.github.com}"
-CHECK_NAME="Ios Debug Build"
 CODEMAGIC_APP_SLUG="codemagic-ci-cd"
 
 api_get() {
@@ -45,7 +57,7 @@ if [ -z "$SHA" ]; then
     build_because "No commit sha in the answer for main. Building to be safe."
 fi
 
-RESPONSE=$(api_get "commits/$SHA/check-runs?per_page=100&check_name=Ios%20Debug%20Build") ||
+RESPONSE=$(api_get "commits/$SHA/check-runs?per_page=100&check_name=${CHECK_NAME// /%20}") ||
   build_because "Could not read check runs for $SHA ($RESPONSE). Building to be safe."
 
 HAS_RESULT=$(jq -r --arg app "$CODEMAGIC_APP_SLUG" --arg name "$CHECK_NAME" '

@@ -105,15 +105,16 @@ pre_check() {
   # CA-1240: self-test the changed-tests coverage gate against real git repos
   bash scripts/ci/run_changed_tests_with_coverage_test.sh
 
-  # CA-1240: self-test the nightly iOS build decision against a fake curl
-  bash scripts/ci/main_needs_ios_build_test.sh
+  # CA-1240: self-test the nightly iOS and Android build decisions against a fake curl
+  bash scripts/ci/main_needs_build_test.sh
 
-  # CA-1240, CA-1346, CA-1534: self-test the iOS skip rules against real git repos
-  bash scripts/ci/ios_build_needed_test.sh
+  # CA-1240, CA-1346, CA-1534: self-test the iOS and Android skip rules against the real repository
+  bash scripts/ci/build_needed_test.sh
 
-  # self-test the iOS decision from a pull request's file list and the "Ios Debug Build" status
-  bash scripts/ci/decide_ios_build_for_pr_test.sh
+  # self-test the iOS and Android decisions from a pull request's file list and the "Ios Debug Build" status
+  bash scripts/ci/decide_build_for_pr_test.sh
   bash scripts/ci/post_ios_skip_status_test.sh
+  bash scripts/ci/android_build_step_should_skip_test.sh
 
   # CA-1240, CA-1346: self-test the #RunCheck plan, the build cancel, the build list and the PR comment
   bash scripts/ci/plan_runcheck_test.sh
@@ -302,26 +303,23 @@ run_mutation_tests() {
   echo "🧬 Running mutation tests..."
   local start=$(date +%s)
   echo "⏳ [$(date +'%H:%M:%S')] Starting mutation tests..."
-  BASE_COMMIT=$(git merge-base HEAD origin/$TARGET_BRANCH)
-
-  echo "🧬 Checking for changed mutation config files..."
-  CHANGED_FILES=$(git diff --name-only --diff-filter=d "$TARGET_BRANCH" -- \
-    "test/features/**/mutations/*.xml" \
-    "test/libraries/**/mutations/*.xml" \
-    "test/app/**/mutations/*.xml" \
-    "test/tools/**/mutations/*.xml")
-
-  if [ -z "$CHANGED_FILES" ]; then
-  echo "✅ No changed mutation config files detected (checked test/features/**/mutations, test/libraries/**/mutations, test/app/**/mutations, test/tools/**/mutations). Skipping mutation tests."
-  exit 0
+  if ! BASE_COMMIT=$(git merge-base HEAD "origin/$TARGET_BRANCH") || [ -z "$BASE_COMMIT" ]; then
+    echo "❌ Cannot find the merge base with origin/$TARGET_BRANCH. Run git fetch origin first."
+    return 1
   fi
 
-  echo "Found changed mutation config files:"
-  echo "$CHANGED_FILES"
-
-  echo "🧪 Running mutation tests..."
-  dart run mutation_test $CHANGED_FILES --no-builtin
+  # Same script as the Comprehensive Check on Codemagic: only the rules this
+  # branch added or changed run. See docs/Testing/CI-Scripts.md.
+  # The runner uses MUTATION_DART if it is set, else "fvm dart" when fvm is
+  # installed, else "dart". This function is called inside "if !", so set -e
+  # does not apply here: the exit code must be returned by hand.
+  local status=0
+  bash scripts/ci/run_mutation_tests.sh "$BASE_COMMIT" || status=$?
   local end=$(date +%s)
+  if [ "$status" -ne 0 ]; then
+    echo "❌ [$(date +'%H:%M:%S')] Mutation tests failed (exit code $status) after $((end - start)) seconds"
+    return "$status"
+  fi
   echo "✅ [$(date +'%H:%M:%S')] Mutation tests completed in $((end - start)) seconds"
   return 0
 }
