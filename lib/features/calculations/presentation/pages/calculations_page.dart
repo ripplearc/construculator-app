@@ -333,8 +333,8 @@ class _SessionRow extends StatelessWidget {
       key: Key('calculation_session_${row.sessionId}'),
       direction: DismissDirection.endToStart,
       confirmDismiss: (_) async {
-        // The row slides back; a session the store deleted leaves the list
-        // through the watch.
+        // The row slides back once the question is answered; a session the
+        // store deleted leaves the list through the watch.
         await _askToDelete(context, title);
         return false;
       },

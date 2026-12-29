@@ -1263,53 +1263,78 @@ void main() {
     );
 
     blocTest<CalculationSessionsBloc, CalculationSessionsState>(
-      'a delete the store refuses, or of a session that is gone, names the '
-      'session, keeps the query and keeps the row',
+      'a delete the store refuses names the session, keeps the query and '
+      'keeps the row, and one of a session that is gone says nothing',
       build: () => Modular.get<CalculationSessionsBloc>(),
       setUp: () => banked('3 × 4 =', at: today),
       act: (bloc) async {
         final loaded = await watchedAndListed(bloc);
         bloc.add(const CalculationSessionsSearchChanged('1'));
         bloc.add(const CalculationSessionDeleted('session-gone', name: 'Deck'));
-        await bloc.stream.firstWhere(
-          (state) => state is CalculationSessionsDeleteFailed,
-        );
         database.writeError = StateError('disk full');
         bloc.add(CalculationSessionDeleted(onlyId(loaded), name: '12'));
       },
       skip: 3,
       expect: () => [
-        for (final name in ['Deck', '12']) ...[
-          isA<CalculationSessionsDeleteFailed>()
-              .having((state) => state.name, 'name', name)
-              .having((state) => state.query, 'query', '1'),
-          isA<CalculationSessionsLoaded>()
-              .having((state) => state.query, 'query', '1')
-              .having(namesByDay, 'names by day', [
-                ['12'],
-              ]),
-        ],
+        isA<CalculationSessionsDeleteFailed>()
+            .having((state) => state.name, 'name', '12')
+            .having((state) => state.query, 'query', '1'),
+        isA<CalculationSessionsLoaded>()
+            .having((state) => state.query, 'query', '1')
+            .having(namesByDay, 'names by day', [
+              ['12'],
+            ]),
       ],
     );
 
     blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'Delete twice on one row while the store is slow deletes it and says '
+      'nothing the second time',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () => banked('3 × 4 =', at: today),
+      act: (bloc) async {
+        final id = onlyId(await watchedAndListed(bloc));
+        final written = Completer<void>();
+        database.writeGate = written.future;
+        bloc
+          ..add(CalculationSessionDeleted(id, name: '12'))
+          ..add(CalculationSessionDeleted(id, name: '12'));
+        written.complete();
+      },
+      skip: 2,
+      expect: () => [const CalculationSessionsLoaded([])],
+      verify: (_) => expect(database.tables['calculator_sessions'], isEmpty),
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
       'a delete before the first list arrives reaches the store and says '
-      'nothing; one that fails is told over an empty list, then goes back to '
-      'loading',
+      'nothing',
       build: () => Modular.get<CalculationSessionsBloc>(),
       act: (bloc) async {
         final session = await banked('3 × 4 =', at: today);
-        bloc
-          ..add(CalculationSessionDeleted(session.id, name: '12'))
-          ..add(const CalculationSessionDeleted('session-gone', name: 'Deck'));
+        bloc.add(CalculationSessionDeleted(session.id, name: '12'));
+      },
+      expect: () => const <CalculationSessionsState>[],
+      verify: (_) => expect(database.tables['calculator_sessions'], isEmpty),
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a delete the store refuses before the first list arrives is told over '
+      'an empty list, then goes back to loading',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      act: (bloc) async {
+        final session = await banked('3 × 4 =', at: today);
+        database.writeError = StateError('disk full');
+        bloc.add(CalculationSessionDeleted(session.id, name: '12'));
       },
       expect: () => [
         isA<CalculationSessionsDeleteFailed>()
-            .having((state) => state.name, 'name', 'Deck')
+            .having((state) => state.name, 'name', '12')
             .having((state) => state.days, 'days', isEmpty),
         const CalculationSessionsLoading(),
       ],
-      verify: (_) => expect(database.tables['calculator_sessions'], isEmpty),
+      verify: (_) =>
+          expect(database.tables['calculator_sessions'], hasLength(1)),
     );
 
     blocTest<CalculationSessionsBloc, CalculationSessionsState>(

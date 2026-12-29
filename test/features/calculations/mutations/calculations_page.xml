@@ -20,11 +20,11 @@
 
         <!-- RULE 1a: a row, or a day, takes over the actions of the one that
              left the list above it -->
-        <regex pattern="_SessionRow\(key: ValueKey\(row\.sessionId\), row: row\)," id="calculations_page.actions.row_has_its_own_key">
-            <mutation text="_SessionRow(row: row),"/>
+        <regex pattern="_SessionRow\(\s*key: ValueKey\(row\.sessionId\)," dotAll="true" id="calculations_page.actions.row_has_its_own_key">
+            <mutation text="_SessionRow("/>
         </regex>
-        <regex pattern="_DaySection\(key: ValueKey\(day\.day\), day: day\)" id="calculations_page.actions.day_has_its_own_key">
-            <mutation text="_DaySection(day: day)"/>
+        <regex pattern="_DaySection\(\s*key: ValueKey\(day\.day\)," dotAll="true" id="calculations_page.actions.day_has_its_own_key">
+            <mutation text="_DaySection("/>
         </regex>
 
         <!-- RULE 2: closing the actions asks to delete -->

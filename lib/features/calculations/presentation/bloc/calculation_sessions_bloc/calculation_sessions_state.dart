@@ -170,9 +170,8 @@ final class CalculationSessionsRenameEnded extends CalculationSessionsState {
   List<Object?> get props => [days, query, request, outcome];
 }
 
-/// The store refused to delete the session whose row reads [name], or the
-/// session was already gone. The bloc goes straight back to the state it
-/// was in.
+/// The store refused to delete the session whose row reads [name]. The bloc
+/// goes straight back to the state it was in.
 final class CalculationSessionsDeleteFailed extends CalculationSessionsState {
   @override
   final List<CalculationSessionDay> days;
