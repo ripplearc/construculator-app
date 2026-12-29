@@ -211,6 +211,23 @@
             <mutation text="session.id == event.sessionId &amp;&amp; session.title == title,"/>
         </regex>
 
+        <!-- RULE 32b (V3): a name the row still reads is not written while an
+             earlier Save of the session is, or the wait counts for every
+             session, or it never ends -->
+        <regex pattern="!_renamesInFlight\.contains\(event\.sessionId\) &amp;&amp;" id="calculation_sessions_bloc.rename.in_flight.this_session">
+            <mutation text=""/>
+            <mutation text="_renamesInFlight.isEmpty &amp;&amp;"/>
+        </regex>
+        <regex pattern="finally \{\s*_renamesInFlight\.remove\(event\.sessionId\);\s*\}" dotAll="true" id="calculation_sessions_bloc.rename.in_flight.ends">
+            <mutation text="finally {}"/>
+        </regex>
+
+        <!-- RULE 32c (V3): the first Save to end speaks for every Save of
+             the session that still writes -->
+        <regex pattern="_renamesInFlight\.remove\(event\.sessionId\);" id="calculation_sessions_bloc.rename.in_flight.one_for_each_save">
+            <mutation text="_renamesInFlight.removeWhere((id) => id == event.sessionId);"/>
+        </regex>
+
         <!-- RULE 33 (V3): a refused rename reports done, and one the store
              took reports failed -->
         <regex pattern="result\.isRight\(\)\s*\? CalculationSessionRenameOutcome\.done" dotAll="true" id="calculation_sessions_bloc.rename.reports_the_store_answer">

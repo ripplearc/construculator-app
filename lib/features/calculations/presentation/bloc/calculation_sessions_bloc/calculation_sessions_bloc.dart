@@ -41,7 +41,9 @@ part 'calculation_sessions_state.dart';
 ///
 /// A rename gives the session the trimmed name, and refuses an empty one
 /// before the store sees it. A name the row already reads is done with no
-/// write, so a session with no title keeps none. It ends in
+/// write, so a session with no title keeps none; while another rename of the
+/// same session is still being written, the name is written all the same, so
+/// the last Save wins. It ends in
 /// [CalculationSessionsRenameEnded], then the state the bloc was in, so a
 /// failed watch keeps its error; the new name reaches the list through the
 /// watch.
@@ -54,6 +56,7 @@ class CalculationSessionsBloc
   List<CalculationSession> _lastSessions = const [];
   Timer? _dayCheck;
   String _query = '';
+  final List<String> _renamesInFlight = [];
 
   /// Creates the bloc over the history [repository], dating the sections
   /// from [clock].
@@ -128,22 +131,29 @@ class CalculationSessionsBloc
       _endRename(emit, event, CalculationSessionRenameOutcome.emptyName);
       return;
     }
-    final isUnchanged = _lastSessions.any(
-      (session) =>
-          session.id == event.sessionId && _rowOf(session).name == title,
-    );
+    final isUnchanged =
+        !_renamesInFlight.contains(event.sessionId) &&
+        _lastSessions.any(
+          (session) =>
+              session.id == event.sessionId && _rowOf(session).name == title,
+        );
     if (isUnchanged) {
       _endRename(emit, event, CalculationSessionRenameOutcome.done);
       return;
     }
-    final result = await _repository.renameSession(event.sessionId, title);
-    _endRename(
-      emit,
-      event,
-      result.isRight()
-          ? CalculationSessionRenameOutcome.done
-          : CalculationSessionRenameOutcome.failed,
-    );
+    _renamesInFlight.add(event.sessionId);
+    try {
+      final result = await _repository.renameSession(event.sessionId, title);
+      _endRename(
+        emit,
+        event,
+        result.isRight()
+            ? CalculationSessionRenameOutcome.done
+            : CalculationSessionRenameOutcome.failed,
+      );
+    } finally {
+      _renamesInFlight.remove(event.sessionId);
+    }
   }
 
   void _endRename(
