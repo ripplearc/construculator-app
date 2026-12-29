@@ -437,6 +437,7 @@ Comprehensive quality assurance script that runs analysis, tests, and builds. Sc
 - **Purpose:** Full validation before merge
 - **Checks:**
   - Full codebase analysis (`flutter analyze --fatal-infos --fatal-warnings`)
+  - `ripplearc_linter` rules on the full codebase (only new problems fail)
   - All unit + widget tests with coverage
   - Screenshot/golden tests with `--update-goldens`
   - Android APK build (fishfood flavor)

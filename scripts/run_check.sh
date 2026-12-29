@@ -146,7 +146,7 @@ pre_check() {
     echo "✅ No Dart files changed"
   else
     echo "🔍 Analyzing changed files..."
-    fvm flutter analyze --fatal-infos --fatal-warnings $changed_dart_files
+    bash scripts/ci/flutter_analyze.sh $changed_dart_files
     
     # Filter out generated files and run custom linter
     local filtered_files=$(echo "$changed_dart_files" | grep -v -E "(lib/generated/|\.g\.dart$|\.freezed\.dart$|lib/l10n/generated/)")
@@ -339,7 +339,10 @@ comprehensive_check() {
   fi
   
   echo "🔍 Full code analysis..."
-  fvm flutter analyze --fatal-infos --fatal-warnings .
+  bash scripts/ci/flutter_analyze.sh
+
+  # The ripplearc_linter rules on the whole app. Only new problems fail.
+  python3 scripts/ci/custom_lint_check.py
 
   # After successful rebase, find delta files from rebased HEAD
   local base_commit=origin/$TARGET_BRANCH

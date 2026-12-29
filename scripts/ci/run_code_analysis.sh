@@ -45,10 +45,10 @@ if [ "$MODE" = "--pre" ]; then
   fi
   echo "🛠️ Analyzing changed files:"
   echo "$CHANGED_DART_FILES"
-  fvm flutter analyze --fatal-infos --fatal-warnings $CHANGED_DART_FILES
+  bash scripts/ci/flutter_analyze.sh $CHANGED_DART_FILES
 else
   # Comprehensive mode: analyze entire codebase
-  fvm flutter analyze --fatal-infos --fatal-warnings .
+  bash scripts/ci/flutter_analyze.sh
 fi
 
 # Filter out generated files (matching analysis_options.yaml exclusions)
