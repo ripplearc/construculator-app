@@ -38,8 +38,8 @@
         </regex>
 
         <!-- RULE G1-8: two counts that differ by size alone are equal -->
-        <regex pattern="operator,\s*isUnitTapped,\s*readIn,\s*size,\s*namedFrom,\s*rate,\s*density,\s*\];" dotAll="true" id="tape_edit.recount.size_not_in_equality.repaired">
-            <mutation text="operator, isUnitTapped, readIn, namedFrom, rate, density, ];"/>
+        <regex pattern="operator,\s*isUnitTapped,\s*readIn,\s*size,\s*namedFrom,\s*rate,\s*density,\s*typed,\s*\];" dotAll="true" id="tape_edit.recount.size_not_in_equality.repaired">
+            <mutation text="operator, isUnitTapped, readIn, namedFrom, rate, density, typed, ];"/>
         </regex>
     </rules>
 

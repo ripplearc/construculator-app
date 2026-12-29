@@ -58,9 +58,9 @@
         </regex>
 
         <!-- RULE 9: two costs that differ by rate alone are equal -->
-        <regex pattern="namedFrom,\s*rate,\s*density,\s*\];" dotAll="true" id="tape_cost.rate_not_in_equality">
-            <mutation text="namedFrom, density, ];"/>
-            <mutation text="namedFrom, rate, ];"/>
+        <regex pattern="namedFrom,\s*rate,\s*density,\s*typed,\s*\];" dotAll="true" id="tape_cost.rate_not_in_equality">
+            <mutation text="namedFrom, density, typed, ];"/>
+            <mutation text="namedFrom, rate, typed, ];"/>
         </regex>
 
         <!-- RULE A1 (row 624): a typed value is priced again rounded, not

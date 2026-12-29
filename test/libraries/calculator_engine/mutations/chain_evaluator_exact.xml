@@ -31,8 +31,8 @@
         </regex>
 
         <!-- RULE 12: a result chip's operator is ignored -->
-        <regex pattern="running = _joined\(\s*running,\s*operator,\s*_asFirstMade\(value\),\s*noise: operator != null" dotAll="true" id="chain_evaluator.fold.result_operator_ignored.repaired">
-            <mutation text="running = _joined(running, null, _asFirstMade(value), noise: operator != null"/>
+        <regex pattern="running = _joined\(\s*running,\s*operator,\s*_asFirstMade\(value\),\s*decimals: chip\.typed,\s*noise: operator != null" dotAll="true" id="chain_evaluator.fold.result_operator_ignored.repaired">
+            <mutation text="running = _joined(running, null, _asFirstMade(value), decimals: chip.typed, noise: operator != null"/>
         </regex>
 
         <!-- RULE 13: = lands a failed step as a Calc 0 instead of an error
@@ -46,13 +46,13 @@
              from is forgotten, kept after a step worked a new total out, or
              the chip joined is dropped, swapped, or kept for an Arctangent
              worked out across its ÷ -->
-        <regex pattern="leftChip: running\.typed,\s*rightChip: source,\s*\),\s*typed: running\.typed,\s*noise: running\.noise,\s*\),\s*\};" dotAll="true" id="chain_evaluator.fold.failed_step_chips.repaired">
-            <mutation text="leftChip: running.typed, rightChip: null, ), typed: running.typed, noise: running.noise, ), };"/>
-            <mutation text="leftChip: null, rightChip: source, ), typed: running.typed, noise: running.noise, ), };"/>
+        <regex pattern="leftChip: running\.typed,\s*rightChip: source,\s*leftTyped: running\.decimals,\s*\),\s*typed: running\.typed,\s*decimals: running\.decimals,\s*noise: running\.noise,\s*\),\s*\};" dotAll="true" id="chain_evaluator.fold.failed_step_chips.repaired">
+            <mutation text="leftChip: running.typed, rightChip: null, leftTyped: running.decimals, ), typed: running.typed, decimals: running.decimals, noise: running.noise, ), };"/>
+            <mutation text="leftChip: null, rightChip: source, leftTyped: running.decimals, ), typed: running.typed, decimals: running.decimals, noise: running.noise, ), };"/>
         </regex>
-        <regex pattern="leftChip: running\.typed,\s*rightChip: source,\s*\),\s*typed: running\.typed,\s*noise: running\.noise,\s*\);" dotAll="true" id="chain_evaluator.fold.failed_percent_chips.repaired">
-            <mutation text="leftChip: null, rightChip: source, ), typed: running.typed, noise: running.noise, );"/>
-            <mutation text="leftChip: running.typed, rightChip: null, ), typed: running.typed, noise: running.noise, );"/>
+        <regex pattern="leftChip: running\.typed,\s*rightChip: source,\s*leftTyped: running\.decimals,\s*\),\s*typed: running\.typed,\s*decimals: running\.decimals,\s*noise: running\.noise,\s*\);" dotAll="true" id="chain_evaluator.fold.failed_percent_chips.repaired">
+            <mutation text="leftChip: null, rightChip: source, leftTyped: running.decimals, ), typed: running.typed, decimals: running.decimals, noise: running.noise, );"/>
+            <mutation text="leftChip: running.typed, rightChip: null, leftTyped: running.decimals, ), typed: running.typed, decimals: running.decimals, noise: running.noise, );"/>
         </regex>
 
         <!-- RULES (CA-1551, K12): a unit inside a chip edit that breaks the
@@ -80,8 +80,8 @@
             <mutation text="leftNoise: running.noise,"/>
             <mutation text="rightNoise: noise,"/>
         </regex>
-        <regex pattern="typed: source is ValueChip \? source : null,\s*noise: noise," dotAll="true" id="chain_evaluator.fold.first_value_not_reached">
-            <mutation text="typed: source is ValueChip ? source : null, noise: 1,"/>
+        <regex pattern="typed: source is ValueChip \? source : null,\s*decimals: decimals,\s*noise: noise," dotAll="true" id="chain_evaluator.fold.first_value_not_reached">
+            <mutation text="typed: source is ValueChip ? source : null, decimals: decimals, noise: 1,"/>
         </regex>
 
         <!-- CA-1236 (R13): the first value is measured in the unit it was typed in, not the one it lands in -->
@@ -102,7 +102,7 @@
     </rules>
 
     <commands>
-        <command group="tape_chain" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_chain_test.dart</command>
+        <command group="tape_chain" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_chain_test.dart test/libraries/calculator_engine/units/chain_result_noise_test.dart</command>
         <command group="tape_edit_recompute" expected-return="0">flutter test --timeout 2s test/libraries/calculator_engine/units/tape_edit_recompute_test.dart</command>
     </commands>
 

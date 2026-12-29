@@ -17,8 +17,8 @@
         <regex pattern=":final\s*density,\s*isUnitTapped:\s*false,\s*\)\s*=&gt;" dotAll="true" id="tape.with_preferences.unit_tap_followed.repaired">
             <mutation text=":final density,) =&gt;"/>
         </regex>
-        <regex pattern="operator,\s*isUnitTapped,\s*readIn,\s*size,\s*namedFrom,\s*rate,\s*density,\s*\];" dotAll="true" id="chip.result_chip.props_drop_unit_tap.repaired">
-            <mutation text="operator, size, namedFrom, rate, density, ];"/>
+        <regex pattern="operator,\s*isUnitTapped,\s*readIn,\s*size,\s*namedFrom,\s*rate,\s*density,\s*typed,\s*\];" dotAll="true" id="chip.result_chip.props_drop_unit_tap.repaired">
+            <mutation text="operator, size, namedFrom, rate, density, typed, ];"/>
         </regex>
 
         <!-- RULE CA-1088b: an unfinished chip no longer keeps the answer out -->

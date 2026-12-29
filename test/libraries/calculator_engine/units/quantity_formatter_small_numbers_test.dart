@@ -27,8 +27,7 @@ void main() {
         'digits, the larger of the two', () {
       String typed(double amount, int decimals) => formatter.format(
         cubicYards(amount),
-        typedDecimals: decimals,
-        homeUnit: Unit.yard,
+        typed: TypedDecimals(decimals, unit: Unit.yard),
       );
       expect(typed(0.074, 3), '0.074yd³');
       expect(typed(1.23456 / 7, 5), '0.17637yd³');
@@ -158,7 +157,7 @@ void main() {
         'in its home unit, and in words in another', () {
       final typed = cubicYards(0.00001);
       String shown(Volume value) =>
-          formatter.format(value, typedDecimals: 5, homeUnit: Unit.yard);
+          formatter.format(value, typed: TypedDecimals(5, unit: Unit.yard));
       expect(shown(typed), '0.00001yd³');
       expect(shown(cubicYards(0.000001)), 'Under 0.0001yd³');
       expect(shown(typed.spelledIn(Unit.metre)), 'Under 0.0001m³');

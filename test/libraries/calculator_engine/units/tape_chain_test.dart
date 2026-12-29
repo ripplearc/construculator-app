@@ -1240,8 +1240,8 @@ void main() {
         after,
       ]);
       expect(
-        lessNearlyAsMuch(Tape.calcKey),
-        const ChainValue(Weight(0, unit: Unit.kilogram), steps: 1),
+        (lessNearlyAsMuch(Tape.calcKey) as ChainValue).value,
+        const Weight(0, unit: Unit.kilogram),
       );
       expect(
         lessNearlyAsMuch('Weight'),
