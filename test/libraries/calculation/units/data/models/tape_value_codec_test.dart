@@ -127,6 +127,42 @@ void main() {
       );
     });
 
+    test('a bare number keeps an exact value too long for a Rational, so it '
+        'reads the same once it is opened again', () {
+      final wide = (BigInt.parse('10000000200000001'), BigInt.from(10).pow(10));
+      final number = Scalar(wide.$1 / wide.$2, wideExact: wide);
+      final reopened = TapeValueCodec.quantityFrom(
+        TapeValueCodec.quantity(number),
+        'value',
+      );
+      expect((reopened as Scalar).wideExact, wide);
+      expect(
+        TapeValueCodec.quantity(const Scalar(2)),
+        isNot(contains('wideExact')),
+      );
+    });
+
+    test('a long exact value that is no fraction, or not the magnitude beside '
+        'it, is unreadable', () {
+      for (final exact in [
+        '3',
+        '3/x',
+        '3/0',
+        '-6/-2',
+        '-3/1',
+        '3000001/1000000',
+      ]) {
+        expect(
+          () => TapeValueCodec.quantityFrom({
+            ...TapeValueCodec.quantity(const Scalar(3)),
+            'wideExact': exact,
+          }, 'value'),
+          unreadable('value.wideExact'),
+          reason: exact,
+        );
+      }
+    });
+
     test('an exact value that is not the magnitude beside it is unreadable, '
         'so no step divides by a zero the magnitude does not show', () {
       Quantity read(String kind, num value, String exact) =>

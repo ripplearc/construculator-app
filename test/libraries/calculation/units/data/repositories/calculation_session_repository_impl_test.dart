@@ -49,6 +49,7 @@ void main() {
         'ft' => tape.pressUnit(Unit.foot),
         'in' => tape.pressUnit(Unit.inch),
         '×' => tape.pressOperator(Operator.multiply),
+        '÷' => tape.pressOperator(Operator.divide),
         '+' => tape.pressOperator(Operator.add),
         '=' => tape.pressEquals(),
         '(' => tape.pressBracket(),
@@ -123,6 +124,16 @@ void main() {
         ['22ft', '18ft 8in', '410.67ft²'],
       );
       expect(TapeChipCodec.decode(row['computation'] as String), tape.chips);
+    });
+
+    test('a plain number whose decimals end within six is written with all of '
+        'them, in the history and on the tape (number display rules of 17 '
+        'December 2026, part N4)', () async {
+      final session = right(await repository.bankSession(pressed('1 ÷ 8 =')));
+      expect(session.resultText, '0.125');
+      final row = database.tables['calculator_tapes']!.single;
+      final json = jsonDecode(row['computation'] as String);
+      expect((json['chips'] as List).last['text'], '0.125');
     });
 
     test('a result is written with the decimals typed on the way to it, in '

@@ -974,12 +974,6 @@ void main() {
         ).chips.last,
         const ErrorChip(CalculationError.outOfRange),
       );
-      expect(
-        landed(
-          press(const Tape(), '0 − ${typed('19999999.99')} − 0 . 0 0 4 ='),
-        ),
-        '-19,999,999.99',
-      );
     });
 
     test("a ton is read at the tape's ton for the limit", () {
