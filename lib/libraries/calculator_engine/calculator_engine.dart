@@ -20,7 +20,6 @@ export 'models/trade_stores.dart';
 export 'models/unit.dart';
 export 'quantity_formatter.dart';
 export 'quantity_parser.dart';
-export 'quantity_speller.dart';
 export 'tape.dart';
 export 'trades.dart';
 export 'trig.dart';

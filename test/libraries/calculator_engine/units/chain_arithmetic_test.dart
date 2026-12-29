@@ -2634,7 +2634,7 @@ void main() {
         const big = Length(19999999 * Length.ticksPerFoot, unit: Unit.foot);
         const tiny = Length.exact(Rational(1, 9999973), unit: Unit.inch);
         final sum = valueOf(arithmetic.combine(big, Operator.add, tiny));
-        expect(formatter.format(sum), '19999999ft 0in');
+        expect(formatter.format(sum), '19,999,999ft 0in');
         expect((sum as Length).inches, big.inches + tiny.inches);
         final left = valueOf(arithmetic.combine(sum, Operator.subtract, big));
         expect((left as Length).inches, tiny.inches);
@@ -2837,7 +2837,7 @@ void main() {
       });
 
       test('a weight sum in one system keeps its first unit under either '
-          'setting: lbs + ton and m tons + kg', () {
+          'setting: lbs + ton and m ton + kg', () {
         const pound = Weight(100, unit: Unit.pound);
         const ton = Weight(200000, unit: Unit.ton);
         const metricTon = Weight(220462.26218487757, unit: Unit.metricTon);

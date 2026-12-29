@@ -35,8 +35,8 @@ import 'package:equatable/equatable.dart';
 /// An inch remainder is rounded to the nearest step of the fractional
 /// resolution and reduced (8/16 reads 1/2); a remainder that rounds up to a
 /// whole inch carries instead of reading 16/16, and the sign is written once,
-/// in front (-8-3/4in). The feet of a compound are never grouped, as the
-/// prototype writes them raw ("4368ft 0in"). The feet, the whole inches and
+/// in front (-8-3/4in). The feet of a compound are grouped as every other
+/// number is (4,368ft 0in). The feet, the whole inches and
 /// the fraction step are split off the exact inches with whole-number
 /// arithmetic, never a [Rational] product or quotient, so a fraction
 /// whose denominator is near 2⁵³ (3in ÷ SIN 37.1) renders instead of
@@ -303,9 +303,9 @@ class QuantityFormatter extends Equatable {
   /// 19,999,999.99ft is not. The unit never changes by itself to make room.
   ///
   /// The number decided on is the one this formatter writes, as the
-  /// prototype's `shownMagnitude` reads it: 19,999,999.6mm writes
+  /// prototype's `shownMagnitude` reads it: 19,999,999.996mm writes
   /// 20,000,000mm and is too large, 19,999,999ft 11.95in writes
-  /// 19999999ft 11-15/16in and is not, and 19,999,999.98 + 0.01, a hair
+  /// 19,999,999ft 11-15/16in and is not, and 19,999,999.98 + 0.01, a hair
   /// above the limit in binary, writes 19,999,999.99. A value of
   /// 20,000,000 or more in its unit is too large before it is written, and
   /// so is one that is not a number. A value whose written number is past
@@ -406,7 +406,7 @@ class QuantityFormatter extends Equatable {
 
   String _length(Length value, bool group, int typed) => switch (value.unit) {
     Unit.inch => _wholeInchesAndFraction(value.inches, group),
-    Unit.footInch => _feetAndInches(value.inches),
+    Unit.footInch => _feetAndInches(value.inches, group),
     final unit => _numberOrWords(
       value.amountIn(unit),
       _decimalLengthRules(unit),
@@ -447,7 +447,7 @@ class QuantityFormatter extends Equatable {
     return (whole: whole + fraction.carry, fraction: fraction);
   }
 
-  String _feetAndInches(Rational inches) {
+  String _feetAndInches(Rational inches, bool group) {
     final negative = inches.numerator < 0;
     final magnitude = negative ? -inches : inches;
     final (:feet, :wholeInches, :fraction) = _feetInchParts(magnitude);
@@ -457,7 +457,9 @@ class QuantityFormatter extends Equatable {
         magnitude.numerator != 0) {
       return _underOneStep(negative: negative);
     }
-    final text = '${feet}ft $wholeInches${fraction.text}in';
+    final text =
+        '${_wholeNumber(feet.toDouble(), group)}ft '
+        '$wholeInches${fraction.text}in';
     return negative ? '-$text' : text;
   }
 
@@ -487,11 +489,7 @@ class QuantityFormatter extends Equatable {
     required int typed,
     required bool group,
   }) {
-    final writable = _GuardedNumberFormatter.writable(amount);
-    final isTooSmall =
-        writable != 0 &&
-        _numbers.round(writable, rules, typedDecimals: typed) == 0;
-    if (isTooSmall) {
+    if (_isTooSmall(amount, rules, typed: typed)) {
       return _under('${rules.smallestStep}$suffix', negative: amount < 0);
     }
     final number = _numbers.write(
@@ -502,6 +500,15 @@ class QuantityFormatter extends Equatable {
     );
     return '$number$suffix';
   }
+
+  bool _isTooSmall(double amount, DecimalRules rules, {int typed = 0}) {
+    final writable = _GuardedNumberFormatter.writable(amount);
+    return writable != 0 &&
+        _numbers.round(writable, rules, typedDecimals: typed) == 0;
+  }
+
+  String? _wordsFor(double amount, DecimalRules rules) =>
+      _isTooSmall(amount, rules) ? '$under ${rules.smallestStep}' : null;
 
   static const int _inchesPerFoot = Length.ticksPerFoot ~/ Length.ticksPerInch;
 
@@ -531,56 +538,79 @@ class QuantityFormatter extends Equatable {
     );
   }
 
-  /// The tokens a conversion chip's value is read by on the tape, written
-  /// the way [format] writes the chip, ungrouped: a ft-in reading as
+  /// The tokens a converted value is read by on the tape, written
+  /// the way [format] writes the chip: a ft-in reading as
   /// [footInchTokens], inches as whole inches and the fraction of an inch
-  /// at the Fractional resolution setting (39-3/8in), every other unit as
+  /// at the Fractional resolution setting (39-3/8in, and 1/4in with no zero
+  /// before it), every other unit as
   /// the number [format] writes under it, with the unit's power (0.83ft³,
-  /// 1777.78yd², 0.91m, 0.03 ton). So a chip accepted from the strip reads
+  /// 1,777.78yd², 0.91m, 0.03 ton). So a chip accepted from the strip reads
   /// on the tape as it read on the strip, never a respelling of the same
-  /// value (Section 1.2; decision tree row 201), where the unit key alone
-  /// would read 39.37in or 0.8333ft³ ([QuantitySpeller]). The tokens are
-  /// only how the value is read; the caller keeps the exact quantity beside
-  /// them (rule 4.15). An angle or a scalar is never offered as a
-  /// conversion and has no tokens here.
+  /// value (Section 1.2; decision tree row 201), and a unit key pressed on
+  /// the value writes the same text (number display rules of 17 December
+  /// 2026). The tokens are only how the value is read, in plain digits with a
+  /// mark for the separator of the thousands ([Token.groupsThousands]) and
+  /// the words of an amount too small to show ([Token.words]: Under 0.0001
+  /// ton for 0.01lbs); the caller keeps the exact quantity beside them (rule
+  /// 4.15). An angle or a scalar is never offered as a conversion and has no
+  /// tokens here.
   List<Token> tokens(Quantity value) => switch (value) {
     Length(unit: Unit.footInch) => footInchTokens(value),
     Length(unit: Unit.inch) => _inchTokens(value.inches),
     Length(:final unit) => [
-      Token(digits: _decimalLengthNumber(value), unit: unit),
+      Token.converted(
+        digits: _decimalLengthNumber(value),
+        unit: unit,
+        words: _wordsFor(value.amountIn(unit), _decimalLengthRules(unit)),
+      ),
     ],
     Area(:final unit) => [
-      Token(
+      Token.converted(
         digits: _areaNumber(value),
         unit: unit,
         power: unit == Unit.acre ? 1 : 2,
+        words: _wordsFor(_areaInUnit(value), _areaRules(unit)),
       ),
     ],
     Volume(:final unit) => [
-      Token(
+      Token.converted(
         digits: _volumeNumber(value),
         unit: unit,
         power: unit == Unit.boardFoot ? 1 : 3,
+        words: _wordsFor(_volumeInUnit(value), DecimalRules.volume),
       ),
     ],
     Weight(:final unit) => [
-      Token(
+      Token.converted(
         digits: _weightNumber(value),
         unit: unit,
-        unitAfterSpace: unit == Unit.ton,
+        words: _wordsFor(_weightInUnit(value), DecimalRules.weight),
       ),
     ],
     Angle() || Scalar() || Money() => const [],
   };
 
+  String? _inchWordsFor(Rational magnitude) {
+    final (:whole, :fraction) = _inchParts(magnitude);
+    final isTooSmall =
+        whole == 0 && fraction.denominator == 0 && magnitude.numerator != 0;
+    return isTooSmall
+        ? '$under 1/${preferences.fractionResolution.denominator}'
+        : null;
+  }
+
   List<Token> _inchTokens(Rational inches) {
-    final (:whole, :fraction) = _inchParts(
-      inches.numerator < 0 ? -inches : inches,
-    );
+    final magnitude = inches.numerator < 0 ? -inches : inches;
+    final (:whole, :fraction) = _inchParts(magnitude);
     return [
-      Token(digits: '$whole', unit: Unit.inch),
+      if (whole != 0 || fraction.denominator == 0)
+        Token.converted(
+          digits: '$whole',
+          unit: Unit.inch,
+          words: _inchWordsFor(magnitude),
+        ),
       if (fraction.denominator != 0)
-        Token(
+        Token.converted(
           digits: '${fraction.numerator}',
           denominator: '${fraction.denominator}',
           unit: Unit.inch,
@@ -598,10 +628,14 @@ class QuantityFormatter extends Equatable {
     final magnitude = value.inches.numerator < 0 ? -value.inches : value.inches;
     final (:feet, :wholeInches, :fraction) = _feetInchParts(magnitude);
     return [
-      Token(digits: '$feet', unit: Unit.foot),
-      Token(digits: '$wholeInches', unit: Unit.inch),
+      Token.converted(digits: '$feet', unit: Unit.foot),
+      Token.converted(
+        digits: '$wholeInches',
+        unit: Unit.inch,
+        words: _inchWordsFor(magnitude),
+      ),
       if (fraction.denominator != 0)
-        Token(
+        Token.converted(
           digits: '${fraction.numerator}',
           denominator: '${fraction.denominator}',
           unit: Unit.inch,
@@ -653,6 +687,8 @@ class QuantityFormatter extends Equatable {
   String _weight(Weight value, bool group, int typed) => _numberOrWords(
     _weightInUnit(value),
     DecimalRules.weight,
+    // TODO: [CA-1686] Name the 2,240 lb ton "long ton".
+    // https://ripplearc.youtrack.cloud/issue/CA-1686
     value.unit == Unit.ton ? ' ${Unit.ton.suffix}' : value.unit.suffix,
     typed: typed,
     group: group,

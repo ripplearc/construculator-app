@@ -692,14 +692,14 @@ void main() {
         );
       });
 
-      test('an answer is weighed as it reads: 2.0049yd³ × 1 = is 2yd³, and '
-          'its concrete 4.05 ton, never the 4.06 ton of the 2.0049yd³ behind '
-          'it (rule 4.15)', () {
+      test('an answer is weighed as stored: 2.0049yd³ × 1 = reads 2yd³, and '
+          'its concrete is 4.06 ton, never the 4.05 ton of 2yd³ (number '
+          'display rules, part N11)', () {
         final offers = row(
           arbiter.arbitrate(pressed('2 . 0 0 4 9 yd yd yd × 1 ='), stores),
         );
 
-        expect(offers, ['Weight: 4.05 ton']);
+        expect(offers, ['Weight: 4.06 ton']);
       });
 
       test('no material is offered above 19,999,999.99 ton: 19999999yd³ has '

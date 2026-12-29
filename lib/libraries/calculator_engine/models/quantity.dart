@@ -10,7 +10,7 @@ import 'package:equatable/equatable.dart';
 /// unit, plus the unit it is spelled in on screen.
 ///
 /// Values are stored once, in canonical units, and only the display changes
-/// (UX Design Doc rule 4.14): re-spelling 18ft 8in as 6.222yd keeps the same
+/// (UX Design Doc rule 4.14): re-spelling 18ft 8in as 6.22yd keeps the same
 /// [Length.ticks], so the area it belongs to stays 410.67ft² (rule 4.15).
 /// The subclasses are sealed so that arithmetic and formatting can switch
 /// over every dimension exhaustively.
@@ -382,8 +382,8 @@ final class Volume extends Quantity {
   final Unit unit;
 
   /// The unit the answer was first made in, before any unit tap. A unit tap
-  /// ([spelledIn]) changes [unit] only and keeps this one, so the weight of
-  /// the answer stays as it was first made (UX Design Doc rule 4.15).
+  /// ([spelledIn]) changes [unit] only and keeps this one, so that a rule
+  /// which counts on the answer as the screen first showed it still can.
   final Unit firstMadeIn;
 
   /// The volume exactly, in cubic feet, as it was typed or as exact

@@ -659,6 +659,12 @@ void main() {
         ]),
         EntryBuffer([Token(digits: '0.65')]),
         EntryBuffer([Token(digits: '0.65', startedWithPoint: true)]),
+        EntryBuffer([Token(digits: '1', unit: Unit.ton, unitAfterSpace: true)]),
+        EntryBuffer([Token(digits: '1', unit: Unit.ton)]),
+        EntryBuffer([
+          Token(digits: '5000', unit: Unit.yard, groupsThousands: true),
+        ]),
+        EntryBuffer([Token(digits: '5000', unit: Unit.yard)]),
       ];
       for (final entry in entries) {
         final json = TapeValueCodec.entry(entry);
@@ -688,6 +694,74 @@ void main() {
             't': null,
           },
         ],
+      );
+    });
+
+    test('the space of "1 ton" is written as sp, and a ton typed without it '
+        'writes nothing', () {
+      expect(
+        [
+          for (final spaced in [true, false])
+            TapeValueCodec.entry(
+              EntryBuffer([
+                Token(digits: '1', unit: Unit.ton, unitAfterSpace: spaced),
+              ]),
+            ).single['sp'],
+        ],
+        [true, null],
+      );
+      expect(
+        TapeValueCodec.entry(
+          const EntryBuffer([Token(digits: '1', unit: Unit.ton)]),
+        ).single.containsKey('sp'),
+        isFalse,
+      );
+    });
+
+    test('the words of an amount too small to show are written as w over the '
+        '0 it rounds to, and a typed 0 or a tape saved before has none', () {
+      final [converted, typed] = [
+        for (final words in ['Under 0.0001', null])
+          TapeValueCodec.entry(
+            EntryBuffer([Token(digits: '0', unit: Unit.yard, words: words)]),
+          ),
+      ];
+      expect(converted.single['n'], '0');
+      expect(converted.single['w'], 'Under 0.0001');
+      expect(typed.single.containsKey('w'), isFalse);
+      expect(
+        TapeValueCodec.entryFrom(converted, 'tokens').text,
+        'Under 0.0001yd',
+      );
+      expect(TapeValueCodec.entryFrom(typed, 'tokens').text, '0yd');
+      expect(
+        () => TapeValueCodec.entryFrom([
+          {...converted.single, 'w': 1},
+        ], 'tokens'),
+        throwsFormatException,
+      );
+    });
+
+    test('the separator of "5,000yd" is written as gt over plain digits, and '
+        'a typed 5000yd or a tape saved before has none', () {
+      final [converted, typed] = [
+        for (final grouped in [true, false])
+          TapeValueCodec.entry(
+            EntryBuffer([
+              Token(digits: '5000', unit: Unit.yard, groupsThousands: grouped),
+            ]),
+          ),
+      ];
+      expect(converted.single['n'], '5000');
+      expect(converted.single['gt'], isTrue);
+      expect(typed.single.containsKey('gt'), isFalse);
+      expect(TapeValueCodec.entryFrom(converted, 'tokens').text, '5,000yd');
+      expect(TapeValueCodec.entryFrom(typed, 'tokens').text, '5000yd');
+      expect(
+        () => TapeValueCodec.entryFrom([
+          {...converted.single, 'gt': 'yes'},
+        ], 'tokens'),
+        throwsFormatException,
       );
     });
 
@@ -725,6 +799,12 @@ void main() {
         ],
         [
           {'n': '3', 'm': 30},
+        ],
+        [
+          {'n': '1', 'unit': 'ton', 'sp': 7},
+        ],
+        [
+          {'n': '1', 'unit': 'ton', 'sp': null},
         ],
       ];
       for (final json in bad) {

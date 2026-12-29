@@ -422,6 +422,60 @@
    "checkpoint": "the chain works: 18ft × 2 = 36ft",
    "reason": "As above: both values stay on the tape, so × takes the last finished one, 4yd, and 4yd × 2 is 24ft 0in. An operator still chains off a sealed value.",
    "dart": {"kind": "value", "equals": "24ft 0in"}
+  },
+  {
+   "scenario": "S06",
+   "checkpoint": "[Yards] converts the whole compound (6.222yd)",
+   "reason": "Number display rules of 17 December 2026 (CA-1644): a unit key lands the text its chip shows, and a length shows two decimals. The prototype still spells three.",
+   "dart": {"kind": "value", "equals": "6.22yd"}
+  },
+  {
+   "scenario": "S06",
+   "checkpoint": "sub-foot [Feet] gives decimal feet (0.333ft), never \"0ft 4in\"",
+   "reason": "As above: two decimals.",
+   "dart": {"kind": "value", "equals": "0.33ft"}
+  },
+  {
+   "scenario": "S14",
+   "checkpoint": "live Calc suggestion",
+   "reason": "Number display rules of 17 December 2026 (CA-1644): every number of four digits or more on a result is grouped, the feet of a compound included.",
+   "dart": {"kind": "stripAt", "index": 0, "equals": "Calc: 4,368ft 0in"}
+  },
+  {
+   "scenario": "S14",
+   "checkpoint": "committed",
+   "reason": "As above.",
+   "dart": {"kind": "tapeAt", "index": 2, "equals": "Calc4,368ft 0in"}
+  },
+  {
+   "scenario": "S47",
+   "checkpoint": "typed metric tons",
+   "reason": "Number display rules of 17 December 2026 (CA-1644): the unit is written m ton, never m tons.",
+   "dart": {"kind": "value", "equals": "12 m ton"}
+  },
+  {
+   "scenario": "S47",
+   "checkpoint": "converted in place (doc: 13.22774T)",
+   "reason": "As S06: the unit key lands the text of its chip, 13.23 ton.",
+   "dart": {"kind": "value", "equals": "13.23 ton"}
+  },
+  {
+   "scenario": "S50",
+   "checkpoint": "[Weight] asks: 1.46 ton of concrete",
+   "reason": "Number display rules of 17 December 2026 (CA-1644): the stored 0.7243yd³ is weighed, not the 0.72yd³ on screen (part N11).",
+   "dart": {"kind": "all", "checks": [{"kind": "value", "equals": "1.47 ton"}, {"kind": "depKey", "equals": "Density (concrete): 4,050lbs/yd³"}]}
+  },
+  {
+   "scenario": "S50",
+   "checkpoint": "other materials on offer",
+   "reason": "As above.",
+   "dart": {"kind": "all", "checks": [{"kind": "stripAtStartsWith", "index": 0, "prefix": "1.09 ton (gravel)"}, {"kind": "stripAtStartsWith", "index": 1, "prefix": "0.98 ton (sand)"}]}
+  },
+  {
+   "scenario": "S53",
+   "checkpoint": "converted in place (doc: 50.17508bf)",
+   "reason": "As S06: board feet show two decimals, as their chip does.",
+   "dart": {"kind": "value", "equals": "50.18bf"}
   }
  ]
 }

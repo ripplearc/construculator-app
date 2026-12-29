@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- The rules of the saved tape that CA-1644 adds: the space before a unit,
+         the thousands separator of a number and the words of an amount too
+         small to show. -->
+
+    <files>
+        <file>lib/libraries/calculation/data/models/tape_value_codec.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="if \(token\.unitAfterSpace\) _unitAfterSpaceKey: true," dotAll="true" id="tape_value_codec.token.space_dropped">
+            <mutation text=""/>
+            <mutation text="_unitAfterSpaceKey: true,"/>
+        </regex>
+
+        <regex pattern="if \(token\.groupsThousands\) _groupsThousandsKey: true," dotAll="true" id="tape_value_codec.token.separator_dropped">
+            <mutation text=""/>
+            <mutation text="_groupsThousandsKey: true,"/>
+        </regex>
+
+        <regex pattern="_wordsKey: \?token\.words," id="tape_value_codec.token.words_dropped">
+            <mutation text=""/>
+            <mutation text="_wordsKey: token.words,"/>
+        </regex>
+
+        <regex pattern="words: optionalText\(json, _wordsKey, where\)," id="tape_value_codec.words.read_back">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="json\.containsKey\(_groupsThousandsKey\) &amp;&amp;" dotAll="true" id="tape_value_codec.separator.older_tape_reads">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="json\.containsKey\(_unitAfterSpaceKey\) &amp;&amp;" dotAll="true" id="tape_value_codec.space.older_tape_reads">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="tape_codec_unit_key_text" expected-return="0">flutter test --timeout 2s test/libraries/calculation/units/data/models/tape_value_codec_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>

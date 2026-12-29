@@ -143,11 +143,6 @@
             <mutation text=";"/>
             <mutation text=".where((weight) =&gt; tape.formatter.isTooLarge(weight.weight));"/>
         </regex>
-        <regex pattern="isTyped:\s*tape\.pricedChip\s*is\s*ValueChip," dotAll="true" id="arbiter.weights.typed_as_an_answer">
-            <mutation text="isTyped: false,"/>
-            <mutation text="isTyped: true,"/>
-        </regex>
-
         <!-- the strip takes an edit of the last chip, or no edit at all, for one
              of an earlier chip, or offers a cost while an earlier chip is open -->
         <regex pattern="\(:final\s*index,\s*chip:\s*_\)\s*=&gt;\s*index\s*&lt;\s*chips\.length\s*-\s*1,\s*null\s*=&gt;\s*false," dotAll="true" id="arbiter.is_an_earlier_chip_open">

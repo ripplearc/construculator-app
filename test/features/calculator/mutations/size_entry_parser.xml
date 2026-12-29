@@ -61,7 +61,7 @@
         </regex>
         <!-- RULE 3d (R3, B5): a unit key on a finished value is refused, not
              converted as on the tape -->
-        <regex pattern="UnitKeyConverted\(:final value, :final tokens\) =&gt; \(\s*value: value,\s*spelled: EntryBuffer\(tokens\),\s*\)," dotAll="true" id="size_entry_parser.unit.finished_value_not_converted">
+        <regex pattern="UnitKeyConverted\(:final value, :final tokens\) =&gt; \(\s*value: value,\s*spelled: EntryBuffer\(tokens\)\.withoutZeroInches,\s*\)," dotAll="true" id="size_entry_parser.unit.finished_value_not_converted">
             <mutation text="UnitKeyConverted() =&gt; null,"/>
         </regex>
         <!-- RULE 3f (R4): the size stored is read again from the rounded
@@ -143,6 +143,22 @@
         </regex>
         <regex pattern="\)\.formatStoredLength\(length\)\.replaceFirst\(suffix, face\);" dotAll="true" id="size_entry_parser.faces.suffix_left_in">
             <mutation text=").formatStoredLength(length);"/>
+        </regex>
+        <!-- CA-1644: a number joins the rounded number of a conversion, or
+             an exact one takes none; a second Inch is lost when the first
+             one converted the length -->
+        <regex pattern="if \(unit == null &amp;&amp; _isRounded\(buffer, converted\)\) \{" dotAll="true" id="size_entry_parser.rounded.takes_digits">
+            <mutation text="if (false) {"/>
+            <mutation text="if (unit == null &amp;&amp; converted != null) {"/>
+        </regex>
+        <regex pattern="if \(value == null \|\| _isInInchesAlready\(buffer, unit, before\)\) return null;" dotAll="true" id="size_entry_parser.inches_already.converted_again">
+            <mutation text="if (value == null) return null;"/>
+        </regex>
+        <regex pattern="unit == Unit\.inch &amp;&amp;\s*before\?\.spelled == buffer &amp;&amp;" dotAll="true" id="size_entry_parser.inches_already.any_key">
+            <mutation text="before?.spelled == buffer &amp;&amp;"/>
+        </regex>
+        <regex pattern="spelled: EntryBuffer\(tokens\)\.withoutZeroInches," dotAll="true" id="size_entry_parser.converted.zero_inches_kept">
+            <mutation text="spelled: EntryBuffer(tokens),"/>
         </regex>
     </rules>
 

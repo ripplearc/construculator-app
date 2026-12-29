@@ -689,11 +689,11 @@ void main() {
       expect(texts(large), ['(9999999yd)', 'outOfRange']);
       expect(texts(press(large, 'tap:0 ⌫ ⌫ yd =')), [
         '(999999yd)',
-        'Calc2999997ft 0in',
+        'Calc2,999,997ft 0in',
       ]);
       expect(
         texts(press(large, 'tap:0 ⌫ ⌫ yd (')).last,
-        'Calc2999997ft 0in',
+        'Calc2,999,997ft 0in',
         reason: 'it is back as soon as the bracket closes, before =',
       );
       expect(

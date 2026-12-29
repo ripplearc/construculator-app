@@ -72,8 +72,8 @@ void main() {
       );
     });
 
-    test('test row 125: 12ft² written in yards as 1.333yd² and raised by '
-        'the next Yards is 36ft³, never the 35.99ft³ of those digits', () {
+    test('test row 125: 12ft² written in yards as 1.33yd² and raised by '
+        'the next Yards is 36ft³, never the 35.91ft³ of those digits', () {
       final raised = press(const Tape(), '1 2 ft ft yd yd × 1 =');
       expect(lastResult(raised), 'Calc 1.33yd³');
       expect(lastResult(changed(raised.pressUnit(Unit.foot))), 'Calc 36ft³');
@@ -89,13 +89,13 @@ void main() {
       expect(lastResult(changed(raised.pressUnit(Unit.foot))), 'Calc 36ft³');
     });
 
-    test('1ft written as 0.333yd and raised by [Yards] is 3ft², also ten '
+    test('1ft written as 0.33yd and raised by [Yards] is 3ft², also ten '
         'times over', () {
       final raised = press(const Tape(), '1 ft yd yd × 1 0 =');
       expect(
         lastResult(changed(raised.pressUnit(Unit.foot))),
         'Calc 30ft²',
-        reason: '0.333 × 9 × 10 would read 29.97ft²',
+        reason: '0.33 × 9 × 10 would read 29.7ft²',
       );
     });
 
@@ -164,6 +164,17 @@ void main() {
       );
     });
 
+    test('a unit key pressed again after ⌫ puts back the power with the '
+        'value it had: 12ft² in yards raises to 36ft³ after ⌫, and a typed '
+        '0.1m² is 0.1m by 0.1m again', () {
+      final converted = press(const Tape(), '1 2 ft ft yd ⌫ yd yd');
+      expect((storedOf(converted)! as Volume).cubicFeet, closeTo(36, 1e-9));
+      expect(
+        storedOf(press(const Tape(), '. 1 m m ⌫ m')),
+        storedOf(press(const Tape(), '. 1 m m')),
+      );
+    });
+
     test('⌫ on a converted chip lowered to a part of a tick keeps the part: '
         '0.1in² read in feet is about half a tick, not a whole one', () {
       final area = press(const Tape(), '. 1 in in ft');
@@ -194,7 +205,7 @@ void main() {
       expect(
         lastResult(raised),
         'Calc 24ft³',
-        reason: '0.333 × 9 × 8 would read 23.98ft³',
+        reason: '0.33 × 9 × 8 would read 23.76ft³',
       );
     });
   });
