@@ -60,6 +60,7 @@ void main() {
     database.tables.clear();
     database.readError = null;
     database.writeError = null;
+    database.writeGate = null;
     supabase.setInternalUserId('user-1');
     clock.set(today);
     Modular.init(
@@ -1075,6 +1076,140 @@ void main() {
       expect: () => [
         renameEnded(CalculationSessionRenameOutcome.failed),
         isA<CalculationSessionsError>().having(namesByDay, 'names by day', [
+          ['12'],
+        ]),
+      ],
+    );
+
+    Future<void> savesEnded(CalculationSessionsBloc bloc, int count) => bloc
+        .stream
+        .where(
+          (state) =>
+              state is CalculationSessionsRenameEnded &&
+              state.outcome != CalculationSessionRenameOutcome.emptyName,
+        )
+        .take(count)
+        .drain<void>();
+
+    // An empty name is answered at once and in its turn, so its answer says
+    // that the store was asked for every Save sent before it.
+    Future<void> theStoreWasAsked(CalculationSessionsBloc bloc, String id) {
+      final answered = bloc.stream.firstWhere(
+        (state) =>
+            state is CalculationSessionsRenameEnded &&
+            state.outcome == CalculationSessionRenameOutcome.emptyName,
+      );
+      bloc.add(CalculationSessionRenamed(id, ''));
+      return answered;
+    }
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'Save with the name the row still reads is written while an earlier '
+      'Save of the same session is: Deck, then 12, reads 12',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () => banked('3 × 4 =', at: today),
+      act: (bloc) async {
+        final id = onlyId(await watchedAndListed(bloc));
+        final written = Completer<void>();
+        final ended = savesEnded(bloc, 2);
+        database.writeGate = written.future;
+        bloc.add(CalculationSessionRenamed(id, 'Deck'));
+        bloc.add(CalculationSessionRenamed(id, '12'));
+        await theStoreWasAsked(bloc, id);
+        written.complete();
+        await ended;
+      },
+      verify: (_) {
+        expect(database.tables['calculator_sessions'], [
+          containsPair('title', '12'),
+        ]);
+      },
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'of three Saves of one session the last one wins, also when it comes '
+      'after the first is written and before the second is: Deck, Fence, '
+      'then Deck reads Deck',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () => banked('3 × 4 =', at: today),
+      act: (bloc) async {
+        final id = onlyId(await watchedAndListed(bloc));
+        final firstWritten = Completer<void>();
+        final secondWritten = Completer<void>();
+        final ended = savesEnded(bloc, 3);
+        final readsDeck = bloc.stream.firstWhere(
+          (state) => '${namesByDay(state)}' == '[[Deck]]',
+        );
+        database.writeGate = firstWritten.future;
+        bloc.add(CalculationSessionRenamed(id, 'Deck'));
+        await theStoreWasAsked(bloc, id);
+        database.writeGate = secondWritten.future;
+        bloc.add(CalculationSessionRenamed(id, 'Fence'));
+        await theStoreWasAsked(bloc, id);
+        firstWritten.complete();
+        await readsDeck;
+        bloc.add(CalculationSessionRenamed(id, 'Deck'));
+        await theStoreWasAsked(bloc, id);
+        secondWritten.complete();
+        await ended;
+      },
+      verify: (_) {
+        expect(database.tables['calculator_sessions'], [
+          containsPair('title', 'Deck'),
+        ]);
+      },
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'a name the row already reads is done at once while another session is '
+      'being renamed',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () async {
+        await banked('5 × 5 =', at: yesterday);
+        await banked('3 × 4 =', at: today);
+      },
+      act: (bloc) async {
+        final loaded = await watchedAndListed(bloc);
+        final newest = loaded.days.first.rows.single.sessionId;
+        final older = loaded.days.last.rows.single.sessionId;
+        final written = Completer<void>();
+        final ended = savesEnded(bloc, 2);
+        database.writeGate = written.future;
+        bloc.add(CalculationSessionRenamed(newest, 'Deck'));
+        final unchanged = savesEnded(bloc, 1);
+        bloc.add(CalculationSessionRenamed(older, '25'));
+        await unchanged;
+        written.complete();
+        await ended;
+      },
+      verify: (_) {
+        expect(
+          database.tables['calculator_sessions'],
+          unorderedEquals([
+            containsPair('title', isNull),
+            containsPair('title', 'Deck'),
+          ]),
+        );
+      },
+    );
+
+    blocTest<CalculationSessionsBloc, CalculationSessionsState>(
+      'once a rename is written, or refused, Save with the name the row reads '
+      'writes nothing again',
+      build: () => Modular.get<CalculationSessionsBloc>(),
+      setUp: () => banked('3 × 4 =', at: today),
+      act: (bloc) async {
+        final id = onlyId(await watchedAndListed(bloc));
+        final refused = savesEnded(bloc, 1);
+        database.writeError = StateError('disk full');
+        bloc.add(CalculationSessionRenamed(id, 'Deck'));
+        await refused;
+        bloc.add(CalculationSessionRenamed(id, '12'));
+      },
+      skip: 4,
+      expect: () => [
+        renameEnded(CalculationSessionRenameOutcome.done),
+        isA<CalculationSessionsLoaded>().having(namesByDay, 'names by day', [
           ['12'],
         ]),
       ],
