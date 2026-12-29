@@ -770,6 +770,19 @@ void main() {
         ]);
       });
 
+      test('row 649: a Length on the tape does not change it: the divisor '
+          'named Width still waits for a number', () {
+        final named = pressed('[Length] 2 0 ft ÷ 0 = [Width]');
+        expect(texts(named).last, '÷Width');
+        for (final key in MaterialsKey.values) {
+          expect(
+            named.pressMaterialsKey(key),
+            TapeMaterialsKeyRefused(key, afterDivisionByZero: true),
+            reason: '$key',
+          );
+        }
+      });
+
       test('row 649: the divisor emptied again by ⌫ is refused the same way, '
           'and a divisor typed again, or an operator with no error before it, '
           'is not', () {

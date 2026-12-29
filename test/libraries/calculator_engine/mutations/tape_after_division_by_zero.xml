@@ -19,6 +19,11 @@
         <regex pattern="if \(_endsWithTheReopenedDivisor\) \{" dotAll="true" id="tape_trade_key.after_division_by_zero.cost_names_the_divisor">
             <mutation text="if (key.takes != null &amp;&amp; _endsWithTheReopenedDivisor) {"/>
         </regex>
+        <!-- RULE (review of PR #1247; decision tree row 649): the divisor is
+             checked only when the key finds no value to read -->
+        <regex pattern="if \(_endsWithTheReopenedDivisor\) \{(?=\s*return TapeMaterialsKeyRefused)" dotAll="true" id="tape_trade_key.after_division_by_zero.with_a_length_on_the_tape">
+            <mutation text="if (_endsWithTheReopenedDivisor &amp;&amp; quantityAMaterialsKeyReads(key) == null) {"/>
+        </regex>
         <regex pattern="\(active\?\.entry\.isEmpty \?\? false\) &amp;&amp; _withDivisorRepaired != null;" dotAll="true" id="tape_trade_key.after_division_by_zero.which_divisor">
             <mutation text="_withDivisorRepaired != null;"/>
             <mutation text="(active?.entry.isEmpty ?? false);"/>

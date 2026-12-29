@@ -134,6 +134,11 @@ void main() {
         'Press C to start again. Then type a Length, such as Length 75ft.',
       ),
       (
+        '[Length] 2 0 ft ÷ 0 = [Width] [Fence]',
+        'Fence needs a length',
+        'Press C to start again. Then type a Length, such as Length 75ft.',
+      ),
+      (
         '5 ÷ 0 = [Footng]',
         'Footing needs a length',
         'Press C to start again. Then type a Length, such as Length 75ft.',

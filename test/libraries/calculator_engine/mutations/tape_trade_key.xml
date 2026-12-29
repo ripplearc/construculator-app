@@ -133,10 +133,10 @@
             <mutation text="Area(:final squareTicks) when !squareTicks.isFinite || squareTicks &lt; 0 =&gt; const TapeRefused(TapeRefusal.areaMustBeMoreThanZero), null =&gt; _refusedForItsKind(key),"/>
         </regex>
         <!-- RULE 19: a chip reopened or a bracket open is refused -->
-        <regex pattern="if \(editing != null \|\| openBracket != null\) return null;\s*return switch \(quantityAMaterialsKeyReads\(key\)\)" dotAll="true" id="tape_trade_key.materials.edit_or_bracket">
-            <mutation text="return switch (quantityAMaterialsKeyReads(key))"/>
-            <mutation text="if (openBracket != null) return null; return switch (quantityAMaterialsKeyReads(key))"/>
-            <mutation text="if (editing != null) return null; return switch (quantityAMaterialsKeyReads(key))"/>
+        <regex pattern="if \(editing != null \|\| openBracket != null\) return null;\s*if \(_endsWithTheReopenedDivisor\)" dotAll="true" id="tape_trade_key.materials.edit_or_bracket">
+            <mutation text="if (_endsWithTheReopenedDivisor)"/>
+            <mutation text="if (openBracket != null) return null; if (_endsWithTheReopenedDivisor)"/>
+            <mutation text="if (editing != null) return null; if (_endsWithTheReopenedDivisor)"/>
         </regex>
         <!-- RULE 20: the length keys read the side on the display whatever
              its name, never the named Length behind another side, or the
