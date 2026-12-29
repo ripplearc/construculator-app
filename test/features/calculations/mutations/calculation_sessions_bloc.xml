@@ -249,10 +249,16 @@
             <mutation text="request: CalculationSessionRenamed(request.sessionId, ''), outcome: outcome,"/>
         </regex>
 
-        <!-- RULE 36 (V3): a delete the store took reports a failure, and one
-             it refused reports nothing -->
-        <regex pattern="if \(result\.isRight\(\)\) return;" dotAll="true" id="calculation_sessions_bloc.delete.reports_the_store_answer">
-            <mutation text="if (result.isLeft()) return;"/>
+        <!-- RULE 36 (V3): a delete the store took reports a failure, one it
+             refused reports nothing, or a session that is already gone is
+             told as not deleted -->
+        <regex pattern="if \(isGone\) return;" id="calculation_sessions_bloc.delete.reports_the_store_answer">
+            <mutation text="if (!isGone) return;"/>
+            <mutation text="if (result.isRight()) return;"/>
+        </regex>
+        <regex pattern="failure\.errorType == CalculatorErrorType\.notFound" id="calculation_sessions_bloc.delete.only_gone_is_done">
+            <mutation text="failure.errorType != CalculatorErrorType.notFound"/>
+            <mutation text="failure.errorType == failure.errorType"/>
         </regex>
 
         <!-- RULE 37 (V3): the bloc stays on the failed delete, forgets the

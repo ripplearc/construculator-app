@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:construculator/libraries/calculation/domain/entities/calculation_session.dart';
 import 'package:construculator/libraries/calculation/domain/repositories/calculation_session_repository.dart';
+import 'package:construculator/libraries/errors/calculator_error_type.dart';
+import 'package:construculator/libraries/errors/failures.dart';
 import 'package:construculator/libraries/time/interfaces/clock.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -52,7 +54,8 @@ part 'calculation_sessions_state.dart';
 /// Appendices B: a session is never uploaded, so there is no server row to
 /// keep), and the watch takes the row off the list and any search. One that
 /// fails answers [CalculationSessionsDeleteFailed], then the state the bloc
-/// was in.
+/// was in; a session that is already gone is what the user asked for, so it
+/// answers nothing.
 class CalculationSessionsBloc
     extends Bloc<CalculationSessionsEvent, CalculationSessionsState> {
   final CalculationSessionRepository _repository;
@@ -185,7 +188,13 @@ class CalculationSessionsBloc
     Emitter<CalculationSessionsState> emit,
   ) async {
     final result = await _repository.deleteSession(event.sessionId);
-    if (result.isRight()) return;
+    final isGone = result.fold(
+      (failure) =>
+          failure is CalculatorFailure &&
+          failure.errorType == CalculatorErrorType.notFound,
+      (_) => true,
+    );
+    if (isGone) return;
     final shown = state;
     emit(
       CalculationSessionsDeleteFailed(
