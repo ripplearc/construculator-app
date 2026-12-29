@@ -4475,7 +4475,8 @@ class Tape extends Equatable {
       key: unit,
     );
     return switch (outcome) {
-      UnitKeyConverted(:final value) when formatter.isTooLarge(value) =>
+      UnitKeyConverted(:final value)
+          when formatter.isTooLarge(value, typed: result.typed) =>
         const TapeEntryRefused(EntryRefusal.tooLarge),
       UnitKeyConverted(:final value) => TapeChanged(
         _with([

@@ -783,6 +783,25 @@ void main() {
       expect(above.acceptedWeights, isEmpty);
     });
 
+    test('of a result that a unit key converts: 19,999,999.9932ft is refused, '
+        'and the result and its strip stay', () {
+      final total = press('6 6 6 6 6 6 6 . 6 6 yd + 0 . 0 0 4 4 yd =');
+      expect(lastText(total), '19,999,999ft 11-15/16in');
+      expect(
+        const Arbiter().arbitrate(total, const TradeStores()).conversions,
+        isNotEmpty,
+      );
+      expect(
+        total.pressUnit(Unit.foot),
+        const TapeEntryRefused(EntryRefusal.tooLarge),
+      );
+
+      expect(
+        lastText(press('6 6 6 6 6 6 6 . 6 6 yd + 0 . 0 0 3 3 yd = ft')),
+        '19,999,999.9899ft',
+      );
+    });
+
     test('after an edit too', () {
       final landed = press('1 m + 0 . 0 0 4 m =');
       expect(lastText(landed), '1.004m');
