@@ -52,7 +52,7 @@ Flutter's own deep linking is off on both (`flutter_deeplinking_enabled` is `fal
 
 `sign_in_link_registration_test.dart` reads the manifest and `Info.plist` as XML and fails when the intent filter, the URL type or the two deep-linking flags are missing, commented out, or in the wrong element. It also fails when `flavorizr.gradle` or an xcconfig gives a flavor another scheme than the parser accepts. It does not show that a phone opens the app from a link.
 
-`AuthManagerImpl` sends the callback of its flavor (`SignInLinkParser.callbackLink`) as the redirect URL when it asks for a sign-up confirmation, a one-time code or magic link, or a password recovery email. A one-time code sent to a phone number carries no redirect URL.
+`AuthManagerImpl` sends the callback of its flavor (`SignInLinkParser.callbackLink`) as the redirect URL when it asks for a sign-up confirmation, a one-time code or magic link, or a password recovery email. A one-time code sent to a phone number carries no redirect URL. "Resend" on the forgot-password screen asks for another recovery email, not a one-time code email.
 
 Supabase sends a user to a redirect link only when it is on the redirect URL allow list. Each callback that a project uses needs its own entry, with exactly the text that the app sends. When the entry is missing, the request still succeeds and the email is still sent, but its link opens the project's site URL and not the app. A redirect URL with a trailing `/` does not match an entry without one. Both were checked on 2026-12-28 against a local auth server (GoTrue v2.197.0). The parser accepts a trailing `/` either way. Locally the entry belongs in `additional_redirect_urls` in the backend repository's `supabase/config.toml`. For a hosted project it is set by hand under Authentication, URL Configuration.
 Each hosted project lists only the callback of the flavor that uses it:
@@ -120,6 +120,7 @@ The start from a link can also be run by hand: close the app (`adb shell am forc
 
 ## Known limits
 
+- A link signs the user in, but the app does not change the screen until it is restarted: a recovery link does not open "Set new password", and a new user's sign-up link does not open "Create your Account". CA-1744 adds this.
 - A claim waits for every sign-in attempt that is still running, so a call that never answers delays every claim until that network call ends.
 - Nothing in the app reads the mark yet. A mark whose event is never handled stays in memory until the app closes, so the reader (CA-1494) must call `markHandled()` once its check has finished, and not while the check is blocked and may be retried.
 - Supabase starts renewing a saved session without waiting at app start. A link that arrives at the same moment can race with that renewal. Start-up recovery (CA-1495) settles it.
