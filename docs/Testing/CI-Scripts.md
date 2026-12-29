@@ -81,7 +81,7 @@ After pushing, run `--pre` first to quickly check changed files, then run `--all
    - Pre-check: changed Dart files only.
    - Comprehensive: full project (`.`).
 6. Runs custom lint rules via `ripplearc_linter`:
-   - Both checks: non-generated changed files. Every problem in them fails.
+   - Both checks: non-generated changed files. This linter does not find every problem (see "Custom lint scope").
    - Comprehensive: also the full project. Only new problems fail.
 7. Runs relevant tests and enforces coverage threshold.
 8. Runs mutation tests when mutation config XML files changed (or explicitly requested).
@@ -114,7 +114,7 @@ Custom lint runs in two places. The first one runs only on changed Dart files in
 - `*.freezed.dart`
 - `lib/l10n/generated/`
 
-This keeps pre-checks faster while preserving quality on authored code.
+This keeps pre-checks faster while preserving quality on authored code. It uses `ripplearc_linter:standalone_checker`, which misses problems that `custom_lint` finds: on the files with the 77 known problems of 2026-12-29, it found 1 of them.
 
 The second one, `scripts/ci/custom_lint_check.py`, is part of the comprehensive check. It runs `custom_lint` on the whole app and fails only on problems that are not in `scripts/ci/custom_lint_baseline.tsv`.
 
