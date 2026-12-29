@@ -146,7 +146,11 @@ class _PriceRow extends StatelessWidget {
     final colors = context.colorTheme;
     final text = context.textTheme;
     final labelStyle =
-        (isSubtotalGroup ? text.bodyMediumMedium : text.bodyLargeMedium)
+        (greyAmount
+                ? text.bodyMediumRegular
+                : isSubtotalGroup
+                ? text.bodyMediumMedium
+                : text.bodyLargeMedium)
             .copyWith(color: colors.textHeadline);
     final amountStyle =
         (greyAmount ? text.bodyMediumSemiBold : text.bodyLargeSemiBold)
@@ -213,7 +217,11 @@ class _PriceRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   labelText,
-                  Align(alignment: Alignment.centerRight, child: amountText),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: amountText,
+                  ),
                 ],
               );
             },
@@ -264,7 +272,7 @@ class _TotalBlock extends StatelessWidget {
     final colors = context.colorTheme;
     final text = context.textTheme;
     return MergeSemantics(
-      child: DecoratedBox(
+      child: Container(
         decoration: BoxDecoration(
           border: Border(
             top: hasRuleAbove
@@ -274,9 +282,11 @@ class _TotalBlock extends StatelessWidget {
           ),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: CoreSpacing.space5,
-            vertical: CoreSpacing.space4,
+          padding: const EdgeInsets.fromLTRB(
+            CoreSpacing.space5,
+            CoreSpacing.space3,
+            CoreSpacing.space5,
+            CoreSpacing.space2,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
