@@ -847,6 +847,41 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('breaks no label inside a word at any width around the change '
+        'to two lines', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final label = find.descendant(
+        of: find.byKey(
+          DocumentPriceList.categoryRowKey(MarkupCategory.equipment),
+        ),
+        matching: find.text(l10n.costSectionEquipment),
+      );
+      final layouts = <bool>{};
+
+      for (var width = 520.0; width >= 420; width -= 2) {
+        tester.view.physicalSize = Size(width, 3600);
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(3)),
+            child: makeTestableWidget(document()),
+          ),
+        );
+        final paragraph = tester.renderObject<RenderParagraph>(label);
+        expect(
+          paragraph.size.width,
+          greaterThanOrEqualTo(paragraph.getMinIntrinsicWidth(double.infinity)),
+          reason: 'at $width dp',
+        );
+        layouts.add(
+          tester.getTopLeft(find.text(r'$764.75')).dy >=
+              tester.getBottomLeft(label).dy,
+        );
+      }
+
+      expect(layouts, {false, true});
+    });
+
     testWidgets('draws the Total block 72 dp tall between its two lines', (
       tester,
     ) async {
