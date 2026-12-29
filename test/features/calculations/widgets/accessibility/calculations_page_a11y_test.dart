@@ -193,5 +193,37 @@ void main() {
       );
       expect(message.flagsCollection.isLiveRegion, isTrue);
     });
+
+    testWidgets('the no-match message of a search is a live region, so a '
+        'screen reader says it while the focus stays in the field', (
+      tester,
+    ) async {
+      await setupA11yTest(tester);
+      await tester.pumpWidget(makeTestableWidget(createTestTheme()));
+      await tester.pump();
+      await tester.pump();
+
+      await tester.enterText(find.byKey(CoreSearchBox.textFieldKey), 'plywood');
+      await tester.pump();
+
+      final message = tester.getSemantics(
+        find.text(l10n.calculationsSearchNoMatch('plywood')),
+      );
+      expect(message.flagsCollection.isLiveRegion, isTrue);
+    });
+
+    testWidgets('the message of a tab with no calculation is not a live '
+        'region', (tester) async {
+      database.tables.clear();
+      await setupA11yTest(tester);
+      await tester.pumpWidget(makeTestableWidget(createTestTheme()));
+      await tester.pump();
+      await tester.pump();
+
+      final message = tester.getSemantics(
+        find.text(l10n.calculationsEmptyBody),
+      );
+      expect(message.flagsCollection.isLiveRegion, isFalse);
+    });
   });
 }

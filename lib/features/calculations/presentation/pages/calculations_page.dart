@@ -99,6 +99,7 @@ class CalculationsPage extends StatelessWidget {
             ? _Message(
                 key: const Key('calculations_no_match'),
                 text: context.l10n.calculationsSearchNoMatch(state.query),
+                liveRegion: true,
               )
             : null;
         return Column(
@@ -161,8 +162,14 @@ class _SearchField extends StatelessWidget {
 class _Message extends StatelessWidget {
   final String? title;
   final String text;
+  final bool liveRegion;
 
-  const _Message({super.key, this.title, required this.text});
+  const _Message({
+    super.key,
+    this.title,
+    required this.text,
+    this.liveRegion = false,
+  });
 
   @override
   Widget build(BuildContext context) => Center(
@@ -180,11 +187,14 @@ class _Message extends StatelessWidget {
                 color: context.colorTheme.textHeadline,
               ),
             ),
-          Text(
-            text,
-            textAlign: TextAlign.center,
-            style: context.textTheme.bodyMediumRegular.copyWith(
-              color: context.colorTheme.textBody,
+          Semantics(
+            liveRegion: liveRegion,
+            child: Text(
+              text,
+              textAlign: TextAlign.center,
+              style: context.textTheme.bodyMediumRegular.copyWith(
+                color: context.colorTheme.textBody,
+              ),
             ),
           ),
         ],
