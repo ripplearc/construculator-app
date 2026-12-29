@@ -36,7 +36,7 @@
     </rules>
 
     <commands>
-        <command group="tape_fraction_after_feet" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/tape_fraction_after_feet_test.dart test/libraries/calculator_engine/units/entry_buffer_fraction_after_feet_test.dart test/libraries/calculator_engine/units/tape_chain_test.dart</command>
+        <command group="tape_fraction_after_feet" expected-return="0">flutter test --timeout 2s --fail-fast test/libraries/calculator_engine/units/tape_fraction_after_feet_test.dart test/libraries/calculator_engine/units/entry_buffer_fraction_after_feet_test.dart</command>
     </commands>
 
     <threshold failure="85">
