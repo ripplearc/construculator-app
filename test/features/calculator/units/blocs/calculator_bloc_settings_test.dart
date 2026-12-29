@@ -346,7 +346,6 @@ void main() {
           harness.authManager.setAuthResponse(succeed: false);
           bloc.add(const CalculatorUnitSystemToggled());
           await bloc.stream.firstWhere((s) => s.settingSaveFailure != null);
-          await pumpEventQueue();
           harness.authManager.setAuthResponse();
           bloc.add(const CalculatorUnitSystemToggled());
           await bloc.stream.firstWhere(
