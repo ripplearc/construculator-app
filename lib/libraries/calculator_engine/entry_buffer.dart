@@ -268,7 +268,8 @@ class EntryBuffer extends Equatable {
 
   /// Whether the last token is a finished fraction with no unit (1/2), which
   /// cannot be left: [+], [=] and [( )] answer "Finish the fraction. Press a
-  /// unit key" (Section 6; owner decision of 4 October 2026).
+  /// unit key" (Section 6; owner decision of 4 October 2026). After feet (5ft
+  /// 1/2) the answer is [EntryRefusal.fractionAfterFeetNeedsInch].
   bool get endsWithUnitlessFraction =>
       tokens.isNotEmpty && _isUnitlessFraction(tokens.last);
 
