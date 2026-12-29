@@ -211,6 +211,10 @@ assert_true "rejects a call with no workflow ids" exit_code_is 2
 
 assert_true "the #RunCheck workflow can start the iOS build" \
   grep -Fq 'ios-debug-build' "$REPO_ROOT/.github/workflows/run_c_check.yml"
+assert_true "a #RunCheck comment starts the workflow" \
+  grep -Fq "contains(github.event.comment.body, '#RunCheck') &&" "$REPO_ROOT/.github/workflows/run_c_check.yml"
+assert_true "a #RunCheck --avis comment starts no Codemagic build" \
+  grep -Fq "!contains(github.event.comment.body, '#RunCheck --avis'))" "$REPO_ROOT/.github/workflows/run_c_check.yml"
 assert_true "the nightly build still starts the iOS build, which then always builds" \
   grep -Fq "trigger_codemagic_builds.sh main ios-debug-build" "$REPO_ROOT/.github/workflows/nightly_ios_build.yml"
 assert_true "the nightly Android build starts android-debug-build on main" \

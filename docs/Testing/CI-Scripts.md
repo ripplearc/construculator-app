@@ -178,6 +178,7 @@ Codemagic is triggered from GitHub by commenting `#runcheck` on a pull request.
 - Trigger source: `.github/workflows/run_c_check.yml` (`issue_comment` event).
 - Required marker: `#runcheck` in the PR comment body (case-insensitive).
 - Examples that work: `#runcheck`, `#RunCheck`, `#RUNCHECK`.
+- `#RunCheck --avis` starts nothing on Codemagic. It asks for a run on our own build machine, which saves budget. Write it with exactly one space. The merge still needs a normal `#RunCheck`, because only Codemagic reports the required "Comprehensive Check". When one comment has both, Codemagic does not start.
 
 When triggered, the workflow starts these Codemagic pipelines for the PR source branch:
 
