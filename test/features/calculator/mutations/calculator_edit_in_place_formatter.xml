@@ -23,6 +23,13 @@
         <regex pattern="CalculatorNothingToComputeToast\(:final value\) =&gt;\s*l10n\.calculatorToastNothingToComputeBody\(value\)," dotAll="true" id="calculator_label_formatter.nothing_to_compute.title_as_body">
             <mutation text="CalculatorNothingToComputeToast() =&gt; l10n.calculatorToastNothingToComputeTitle,"/>
         </regex>
+        <!-- Decision tree row 554: the Alert of a chip tapped while a ÷ waits -->
+        <regex pattern="CalculatorTypeADivisorFirstToast\(\) =&gt;\s*l10n\.calculatorToastTypeADivisorFirstTitle," dotAll="true" id="calculator_label_formatter.type_a_divisor.title">
+            <mutation text="CalculatorTypeADivisorFirstToast() =&gt; l10n.calculatorToastTypeADivisorFirstBody,"/>
+        </regex>
+        <regex pattern="CalculatorTypeADivisorFirstToast\(\) =&gt;\s*l10n\.calculatorToastTypeADivisorFirstBody," dotAll="true" id="calculator_label_formatter.type_a_divisor.body">
+            <mutation text="CalculatorTypeADivisorFirstToast() =&gt; l10n.calculatorToastTypeADivisorFirstTitle,"/>
+        </regex>
     </rules>
 
     <commands>

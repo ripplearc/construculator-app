@@ -3723,6 +3723,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get calculatorToastTypeADivisorFirstTitle => 'Type a divisor first';
+
+  @override
+  String get calculatorToastTypeADivisorFirstBody =>
+      'Or press + to change the ÷';
+
+  @override
   String get calculatorToastFinishTheEditTitle => 'Finish the edit first';
 
   @override

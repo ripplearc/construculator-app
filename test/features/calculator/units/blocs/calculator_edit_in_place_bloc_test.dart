@@ -121,7 +121,7 @@ void main() {
     void afterKeys(
       String description, {
       required String keys,
-      required List<String> chips,
+      required List<String?> chips,
       required ({String? title, String body})? alert,
       required int? editing,
       MeasurementSystem system = MeasurementSystem.imperial,
@@ -339,16 +339,187 @@ void main() {
       editing: null,
     );
 
+    for (final operator in ['+', '−', '×']) {
+      afterKeys(
+        'row 611, a tap while the $operator waits for its number opens the '
+        'chip with no Alert',
+        keys: '1 2 ft $operator tap:0',
+        chips: ['12ft', operator],
+        alert: null,
+        editing: 0,
+      );
+      afterKeys(
+        'row 644 with row 611, = in that edit closes it, says that there is '
+        'nothing to compute, and the $operator stays',
+        keys: '1 2 ft $operator tap:0 =',
+        chips: ['12ft', operator],
+        alert: nothingToCompute('12ft'),
+        editing: null,
+      );
+    }
+
     afterKeys(
-      'row 644 with row 611, while the + waits for its number the tap opens '
-      'no edit and = asks for the number',
-      keys: '1 2 ft + tap:0 =',
-      chips: ['12ft', '+'],
+      'row 644 with row 611, the Alert names the value as it was edited',
+      keys: '1 2 ft + tap:0 ⌫ ⌫ 5 ft =',
+      chips: ['15ft', '+'],
+      alert: nothingToCompute('15ft'),
+      editing: null,
+    );
+
+    afterKeys(
+      'row 611, the number after the edit goes to the operator that waited',
+      keys: '1 2 ft + tap:0 ⌫ ⌫ 5 ft = 3 ft =',
+      chips: ['15ft', '+3ft', '18ft 0in'],
+      alert: null,
+      editing: null,
+    );
+
+    for (final keys in ['5 + 1 2 × tap:0 =', '5 + 1 2 × tap:1 =']) {
+      afterKeys(
+        'row 611, on a longer tape = closes the edit and asks for the number '
+        'the operator waits for, as it does with no edit open',
+        keys: keys,
+        chips: ['5', '+12', '×'],
+        alert: (
+          title: 'Type a number first',
+          body: 'Type the number after ×, then press =.',
+        ),
+        editing: null,
+      );
+    }
+
+    for (final (keys, chips) in [
+      ('[TAN] 3 0 + tap:0 =', ['30°', '+']),
+      ('[Slope] 7 + tap:0 =', ['7%', '+']),
+      ('1 0 ft + 2 lbs + tap:0 =', ['10ft', '+2lbs', '+']),
+    ]) {
+      afterKeys(
+        'row 611, = asks for the number when the values before the + are no '
+        'lone value: a trig answer, an answer of the strip, a step that '
+        'fails',
+        keys: keys,
+        chips: chips,
+        alert: (
+          title: 'Type a number first',
+          body: 'Type the number after +, then press =.',
+        ),
+        editing: null,
+      );
+    }
+
+    afterKeys(
+      'row 611 with row 375, a pitch out of range keeps its own Alert',
+      keys: '[Pitch] 9 5 + tap:0 =',
+      chips: ['95°', '+'],
+      alert: (title: 'A pitch must be under 90°', body: 'Edit the Pitch chip.'),
+      editing: null,
+    );
+
+    afterKeys(
+      'row 611, = in the edit of a size never lands the Area over the ×',
+      keys: '[Length] 1 2 ft [Width] 1 0 ft × tap:0 =',
+      chips: ['12ft', '10ft', '×'],
       alert: (
         title: 'Type a number first',
-        body: 'Type the number after +, then press =.',
+        body: 'Type the number after ×, then press =.',
       ),
       editing: null,
+    );
+
+    afterKeys(
+      'row 611, a bracket before a waiting operator opens, and = closes it',
+      keys: '( 2 + 3 ( × tap:0 =',
+      chips: ['2+3', '×'],
+      alert: (
+        title: 'Type a number first',
+        body: 'Type the number after ×, then press =.',
+      ),
+      editing: null,
+    );
+
+    blocTest<CalculatorBloc, CalculatorState>(
+      'row 415 with row 611, Area tapped on the strip in an edit closes the '
+      'edit, asks for the number after the ×, and stays on the strip',
+      build: calculatorBlocForTests,
+      act: (bloc) async {
+        type(bloc, '[Length] 1 2 ft [Width] 1 0 ft × tap:0');
+        final edited = await bloc.stream.firstWhere(
+          (state) => state.tape.editing != null,
+        );
+        bloc.add(
+          CalculatorSuggestionAccepted(
+            edited.suggestions.firstWhere((chip) => chip.key == 'Area'),
+          ),
+        );
+      },
+      verify: (bloc) {
+        expect(chipsOf(bloc), ['12ft', '10ft', '×']);
+        expect(alertOf(bloc), (
+          title: 'Type a number first',
+          body: 'Type the number after ×, or press ⌫.',
+        ));
+        expect(editedChipOf(bloc), isNull);
+        expect(
+          bloc.state.suggestions.map((chip) => chip.key),
+          contains('Area'),
+        );
+      },
+    );
+
+    blocTest<CalculatorBloc, CalculatorState>(
+      'row 611, C in an edit banks the tape, and Undo brings back the edit '
+      'and the + that waits: 8 × 6 + 1 is 49',
+      build: calculatorBlocForTests,
+      act: (bloc) async {
+        type(bloc, '5 + 3 = × 2 + tap:1');
+        bloc.add(const CalculatorControlActioned(ControlAction.clearAll));
+        await bloc.stream.firstWhere((state) => state.bankedTape != null);
+        bloc.add(const CalculatorUndoPressed());
+        await bloc.stream.firstWhere((state) => !state.tape.isEmpty);
+        expect(editedChipOf(bloc), 1);
+        type(bloc, '⌫ 6 = 1 =');
+      },
+      verify: (bloc) {
+        expect(chipsOf(bloc), ['8', '×6', '+1', '49']);
+        expect(editedChipOf(bloc), isNull);
+      },
+    );
+
+    for (final (keys, chips) in [
+      ('1 0 ft ÷ tap:0', ['10ft', '÷']),
+      ('1 0 ÷ tap:0', ['10', '÷']),
+      ('5 + 1 0 ÷ tap:0', ['5', '+10', '÷']),
+      ('5 ÷ 0 = tap:0', ['5', null, '÷']),
+    ]) {
+      afterKeys(
+        'row 554, a tap while the ÷ waits for its divisor is refused',
+        keys: keys,
+        chips: chips,
+        alert: (
+          title: 'Type a divisor first',
+          body: 'Or press + to change the ÷',
+        ),
+        editing: null,
+      );
+    }
+
+    afterKeys(
+      'row 554, + changes the ÷ as the Alert says, and then the tap opens '
+      'the chip',
+      keys: '1 0 ÷ tap:0 + tap:0',
+      chips: ['10', '+'],
+      alert: null,
+      editing: 0,
+    );
+
+    afterKeys(
+      'row 554 is not for an edit: + on the emptied divisor of a reopened ÷ '
+      'stays refused with no Alert, since "press + to change the ÷" is not '
+      'true there',
+      keys: '2 4 ÷ 4 = tap:1 ⌫ +',
+      chips: ['24', '÷', '6'],
+      alert: null,
+      editing: 1,
     );
 
     for (final (keys, chips, value) in [

@@ -1068,9 +1068,14 @@ class CalculatorState extends Equatable {
   /// pitch it reads as: [Pitch] 6 [Inch] [Inch] and [Pitch] 6/12 [Inch]
   /// [Inch] both say "Pitch keeps 6in" and "would make this 6in²", never
   /// 6in/12in² (decision tree rows 456 and 622).
+  /// A chip tapped while ÷ waits for its divisor reads "Type a divisor first"
+  /// (row 554).
   /// = with no operator and no suggestion says "Nothing to compute yet" and
   /// names the value, on fresh entry (row 304) and when it closes an edit
-  /// (row 644); where the strip warns about a pitch or a slope the Alert
+  /// (row 644), also with an operator waiting behind the value; with a
+  /// calculation or an answer of the strip before that operator the Alert
+  /// asks for its number, as = does with no edit open (row 108).
+  /// Where the strip warns about a pitch or a slope the Alert
   /// repeats the warning instead (row 375), and after an error chip the
   /// Alert of that error comes back, if it has one. It stays silent on an
   /// empty tape, under the Sides note, and when = closed a named inch part
@@ -1115,6 +1120,14 @@ class CalculatorState extends Equatable {
     if (bankedTape case final banked?) return _savedToHistoryToast(banked);
     if (notice == TapeNotice.entryClosedNothingToCompute) {
       return _nothingToComputeToast ?? _clashOfTheFailedStep;
+    }
+    if (notice == TapeNotice.editClosedOperatorNeedsANumber) {
+      return _toastOfTheWaitingOperator;
+    }
+    if (notice == TapeNotice.editClosedAnswerNeedsANumber) {
+      return CalculatorTypeANumberFirstToast(
+        operator: _lead(tape.beingTyped?.operator),
+      );
     }
     final typed = tape.beingTyped;
     final partHasNoUnitYet = _partHasNoUnitYet(
@@ -1320,6 +1333,9 @@ class CalculatorState extends Equatable {
         CalculatorTypeANumberFirstToast(
           operator: _lead(tape.beingTyped?.operator),
         ),
+      (TapeRefused(reason: TapeRefusal.typeADivisorFirst), _, _)
+          when tape.editing == null =>
+        const CalculatorTypeADivisorFirstToast(),
       (TapeRefused(reason: TapeRefusal.noBracketInsideAnEdit), _, _) =>
         const CalculatorFinishTheEditToast(),
       (TapeRefused(reason: TapeRefusal.percentNeedsAnOperator), _, _) =>
@@ -1546,4 +1562,27 @@ class CalculatorState extends Equatable {
       CalculatorNothingToComputeToast(value: valueText),
     _ => null,
   };
+
+  CalculatorToast get _toastOfTheWaitingOperator {
+    final chips = tape.chips.sublist(0, tape.chips.length - 1);
+    final before = copyWith(
+      tape: Tape(
+        chips: [
+          ...chips.take(chips.length - 1),
+          switch (chips.last) {
+            final ValueChip last => last.copyWith(isActive: true),
+            final last => last,
+          },
+        ],
+        preferences: tape.preferences,
+      ),
+    );
+    final nothingToCompute = before.tape.runningTotal is ChainFailed
+        ? null
+        : before._nothingToComputeToast;
+    return nothingToCompute ??
+        CalculatorEqualsNeedsANumberToast(
+          operator: _lead(tape.beingTyped?.operator),
+        );
+  }
 }

@@ -290,6 +290,16 @@ final class CalculatorTypeANumberFirstToast extends CalculatorToast {
   List<Object?> get props => [operator];
 }
 
+/// "Type a divisor first" / "Or press + to change the ÷": a chip tapped
+/// while ÷ waits for its divisor (10 ÷, then a tap on 10; 5 ÷ 0 =, then a tap
+/// on 5); the ÷ stays (decision tree row 554; UX Design Doc Section 5.1).
+final class CalculatorTypeADivisorFirstToast extends CalculatorToast {
+  const CalculatorTypeADivisorFirstToast();
+
+  @override
+  List<Object?> get props => const [];
+}
+
 /// "Type a number first" / "Type the number after ×, then press =.": = on
 /// an operator still waiting for its number, also when = would close a
 /// bracket on it (( 12 × =); the operator stays (decision tree rows 108

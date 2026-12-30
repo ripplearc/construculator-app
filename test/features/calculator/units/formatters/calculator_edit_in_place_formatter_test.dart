@@ -6,6 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final labels = CalculatorLabelFormatter(AppLocalizationsEn());
 
+  test('a chip tapped while ÷ waits for its divisor reads in the words of '
+      'decision tree row 554', () {
+    const divisor = CalculatorTypeADivisorFirstToast();
+    expect(labels.toastTitle(divisor), 'Type a divisor first');
+    expect(labels.toastBody(divisor), 'Or press + to change the ÷');
+  });
+
   test('CA-1623: a digit refused on a reopened fraction and = with nothing '
       'to compute read in the words of decision tree rows 642 and 304', () {
     const notAdded = CalculatorDigitNotAddedToast(digit: '5', value: '3/4in');

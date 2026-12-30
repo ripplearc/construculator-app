@@ -20,9 +20,9 @@
         </regex>
 
         <!-- RULE 2: a cost accepted during an edit lands without its rate -->
-        <regex pattern="\(tape\) =&gt; tape\.landAnswer\(\s*key,\s*value,\s*size: size,\s*rate: rate,\s*density: density,\s*\)," dotAll="true" id="tape_cost.lands_without_rate_from_an_edit">
-            <mutation text="(tape) =&gt; tape.landAnswer(key, value, size: size, density: density),"/>
-            <mutation text="(tape) =&gt; tape.landAnswer(key, value, size: size, rate: rate),"/>
+        <regex pattern=": tape\.landAnswer\(\s*key,\s*value,\s*size: size,\s*rate: rate,\s*density: density,\s*\)," dotAll="true" id="tape_cost.lands_without_rate_from_an_edit">
+            <mutation text=": tape.landAnswer(key, value, size: size, density: density),"/>
+            <mutation text=": tape.landAnswer(key, value, size: size, rate: rate),"/>
         </regex>
 
         <!-- RULE 3: the pills recompute a tape that does not end on a cost -->

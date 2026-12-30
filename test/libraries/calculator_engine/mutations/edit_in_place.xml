@@ -17,7 +17,7 @@
             <mutation text="return _sealed().typeDigit(digit);"/>
             <mutation text="if (editing == null) return TapeDigitRefused(digit); return _sealed().typeDigit(digit);"/>
         </regex>
-        <regex pattern="return switch \(tape\.pressEquals\(\)\) \{\s*final TapeChanged landed when !_hasResult =&gt; landed,\s*TapeRefused\(reason: TapeRefusal\.nothingToCompute\) when !_hasResult =&gt;\s*TapeChanged\(tape, notice: TapeNotice\.entryClosedNothingToCompute\),\s*TapeOutcome\(\) =&gt; TapeChanged\(tape\),\s*\};" dotAll="true" id="tape_edit.equals.not_a_seal.repaired">
+        <regex pattern="return switch \(tape\.pressEquals\(\)\) \{\s*final TapeChanged landed when !_hasResult =&gt; landed,\s*TapeRefused\(reason: TapeRefusal\.nothingToCompute\) when !_hasResult =&gt;\s*TapeChanged\(tape, notice: TapeNotice\.entryClosedNothingToCompute\),\s*TapeRefused\(reason: TapeRefusal\.operatorNeedsANumber\)\s*when !_hasResult =&gt;\s*TapeChanged\(tape, notice: TapeNotice\.editClosedOperatorNeedsANumber\),\s*TapeOutcome\(\) =&gt; TapeChanged\(tape\),\s*\};" dotAll="true" id="tape_edit.equals.not_a_seal.repaired">
             <mutation text="return TapeChanged(tape);"/>
         </regex>
         <!-- RULE 8c (CA-1623, decision tree row 644): = that closes an edit

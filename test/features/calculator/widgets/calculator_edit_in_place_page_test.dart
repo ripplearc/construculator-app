@@ -142,6 +142,81 @@ void main() {
     expect(bloc.state.tape.editing, isNull);
   });
 
+  testWidgets('row 611: a tap on 12ft while the + waits opens the chip with '
+      'no Alert, and = then shows "Nothing to compute yet" and keeps the + '
+      '(row 644)', (tester) async {
+    await pumpPage(tester);
+    final bloc = blocOf(tester);
+    final l10n = l10nOf(tester);
+    for (final key in const [
+      'calc_key_one',
+      'calc_key_two',
+      'calc_key_feet',
+      'calc_key_add',
+    ]) {
+      await press(tester, key);
+    }
+    await tester.tap(find.byKey(const ValueKey('calc_chip_0')));
+    await settle(tester);
+
+    expect(find.byKey(const ValueKey('calculator_alert')), findsNothing);
+    expect(bloc.state.tape.editing!.index, 0);
+
+    await tester.tap(find.byKey(CoreResultButton.testKey));
+    await settle(tester);
+
+    expect(
+      find.text(l10n.calculatorToastNothingToComputeBody('12ft')),
+      findsOneWidget,
+    );
+    expect(
+      [for (final chip in bloc.state.chipsList) chip.value],
+      ['12ft', '+'],
+    );
+    expect(bloc.state.tape.editing, isNull);
+  });
+
+  for (final (description, keys, chips) in const [
+    (
+      '10ft ÷',
+      ['calc_key_one', 'calc_key_zero', 'calc_key_feet', 'calc_key_divide'],
+      ['10ft', '÷'],
+    ),
+    (
+      '5 ÷ 0 =',
+      ['calc_key_five', 'calc_key_divide', 'calc_key_zero', 'equals'],
+      ['5', null, '÷'],
+    ),
+  ]) {
+    testWidgets('row 554: a tap on the first chip of $description shows "Type '
+        'a divisor first" and opens no edit', (tester) async {
+      await pumpPage(tester);
+      final bloc = blocOf(tester);
+      final l10n = l10nOf(tester);
+      for (final key in keys) {
+        if (key == 'equals') {
+          await tester.tap(find.byKey(CoreResultButton.testKey));
+          await settle(tester);
+        } else {
+          await press(tester, key);
+        }
+      }
+      await tester.tap(find.byKey(const ValueKey('calc_chip_0')));
+      await settle(tester);
+
+      expect(
+        find.text(l10n.calculatorToastTypeADivisorFirstTitle),
+        findsOneWidget,
+      );
+      expect(
+        find.text(l10n.calculatorToastTypeADivisorFirstBody),
+        findsOneWidget,
+      );
+      expect(bloc.state.tape.editing, isNull);
+      expect([for (final chip in bloc.state.chipsList) chip.value], chips);
+    });
+  }
+
   for (final (size, valueStaysInSight) in const [
     (Size(390, 844), true),
     (Size(375, 667), true),

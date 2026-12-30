@@ -863,6 +863,8 @@ class CalculatorLabelFormatter {
     CalculatorBracketNeedsANumberToast() =>
       l10n.calculatorToastTypeANumberFirstTitle,
     CalculatorFinishTheEditToast() => l10n.calculatorToastFinishTheEditTitle,
+    CalculatorTypeADivisorFirstToast() =>
+      l10n.calculatorToastTypeADivisorFirstTitle,
     CalculatorPercentNeedsAnOperatorToast() =>
       l10n.calculatorToastPercentNeedsAnOperatorTitle,
     CalculatorAlreadyAPercentToast() =>
@@ -1091,6 +1093,8 @@ class CalculatorLabelFormatter {
       l10n.calculatorToastTypeANumberThenEqualsBody(operator),
     CalculatorBracketNeedsANumberToast(:final operator) =>
       l10n.calculatorToastTypeANumberThenBracketBody(operator),
+    CalculatorTypeADivisorFirstToast() =>
+      l10n.calculatorToastTypeADivisorFirstBody,
     CalculatorFinishTheEditToast() => l10n.calculatorToastFinishTheEditBody,
     CalculatorPercentNeedsAnOperatorToast(insideABracket: true) =>
       l10n.calculatorToastPercentNeedsAnOperatorInBracketBody,
