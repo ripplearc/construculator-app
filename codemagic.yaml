@@ -122,17 +122,12 @@ workflows:
           sudo apt-get install -y lcov
           mkdir -p test-results
           
-          UNIT_TEST_DIRS=()
-          while IFS= read -r dir; do
-            [[ -n "$dir" ]] && UNIT_TEST_DIRS+=("$dir")
-          done < <(find test/features test/libraries test/app test/tools -type d \( -name "units" -o -name "widgets" \) 2>/dev/null | sort)
-          
-          if [ ${#UNIT_TEST_DIRS[@]} -gt 0 ]; then
-            fvm flutter test "${UNIT_TEST_DIRS[@]}" --coverage --machine > test-results/flutter.json
-          else
-            echo "No test directories found."
-            echo "{\"success\":true}" > test-results/flutter.json
-          fi
+          UNIT_TEST_LIST=$(bash scripts/ci/list_test_files.sh unit) || exit 1
+          UNIT_TESTS=()
+          while IFS= read -r file; do
+            UNIT_TESTS+=("$file")
+          done <<< "$UNIT_TEST_LIST"
+          fvm flutter test "${UNIT_TESTS[@]}" --coverage --machine > test-results/flutter.json
           lcov --quiet --remove coverage/lcov.info '**/*.g.dart' '**/*.freezed.dart' '**/l10n/**' -o coverage/lcov.info --ignore-errors unused,empty
           # Compute coverage
           if [ ! -f "coverage/lcov.info" ] || [ ! -s "coverage/lcov.info" ]; then
@@ -208,16 +203,12 @@ workflows:
 
       - name: Run Screenshot Tests
         script: |
-          SCREENSHOT_TEST_DIRS=()
-          while IFS= read -r dir; do
-            [[ -n "$dir" ]] && SCREENSHOT_TEST_DIRS+=("$dir")
-          done < <(find test/features -type d -name "screenshots" 2>/dev/null | sort)
-          
-          if [ ${#SCREENSHOT_TEST_DIRS[@]} -gt 0 ]; then
-            fvm flutter test "${SCREENSHOT_TEST_DIRS[@]}"
-          else
-            echo "No screenshot tests found. Skipping."
-          fi
+          SCREENSHOT_TEST_LIST=$(bash scripts/ci/list_test_files.sh screenshot) || exit 1
+          SCREENSHOT_TESTS=()
+          while IFS= read -r file; do
+            SCREENSHOT_TESTS+=("$file")
+          done <<< "$SCREENSHOT_TEST_LIST"
+          fvm flutter test "${SCREENSHOT_TESTS[@]}"
 
       - name: Mutation Testing
         script: |
@@ -331,17 +322,12 @@ workflows:
           HOMEBREW_NO_AUTO_UPDATE=1 brew install lcov
           mkdir -p test-results
           
-          UNIT_TEST_DIRS=()
-          while IFS= read -r dir; do
-            [[ -n "$dir" ]] && UNIT_TEST_DIRS+=("$dir")
-          done < <(find test/features test/libraries test/app test/tools -type d \( -name "units" -o -name "widgets" \) 2>/dev/null | sort)
-          
-          if [ ${#UNIT_TEST_DIRS[@]} -gt 0 ]; then
-            fvm flutter test "${UNIT_TEST_DIRS[@]}" --coverage --machine > test-results/flutter.json
-          else
-            echo "No test directories found."
-            echo "{\"success\":true}" > test-results/flutter.json
-          fi
+          UNIT_TEST_LIST=$(bash scripts/ci/list_test_files.sh unit) || exit 1
+          UNIT_TESTS=()
+          while IFS= read -r file; do
+            UNIT_TESTS+=("$file")
+          done <<< "$UNIT_TEST_LIST"
+          fvm flutter test "${UNIT_TESTS[@]}" --coverage --machine > test-results/flutter.json
           lcov --quiet --remove coverage/lcov.info '**/*.g.dart' '**/*.freezed.dart' '**/l10n/**' -o coverage/lcov.info --ignore-errors unused,empty
           # Compute coverage
           if [ ! -f "coverage/lcov.info" ] || [ ! -s "coverage/lcov.info" ]; then
@@ -392,16 +378,12 @@ workflows:
 
       - name: Run Screenshot Tests
         script: |
-          SCREENSHOT_TEST_DIRS=()
-          while IFS= read -r dir; do
-            [[ -n "$dir" ]] && SCREENSHOT_TEST_DIRS+=("$dir")
-          done < <(find test/features -type d -name "screenshots" 2>/dev/null | sort)
-          
-          if [ ${#SCREENSHOT_TEST_DIRS[@]} -gt 0 ]; then
-            fvm flutter test "${SCREENSHOT_TEST_DIRS[@]}"
-          else
-            echo "No screenshot tests found. Skipping."
-          fi
+          SCREENSHOT_TEST_LIST=$(bash scripts/ci/list_test_files.sh screenshot) || exit 1
+          SCREENSHOT_TESTS=()
+          while IFS= read -r file; do
+            SCREENSHOT_TESTS+=("$file")
+          done <<< "$SCREENSHOT_TEST_LIST"
+          fvm flutter test "${SCREENSHOT_TESTS[@]}"
 
       - name: Mutation Testing
         script: |

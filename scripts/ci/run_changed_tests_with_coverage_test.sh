@@ -204,9 +204,14 @@ FAKE_LCOV_FILES="lib/f/café.dart" FAKE_LF=10 FAKE_LH=10 run_target main
 assert_true "handles a file name with a non-English letter" exit_code_is 0
 
 new_repo
-in_work bash -c 'echo "void main() { }" >test/utils/helper_test.dart; git add -A; git commit -q -m t'
+in_work bash -c 'mkdir -p test/app/shell; echo "void main() { }" >test/app/shell/shell_test.dart; git add -A; git commit -q -m t'
 run_target main
-assert_true "does not run a test outside the units and widgets folders" no_tests_run
+assert_true "runs a changed test outside the units and widgets folders" tests_run_contains "test/app/shell/shell_test.dart"
+
+new_repo
+in_work bash -c 'mkdir -p test/features/x/screenshots; echo "void main() { }" >test/features/x/screenshots/x_screenshot_test.dart; echo "int a = 1;" >test/features/x/units/fake_x.dart; git add -A; git commit -q -m t'
+run_target main
+assert_true "does not run a changed screenshot test or a test helper" no_tests_run
 
 new_repo
 in_work bash -c 'mkdir -p lib/f; seq 1 12 >lib/f/new.dart; echo "void main() { }" >test/features/x/units/new_test.dart; git add -A; git commit -q -m t'
@@ -288,6 +293,14 @@ MANY_COVERED_FILES="lib/f/new.dart $(seq -f 'lib/g/covered_%g.dart' 1 3000 | tr 
 FAKE_LCOV_FILES="$MANY_COVERED_FILES" FAKE_LF=1 FAKE_LH=1 run_target main
 assert_true "finds a new file listed first among 3000 covered files" exit_code_is 0
 assert_true "does not call that file zero coverage" bash -c '! grep -Fq -- "zero coverage" <<< "$1"' _ "$OUTPUT"
+
+new_repo
+in_work bash -c 'echo "void main() { }" >test/features/x/units/existing_test.dart; git add -A; git commit -q -m t'
+mkdir -p "${WORK_DIR}/without_list"
+cp "$TARGET" "${WORK_DIR}/without_list/"
+TARGET="${WORK_DIR}/without_list/run_changed_tests_with_coverage.sh" run_target main
+assert_true "fails when the changed tests cannot be listed" exit_code_is 1
+assert_true "says it could not list them" output_contains "Could not list the changed tests."
 
 if [ "$FAILURES" -gt 0 ]; then
   echo "❌ ${FAILURES} case(s) failed"

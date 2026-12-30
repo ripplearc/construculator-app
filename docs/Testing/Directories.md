@@ -4,7 +4,7 @@ This document outlines our testing structure and conventions. Following these gu
 
 ## Directory Structure
 
-All tests must be placed under either `test/features/` or `test/libraries/` following this structure:
+Feature and library tests are placed under `test/features/` and `test/libraries/` following this structure. App shell tests are under `test/app/`, and tests of repository tools are under `test/tools/`.
 
 ```
 test/
@@ -219,21 +219,21 @@ test/features/auth/mutations/
 
 ## Why This Structure Matters
 
-Our scripts and CI/CD (`scripts/run_check.sh` and `codemagic.yaml`) are configured to find tests in these specific locations:
+Our scripts and CI/CD (`scripts/run_check.sh` and `codemagic.yaml`) get their test files from `scripts/ci/list_test_files.sh`:
 
 ```bash
-# Pre-check runs only changed tests
-test/features/**/units/*.dart
-test/features/**/widgets/*.dart
-test/libraries/**/units/*.dart
+# Pre-check runs the changed files of this list, the comprehensive check runs all of them
+test/**/*_test.dart              # outside a screenshots/ folder
 
-# Comprehensive check runs all tests
-test/features/**/screenshots/*.dart
+# Comprehensive check only
+test/**/screenshots/**/*_test.dart
 test/features/**/mutations/*.xml
 test/libraries/**/mutations/*.xml
+test/app/**/mutations/*.xml
+test/tools/**/mutations/*.xml
 ```
 
-**⚠️ If you place tests outside these paths, they might not run in CI/CD and will be skipped in coverage.**
+**⚠️ A test runs in CI/CD only when it is under `test/` and its name ends in `_test.dart`. A golden test must be in a `screenshots/` folder.**
 
 ## Test Types Summary
 

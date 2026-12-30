@@ -106,6 +106,9 @@ pre_check() {
   bash scripts/ci/check_flutter_version_pins_test.sh
   bash scripts/ci/check_flutter_version_pins.sh
 
+  # CA-1715: self-test the list of test files each check runs
+  bash scripts/ci/list_test_files_test.sh
+
   # CA-1240: self-test the changed-tests coverage gate against real git repos
   bash scripts/ci/run_changed_tests_with_coverage_test.sh
 
@@ -161,20 +164,8 @@ pre_check() {
   fi
 
   # Changed tests
-  local test_dirs=()
-  while IFS= read -r dir; do
-    [[ -n "$dir" ]] && test_dirs+=("$dir")
-  done < <(find test/features test/libraries test/app test/tools -type d \
-    \( -name "units" -o -name "widgets" \) 2>/dev/null | sort)
-
-  local changed_tests=""
-  if [[ ${#test_dirs[@]} -gt 0 ]]; then
-    local patterns=()
-    for dir in "${test_dirs[@]}"; do
-      patterns+=("$dir/*.dart")
-    done
-    changed_tests=$(git diff --name-only --diff-filter=d "$base_commit" -- "${patterns[@]}")
-  fi
+  local changed_tests
+  changed_tests=$(bash scripts/ci/list_test_files.sh unit --changed-since "$base_commit")
 
   if [[ -z "$changed_tests" ]]; then
     echo "✅ No tests changed"
@@ -361,71 +352,64 @@ comprehensive_check() {
   local filtered_files=$(echo "$changed_dart_files" | grep -v -E "(lib/generated/|\.g\.dart$|\.freezed\.dart$|lib/l10n/generated/)")
   run_custom_linter "$filtered_files"
 
-  local unit_test_dirs=()
-  while IFS= read -r dir; do
-    [[ -n "$dir" ]] && unit_test_dirs+=("$dir")
-  done < <(
-    find test/features test/libraries test/app test/tools -type d \
-      \( -name "units" -o -name "widgets" \) 2>/dev/null | sort
-  )
+  local unit_test_list
+  unit_test_list=$(bash scripts/ci/list_test_files.sh unit)
+  local unit_tests=()
+  while IFS= read -r file; do
+    unit_tests+=("$file")
+  done <<< "$unit_test_list"
 
-  if [[ ${#unit_test_dirs[@]} -gt 0 ]]; then
-    echo "🧪 Unit tests with coverage..."
-    mkdir -p test-results
-    fvm flutter test "${unit_test_dirs[@]}" --coverage --machine > test-results/flutter.json
+  echo "🧪 Unit tests with coverage..."
+  mkdir -p test-results
+  fvm flutter test "${unit_tests[@]}" --coverage --machine > test-results/flutter.json
 
-    # Process coverage
-    if [[ -s "coverage/lcov.info" ]]; then
-      filter_coverage_tracefile "coverage/lcov.info"
+  # Process coverage
+  if [[ -s "coverage/lcov.info" ]]; then
+    filter_coverage_tracefile "coverage/lcov.info"
+    
+    # Show individual file coverage
+    echo "📊 Individual file coverage:"
+    echo "----------------------------------------"
+    grep '^SF:' coverage/lcov.info | while read -r line; do
+      local file_path=$(echo "$line" | cut -d: -f2-)
+      local file_name=$(basename "$file_path")
       
-      # Show individual file coverage
-      echo "📊 Individual file coverage:"
-      echo "----------------------------------------"
-      grep '^SF:' coverage/lcov.info | while read -r line; do
-        local file_path=$(echo "$line" | cut -d: -f2-)
-        local file_name=$(basename "$file_path")
-        
-        # Get coverage for this specific file
-        local file_lf=$(grep -A 1000 "^SF:$file_path" coverage/lcov.info | grep '^LF:' | head -1 | cut -d: -f2)
-        local file_lh=$(grep -A 1000 "^SF:$file_path" coverage/lcov.info | grep '^LH:' | head -1 | cut -d: -f2)
-        
-        if [[ -n "$file_lf" && -n "$file_lh" && "$file_lf" -gt 0 ]]; then
-          local file_coverage=$(echo "scale=1; $file_lh*100/$file_lf" | bc)
-          printf "%-40s %6s%%\n" "$file_name" "$file_coverage"
-        fi
-      done
-      echo "----------------------------------------"
+      # Get coverage for this specific file
+      local file_lf=$(grep -A 1000 "^SF:$file_path" coverage/lcov.info | grep '^LF:' | head -1 | cut -d: -f2)
+      local file_lh=$(grep -A 1000 "^SF:$file_path" coverage/lcov.info | grep '^LH:' | head -1 | cut -d: -f2)
       
-      # Calculate overall coverage
-      local lf=$(grep '^LF:' coverage/lcov.info | cut -d: -f2 | awk '{sum+=$1} END {print sum}')
-      local lh=$(grep '^LH:' coverage/lcov.info | cut -d: -f2 | awk '{sum+=$1} END {print sum}')
-      local coverage=$(echo "scale=2; $lh*100/$lf" | bc)
-
-      echo "📊 Overall Coverage: $coverage% (Target: ${ARC_CODE_COVERAGE_TARGET}%)"
-      if (( $(echo "$coverage < $ARC_CODE_COVERAGE_TARGET" | bc -l) )); then
-        echo "❌ Low coverage"
-        exit 1
+      if [[ -n "$file_lf" && -n "$file_lh" && "$file_lf" -gt 0 ]]; then
+        local file_coverage=$(echo "scale=1; $file_lh*100/$file_lf" | bc)
+        printf "%-40s %6s%%\n" "$file_name" "$file_coverage"
       fi
-    else
-      echo "⚠️ Coverage file missing after running unit tests. This might indicate an issue with test execution or setup."
+    done
+    echo "----------------------------------------"
+    
+    # Calculate overall coverage
+    local lf=$(grep '^LF:' coverage/lcov.info | cut -d: -f2 | awk '{sum+=$1} END {print sum}')
+    local lh=$(grep '^LH:' coverage/lcov.info | cut -d: -f2 | awk '{sum+=$1} END {print sum}')
+    local coverage=$(echo "scale=2; $lh*100/$lf" | bc)
+
+    echo "📊 Overall Coverage: $coverage% (Target: ${ARC_CODE_COVERAGE_TARGET}%)"
+    if (( $(echo "$coverage < $ARC_CODE_COVERAGE_TARGET" | bc -l) )); then
+      echo "❌ Low coverage"
       exit 1
     fi
   else
-    echo "⏩ Skipping unit tests: no test directories found."
+    echo "⚠️ Coverage file missing after running unit tests. This might indicate an issue with test execution or setup."
+    exit 1
   fi
 
   # Screenshot tests
-  local screenshot_test_dirs=()
-  while IFS= read -r dir; do
-    [[ -n "$dir" ]] && screenshot_test_dirs+=("$dir")
-  done < <(find test/features -type d -name "screenshots" 2>/dev/null | sort)
+  local screenshot_test_list
+  screenshot_test_list=$(bash scripts/ci/list_test_files.sh screenshot)
+  local screenshot_tests=()
+  while IFS= read -r file; do
+    screenshot_tests+=("$file")
+  done <<< "$screenshot_test_list"
 
-  if [[ ${#screenshot_test_dirs[@]} -gt 0 ]]; then
-    echo "🖼️ Screenshot tests..."
-    fvm flutter test "${screenshot_test_dirs[@]}" --update-goldens
-  else
-    echo "⏩ Skipping screenshot tests: no screenshot test files found."
-  fi
+  echo "🖼️ Screenshot tests..."
+  fvm flutter test "${screenshot_tests[@]}" --update-goldens
 
   # Build Android
   echo "🤖 Building Android..."
