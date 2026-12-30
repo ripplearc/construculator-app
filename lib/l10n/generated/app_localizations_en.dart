@@ -4283,6 +4283,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calculationsRenameFailedBody =>
+      'The new name was not saved. Tap Save to try again.';
+
+  @override
+  String get calculationsRenameFailedLateBody =>
       'The name was not saved. Try again.';
 
   @override

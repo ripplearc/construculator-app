@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mutations version="1.0">
+    <!-- THE RED ALERT "NAME NOT SAVED" ABOVE THE RENAME SHEET (CA-1102; decision tree row 612) -->
+
+    <files>
+        <file>lib/features/calculations/presentation/pages/calculations_page.dart</file>
+        <file>lib/features/calculations/presentation/widgets/calculation_session_rename_sheet.dart</file>
+        <file>lib/features/calculations/presentation/widgets/alert_above_sheet.dart</file>
+    </files>
+
+    <rules>
+        <regex pattern="if \(_unansweredSaves\.isEmpty\) _showNotSavedAlert\(\);" dotAll="true" id="rename_alert.later_save_answers">
+            <mutation text="_showNotSavedAlert();"/>
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="if \(!\(ModalRoute\.isCurrentOf\(context\) \?\? false\)\) return;" dotAll="true" id="rename_alert.closing_sheet">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="_removeAlert\(\);\s*widget\.onSaveSent\?\.call\(save\);" dotAll="true" id="rename_alert.next_save_removes_it">
+            <mutation text="widget.onSaveSent?.call(save);"/>
+            <mutation text="_removeAlert();"/>
+        </regex>
+
+        <regex pattern="onChanged: \(_\) \{\s*_removeAlert\(\);" dotAll="true" id="rename_alert.typing_removes_it">
+            <mutation text="onChanged: (_) {"/>
+        </regex>
+
+        <regex pattern="onClose: _removeAlert," dotAll="true" id="rename_alert.close_key">
+            <mutation text="onClose: () {},"/>
+        </regex>
+
+        <regex pattern="SemanticsService\.sendAnnouncement\(\s*View\.of\(context\),\s*context\.l10n\.calculationsRenameFailedBody,\s*Directionality\.of\(context\),\s*\);" dotAll="true" id="rename_alert.not_read_aloud">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="\)\s*when !_savesOfTheOpenSheet\.contains\(request\):" dotAll="true" id="rename_alert.page_says_what_the_sheet_says">
+            <mutation text=") when request.title.isNotEmpty:"/>
+        </regex>
+
+        <regex pattern="_savesOfTheOpenSheet\.clear\(\);" dotAll="true" id="rename_alert.saves_of_a_closed_sheet">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="constraints: BoxConstraints\(maxHeight: screenHeight - statusBarHeight\)," dotAll="true" id="rename_alert.under_the_status_bar">
+            <mutation text="constraints: BoxConstraints(maxHeight: screenHeight),"/>
+        </regex>
+
+        <regex pattern="BoxConstraints\(maxHeight: room / 2\)" dotAll="true" id="rename_alert.leaves_room_for_the_sheet">
+            <mutation text="BoxConstraints(maxHeight: room)"/>
+        </regex>
+
+        <regex pattern="onTap: \(\) =&gt; Navigator\.maybePop\(context\)," dotAll="true" id="rename_alert.tap_beside_it">
+            <mutation text="onTap: () {},"/>
+        </regex>
+
+        <regex pattern="onTap: \(\) \{\}," dotAll="true" id="rename_alert.tap_on_it">
+            <mutation text="onTap: () =&gt; Navigator.maybePop(context),"/>
+        </regex>
+
+        <regex pattern="reverse: true, " dotAll="true" id="rename_alert.keys_out_of_view">
+            <mutation text=""/>
+        </regex>
+
+        <regex pattern="SizedBox\(height: MediaQuery\.viewInsetsOf\(context\)\.bottom\)," dotAll="true" id="rename_alert.scrolls_behind_the_keyboard">
+            <mutation text=""/>
+        </regex>
+    </rules>
+
+    <commands>
+        <command group="calculation_session_rename_alert" expected-return="0">flutter test --timeout 2s --fail-fast test/features/calculations/widgets/calculation_session_rename_alert_test.dart</command>
+    </commands>
+
+    <threshold failure="85">
+        <rating over="85" name="A"/>
+        <rating over="75" name="B"/>
+        <rating over="65" name="C"/>
+        <rating over="55" name="D"/>
+        <rating over="35" name="E"/>
+        <rating over="0" name="F"/>
+    </threshold>
+</mutations>
