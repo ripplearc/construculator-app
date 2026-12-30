@@ -728,8 +728,8 @@ final class CalculatorPartHasNoUnitYetToast extends CalculatorToast {
   List<Object?> get props => [number, value, unit, offersEquals, refusedEquals];
 }
 
-/// "1/2 has no unit yet" / "Press Inch for 5ft 1/2in. Or press ⌫, then an
-/// operator.": an operator, = or any other key that would leave the chip,
+/// "1/2 has no unit yet" / "Press Inch for 5ft 1/2in. Or press ⌫ until the
+/// 1/2 is gone.": an operator, = or any other key that would leave the chip,
 /// pressed on a fraction typed after feet (decision tree row 186; Section
 /// 6). The fraction stays typed.
 final class CalculatorFractionHasNoUnitYetToast extends CalculatorToast {

@@ -140,7 +140,7 @@ enum EntryRefusal {
   /// A key that would leave a fraction typed right after feet with no unit
   /// (5 [Feet] 1 [/] 2, then an operator, =, a function key, a trig key or
   /// the bracket key): "1/2 has no unit yet" / "Press Inch for 5ft 1/2in.
-  /// Or press ⌫, then an operator." (Section 6; decision tree row 186).
+  /// Or press ⌫ until the 1/2 is gone." (Section 6; decision tree row 186).
   /// Any other fraction with no unit is [fractionNeedsUnit].
   fractionAfterFeetNeedsInch,
 }

@@ -4066,9 +4066,9 @@
       }
     }
   },
-  "calculatorToastFractionHasNoUnitYetBody": "Press {key} for {value}. Or press ⌫, then an operator.",
+  "calculatorToastFractionHasNoUnitYetBody": "Press {key} for {value}. Or press ⌫ until the {fraction} is gone.",
   "@calculatorToastFractionHasNoUnitYetBody": {
-    "description": "Red Alert body under \"<fraction> has no unit yet\" when an operator, = or any other key would leave a fraction typed after feet: the Inch key and the compound it makes (decision tree row 186; CA-1607)",
+    "description": "Red Alert body under \"<fraction> has no unit yet\" when an operator, = or any other key would leave a fraction typed after feet: the Inch key, the compound it makes and the fraction to take away (decision tree row 186; CA-1607)",
     "placeholders": {
       "key": {
         "type": "String",
@@ -4077,6 +4077,10 @@
       "value": {
         "type": "String",
         "example": "5ft 1/2in"
+      },
+      "fraction": {
+        "type": "String",
+        "example": "1/2"
       }
     }
   },
