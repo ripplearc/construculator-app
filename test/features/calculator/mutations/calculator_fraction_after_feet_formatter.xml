@@ -9,9 +9,11 @@
 
     <rules>
         <!-- RULE (CA-1607; row 186): the Alert on a fraction after feet ends
-             in the words for a whole part, "then + or ×" -->
-        <regex pattern="l10n\.calculatorToastFractionHasNoUnitYetBody\(" dotAll="true" id="calculator_label_formatter.toast.fraction_has_no_unit_yet_body">
-            <mutation text="l10n.calculatorToastPartHasNoUnitYetBody("/>
+             in the words for a whole part, "then + or ×", or names the length where the
+             fraction to take away belongs -->
+        <regex pattern="l10n\.calculatorToastFractionHasNoUnitYetBody\(\s*_unitKeyName\(Unit\.inch\),\s*value,\s*fraction,\s*\)," dotAll="true" id="calculator_label_formatter.toast.fraction_has_no_unit_yet_body">
+            <mutation text="l10n.calculatorToastPartHasNoUnitYetBody(_unitKeyName(Unit.inch), value),"/>
+            <mutation text="l10n.calculatorToastFractionHasNoUnitYetBody(_unitKeyName(Unit.inch), fraction, value),"/>
         </regex>
     </rules>
 

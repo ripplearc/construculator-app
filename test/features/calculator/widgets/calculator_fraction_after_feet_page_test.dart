@@ -92,6 +92,7 @@ void main() {
         l10n.calculatorToastFractionHasNoUnitYetBody(
           l10n.calculatorKeyInch,
           '5ft 1/2in',
+          '1/2',
         ),
       ),
       findsOneWidget,

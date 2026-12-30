@@ -4492,11 +4492,15 @@ abstract class AppLocalizations {
   /// **'Press {key} for {value}.'**
   String calculatorToastPartHasNoUnitYetOnEqualsBody(String key, String value);
 
-  /// Red Alert body under "<fraction> has no unit yet" when an operator, = or any other key would leave a fraction typed after feet: the Inch key and the compound it makes (decision tree row 186; CA-1607)
+  /// Red Alert body under "<fraction> has no unit yet" when an operator, = or any other key would leave a fraction typed after feet: the Inch key, the compound it makes and the fraction to take away (decision tree row 186; CA-1607)
   ///
   /// In en, this message translates to:
-  /// **'Press {key} for {value}. Or press ⌫, then an operator.'**
-  String calculatorToastFractionHasNoUnitYetBody(String key, String value);
+  /// **'Press {key} for {value}. Or press ⌫ until the {fraction} is gone.'**
+  String calculatorToastFractionHasNoUnitYetBody(
+    String key,
+    String value,
+    String fraction,
+  );
 
   /// Red Alert body under "Can't append <unit> here" when a metric unit key is pressed on a part typed after feet: the unit key that finishes the part and the compound it makes (decision tree row 69)
   ///

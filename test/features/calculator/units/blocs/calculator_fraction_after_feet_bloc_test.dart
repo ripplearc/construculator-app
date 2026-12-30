@@ -122,6 +122,7 @@ void main() {
       ('3 yd 1 ft 1 / 2', 'ft', '1/2', '3yd 1ft 1/2in'),
       ('5 ft 3 / 4', '+', '3/4', '5ft 3/4in'),
       ('5 ft 1 / 1 6', '+', '1/16', '5ft 1/16in'),
+      ('5 ft 1 1 / 1 6', '+', '11/16', '5ft 11/16in'),
       ('0 ft 1 / 2', '+', '1/2', '0ft 1/2in'),
       ('5 . 5 ft 1 / 2', '+', '1/2', '5.5ft 1/2in'),
       ('[Width] 1 0 ft 1 / 2', '+', '1/2', '10ft 1/2in'),
@@ -132,8 +133,8 @@ void main() {
     ]) {
       blocTest<CalculatorBloc, CalculatorState>(
         '$typed then $key shows "$fraction has no unit yet" / "Press Inch '
-        'for $value. Or press ⌫, then an operator." and the tape does not '
-        'change',
+        'for $value. Or press ⌫ until the $fraction is gone." and the tape '
+        'does not change',
         build: calculatorBlocForTests,
         act: (bloc) => pressUntil(
           bloc,
@@ -151,8 +152,36 @@ void main() {
           expect(labels.toastTitle(toast), '$fraction has no unit yet');
           expect(
             labels.toastBody(toast),
-            'Press Inch for $value. Or press ⌫, then an operator.',
+            'Press Inch for $value. Or press ⌫ until the $fraction is gone.',
           );
+        },
+      );
+    }
+
+    for (final (typed, fraction, deletes) in [
+      ('5 ft 1 / 2', '1/2', 3),
+      ('5 ft 1 1 / 1 6', '11/16', 5),
+    ]) {
+      blocTest<CalculatorBloc, CalculatorState>(
+        'the way back that the Alert names works: $typed +, then ⌫ until the '
+        '$fraction is gone, leaves 5ft, and + goes after it',
+        build: calculatorBlocForTests,
+        act: (bloc) async {
+          await pressUntil(
+            bloc,
+            '$typed +',
+            (state) => state.toast is CalculatorFractionHasNoUnitYetToast,
+          );
+          await pressUntil(
+            bloc,
+            List.filled(deletes, '⌫').join(' '),
+            (state) => state.valueText == '5ft',
+          );
+          await pressUntil(bloc, '+', (state) => state.tape.endsWithOperator);
+        },
+        verify: (bloc) {
+          expect(bloc.state.toast, isNull);
+          expect(bloc.state.tape, pressed('5 ft +'));
         },
       );
     }
