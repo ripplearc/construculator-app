@@ -30,7 +30,7 @@ Running the script locally helps catch:
 - Rebase conflicts with the target branch.
 - Analysis and custom lint failures.
 - Coverage regressions.
-- Test placement issues (tests not discovered by configured paths).
+- Test naming issues (a test file whose name does not end in `_test.dart` does not run).
 - Build issues that would fail CI.
 
 After pushing, run `--pre` first to quickly check changed files, then run `--all` or `--comp` for full validation before creating PR.
@@ -327,10 +327,10 @@ CI mirrors this full validation:
 - Fails when `scripts/ci/check_flutter_version_pins.sh` finds a Flutter version that differs from `.fvmrc`.
 - Fails when the last commit message contains `[skip ci]` or `[ci skip]`.
 - Runs full code analysis across the entire project.
-- Runs all unit/widget tests with comprehensive coverage validation.
+- Runs every test outside the `screenshots/` folders with comprehensive coverage validation.
 - Runs the changed tests again with coverage (`scripts/ci/run_changed_tests_with_coverage.sh`, same rules as the Pre-check). It writes to `coverage/changed/`, so the full run's `coverage/lcov.info` is not overwritten.
 - Runs every `scripts/ci/*_test.sh` and `scripts/perf/*_test.sh` self-test.
-- Runs screenshot (golden) tests (if present).
+- Runs every test in a `screenshots/` folder (golden tests).
 - Runs mutation tests when mutation XML files changed from base. Only the added or changed rules run (see "Mutation testing behavior").
 - Asserts flavor/environment pairing, then builds Android debug APK (`--flavor fishfood`) to verify no build regressions. It skips these two steps when GitHub sends `ANDROID_BUILD_NEEDED=false` for the commit it builds (see "Deciding on the Android build in GitHub").
 - Exports APK, coverage, test report, and mutation report artifacts.
@@ -517,19 +517,14 @@ Always verify Flutter version alignment through FVM (`fvm flutter --version`) to
 
 ## Test Discovery Paths (Important)
 
-These paths are assumed by script and workflow logic. Tests outside these patterns may not run:
+`scripts/ci/list_test_files.sh` decides which test files run. The CI steps in `codemagic.yaml`, `scripts/ci/run_changed_tests_with_coverage.sh` and `scripts/run_check.sh` all use it:
 
-- `test/features/**/units/*.dart`
-- `test/features/**/widgets/*.dart`
-- `test/features/**/screenshots/*.dart`
-- `test/features/**/mutations/*.xml`
-- `test/libraries/**/units/*.dart`
-- `test/libraries/**/widgets/*.dart`
-- `test/libraries/**/mutations/*.xml`
-- `test/app/**/units/*.dart`
-- `test/app/**/widgets/*.dart`
-- `test/tools/**/units/*.dart`
-- `test/tools/**/widgets/*.dart`
+- **Unit test step** (`unit`): every `test/**/*_test.dart` file that is not in a `screenshots/` folder.
+- **Screenshot test step** (`screenshot`): every `test/**/*_test.dart` file in a `screenshots/` folder.
+
+No other folder name matters, so a test in a new folder runs too. A step fails when its list is empty. A Dart file whose name does not end in `_test.dart` is a helper and does not run.
+
+Mutation configs have their own search, see "Mutation testing behavior".
 
 When adding new test suites, keep naming and placement consistent with existing conventions.
 
@@ -566,7 +561,7 @@ Symptoms:
 Actions:
 
 1. Add/expand unit or widget tests for changed logic paths.
-2. Confirm test files are under supported discovery paths.
+2. Confirm the test files are under `test/` and end in `_test.dart` (see "Test Discovery Paths").
 3. Re-run coverage-producing command.
 
 ### 3) Missing coverage file
@@ -634,6 +629,6 @@ docker exec -it construculator-app-flutter-1 bash
 **If CI still fails after local success**:
 
 - It likely means either a timing issue, a stale cache, or an environment difference.
-- Verify file placement matches supported test paths.
+- Verify that the test file is under `test/` and ends in `_test.dart`.
 - If the failure is reproducible locally, debug and fix locally.
 - If failure appears CI-specific, report it and run a retry:

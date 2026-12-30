@@ -17,6 +17,7 @@ set -euo pipefail
 # A base commit that cannot be found fails the script. It never means
 # "no tests changed".
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TARGET_BRANCH="${1:-main}"
 OUTPUT_DIR="${2:-coverage/changed}"
 FLUTTER_CMD="${FLUTTER_CMD:-fvm flutter}"
@@ -72,17 +73,8 @@ git fetch origin "$TARGET_BRANCH:refs/remotes/origin/$TARGET_BRANCH" ||
 BASE_COMMIT=$(find_merge_base) ||
   fail "Could not find a merge base between HEAD and origin/$TARGET_BRANCH. Failing instead of assuming no tests changed."
 
-TEST_DIRS=$(find test/features test/libraries test/app test/tools -type d \
-  \( -name "units" -o -name "widgets" \) 2>/dev/null | sort || true)
-
-CHANGED_TESTS=""
-if [ -n "$TEST_DIRS" ]; then
-  PATTERNS=()
-  while IFS= read -r dir; do
-    PATTERNS+=("$dir/*.dart")
-  done <<< "$TEST_DIRS"
-  CHANGED_TESTS=$(git -c core.quotePath=false diff --name-only --diff-filter=d "$BASE_COMMIT" HEAD -- "${PATTERNS[@]}")
-fi
+CHANGED_TESTS=$(bash "$SCRIPT_DIR/list_test_files.sh" unit --changed-since "$BASE_COMMIT") ||
+  fail "Could not list the changed tests."
 
 CHANGED_SOURCE_FILES=$(git -c core.quotePath=false diff --name-only --diff-filter=A "$BASE_COMMIT" HEAD -- 'lib/*.dart' |
   without_generated_or_ignored)

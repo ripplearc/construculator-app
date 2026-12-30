@@ -365,7 +365,7 @@ start coverage/html/index.html
 4. **Run golden tests inside container:**
    ```bash
    # Verify golden tests
-   flutter test test/features/**/screenshots
+   flutter test $(scripts/ci/list_test_files.sh screenshot)
 
    # Update golden images ( Only run when a visual change is intended in a specific directory )
    flutter test <PATH-TO-TEST> --update-goldens
@@ -711,7 +711,7 @@ no card on file.
    ```bash
    docker-compose up -d
    docker exec -it <your-directory-name>-flutter-1 bash
-   flutter test test/features/**/screenshots --update-goldens
+   flutter test $(scripts/ci/list_test_files.sh screenshot) --update-goldens
    exit
    ```
 2. Commit the updated golden files
